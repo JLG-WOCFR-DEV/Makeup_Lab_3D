@@ -12,9 +12,14 @@ import { ProjectFiles } from './ProjectFiles';
 import { restoreLocalProject } from './project-storage';
 import { preferredHair } from './avatar-hair';
 import { preferredHairMotion } from './hair-motion';
+import { preferredLighting } from './lighting';
 import './style.css';
 
-const INITIAL_OPTIONS: StudioOptions = { tool: 'deposit', productId: PRODUCTS[0]!.id, radius: .045, pressure: .6, before: false, view: 'material', lighting: 'softbox', brushLoad: .65, flow: 1, hairStyle: preferredHair(), hairMotion: preferredHairMotion() };
+function lightingOptions() {
+  const { preset, ...settings } = preferredLighting();
+  return { lighting: preset, ...settings };
+}
+const INITIAL_OPTIONS: StudioOptions = { tool: 'deposit', productId: PRODUCTS[0]!.id, radius: .045, pressure: .6, before: false, view: 'material', ...lightingOptions(), brushLoad: .65, flow: 1, hairStyle: preferredHair(), hairMotion: preferredHairMotion() };
 
 declare global { interface Window { __makeupLab?: Studio } }
 

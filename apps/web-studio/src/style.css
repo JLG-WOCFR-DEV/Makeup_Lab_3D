@@ -168,3 +168,5 @@ h1 { font-size: clamp(20px, 2.2vw, 29px); line-height: 1.2; letter-spacing: -1px
 .face-editor input[type=range] { min-height: 44px; margin: 0; width: 100%; }
 .face-history { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; margin-block: 12px; }
 .face-history .secondary-button { flex: 1; min-height: 44px; justify-content: center; }
+.lighting-adjust .range-label { margin-top: 10px; }
+.lighting-reset { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-size: 11px; }

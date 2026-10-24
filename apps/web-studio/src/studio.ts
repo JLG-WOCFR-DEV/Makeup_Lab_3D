@@ -17,10 +17,12 @@ import type { HairStyleId } from './avatar-hair';
 import { HairMotionClock, hairMotionEnabled } from './hair-motion';
 import { toolAmount } from '../../../packages/paint-engine/src/pickup';
 import { neutralFaceProfile, parseFaceProfile, type FaceProfile } from '../../../packages/domain/src/face-profile';
+import { lightingSettings, type LightingPreset, type ToneMappingId } from './lighting';
+import { StudioLighting } from './studio-lighting';
 
 export type ViewMode = 'material' | 'regions' | 'uv' | 'wireframe';
 export type Tool = BrushMode | 'orbit';
-export interface StudioOptions { tool: Tool; productId: string; radius: number; pressure: number; before: boolean; view: ViewMode; lighting: 'softbox' | 'raking' | 'neutral'; brushLoad?: number; flow?: number; hairStyle?: HairStyleId; hairMotion?: boolean; skinDetails?: boolean }
+export interface StudioOptions { tool: Tool; productId: string; radius: number; pressure: number; before: boolean; view: ViewMode; lighting: LightingPreset; kelvin?: number; exposureEV?: number; toneMapping?: ToneMappingId; ambientOcclusion?: boolean; brushLoad?: number; flow?: number; hairStyle?: HairStyleId; hairMotion?: boolean; skinDetails?: boolean }
 export interface StudioSnapshot {
   ready: boolean; busy: boolean; error: string | null; backend: string; compute: ComputeProbe; region: string; uv: CanonicalUV | null;
   strokes: number; canUndo: boolean; canRedo: boolean; fps: number; p95FrameMs: number; mass: number; triangles: number;
@@ -94,8 +96,8 @@ export class Studio {
   private lastReport = 0;
   private cursor = new THREE.Mesh(new THREE.RingGeometry(.92, 1, 48), new THREE.MeshBasicMaterial({ color: '#8b4056', depthTest: false, transparent: true, opacity: .9 }));
   private keyLight = new THREE.DirectionalLight('#fff4e8', 3);
-  private fillLight = new THREE.DirectionalLight('#e2e9ff', 1.3);
   private lights = new THREE.Group();
+  private lighting: StudioLighting | null = null;
   private releaseListeners: (() => void)[] = [];
   private hairClock = new HairMotionClock();
   private reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -128,13 +130,12 @@ export class Studio {
       this.renderer = new THREE.WebGPURenderer({ antialias: true, alpha: false, forceWebGL });
       this.renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
       this.renderer.setClearColor('#e7e7e3');
-      this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      this.renderer.toneMappingExposure = 1;
       this.renderer.shadowMap.enabled = true;
       this.renderer.shadowMap.type = THREE.PCFShadowMap;
-      Object.assign(this.keyLight.shadow.camera, { left: -22, right: 22, top: 22, bottom: -22, near: .1, far: 80 });
+      // Head and hair fit in ±16 units from every key direction; a tighter frustum keeps macro views sharp.
+      Object.assign(this.keyLight.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, near: .1, far: 80 });
       this.keyLight.shadow.mapSize.set(2048, 2048);
-      this.keyLight.shadow.bias = -.0001; this.keyLight.shadow.normalBias = .03;
+      this.keyLight.shadow.bias = -.0001; this.keyLight.shadow.normalBias = .03; this.keyLight.shadow.radius = 3;
       this.renderer.onDeviceLost = info => this.fail(`Connexion au GPU perdue : ${info.message}. Exportez vos gestes puis rechargez le studio.`);
       await this.renderer.init();
       if (this.disposed) { this.renderer.dispose(); return; }
@@ -158,9 +159,9 @@ export class Studio {
       const surface = await loadAvatarSurface(avatar, this.face);
       if (this.disposed) { surface.dispose(); return; }
       this.adoptSurface(surface);
-      this.scene.add(new THREE.HemisphereLight('#ffffff', '#817c70', 1.4));
-      this.keyLight.position.set(-12, 12, 20); this.fillLight.position.set(12, 2, 10);
-      this.lights.add(this.keyLight, this.fillLight); this.scene.add(this.lights);
+      this.lights.add(this.keyLight); this.scene.add(this.lights);
+      this.lighting = new StudioLighting(this.renderer, this.scene, this.camera, this.keyLight);
+      this.lighting.apply(lightingSettings(this.options));
       this.cursor.visible = false; this.cursor.renderOrder = 10; this.scene.add(this.cursor);
       this.camera.position.set(0, -.6, 39); this.camera.lookAt(0, -.6, 2);
       this.controls = new OrbitControls(this.camera, this.renderer.domElement);
@@ -481,7 +482,7 @@ export class Studio {
       this.simulationFrame = time;
       this.surface.animateHair(this.hairClock.step(time, this.snapshot.hairMotionEnabled && !document.hidden && this.surface.hairTriangles > 0));
       if (this.dirty) this.refresh();
-      this.controls.update(); this.renderer.render(this.scene, this.camera);
+      this.controls.update(); this.lighting!.render();
       // A change made during the readback throttle window must still be inspected later.
       // In particular, undo/redo can change the GPU without generating another pointer event.
       this.inspectGPU();
@@ -516,8 +517,7 @@ export class Studio {
       }
       this.connectPaintMaterial();
     }
-    this.lights.rotation.y = options.lighting === 'raking' ? -1.2 : options.lighting === 'neutral' ? -.25 : 0;
-    this.fillLight.intensity = options.lighting === 'raking' ? .3 : options.lighting === 'neutral' ? 2 : 1.3;
+    this.lighting?.apply(lightingSettings(this.options));
     if (this.gpu) { this.gpu.sync(this.look, options.before); this.gpuRevision++; }
     this.dirty = true;
   }
@@ -720,7 +720,7 @@ export class Studio {
   }
   getLayers() { return this.look.layers; }
   toggleLayer(id: string) { const layer = this.look.layers.find(l => l.id === id); if (layer) layer.visible = !layer.visible; if (this.gpu) this.gpuRevision++; this.dirty = true; }
-  screenshot() { this.renderer.render(this.scene, this.camera); return this.renderer.domElement.toDataURL('image/png'); }
+  screenshot() { this.lighting!.render(); return this.renderer.domElement.toDataURL('image/png'); }
   diagnostics() { return { ...this.snapshot, gpuInspectionPending: !!this.gpu && (this.inspectionPending || this.inspectedRevision !== this.gpuRevision),
     paintRevision: this.gpu ? this.gpuRevision : null, inspectedPaintRevision: this.gpu ? this.inspectedRevision : null,
     faceShapeBytes: this.surface?.shapeBytes ?? 0,
@@ -753,7 +753,7 @@ export class Studio {
     this.scene.traverse(obj => { const mesh = obj as THREE.Mesh; if (mesh.isMesh) { mesh.geometry.dispose(); const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material]; materials.forEach(m => m.dispose()); } });
     this.colorTex?.dispose(); this.surfaceTex?.dispose(); this.debugTex?.dispose();
     this.gpu?.dispose();
-    this.keyLight.dispose(); this.fillLight.dispose();
+    this.lighting?.dispose(); this.keyLight.dispose();
     this.renderer?.dispose(); this.renderer?.domElement.remove();
   }
 }

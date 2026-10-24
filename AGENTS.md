@@ -85,3 +85,11 @@
 - Le profil est séparé du look, dans le manifeste `makeup-project-v2` ; conserver la lecture v1. Les imports de gestes JSON conservent la forme ouverte ; les projets v1 retrouvent leur neutre. Le format de checkpoint et les champs peints ne changent pas.
 - Garder les UV, les indices et le maillage canonique du solveur immuables. Les normales et tangentes importées suivent la Jacobienne ; le neutre les restaure exactement. Les yeux/dents suivent la peau, les coiffures conservent leur géométrie.
 - L’historique de forme est séparé de la peinture. Les previews de curseur sont validées par `commitFaceEdit()` au relâchement, au clavier et au blur ; une sauvegarde les valide également. Ne pas archiver les buffers de travail ou un portrait.
+
+## Dépôt git et éclairage courant
+
+- Le dossier est un dépôt git depuis le 24 octobre (commit de référence `41758d8` sur `main`). Les assets Epic/MetaHuman, leurs dérivés web et `output/` sont ignorés : ne jamais les versionner ni les pousser. Travailler sur une branche ; ne committer ou pousser que sur demande.
+- Lire `BILAN_PROPOSITIONS_2026-10-24.md` (revue et feuille de route en trois vagues) et `benchmarks/2026-10-24-lighting-rapport.md`.
+- `studio-light-v1` : huit ambiances IBL procédurales, température (locus de Planck, 6 504 K neutre, adaptation 75 %), exposition, tone mapping Neutral par défaut, GTAO sur la seule lumière indirecte. C’est un réglage de rendu, hors MakeupLook et hors projet ; mémorisé sous `makeup-lab.lighting.v1`.
+- Le rendu passe par `StudioLighting` (`RenderPipeline`). Les options `kelvin`, `exposureEV`, `toneMapping`, `ambientOcclusion` sont facultatives pour les harness. Rendre deux fois après un changement d’ambiance avant de capturer.
+- Quand le panneau du navigateur intégré est masqué, `requestAnimationFrame` est suspendu et ses captures d’écran sont figées : utiliser `studio.screenshot()` avec des attentes `setTimeout`.

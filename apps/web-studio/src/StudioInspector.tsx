@@ -6,6 +6,7 @@ import { HAIR_STYLES, isHairStyle, rememberHair } from './avatar-hair';
 import { FaceEditor } from './FaceEditor';
 import type { FaceProfile } from '../../../packages/domain/src/face-profile';
 import { rememberHairMotion } from './hair-motion';
+import { LightingControls } from './LightingControls';
 
 interface Props {
   ready: boolean; options: StudioOptions; layers: MakeupLayer[]; snapshot: StudioSnapshot;
@@ -28,7 +29,7 @@ export function StudioInspector({ ready, options, layers, snapshot, atlasCanvas,
         <label className="skin-details-toggle"><input type="checkbox" checked={snapshot.hairMotionEnabled} disabled={!ready || options.hairStyle === 'none'} onChange={e => {
           rememberHairMotion(e.target.checked); patchOptions({ hairMotion: e.target.checked });
         }} /><span>Animer les mèches<small>Mouvement léger des pointes</small></span></label></>}
-        <label className="select-label" htmlFor="lighting">Éclairage</label><div className="select-wrap"><select id="lighting" value={options.lighting} onChange={e => patchOptions({ lighting: e.target.value as StudioOptions['lighting'] })}><option value="softbox">Studio doux</option><option value="raking">Lumière rasante</option><option value="neutral">Lumière neutre</option></select><ChevronDown size={14} /></div>
+        <LightingControls options={options} patchOptions={patchOptions} />
         <label className="select-label" htmlFor="view-mode">Afficher</label><div className="select-wrap"><select id="view-mode" value={options.view} onChange={e => patchOptions({ view: e.target.value as StudioOptions['view'] })}><option value="material">Matières</option><option value="regions">Régions anatomiques</option><option value="uv">Coordonnées UV</option><option value="wireframe">Maillage</option></select><ChevronDown size={14} /></div>
         <label className="skin-details-toggle"><input type="checkbox" checked={snapshot.skinDetailsEnabled} disabled={!ready || !snapshot.skinDetailsAvailable} onChange={e => patchOptions({ skinDetails: e.target.checked })} /><span>Détails de peau<small>Relief et reflets natifs</small></span></label>
         </div>

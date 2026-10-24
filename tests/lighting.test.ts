@@ -1,0 +1,41 @@
+import { expect, it } from 'vitest';
+import { environmentScene } from '../apps/web-studio/src/studio-lighting';
+import { LIGHTING_PRESETS, defaultLighting, illuminantMultiplier, kelvinToLinearRGB, lightingSettings, normalize } from '../apps/web-studio/src/lighting';
+
+const luminance = ([r, g, b]: number[]) => .2126 * r! + .7152 * g! + .0722 * b!;
+
+it('donne un blanc neutre à 6504 K et une luminance constante pour toute température', () => {
+  for (const v of kelvinToLinearRGB(6504)) expect(v).toBeCloseTo(1, 6);
+  for (let k = 2000; k <= 10000; k += 250) {
+    const rgb = kelvinToLinearRGB(k);
+    expect(luminance(rgb)).toBeCloseTo(1, 9);
+    expect(Math.min(...rgb)).toBeGreaterThanOrEqual(0);
+    expect(luminance(illuminantMultiplier(k))).toBeCloseTo(1, 9);
+  }
+});
+
+it('réchauffe sous 6500 K, refroidit au-dessus, et l’adaptation atténue la teinte sans l’inverser', () => {
+  const warm = kelvinToLinearRGB(2900), cool = kelvinToLinearRGB(9000);
+  expect(warm[0]).toBeGreaterThan(warm[2]); expect(cool[2]).toBeGreaterThan(cool[0]);
+  const adapted = illuminantMultiplier(2900), physical = illuminantMultiplier(2900, 0);
+  expect(adapted[0] / adapted[2]).toBeGreaterThan(1);
+  expect(adapted[0] / adapted[2]).toBeLessThan(physical[0] / physical[2]);
+  for (const [a, b] of physical.map((v, i) => [v, warm[i]!])) expect(a).toBeCloseTo(b!, 9);
+  // Monotone : chaque pas vers le chaud augmente le rapport rouge/bleu.
+  let previous = Infinity;
+  for (let k = 2000; k <= 10000; k += 500) { const [r, , b] = kelvinToLinearRGB(k); expect(r / b).toBeLessThan(previous); previous = r / b; }
+});
+
+it('garde des presets valides et des réglages par défaut compatibles avec les anciens harness', () => {
+  expect(new Set(LIGHTING_PRESETS.map(p => p.id)).size).toBe(LIGHTING_PRESETS.length);
+  for (const preset of LIGHTING_PRESETS) {
+    expect(preset.kelvin).toBeGreaterThanOrEqual(2000); expect(preset.kelvin).toBeLessThanOrEqual(10000);
+    expect(Math.hypot(...normalize(preset.key.direction))).toBeCloseTo(1, 12);
+    const scene = environmentScene(preset);
+    let emitters = 0; scene.traverse(object => { if ((object as { isMesh?: boolean }).isMesh) emitters++; });
+    expect(emitters).toBeGreaterThanOrEqual(preset.panels.length + 2);
+  }
+  expect(lightingSettings({ lighting: 'raking' })).toEqual({ ...defaultLighting('raking') });
+  expect(lightingSettings({ lighting: 'vanity', kelvin: 3300, exposureEV: .5, toneMapping: 'agx', ambientOcclusion: false }))
+    .toEqual({ preset: 'vanity', kelvin: 3300, exposureEV: .5, toneMapping: 'agx', ambientOcclusion: false });
+});

@@ -10,6 +10,11 @@ les paramètres ; l’export de gestes JSON reste indépendant du visage. Lire
 `FACE_SHAPE_MODEL.md` et `benchmarks/2026-10-24-face-rapport.md` pour les preuves
 et les limites : ce premier éditeur ne régénère pas le rig MetaHuman.
 
+« Le rendu → Éclairage » propose huit ambiances éclairées par environnement (IBL),
+avec température, exposition, rendu des couleurs et ombres de contact. Ces
+réglages ne modifient ni le look ni le projet. Lire
+`benchmarks/2026-10-24-lighting-rapport.md`.
+
 ## Ouvrir le studio
 
 Adresse locale : **http://127.0.0.1:5194/**.
