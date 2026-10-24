@@ -1,0 +1,24 @@
+{
+  "checked_at": "2026-10-24T00:04:53.197088+00:00",
+  "before": {
+    "asset": "/Game/Exports/MakeupNeutral_20261023_182000/MakeupNeutral_Head.MakeupNeutral_Head",
+    "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/fbx-20261023_182426/MakeupNeutral_Head.fbx",
+    "bytes": 4182592,
+    "sha256": "12ae2ab29dc02c6d023e94519fa10ab2c6dc997bccef0d729caea9451ffc33f3"
+  },
+  "after": {
+    "asset": "/Game/Exports/MakeupNeutral_20261023_235822/MakeupNeutral_Head.MakeupNeutral_Head",
+    "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/fbx-20261024_000143/MakeupNeutral_Head.fbx",
+    "bytes": 4185600,
+    "sha256": "05b000754a893d5baf2e79cc5309143090223fe10373f149ca831c7534c516f7"
+  },
+  "same_topology": true,
+  "native_uv_exact": true,
+  "material_slots_exact": true,
+  "max_position_delta_m": 1.213009667036305e-07,
+  "vertices": 34657,
+  "triangles": 64094,
+  "position_tolerance_m": 1e-06,
+  "compatible": true,
+  "scope": "Static neutral geometry; no assertion about web RigLogic or materials."
+}

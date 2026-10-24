@@ -1,0 +1,13 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><title>Makeup Lab — contrôle des coiffures</title>
+<style>body{font:15px/1.5 system-ui;margin:24px;background:#f6f6f4;color:#292b26}#stage{width:840px;height:700px}#atlas{display:none}#captures{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}figure{margin:0}img{width:100%}pre{font-size:12px;white-space:pre-wrap}</style>
+<h1>Trois coiffures, un même maquillage</h1><p id="status" role="status">Vérification en cours…</p><div id="stage"></div><canvas id="atlas" width="1024" height="1024"></canvas><div id="captures"></div><pre id="report"></pre>
+<script type="module">
+import { hairProof } from './hair-proof.ts';
+try {
+ const result = await hairProof(document.getElementById('stage'), document.getElementById('atlas'), (label, src) => {
+  const figure = document.createElement('figure'), image = document.createElement('img'), caption = document.createElement('figcaption');
+  image.src = src; image.alt = label; caption.textContent = label; figure.append(caption, image); document.getElementById('captures').append(figure);
+ });
+ document.getElementById('report').textContent = JSON.stringify(result, null, 2); document.getElementById('status').textContent = 'Contrôles réussis.';
+} catch(error) { document.getElementById('report').textContent = JSON.stringify({passed:false, error:String(error)}); document.getElementById('status').textContent = 'Échec : '+error; }
+</script></html>

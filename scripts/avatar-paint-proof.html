@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Makeup Lab — validation du look portable</title>
+<style>
+  :root { font: 15px/1.5 system-ui, sans-serif; background: #f6f6f4; color: #292b26; }
+  body { margin: 24px; }
+  h1 { font-size: 24px; font-weight: 550; }
+  #stage { width: 840px; height: 700px; }
+  #atlas { display: none; }
+  pre { font-size: 12px; white-space: pre-wrap; }
+  #captures { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; max-width: 1300px; }
+  figure { margin: 0; }
+  img { width: 100%; height: auto; }
+</style>
+<h1>Validation du même look sur deux topologies</h1>
+<p>Rejeu du geste réellement exporté, complété par des gestes de contrôle sur les trois autres régions. Le test utilise le moteur du studio.</p>
+<p id="status" role="status">Initialisation…</p>
+<div id="stage"></div>
+<canvas id="atlas" width="1024" height="1024"></canvas>
+<div id="captures"></div>
+<pre id="report"></pre>
+<script type="module">
+  import { runAvatarPaintProof } from './avatar-paint-proof.ts';
+  const status = document.getElementById('status');
+  const generationErrors = [], originalError = console.error;
+  console.error = (...args) => {
+    const message = args.map(String).join(' ');
+    if (message.includes('Invalid generated code')) generationErrors.push(message);
+    originalError.apply(console, args);
+  };
+  try {
+    const result = await runAvatarPaintProof(document.getElementById('stage'), document.getElementById('atlas'),
+      message => { status.textContent = message; }, (name, image) => {
+        const figure = document.createElement('figure'), caption = document.createElement('figcaption'), img = document.createElement('img');
+        caption.textContent = name; img.alt = name; img.src = image;
+        if (name === 'matière — fraîche') figure.style.gridColumn = '1';
+        figure.append(caption, img); document.getElementById('captures').append(figure);
+      });
+    if (generationErrors.length) throw new Error(generationErrors.join('\n'));
+    result.shaderGenerationErrors = generationErrors;
+    status.textContent = 'Contrôles réussis. Les captures et mesures sont disponibles ci-dessous.';
+    status.dataset.result = 'passed';
+    document.getElementById('report').textContent = JSON.stringify(result, null, 2);
+  } catch (error) {
+    status.textContent = error.message; status.dataset.result = 'failed';
+    document.getElementById('report').textContent = JSON.stringify(error.proof ?? {error: error.message}, null, 2);
+  } finally { console.error = originalError; }
+</script>
+</html>

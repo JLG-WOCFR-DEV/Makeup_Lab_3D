@@ -1,0 +1,53 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": [
+      "ES2022",
+      "DOM",
+      "DOM.Iterable"
+    ],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "jsx": "react-jsx",
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "skipLibCheck": true,
+    "allowImportingTsExtensions": true,
+    "resolveJsonModule": true,
+    "types": [
+      "vite/client",
+      "node"
+    ],
+    "noEmit": true
+  },
+  "include": [
+    "apps/web-studio/src",
+    "apps/web-studio/vite.config.ts",
+    "packages",
+    "tests",
+    "scripts/gpu-qualification.ts",
+    "scripts/brush-qualification.ts",
+    "scripts/film-qualification.ts",
+    "scripts/flow-qualification.ts",
+    "scripts/flow-studio-proof.ts",
+    "scripts/flow-ui-proof.tsx",
+    "scripts/flow-ui-bootstrap.ts",
+    "scripts/pickup-qualification.ts",
+    "scripts/pickup-studio-proof.ts",
+    "scripts/pickup-ui-proof.tsx",
+    "scripts/pickup-ui-bootstrap.ts",
+    "scripts/face-ui-proof.tsx",
+    "scripts/face-ui-bootstrap.ts",
+    "scripts/avatar-reference.ts",
+    "scripts/landmark-reference.ts",
+    "scripts/avatar-paint-proof.ts",
+    "scripts/project-proof.ts",
+    "scripts/project-fixture.ts",
+    "scripts/hair-proof.ts",
+    "scripts/hair-motion-proof.ts",
+    "scripts/normal-convention.ts",
+    "scripts/skin-proof.ts"
+  ]
+}

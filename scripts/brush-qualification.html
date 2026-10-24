@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="fr"><meta charset="utf-8"><title>Makeup Lab — bilan du pinceau</title>
+<style>body{font:15px/1.5 system-ui;margin:24px;max-width:1000px}pre{white-space:pre-wrap;font-size:12px}</style>
+<h1>Réserve finie : champs CPU et GPU</h1>
+<p id="status" role="status">Qualification en cours…</p><pre id="report"></pre>
+<script type="module">
+import { qualifyFiniteBrush } from './brush-qualification.ts';
+try {
+  const result = await qualifyFiniteBrush();
+  document.getElementById('status').textContent = 'Contrôles réussis.';
+  document.getElementById('report').textContent = JSON.stringify(result,null,2);
+} catch(error) {
+  document.getElementById('status').textContent = 'Échec : '+error.message;
+  document.getElementById('report').textContent = JSON.stringify({passed:false,error:error.message},null,2);
+}
+</script></html>

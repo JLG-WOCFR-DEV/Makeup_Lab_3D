@@ -1,0 +1,11 @@
+{
+  "build": "Production Vite",
+  "checks": [
+    "Initialisation WebGPU",
+    "Compute vérifié",
+    "Pinceau par événement souris",
+    "Rotation du visage",
+    "Hook de test absent"
+  ],
+  "errors": []
+}

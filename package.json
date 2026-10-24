@@ -1,0 +1,30 @@
+{
+  "name": "makeup-lab-3d",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "apps/web-studio"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace apps/web-studio",
+    "build": "tsc --noEmit && npm run build --workspace apps/web-studio",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@mediapipe/tasks-vision": "1.1.1",
+    "@types/node": "26.6.5",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "@types/three": "0.186.0",
+    "@vitejs/plugin-react": "6.1.2",
+    "ajv": "8.20.0",
+    "typescript": "7.0.2",
+    "vite": "8.3.5",
+    "vitest": "5.0.5"
+  },
+  "dependencies": {
+    "fflate": "0.8.3"
+  }
+}

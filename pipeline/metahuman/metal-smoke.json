@@ -1,0 +1,51 @@
+{
+  "completed_at": "2026-10-23T17:37:42.743268+00:00",
+  "status": "passed",
+  "scope": "compile and link, not GPU dispatch",
+  "results": [
+    {
+      "command": [
+        "xcrun",
+        "--sdk",
+        "macosx",
+        "metal",
+        "--version"
+      ],
+      "exit_code": 0,
+      "stdout": "Apple metal version 32023.921 (metalfe-32023.921.6)\nTarget: air64-apple-darwin27.0.0\nThread model: posix\nInstalledDir: /private/var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.1.266.1.hFqCeJ/Metal.xctoolchain/usr/metal/current/bin\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "xcrun",
+        "--sdk",
+        "macosx",
+        "metal",
+        "-c",
+        "/Volumes/Dev/Code/Makeup_Lab_3D/pipeline/metahuman/MakeupAvatarLab/Intermediate/MetalSmoke/probe.metal",
+        "-fmodules-cache-path=/Volumes/Dev/Code/Makeup_Lab_3D/pipeline/metahuman/MakeupAvatarLab/Intermediate/MetalSmoke/ModuleCache",
+        "-o",
+        "/Volumes/Dev/Code/Makeup_Lab_3D/pipeline/metahuman/MakeupAvatarLab/Intermediate/MetalSmoke/probe.air"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "xcrun",
+        "--sdk",
+        "macosx",
+        "metallib",
+        "/Volumes/Dev/Code/Makeup_Lab_3D/pipeline/metahuman/MakeupAvatarLab/Intermediate/MetalSmoke/probe.air",
+        "-o",
+        "/Volumes/Dev/Code/Makeup_Lab_3D/pipeline/metahuman/MakeupAvatarLab/Intermediate/MetalSmoke/probe.metallib"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    }
+  ],
+  "metallib_bytes": 3650,
+  "metallib_sha256": "85c6aba5c1ccce5a24617670404d0b173ee42d364e619b937ede9973289fc3cc"
+}

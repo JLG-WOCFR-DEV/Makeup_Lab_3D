@@ -1,0 +1,64 @@
+import type { BrushStroke, CosmeticProduct } from '../../domain/src';
+import { grainNoise, type Stamp } from './stamps';
+
+/** Versioned normalized UV-area budget. This is not a mass in grams. */
+export function brushCapacity(product: CosmeticProduct) {
+  return product.family === 'powder' ? .004 : product.family === 'cream' ? .0025 : .003;
+}
+export interface BrushTransferReport {
+  strokeId: string; initialReserve: number; remaining: number; capacity: number; transferred: number; stamps: number;
+}
+
+/** Plans only a scalar tool budget from an immutable mask, never reads paint fields.
+ * CPU reference and GPU deposition use the same coefficients. GPU face state stays authoritative.
+ */
+export class FiniteBrushPlan {
+  private remainingMass: number;
+  private nextStamp = 0;
+  private transferred = 0;
+  readonly capacity: number;
+  constructor(private size: number, private mask: Uint8Array, private region: number,
+    private stroke: BrushStroke, private product: CosmeticProduct) {
+    if (!stroke.transfer || stroke.mode !== 'deposit') throw new Error('Transfert fini de dépôt attendu.');
+    this.capacity = brushCapacity(product); this.remainingMass = stroke.load * this.capacity;
+  }
+  append(stamps: Stamp[], from = 0, end = stamps.length) {
+    if (from !== this.nextStamp) throw new Error('Le budget du pinceau doit suivre les empreintes dans l’ordre.');
+    const planned: { stamp: Stamp; scale: number }[] = [];
+    const radius = this.stroke.radiusUV * this.size;
+    for (let i = from; i < end; i++) {
+      const stamp = stamps[i]!, cx = stamp.uv.u * this.size, cy = (1 - stamp.uv.v) * this.size;
+      if (this.remainingMass === 0) { planned.push({ stamp, scale: 0 }); continue; }
+      // First touch is one reference pulse; later pulses use distance-resampled timestamps.
+      // Bound pauses to 50 ms; this solver does not paint while the pointer is stationary.
+      const dt = i === 0 ? 1 / 60 : Math.min(.05, Math.max(1 / 240, (stamp.tMs - stamps[i - 1]!.tMs) / 1000));
+      let kernelMass = 0;
+      for (let y = Math.max(0, Math.floor(cy - radius)); y <= Math.min(this.size - 1, Math.ceil(cy + radius)); y++) {
+        for (let x = Math.max(0, Math.floor(cx - radius)); x <= Math.min(this.size - 1, Math.ceil(cx + radius)); x++) {
+          if (this.mask[y * this.size + x] !== this.region) continue;
+          const d = Math.hypot(x + .5 - cx, y + .5 - cy) / radius;
+          if (d >= 1) continue;
+          const powder = this.product.family === 'powder';
+          const grain = powder ? 1 - this.product.parameters.grain + 2 * this.product.parameters.grain * grainNoise(x, y, this.stroke.seed) : 1;
+          kernelMass += Math.pow(1 - d * d, powder ? 2.8 : .7) * grain;
+        }
+      }
+      kernelMass /= this.size * this.size;
+      let scale = this.stroke.transfer!.flow * dt * 60 * this.product.parameters.adhesion * (this.remainingMass / this.capacity);
+      const unitMass = kernelMass * .18 * stamp.pressure;
+      const requested = unitMass * scale;
+      if (unitMass > 0 && this.remainingMass > 0) {
+        // The last 1% is transferred exactly on the next eligible touch, without a hidden loss.
+        const used = this.remainingMass <= this.capacity * .01 ? this.remainingMass : Math.min(this.remainingMass, requested);
+        scale = used / unitMass; this.remainingMass -= used; this.transferred += used;
+      } else scale = 0;
+      planned.push({ stamp, scale });
+    }
+    this.nextStamp = end;
+    return planned;
+  }
+  get report(): BrushTransferReport {
+    return { strokeId: this.stroke.id, initialReserve: this.stroke.load, remaining: this.remainingMass / this.capacity,
+      capacity: this.capacity, transferred: this.transferred, stamps: this.nextStamp };
+  }
+}

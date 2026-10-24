@@ -1,0 +1,11 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><title>Makeup Lab — champs matière</title>
+<style>body{font:15px/1.5 system-ui;margin:24px;max-width:1000px}pre{white-space:pre-wrap;font-size:12px}</style>
+<h1>Pigment, film et séchage sur GPU</h1><p id="status" role="status">Vérification en cours…</p><pre id="report"></pre>
+<script type="module">
+import {qualifyFilm} from './film-qualification.ts';
+const generationErrors=[],originalError=console.error;
+console.error=(...args)=>{const message=args.map(String).join(' ');if(message.includes('Invalid generated code'))generationErrors.push(message);originalError.apply(console,args);};
+try{const result=await qualifyFilm();if(generationErrors.length)throw new Error(generationErrors.join('\n'));result.shaderGenerationErrors=generationErrors;document.getElementById('status').textContent='Contrôles réussis.';document.getElementById('report').textContent=JSON.stringify(result,null,2);}
+catch(error){document.getElementById('status').textContent='Échec : '+error.message;document.getElementById('report').textContent=JSON.stringify({passed:false,error:error.message},null,2);}
+finally{console.error=originalError;}
+</script></html>

@@ -1,0 +1,47 @@
+{
+  "completed_at": "2026-10-23T18:10:56.975441+00:00",
+  "source": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/fbx-20261023_180754/MakeupNeutral_Head.fbx",
+  "source_sha256": "d2e47b138bab181321a60a6fc78e815270254265e7acdd9a412631acf4c12233",
+  "blender": "5.2.1 LTS",
+  "meshes": [
+    {
+      "name": "MakeupNeutral_Head.001",
+      "vertices": 34657,
+      "triangles": 64094,
+      "uv_layers": [
+        "DiffuseUV"
+      ],
+      "materials": [
+        "M_GrayTexture_Head",
+        "M_GrayTexture_Teeth",
+        "M_Hide",
+        "M_GrayTexture_Eyes",
+        "M_GrayTexture_Eyes_4",
+        "M_Hide_5",
+        "M_Hide_6",
+        "M_Hide_7",
+        "M_Hide_8",
+        "M_GrayTexture_Head_9",
+        "M_Hide_10",
+        "M_GrayTexture_Head_11",
+        "M_GrayTexture_Head_12",
+        "M_GrayTexture_Head_13",
+        "M_GrayTexture_Head_14"
+      ],
+      "dimensions": [
+        0.3498660922050476,
+        0.24278321862220764,
+        0.37324047088623047
+      ]
+    }
+  ],
+  "armatures": [
+    {
+      "name": "root",
+      "bones": 874
+    }
+  ],
+  "skin_textures_exported": false,
+  "canonical_mapping": false,
+  "web_export_created": false
+}

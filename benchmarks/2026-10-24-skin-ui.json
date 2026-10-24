@@ -1,0 +1,12 @@
+{
+  "checkedAt": "2026-10-24T09:52:21.389Z",
+  "before": {
+    "checked": true,
+    "disabled": false,
+    "targetHeight": 44
+  },
+  "detailsBefore": "32 gestes\nWebGPU\n— FPS\nDiagnostics",
+  "toggled": false,
+  "restored": true,
+  "detailsAfter": "32 gestes\nWebGPU\n60 FPS\nDiagnostics"
+}

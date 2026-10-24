@@ -1,0 +1,30 @@
+{
+  "observed_at": "2026-10-23T17:54:21.405029+00:00",
+  "status": "Metal initialized; cold startup not completed",
+  "stopped_for": "geometry export through full editor with SlateNullRenderer",
+  "events": [
+    "[2026.10.23-17.42.08:439][  0]LogRHI: Texture pool is 12902 MB (70% of 18432 MB)",
+    "[2026.10.23-17.42.08:446][  0]LogMetal: Display:       Vendor ID: 4203",
+    "[2026.10.23-17.42.08:446][  0]LogMetal: Display:       Device ID: 859256650",
+    "[2026.10.23-17.42.08:446][  0]LogMetal: Display:       VRAM (MB): 18432",
+    "[2026.10.23-17.42.24:093][  0]LogRHI: RHI Adapter Info:",
+    "[2026.10.23-17.42.24:093][  0]LogRHI:             Name: Apple M4",
+    "[2026.10.23-17.42.24:093][  0]LogRHI:   Driver Version:  (internal:360.34.5, unified:360.34.5)",
+    "[2026.10.23-17.42.24:093][  0]LogRHI:      Driver Date: 1-1-1970",
+    "[2026.10.23-17.43.37:694][  0]LogRHI: Render tracing channels set: 'Submission' -> 0xf",
+    "[2026.10.23-17.44.40:755][  0]LogShaderCompilers: Guid format shader working directory is 14 characters bigger than the processId version (../../../../../Code/Makeup_Lab_3D/pipeline/metahuman/MakeupAvatarLab/Intermediate/Shaders/WorkingDirectory/36404/).",
+    "[2026.10.23-17.44.40:757][  0]LogShaderCompilers: Cleaned the shader compiler working directory '../../../../../Code/Makeup_Lab_3D/pipeline/metahuman/MakeupAvatarLab/Intermediate/Shaders/tmp/21BFC9C8204E9F21BBA5F9A05612B6B2/'.",
+    "[2026.10.23-17.44.40:889][  0]LogShaderCompilers: Display: No distributed shader compiler controller found",
+    "[2026.10.23-17.44.40:889][  0]LogShaderCompilers: Display: Using 7 local workers for shader compilation",
+    "[2026.10.23-17.44.41:154][  0]LogShaderCompilers: Display: Compiling shader autogen file: ../../../../../Code/Makeup_Lab_3D/pipeline/metahuman/MakeupAvatarLab/Intermediate/ShaderAutogen/METAL_SM6/AutogenShaderHeaders.ush",
+    "[2026.10.23-17.44.41:259][  0]LogShaderCompilers: Display: Autogen file is unchanged, skipping write.",
+    "[2026.10.23-17.47.28:346][  0]LogShaderCompilers: Display: FShaderCompileThreadRunnable::WriteNewTasks() took too long (2.804 seconds, threshold is 0.300 s), will parallelize next time.",
+    "[2026.10.23-17.49.21:841][  0]LogMaterial: Display: Missing cached shadermap for /Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial in METAL_SM6, Default, SM6, Editor (DDC key hash: 3cb4c97d16ed8963786c2fc5fba2774f3098f23b), compiling. Is special engine material.",
+    "[2026.10.23-17.49.22:025][  0]LogMaterial: Display: Missing cached shadermap for /Engine/EngineMaterials/DefaultDeferredDecalMaterial.DefaultDeferredDecalMaterial in METAL_SM6, Default, SM6, Editor (DDC key hash: 462a83b2cd25516f43fb1b960de10fc6db8fb900), compiling. ",
+    "[2026.10.23-17.49.22:053][  0]LogMaterial: Display: Missing cached shadermap for /Engine/EngineMaterials/DefaultLightFunctionMaterial.DefaultLightFunctionMaterial in METAL_SM6, Default, SM6, Editor (DDC key hash: fce238a9ef3379b186b2d1434eacecbf26dcc81d), compiling. ",
+    "[2026.10.23-17.49.22:072][  0]LogMaterial: Display: Missing cached shadermap for /Engine/EngineMaterials/DefaultPostProcessMaterial.DefaultPostProcessMaterial in METAL_SM6, Default, SM6, Editor (DDC key hash: 15a7f368d8d01387ff24622e6acec97e7abff3ea), compiling. ",
+    "[2026.10.23-17.54.13:063][  0]LogShaderCompilers: Display: Compiling shader autogen file: ../../../../../Code/Makeup_Lab_3D/pipeline/metahuman/MakeupAvatarLab/Intermediate/ShaderAutogen/METAL_SM5/AutogenShaderHeaders.ush",
+    "[2026.10.23-17.54.13:063][  0]LogShaderCompilers: Display: Autogen file is unchanged, skipping write."
+  ],
+  "creator_viewport_benchmark": false
+}

@@ -1,0 +1,21 @@
+node_modules/
+apps/web-studio/dist/
+.DS_Store
+.playwright-cli/
+*.local
+pipeline/metahuman/**/DerivedDataCache/
+pipeline/metahuman/**/Intermediate/
+pipeline/metahuman/**/Saved/
+.npm-cache/
+
+# Assets Epic/MetaHuman sous licence et dérivés : locaux, non redistribuables.
+assets-source/
+apps/web-studio/public/assets/avatars/
+pipeline/metahuman/MakeupAvatarLab/Content/
+pipeline/metahuman/MakeupAvatarLab/Binaries/
+pipeline/metahuman/MakeupAvatarLab/DerivedDataCache/
+pipeline/metahuman/MakeupAvatarLab/Intermediate/
+pipeline/metahuman/MakeupAvatarLab/Saved/
+
+# Captures et sorties de preuves régénérables.
+output/

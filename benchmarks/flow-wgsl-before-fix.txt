@@ -1,0 +1,1253 @@
+// Three.js r186 - Node System
+
+// directives
+enable subgroups;
+
+// system
+var<private> instanceIndex : u32;
+
+// locals
+
+
+// structs
+
+
+// uniforms
+@binding( 1 ) @group( 0 ) var nodeUniform1 : texture_2d<f32>;
+
+struct NodeBuffer_30119Struct {
+	value : array< vec4<f32> >
+};
+@binding( 0 ) @group( 0 )
+var<storage, read_write> NodeBuffer_30119 : NodeBuffer_30119Struct;
+
+struct NodeBuffer_30255Struct {
+	value : array< vec4<f32> >
+};
+@binding( 2 ) @group( 0 )
+var<storage, read_write> NodeBuffer_30255 : NodeBuffer_30255Struct;
+
+struct objectStruct {
+	nodeUniform3 : u32
+};
+@binding( 3 ) @group( 0 )
+var<uniform> object : objectStruct;
+
+// vars
+var<private> nodeVar0 : vec4<f32>;
+var<private> nodeVar1 : vec3<f32>;
+var<private> nodeVar2 : f32;
+var<private> nodeVar3 : f32;
+var<private> nodeVar4 : u32;
+var<private> nodeVar5 : i32;
+var<private> nodeVar6 : i32;
+var<private> nodeVar7 : vec4<f32>;
+var<private> nodeVar8 : i32;
+var<private> nodeVar9 : i32;
+var<private> nodeVar10 : vec4<f32>;
+var<private> nodeVar11 : vec3<f32>;
+var<private> nodeVar12 : f32;
+var<private> nodeVar13 : f32;
+var<private> nodeVar14 : bool;
+var<private> nodeVar15 : f32;
+var<private> nodeVar16 : f32;
+var<private> nodeVar17 : f32;
+var<private> nodeVar18 : vec3<f32>;
+var<private> nodeVar19 : i32;
+var<private> nodeVar20 : i32;
+var<private> nodeVar21 : vec4<f32>;
+var<private> nodeVar22 : vec3<f32>;
+var<private> nodeVar23 : f32;
+var<private> nodeVar24 : f32;
+var<private> nodeVar25 : bool;
+var<private> nodeVar26 : f32;
+var<private> nodeVar27 : f32;
+var<private> nodeVar28 : f32;
+var<private> nodeVar29 : vec3<f32>;
+var<private> nodeVar30 : i32;
+var<private> nodeVar31 : i32;
+var<private> nodeVar32 : vec4<f32>;
+var<private> nodeVar33 : vec3<f32>;
+var<private> nodeVar34 : f32;
+var<private> nodeVar35 : bool;
+var<private> nodeVar36 : f32;
+var<private> nodeVar37 : f32;
+var<private> nodeVar38 : f32;
+var<private> nodeVar39 : vec3<f32>;
+var<private> nodeVar40 : i32;
+var<private> nodeVar41 : i32;
+var<private> nodeVar42 : vec4<f32>;
+var<private> nodeVar43 : vec3<f32>;
+var<private> nodeVar44 : f32;
+var<private> nodeVar45 : bool;
+var<private> nodeVar46 : f32;
+var<private> nodeVar47 : f32;
+var<private> nodeVar48 : f32;
+var<private> nodeVar49 : vec3<f32>;
+var<private> nodeVar50 : u32;
+var<private> nodeVar51 : i32;
+var<private> nodeVar52 : i32;
+var<private> nodeVar53 : vec4<f32>;
+var<private> nodeVar54 : i32;
+var<private> nodeVar55 : i32;
+var<private> nodeVar56 : vec4<f32>;
+var<private> nodeVar57 : vec3<f32>;
+var<private> nodeVar58 : f32;
+var<private> nodeVar59 : f32;
+var<private> nodeVar60 : bool;
+var<private> nodeVar61 : f32;
+var<private> nodeVar62 : f32;
+var<private> nodeVar63 : f32;
+var<private> nodeVar64 : vec3<f32>;
+var<private> nodeVar65 : i32;
+var<private> nodeVar66 : i32;
+var<private> nodeVar67 : vec4<f32>;
+var<private> nodeVar68 : vec3<f32>;
+var<private> nodeVar69 : f32;
+var<private> nodeVar70 : f32;
+var<private> nodeVar71 : bool;
+var<private> nodeVar72 : f32;
+var<private> nodeVar73 : f32;
+var<private> nodeVar74 : f32;
+var<private> nodeVar75 : vec3<f32>;
+var<private> nodeVar76 : i32;
+var<private> nodeVar77 : i32;
+var<private> nodeVar78 : vec4<f32>;
+var<private> nodeVar79 : vec3<f32>;
+var<private> nodeVar80 : f32;
+var<private> nodeVar81 : bool;
+var<private> nodeVar82 : f32;
+var<private> nodeVar83 : f32;
+var<private> nodeVar84 : f32;
+var<private> nodeVar85 : vec3<f32>;
+var<private> nodeVar86 : i32;
+var<private> nodeVar87 : i32;
+var<private> nodeVar88 : vec4<f32>;
+var<private> nodeVar89 : vec3<f32>;
+var<private> nodeVar90 : f32;
+var<private> nodeVar91 : bool;
+var<private> nodeVar92 : f32;
+var<private> nodeVar93 : f32;
+var<private> nodeVar94 : f32;
+var<private> nodeVar95 : vec3<f32>;
+var<private> nodeVar96 : u32;
+var<private> nodeVar97 : i32;
+var<private> nodeVar98 : i32;
+var<private> nodeVar99 : vec4<f32>;
+var<private> nodeVar100 : i32;
+var<private> nodeVar101 : i32;
+var<private> nodeVar102 : vec4<f32>;
+var<private> nodeVar103 : vec3<f32>;
+var<private> nodeVar104 : f32;
+var<private> nodeVar105 : f32;
+var<private> nodeVar106 : bool;
+var<private> nodeVar107 : f32;
+var<private> nodeVar108 : f32;
+var<private> nodeVar109 : f32;
+var<private> nodeVar110 : vec3<f32>;
+var<private> nodeVar111 : i32;
+var<private> nodeVar112 : i32;
+var<private> nodeVar113 : vec4<f32>;
+var<private> nodeVar114 : vec3<f32>;
+var<private> nodeVar115 : f32;
+var<private> nodeVar116 : f32;
+var<private> nodeVar117 : bool;
+var<private> nodeVar118 : f32;
+var<private> nodeVar119 : f32;
+var<private> nodeVar120 : f32;
+var<private> nodeVar121 : vec3<f32>;
+var<private> nodeVar122 : i32;
+var<private> nodeVar123 : i32;
+var<private> nodeVar124 : vec4<f32>;
+var<private> nodeVar125 : vec3<f32>;
+var<private> nodeVar126 : f32;
+var<private> nodeVar127 : bool;
+var<private> nodeVar128 : f32;
+var<private> nodeVar129 : f32;
+var<private> nodeVar130 : f32;
+var<private> nodeVar131 : vec3<f32>;
+var<private> nodeVar132 : i32;
+var<private> nodeVar133 : i32;
+var<private> nodeVar134 : vec4<f32>;
+var<private> nodeVar135 : vec3<f32>;
+var<private> nodeVar136 : f32;
+var<private> nodeVar137 : bool;
+var<private> nodeVar138 : f32;
+var<private> nodeVar139 : f32;
+var<private> nodeVar140 : f32;
+var<private> nodeVar141 : vec3<f32>;
+var<private> nodeVar142 : u32;
+var<private> nodeVar143 : i32;
+var<private> nodeVar144 : i32;
+var<private> nodeVar145 : vec4<f32>;
+var<private> nodeVar146 : i32;
+var<private> nodeVar147 : i32;
+var<private> nodeVar148 : vec4<f32>;
+var<private> nodeVar149 : vec3<f32>;
+var<private> nodeVar150 : f32;
+var<private> nodeVar151 : f32;
+var<private> nodeVar152 : bool;
+var<private> nodeVar153 : f32;
+var<private> nodeVar154 : f32;
+var<private> nodeVar155 : f32;
+var<private> nodeVar156 : vec3<f32>;
+var<private> nodeVar157 : i32;
+var<private> nodeVar158 : i32;
+var<private> nodeVar159 : vec4<f32>;
+var<private> nodeVar160 : vec3<f32>;
+var<private> nodeVar161 : f32;
+var<private> nodeVar162 : f32;
+var<private> nodeVar163 : bool;
+var<private> nodeVar164 : f32;
+var<private> nodeVar165 : f32;
+var<private> nodeVar166 : f32;
+var<private> nodeVar167 : vec3<f32>;
+var<private> nodeVar168 : i32;
+var<private> nodeVar169 : i32;
+var<private> nodeVar170 : vec4<f32>;
+var<private> nodeVar171 : vec3<f32>;
+var<private> nodeVar172 : f32;
+var<private> nodeVar173 : bool;
+var<private> nodeVar174 : f32;
+var<private> nodeVar175 : f32;
+var<private> nodeVar176 : f32;
+var<private> nodeVar177 : vec3<f32>;
+var<private> nodeVar178 : i32;
+var<private> nodeVar179 : i32;
+var<private> nodeVar180 : vec4<f32>;
+var<private> nodeVar181 : vec3<f32>;
+var<private> nodeVar182 : f32;
+var<private> nodeVar183 : bool;
+var<private> nodeVar184 : f32;
+var<private> nodeVar185 : f32;
+var<private> nodeVar186 : f32;
+var<private> nodeVar187 : vec3<f32>;
+
+// codes
+
+
+@compute @workgroup_size( 64, 1, 1 )
+fn main( @builtin( global_invocation_id ) globalId : vec3<u32>,
+	@builtin( workgroup_id ) workgroupId : vec3<u32>,
+	@builtin( local_invocation_id ) localId : vec3<u32>,
+	@builtin( num_workgroups ) numWorkgroups : vec3<u32>,
+	@builtin( subgroup_size ) subgroupSize : u32 ) {
+
+	// local vars
+	
+
+	// system
+	instanceIndex = globalId.x
+		+ globalId.y * ( 64 * numWorkgroups.x )
+		+ globalId.z * ( 64 * numWorkgroups.x ) * ( 1 * numWorkgroups.y );
+
+	// flow
+	// code
+
+	if ( instanceIndex >= object.nodeUniform3 ) { return; }
+
+	nodeVar0 = NodeBuffer_30119.value[ instanceIndex ];
+	nodeVar1 = nodeVar0.xyz;
+	nodeVar2 = nodeVar0.w;
+	nodeVar3 = 1.0;
+
+	if ( ( ( f32( instanceIndex ) >= 0.0 ) && ( f32( instanceIndex ) < 342.0 ) ) ) {
+
+		nodeVar3 = 1.0;
+		
+
+	}
+
+
+	if ( ( ( f32( instanceIndex ) >= 342.0 ) && ( f32( instanceIndex ) < 684.0 ) ) ) {
+
+		nodeVar3 = 1.0;
+		
+
+	}
+
+
+	if ( ( ( f32( instanceIndex ) >= 684.0 ) && ( f32( instanceIndex ) < 864.0 ) ) ) {
+
+		nodeVar3 = 0.9988340136243056;
+		nodeVar4 = ( instanceIndex - 684u );
+		nodeVar5 = ( i32( ( nodeVar4 % 30u ) ) + 49 );
+		nodeVar6 = ( i32( ( nodeVar4 / 30u ) ) + 83 );
+		nodeVar7 = textureLoad( nodeUniform1, vec2<i32>( nodeVar5, nodeVar6 ), u32( 0u ) );
+
+		if ( ( u32( round( ( nodeVar7.x * 255.0 ) ) ) == 3u ) ) {
+
+			nodeVar8 = ( nodeVar5 + -1 );
+			nodeVar9 = ( nodeVar6 + 0 );
+
+			if ( ( ( ( ( f32( nodeVar8 ) >= 49.0 ) && ( f32( nodeVar8 ) < 79.0 ) ) && ( f32( nodeVar9 ) >= 83.0 ) ) && ( f32( nodeVar9 ) < 89.0 ) ) ) {
+
+				nodeVar10 = textureLoad( nodeUniform1, vec2<i32>( nodeVar8, nodeVar9 ), u32( 0u ) );
+
+				if ( ( u32( round( ( nodeVar10.x * 255.0 ) ) ) == 3u ) ) {
+
+					nodeVar12 = dot( nodeVar0.xyz, vec3<f32>( 1.0, 1.0, 1.0 ) );
+					nodeVar13 = dot( NodeBuffer_30119.value[ u32( ( ( ( ( nodeVar9 - 83 ) * 30 ) + ( nodeVar8 - 49 ) ) + 684 ) ) ].xyz, vec3<f32>( 1.0, 1.0, 1.0 ) );
+					nodeVar14 = ( nodeVar12 >= nodeVar13 );
+
+					if ( nodeVar14 ) {
+
+						nodeVar11 = nodeVar0.xyz;
+
+					} else {
+
+						nodeVar11 = NodeBuffer_30119.value[ u32( ( ( ( ( nodeVar9 - 83 ) * 30 ) + ( nodeVar8 - 49 ) ) + 684 ) ) ].xyz;
+
+					}
+
+
+					if ( nodeVar14 ) {
+
+						nodeVar15 = nodeVar12;
+
+					} else {
+
+						nodeVar15 = nodeVar13;
+
+					}
+
+					nodeVar16 = clamp( ( nodeVar11.z / max( ( nodeVar15 * 0.195 ), 1e-20 ) ), 0.0, 1.0 );
+
+					if ( nodeVar14 ) {
+
+						nodeVar17 = -1.0;
+
+					} else {
+
+						nodeVar17 = 1.0;
+
+					}
+
+					nodeVar18 = ( nodeVar11 * vec3<f32>( ( ( ( min( ( ( nodeVar16 * nodeVar16 ) * 0.00011796479999999996 ), 0.24 ) * abs( ( nodeVar12 - nodeVar13 ) ) ) / max( nodeVar15, 1e-20 ) ) * nodeVar17 ) ) );
+					nodeVar1 = ( nodeVar1 + nodeVar18 );
+					nodeVar2 = ( nodeVar2 + nodeVar18.z );
+					
+
+				}
+
+				
+
+			}
+
+			nodeVar19 = ( nodeVar5 + 1 );
+			nodeVar20 = ( nodeVar6 + 0 );
+
+			if ( ( ( ( ( f32( nodeVar19 ) >= 49.0 ) && ( f32( nodeVar19 ) < 79.0 ) ) && ( f32( nodeVar20 ) >= 83.0 ) ) && ( f32( nodeVar20 ) < 89.0 ) ) ) {
+
+				nodeVar21 = textureLoad( nodeUniform1, vec2<i32>( nodeVar19, nodeVar20 ), u32( 0u ) );
+
+				if ( ( u32( round( ( nodeVar21.x * 255.0 ) ) ) == 3u ) ) {
+
+					nodeVar23 = dot( nodeVar0.xyz, vec3<f32>( 1.0, 1.0, 1.0 ) );
+					nodeVar24 = dot( NodeBuffer_30119.value[ u32( ( ( ( ( nodeVar20 - 83 ) * 30 ) + ( nodeVar19 - 49 ) ) + 684 ) ) ].xyz, vec3<f32>( 1.0, 1.0, 1.0 ) );
+					nodeVar25 = ( nodeVar23 >= nodeVar24 );
+
+					if ( nodeVar25 ) {
+
+						nodeVar22 = nodeVar0.xyz;
+
+					} else {
+
+						nodeVar22 = NodeBuffer_30119.value[ u32( ( ( ( ( nodeVar20 - 83 ) * 30 ) + ( nodeVar19 - 49 ) ) + 684 ) ) ].xyz;
+
+					}
+
+
+					if ( nodeVar25 ) {
+
+						nodeVar26 = nodeVar23;
+
+					} else {
+
+						nodeVar26 = nodeVar24;
+
+					}
+
+					nodeVar27 = clamp( ( nodeVar22.z / max( ( nodeVar26 * 0.195 ), 1e-20 ) ), 0.0, 1.0 );
+
+					if ( nodeVar25 ) {
+
+						nodeVar28 = -1.0;
+
+					} else {
+
+						nodeVar28 = 1.0;
+
+					}
+
+					nodeVar29 = ( nodeVar22 * vec3<f32>( ( ( ( min( ( ( nodeVar27 * nodeVar27 ) * 0.00011796479999999996 ), 0.24 ) * abs( ( nodeVar23 - nodeVar24 ) ) ) / max( nodeVar26, 1e-20 ) ) * nodeVar28 ) ) );
+					nodeVar1 = ( nodeVar1 + nodeVar29 );
+					nodeVar2 = ( nodeVar2 + nodeVar29.z );
+					
+
+				}
+
+				
+
+			}
+
+			nodeVar30 = ( nodeVar5 + 0 );
+			nodeVar31 = ( nodeVar6 + -1 );
+
+			if ( ( ( ( ( f32( nodeVar30 ) >= 49.0 ) && ( f32( nodeVar30 ) < 79.0 ) ) && ( f32( nodeVar31 ) >= 83.0 ) ) && ( f32( nodeVar31 ) < 89.0 ) ) ) {
+
+				nodeVar32 = textureLoad( nodeUniform1, vec2<i32>( nodeVar30, nodeVar31 ), u32( 0u ) );
+
+				if ( ( u32( round( ( nodeVar32.x * 255.0 ) ) ) == 3u ) ) {
+
+					nodeVar34 = dot( NodeBuffer_30119.value[ u32( ( ( ( ( nodeVar31 - 83 ) * 30 ) + ( nodeVar30 - 49 ) ) + 684 ) ) ].xyz, vec3<f32>( 1.0, 1.0, 1.0 ) );
+					nodeVar35 = ( nodeVar23 >= nodeVar34 );
+
+					if ( nodeVar35 ) {
+
+						nodeVar33 = nodeVar0.xyz;
+
+					} else {
+
+						nodeVar33 = NodeBuffer_30119.value[ u32( ( ( ( ( nodeVar31 - 83 ) * 30 ) + ( nodeVar30 - 49 ) ) + 684 ) ) ].xyz;
+
+					}
+
+
+					if ( nodeVar35 ) {
+
+						nodeVar36 = nodeVar23;
+
+					} else {
+
+						nodeVar36 = nodeVar34;
+
+					}
+
+					nodeVar37 = clamp( ( nodeVar33.z / max( ( nodeVar36 * 0.195 ), 1e-20 ) ), 0.0, 1.0 );
+
+					if ( nodeVar35 ) {
+
+						nodeVar38 = -1.0;
+
+					} else {
+
+						nodeVar38 = 1.0;
+
+					}
+
+					nodeVar39 = ( nodeVar33 * vec3<f32>( ( ( ( min( ( ( nodeVar37 * nodeVar37 ) * 0.00011796479999999996 ), 0.24 ) * abs( ( nodeVar23 - nodeVar34 ) ) ) / max( nodeVar36, 1e-20 ) ) * nodeVar38 ) ) );
+					nodeVar1 = ( nodeVar1 + nodeVar39 );
+					nodeVar2 = ( nodeVar2 + nodeVar39.z );
+					
+
+				}
+
+				
+
+			}
+
+			nodeVar40 = ( nodeVar5 + 0 );
+			nodeVar41 = ( nodeVar6 + 1 );
+
+			if ( ( ( ( ( f32( nodeVar40 ) >= 49.0 ) && ( f32( nodeVar40 ) < 79.0 ) ) && ( f32( nodeVar41 ) >= 83.0 ) ) && ( f32( nodeVar41 ) < 89.0 ) ) ) {
+
+				nodeVar42 = textureLoad( nodeUniform1, vec2<i32>( nodeVar40, nodeVar41 ), u32( 0u ) );
+
+				if ( ( u32( round( ( nodeVar42.x * 255.0 ) ) ) == 3u ) ) {
+
+					nodeVar44 = dot( NodeBuffer_30119.value[ u32( ( ( ( ( nodeVar41 - 83 ) * 30 ) + ( nodeVar40 - 49 ) ) + 684 ) ) ].xyz, vec3<f32>( 1.0, 1.0, 1.0 ) );
+					nodeVar45 = ( nodeVar23 >= nodeVar44 );
+
+					if ( nodeVar45 ) {
+
+						nodeVar43 = nodeVar0.xyz;
+
+					} else {
+
+						nodeVar43 = NodeBuffer_30119.value[ u32( ( ( ( ( nodeVar41 - 83 ) * 30 ) + ( nodeVar40 - 49 ) ) + 684 ) ) ].xyz;
+
+					}
+
+
+					if ( nodeVar45 ) {
+
+						nodeVar46 = nodeVar23;
+
+					} else {
+
+						nodeVar46 = nodeVar44;
+
+					}
+
+					nodeVar47 = clamp( ( nodeVar43.z / max( ( nodeVar46 * 0.195 ), 1e-20 ) ), 0.0, 1.0 );
+
+					if ( nodeVar45 ) {
+
+						nodeVar48 = -1.0;
+
+					} else {
+
+						nodeVar48 = 1.0;
+
+					}
+
+					nodeVar49 = ( nodeVar43 * vec3<f32>( ( ( ( min( ( ( nodeVar47 * nodeVar47 ) * 0.00011796479999999996 ), 0.24 ) * abs( ( nodeVar23 - nodeVar44 ) ) ) / max( nodeVar46, 1e-20 ) ) * nodeVar48 ) ) );
+					nodeVar1 = ( nodeVar1 + nodeVar49 );
+					nodeVar2 = ( nodeVar2 + nodeVar49.z );
+					
+
+				}
+
+				
+
+			}
+
+			
+
+		}
+
+		
+
+	}
+
+
+	if ( ( ( f32( instanceIndex ) >= 864.0 ) && ( f32( instanceIndex ) < 1014.0 ) ) ) {
+
+		nodeVar3 = 0.9988340136243056;
+		nodeVar50 = ( instanceIndex - 864u );
+		nodeVar51 = ( i32( ( nodeVar50 % 30u ) ) + 49 );
+		nodeVar52 = ( i32( ( nodeVar50 / 30u ) ) + 89 );
+		nodeVar53 = textureLoad( nodeUniform1, vec2<i32>( nodeVar51, nodeVar52 ), u32( 0u ) );
+
+		if ( ( u32( round( ( nodeVar53.x * 255.0 ) ) ) == 4u ) ) {
+
+			nodeVar54 = ( nodeVar51 + -1 );
+			nodeVar55 = ( nodeVar52 + 0 );
+
+			if ( ( ( ( ( f32( nodeVar54 ) >= 49.0 ) && ( f32( nodeVar54 ) < 79.0 ) ) && ( f32( nodeVar55 ) >= 89.0 ) ) && ( f32( nodeVar55 ) < 94.0 ) ) ) {
+
+				nodeVar56 = textureLoad( nodeUniform1, vec2<i32>( nodeVar54, nodeVar55 ), u32( 0u ) );
+
+				if ( ( u32( round( ( nodeVar56.x * 255.0 ) ) ) == 4u ) ) {
+
+					nodeVar58 = dot( nodeVar0.xyz, vec3<f32>( 1.0, 1.0, 1.0 ) );
+					nodeVar59 = dot( NodeBuffer_30119.value[ u32( ( ( ( ( nodeVar55 - 89 ) * 30 ) + ( nodeVar54 - 49 ) ) + 864 ) ) ].xyz, vec3<f32>( 1.0, 1.0, 1.0 ) );
+					nodeVar60 = ( nodeVar58 >= nodeVar59 );
+
+					if ( nodeVar60 ) {
+
+						nodeVar57 = nodeVar0.xyz;
+
+					} else {
+
+						nodeVar57 = NodeBuffer_30119.value[ u32( ( ( ( ( nodeVar55 - 89 ) * 30 ) + ( nodeVar54 - 49 ) ) + 864 ) ) ].xyz;
+
+					}
+
+
+					if ( nodeVar60 ) {
+
+						nodeVar61 = nodeVar58;
+
+					} else {
+
+						nodeVar61 = nodeVar59;
+
+					}
+
+					nodeVar62 = clamp( ( nodeVar57.z / max( ( nodeVar61 * 0.195 ), 1e-20 ) ), 0.0, 1.0 );
+
+					if ( nodeVar60 ) {
+
+						nodeVar63 = -1.0;
+
+					} else {
+
+						nodeVar63 = 1.0;
+
+					}
+
+					nodeVar64 = ( nodeVar57 * vec3<f32>( ( ( ( min( ( ( nodeVar62 * nodeVar62 ) * 0.00011796479999999996 ), 0.24 ) * abs( ( nodeVar58 - nodeVar59 ) ) ) / max( nodeVar61, 1e-20 ) ) * nodeVar63 ) ) );
+					nodeVar1 = ( nodeVar1 + nodeVar64 );
+					nodeVar2 = ( nodeVar2 + nodeVar64.z );
+					
+
+				}
+
+				
+
+			}
+
+			nodeVar65 = ( nodeVar51 + 1 );
+			nodeVar66 = ( nodeVar52 + 0 );
+
+			if ( ( ( ( ( f32( nodeVar65 ) >= 49.0 ) && ( f32( nodeVar65 ) < 79.0 ) ) && ( f32( nodeVar66 ) >= 89.0 ) ) && ( f32( nodeVar66 ) < 94.0 ) ) ) {
+
+				nodeVar67 = textureLoad( nodeUniform1, vec2<i32>( nodeVar65, nodeVar66 ), u32( 0u ) );
+
+				if ( ( u32( round( ( nodeVar67.x * 255.0 ) ) ) == 4u ) ) {
+
+					nodeVar69 = dot( nodeVar0.xyz, vec3<f32>( 1.0, 1.0, 1.0 ) );
+					nodeVar70 = dot( NodeBuffer_30119.value[ u32( ( ( ( ( nodeVar66 - 89 ) * 30 ) + ( nodeVar65 - 49 ) ) + 864 ) ) ].xyz, vec3<f32>( 1.0, 1.0, 1.0 ) );
+					nodeVar71 = ( nodeVar69 >= nodeVar70 );
+
+					if ( nodeVar71 ) {
+
+						nodeVar68 = nodeVar0.xyz;
+
+					} else {
+
+						nodeVar68 = NodeBuffer_30119.value[ u32( ( ( ( ( nodeVar66 - 89 ) * 30 ) + ( nodeVar65 - 49 ) ) + 864 ) ) ].xyz;
+
+					}
+
+
+					if ( nodeVar71 ) {
+
+						nodeVar72 = nodeVar69;
+
+					} else {
+
+						nodeVar72 = nodeVar70;
+
+					}
+
+					nodeVar73 = clamp( ( nodeVar68.z / max( ( nodeVar72 * 0.195 ), 1e-20 ) ), 0.0, 1.0 );
+
+					if ( nodeVar71 ) {
+
+						nodeVar74 = -1.0;
+
+					} else {
+
+						nodeVar74 = 1.0;
+
+					}
+
+					nodeVar75 = ( nodeVar68 * vec3<f32>( ( ( ( min( ( ( nodeVar73 * nodeVar73 ) * 0.00011796479999999996 ), 0.24 ) * abs( ( nodeVar69 - nodeVar70 ) ) ) / max( nodeVar72, 1e-20 ) ) * nodeVar74 ) ) );
+					nodeVar1 = ( nodeVar1 + nodeVar75 );
+					nodeVar2 = ( nodeVar2 + nodeVar75.z );
+					
+
+				}
+
+				
+
+			}
+
+			nodeVar76 = ( nodeVar51 + 0 );
+			nodeVar77 = ( nodeVar52 + -1 );
+
+			if ( ( ( ( ( f32( nodeVar76 ) >= 49.0 ) && ( f32( nodeVar76 ) < 79.0 ) ) && ( f32( nodeVar77 ) >= 89.0 ) ) && ( f32( nodeVar77 ) < 94.0 ) ) ) {
+
+				nodeVar78 = textureLoad( nodeUniform1, vec2<i32>( nodeVar76, nodeVar77 ), u32( 0u ) );
+
+				if ( ( u32( round( ( nodeVar78.x * 255.0 ) ) ) == 4u ) ) {
+
+					nodeVar80 = dot( NodeBuffer_30119.value[ u32( ( ( ( ( nodeVar77 - 89 ) * 30 ) + ( nodeVar76 - 49 ) ) + 864 ) ) ].xyz, vec3<f32>( 1.0, 1.0, 1.0 ) );
+					nodeVar81 = ( nodeVar69 >= nodeVar80 );
+
+					if ( nodeVar81 ) {
+
+						nodeVar79 = nodeVar0.xyz;
+
+					} else {
+
+						nodeVar79 = NodeBuffer_30119.value[ u32( ( ( ( ( nodeVar77 - 89 ) * 30 ) + ( nodeVar76 - 49 ) ) + 864 ) ) ].xyz;
+
+					}
+
+
+					if ( nodeVar81 ) {
+
+						nodeVar82 = nodeVar69;
+
+					} else {
+
+						nodeVar82 = nodeVar80;
+
+					}
+
+					nodeVar83 = clamp( ( nodeVar79.z / max( ( nodeVar82 * 0.195 ), 1e-20 ) ), 0.0, 1.0 );
+
+					if ( nodeVar81 ) {
+
+						nodeVar84 = -1.0;
+
+					} else {
+
+						nodeVar84 = 1.0;
+
+					}
+
+					nodeVar85 = ( nodeVar79 * vec3<f32>( ( ( ( min( ( ( nodeVar83 * nodeVar83 ) * 0.00011796479999999996 ), 0.24 ) * abs( ( nodeVar69 - nodeVar80 ) ) ) / max( nodeVar82, 1e-20 ) ) * nodeVar84 ) ) );
+					nodeVar1 = ( nodeVar1 + nodeVar85 );
+					nodeVar2 = ( nodeVar2 + nodeVar85.z );
+					
+
+				}
+
+				
+
+			}
+
+			nodeVar86 = ( nodeVar51 + 0 );
+			nodeVar87 = ( nodeVar52 + 1 );
+
+			if ( ( ( ( ( f32( nodeVar86 ) >= 49.0 ) && ( f32( nodeVar86 ) < 79.0 ) ) && ( f32( nodeVar87 ) >= 89.0 ) ) && ( f32( nodeVar87 ) < 94.0 ) ) ) {
+
+				nodeVar88 = textureLoad( nodeUniform1, vec2<i32>( nodeVar86, nodeVar87 ), u32( 0u ) );
+
+				if ( ( u32( round( ( nodeVar88.x * 255.0 ) ) ) == 4u ) ) {
+
+					nodeVar90 = dot( NodeBuffer_30119.value[ u32( ( ( ( ( nodeVar87 - 89 ) * 30 ) + ( nodeVar86 - 49 ) ) + 864 ) ) ].xyz, vec3<f32>( 1.0, 1.0, 1.0 ) );
+					nodeVar91 = ( nodeVar69 >= nodeVar90 );
+
+					if ( nodeVar91 ) {
+
+						nodeVar89 = nodeVar0.xyz;
+
+					} else {
+
+						nodeVar89 = NodeBuffer_30119.value[ u32( ( ( ( ( nodeVar87 - 89 ) * 30 ) + ( nodeVar86 - 49 ) ) + 864 ) ) ].xyz;
+
+					}
+
+
+					if ( nodeVar91 ) {
+
+						nodeVar92 = nodeVar69;
+
+					} else {
+
+						nodeVar92 = nodeVar90;
+
+					}
+
+					nodeVar93 = clamp( ( nodeVar89.z / max( ( nodeVar92 * 0.195 ), 1e-20 ) ), 0.0, 1.0 );
+
+					if ( nodeVar91 ) {
+
+						nodeVar94 = -1.0;
+
+					} else {
+
+						nodeVar94 = 1.0;
+
+					}
+
+					nodeVar95 = ( nodeVar89 * vec3<f32>( ( ( ( min( ( ( nodeVar93 * nodeVar93 ) * 0.00011796479999999996 ), 0.24 ) * abs( ( nodeVar69 - nodeVar90 ) ) ) / max( nodeVar92, 1e-20 ) ) * nodeVar94 ) ) );
+					nodeVar1 = ( nodeVar1 + nodeVar95 );
+					nodeVar2 = ( nodeVar2 + nodeVar95.z );
+					
+
+				}
+
+				
+
+			}
+
+			
+
+		}
+
+		
+
+	}
+
+
+	if ( ( ( f32( instanceIndex ) >= 1014.0 ) && ( f32( instanceIndex ) < 1194.0 ) ) ) {
+
+		nodeVar3 = 0.9996000799893344;
+		nodeVar96 = ( instanceIndex - 1014u );
+		nodeVar97 = ( i32( ( nodeVar96 % 30u ) ) + 49 );
+		nodeVar98 = ( i32( ( nodeVar96 / 30u ) ) + 83 );
+		nodeVar99 = textureLoad( nodeUniform1, vec2<i32>( nodeVar97, nodeVar98 ), u32( 0u ) );
+
+		if ( ( u32( round( ( nodeVar99.x * 255.0 ) ) ) == 3u ) ) {
+
+			nodeVar100 = ( nodeVar97 + -1 );
+			nodeVar101 = ( nodeVar98 + 0 );
+
+			if ( ( ( ( ( f32( nodeVar100 ) >= 49.0 ) && ( f32( nodeVar100 ) < 79.0 ) ) && ( f32( nodeVar101 ) >= 83.0 ) ) && ( f32( nodeVar101 ) < 89.0 ) ) ) {
+
+				nodeVar102 = textureLoad( nodeUniform1, vec2<i32>( nodeVar100, nodeVar101 ), u32( 0u ) );
+
+				if ( ( u32( round( ( nodeVar102.x * 255.0 ) ) ) == 3u ) ) {
+
+					nodeVar104 = dot( nodeVar0.xyz, vec3<f32>( 1.0, 1.0, 1.0 ) );
+					nodeVar105 = dot( NodeBuffer_30119.value[ u32( ( ( ( ( nodeVar101 - 83 ) * 30 ) + ( nodeVar100 - 49 ) ) + 1014 ) ) ].xyz, vec3<f32>( 1.0, 1.0, 1.0 ) );
+					nodeVar106 = ( nodeVar104 >= nodeVar105 );
+
+					if ( nodeVar106 ) {
+
+						nodeVar103 = nodeVar0.xyz;
+
+					} else {
+
+						nodeVar103 = NodeBuffer_30119.value[ u32( ( ( ( ( nodeVar101 - 83 ) * 30 ) + ( nodeVar100 - 49 ) ) + 1014 ) ) ].xyz;
+
+					}
+
+
+					if ( nodeVar106 ) {
+
+						nodeVar107 = nodeVar104;
+
+					} else {
+
+						nodeVar107 = nodeVar105;
+
+					}
+
+					nodeVar108 = clamp( ( nodeVar103.z / max( ( nodeVar107 * 0.5850000000000001 ), 1e-20 ) ), 0.0, 1.0 );
+
+					if ( nodeVar106 ) {
+
+						nodeVar109 = -1.0;
+
+					} else {
+
+						nodeVar109 = 1.0;
+
+					}
+
+					nodeVar110 = ( nodeVar103 * vec3<f32>( ( ( ( min( ( ( nodeVar108 * nodeVar108 ) * 0.0014854826666666665 ), 0.24 ) * abs( ( nodeVar104 - nodeVar105 ) ) ) / max( nodeVar107, 1e-20 ) ) * nodeVar109 ) ) );
+					nodeVar1 = ( nodeVar1 + nodeVar110 );
+					nodeVar2 = ( nodeVar2 + nodeVar110.z );
+					
+
+				}
+
+				
+
+			}
+
+			nodeVar111 = ( nodeVar97 + 1 );
+			nodeVar112 = ( nodeVar98 + 0 );
+
+			if ( ( ( ( ( f32( nodeVar111 ) >= 49.0 ) && ( f32( nodeVar111 ) < 79.0 ) ) && ( f32( nodeVar112 ) >= 83.0 ) ) && ( f32( nodeVar112 ) < 89.0 ) ) ) {
+
+				nodeVar113 = textureLoad( nodeUniform1, vec2<i32>( nodeVar111, nodeVar112 ), u32( 0u ) );
+
+				if ( ( u32( round( ( nodeVar113.x * 255.0 ) ) ) == 3u ) ) {
+
+					nodeVar115 = dot( nodeVar0.xyz, vec3<f32>( 1.0, 1.0, 1.0 ) );
+					nodeVar116 = dot( NodeBuffer_30119.value[ u32( ( ( ( ( nodeVar112 - 83 ) * 30 ) + ( nodeVar111 - 49 ) ) + 1014 ) ) ].xyz, vec3<f32>( 1.0, 1.0, 1.0 ) );
+					nodeVar117 = ( nodeVar115 >= nodeVar116 );
+
+					if ( nodeVar117 ) {
+
+						nodeVar114 = nodeVar0.xyz;
+
+					} else {
+
+						nodeVar114 = NodeBuffer_30119.value[ u32( ( ( ( ( nodeVar112 - 83 ) * 30 ) + ( nodeVar111 - 49 ) ) + 1014 ) ) ].xyz;
+
+					}
+
+
+					if ( nodeVar117 ) {
+
+						nodeVar118 = nodeVar115;
+
+					} else {
+
+						nodeVar118 = nodeVar116;
+
+					}
+
+					nodeVar119 = clamp( ( nodeVar114.z / max( ( nodeVar118 * 0.5850000000000001 ), 1e-20 ) ), 0.0, 1.0 );
+
+					if ( nodeVar117 ) {
+
+						nodeVar120 = -1.0;
+
+					} else {
+
+						nodeVar120 = 1.0;
+
+					}
+
+					nodeVar121 = ( nodeVar114 * vec3<f32>( ( ( ( min( ( ( nodeVar119 * nodeVar119 ) * 0.0014854826666666665 ), 0.24 ) * abs( ( nodeVar115 - nodeVar116 ) ) ) / max( nodeVar118, 1e-20 ) ) * nodeVar120 ) ) );
+					nodeVar1 = ( nodeVar1 + nodeVar121 );
+					nodeVar2 = ( nodeVar2 + nodeVar121.z );
+					
+
+				}
+
+				
+
+			}
+
+			nodeVar122 = ( nodeVar97 + 0 );
+			nodeVar123 = ( nodeVar98 + -1 );
+
+			if ( ( ( ( ( f32( nodeVar122 ) >= 49.0 ) && ( f32( nodeVar122 ) < 79.0 ) ) && ( f32( nodeVar123 ) >= 83.0 ) ) && ( f32( nodeVar123 ) < 89.0 ) ) ) {
+
+				nodeVar124 = textureLoad( nodeUniform1, vec2<i32>( nodeVar122, nodeVar123 ), u32( 0u ) );
+
+				if ( ( u32( round( ( nodeVar124.x * 255.0 ) ) ) == 3u ) ) {
+
+					nodeVar126 = dot( NodeBuffer_30119.value[ u32( ( ( ( ( nodeVar123 - 83 ) * 30 ) + ( nodeVar122 - 49 ) ) + 1014 ) ) ].xyz, vec3<f32>( 1.0, 1.0, 1.0 ) );
+					nodeVar127 = ( nodeVar115 >= nodeVar126 );
+
+					if ( nodeVar127 ) {
+
+						nodeVar125 = nodeVar0.xyz;
+
+					} else {
+
+						nodeVar125 = NodeBuffer_30119.value[ u32( ( ( ( ( nodeVar123 - 83 ) * 30 ) + ( nodeVar122 - 49 ) ) + 1014 ) ) ].xyz;
+
+					}
+
+
+					if ( nodeVar127 ) {
+
+						nodeVar128 = nodeVar115;
+
+					} else {
+
+						nodeVar128 = nodeVar126;
+
+					}
+
+					nodeVar129 = clamp( ( nodeVar125.z / max( ( nodeVar128 * 0.5850000000000001 ), 1e-20 ) ), 0.0, 1.0 );
+
+					if ( nodeVar127 ) {
+
+						nodeVar130 = -1.0;
+
+					} else {
+
+						nodeVar130 = 1.0;
+
+					}
+
+					nodeVar131 = ( nodeVar125 * vec3<f32>( ( ( ( min( ( ( nodeVar129 * nodeVar129 ) * 0.0014854826666666665 ), 0.24 ) * abs( ( nodeVar115 - nodeVar126 ) ) ) / max( nodeVar128, 1e-20 ) ) * nodeVar130 ) ) );
+					nodeVar1 = ( nodeVar1 + nodeVar131 );
+					nodeVar2 = ( nodeVar2 + nodeVar131.z );
+					
+
+				}
+
+				
+
+			}
+
+			nodeVar132 = ( nodeVar97 + 0 );
+			nodeVar133 = ( nodeVar98 + 1 );
+
+			if ( ( ( ( ( f32( nodeVar132 ) >= 49.0 ) && ( f32( nodeVar132 ) < 79.0 ) ) && ( f32( nodeVar133 ) >= 83.0 ) ) && ( f32( nodeVar133 ) < 89.0 ) ) ) {
+
+				nodeVar134 = textureLoad( nodeUniform1, vec2<i32>( nodeVar132, nodeVar133 ), u32( 0u ) );
+
+				if ( ( u32( round( ( nodeVar134.x * 255.0 ) ) ) == 3u ) ) {
+
+					nodeVar136 = dot( NodeBuffer_30119.value[ u32( ( ( ( ( nodeVar133 - 83 ) * 30 ) + ( nodeVar132 - 49 ) ) + 1014 ) ) ].xyz, vec3<f32>( 1.0, 1.0, 1.0 ) );
+					nodeVar137 = ( nodeVar115 >= nodeVar136 );
+
+					if ( nodeVar137 ) {
+
+						nodeVar135 = nodeVar0.xyz;
+
+					} else {
+
+						nodeVar135 = NodeBuffer_30119.value[ u32( ( ( ( ( nodeVar133 - 83 ) * 30 ) + ( nodeVar132 - 49 ) ) + 1014 ) ) ].xyz;
+
+					}
+
+
+					if ( nodeVar137 ) {
+
+						nodeVar138 = nodeVar115;
+
+					} else {
+
+						nodeVar138 = nodeVar136;
+
+					}
+
+					nodeVar139 = clamp( ( nodeVar135.z / max( ( nodeVar138 * 0.5850000000000001 ), 1e-20 ) ), 0.0, 1.0 );
+
+					if ( nodeVar137 ) {
+
+						nodeVar140 = -1.0;
+
+					} else {
+
+						nodeVar140 = 1.0;
+
+					}
+
+					nodeVar141 = ( nodeVar135 * vec3<f32>( ( ( ( min( ( ( nodeVar139 * nodeVar139 ) * 0.0014854826666666665 ), 0.24 ) * abs( ( nodeVar115 - nodeVar136 ) ) ) / max( nodeVar138, 1e-20 ) ) * nodeVar140 ) ) );
+					nodeVar1 = ( nodeVar1 + nodeVar141 );
+					nodeVar2 = ( nodeVar2 + nodeVar141.z );
+					
+
+				}
+
+				
+
+			}
+
+			
+
+		}
+
+		
+
+	}
+
+
+	if ( ( ( f32( instanceIndex ) >= 1194.0 ) && ( f32( instanceIndex ) < 1344.0 ) ) ) {
+
+		nodeVar3 = 0.9996000799893344;
+		nodeVar142 = ( instanceIndex - 1194u );
+		nodeVar143 = ( i32( ( nodeVar142 % 30u ) ) + 49 );
+		nodeVar144 = ( i32( ( nodeVar142 / 30u ) ) + 89 );
+		nodeVar145 = textureLoad( nodeUniform1, vec2<i32>( nodeVar143, nodeVar144 ), u32( 0u ) );
+
+		if ( ( u32( round( ( nodeVar145.x * 255.0 ) ) ) == 4u ) ) {
+
+			nodeVar146 = ( nodeVar143 + -1 );
+			nodeVar147 = ( nodeVar144 + 0 );
+
+			if ( ( ( ( ( f32( nodeVar146 ) >= 49.0 ) && ( f32( nodeVar146 ) < 79.0 ) ) && ( f32( nodeVar147 ) >= 89.0 ) ) && ( f32( nodeVar147 ) < 94.0 ) ) ) {
+
+				nodeVar148 = textureLoad( nodeUniform1, vec2<i32>( nodeVar146, nodeVar147 ), u32( 0u ) );
+
+				if ( ( u32( round( ( nodeVar148.x * 255.0 ) ) ) == 4u ) ) {
+
+					nodeVar150 = dot( nodeVar0.xyz, vec3<f32>( 1.0, 1.0, 1.0 ) );
+					nodeVar151 = dot( NodeBuffer_30119.value[ u32( ( ( ( ( nodeVar147 - 89 ) * 30 ) + ( nodeVar146 - 49 ) ) + 1194 ) ) ].xyz, vec3<f32>( 1.0, 1.0, 1.0 ) );
+					nodeVar152 = ( nodeVar150 >= nodeVar151 );
+
+					if ( nodeVar152 ) {
+
+						nodeVar149 = nodeVar0.xyz;
+
+					} else {
+
+						nodeVar149 = NodeBuffer_30119.value[ u32( ( ( ( ( nodeVar147 - 89 ) * 30 ) + ( nodeVar146 - 49 ) ) + 1194 ) ) ].xyz;
+
+					}
+
+
+					if ( nodeVar152 ) {
+
+						nodeVar153 = nodeVar150;
+
+					} else {
+
+						nodeVar153 = nodeVar151;
+
+					}
+
+					nodeVar154 = clamp( ( nodeVar149.z / max( ( nodeVar153 * 0.5850000000000001 ), 1e-20 ) ), 0.0, 1.0 );
+
+					if ( nodeVar152 ) {
+
+						nodeVar155 = -1.0;
+
+					} else {
+
+						nodeVar155 = 1.0;
+
+					}
+
+					nodeVar156 = ( nodeVar149 * vec3<f32>( ( ( ( min( ( ( nodeVar154 * nodeVar154 ) * 0.0014854826666666665 ), 0.24 ) * abs( ( nodeVar150 - nodeVar151 ) ) ) / max( nodeVar153, 1e-20 ) ) * nodeVar155 ) ) );
+					nodeVar1 = ( nodeVar1 + nodeVar156 );
+					nodeVar2 = ( nodeVar2 + nodeVar156.z );
+					
+
+				}
+
+				
+
+			}
+
+			nodeVar157 = ( nodeVar143 + 1 );
+			nodeVar158 = ( nodeVar144 + 0 );
+
+			if ( ( ( ( ( f32( nodeVar157 ) >= 49.0 ) && ( f32( nodeVar157 ) < 79.0 ) ) && ( f32( nodeVar158 ) >= 89.0 ) ) && ( f32( nodeVar158 ) < 94.0 ) ) ) {
+
+				nodeVar159 = textureLoad( nodeUniform1, vec2<i32>( nodeVar157, nodeVar158 ), u32( 0u ) );
+
+				if ( ( u32( round( ( nodeVar159.x * 255.0 ) ) ) == 4u ) ) {
+
+					nodeVar161 = dot( nodeVar0.xyz, vec3<f32>( 1.0, 1.0, 1.0 ) );
+					nodeVar162 = dot( NodeBuffer_30119.value[ u32( ( ( ( ( nodeVar158 - 89 ) * 30 ) + ( nodeVar157 - 49 ) ) + 1194 ) ) ].xyz, vec3<f32>( 1.0, 1.0, 1.0 ) );
+					nodeVar163 = ( nodeVar161 >= nodeVar162 );
+
+					if ( nodeVar163 ) {
+
+						nodeVar160 = nodeVar0.xyz;
+
+					} else {
+
+						nodeVar160 = NodeBuffer_30119.value[ u32( ( ( ( ( nodeVar158 - 89 ) * 30 ) + ( nodeVar157 - 49 ) ) + 1194 ) ) ].xyz;
+
+					}
+
+
+					if ( nodeVar163 ) {
+
+						nodeVar164 = nodeVar161;
+
+					} else {
+
+						nodeVar164 = nodeVar162;
+
+					}
+
+					nodeVar165 = clamp( ( nodeVar160.z / max( ( nodeVar164 * 0.5850000000000001 ), 1e-20 ) ), 0.0, 1.0 );
+
+					if ( nodeVar163 ) {
+
+						nodeVar166 = -1.0;
+
+					} else {
+
+						nodeVar166 = 1.0;
+
+					}
+
+					nodeVar167 = ( nodeVar160 * vec3<f32>( ( ( ( min( ( ( nodeVar165 * nodeVar165 ) * 0.0014854826666666665 ), 0.24 ) * abs( ( nodeVar161 - nodeVar162 ) ) ) / max( nodeVar164, 1e-20 ) ) * nodeVar166 ) ) );
+					nodeVar1 = ( nodeVar1 + nodeVar167 );
+					nodeVar2 = ( nodeVar2 + nodeVar167.z );
+					
+
+				}
+
+				
+
+			}
+
+			nodeVar168 = ( nodeVar143 + 0 );
+			nodeVar169 = ( nodeVar144 + -1 );
+
+			if ( ( ( ( ( f32( nodeVar168 ) >= 49.0 ) && ( f32( nodeVar168 ) < 79.0 ) ) && ( f32( nodeVar169 ) >= 89.0 ) ) && ( f32( nodeVar169 ) < 94.0 ) ) ) {
+
+				nodeVar170 = textureLoad( nodeUniform1, vec2<i32>( nodeVar168, nodeVar169 ), u32( 0u ) );
+
+				if ( ( u32( round( ( nodeVar170.x * 255.0 ) ) ) == 4u ) ) {
+
+					nodeVar172 = dot( NodeBuffer_30119.value[ u32( ( ( ( ( nodeVar169 - 89 ) * 30 ) + ( nodeVar168 - 49 ) ) + 1194 ) ) ].xyz, vec3<f32>( 1.0, 1.0, 1.0 ) );
+					nodeVar173 = ( nodeVar161 >= nodeVar172 );
+
+					if ( nodeVar173 ) {
+
+						nodeVar171 = nodeVar0.xyz;
+
+					} else {
+
+						nodeVar171 = NodeBuffer_30119.value[ u32( ( ( ( ( nodeVar169 - 89 ) * 30 ) + ( nodeVar168 - 49 ) ) + 1194 ) ) ].xyz;
+
+					}
+
+
+					if ( nodeVar173 ) {
+
+						nodeVar174 = nodeVar161;
+
+					} else {
+
+						nodeVar174 = nodeVar172;
+
+					}
+
+					nodeVar175 = clamp( ( nodeVar171.z / max( ( nodeVar174 * 0.5850000000000001 ), 1e-20 ) ), 0.0, 1.0 );
+
+					if ( nodeVar173 ) {
+
+						nodeVar176 = -1.0;
+
+					} else {
+
+						nodeVar176 = 1.0;
+
+					}
+
+					nodeVar177 = ( nodeVar171 * vec3<f32>( ( ( ( min( ( ( nodeVar175 * nodeVar175 ) * 0.0014854826666666665 ), 0.24 ) * abs( ( nodeVar161 - nodeVar172 ) ) ) / max( nodeVar174, 1e-20 ) ) * nodeVar176 ) ) );
+					nodeVar1 = ( nodeVar1 + nodeVar177 );
+					nodeVar2 = ( nodeVar2 + nodeVar177.z );
+					
+
+				}
+
+				
+
+			}
+
+			nodeVar178 = ( nodeVar143 + 0 );
+			nodeVar179 = ( nodeVar144 + 1 );
+
+			if ( ( ( ( ( f32( nodeVar178 ) >= 49.0 ) && ( f32( nodeVar178 ) < 79.0 ) ) && ( f32( nodeVar179 ) >= 89.0 ) ) && ( f32( nodeVar179 ) < 94.0 ) ) ) {
+
+				nodeVar180 = textureLoad( nodeUniform1, vec2<i32>( nodeVar178, nodeVar179 ), u32( 0u ) );
+
+				if ( ( u32( round( ( nodeVar180.x * 255.0 ) ) ) == 4u ) ) {
+
+					nodeVar182 = dot( NodeBuffer_30119.value[ u32( ( ( ( ( nodeVar179 - 89 ) * 30 ) + ( nodeVar178 - 49 ) ) + 1194 ) ) ].xyz, vec3<f32>( 1.0, 1.0, 1.0 ) );
+					nodeVar183 = ( nodeVar161 >= nodeVar182 );
+
+					if ( nodeVar183 ) {
+
+						nodeVar181 = nodeVar0.xyz;
+
+					} else {
+
+						nodeVar181 = NodeBuffer_30119.value[ u32( ( ( ( ( nodeVar179 - 89 ) * 30 ) + ( nodeVar178 - 49 ) ) + 1194 ) ) ].xyz;
+
+					}
+
+
+					if ( nodeVar183 ) {
+
+						nodeVar184 = nodeVar161;
+
+					} else {
+
+						nodeVar184 = nodeVar182;
+
+					}
+
+					nodeVar185 = clamp( ( nodeVar181.z / max( ( nodeVar184 * 0.5850000000000001 ), 1e-20 ) ), 0.0, 1.0 );
+
+					if ( nodeVar183 ) {
+
+						nodeVar186 = -1.0;
+
+					} else {
+
+						nodeVar186 = 1.0;
+
+					}
+
+					nodeVar187 = ( nodeVar181 * vec3<f32>( ( ( ( min( ( ( nodeVar185 * nodeVar185 ) * 0.0014854826666666665 ), 0.24 ) * abs( ( nodeVar161 - nodeVar182 ) ) ) / max( nodeVar184, 1e-20 ) ) * nodeVar186 ) ) );
+					nodeVar1 = ( nodeVar1 + nodeVar187 );
+					nodeVar2 = ( nodeVar2 + nodeVar187.z );
+					
+
+				}
+
+				
+
+			}
+
+			
+
+		}
+
+		
+
+	}
+
+	NodeBuffer_30255.value[ instanceIndex ] = vec4<f32>( nodeVar1.xy, ( nodeVar1.z * nodeVar3 ), nodeVar2 );
+
+	
+
+}

@@ -1,0 +1,72 @@
+{
+  "initial": {
+    "ready": true,
+    "busy": false,
+    "error": null,
+    "backend": "WebGPU compute",
+    "strokes": 6,
+    "schema": "0.3.0",
+    "carried": 0,
+    "removed": 0,
+    "cleans": 0
+  },
+  "lifted": {
+    "ready": true,
+    "busy": false,
+    "error": null,
+    "backend": "WebGPU compute",
+    "strokes": 7,
+    "schema": "0.5.0",
+    "carried": 0.0022395131082930675,
+    "removed": 0,
+    "cleans": 0
+  },
+  "transferred": {
+    "ready": true,
+    "busy": false,
+    "error": null,
+    "backend": "WebGPU compute",
+    "strokes": 8,
+    "schema": "0.5.0",
+    "carried": 0.00030459263733462194,
+    "removed": 0,
+    "cleans": 0
+  },
+  "cleaned": {
+    "ready": true,
+    "busy": false,
+    "error": null,
+    "backend": "WebGPU compute",
+    "strokes": 8,
+    "schema": "0.5.0",
+    "carried": 0,
+    "removed": 0.0000012183705493384878,
+    "cleans": 1
+  },
+  "undone": {
+    "ready": true,
+    "busy": false,
+    "error": null,
+    "backend": "WebGPU compute",
+    "strokes": 8,
+    "schema": "0.5.0",
+    "carried": 0.00030459263733462194,
+    "removed": 0,
+    "cleans": 0
+  },
+  "redone": {
+    "ready": true,
+    "busy": false,
+    "error": null,
+    "backend": "WebGPU compute",
+    "strokes": 8,
+    "schema": "0.5.0",
+    "carried": 0,
+    "removed": 0.0000012183705493384878,
+    "cleans": 1
+  },
+  "cleanButton": {
+    "height": 44
+  },
+  "consoleErrors": []
+}

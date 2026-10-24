@@ -1,0 +1,173 @@
+{
+  "passed": true,
+  "changed": {
+    "ready": true,
+    "busy": false,
+    "error": null,
+    "strokes": 6,
+    "profile": {
+      "model": "local-face-shape-v1",
+      "parameters": {
+        "faceWidth": 0.99,
+        "faceLength": 0,
+        "jawWidth": 0,
+        "cheekVolume": 0,
+        "eyeSize": 1,
+        "eyeSpacing": 0,
+        "eyeTilt": 0,
+        "noseWidth": 0,
+        "noseLength": 0,
+        "mouthWidth": -1,
+        "lipVolume": 1
+      }
+    },
+    "canUndo": true,
+    "canRedo": false
+  },
+  "painted": {
+    "ready": true,
+    "busy": false,
+    "error": null,
+    "strokes": 7,
+    "profile": {
+      "model": "local-face-shape-v1",
+      "parameters": {
+        "faceWidth": 0.99,
+        "faceLength": 0,
+        "jawWidth": 0,
+        "cheekVolume": 0,
+        "eyeSize": 1,
+        "eyeSpacing": 0,
+        "eyeTilt": 0,
+        "noseWidth": 0,
+        "noseLength": 0,
+        "mouthWidth": -1,
+        "lipVolume": 1
+      }
+    },
+    "canUndo": true,
+    "canRedo": false
+  },
+  "dragged": {
+    "ready": true,
+    "busy": false,
+    "error": null,
+    "strokes": 7,
+    "profile": {
+      "model": "local-face-shape-v1",
+      "parameters": {
+        "faceWidth": -0.53,
+        "faceLength": 0,
+        "jawWidth": 0,
+        "cheekVolume": 0,
+        "eyeSize": 1,
+        "eyeSpacing": 0,
+        "eyeTilt": 0,
+        "noseWidth": 0,
+        "noseLength": 0,
+        "mouthWidth": -1,
+        "lipVolume": 1
+      }
+    },
+    "canUndo": true,
+    "canRedo": false
+  },
+  "undone": {
+    "ready": true,
+    "busy": false,
+    "error": null,
+    "strokes": 7,
+    "profile": {
+      "model": "local-face-shape-v1",
+      "parameters": {
+        "faceWidth": 0.99,
+        "faceLength": 0,
+        "jawWidth": 0,
+        "cheekVolume": 0,
+        "eyeSize": 1,
+        "eyeSpacing": 0,
+        "eyeTilt": 0,
+        "noseWidth": 0,
+        "noseLength": 0,
+        "mouthWidth": -1,
+        "lipVolume": 1
+      }
+    },
+    "canUndo": true,
+    "canRedo": true
+  },
+  "redone": {
+    "ready": true,
+    "busy": false,
+    "error": null,
+    "strokes": 7,
+    "profile": {
+      "model": "local-face-shape-v1",
+      "parameters": {
+        "faceWidth": -0.53,
+        "faceLength": 0,
+        "jawWidth": 0,
+        "cheekVolume": 0,
+        "eyeSize": 1,
+        "eyeSpacing": 0,
+        "eyeTilt": 0,
+        "noseWidth": 0,
+        "noseLength": 0,
+        "mouthWidth": -1,
+        "lipVolume": 1
+      }
+    },
+    "canUndo": true,
+    "canRedo": false
+  },
+  "neutral": {
+    "ready": true,
+    "busy": false,
+    "error": null,
+    "strokes": 7,
+    "profile": {
+      "model": "local-face-shape-v1",
+      "parameters": {
+        "faceWidth": 0,
+        "faceLength": 0,
+        "jawWidth": 0,
+        "cheekVolume": 0,
+        "eyeSize": 0,
+        "eyeSpacing": 0,
+        "eyeTilt": 0,
+        "noseWidth": 0,
+        "noseLength": 0,
+        "mouthWidth": 0,
+        "lipVolume": 0
+      }
+    },
+    "canUndo": true,
+    "canRedo": false
+  },
+  "neutralUndone": {
+    "ready": true,
+    "busy": false,
+    "error": null,
+    "strokes": 7,
+    "profile": {
+      "model": "local-face-shape-v1",
+      "parameters": {
+        "faceWidth": -0.53,
+        "faceLength": 0,
+        "jawWidth": 0,
+        "cheekVolume": 0,
+        "eyeSize": 1,
+        "eyeSpacing": 0,
+        "eyeTilt": 0,
+        "noseWidth": 0,
+        "noseLength": 0,
+        "mouthWidth": -1,
+        "lipVolume": 1
+      }
+    },
+    "canUndo": true,
+    "canRedo": true
+  },
+  "sliderHeight": 44,
+  "consoleErrors": []
+}

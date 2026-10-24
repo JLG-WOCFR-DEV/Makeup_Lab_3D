@@ -1,0 +1,170 @@
+{
+  "passed": true,
+  "checkedAt": "2026-10-24T09:42:33.150Z",
+  "controls": {
+    "actualNormal": [
+      128,
+      64,
+      238
+    ],
+    "expectedNormal": [
+      128,
+      64,
+      238
+    ],
+    "actualSpecular": [
+      15,
+      15,
+      15
+    ],
+    "expectedSpecular": 15,
+    "normalScale": [
+      1,
+      -1
+    ]
+  },
+  "nativeSettings": {
+    "normalScale": [
+      1,
+      -1
+    ],
+    "colorSpace": "",
+    "flipY": false,
+    "textureChannel": 0,
+    "hasTangents": true,
+    "available": true
+  },
+  "comparisons": [
+    {
+      "lighting": "softbox",
+      "meanDelta": 2.6151349206349206,
+      "changedRGBChannels": 936778
+    },
+    {
+      "lighting": "raking",
+      "meanDelta": 2.4477602040816326,
+      "changedRGBChannels": 693161
+    },
+    {
+      "lighting": "neutral",
+      "meanDelta": 2.6469240362811792,
+      "changedRGBChannels": 931660
+    }
+  ],
+  "state": {
+    "ready": true,
+    "busy": false,
+    "error": null,
+    "backend": "WebGL2",
+    "compute": {
+      "status": "unavailable",
+      "detail": "Backend WebGL2 : calcul GPU indisponible. Dépôt de référence CPU."
+    },
+    "region": "Survolez une joue",
+    "uv": null,
+    "strokes": 20,
+    "canUndo": true,
+    "canRedo": false,
+    "fps": 58.8235294117647,
+    "p95FrameMs": 49.799999999999955,
+    "mass": 0.001991032053594669,
+    "triangles": 59426,
+    "adapter": "Informations non exposées",
+    "dpr": 1,
+    "resolution": "840 × 700",
+    "textureBytes": 125829120,
+    "lastPaintMs": 0,
+    "lastComposeMs": 44.89999997615814,
+    "paintingBackend": "CPU reference",
+    "gpuInspectionPending": false,
+    "avatar": "metahuman",
+    "avatarBytes": 26102360,
+    "hairStyle": "none",
+    "hairTriangles": 0,
+    "skinDetailsAvailable": true,
+    "skinDetailsEnabled": true,
+    "brushReserve": 0.561516429514488,
+    "brushCapacity": 0.004,
+    "simulationTick": 600,
+    "simulationPlaying": false,
+    "materialTotals": {
+      "pigment": 0.0005318931460059604,
+      "binder": 0.0006032869653050386,
+      "vehicle": 0.0004162943901886429,
+      "released": 0.00013817040385705193
+    },
+    "paintRevision": null,
+    "inspectedPaintRevision": null,
+    "date": "2026-10-24T09:42:33.150Z",
+    "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36",
+    "three": "186",
+    "atlas": {
+      "id": "mediapipe-canonical-468",
+      "atlasVersion": "1.0.0",
+      "topologyVersion": "468-v1",
+      "width": 1024,
+      "height": 1024,
+      "regionMaskVersion": "p0-polygons-v1",
+      "handedness": "subject"
+    },
+    "frameTimesMs": [
+      585.4000000000001,
+      16.700000000000045,
+      16.59999999999991,
+      32,
+      17.90000000000009,
+      14.899999999999864,
+      18.600000000000136,
+      16.799999999999955,
+      16.299999999999955,
+      17.09999999999991,
+      15.700000000000045,
+      17.600000000000136,
+      16.699999999999818,
+      16.600000000000136,
+      14.899999999999864,
+      101.90000000000009,
+      15.5,
+      17.90000000000009,
+      16.399999999999864,
+      16.90000000000009,
+      16.700000000000045,
+      31.5,
+      18.5,
+      16.699999999999818,
+      15.600000000000136,
+      17,
+      49.799999999999955,
+      17.700000000000045,
+      14.799999999999955,
+      17.200000000000045,
+      17.399999999999864,
+      32.20000000000027,
+      17.799999999999727,
+      15.400000000000091,
+      18.09999999999991,
+      16.40000000000009,
+      32.19999999999982,
+      17.700000000000273,
+      15.699999999999818,
+      16.700000000000273,
+      17.399999999999636,
+      34.600000000000364,
+      15.799999999999727,
+      17.5,
+      16.200000000000273,
+      17.199999999999818,
+      15.5,
+      17.90000000000009,
+      14.699999999999818,
+      17.59999999999991,
+      17.700000000000273
+    ],
+    "gpuCells": null,
+    "cpuPaintFields": 28,
+    "measures": "FPS et durées de frames via requestAnimationFrame ; lastPaintMs = CPU avant composition, pas latence écran."
+  },
+  "unchangedLookAndFields": true,
+  "limitations": "Normale neutre et F0 paramétrique ; pas de SSS, cornée, fuzz, ni identité avec le shader Unreal. Les captures ne prouvent pas un photoréalisme final.",
+  "consoleErrors": []
+}

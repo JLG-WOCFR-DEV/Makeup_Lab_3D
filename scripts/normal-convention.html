@@ -1,0 +1,4 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><title>Makeup Lab — convention des normales</title><style>body{font:15px system-ui;margin:24px}pre{white-space:pre-wrap}</style><h1>Convention des normales Epic / GLB</h1><p id="status" role="status">Analyse en cours…</p><pre id="report"></pre><script type="module">
+import {qualifyNormalConvention} from './normal-convention.ts';
+try{const result=await qualifyNormalConvention();document.getElementById('report').textContent=JSON.stringify(result,null,2);document.getElementById('status').textContent='Analyse terminée.'}catch(e){document.getElementById('status').textContent=e.message;document.getElementById('report').textContent=JSON.stringify({error:e.message})}
+</script></html>

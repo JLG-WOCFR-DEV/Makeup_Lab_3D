@@ -1,0 +1,123 @@
+{
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "checks": [
+    "WebGPU : buffer et StorageTexture calculés/rendus/relus",
+    "Peinture par événements pointeur sur la joue gauche anatomique",
+    "Rotation et avant/après : état canonique conservé, captures comparables",
+    "Undo/redo navigateur sans dérive de pigment",
+    "Refus du dépôt sur le nez",
+    "Rouge et gloss sur leurs régions anatomiques",
+    "Sauvegarde locale et restauration après rechargement",
+    "Export téléchargé, import relu et gestes rejoués",
+    "Vue mobile 390 px sans débordement horizontal"
+  ],
+  "initial": {
+    "ready": true,
+    "error": null,
+    "backend": "WebGPU",
+    "compute": {
+      "status": "passed",
+      "detail": "32 valeurs de buffer et 256 texels calculés, rendus et relus correctement.",
+      "durationMs": 7.9000000059604645
+    },
+    "region": "Survolez une joue",
+    "uv": null,
+    "strokes": 0,
+    "canUndo": false,
+    "canRedo": false,
+    "fps": 0,
+    "p95FrameMs": 0,
+    "mass": 0,
+    "triangles": 898,
+    "adapter": "apple · metal-3",
+    "dpr": 1,
+    "resolution": "952 × 779",
+    "textureBytes": 8388608,
+    "lastPaintMs": 0,
+    "lastComposeMs": 19.19999998807907,
+    "date": "2026-10-23T13:55:36.118Z",
+    "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36",
+    "three": "186",
+    "atlas": {
+      "id": "mediapipe-canonical-468",
+      "atlasVersion": "1.0.0",
+      "topologyVersion": "468-v1",
+      "width": 1024,
+      "height": 1024,
+      "regionMaskVersion": "p0-polygons-v1",
+      "handedness": "subject"
+    },
+    "paintingBackend": "CPU reference",
+    "measures": "FPS et durées de frames via requestAnimationFrame ; lastPaintMs = CPU avant composition, pas latence écran.",
+    "samples": 7
+  },
+  "frontAnchor": {
+    "x": 873.4780605332497,
+    "y": 459.82596261232453
+  },
+  "rotatedAnchor": {
+    "x": 809.7694729262996,
+    "y": 459.3109716629171
+  },
+  "final": {
+    "ready": true,
+    "error": null,
+    "backend": "WebGPU",
+    "compute": {
+      "status": "passed",
+      "detail": "32 valeurs de buffer et 256 texels calculés, rendus et relus correctement.",
+      "durationMs": 7.200000017881393
+    },
+    "region": "Survolez une joue",
+    "uv": null,
+    "strokes": 3,
+    "canUndo": true,
+    "canRedo": false,
+    "fps": 59.88023952095833,
+    "p95FrameMs": 18.699999999999818,
+    "mass": 0.0019080269168132483,
+    "triangles": 898,
+    "adapter": "apple · metal-3",
+    "dpr": 1,
+    "resolution": "952 × 779",
+    "textureBytes": 20971520,
+    "lastPaintMs": 0,
+    "lastComposeMs": 14.599999994039536,
+    "date": "2026-10-23T13:55:40.864Z",
+    "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36",
+    "three": "186",
+    "atlas": {
+      "id": "mediapipe-canonical-468",
+      "atlasVersion": "1.0.0",
+      "topologyVersion": "468-v1",
+      "width": 1024,
+      "height": 1024,
+      "regionMaskVersion": "p0-polygons-v1",
+      "handedness": "subject"
+    },
+    "paintingBackend": "CPU reference",
+    "measures": "FPS et durées de frames via requestAnimationFrame ; lastPaintMs = CPU avant composition, pas latence écran.",
+    "samples": 136
+  },
+  "errors": [],
+  "visual_anchor_check": {
+    "anchor": [
+      810,
+      459
+    ],
+    "painted_rgb": [
+      191,
+      144,
+      141
+    ],
+    "bare_rgb": [
+      193,
+      179,
+      171
+    ],
+    "changed_pixels_in_30x30": 900
+  }
+}

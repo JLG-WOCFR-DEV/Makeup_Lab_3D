@@ -1,0 +1,53 @@
+{
+  "completed_at": "2026-10-23T18:59:31.401846+00:00",
+  "saved": true,
+  "method": "single-view piecewise barycentric projection with 3D visibility",
+  "experimental": true,
+  "source_glb": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/glb-geometry-20261023_184044/MakeupNeutral_geometry.glb",
+  "source_sha256": "784aff0fa085156b64085970d0dca06a95df2fec8bbecad0341e092347719fc1",
+  "glb": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/canonical-proof-20261023_185923/MakeupNeutral_canonical_regions.glb",
+  "sha256": "eeb593114cfdd9a7504a577eb85c53842705c3cb17d5a0135d5b6fcf938bdc62",
+  "bytes": 2985020,
+  "meshes": [
+    {
+      "mesh": "MakeupNeutral_Static",
+      "uv0_sha256": "91b00e11d2a621f38f8718d770ca4b584177a96183c0b9fd267c0a9e9982363e",
+      "uv0_unchanged": true,
+      "uv_layers": [
+        "UVMap",
+        "MakeupCanonical"
+      ],
+      "mapped_vertices_candidate": 11617
+    }
+  ],
+  "counts": {
+    "occluded": 10863,
+    "outside_landmark_mesh": 8151,
+    "unmapped_triangles": 37689,
+    "mapped_triangles": 21737,
+    "leftCheek_corners": 583,
+    "lowerLip_corners": 3076,
+    "upperLip_corners": 2057,
+    "rightCheek_corners": 588
+  },
+  "unmapped_uv": [
+    -2,
+    -2
+  ],
+  "visibility_tolerance_m": 0.0005,
+  "previews": [
+    "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/canonical-proof-20261023_185923/front.png",
+    "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/canonical-proof-20261023_185923/three-quarter-left.png",
+    "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/canonical-proof-20261023_185923/three-quarter-right.png",
+    "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/canonical-proof-20261023_185923/back.png"
+  ],
+  "skin_textures": false,
+  "studio_integrated": false,
+  "makeup_shader_tested": false,
+  "limitations": [
+    "Repères estimés sur un rendu frontal gris.",
+    "Pas de validation anatomique indépendante.",
+    "Bords et surfaces auto-occluses volontairement exclus.",
+    "Maquillage continu et matériaux réels à tester."
+  ]
+}

@@ -1,0 +1,112 @@
+{
+  "passed": true,
+  "date": "2026-10-24T09:38:31.941Z",
+  "states": [
+    {
+      "style": "bob",
+      "angle": "front",
+      "hairTriangles": 51712,
+      "triangles": 111138,
+      "backend": "WebGPU",
+      "paintingBackend": "CPU reference"
+    },
+    {
+      "style": "bob",
+      "angle": "right",
+      "hairTriangles": 51712,
+      "triangles": 111138,
+      "backend": "WebGPU",
+      "paintingBackend": "CPU reference"
+    },
+    {
+      "style": "bob",
+      "angle": "left",
+      "hairTriangles": 51712,
+      "triangles": 111138,
+      "backend": "WebGPU",
+      "paintingBackend": "CPU reference"
+    },
+    {
+      "style": "waves",
+      "angle": "front",
+      "hairTriangles": 51712,
+      "triangles": 111138,
+      "backend": "WebGPU",
+      "paintingBackend": "CPU reference"
+    },
+    {
+      "style": "waves",
+      "angle": "right",
+      "hairTriangles": 51712,
+      "triangles": 111138,
+      "backend": "WebGPU",
+      "paintingBackend": "CPU reference"
+    },
+    {
+      "style": "waves",
+      "angle": "left",
+      "hairTriangles": 51712,
+      "triangles": 111138,
+      "backend": "WebGPU",
+      "paintingBackend": "CPU reference"
+    },
+    {
+      "style": "bun",
+      "angle": "front",
+      "hairTriangles": 59904,
+      "triangles": 119330,
+      "backend": "WebGPU",
+      "paintingBackend": "CPU reference"
+    },
+    {
+      "style": "bun",
+      "angle": "right",
+      "hairTriangles": 59904,
+      "triangles": 119330,
+      "backend": "WebGPU",
+      "paintingBackend": "CPU reference"
+    },
+    {
+      "style": "bun",
+      "angle": "left",
+      "hairTriangles": 59904,
+      "triangles": 119330,
+      "backend": "WebGPU",
+      "paintingBackend": "CPU reference"
+    },
+    {
+      "style": "none",
+      "angle": "front",
+      "hairTriangles": 0,
+      "triangles": 59426,
+      "backend": "WebGPU",
+      "paintingBackend": "CPU reference"
+    },
+    {
+      "style": "none",
+      "angle": "right",
+      "hairTriangles": 0,
+      "triangles": 59426,
+      "backend": "WebGPU",
+      "paintingBackend": "CPU reference"
+    },
+    {
+      "style": "none",
+      "angle": "left",
+      "hairTriangles": 0,
+      "triangles": 59426,
+      "backend": "WebGPU",
+      "paintingBackend": "CPU reference"
+    }
+  ],
+  "checks": [
+    "Look JSON exact",
+    "Buffers optique et matière SHA256 identiques",
+    "3 coiffures + sans cheveux, face et deux vues ¾",
+    "Aller-retour canonique/MetaHuman",
+    "Aucune écriture de stockage"
+  ],
+  "opticalSha256": "08055eaf54b3aa862e7c80b8db21c8d7b56dd66cbc84e81ee61afdbe747c9023",
+  "materialSha256": "5fc879f9a3d98d6403ac801472b8087384d41e4ae22492b11fcd6595aea8d03e",
+  "errors": []
+}

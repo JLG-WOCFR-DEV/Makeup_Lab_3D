@@ -1,0 +1,17 @@
+{
+  "completed_at": "2026-10-23T18:25:40.620608+00:00",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "saved": true,
+  "exports": [
+    {
+      "asset": "/Game/Exports/MakeupNeutral_20261023_182000/MakeupNeutral_Head.MakeupNeutral_Head",
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/fbx-20261023_182426/MakeupNeutral_Head.fbx",
+      "bytes": 4182592,
+      "sha256": "12ae2ab29dc02c6d023e94519fa10ab2c6dc997bccef0d729caea9451ffc33f3"
+    }
+  ],
+  "mode": "commandlet with Metal rendering enabled, material baking disabled, LOD0",
+  "cloud_requested": false,
+  "skin_textures_exported": false,
+  "web_export_created": false
+}

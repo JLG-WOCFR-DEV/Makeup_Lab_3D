@@ -1,0 +1,51 @@
+{
+  "checkedAt": "2026-10-24T00:38:42.891Z",
+  "tablet": {
+    "controls": [
+      {
+        "height": 44,
+        "name": "secondary-button refill-button",
+        "width": 144,
+        "x": 15
+      },
+      {
+        "height": 44,
+        "name": "brush-load",
+        "width": 144,
+        "x": 15
+      },
+      {
+        "height": 44,
+        "name": "brush-flow",
+        "width": 144,
+        "x": 15
+      }
+    ],
+    "scrollWidth": 753,
+    "width": 753
+  },
+  "mobile": {
+    "controls": [
+      {
+        "height": 44,
+        "name": "secondary-button refill-button",
+        "width": 335,
+        "x": 20
+      },
+      {
+        "height": 44,
+        "name": "brush-load",
+        "width": 335,
+        "x": 20
+      },
+      {
+        "height": 44,
+        "name": "brush-flow",
+        "width": 335,
+        "x": 20
+      }
+    ],
+    "scrollWidth": 375,
+    "width": 375
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "engine": "5.8.4",
+  "mode": "full-editor",
+  "observed_at": "2026-10-23T17:28:15Z",
+  "status": "failed",
+  "error": "cannot execute tool metal due to missing Metal Toolchain",
+  "action": "download official MetalToolchain through xcodebuild to the secondary volume before retry",
+  "note": "A zero OS exit status did not prove Python execution; require a fresh output report and check editor logs.",
+  "dependency_fixed": "Metal Toolchain 27A266a installed; compile and link smoke test passed",
+  "rendering_retry": "Metal initialized; rendering-enabled FBX batch passed. Creator viewport not benchmarked."
+}

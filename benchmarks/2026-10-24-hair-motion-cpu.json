@@ -1,0 +1,71 @@
+{
+  "passed": true,
+  "date": "2026-10-24T12:10:30.903Z",
+  "backend": "WebGPU",
+  "paintingBackend": "CPU reference",
+  "reducedMotion": true,
+  "respectsSystemPreference": true,
+  "resolution": "780 × 650",
+  "dpr": 1,
+  "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36",
+  "states": [
+    {
+      "style": "bob",
+      "active": {
+        "changedPixels": 17165,
+        "fraction": 0.0338560157790927,
+        "maximum": 218
+      },
+      "paused": {
+        "changedPixels": 0,
+        "fraction": 0,
+        "maximum": 0
+      },
+      "fps": 59.88023952095874,
+      "p95FrameMs": 17.699999999999818,
+      "triangles": 38413
+    },
+    {
+      "style": "waves",
+      "active": {
+        "changedPixels": 36585,
+        "fraction": 0.07215976331360947,
+        "maximum": 219
+      },
+      "paused": {
+        "changedPixels": 0,
+        "fraction": 0,
+        "maximum": 0
+      },
+      "fps": 59.88023952095874,
+      "p95FrameMs": 17.5,
+      "triangles": 37758
+    },
+    {
+      "style": "bun",
+      "active": {
+        "changedPixels": 34453,
+        "fraction": 0.06795463510848126,
+        "maximum": 216
+      },
+      "paused": {
+        "changedPixels": 0,
+        "fraction": 0,
+        "maximum": 0
+      },
+      "fps": 59.880239520962,
+      "p95FrameMs": 17.600000000000364,
+      "triangles": 29948
+    }
+  ],
+  "opticalSha256": "08055eaf54b3aa862e7c80b8db21c8d7b56dd66cbc84e81ee61afdbe747c9023",
+  "materialSha256": "5fc879f9a3d98d6403ac801472b8087384d41e4ae22492b11fcd6595aea8d03e",
+  "checks": [
+    "Mouvement visible sur les trois coiffures",
+    "Pause : pixels exactement identiques",
+    "Look JSON et buffers Float32 identiques",
+    "Préférence système respectée par défaut",
+    "Aucun stockage lu ou écrit"
+  ],
+  "errors": []
+}

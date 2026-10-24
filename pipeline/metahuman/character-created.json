@@ -1,0 +1,15 @@
+{
+  "completed_at": "2026-10-23T17:20:26.760084+00:00",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "asset_path": "/Game/Characters/MetaHumans/MakeupNeutral.MakeupNeutral",
+  "saved": true,
+  "created_in_this_run": true,
+  "makeup_reset_to_defaults": true,
+  "file": "/Volumes/Dev/Code/Makeup_Lab_3D/pipeline/metahuman/MakeupAvatarLab/Content/Characters/MetaHumans/MakeupNeutral.uasset",
+  "bytes": 757158,
+  "sha256": "d979cf324479d52a28f04ca2abc5d14750bfebb36006ede1c0047fe4df465523",
+  "cloud_requested": false,
+  "rig_requested": false,
+  "highres_requested": false,
+  "web_export_created": false
+}

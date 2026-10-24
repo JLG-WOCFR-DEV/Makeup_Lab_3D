@@ -1,0 +1,17 @@
+{
+  "AppName": "UE_5.8",
+  "DisplayName": "Unreal Engine",
+  "AppVersionString": "5.8.4-58902052+++UE5+Release-5.8-Mac",
+  "InstallLocation": "/Volumes/Dev/Unreal-engine/UE_5.8",
+  "StagingLocation": "/Volumes/Dev/Unreal-engine/UE_5.8/.egstore/bps",
+  "InstallTags": [
+    "",
+    "templates",
+    "engine_source",
+    "metahuman_content",
+    "platform_Android"
+  ],
+  "InstallSize": 61529168259,
+  "bIsIncompleteInstall": false,
+  "observed_at": "2026-10-23T17:16:21.587316+00:00"
+}

@@ -1,0 +1,19 @@
+{
+  "recorded_at": "2026-10-23T18:51:53.258654+00:00",
+  "status": "dcc_exported_and_web_skin_prepared",
+  "requests_started": true,
+  "action": "Epic MetaHuman request_auto_rigging JOINTS_ONLY + request_texture_sources",
+  "recipient": "Services cloud MetaHuman / Epic Games",
+  "data": "Géométrie synthétique du personnage neutre MakeupNeutral, paramètres du modèle, choix de rig et de textures ; authentification Epic gérée par EOS. Aucun portrait personnel.",
+  "local_change": "Sauvegarde préalable de MakeupNeutral.uasset sur le NVMe, puis sauvegarde des données obtenues.",
+  "review_rejection": "L’autorisation générale ne précisait pas l’envoi des données MetaHuman à Epic ni l’acceptation éventuelle de conditions ; payload réseau pas encore entièrement vérifié au moment du refus.",
+  "payload_review_after_rejection": "Sources installées MetaHumanARServiceRequest.cpp : coordonnées des sous-maillages tête/yeux/dents, bind pose, coefficients, identifiant du modèle, type de rig ; MetaHumanTextureServiceRequest.cpp : indices de peau, types et résolutions de textures.",
+  "user_question_sent": true,
+  "agreement_accepted_by_agent": false,
+  "next_step": "Qualifier les matériaux avancés, le mapping anatomique et les performances. Réutiliser les sources déjà téléchargées.",
+  "authorized_at": "2026-10-23T23:40:32.697134+00:00",
+  "user_answer": "Oui, autoriser les requêtes Epic",
+  "cloud_completed_at": "2026-10-23T23:43:32.772400+00:00",
+  "source_asset_sha256": "df2ec2c0d36aff5782e12881d5dce5c296d58bd471a8cc45c7107368f3176abb",
+  "dcc_completed_at": "2026-10-23T23:54:28.312123+00:00"
+}

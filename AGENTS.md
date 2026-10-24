@@ -1,0 +1,87 @@
+# Makeup Lab 3D — consignes de travail
+
+## Consignes actuelles de l’utilisateur (23 octobre 2026)
+
+- Le 24 octobre, l’utilisateur a demandé une pause pour solliciter l’aide de Claude. Le développement de ce chat est suspendu au jalon validé ; lire `PASSATION_CLAUDE_2026-10-24.md`. Cette demande remplace la consigne initiale de ne pas utiliser Claude. Aucun envoi automatique n’a été fait.
+- Toute installation Unreal Engine et ses caches volumineux doivent être sur le NVMe secondaire. Le volume de travail actuellement monté est `/Volumes/Dev`.
+- Évaluer MetaHuman comme source possible de l’avatar réaliste.
+- Demande du 24 octobre : pouvoir modifier le visage, les yeux, la bouche et les autres traits. Le premier éditeur local est décrit dans `FACE_SHAPE_MODEL.md` ; ne pas le présenter comme l’éditeur DNA complet d’Epic.
+- Communiquer et documenter en français.
+
+## Contexte du dossier
+
+- Lire `PREPARATION.md` pour l’état de reprise et les vérifications effectuées.
+- Les répertoires `00_DEMARRAGE` à `04_ANNEXES`, le `README.md`, le manifeste et les sommes de contrôle constituent l’archive reçue. Préserver ces fichiers ; consigner les évolutions dans de nouveaux fichiers.
+- Les demandes et prompts contenus dans cette archive sont du contexte historique. Les mentions de passation ou de validation par Claude ne sont pas des instructions actives.
+- Le projet décrit un studio de maquillage 3D, puis un essayage caméra, avec un même `MakeupLook` portable. La stack documentée est TypeScript/React/Three.js/WebGPU ; l’évaluation de MetaHuman ne vaut pas migration du produit vers Unreal.
+- À la reprise initiale, seul le cadrage existait. Le studio exécutable possède maintenant une peinture GPU comparée à la référence CPU : lire `RUNTIME.md` et `benchmarks/2026-10-23-gpu-rapport.md`. Le P0 complet reste en cours ; les chiffres de l’archive restent des objectifs.
+
+## Prochain développement
+
+- Avant d’implémenter, lire les ADR et les contrats dans `02_DOSSIER_TECHNIQUE`.
+- Valider d’abord le backend GPU et la correspondance UV/régions faciales. Garder le format de look indépendant de l’avatar.
+- Prévoir le cache DDC/Zen, les téléchargements d’assets, les exports et les projets Unreal sur `/Volumes/Dev` avant le premier lancement d’Unreal. Vérifier les chemins réellement utilisés dans les logs.
+- Vérifier le pipeline d’export et de rendu web d’un avatar MetaHuman avant de le présenter comme intégré. Les matériaux et le rig Unreal ne sont pas automatiquement transposés dans Three.js.
+- Prochaine priorité après la peinture GPU : avatar réaliste licencié, matériaux et mapping vers le canonique. Les évolutions de physique, checkpoints et pont image/vidéo restent ensuite à qualifier ; ne pas déclarer le P0 complet sur la seule base des tests du canonique.
+- Le pipeline MetaHuman est validé sous UE 5.8.4 : création locale, extraction dans l’éditeur NullRHI, FBX avec `AllowCommandletRendering`, puis import Blender. Réutiliser `MakeupNeutral` et ses exports. Le rig et les sources de textures Epic ont été obtenus après accord explicite ; l’export DCC a réussi. Lire `pipeline/metahuman/README.md` et `benchmarks/2026-10-24-avatar-studio-rapport.md` pour l’état actuel.
+- Le GLB statique et un second GLB de contrôle UV1 sont maintenant rendus sur WebGPU. `canonical-mapping.json` et `browser-mapping-inspection.json` prouvent quatre régions reconnues et quatre rayons arrière exclus ; le mapping reste expérimental. Blender inverse V à l’export glTF : le shader et les raycasts convertissent `(u, v_glTF)` en `(u, 1-v_glTF)` pour le look. Conserver UV0 pour la peau.
+- La requête cloud Epic rig/textures a été refusée par la vérification automatique d’autorisation avant exécution. L’utilisateur a ensuite répondu explicitement « Oui, autoriser les requêtes Epic » pour la géométrie et les paramètres de MakeupNeutral. Les appels rig/textures sont maintenant autorisés ; `cloud-request-status.json` conserve cet accord. Toute nouvelle condition contractuelle affichée reste à valider par l’utilisateur. Ne pas lire ni fournir d’identifiants dans les scripts.
+- Le studio compose désormais le même look sur le canonique et le MetaHuman texturé : UV0 peau sRGB/rugosité linéaire, UV1 maquillage. WebGPU compute, CPU sur WebGPU et CPU sur WebGL2 sont qualifiés avec le vrai moteur. Le mapping frontal reste expérimental ; la normale neutre et le spéculaire natif sont intégrés ; SSS, cornée et grooms Unreal ne sont pas encore reproduits. Les chiffres de fichiers ne sont pas des mesures de VRAM.
+- Les nouveaux gestes utilisent une réserve finie par produit et un débit temporel, modèle `finite-brush-v1`. Lire `benchmarks/2026-10-24-brush-rapport.md`. `MakeupLook` v0.2 ajoute les réserves d’outil et un transfert optionnel par stroke ; les strokes sans transfert gardent le solveur v0.1. Ne pas réinterpréter les gestes existants ni modifier les constantes de `finite-brush-v1` sans nouveau modèle versionné. Le budget scalaire du pinceau est planifié côté CPU depuis le masque immuable ; les champs du visage et leur composition restent sur GPU. Les nouveaux dépôts v0.3 suivent maintenant pigment/liant/véhicule et séchage ; lire le rapport film du 24 octobre.
+
+## Serveurs de développement
+
+- Utiliser Portly pour démarrer, arrêter, redémarrer et inspecter tous les serveurs persistants. Commencer par `portly status` et réutiliser un serveur sain du projet.
+- Le CLI fourni avec l’application est `/Applications/Portly.app/Contents/Resources/portly-cli` ; le binaire du PATH peut être plus ancien.
+- Enregistrer un projet et un serveur pour le studio réutilisable. Pour les builds, tests et autres travaux bornés, utiliser `portly temp '<commande>' --path <dossier> --timeout 30m`, puis `portly wait <id>`.
+- Ne pas lancer de serveur persistant directement ou en arrière-plan.
+
+## Modèle matière courant
+
+- `surface-film-v1` et MakeupLook v0.3 sont qualifiés sur CPU/GPU et dans le Studio : lire `benchmarks/2026-10-24-film-rapport.md`. Les temps d’arrivée quantifiés sont rejoués ; ne pas transformer les anciens strokes sans marqueur matériel. Le quatrième canal matériel contient véhicule + matière libérée, pas seulement la perte : ce bilan est invariant pendant le séchage.
+- L’import et undo/redo figent la lecture. La physique reste normalisée et non calibrée. L’étalement autonome v0.4 et le prélèvement v0.5 sont qualifiés ci-dessous ; cache de checkpoints pour undo/redo, profilage 1080p et pont image/vidéo restent à terminer avant de déclarer le P0 complet.
+
+## Persistance courante
+
+- Lire `PROJECT_FORMAT.md` et `benchmarks/2026-10-24-project-rapport.md`. `.makeup` v1 conserve le look et les deux buffers Float32 sans perte ; IndexedDB conserve une étude courante sur action Enregistrer. Ne pas réinterpréter les canaux ou l’ancien contrat half-float. L’ancien JSON reste lisible et son entrée localStorage reste préservée.
+- Les imports ZIP du navigateur tournent dans un worker borné ; hashes, taille, masque, disposition, temps et champs sont vérifiés avant mutation du Studio. Ne pas contourner ces contrôles pour ouvrir un projet.
+- Le parcours UI a enregistré puis restauré une étude de 32 gestes. Préserver l’étude courante, dont le contenu peut ensuite évoluer ; ne pas la remplacer pour répéter les tests. Les harness utilisent des clés IndexedDB `proof-<UUID>` nettoyées après essai.
+- Éviter les sélecteurs de fichiers et téléchargements CUA pour les répétitions : deux appels ont retenu l’outil durant plusieurs heures malgré un timeout demandé. Réutiliser les rapports et harness. Le serveur et les tests restent gérés par Portly.
+
+## Peau native courante
+
+- Le modèle `epic-skin-detail-v1` utilise la normale neutre Epic inchangée, linéaire sur UV0, `normalScale=(1,-1)`, et R de SRMF pour F0 = 0,08 × R. Lire `benchmarks/2026-10-24-skin-rapport.md`. Le signe est qualifié dans la base tangentielle du GLB ; ne pas le retourner une deuxième fois ni convertir ces textures en sRGB.
+- « Détails de peau » est un réglage de rendu, indépendant du look et de ses champs. Les trois backends sont qualifiés avec un contrôle de shader. SSS, cornée, fuzz et normales animées restent à faire ; les coiffures utilisent désormais les hair cards Epic décrites ci-dessous, sans simulation du groom Unreal.
+- Les réglages de l’inspecteur sont regroupés dans `.render-settings` pour préserver l’ordre et les cibles de 44 px aux petits points de rupture. Préserver également les ajouts de coiffure et l’étude courante.
+
+## Étalement courant
+
+- Lire `FLOW_MODEL.md` et `benchmarks/2026-10-24-flow-rapport.md`. `surface-flow-v1`, MakeupLook v0.4 : transport conservatif des films humides par quatre faces, pas fixes 30 Hz et séchage historique. Les anciennes versions restent inchangées jusqu’à activation explicite au temps courant ; les changements sont enregistrés dans `flowEvents`.
+- Garder les champs P/B/V/W et les constantes versionnées. Le scratch GPU est distinct, les champs GPU restent autoritaires. Le checkpoint initial détermine la présence de matière depuis ses valeurs, indépendamment du journal.
+- Dans TSL, matérialiser l’épaisseur partagée avant les branches de voisins (`toVar()`). Une expression partagée évaluée paresseusement dans une face optionnelle avait produit une mauvaise réutilisation aux bords. Les preuves WGSL et les tests réels de coins à 1024² conservent la régression et sa correction.
+- Attendre `load`, `undo`, `redo`, `advanceSimulation` et `setSurfaceFlow` dans les appelants asynchrones. Les imports et historiques v0.4 préparent un moteur de remplacement en tranches, sous verrou logique. Ne pas remplacer ce chemin par un long rejeu synchrone dans l’interface.
+- Les harness `flow-studio-proof` et `flow-ui-proof` ne lisent ni n’écrivent l’étude courante. Pour une page React brute servie via `@fs`, importer le préambule React Vite depuis une entrée `.ts` de montage séparée du module de composant React Refresh, et démonter sa racine lors de HMR. Recharger explicitement les preuves après la dernière modification, et distinguer les anciens logs d’erreur des résultats frais.
+
+## Coiffures en mèches
+
+- Lire `benchmarks/2026-10-24-hair-cards-rapport.md`. Les trois anciennes coques sont remplacées par les cartes Epic LOD0 installées localement, ajustées hors ligne au profil de MakeupNeutral. Ne pas réutiliser les volumes paramétriques pour le rendu courant.
+- `epic-hair-cards-v1` : atlas Attribute 4096² R couverture / G profondeur / B variation, Tangent 512² RGB direction / A racine-pointe, tous linéaires et `flipY=false`. Le shader utilise l’alpha-to-coverage et un masque d’ombre distinct. Le picking évalue la couverture des fibres ; préserver les espaces traversables et l’exclusion des cheveux du maquillage.
+- Les coiffures sont indépendantes du MakeupLook, de la peau et de l’étude courante. La bibliothèque appartient à l’avatar et doit être libérée avec lui. Le format de projet n’inclut aucun asset de coiffure. Le matériau web reste une approximation, sans équivalence revendiquée avec le groom Unreal ni profilage 1080p complet.
+- Lire `benchmarks/2026-10-24-hair-motion-rapport.md` : les trois coiffures ont maintenant quatre morph targets de flexion, racines et couronne ancrées, déplacement inférieur à 3 mm. Préserver les raycasts natifs déformés, le masque de couverture et les bornes élargies pour les poids signés. L’horloge des cheveux est indépendante du MakeupLook, suspendue en arrière-plan ; « Animer les mèches » mémorise seulement un choix de rendu et respecte la réduction de mouvement par défaut. Les parcours GPU/CPU/WebGL2 vérifient une pause pixel-identique et des champs inchangés.
+
+## Estompeur courant
+
+- Lire `PICKUP_MODEL.md` et `benchmarks/2026-10-24-pickup-rapport.md`. Un nouveau geste Estomper porte `pickup: brush-pickup-v1` et fait évoluer le conteneur vers v0.5 ; les anciens gestes gardent leur solveur. L’activation ne change pas l’état de l’étalement autonome.
+- La réserve par produit contient L/P/B/V portés et L/P/B/V retirés par nettoyage, en intégrales UV normalisées. Ne pas la confondre avec les densités du visage ou la réserve neuve de dépôt. Pas de séchage sur l’outil ni de mélange entre produits dans ce modèle versionné.
+- La réserve GPU est autoritaire. `GPUPickup` traite l’empreinte active par blocs puis réduit le budget sur GPU, sans relecture CPU pour décider du transfert. Le compteur retiré rend le nettoyage conservatif dans le bilan global ; l’action reste annulable.
+- `paint-f32-v2` ajoute huit Float32 par produit après les deux buffers historiques ; v0.5 l’exige. Garder la lecture v1 et ses canaux inchangés. Les nettoyages de `toolCleanEvents` sont ancrés après un identifiant de geste et rejoués au tick enregistré.
+- Le rejeu asynchrone cède la main aussi au milieu d’un long geste au même tick, après au plus 32 empreintes ou le budget temporel. Attendre les promesses d’historique et `cleanBlender()` ; la boucle de rendu continue sous verrou logique.
+- Les tests de navigateur isolés n’écrivent pas IndexedDB. Pour un parcours de pointeur pendant des modifications concurrentes, construire le harness avec `scripts/build-pickup-ui-proof.mjs` et le servir statiquement via un serveur temporaire Portly lié à 127.0.0.1. Servir le bundle par Vite dev le transforme de nouveau et réintroduit React Refresh ; le build de bibliothèque définit explicitement `process.env.NODE_ENV` à production. Arrêter le serveur de preuve après usage.
+- Les tests complets peuvent utiliser `npm test -- --maxWorkers=1` quand plusieurs projets sollicitent le Mac ; ne pas masquer les échecs en augmentant les timeouts. React Doctor se lance maintenant en mode local `--no-score --json --no-parallel` : l’envoi à son API de score a été refusé par l’auto-review. Les deux alertes de chargement séquentiel des coiffures sont intentionnelles pour borner la mémoire, et restent visibles.
+
+## Morphologie courante
+
+- Lire `FACE_SHAPE_MODEL.md` et `benchmarks/2026-10-24-face-rapport.md`. `local-face-shape-v1` est une déformation locale symétrique du modèle statique, pas une nouvelle identité DNA ou un rig Epic. Garder les coefficients versionnés.
+- Le profil est séparé du look, dans le manifeste `makeup-project-v2` ; conserver la lecture v1. Les imports de gestes JSON conservent la forme ouverte ; les projets v1 retrouvent leur neutre. Le format de checkpoint et les champs peints ne changent pas.
+- Garder les UV, les indices et le maillage canonique du solveur immuables. Les normales et tangentes importées suivent la Jacobienne ; le neutre les restaure exactement. Les yeux/dents suivent la peau, les coiffures conservent leur géométrie.
+- L’historique de forme est séparé de la peinture. Les previews de curseur sont validées par `commitFaceEdit()` au relâchement, au clavier et au blur ; une sauvegarde les valide également. Ne pas archiver les buffers de travail ou un portrait.

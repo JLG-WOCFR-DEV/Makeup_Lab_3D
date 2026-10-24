@@ -1,0 +1,62 @@
+{
+  "prepared_at": "2026-10-24T09:36:49.376560+00:00",
+  "source": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/dcc-20261023_234843",
+  "character_sha256": "df2ec2c0d36aff5782e12881d5dce5c296d58bd471a8cc45c7107368f3176abb",
+  "geometry_compatible": true,
+  "textures": {
+    "skinColor": {
+      "file": "head_basecolor.ed4be1dc4b0e.png",
+      "sha256": "ed4be1dc4b0e0c67d180d3a0f6a3479379ce841ca6001db1323ed11fdbb18a1d",
+      "bytes": 2845286,
+      "width": 2048,
+      "height": 2048,
+      "colorSpace": "srgb",
+      "channels": "rgba",
+      "uvSet": 0
+    },
+    "skinSurface": {
+      "file": "head_srmf.211c7678db2f.png",
+      "sha256": "211c7678db2fefe8df04d4bbd33fcfa5c45a7d361a46dcd68bd5b162a580a08e",
+      "bytes": 9982111,
+      "width": 2048,
+      "height": 2048,
+      "colorSpace": "linear",
+      "channels": "specular,roughness,metallic,fuzz",
+      "uvSet": 0
+    },
+    "skinNormal": {
+      "file": "head_normal.f4cf10c1fb96.png",
+      "sha256": "f4cf10c1fb96e3605634ae3e6b30a7b1275817ce2424c7546e5f24c3d6760817",
+      "bytes": 6663242,
+      "width": 2048,
+      "height": 2048,
+      "colorSpace": "linear",
+      "channels": "tangent-x,tangent-y,tangent-z,unused",
+      "uvSet": 0
+    },
+    "eyeColor": {
+      "file": "eyes_color.d94a5efefe51.png",
+      "sha256": "d94a5efefe5117cd4d3d11901348e61bd3b72e4beca6cb98e6d9fb293a81f8bf",
+      "bytes": 2544742,
+      "width": 2048,
+      "height": 2048,
+      "colorSpace": "srgb",
+      "channels": "rgba",
+      "uvSet": 0
+    },
+    "teethColor": {
+      "file": "teeth_color.d768a556db6c.png",
+      "sha256": "d768a556db6c79d886876709918e1737f64d4b160f8b1d5b4db20c7fb69cffb8",
+      "bytes": 1081959,
+      "width": 1024,
+      "height": 1024,
+      "colorSpace": "srgb",
+      "channels": "rgba",
+      "uvSet": 0
+    }
+  },
+  "makeup_baked": false,
+  "normal_map_available": true,
+  "normal_convention_proof": "pipeline/metahuman/normal-convention.json",
+  "deployed": false
+}

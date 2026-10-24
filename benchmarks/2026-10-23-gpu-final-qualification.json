@@ -1,0 +1,166 @@
+{
+  "qualification": {
+    "status": "passed",
+    "atlas": "128²",
+    "cells": 1344,
+    "denseCells": 98304,
+    "checks": [
+      {
+        "name": "Atlas vide",
+        "maxAbsoluteError": 0,
+        "cpuMass": 0,
+        "gpuMass": 0
+      },
+      {
+        "name": "Poudre : trajectoire UV",
+        "maxAbsoluteError": 1.1920928955078125e-07,
+        "cpuMass": 0.0008305603330122141,
+        "gpuMass": 0.0008305602564597817
+      },
+      {
+        "name": "Poudre : autre joue",
+        "maxAbsoluteError": 1.1920928955078125e-07,
+        "cpuMass": 0.0010462628851396262,
+        "gpuMass": 0.0010462627904029762
+      },
+      {
+        "name": "Refus du dépôt hors région",
+        "maxAbsoluteError": 1.1920928955078125e-07,
+        "cpuMass": 0.0010462628851396262,
+        "gpuMass": 0.0010462627904029762
+      },
+      {
+        "name": "Effacement",
+        "maxAbsoluteError": 8.195638656616211e-08,
+        "cpuMass": 0.0009061977993765786,
+        "gpuMass": 0.0009061977274607883
+      },
+      {
+        "name": "Estompe ordonnée",
+        "maxAbsoluteError": 7.82310962677002e-08,
+        "cpuMass": 0.0009061977988517206,
+        "gpuMass": 0.0009061977278736525
+      },
+      {
+        "name": "Crème",
+        "maxAbsoluteError": 1.084059476852417e-06,
+        "cpuMass": 0.0016232170389366579,
+        "gpuMass": 0.0016232172812226712
+      },
+      {
+        "name": "Gloss",
+        "maxAbsoluteError": 1.084059476852417e-06,
+        "cpuMass": 0.002319563598032331,
+        "gpuMass": 0.002319563694514975
+      },
+      {
+        "name": "Accumulation de 20 gestes",
+        "maxAbsoluteError": 1.1324882507324219e-06,
+        "cpuMass": 0.006410493076952867,
+        "gpuMass": 0.006410492965999654
+      },
+      {
+        "name": "Rejeu complet du journal",
+        "maxAbsoluteError": 1.1324882507324219e-06,
+        "cpuMass": 0.006410493076952867,
+        "gpuMass": 0.006410492965999654
+      }
+    ],
+    "smudgeRelativeMassError": 4.55600554681754e-10,
+    "previewBytes": 65536,
+    "maxColorError": 0
+  },
+  "benchmark": {
+    "status": "passed",
+    "date": "2026-10-23T14:26:19.797Z",
+    "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36",
+    "atlas": 1024,
+    "cells": 87296,
+    "timestampsAvailable": true,
+    "method": "Renderer détaché. GPU mesuré par timestamp-query quand disponible ; soumission CPU et attente de fin de queue mesurées séparément. Chaque échantillon correspond à une empreinte, pas une frame affichée.",
+    "rows": [
+      {
+        "radiusUV": 0.02,
+        "mode": "deposit",
+        "samples": 12,
+        "cpuSubmissionP95Ms": 0.19999998807907104,
+        "gpuP50Ms": 0,
+        "gpuP95Ms": 0,
+        "submissionToQueueCompletionP95Ms": 0.7999999821186066
+      },
+      {
+        "radiusUV": 0.02,
+        "mode": "erase",
+        "samples": 12,
+        "cpuSubmissionP95Ms": 0.09999999403953552,
+        "gpuP50Ms": 0,
+        "gpuP95Ms": 0.065536,
+        "submissionToQueueCompletionP95Ms": 0.9000000059604645
+      },
+      {
+        "radiusUV": 0.02,
+        "mode": "smudge",
+        "samples": 12,
+        "cpuSubmissionP95Ms": 0.10000002384185791,
+        "gpuP50Ms": 1.900544,
+        "gpuP95Ms": 2.29376,
+        "submissionToQueueCompletionP95Ms": 2.9000000059604645
+      },
+      {
+        "radiusUV": 0.045,
+        "mode": "deposit",
+        "samples": 12,
+        "cpuSubmissionP95Ms": 0.09999999403953552,
+        "gpuP50Ms": 0,
+        "gpuP95Ms": 0,
+        "submissionToQueueCompletionP95Ms": 0.5
+      },
+      {
+        "radiusUV": 0.045,
+        "mode": "erase",
+        "samples": 12,
+        "cpuSubmissionP95Ms": 0.09999999403953552,
+        "gpuP50Ms": 0,
+        "gpuP95Ms": 0.196608,
+        "submissionToQueueCompletionP95Ms": 1.199999988079071
+      },
+      {
+        "radiusUV": 0.045,
+        "mode": "smudge",
+        "samples": 12,
+        "cpuSubmissionP95Ms": 0.10000002384185791,
+        "gpuP50Ms": 9.109504,
+        "gpuP95Ms": 9.895936,
+        "submissionToQueueCompletionP95Ms": 10.300000011920929
+      },
+      {
+        "radiusUV": 0.09,
+        "mode": "deposit",
+        "samples": 12,
+        "cpuSubmissionP95Ms": 0,
+        "gpuP50Ms": 0,
+        "gpuP95Ms": 0.065536,
+        "submissionToQueueCompletionP95Ms": 0.30000001192092896
+      },
+      {
+        "radiusUV": 0.09,
+        "mode": "erase",
+        "samples": 12,
+        "cpuSubmissionP95Ms": 0.09999999403953552,
+        "gpuP50Ms": 0,
+        "gpuP95Ms": 0,
+        "submissionToQueueCompletionP95Ms": 0.5
+      },
+      {
+        "radiusUV": 0.09,
+        "mode": "smudge",
+        "samples": 12,
+        "cpuSubmissionP95Ms": 0.09999999403953552,
+        "gpuP50Ms": 16.252928,
+        "gpuP95Ms": 19.726336,
+        "submissionToQueueCompletionP95Ms": 22.099999994039536
+      }
+    ],
+    "errors": []
+  }
+}

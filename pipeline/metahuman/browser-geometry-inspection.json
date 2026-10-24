@@ -1,0 +1,79 @@
+{
+  "status": "passed",
+  "avatar": "metahuman",
+  "renderer": "WebGPUBackend",
+  "viewport": "768 × 768, DPR 1",
+  "meshes": [
+    {
+      "name": "MakeupNeutral_Head001",
+      "vertices": 24414,
+      "triangles": 48004,
+      "attributes": [
+        "position",
+        "normal",
+        "uv",
+        "tangent",
+        "color",
+        "color_1"
+      ],
+      "baseColor": null,
+      "normal": null
+    },
+    {
+      "name": "MakeupNeutral_Head001_1",
+      "vertices": 4613,
+      "triangles": 8350,
+      "attributes": [
+        "position",
+        "normal",
+        "uv",
+        "tangent",
+        "color",
+        "color_1"
+      ],
+      "baseColor": null,
+      "normal": null
+    },
+    {
+      "name": "MakeupNeutral_Head001_2",
+      "vertices": 802,
+      "triangles": 1536,
+      "attributes": [
+        "position",
+        "normal",
+        "uv",
+        "tangent",
+        "color",
+        "color_1"
+      ],
+      "baseColor": null,
+      "normal": null
+    },
+    {
+      "name": "MakeupNeutral_Head001_3",
+      "vertices": 802,
+      "triangles": 1536,
+      "attributes": [
+        "position",
+        "normal",
+        "uv",
+        "tangent",
+        "color",
+        "color_1"
+      ],
+      "baseColor": null,
+      "normal": null
+    }
+  ],
+  "size": [
+    0.34986607723237384,
+    0.37324046592989646,
+    0.24278320369765094
+  ],
+  "canonicalMapping": false,
+  "calibratedSkin": false,
+  "SSS": false,
+  "geometryOnly": true,
+  "assetPath": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/glb-geometry-20261023_184044/MakeupNeutral_geometry.glb",
+  "checkedAt": "2026-10-23T18:42:11.605Z"
+}

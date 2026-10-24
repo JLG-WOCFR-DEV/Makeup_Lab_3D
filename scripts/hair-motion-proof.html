@@ -1,0 +1,10 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><title>Mouvement des mèches — vérification</title>
+<style>body{margin:24px;background:#eeeee9;color:#252824;font:15px system-ui}h1{font-size:24px}#stage{width:780px;height:650px}#atlas{display:none}#captures{display:flex;gap:16px}figure{margin:0;max-width:32%}video{width:100%}a{display:block;color:#764158}pre{white-space:pre-wrap;font-size:12px}</style>
+<h1>Un mouvement léger, des racines stables</h1><p id="status" role="status">Préparation des trois coiffures…</p><div id="stage"></div><canvas id="atlas" width="1024" height="1024"></canvas><div id="captures"></div><pre id="report"></pre>
+<script type="module">
+import {hairMotionProof} from './hair-motion-proof.ts';
+try {
+ const result=await hairMotionProof(document.getElementById('stage'),document.getElementById('atlas'),document.getElementById('status'),document.getElementById('captures'));
+ document.getElementById('report').textContent=JSON.stringify(result,null,2);document.getElementById('status').textContent='Mouvement et pause vérifiés sur les trois coiffures.';
+} catch(error) {document.getElementById('report').textContent=JSON.stringify({passed:false,error:String(error)});document.getElementById('status').textContent='Échec : '+error;}
+</script></html>

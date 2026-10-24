@@ -1,0 +1,450 @@
+{
+  "checkedAt": "2026-10-24T09:48:56.128Z",
+  "before": [
+    {
+      "name": "Studio tablette",
+      "items": [
+        {
+          "rect": {
+            "bottom": 1688.65625,
+            "height": 44,
+            "left": 15,
+            "right": 364.5,
+            "top": 1644.65625,
+            "width": 349.5,
+            "x": 15,
+            "y": 1644.65625
+          },
+          "text": "Visage"
+        },
+        {
+          "rect": {
+            "bottom": 1688.65625,
+            "height": 44,
+            "left": 388.5,
+            "right": 738,
+            "top": 1644.65625,
+            "width": 349.5,
+            "x": 388.5,
+            "y": 1644.65625
+          },
+          "text": "Canonique · étudeMetaHuman · peau"
+        },
+        {
+          "rect": {
+            "bottom": 1740.65625,
+            "height": 38,
+            "left": 15,
+            "right": 364.5,
+            "top": 1702.65625,
+            "width": 349.5,
+            "x": 15,
+            "y": 1702.65625
+          },
+          "text": "Coiffure"
+        },
+        {
+          "rect": {
+            "bottom": 1740.65625,
+            "height": 38,
+            "left": 388.5,
+            "right": 738,
+            "top": 1702.65625,
+            "width": 349.5,
+            "x": 388.5,
+            "y": 1702.65625
+          },
+          "text": "Carré courtMi-long soupleChignonSans cheveux"
+        },
+        {
+          "rect": {
+            "bottom": 1792.65625,
+            "height": 38,
+            "left": 15,
+            "right": 364.5,
+            "top": 1754.65625,
+            "width": 349.5,
+            "x": 15,
+            "y": 1754.65625
+          },
+          "text": "Éclairage"
+        },
+        {
+          "rect": {
+            "bottom": 1792.65625,
+            "height": 38,
+            "left": 388.5,
+            "right": 738,
+            "top": 1754.65625,
+            "width": 349.5,
+            "x": 388.5,
+            "y": 1754.65625
+          },
+          "text": "Studio douxLumière rasanteLumière neutre"
+        },
+        {
+          "rect": {
+            "bottom": 2179.125,
+            "height": 15.9375,
+            "left": 15,
+            "right": 364.5,
+            "top": 2163.1875,
+            "width": 349.5,
+            "x": 15,
+            "y": 2163.1875
+          },
+          "text": "Afficher"
+        },
+        {
+          "rect": {
+            "bottom": 2231.125,
+            "height": 38,
+            "left": 388.5,
+            "right": 738,
+            "top": 2193.125,
+            "width": 349.5,
+            "x": 388.5,
+            "y": 2193.125
+          },
+          "text": "MatièresRégions anatomiquesCoordonnées UVMaillage"
+        },
+        {
+          "rect": {
+            "bottom": 2303.125,
+            "height": 44,
+            "left": 15,
+            "right": 364.5,
+            "top": 2259.125,
+            "width": 349.5,
+            "x": 15,
+            "y": 2259.125
+          },
+          "text": "Détails de peauRelief et reflets natifs"
+        },
+        {
+          "rect": {
+            "bottom": 2149.1875,
+            "height": 342.53125,
+            "left": 15,
+            "right": 364.5,
+            "top": 1806.65625,
+            "width": 349.5,
+            "x": 15,
+            "y": 1806.65625
+          },
+          "text": "Atlas du maquillage1 024²DGLa carte suit la peau, "
+        },
+        {
+          "rect": {
+            "bottom": 2179.125,
+            "height": 372.46875,
+            "left": 388.5,
+            "right": 738,
+            "top": 1806.65625,
+            "width": 349.5,
+            "x": 388.5,
+            "y": 1806.65625
+          },
+          "text": "Calques6Blush · rose boiséJoue gaucheBlush · rose "
+        }
+      ],
+      "panel": {
+        "bottom": 2317.125,
+        "height": 728.3125,
+        "left": 0,
+        "right": 753,
+        "top": 1588.8125,
+        "width": 753,
+        "x": 0,
+        "y": 1588.8125
+      }
+    },
+    {
+      "name": "Studio mobile",
+      "items": [
+        {
+          "rect": {
+            "bottom": 1790.640625,
+            "height": 44,
+            "left": 15,
+            "right": 175.5,
+            "top": 1746.640625,
+            "width": 160.5,
+            "x": 15,
+            "y": 1746.640625
+          },
+          "text": "Visage"
+        },
+        {
+          "rect": {
+            "bottom": 1790.640625,
+            "height": 44,
+            "left": 199.5,
+            "right": 360,
+            "top": 1746.640625,
+            "width": 160.5,
+            "x": 199.5,
+            "y": 1746.640625
+          },
+          "text": "Canonique · étudeMetaHuman · peau"
+        },
+        {
+          "rect": {
+            "bottom": 1842.640625,
+            "height": 38,
+            "left": 15,
+            "right": 175.5,
+            "top": 1804.640625,
+            "width": 160.5,
+            "x": 15,
+            "y": 1804.640625
+          },
+          "text": "Coiffure"
+        },
+        {
+          "rect": {
+            "bottom": 1842.640625,
+            "height": 38,
+            "left": 199.5,
+            "right": 360,
+            "top": 1804.640625,
+            "width": 160.5,
+            "x": 199.5,
+            "y": 1804.640625
+          },
+          "text": "Carré courtMi-long soupleChignonSans cheveux"
+        },
+        {
+          "rect": {
+            "bottom": 1894.640625,
+            "height": 38,
+            "left": 15,
+            "right": 175.5,
+            "top": 1856.640625,
+            "width": 160.5,
+            "x": 15,
+            "y": 1856.640625
+          },
+          "text": "Éclairage"
+        },
+        {
+          "rect": {
+            "bottom": 1894.640625,
+            "height": 38,
+            "left": 199.5,
+            "right": 360,
+            "top": 1856.640625,
+            "width": 160.5,
+            "x": 199.5,
+            "y": 1856.640625
+          },
+          "text": "Studio douxLumière rasanteLumière neutre"
+        },
+        {
+          "rect": {
+            "bottom": 2206.578125,
+            "height": 31.109375,
+            "left": 15,
+            "right": 175.5,
+            "top": 2175.46875,
+            "width": 160.5,
+            "x": 15,
+            "y": 2175.46875
+          },
+          "text": "Afficher"
+        },
+        {
+          "rect": {
+            "bottom": 2258.578125,
+            "height": 38,
+            "left": 199.5,
+            "right": 360,
+            "top": 2220.578125,
+            "width": 160.5,
+            "x": 199.5,
+            "y": 2220.578125
+          },
+          "text": "MatièresRégions anatomiquesCoordonnées UVMaillage"
+        },
+        {
+          "rect": {
+            "bottom": 2330.578125,
+            "height": 44,
+            "left": 15,
+            "right": 175.5,
+            "top": 2286.578125,
+            "width": 160.5,
+            "x": 15,
+            "y": 2286.578125
+          },
+          "text": "Détails de peauRelief et reflets natifs"
+        },
+        {
+          "rect": {
+            "bottom": 2161.46875,
+            "height": 252.828125,
+            "left": 15,
+            "right": 175.5,
+            "top": 1908.640625,
+            "width": 160.5,
+            "x": 15,
+            "y": 1908.640625
+          },
+          "text": "Atlas du maquillage1 024²DGLa carte suit la peau, "
+        },
+        {
+          "rect": {
+            "bottom": 2206.578125,
+            "height": 297.9375,
+            "left": 199.5,
+            "right": 360,
+            "top": 1908.640625,
+            "width": 160.5,
+            "x": 199.5,
+            "y": 1908.640625
+          },
+          "text": "Calques6Blush · rose boiséJoue gaucheBlush · rose "
+        }
+      ],
+      "panel": {
+        "bottom": 2344.578125,
+        "height": 653.78125,
+        "left": 0,
+        "right": 375,
+        "top": 1690.796875,
+        "width": 375,
+        "x": 0,
+        "y": 1690.796875
+      }
+    }
+  ],
+  "after": [
+    {
+      "name": "Studio tablette",
+      "atlas": {
+        "bottom": 1987.1875,
+        "height": 342.53125,
+        "left": 388.5,
+        "right": 738,
+        "top": 1644.65625,
+        "width": 349.5,
+        "x": 388.5,
+        "y": 1644.65625
+      },
+      "layers": {
+        "bottom": 2299.125,
+        "height": 297.9375,
+        "left": 388.5,
+        "right": 738,
+        "top": 2001.1875,
+        "width": 349.5,
+        "x": 388.5,
+        "y": 2001.1875
+      },
+      "scrollWidth": 753,
+      "selects": [
+        {
+          "height": 44,
+          "label": "avatar"
+        },
+        {
+          "height": 44,
+          "label": "hairstyle"
+        },
+        {
+          "height": 44,
+          "label": "lighting"
+        },
+        {
+          "height": 44,
+          "label": "view-mode"
+        }
+      ],
+      "settings": {
+        "bottom": 2357.125,
+        "height": 712.46875,
+        "left": 15,
+        "right": 364.5,
+        "top": 1644.65625,
+        "width": 349.5,
+        "x": 15,
+        "y": 1644.65625
+      },
+      "toggle": {
+        "bottom": 2008.40625,
+        "height": 44,
+        "left": 15,
+        "right": 364.5,
+        "top": 1964.40625,
+        "width": 349.5,
+        "x": 15,
+        "y": 1964.40625
+      },
+      "width": 753
+    },
+    {
+      "name": "Studio mobile",
+      "atlas": {
+        "bottom": 1953.96875,
+        "height": 207.328125,
+        "left": 199.5,
+        "right": 360,
+        "top": 1746.640625,
+        "width": 160.5,
+        "x": 199.5,
+        "y": 1746.640625
+      },
+      "layers": {
+        "bottom": 2265.90625,
+        "height": 297.9375,
+        "left": 199.5,
+        "right": 360,
+        "top": 1967.96875,
+        "width": 160.5,
+        "x": 199.5,
+        "y": 1967.96875
+      },
+      "scrollWidth": 375,
+      "selects": [
+        {
+          "height": 44,
+          "label": "avatar"
+        },
+        {
+          "height": 44,
+          "label": "hairstyle"
+        },
+        {
+          "height": 44,
+          "label": "lighting"
+        },
+        {
+          "height": 44,
+          "label": "view-mode"
+        }
+      ],
+      "settings": {
+        "bottom": 2323.90625,
+        "height": 577.265625,
+        "left": 15,
+        "right": 175.5,
+        "top": 1746.640625,
+        "width": 160.5,
+        "x": 15,
+        "y": 1746.640625
+      },
+      "toggle": {
+        "bottom": 2110.390625,
+        "height": 44,
+        "left": 15,
+        "right": 175.5,
+        "top": 2066.390625,
+        "width": 160.5,
+        "x": 15,
+        "y": 2066.390625
+      },
+      "width": 375
+    }
+  ],
+  "scope": "Frames réelles 768×1024 et 390×844 sur ce Mac ; vérification de mise en page, pas un benchmark mobile."
+}

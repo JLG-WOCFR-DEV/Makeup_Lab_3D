@@ -1,0 +1,95 @@
+{
+  "passed": true,
+  "checkedAt": "2026-10-24T10:46:05.402Z",
+  "method": "CUA, vrais contrôles React et Studio isolé : souris, espace au clavier, +30 s, lire/pause.",
+  "checks": [
+    "Ancienne v0.3 affichée à 10 s avec étalement désactivé",
+    "Activation à 300 sans avancer le temps",
+    "+30 s vers 1200",
+    "Espace au clavier : arrêt à 1200",
+    "+30 s sans étalement vers 2100",
+    "Espace : reprise à 2100",
+    "Lecture avance l’horloge puis Pause la fige",
+    "Cible du libellé natif 240 × 44 px"
+  ],
+  "off": {
+    "ready": true,
+    "busy": false,
+    "error": null,
+    "strokes": 6,
+    "tick": 1200,
+    "flow": false,
+    "playing": false,
+    "events": [
+      {
+        "tick": 300,
+        "enabled": true
+      },
+      {
+        "tick": 1200,
+        "enabled": false
+      }
+    ]
+  },
+  "playing": {
+    "ready": true,
+    "busy": false,
+    "error": null,
+    "strokes": 6,
+    "tick": 2107,
+    "flow": true,
+    "playing": true,
+    "events": [
+      {
+        "tick": 300,
+        "enabled": true
+      },
+      {
+        "tick": 1200,
+        "enabled": false
+      },
+      {
+        "tick": 2100,
+        "enabled": true
+      }
+    ]
+  },
+  "final": {
+    "ready": true,
+    "busy": false,
+    "error": null,
+    "strokes": 6,
+    "tick": 2323,
+    "flow": true,
+    "playing": false,
+    "events": [
+      {
+        "tick": 300,
+        "enabled": true
+      },
+      {
+        "tick": 1200,
+        "enabled": false
+      },
+      {
+        "tick": 2100,
+        "enabled": true
+      }
+    ]
+  },
+  "consoleErrors": [],
+  "initial": {
+    "ready": true,
+    "busy": false,
+    "error": null,
+    "strokes": 6,
+    "tick": 300,
+    "flow": false,
+    "playing": false,
+    "events": []
+  },
+  "target": {
+    "height": 44,
+    "width": 240
+  }
+}

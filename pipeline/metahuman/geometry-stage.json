@@ -1,0 +1,18 @@
+{
+  "completed_at": "2026-10-23T23:58:23.447277+00:00",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "saved": true,
+  "package_path": "/Game/Exports/MakeupNeutral_20261023_235822",
+  "assets": [
+    {
+      "asset": "/Game/Exports/MakeupNeutral_20261023_235822/MakeupNeutral_Head.MakeupNeutral_Head",
+      "uasset": "/Volumes/Dev/Code/Makeup_Lab_3D/pipeline/metahuman/MakeupAvatarLab/Content/Exports/MakeupNeutral_20261023_235822/MakeupNeutral_Head.uasset",
+      "bytes": 18326481,
+      "sha256": "be7c981fddc0cde43ef45dc8c205c87e76c999d92fcc177b596472118c5d8c22"
+    }
+  ],
+  "cloud_requested": false,
+  "skin_textures_exported": false,
+  "materials": "topologie de contrôle, sans peau haute résolution",
+  "web_export_created": false
+}

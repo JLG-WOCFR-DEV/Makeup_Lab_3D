@@ -1,0 +1,130 @@
+import * as THREE from 'three/webgpu';
+import { Fn, If, Loop, instanceIndex, storage, uniform, float, int, uint, vec2, vec3, vec4, ivec2, textureLoad, max, min, mix } from 'three/tsl';
+import type { CosmeticProduct, BrushStroke } from '../../../packages/domain/src';
+import type { LayerTile } from '../../../packages/paint-engine/src/layout';
+import type { Stamp } from '../../../packages/paint-engine/src/stamps';
+import type { ToolCheckpoint } from '../../../packages/paint-engine/src/checkpoint';
+import { filmProfile } from '../../../packages/paint-engine/src/film';
+import { pickupProfile } from '../../../packages/paint-engine/src/pickup';
+import { brushCapacity } from '../../../packages/paint-engine/src/brush-transfer';
+import type StorageBufferNode from 'three/src/nodes/accessors/StorageBufferNode.js';
+
+/** Local blocks gather on GPU; one small reduction owns the finite tool budget. */
+export class GPUPickup {
+  readonly attribute: THREE.StorageBufferAttribute;
+  readonly kernels: THREE.ComputeNode[];
+  private tools;
+  private crop = uniform(new THREE.Vector4());
+  private tile = uniform(new THREE.Vector4());
+  private brush = uniform(new THREE.Vector4());
+  private profile = uniform(new THREE.Vector4());
+  private capacity = uniform(0);
+  private region = uniform(0, 'uint');
+  private toolIndex = uniform(0, 'uint');
+  private powder = uniform(0);
+  private transferKernels: THREE.ComputeNode[];
+  private workspace: THREE.StorageBufferAttribute[];
+  private blockCount = uniform(0, 'uint');
+  private cleanKernel;
+  private resetKernel;
+  private productIds: string[];
+  constructor(private renderer: THREE.WebGPURenderer, private size: number, mask: THREE.DataTexture,
+    legacy: StorageBufferNode<'float'>, material: StorageBufferNode<'vec4'>, products: CosmeticProduct[], checkpoint?: ToolCheckpoint) {
+    this.productIds = products.map(product => product.id);
+    this.attribute = new THREE.StorageBufferAttribute(checkpoint ? checkpoint.values.slice() : new Float32Array(products.length * 8), 4);
+    this.tools = storage(this.attribute, 'vec4', products.length * 2);
+    const maxBlocks = Math.ceil(size * size / 64);
+    const weightAttribute = new THREE.StorageBufferAttribute(new Float32Array(maxBlocks), 1);
+    const requestAttribute = new THREE.StorageBufferAttribute(new Float32Array(maxBlocks * 4), 4);
+    const parameterAttribute = new THREE.StorageBufferAttribute(new Float32Array(4), 4);
+    this.workspace = [weightAttribute, requestAttribute, parameterAttribute];
+    const weights = storage(weightAttribute, 'float', maxBlocks), requests = storage(requestAttribute, 'vec4', maxBlocks), parameters = storage(parameterAttribute, 'vec4', 1);
+    this.resetKernel = Fn(() => { this.tools.element(instanceIndex).assign(vec4(0)); })().compute(products.length * 2);
+    this.cleanKernel = Fn(() => {
+      const carried = this.tools.element(this.toolIndex).toVar();
+      this.tools.element(this.toolIndex.add(uint(1))).addAssign(carried); this.tools.element(this.toolIndex).assign(vec4(0));
+    })().compute(1);
+    const withCell = (cell: THREE.Node<'uint'>, work: (index: THREE.Node<'uint'>, weight: THREE.Node<'float'>) => void) => {
+      const width = uint(this.crop.z), count = width.mul(uint(this.crop.w));
+      If(cell.lessThan(count), () => {
+            const x = int(cell.mod(width)).add(int(this.crop.x)), y = int(cell.div(width)).add(int(this.crop.y));
+            const code = uint(textureLoad(mask, ivec2(x, y)).r.mul(255).round());
+            const d = vec2(float(x).add(.5), float(y).add(.5)).sub(this.brush.xy).length().div(this.brush.z);
+            If(code.equal(this.region).and(d.lessThan(1)), () => {
+              const index = uint(this.tile.w).add(uint(y.sub(int(this.tile.y))).mul(uint(this.tile.z))).add(uint(x.sub(int(this.tile.x))));
+              const weight = max(float(1).sub(d.mul(d)), 0).pow(mix(float(.7), float(2.8), this.powder)).toVar();
+              work(index, weight);
+            });
+      });
+    };
+    const visitBlock = (work: (index: THREE.Node<'uint'>, weight: THREE.Node<'float'>) => void) => {
+      Loop({ start: uint(0), end: uint(64), type: 'uint' }, ({ i }) => { withCell(instanceIndex.mul(uint(64)).add(i), work); });
+    };
+    const fraction = (field: THREE.Node<'vec4'>, weight: THREE.Node<'float'>) => {
+          const wet = field.w.div(max(field.yzw.dot(vec3(1)).mul(this.profile.w), 1e-20)).clamp(0, 1);
+          const mobility = this.profile.z.mul(mix(wet.mul(.9).add(.1), float(1), this.powder));
+          return vec4(this.profile.x.mul(weight), vec3(this.profile.x.mul(weight).mul(mobility)));
+    };
+    const gatherWeight = Fn(() => {
+      const sum = float(0).toVar(); visitBlock((_index, weight) => { sum.addAssign(weight); }); weights.element(instanceIndex).assign(sum);
+    })().compute(maxBlocks);
+    const reduceWeight = Fn(() => {
+      const sum = float(0).toVar(); Loop({ start: uint(0), end: this.blockCount, type: 'uint' }, ({ i }) => { sum.addAssign(weights.element(i)); });
+      parameters.element(uint(0)).assign(vec4(sum, 0, 0, 0));
+    })().compute(1);
+    const releaseAndGather = Fn(() => {
+      const carried = this.tools.element(this.toolIndex).toVar(), weightSum = parameters.element(uint(0)).x.toVar(), requested = vec4(0).toVar();
+      const releaseScale = carried.mul(this.profile.y).mul(this.size * this.size).div(max(weightSum, 1e-20)).toVar();
+      visitBlock((index, weight) => {
+          const old = material.element(index).toVar(), deposited = releaseScale.mul(weight).toVar();
+          const field = vec4(legacy.element(index), old.xyz).add(deposited).toVar();
+          legacy.element(index).assign(field.x); material.element(index).assign(vec4(field.yzw, old.w.add(deposited.w)));
+          requested.addAssign(field.mul(fraction(field, weight)).div(this.size * this.size));
+      });
+      requests.element(instanceIndex).assign(requested);
+    })().compute(maxBlocks);
+    const budget = Fn(() => {
+      If(parameters.element(uint(0)).x.greaterThan(0), () => {
+        const carried = this.tools.element(this.toolIndex).toVar(), requested = vec4(0).toVar();
+        Loop({ start: uint(0), end: this.blockCount, type: 'uint' }, ({ i }) => { requested.addAssign(requests.element(i)); });
+        const remaining = carried.sub(carried.mul(this.profile.y)).toVar();
+        const room = max(this.capacity.sub(remaining.dot(vec4(1))), 0).toVar();
+        const ratio = min(float(1), room.div(max(requested.dot(vec4(1)), 1e-20))).toVar();
+        parameters.element(uint(0)).assign(vec4(parameters.element(uint(0)).x, ratio, 0, 0));
+        this.tools.element(this.toolIndex).assign(remaining.add(requested.mul(ratio)));
+      });
+    })().compute(1);
+    const withdraw = Fn(() => {
+      const ratio = parameters.element(uint(0)).y.toVar();
+      withCell(instanceIndex, (index, weight) => {
+          const old = material.element(index).toVar(), field = vec4(legacy.element(index), old.xyz).toVar();
+          const moved = field.mul(fraction(field, weight)).mul(ratio).toVar();
+          legacy.element(index).assign(field.x.sub(moved.x)); material.element(index).assign(vec4(field.yzw.sub(moved.yzw), old.w.sub(moved.w)));
+      });
+    })().compute(size * size);
+    this.transferKernels = [gatherWeight, reduceWeight, releaseAndGather, budget, withdraw];
+    this.kernels = [...this.transferKernels, this.cleanKernel, this.resetKernel];
+  }
+  apply(stamp: Stamp, stroke: BrushStroke, product: CosmeticProduct, tile: LayerTile, dt: number) {
+    const cx = stamp.uv.u * this.size, cy = (1 - stamp.uv.v) * this.size, radius = stroke.radiusUV * this.size;
+    const x0 = Math.max(tile.x, Math.floor(cx - radius)), x1 = Math.min(tile.x + tile.width - 1, Math.ceil(cx + radius));
+    const y0 = Math.max(tile.y, Math.floor(cy - radius)), y1 = Math.min(tile.y + tile.height - 1, Math.ceil(cy + radius));
+    if (x1 < x0 || y1 < y0) return;
+    const profile = pickupProfile(product), film = filmProfile(product);
+    this.crop.value.set(x0, y0, x1 - x0 + 1, y1 - y0 + 1); this.tile.value.set(tile.x, tile.y, tile.width, tile.offset);
+    this.brush.value.set(cx, cy, radius, stamp.pressure); this.region.value = tile.regionCode;
+    this.toolIndex.value = this.productIds.indexOf(product.id) * 2;
+    this.profile.value.set(1 - Math.exp(-profile.pickupRate * stamp.pressure * dt), Math.min(.5, 1 - Math.exp(-profile.releaseRate * stamp.pressure * dt)), film.smudgeMobility, film.vehicle);
+    this.capacity.value = brushCapacity(product); this.powder.value = product.family === 'powder' ? 1 : 0;
+    const cells = (x1 - x0 + 1) * (y1 - y0 + 1), blocks = Math.ceil(cells / 64); this.blockCount.value = blocks;
+    for (let i = 0; i < this.transferKernels.length; i++) this.renderer.compute(this.transferKernels[i]!, i === 0 || i === 2 ? blocks : i === 4 ? cells : 1);
+  }
+  clean(productId: string) {
+    const index = this.productIds.indexOf(productId); if (index < 0) throw new Error('Produit absent de l’estompeur.');
+    this.toolIndex.value = index * 2; this.renderer.compute(this.cleanKernel);
+  }
+  reset() { this.renderer.compute(this.resetKernel); }
+  async readback() { return new Float32Array(await this.renderer.getArrayBufferAsync(this.attribute)); }
+  get bytes() { return this.attribute.array.byteLength + this.workspace.reduce((sum, attribute) => sum + attribute.array.byteLength, 0); }
+  dispose() { this.kernels.forEach(kernel => kernel.dispose()); this.attribute.dispose(); this.workspace.forEach(attribute => attribute.dispose()); }
+}

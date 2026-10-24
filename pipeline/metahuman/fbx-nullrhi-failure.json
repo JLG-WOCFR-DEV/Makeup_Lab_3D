@@ -1,0 +1,9 @@
+{
+  "mode": "full-editor-nullrhi",
+  "geometry_saved": true,
+  "fbx_completed": false,
+  "error": "Assertion MeshObject in USkinnedMeshComponent::GetCPUSkinnedVertices from the FBX material baking constructor",
+  "next_step": "commandlet with AllowCommandletRendering, Entry map, material bake disabled",
+  "world_free_commandlet_attempt": "An editor world was present; stopped safely before conversion",
+  "resolved_by": "Resolved by rendering-enabled commandlet and Entry map; see geometry-export.json."
+}

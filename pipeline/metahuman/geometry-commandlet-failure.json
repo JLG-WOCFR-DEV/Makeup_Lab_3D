@@ -1,0 +1,12 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "mode": "commandlet-nullrhi",
+  "status": "failed",
+  "observed_at": "2026-10-23T17:23:49Z",
+  "error": "Assertion failed: CurrentApplication.IsValid(), SlateApplication.h:321 during ExportGeometry",
+  "saved_character_preserved": true,
+  "geometry_export_completed": false,
+  "next_mode": "full-editor with ExecutePythonScript",
+  "note": "Do not modify the engine or suppress the assertion; the export uses Slate notifications.",
+  "resolved_by": "Geometry saved in full editor NullRHI; FBX exported separately with AllowCommandletRendering."
+}

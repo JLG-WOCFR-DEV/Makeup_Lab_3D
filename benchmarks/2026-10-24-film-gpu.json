@@ -1,0 +1,304 @@
+{
+  "passed": true,
+  "checkedAt": "2026-10-24T01:25:03.163Z",
+  "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36",
+  "atlas": 128,
+  "compatibility": {
+    "passed": true,
+    "checkedAt": "2026-10-24T01:25:02.377Z",
+    "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36",
+    "legacy": {
+      "status": "passed",
+      "atlas": "128²",
+      "cells": 1344,
+      "denseCells": 98304,
+      "checks": [
+        {
+          "name": "Atlas vide",
+          "maxAbsoluteError": 0,
+          "cpuMass": 0,
+          "gpuMass": 0
+        },
+        {
+          "name": "Poudre : trajectoire UV",
+          "maxAbsoluteError": 1.1920928955078125e-7,
+          "cpuMass": 0.0008305603330122141,
+          "gpuMass": 0.0008305602564597817
+        },
+        {
+          "name": "Poudre : autre joue",
+          "maxAbsoluteError": 1.1920928955078125e-7,
+          "cpuMass": 0.0010462628851396262,
+          "gpuMass": 0.0010462627904029762
+        },
+        {
+          "name": "Refus du dépôt hors région",
+          "maxAbsoluteError": 1.1920928955078125e-7,
+          "cpuMass": 0.0010462628851396262,
+          "gpuMass": 0.0010462627904029762
+        },
+        {
+          "name": "Effacement",
+          "maxAbsoluteError": 8.195638656616211e-8,
+          "cpuMass": 0.0009061977993765786,
+          "gpuMass": 0.0009061977274607883
+        },
+        {
+          "name": "Estompe ordonnée",
+          "maxAbsoluteError": 7.82310962677002e-8,
+          "cpuMass": 0.0009061977988517206,
+          "gpuMass": 0.0009061977278736525
+        },
+        {
+          "name": "Crème",
+          "maxAbsoluteError": 0.000001084059476852417,
+          "cpuMass": 0.0016232170389366579,
+          "gpuMass": 0.0016232172812226712
+        },
+        {
+          "name": "Gloss",
+          "maxAbsoluteError": 0.000001084059476852417,
+          "cpuMass": 0.002319563598032331,
+          "gpuMass": 0.002319563694514975
+        },
+        {
+          "name": "Accumulation de 20 gestes",
+          "maxAbsoluteError": 0.0000011324882507324219,
+          "cpuMass": 0.006410493076952867,
+          "gpuMass": 0.006410492965999654
+        },
+        {
+          "name": "Rejeu complet du journal",
+          "maxAbsoluteError": 0.0000011324882507324219,
+          "cpuMass": 0.006410493076952867,
+          "gpuMass": 0.006410492965999654
+        }
+      ],
+      "smudgeRelativeMassError": 4.55600554681754e-10,
+      "previewBytes": 65536,
+      "maxColorError": 0
+    },
+    "checks": [
+      {
+        "name": "Poudre finie",
+        "maxFieldError": 6.556510925292969e-7,
+        "cpuMass": 0.001496142110952614,
+        "gpuMass": 0.001496142282619753,
+        "reserve": 0.2759644728265105
+      },
+      {
+        "name": "Crème finie",
+        "maxFieldError": 8.791685104370117e-7,
+        "cpuMass": 0.001976595244443824,
+        "gpuMass": 0.0019765954087213183,
+        "reserve": 0.4578187465066443
+      },
+      {
+        "name": "Gloss fini",
+        "maxFieldError": 9.238719940185547e-7,
+        "cpuMass": 0.0024213925882897724,
+        "gpuMass": 0.0024213927054440726,
+        "reserve": 0.5017342167849499
+      },
+      {
+        "name": "Ajout incrémental des empreintes",
+        "maxFieldError": 9.238719940185547e-7,
+        "cpuMass": 0.003729024008895772,
+        "gpuMass": 0.003729024207527386,
+        "reserve": 0.32309214369179523
+      },
+      {
+        "name": "Épuisement sur geste prolongé",
+        "maxFieldError": 0.0000019073486328125,
+        "cpuMass": 0.006329023964865262,
+        "gpuMass": 0.00632902454574114,
+        "reserve": 0
+      },
+      {
+        "name": "Pinceau vide",
+        "maxFieldError": 0.0000019073486328125,
+        "cpuMass": 0.006329023964865262,
+        "gpuMass": 0.00632902454574114,
+        "reserve": 0
+      },
+      {
+        "name": "Région refusée sans consommation",
+        "maxFieldError": 0.0000019073486328125,
+        "cpuMass": 0.006329023964865262,
+        "gpuMass": 0.00632902454574114,
+        "reserve": 0.65
+      },
+      {
+        "name": "Import et rejeu fini",
+        "maxFieldError": 0.0000019073486328125,
+        "cpuMass": 0.006329023964865262,
+        "gpuMass": 0.00632902454574114,
+        "reserve": 0.65
+      }
+    ],
+    "maxColorError": 0,
+    "exhausted": {
+      "strokeId": "deplete",
+      "initialReserve": 0.65,
+      "remaining": 0,
+      "capacity": 0.004,
+      "transferred": 0.0026000000000000003,
+      "stamps": 1446
+    },
+    "timings": [
+      {
+        "radiusUV": 0.02,
+        "samples": 9,
+        "plannerAndSubmissionP95Ms": 0.10000002384185791,
+        "submissionToQueueCompletionP95Ms": 2.5
+      },
+      {
+        "radiusUV": 0.045,
+        "samples": 9,
+        "plannerAndSubmissionP95Ms": 0.30000001192092896,
+        "submissionToQueueCompletionP95Ms": 1
+      },
+      {
+        "radiusUV": 0.09,
+        "samples": 9,
+        "plannerAndSubmissionP95Ms": 0.6000000238418579,
+        "submissionToQueueCompletionP95Ms": 1.699999988079071
+      }
+    ],
+    "errors": [],
+    "method": "Vrais buffers GPU, référence CPU 128² ; budget outil scalaire calculé depuis le masque. Timings isolés 1024², hors latence écran et hors FPS studio."
+  },
+  "checks": [
+    {
+      "name": "Dépôts et chronologie",
+      "maxError": 6.407499313354492e-7,
+      "colorError": 0,
+      "surfaceError": 0,
+      "cpu": {
+        "pigment": 0.0005803798249993872,
+        "binder": 0.0006484348512687862,
+        "vehicle": 0.0005645886121499188,
+        "released": 0.0000012508007039002678
+      },
+      "gpu": {
+        "pigment": 0.0005803799442464369,
+        "binder": 0.0006484347798894931,
+        "vehicle": 0.0005645884066858287,
+        "released": 0.0000012508123568011342
+      }
+    },
+    {
+      "name": "Séchage 30 s",
+      "maxError": 6.407499313354492e-7,
+      "colorError": 0,
+      "surfaceError": 0,
+      "cpu": {
+        "pigment": 0.0005803798249993872,
+        "binder": 0.0006484348512687862,
+        "vehicle": 0.0003420542082377409,
+        "released": 0.0002237852046160782
+      },
+      "gpu": {
+        "pigment": 0.0005803799442464369,
+        "binder": 0.0006484347798894931,
+        "vehicle": 0.00034205406756537826,
+        "released": 0.00022378515147725153
+      }
+    },
+    {
+      "name": "Import et rejeu à temps enregistré",
+      "maxError": 6.407499313354492e-7,
+      "colorError": 0,
+      "surfaceError": 0,
+      "cpu": {
+        "pigment": 0.0005803798249993872,
+        "binder": 0.0006484348512687862,
+        "vehicle": 0.0003420542082377409,
+        "released": 0.0002237852046160782
+      },
+      "gpu": {
+        "pigment": 0.0005803799442464369,
+        "binder": 0.0006484347798894931,
+        "vehicle": 0.00034205406756537826,
+        "released": 0.00022378515147725153
+      }
+    },
+    {
+      "name": "Estompe humide résiduelle",
+      "maxError": 6.407499313354492e-7,
+      "colorError": 0,
+      "surfaceError": 0,
+      "cpu": {
+        "pigment": 0.0005803798242604227,
+        "binder": 0.0006484348505937706,
+        "vehicle": 0.0003420542086827183,
+        "released": 0.0002237852037350052
+      },
+      "gpu": {
+        "pigment": 0.000580379945312251,
+        "binder": 0.0006484347787668356,
+        "vehicle": 0.00034205406802190197,
+        "released": 0.0002237851507951305
+      }
+    },
+    {
+      "name": "Gomme et matière libérée",
+      "maxError": 6.407499313354492e-7,
+      "colorError": 0,
+      "surfaceError": 0,
+      "cpu": {
+        "pigment": 0.0005074628868905404,
+        "binder": 0.0005840462091173722,
+        "vehicle": 0.0003305016723755827,
+        "released": 0.00037264332025266356
+      },
+      "gpu": {
+        "pigment": 0.0005074629797480329,
+        "binder": 0.000584046115007817,
+        "vehicle": 0.0003305015272241363,
+        "released": 0.00037264331796027506
+      }
+    },
+    {
+      "name": "Dix minutes GPU par ticks, CPU analytique",
+      "maxError": 6.407499313354492e-7,
+      "colorError": 0,
+      "surfaceError": 0,
+      "cpu": {
+        "pigment": 0.0005803798249993872,
+        "binder": 0.0006484348512687862,
+        "vehicle": 2.1642064886968673e-7,
+        "released": 0.0005656229922049495
+      },
+      "gpu": {
+        "pigment": 0.0005803799442464369,
+        "binder": 0.0006484347798894931,
+        "vehicle": 2.165464339320048e-7,
+        "released": 0.0005656226726086978
+      }
+    },
+    {
+      "name": "Réouverture après dix minutes",
+      "maxError": 6.407499313354492e-7,
+      "colorError": 0,
+      "surfaceError": 0,
+      "cpu": {
+        "pigment": 0.0005803798249993872,
+        "binder": 0.0006484348512687862,
+        "vehicle": 2.1642064881417553e-7,
+        "released": 0.000565622992205005
+      },
+      "gpu": {
+        "pigment": 0.0005803799442464369,
+        "binder": 0.0006484347798894931,
+        "vehicle": 2.164205335730773e-7,
+        "released": 0.0005656227985090567
+      }
+    }
+  ],
+  "errors": [],
+  "model": "surface-film-v1",
+  "clockHz": 30,
+  "method": "Buffers GPU réels, référence CPU, états pigment/liant/véhicule/libéré. Intégration analytique du séchage sur une horloge quantifiée.",
+  "shaderGenerationErrors": []
+}

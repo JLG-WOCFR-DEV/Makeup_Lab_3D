@@ -1,0 +1,85 @@
+{
+  "checkedAt": "2026-10-24T00:10:10.913Z",
+  "tablet": {
+    "controls": [
+      {
+        "height": 44,
+        "name": "avatar",
+        "width": 349.5,
+        "x": 388.5,
+        "y": 1047.8125
+      },
+      {
+        "height": 38,
+        "name": "lighting",
+        "width": 349.5,
+        "x": 388.5,
+        "y": 1105.8125
+      },
+      {
+        "height": 38,
+        "name": "view-mode",
+        "width": 349.5,
+        "x": 388.5,
+        "y": 1157.8125
+      },
+      {
+        "height": 342.53125,
+        "name": "atlas-section",
+        "width": 349.5,
+        "x": 15,
+        "y": 1209.8125
+      },
+      {
+        "height": 356.53125,
+        "name": "layers-section",
+        "width": 349.5,
+        "x": 388.5,
+        "y": 1209.8125
+      }
+    ],
+    "scrollWidth": 753,
+    "width": 753
+  },
+  "mobile": {
+    "controls": [
+      {
+        "height": 44,
+        "name": "avatar",
+        "width": 160.5,
+        "x": 199.5,
+        "y": 1251.484375
+      },
+      {
+        "height": 38,
+        "name": "lighting",
+        "width": 160.5,
+        "x": 199.5,
+        "y": 1309.484375
+      },
+      {
+        "height": 38,
+        "name": "view-mode",
+        "width": 160.5,
+        "x": 199.5,
+        "y": 1361.484375
+      },
+      {
+        "height": 207.328125,
+        "name": "atlas-section",
+        "width": 160.5,
+        "x": 15,
+        "y": 1413.484375
+      },
+      {
+        "height": 297.9375,
+        "name": "layers-section",
+        "width": 160.5,
+        "x": 199.5,
+        "y": 1413.484375
+      }
+    ],
+    "scrollWidth": 375,
+    "width": 375
+  }
+}

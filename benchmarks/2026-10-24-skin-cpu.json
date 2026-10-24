@@ -1,0 +1,162 @@
+{
+  "passed": true,
+  "checkedAt": "2026-10-24T09:42:30.398Z",
+  "controls": {
+    "actualNormal": [
+      128,
+      64,
+      238
+    ],
+    "expectedNormal": [
+      128,
+      64,
+      238
+    ],
+    "actualSpecular": [
+      15,
+      15,
+      15
+    ],
+    "expectedSpecular": 15,
+    "normalScale": [
+      1,
+      -1
+    ]
+  },
+  "nativeSettings": {
+    "normalScale": [
+      1,
+      -1
+    ],
+    "colorSpace": "",
+    "flipY": false,
+    "textureChannel": 0,
+    "hasTangents": true,
+    "available": true
+  },
+  "comparisons": [
+    {
+      "lighting": "softbox",
+      "meanDelta": 2.6153962585034014,
+      "changedRGBChannels": 936760
+    },
+    {
+      "lighting": "raking",
+      "meanDelta": 2.4478202947845804,
+      "changedRGBChannels": 693129
+    },
+    {
+      "lighting": "neutral",
+      "meanDelta": 2.6473208616780046,
+      "changedRGBChannels": 931871
+    }
+  ],
+  "state": {
+    "ready": true,
+    "busy": false,
+    "error": null,
+    "backend": "WebGPU",
+    "compute": {
+      "status": "passed",
+      "detail": "32 valeurs de buffer et 256 texels calculés, rendus et relus correctement.",
+      "durationMs": 8.100000023841858
+    },
+    "region": "Survolez une joue",
+    "uv": null,
+    "strokes": 20,
+    "canUndo": true,
+    "canRedo": false,
+    "fps": 59.17159763313657,
+    "p95FrameMs": 584.3,
+    "mass": 0.001991032053594669,
+    "triangles": 59426,
+    "adapter": "apple · metal-3",
+    "dpr": 1,
+    "resolution": "840 × 700",
+    "textureBytes": 125829120,
+    "lastPaintMs": 0,
+    "lastComposeMs": 47.19999998807907,
+    "paintingBackend": "CPU reference",
+    "gpuInspectionPending": false,
+    "avatar": "metahuman",
+    "avatarBytes": 26102360,
+    "hairStyle": "none",
+    "hairTriangles": 0,
+    "skinDetailsAvailable": true,
+    "skinDetailsEnabled": true,
+    "brushReserve": 0.561516429514488,
+    "brushCapacity": 0.004,
+    "simulationTick": 600,
+    "simulationPlaying": false,
+    "materialTotals": {
+      "pigment": 0.0005318931460059604,
+      "binder": 0.0006032869653050386,
+      "vehicle": 0.0004162943901886429,
+      "released": 0.00013817040385705193
+    },
+    "paintRevision": null,
+    "inspectedPaintRevision": null,
+    "date": "2026-10-24T09:42:30.398Z",
+    "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36",
+    "three": "186",
+    "atlas": {
+      "id": "mediapipe-canonical-468",
+      "atlasVersion": "1.0.0",
+      "topologyVersion": "468-v1",
+      "width": 1024,
+      "height": 1024,
+      "regionMaskVersion": "p0-polygons-v1",
+      "handedness": "subject"
+    },
+    "frameTimesMs": [
+      584.3,
+      16.800000000000182,
+      16,
+      16.899999999999864,
+      15.600000000000136,
+      17.899999999999864,
+      49.700000000000045,
+      17.299999999999955,
+      16.600000000000136,
+      15.299999999999955,
+      17.09999999999991,
+      67.79999999999995,
+      15.200000000000045,
+      18.200000000000045,
+      14.700000000000045,
+      16.700000000000045,
+      18.59999999999991,
+      50.09999999999991,
+      16.600000000000136,
+      16.399999999999864,
+      16,
+      17.700000000000045,
+      33.299999999999955,
+      33.40000000000009,
+      16.200000000000045,
+      16.700000000000045,
+      16,
+      51.09999999999991,
+      16.700000000000045,
+      16.700000000000045,
+      16.09999999999991,
+      16.799999999999955,
+      50.5,
+      15.400000000000091,
+      16.09999999999991,
+      16.700000000000045,
+      16.59999999999991,
+      18.600000000000136,
+      16.700000000000045,
+      14.699999999999818,
+      18.600000000000136,
+      16.799999999999955
+    ],
+    "gpuCells": null,
+    "cpuPaintFields": 28,
+    "measures": "FPS et durées de frames via requestAnimationFrame ; lastPaintMs = CPU avant composition, pas latence écran."
+  },
+  "unchangedLookAndFields": true,
+  "limitations": "Normale neutre et F0 paramétrique ; pas de SSS, cornée, fuzz, ni identité avec le shader Unreal. Les captures ne prouvent pas un photoréalisme final.",
+  "consoleErrors": []
+}

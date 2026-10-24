@@ -1,0 +1,52 @@
+{
+  "checks": [
+    "WebGL2 réel : rendu et dépôt CPU utilisables, compute annoncé indisponible",
+    "Perte réelle du GPU : message, données exportables, récupération par rechargement",
+    "Asset manquant : erreur contrôlée et reprise après restauration"
+  ],
+  "fallback": {
+    "ready": true,
+    "error": null,
+    "backend": "WebGL2",
+    "compute": {
+      "status": "unavailable",
+      "detail": "Backend WebGL2 : calcul GPU indisponible. Dépôt de référence CPU."
+    },
+    "region": "Survolez une joue",
+    "uv": null,
+    "strokes": 3,
+    "canUndo": true,
+    "canRedo": false,
+    "fps": 0,
+    "p95FrameMs": 0,
+    "mass": 0.0019080269168132483,
+    "triangles": 898,
+    "adapter": "Informations non exposées",
+    "dpr": 1,
+    "resolution": "952 × 779",
+    "textureBytes": 20971520,
+    "lastPaintMs": 0,
+    "lastComposeMs": 20.799999982118607,
+    "paintingBackend": "CPU reference",
+    "gpuInspectionPending": false,
+    "date": "2026-10-23T14:28:40.328Z",
+    "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36",
+    "three": "186",
+    "atlas": {
+      "id": "mediapipe-canonical-468",
+      "atlasVersion": "1.0.0",
+      "topologyVersion": "468-v1",
+      "width": 1024,
+      "height": 1024,
+      "regionMaskVersion": "p0-polygons-v1",
+      "handedness": "subject"
+    },
+    "gpuCells": null,
+    "cpuPaintFields": 3,
+    "measures": "FPS et durées de frames via requestAnimationFrame ; lastPaintMs = CPU avant composition, pas latence écran."
+  },
+  "deviceLoss": {
+    "error": "Connexion au GPU perdue : Device was destroyed.. Exportez vos gestes puis rechargez le studio.",
+    "savedStrokes": 3
+  }
+}

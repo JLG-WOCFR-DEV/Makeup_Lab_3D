@@ -1,0 +1,417 @@
+{
+  "passed": true,
+  "date": "2026-10-24T11:39:33.840Z",
+  "hairManifest": {
+    "version": 1,
+    "model": "epic-hair-cards-v1",
+    "source": "Epic MetaHuman Creator Core Data / UE 5.8.4",
+    "license": "https://www.metahuman.com/license",
+    "atlasLayout": "compact",
+    "textureColorSpace": "linear",
+    "uvConvention": "gltf-flipY-false",
+    "styles": {
+      "bob": {
+        "sourceName": "Hair_S_BobLayered",
+        "geometry": "bob.glb",
+        "attribute": "bob-attribute.png",
+        "tangent": "bob-tangent.png",
+        "fit": {
+          "heightOffsetMetres": 0.13,
+          "verticesAdjusted": 5124,
+          "maxClearanceMetres": 0.018035328990151353
+        },
+        "triangles": 38413,
+        "textureStats": {
+          "attribute": {
+            "original": [
+              4096,
+              4096
+            ],
+            "size": [
+              4096,
+              4096
+            ],
+            "min": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "max": [
+              1,
+              0.9960784912109375,
+              1,
+              1
+            ],
+            "mean": [
+              0.11418294906616211,
+              0.20339395105838776,
+              0.20180310308933258,
+              1
+            ]
+          },
+          "tangent": {
+            "original": [
+              512,
+              512
+            ],
+            "size": [
+              512,
+              512
+            ],
+            "min": [
+              0.10196079313755035,
+              0,
+              0.08627451211214066,
+              0
+            ],
+            "max": [
+              0.9686275124549866,
+              0.7529412508010864,
+              1,
+              1
+            ],
+            "mean": [
+              0.49987366795539856,
+              0.2904030978679657,
+              0.7745672464370728,
+              0.2373136281967163
+            ]
+          }
+        },
+        "files": {
+          "bob.glb": {
+            "bytes": 2185896,
+            "sha256": "1f356c472863af1d5a425958889d15f8e839e27ae7718f016d533e74b6f1a890"
+          },
+          "bob-attribute.png": {
+            "bytes": 9487381,
+            "sha256": "2262b156626f3c26bb6439e5b378a1e94354df6ca6574d07ac2b946dd63e3784"
+          },
+          "bob-tangent.png": {
+            "bytes": 370184,
+            "sha256": "3f703ffec0afb7372e9f527a4a3efa7285424f9127dc10b0990740b3732c5a88"
+          }
+        },
+        "gltfBoundsMetres": [
+          [
+            -0.12488707263275067,
+            1.5015827606264622,
+            -0.11795607303181121
+          ],
+          [
+            0.11882842751975886,
+            1.7427901832135717,
+            0.11278636680275866
+          ]
+        ]
+      },
+      "waves": {
+        "sourceName": "Hair_M_Layered",
+        "geometry": "waves.glb",
+        "attribute": "waves-attribute.png",
+        "tangent": "waves-tangent.png",
+        "fit": {
+          "heightOffsetMetres": -0.008,
+          "verticesAdjusted": 873,
+          "maxClearanceMetres": 0.010952864929421352
+        },
+        "triangles": 37758,
+        "textureStats": {
+          "attribute": {
+            "original": [
+              4096,
+              4096
+            ],
+            "size": [
+              4096,
+              4096
+            ],
+            "min": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "max": [
+              1,
+              1,
+              1,
+              1
+            ],
+            "mean": [
+              0.09539830684661865,
+              0.4485067129135132,
+              0.34588688611984253,
+              1
+            ]
+          },
+          "tangent": {
+            "original": [
+              512,
+              512
+            ],
+            "size": [
+              512,
+              512
+            ],
+            "min": [
+              0.003921568859368563,
+              0,
+              0.08235294371843338,
+              0
+            ],
+            "max": [
+              0.9843137860298157,
+              0.3921568989753723,
+              0.874509871006012,
+              1
+            ],
+            "mean": [
+              0.5010687708854675,
+              0.020115474238991737,
+              0.5101062059402466,
+              0.5148815512657166
+            ]
+          }
+        },
+        "files": {
+          "waves.glb": {
+            "bytes": 2141108,
+            "sha256": "2fb83a58da8bb09dbb5fa987f53cff8b3105bb37277a74cff9fed36d50f4a9bb"
+          },
+          "waves-attribute.png": {
+            "bytes": 20742154,
+            "sha256": "371a611d442d585b254abae12974d415b139fa0b7561f94e344442e448b33247"
+          },
+          "waves-tangent.png": {
+            "bytes": 418245,
+            "sha256": "5ae5c520dc47cdfdbbf43767c8099357740cb84f025278ed9e4d9cbbfdcd2f28"
+          }
+        },
+        "gltfBoundsMetres": [
+          [
+            -0.13720599821494517,
+            1.4494457683836117,
+            -0.12146974292092594
+          ],
+          [
+            0.12635514930586922,
+            1.745685690961352,
+            0.09806123514336562
+          ]
+        ]
+      },
+      "bun": {
+        "sourceName": "Hair_S_Updo",
+        "geometry": "bun.glb",
+        "attribute": "bun-attribute.png",
+        "tangent": "bun-tangent.png",
+        "fit": {
+          "heightOffsetMetres": 0.15,
+          "verticesAdjusted": 3326,
+          "maxClearanceMetres": 0.012978469797392783
+        },
+        "triangles": 29948,
+        "textureStats": {
+          "attribute": {
+            "original": [
+              4096,
+              4096
+            ],
+            "size": [
+              4096,
+              4096
+            ],
+            "min": [
+              0,
+              0.27843138575553894,
+              0,
+              1
+            ],
+            "max": [
+              1,
+              1,
+              1,
+              1
+            ],
+            "mean": [
+              0.10851213335990906,
+              0.5397135019302368,
+              0.34774020314216614,
+              1
+            ]
+          },
+          "tangent": {
+            "original": [
+              512,
+              512
+            ],
+            "size": [
+              512,
+              512
+            ],
+            "min": [
+              0.007843137718737125,
+              0,
+              0.3019607961177826,
+              0
+            ],
+            "max": [
+              0.9490196704864502,
+              0.3294117748737335,
+              0.7215686440467834,
+              1
+            ],
+            "mean": [
+              0.48882386088371277,
+              0.010347138158977032,
+              0.4977312982082367,
+              0.5688971281051636
+            ]
+          }
+        },
+        "files": {
+          "bun.glb": {
+            "bytes": 1653848,
+            "sha256": "92b7adfd0ba66db44e4d66c039c18c6820041633a125b2ce4e04e68319224575"
+          },
+          "bun-attribute.png": {
+            "bytes": 21211505,
+            "sha256": "084b4fa7b5332497fe277ca8d34dcee8485d5a2c950170eb38e2abb2a5695092"
+          },
+          "bun-tangent.png": {
+            "bytes": 403716,
+            "sha256": "3a05a96fc2451ee1c566bf720f82f7aee15229cd8194d93467014e2cb770e554"
+          }
+        },
+        "gltfBoundsMetres": [
+          [
+            -0.09605524802084453,
+            1.489571652496494,
+            -0.10389323002338635
+          ],
+          [
+            0.11209260690005252,
+            1.8232957050957737,
+            0.12317246161760842
+          ]
+        ]
+      }
+    },
+    "fit": {
+      "avatar": "makeup-neutral.eeb593114cfd.glb",
+      "sha256": "eeb593114cfdd9a7504a577eb85c53842705c3cb17d5a0135d5b6fcf938bdc62",
+      "method": "template-height-and-scalp-clearance-v1",
+      "clearanceMetres": 0.0015
+    }
+  },
+  "states": [
+    {
+      "style": "bob",
+      "angle": "front",
+      "hairTriangles": 38413,
+      "triangles": 97839,
+      "backend": "WebGPU",
+      "paintingBackend": "WebGPU compute"
+    },
+    {
+      "style": "bob",
+      "angle": "right",
+      "hairTriangles": 38413,
+      "triangles": 97839,
+      "backend": "WebGPU",
+      "paintingBackend": "WebGPU compute"
+    },
+    {
+      "style": "bob",
+      "angle": "left",
+      "hairTriangles": 38413,
+      "triangles": 97839,
+      "backend": "WebGPU",
+      "paintingBackend": "WebGPU compute"
+    },
+    {
+      "style": "waves",
+      "angle": "front",
+      "hairTriangles": 37758,
+      "triangles": 97184,
+      "backend": "WebGPU",
+      "paintingBackend": "WebGPU compute"
+    },
+    {
+      "style": "waves",
+      "angle": "right",
+      "hairTriangles": 37758,
+      "triangles": 97184,
+      "backend": "WebGPU",
+      "paintingBackend": "WebGPU compute"
+    },
+    {
+      "style": "waves",
+      "angle": "left",
+      "hairTriangles": 37758,
+      "triangles": 97184,
+      "backend": "WebGPU",
+      "paintingBackend": "WebGPU compute"
+    },
+    {
+      "style": "bun",
+      "angle": "front",
+      "hairTriangles": 29948,
+      "triangles": 89374,
+      "backend": "WebGPU",
+      "paintingBackend": "WebGPU compute"
+    },
+    {
+      "style": "bun",
+      "angle": "right",
+      "hairTriangles": 29948,
+      "triangles": 89374,
+      "backend": "WebGPU",
+      "paintingBackend": "WebGPU compute"
+    },
+    {
+      "style": "bun",
+      "angle": "left",
+      "hairTriangles": 29948,
+      "triangles": 89374,
+      "backend": "WebGPU",
+      "paintingBackend": "WebGPU compute"
+    },
+    {
+      "style": "none",
+      "angle": "front",
+      "hairTriangles": 0,
+      "triangles": 59426,
+      "backend": "WebGPU",
+      "paintingBackend": "WebGPU compute"
+    },
+    {
+      "style": "none",
+      "angle": "right",
+      "hairTriangles": 0,
+      "triangles": 59426,
+      "backend": "WebGPU",
+      "paintingBackend": "WebGPU compute"
+    },
+    {
+      "style": "none",
+      "angle": "left",
+      "hairTriangles": 0,
+      "triangles": 59426,
+      "backend": "WebGPU",
+      "paintingBackend": "WebGPU compute"
+    }
+  ],
+  "checks": [
+    "Look JSON exact",
+    "Buffers optique et matière SHA256 identiques",
+    "3 coiffures + sans cheveux, face et deux vues ¾",
+    "Aller-retour canonique/MetaHuman",
+    "Aucune écriture de stockage"
+  ],
+  "opticalSha256": "9e31c40101a2586d47052260da8b61df8c60317a7c2642cc00414610b6150e7f",
+  "materialSha256": "114dad14faf0c5d146916417ed29fc57b1d9eaf5149d3b3870dc4ded9211b2af",
+  "errors": []
+}

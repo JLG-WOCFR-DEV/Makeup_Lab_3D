@@ -1,0 +1,32 @@
+{
+  "model": "surface-flow-v1",
+  "schemaVersion": "0.4.0",
+  "passed": true,
+  "portly": {
+    "server": "Makeup Lab/studio",
+    "url": "http://127.0.0.1:5194/",
+    "buildDoctorArchiveJob": "tmp_72f37bf0",
+    "finalTypecheckTestsJob": "tmp_eb023c83"
+  },
+  "buildExitCode": 0,
+  "typecheckExitCode": 0,
+  "tests": { "passed": 71, "files": 9, "failed": 0 },
+  "reactDoctor": { "score": 92, "scope": "full", "reason": "Pas de HEAD Git exploitable pour un scan différentiel." },
+  "archiveChecksums": { "passed": 20, "failed": 0 },
+  "browserReports": [
+    "2026-10-24-flow-core.json",
+    "2026-10-24-flow-gpu.json",
+    "2026-10-24-flow-cpu.json",
+    "2026-10-24-flow-webgl.json",
+    "2026-10-24-flow-ui.json"
+  ],
+  "currentStudyObservation": {
+    "strokes": 32,
+    "simulationSeconds": 20,
+    "flowEnabled": false,
+    "renderer": "WebGPU",
+    "alerts": 0,
+    "savedStudyReplacedByHarness": false
+  },
+  "p0Complete": false
+}

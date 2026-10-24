@@ -1,0 +1,122 @@
+{
+  "checkedAt": "2026-10-24T09:32:50.998Z",
+  "source": "/@fs/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/dcc-20261023_234843/MakeupNeutral/Maps/Head_Normal.png",
+  "geometry": "makeup-neutral.eeb593114cfd.glb",
+  "dimensions": [
+    2048,
+    2048
+  ],
+  "samples": [
+    {
+      "name": "joue gauche",
+      "uv0": [
+        0.665687699938706,
+        0.46962607304922377
+      ],
+      "handedness": 1,
+      "bitangentAlongV": -0.9990636590243658,
+      "scores": [
+        {
+          "normalScaleY": 1,
+          "normalizedCurlEnergy": 1.8831590480431712,
+          "pairs": 1681
+        },
+        {
+          "normalScaleY": -1,
+          "normalizedCurlEnergy": 0.11012269082651104,
+          "pairs": 1681
+        }
+      ]
+    },
+    {
+      "name": "joue droite",
+      "uv0": [
+        0.3330703826853945,
+        0.4724470777241409
+      ],
+      "handedness": 1,
+      "bitangentAlongV": -0.9996566340897625,
+      "scores": [
+        {
+          "normalScaleY": 1,
+          "normalizedCurlEnergy": 1.84975198115034,
+          "pairs": 1681
+        },
+        {
+          "normalScaleY": -1,
+          "normalizedCurlEnergy": 0.15017685748122808,
+          "pairs": 1681
+        }
+      ]
+    },
+    {
+      "name": "lèvre supérieure",
+      "uv0": [
+        0.5001104776245722,
+        0.5577725443182581
+      ],
+      "handedness": 1,
+      "bitangentAlongV": -0.9973609574212955,
+      "scores": [
+        {
+          "normalScaleY": 1,
+          "normalizedCurlEnergy": 1.732205109113326,
+          "pairs": 1681
+        },
+        {
+          "normalScaleY": -1,
+          "normalizedCurlEnergy": 0.2722504260027335,
+          "pairs": 1681
+        }
+      ]
+    },
+    {
+      "name": "lèvre inférieure",
+      "uv0": [
+        0.5002513608421595,
+        0.6141263751644837
+      ],
+      "handedness": 1,
+      "bitangentAlongV": -0.9999477484592231,
+      "scores": [
+        {
+          "normalScaleY": 1,
+          "normalizedCurlEnergy": 1.8154370026663431,
+          "pairs": 1681
+        },
+        {
+          "normalScaleY": -1,
+          "normalizedCurlEnergy": 0.1856845983321878,
+          "pairs": 1681
+        }
+      ]
+    },
+    {
+      "name": "front",
+      "uv0": [
+        0.4983839482199191,
+        0.3250502010635706
+      ],
+      "handedness": 1,
+      "bitangentAlongV": -0.999915045370303,
+      "scores": [
+        {
+          "normalScaleY": 1,
+          "normalizedCurlEnergy": 1.7909377220308698,
+          "pairs": 1681
+        },
+        {
+          "normalScaleY": -1,
+          "normalizedCurlEnergy": 0.21105719193555209,
+          "pairs": 1681
+        }
+      ]
+    }
+  ],
+  "method": "Mixed derivatives of a small height field in the actual GLB tangent/UV0 frame. Lower normalized curl is better; curved regions and quantization limit this local diagnostic.",
+  "selectedNormalScale": [
+    1,
+    -1
+  ],
+  "passed": true
+}

@@ -1,0 +1,42 @@
+{
+  "checkedAt": "2026-10-24T09:18:03.651Z",
+  "importNotice": "« Vérification de persistance · 20 gestes » importé : 20 gestes, champs restaurés sans rejeu.",
+  "restore": {
+    "notice": "Votre étude et ses champs enregistrés ont été restaurés.",
+    "time": "20.0 s",
+    "details": "32 gestes\nWebGPU\n60 FPS\nDiagnostics"
+  },
+  "controls": [
+    {
+      "label": "Importer un look",
+      "minimumHeight": 44,
+      "minimumWidth": 44
+    },
+    {
+      "label": "Exporter",
+      "minimumHeight": 44,
+      "minimumWidth": 102.25
+    },
+    {
+      "label": "Projet .makeupGestes et champs exacts",
+      "minimumHeight": 60,
+      "minimumWidth": 258
+    },
+    {
+      "label": "Gestes JSONReconstruction par rejeu",
+      "minimumHeight": 60,
+      "minimumWidth": 258
+    },
+    {
+      "label": "Enregistrer",
+      "minimumHeight": 44,
+      "minimumWidth": 116.09375
+    }
+  ],
+  "popover": {
+    "closed": true,
+    "focus": "Exporter"
+  },
+  "image": "output/playwright/project-files-menu.jpg",
+  "scope": "Import .makeup réel, clic Enregistrer, rechargement de la page, deux formats visibles et fermeture clavier. Les 20 gestes synthétiques sont qualifiés séparément ; l’étude visible sauvegardée contient ensuite 32 gestes."
+}

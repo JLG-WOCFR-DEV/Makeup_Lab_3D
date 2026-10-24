@@ -1,0 +1,27 @@
+{
+  "checkedAt": "2026-10-24T01:27:32.293Z",
+  "startedAt": "2026-10-24T01:27:02.419Z",
+  "route": "/?avatar=metahuman",
+  "input": "Deux gestes souris de crème et un geste de gloss sur les lèvres ; aucune capture personnelle.",
+  "before": "0.0 s",
+  "manualAdvance": "30.0 s",
+  "afterPlayback": "30.4 s",
+  "paused": true,
+  "controls": [
+    {
+      "height": 44,
+      "text": "Lire",
+      "width": 84
+    },
+    {
+      "height": 44,
+      "text": "+30 s",
+      "width": 84
+    }
+  ],
+  "consoleErrorsDuringCheck": [],
+  "images": [
+    "output/playwright/film-ui-fresh.jpg",
+    "output/playwright/film-ui-dry.jpg"
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "apps/web-studio/package.json": "79bf368f849a29889cc70d86b04c20f230fb8f74042e7cfa9d810236aaf51fac",
+  "apps/web-studio/src/App.tsx": "44e062f298213da6fd7aeb824f76b8b559a9e4c3b6e9fddd2574b7d3df98ac39",
+  "apps/web-studio/src/StudioDiagnostics.tsx": "9a9d5501452736498706e52f6adb0ab28641f4751da96ede0f24a40d2a6f2068",
+  "apps/web-studio/src/StudioInspector.tsx": "335399d5db3e12814b98b63559dcda92b90ba562c1506ce79214adef622c2be6",
+  "apps/web-studio/src/compute-probe.ts": "5fb7dd20ab55a285f720d4936cced6b5f76fab8d0445549e3f0a0036d8b61f2a",
+  "apps/web-studio/src/controls.tsx": "16944e533c57b5c6239488f4b9713ba98d90d8fa0d1e3397ae9ed9ee07acc703",
+  "apps/web-studio/src/main.tsx": "f59900c72c2dce3bb4a2fd4ec3908cc93e49b7c80f55142786de910538920f8a",
+  "apps/web-studio/src/studio.ts": "338a8c3bc5f2ce07ea878c3a0d2b3d7a7d440fbb835e926c858d8aac1e37096b",
+  "apps/web-studio/src/style.css": "fe718df6e6ffd9ad690fc97f024786692988f3b8b24343743fcc8f5bcedfd3a8",
+  "apps/web-studio/src/tokens.css": "bbcd84a17da417fdc30c67e9230f6a502236a76e676d9fad2efbd947b3c65b6f",
+  "apps/web-studio/vite.config.ts": "03a62f002d17ce90515d9e908d354d9a25854963298ffbb22176ff3082ace2cf",
+  "package-lock.json": "9a13d95e83f821f93978af09c89373f95d1680c1561899520f2d29bb1400c66a",
+  "package.json": "c175938d8fe7b1428f998bb5f25a87871187b8fd8609bceb7cc942e566be795e",
+  "packages/.DS_Store": "cb4095778194c7265f5d19a6c5ec91a4b49a55bdce5f7ee227c5be3cc971c5af",
+  "packages/domain/src/index.ts": "05d92b32dff56fdbb6b2770dfd5f3fa1246512bcd113299110c1562d5188a724",
+  "packages/face-canonical/src/model.ts": "5e7c1434501e3c9ddecfe12cdbeb95ce6e9f18ff342a3f964b5a5aaa5c0ab028",
+  "packages/paint-engine/.DS_Store": "e1c74f02e2f74013f09b524ead6eec9d0bc06f8e4c8063dd81678f458cd9bde0",
+  "packages/paint-engine/src/atlas.ts": "e22f9709d692fecdea4987e1c07365b97e15098a4b3f10b86d1ef0745dc6cc32",
+  "tests/canonical.test.ts": "fe883e4f4dd5181f1c088be19c608ddc6adf108e46d0c26171b282483f0f11a0",
+  "tests/paint.test.ts": "950b48ffc2a3061fceb324a5efe4ff801b080c243b8c437e7c8e931c39686040",
+  "tsconfig.json": "60971a9aba186995fcab47fccfb75ea70cba283cf7b8dd1e352edcc32a59d1ed"
+}

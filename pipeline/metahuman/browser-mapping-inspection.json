@@ -1,0 +1,162 @@
+{
+  "status": "passed",
+  "avatar": "metahuman-mapping",
+  "renderer": "WebGPUBackend",
+  "viewport": "768 × 768, DPR 1",
+  "meshes": [
+    {
+      "name": "MakeupNeutral_Head001",
+      "vertices": 25095,
+      "triangles": 48004,
+      "attributes": [
+        "position",
+        "normal",
+        "uv",
+        "uv1",
+        "tangent",
+        "color",
+        "color_1",
+        "color_2"
+      ],
+      "baseColor": null,
+      "normal": null
+    },
+    {
+      "name": "MakeupNeutral_Head001_1",
+      "vertices": 4613,
+      "triangles": 8350,
+      "attributes": [
+        "position",
+        "normal",
+        "uv",
+        "uv1",
+        "tangent",
+        "color",
+        "color_1",
+        "color_2"
+      ],
+      "baseColor": null,
+      "normal": null
+    },
+    {
+      "name": "MakeupNeutral_Head001_2",
+      "vertices": 802,
+      "triangles": 1536,
+      "attributes": [
+        "position",
+        "normal",
+        "uv",
+        "uv1",
+        "tangent",
+        "color",
+        "color_1",
+        "color_2"
+      ],
+      "baseColor": null,
+      "normal": null
+    },
+    {
+      "name": "MakeupNeutral_Head001_3",
+      "vertices": 802,
+      "triangles": 1536,
+      "attributes": [
+        "position",
+        "normal",
+        "uv",
+        "uv1",
+        "tangent",
+        "color",
+        "color_1",
+        "color_2"
+      ],
+      "baseColor": null,
+      "normal": null
+    }
+  ],
+  "size": [
+    0.34986607723237384,
+    0.37324046592989646,
+    0.24278320369765094
+  ],
+  "canonicalMapping": "experimental UV1 / region shader",
+  "calibratedSkin": false,
+  "SSS": false,
+  "geometryOnly": true,
+  "assetPath": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/canonical-proof-20261023_184806/MakeupNeutral_canonical_regions.glb",
+  "raycastChecks": [
+    {
+      "expected": "rightCheek",
+      "observed": "rightCheek",
+      "uv1": [
+        0.26462479597696886,
+        0.5379646313627772
+      ],
+      "passed": true
+    },
+    {
+      "expected": "back: no makeup",
+      "observed": null,
+      "uv1": [
+        -2,
+        3
+      ],
+      "passed": true
+    },
+    {
+      "expected": "leftCheek",
+      "observed": "leftCheek",
+      "uv1": [
+        0.7359824491691471,
+        0.5382568309681669
+      ],
+      "passed": true
+    },
+    {
+      "expected": "back: no makeup",
+      "observed": null,
+      "uv1": [
+        -2,
+        3
+      ],
+      "passed": true
+    },
+    {
+      "expected": "upperLip",
+      "observed": "upperLip",
+      "uv1": [
+        0.4997333364019401,
+        0.6705428609002352
+      ],
+      "passed": true
+    },
+    {
+      "expected": "back: no makeup",
+      "observed": null,
+      "uv1": [
+        -2,
+        3
+      ],
+      "passed": true
+    },
+    {
+      "expected": "lowerLip",
+      "observed": "lowerLip",
+      "uv1": [
+        0.49987151759488846,
+        0.7144486208425571
+      ],
+      "passed": true
+    },
+    {
+      "expected": "back: no makeup",
+      "observed": null,
+      "uv1": [
+        -2,
+        3.0000000000000004
+      ],
+      "passed": true
+    }
+  ],
+  "canonicalUvConvention": "glTF UV1 (u, 1-v) → look canonical (u, v)",
+  "checkedAt": "2026-10-23T18:51:24.463Z"
+}

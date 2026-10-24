@@ -1,0 +1,17 @@
+{
+  "source": "https://launcher-public-service-prod06.ol.epicgames.com/launcher/api/installer/download/EpicGamesLauncher.dmg",
+  "app": "/Volumes/Dev/Unreal/Launcher/Epic Games Launcher.app",
+  "version": "20.3.3",
+  "dmg_sha256": "d25d7344f3759ef820c3b3f27eab10e86bfaba22788f88d5b917f4937a429076",
+  "signature_verified": true,
+  "gatekeeper_accepted": true,
+  "FinderInfo_removed": true,
+  "file_modes_restored": 4262,
+  "identity": [
+    "Identifier=com.epicgames.EpicGamesLauncher",
+    "Authority=Developer ID Application: Epic Games International, S.a.r.l. (96DBZ92D3Y)",
+    "Authority=Developer ID Certification Authority",
+    "Authority=Apple Root CA",
+    "TeamIdentifier=96DBZ92D3Y"
+  ]
+}

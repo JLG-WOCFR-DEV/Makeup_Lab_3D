@@ -1,0 +1,107 @@
+{
+  "title": "Makeup Lab 3D — Transmission à Claude",
+  "date": "2026-10-22",
+  "purpose": "conversation and project technical handoff",
+  "scope": "current Makeup Lab 3D conversation and generated documents; historical related notes are summaries, not account-wide transcript",
+  "user_messages": "verbatim in conversation files",
+  "assistant_messages": "reformatted reconstructions from visible responses, not exact platform transcript",
+  "project_status": "specification only; no prototype implemented",
+  "preserved_technical_files": 10,
+  "files": [
+    {
+      "path": "00_DEMARRAGE/00_LIRE_EN_PREMIER.md",
+      "bytes": 6549,
+      "sha256": "eb656837adfe81b28d6f58e6637cc62bd8adc67fee9dc44251bad1f5b2e4531f"
+    },
+    {
+      "path": "00_DEMARRAGE/01_PROMPT_DE_REPRISE_POUR_CLAUDE.md",
+      "bytes": 2615,
+      "sha256": "8a852df5b024ab417a9868bf56e8070329cbb260ecc828f44f886116777d252b"
+    },
+    {
+      "path": "01_CONVERSATIONS/01_Demarrage_et_etude_initiale.md",
+      "bytes": 10112,
+      "sha256": "415f84507c741982ba0da4c4ccd4ad7a77a2c735b8f167211d366082f238f062"
+    },
+    {
+      "path": "01_CONVERSATIONS/02_Choix_architecture_et_plan_P0.md",
+      "bytes": 11052,
+      "sha256": "32f982572e3f776ce79dbc0ac51bf5f87520dbcbf28495d176941b1ccb25e385"
+    },
+    {
+      "path": "01_CONVERSATIONS/03_Demande_de_transfert.md",
+      "bytes": 932,
+      "sha256": "deec664a78a94bf55252782d6ca609dd22508e64c4b0d14b63378dd92df8c755"
+    },
+    {
+      "path": "02_DOSSIER_TECHNIQUE/01_CAHIER_DES_CHARGES_TECHNIQUE.md",
+      "bytes": 31510,
+      "sha256": "450ec094fb65413d6f016c44ccfacdcc2390cc231fb24e8efda2381ec1f07367"
+    },
+    {
+      "path": "02_DOSSIER_TECHNIQUE/02_PLAN_PREMIER_PROTOTYPE.md",
+      "bytes": 15682,
+      "sha256": "5fe912a9b9182ac59703193e35f30095792eaf299855fff9faf41d2d4e4542cc"
+    },
+    {
+      "path": "02_DOSSIER_TECHNIQUE/03_DECISIONS_ARCHITECTURE.md",
+      "bytes": 4320,
+      "sha256": "6282fee8d7ababa90bf215ac41e5cc128238695c791dee30f450d320becf58e8"
+    },
+    {
+      "path": "02_DOSSIER_TECHNIQUE/04_PLAN_DE_TESTS.md",
+      "bytes": 5602,
+      "sha256": "75301c9b2a93414b6c6266fbe20e82ff658d3f6be5c99202364a1640c74d2609"
+    },
+    {
+      "path": "02_DOSSIER_TECHNIQUE/CHECKSUMS.sha256",
+      "bytes": 822,
+      "sha256": "649d0d4a063c32bb8a2378d09db8c53f7fdb773229cf03caf235817831a4bb64"
+    },
+    {
+      "path": "02_DOSSIER_TECHNIQUE/README.md",
+      "bytes": 3647,
+      "sha256": "419097c87be6d5ff1a1be81afd1807eb0dc57b377b3c83f1e5f5d93e553a970f"
+    },
+    {
+      "path": "02_DOSSIER_TECHNIQUE/assets-notes/ASSETS.md",
+      "bytes": 2020,
+      "sha256": "0418a36a39beb1aa32521c7a5394f816723031a3bf3a0cf6f54e904d08d639f6"
+    },
+    {
+      "path": "02_DOSSIER_TECHNIQUE/contracts/domain.ts",
+      "bytes": 3819,
+      "sha256": "7b326a646ed98728cd14ce865b4e9692aeac98cf4165bfef140f1a84ea6d65e5"
+    },
+    {
+      "path": "02_DOSSIER_TECHNIQUE/contracts/example-look.json",
+      "bytes": 1377,
+      "sha256": "1390a739e71e595c24937f8cc7993cc42a0ae6ce886c50630cdaf61179248804"
+    },
+    {
+      "path": "02_DOSSIER_TECHNIQUE/contracts/makeup-look.schema.json",
+      "bytes": 8744,
+      "sha256": "4e7a77def1bf7318652b07fc387bb158346d89be6aa2f871f7fcb0c8e4e0f313"
+    },
+    {
+      "path": "03_CONTEXTE_ET_SOURCES/01_CONTEXTE_COMPLEMENTAIRE.md",
+      "bytes": 2179,
+      "sha256": "2dd19f36860c2adc0051bf5b1bb91719a8c61a75166b5f8e60e8e5c623366492"
+    },
+    {
+      "path": "03_CONTEXTE_ET_SOURCES/02_SOURCES_ET_LIMITE_D_EXPORT.md",
+      "bytes": 3066,
+      "sha256": "73be9eab6b7d3ea034d969e06032fe337d9d961170a62dda89babcb373275a68"
+    },
+    {
+      "path": "04_ANNEXES/Dossier_original_P0_v0.1.zip",
+      "bytes": 33376,
+      "sha256": "91126dd0a372c851b0ed8c20466802633fe02c2b8eae640e9cd9928801283d9b"
+    },
+    {
+      "path": "README.md",
+      "bytes": 1457,
+      "sha256": "f6e8fa052196ad407f0ab951779868c19ca3b27df53ab4983cd24b77533f7d6d"
+    }
+  ]
+}

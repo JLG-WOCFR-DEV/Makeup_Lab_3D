@@ -1,0 +1,23 @@
+{
+  "passed": true,
+  "checkedAt": "2026-10-24T12:29:19.534Z",
+  "checks": [
+    "La morphologie ne modifie ni le journal ni les bits des champs de maquillage",
+    "Annuler et rétablir la forme sont indépendants des gestes de maquillage",
+    "Archive .makeup v2 : forme restaurée, champs bit pour bit",
+    "Profil invalide refusé avant toute mutation du visage ou du maquillage",
+    "Changement de surface canonique/MetaHuman sans perte du profil ni du maquillage",
+    "Les projets v1 restent lisibles et retrouvent leur visage neutre"
+  ],
+  "backend": "WebGPU compute",
+  "rendering": "WebGPU",
+  "firstEditMs": 381,
+  "updateP95Ms": 47.10000002384186,
+  "samples": 12,
+  "faceShapeBytes": 19037696,
+  "archiveBytes": 1752278,
+  "cpuPaintFields": 0,
+  "input": "Avatar synthétique MakeupNeutral et six dépôts. Aucune écriture IndexedDB.",
+  "limitations": "Déformation locale symétrique ; pas de nouvelle identité DNA, de rig, de retouche des textures ou de sculpture libre. Mesures ponctuelles, pas un profilage 1080p.",
+  "consoleErrors": []
+}

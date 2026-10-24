@@ -1,0 +1,93 @@
+{
+  "status": "passed",
+  "date": "2026-10-23T14:21:23.737Z",
+  "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36",
+  "atlas": 1024,
+  "cells": 87296,
+  "timestampsAvailable": true,
+  "method": "Renderer détaché. GPU mesuré par timestamp-query quand disponible ; soumission CPU et attente de fin de queue mesurées séparément. Chaque échantillon correspond à une empreinte, pas une frame affichée.",
+  "rows": [
+    {
+      "radiusUV": 0.02,
+      "mode": "deposit",
+      "samples": 12,
+      "cpuSubmissionP95Ms": 0.09999999403953552,
+      "gpuP50Ms": 0,
+      "gpuP95Ms": 0.065536,
+      "submissionToQueueCompletionP95Ms": 0.5999999940395355
+    },
+    {
+      "radiusUV": 0.02,
+      "mode": "erase",
+      "samples": 12,
+      "cpuSubmissionP95Ms": 0.09999999403953552,
+      "gpuP50Ms": 0,
+      "gpuP95Ms": 0,
+      "submissionToQueueCompletionP95Ms": 0.5999999940395355
+    },
+    {
+      "radiusUV": 0.02,
+      "mode": "smudge",
+      "samples": 12,
+      "cpuSubmissionP95Ms": 0.09999999403953552,
+      "gpuP50Ms": 1.507328,
+      "gpuP95Ms": 1.835008,
+      "submissionToQueueCompletionP95Ms": 2.199999988079071
+    },
+    {
+      "radiusUV": 0.045,
+      "mode": "deposit",
+      "samples": 12,
+      "cpuSubmissionP95Ms": 0.09999999403953552,
+      "gpuP50Ms": 0,
+      "gpuP95Ms": 0,
+      "submissionToQueueCompletionP95Ms": 1
+    },
+    {
+      "radiusUV": 0.045,
+      "mode": "erase",
+      "samples": 12,
+      "cpuSubmissionP95Ms": 0.09999999403953552,
+      "gpuP50Ms": 0,
+      "gpuP95Ms": 0,
+      "submissionToQueueCompletionP95Ms": 0.4000000059604645
+    },
+    {
+      "radiusUV": 0.045,
+      "mode": "smudge",
+      "samples": 12,
+      "cpuSubmissionP95Ms": 0.10000002384185791,
+      "gpuP50Ms": 4.9152,
+      "gpuP95Ms": 9.306112,
+      "submissionToQueueCompletionP95Ms": 9.899999976158142
+    },
+    {
+      "radiusUV": 0.09,
+      "mode": "deposit",
+      "samples": 12,
+      "cpuSubmissionP95Ms": 0.09999999403953552,
+      "gpuP50Ms": 0,
+      "gpuP95Ms": 0.065536,
+      "submissionToQueueCompletionP95Ms": 0.6000000238418579
+    },
+    {
+      "radiusUV": 0.09,
+      "mode": "erase",
+      "samples": 12,
+      "cpuSubmissionP95Ms": 0.10000002384185791,
+      "gpuP50Ms": 0,
+      "gpuP95Ms": 0,
+      "submissionToQueueCompletionP95Ms": 4.200000017881393
+    },
+    {
+      "radiusUV": 0.09,
+      "mode": "smudge",
+      "samples": 12,
+      "cpuSubmissionP95Ms": 0.10000002384185791,
+      "gpuP50Ms": 11.14112,
+      "gpuP95Ms": 11.599872,
+      "submissionToQueueCompletionP95Ms": 12.399999976158142
+    }
+  ],
+  "errors": []
+}

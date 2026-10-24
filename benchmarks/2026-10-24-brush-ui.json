@@ -1,0 +1,27 @@
+{
+  "checkedAt": "2026-10-24T00:34:40.019Z",
+  "pointer": {
+    "initial": 0.65,
+    "after": 0.5575358242483953,
+    "undo": 0.65,
+    "redo": 0.5575358242483953
+  },
+  "keyboardRefill": 0.05,
+  "emptySequence": [
+    0.014030755712709274,
+    0
+  ],
+  "emptyReject": {
+    "before": "3 gestes",
+    "after": "3 gestes"
+  },
+  "refill": {
+    "remaining": 0.65,
+    "strokesBefore": "2 gestes",
+    "strokesAfter": "2 gestes"
+  },
+  "captures": [
+    "output/playwright/brush-empty.jpg",
+    "output/playwright/brush-recharged.jpg"
+  ]
+}

@@ -1,0 +1,165 @@
+{
+  "passed": true,
+  "checkedAt": "2026-10-24T00:26:10.326Z",
+  "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36",
+  "legacy": {
+    "status": "passed",
+    "atlas": "128²",
+    "cells": 1344,
+    "denseCells": 98304,
+    "checks": [
+      {
+        "name": "Atlas vide",
+        "maxAbsoluteError": 0,
+        "cpuMass": 0,
+        "gpuMass": 0
+      },
+      {
+        "name": "Poudre : trajectoire UV",
+        "maxAbsoluteError": 1.1920928955078125e-7,
+        "cpuMass": 0.0008305603330122141,
+        "gpuMass": 0.0008305602564597817
+      },
+      {
+        "name": "Poudre : autre joue",
+        "maxAbsoluteError": 1.1920928955078125e-7,
+        "cpuMass": 0.0010462628851396262,
+        "gpuMass": 0.0010462627904029762
+      },
+      {
+        "name": "Refus du dépôt hors région",
+        "maxAbsoluteError": 1.1920928955078125e-7,
+        "cpuMass": 0.0010462628851396262,
+        "gpuMass": 0.0010462627904029762
+      },
+      {
+        "name": "Effacement",
+        "maxAbsoluteError": 8.195638656616211e-8,
+        "cpuMass": 0.0009061977993765786,
+        "gpuMass": 0.0009061977274607883
+      },
+      {
+        "name": "Estompe ordonnée",
+        "maxAbsoluteError": 7.82310962677002e-8,
+        "cpuMass": 0.0009061977988517206,
+        "gpuMass": 0.0009061977278736525
+      },
+      {
+        "name": "Crème",
+        "maxAbsoluteError": 0.000001084059476852417,
+        "cpuMass": 0.0016232170389366579,
+        "gpuMass": 0.0016232172812226712
+      },
+      {
+        "name": "Gloss",
+        "maxAbsoluteError": 0.000001084059476852417,
+        "cpuMass": 0.002319563598032331,
+        "gpuMass": 0.002319563694514975
+      },
+      {
+        "name": "Accumulation de 20 gestes",
+        "maxAbsoluteError": 0.0000011324882507324219,
+        "cpuMass": 0.006410493076952867,
+        "gpuMass": 0.006410492965999654
+      },
+      {
+        "name": "Rejeu complet du journal",
+        "maxAbsoluteError": 0.0000011324882507324219,
+        "cpuMass": 0.006410493076952867,
+        "gpuMass": 0.006410492965999654
+      }
+    ],
+    "smudgeRelativeMassError": 4.55600554681754e-10,
+    "previewBytes": 65536,
+    "maxColorError": 0
+  },
+  "checks": [
+    {
+      "name": "Poudre finie",
+      "maxFieldError": 6.556510925292969e-7,
+      "cpuMass": 0.001496142110952614,
+      "gpuMass": 0.001496142282619753,
+      "reserve": 0.2759644728265105
+    },
+    {
+      "name": "Crème finie",
+      "maxFieldError": 8.791685104370117e-7,
+      "cpuMass": 0.001976595244443824,
+      "gpuMass": 0.0019765954087213183,
+      "reserve": 0.4578187465066443
+    },
+    {
+      "name": "Gloss fini",
+      "maxFieldError": 9.238719940185547e-7,
+      "cpuMass": 0.0024213925882897724,
+      "gpuMass": 0.0024213927054440726,
+      "reserve": 0.5017342167849499
+    },
+    {
+      "name": "Ajout incrémental des empreintes",
+      "maxFieldError": 9.238719940185547e-7,
+      "cpuMass": 0.003729024008895772,
+      "gpuMass": 0.003729024207527386,
+      "reserve": 0.32309214369179523
+    },
+    {
+      "name": "Épuisement sur geste prolongé",
+      "maxFieldError": 0.0000019073486328125,
+      "cpuMass": 0.006329023964865262,
+      "gpuMass": 0.00632902454574114,
+      "reserve": 0
+    },
+    {
+      "name": "Pinceau vide",
+      "maxFieldError": 0.0000019073486328125,
+      "cpuMass": 0.006329023964865262,
+      "gpuMass": 0.00632902454574114,
+      "reserve": 0
+    },
+    {
+      "name": "Région refusée sans consommation",
+      "maxFieldError": 0.0000019073486328125,
+      "cpuMass": 0.006329023964865262,
+      "gpuMass": 0.00632902454574114,
+      "reserve": 0.65
+    },
+    {
+      "name": "Import et rejeu fini",
+      "maxFieldError": 0.0000019073486328125,
+      "cpuMass": 0.006329023964865262,
+      "gpuMass": 0.00632902454574114,
+      "reserve": 0.65
+    }
+  ],
+  "maxColorError": 0,
+  "exhausted": {
+    "strokeId": "deplete",
+    "initialReserve": 0.65,
+    "remaining": 0,
+    "capacity": 0.004,
+    "transferred": 0.0026000000000000003,
+    "stamps": 1446
+  },
+  "timings": [
+    {
+      "radiusUV": 0.02,
+      "samples": 9,
+      "plannerAndSubmissionP95Ms": 0.10000002384185791,
+      "submissionToQueueCompletionP95Ms": 0.5
+    },
+    {
+      "radiusUV": 0.045,
+      "samples": 9,
+      "plannerAndSubmissionP95Ms": 0.20000004768371582,
+      "submissionToQueueCompletionP95Ms": 5.600000023841858
+    },
+    {
+      "radiusUV": 0.09,
+      "samples": 9,
+      "plannerAndSubmissionP95Ms": 0.40000003576278687,
+      "submissionToQueueCompletionP95Ms": 2.199999988079071
+    }
+  ],
+  "errors": [],
+  "method": "Vrais buffers GPU, référence CPU 128² ; budget outil scalaire calculé depuis le masque. Timings isolés 1024², hors latence écran et hors FPS studio."
+}

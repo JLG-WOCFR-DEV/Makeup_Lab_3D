@@ -1,0 +1,27 @@
+import { readFileSync } from 'node:fs';
+import { expect, it } from 'vitest';
+import { createLook } from '../packages/domain/src';
+import { parseCanonicalOBJ, buildMask, REGION_IDS } from '../packages/face-canonical/src/model';
+import { buildPaintLayout, tileIndex, unpackLayer } from '../packages/paint-engine/src/layout';
+
+const face = parseCanonicalOBJ(readFileSync('apps/web-studio/public/assets/canonical/canonical_face_model.obj', 'utf8'));
+it('stocke chaque texel maquillé sans collision entre les calques et conserve les coordonnées canoniques', () => {
+  const size = 128, mask = buildMask(face, size), look = createLook(), layout = buildPaintLayout(size, mask, look.layers);
+  const seen = new Set<number>(), data = new Float32Array(layout.count);
+  for (const tile of layout.tiles) {
+    const code = REGION_IDS.indexOf(look.layers.find(l => l.id === tile.id)!.region) + 1;
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) if (mask[y * size + x] === code) {
+      const index = tileIndex(tile, x, y);
+      expect(index).not.toBeNull(); expect(seen.has(index!)).toBe(false); seen.add(index!); data[index!] = code;
+    }
+    const full = unpackLayer(layout, data, tile.id);
+    for (let i = 0; i < full.length; i++) expect(full[i]).toBe(mask[i] === code ? code : 0);
+  }
+  expect(layout.count).toBeLessThan(size * size * look.layers.length * .15);
+});
+
+it('refuse les régions sans domaine et les tailles incohérentes', () => {
+  const look = createLook(), mask = buildMask(face, 64);
+  expect(() => buildPaintLayout(64, mask.slice(1), look.layers)).toThrow();
+  expect(() => buildPaintLayout(64, mask, [{ ...look.layers[0]!, region: 'leftEyelid' }])).toThrow('pas encore');
+});

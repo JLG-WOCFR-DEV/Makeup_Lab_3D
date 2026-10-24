@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Makeup Lab — repères locaux sur MetaHuman</title>
+<style>
+  :root { color-scheme: dark; font: 15px/1.5 system-ui, sans-serif; background: #202021; color: #ece9e6; }
+  body { margin: 24px auto; max-width: 1000px; padding: 0 24px; }
+  h1 { font-size: 22px; font-weight: 550; }
+  canvas { display: block; width: min(768px, 100%); height: auto; }
+  pre { font-size: 12px; white-space: pre-wrap; }
+  details { margin-top: 20px; }
+</style>
+<h1>Repères locaux sur le MetaHuman neutre</h1>
+<p>Essai sur le rendu généré, calcul CPU dans le navigateur. Les repères estimés restent à valider sur le maillage.</p>
+<canvas id="landmarks" aria-label="Repères faciaux sur le rendu MetaHuman"></canvas>
+<pre id="status" role="status">Chargement local de MediaPipe…</pre>
+<details><summary>Rapport des repères</summary><pre id="report"></pre></details>
+<script type="module">
+  import { detectReferenceLandmarks } from './landmark-reference.ts';
+  const status = document.getElementById('status');
+  try {
+    const result = await detectReferenceLandmarks(document.getElementById('landmarks'));
+    status.textContent = `${result.landmarks.length} repères détectés · sources locales · correspondance 3D à valider.`;
+    status.dataset.result = 'passed';
+    document.getElementById('report').textContent = JSON.stringify(result, null, 2);
+  } catch (error) {
+    status.textContent = error.message;
+    status.dataset.result = 'failed';
+  }
+</script>
+</html>
