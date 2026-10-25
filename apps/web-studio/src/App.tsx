@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Brush, CircleHelp, Eye, Focus, Hand, Paintbrush, Redo2, RotateCcw, Sparkles, Undo2, X } from 'lucide-react';
+import { Brush, CircleHelp, Eye, Focus, Hand, Maximize2, Minimize2, Paintbrush, Redo2, RotateCcw, Sparkles, Undo2, X } from 'lucide-react';
 import { PRODUCTS } from '../../../packages/domain/src';
 import { INITIAL_SNAPSHOT, Studio, type StudioOptions, type StudioSnapshot, type Tool } from './studio';
 import { StudioInspector } from './StudioInspector';
@@ -13,6 +13,8 @@ import { restoreLocalProject } from './project-storage';
 import { preferredHair } from './avatar-hair';
 import { preferredHairMotion } from './hair-motion';
 import { preferredLighting } from './lighting';
+import { SHORTCUTS, TOOL_KEYS, nextView, shortcutAction, stepRadius, type ViewAngle } from './shortcuts';
+import { FocusPalette } from './FocusPalette';
 import './style.css';
 
 function lightingOptions() {
@@ -38,6 +40,10 @@ export default function App() {
   const [layerVersion, setLayerVersion] = useState(0);
   const [help, setHelp] = useState(false);
   const [products, setProducts] = useState(PRODUCTS);
+  const [focus, setFocus] = useState(false);
+  const [viewAngle, setViewAngle] = useState<ViewAngle>('front');
+  // Keyboard handlers are bound once and read the latest state from here.
+  const latest = useRef({ options, products, ready: false, viewAngle });
   const selectedProduct = products.find(p => p.id === options.productId) ?? products[0]!;
 
   useEffect(() => {
@@ -61,15 +67,44 @@ export default function App() {
   }, []);
   useEffect(() => { studio.current?.setOptions(options); }, [options]);
   useEffect(() => {
+    const isTyping = (target: EventTarget | null) => target instanceof HTMLElement && (!!target.closest('input, select, textarea') || target.isContentEditable);
+    const isSpace = (event: KeyboardEvent) => event.code === 'Space' || event.key === ' ';
     const onKey = (event: KeyboardEvent) => {
-      if (event.target instanceof HTMLElement && (event.target.closest('input, select, textarea') || event.target.isContentEditable)) return;
+      if (isTyping(event.target)) return;
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'z' && studio.current?.diagnostics().ready && !studio.current.diagnostics().busy) {
         event.preventDefault(); const operation = event.shiftKey ? studio.current.redo() : studio.current.undo();
         void operation.catch(error => setNotice(`Historique indisponible : ${error instanceof Error ? error.message : String(error)}`));
+        return;
       }
-      if (event.key === 'Escape') { setHelp(false); setShowDiagnostics(false); }
+      if (event.key === 'Escape') { setHelp(false); setShowDiagnostics(false); setFocus(false); return; }
+      // Space on a focused control keeps its native activation.
+      if (isSpace(event)) {
+        if (event.target instanceof HTMLElement && event.target.closest('button, a, summary, [role="slider"]')) return;
+        event.preventDefault(); if (!event.repeat) studio.current?.setTemporaryOrbit(true); return;
+      }
+      const action = shortcutAction(event); if (!action) return;
+      const { options: current, products: kit, ready: canPaint, viewAngle: angle } = latest.current;
+      if (action.type === 'help') setHelp(open => !open);
+      else if (action.type === 'focus') setFocus(open => !open);
+      else if (!canPaint) return;
+      else if (action.type === 'tool') setOptions(previous => ({ ...previous, tool: action.tool, before: false, view: 'material' }));
+      else if (action.type === 'product') {
+        const product = kit[action.index]; if (!product) return;
+        setOptions(previous => ({ ...previous, productId: product.id, tool: previous.tool === 'orbit' ? 'deposit' : previous.tool, before: false, view: 'material' }));
+        setNotice(`${product.label} sélectionné.`);
+      } else if (action.type === 'radius') {
+        // Key repeat can outrun React renders: advance the shared copy immediately.
+        const radius = stepRadius(current.radius, action.direction);
+        latest.current.options = { ...current, radius };
+        setOptions(previous => ({ ...previous, radius })); setNotice(`Diamètre : ${Math.round(radius * 2000)} UV.`);
+      } else if (action.type === 'compare') setOptions(previous => ({ ...previous, before: !previous.before, view: 'material' }));
+      else { const next = nextView(angle); latest.current.viewAngle = next; studio.current?.view(next); setViewAngle(next); }
+      event.preventDefault();
     };
-    window.addEventListener('keydown', onKey); return () => window.removeEventListener('keydown', onKey);
+    const onKeyUp = (event: KeyboardEvent) => { if (isSpace(event)) studio.current?.setTemporaryOrbit(false); };
+    const release = () => studio.current?.setTemporaryOrbit(false);
+    window.addEventListener('keydown', onKey); window.addEventListener('keyup', onKeyUp); window.addEventListener('blur', release);
+    return () => { window.removeEventListener('keydown', onKey); window.removeEventListener('keyup', onKeyUp); window.removeEventListener('blur', release); };
   }, []);
 
   const patchOptions = (patch: Partial<StudioOptions>) => setOptions(previous => ({ ...previous, ...patch }));
@@ -83,11 +118,13 @@ export default function App() {
       : 'Même étude sur le visage canonique. Calques et gestes conservés.');
   };
   const ready = snapshot.ready && !snapshot.busy;
+  latest.current = { options, products, ready, viewAngle };
+  const showView = (angle: ViewAngle) => { studio.current?.view(angle); setViewAngle(angle); };
   const toolNotice = snapshot.brushReserve === 0 && options.tool === 'deposit' ? 'Pinceau vide. Utilisez Recharger pour continuer.' : notice;
   const layers = studio.current?.getLayers() ?? [];
   void layerVersion;
 
-  return <div className="app-shell">
+  return <div className={`app-shell${focus ? ' is-focus' : ''}`}>
     <header className="topbar">
       <a className="brand" href="/" aria-label="Makeup Lab, accueil du studio"><span className="brand-symbol" aria-hidden="true">m.</span><span>Makeup <strong>Lab</strong><small>Studio de maquillage 3D</small></span></a>
       <div className="project-name"><span className="project-dot" />Étude de maquillage<span className="version-label">Prototype P0</span></div>
@@ -110,7 +147,7 @@ export default function App() {
         <section className="tools-section">
           <h3>Le geste</h3>
           <div className="tool-grid" role="group" aria-label="Mode du pinceau">
-            {([{ id: 'deposit', label: 'Déposer', icon: Brush }, { id: 'smudge', label: 'Estomper', icon: Hand }, { id: 'erase', label: 'Effacer', icon: RotateCcw }, { id: 'orbit', label: 'Rotation', icon: Focus }] as const).map(({ id, label, icon: Icon }) => <button key={id} disabled={!ready} aria-pressed={options.tool === id} className={`tool ${options.tool === id ? 'active' : ''}`} onClick={() => chooseTool(id)}><Icon size={19} /><span>{label}</span></button>)}
+            {([{ id: 'deposit', label: 'Déposer', icon: Brush }, { id: 'smudge', label: 'Estomper', icon: Hand }, { id: 'erase', label: 'Effacer', icon: RotateCcw }, { id: 'orbit', label: 'Rotation', icon: Focus }] as const).map(({ id, label, icon: Icon }) => <button key={id} disabled={!ready} aria-pressed={options.tool === id} title={`${label} (${TOOL_KEYS[id]})`} aria-keyshortcuts={TOOL_KEYS[id]} className={`tool ${options.tool === id ? 'active' : ''}`} onClick={() => chooseTool(id)}><Icon size={19} /><span>{label}</span></button>)}
           </div>
           <label className="range-label" htmlFor="brush-size"><span>Diamètre</span><output>{Math.round(options.radius * 2000)} <small>UV</small></output></label>
           <input id="brush-size" aria-label="Diamètre du pinceau" type="range" min=".006" max=".09" step=".002" value={options.radius} onChange={e => patchOptions({ radius: Number(e.target.value) })} disabled={!ready || options.tool === 'orbit'} />
@@ -129,18 +166,25 @@ export default function App() {
       </aside>
 
       <section className="viewport-section" aria-label="Atelier 3D">
-        <div className="viewport-heading"><div><p>Atelier</p><h1>La matière prend forme.</h1></div><button className={`compare-button ${options.before ? 'is-before' : ''}`} disabled={!ready} aria-pressed={options.before} onClick={() => patchOptions({ before: !options.before, view: 'material' })}><Eye size={16} />{options.before ? 'Voir le maquillage' : 'Avant / après'}</button></div>
+        <div className="viewport-heading"><div><p>Atelier</p><h1>La matière prend forme.</h1></div><button className={`compare-button ${options.before ? 'is-before' : ''}`} disabled={!ready} aria-pressed={options.before} onClick={() => patchOptions({ before: !options.before, view: 'material' })}><Eye size={16} />{options.before ? 'Voir le maquillage' : 'Avant / après'}</button><button className={`compare-button focus-button ${focus ? 'is-before' : ''}`} aria-pressed={focus} title="Mode focus (F)" aria-keyshortcuts="F" onClick={() => setFocus(open => !open)}>{focus ? <Minimize2 size={16} /> : <Maximize2 size={16} />}{focus ? 'Quitter le focus' : 'Focus'}</button></div>
         <div className="stage" ref={host} data-testid="stage" />
+        {ready && snapshot.hover && options.tool !== 'orbit' && <div className={`zone-chip ${snapshot.hover.allowed ? 'is-allowed' : 'is-blocked'}`} aria-hidden="true">
+          <span className="zone-dot" />{snapshot.hover.label}{!snapshot.hover.allowed && <small>hors zone · {selectedProduct.label}</small>}
+        </div>}
+        {focus && <FocusPalette ready={ready} products={products} options={options} onProduct={id => patchOptions({ productId: id, tool: options.tool === 'orbit' ? 'deposit' : options.tool, before: false, view: 'material' })}
+          onTool={chooseTool} onExit={() => setFocus(false)} />}
         {!ready && !snapshot.error && <div className="stage-message" role="status"><span className="loading-dot" /><strong>Préparation du visage</strong><p>Chargement du maillage et vérification du GPU…</p></div>}
         {snapshot.error && <div className="stage-message error" role="alert"><strong>Le rendu est interrompu</strong><p>{snapshot.error}</p><button className="secondary-button" onClick={() => location.reload()}>Recharger le studio</button></div>}
         <div className="face-context"><span className="context-line" /><span>{snapshot.avatar === 'metahuman' ? 'MetaHuman · peau' : 'Visage canonique'}<span>{snapshot.avatar === 'metahuman' ? 'Correspondance expérimentale' : '468 repères · maillage de travail'}</span></span></div>
         <div className="view-toolbar">
           <div className="view-angles" role="group" aria-label="Vues du visage">
-            <button disabled={!ready} onClick={() => studio.current?.view('front')}>Face</button><button disabled={!ready} onClick={() => studio.current?.view('right')}>¾ droit</button><button disabled={!ready} onClick={() => studio.current?.view('left')}>¾ gauche</button><button disabled={!ready} onClick={() => studio.current?.view('lips')}>Lèvres</button>
+            <button disabled={!ready} onClick={() => showView('front')}>Face</button><button disabled={!ready} onClick={() => showView('right')}>¾ droit</button><button disabled={!ready} onClick={() => showView('left')}>¾ gauche</button><button disabled={!ready} onClick={() => showView('lips')}>Lèvres</button>
           </div>
           <div className="history-buttons"><IconButton label="Annuler la dernière action" onClick={() => { void studio.current?.undo().catch(error => setNotice(String(error))); }} disabled={!ready || !snapshot.canUndo}><Undo2 size={18} /></IconButton><IconButton label="Rétablir la dernière action" onClick={() => { void studio.current?.redo().catch(error => setNotice(String(error))); }} disabled={!ready || !snapshot.canRedo}><Redo2 size={18} /></IconButton></div>
         </div>
-        {help && <section id="studio-help" className="help-popover" aria-label="Aide du studio"><button className="close-button" aria-label="Fermer l’aide" onClick={() => setHelp(false)}><X size={16} /></button><h2>Quelques gestes suffisent.</h2><p>Glissez sur une joue avec le blush, puis approchez les lèvres pour le rouge et le gloss.</p><p>Choisissez Rotation pour tourner le visage. La molette permet de zoomer. Les boutons Face et ¾ remettent le cadrage en place.</p><p>Annuler : ⌘Z ou Ctrl+Z. Rétablir : ⇧⌘Z. Enregistrer conserve le look sur ce navigateur ; Exporter crée un fichier portable.</p><p className="microcopy">Gauche et droite désignent celles du sujet. Changez de visage dans Le rendu pour retrouver le même maquillage sur le MetaHuman. Sa correspondance anatomique reste expérimentale.</p></section>}
+        {help && <section id="studio-help" className="help-popover" aria-label="Aide du studio"><button className="close-button" aria-label="Fermer l’aide" onClick={() => setHelp(false)}><X size={16} /></button><h2>Quelques gestes suffisent.</h2><p>Glissez sur une joue avec le blush, puis approchez les lèvres pour le rouge et le gloss. Au survol, la zone autorisée pour le produit s’éclaire.</p><p>Pour tourner sans changer d’outil : clic droit, Espace maintenu, ou deux doigts. La molette zoome. Les boutons Face et ¾ remettent le cadrage en place.</p>
+          <dl className="shortcut-list">{SHORTCUTS.map(({ keys, label }) => <div key={label}><dt>{keys.map(key => <kbd key={key}>{key}</kbd>)}</dt><dd>{label}</dd></div>)}</dl>
+          <p className="microcopy">Enregistrer conserve le look sur ce navigateur ; Exporter crée un fichier portable. Gauche et droite désignent celles du sujet. La correspondance anatomique du MetaHuman reste expérimentale.</p></section>}
       </section>
 
       <StudioInspector ready={ready} options={options} layers={layers} snapshot={snapshot} atlasCanvas={atlasCanvas} patchOptions={patchOptions} onAvatarChange={avatar => { void changeAvatar(avatar); }} reset={reset} onToggleLayer={id => { studio.current?.toggleLayer(id); setLayerVersion(v => v + 1); }}

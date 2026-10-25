@@ -93,3 +93,10 @@
 - `studio-light-v1` : huit ambiances IBL procédurales, température (locus de Planck, 6 504 K neutre, adaptation 75 %), exposition, tone mapping Neutral par défaut, GTAO sur la seule lumière indirecte. C’est un réglage de rendu, hors MakeupLook et hors projet ; mémorisé sous `makeup-lab.lighting.v1`.
 - Le rendu passe par `StudioLighting` (`RenderPipeline`). Les options `kelvin`, `exposureEV`, `toneMapping`, `ambientOcclusion` sont facultatives pour les harness. Rendre deux fois après un changement d’ambiance avant de capturer.
 - Quand le panneau du navigateur intégré est masqué, `requestAnimationFrame` est suspendu et ses captures d’écran sont figées : utiliser `studio.screenshot()` avec des attentes `setTimeout`.
+
+## Ergonomie courante
+
+- Lire `benchmarks/2026-10-25-ergonomie-rapport.md`. Clic gauche peint ; clic droit, Espace maintenu ou deux doigts tournent toujours (`updateControls`, `setTemporaryOrbit`). Ne pas réintroduire la rotation exclusive à l’outil Rotation.
+- La surbrillance des zones est un `emissiveNode` d’affichage calculé depuis le masque immuable (`region-highlight.ts`) ; elle ne modifie ni le masque de peinture ni les champs. `snapshot.hover` alimente la pastille de zone.
+- Raccourcis dans `shortcuts.ts` (lettres par `event.key`, chiffres par `event.code`, compatibles AZERTY). Les gestionnaires clavier lisent `latest` dans `App.tsx`, mis à jour aussi pendant la répétition de touche. Le mode focus n’est pas persistant.
+- Pour tester des glissers synthétiques, neutraliser temporairement `setPointerCapture` : OrbitControls lève une erreur sur un `pointerId` synthétique. Si le panneau du navigateur intégré est replié (fenêtre 0 × 0), imposer une taille avec l’émulation de viewport.

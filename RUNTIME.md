@@ -15,6 +15,10 @@ avec température, exposition, rendu des couleurs et ombres de contact. Ces
 réglages ne modifient ni le look ni le projet. Lire
 `benchmarks/2026-10-24-lighting-rapport.md`.
 
+Le clic droit, Espace maintenu ou deux doigts font tourner le visage sans changer
+d’outil. Au survol, la zone autorisée pour le produit s’éclaire. Raccourcis : `?`
+pour l’aide, F pour le mode focus. Lire `benchmarks/2026-10-25-ergonomie-rapport.md`.
+
 ## Ouvrir le studio
 
 Adresse locale : **http://127.0.0.1:5194/**.

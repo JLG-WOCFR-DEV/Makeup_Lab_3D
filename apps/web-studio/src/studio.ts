@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { texture } from 'three/tsl';
+import { float, smoothstep, texture, uniform, vec3 } from 'three/tsl';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { ATLAS, createFlowLook, filmLook, finiteBrushLook, pickupLook, setLookFlow, REGION_LABELS, type BrushMode, type BrushStroke, type CanonicalUV, type MakeupLook, type ToolCleanEvent } from '../../../packages/domain/src';
 import { buildMask, parseCanonicalOBJ, regionAt, regionPolygons, type CanonicalFace } from '../../../packages/face-canonical/src/model';
@@ -19,6 +19,7 @@ import { toolAmount } from '../../../packages/paint-engine/src/pickup';
 import { neutralFaceProfile, parseFaceProfile, type FaceProfile } from '../../../packages/domain/src/face-profile';
 import { lightingSettings, type LightingPreset, type ToneMappingId } from './lighting';
 import { StudioLighting } from './studio-lighting';
+import { allowedCoverage, easeHighlight } from './region-highlight';
 
 export type ViewMode = 'material' | 'regions' | 'uv' | 'wireframe';
 export type Tool = BrushMode | 'orbit';
@@ -38,6 +39,8 @@ export interface StudioSnapshot {
   surfaceFlowEnabled: boolean;
   blenderReserve: number; blenderRemoved: number;
   faceProfile: FaceProfile; canUndoFace: boolean; canRedoFace: boolean;
+  /** Region under the pointer for the selected product, null outside the face or in rotation. */
+  hover: { label: string; allowed: boolean } | null;
 }
 export const INITIAL_SNAPSHOT: StudioSnapshot = {
   ready: false, busy: false, error: null, backend: 'Initialisation', compute: { status: 'unavailable', detail: 'Test en attente.' }, region: 'Survolez une joue', uv: null,
@@ -51,6 +54,7 @@ export const INITIAL_SNAPSHOT: StudioSnapshot = {
   surfaceFlowEnabled: true,
   blenderReserve: 0, blenderRemoved: 0,
   faceProfile: neutralFaceProfile(), canUndoFace: false, canRedoFace: false,
+  hover: null,
 };
 
 export class Studio {
@@ -72,6 +76,12 @@ export class Studio {
   private colorTex!: THREE.DataTexture;
   private surfaceTex!: THREE.DataTexture;
   private debugTex!: THREE.DataTexture;
+  private highlightTex!: THREE.DataTexture;
+  private highlightKey = '';
+  private highlightStrength = uniform(0);
+  private hovering = false;
+  private temporaryOrbit = false;
+  private touchPointers = new Set<number>();
   private atlasCanvas: HTMLCanvasElement;
   private atlasImage = new ImageData(ATLAS.width, ATLAS.height);
   private srgb = Uint8Array.from({ length: 256 }, (_, n) => { const v = n / 255; return Math.round(255 * (v <= .0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - .055)); });
@@ -155,6 +165,8 @@ export class Studio {
         this.surfaceTex = this.makeTexture(new Uint8Array(ATLAS.width * ATLAS.height * 4));
       }
       this.debugTex = this.makeTexture(this.debugPixels('regions'));
+      this.highlightTex = this.makeTexture(new Uint8Array(ATLAS.width * ATLAS.height * 4));
+      this.updateHighlightMask();
       const avatar = new URLSearchParams(location.search).get('avatar') === 'metahuman' ? 'metahuman' : 'canonical';
       const surface = await loadAvatarSurface(avatar, this.face);
       if (this.disposed) { surface.dispose(); return; }
@@ -169,8 +181,7 @@ export class Studio {
       this.controls.minPolarAngle = Math.PI * .2; this.controls.maxPolarAngle = Math.PI * .8;
       this.controls.minAzimuthAngle = -Math.PI * .49; this.controls.maxAzimuthAngle = Math.PI * .49;
       this.controls.enablePan = false; this.controls.enableDamping = false;
-      this.controls.mouseButtons = { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.ROTATE };
-      this.controls.enableRotate = this.options.tool === 'orbit';
+      this.updateControls();
       this.view('front');
       this.bindEvents(); this.observer.observe(this.host); this.resize();
       const gpuBackend = 'isWebGPUBackend' in this.renderer.backend;
@@ -277,6 +288,10 @@ export class Studio {
       ? texture(this.surfaceTex, coordinates).g.add(this.surface.nativeRoughness.mul(texture(this.surfaceTex, coordinates).b))
       : texture(this.surfaceTex, coordinates).g);
     this.mesh.material.clearcoatNode = nodes?.clearcoat ?? texture(this.surfaceTex, coordinates).r;
+    // Soft ring at the boundary of the allowed regions, faint fill inside; display only.
+    const coverage = texture(this.highlightTex, coordinates).r;
+    const ring = float(1).sub(coverage.sub(.5).abs().mul(2)).clamp(0, 1).pow(3);
+    this.mesh.material.emissiveNode = vec3(1, .42, .6).mul(ring.mul(.32).add(smoothstep(.5, 1, coverage).mul(.05))).mul(this.highlightStrength);
     this.mesh.material.wireframe = this.options.view === 'wireframe';
     this.mesh.material.needsUpdate = true;
   }
@@ -312,7 +327,12 @@ export class Studio {
       canvas.addEventListener(name, fn); this.releaseListeners.push(() => canvas.removeEventListener(name, fn));
     };
     listen('pointerdown', e => {
-      if (this.options.tool === 'orbit' || e.button !== 0 || !this.snapshot.ready || this.snapshot.error || this.ioLocks) return;
+      if (e.pointerType === 'touch') {
+        this.touchPointers.add(e.pointerId);
+        // A second finger turns the gesture into rotation/zoom; the stroke already laid stays, and can be undone.
+        if (this.touchPointers.size > 1) { this.finishStroke(); this.pointerId = null; this.cursor.visible = false; return; }
+      }
+      if (this.options.tool === 'orbit' || this.temporaryOrbit || e.button !== 0 || !this.snapshot.ready || this.snapshot.error || this.ioLocks) return;
       this.pointerId = e.pointerId; this.strokeStart = performance.now(); canvas.setPointerCapture(e.pointerId); this.paintPointer(e);
     });
     listen('pointermove', e => {
@@ -320,7 +340,10 @@ export class Studio {
       this.snapshot.uv = hit ? this.surface.canonicalUV(hit) : null;
       const region = this.snapshot.uv ? regionAt(this.face, this.snapshot.uv) : null;
       this.snapshot.region = region ? REGION_LABELS[region] : 'Hors des zones maquillables';
-      this.cursor.visible = !!hit && !!this.snapshot.uv && this.options.tool !== 'orbit';
+      const painting = this.options.tool !== 'orbit' && !this.temporaryOrbit;
+      this.hovering = !!hit && painting;
+      this.cursor.visible = !!hit && !!this.snapshot.uv && painting;
+      this.updateHover(region);
       if (hit && hit.face) {
         const normal = hit.face.normal.clone().transformDirection(hit.object.matrixWorld);
         this.cursor.position.copy(hit.point).addScaledVector(normal, .05);
@@ -330,9 +353,9 @@ export class Studio {
       if (!this.ioLocks && e.pointerId === this.pointerId) this.paintPointer(e);
       this.emit();
     });
-    const end = () => { this.finishStroke(); this.pointerId = null; };
+    const end = (e: PointerEvent) => { this.touchPointers.delete(e.pointerId); if (e.pointerId === this.pointerId) { this.finishStroke(); this.pointerId = null; } };
     listen('pointerup', end); listen('pointercancel', end); listen('lostpointercapture', end);
-    listen('pointerleave', () => { this.cursor.visible = false; });
+    listen('pointerleave', () => { this.cursor.visible = false; this.hovering = false; this.snapshot.hover = null; this.emit(); });
     listen('contextmenu', e => e.preventDefault());
   }
   private hit(x: number, y: number) {
@@ -482,6 +505,8 @@ export class Studio {
       this.simulationFrame = time;
       this.surface.animateHair(this.hairClock.step(time, this.snapshot.hairMotionEnabled && !document.hidden && this.surface.hairTriangles > 0));
       if (this.dirty) this.refresh();
+      const highlight = this.options.view === 'material' && !this.options.before && this.hovering ? this.pointerId === null ? 1 : .45 : 0;
+      this.highlightStrength.value = easeHighlight(this.highlightStrength.value, highlight, this.previousFrame ? time - this.previousFrame : 0);
       this.controls.update(); this.lighting!.render();
       // A change made during the readback throttle window must still be inspected later.
       // In particular, undo/redo can change the GPU without generating another pointer event.
@@ -508,8 +533,9 @@ export class Studio {
     if (!this.mesh) return;
     this.surface.setSkinDetails(options.skinDetails ?? true);
     if (changedHair) { this.finishStroke(); this.updateHair(); this.cursor.visible = false; }
-    this.controls.enableRotate = options.tool === 'orbit';
-    if (options.tool === 'orbit') this.cursor.visible = false;
+    this.updateControls();
+    this.updateHighlightMask();
+    if (options.tool === 'orbit') { this.cursor.visible = false; this.hovering = false; this.snapshot.hover = null; }
     this.mesh.material.wireframe = options.view === 'wireframe';
     if (changedView) {
       if (options.view === 'regions' || options.view === 'uv') {
@@ -520,6 +546,41 @@ export class Studio {
     this.lighting?.apply(lightingSettings(this.options));
     if (this.gpu) { this.gpu.sync(this.look, options.before); this.gpuRevision++; }
     this.dirty = true;
+  }
+  /** Left drag paints; right drag, two fingers or a held Space key always rotate; the wheel zooms. */
+  private updateControls() {
+    if (!this.controls) return;
+    const orbit = this.options.tool === 'orbit' || this.temporaryOrbit;
+    this.controls.enableRotate = true;
+    this.controls.mouseButtons = { LEFT: orbit ? THREE.MOUSE.ROTATE : null, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.ROTATE };
+    this.controls.touches = { ONE: orbit ? THREE.TOUCH.ROTATE : null, TWO: THREE.TOUCH.DOLLY_ROTATE };
+    this.renderer.domElement.style.cursor = this.temporaryOrbit ? 'grab' : '';
+  }
+  setTemporaryOrbit(active: boolean) {
+    if (active === this.temporaryOrbit) return;
+    this.temporaryOrbit = active;
+    if (active) { this.finishStroke(); this.pointerId = null; this.cursor.visible = false; this.hovering = false; this.snapshot.hover = null; this.emit(); }
+    this.updateControls();
+  }
+  private updateHighlightMask() {
+    if (!this.highlightTex || !this.atlas) return;
+    const product = this.look.products.find(p => p.id === this.options.productId);
+    const key = product ? product.allowedRegions.join() : '';
+    if (key === this.highlightKey) return;
+    this.highlightKey = key;
+    const coverage = allowedCoverage(this.atlas.mask, ATLAS.width, product?.allowedRegions ?? []);
+    const bytes = this.highlightTex.image.data as Uint8Array;
+    for (let i = 0; i < coverage.length; i++) bytes.fill(coverage[i]!, i * 4, i * 4 + 4);
+    this.highlightTex.needsUpdate = true;
+  }
+  private updateHover(region: ReturnType<typeof regionAt>) {
+    const product = this.look.products.find(p => p.id === this.options.productId);
+    if (!this.hovering || !product) { this.snapshot.hover = null; return; }
+    const allowed = !!region && product.allowedRegions.includes(region);
+    const empty = allowed && this.options.tool === 'deposit' && this.brushReserve(product.id) <= 0;
+    this.snapshot.hover = { label: region ? REGION_LABELS[region] : 'Hors des zones maquillables', allowed };
+    (this.cursor.material as THREE.MeshBasicMaterial).color.set(empty ? '#b7791f' : allowed ? '#8b4056' : '#8a8a86');
+    (this.cursor.material as THREE.MeshBasicMaterial).opacity = allowed ? .9 : .55;
   }
   view(angle: 'front' | 'left' | 'right' | 'lips') {
     if (!this.controls) return;
@@ -751,7 +812,7 @@ export class Studio {
     this.controls?.dispose(); this.renderer?.setAnimationLoop(null);
     if (this.surface) { this.scene.remove(this.surface.root); this.surface.dispose(); }
     this.scene.traverse(obj => { const mesh = obj as THREE.Mesh; if (mesh.isMesh) { mesh.geometry.dispose(); const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material]; materials.forEach(m => m.dispose()); } });
-    this.colorTex?.dispose(); this.surfaceTex?.dispose(); this.debugTex?.dispose();
+    this.colorTex?.dispose(); this.surfaceTex?.dispose(); this.debugTex?.dispose(); this.highlightTex?.dispose();
     this.gpu?.dispose();
     this.lighting?.dispose(); this.keyLight.dispose();
     this.renderer?.dispose(); this.renderer?.domElement.remove();
