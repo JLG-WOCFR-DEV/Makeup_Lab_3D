@@ -39,7 +39,7 @@
 ## Modèle matière courant
 
 - `surface-film-v1` et MakeupLook v0.3 sont qualifiés sur CPU/GPU et dans le Studio : lire `benchmarks/2026-10-24-film-rapport.md`. Les temps d’arrivée quantifiés sont rejoués ; ne pas transformer les anciens strokes sans marqueur matériel. Le quatrième canal matériel contient véhicule + matière libérée, pas seulement la perte : ce bilan est invariant pendant le séchage.
-- L’import et undo/redo figent la lecture. La physique reste normalisée et non calibrée. L’étalement autonome v0.4 et le prélèvement v0.5 sont qualifiés ci-dessous ; cache de checkpoints pour undo/redo, profilage 1080p et pont image/vidéo restent à terminer avant de déclarer le P0 complet.
+- L’import et undo/redo figent la lecture. La physique reste normalisée et non calibrée. L’étalement autonome v0.4 et le prélèvement v0.5 sont qualifiés ci-dessous ; le cache de checkpoints pour undo/redo est fait (voir « Historique courant ») ; profilage 1080p et pont image/vidéo restent à terminer avant de déclarer le P0 complet.
 
 ## Persistance courante
 
@@ -100,3 +100,11 @@
 - La surbrillance des zones est un `emissiveNode` d’affichage calculé depuis le masque immuable (`region-highlight.ts`) ; elle ne modifie ni le masque de peinture ni les champs. `snapshot.hover` alimente la pastille de zone.
 - Raccourcis dans `shortcuts.ts` (lettres par `event.key`, chiffres par `event.code`, compatibles AZERTY). Les gestionnaires clavier lisent `latest` dans `App.tsx`, mis à jour aussi pendant la répétition de touche. Le mode focus n’est pas persistant.
 - Pour tester des glissers synthétiques, neutraliser temporairement `setPointerCapture` : OrbitControls lève une erreur sur un `pointerId` synthétique. Si le panneau du navigateur intégré est replié (fenêtre 0 × 0), imposer une taille avec l’émulation de viewport.
+
+## Historique courant
+
+- Lire `benchmarks/2026-10-25-historique-rapport.md`. `replay-cache-v1` (`packages/paint-engine/src/replay-cache.ts`) : checkpoints exacts aux frontières de gestes, LRU de 64 Mio en mémoire centrale ; annuler/rétablir restaure le plus proche puis rejoue le suffixe via `replaySuffix()`.
+- Ne capturer que pendant un rejeu, jamais pendant la peinture en direct : seuls les rejeux donnent les bits du rejeu complet. Les tests et le harness `scripts/history-proof.html` exigent l’égalité bit pour bit ; ne pas assouplir en tolérance.
+- La clé couvre produits, tuiles, gestes et nettoyages ; une entrée n’est valide que si les événements d’étalement antérieurs à son tick sont identiques. Toute nouvelle entrée du solveur (paramètre, modèle versionné) doit entrer dans `boundaryKeys()`.
+- Ordonnanceur `adaptive` : `setTimeout` en page visible, `MessageChannel` en page masquée. Une tâche postée en page visible sature la file GPU (écarts de 67 à 100 ms) ; ne pas la remettre par défaut.
+- Le harness a besoin du panneau visible (`requestAnimationFrame`) ; il charge des gestes synthétiques et n’écrit rien dans IndexedDB.

@@ -80,7 +80,7 @@ Le modèle `finite-brush-v1` utilise des quantités normalisées dans l’aire U
 
 L’estompe GPU conserve l’ordre d’échange de la référence CPU afin de rejouer les looks v0.1 existants. Elle utilise une invocation sérielle et coûte davantage avec une grande empreinte : jusqu’à environ 20 ms au P95 dans le petit benchmark isolé de cette étape. Il faut qualifier les gestes longs avant de promettre une cadence finale. Le dépôt et l’effacement sont parallélisés sur le rectangle actif du pinceau.
 
-La caméra et le suivi MediaPipe en direct ne sont pas encore implémentés. Les checkpoints binaires de reprise, IndexedDB et les archives `.makeup` sont qualifiés ; le cache de checkpoints pour accélérer undo/redo reste à réaliser. Le pont vers une topologie indépendante est désormais vérifié sur le vrai MetaHuman, avec un mapping frontal expérimental ; le transfert vers une vidéo reste à développer.
+La caméra et le suivi MediaPipe en direct ne sont pas encore implémentés. Les checkpoints binaires de reprise, IndexedDB et les archives `.makeup` sont qualifiés ; le cache de checkpoints `replay-cache-v1` accélère undo/redo sans changer un bit des champs (`benchmarks/2026-10-25-historique-rapport.md`). Le pont vers une topologie indépendante est désormais vérifié sur le vrai MetaHuman, avec un mapping frontal expérimental ; le transfert vers une vidéo reste à développer.
 
 Le serveur local n’est pas publié sur Internet. Le bundle final comporte encore un chunk principal important (~393 ko gzip). Le GLTFLoader est séparé (~13,45 ko gzip) et chargé à la demande. Les textures PNG ne sont pas encore optimisées pour le réseau. React Doctor remonte un avertissement de complexité sur le composant principal ; aucune règle n’est désactivée.
 
@@ -134,7 +134,7 @@ Les diagnostics exposent les quantités des nouveaux dépôts et la matière lib
 
 Le format .makeup actuel est décrit dans `PROJECT_FORMAT.md`. Il conserve les champs Float32, le budget du pinceau et le temps ; sa reprise ne rejoue pas les gestes. L’export JSON reste disponible dans le menu Exporter. Les fichiers sont bornés à 32 Mio, leur intégrité et leur masque sont vérifiés. Aucun portrait ni avatar n’est ajouté par défaut.
 
-Enregistrer écrit une seule étude courante par origine de navigateur. Après rechargement, elle revient en pause. L’ancien JSON local reste préservé et lisible. La capture bloque brièvement les modifications pendant la copie de l’état ; le rendu continue. Lire `benchmarks/2026-10-24-project-rapport.md` pour les 55 tests, les trois parcours et les limites. Le cache périodique de checkpoints et la bibliothèque de projets restent à faire.
+Enregistrer écrit une seule étude courante par origine de navigateur. Après rechargement, elle revient en pause. L’ancien JSON local reste préservé et lisible. La capture bloque brièvement les modifications pendant la copie de l’état ; le rendu continue. Lire `benchmarks/2026-10-24-project-rapport.md` pour les 55 tests, les trois parcours et les limites. Le cache de checkpoints de l’historique est fait ; la bibliothèque de projets reste à faire.
 
 ## Relief et reflets natifs
 

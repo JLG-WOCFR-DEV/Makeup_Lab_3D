@@ -1,4 +1,4 @@
-import type { CosmeticProduct, MakeupLook, BrushStroke, MakeupLayer, FlowEvent } from '../../domain/src';
+import type { CosmeticProduct, MakeupLook, BrushStroke, MakeupLayer, FlowEvent, ToolCleanEvent } from '../../domain/src';
 import { strokeStamps, type Stamp } from './stamps';
 
 export const FILM_HZ = 30;
@@ -21,15 +21,26 @@ export interface ReplayTarget {
   applyBatch(stroke: BrushStroke, product: CosmeticProduct, layer: MakeupLayer, stamps: Stamp[], from: number, end: number): void;
   cleanTool?(productId: string): void;
 }
-/** Quantized arrival times, not wall-clock time, define the saved state. */
-function* filmBatches(look: MakeupLook) {
-  const cleans = look.schemaVersion === '0.5.0' ? look.toolCleanEvents : []; let nextClean = 0;
-  function* after(id: string | null) {
+/** Cleans consumed by the timeline once `boundary` strokes are replayed, in the replay order. */
+export function boundaryCleanCount(look: MakeupLook, boundary: number) {
+  const cleans = look.schemaVersion === '0.5.0' ? look.toolCleanEvents : []; let count = 0;
+  for (const id of [null, ...look.strokes.slice(0, boundary).map(stroke => stroke.id)]) while (cleans[count]?.afterStrokeId === id) count++;
+  return count;
+}
+/**
+ * Quantized arrival times, not wall-clock time, define the saved state.
+ * Boundary k follows stroke k and the cleans anchored after it; replay can resume there.
+ */
+type FilmBatch = { boundary: number } | { clean: ToolCleanEvent }
+  | { stroke: BrushStroke; product: CosmeticProduct; layer: MakeupLayer; stamps: Stamp[]; from: number; end: number; tick: number | undefined };
+function* filmBatches(look: MakeupLook, from = 0): Generator<FilmBatch> {
+  const cleans = look.schemaVersion === '0.5.0' ? look.toolCleanEvents : []; let nextClean = boundaryCleanCount(look, from);
+  function* after(id: string | null): Generator<FilmBatch> {
     while (cleans[nextClean]?.afterStrokeId === id) yield { clean: cleans[nextClean++]! };
   }
-  yield* after(null);
-  for (const saved of look.strokes) {
-    const stroke = saved as BrushStroke;
+  if (from === 0) { yield* after(null); yield { boundary: 0 }; }
+  for (let index = from; index < look.strokes.length; index++) {
+    const stroke = look.strokes[index] as BrushStroke;
     const layer = look.layers.find(layer => layer.id === stroke.layerId)!;
     const product = look.products.find(product => product.id === layer.productId)!;
     const stamps = strokeStamps(stroke.samples, stroke.radiusUV);
@@ -40,10 +51,12 @@ function* filmBatches(look: MakeupLook) {
         yield { stroke, product, layer, stamps, from, end, tick }; from = end;
       }
     yield* after(stroke.id);
+    yield { boundary: index + 1 };
   }
 }
 export function replayFilmTimeline(look: MakeupLook, target: ReplayTarget) {
   for (const batch of filmBatches(look)) {
+    if ('boundary' in batch) continue;
     if ('clean' in batch) { target.advanceToTick(batch.clean.tick); if (!target.cleanTool) throw new Error('Moteur de nettoyage absent.'); target.cleanTool(batch.clean.productId); continue; }
     if (batch.tick !== undefined) target.advanceToTick(batch.tick);
     target.applyBatch(batch.stroke, batch.product, batch.layer, batch.stamps, batch.from, batch.end);
@@ -60,10 +73,17 @@ export async function advanceTimelineAsync(target: ReplayTarget & { tick: number
     if (target.tick < to) await yieldWork();
   }
 }
-export async function replayFilmTimelineAsync(look: MakeupLook, target: ReplayTarget & { tick: number }, yieldWork: () => Promise<void>) {
+export interface ReplayResume {
+  /** Boundary already present in the target, restored from an exact replay checkpoint. */
+  from?: number;
+  /** Called at each later boundary, before the next stroke; the target tick is the boundary tick. */
+  onBoundary?: (boundary: number) => void | Promise<void>;
+}
+export async function replayFilmTimelineAsync(look: MakeupLook, target: ReplayTarget & { tick: number }, yieldWork: () => Promise<void>, resume: ReplayResume = {}) {
   const events = look.schemaVersion === '0.4.0' || look.schemaVersion === '0.5.0' ? look.simulation.flowEvents : [];
   let lastYield = performance.now(), stampsSinceYield = 0;
-  for (const batch of filmBatches(look)) {
+  for (const batch of filmBatches(look, resume.from)) {
+    if ('boundary' in batch) { await resume.onBoundary?.(batch.boundary); continue; }
     if ('clean' in batch) {
       await advanceTimelineAsync(target, batch.clean.tick, events, yieldWork);
       if (!target.cleanTool) throw new Error('Moteur de nettoyage absent.'); target.cleanTool(batch.clean.productId);

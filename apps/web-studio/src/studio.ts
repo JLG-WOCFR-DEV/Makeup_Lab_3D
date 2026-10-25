@@ -5,7 +5,7 @@ import { ATLAS, createFlowLook, filmLook, finiteBrushLook, pickupLook, setLookFl
 import { buildMask, parseCanonicalOBJ, regionAt, regionPolygons, type CanonicalFace } from '../../../packages/face-canonical/src/model';
 import { PaintAtlas } from '../../../packages/paint-engine/src/atlas';
 import { brushCapacity } from '../../../packages/paint-engine/src/brush-transfer';
-import { FILM_HZ, advanceTimelineAsync, replayFilmTimelineAsync, emptyMaterialTotals, sumMaterial, type MaterialTotals } from '../../../packages/paint-engine/src/film';
+import { FILM_HZ, advanceTimelineAsync, emptyMaterialTotals, sumMaterial, type MaterialTotals } from '../../../packages/paint-engine/src/film';
 import { flowEnabled, flowEvents } from '../../../packages/paint-engine/src/flow';
 import { probeCompute, type ComputeProbe } from './compute-probe';
 import { GPUPaintAtlas } from './gpu-paint';
@@ -20,9 +20,14 @@ import { neutralFaceProfile, parseFaceProfile, type FaceProfile } from '../../..
 import { lightingSettings, type LightingPreset, type ToneMappingId } from './lighting';
 import { StudioLighting } from './studio-lighting';
 import { allowedCoverage, easeHighlight } from './region-highlight';
+import { ReplayCheckpointCache, replaySuffix } from '../../../packages/paint-engine/src/replay-cache';
 
 export type ViewMode = 'material' | 'regions' | 'uv' | 'wireframe';
 export type Tool = BrushMode | 'orbit';
+/** Last asynchronous replay of the journal: where it resumed and what it had to recompute. */
+/** adaptive = timer while visible (the GPU queue drains between chunks), posted task while hidden (no timer throttling). */
+export type ReplayScheduler = 'adaptive' | 'task' | 'timeout';
+export interface ReplayReport { reason: 'undo' | 'redo' | 'load'; fromBoundary: number; strokes: number; replayedStrokes: number; ticks: number; ms: number; captured: number }
 export interface StudioOptions { tool: Tool; productId: string; radius: number; pressure: number; before: boolean; view: ViewMode; lighting: LightingPreset; kelvin?: number; exposureEV?: number; toneMapping?: ToneMappingId; ambientOcclusion?: boolean; brushLoad?: number; flow?: number; hairStyle?: HairStyleId; hairMotion?: boolean; skinDetails?: boolean }
 export interface StudioSnapshot {
   ready: boolean; busy: boolean; error: string | null; backend: string; compute: ComputeProbe; region: string; uv: CanonicalUV | null;
@@ -92,6 +97,10 @@ export class Studio {
   private simulationRemainder = 0;
   private ioLocks = 0;
   private redoStack: (BrushStroke | ToolCleanEvent)[] = [];
+  private replayCache = new ReplayCheckpointCache();
+  private replayScheduler: ReplayScheduler = 'adaptive';
+  private lastReplay: ReplayReport | null = null;
+  private replayCaptureErrors = 0;
   private inspectedTools = new Float32Array();
   private active: BrushStroke | null = null;
   private pointerId: number | null = null;
@@ -602,14 +611,14 @@ export class Studio {
         if (next.schemaVersion === '0.5.0') {
           const clean = next.toolCleanEvents.at(-1);
           if (clean && clean.afterStrokeId === (next.strokes.at(-1)?.id ?? null)) {
-            next.toolCleanEvents.pop(); await this.replaceFlowJournal(next); this.redoStack.push(clean); this.emit(); return;
+            next.toolCleanEvents.pop(); await this.replaceFlowJournal(next, 'undo'); this.redoStack.push(clean); this.emit(); return;
           }
         }
         const stroke = next.strokes.pop()!;
         if ('transfer' in stroke && stroke.transfer && next.schemaVersion !== '0.1.0') {
           const layer = next.layers.find(layer => layer.id === stroke.layerId)!; next.brushReserves[layer.productId] = stroke.load;
         }
-        await this.replaceFlowJournal(next); this.redoStack.push(stroke); this.emit();
+        await this.replaceFlowJournal(next, 'undo'); this.redoStack.push(stroke); this.emit();
       });
     }
     this.finishStroke(); const stroke = this.look.strokes.pop(); if (stroke) this.redoStack.push(stroke);
@@ -629,7 +638,7 @@ export class Studio {
         if ('samples' in action) next.strokes.push(action);
         else if (next.schemaVersion === '0.5.0') next.toolCleanEvents.push(action);
         else throw new Error('Action d’historique incompatible.');
-        await this.replaceFlowJournal(next); this.redoStack.pop(); if ('samples' in action) this.updateBrushAfter(action); this.emit();
+        await this.replaceFlowJournal(next, 'redo'); this.redoStack.pop(); if ('samples' in action) this.updateBrushAfter(action); this.emit();
       });
     }
     this.finishStroke(); const action = this.redoStack.pop(), stroke = action && 'samples' in action ? action : undefined; if (stroke) this.look.strokes.push(stroke);
@@ -641,7 +650,7 @@ export class Studio {
   }
   clear() {
     const wasFlowEnabled = flowEnabled(flowEvents(this.look), 'simulation' in this.look ? this.look.simulation.tick : 0);
-    this.finishStroke(); this.look.strokes = []; this.redoStack = []; this.atlas.reset();
+    this.finishStroke(); this.look.strokes = []; this.redoStack = []; this.replayCache.clear(); this.atlas.reset();
     this.look = finiteBrushLook(this.look);
     if ('simulation' in this.look) this.look.simulation.tick = 0;
     if (this.look.schemaVersion === '0.4.0' || this.look.schemaVersion === '0.5.0') this.look.simulation.flowEvents = [{ tick: 0, enabled: wasFlowEnabled }];
@@ -653,9 +662,9 @@ export class Studio {
   }
   load(look: MakeupLook) {
     if (look.schemaVersion === '0.4.0' || look.schemaVersion === '0.5.0') return this.withProjectIO(async () => {
-      await this.replaceFlowJournal(look); this.redoStack = []; this.simulationPlaying = false; this.simulationRemainder = 0;
+      this.replayCache.clear(); await this.replaceFlowJournal(look, 'load'); this.redoStack = []; this.simulationPlaying = false; this.simulationRemainder = 0;
     });
-    this.finishStroke(); this.look = structuredClone(look); this.redoStack = []; this.inspectedTools = new Float32Array(); this.simulationPlaying = false; this.simulationRemainder = 0;
+    this.finishStroke(); this.replayCache.clear(); this.look = structuredClone(look); this.redoStack = []; this.inspectedTools = new Float32Array(); this.simulationPlaying = false; this.simulationRemainder = 0;
     if (this.gpu) {
       const previous = this.gpu;
       this.gpu = new GPUPaintAtlas(this.renderer, ATLAS.width, this.atlas.mask, this.look); previous.dispose();
@@ -663,19 +672,56 @@ export class Studio {
     }
     this.replayPaint(); this.dirty = true;
   }
-  private yieldPhysics = () => new Promise<void>(resolve => setTimeout(resolve, 0));
-  private async replaceFlowJournal(look: MakeupLook) {
-    const replacement = this.gpu ? new GPUPaintAtlas(this.renderer, ATLAS.width, this.atlas.mask, look) : null;
-    const cpu = replacement ? null : new PaintAtlas(ATLAS.width, this.atlas.mask);
+  /**
+   * Yields to input and rendering between bounded replay chunks. While visible, a timer leaves
+   * the GPU time to drain: posted tasks saturated its queue and stretched frames to 83 ms.
+   * While hidden there is no frame to protect, and a posted task avoids timer throttling.
+   */
+  private yieldPhysics = () => {
+    const task = this.replayScheduler === 'task' || this.replayScheduler === 'adaptive' && document.visibilityState === 'hidden';
+    if (!task) return new Promise<void>(resolve => setTimeout(resolve, 0));
+    return new Promise<void>(resolve => {
+      const channel = new MessageChannel();
+      channel.port1.onmessage = () => { channel.port1.close(); resolve(); };
+      channel.port2.postMessage(null);
+    });
+  };
+  /**
+   * Rebuilds the fields of a v0.4/v0.5 journal in a replacement engine. Resumes from the furthest
+   * exact boundary checkpoint, then replays only the suffix; the result has the bits of a full replay.
+   */
+  private async replaceFlowJournal(look: MakeupLook, reason: ReplayReport['reason']): Promise<void> {
+    const started = performance.now(), start = this.replayCache.nearest(look), from = start.entry?.boundary ?? 0;
+    const fromTick = start.entry?.tick ?? 0;
+    let replacement: GPUPaintAtlas | null = null;
     try {
-      if (replacement) await replacement.warmup(); else cpu!.configureSimulation(look);
-      await replayFilmTimelineAsync(look, replacement ?? cpu!, this.yieldPhysics);
+      replacement = this.gpu ? new GPUPaintAtlas(this.renderer, ATLAS.width, this.atlas.mask, start.prefix ?? look, start.entry?.checkpoint) : null;
+      const cpu = replacement ? null : new PaintAtlas(ATLAS.width, this.atlas.mask), target = replacement ?? cpu!;
+      if (replacement) await replacement.warmup();
+      else if (start.entry) cpu!.restoreCheckpoint(start.prefix!, start.entry.checkpoint);
+      const { captured, failures } = await replaySuffix(look, this.replayCache, start, target,
+        prefix => replacement ? replacement.checkpoint(prefix) : cpu!.checkpoint(prefix), this.yieldPhysics, () => this.disposed);
+      this.replayCaptureErrors += failures;
       if (this.disposed) { replacement?.dispose(); return; }
       this.look = structuredClone(look);
       if (replacement) { const previous = this.gpu; this.gpu = replacement; this.inspectedTools = new Float32Array(); this.gpuRevision++; this.connectPaintMaterial(); previous?.dispose(); }
       else this.atlas = cpu!;
+      this.lastReplay = { reason, fromBoundary: from, strokes: look.strokes.length, replayedStrokes: look.strokes.length - from,
+        ticks: ('simulation' in look ? look.simulation.tick : 0) - fromTick, ms: performance.now() - started, captured };
       this.dirty = true;
-    } catch (error) { replacement?.dispose(); throw error; }
+    } catch (error) {
+      replacement?.dispose();
+      // A cached start is an optimization only: drop the cache and fall back to the full replay once.
+      if (start.entry && !this.disposed) { this.replayCache.clear(); this.replayCaptureErrors++; return this.replaceFlowJournal(look, reason); }
+      throw error;
+    }
+  }
+  /** Harness and diagnostics only: cache budget (0 disables it) and replay yield strategy. */
+  configureReplay(settings: { cacheBytes?: number; scheduler?: ReplayScheduler }) {
+    if (settings.cacheBytes !== undefined) {
+      this.replayCache = new ReplayCheckpointCache(Math.max(0, settings.cacheBytes));
+    }
+    if (settings.scheduler) this.replayScheduler = settings.scheduler;
   }
   /** Freeze only the logical state while IO runs; rendering remains responsive. */
   async withProjectIO<T>(work: () => Promise<T>): Promise<T> {
@@ -710,7 +756,7 @@ export class Studio {
       try { if (profile) this.applyFaceProfile(profile); } catch (error) { replacement?.dispose(); throw error; }
       if (replacement) { const previous = this.gpu; this.gpu = replacement; this.inspectedTools = new Float32Array(); this.gpuRevision++; this.connectPaintMaterial(); previous?.dispose(); }
       else this.atlas.restoreCheckpoint(look, checkpoint);
-      this.look = structuredClone(look); this.redoStack = []; this.simulationPlaying = false; this.simulationRemainder = 0;
+      this.look = structuredClone(look); this.redoStack = []; this.replayCache.clear(); this.simulationPlaying = false; this.simulationRemainder = 0;
       this.faceUndo = []; this.faceRedo = []; this.faceEditStart = null; this.emitFaceHistory();
       this.dirty = true; this.emit();
     });
@@ -785,6 +831,8 @@ export class Studio {
   diagnostics() { return { ...this.snapshot, gpuInspectionPending: !!this.gpu && (this.inspectionPending || this.inspectedRevision !== this.gpuRevision),
     paintRevision: this.gpu ? this.gpuRevision : null, inspectedPaintRevision: this.gpu ? this.inspectedRevision : null,
     faceShapeBytes: this.surface?.shapeBytes ?? 0,
+    replay: { last: this.lastReplay, cacheEntries: this.replayCache.size, cacheBytes: this.replayCache.bytes, cacheBudget: this.replayCache.budgetBytes,
+      cacheEvictions: this.replayCache.evictions, captureErrors: this.replayCaptureErrors, scheduler: this.replayScheduler },
     date: new Date().toISOString(), browser: navigator.userAgent, three: THREE.REVISION, atlas: ATLAS, frameTimesMs: [...this.frameTimes], gpuCells: this.gpu?.layout.count ?? null, cpuPaintFields: (this.atlas?.fields.size ?? 0) + (this.atlas?.materialFields.size ?? 0) * 4, measures: this.gpu ? 'lastPaintMs = préparation et soumission CPU, pas durée GPU. Composition du visage sur GPU ; aperçu et quantité relus à cadence limitée.' : 'FPS et durées de frames via requestAnimationFrame ; lastPaintMs = CPU avant composition, pas latence écran.' }; }
   screenPoint(uv: CanonicalUV) {
     const point = this.surface.worldPoint(uv); if (!point) return null;
