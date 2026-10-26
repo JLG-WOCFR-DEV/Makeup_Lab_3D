@@ -7,6 +7,7 @@ import { FaceShape } from './face-shape';
 import { neutralFaceProfile, parseFaceProfile, type FaceProfile } from '../../../packages/domain/src/face-profile';
 import { SkinNodeMaterial, applySkinShading, type MakeupSkinInfluence } from './skin-shading';
 import { applyEyeShading, eyeFrame } from './eye-shading';
+import type { HairShadingModel } from './hair-shading';
 
 export type AvatarId = 'canonical' | 'metahuman';
 
@@ -18,6 +19,7 @@ export class AvatarSurface {
   private wantedHair: HairStyleId = 'none';
   private hairJob: Promise<void> | null = null;
   private disposed = false;
+  private hairShading: HairShadingModel = 'hair-shading-v1';
   /** Last failed style load, cleared by the next request. */
   hairError: string | null = null;
   /** Called when an asynchronous hair load ends, shown or failed. */
@@ -103,7 +105,7 @@ export class AvatarSurface {
   }
   private showHair(hair: AvatarHair | null) {
     if (this.hair !== hair) {
-      this.hair?.root.removeFromParent(); this.hair = hair;
+      this.hair?.root.removeFromParent(); this.hair = hair; hair?.setShading(this.hairShading);
       if (hair) { this.root.add(hair.root); this.root.updateMatrixWorld(true); }
     }
     this.hairLibrary!.trim(hair?.style ?? null);
@@ -155,6 +157,10 @@ export class AvatarSurface {
     applySkinShading(material, material.normalMap!, material.roughnessMap!, this.normalScale, this.details, this.skinShading, makeup);
   }
   animateHair(seconds: number) { this.hair?.animate(seconds); }
+  /** Visible hair, for the deep opacity map. */
+  get visibleHair() { return this.hair; }
+  /** Applied to the visible hair now and to each newly shown style. */
+  setHairShading(model: HairShadingModel) { this.hairShading = model; this.hair?.setShading(model); }
   get nativeColor() {
     const material = this.paintMesh.material as THREE.MeshPhysicalNodeMaterial;
     return material.map ? texture(material.map, uv()).rgb : vec3(.32);
