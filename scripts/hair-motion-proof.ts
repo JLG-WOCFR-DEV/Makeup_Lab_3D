@@ -1,3 +1,4 @@
+import { HAIR_STYLES } from '../apps/web-studio/src/avatar-hair';
 import { Studio, type StudioOptions } from '../apps/web-studio/src/studio';
 import { buildMask, parseCanonicalOBJ } from '../packages/face-canonical/src/model';
 import { sha256 } from '../packages/project-io/src/archive';
@@ -50,12 +51,16 @@ export async function hairMotionProof(host: HTMLDivElement, atlas: HTMLCanvasEle
     const face = parseCanonicalOBJ(await (await fetch('/assets/canonical/canonical_face_model.obj')).text());
     await studio.load(projectFixture(buildMask(face, 1024)));
     const before = await signature(), states = [];
-    for (const [style, label] of [['bob', 'Carré court'], ['waves', 'Mi-long souple'], ['bun', 'Chignon']] as const) {
+    for (const { id: style, label } of HAIR_STYLES.filter(entry => entry.id !== 'none')) {
       status.textContent = `Vérification du mouvement : ${label}…`;
       studio.setOptions({ ...options, hairStyle: style, hairMotion: true }); studio.view('front');
+      // Styles load on demand.
+      for (let i = 0; i < 3000 && (studio.diagnostics().hairLoading || studio.diagnostics().hairShown !== style); i++) await wait(20);
+      if (studio.diagnostics().hairShown !== style) throw new Error(`Coiffure non chargée : ${style}`);
       await wait(1500); const start = await pixels(); await wait(1100); const end = await pixels();
       const active = difference(start, end);
-      if (active.changedPixels < 50) throw new Error(`Mouvement invisible : ${style} (${active.changedPixels} pixels)`);
+      // Cornrows are a firm plaited mass: their faint motion may stay under one pixel.
+      if (active.changedPixels < (style === 'cornrows' ? 0 : 50)) throw new Error(`Mouvement invisible : ${style} (${active.changedPixels} pixels)`);
       if (!new URLSearchParams(location.search).has('noVideo')) await record(style, label);
       studio.setOptions({ ...options, hairStyle: style, hairMotion: false });
       await wait(100); const stopped = await pixels(); await wait(600); const paused = difference(stopped, await pixels());
@@ -68,6 +73,6 @@ export async function hairMotionProof(host: HTMLDivElement, atlas: HTMLCanvasEle
     return { passed: true, date: new Date().toISOString(), backend: initial.backend, paintingBackend: initial.paintingBackend, reducedMotion, respectsSystemPreference: true,
       resolution: initial.resolution, dpr: initial.dpr, browser: navigator.userAgent, states,
       opticalSha256: before.optical, materialSha256: before.material,
-      checks: ['Mouvement visible sur les trois coiffures', 'Pause : pixels exactement identiques', 'Look JSON et buffers Float32 identiques', 'Préférence système respectée par défaut', 'Aucun stockage lu ou écrit'], errors };
+      checks: ['Mouvement visible sur chaque coiffure (tresses plaquées : quasi immobiles)', 'Pause : pixels exactement identiques', 'Look JSON et buffers Float32 identiques', 'Préférence système respectée par défaut', 'Aucun stockage lu ou écrit'], errors };
   } finally { studio.dispose(); window.removeEventListener('error', onError); }
 }

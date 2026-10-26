@@ -27,4 +27,12 @@ for (const [style, entry] of Object.entries(manifest.styles)) {
   if (triangles !== entry.triangles) throw Error('Nombre de triangles incorrect : ' + style);
   console.log(style, triangles, 'triangles, fichiers intègres, UV et tangentes présents.');
 }
+for (const [style, proof] of Object.entries(manifest.thumbnails ?? {})) {
+  const bytes = await readFile(new URL(proof.file, directory));
+  if (bytes.length !== proof.bytes || createHash('sha256').update(bytes).digest('hex') !== proof.sha256) throw Error('Vignette modifiée : ' + proof.file);
+  if (style !== 'none' && !manifest.styles[style]) throw Error('Vignette sans coiffure : ' + style);
+}
+const missing = Object.keys(manifest.styles).filter(style => !manifest.thumbnails?.[style]);
+if (missing.length || !manifest.thumbnails?.none) throw Error('Vignettes absentes : ' + [...missing, ...(manifest.thumbnails?.none ? [] : ['none'])].join(', '));
+console.log(Object.keys(manifest.thumbnails).length, 'vignettes intègres.');
 await writeFile(new URL('manifest.json', directory), JSON.stringify(manifest, null, 2) + '\n');

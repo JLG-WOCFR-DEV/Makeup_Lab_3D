@@ -1,7 +1,49 @@
 import * as THREE from 'three/webgpu';
+import type { CardStyle } from './avatar-hair';
+import profile from './hair-profile.json';
 
-export type MovingHairStyle = 'bob' | 'waves' | 'bun';
-const AMPLITUDE_METRES = { bob: .0015, waves: .0022, bun: .0013 };
+/**
+ * Base amplitude in metres before face normalization. `firm` damps a tied mass,
+ * except meshes whose name contains `free`. `root` picks the anchored end of each
+ * card: V-min for the three first qualified assets; for later grooms, whose cards
+ * are not all authored in the same direction, the end nearer the head centre, and
+ * every vertex lying on the scalp stays still (cards also run along the scalp).
+ */
+interface StyleMotion { amplitude: number; root: 'v-min' | 'scalp'; firm?: number; free?: string }
+const STYLE_MOTION: Record<CardStyle, StyleMotion> = {
+  bob: { amplitude: .0015, root: 'v-min' },
+  waves: { amplitude: .0022, root: 'v-min' },
+  // Group1 contains the updo's loose fringe strands.
+  bun: { amplitude: .0013, root: 'v-min', firm: .08, free: 'Group1' },
+  pixie: { amplitude: .001, root: 'scalp' },
+  coils: { amplitude: .0008, root: 'scalp' },
+  // Plaited against the scalp: only the loose ends would move.
+  cornrows: { amplitude: .0013, root: 'scalp', firm: .08 },
+  'bob-bangs': { amplitude: .0016, root: 'scalp' },
+  'bob-curly': { amplitude: .0014, root: 'scalp' },
+  'side-fringe': { amplitude: .0018, root: 'scalp' },
+  'long-straight': { amplitude: .0023, root: 'scalp' },
+  'long-bangs': { amplitude: .0023, root: 'scalp' },
+  'long-messy': { amplitude: .002, root: 'scalp' },
+  'long-afro': { amplitude: .001, root: 'scalp' },
+  ponytail: { amplitude: .0018, root: 'scalp' },
+  'updo-braids': { amplitude: .0013, root: 'scalp', firm: .08, free: 'Group1' },
+};
+/** Head centre of MakeupNeutral in the fitted hair space (scripts/prepare-hair-cards.py). */
+const HEAD_CENTRE = new THREE.Vector3(0, 1.632, .021);
+const SCALP_RADII = Array.from({ length: profile.points.length / 3 }, (_, i) =>
+  Math.hypot(profile.points[i * 3]! - HEAD_CENTRE.x, profile.points[i * 3 + 1]! - HEAD_CENTRE.y, profile.points[i * 3 + 2]! - HEAD_CENTRE.z));
+/** Radial distance in metres above the fitted scalp profile; Infinity below the skull. */
+export function scalpGap(point: THREE.Vector3) {
+  const dx = point.x - HEAD_CENTRE.x, dy = point.y - HEAD_CENTRE.y, dz = point.z - HEAD_CENTRE.z;
+  const radius = Math.hypot(dx, dy, dz), polar = Math.acos(THREE.MathUtils.clamp(dy / radius, -1, 1));
+  if (polar > 1.85) return Infinity;
+  const u = ((Math.atan2(dx, dz) + Math.PI) / (2 * Math.PI) % 1) * profile.columns;
+  const v = Math.min(polar / profile.maxPolar * profile.rows, profile.rows - 1e-5);
+  const x = Math.floor(u), y = Math.floor(v), fx = u - x, fy = v - y, x1 = Math.min(x + 1, profile.columns), row = profile.columns + 1;
+  const r = (column: number, line: number) => SCALP_RADII[line * row + column]!;
+  return radius - ((r(x, y) * (1 - fx) + r(x1, y) * fx) * (1 - fy) + (r(x, y + 1) * (1 - fx) + r(x1, y + 1) * fx) * fy);
+}
 const MODES = 4;
 const PREFERENCE_KEY = 'makeup-lab-hair-motion-v1';
 
@@ -36,9 +78,9 @@ export interface HairMotionStats { cards: number; pinnedVertices: number; vertic
 
 /** Four immutable bend shapes. Three applies them on the GPU, in shadow passes
  * and in Mesh.getVertexPosition/raycast, so the brush follows the visible cards.
- * These three qualified Epic assets use V-min as root, V-max as tip per strip.
  * Normalize each connected strip independently: atlas rectangles have many sizes. */
-export function prepareHairMotion(mesh: THREE.Mesh, style: MovingHairStyle): HairMotionStats {
+export function prepareHairMotion(mesh: THREE.Mesh, style: CardStyle): HairMotionStats {
+  const motion = STYLE_MOTION[style];
   const geometry = mesh.geometry, position = geometry.getAttribute('position'), uv = geometry.getAttribute('uv');
   const count = position.count, parents = Int32Array.from({ length: count }, (_, i) => i);
   const find = (vertex: number): number => {
@@ -60,29 +102,33 @@ export function prepareHairMotion(mesh: THREE.Mesh, style: MovingHairStyle): Hai
   }
   const offsets = Array.from({ length: MODES }, () => new Float32Array(count * 3));
   const toLocal = new THREE.Matrix3().setFromMatrix4(mesh.matrixWorld).invert();
-  const point = new THREE.Vector3(), rootPoint = new THREE.Vector3(), displacement = new THREE.Vector3();
+  const point = new THREE.Vector3(), rootPoint = new THREE.Vector3(), tipPoint = new THREE.Vector3(), displacement = new THREE.Vector3();
   const wind = new THREE.Vector3(1, .12, .08).normalize();
   const flutter = new THREE.Vector3(.15, .08, 1).normalize();
   let pinnedVertices = 0;
   for (const [card, vertices] of cards) {
     let minV = Infinity, maxV = -Infinity;
     for (const i of vertices) { minV = Math.min(minV, uv.getY(i)); maxV = Math.max(maxV, uv.getY(i)); }
-    rootPoint.set(0, 0, 0); let roots = 0;
-    for (const i of vertices) if (uv.getY(i) <= minV + 1e-5) {
-      rootPoint.add(point.fromBufferAttribute(position, i).applyMatrix4(mesh.matrixWorld)); roots++;
+    rootPoint.set(0, 0, 0); tipPoint.set(0, 0, 0); let roots = 0, tips = 0;
+    for (const i of vertices) {
+      if (uv.getY(i) <= minV + 1e-5) { rootPoint.add(point.fromBufferAttribute(position, i).applyMatrix4(mesh.matrixWorld)); roots++; }
+      else if (uv.getY(i) >= maxV - 1e-5) { tipPoint.add(point.fromBufferAttribute(position, i).applyMatrix4(mesh.matrixWorld)); tips++; }
     }
-    rootPoint.divideScalar(Math.max(1, roots));
+    rootPoint.divideScalar(Math.max(1, roots)); tipPoint.divideScalar(Math.max(1, tips));
+    const rootAtVMax = motion.root === 'scalp' && tips > 0 && tipPoint.distanceTo(HEAD_CENTRE) < rootPoint.distanceTo(HEAD_CENTRE);
+    if (rootAtVMax) rootPoint.copy(tipPoint);
     const seed = ((Math.imul(card + 1, 2654435761) >>> 0) / 4294967296);
     const phase = rootPoint.x * 6 + rootPoint.z * 9 + (seed - .5) * .65;
-    // The tied mass stays firm; Group1 contains the updo's loose fringe strands.
-    const tied = style === 'bun' && !mesh.name.includes('Group1') ? .08 : 1;
-    const amplitude = AMPLITUDE_METRES[style] * tied * (.8 + .2 * seed);
+    const tied = motion.firm !== undefined && !(motion.free && mesh.name.includes(motion.free)) ? motion.firm : 1;
+    const amplitude = motion.amplitude * tied * (.8 + .2 * seed);
     for (const i of vertices) {
-      const length = maxV > minV ? (uv.getY(i) - minV) / (maxV - minV) : 0;
+      const fromMin = maxV > minV ? (uv.getY(i) - minV) / (maxV - minV) : 0;
+      const length = rootAtVMax ? 1 - fromMin : fromMin;
       point.fromBufferAttribute(position, i).applyMatrix4(mesh.matrixWorld);
       const free = THREE.MathUtils.clamp((length - .25) / .75, 0, 1);
       // Pin the first quarter and crown; progressively release lower lengths.
-      const bend = free * free * (1 - THREE.MathUtils.smoothstep(point.y, 1.68, 1.73));
+      const scalp = motion.root === 'scalp' ? THREE.MathUtils.smoothstep(scalpGap(point), .003, .015) : 1;
+      const bend = free * free * (1 - THREE.MathUtils.smoothstep(point.y, 1.68, 1.73)) * scalp;
       if (bend === 0) pinnedVertices++;
       const lag = phase - length * .65;
       const coefficients = [Math.cos(lag), Math.sin(lag), .22 * Math.cos(lag * 1.7), .22 * Math.sin(lag * 1.7)];
