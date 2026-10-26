@@ -13,7 +13,7 @@ import { restoreLocalProject } from './project-storage';
 import { preferredHair } from './avatar-hair';
 import { preferredHairMotion } from './hair-motion';
 import { preferredLighting } from './lighting';
-import { preferredPigmentModel } from './pigment-preference';
+import { preferredPigmentModel, preferredSkinShading } from './render-preferences';
 import { SHORTCUTS, TOOL_KEYS, nextView, shortcutAction, stepRadius, type ViewAngle } from './shortcuts';
 import { FocusPalette } from './FocusPalette';
 import { KitEditor } from './KitEditor';
@@ -24,7 +24,7 @@ function lightingOptions() {
   const { preset, ...settings } = preferredLighting();
   return { lighting: preset, ...settings };
 }
-const INITIAL_OPTIONS: StudioOptions = { tool: 'deposit', productId: PRODUCTS[0]!.id, radius: .045, pressure: .6, before: false, view: 'material', ...lightingOptions(), brushLoad: .65, flow: 1, hairStyle: preferredHair(), hairMotion: preferredHairMotion(), pigmentModel: preferredPigmentModel() };
+const INITIAL_OPTIONS: StudioOptions = { tool: 'deposit', productId: PRODUCTS[0]!.id, radius: .045, pressure: .6, before: false, view: 'material', ...lightingOptions(), brushLoad: .65, flow: 1, hairStyle: preferredHair(), hairMotion: preferredHairMotion(), pigmentModel: preferredPigmentModel(), skinShading: preferredSkinShading() };
 
 declare global { interface Window { __makeupLab?: Studio } }
 

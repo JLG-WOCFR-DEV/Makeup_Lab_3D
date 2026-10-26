@@ -29,6 +29,11 @@ modèle Kubelka-Munk RGB non calibré (`pigment-km-v1`), indépendant de l’ord
 des calques ; « Le rendu → Pigments » permet de revenir à la superposition
 historique. Lire `benchmarks/2026-10-26-pigments-rapport.md`.
 
+« Peau vivante » (`skin-shading-v1`, MetaHuman) ajoute une diffusion
+sous-cutanée approchée, la translucidité des parties fines, un double reflet,
+des pores et le duvet ; crèmes et gloss comblent les pores, la poudre accroche
+le duvet. Réglage de rendu non mesuré. Lire `benchmarks/2026-10-26-peau-rapport.md`.
+
 ## Ouvrir le studio
 
 Adresse locale : **http://127.0.0.1:5194/**.

@@ -7,7 +7,7 @@ import { FaceEditor } from './FaceEditor';
 import type { FaceProfile } from '../../../packages/domain/src/face-profile';
 import { rememberHairMotion } from './hair-motion';
 import { LightingControls } from './LightingControls';
-import { PIGMENT_MODEL_LABELS, rememberPigmentModel } from './pigment-preference';
+import { PIGMENT_MODEL_LABELS, rememberPigmentModel } from './render-preferences';
 import { PIGMENT_MODELS, isPigmentModel } from '../../../packages/paint-engine/src/optics';
 
 interface Props {

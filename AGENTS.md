@@ -122,3 +122,10 @@
 - Ne pas modifier `KM_FIT` ni la formule sans nouveau modèle versionné : les coefficients sont dérivés de la teinte et ajustés pour qu’un produit seul reste à 3/255 de l’alpha historique. Le gloss ne contribue pas au film coloré.
 - Garder CPU et GPU identiques : `scripts/pigment-qualification.html` exige 0–2/255. Le chemin CPU sur MetaHuman passe R et T² par canal (`transmitTex`) ; la formule du shader inclut le dénominateur d’interréflexion seulement en Kubelka-Munk.
 - Modèle non calibré : ne pas le présenter comme une mesure. Recettes multi-pigments, transport d’un vecteur de pigments et calibration ColorChecker restent à faire.
+
+## Peau vivante courante
+
+- Lire `benchmarks/2026-10-26-peau-rapport.md`. `skin-shading-v1` (`apps/web-studio/src/skin-shading.ts`) : diffusion approchée par canal limitée au côté éclairé, translucidité Barré-Brisebois avec la couleur de lumière sans ombre, double lobe direct, pores procéduraux (Mikkelsen non normalisé, hauteur en unités du monde), duvet `sheen` masqué par A de SRMF. Réglage de rendu `skinShading`, mémorisé sous `makeup-lab.skin-shading.v1` ; `epic-skin-detail-v1` reste inchangé.
+- Ne pas remettre la lumière enveloppée au-delà du terminateur (ligne dure avec les ombres) ni le `bumpMap` normalisé de Three pour les pores. Modifier `SKIN_SHADING` exige un nouveau modèle versionné.
+- Le maquillage influence la peau par `surfaceNodes().skin` (pores comblés, poudre, couverture) ; en CPU par les alphas de la superposition : rugosité = pores comblés, transmittance = poudre, couleur = 1 − Π(1 − α). `pigment-qualification.html` exige GPU = CPU sur ces trois valeurs.
+- Préférences de rendu dans `render-preferences.ts`. Une autre session migre les réglages de rendu vers DialKit (`RenderDials.tsx`) : ne pas modifier `StudioInspector.tsx` ni les contrôles de rendu sans coordination.

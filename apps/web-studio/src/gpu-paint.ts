@@ -66,7 +66,7 @@ export class GPUPaintAtlas {
   private previewGeometry = new THREE.PlaneGeometry(2, 2);
   readonly previewSize: number;
   private disposed = false;
-  private previewMode: 'color' | 'surface' = 'color';
+  private previewMode: 'color' | 'surface' | 'skin' = 'color';
   private products: Map<string, CosmeticProduct>;
   private layers: Map<string, MakeupLayer>;
   private tiles: Map<string, LayerTile>;
@@ -242,7 +242,22 @@ export class GPUPaintAtlas {
       }
       return vec2(roughness, gloss);
     })();
-    return { color: colors, roughness: surface.x, clearcoat: surface.y, alpha: select(regionCode.greaterThan(0), float(1), float(.14)) };
+    // Makeup seen by the skin (skin-shading-v1): pores filled by creams and gloss, powder coverage, pigment coverage.
+    const skin = Fn(() => {
+      const poreFill = float(0).toVar(), powder = float(0).toVar(), uncovered = float(1).toVar();
+      for (const layer of this.look.layers) {
+        const tile = this.tiles.get(layer.id)!, product = this.products.get(layer.productId)!;
+        const x = clamp(pixel.x.sub(tile.x), 0, tile.width - 1), y = clamp(pixel.y.sub(tile.y), 0, tile.height - 1);
+        const index = uint(y.mul(tile.width).add(x).add(tile.offset));
+        const amount = this.readState.element(index), material = this.readMaterial.element(index), profile = filmProfile(product);
+        const visible = this.layerOpacity.get(layer.id)!.mul(float(1).sub(this.before)).mul(float(regionCode.equal(tile.regionCode)));
+        const coverage = float(1).sub(amount.add(material.xyz.dot(vec3(1))).mul(-2.3).exp()).mul(visible);
+        if (product.family === 'powder') powder.assign(max(powder, coverage)); else poreFill.assign(max(poreFill, coverage));
+        if (product.family !== 'gloss') uncovered.mulAssign(float(1).sub(float(1).sub(amount.mul(2.3).add(material.x.mul(profile.absorption)).negate().exp()).mul(visible)));
+      }
+      return vec3(poreFill, powder, float(1).sub(uncovered));
+    })();
+    return { color: colors, roughness: surface.x, clearcoat: surface.y, alpha: select(regionCode.greaterThan(0), float(1), float(.14)), skin };
   }
 
   configureSimulation(look: MakeupLook) {
@@ -370,10 +385,10 @@ export class GPUPaintAtlas {
     const value: PaintCheckpoint = { format: brush ? 'paint-f32-v2' : 'paint-f32-v1', layout: structuredClone(this.layout), tick: lookTick(look), strokeCount: look.strokes.length, scalar, material, ...(brush ? { brush } : {}) };
     validateCheckpoint(value, look, this.layout); return value;
   }
-  async preview(mode: 'color' | 'surface' = 'color') {
+  async preview(mode: 'color' | 'surface' | 'skin' = 'color') {
     if (mode !== this.previewMode) {
       this.previewMode = mode;
-      this.previewMaterial.fragmentNode = mode === 'color' ? vec4(this.nodes.color, this.nodes.alpha) : vec4(this.nodes.clearcoat, this.nodes.roughness, 0, 1);
+      this.previewMaterial.fragmentNode = mode === 'color' ? vec4(this.nodes.color, this.nodes.alpha) : mode === 'skin' ? vec4(this.nodes.skin, 1) : vec4(this.nodes.clearcoat, this.nodes.roughness, 0, 1);
       this.previewMaterial.needsUpdate = true;
     }
     this.renderer.setRenderTarget(this.previewTarget); this.renderer.render(this.previewScene, this.previewCamera); this.renderer.setRenderTarget(null);

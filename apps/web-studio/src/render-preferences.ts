@@ -13,3 +13,12 @@ export function preferredPigmentModel(): PigmentModel {
 export function rememberPigmentModel(model: PigmentModel) {
   try { localStorage.setItem(STORAGE_KEY, model); } catch { /* storage unavailable: choice stays for this session */ }
 }
+
+const SKIN_KEY = 'makeup-lab.skin-shading.v1';
+/** skin-shading-v1 on by default; remembered per viewer like the other rendering choices. */
+export function preferredSkinShading(): boolean {
+  try { return localStorage.getItem(SKIN_KEY) !== 'off'; } catch { return true; }
+}
+export function rememberSkinShading(enabled: boolean) {
+  try { localStorage.setItem(SKIN_KEY, enabled ? 'on' : 'off'); } catch { /* storage unavailable: choice stays for this session */ }
+}

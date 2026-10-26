@@ -5,6 +5,7 @@ import type { CanonicalUV } from '../../../packages/domain/src';
 import { loadHairLibrary, type AvatarHair, type HairLibrary, type HairStyleId } from './avatar-hair';
 import { FaceShape } from './face-shape';
 import { neutralFaceProfile, parseFaceProfile, type FaceProfile } from '../../../packages/domain/src/face-profile';
+import { SkinNodeMaterial, applySkinShading, type MakeupSkinInfluence } from './skin-shading';
 
 export type AvatarId = 'canonical' | 'metahuman';
 
@@ -21,7 +22,11 @@ export class AvatarSurface {
   get hairTriangles() { return this.hair?.triangles ?? 0; }
   readonly bytes: number;
   private details = uniform(1);
+  private normalScale = uniform(new THREE.Vector2(1, -1));
+  private skinShading = uniform(1);
   readonly skinDetailsAvailable: boolean;
+  /** skin-shading-v1 needs the Epic normal and SRMF textures (fuzz in alpha). */
+  readonly skinShadingAvailable: boolean;
   constructor(readonly id: AvatarId, readonly root: THREE.Object3D, readonly paintMesh: THREE.Mesh,
     private face: CanonicalFace, bytes = 0, private textures: THREE.Texture[] = [], private hairLibrary: HairLibrary = new Map()) {
     this.coordinates = id === 'canonical' ? uv() : vec2(uv(1).x, uv(1).y.oneMinus());
@@ -35,6 +40,8 @@ export class AvatarSurface {
       skinMaterial.specularColorNode = vec3(mix(float(1), texture(skinMaterial.roughnessMap!, uv()).r.mul(2), this.details));
       this.setSkinDetails(true);
     }
+    this.skinShadingAvailable = this.skinDetailsAvailable && skinMaterial instanceof SkinNodeMaterial;
+    this.setMakeupInfluence(null);
     let triangles = 0;
     root.traverse(object => {
       const mesh = object as THREE.Mesh;
@@ -84,7 +91,15 @@ export class AvatarSurface {
   setSkinDetails(enabled: boolean) {
     if (!this.skinDetailsAvailable) return;
     const material = this.paintMesh.material as THREE.MeshPhysicalNodeMaterial;
-    material.normalScale.set(enabled ? 1 : 0, enabled ? -1 : 0); this.details.value = enabled ? 1 : 0;
+    material.normalScale.set(enabled ? 1 : 0, enabled ? -1 : 0); this.normalScale.value.copy(material.normalScale); this.details.value = enabled ? 1 : 0;
+  }
+  setSkinShading(enabled: boolean) { this.skinShading.value = enabled && this.skinShadingAvailable ? 1 : 0; }
+  get skinShadingEnabled() { return this.skinShading.value === 1; }
+  /** Makeup fields seen by the skin; rebuilds the skin nodes (call before the material recompiles). */
+  setMakeupInfluence(makeup: MakeupSkinInfluence | null) {
+    if (!this.skinShadingAvailable) return;
+    const material = this.paintMesh.material as SkinNodeMaterial;
+    applySkinShading(material, material.normalMap!, material.roughnessMap!, this.normalScale, this.details, this.skinShading, makeup);
   }
   animateHair(seconds: number) { this.hair?.animate(seconds); }
   get nativeColor() {
@@ -190,7 +205,8 @@ export async function loadAvatarSurface(id: AvatarId, face: CanonicalFace) {
       }
       mesh.material.dispose();
       const map = textures.get(kind === 'skin' ? 'skinColor' : kind === 'teeth' ? 'teethColor' : 'eyeColor');
-      mesh.material = new THREE.MeshPhysicalNodeMaterial({ map, color: map ? 0xffffff : new THREE.Color().setRGB(.32, .32, .32),
+      const Material = kind === 'skin' && manifest.skinDetail ? SkinNodeMaterial : THREE.MeshPhysicalNodeMaterial;
+      mesh.material = new Material({ map, color: map ? 0xffffff : new THREE.Color().setRGB(.32, .32, .32),
         roughnessMap: kind === 'skin' ? textures.get('skinSurface') : null,
         normalMap: kind === 'skin' ? textures.get('skinNormal') : null,
         roughness: kind === 'skin' ? 1 : kind === 'eyes' ? .15 : .4, metalness: 0 });

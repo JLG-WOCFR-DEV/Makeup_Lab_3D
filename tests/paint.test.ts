@@ -79,7 +79,8 @@ describe('Composition au-dessus des textures natives', () => {
     const { color, surface } = atlas.compose(look, undefined, undefined, true);
     for (let i = 0; i < size * size; i++) {
       expect(Array.from(color.subarray(i * 4, i * 4 + 4))).toEqual([0, 0, 0, 0]);
-      expect(Array.from(surface.subarray(i * 4, i * 4 + 4))).toEqual([0, 0, 255, 255]);
+      // Alpha carries the pores filled by makeup (skin-shading-v1): none without material.
+      expect(Array.from(surface.subarray(i * 4, i * 4 + 4))).toEqual([0, 0, 255, 0]);
     }
   });
   it('recompose deux pigments dans l’ordre sur plusieurs teintes et rugosités de peau', () => {

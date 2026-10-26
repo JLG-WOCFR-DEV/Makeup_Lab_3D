@@ -59,6 +59,18 @@ describe('pigment-km-v1 : composition Kubelka-Munk des pigments', () => {
     expect(maxDifference(alpha, km)).toBeGreaterThanOrEqual(5);
   });
 
+  it('transmet à la peau les pores comblés, la poudre et la couverture', () => {
+    const { look, atlas } = study(['blush-rose', 'lipstick-carmin', 'gloss-clear'],
+      [['blush-rose-leftCheek', .7, .48], ['lipstick-carmin-upperLip', .46, .335], ['gloss-clear-lowerLip', .48, .28]]);
+    const { color, surface, transmit } = atlas.compose(look, BASE, BASE, true, 'pigment-km-v1');
+    const at = (u: number, v: number) => Math.floor((1 - v) * size) * size + Math.floor(u * size);
+    const cheek = at(.71, .48), lip = at(.47, .335), gloss = at(.49, .28), outside = mask.findIndex(code => code === 0);
+    expect(transmit[cheek * 4 + 3]).toBeGreaterThan(100); expect(surface[cheek * 4 + 3]).toBe(0); expect(color[cheek * 4 + 3]).toBeGreaterThan(50);
+    expect(surface[lip * 4 + 3]).toBeGreaterThan(100); expect(transmit[lip * 4 + 3]).toBe(0); expect(color[lip * 4 + 3]).toBeGreaterThan(50);
+    expect(surface[gloss * 4 + 3]).toBeGreaterThan(100); expect(color[gloss * 4 + 3]).toBe(0);
+    expect([surface[outside * 4 + 3], transmit[outside * 4 + 3], color[outside * 4 + 3]]).toEqual([0, 0, 0]);
+  });
+
   it('compose la même couleur en superposition sur la peau native', () => {
     const { look, atlas } = study(['blush-rose', 'poudre-bronzante', 'rouge-nude', 'lipstick-carmin', 'gloss-clear'],
       [['blush-rose-leftCheek', .7, .48], ['poudre-bronzante-leftCheek', .71, .48], ['rouge-nude-upperLip', .46, .335], ['lipstick-carmin-upperLip', .47, .335], ['gloss-clear-upperLip', .47, .335]]);

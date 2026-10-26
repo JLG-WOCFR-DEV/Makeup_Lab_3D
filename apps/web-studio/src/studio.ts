@@ -31,7 +31,9 @@ export type ReplayScheduler = 'adaptive' | 'task' | 'timeout';
 export interface ReplayReport { reason: 'undo' | 'redo' | 'load'; fromBoundary: number; strokes: number; replayedStrokes: number; ticks: number; ms: number; captured: number }
 export interface StudioOptions { tool: Tool; productId: string; radius: number; pressure: number; before: boolean; view: ViewMode; lighting: LightingPreset; kelvin?: number; exposureEV?: number; toneMapping?: ToneMappingId; ambientOcclusion?: boolean; brushLoad?: number; flow?: number; hairStyle?: HairStyleId; hairMotion?: boolean; skinDetails?: boolean;
   /** Optical composition only; default pigment-km-v1. Fields, gestures and projects are unchanged. */
-  pigmentModel?: PigmentModel }
+  pigmentModel?: PigmentModel;
+  /** skin-shading-v1 on the MetaHuman skin: scattering, dual lobe, pores, fuzz. Display only. */
+  skinShading?: boolean }
 export interface StudioSnapshot {
   ready: boolean; busy: boolean; error: string | null; backend: string; compute: ComputeProbe; region: string; uv: CanonicalUV | null;
   strokes: number; canUndo: boolean; canRedo: boolean; fps: number; p95FrameMs: number; mass: number; triangles: number;
@@ -41,7 +43,7 @@ export interface StudioSnapshot {
   gpuInspectionPending: boolean;
   avatar: AvatarId; avatarBytes: number;
   hairStyle: HairStyleId; hairTriangles: number; hairMotionEnabled: boolean;
-  skinDetailsAvailable: boolean; skinDetailsEnabled: boolean;
+  skinDetailsAvailable: boolean; skinDetailsEnabled: boolean; skinShadingAvailable: boolean; skinShadingEnabled: boolean;
   brushReserve: number; brushCapacity: number;
   simulationTick: number; simulationPlaying: boolean; materialTotals: MaterialTotals;
   surfaceFlowEnabled: boolean;
@@ -58,7 +60,7 @@ export const INITIAL_SNAPSHOT: StudioSnapshot = {
   adapter: 'Non exposé', dpr: 1, resolution: '', textureBytes: 0, lastPaintMs: 0, lastComposeMs: 0, paintingBackend: 'CPU reference', gpuInspectionPending: false,
   avatar: 'canonical', avatarBytes: 0,
   hairStyle: 'bob', hairTriangles: 0, hairMotionEnabled: true,
-  skinDetailsAvailable: false, skinDetailsEnabled: false,
+  skinDetailsAvailable: false, skinDetailsEnabled: false, skinShadingAvailable: false, skinShadingEnabled: false,
   brushReserve: .65, brushCapacity: .004,
   simulationTick: 0, simulationPlaying: true, materialTotals: emptyMaterialTotals(),
   surfaceFlowEnabled: true,
@@ -295,6 +297,7 @@ export class Studio {
   }
   private connectPaintMaterial() {
     this.surface.setSkinDetails(this.options.skinDetails ?? true);
+    this.surface.setSkinShading(this.options.skinShading ?? true);
     const coordinates = this.surface.coordinates;
     const nativeSkin = this.surface.id === 'metahuman';
     const nodes = this.gpu?.surfaceNodes(coordinates, nativeSkin ? this.surface.nativeColor : undefined, nativeSkin ? this.surface.nativeRoughness : undefined);
@@ -309,6 +312,9 @@ export class Studio {
       ? texture(this.surfaceTex, coordinates).g.add(this.surface.nativeRoughness.mul(texture(this.surfaceTex, coordinates).b))
       : texture(this.surfaceTex, coordinates).g);
     this.mesh.material.clearcoatNode = nodes?.clearcoat ?? texture(this.surfaceTex, coordinates).r;
+    // skin-shading-v1 reads the makeup over the skin: GPU nodes, or the alpha channels of the CPU overlay.
+    if (nativeSkin) this.surface.setMakeupInfluence(nodes ? { poreFill: nodes.skin.x, powder: nodes.skin.y, cover: nodes.skin.z }
+      : { poreFill: texture(this.surfaceTex, coordinates).a, powder: texture(this.transmitTex, coordinates).a, cover: texture(this.colorTex, coordinates).a });
     // Soft ring at the boundary of the allowed regions, faint fill inside; display only.
     const coverage = texture(this.highlightTex, coordinates).r;
     const ring = float(1).sub(coverage.sub(.5).abs().mul(2)).clamp(0, 1).pow(3);
@@ -555,6 +561,7 @@ export class Studio {
     this.updateHairMotionPreference();
     if (!this.mesh) return;
     this.surface.setSkinDetails(options.skinDetails ?? true);
+    this.surface.setSkinShading(options.skinShading ?? true);
     if (changedHair) { this.finishStroke(); this.updateHair(); this.cursor.visible = false; }
     this.updateControls();
     this.updateHighlightMask();
@@ -875,6 +882,8 @@ export class Studio {
   private emit() {
     this.snapshot.skinDetailsAvailable = this.surface?.skinDetailsAvailable ?? false;
     this.snapshot.skinDetailsEnabled = this.snapshot.skinDetailsAvailable && (this.options.skinDetails ?? true);
+    this.snapshot.skinShadingAvailable = this.surface?.skinShadingAvailable ?? false;
+    this.snapshot.skinShadingEnabled = this.snapshot.skinShadingAvailable && (this.options.skinShading ?? true);
     this.snapshot.busy = this.ioLocks > 0;
     this.snapshot.canChangeKit = this.canChangeKit();
     this.snapshot.simulationTick = 'simulation' in this.look ? this.look.simulation.tick : 0;

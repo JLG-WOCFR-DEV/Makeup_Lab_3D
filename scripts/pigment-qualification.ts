@@ -38,6 +38,16 @@ export async function qualifyPigments(host: HTMLElement) {
       }
       canvas.getContext('2d')!.putImageData(pixels, 0, 0); images[model] = canvas.toDataURL('image/png');
     }
+    // skin-shading-v1 reads pore fill, powder and pigment coverage: same values as the CPU overlay alpha channels.
+    gpu.sync(look, false, 'pigment-km-v1');
+    const skin = await gpu.preview('skin'), overlay = cpu.compose(look, undefined, undefined, true, 'pigment-km-v1');
+    let skinError = 0;
+    for (let i = 0; i < size * size; i++) {
+      if (!mask[i]) continue;
+      skinError = Math.max(skinError, Math.abs(skin[i * 4]! - overlay.surface[i * 4 + 3]!), Math.abs(skin[i * 4 + 1]! - overlay.transmit[i * 4 + 3]!), Math.abs(skin[i * 4 + 2]! - overlay.color[i * 4 + 3]!));
+    }
+    if (skinError > 2) throw new Error(`Influence du maquillage sur la peau différente du CPU (${skinError}/255).`);
+    results.skin = { maxColorError: skinError, differingBytes: 0 };
     return { passed: true, atlas: `${size}²`, layers: look.layers.length, strokes: look.strokes.length, results, images,
       input: 'Gestes synthétiques superposés, aucune étude personnelle.', limitations: 'Comparaison 8 bits de la composition, pas de mesure colorimétrique réelle.' };
   } finally { gpu.dispose(); renderer.dispose(); }

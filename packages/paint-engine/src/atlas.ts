@@ -214,8 +214,8 @@ export class PaintAtlas {
         for (let c = 0; c < 3; c++) color[i * 4 + c] = overlay ? 0 : Math.round(base[c]! * 255);
         color[i * 4 + 3] = overlay ? 0 : 255;
         surface[i * 4] = 0; surface[i * 4 + 1] = overlay ? 0 : 148;
-        surface[i * 4 + 2] = overlay ? 255 : 0; surface[i * 4 + 3] = 255;
-        transmit.fill(255, i * 4, i * 4 + 4);
+        surface[i * 4 + 2] = overlay ? 255 : 0; surface[i * 4 + 3] = 0;
+        transmit.fill(255, i * 4, i * 4 + 3); transmit[i * 4 + 3] = 0;
         continue;
       }
       // Overlay encodes affine composition: tint + nativeColor * transmittance,
@@ -223,7 +223,7 @@ export class PaintAtlas {
       const rgb = overlay ? [0, 0, 0] : [...base]; let roughness = overlay ? 0 : .58, gloss = 0;
       let transmittance = 1, roughnessTransmittance = 1;
       if (!overlay && (this.mask[i] === 3 || this.mask[i] === 4)) { rgb[0] = lip[0]; rgb[1] = lip[1]; rgb[2] = lip[2]; roughness = .5; }
-      k.fill(0); s.fill(0);
+      k.fill(0); s.fill(0); let poreFill = 0, powder = 0, uncovered = 1;
       for (const { layer, field, material, product, profile, optics } of prepared) {
         const amount = field?.[i] ?? 0, pigment = material?.[i * 4] ?? 0, binder = material?.[i * 4 + 1] ?? 0, vehicle = material?.[i * 4 + 2] ?? 0;
         const thickness = pigment + binder + vehicle, total = amount + thickness;
@@ -234,6 +234,8 @@ export class PaintAtlas {
         const targetRoughness = thickness > 0 ? Math.min(.98, product.parameters.roughness + profile.dryRoughness * (1 - wet) * fraction) : product.parameters.roughness;
         roughnessTransmittance *= 1 - coverage;
         roughness += (targetRoughness - roughness) * coverage;
+        if (product.family === 'powder') powder = Math.max(powder, coverage); else poreFill = Math.max(poreFill, coverage);
+        if (product.family !== 'gloss') uncovered *= 1 - alpha;
         if (product.family === 'gloss') { gloss = Math.max(gloss, coverage * (1 - fraction * (1 - product.parameters.specular * (.35 + .65 * wet)))); }
         else if (km) {
           const depth = (amount * 2.3 + pigment * profile.absorption) * layer.opacity;
@@ -248,10 +250,12 @@ export class PaintAtlas {
           const film = kmLayer(k[c]!, s[c]!); rgb[c] = film.reflectance; transmit[i * 4 + c] = Math.round(film.transmittance ** 2 * 255);
         } else rgb[c] = kmOver(k[c]!, s[c]!, rgb[c]!);
       } else transmit.fill(Math.round(transmittance * 255), i * 4, i * 4 + 3);
-      transmit[i * 4 + 3] = 255;
+      // Alpha channels carry the makeup seen by the skin (skin-shading-v1): powder, pigment coverage, pore fill.
+      transmit[i * 4 + 3] = Math.round(powder * 255);
       for (let c = 0; c < 3; c++) color[i * 4 + c] = Math.round(Math.max(0, Math.min(1, rgb[c]!)) * 255);
-      color[i * 4 + 3] = overlay ? Math.round((1 - transmittance) * 255) : 255;
-      surface.set([Math.round(gloss * 255), Math.round(roughness * 255), overlay ? Math.round(roughnessTransmittance * 255) : 0, 255], i * 4);
+      // Pigment coverage 1 − Π(1 − α): the historical alpha-overlay transmittance, now kept for both models.
+      color[i * 4 + 3] = overlay ? Math.round((1 - uncovered) * 255) : 255;
+      surface.set([Math.round(gloss * 255), Math.round(roughness * 255), overlay ? Math.round(roughnessTransmittance * 255) : 0, Math.round(poreFill * 255)], i * 4);
     }
     return { color, surface, transmit };
   }
