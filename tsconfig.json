@@ -50,6 +50,7 @@
     "scripts/normal-convention.ts",
     "scripts/skin-proof.ts",
     "scripts/history-proof.ts",
-    "scripts/pigment-qualification.ts"
+    "scripts/pigment-qualification.ts",
+    "scripts/density-qualification.ts"
   ]
 }

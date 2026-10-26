@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { CATALOG, PRODUCTS, createLook, createPickupLook, createStudyLook, kitFrom, parseCatalog, parseLook, pickupLook, type BrushStroke } from '../packages/domain/src';
+import { CATALOG, MAX_SKIN_PRODUCTS, PRODUCTS, createLook, createPickupLook, createStudyLook, kitFrom, parseCatalog, parseLook, pickupLook, type BrushStroke } from '../packages/domain/src';
 import { PaintAtlas } from '../packages/paint-engine/src/atlas';
 import { replayFilmTimeline } from '../packages/paint-engine/src/film';
-import { buildMask, parseCanonicalOBJ, regionCode } from '../packages/face-canonical/src/model';
+import { buildMask, parseCanonicalOBJ, regionCode, regionGrid } from '../packages/face-canonical/src/model';
 import { isDefaultKit, productKind, productSwatch } from '../apps/web-studio/src/kit';
 const face = parseCanonicalOBJ(readFileSync('apps/web-studio/public/assets/canonical/canonical_face_model.obj', 'utf8'));
 const size = 128, mask = buildMask(face, size), maskV2 = buildMask(face, size, 'p1-regions-v2');
@@ -33,11 +33,12 @@ describe('makeup-catalog-v2 : produits en données', () => {
   });
 
   it('compose des études valides avec chaque produit, que les solveurs existants rejouent', () => {
-    // Greedy kits of up to six products, with one face-skin product each.
+    // Greedy kits of up to six products, within the face-skin limit.
     const kits: string[][] = [];
+    const skinCount = (ids: string[]) => ids.filter(id => CATALOG.entries.find(entry => entry.product.id === id)!.product.allowedRegions.includes('faceSkin')).length;
     for (const { product } of CATALOG.entries) {
       const skin = product.allowedRegions.includes('faceSkin');
-      const kit = kits.find(ids => ids.length < CATALOG.kitLimit && !(skin && ids.some(id => CATALOG.entries.find(entry => entry.product.id === id)!.product.allowedRegions.includes('faceSkin'))));
+      const kit = kits.find(ids => ids.length < CATALOG.kitLimit && !(skin && skinCount(ids) >= MAX_SKIN_PRODUCTS));
       if (kit) kit.push(product.id); else kits.push([product.id]);
     }
     for (const kit of kits) {
@@ -49,7 +50,8 @@ describe('makeup-catalog-v2 : produits en données', () => {
           samples: [0, 1, 2].map(i => ({ uv: { u: u + (i - 1) * .004, v }, pressure: .7, angleRad: 0, tMs: i * 30, simulationTick: 0 })) };
         look.strokes.push(stroke);
       }
-      const parsed = parseLook(JSON.stringify(look)), atlas = new PaintAtlas(size, look.schemaVersion === '0.6.0' ? maskV2 : mask);
+      const parsed = parseLook(JSON.stringify(look)), v2 = look.schemaVersion === '0.7.0';
+      const atlas = new PaintAtlas(size, v2 ? maskV2 : mask, (region, resolution) => regionGrid(face, 'p1-regions-v2', region, resolution));
       atlas.configureSimulation(parsed); replayFilmTimeline(parsed, atlas);
       for (const layer of parsed.layers) expect(atlas.materialFields.get(layer.id)?.some(value => value > 0), layer.id).toBe(true);
     }
@@ -60,7 +62,8 @@ describe('makeup-catalog-v2 : produits en données', () => {
     expect(() => kitFrom(CATALOG, CATALOG.entries.slice(0, 7).map(entry => entry.product.id))).toThrow('de 1 à 6');
     expect(() => kitFrom(CATALOG, ['blush-rose', 'blush-rose'])).toThrow('deux fois');
     expect(() => kitFrom(CATALOG, ['blush-inconnu'])).toThrow('absent');
-    expect(() => kitFrom(CATALOG, ['fond-teint-clair', 'fond-teint-dore'])).toThrow('zone teint');
+    expect(() => kitFrom(CATALOG, ['fond-teint-clair', 'fond-teint-dore', 'fond-teint-caramel', 'highlighter-champagne'])).toThrow('zone teint');
+    expect(kitFrom(CATALOG, ['fond-teint-clair', 'highlighter-champagne'])).toHaveLength(2);
     const kit = kitFrom(CATALOG, ['rouge-nude', 'blush-peche']); kit[0]!.label = 'modifié';
     expect(CATALOG.entries.find(entry => entry.product.id === 'rouge-nude')!.product.label).toBe('Rouge · nude rosé');
     expect(createLook(kit).layers.map(layer => layer.order)).toEqual([0, 0, 1, 1]);

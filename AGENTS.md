@@ -141,5 +141,12 @@
 
 - Lire `benchmarks/2026-10-26-regions-rapport.md`. Masque `p1-regions-v2` (`MASK_VERSIONS` dans `packages/face-canonical/src/model.ts`) : codes globaux 1–4 inchangés (joues, lèvres), 5–6 paupières, 7 teint (ovale du visage percé aux yeux et à la bouche). `buildMask`, `regionAt`, `regionPolygons` prennent la version, v1 par défaut.
 - MakeupLook v0.6 (`RegionsLook`, ATLAS_V2) = v0.5 sur le masque v2. Utiliser `hasFlow()` / `hasPickup()` au lieu de comparer `schemaVersion` ; `createStudyLook()` ne passe en v0.6 que si la trousse touche paupières ou teint. Ne jamais réinterpréter un look v1 avec le masque v2 sans le convertir explicitement.
-- Le studio choisit le masque par look (`maskFor`, `adoptMask`) ; les projets portent le hash du masque de leur version. Un seul produit de teint par trousse (`MAX_SKIN_PRODUCTS`) et highlighter hors teint, tant que l’atlas adaptatif (point 9b) n’existe pas : la tuile du teint fait environ 870 000 cellules et les checkpoints sont bornés à 2 millions.
+- Le studio choisit le masque par look (`maskFor`, `adoptMask`) et les grilles de régions (`gridsFor`) ; les projets portent le hash du masque 1024² de leur version.
 - `vitest.config.ts` exclut `.claude/**` : d’autres sessions y ont des worktrees git.
+
+## Atlas adaptatif courant
+
+- Lire `benchmarks/2026-10-26-densite-rapport.md`. `atlas-density-v1` (`packages/paint-engine/src/density.ts`) : lèvres et paupières à 2048, joues à 1024, teint à 512. MakeupLook v0.7 (`DensityLook`, `atlasDensity`) ; `createStudyLook()` crée une v0.7 dès que la trousse touche paupières ou teint, la trousse par défaut reste v0.4. Au plus `MAX_SKIN_PRODUCTS` = 3 produits de teint.
+- Chaque calque a une grille (`LayerGrid`) : l’atlas entier pour tout look antérieur (indices et bits inchangés), sa tuile à sa résolution sinon. Les solveurs prennent la grille en dernier paramètre facultatif (`pickupStamp`, `FiniteBrushPlan`, `flowGrid`) ; ne pas casser l’équivalence au bit près des formats historiques.
+- GPU : le tampon `cells` (code de région par cellule) remplace la texture de masque dans les noyaux ; la composition lit un calque dense avec un décalage de 1e-3 cellule, comme `PaintAtlas.cellReader`. `scripts/density-qualification.html` exige GPU = CPU (champs à 1e-5, composition et peau à 2/255).
+- Les masques et grilles se construisent par lignes (`classifyCells`), à l’identique du test point par point ; ne pas revenir au test par texel (3,4 s pour le masque v2).

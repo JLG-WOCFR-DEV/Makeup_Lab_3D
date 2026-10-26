@@ -3,7 +3,8 @@ import { hasPickup, hasFlow } from '../../../packages/domain/src';
 import { float, smoothstep, texture, uniform, vec3 } from 'three/tsl';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { ATLAS, createFlowLook, createStudyLook, filmLook, finiteBrushLook, pickupLook, setLookFlow, REGION_LABELS, type BrushMode, type BrushStroke, type CanonicalUV, type CosmeticProduct, type MakeupLook, type ToolCleanEvent } from '../../../packages/domain/src';
-import { buildMask, isMaskVersion, parseCanonicalOBJ, regionAt, regionPolygons, type CanonicalFace, type RegionMaskVersion } from '../../../packages/face-canonical/src/model';
+import { buildMask, isMaskVersion, parseCanonicalOBJ, regionAt, regionGrid, regionPolygons, type CanonicalFace, type RegionGrid, type RegionMaskVersion } from '../../../packages/face-canonical/src/model';
+import { atlasMasks, type RegionGridSource } from '../../../packages/paint-engine/src/density';
 import { PaintAtlas } from '../../../packages/paint-engine/src/atlas';
 import { brushCapacity } from '../../../packages/paint-engine/src/brush-transfer';
 import { FILM_HZ, advanceTimelineAsync, emptyMaterialTotals, sumMaterial, type MaterialTotals } from '../../../packages/paint-engine/src/film';
@@ -114,6 +115,8 @@ export class Studio {
   private replayCache = new ReplayCheckpointCache();
   /** One immutable anatomical mask per mask version, built once on demand. */
   private masks = new Map<RegionMaskVersion, Uint8Array>();
+  /** Regions at other resolutions (atlas-density-v1), keyed by version, region and resolution. */
+  private regionGrids = new Map<string, RegionGrid>();
   private replayScheduler: ReplayScheduler = 'adaptive';
   private lastReplay: ReplayReport | null = null;
   private replayCaptureErrors = 0;
@@ -159,7 +162,7 @@ export class Studio {
       if (!response.ok) throw new Error(`Maillage indisponible (${response.status}).`);
       this.face = parseCanonicalOBJ(await response.text());
       if (this.disposed) return;
-      this.atlas = new PaintAtlas(ATLAS.width, this.maskFor(this.look));
+      this.atlas = new PaintAtlas(ATLAS.width, this.maskFor(this.look), this.gridsFor(this.look));
       this.atlas.configureSimulation(this.look);
       const forceWebGL = new URLSearchParams(location.search).get('backend') === 'webgl';
       this.renderer = new THREE.WebGPURenderer({ antialias: true, alpha: false, forceWebGL });
@@ -177,7 +180,7 @@ export class Studio {
       const compute = await probeCompute(this.renderer);
       if (this.disposed) { this.renderer.dispose(); return; }
       if (compute.status === 'passed' && new URLSearchParams(location.search).get('paint') !== 'cpu') {
-        this.gpu = new GPUPaintAtlas(this.renderer, ATLAS.width, this.atlas.mask, this.look);
+        this.gpu = new GPUPaintAtlas(this.renderer, ATLAS.width, this.atlas.mask, this.look, undefined, this.gridsFor(this.look));
         await this.gpu.warmup();
         if (this.disposed) { this.gpu.dispose(); this.renderer.dispose(); return; }
         this.snapshot.paintingBackend = 'WebGPU compute';
@@ -697,7 +700,7 @@ export class Studio {
     this.adoptMask(this.look);
     if (this.gpu) {
       const previous = this.gpu;
-      this.gpu = new GPUPaintAtlas(this.renderer, ATLAS.width, this.atlas.mask, this.look); previous.dispose();
+      this.gpu = new GPUPaintAtlas(this.renderer, ATLAS.width, this.atlas.mask, this.look, undefined, this.gridsFor(this.look)); previous.dispose();
       this.connectPaintMaterial();
     }
     this.replayPaint(); this.dirty = true;
@@ -712,10 +715,21 @@ export class Studio {
     if (!mask) { mask = buildMask(this.face, ATLAS.width, version); this.masks.set(version, mask); }
     return mask;
   }
+  /** Region grids of a look's mask version at any resolution, built once each. */
+  private gridsFor(look: MakeupLook): RegionGridSource {
+    const version = this.maskVersion(look);
+    return (region, resolution) => {
+      const key = `${version}|${region}|${resolution}`;
+      let grid = this.regionGrids.get(key);
+      if (!grid) { grid = regionGrid(this.face, version, region, resolution); this.regionGrids.set(key, grid); }
+      return grid;
+    };
+  }
   /** Moves the CPU atlas, the zone highlight and the region view to the mask of the shown look. */
   private adoptMask(look: MakeupLook) {
     const mask = this.maskFor(look);
-    if (this.atlas.mask !== mask) { this.atlas = new PaintAtlas(ATLAS.width, mask); this.atlas.configureSimulation(look); }
+    if (this.atlas.mask !== mask) this.atlas = new PaintAtlas(ATLAS.width, mask, this.gridsFor(look));
+    this.atlas.configureSimulation(look);
     this.highlightKey = ''; this.updateHighlightMask();
     if (this.debugTex && (this.options.view === 'regions' || this.options.view === 'uv')) {
       (this.debugTex.image.data as Uint8Array).set(this.debugPixels(this.options.view)); this.debugTex.needsUpdate = true;
@@ -761,8 +775,8 @@ export class Studio {
     let replacement: GPUPaintAtlas | null = null;
     try {
       const mask = this.maskFor(look);
-      replacement = this.gpu ? new GPUPaintAtlas(this.renderer, ATLAS.width, mask, start.prefix ?? look, start.entry?.checkpoint) : null;
-      const cpu = replacement ? null : new PaintAtlas(ATLAS.width, mask), target = replacement ?? cpu!;
+      replacement = this.gpu ? new GPUPaintAtlas(this.renderer, ATLAS.width, mask, start.prefix ?? look, start.entry?.checkpoint, this.gridsFor(look)) : null;
+      const cpu = replacement ? null : new PaintAtlas(ATLAS.width, mask, this.gridsFor(look)), target = replacement ?? cpu!;
       if (replacement) await replacement.warmup();
       else if (start.entry) cpu!.restoreCheckpoint(start.prefix!, start.entry.checkpoint);
       const { captured, failures } = await replaySuffix(look, this.replayCache, start, target,
@@ -813,9 +827,9 @@ export class Studio {
       const { sha256 } = await import('../../../packages/project-io/src/archive');
       const mask = this.maskFor(look);
       if (project.maskSha256 !== await sha256(mask)) throw new Error('Ce checkpoint utilise un autre masque anatomique.');
-      validateCheckpoint(checkpoint, look, buildPaintLayout(ATLAS.width, mask, look.layers));
+      validateCheckpoint(checkpoint, look, buildPaintLayout(ATLAS.width, mask, look.layers, atlasMasks(look, ATLAS.width, mask, this.gridsFor(look)).density));
       // Build and warm the replacement before releasing the current resources.
-      const replacement = this.gpu ? new GPUPaintAtlas(this.renderer, ATLAS.width, mask, look, checkpoint) : null;
+      const replacement = this.gpu ? new GPUPaintAtlas(this.renderer, ATLAS.width, mask, look, checkpoint, this.gridsFor(look)) : null;
       if (replacement) {
         try { await replacement.warmup(); } catch (error) { replacement.dispose(); throw error; }
       }

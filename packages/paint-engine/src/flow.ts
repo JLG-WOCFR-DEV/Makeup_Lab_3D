@@ -1,4 +1,5 @@
 import type { CosmeticProduct, FlowEvent, MakeupLook } from '../../domain/src';
+import { uniformGrid, type LayerGrid } from './grid';
 import { hasFlow } from '../../domain/src';
 import { FILM_HZ, filmProfile, wetFraction } from './film';
 import type { LayerTile } from './layout';
@@ -24,18 +25,23 @@ export function* flowIntervals(from: number, target: number, events: FlowEvent[]
 
 /** Synchronous conservative donor flux: all neighbors read the immutable old field. */
 export function flowLayer(data: Float32Array, scratch: Float32Array, tile: LayerTile, size: number, mask: Uint8Array, product: CosmeticProduct) {
+  flowGrid(data, scratch, tile, uniformGrid(size, mask), product);
+}
+/** Same donor flux on a layer grid: `tile` bounds the update, the grid gives storage, mask and resolution. */
+export function flowGrid(data: Float32Array, scratch: Float32Array, tile: LayerTile, g: LayerGrid, product: CosmeticProduct) {
+  const size = g.resolution, mask = g.mask;
   const profile = filmProfile(product), k = flowProfile(product).diffusivity * size * size / FILM_HZ;
   const decay = Math.exp(-profile.dryingRate / FILM_HZ), rowEnd = tile.x + tile.width;
   if (k === 0 && decay === 1) return;
   for (let y = tile.y; y < tile.y + tile.height; y++) for (let x = tile.x; x < rowEnd; x++) {
-    const cell = y * size + x, at = cell * 4;
+    const cell = (y - g.y0) * g.width + x - g.x0, at = cell * 4;
     let p = data[at]!, b = data[at + 1]!, v = data[at + 2]!, ledger = data[at + 3]!;
     if (k > 0 && mask[cell] === tile.regionCode) {
       const ownH = p + b + v;
       for (const [dx, dy] of FLOW_NEIGHBORS) {
         const nx = x + dx!, ny = y + dy!;
-        if (nx < 0 || nx >= size || ny < 0 || ny >= size || mask[ny * size + nx] !== tile.regionCode) continue;
-        const neighbor = (ny * size + nx) * 4, neighborH = data[neighbor]! + data[neighbor + 1]! + data[neighbor + 2]!;
+        if (nx < g.x0 || nx >= g.x0 + g.width || ny < g.y0 || ny >= g.y0 + g.height || mask[(ny - g.y0) * g.width + nx - g.x0] !== tile.regionCode) continue;
+        const neighbor = ((ny - g.y0) * g.width + nx - g.x0) * 4, neighborH = data[neighbor]! + data[neighbor + 1]! + data[neighbor + 2]!;
         const outgoing = ownH >= neighborH, donor = outgoing ? at : neighbor, donorH = outgoing ? ownH : neighborH;
         const wet = wetFraction(data[donor + 2]!, donorH, profile.vehicle);
         // Four outgoing faces each remove at most 24% of the donor amount.
@@ -47,6 +53,6 @@ export function flowLayer(data: Float32Array, scratch: Float32Array, tile: Layer
     scratch[at] = p; scratch[at + 1] = b; scratch[at + 2] = v * decay; scratch[at + 3] = ledger;
   }
   for (let y = tile.y; y < tile.y + tile.height; y++) {
-    const from = (y * size + tile.x) * 4; data.set(scratch.subarray(from, from + tile.width * 4), from);
+    const from = ((y - g.y0) * g.width + tile.x - g.x0) * 4; data.set(scratch.subarray(from, from + tile.width * 4), from);
   }
 }

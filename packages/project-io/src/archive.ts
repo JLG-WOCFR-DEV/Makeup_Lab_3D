@@ -1,4 +1,5 @@
 import { zipSync } from 'fflate';
+import { ATLAS_DENSITY_V1, lookDensity } from '../../paint-engine/src/density';
 import { MASK_VERSIONS, isMaskVersion, regionCode } from '../../face-canonical/src/model';
 import { hasPickup } from '../../domain/src';
 import { parseLook, type MakeupLook } from '../../domain/src';
@@ -100,12 +101,15 @@ export async function decodeProject(bytes: Uint8Array): Promise<MakeupProject> {
   const maxRegionCode = MASK_VERSIONS[maskVersion].regions.length;
   let offset = 0;
   for (let i = 0; i < layout.tiles.length; i++) {
-    const tile = object(layout.tiles[i]); keys(tile, ['id', 'regionCode', 'x', 'y', 'width', 'height', 'offset']);
-    if (tile.id !== look.layers[i]!.id || tile.offset !== offset ||
+    // atlas-density-v1 stores a layer at its region's resolution; the tile then names it and is bounded by it.
+    const resolution = lookDensity(look) ? Math.round(Number(layout.size) * ATLAS_DENSITY_V1.scale[look.layers[i]!.region]) : Number(layout.size);
+    const dense = resolution !== layout.size;
+    const tile = object(layout.tiles[i]); keys(tile, ['id', 'regionCode', 'x', 'y', 'width', 'height', 'offset', ...(dense ? ['resolution'] : [])]);
+    if (tile.id !== look.layers[i]!.id || tile.offset !== offset || dense && tile.resolution !== resolution ||
         !['regionCode', 'x', 'y', 'width', 'height'].every(key => Number.isSafeInteger(tile[key])) ||
         tile.regionCode !== regionCode(look.layers[i]!.region) || Number(tile.regionCode) > maxRegionCode || Number(tile.x) < 0 || Number(tile.y) < 0 ||
-        Number(tile.width) < 1 || Number(tile.height) < 1 || Number(tile.x) + Number(tile.width) > Number(layout.size) ||
-        Number(tile.y) + Number(tile.height) > Number(layout.size)) throw new Error('Tuile de checkpoint invalide.');
+        Number(tile.width) < 1 || Number(tile.height) < 1 || Number(tile.x) + Number(tile.width) > resolution ||
+        Number(tile.y) + Number(tile.height) > resolution) throw new Error('Tuile de checkpoint invalide.');
     offset += Number(tile.width) * Number(tile.height);
   }
   if (Math.max(1, offset) !== layout.count || files['paint.bin']!.length !== Number(layout.count) * 20 + (brush?.values.byteLength ?? 0)) throw new Error('Taille du checkpoint incohérente.');

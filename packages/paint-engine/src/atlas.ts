@@ -8,11 +8,17 @@ import { filmProfile, FILM_HZ, replayFilmTimeline, emptyMaterialTotals, wetFract
 import type { Stamp } from './stamps';
 import { captureCPUCheckpoint, validateCheckpoint, type PaintCheckpoint } from './checkpoint';
 import { buildPaintLayout, type LayerTile } from './layout';
-import { flowEvents, flowIntervals, flowLayer } from './flow';
+import { uniformGrid, type LayerGrid } from './grid';
+import { atlasMasks, type AtlasMasks, type RegionGridSource } from './density';
+import { flowEvents, flowIntervals, flowGrid } from './flow';
 import { pickupStamp, pickupDuration, cleanTool } from './pickup';
 import { kmCoefficients, kmLayer, kmOver, type PigmentModel } from './optics';
 
-/** Experimental CPU reference; not a GPU solver or calibrated material model. */
+/**
+ * Experimental CPU reference; not a GPU solver or calibrated material model.
+ * Fields of a historical look live on the whole atlas grid (global indices). With atlas-density-v1
+ * a layer lives on its tile, at its region's resolution; `gridOf` says which.
+ */
 export class PaintAtlas {
   readonly fields = new Map<string, Float32Array>();
   /** Interleaved pigment, binder, vehicle, vehicle+released; the ledger is invariant under drying. */
@@ -29,18 +35,26 @@ export class PaintAtlas {
   private color: Uint8Array;
   private surface: Uint8Array;
   private transmit: Uint8Array;
-  constructor(readonly size: number, readonly mask: Uint8Array) {
+  private uniform: LayerGrid;
+  private grids = new Map<string, LayerGrid>();
+  private density: AtlasMasks['density'];
+  /** `regionGrids` supplies regions at other resolutions; required only for atlas-density-v1 looks. */
+  constructor(readonly size: number, readonly mask: Uint8Array, private regionGrids?: RegionGridSource) {
     if (mask.length !== size * size) throw new Error('Taille du masque incompatible.');
+    this.uniform = uniformGrid(size, mask);
     this.color = new Uint8Array(size * size * 4); this.surface = new Uint8Array(this.color.length); this.transmit = new Uint8Array(this.color.length);
   }
   reset() { this.fields.clear(); this.materialFields.clear(); this.materialProducts.clear(); this.brushFields.clear(); this.brushPlan = null; this.lastTransfer = null; this.tick = 0; }
   tool(productId: string) { let value = this.brushFields.get(productId); if (!value) { value = new Float32Array(8); this.brushFields.set(productId, value); } return value; }
   cleanTool(productId: string) { cleanTool(this.tool(productId)); }
+  /** Storage grid of a layer: its tile at its own resolution, or the whole atlas. */
+  gridOf(layerId: string) { return this.grids.get(layerId) ?? this.uniform; }
   field(layerId: string) {
     let field = this.fields.get(layerId);
-    if (!field) { field = new Float32Array(this.size * this.size); this.fields.set(layerId, field); }
+    if (!field) { const grid = this.gridOf(layerId); field = new Float32Array(grid.width * grid.height); this.fields.set(layerId, field); }
     return field;
   }
+  private film(layerId: string) { const grid = this.gridOf(layerId); return new Float32Array(grid.width * grid.height * 4); }
   applyStroke(stroke: BrushStroke, product: CosmeticProduct, layer: MakeupLayer, from = 0) {
     const stamps = strokeStamps(stroke.samples, stroke.radiusUV);
     this.applyBatch(stroke, product, layer, stamps, from, stamps.length);
@@ -53,33 +67,35 @@ export class PaintAtlas {
       let legacy = this.fields.get(layer.id), material = this.materialFields.get(layer.id);
       if (tool[0]! > 0 && !legacy) legacy = this.field(layer.id);
       if (tool[1]! + tool[2]! + tool[3]! > 0 && !material) {
-        material = new Float32Array(this.size * this.size * 4); this.materialFields.set(layer.id, material); this.materialProducts.set(layer.id, product);
+        material = this.film(layer.id); this.materialFields.set(layer.id, material); this.materialProducts.set(layer.id, product);
       }
-      for (let i = from; i < end; i++) pickupStamp(legacy, material, tool, this.size, this.mask, region, stamps[i]!, stroke.radiusUV, product, pickupDuration(stamps, i));
+      const grid = this.gridOf(layer.id);
+      for (let i = from; i < end; i++) pickupStamp(legacy, material, tool, this.size, this.mask, region, stamps[i]!, stroke.radiusUV, product, pickupDuration(stamps, i), grid);
       this.lastTransfer = null; return;
     }
     const field = stroke.material ? this.fields.get(layer.id) : this.field(layer.id), regionCode = REGION_IDS.indexOf(layer.region) + 1;
     if (regionCode === 0 || !product.allowedRegions.includes(layer.region)) return;
     if (stroke.material && stroke.mode === 'deposit' && !this.materialFields.has(layer.id)) {
-      this.materialFields.set(layer.id, new Float32Array(this.size * this.size * 4)); this.materialProducts.set(layer.id, product);
+      this.materialFields.set(layer.id, this.film(layer.id)); this.materialProducts.set(layer.id, product);
     }
     const material = stroke.material ? this.materialFields.get(layer.id) : undefined, profile = filmProfile(product);
-    const radius = stroke.radiusUV * this.size;
-    if (stroke.transfer && from === 0) this.brushPlan = new FiniteBrushPlan(this.size, this.mask, regionCode, stroke, product);
+    const g = this.gridOf(layer.id), resolution = g.resolution, mask = g.mask;
+    const radius = stroke.radiusUV * resolution;
+    if (stroke.transfer && from === 0) this.brushPlan = new FiniteBrushPlan(this.size, this.mask, regionCode, stroke, product, g);
     const plan = stroke.transfer ? this.brushPlan : null;
     const transfers = plan?.append(stamps, from, end);
     for (let stampIndex = from; stampIndex < end; stampIndex++) {
       const stamp = stamps[stampIndex]!;
-      const cx = stamp.uv.u * this.size, cy = (1 - stamp.uv.v) * this.size;
-      const x0 = Math.max(0, Math.floor(cx - radius)), x1 = Math.min(this.size - 1, Math.ceil(cx + radius));
-      const y0 = Math.max(0, Math.floor(cy - radius)), y1 = Math.min(this.size - 1, Math.ceil(cy + radius));
+      const cx = stamp.uv.u * resolution, cy = (1 - stamp.uv.v) * resolution;
+      const x0 = Math.max(g.x0, Math.floor(cx - radius)), x1 = Math.min(g.x0 + g.width - 1, Math.ceil(cx + radius));
+      const y0 = Math.max(g.y0, Math.floor(cy - radius)), y1 = Math.min(g.y0 + g.height - 1, Math.ceil(cy + radius));
       // Symmetric pair exchange conserves pigment and never crosses a region boundary.
       if (stroke.mode === 'smudge') {
         for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
-          const i = y * this.size + x;
-          if (this.mask[i] !== regionCode || Math.hypot(x + .5 - cx, y + .5 - cy) > radius) continue;
-          for (const j of [x < this.size - 1 ? i + 1 : i, y < this.size - 1 ? i + this.size : i]) {
-            if (this.mask[j] !== regionCode) continue;
+          const i = (y - g.y0) * g.width + x - g.x0;
+          if (mask[i] !== regionCode || Math.hypot(x + .5 - cx, y + .5 - cy) > radius) continue;
+          for (const j of [x < g.x0 + g.width - 1 ? i + 1 : i, y < g.y0 + g.height - 1 ? i + g.width : i]) {
+            if (mask[j] !== regionCode) continue;
             if (field) {
               const transfer = (field[i]! - field[j]!) * .24 * stamp.pressure;
               field[i] = field[i]! - transfer; field[j] = field[j]! + transfer;
@@ -100,8 +116,8 @@ export class PaintAtlas {
         continue;
       }
       for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
-        const i = y * this.size + x;
-        if (this.mask[i] !== regionCode) continue;
+        const i = (y - g.y0) * g.width + x - g.x0;
+        if (mask[i] !== regionCode) continue;
         const d = Math.hypot(x + .5 - cx, y + .5 - cy) / radius;
         if (d >= 1) continue;
         const falloff = product.family === 'powder' ? Math.pow(1 - d * d, 2.8) : Math.pow(1 - d * d, .7);
@@ -135,14 +151,26 @@ export class PaintAtlas {
   }
   configureSimulation(look: MakeupLook) {
     this.flowConfig = structuredClone(flowEvents(look));
-    this.flowTiles = new Map(this.flowConfig.length ? buildPaintLayout(this.size, this.mask, look.layers).tiles.map(tile => [tile.id, tile]) : []);
+    this.density = this.masksFor(look).density;
+    const layout = this.flowConfig.length || this.density ? buildPaintLayout(this.size, this.mask, look.layers, this.density) : null;
+    this.flowTiles = new Map(this.flowConfig.length ? layout!.tiles.map(tile => [tile.id, tile]) : []);
+    this.grids = new Map(layout?.tiles.filter(tile => tile.resolution !== undefined).map(tile => [tile.id, {
+      resolution: tile.resolution!, x0: tile.x, y0: tile.y, width: tile.width, height: tile.height,
+      mask: this.density!.grid(look.layers.find(layer => layer.id === tile.id)!.region, tile.resolution!).mask }]));
+  }
+  private masksFor(look: MakeupLook): AtlasMasks {
+    const masks = atlasMasks(look, this.size, this.mask, (region, resolution) => {
+      if (!this.regionGrids) throw new Error('Grilles de régions absentes pour un atlas adaptatif.');
+      return this.regionGrids(region, resolution);
+    });
+    return masks;
   }
   checkpoint(look: MakeupLook) {
     if (this.tick !== ('simulation' in look ? look.simulation.tick : 0)) throw new Error('Horloge du checkpoint incohérente.');
-    return captureCPUCheckpoint(this.size, this.mask, look, this.fields, this.materialFields, this.brushFields);
+    return captureCPUCheckpoint(this.size, this.mask, look, this.fields, this.materialFields, this.brushFields, this.masksFor(look).density);
   }
   restoreCheckpoint(look: MakeupLook, value: PaintCheckpoint) {
-    validateCheckpoint(value, look, buildPaintLayout(this.size, this.mask, look.layers));
+    validateCheckpoint(value, look, buildPaintLayout(this.size, this.mask, look.layers, this.masksFor(look).density));
     this.reset();
     this.configureSimulation(look);
     value.brush?.productIds.forEach((id, i) => this.brushFields.set(id, value.brush!.values.slice(i * 8, i * 8 + 8)));
@@ -150,14 +178,14 @@ export class PaintAtlas {
       const scalar = value.scalar.subarray(tile.offset, tile.offset + tile.width * tile.height);
       const material = value.material.subarray(tile.offset * 4, (tile.offset + tile.width * tile.height) * 4);
       const field = scalar.some(v => v !== 0) ? this.field(tile.id) : null;
-      const film = material.some(v => v !== 0) ? new Float32Array(this.size * this.size * 4) : null;
+      const film = material.some(v => v !== 0) ? this.film(tile.id) : null;
       if (film) {
         this.materialFields.set(tile.id, film);
         const layer = look.layers.find(layer => layer.id === tile.id)!;
         this.materialProducts.set(tile.id, look.products.find(product => product.id === layer.productId)!);
       }
       for (let y = 0; y < tile.height; y++) for (let x = 0; x < tile.width; x++) {
-        const a = (tile.y + y) * this.size + tile.x + x, b = y * tile.width + x;
+        const a = tile.resolution === undefined ? (tile.y + y) * this.size + tile.x + x : y * tile.width + x, b = y * tile.width + x;
         if (field) field[a] = scalar[b]!;
         if (film) for (let c = 0; c < 4; c++) film[a * 4 + c] = material[b * 4 + c]!;
       }
@@ -169,8 +197,8 @@ export class PaintAtlas {
     if (!this.materialFields.size) { this.tick = tick; return; }
     for (const interval of flowIntervals(this.tick, tick, this.flowConfig)) {
       if (interval.flow) {
-        this.flowScratch ??= new Float32Array(this.size * this.size * 4);
-        for (const [id, data] of this.materialFields) flowLayer(data, this.flowScratch, this.flowTiles.get(id)!, this.size, this.mask, this.materialProducts.get(id)!);
+        this.flowScratch ??= new Float32Array(Math.max(this.size * this.size, ...[...this.grids.values()].map(grid => grid.width * grid.height)) * 4);
+        for (const [id, data] of this.materialFields) flowGrid(data, this.flowScratch, this.flowTiles.get(id)!, this.gridOf(id), this.materialProducts.get(id)!);
       } else this.dry((interval.tick - this.tick) / FILM_HZ);
       this.tick = interval.tick;
     }
@@ -184,20 +212,42 @@ export class PaintAtlas {
       }
     }
   }
+  /** Normalized UV integrals: cell sums are grouped by resolution, each group divided by its cell count. */
   materialTotals() {
-    const result = emptyMaterialTotals();
-    for (const data of this.materialFields.values()) for (let i = 0; i < data.length; i += 4) {
-      result.pigment += data[i]!; result.binder += data[i + 1]!; result.vehicle += data[i + 2]!; result.released += data[i + 3]! - data[i + 2]!;
+    const groups = new Map<number, ReturnType<typeof emptyMaterialTotals>>();
+    for (const [id, data] of this.materialFields) {
+      const resolution = this.gridOf(id).resolution, result = groups.get(resolution) ?? emptyMaterialTotals(); groups.set(resolution, result);
+      for (let i = 0; i < data.length; i += 4) {
+        result.pigment += data[i]!; result.binder += data[i + 1]!; result.vehicle += data[i + 2]!; result.released += data[i + 3]! - data[i + 2]!;
+      }
     }
-    for (const key of Object.keys(result) as (keyof typeof result)[]) result[key] /= this.size * this.size;
+    const result = emptyMaterialTotals();
+    for (const [resolution, group] of groups) for (const key of Object.keys(result) as (keyof typeof result)[]) result[key] += group[key] / (resolution * resolution);
+    if (!groups.size) for (const key of Object.keys(result) as (keyof typeof result)[]) result[key] /= this.size * this.size;
     result.released = Math.max(0, result.released);
     return result;
   }
   mass(layerId?: string): number {
-    let total = 0;
-    for (const [id, field] of this.fields) if (!layerId || id === layerId) for (let i = 0; i < field.length; i++) total += field[i]!;
-    for (const [id, field] of this.materialFields) if (!layerId || id === layerId) for (let i = 0; i < field.length; i += 4) total += field[i]! + field[i + 1]! + field[i + 2]!;
-    return total / (this.size * this.size);
+    // One running sum per resolution, in the historical order, so a uniform atlas keeps its exact bits.
+    const groups = new Map<number, { total: number }>();
+    const group = (id: string) => { const resolution = this.gridOf(id).resolution; let sum = groups.get(resolution); if (!sum) { sum = { total: 0 }; groups.set(resolution, sum); } return sum; };
+    for (const [id, field] of this.fields) if (!layerId || id === layerId) { const sum = group(id); for (let i = 0; i < field.length; i++) sum.total += field[i]!; }
+    for (const [id, field] of this.materialFields) if (!layerId || id === layerId) { const sum = group(id); for (let i = 0; i < field.length; i += 4) sum.total += field[i]! + field[i + 1]! + field[i + 2]!; }
+    let total = 0; for (const [resolution, sum] of groups) total += sum.total / (resolution * resolution);
+    return total;
+  }
+  /**
+   * Cell of a layer seen from an output pixel of the atlas. A dense layer is sampled at the pixel centre,
+   * nudged by 1e-3 cell so that a centre on a cell boundary (resolution 2048) falls like on the GPU.
+   */
+  private cellReader(layerId: string): (pixel: number) => number {
+    const g = this.gridOf(layerId);
+    if (g === this.uniform) return pixel => pixel;
+    const scale = g.resolution / this.size;
+    return pixel => {
+      const x = Math.floor((pixel % this.size + .5) * scale - 1e-3) - g.x0, y = Math.floor((Math.floor(pixel / this.size) + .5) * scale - 1e-3) - g.y0;
+      return x < 0 || y < 0 || x >= g.width || y >= g.height ? -1 : y * g.width + x;
+    };
   }
   /**
    * Overlay output is affine in the native skin rg, per channel: color + transmit·rg / (1 − color·rg·km),
@@ -207,7 +257,7 @@ export class PaintAtlas {
     const { color, surface, transmit } = this, km = model === 'pigment-km-v1';
     const layers = [...look.layers].sort((a, b) => a.order - b.order).filter(l => l.visible);
     const prepared = layers.map(layer => { const product = look.products.find(p => p.id === layer.productId)!;
-      return { layer, field: this.fields.get(layer.id), material: this.materialFields.get(layer.id), product, profile: filmProfile(product), optics: kmCoefficients(product) }; });
+      return { layer, field: this.fields.get(layer.id), material: this.materialFields.get(layer.id), product, profile: filmProfile(product), optics: kmCoefficients(product), cell: this.cellReader(layer.id) }; });
     const k = [0, 0, 0], s = [0, 0, 0];
     for (let i = 0; i < this.size * this.size; i++) {
       if (!this.mask[i]) {
@@ -224,8 +274,9 @@ export class PaintAtlas {
       let transmittance = 1, roughnessTransmittance = 1;
       if (!overlay && (this.mask[i] === 3 || this.mask[i] === 4)) { rgb[0] = lip[0]; rgb[1] = lip[1]; rgb[2] = lip[2]; roughness = .5; }
       k.fill(0); s.fill(0); let poreFill = 0, powder = 0, uncovered = 1;
-      for (const { layer, field, material, product, profile, optics } of prepared) {
-        const amount = field?.[i] ?? 0, pigment = material?.[i * 4] ?? 0, binder = material?.[i * 4 + 1] ?? 0, vehicle = material?.[i * 4 + 2] ?? 0;
+      for (const { layer, field, material, product, profile, optics, cell } of prepared) {
+        const j = cell(i); if (j < 0) continue;
+        const amount = field?.[j] ?? 0, pigment = material?.[j * 4] ?? 0, binder = material?.[j * 4 + 1] ?? 0, vehicle = material?.[j * 4 + 2] ?? 0;
         const thickness = pigment + binder + vehicle, total = amount + thickness;
         if (!total) continue;
         const alpha = (1 - Math.exp(-amount * 2.3 - pigment * profile.absorption)) * layer.opacity;

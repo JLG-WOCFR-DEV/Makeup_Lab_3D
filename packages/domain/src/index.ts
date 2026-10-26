@@ -5,10 +5,11 @@ import filmSchema from '../schemas/makeup-look.v0.3.schema.json';
 import flowSchema from '../schemas/makeup-look.v0.4.schema.json';
 import pickupSchema from '../schemas/makeup-look.v0.5.schema.json';
 import regionsSchema from '../schemas/makeup-look.v0.6.schema.json';
-import type { MakeupLook, FiniteBrushLook, LegacyLook, FilmLook, FlowLook, PickupLook, RegionsLook, BrushStroke, CosmeticProduct, FaceRegion } from './types';
+import densitySchema from '../schemas/makeup-look.v0.7.schema.json';
+import type { MakeupLook, FiniteBrushLook, LegacyLook, FilmLook, FlowLook, PickupLook, RegionsLook, DensityLook, BrushStroke, CosmeticProduct, FaceRegion } from './types';
 import { defaultKit } from './catalog';
 export type * from '../../../02_DOSSIER_TECHNIQUE/contracts/domain';
-export type { MakeupLook, BrushStroke, BrushSample, FiniteBrushLook, FilmLook, FlowLook, FlowEvent, PickupLook, RegionsLook, ToolCleanEvent, FaceRegion, CosmeticProduct, MakeupLayer } from './types';
+export type { MakeupLook, BrushStroke, BrushSample, FiniteBrushLook, FilmLook, FlowLook, FlowEvent, PickupLook, RegionsLook, DensityLook, ToolCleanEvent, FaceRegion, CosmeticProduct, MakeupLayer } from './types';
 
 export const ATLAS = {
   id: 'mediapipe-canonical-468', atlasVersion: '1.0.0', topologyVersion: '468-v1',
@@ -26,9 +27,11 @@ export const REGION_LABELS: Record<FaceRegion, string> = {
 };
 
 /** Looks with autonomous flow events (v0.4 and later). */
-export const hasFlow = (look: MakeupLook): look is FlowLook | PickupLook | RegionsLook => look.schemaVersion === '0.4.0' || look.schemaVersion === '0.5.0' || look.schemaVersion === '0.6.0';
+export const hasFlow = (look: MakeupLook): look is FlowLook | PickupLook | RegionsLook | DensityLook => look.schemaVersion === '0.4.0' || hasPickup(look);
 /** Looks with retained brush pickup and clean events (v0.5 and later). */
-export const hasPickup = (look: MakeupLook): look is PickupLook | RegionsLook => look.schemaVersion === '0.5.0' || look.schemaVersion === '0.6.0';
+export const hasPickup = (look: MakeupLook): look is PickupLook | RegionsLook | DensityLook => look.schemaVersion === '0.5.0' || hasRegionsV2(look);
+/** Looks on the p1-regions-v2 mask (v0.6 and later). */
+export const hasRegionsV2 = (look: MakeupLook): look is RegionsLook | DensityLook => look.schemaVersion === '0.6.0' || look.schemaVersion === '0.7.0';
 
 /** Default kit of makeup-catalog-v1; kept as a constant for older callers and harnesses. */
 export const PRODUCTS: CosmeticProduct[] = defaultKit();
@@ -44,26 +47,27 @@ export function createLook(products: CosmeticProduct[] = PRODUCTS): LegacyLook {
 
 /** Old strokes retain their solver; the new format adds replayable finite transfers. */
 export function finiteBrushLook(look: LegacyLook | FiniteBrushLook, fill?: number): FiniteBrushLook;
-export function finiteBrushLook(look: MakeupLook, fill?: number): FiniteBrushLook | FilmLook | FlowLook | PickupLook | RegionsLook;
-export function finiteBrushLook(look: MakeupLook, fill = .65): FiniteBrushLook | FilmLook | FlowLook | PickupLook | RegionsLook {
+export function finiteBrushLook(look: MakeupLook, fill?: number): FiniteBrushLook | FilmLook | FlowLook | PickupLook | RegionsLook | DensityLook;
+export function finiteBrushLook(look: MakeupLook, fill = .65): FiniteBrushLook | FilmLook | FlowLook | PickupLook | RegionsLook | DensityLook {
   return look.schemaVersion !== '0.1.0' ? look : { ...look, schemaVersion: '0.2.0',
     brushReserves: Object.fromEntries(look.products.map(product => [product.id, fill])) };
 }
 
 export function createFiniteLook(products?: CosmeticProduct[]): FiniteBrushLook { return finiteBrushLook(createLook(products)); }
 export function filmLook(look: LegacyLook | FiniteBrushLook | FilmLook): FilmLook;
-export function filmLook(look: MakeupLook): FilmLook | FlowLook | PickupLook | RegionsLook;
-export function filmLook(look: MakeupLook): FilmLook | FlowLook | PickupLook | RegionsLook {
+export function filmLook(look: MakeupLook): FilmLook | FlowLook | PickupLook | RegionsLook | DensityLook;
+export function filmLook(look: MakeupLook): FilmLook | FlowLook | PickupLook | RegionsLook | DensityLook {
   return 'simulation' in look ? look : { ...finiteBrushLook(look), schemaVersion: '0.3.0', simulation: { model: 'surface-film-v1', tick: 0 } };
 }
 export function createFilmLook(products?: CosmeticProduct[]): FilmLook { return filmLook(createFiniteLook(products)); }
 export function setLookFlow(look: LegacyLook | FiniteBrushLook | FilmLook | FlowLook, enabled: boolean): FlowLook;
 export function setLookFlow(look: PickupLook, enabled: boolean): PickupLook;
 export function setLookFlow(look: RegionsLook, enabled: boolean): RegionsLook;
-export function setLookFlow(look: MakeupLook, enabled: boolean): FlowLook | PickupLook | RegionsLook;
-export function setLookFlow(look: MakeupLook, enabled: boolean): FlowLook | PickupLook | RegionsLook {
+export function setLookFlow(look: DensityLook, enabled: boolean): DensityLook;
+export function setLookFlow(look: MakeupLook, enabled: boolean): FlowLook | PickupLook | RegionsLook | DensityLook;
+export function setLookFlow(look: MakeupLook, enabled: boolean): FlowLook | PickupLook | RegionsLook | DensityLook {
   const prepared = filmLook(look);
-  const next: FlowLook | PickupLook | RegionsLook = hasFlow(prepared) ? structuredClone(prepared) : { ...prepared, schemaVersion: '0.4.0',
+  const next: FlowLook | PickupLook | RegionsLook | DensityLook = hasFlow(prepared) ? structuredClone(prepared) : { ...prepared, schemaVersion: '0.4.0',
     simulation: { model: 'surface-flow-v1', tick: prepared.simulation.tick, flowEvents: [] } };
   const events = next.simulation.flowEvents, tick = next.simulation.tick;
   if (events.at(-1)?.tick === tick) events[events.length - 1] = { tick, enabled };
@@ -73,8 +77,9 @@ export function setLookFlow(look: MakeupLook, enabled: boolean): FlowLook | Pick
 }
 export function createFlowLook(products?: CosmeticProduct[]): FlowLook { return setLookFlow(createFilmLook(products), true); }
 export function pickupLook(look: RegionsLook): RegionsLook;
-export function pickupLook(look: MakeupLook): PickupLook | RegionsLook;
-export function pickupLook(look: MakeupLook): PickupLook | RegionsLook {
+export function pickupLook(look: DensityLook): DensityLook;
+export function pickupLook(look: MakeupLook): PickupLook | RegionsLook | DensityLook;
+export function pickupLook(look: MakeupLook): PickupLook | RegionsLook | DensityLook {
   if (hasPickup(look)) return look;
   const prepared = look.schemaVersion === '0.4.0' ? look : setLookFlow(look, false) as FlowLook;
   return { ...prepared, schemaVersion: '0.5.0', toolCleanEvents: [] };
@@ -84,15 +89,28 @@ export function createPickupLook(products?: CosmeticProduct[]): PickupLook { ret
  * v0.6 on the p1-regions-v2 mask. The four p0 regions keep their codes and polygons, so their tiles and
  * fields are unchanged; only new regions appear.
  */
-export function regionsLook(look: MakeupLook): RegionsLook {
+export function regionsLook(look: MakeupLook): RegionsLook | DensityLook {
   const prepared = pickupLook(look);
-  return prepared.schemaVersion === '0.6.0' ? prepared : { ...prepared, schemaVersion: '0.6.0', atlas: { ...ATLAS_V2 } };
+  return hasRegionsV2(prepared) ? prepared : { ...prepared, schemaVersion: '0.6.0', atlas: { ...ATLAS_V2 } };
+}
+/**
+ * v0.7: the v2 regions on an adaptive atlas (atlas-density-v1). Only for a study without gesture:
+ * the layer resolutions change, so existing fields could not be carried over.
+ */
+export function densityLook(look: MakeupLook): DensityLook {
+  const prepared = regionsLook(look);
+  if (prepared.schemaVersion === '0.7.0') return prepared;
+  if (prepared.strokes.length || prepared.toolCleanEvents.length) throw new Error('La densité adaptative ne s’applique qu’à une étude vide.');
+  return { ...prepared, schemaVersion: '0.7.0', atlasDensity: { model: 'atlas-density-v1' } };
 }
 export const needsRegionsV2 = (products: readonly CosmeticProduct[]) => products.some(product => product.allowedRegions.some(region => !V1_REGIONS.includes(region)));
-/** New study for a kit: v0.4 on the historical mask, or v0.6 when a product reaches eyelids or face skin. */
-export function createStudyLook(products?: CosmeticProduct[]): FlowLook | RegionsLook {
+/**
+ * New study for a kit: v0.4 on the historical mask, or v0.7 (v2 regions, adaptive atlas) when a
+ * product reaches eyelids or face skin. v0.6 stays readable but is no longer created.
+ */
+export function createStudyLook(products?: CosmeticProduct[]): FlowLook | DensityLook {
   const look = createFlowLook(products);
-  return needsRegionsV2(look.products) ? regionsLook(look) : look;
+  return needsRegionsV2(look.products) ? densityLook(look) : look;
 }
 
 const ajv = new Ajv2020({ allErrors: true });
@@ -103,13 +121,14 @@ const validateFilmSchema = ajv.compile<FilmLook>(filmSchema);
 const validateFlowSchema = ajv.compile<FlowLook>(flowSchema);
 const validatePickupSchema = ajv.compile<PickupLook>(pickupSchema);
 const validateRegionsSchema = ajv.compile<RegionsLook>(regionsSchema);
+const validateDensitySchema = ajv.compile<DensityLook>(densitySchema);
 
 export function parseLook(text: string): MakeupLook {
   if (text.length > 5_000_000) throw new Error('Le fichier dépasse la limite de 5 Mo du prototype.');
   let value: unknown;
   try { value = JSON.parse(text); } catch { throw new Error('Ce fichier ne contient pas un JSON valide.'); }
   const version = typeof value === 'object' && value !== null && 'schemaVersion' in value ? value.schemaVersion : null;
-  const validate = version === '0.6.0' ? validateRegionsSchema : version === '0.5.0' ? validatePickupSchema : version === '0.4.0' ? validateFlowSchema : version === '0.3.0' ? validateFilmSchema : version === '0.2.0' ? validateFiniteSchema : validateSchema;
+  const validate = version === '0.7.0' ? validateDensitySchema : version === '0.6.0' ? validateRegionsSchema : version === '0.5.0' ? validatePickupSchema : version === '0.4.0' ? validateFlowSchema : version === '0.3.0' ? validateFilmSchema : version === '0.2.0' ? validateFiniteSchema : validateSchema;
   if (!validate(value)) throw new Error(`Format de look invalide : ${ajv.errorsText(validate.errors, { separator: ' ; ' })}`);
   const look = value as MakeupLook;
   if (hasFlow(look)) {
@@ -119,7 +138,7 @@ export function parseLook(text: string): MakeupLook {
       previous = event.tick;
     }
   }
-  const atlas = look.schemaVersion === '0.6.0' ? ATLAS_V2 : ATLAS;
+  const atlas = hasRegionsV2(look) ? ATLAS_V2 : ATLAS;
   if (Object.entries(atlas).some(([key, v]) => look.atlas[key as keyof typeof ATLAS] !== v)) throw new Error('Cet atlas ne correspond pas à la version canonique du studio.');
   if (look.checkpoints.length) throw new Error('Ce prototype rejoue les gestes ; les checkpoints binaires ne sont pas encore pris en charge.');
   const unique = (ids: string[]) => new Set(ids).size === ids.length;
@@ -129,7 +148,7 @@ export function parseLook(text: string): MakeupLook {
   for (const layer of look.layers) {
     const product = look.products.find(p => p.id === layer.productId);
     if (!product || !product.allowedRegions.includes(layer.region)) throw new Error('Un calque référence un produit ou une région incompatible.');
-    if (look.schemaVersion !== '0.6.0' && !V1_REGIONS.includes(layer.region)) throw new Error('Les paupières et le teint exigent le format v0.6 et le masque p1-regions-v2.');
+    if (!hasRegionsV2(look) && !V1_REGIONS.includes(layer.region)) throw new Error('Les paupières et le teint exigent le format v0.6 et le masque p1-regions-v2.');
   }
   let sampleCount = 0, lastTick = 0, materialStarted = false;
   for (const savedStroke of look.strokes) {

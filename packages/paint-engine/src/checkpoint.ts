@@ -1,4 +1,5 @@
 import type { MakeupLook } from '../../domain/src';
+import type { AtlasMasks } from './density';
 import { hasPickup } from '../../domain/src';
 import { buildPaintLayout, type PaintLayout } from './layout';
 import { brushCapacity } from './brush-transfer';
@@ -39,14 +40,15 @@ export function validateCheckpoint(value: PaintCheckpoint, look: MakeupLook, lay
   } else if (value.brush) throw new Error('Réserve absente du format historique.');
 }
 
+/** CPU fields live on the whole atlas grid, or on their own tile when the layout gives it a resolution. */
 export function captureCPUCheckpoint(size: number, mask: Uint8Array, look: MakeupLook,
-  fields: Map<string, Float32Array>, materials: Map<string, Float32Array>, tools = new Map<string, Float32Array>()): PaintCheckpoint {
-  const layout = buildPaintLayout(size, mask, look.layers);
+  fields: Map<string, Float32Array>, materials: Map<string, Float32Array>, tools = new Map<string, Float32Array>(), density?: AtlasMasks['density']): PaintCheckpoint {
+  const layout = buildPaintLayout(size, mask, look.layers, density);
   const scalar = new Float32Array(layout.count), material = new Float32Array(layout.count * 4);
   for (const tile of layout.tiles) {
     const source = fields.get(tile.id), film = materials.get(tile.id);
     for (let y = 0; y < tile.height; y++) for (let x = 0; x < tile.width; x++) {
-      const a = (tile.y + y) * size + tile.x + x, b = tile.offset + y * tile.width + x;
+      const a = tile.resolution === undefined ? (tile.y + y) * size + tile.x + x : y * tile.width + x, b = tile.offset + y * tile.width + x;
       scalar[b] = source?.[a] ?? 0;
       for (let c = 0; c < 4; c++) material[b * 4 + c] = film?.[a * 4 + c] ?? 0;
     }

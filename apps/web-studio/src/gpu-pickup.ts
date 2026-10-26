@@ -1,7 +1,7 @@
 import * as THREE from 'three/webgpu';
-import { Fn, If, Loop, instanceIndex, storage, uniform, float, int, uint, vec2, vec3, vec4, ivec2, textureLoad, max, min, mix } from 'three/tsl';
+import { Fn, If, Loop, instanceIndex, storage, uniform, float, int, uint, vec2, vec3, vec4, max, min, mix } from 'three/tsl';
 import type { CosmeticProduct, BrushStroke } from '../../../packages/domain/src';
-import type { LayerTile } from '../../../packages/paint-engine/src/layout';
+import { tileResolution, type LayerTile } from '../../../packages/paint-engine/src/layout';
 import type { Stamp } from '../../../packages/paint-engine/src/stamps';
 import type { ToolCheckpoint } from '../../../packages/paint-engine/src/checkpoint';
 import { filmProfile } from '../../../packages/paint-engine/src/film';
@@ -22,13 +22,15 @@ export class GPUPickup {
   private region = uniform(0, 'uint');
   private toolIndex = uniform(0, 'uint');
   private powder = uniform(0);
+  /** Cells per unit UV area of the active tile: resolution², the historical atlas size² by default. */
+  private area = uniform(0);
   private transferKernels: THREE.ComputeNode[];
   private workspace: THREE.StorageBufferAttribute[];
   private blockCount = uniform(0, 'uint');
   private cleanKernel;
   private resetKernel;
   private productIds: string[];
-  constructor(private renderer: THREE.WebGPURenderer, private size: number, mask: THREE.DataTexture,
+  constructor(private renderer: THREE.WebGPURenderer, private size: number, cells: StorageBufferNode<'float'>,
     legacy: StorageBufferNode<'float'>, material: StorageBufferNode<'vec4'>, products: CosmeticProduct[], checkpoint?: ToolCheckpoint) {
     this.productIds = products.map(product => product.id);
     this.attribute = new THREE.StorageBufferAttribute(checkpoint ? checkpoint.values.slice() : new Float32Array(products.length * 8), 4);
@@ -48,10 +50,11 @@ export class GPUPickup {
       const width = uint(this.crop.z), count = width.mul(uint(this.crop.w));
       If(cell.lessThan(count), () => {
             const x = int(cell.mod(width)).add(int(this.crop.x)), y = int(cell.div(width)).add(int(this.crop.y));
-            const code = uint(textureLoad(mask, ivec2(x, y)).r.mul(255).round());
+            // The crop lies inside the tile: index first, then the cell's own region code.
+            const index = uint(this.tile.w).add(uint(y.sub(int(this.tile.y))).mul(uint(this.tile.z))).add(uint(x.sub(int(this.tile.x))));
+            const code = uint(cells.element(index));
             const d = vec2(float(x).add(.5), float(y).add(.5)).sub(this.brush.xy).length().div(this.brush.z);
             If(code.equal(this.region).and(d.lessThan(1)), () => {
-              const index = uint(this.tile.w).add(uint(y.sub(int(this.tile.y))).mul(uint(this.tile.z))).add(uint(x.sub(int(this.tile.x))));
               const weight = max(float(1).sub(d.mul(d)), 0).pow(mix(float(.7), float(2.8), this.powder)).toVar();
               work(index, weight);
             });
@@ -74,12 +77,12 @@ export class GPUPickup {
     })().compute(1);
     const releaseAndGather = Fn(() => {
       const carried = this.tools.element(this.toolIndex).toVar(), weightSum = parameters.element(uint(0)).x.toVar(), requested = vec4(0).toVar();
-      const releaseScale = carried.mul(this.profile.y).mul(this.size * this.size).div(max(weightSum, 1e-20)).toVar();
+      const releaseScale = carried.mul(this.profile.y).mul(this.area).div(max(weightSum, 1e-20)).toVar();
       visitBlock((index, weight) => {
           const old = material.element(index).toVar(), deposited = releaseScale.mul(weight).toVar();
           const field = vec4(legacy.element(index), old.xyz).add(deposited).toVar();
           legacy.element(index).assign(field.x); material.element(index).assign(vec4(field.yzw, old.w.add(deposited.w)));
-          requested.addAssign(field.mul(fraction(field, weight)).div(this.size * this.size));
+          requested.addAssign(field.mul(fraction(field, weight)).div(this.area));
       });
       requests.element(instanceIndex).assign(requested);
     })().compute(maxBlocks);
@@ -106,7 +109,8 @@ export class GPUPickup {
     this.kernels = [...this.transferKernels, this.cleanKernel, this.resetKernel];
   }
   apply(stamp: Stamp, stroke: BrushStroke, product: CosmeticProduct, tile: LayerTile, dt: number) {
-    const cx = stamp.uv.u * this.size, cy = (1 - stamp.uv.v) * this.size, radius = stroke.radiusUV * this.size;
+    const resolution = tileResolution(tile, this.size), cx = stamp.uv.u * resolution, cy = (1 - stamp.uv.v) * resolution, radius = stroke.radiusUV * resolution;
+    this.area.value = resolution * resolution;
     const x0 = Math.max(tile.x, Math.floor(cx - radius)), x1 = Math.min(tile.x + tile.width - 1, Math.ceil(cx + radius));
     const y0 = Math.max(tile.y, Math.floor(cy - radius)), y1 = Math.min(tile.y + tile.height - 1, Math.ceil(cy + radius));
     if (x1 < x0 || y1 < y0) return;

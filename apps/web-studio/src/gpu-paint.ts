@@ -1,7 +1,9 @@
 import * as THREE from 'three/webgpu';
 import { hasPickup } from '../../../packages/domain/src';
-import { Fn, If, Loop, instanceIndex, storage, float, int, uint, uniform, uv, vec2, vec3, vec4, ivec2, textureLoad, texture, select, max, clamp, mix, step } from 'three/tsl';
-import { buildPaintLayout, type LayerTile } from '../../../packages/paint-engine/src/layout';
+import { Fn, If, Loop, instanceIndex, storage, float, int, uint, uniform, uv, vec2, vec3, vec4, texture, select, max, clamp, mix, step } from 'three/tsl';
+import { buildPaintLayout, cellMask, tileResolution, type LayerTile } from '../../../packages/paint-engine/src/layout';
+import { atlasMasks, type RegionGridSource } from '../../../packages/paint-engine/src/density';
+import type { LayerGrid } from '../../../packages/paint-engine/src/grid';
 import { strokeStamps, type Stamp } from '../../../packages/paint-engine/src/atlas';
 import { FiniteBrushPlan, type BrushTransferReport } from '../../../packages/paint-engine/src/brush-transfer';
 import { filmProfile, FILM_HZ, replayFilmTimeline } from '../../../packages/paint-engine/src/film';
@@ -38,6 +40,11 @@ export class GPUPaintAtlas {
   tick = 0;
   hasMaterial = false;
   private maskTexture: THREE.DataTexture;
+  /** Region code of every storage cell, at its tile's own resolution (atlas-density-v1) or the atlas. */
+  private cellCodes: Uint8Array;
+  private cellAttribute: THREE.StorageBufferAttribute;
+  private cells;
+  private tileExtent = uniform(0);
   private crop = uniform(new THREE.Vector4(0, 0, 1, 1));
   private tile = uniform(new THREE.Vector4(0, 0, 1, 0));
   private brush = uniform(new THREE.Vector4(0, 0, 1, .6));
@@ -74,8 +81,15 @@ export class GPUPaintAtlas {
   private brushPlan: FiniteBrushPlan | null = null;
   lastTransfer: BrushTransferReport | null = null;
 
-  constructor(private renderer: THREE.WebGPURenderer, readonly size: number, readonly mask: Uint8Array, readonly look: MakeupLook, checkpoint?: PaintCheckpoint) {
-    this.layout = buildPaintLayout(size, mask, look.layers);
+  constructor(private renderer: THREE.WebGPURenderer, readonly size: number, readonly mask: Uint8Array, readonly look: MakeupLook, checkpoint?: PaintCheckpoint, regionGrids?: RegionGridSource) {
+    const masks = atlasMasks(look, size, mask, (region, resolution) => {
+      if (!regionGrids) throw new Error('Grilles de régions absentes pour un atlas adaptatif.');
+      return regionGrids(region, resolution);
+    });
+    this.layout = buildPaintLayout(size, mask, look.layers, masks.density);
+    this.cellCodes = cellMask(this.layout, masks);
+    this.cellAttribute = new THREE.StorageBufferAttribute(Float32Array.from(this.cellCodes), 1);
+    this.cells = storage(this.cellAttribute, 'float', this.layout.count).toReadOnly();
     if (checkpoint) validateCheckpoint(checkpoint, look, this.layout);
     this.products = new Map(look.products.map(p => [p.id, p]));
     this.layers = new Map(look.layers.map(l => [l.id, l]));
@@ -109,11 +123,12 @@ export class GPUPaintAtlas {
       If(instanceIndex.lessThan(cropWidth.mul(cropHeight)), () => {
         const x = int(instanceIndex.mod(cropWidth)).add(int(this.crop.x));
         const y = int(instanceIndex.div(cropWidth)).add(int(this.crop.y));
-        const code = uint(textureLoad(this.maskTexture, ivec2(x, y)).r.mul(255).round());
+        // The crop lies inside the tile: every cell has an index and its own region code.
+        const index = uint(this.tile.w).add(uint(y.sub(int(this.tile.y))).mul(uint(this.tile.z))).add(uint(x.sub(int(this.tile.x))));
+        const code = uint(this.cells.element(index));
         const dx = float(x).add(.5).sub(this.brush.x), dy = float(y).add(.5).sub(this.brush.y);
         const d = dx.mul(dx).add(dy.mul(dy)).sqrt().div(this.brush.z);
         If(code.equal(this.region).and(d.lessThan(1)), () => {
-          const index = uint(this.tile.w).add(uint(y.sub(int(this.tile.y))).mul(uint(this.tile.z))).add(uint(x.sub(int(this.tile.x))));
           const n0 = uint(x).bitXor(this.seed).mul(uint(374761393)).bitXor(uint(y).mul(uint(668265263)));
           const n1 = n0.bitXor(n0.shiftRight(uint(13))).mul(uint(1274126177));
           const noise = float(n1.bitXor(n1.shiftRight(uint(16)))).div(4294967295);
@@ -143,16 +158,17 @@ export class GPUPaintAtlas {
         { start: int(this.crop.y), end: int(this.crop.y.add(this.crop.w)), type: 'int' },
         { start: int(this.crop.x), end: int(this.crop.x.add(this.crop.z)), type: 'int' },
         ({ i: y, j: x }) => {
-          const code = uint(textureLoad(this.maskTexture, ivec2(x, y)).r.mul(255).round());
+          const index = uint(this.tile.w).add(uint(y.sub(int(this.tile.y))).mul(uint(this.tile.z))).add(uint(x.sub(int(this.tile.x))));
+          const code = uint(this.cells.element(index));
           const distance = vec2(float(x).add(.5), float(y).add(.5)).sub(this.brush.xy).length();
           If(code.equal(this.region).and(distance.lessThanEqual(this.brush.z)), () => {
-            const index = uint(this.tile.w).add(uint(y.sub(int(this.tile.y))).mul(uint(this.tile.z))).add(uint(x.sub(int(this.tile.x))));
             for (const [dx, dy] of [[1, 0], [0, 1]]) {
               const nx = x.add(dx!), ny = y.add(dy!);
-              If(nx.lessThan(this.size).and(ny.lessThan(this.size)), () => {
-                const neighborCode = uint(textureLoad(this.maskTexture, ivec2(nx, ny)).r.mul(255).round());
+              // Region cells never leave their tile: a neighbor outside it is not in the region.
+              If(nx.lessThan(int(this.tile.x).add(int(this.tile.z))).and(ny.lessThan(int(this.tile.y).add(int(this.tileExtent)))), () => {
+                const j = uint(this.tile.w).add(uint(ny.sub(int(this.tile.y))).mul(uint(this.tile.z))).add(uint(nx.sub(int(this.tile.x))));
+                const neighborCode = uint(this.cells.element(j));
                 If(neighborCode.equal(this.region), () => {
-                  const j = uint(this.tile.w).add(uint(ny.sub(int(this.tile.y))).mul(uint(this.tile.z))).add(uint(nx.sub(int(this.tile.x))));
                   const transfer = this.state.element(index).sub(this.state.element(j)).mul(.24).mul(this.brush.w).toVar();
                   this.state.element(index).subAssign(transfer); this.state.element(j).addAssign(transfer);
                   If(this.materialMode.greaterThan(.5), () => {
@@ -184,7 +200,7 @@ export class GPUPaintAtlas {
     this.previewMaterial.fragmentNode = vec4(this.nodes.color, this.nodes.alpha);
     this.previewScene.add(new THREE.Mesh(this.previewGeometry, this.previewMaterial));
     this.previewCamera.position.z = 1;
-    if (hasPickup(look)) this.pickup = new GPUPickup(this.renderer, this.size, this.maskTexture, this.state, this.materialState, look.products, checkpoint?.brush);
+    if (hasPickup(look)) this.pickup = new GPUPickup(this.renderer, this.size, this.cells, this.state, this.materialState, look.products, checkpoint?.brush);
     if (checkpoint) { this.tick = checkpoint.tick; this.hasMaterial = checkpoint.material.some(value => value !== 0); }
     else this.reset();
     this.configureSimulation(look);
@@ -197,17 +213,29 @@ export class GPUPaintAtlas {
     // Keeping this select float avoids mixed u32/f32 comparison inference in WGSL.
     const regionCode = select(valid, texture(this.maskTexture, vec2(coordinates.x, float(1).sub(coordinates.y))).r.mul(255).round(), float(0));
     const isLip = regionCode.equal(3).or(regionCode.equal(4));
+    // Storage cell of a layer under this fragment, and whether the fragment belongs to its region.
+    // Historical tiles read the atlas pixel; a dense tile reads its own grid, nudged by 1e-3 cell
+    // like the CPU reference, and checks its own mask.
+    const cellOf = (tile: LayerTile) => {
+      if (tile.resolution === undefined) {
+        const x = clamp(pixel.x.sub(tile.x), 0, tile.width - 1), y = clamp(pixel.y.sub(tile.y), 0, tile.height - 1);
+        return { index: uint(y.mul(tile.width).add(x).add(tile.offset)), member: float(regionCode.equal(tile.regionCode)) };
+      }
+      const localX = coordinates.x.mul(tile.resolution).sub(1e-3).floor().sub(tile.x), localY = float(1).sub(coordinates.y).mul(tile.resolution).sub(1e-3).floor().sub(tile.y);
+      const inside = localX.greaterThanEqual(0).and(localX.lessThan(tile.width)).and(localY.greaterThanEqual(0)).and(localY.lessThan(tile.height)).and(valid);
+      const index = uint(clamp(localY, 0, tile.height - 1).mul(tile.width).add(clamp(localX, 0, tile.width - 1)).add(tile.offset));
+      return { index, member: select(inside, float(this.cells.element(index).equal(tile.regionCode)), float(0)) };
+    };
     const colors = Fn(() => {
       const background = (nativeBase ?? select(isLip, vec3(.43, .25, .23), vec3(.52, .40, .32))).toVar();
       const color = background.toVar(), absorption = vec3(0).toVar(), scattering = vec3(0).toVar();
       for (const layer of [...this.look.layers].sort((a, b) => a.order - b.order)) {
         const tile = this.tiles.get(layer.id)!, product = this.products.get(layer.productId)!;
         if (product.family === 'gloss') continue;
-        const x = clamp(pixel.x.sub(tile.x), 0, tile.width - 1), y = clamp(pixel.y.sub(tile.y), 0, tile.height - 1);
-        const index = uint(y.mul(tile.width).add(x).add(tile.offset));
+        const { index, member } = cellOf(tile);
         const amount = this.readState.element(index);
         const material = this.readMaterial.element(index), profile = filmProfile(product);
-        const visible = this.layerOpacity.get(layer.id)!.mul(float(1).sub(this.before)).mul(float(regionCode.equal(tile.regionCode)));
+        const visible = this.layerOpacity.get(layer.id)!.mul(float(1).sub(this.before)).mul(member);
         const depth = amount.mul(2.3).add(material.x.mul(profile.absorption)).toVar();
         const alpha = float(1).sub(depth.negate().exp()).mul(visible);
         color.assign(mix(color, this.layerTint.get(layer.id)!, alpha));
@@ -229,13 +257,13 @@ export class GPUPaintAtlas {
       const roughness = (nativeRoughness ?? select(isLip, float(.5), float(.58))).toVar(), gloss = float(0).toVar();
       for (const layer of [...this.look.layers].sort((a, b) => a.order - b.order)) {
         const tile = this.tiles.get(layer.id)!, product = this.products.get(layer.productId)!;
-        const x = clamp(pixel.x.sub(tile.x), 0, tile.width - 1), y = clamp(pixel.y.sub(tile.y), 0, tile.height - 1);
-        const amount = this.readState.element(uint(y.mul(tile.width).add(x).add(tile.offset)));
-        const material = this.readMaterial.element(uint(y.mul(tile.width).add(x).add(tile.offset))), profile = filmProfile(product);
+        const { index, member } = cellOf(tile);
+        const amount = this.readState.element(index);
+        const material = this.readMaterial.element(index), profile = filmProfile(product);
         const thickness = material.xyz.dot(vec3(1)), total = amount.add(thickness);
         const wet = material.z.div(max(thickness.mul(profile.vehicle), 1e-12)).clamp(0, 1);
         const fraction = thickness.div(max(total, 1e-12));
-        const alpha = float(1).sub(total.mul(-2.3).exp()).mul(this.layerOpacity.get(layer.id)!).mul(float(1).sub(this.before)).mul(float(regionCode.equal(tile.regionCode)));
+        const alpha = float(1).sub(total.mul(-2.3).exp()).mul(this.layerOpacity.get(layer.id)!).mul(float(1).sub(this.before)).mul(member);
         const baseRoughness = this.layerRoughness.get(layer.id)!;
         const target = select(thickness.greaterThan(0), baseRoughness.add(float(1).sub(wet).mul(profile.dryRoughness).mul(fraction)).min(.98), baseRoughness);
         roughness.assign(mix(roughness, target, alpha));
@@ -248,10 +276,9 @@ export class GPUPaintAtlas {
       const poreFill = float(0).toVar(), powder = float(0).toVar(), uncovered = float(1).toVar();
       for (const layer of this.look.layers) {
         const tile = this.tiles.get(layer.id)!, product = this.products.get(layer.productId)!;
-        const x = clamp(pixel.x.sub(tile.x), 0, tile.width - 1), y = clamp(pixel.y.sub(tile.y), 0, tile.height - 1);
-        const index = uint(y.mul(tile.width).add(x).add(tile.offset));
+        const { index, member } = cellOf(tile);
         const amount = this.readState.element(index), material = this.readMaterial.element(index), profile = filmProfile(product);
-        const visible = this.layerOpacity.get(layer.id)!.mul(float(1).sub(this.before)).mul(float(regionCode.equal(tile.regionCode)));
+        const visible = this.layerOpacity.get(layer.id)!.mul(float(1).sub(this.before)).mul(member);
         const coverage = float(1).sub(amount.add(material.xyz.dot(vec3(1))).mul(-2.3).exp()).mul(visible);
         if (product.family === 'powder') powder.assign(max(powder, coverage)); else poreFill.assign(max(poreFill, coverage));
         if (product.family !== 'gloss') uncovered.mulAssign(float(1).sub(float(1).sub(amount.mul(2.3).add(material.x.mul(profile.absorption)).negate().exp()).mul(visible)));
@@ -264,7 +291,7 @@ export class GPUPaintAtlas {
   configureSimulation(look: MakeupLook) {
     this.flowConfig = structuredClone(flowEvents(look));
     if (this.flowConfig.length && !this.flowScratch) this.createFlowKernels();
-    if (hasPickup(look) && !this.pickup) this.pickup = new GPUPickup(this.renderer, this.size, this.maskTexture, this.state, this.materialState, look.products);
+    if (hasPickup(look) && !this.pickup) this.pickup = new GPUPickup(this.renderer, this.size, this.cells, this.state, this.materialState, look.products);
   }
   private createFlowKernels() {
     this.flowScratch = new THREE.StorageBufferAttribute(new Float32Array(this.layout.count * 4), 4);
@@ -276,19 +303,19 @@ export class GPUPaintAtlas {
       const ownH = own.xyz.dot(vec3(1)).toVar();
       for (const tile of this.layout.tiles) {
         const product = this.products.get(this.layers.get(tile.id)!.productId)!, profile = filmProfile(product);
-        const k = flowProfile(product).diffusivity * this.size * this.size / FILM_HZ;
+        const resolution = tileResolution(tile, this.size), k = flowProfile(product).diffusivity * resolution * resolution / FILM_HZ;
         If(instanceIndex.greaterThanEqual(tile.offset).and(instanceIndex.lessThan(tile.offset + tile.width * tile.height)), () => {
           decay.assign(Math.exp(-profile.dryingRate / FILM_HZ));
           if (!k) return;
           const local = instanceIndex.sub(tile.offset), x = int(local.mod(uint(tile.width))).add(tile.x), y = int(local.div(uint(tile.width))).add(tile.y);
-          const code = uint(textureLoad(this.maskTexture, ivec2(x, y)).r.mul(255).round());
+          const code = uint(this.cells.element(instanceIndex));
           If(code.equal(uint(tile.regionCode)), () => {
             for (const [dx, dy] of FLOW_NEIGHBORS) {
               const nx = x.add(dx), ny = y.add(dy);
               If(nx.greaterThanEqual(tile.x).and(nx.lessThan(tile.x + tile.width)).and(ny.greaterThanEqual(tile.y)).and(ny.lessThan(tile.y + tile.height)), () => {
-                const neighborCode = uint(textureLoad(this.maskTexture, ivec2(nx, ny)).r.mul(255).round());
+                const index = uint(ny.sub(tile.y).mul(tile.width).add(nx.sub(tile.x)).add(tile.offset));
+                const neighborCode = uint(this.cells.element(index));
                 If(neighborCode.equal(uint(tile.regionCode)), () => {
-                  const index = uint(ny.sub(tile.y).mul(tile.width).add(nx.sub(tile.x)).add(tile.offset));
                   const neighbor = this.materialState.element(index), neighborH = neighbor.xyz.dot(vec3(1));
                   const outgoing = ownH.greaterThanEqual(neighborH), donor = select(outgoing, own.xyz, neighbor.xyz), donorH = select(outgoing, ownH, neighborH);
                   const wet = donor.z.div(max(donorH.mul(profile.vehicle), 1e-20)).clamp(0, 1);
@@ -317,6 +344,11 @@ export class GPUPaintAtlas {
       this.layerTint.get(layer.id)!.value.setRGB(...product.parameters.opticalTintLinear);
     }
   }
+  /** Grid of a dense tile for the CPU-planned brush budget; historical tiles keep the whole atlas. */
+  private gridOf(tile: LayerTile): LayerGrid | undefined {
+    if (tile.resolution === undefined) return undefined;
+    return { resolution: tile.resolution, x0: tile.x, y0: tile.y, width: tile.width, height: tile.height, mask: this.cellCodes.subarray(tile.offset, tile.offset + tile.width * tile.height) };
+  }
   apply(stroke: BrushStroke, product: CosmeticProduct, fromStamp = 0) {
     const stamps = strokeStamps(stroke.samples, stroke.radiusUV);
     const layer = this.layers.get(stroke.layerId)!;
@@ -333,7 +365,7 @@ export class GPUPaintAtlas {
       this.hasMaterial = true; this.lastTransfer = null; return end;
     }
     if (stroke.transfer) {
-      if (fromStamp === 0) this.brushPlan = new FiniteBrushPlan(this.size, this.mask, tile.regionCode, stroke, product);
+      if (fromStamp === 0) this.brushPlan = new FiniteBrushPlan(this.size, this.mask, tile.regionCode, stroke, product, this.gridOf(tile));
       if (!this.brushPlan || this.brushPlan.report.strokeId !== stroke.id) throw new Error('Budget de pinceau absent pour ce geste.');
       const transfers = this.brushPlan.append(stamps, fromStamp, end);
       for (const { stamp, scale } of transfers) if (scale > 0) this.applyStamp(stamp, stroke, product, tile, scale);
@@ -345,12 +377,12 @@ export class GPUPaintAtlas {
     return end;
   }
   private applyStamp(stamp: Stamp, stroke: BrushStroke, product: CosmeticProduct, tile: LayerTile, dose = stroke.load) {
-    const cx = stamp.uv.u * this.size, cy = (1 - stamp.uv.v) * this.size, radius = stroke.radiusUV * this.size;
+    const resolution = tileResolution(tile, this.size), cx = stamp.uv.u * resolution, cy = (1 - stamp.uv.v) * resolution, radius = stroke.radiusUV * resolution;
     const x0 = Math.max(tile.x, Math.floor(cx - radius)), x1 = Math.min(tile.x + tile.width - 1, Math.ceil(cx + radius));
     const y0 = Math.max(tile.y, Math.floor(cy - radius)), y1 = Math.min(tile.y + tile.height - 1, Math.ceil(cy + radius));
     if (x1 < x0 || y1 < y0) return;
     this.crop.value.set(x0, y0, x1 - x0 + 1, y1 - y0 + 1);
-    this.tile.value.set(tile.x, tile.y, tile.width, tile.offset);
+    this.tile.value.set(tile.x, tile.y, tile.width, tile.offset); this.tileExtent.value = tile.height;
     this.brush.value.set(cx, cy, radius, stamp.pressure);
     this.region.value = tile.regionCode; this.seed.value = stroke.seed;
     this.powder.value = product.family === 'powder' ? 1 : 0; this.amount.value = dose;
@@ -396,12 +428,12 @@ export class GPUPaintAtlas {
     const pixels = await this.renderer.readRenderTargetPixelsAsync(this.previewTarget, 0, 0, this.previewSize, this.previewSize);
     return new Uint8Array(pixels.buffer, pixels.byteOffset, pixels.byteLength);
   }
-  get bytes() { return this.layout.count * (20 + (this.flowScratch ? 16 : 0)) + this.size * this.size * 4 + this.previewSize * this.previewSize * 4 + (this.pickup?.bytes ?? 0); }
+  get bytes() { return this.layout.count * (24 + (this.flowScratch ? 16 : 0)) + this.size * this.size * 4 + this.previewSize * this.previewSize * 4 + (this.pickup?.bytes ?? 0); }
   dispose() {
     if (this.disposed) return; this.disposed = true;
     this.zeroKernel.dispose(); this.depositKernel.dispose(); this.smudgeKernel.dispose(); this.dryKernel.dispose(); this.attribute.dispose(); this.materialAttribute.dispose();
     this.flowKernel?.dispose(); this.flowCopyKernel?.dispose(); this.flowScratch?.dispose();
     this.pickup?.dispose();
-    this.maskTexture.dispose(); this.previewMaterial.dispose(); this.previewGeometry.dispose(); this.previewTarget.dispose();
+    this.maskTexture.dispose(); this.cellAttribute.dispose(); this.previewMaterial.dispose(); this.previewGeometry.dispose(); this.previewTarget.dispose();
   }
 }

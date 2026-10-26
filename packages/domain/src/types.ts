@@ -39,4 +39,9 @@ export interface PickupLook extends Omit<FlowLook, 'schemaVersion'> {
 export interface RegionsLook extends Omit<PickupLook, 'schemaVersion'> {
   schemaVersion: '0.6.0';
 }
-export type MakeupLook = LegacyLook | FiniteBrushLook | FilmLook | FlowLook | PickupLook | RegionsLook;
+/** v0.7: v0.6 with an adaptive atlas, each region at its own resolution (atlas-density-v1). */
+export interface DensityLook extends Omit<RegionsLook, 'schemaVersion'> {
+  schemaVersion: '0.7.0';
+  atlasDensity: { model: 'atlas-density-v1' };
+}
+export type MakeupLook = LegacyLook | FiniteBrushLook | FilmLook | FlowLook | PickupLook | RegionsLook | DensityLook;

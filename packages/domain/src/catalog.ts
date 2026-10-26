@@ -25,7 +25,7 @@ export const COVERAGE_LABELS: Record<CatalogEntry['coverage'], string> = { sheer
 /** A look may hold 32 layers; each product contributes one layer per allowed region. */
 export const MAX_LOOK_LAYERS = 32;
 /** Products reaching the face-skin region in one kit (see kitFrom). */
-export const MAX_SKIN_PRODUCTS = 1;
+export const MAX_SKIN_PRODUCTS = 3;
 
 const validateCatalogSchema = new Ajv2020({ allErrors: true }).compile<ProductCatalog>(catalogSchema);
 
@@ -56,9 +56,9 @@ export function kitFrom(catalog: ProductCatalog, ids: readonly string[]): Cosmet
     return structuredClone(entry.product);
   });
   if (products.reduce((layers, product) => layers + product.allowedRegions.length, 0) > MAX_LOOK_LAYERS) throw new Error('Cette trousse dépasse le nombre de calques d’une étude.');
-  // The face-skin tile covers most of the atlas: two of them would exceed the checkpoint cell budget
-  // until the adaptive atlas gives large regions a coarser density.
-  if (products.filter(product => product.allowedRegions.includes('faceSkin')).length > MAX_SKIN_PRODUCTS) throw new Error('Un seul produit pour la zone teint par trousse, pour l’instant.');
+  // The face-skin tile covers most of the atlas; at half density (atlas-density-v1) it holds about
+  // 218 000 cells at 1024², so a few complexion products stay well within the checkpoint budget.
+  if (products.filter(product => product.allowedRegions.includes('faceSkin')).length > MAX_SKIN_PRODUCTS) throw new Error(`Au plus ${MAX_SKIN_PRODUCTS} produits pour la zone teint par trousse.`);
   return products;
 }
 

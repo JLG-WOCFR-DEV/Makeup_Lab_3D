@@ -94,13 +94,67 @@ export function regionAt(face: CanonicalFace, uv: CanonicalUV, version: RegionMa
   return regionClassifier(face, version)(uv);
 }
 
-export function buildMask(face: CanonicalFace, size: number, version: RegionMaskVersion = 'p0-polygons-v1'): Uint8Array {
-  const mask = new Uint8Array(size * size), classify = regionClassifier(face, version);
-  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
-    const region = classify({ u: (x + .5) / size, v: 1 - (y + .5) / size });
-    if (region) mask[y * size + x] = regionCode(region);
+/**
+ * Region codes of the cell centres of rows y0…y1, columns x0…x1, on a grid of `resolution`. Each polygon's
+ * crossings are computed once per row with the exact expression of `inPolygon`, so the result matches the
+ * point classifier bit for bit, in O(cells + edges) per row instead of O(cells × edges).
+ */
+function classifyCells(face: CanonicalFace, version: RegionMaskVersion, resolution: number, x0: number, x1: number, y0: number, y1: number, out: (x: number, y: number, code: number) => void) {
+  const polygons = [...regionPolygons(face, version)].map(([region, polygon]) => ({ code: regionCode(region), skin: region === 'faceSkin', polygon }));
+  const openings = MASK_VERSIONS[version].openings ? OPENINGS.map(ids => ids.map(i => landmarkUV(face, i))) : [];
+  const crossings = (polygon: CanonicalUV[], v: number) => {
+    const list: number[] = [];
+    for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+      const a = polygon[i]!, b = polygon[j]!;
+      if ((a.v > v) !== (b.v > v)) list.push((b.u - a.u) * (v - a.v) / (b.v - a.v) + a.u);
+    }
+    return list.sort((p, q) => p - q);
+  };
+  // Inside when an odd number of crossings lie strictly beyond u, as in inPolygon.
+  const inside = (list: number[], u: number) => { let beyond = 0; for (let k = list.length - 1; k >= 0 && u < list[k]!; k--) beyond++; return (beyond & 1) === 1; };
+  for (let y = y0; y <= y1; y++) {
+    const v = 1 - (y + .5) / resolution;
+    const rows = polygons.map(polygon => crossings(polygon.polygon, v)), holes = openings.map(opening => crossings(opening, v));
+    for (let x = x0; x <= x1; x++) {
+      const u = (x + .5) / resolution;
+      for (let p = 0; p < polygons.length; p++) {
+        if (polygons[p]!.skin && holes.some(hole => inside(hole, u))) break;
+        if (inside(rows[p]!, u)) { out(x, y, polygons[p]!.code); break; }
+      }
+    }
   }
+}
+
+export function buildMask(face: CanonicalFace, size: number, version: RegionMaskVersion = 'p0-polygons-v1'): Uint8Array {
+  const mask = new Uint8Array(size * size);
+  classifyCells(face, version, size, 0, size - 1, 0, size - 1, (x, y, code) => { mask[y * size + x] = code; });
   return mask;
+}
+
+/** One region sampled on its own grid: tight bounds at `resolution`, region code per cell (0 outside). */
+export interface RegionGrid { region: FaceRegion; resolution: number; x0: number; y0: number; width: number; height: number; mask: Uint8Array }
+
+/**
+ * A region of a mask version on a grid of any resolution, for the adaptive atlas. Cells keep the
+ * first-match rule of the whole mask; only the polygon bounds are scanned, never the full atlas.
+ */
+export function regionGrid(face: CanonicalFace, version: RegionMaskVersion, region: FaceRegion, resolution: number): RegionGrid {
+  const polygon = REGION_LANDMARKS[region]?.map(i => landmarkUV(face, i));
+  if (!polygon || !MASK_VERSIONS[version].regions.includes(region)) throw new Error(`Région ${region} absente du masque ${version}.`);
+  const code = regionCode(region);
+  const left = Math.max(0, Math.floor(Math.min(...polygon.map(p => p.u)) * resolution) - 1), right = Math.min(resolution - 1, Math.ceil(Math.max(...polygon.map(p => p.u)) * resolution) + 1);
+  const top = Math.max(0, Math.floor((1 - Math.max(...polygon.map(p => p.v))) * resolution) - 1), bottom = Math.min(resolution - 1, Math.ceil((1 - Math.min(...polygon.map(p => p.v))) * resolution) + 1);
+  let x0 = resolution, y0 = resolution, x1 = -1, y1 = -1;
+  const scan = new Uint8Array((right - left + 1) * (bottom - top + 1));
+  classifyCells(face, version, resolution, left, right, top, bottom, (x, y, found) => {
+    if (found !== code) return;
+    scan[(y - top) * (right - left + 1) + x - left] = code;
+    x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y);
+  });
+  if (x1 < 0) throw new Error(`La région ${region} est vide à ${resolution}².`);
+  const width = x1 - x0 + 1, height = y1 - y0 + 1, mask = new Uint8Array(width * height);
+  for (let y = 0; y < height; y++) mask.set(scan.subarray((y0 - top + y) * (right - left + 1) + x0 - left, (y0 - top + y) * (right - left + 1) + x0 - left + width), y * width);
+  return { region, resolution, x0, y0, width, height, mask };
 }
 
 /** UV barycentric lookup: same atlas can address another face with this topology. */

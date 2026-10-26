@@ -537,7 +537,8 @@
           "rightCheek",
           "leftCheek",
           "rightEyelid",
-          "leftEyelid"
+          "leftEyelid",
+          "faceSkin"
         ],
         "parameters": {
           "viscosity": 0,
@@ -557,7 +558,7 @@
         }
       },
       "kind": "Highlighter",
-      "description": "Champagne clair et satiné, sur les pommettes et sous l’arcade. La nacre et les paillettes viendront avec leur propre modèle.",
+      "description": "Champagne clair et satiné : pommettes, arcade, arête du nez, arc de Cupidon. La nacre et les paillettes viendront avec leur propre modèle.",
       "base": "pressed-powder",
       "finish": "satin",
       "coverage": "sheer"

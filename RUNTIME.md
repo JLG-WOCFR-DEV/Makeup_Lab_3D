@@ -40,8 +40,9 @@ paupière supérieure. Lire `benchmarks/2026-10-26-yeux-rapport.md`.
 
 Fonds de teint, fards à paupières et highlighter satiné se composent dans la
 trousse. Une trousse qui en contient crée une étude v0.6 sur le masque
-`p1-regions-v2` (paupières, teint). L’atlas adaptatif reste à faire. Lire
-`benchmarks/2026-10-26-regions-rapport.md`.
+`p1-regions-v2` (paupières, teint) et un atlas adaptatif : lèvres et paupières
+à 2048, joues à 1024, teint à 512 (MakeupLook v0.7, `atlas-density-v1`). Lire
+`benchmarks/2026-10-26-regions-rapport.md` et `benchmarks/2026-10-26-densite-rapport.md`.
 
 ## Ouvrir le studio
 

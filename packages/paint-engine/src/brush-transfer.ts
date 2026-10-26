@@ -1,4 +1,5 @@
 import type { BrushStroke, CosmeticProduct } from '../../domain/src';
+import { uniformGrid, type LayerGrid } from './grid';
 import { grainNoise, type Stamp } from './stamps';
 
 /** Versioned normalized UV-area budget. This is not a mass in grams. */
@@ -17,25 +18,27 @@ export class FiniteBrushPlan {
   private nextStamp = 0;
   private transferred = 0;
   readonly capacity: number;
-  constructor(private size: number, private mask: Uint8Array, private region: number,
-    private stroke: BrushStroke, private product: CosmeticProduct) {
+  private grid: LayerGrid;
+  constructor(size: number, mask: Uint8Array, private region: number,
+    private stroke: BrushStroke, private product: CosmeticProduct, grid?: LayerGrid) {
+    this.grid = grid ?? uniformGrid(size, mask);
     if (!stroke.transfer || stroke.mode !== 'deposit') throw new Error('Transfert fini de dépôt attendu.');
     this.capacity = brushCapacity(product); this.remainingMass = stroke.load * this.capacity;
   }
   append(stamps: Stamp[], from = 0, end = stamps.length) {
     if (from !== this.nextStamp) throw new Error('Le budget du pinceau doit suivre les empreintes dans l’ordre.');
     const planned: { stamp: Stamp; scale: number }[] = [];
-    const radius = this.stroke.radiusUV * this.size;
+    const g = this.grid, resolution = g.resolution, radius = this.stroke.radiusUV * resolution;
     for (let i = from; i < end; i++) {
-      const stamp = stamps[i]!, cx = stamp.uv.u * this.size, cy = (1 - stamp.uv.v) * this.size;
+      const stamp = stamps[i]!, cx = stamp.uv.u * resolution, cy = (1 - stamp.uv.v) * resolution;
       if (this.remainingMass === 0) { planned.push({ stamp, scale: 0 }); continue; }
       // First touch is one reference pulse; later pulses use distance-resampled timestamps.
       // Bound pauses to 50 ms; this solver does not paint while the pointer is stationary.
       const dt = i === 0 ? 1 / 60 : Math.min(.05, Math.max(1 / 240, (stamp.tMs - stamps[i - 1]!.tMs) / 1000));
       let kernelMass = 0;
-      for (let y = Math.max(0, Math.floor(cy - radius)); y <= Math.min(this.size - 1, Math.ceil(cy + radius)); y++) {
-        for (let x = Math.max(0, Math.floor(cx - radius)); x <= Math.min(this.size - 1, Math.ceil(cx + radius)); x++) {
-          if (this.mask[y * this.size + x] !== this.region) continue;
+      for (let y = Math.max(g.y0, Math.floor(cy - radius)); y <= Math.min(g.y0 + g.height - 1, Math.ceil(cy + radius)); y++) {
+        for (let x = Math.max(g.x0, Math.floor(cx - radius)); x <= Math.min(g.x0 + g.width - 1, Math.ceil(cx + radius)); x++) {
+          if (g.mask[(y - g.y0) * g.width + x - g.x0] !== this.region) continue;
           const d = Math.hypot(x + .5 - cx, y + .5 - cy) / radius;
           if (d >= 1) continue;
           const powder = this.product.family === 'powder';
@@ -43,7 +46,7 @@ export class FiniteBrushPlan {
           kernelMass += Math.pow(1 - d * d, powder ? 2.8 : .7) * grain;
         }
       }
-      kernelMass /= this.size * this.size;
+      kernelMass /= resolution * resolution;
       let scale = this.stroke.transfer!.flow * dt * 60 * this.product.parameters.adhesion * (this.remainingMass / this.capacity);
       const unitMass = kernelMass * .18 * stamp.pressure;
       const requested = unitMass * scale;

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { CATALOG, createStudyLook, kitFrom, pickupLook, type BrushStroke, type MakeupLook } from '../packages/domain/src';
 import { PaintAtlas } from '../packages/paint-engine/src/atlas';
 import { replayFilmTimeline } from '../packages/paint-engine/src/film';
-import { buildMask, parseCanonicalOBJ, regionCode } from '../packages/face-canonical/src/model';
+import { buildMask, parseCanonicalOBJ, regionCode, regionGrid } from '../packages/face-canonical/src/model';
 import { kmCoefficients, kmLayer, kmOver } from '../packages/paint-engine/src/optics';
 const face = parseCanonicalOBJ(readFileSync('apps/web-studio/public/assets/canonical/canonical_face_model.obj', 'utf8'));
 const size = 128, mask = buildMask(face, size), maskV2 = buildMask(face, size, 'p1-regions-v2');
@@ -25,7 +25,8 @@ function study(ids: string[], strokes: [layerId: string, u: number, v: number][]
   strokes.forEach(([layerId, u, v], n) => look.strokes.push({ id: `pigment-${n}`, layerId, mode: 'deposit', radiusUV: .03, load: .65, seed: 41 + n,
     applicator: 'soft-brush', material: { model: 'surface-film-v1' }, transfer: { model: 'finite-brush-v1', flow: 1 },
     samples: [0, 1, 2, 3].map(i => ({ uv: { u: u + i * .006, v }, pressure: .8, angleRad: 0, tMs: i * 30, simulationTick: 0 })) } satisfies BrushStroke));
-  const atlas = new PaintAtlas(size, look.schemaVersion === '0.6.0' ? maskV2 : mask); atlas.configureSimulation(look); replayFilmTimeline(look, atlas);
+  const atlas = new PaintAtlas(size, look.schemaVersion === '0.7.0' ? maskV2 : mask, (region, resolution) => regionGrid(face, 'p1-regions-v2', region, resolution));
+  atlas.configureSimulation(look); replayFilmTimeline(look, atlas);
   return { look, atlas };
 }
 const maxDifference = (a: Uint8Array, b: Uint8Array) => a.reduce((max, value, i) => i % 4 === 3 ? max : Math.max(max, Math.abs(value - b[i]!)), 0);

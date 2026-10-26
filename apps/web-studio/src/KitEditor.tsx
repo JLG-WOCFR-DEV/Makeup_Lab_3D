@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Check, Sparkles, X } from 'lucide-react';
-import { CATALOG, COVERAGE_LABELS, FINISH_LABELS, REGION_LABELS, type CosmeticProduct } from '../../../packages/domain/src';
+import { CATALOG, COVERAGE_LABELS, FINISH_LABELS, MAX_SKIN_PRODUCTS, REGION_LABELS, type CosmeticProduct } from '../../../packages/domain/src';
 import { productGroup, productSwatch, type KitGroup } from './kit';
 
 interface Props {
@@ -23,13 +23,13 @@ export function KitEditor({ products, canChange, busy, onApply, onClose }: Props
     onClick={event => { if (event.target === event.currentTarget) onClose(); }}>
     <div className="kit-heading"><h3 id="kit-title">Composer la trousse</h3><output aria-live="polite">{selected.length} / {CATALOG.kitLimit}</output>
       <button className="icon-button" aria-label="Fermer" onClick={onClose}><X size={17} /></button></div>
-    <p className="microcopy">Produits génériques, sans marque. L’ordre de sélection donne les touches 1 à {CATALOG.kitLimit}. Un seul fond de teint par trousse pour l’instant. Une étude enregistrée garde toujours ses propres produits.</p>
+    <p className="microcopy">Produits génériques, sans marque. L’ordre de sélection donne les touches 1 à {CATALOG.kitLimit}. Au plus {MAX_SKIN_PRODUCTS} produits pour le teint. Une étude enregistrée garde toujours ses propres produits.</p>
     <div className="kit-groups">{GROUPS.map(group => <fieldset key={group} className="kit-group">
       <legend>{group}</legend>
       {CATALOG.entries.filter(entry => productGroup(entry.product) === group).map(entry => {
         const { product } = entry, index = selected.indexOf(product.id);
-        // One face-skin product per kit (MAX_SKIN_PRODUCTS): its tile covers most of the atlas.
-        const skinTaken = product.allowedRegions.includes('faceSkin') && selected.some(id => id !== product.id && skinProducts.has(id));
+        // At most MAX_SKIN_PRODUCTS face-skin products per kit: that tile covers most of the atlas.
+        const skinTaken = product.allowedRegions.includes('faceSkin') && selected.filter(id => id !== product.id && skinProducts.has(id)).length >= MAX_SKIN_PRODUCTS;
         const full = index < 0 && (selected.length >= CATALOG.kitLimit || skinTaken);
         return <label key={product.id} className={`kit-entry ${index >= 0 ? 'is-selected' : ''} ${full ? 'is-full' : ''}`}>
           <input type="checkbox" checked={index >= 0} disabled={full} onChange={() => toggle(product.id)} />
