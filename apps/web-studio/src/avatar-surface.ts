@@ -6,6 +6,7 @@ import { loadHairLibrary, type AvatarHair, type HairLibrary, type HairStyleId } 
 import { FaceShape } from './face-shape';
 import { neutralFaceProfile, parseFaceProfile, type FaceProfile } from '../../../packages/domain/src/face-profile';
 import { SkinNodeMaterial, applySkinShading, type MakeupSkinInfluence } from './skin-shading';
+import { applyEyeShading, eyeFrame } from './eye-shading';
 
 export type AvatarId = 'canonical' | 'metahuman';
 
@@ -24,6 +25,9 @@ export class AvatarSurface {
   private details = uniform(1);
   private normalScale = uniform(new THREE.Vector2(1, -1));
   private skinShading = uniform(1);
+  private eyeShading = uniform(1);
+  /** eye-shading-v1 on the MetaHuman eyes (refractive cornea, limbus, tear film). */
+  readonly eyeShadingAvailable: boolean;
   readonly skinDetailsAvailable: boolean;
   /** skin-shading-v1 needs the Epic normal and SRMF textures (fuzz in alpha). */
   readonly skinShadingAvailable: boolean;
@@ -41,6 +45,13 @@ export class AvatarSurface {
       this.setSkinDetails(true);
     }
     this.skinShadingAvailable = this.skinDetailsAvailable && skinMaterial instanceof SkinNodeMaterial;
+    let eyes = 0;
+    if (id === 'metahuman') root.traverse(object => {
+      const mesh = object as THREE.Mesh;
+      if (!mesh.isMesh || (mesh.material as THREE.Material).userData.makeupSurface !== 'eyes' || !(mesh.material as THREE.MeshPhysicalNodeMaterial).map) return;
+      applyEyeShading(mesh.material as THREE.MeshPhysicalNodeMaterial, eyeFrame(mesh), this.eyeShading); eyes++;
+    });
+    this.eyeShadingAvailable = eyes > 0;
     this.setMakeupInfluence(null);
     let triangles = 0;
     root.traverse(object => {
@@ -95,6 +106,7 @@ export class AvatarSurface {
   }
   setSkinShading(enabled: boolean) { this.skinShading.value = enabled && this.skinShadingAvailable ? 1 : 0; }
   get skinShadingEnabled() { return this.skinShading.value === 1; }
+  setEyeShading(enabled: boolean) { this.eyeShading.value = enabled && this.eyeShadingAvailable ? 1 : 0; }
   /** Makeup fields seen by the skin; rebuilds the skin nodes (call before the material recompiles). */
   setMakeupInfluence(makeup: MakeupSkinInfluence | null) {
     if (!this.skinShadingAvailable) return;

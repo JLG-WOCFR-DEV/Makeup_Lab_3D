@@ -130,3 +130,9 @@
 - Ne pas remettre la lumière enveloppée au-delà du terminateur (ligne dure avec les ombres) ni le `bumpMap` normalisé de Three pour les pores. Modifier `SKIN_SHADING` exige un nouveau modèle versionné.
 - Le maquillage influence la peau par `surfaceNodes().skin` (pores comblés, poudre, couverture) ; en CPU par les alphas de la superposition : rugosité = pores comblés, transmittance = poudre, couleur = 1 − Π(1 − α). `pigment-qualification.html` exige GPU = CPU sur ces trois valeurs.
 - Préférences de rendu dans `render-preferences.ts`. Une autre session migre les réglages de rendu vers DialKit (`RenderDials.tsx`) : ne pas modifier `StudioInspector.tsx` ni les contrôles de rendu sans coordination.
+
+## Yeux courants
+
+- Lire `benchmarks/2026-10-26-yeux-rapport.md`. `eye-shading-v1` (`apps/web-studio/src/eye-shading.ts`) : cornée réfractive (n = 1,376, iris ≈ 2,5 mm sous l’apex), iris éclairé comme un disque plat, anneau limbique, film lacrymal en clearcoat, occlusion fixe de la paupière supérieure. Réglage de rendu `eyeShading` (DialKit « Yeux · Cornée et larmes »), mémorisé sous `makeup-lab.eye-shading.v1`.
+- Le décalage de l’iris est calculé en espace vue avec la jacobienne écran des UV : ne pas revenir à `parallaxDirection` (la base tangentielle de l’œil Epic ne suit pas ses UV). Axe optique et sens haut viennent de `eyeFrame()` sur le maillage.
+- Ménisque, caroncule, ombre portée réelle des paupières et occlusion de la bouche restent à faire.

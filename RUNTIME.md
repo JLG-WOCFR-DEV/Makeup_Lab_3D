@@ -34,6 +34,10 @@ sous-cutanée approchée, la translucidité des parties fines, un double reflet,
 des pores et le duvet ; crèmes et gloss comblent les pores, la poudre accroche
 le duvet. Réglage de rendu non mesuré. Lire `benchmarks/2026-10-26-peau-rapport.md`.
 
+« Cornée et larmes » (`eye-shading-v1`, MetaHuman) réfracte l’iris derrière la
+cornée, ajoute l’anneau limbique, un film lacrymal humide et l’ombre de la
+paupière supérieure. Lire `benchmarks/2026-10-26-yeux-rapport.md`.
+
 ## Ouvrir le studio
 
 Adresse locale : **http://127.0.0.1:5194/**.

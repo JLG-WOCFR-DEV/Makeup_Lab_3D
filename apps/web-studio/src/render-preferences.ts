@@ -22,3 +22,12 @@ export function preferredSkinShading(): boolean {
 export function rememberSkinShading(enabled: boolean) {
   try { localStorage.setItem(SKIN_KEY, enabled ? 'on' : 'off'); } catch { /* storage unavailable: choice stays for this session */ }
 }
+
+const EYE_KEY = 'makeup-lab.eye-shading.v1';
+/** eye-shading-v1 on by default; remembered per viewer like the other rendering choices. */
+export function preferredEyeShading(): boolean {
+  try { return localStorage.getItem(EYE_KEY) !== 'off'; } catch { return true; }
+}
+export function rememberEyeShading(enabled: boolean) {
+  try { localStorage.setItem(EYE_KEY, enabled ? 'on' : 'off'); } catch { /* storage unavailable: choice stays for this session */ }
+}

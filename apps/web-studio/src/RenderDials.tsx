@@ -5,7 +5,7 @@ import type { StudioOptions, StudioSnapshot } from './studio';
 import { HAIR_STYLES, isHairStyle, rememberHair } from './avatar-hair';
 import { rememberHairMotion } from './hair-motion';
 import { KELVIN_RANGE, LIGHTING_PRESETS, TONE_MAPPINGS, isLightingPreset, isToneMapping, lightingPreset, lightingSettings, rememberLighting, type LightingSettings } from './lighting';
-import { PIGMENT_MODEL_LABELS, rememberPigmentModel, rememberSkinShading } from './render-preferences';
+import { PIGMENT_MODEL_LABELS, rememberEyeShading, rememberPigmentModel, rememberSkinShading } from './render-preferences';
 import { PIGMENT_MODELS, isPigmentModel } from '../../../packages/paint-engine/src/optics';
 
 interface Props { ready: boolean; options: StudioOptions; snapshot: StudioSnapshot; patchOptions: (patch: Partial<StudioOptions>) => void }
@@ -16,10 +16,10 @@ const PATH = {
   hairStyle: 'Cheveux.Coiffure', hairMotion: 'Cheveux.Animer les mèches',
   preset: 'Éclairage.Ambiance', kelvin: 'Éclairage.Température · K', exposureEV: 'Éclairage.Exposition', reset: 'Éclairage.Rétablir',
   toneMapping: 'Éclairage.Rendu des couleurs', ambientOcclusion: 'Éclairage.Ombres de contact',
-  skinDetails: 'Peau.Détails de peau', skinShading: 'Peau.Peau vivante', pigmentModel: 'Pigments.Composition',
+  skinDetails: 'Peau.Détails de peau', skinShading: 'Peau.Peau vivante', eyeShading: 'Yeux.Cornée et larmes', pigmentModel: 'Pigments.Composition',
 } as const;
 /** Controls that were disabled while the studio is busy; lighting always stays editable. */
-const GUARDED = new Set<string>([PATH.hairStyle, PATH.hairMotion, PATH.skinDetails, PATH.skinShading, PATH.pigmentModel]);
+const GUARDED = new Set<string>([PATH.hairStyle, PATH.hairMotion, PATH.skinDetails, PATH.skinShading, PATH.eyeShading, PATH.pigmentModel]);
 
 // The stylesheet's first rule fetches a font from Google; the studio stays local, with system fonts.
 document.head.append(Object.assign(document.createElement('style'), { textContent: dialkitStyles.replace(/@import url\([^)]*\);?/g, '') }));
@@ -49,6 +49,7 @@ export function RenderDials({ ready, options, snapshot, patchOptions }: Props) {
     [PATH.toneMapping]: settings.toneMapping, [PATH.ambientOcclusion]: settings.ambientOcclusion,
     ...(snapshot.skinDetailsAvailable && { [PATH.skinDetails]: snapshot.skinDetailsEnabled }),
     ...(snapshot.skinShadingAvailable && { [PATH.skinShading]: snapshot.skinShadingEnabled }),
+    ...(snapshot.eyeShadingAvailable && { [PATH.eyeShading]: snapshot.eyeShadingEnabled }),
     [PATH.pigmentModel]: pigmentModel,
   };
   const has = (path: string) => path in current;
@@ -69,6 +70,7 @@ export function RenderDials({ ready, options, snapshot, patchOptions }: Props) {
       ...(has(PATH.skinDetails) && { [leaf(PATH.skinDetails)]: snapshot.skinDetailsEnabled }),
       ...(has(PATH.skinShading) && { [leaf(PATH.skinShading)]: snapshot.skinShadingEnabled }),
     } }),
+    ...(has(PATH.eyeShading) && { Yeux: { [leaf(PATH.eyeShading)]: snapshot.eyeShadingEnabled } }),
     Pigments: { [leaf(PATH.pigmentModel)]: { type: 'select', options: PIGMENT_MODELS.slice().reverse().map(model => ({ value: model, label: PIGMENT_MODEL_LABELS[model].label })), default: pigmentModel } },
   };
 
@@ -112,6 +114,7 @@ export function RenderDials({ ready, options, snapshot, patchOptions }: Props) {
       else if (path === PATH.ambientOcclusion) lighting.ambientOcclusion = edited === true;
       else if (path === PATH.skinDetails) patch.skinDetails = edited === true;
       else if (path === PATH.skinShading) { rememberSkinShading(edited === true); patch.skinShading = edited === true; }
+      else if (path === PATH.eyeShading) { rememberEyeShading(edited === true); patch.eyeShading = edited === true; }
       else if (path === PATH.pigmentModel && isPigmentModel(edited)) { rememberPigmentModel(edited); patch.pigmentModel = edited; }
       else { pending.current.delete(path); toPanel[path] = value; }
     }

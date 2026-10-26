@@ -33,7 +33,9 @@ export interface StudioOptions { tool: Tool; productId: string; radius: number; 
   /** Optical composition only; default pigment-km-v1. Fields, gestures and projects are unchanged. */
   pigmentModel?: PigmentModel;
   /** skin-shading-v1 on the MetaHuman skin: scattering, dual lobe, pores, fuzz. Display only. */
-  skinShading?: boolean }
+  skinShading?: boolean;
+  /** eye-shading-v1 on the MetaHuman eyes: refractive cornea, limbus, tear film. Display only. */
+  eyeShading?: boolean }
 export interface StudioSnapshot {
   ready: boolean; busy: boolean; error: string | null; backend: string; compute: ComputeProbe; region: string; uv: CanonicalUV | null;
   strokes: number; canUndo: boolean; canRedo: boolean; fps: number; p95FrameMs: number; mass: number; triangles: number;
@@ -43,7 +45,7 @@ export interface StudioSnapshot {
   gpuInspectionPending: boolean;
   avatar: AvatarId; avatarBytes: number;
   hairStyle: HairStyleId; hairTriangles: number; hairMotionEnabled: boolean;
-  skinDetailsAvailable: boolean; skinDetailsEnabled: boolean; skinShadingAvailable: boolean; skinShadingEnabled: boolean;
+  skinDetailsAvailable: boolean; skinDetailsEnabled: boolean; skinShadingAvailable: boolean; skinShadingEnabled: boolean; eyeShadingAvailable: boolean; eyeShadingEnabled: boolean;
   brushReserve: number; brushCapacity: number;
   simulationTick: number; simulationPlaying: boolean; materialTotals: MaterialTotals;
   surfaceFlowEnabled: boolean;
@@ -60,7 +62,7 @@ export const INITIAL_SNAPSHOT: StudioSnapshot = {
   adapter: 'Non exposé', dpr: 1, resolution: '', textureBytes: 0, lastPaintMs: 0, lastComposeMs: 0, paintingBackend: 'CPU reference', gpuInspectionPending: false,
   avatar: 'canonical', avatarBytes: 0,
   hairStyle: 'bob', hairTriangles: 0, hairMotionEnabled: true,
-  skinDetailsAvailable: false, skinDetailsEnabled: false, skinShadingAvailable: false, skinShadingEnabled: false,
+  skinDetailsAvailable: false, skinDetailsEnabled: false, skinShadingAvailable: false, skinShadingEnabled: false, eyeShadingAvailable: false, eyeShadingEnabled: false,
   brushReserve: .65, brushCapacity: .004,
   simulationTick: 0, simulationPlaying: true, materialTotals: emptyMaterialTotals(),
   surfaceFlowEnabled: true,
@@ -298,6 +300,7 @@ export class Studio {
   private connectPaintMaterial() {
     this.surface.setSkinDetails(this.options.skinDetails ?? true);
     this.surface.setSkinShading(this.options.skinShading ?? true);
+    this.surface.setEyeShading(this.options.eyeShading ?? true);
     const coordinates = this.surface.coordinates;
     const nativeSkin = this.surface.id === 'metahuman';
     const nodes = this.gpu?.surfaceNodes(coordinates, nativeSkin ? this.surface.nativeColor : undefined, nativeSkin ? this.surface.nativeRoughness : undefined);
@@ -562,6 +565,7 @@ export class Studio {
     if (!this.mesh) return;
     this.surface.setSkinDetails(options.skinDetails ?? true);
     this.surface.setSkinShading(options.skinShading ?? true);
+    this.surface.setEyeShading(options.eyeShading ?? true);
     if (changedHair) { this.finishStroke(); this.updateHair(); this.cursor.visible = false; }
     this.updateControls();
     this.updateHighlightMask();
@@ -884,6 +888,8 @@ export class Studio {
     this.snapshot.skinDetailsEnabled = this.snapshot.skinDetailsAvailable && (this.options.skinDetails ?? true);
     this.snapshot.skinShadingAvailable = this.surface?.skinShadingAvailable ?? false;
     this.snapshot.skinShadingEnabled = this.snapshot.skinShadingAvailable && (this.options.skinShading ?? true);
+    this.snapshot.eyeShadingAvailable = this.surface?.eyeShadingAvailable ?? false;
+    this.snapshot.eyeShadingEnabled = this.snapshot.eyeShadingAvailable && (this.options.eyeShading ?? true);
     this.snapshot.busy = this.ioLocks > 0;
     this.snapshot.canChangeKit = this.canChangeKit();
     this.snapshot.simulationTick = 'simulation' in this.look ? this.look.simulation.tick : 0;
