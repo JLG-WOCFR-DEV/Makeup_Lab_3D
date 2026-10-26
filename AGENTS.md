@@ -108,3 +108,10 @@
 - La clé couvre produits, tuiles, gestes et nettoyages ; une entrée n’est valide que si les événements d’étalement antérieurs à son tick sont identiques. Toute nouvelle entrée du solveur (paramètre, modèle versionné) doit entrer dans `boundaryKeys()`.
 - Ordonnanceur `adaptive` : `setTimeout` en page visible, `MessageChannel` en page masquée. Une tâche postée en page visible sature la file GPU (écarts de 67 à 100 ms) ; ne pas la remettre par défaut.
 - Le harness a besoin du panneau visible (`requestAnimationFrame`) ; il charge des gestes synthétiques et n’écrit rien dans IndexedDB.
+
+## Catalogue courant
+
+- Lire `benchmarks/2026-10-26-catalogue-rapport.md`. `makeup-catalog-v1` : `packages/domain/catalog/makeup-catalog.v1.json`, schéma `packages/domain/schemas/makeup-catalog.v1.schema.json`, `parseCatalog()`/`kitFrom()` dans `packages/domain/src/catalog.ts`. Plus de produits codés en dur ; `PRODUCTS` = trousse par défaut.
+- La trousse par défaut doit rester identique à l’octet près aux anciens produits (test `HISTORICAL`). Ne pas modifier ni renommer un produit existant : ajouter une entrée. Un look garde ses produits ; le catalogue ne sert qu’aux nouvelles études.
+- `base`, `finish`, `coverage`, `kind`, `description` sont descriptifs ; seuls `family` et `parameters` pilotent les solveurs. Une nouvelle famille ou un gloss teinté exige un nouveau modèle versionné, pas une simple entrée.
+- La trousse ne change que sur une étude vide (`Studio.canChangeKit()`), au plus 6 produits. Préférence locale `makeup-lab.kit.v1`. La fenêtre « Composer la trousse » est un `<dialog>` modal ; ne pas fermer le dialogue dans le nettoyage d’effet (StrictMode).

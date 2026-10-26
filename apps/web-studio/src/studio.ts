@@ -1,7 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { float, smoothstep, texture, uniform, vec3 } from 'three/tsl';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { ATLAS, createFlowLook, filmLook, finiteBrushLook, pickupLook, setLookFlow, REGION_LABELS, type BrushMode, type BrushStroke, type CanonicalUV, type MakeupLook, type ToolCleanEvent } from '../../../packages/domain/src';
+import { ATLAS, createFlowLook, filmLook, finiteBrushLook, pickupLook, setLookFlow, REGION_LABELS, type BrushMode, type BrushStroke, type CanonicalUV, type CosmeticProduct, type MakeupLook, type ToolCleanEvent } from '../../../packages/domain/src';
 import { buildMask, parseCanonicalOBJ, regionAt, regionPolygons, type CanonicalFace } from '../../../packages/face-canonical/src/model';
 import { PaintAtlas } from '../../../packages/paint-engine/src/atlas';
 import { brushCapacity } from '../../../packages/paint-engine/src/brush-transfer';
@@ -46,6 +46,8 @@ export interface StudioSnapshot {
   faceProfile: FaceProfile; canUndoFace: boolean; canRedoFace: boolean;
   /** Region under the pointer for the selected product, null outside the face or in rotation. */
   hover: { label: string; allowed: boolean } | null;
+  /** Empty study with no redo: the kit can be replaced without losing anything. */
+  canChangeKit: boolean;
 }
 export const INITIAL_SNAPSHOT: StudioSnapshot = {
   ready: false, busy: false, error: null, backend: 'Initialisation', compute: { status: 'unavailable', detail: 'Test en attente.' }, region: 'Survolez une joue', uv: null,
@@ -60,6 +62,7 @@ export const INITIAL_SNAPSHOT: StudioSnapshot = {
   blenderReserve: 0, blenderRemoved: 0,
   faceProfile: neutralFaceProfile(), canUndoFace: false, canRedoFace: false,
   hover: null,
+  canChangeKit: true,
 };
 
 export class Studio {
@@ -672,6 +675,22 @@ export class Studio {
     }
     this.replayPaint(); this.dirty = true;
   }
+  /** True when nothing would be lost by replacing the look: no gesture, clean or redo action. */
+  canChangeKit() {
+    return this.look.strokes.length === 0 && !this.redoStack.length && !(this.look.schemaVersion === '0.5.0' && this.look.toolCleanEvents.length);
+  }
+  /** Starts a fresh study with another kit. Only on an empty study: saved products are never rewritten. */
+  async setKit(products: CosmeticProduct[]) {
+    if (!this.snapshot.ready || this.snapshot.error || this.ioLocks) return;
+    if (!this.canChangeKit()) throw new Error('Effacez l’étude avant de changer de trousse.');
+    const flow = flowEnabled(flowEvents(this.look), 'simulation' in this.look ? this.look.simulation.tick : 0);
+    const look = setLookFlow(createFlowLook(products), flow);
+    look.title = this.look.title;
+    for (const product of look.products) look.brushReserves[product.id] = this.options.brushLoad ?? .65;
+    this.highlightKey = '';
+    await this.load(look);
+    this.updateHighlightMask(); this.emit();
+  }
   /**
    * Yields to input and rendering between bounded replay chunks. While visible, a timer leaves
    * the GPU time to drain: posted tasks saturated its queue and stretched frames to 83 ms.
@@ -826,6 +845,7 @@ export class Studio {
     this.look = filmLook(this.look); this.simulationPlaying = !this.simulationPlaying; this.simulationFrame = 0; this.emit();
   }
   getLayers() { return this.look.layers; }
+  getProducts() { return structuredClone(this.look.products); }
   toggleLayer(id: string) { const layer = this.look.layers.find(l => l.id === id); if (layer) layer.visible = !layer.visible; if (this.gpu) this.gpuRevision++; this.dirty = true; }
   screenshot() { this.lighting!.render(); return this.renderer.domElement.toDataURL('image/png'); }
   diagnostics() { return { ...this.snapshot, gpuInspectionPending: !!this.gpu && (this.inspectionPending || this.inspectedRevision !== this.gpuRevision),
@@ -844,6 +864,7 @@ export class Studio {
     this.snapshot.skinDetailsAvailable = this.surface?.skinDetailsAvailable ?? false;
     this.snapshot.skinDetailsEnabled = this.snapshot.skinDetailsAvailable && (this.options.skinDetails ?? true);
     this.snapshot.busy = this.ioLocks > 0;
+    this.snapshot.canChangeKit = this.canChangeKit();
     this.snapshot.simulationTick = 'simulation' in this.look ? this.look.simulation.tick : 0;
     this.snapshot.simulationPlaying = 'simulation' in this.look && this.simulationPlaying;
     this.snapshot.surfaceFlowEnabled = flowEnabled(flowEvents(this.look), this.snapshot.simulationTick);

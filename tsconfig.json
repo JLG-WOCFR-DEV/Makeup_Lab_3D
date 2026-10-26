@@ -48,6 +48,7 @@
     "scripts/hair-proof.ts",
     "scripts/hair-motion-proof.ts",
     "scripts/normal-convention.ts",
-    "scripts/skin-proof.ts"
+    "scripts/skin-proof.ts",
+    "scripts/history-proof.ts"
   ]
 }

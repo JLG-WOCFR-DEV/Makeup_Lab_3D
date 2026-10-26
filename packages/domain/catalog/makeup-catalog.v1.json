@@ -1,0 +1,331 @@
+{
+  "catalogVersion": "makeup-catalog-v1",
+  "kitLimit": 6,
+  "defaultKit": [
+    "blush-rose",
+    "lipstick-carmin",
+    "gloss-clear"
+  ],
+  "entries": [
+    {
+      "product": {
+        "id": "blush-rose",
+        "label": "Blush · rose boisé",
+        "family": "powder",
+        "allowedRegions": [
+          "leftCheek",
+          "rightCheek"
+        ],
+        "parameters": {
+          "viscosity": 0,
+          "adhesion": 0.65,
+          "grain": 0.35,
+          "pigmentStrength": 0.8,
+          "spread": 0.6,
+          "wetness": 0,
+          "roughness": 0.8,
+          "specular": 0.2,
+          "opticalTintLinear": [
+            0.48,
+            0.07,
+            0.11
+          ],
+          "seed": 41
+        }
+      },
+      "kind": "Blush poudre",
+      "description": "Rose froid et doux, grain visible : se construit en couches légères.",
+      "base": "pressed-powder",
+      "finish": "matte",
+      "coverage": "buildable"
+    },
+    {
+      "product": {
+        "id": "blush-peche",
+        "label": "Blush · pêche lumineuse",
+        "family": "powder",
+        "allowedRegions": [
+          "leftCheek",
+          "rightCheek"
+        ],
+        "parameters": {
+          "viscosity": 0,
+          "adhesion": 0.6,
+          "grain": 0.3,
+          "pigmentStrength": 0.7,
+          "spread": 0.65,
+          "wetness": 0,
+          "roughness": 0.78,
+          "specular": 0.22,
+          "opticalTintLinear": [
+            0.672,
+            0.216,
+            0.138
+          ],
+          "seed": 53
+        }
+      },
+      "kind": "Blush poudre",
+      "description": "Pêche chaude et diffuse, plus étalable et moins pigmentée que le rose.",
+      "base": "pressed-powder",
+      "finish": "satin",
+      "coverage": "sheer"
+    },
+    {
+      "product": {
+        "id": "blush-prune",
+        "label": "Blush · prune profonde",
+        "family": "powder",
+        "allowedRegions": [
+          "leftCheek",
+          "rightCheek"
+        ],
+        "parameters": {
+          "viscosity": 0,
+          "adhesion": 0.7,
+          "grain": 0.4,
+          "pigmentStrength": 0.85,
+          "spread": 0.55,
+          "wetness": 0,
+          "roughness": 0.82,
+          "specular": 0.18,
+          "opticalTintLinear": [
+            0.287,
+            0.048,
+            0.098
+          ],
+          "seed": 67
+        }
+      },
+      "kind": "Blush poudre",
+      "description": "Prune intense et granuleuse : une main légère suffit.",
+      "base": "pressed-powder",
+      "finish": "matte",
+      "coverage": "buildable"
+    },
+    {
+      "product": {
+        "id": "poudre-bronzante",
+        "label": "Poudre · bronzante ambrée",
+        "family": "powder",
+        "allowedRegions": [
+          "leftCheek",
+          "rightCheek"
+        ],
+        "parameters": {
+          "viscosity": 0,
+          "adhesion": 0.6,
+          "grain": 0.45,
+          "pigmentStrength": 0.6,
+          "spread": 0.7,
+          "wetness": 0,
+          "roughness": 0.85,
+          "specular": 0.15,
+          "opticalTintLinear": [
+            0.402,
+            0.162,
+            0.084
+          ],
+          "seed": 73
+        }
+      },
+      "kind": "Poudre bronzante",
+      "description": "Brun chaud très étalable, pour réchauffer le haut des joues.",
+      "base": "pressed-powder",
+      "finish": "matte",
+      "coverage": "sheer"
+    },
+    {
+      "product": {
+        "id": "lipstick-carmin",
+        "label": "Rouge · carmin",
+        "family": "cream",
+        "allowedRegions": [
+          "upperLip",
+          "lowerLip"
+        ],
+        "parameters": {
+          "viscosity": 0.8,
+          "adhesion": 0.9,
+          "grain": 0,
+          "pigmentStrength": 0.95,
+          "spread": 0.3,
+          "wetness": 0.3,
+          "roughness": 0.4,
+          "specular": 0.45,
+          "opticalTintLinear": [
+            0.38,
+            0.018,
+            0.035
+          ],
+          "seed": 92
+        }
+      },
+      "kind": "Rouge crème",
+      "description": "Rouge carmin dense et lisse, légèrement satiné.",
+      "base": "wax-oil",
+      "finish": "satin",
+      "coverage": "opaque"
+    },
+    {
+      "product": {
+        "id": "rouge-nude",
+        "label": "Rouge · nude rosé",
+        "family": "cream",
+        "allowedRegions": [
+          "upperLip",
+          "lowerLip"
+        ],
+        "parameters": {
+          "viscosity": 0.75,
+          "adhesion": 0.85,
+          "grain": 0,
+          "pigmentStrength": 0.8,
+          "spread": 0.35,
+          "wetness": 0.3,
+          "roughness": 0.45,
+          "specular": 0.4,
+          "opticalTintLinear": [
+            0.445,
+            0.15,
+            0.127
+          ],
+          "seed": 101
+        }
+      },
+      "kind": "Rouge crème",
+      "description": "Nude rosé proche de la lèvre, pour s’exercer aux contours.",
+      "base": "wax-oil",
+      "finish": "satin",
+      "coverage": "buildable"
+    },
+    {
+      "product": {
+        "id": "rouge-framboise",
+        "label": "Rouge · framboise",
+        "family": "cream",
+        "allowedRegions": [
+          "upperLip",
+          "lowerLip"
+        ],
+        "parameters": {
+          "viscosity": 0.78,
+          "adhesion": 0.9,
+          "grain": 0,
+          "pigmentStrength": 0.92,
+          "spread": 0.3,
+          "wetness": 0.32,
+          "roughness": 0.38,
+          "specular": 0.5,
+          "opticalTintLinear": [
+            0.402,
+            0.014,
+            0.068
+          ],
+          "seed": 113
+        }
+      },
+      "kind": "Rouge crème",
+      "description": "Framboise vive, un peu plus brillante que le carmin.",
+      "base": "wax-oil",
+      "finish": "satin",
+      "coverage": "opaque"
+    },
+    {
+      "product": {
+        "id": "rouge-brique-mat",
+        "label": "Rouge · brique mat",
+        "family": "cream",
+        "allowedRegions": [
+          "upperLip",
+          "lowerLip"
+        ],
+        "parameters": {
+          "viscosity": 0.9,
+          "adhesion": 0.95,
+          "grain": 0,
+          "pigmentStrength": 0.95,
+          "spread": 0.2,
+          "wetness": 0.18,
+          "roughness": 0.72,
+          "specular": 0.2,
+          "opticalTintLinear": [
+            0.305,
+            0.034,
+            0.021
+          ],
+          "seed": 127
+        }
+      },
+      "kind": "Rouge mat",
+      "description": "Brique très couvrant, peu de véhicule : sèche vite et s’étale peu.",
+      "base": "wax-oil",
+      "finish": "matte",
+      "coverage": "opaque"
+    },
+    {
+      "product": {
+        "id": "gloss-clear",
+        "label": "Gloss · transparent",
+        "family": "gloss",
+        "allowedRegions": [
+          "upperLip",
+          "lowerLip"
+        ],
+        "parameters": {
+          "viscosity": 0.4,
+          "adhesion": 0.8,
+          "grain": 0,
+          "pigmentStrength": 0,
+          "spread": 0.5,
+          "wetness": 0.9,
+          "roughness": 0.12,
+          "specular": 0.9,
+          "opticalTintLinear": [
+            1,
+            1,
+            1
+          ],
+          "seed": 17
+        }
+      },
+      "kind": "Gloss transparent",
+      "description": "Film incolore et humide : le reflet se superpose à la couleur.",
+      "base": "oil-polymer",
+      "finish": "shiny",
+      "coverage": "sheer"
+    },
+    {
+      "product": {
+        "id": "baume-transparent",
+        "label": "Baume · transparent",
+        "family": "gloss",
+        "allowedRegions": [
+          "upperLip",
+          "lowerLip"
+        ],
+        "parameters": {
+          "viscosity": 0.65,
+          "adhesion": 0.85,
+          "grain": 0,
+          "pigmentStrength": 0,
+          "spread": 0.4,
+          "wetness": 0.7,
+          "roughness": 0.22,
+          "specular": 0.7,
+          "opticalTintLinear": [
+            1,
+            1,
+            1
+          ],
+          "seed": 131
+        }
+      },
+      "kind": "Baume à lèvres",
+      "description": "Plus épais et moins brillant que le gloss, il s’étale lentement.",
+      "base": "oil-polymer",
+      "finish": "shiny",
+      "coverage": "sheer"
+    }
+  ]
+}

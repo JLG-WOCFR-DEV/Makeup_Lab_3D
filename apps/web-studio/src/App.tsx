@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Brush, CircleHelp, Eye, Focus, Hand, Maximize2, Minimize2, Paintbrush, Redo2, RotateCcw, Sparkles, Undo2, X } from 'lucide-react';
-import { PRODUCTS } from '../../../packages/domain/src';
+import { CATALOG, PRODUCTS, kitFrom } from '../../../packages/domain/src';
 import { INITIAL_SNAPSHOT, Studio, type StudioOptions, type StudioSnapshot, type Tool } from './studio';
 import { StudioInspector } from './StudioInspector';
 import { StudioDiagnostics } from './StudioDiagnostics';
@@ -15,6 +15,8 @@ import { preferredHairMotion } from './hair-motion';
 import { preferredLighting } from './lighting';
 import { SHORTCUTS, TOOL_KEYS, nextView, shortcutAction, stepRadius, type ViewAngle } from './shortcuts';
 import { FocusPalette } from './FocusPalette';
+import { KitEditor } from './KitEditor';
+import { isDefaultKit, preferredKit, productKind, productSwatch, rememberKit } from './kit';
 import './style.css';
 
 function lightingOptions() {
@@ -41,6 +43,7 @@ export default function App() {
   const [help, setHelp] = useState(false);
   const [products, setProducts] = useState(PRODUCTS);
   const [focus, setFocus] = useState(false);
+  const [kitOpen, setKitOpen] = useState(false);
   const [viewAngle, setViewAngle] = useState<ViewAngle>('front');
   // Keyboard handlers are bound once and read the latest state from here.
   const latest = useRef({ options, products, ready: false, viewAngle });
@@ -53,15 +56,25 @@ export default function App() {
     if (import.meta.env.DEV) window.__makeupLab = instance;
     void instance.init().then(async () => {
       if (!instance.diagnostics().ready) return;
+      let restored = false;
       try {
         await instance.withProjectIO(async () => {
           const saved = await restoreLocalProject(); if (!saved || cancelled) return;
+          restored = true;
           await instance.loadProject(saved.project); if (cancelled) return;
           setProducts(saved.project.look.products);
           setOptions(previous => ({ ...previous, productId: saved.project.look.products[0]!.id }));
           setNotice(saved.legacy ? 'Votre ancien look JSON a été restauré. Enregistrer conservera aussi ses champs.' : 'Votre étude et ses champs enregistrés ont été restaurés.');
         });
       } catch { if (!cancelled) setNotice('Le brouillon local ne peut pas être restauré. Vous pouvez importer un autre look.'); }
+      // A restored study keeps its own products; otherwise a new study starts with the remembered kit.
+      const kit = preferredKit();
+      if (!restored && !cancelled && !isDefaultKit(kit) && instance.canChangeKit()) {
+        try {
+          const kitProducts = kitFrom(CATALOG, kit); await instance.setKit(kitProducts); if (cancelled) return;
+          setProducts(instance.getProducts()); setOptions(previous => ({ ...previous, productId: kitProducts[0]!.id }));
+        } catch { /* keep the default kit */ }
+      }
     });
     return () => { cancelled = true; delete window.__makeupLab; instance.dispose(); studio.current = null; };
   }, []);
@@ -109,6 +122,15 @@ export default function App() {
 
   const patchOptions = (patch: Partial<StudioOptions>) => setOptions(previous => ({ ...previous, ...patch }));
   const chooseTool = (tool: Tool) => patchOptions({ tool, before: false, view: 'material' });
+  const applyKit = async (ids: string[]) => {
+    try {
+      await studio.current?.setKit(kitFrom(CATALOG, ids));
+      const kit = studio.current?.getProducts() ?? products;
+      rememberKit(ids); setProducts(kit); patchOptions({ productId: kit[0]!.id, tool: 'deposit', before: false, view: 'material', radius: kit[0]!.family === 'powder' ? .045 : .018 });
+      setLayerVersion(v => v + 1); setKitOpen(false);
+      setNotice(`Nouvelle étude avec ${kit.length} produit${kit.length > 1 ? 's' : ''}. Touches 1 à ${kit.length} pour les choisir.`);
+    } catch (error) { setNotice(`Trousse inchangée : ${error instanceof Error ? error.message : String(error)}`); }
+  };
   const reset = () => { studio.current?.clear(); patchOptions({ before: false }); setNotice('Tous les gestes ont été effacés. Le fichier enregistré reste disponible.'); };
   const changeAvatar = async (avatar: StudioSnapshot['avatar']) => {
     setNotice('Préparation du visage. Votre maquillage est conservé.');
@@ -136,14 +158,16 @@ export default function App() {
     <main className="studio-layout">
       <aside className="products-panel" aria-label="Produits et outils">
         <div className="panel-heading"><Paintbrush size={17} /><h2>La trousse</h2></div>
-        <p className="panel-intro">Trois matières, trois façons de poser la lumière.</p>
+        <p className="panel-intro">{products.length} produit{products.length > 1 ? 's' : ''} : poudres pour les joues, rouges et gloss pour les lèvres.</p>
         <div className="product-list" role="group" aria-label="Choisir un produit">
           {products.map(product => <button key={product.id} disabled={!ready} className={`product ${product.id === options.productId ? 'selected' : ''}`} aria-pressed={product.id === options.productId} onClick={() => patchOptions({ productId: product.id, tool: 'deposit', before: false, view: 'material', radius: product.family === 'powder' ? .045 : .018 })}>
-            <span className={`product-swatch swatch-${product.family}`} aria-hidden="true">{product.family === 'gloss' && <Sparkles size={18} />}</span>
-            <span><strong>{{ powder: 'Blush poudre', cream: 'Rouge crème', gloss: 'Gloss transparent' }[product.family]}</strong><small>{product.label}</small></span>
+            <span className={`product-swatch swatch-${product.family}`} style={{ background: productSwatch(product) }} aria-hidden="true">{product.family === 'gloss' && <Sparkles size={18} />}</span>
+            <span><strong>{productKind(product)}</strong><small>{product.label}</small></span>
             {product.id === options.productId && <span className="selection-mark" aria-hidden="true" />}
           </button>)}
         </div>
+        <button className="text-button kit-button" onClick={() => setKitOpen(open => !open)} aria-expanded={kitOpen} aria-controls="kit-editor"><Paintbrush size={15} />Composer la trousse</button>
+        {kitOpen && <KitEditor products={products} canChange={snapshot.canChangeKit} busy={!ready} onApply={ids => { void applyKit(ids); }} onClose={() => setKitOpen(false)} />}
         <section className="tools-section">
           <h3>Le geste</h3>
           <div className="tool-grid" role="group" aria-label="Mode du pinceau">
@@ -161,7 +185,7 @@ export default function App() {
         <SimulationControls ready={ready} snapshot={snapshot} onToggle={() => studio.current?.toggleSimulation()}
           onAdvance={() => { void studio.current?.advanceSimulation(30).catch(error => setNotice(`Évolution interrompue : ${error instanceof Error ? error.message : String(error)}`)); }}
           onFlow={enabled => { void studio.current?.setSurfaceFlow(enabled).catch(error => setNotice(`Étalement indisponible : ${error instanceof Error ? error.message : String(error)}`)); }} />
-        <div className="material-note"><span className={`tiny-swatch swatch-${selectedProduct.family}`} /><p>{selectedProduct.family === 'powder' ? 'Dépôt diffus et granuleux. L’estompe redistribue le pigment.' : selectedProduct.family === 'cream' ? 'Dépôt dense et plus lisse. Appliquez ensuite le gloss pour ajouter du reflet.' : 'Film transparent : le reflet se superpose à la couleur du rouge.'}</p></div>
+        <div className="material-note"><span className={`tiny-swatch swatch-${selectedProduct.family}`} style={{ background: productSwatch(selectedProduct) }} /><p>{selectedProduct.family === 'powder' ? 'Dépôt diffus et granuleux. L’estompe redistribue le pigment.' : selectedProduct.family === 'cream' ? 'Dépôt dense et plus lisse. Appliquez ensuite le gloss pour ajouter du reflet.' : 'Film transparent : le reflet se superpose à la couleur du rouge.'}</p></div>
         <button className="text-button help-button" onClick={() => setHelp(v => !v)} aria-expanded={help} aria-controls="studio-help"><CircleHelp size={16} />Prendre en main le studio</button>
       </aside>
 

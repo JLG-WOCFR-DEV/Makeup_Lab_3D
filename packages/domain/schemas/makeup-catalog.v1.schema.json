@@ -1,0 +1,210 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://makeuplab.local/schemas/makeup-catalog-v1.json",
+  "title": "Catalogue de produits Makeup Lab v1",
+  "description": "Produits génériques, sans marque. `product` est recopié tel quel dans un MakeupLook ; les autres champs sont descriptifs et ne pilotent pas la physique.",
+  "type": "object",
+  "required": [
+    "catalogVersion",
+    "kitLimit",
+    "defaultKit",
+    "entries"
+  ],
+  "properties": {
+    "catalogVersion": {
+      "const": "makeup-catalog-v1"
+    },
+    "kitLimit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9
+    },
+    "defaultKit": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/id"
+      },
+      "uniqueItems": true
+    },
+    "entries": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 64,
+      "items": {
+        "$ref": "#/$defs/entry"
+      }
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]{1,40}$"
+    },
+    "n01": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "region": {
+      "enum": [
+        "leftCheek",
+        "rightCheek",
+        "upperLip",
+        "lowerLip"
+      ]
+    },
+    "entry": {
+      "type": "object",
+      "required": [
+        "product",
+        "kind",
+        "description",
+        "base",
+        "finish",
+        "coverage"
+      ],
+      "properties": {
+        "product": {
+          "$ref": "#/$defs/product"
+        },
+        "kind": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "base": {
+          "enum": [
+            "pressed-powder",
+            "wax-oil",
+            "oil-polymer"
+          ]
+        },
+        "finish": {
+          "enum": [
+            "matte",
+            "satin",
+            "shiny"
+          ]
+        },
+        "coverage": {
+          "enum": [
+            "sheer",
+            "buildable",
+            "opaque"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "product": {
+      "type": "object",
+      "required": [
+        "id",
+        "label",
+        "family",
+        "parameters",
+        "allowedRegions"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "family": {
+          "enum": [
+            "powder",
+            "cream",
+            "gloss"
+          ]
+        },
+        "parameters": {
+          "$ref": "#/$defs/params"
+        },
+        "allowedRegions": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/region"
+          },
+          "uniqueItems": true
+        }
+      },
+      "additionalProperties": false
+    },
+    "params": {
+      "type": "object",
+      "required": [
+        "viscosity",
+        "adhesion",
+        "grain",
+        "pigmentStrength",
+        "spread",
+        "wetness",
+        "roughness",
+        "specular",
+        "opticalTintLinear",
+        "seed"
+      ],
+      "properties": {
+        "viscosity": {
+          "$ref": "#/$defs/n01"
+        },
+        "adhesion": {
+          "$ref": "#/$defs/n01"
+        },
+        "grain": {
+          "$ref": "#/$defs/n01"
+        },
+        "pigmentStrength": {
+          "$ref": "#/$defs/n01"
+        },
+        "spread": {
+          "$ref": "#/$defs/n01"
+        },
+        "wetness": {
+          "$ref": "#/$defs/n01"
+        },
+        "roughness": {
+          "$ref": "#/$defs/n01"
+        },
+        "specular": {
+          "$ref": "#/$defs/n01"
+        },
+        "opticalTintLinear": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "$ref": "#/$defs/n01"
+            },
+            {
+              "$ref": "#/$defs/n01"
+            },
+            {
+              "$ref": "#/$defs/n01"
+            }
+          ],
+          "items": false,
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "seed": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

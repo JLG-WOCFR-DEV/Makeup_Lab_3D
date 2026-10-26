@@ -2,6 +2,7 @@ import { Brush, Focus, Hand, Minimize2, RotateCcw, Sparkles } from 'lucide-react
 import type { CosmeticProduct } from '../../../packages/domain/src';
 import type { StudioOptions, Tool } from './studio';
 import { TOOL_KEYS } from './shortcuts';
+import { productSwatch } from './kit';
 
 interface Props {
   ready: boolean; products: CosmeticProduct[]; options: StudioOptions;
@@ -14,7 +15,7 @@ export function FocusPalette({ ready, products, options, onProduct, onTool, onEx
   return <div className="focus-palette" role="toolbar" aria-label="Trousse compacte">
     <div className="focus-group" role="group" aria-label="Produit">
       {products.map((product, index) => <button key={product.id} disabled={!ready} aria-pressed={product.id === options.productId} title={`${product.label} (${index + 1})`}
-        aria-label={product.label} className={`focus-swatch swatch-${product.family} ${product.id === options.productId ? 'selected' : ''}`} onClick={() => onProduct(product.id)}>
+        aria-label={product.label} className={`focus-swatch swatch-${product.family} ${product.id === options.productId ? 'selected' : ''}`} style={{ background: productSwatch(product) }} onClick={() => onProduct(product.id)}>
         {product.family === 'gloss' && <Sparkles size={14} />}
       </button>)}
     </div>

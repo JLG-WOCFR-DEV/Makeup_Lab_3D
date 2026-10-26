@@ -19,6 +19,11 @@ Le clic droit, Espace maintenu ou deux doigts font tourner le visage sans change
 d’outil. Au survol, la zone autorisée pour le produit s’éclaire. Raccourcis : `?`
 pour l’aide, F pour le mode focus. Lire `benchmarks/2026-10-25-ergonomie-rapport.md`.
 
+« Composer la trousse » choisit de 1 à 6 produits génériques dans le catalogue
+`makeup-catalog-v1` (dix produits : poudres, rouges, gloss), sur une étude vide.
+Une étude enregistrée garde ses propres produits. Lire
+`benchmarks/2026-10-26-catalogue-rapport.md`.
+
 ## Ouvrir le studio
 
 Adresse locale : **http://127.0.0.1:5194/**.

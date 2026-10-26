@@ -6,6 +6,7 @@ import flowSchema from '../schemas/makeup-look.v0.4.schema.json';
 import pickupSchema from '../schemas/makeup-look.v0.5.schema.json';
 import type { CosmeticProduct, FaceRegion } from '../../../02_DOSSIER_TECHNIQUE/contracts/domain';
 import type { MakeupLook, FiniteBrushLook, LegacyLook, FilmLook, FlowLook, PickupLook, BrushStroke } from './types';
+import { defaultKit } from './catalog';
 export type * from '../../../02_DOSSIER_TECHNIQUE/contracts/domain';
 export type { MakeupLook, BrushStroke, BrushSample, FiniteBrushLook, FilmLook, FlowLook, FlowEvent, PickupLook, ToolCleanEvent } from './types';
 
@@ -19,18 +20,14 @@ export const REGION_LABELS: Record<FaceRegion, string> = {
   lowerLip: 'Lèvre inférieure', leftEyelid: 'Paupière gauche', rightEyelid: 'Paupière droite',
 };
 
-export const PRODUCTS: CosmeticProduct[] = [
-  { id: 'blush-rose', label: 'Blush · rose boisé', family: 'powder', allowedRegions: ['leftCheek', 'rightCheek'],
-    parameters: { viscosity: 0, adhesion: .65, grain: .35, pigmentStrength: .8, spread: .6, wetness: 0, roughness: .8, specular: .2, opticalTintLinear: [.48, .07, .11], seed: 41 } },
-  { id: 'lipstick-carmin', label: 'Rouge · carmin', family: 'cream', allowedRegions: ['upperLip', 'lowerLip'],
-    parameters: { viscosity: .8, adhesion: .9, grain: 0, pigmentStrength: .95, spread: .3, wetness: .3, roughness: .4, specular: .45, opticalTintLinear: [.38, .018, .035], seed: 92 } },
-  { id: 'gloss-clear', label: 'Gloss · transparent', family: 'gloss', allowedRegions: ['upperLip', 'lowerLip'],
-    parameters: { viscosity: .4, adhesion: .8, grain: 0, pigmentStrength: 0, spread: .5, wetness: .9, roughness: .12, specular: .9, opticalTintLinear: [1, 1, 1], seed: 17 } },
-];
+/** Default kit of makeup-catalog-v1; kept as a constant for older callers and harnesses. */
+export const PRODUCTS: CosmeticProduct[] = defaultKit();
+export { CATALOG, catalogEntry, defaultKit, kitFrom, parseCatalog, BASE_LABELS, COVERAGE_LABELS, FINISH_LABELS, MAX_LOOK_LAYERS, type CatalogEntry, type ProductCatalog } from './catalog';
 
-export function createLook(): LegacyLook {
+/** A new look copies its kit; layers are product × allowed region, in kit order. */
+export function createLook(products: CosmeticProduct[] = PRODUCTS): LegacyLook {
   return { schemaVersion: '0.1.0', id: crypto.randomUUID(), title: 'Étude de maquillage', createdAt: new Date().toISOString(),
-    atlas: { ...ATLAS }, products: structuredClone(PRODUCTS), layers: PRODUCTS.flatMap((p, order) => p.allowedRegions.map(region => ({
+    atlas: { ...ATLAS }, products: structuredClone(products), layers: products.flatMap((p, order) => p.allowedRegions.map(region => ({
       id: `${p.id}-${region}`, productId: p.id, label: `${p.label} / ${REGION_LABELS[region]}`, region, visible: true, opacity: 1, order,
     }))), strokes: [], checkpoints: [], metadata: { notes: 'P0 : dépôt surfacique expérimental, champs normalisés sans calibration physique.' } };
 }
@@ -43,13 +40,13 @@ export function finiteBrushLook(look: MakeupLook, fill = .65): FiniteBrushLook |
     brushReserves: Object.fromEntries(look.products.map(product => [product.id, fill])) };
 }
 
-export function createFiniteLook(): FiniteBrushLook { return finiteBrushLook(createLook()); }
+export function createFiniteLook(products?: CosmeticProduct[]): FiniteBrushLook { return finiteBrushLook(createLook(products)); }
 export function filmLook(look: LegacyLook | FiniteBrushLook | FilmLook): FilmLook;
 export function filmLook(look: MakeupLook): FilmLook | FlowLook | PickupLook;
 export function filmLook(look: MakeupLook): FilmLook | FlowLook | PickupLook {
   return 'simulation' in look ? look : { ...finiteBrushLook(look), schemaVersion: '0.3.0', simulation: { model: 'surface-film-v1', tick: 0 } };
 }
-export function createFilmLook(): FilmLook { return filmLook(createFiniteLook()); }
+export function createFilmLook(products?: CosmeticProduct[]): FilmLook { return filmLook(createFiniteLook(products)); }
 export function setLookFlow(look: LegacyLook | FiniteBrushLook | FilmLook | FlowLook, enabled: boolean): FlowLook;
 export function setLookFlow(look: PickupLook, enabled: boolean): PickupLook;
 export function setLookFlow(look: MakeupLook, enabled: boolean): FlowLook | PickupLook;
@@ -63,13 +60,13 @@ export function setLookFlow(look: MakeupLook, enabled: boolean): FlowLook | Pick
   if (events.length > 100) throw new Error('Limite de cent changements d’étalement atteinte.');
   return next;
 }
-export function createFlowLook(): FlowLook { return setLookFlow(createFilmLook(), true); }
+export function createFlowLook(products?: CosmeticProduct[]): FlowLook { return setLookFlow(createFilmLook(products), true); }
 export function pickupLook(look: MakeupLook): PickupLook {
   if (look.schemaVersion === '0.5.0') return look;
   const prepared = look.schemaVersion === '0.4.0' ? look : setLookFlow(look, false);
   return { ...prepared, schemaVersion: '0.5.0', toolCleanEvents: [] };
 }
-export function createPickupLook(): PickupLook { return pickupLook(createFlowLook()); }
+export function createPickupLook(products?: CosmeticProduct[]): PickupLook { return pickupLook(createFlowLook(products)); }
 
 const ajv = new Ajv2020({ allErrors: true });
 ajv.addFormat('date-time', (s: string) => /^\d{4}-\d\d-\d\dT/.test(s) && Number.isFinite(Date.parse(s)));
