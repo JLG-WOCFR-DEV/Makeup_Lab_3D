@@ -3,17 +3,34 @@ from pathlib import Path
 from datetime import datetime, timezone
 import hashlib
 import json
+import os
 import unreal
 
 root = Path(__file__).resolve().parents[1]
-destination = root / 'assets-source/metahuman/hair-cards-20261024'
-destination.mkdir(parents=True, exist_ok=True)
 base = '/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair'
-styles = {'bob': 'Hair_S_BobLayered', 'waves': 'Hair_M_Layered', 'bun': 'Hair_S_Updo'}
+# Batches are additive: a new batch never rewrites the qualified files of an older one.
+BATCHES = {
+    '20261024': {'styles': {'bob': 'Hair_S_BobLayered', 'waves': 'Hair_M_Layered', 'bun': 'Hair_S_Updo'},
+                 'lods': [0], 'report': 'hair-export.json'},
+    '20261026': {'styles': {
+        'pixie': 'Hair_S_Pixie', 'coils': 'Hair_S_Coil', 'cornrows': 'Hair_S_Cornrows',
+        'ponytail': 'Hair_S_LowPonytail', 'updo-braids': 'Hair_S_UpdoBraids', 'updo-buns': 'Hair_S_UpdoBuns',
+        'bob-bangs': 'Hair_M_BobBangs', 'bob-curly': 'Hair_M_BobCurly', 'side-fringe': 'Hair_M_SideSweptFringe',
+        'braids': 'Hair_M_TwistedBraids', 'long-straight': 'Hair_L_Straight', 'long-bangs': 'Hair_L_StraightBangs',
+        'long-messy': 'Hair_L_MessyClumps', 'long-afro': 'Hair_L_AfroCurly'},
+        'lods': [0, 1], 'report': 'hair-export-20261026.json'},
+}
+batch_id = os.environ.get('MAKEUP_HAIR_BATCH', '20261024')
+batch = BATCHES[batch_id]
+styles = batch['styles']
+destination = root / f'assets-source/metahuman/hair-cards-{batch_id}'
+destination.mkdir(parents=True, exist_ok=True)
 report = {'saved': False, 'source': 'Epic MetaHuman Creator Core Data / UE 5.8.4',
-          'cloud_requested': False, 'styles': {}}
+          'cloud_requested': False, 'batch': batch_id, 'styles': {}}
 
 def export(asset, path, exporter, options=None):
+    if batch_id != '20261024' and path.exists():
+        raise RuntimeError('Fichier déjà exporté, non écrasé : ' + str(path))
     task = unreal.AssetExportTask()
     task.object = asset
     task.filename = str(path)
@@ -50,12 +67,16 @@ try:
         options.bake_material_inputs = unreal.FbxMaterialBakeMode.DISABLED
         options.level_of_detail = False
         options.collision = False
-        for group in range(4):
-            asset_path = f'{base}/{name}/{name}_CardsMesh_Group{group}_LOD0'
-            if not unreal.EditorAssetLibrary.does_asset_exist(asset_path):
-                continue
-            mesh = unreal.load_asset(asset_path)
-            record['meshes'].append(export(mesh, destination / f'{style}-group{group}.fbx', unreal.StaticMeshExporterFBX(), options))
+        for lod in batch['lods']:
+            for group in range(4):
+                asset_path = f'{base}/{name}/{name}_CardsMesh_Group{group}_LOD{lod}'
+                if not unreal.EditorAssetLibrary.does_asset_exist(asset_path):
+                    continue
+                mesh = unreal.load_asset(asset_path)
+                suffix = '' if lod == 0 else f'-lod{lod}'
+                exported = export(mesh, destination / f'{style}-group{group}{suffix}.fbx', unreal.StaticMeshExporterFBX(), options)
+                exported['lod'] = lod
+                record['meshes'].append(exported)
         if not record['meshes']:
             raise RuntimeError('Aucun maillage de mèches : ' + name)
         for suffix in ['CardsAtlas_Attribute', 'CardsAtlas_Tangent']:
@@ -72,5 +93,5 @@ except Exception as error:
     raise
 finally:
     report['completed_at'] = datetime.now(timezone.utc).isoformat()
-    name = 'hair-export.json' if report['saved'] else 'hair-export-failure.json'
+    name = batch['report'] if report['saved'] else batch['report'].replace('.json', '-failure.json')
     (root / 'pipeline/metahuman' / name).write_text(json.dumps(report, indent=2) + '\n')

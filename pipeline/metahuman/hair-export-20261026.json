@@ -1,0 +1,1598 @@
+{
+  "saved": true,
+  "source": "Epic MetaHuman Creator Core Data / UE 5.8.4",
+  "cloud_requested": false,
+  "batch": "20261026",
+  "styles": {
+    "pixie": {
+      "name": "Hair_S_Pixie",
+      "meshes": [
+        {
+          "asset": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_Pixie/Hair_S_Pixie_CardsMesh_Group0_LOD0.Hair_S_Pixie_CardsMesh_Group0_LOD0",
+          "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/hair-cards-20261026/pixie-group0.fbx",
+          "bytes": 3214976,
+          "sha256": "b246c6a12c0b48a4b4ba8bfcc14f1822f0133130a01de0a2ad22f7983181e7f5",
+          "lod": 0
+        },
+        {
+          "asset": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_Pixie/Hair_S_Pixie_CardsMesh_Group0_LOD1.Hair_S_Pixie_CardsMesh_Group0_LOD1",
+          "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/hair-cards-20261026/pixie-group0-lod1.fbx",
+          "bytes": 1952192,
+          "sha256": "6fbd123d084d47c14056ad62fa54df89c96a85b2846288822f51b257f93b1f91",
+          "lod": 1
+        }
+      ],
+      "textures": [
+        {
+          "asset": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_Pixie/Hair_S_Pixie_CardsAtlas_Attribute.Hair_S_Pixie_CardsAtlas_Attribute",
+          "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/hair-cards-20261026/pixie-CardsAtlas_Attribute.png",
+          "bytes": 18559197,
+          "sha256": "507483ed33cfd181cc0a4cf9aa31a08ada2d60c9bc8cfb00104f59edac8984dc",
+          "srgb": false
+        },
+        {
+          "asset": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_Pixie/Hair_S_Pixie_CardsAtlas_Tangent.Hair_S_Pixie_CardsAtlas_Tangent",
+          "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/hair-cards-20261026/pixie-CardsAtlas_Tangent.png",
+          "bytes": 352139,
+          "sha256": "206a80bc8af2b432a261c05fb0c069d4567b8d5cd57924cafeb1486a4eef2730",
+          "srgb": false
+        }
+      ],
+      "cards": [
+        {
+          "group": 0,
+          "lod": 0,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_Pixie/Hair_S_Pixie_CardsAtlas_Tangent.Hair_S_Pixie_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_Pixie/Hair_S_Pixie_CardsAtlas_Attribute.Hair_S_Pixie_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 0,
+          "lod": 1,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_Pixie/Hair_S_Pixie_CardsAtlas_Tangent.Hair_S_Pixie_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_Pixie/Hair_S_Pixie_CardsAtlas_Attribute.Hair_S_Pixie_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 0,
+          "lod": 2,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_Pixie/Hair_S_Pixie_CardsAtlas_Tangent.Hair_S_Pixie_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_Pixie/Hair_S_Pixie_CardsAtlas_Attribute.Hair_S_Pixie_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 0,
+          "lod": 3,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_Pixie/Hair_S_Pixie_CardsAtlas_Tangent.Hair_S_Pixie_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_Pixie/Hair_S_Pixie_CardsAtlas_Attribute.Hair_S_Pixie_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 0,
+          "lod": 4,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_Pixie/Hair_S_Pixie_CardsAtlas_Tangent.Hair_S_Pixie_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_Pixie/Hair_S_Pixie_CardsAtlas_Attribute.Hair_S_Pixie_CardsAtlas_Attribute",
+            null
+          ]
+        }
+      ]
+    },
+    "coils": {
+      "name": "Hair_S_Coil",
+      "meshes": [
+        {
+          "asset": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_Coil/Hair_S_Coil_CardsMesh_Group0_LOD0.Hair_S_Coil_CardsMesh_Group0_LOD0",
+          "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/hair-cards-20261026/coils-group0.fbx",
+          "bytes": 2747568,
+          "sha256": "097aecfdbdff1d7ca121796301fcf53012ff03a30e38b666ba1004442310d413",
+          "lod": 0
+        },
+        {
+          "asset": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_Coil/Hair_S_Coil_CardsMesh_Group0_LOD1.Hair_S_Coil_CardsMesh_Group0_LOD1",
+          "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/hair-cards-20261026/coils-group0-lod1.fbx",
+          "bytes": 1451168,
+          "sha256": "dad1246ac453093fd54dbcdb4c33f40f096b25a76fcfc5297d5f6ef0ad712be2",
+          "lod": 1
+        }
+      ],
+      "textures": [
+        {
+          "asset": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_Coil/Hair_S_Coil_CardsAtlas_Attribute.Hair_S_Coil_CardsAtlas_Attribute",
+          "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/hair-cards-20261026/coils-CardsAtlas_Attribute.png",
+          "bytes": 24774976,
+          "sha256": "65ffff38be167662e697df15983c3c4b6818a8406d5565a5226e5dbba7389df6",
+          "srgb": false
+        },
+        {
+          "asset": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_Coil/Hair_S_Coil_CardsAtlas_Tangent.Hair_S_Coil_CardsAtlas_Tangent",
+          "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/hair-cards-20261026/coils-CardsAtlas_Tangent.png",
+          "bytes": 615266,
+          "sha256": "d00670108d058121d1e23a8834b0a5a0f049ca529a1b95ef520b4cde69186ebb",
+          "srgb": false
+        }
+      ],
+      "cards": [
+        {
+          "group": 0,
+          "lod": 0,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_Coil/Hair_S_Coil_CardsAtlas_Tangent.Hair_S_Coil_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_Coil/Hair_S_Coil_CardsAtlas_Attribute.Hair_S_Coil_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 0,
+          "lod": 1,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_Coil/Hair_S_Coil_CardsAtlas_Tangent.Hair_S_Coil_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_Coil/Hair_S_Coil_CardsAtlas_Attribute.Hair_S_Coil_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 0,
+          "lod": 2,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_Coil/Hair_S_Coil_CardsAtlas_Tangent.Hair_S_Coil_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_Coil/Hair_S_Coil_CardsAtlas_Attribute.Hair_S_Coil_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 0,
+          "lod": 3,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_Coil/Hair_S_Coil_CardsAtlas_Tangent.Hair_S_Coil_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_Coil/Hair_S_Coil_CardsAtlas_Attribute.Hair_S_Coil_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 0,
+          "lod": 4,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_Coil/Hair_S_Coil_CardsAtlas_Tangent.Hair_S_Coil_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_Coil/Hair_S_Coil_CardsAtlas_Attribute.Hair_S_Coil_CardsAtlas_Attribute",
+            null
+          ]
+        }
+      ]
+    },
+    "cornrows": {
+      "name": "Hair_S_Cornrows",
+      "meshes": [
+        {
+          "asset": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_Cornrows/Hair_S_Cornrows_CardsMesh_Group0_LOD0.Hair_S_Cornrows_CardsMesh_Group0_LOD0",
+          "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/hair-cards-20261026/cornrows-group0.fbx",
+          "bytes": 5869360,
+          "sha256": "d851a87f3507c9f86eca6dfff210d6b27d7d3719db8f60c800b16147e45d8eba",
+          "lod": 0
+        },
+        {
+          "asset": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_Cornrows/Hair_S_Cornrows_CardsMesh_Group0_LOD1.Hair_S_Cornrows_CardsMesh_Group0_LOD1",
+          "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/hair-cards-20261026/cornrows-group0-lod1.fbx",
+          "bytes": 4594672,
+          "sha256": "52d75ff91e2c27da212c46c49638e2bdcbd5badfd6970cc153ef7210e90b8f72",
+          "lod": 1
+        }
+      ],
+      "textures": [
+        {
+          "asset": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_Cornrows/Hair_S_Cornrows_CardsAtlas_Attribute.Hair_S_Cornrows_CardsAtlas_Attribute",
+          "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/hair-cards-20261026/cornrows-CardsAtlas_Attribute.png",
+          "bytes": 20903454,
+          "sha256": "497bcbd1463b03b440ecdebe569b32901efa2bc9adbe62c517370095fc1c7fff",
+          "srgb": false
+        },
+        {
+          "asset": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_Cornrows/Hair_S_Cornrows_CardsAtlas_Tangent.Hair_S_Cornrows_CardsAtlas_Tangent",
+          "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/hair-cards-20261026/cornrows-CardsAtlas_Tangent.png",
+          "bytes": 335515,
+          "sha256": "9fd17ef17303e9f00a4bedb2b8fab17f6dafd70f4c59681954d12d5ad9691214",
+          "srgb": false
+        }
+      ],
+      "cards": [
+        {
+          "group": 0,
+          "lod": 0,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_Cornrows/Hair_S_Cornrows_CardsAtlas_Tangent.Hair_S_Cornrows_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_Cornrows/Hair_S_Cornrows_CardsAtlas_Attribute.Hair_S_Cornrows_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 0,
+          "lod": 1,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_Cornrows/Hair_S_Cornrows_CardsAtlas_Tangent.Hair_S_Cornrows_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_Cornrows/Hair_S_Cornrows_CardsAtlas_Attribute.Hair_S_Cornrows_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 0,
+          "lod": 2,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_Cornrows/Hair_S_Cornrows_CardsAtlas_Tangent.Hair_S_Cornrows_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_Cornrows/Hair_S_Cornrows_CardsAtlas_Attribute.Hair_S_Cornrows_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 0,
+          "lod": 3,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_Cornrows/Hair_S_Cornrows_CardsAtlas_Tangent.Hair_S_Cornrows_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_Cornrows/Hair_S_Cornrows_CardsAtlas_Attribute.Hair_S_Cornrows_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 0,
+          "lod": 4,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_Cornrows/Hair_S_Cornrows_CardsAtlas_Tangent.Hair_S_Cornrows_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_Cornrows/Hair_S_Cornrows_CardsAtlas_Attribute.Hair_S_Cornrows_CardsAtlas_Attribute",
+            null
+          ]
+        }
+      ]
+    },
+    "ponytail": {
+      "name": "Hair_S_LowPonytail",
+      "meshes": [
+        {
+          "asset": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_LowPonytail/Hair_S_LowPonytail_CardsMesh_Group0_LOD0.Hair_S_LowPonytail_CardsMesh_Group0_LOD0",
+          "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/hair-cards-20261026/ponytail-group0.fbx",
+          "bytes": 3149664,
+          "sha256": "1cfb5282ed1d2e077b9ada8c18c22ab7fa2fcdabf2088131b7497c13097f2ff2",
+          "lod": 0
+        },
+        {
+          "asset": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_LowPonytail/Hair_S_LowPonytail_CardsMesh_Group0_LOD1.Hair_S_LowPonytail_CardsMesh_Group0_LOD1",
+          "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/hair-cards-20261026/ponytail-group0-lod1.fbx",
+          "bytes": 1773856,
+          "sha256": "8bde41aca27bdae76c6abd5e3dd7867c6c3a11db16d9fec573e13cc7c021948d",
+          "lod": 1
+        }
+      ],
+      "textures": [
+        {
+          "asset": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_LowPonytail/Hair_S_LowPonytail_CardsAtlas_Attribute.Hair_S_LowPonytail_CardsAtlas_Attribute",
+          "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/hair-cards-20261026/ponytail-CardsAtlas_Attribute.png",
+          "bytes": 19893883,
+          "sha256": "6f21fdf8a0f50b6794f88880145eb4270cafd72eefa7872a71414f4deab1d95c",
+          "srgb": false
+        },
+        {
+          "asset": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_LowPonytail/Hair_S_LowPonytail_CardsAtlas_Tangent.Hair_S_LowPonytail_CardsAtlas_Tangent",
+          "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/hair-cards-20261026/ponytail-CardsAtlas_Tangent.png",
+          "bytes": 337413,
+          "sha256": "0ac5ef56a8f1d0249ea4fdbbeb8712fc8928ae28484652e823fe9da053ddece3",
+          "srgb": false
+        }
+      ],
+      "cards": [
+        {
+          "group": 0,
+          "lod": 0,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_LowPonytail/Hair_S_LowPonytail_CardsAtlas_Tangent.Hair_S_LowPonytail_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_LowPonytail/Hair_S_LowPonytail_CardsAtlas_Attribute.Hair_S_LowPonytail_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 0,
+          "lod": 1,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_LowPonytail/Hair_S_LowPonytail_CardsAtlas_Tangent.Hair_S_LowPonytail_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_LowPonytail/Hair_S_LowPonytail_CardsAtlas_Attribute.Hair_S_LowPonytail_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 0,
+          "lod": 2,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_LowPonytail/Hair_S_LowPonytail_CardsAtlas_Tangent.Hair_S_LowPonytail_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_LowPonytail/Hair_S_LowPonytail_CardsAtlas_Attribute.Hair_S_LowPonytail_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 0,
+          "lod": 3,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_LowPonytail/Hair_S_LowPonytail_CardsAtlas_Tangent.Hair_S_LowPonytail_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_LowPonytail/Hair_S_LowPonytail_CardsAtlas_Attribute.Hair_S_LowPonytail_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 0,
+          "lod": 4,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_LowPonytail/Hair_S_LowPonytail_CardsAtlas_Tangent.Hair_S_LowPonytail_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_LowPonytail/Hair_S_LowPonytail_CardsAtlas_Attribute.Hair_S_LowPonytail_CardsAtlas_Attribute",
+            null
+          ]
+        }
+      ]
+    },
+    "updo-braids": {
+      "name": "Hair_S_UpdoBraids",
+      "meshes": [
+        {
+          "asset": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_UpdoBraids/Hair_S_UpdoBraids_CardsMesh_Group0_LOD0.Hair_S_UpdoBraids_CardsMesh_Group0_LOD0",
+          "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/hair-cards-20261026/updo-braids-group0.fbx",
+          "bytes": 3502720,
+          "sha256": "64f27264bb5a1bf569ed69adf4f5248aba85a66abe6cc2dbce9f11cf67055159",
+          "lod": 0
+        },
+        {
+          "asset": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_UpdoBraids/Hair_S_UpdoBraids_CardsMesh_Group1_LOD0.Hair_S_UpdoBraids_CardsMesh_Group1_LOD0",
+          "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/hair-cards-20261026/updo-braids-group1.fbx",
+          "bytes": 325312,
+          "sha256": "f3e5e0bfe87513c33937cbfbd39787734a7878129773a8d05b1276f4a3d445c9",
+          "lod": 0
+        },
+        {
+          "asset": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_UpdoBraids/Hair_S_UpdoBraids_CardsMesh_Group0_LOD1.Hair_S_UpdoBraids_CardsMesh_Group0_LOD1",
+          "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/hair-cards-20261026/updo-braids-group0-lod1.fbx",
+          "bytes": 2006640,
+          "sha256": "35c046ffdcdce345886204290acd293c463085ea32e7d9fefdeeadf866b2fb5c",
+          "lod": 1
+        },
+        {
+          "asset": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_UpdoBraids/Hair_S_UpdoBraids_CardsMesh_Group1_LOD1.Hair_S_UpdoBraids_CardsMesh_Group1_LOD1",
+          "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/hair-cards-20261026/updo-braids-group1-lod1.fbx",
+          "bytes": 148960,
+          "sha256": "1eaec95eec75ebdb836dbc180a6427eedf295b6b04ad1195089f46f047db2af7",
+          "lod": 1
+        }
+      ],
+      "textures": [
+        {
+          "asset": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_UpdoBraids/Hair_S_UpdoBraids_CardsAtlas_Attribute.Hair_S_UpdoBraids_CardsAtlas_Attribute",
+          "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/hair-cards-20261026/updo-braids-CardsAtlas_Attribute.png",
+          "bytes": 22961442,
+          "sha256": "fe36ea6e300d287f55ab937a900e0b870f4b7028a434a72d5c7d61c7db980341",
+          "srgb": false
+        },
+        {
+          "asset": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_UpdoBraids/Hair_S_UpdoBraids_CardsAtlas_Tangent.Hair_S_UpdoBraids_CardsAtlas_Tangent",
+          "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/hair-cards-20261026/updo-braids-CardsAtlas_Tangent.png",
+          "bytes": 445800,
+          "sha256": "368156925d8848b11fbd39ca157e686a01758921d066f587f6ce95ab71a0e0f9",
+          "srgb": false
+        }
+      ],
+      "cards": [
+        {
+          "group": 0,
+          "lod": 0,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_UpdoBraids/Hair_S_UpdoBraids_CardsAtlas_Tangent.Hair_S_UpdoBraids_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_UpdoBraids/Hair_S_UpdoBraids_CardsAtlas_Attribute.Hair_S_UpdoBraids_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 0,
+          "lod": 1,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_UpdoBraids/Hair_S_UpdoBraids_CardsAtlas_Tangent.Hair_S_UpdoBraids_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_UpdoBraids/Hair_S_UpdoBraids_CardsAtlas_Attribute.Hair_S_UpdoBraids_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 0,
+          "lod": 2,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_UpdoBraids/Hair_S_UpdoBraids_CardsAtlas_Tangent.Hair_S_UpdoBraids_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_UpdoBraids/Hair_S_UpdoBraids_CardsAtlas_Attribute.Hair_S_UpdoBraids_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 0,
+          "lod": 3,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_UpdoBraids/Hair_S_UpdoBraids_CardsAtlas_Tangent.Hair_S_UpdoBraids_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_UpdoBraids/Hair_S_UpdoBraids_CardsAtlas_Attribute.Hair_S_UpdoBraids_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 0,
+          "lod": 4,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_UpdoBraids/Hair_S_UpdoBraids_CardsAtlas_Tangent.Hair_S_UpdoBraids_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_UpdoBraids/Hair_S_UpdoBraids_CardsAtlas_Attribute.Hair_S_UpdoBraids_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 1,
+          "lod": 0,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_UpdoBraids/Hair_S_UpdoBraids_CardsAtlas_Tangent.Hair_S_UpdoBraids_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_UpdoBraids/Hair_S_UpdoBraids_CardsAtlas_Attribute.Hair_S_UpdoBraids_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 1,
+          "lod": 1,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_UpdoBraids/Hair_S_UpdoBraids_CardsAtlas_Tangent.Hair_S_UpdoBraids_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_UpdoBraids/Hair_S_UpdoBraids_CardsAtlas_Attribute.Hair_S_UpdoBraids_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 1,
+          "lod": 2,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_UpdoBraids/Hair_S_UpdoBraids_CardsAtlas_Tangent.Hair_S_UpdoBraids_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_UpdoBraids/Hair_S_UpdoBraids_CardsAtlas_Attribute.Hair_S_UpdoBraids_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 1,
+          "lod": 3,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_UpdoBraids/Hair_S_UpdoBraids_CardsAtlas_Tangent.Hair_S_UpdoBraids_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_UpdoBraids/Hair_S_UpdoBraids_CardsAtlas_Attribute.Hair_S_UpdoBraids_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 1,
+          "lod": 4,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_UpdoBraids/Hair_S_UpdoBraids_CardsAtlas_Tangent.Hair_S_UpdoBraids_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_UpdoBraids/Hair_S_UpdoBraids_CardsAtlas_Attribute.Hair_S_UpdoBraids_CardsAtlas_Attribute",
+            null
+          ]
+        }
+      ]
+    },
+    "updo-buns": {
+      "name": "Hair_S_UpdoBuns",
+      "meshes": [
+        {
+          "asset": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_UpdoBuns/Hair_S_UpdoBuns_CardsMesh_Group0_LOD0.Hair_S_UpdoBuns_CardsMesh_Group0_LOD0",
+          "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/hair-cards-20261026/updo-buns-group0.fbx",
+          "bytes": 4416416,
+          "sha256": "7e224d87402e66b6b8db2122329a3e48909d9e6dfa98c84bf9ada052f8044541",
+          "lod": 0
+        },
+        {
+          "asset": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_UpdoBuns/Hair_S_UpdoBuns_CardsMesh_Group0_LOD1.Hair_S_UpdoBuns_CardsMesh_Group0_LOD1",
+          "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/hair-cards-20261026/updo-buns-group0-lod1.fbx",
+          "bytes": 2187120,
+          "sha256": "7fdaf21ce86d569d8d082a692c730a9d91503e4f57bfb7c452d86acf4103f10e",
+          "lod": 1
+        }
+      ],
+      "textures": [
+        {
+          "asset": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_UpdoBuns/Hair_S_UpdoBuns_CardsAtlas_Attribute.Hair_S_UpdoBuns_CardsAtlas_Attribute",
+          "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/hair-cards-20261026/updo-buns-CardsAtlas_Attribute.png",
+          "bytes": 16843696,
+          "sha256": "5b94db124992abb927bac92e134772a3b0b93efd352b3e12859d21c310fc8508",
+          "srgb": false
+        },
+        {
+          "asset": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_UpdoBuns/Hair_S_UpdoBuns_CardsAtlas_Tangent.Hair_S_UpdoBuns_CardsAtlas_Tangent",
+          "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/hair-cards-20261026/updo-buns-CardsAtlas_Tangent.png",
+          "bytes": 321250,
+          "sha256": "328af0e868ba3f00d2871625a9dfe15031610834cdfc2fa916cbf507839c4ac9",
+          "srgb": false
+        }
+      ],
+      "cards": [
+        {
+          "group": 0,
+          "lod": 0,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_UpdoBuns/Hair_S_UpdoBuns_CardsAtlas_Tangent.Hair_S_UpdoBuns_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_UpdoBuns/Hair_S_UpdoBuns_CardsAtlas_Attribute.Hair_S_UpdoBuns_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 0,
+          "lod": 1,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_UpdoBuns/Hair_S_UpdoBuns_CardsAtlas_Tangent.Hair_S_UpdoBuns_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_UpdoBuns/Hair_S_UpdoBuns_CardsAtlas_Attribute.Hair_S_UpdoBuns_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 0,
+          "lod": 2,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_UpdoBuns/Hair_S_UpdoBuns_CardsAtlas_Tangent.Hair_S_UpdoBuns_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_UpdoBuns/Hair_S_UpdoBuns_CardsAtlas_Attribute.Hair_S_UpdoBuns_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 0,
+          "lod": 3,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_UpdoBuns/Hair_S_UpdoBuns_CardsAtlas_Tangent.Hair_S_UpdoBuns_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_UpdoBuns/Hair_S_UpdoBuns_CardsAtlas_Attribute.Hair_S_UpdoBuns_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 0,
+          "lod": 4,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_UpdoBuns/Hair_S_UpdoBuns_CardsAtlas_Tangent.Hair_S_UpdoBuns_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_UpdoBuns/Hair_S_UpdoBuns_CardsAtlas_Attribute.Hair_S_UpdoBuns_CardsAtlas_Attribute",
+            null
+          ]
+        }
+      ]
+    },
+    "bob-bangs": {
+      "name": "Hair_M_BobBangs",
+      "meshes": [
+        {
+          "asset": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_M_BobBangs/Hair_M_BobBangs_CardsMesh_Group0_LOD0.Hair_M_BobBangs_CardsMesh_Group0_LOD0",
+          "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/hair-cards-20261026/bob-bangs-group0.fbx",
+          "bytes": 3121648,
+          "sha256": "96990666b368e2f4a63c2a627c538732615e54c151945ace13e6b9f434b2e625",
+          "lod": 0
+        },
+        {
+          "asset": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_M_BobBangs/Hair_M_BobBangs_CardsMesh_Group0_LOD1.Hair_M_BobBangs_CardsMesh_Group0_LOD1",
+          "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/hair-cards-20261026/bob-bangs-group0-lod1.fbx",
+          "bytes": 1647072,
+          "sha256": "81ead38839e737e3425dd68b7eb7ed2ea651e59033ad1e94bb24a97d5d7b45ac",
+          "lod": 1
+        }
+      ],
+      "textures": [
+        {
+          "asset": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_M_BobBangs/Hair_M_BobBangs_CardsAtlas_Attribute.Hair_M_BobBangs_CardsAtlas_Attribute",
+          "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/hair-cards-20261026/bob-bangs-CardsAtlas_Attribute.png",
+          "bytes": 21488390,
+          "sha256": "5e5a5dfbd67c65bfb541eab7558e1c9f1e356ad756cfc73a159c23aa3ee13537",
+          "srgb": false
+        },
+        {
+          "asset": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_M_BobBangs/Hair_M_BobBangs_CardsAtlas_Tangent.Hair_M_BobBangs_CardsAtlas_Tangent",
+          "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/hair-cards-20261026/bob-bangs-CardsAtlas_Tangent.png",
+          "bytes": 416380,
+          "sha256": "2fd4f29ee872ea04989e4a739a67be3d911384e4eb2543e6d3b0448a2f06a7f5",
+          "srgb": false
+        }
+      ],
+      "cards": [
+        {
+          "group": 0,
+          "lod": 0,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_M_BobBangs/Hair_M_BobBangs_CardsAtlas_Tangent.Hair_M_BobBangs_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_M_BobBangs/Hair_M_BobBangs_CardsAtlas_Attribute.Hair_M_BobBangs_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 0,
+          "lod": 1,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_M_BobBangs/Hair_M_BobBangs_CardsAtlas_Tangent.Hair_M_BobBangs_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_M_BobBangs/Hair_M_BobBangs_CardsAtlas_Attribute.Hair_M_BobBangs_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 0,
+          "lod": 2,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_M_BobBangs/Hair_M_BobBangs_CardsAtlas_Tangent.Hair_M_BobBangs_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_M_BobBangs/Hair_M_BobBangs_CardsAtlas_Attribute.Hair_M_BobBangs_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 0,
+          "lod": 3,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_M_BobBangs/Hair_M_BobBangs_CardsAtlas_Tangent.Hair_M_BobBangs_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_M_BobBangs/Hair_M_BobBangs_CardsAtlas_Attribute.Hair_M_BobBangs_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 0,
+          "lod": 4,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_M_BobBangs/Hair_M_BobBangs_CardsAtlas_Tangent.Hair_M_BobBangs_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_M_BobBangs/Hair_M_BobBangs_CardsAtlas_Attribute.Hair_M_BobBangs_CardsAtlas_Attribute",
+            null
+          ]
+        }
+      ]
+    },
+    "bob-curly": {
+      "name": "Hair_M_BobCurly",
+      "meshes": [
+        {
+          "asset": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_M_BobCurly/Hair_M_BobCurly_CardsMesh_Group0_LOD0.Hair_M_BobCurly_CardsMesh_Group0_LOD0",
+          "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/hair-cards-20261026/bob-curly-group0.fbx",
+          "bytes": 2773152,
+          "sha256": "fd5ef94b107b6abac55969630dbfbbf2cba2b8f43bb51809721e2a2a5b7e3590",
+          "lod": 0
+        },
+        {
+          "asset": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_M_BobCurly/Hair_M_BobCurly_CardsMesh_Group0_LOD1.Hair_M_BobCurly_CardsMesh_Group0_LOD1",
+          "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/hair-cards-20261026/bob-curly-group0-lod1.fbx",
+          "bytes": 1468608,
+          "sha256": "a55d1dc88e295f0ffe661222fcc530cfc8d69f900e071da60b3138e95f1782e9",
+          "lod": 1
+        }
+      ],
+      "textures": [
+        {
+          "asset": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_M_BobCurly/Hair_M_BobCurly_CardsAtlas_Attribute.Hair_M_BobCurly_CardsAtlas_Attribute",
+          "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/hair-cards-20261026/bob-curly-CardsAtlas_Attribute.png",
+          "bytes": 23794075,
+          "sha256": "95469d6c61eac9f6750d726add2fe3a1002c7f9443d388178e00ab67e3372cc0",
+          "srgb": false
+        },
+        {
+          "asset": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_M_BobCurly/Hair_M_BobCurly_CardsAtlas_Tangent.Hair_M_BobCurly_CardsAtlas_Tangent",
+          "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/hair-cards-20261026/bob-curly-CardsAtlas_Tangent.png",
+          "bytes": 445800,
+          "sha256": "368156925d8848b11fbd39ca157e686a01758921d066f587f6ce95ab71a0e0f9",
+          "srgb": false
+        }
+      ],
+      "cards": [
+        {
+          "group": 0,
+          "lod": 0,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_M_BobCurly/Hair_M_BobCurly_CardsAtlas_Tangent.Hair_M_BobCurly_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_M_BobCurly/Hair_M_BobCurly_CardsAtlas_Attribute.Hair_M_BobCurly_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 0,
+          "lod": 1,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_M_BobCurly/Hair_M_BobCurly_CardsAtlas_Tangent.Hair_M_BobCurly_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_M_BobCurly/Hair_M_BobCurly_CardsAtlas_Attribute.Hair_M_BobCurly_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 0,
+          "lod": 2,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_M_BobCurly/Hair_M_BobCurly_CardsAtlas_Tangent.Hair_M_BobCurly_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_M_BobCurly/Hair_M_BobCurly_CardsAtlas_Attribute.Hair_M_BobCurly_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 0,
+          "lod": 3,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_M_BobCurly/Hair_M_BobCurly_CardsAtlas_Tangent.Hair_M_BobCurly_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_M_BobCurly/Hair_M_BobCurly_CardsAtlas_Attribute.Hair_M_BobCurly_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 0,
+          "lod": 4,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_M_BobCurly/Hair_M_BobCurly_CardsAtlas_Tangent.Hair_M_BobCurly_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_M_BobCurly/Hair_M_BobCurly_CardsAtlas_Attribute.Hair_M_BobCurly_CardsAtlas_Attribute",
+            null
+          ]
+        }
+      ]
+    },
+    "side-fringe": {
+      "name": "Hair_M_SideSweptFringe",
+      "meshes": [
+        {
+          "asset": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_M_SideSweptFringe/Hair_M_SideSweptFringe_CardsMesh_Group0_LOD0.Hair_M_SideSweptFringe_CardsMesh_Group0_LOD0",
+          "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/hair-cards-20261026/side-fringe-group0.fbx",
+          "bytes": 2636992,
+          "sha256": "56d0e6ea1b8ea2b01c86511913f2504308e1f144f0f334e9dbc4248a2f3794da",
+          "lod": 0
+        },
+        {
+          "asset": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_M_SideSweptFringe/Hair_M_SideSweptFringe_CardsMesh_Group0_LOD1.Hair_M_SideSweptFringe_CardsMesh_Group0_LOD1",
+          "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/hair-cards-20261026/side-fringe-group0-lod1.fbx",
+          "bytes": 1593728,
+          "sha256": "080f104f979f4907cac2bd00d328390831bc75619b89ac5ca9fa86ab44b67bde",
+          "lod": 1
+        }
+      ],
+      "textures": [
+        {
+          "asset": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_M_SideSweptFringe/Hair_M_SideSweptFringe_CardsAtlas_Attribute.Hair_M_SideSweptFringe_CardsAtlas_Attribute",
+          "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/hair-cards-20261026/side-fringe-CardsAtlas_Attribute.png",
+          "bytes": 20598982,
+          "sha256": "7f114f82f1e920942a5194850a27b57f42f55b389b79bfef4b47e9f8636eef9a",
+          "srgb": false
+        },
+        {
+          "asset": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_M_SideSweptFringe/Hair_M_SideSweptFringe_CardsAtlas_Tangent.Hair_M_SideSweptFringe_CardsAtlas_Tangent",
+          "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/hair-cards-20261026/side-fringe-CardsAtlas_Tangent.png",
+          "bytes": 456133,
+          "sha256": "8cced4b60a2c0213a9e2febc1f90c9c893a04b66bc7c08d50a2e32b8e85c109d",
+          "srgb": false
+        }
+      ],
+      "cards": [
+        {
+          "group": 0,
+          "lod": 0,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_M_SideSweptFringe/Hair_M_SideSweptFringe_CardsAtlas_Tangent.Hair_M_SideSweptFringe_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_M_SideSweptFringe/Hair_M_SideSweptFringe_CardsAtlas_Attribute.Hair_M_SideSweptFringe_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 0,
+          "lod": 1,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_M_SideSweptFringe/Hair_M_SideSweptFringe_CardsAtlas_Tangent.Hair_M_SideSweptFringe_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_M_SideSweptFringe/Hair_M_SideSweptFringe_CardsAtlas_Attribute.Hair_M_SideSweptFringe_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 0,
+          "lod": 2,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_M_SideSweptFringe/Hair_M_SideSweptFringe_CardsAtlas_Tangent.Hair_M_SideSweptFringe_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_M_SideSweptFringe/Hair_M_SideSweptFringe_CardsAtlas_Attribute.Hair_M_SideSweptFringe_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 0,
+          "lod": 3,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_M_SideSweptFringe/Hair_M_SideSweptFringe_CardsAtlas_Tangent.Hair_M_SideSweptFringe_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_M_SideSweptFringe/Hair_M_SideSweptFringe_CardsAtlas_Attribute.Hair_M_SideSweptFringe_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 0,
+          "lod": 4,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_M_SideSweptFringe/Hair_M_SideSweptFringe_CardsAtlas_Tangent.Hair_M_SideSweptFringe_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_M_SideSweptFringe/Hair_M_SideSweptFringe_CardsAtlas_Attribute.Hair_M_SideSweptFringe_CardsAtlas_Attribute",
+            null
+          ]
+        }
+      ]
+    },
+    "braids": {
+      "name": "Hair_M_TwistedBraids",
+      "meshes": [
+        {
+          "asset": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_M_TwistedBraids/Hair_M_TwistedBraids_CardsMesh_Group0_LOD0.Hair_M_TwistedBraids_CardsMesh_Group0_LOD0",
+          "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/hair-cards-20261026/braids-group0.fbx",
+          "bytes": 1669888,
+          "sha256": "4f6357e317ded8d3d8a4e7dbe68e3932129e7a80fa5283fbcfb2b4d46598f8b3",
+          "lod": 0
+        },
+        {
+          "asset": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_M_TwistedBraids/Hair_M_TwistedBraids_CardsMesh_Group1_LOD0.Hair_M_TwistedBraids_CardsMesh_Group1_LOD0",
+          "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/hair-cards-20261026/braids-group1.fbx",
+          "bytes": 2962368,
+          "sha256": "ceb2eccd07a1509426186548f4e11b6cf31fdde7ae2eea6db0b66d35b0300740",
+          "lod": 0
+        },
+        {
+          "asset": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_M_TwistedBraids/Hair_M_TwistedBraids_CardsMesh_Group0_LOD1.Hair_M_TwistedBraids_CardsMesh_Group0_LOD1",
+          "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/hair-cards-20261026/braids-group0-lod1.fbx",
+          "bytes": 1231232,
+          "sha256": "c4441d0d4f893e2dd44ab414e1f3168ca44aca0f724a72ae7a2086cbe7625753",
+          "lod": 1
+        },
+        {
+          "asset": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_M_TwistedBraids/Hair_M_TwistedBraids_CardsMesh_Group1_LOD1.Hair_M_TwistedBraids_CardsMesh_Group1_LOD1",
+          "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/hair-cards-20261026/braids-group1-lod1.fbx",
+          "bytes": 1867232,
+          "sha256": "8eb90f0f61322223e5f74df11387596837a601b32e446388478ec2383351dd89",
+          "lod": 1
+        }
+      ],
+      "textures": [
+        {
+          "asset": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_M_TwistedBraids/Hair_M_TwistedBraids_CardsAtlas_Attribute.Hair_M_TwistedBraids_CardsAtlas_Attribute",
+          "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/hair-cards-20261026/braids-CardsAtlas_Attribute.png",
+          "bytes": 18813438,
+          "sha256": "b7a05451f14e97ef81531a124a00eaf97f4fde6001bf9f7f816e462e547db319",
+          "srgb": false
+        },
+        {
+          "asset": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_M_TwistedBraids/Hair_M_TwistedBraids_CardsAtlas_Tangent.Hair_M_TwistedBraids_CardsAtlas_Tangent",
+          "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/hair-cards-20261026/braids-CardsAtlas_Tangent.png",
+          "bytes": 23040622,
+          "sha256": "75023a0b829d5eb4a42bae3342101c440b2b1679bca6e7f2560115c187e0bfc4",
+          "srgb": false
+        }
+      ],
+      "cards": [
+        {
+          "group": 0,
+          "lod": 0,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_M_TwistedBraids/Hair_M_TwistedBraids_CardsAtlas_Tangent.Hair_M_TwistedBraids_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_M_TwistedBraids/Hair_M_TwistedBraids_CardsAtlas_Attribute.Hair_M_TwistedBraids_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 0,
+          "lod": 1,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_M_TwistedBraids/Hair_M_TwistedBraids_CardsAtlas_Tangent.Hair_M_TwistedBraids_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_M_TwistedBraids/Hair_M_TwistedBraids_CardsAtlas_Attribute.Hair_M_TwistedBraids_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 0,
+          "lod": 2,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_M_TwistedBraids/Hair_M_TwistedBraids_CardsAtlas_Tangent.Hair_M_TwistedBraids_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_M_TwistedBraids/Hair_M_TwistedBraids_CardsAtlas_Attribute.Hair_M_TwistedBraids_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 1,
+          "lod": 0,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_M_TwistedBraids/Hair_M_TwistedBraids_CardsAtlas_Tangent.Hair_M_TwistedBraids_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_M_TwistedBraids/Hair_M_TwistedBraids_CardsAtlas_Attribute.Hair_M_TwistedBraids_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 1,
+          "lod": 1,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_M_TwistedBraids/Hair_M_TwistedBraids_CardsAtlas_Tangent.Hair_M_TwistedBraids_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_M_TwistedBraids/Hair_M_TwistedBraids_CardsAtlas_Attribute.Hair_M_TwistedBraids_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 1,
+          "lod": 2,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_M_TwistedBraids/Hair_M_TwistedBraids_CardsAtlas_Tangent.Hair_M_TwistedBraids_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_M_TwistedBraids/Hair_M_TwistedBraids_CardsAtlas_Attribute.Hair_M_TwistedBraids_CardsAtlas_Attribute",
+            null
+          ]
+        }
+      ]
+    },
+    "long-straight": {
+      "name": "Hair_L_Straight",
+      "meshes": [
+        {
+          "asset": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_Straight/Hair_L_Straight_CardsMesh_Group0_LOD0.Hair_L_Straight_CardsMesh_Group0_LOD0",
+          "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/hair-cards-20261026/long-straight-group0.fbx",
+          "bytes": 1171888,
+          "sha256": "6a4079daa081e01cc7ea681cee5639d60c67bb00dadb43fdc14f0ccaf45342e7",
+          "lod": 0
+        },
+        {
+          "asset": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_Straight/Hair_L_Straight_CardsMesh_Group1_LOD0.Hair_L_Straight_CardsMesh_Group1_LOD0",
+          "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/hair-cards-20261026/long-straight-group1.fbx",
+          "bytes": 2095728,
+          "sha256": "9e190404f54993e796f85f79cf213005d17488e5287f50b9ed7b4feb6f635f3f",
+          "lod": 0
+        },
+        {
+          "asset": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_Straight/Hair_L_Straight_CardsMesh_Group0_LOD1.Hair_L_Straight_CardsMesh_Group0_LOD1",
+          "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/hair-cards-20261026/long-straight-group0-lod1.fbx",
+          "bytes": 727632,
+          "sha256": "1f3ace1db1157f9c5e7083247c27a0cba877f34046a1c2544c02d16356114441",
+          "lod": 1
+        },
+        {
+          "asset": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_Straight/Hair_L_Straight_CardsMesh_Group1_LOD1.Hair_L_Straight_CardsMesh_Group1_LOD1",
+          "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/hair-cards-20261026/long-straight-group1-lod1.fbx",
+          "bytes": 1207232,
+          "sha256": "9a3193f37ece30d936ed5df8b2c66ce47ec1a8681eaec87c4b7e3b76ab13c462",
+          "lod": 1
+        }
+      ],
+      "textures": [
+        {
+          "asset": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_Straight/Hair_L_Straight_CardsAtlas_Attribute.Hair_L_Straight_CardsAtlas_Attribute",
+          "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/hair-cards-20261026/long-straight-CardsAtlas_Attribute.png",
+          "bytes": 20273659,
+          "sha256": "5e9d6e2bc86af108575b85bb013799196db1900f190e4010c2ca4baa9ac90cb0",
+          "srgb": false
+        },
+        {
+          "asset": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_Straight/Hair_L_Straight_CardsAtlas_Tangent.Hair_L_Straight_CardsAtlas_Tangent",
+          "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/hair-cards-20261026/long-straight-CardsAtlas_Tangent.png",
+          "bytes": 334498,
+          "sha256": "72fa0b5ede2c15a0c81b80a44dee2f3453d864e4930e54d2e4240624777ea216",
+          "srgb": false
+        }
+      ],
+      "cards": [
+        {
+          "group": 0,
+          "lod": 0,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_Straight/Hair_L_Straight_CardsAtlas_Tangent.Hair_L_Straight_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_Straight/Hair_L_Straight_CardsAtlas_Attribute.Hair_L_Straight_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 0,
+          "lod": 1,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_Straight/Hair_L_Straight_CardsAtlas_Tangent.Hair_L_Straight_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_Straight/Hair_L_Straight_CardsAtlas_Attribute.Hair_L_Straight_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 0,
+          "lod": 2,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_Straight/Hair_L_Straight_CardsAtlas_Tangent.Hair_L_Straight_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_Straight/Hair_L_Straight_CardsAtlas_Attribute.Hair_L_Straight_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 0,
+          "lod": 3,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_Straight/Hair_L_Straight_CardsAtlas_Tangent.Hair_L_Straight_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_Straight/Hair_L_Straight_CardsAtlas_Attribute.Hair_L_Straight_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 0,
+          "lod": 4,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_Straight/Hair_L_Straight_CardsAtlas_Tangent.Hair_L_Straight_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_Straight/Hair_L_Straight_CardsAtlas_Attribute.Hair_L_Straight_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 1,
+          "lod": 0,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_Straight/Hair_L_Straight_CardsAtlas_Tangent.Hair_L_Straight_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_Straight/Hair_L_Straight_CardsAtlas_Attribute.Hair_L_Straight_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 1,
+          "lod": 1,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_Straight/Hair_L_Straight_CardsAtlas_Tangent.Hair_L_Straight_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_Straight/Hair_L_Straight_CardsAtlas_Attribute.Hair_L_Straight_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 1,
+          "lod": 2,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_Straight/Hair_L_Straight_CardsAtlas_Tangent.Hair_L_Straight_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_Straight/Hair_L_Straight_CardsAtlas_Attribute.Hair_L_Straight_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 1,
+          "lod": 3,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_Straight/Hair_L_Straight_CardsAtlas_Tangent.Hair_L_Straight_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_Straight/Hair_L_Straight_CardsAtlas_Attribute.Hair_L_Straight_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 1,
+          "lod": 4,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_Straight/Hair_L_Straight_CardsAtlas_Tangent.Hair_L_Straight_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_Straight/Hair_L_Straight_CardsAtlas_Attribute.Hair_L_Straight_CardsAtlas_Attribute",
+            null
+          ]
+        }
+      ]
+    },
+    "long-bangs": {
+      "name": "Hair_L_StraightBangs",
+      "meshes": [
+        {
+          "asset": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_StraightBangs/Hair_L_StraightBangs_CardsMesh_Group0_LOD0.Hair_L_StraightBangs_CardsMesh_Group0_LOD0",
+          "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/hair-cards-20261026/long-bangs-group0.fbx",
+          "bytes": 1984256,
+          "sha256": "8cfd55cb7c25459dcbd4a0933bdfb498aa365b429bdc620aa3ac666a7e6679c4",
+          "lod": 0
+        },
+        {
+          "asset": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_StraightBangs/Hair_L_StraightBangs_CardsMesh_Group1_LOD0.Hair_L_StraightBangs_CardsMesh_Group1_LOD0",
+          "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/hair-cards-20261026/long-bangs-group1.fbx",
+          "bytes": 1780880,
+          "sha256": "28b0c19fd1b72c5f90956d2721308d539bc0c2430fce2a3e157a9ef33051ca92",
+          "lod": 0
+        },
+        {
+          "asset": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_StraightBangs/Hair_L_StraightBangs_CardsMesh_Group0_LOD1.Hair_L_StraightBangs_CardsMesh_Group0_LOD1",
+          "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/hair-cards-20261026/long-bangs-group0-lod1.fbx",
+          "bytes": 1013824,
+          "sha256": "4f0327d60f435a0472b33c55d95a9009cc2e7c52efa66cfa3371457d010c63d3",
+          "lod": 1
+        },
+        {
+          "asset": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_StraightBangs/Hair_L_StraightBangs_CardsMesh_Group1_LOD1.Hair_L_StraightBangs_CardsMesh_Group1_LOD1",
+          "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/hair-cards-20261026/long-bangs-group1-lod1.fbx",
+          "bytes": 1088160,
+          "sha256": "0e65f2d705978d761ec4725935216d2bc05e8ffbd9ef59f8a2dea4f81f743f3c",
+          "lod": 1
+        }
+      ],
+      "textures": [
+        {
+          "asset": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_StraightBangs/Hair_L_StraightBangs_CardsAtlas_Attribute.Hair_L_StraightBangs_CardsAtlas_Attribute",
+          "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/hair-cards-20261026/long-bangs-CardsAtlas_Attribute.png",
+          "bytes": 20021820,
+          "sha256": "5204b764ecf4d5205b5f7d137855c619560869d3861dd455f8a38e8406274f50",
+          "srgb": false
+        },
+        {
+          "asset": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_StraightBangs/Hair_L_StraightBangs_CardsAtlas_Tangent.Hair_L_StraightBangs_CardsAtlas_Tangent",
+          "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/hair-cards-20261026/long-bangs-CardsAtlas_Tangent.png",
+          "bytes": 334498,
+          "sha256": "72fa0b5ede2c15a0c81b80a44dee2f3453d864e4930e54d2e4240624777ea216",
+          "srgb": false
+        }
+      ],
+      "cards": [
+        {
+          "group": 0,
+          "lod": 0,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_StraightBangs/Hair_L_StraightBangs_CardsAtlas_Tangent.Hair_L_StraightBangs_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_StraightBangs/Hair_L_StraightBangs_CardsAtlas_Attribute.Hair_L_StraightBangs_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 1,
+          "lod": 0,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_StraightBangs/Hair_L_StraightBangs_CardsAtlas_Tangent.Hair_L_StraightBangs_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_StraightBangs/Hair_L_StraightBangs_CardsAtlas_Attribute.Hair_L_StraightBangs_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 0,
+          "lod": 1,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_StraightBangs/Hair_L_StraightBangs_CardsAtlas_Tangent.Hair_L_StraightBangs_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_StraightBangs/Hair_L_StraightBangs_CardsAtlas_Attribute.Hair_L_StraightBangs_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 1,
+          "lod": 1,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_StraightBangs/Hair_L_StraightBangs_CardsAtlas_Tangent.Hair_L_StraightBangs_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_StraightBangs/Hair_L_StraightBangs_CardsAtlas_Attribute.Hair_L_StraightBangs_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 0,
+          "lod": 2,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_StraightBangs/Hair_L_StraightBangs_CardsAtlas_Tangent.Hair_L_StraightBangs_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_StraightBangs/Hair_L_StraightBangs_CardsAtlas_Attribute.Hair_L_StraightBangs_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 1,
+          "lod": 2,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_StraightBangs/Hair_L_StraightBangs_CardsAtlas_Tangent.Hair_L_StraightBangs_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_StraightBangs/Hair_L_StraightBangs_CardsAtlas_Attribute.Hair_L_StraightBangs_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 0,
+          "lod": 3,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_StraightBangs/Hair_L_StraightBangs_CardsAtlas_Tangent.Hair_L_StraightBangs_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_StraightBangs/Hair_L_StraightBangs_CardsAtlas_Attribute.Hair_L_StraightBangs_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 1,
+          "lod": 3,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_StraightBangs/Hair_L_StraightBangs_CardsAtlas_Tangent.Hair_L_StraightBangs_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_StraightBangs/Hair_L_StraightBangs_CardsAtlas_Attribute.Hair_L_StraightBangs_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 0,
+          "lod": 4,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_StraightBangs/Hair_L_StraightBangs_CardsAtlas_Tangent.Hair_L_StraightBangs_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_StraightBangs/Hair_L_StraightBangs_CardsAtlas_Attribute.Hair_L_StraightBangs_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 1,
+          "lod": 4,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_StraightBangs/Hair_L_StraightBangs_CardsAtlas_Tangent.Hair_L_StraightBangs_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_StraightBangs/Hair_L_StraightBangs_CardsAtlas_Attribute.Hair_L_StraightBangs_CardsAtlas_Attribute",
+            null
+          ]
+        }
+      ]
+    },
+    "long-messy": {
+      "name": "Hair_L_MessyClumps",
+      "meshes": [
+        {
+          "asset": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_MessyClumps/Hair_L_MessyClumps_CardsMesh_Group0_LOD0.Hair_L_MessyClumps_CardsMesh_Group0_LOD0",
+          "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/hair-cards-20261026/long-messy-group0.fbx",
+          "bytes": 1163600,
+          "sha256": "1357e4efe13543c913abaf018162cee3ca1957d25044cf3cb9a4003e7e6343f9",
+          "lod": 0
+        },
+        {
+          "asset": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_MessyClumps/Hair_L_MessyClumps_CardsMesh_Group1_LOD0.Hair_L_MessyClumps_CardsMesh_Group1_LOD0",
+          "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/hair-cards-20261026/long-messy-group1.fbx",
+          "bytes": 2452880,
+          "sha256": "1d7e51f1660d349faa2b79d3d85f70230d9974dce02b50c704936544803de77b",
+          "lod": 0
+        },
+        {
+          "asset": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_MessyClumps/Hair_L_MessyClumps_CardsMesh_Group0_LOD1.Hair_L_MessyClumps_CardsMesh_Group0_LOD1",
+          "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/hair-cards-20261026/long-messy-group0-lod1.fbx",
+          "bytes": 450944,
+          "sha256": "0b00cf2fd1529a0d7c706d8eff476bb389d26a526fb1bc466ee64d7716deb642",
+          "lod": 1
+        },
+        {
+          "asset": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_MessyClumps/Hair_L_MessyClumps_CardsMesh_Group1_LOD1.Hair_L_MessyClumps_CardsMesh_Group1_LOD1",
+          "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/hair-cards-20261026/long-messy-group1-lod1.fbx",
+          "bytes": 1389520,
+          "sha256": "652fc2184e214366bd52e0b2e4fc3cadadc4784b0ef2e279cf93a163030cc5b7",
+          "lod": 1
+        }
+      ],
+      "textures": [
+        {
+          "asset": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_MessyClumps/Hair_L_MessyClumps_CardsAtlas_Attribute.Hair_L_MessyClumps_CardsAtlas_Attribute",
+          "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/hair-cards-20261026/long-messy-CardsAtlas_Attribute.png",
+          "bytes": 22203247,
+          "sha256": "973d4d9daecbdfd5e98e33d982ca8e20364be9d008f7737d18b42c7123b427a8",
+          "srgb": false
+        },
+        {
+          "asset": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_MessyClumps/Hair_L_MessyClumps_CardsAtlas_Tangent.Hair_L_MessyClumps_CardsAtlas_Tangent",
+          "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/hair-cards-20261026/long-messy-CardsAtlas_Tangent.png",
+          "bytes": 527582,
+          "sha256": "f5493ce43abaf7d0d1d8cb34439f93412fa9be5dbe5c1af589e5ff5ab48a87eb",
+          "srgb": false
+        }
+      ],
+      "cards": [
+        {
+          "group": 0,
+          "lod": 0,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_MessyClumps/Hair_L_MessyClumps_CardsAtlas_Tangent.Hair_L_MessyClumps_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_MessyClumps/Hair_L_MessyClumps_CardsAtlas_Attribute.Hair_L_MessyClumps_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 0,
+          "lod": 1,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_MessyClumps/Hair_L_MessyClumps_CardsAtlas_Tangent.Hair_L_MessyClumps_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_MessyClumps/Hair_L_MessyClumps_CardsAtlas_Attribute.Hair_L_MessyClumps_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 0,
+          "lod": 2,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_MessyClumps/Hair_L_MessyClumps_CardsAtlas_Tangent.Hair_L_MessyClumps_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_MessyClumps/Hair_L_MessyClumps_CardsAtlas_Attribute.Hair_L_MessyClumps_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 0,
+          "lod": 3,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_MessyClumps/Hair_L_MessyClumps_CardsAtlas_Tangent.Hair_L_MessyClumps_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_MessyClumps/Hair_L_MessyClumps_CardsAtlas_Attribute.Hair_L_MessyClumps_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 0,
+          "lod": 4,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_MessyClumps/Hair_L_MessyClumps_CardsAtlas_Tangent.Hair_L_MessyClumps_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_MessyClumps/Hair_L_MessyClumps_CardsAtlas_Attribute.Hair_L_MessyClumps_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 1,
+          "lod": 0,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_MessyClumps/Hair_L_MessyClumps_CardsAtlas_Tangent.Hair_L_MessyClumps_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_MessyClumps/Hair_L_MessyClumps_CardsAtlas_Attribute.Hair_L_MessyClumps_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 1,
+          "lod": 1,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_MessyClumps/Hair_L_MessyClumps_CardsAtlas_Tangent.Hair_L_MessyClumps_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_MessyClumps/Hair_L_MessyClumps_CardsAtlas_Attribute.Hair_L_MessyClumps_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 1,
+          "lod": 2,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_MessyClumps/Hair_L_MessyClumps_CardsAtlas_Tangent.Hair_L_MessyClumps_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_MessyClumps/Hair_L_MessyClumps_CardsAtlas_Attribute.Hair_L_MessyClumps_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 1,
+          "lod": 3,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_MessyClumps/Hair_L_MessyClumps_CardsAtlas_Tangent.Hair_L_MessyClumps_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_MessyClumps/Hair_L_MessyClumps_CardsAtlas_Attribute.Hair_L_MessyClumps_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 1,
+          "lod": 4,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_MessyClumps/Hair_L_MessyClumps_CardsAtlas_Tangent.Hair_L_MessyClumps_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_MessyClumps/Hair_L_MessyClumps_CardsAtlas_Attribute.Hair_L_MessyClumps_CardsAtlas_Attribute",
+            null
+          ]
+        }
+      ]
+    },
+    "long-afro": {
+      "name": "Hair_L_AfroCurly",
+      "meshes": [
+        {
+          "asset": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_AfroCurly/Hair_L_AfroCurly_CardsMesh_Group0_LOD0.Hair_L_AfroCurly_CardsMesh_Group0_LOD0",
+          "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/hair-cards-20261026/long-afro-group0.fbx",
+          "bytes": 3251984,
+          "sha256": "cc24a264e2ef8f00db2d0206dc58ab63878cf8b76ffbd3dda8c49020ab835101",
+          "lod": 0
+        },
+        {
+          "asset": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_AfroCurly/Hair_L_AfroCurly_CardsMesh_Group0_LOD1.Hair_L_AfroCurly_CardsMesh_Group0_LOD1",
+          "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/hair-cards-20261026/long-afro-group0-lod1.fbx",
+          "bytes": 2431536,
+          "sha256": "bd22b862b4f36d1c140f3bf739417eede541c1582227443ba3b0f65865c899ee",
+          "lod": 1
+        }
+      ],
+      "textures": [
+        {
+          "asset": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_AfroCurly/Hair_L_AfroCurly_CardsAtlas_Attribute.Hair_L_AfroCurly_CardsAtlas_Attribute",
+          "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/hair-cards-20261026/long-afro-CardsAtlas_Attribute.png",
+          "bytes": 26679489,
+          "sha256": "f66b8fa61328663c246a24db4a33dd7403995910310c892230f57246a617a852",
+          "srgb": false
+        },
+        {
+          "asset": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_AfroCurly/Hair_L_AfroCurly_CardsAtlas_Tangent.Hair_L_AfroCurly_CardsAtlas_Tangent",
+          "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/hair-cards-20261026/long-afro-CardsAtlas_Tangent.png",
+          "bytes": 645741,
+          "sha256": "b969c58a551c37a6fe8e5b9dab4af7c410e36fc7afa4ae43da79752a14c1ba3d",
+          "srgb": false
+        }
+      ],
+      "cards": [
+        {
+          "group": 0,
+          "lod": 0,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_AfroCurly/Hair_L_AfroCurly_CardsAtlas_Tangent.Hair_L_AfroCurly_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_AfroCurly/Hair_L_AfroCurly_CardsAtlas_Attribute.Hair_L_AfroCurly_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 0,
+          "lod": 1,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_AfroCurly/Hair_L_AfroCurly_CardsAtlas_Tangent.Hair_L_AfroCurly_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_AfroCurly/Hair_L_AfroCurly_CardsAtlas_Attribute.Hair_L_AfroCurly_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 0,
+          "lod": 2,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_AfroCurly/Hair_L_AfroCurly_CardsAtlas_Tangent.Hair_L_AfroCurly_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_AfroCurly/Hair_L_AfroCurly_CardsAtlas_Attribute.Hair_L_AfroCurly_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 0,
+          "lod": 3,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_AfroCurly/Hair_L_AfroCurly_CardsAtlas_Tangent.Hair_L_AfroCurly_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_AfroCurly/Hair_L_AfroCurly_CardsAtlas_Attribute.Hair_L_AfroCurly_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 0,
+          "lod": 4,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_AfroCurly/Hair_L_AfroCurly_CardsAtlas_Tangent.Hair_L_AfroCurly_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_AfroCurly/Hair_L_AfroCurly_CardsAtlas_Attribute.Hair_L_AfroCurly_CardsAtlas_Attribute",
+            null
+          ]
+        }
+      ]
+    }
+  },
+  "completed_at": "2026-10-26T13:56:38.491507+00:00"
+}

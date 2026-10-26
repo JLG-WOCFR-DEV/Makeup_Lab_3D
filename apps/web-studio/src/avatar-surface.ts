@@ -2,7 +2,7 @@ import * as THREE from 'three/webgpu';
 import { float, mix, texture, uniform, uv, vec2, vec3 } from 'three/tsl';
 import { type CanonicalFace } from '../../../packages/face-canonical/src/model';
 import type { CanonicalUV } from '../../../packages/domain/src';
-import { loadHairLibrary, type AvatarHair, type HairLibrary, type HairStyleId } from './avatar-hair';
+import { HairLibrary, loadHairManifest, type AvatarHair, type HairStyleId } from './avatar-hair';
 import { FaceShape } from './face-shape';
 import { neutralFaceProfile, parseFaceProfile, type FaceProfile } from '../../../packages/domain/src/face-profile';
 import { SkinNodeMaterial, applySkinShading, type MakeupSkinInfluence } from './skin-shading';
@@ -15,13 +15,24 @@ export class AvatarSurface {
   readonly coordinates: THREE.Node<'vec2'>;
   private baseTriangles: number;
   private hair: AvatarHair | null = null;
+  private wantedHair: HairStyleId = 'none';
+  private hairJob: Promise<void> | null = null;
+  private disposed = false;
+  /** Last failed style load, cleared by the next request. */
+  hairError: string | null = null;
+  /** Called when an asynchronous hair load ends, shown or failed. */
+  onHairChange: (() => void) | null = null;
   private shape: FaceShape | null = null;
   private profile = neutralFaceProfile();
   get faceProfile() { return structuredClone(this.profile); }
   get shapeBytes() { return this.shape?.bytes ?? 0; }
   get triangles() { return this.baseTriangles + this.hairTriangles; }
   get hairTriangles() { return this.hair?.triangles ?? 0; }
-  readonly bytes: number;
+  /** Style on screen: the previous one stays visible while the requested one loads. */
+  get hairStyle(): HairStyleId { return this.hair?.style ?? 'none'; }
+  get hairLoading() { return this.hairJob !== null; }
+  get bytes() { return this.baseBytes + (this.hairLibrary?.bytes ?? 0); }
+  private baseBytes: number;
   private details = uniform(1);
   private normalScale = uniform(new THREE.Vector2(1, -1));
   private skinShading = uniform(1);
@@ -32,9 +43,9 @@ export class AvatarSurface {
   /** skin-shading-v1 needs the Epic normal and SRMF textures (fuzz in alpha). */
   readonly skinShadingAvailable: boolean;
   constructor(readonly id: AvatarId, readonly root: THREE.Object3D, readonly paintMesh: THREE.Mesh,
-    private face: CanonicalFace, bytes = 0, private textures: THREE.Texture[] = [], private hairLibrary: HairLibrary = new Map()) {
+    private face: CanonicalFace, bytes = 0, private textures: THREE.Texture[] = [], private hairLibrary: HairLibrary | null = null) {
     this.coordinates = id === 'canonical' ? uv() : vec2(uv(1).x, uv(1).y.oneMinus());
-    this.bytes = bytes + [...hairLibrary.values()].reduce((sum, hair) => sum + hair.bytes, 0);
+    this.baseBytes = bytes;
     const skinMaterial = paintMesh.material as THREE.MeshPhysicalNodeMaterial;
     this.skinDetailsAvailable = id === 'metahuman' && !!skinMaterial.normalMap && !!skinMaterial.roughnessMap;
     if (this.skinDetailsAvailable) {
@@ -60,12 +71,42 @@ export class AvatarSurface {
     });
     this.baseTriangles = triangles;
   }
-  setHair(style: HairStyleId) {
-    if (this.id !== 'metahuman' || this.hair?.style === style) return;
-    const replacement = style === 'none' ? null : this.hairLibrary.get(style);
-    if (replacement === undefined) throw new Error('Coiffure non chargée.');
-    this.hair?.root.removeFromParent(); this.hair = replacement;
-    if (replacement) { this.root.add(replacement.root); this.root.updateMatrixWorld(true); }
+  /**
+   * A cached style is shown at once; otherwise it loads in the background and replaces
+   * the visible one when ready. Only the latest request is loaded after a pending one.
+   * The promise settles when no load is pending; failures are reported in hairError.
+   */
+  setHair(style: HairStyleId): Promise<void> {
+    if (this.id !== 'metahuman' || !this.hairLibrary || this.disposed) return Promise.resolve();
+    this.wantedHair = style; this.hairError = null;
+    const cached = style === 'none' ? null : this.hairLibrary.get(style);
+    if (cached !== undefined) this.showHair(cached);
+    else this.hairJob ??= this.loadWantedHair();
+    return this.hairJob ?? Promise.resolve();
+  }
+  private async loadWantedHair() {
+    try {
+      for (let style = this.wantedHair; style !== 'none' && !this.disposed; style = this.wantedHair) {
+        try {
+          const hair = await this.hairLibrary!.load(style);
+          if (this.disposed) return;
+          if (this.wantedHair === style) { this.showHair(hair); return; }
+        } catch (error) {
+          if (this.disposed) return;
+          if (this.wantedHair === style) { this.hairError = error instanceof Error ? error.message : String(error); return; }
+        }
+      }
+    } finally {
+      this.hairJob = null;
+      if (!this.disposed) this.onHairChange?.();
+    }
+  }
+  private showHair(hair: AvatarHair | null) {
+    if (this.hair !== hair) {
+      this.hair?.root.removeFromParent(); this.hair = hair;
+      if (hair) { this.root.add(hair.root); this.root.updateMatrixWorld(true); }
+    }
+    this.hairLibrary!.trim(hair?.style ?? null);
   }
   setFaceProfile(source: FaceProfile) {
     const profile = parseFaceProfile(source);
@@ -152,7 +193,8 @@ export class AvatarSurface {
     return null;
   }
   dispose() {
-    this.hairLibrary.forEach(hair => hair.dispose()); this.hairLibrary.clear(); this.hair = null;
+    this.disposed = true; this.onHairChange = null;
+    this.hairLibrary?.dispose(); this.hair = null;
     for (const tex of this.textures) tex.dispose();
     this.root.traverse(object => {
       const mesh = object as THREE.Mesh;
@@ -163,7 +205,8 @@ export class AvatarSurface {
   }
 }
 
-export async function loadAvatarSurface(id: AvatarId, face: CanonicalFace) {
+/** `hairStyle` is preloaded with the MetaHuman avatar (the remembered choice); other styles load on demand. */
+export async function loadAvatarSurface(id: AvatarId, face: CanonicalFace, hairStyle: HairStyleId = 'none') {
   if (id === 'canonical') {
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.BufferAttribute(face.positions.slice(), 3));
@@ -239,8 +282,11 @@ export async function loadAvatarSurface(id: AvatarId, face: CanonicalFace) {
     const centre = bounds.getCenter(new THREE.Vector3()), scale = 18 / height;
     scene.scale.setScalar(scale); scene.position.copy(centre).multiplyScalar(-scale).add(new THREE.Vector3(0, -.6, 2));
     scene.updateMatrixWorld(true);
-    const hairLibrary = await loadHairLibrary();
-    return new AvatarSurface(id, scene, paintMesh, face, manifest.bytes + (manifest.textureBytes ?? 0), [...textures.values()], hairLibrary);
+    const hairLibrary = new HairLibrary(await loadHairManifest());
+    const surface = new AvatarSurface(id, scene, paintMesh, face, manifest.bytes + (manifest.textureBytes ?? 0), [...textures.values()], hairLibrary);
+    // A failed preload leaves the avatar usable; the error is shown by the hair selector.
+    await surface.setHair(hairLibrary.has(hairStyle) ? hairStyle : 'none');
+    return surface;
   } catch (error) {
     for (const tex of textures.values()) tex.dispose();
     scene.traverse(object => {

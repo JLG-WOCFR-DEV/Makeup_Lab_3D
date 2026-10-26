@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { DialRoot, useDialKitController, type DialConfig } from 'dialkit';
 import dialkitStyles from 'dialkit/styles.css?raw';
 import type { StudioOptions, StudioSnapshot } from './studio';
-import { HAIR_STYLES, isHairStyle, rememberHair } from './avatar-hair';
+import { HairGallery } from './HairGallery';
 import { rememberHairMotion } from './hair-motion';
 import { KELVIN_RANGE, LIGHTING_PRESETS, TONE_MAPPINGS, isLightingPreset, isToneMapping, lightingPreset, lightingSettings, rememberLighting, type LightingSettings } from './lighting';
 import { PIGMENT_MODEL_LABELS, rememberEyeShading, rememberPigmentModel, rememberSkinShading } from './render-preferences';
@@ -13,13 +13,13 @@ type Value = string | number | boolean;
 
 // DialKit labels come from the keys: no dot (path separator); a capital gets a space before it.
 const PATH = {
-  hairStyle: 'Cheveux.Coiffure', hairMotion: 'Cheveux.Animer les mèches',
+  hairMotion: 'Cheveux.Animer les mèches',
   preset: 'Éclairage.Ambiance', kelvin: 'Éclairage.Température · K', exposureEV: 'Éclairage.Exposition', reset: 'Éclairage.Rétablir',
   toneMapping: 'Éclairage.Rendu des couleurs', ambientOcclusion: 'Éclairage.Ombres de contact',
   skinDetails: 'Peau.Détails de peau', skinShading: 'Peau.Peau vivante', eyeShading: 'Yeux.Cornée et larmes', pigmentModel: 'Pigments.Composition',
 } as const;
 /** Controls that were disabled while the studio is busy; lighting always stays editable. */
-const GUARDED = new Set<string>([PATH.hairStyle, PATH.hairMotion, PATH.skinDetails, PATH.skinShading, PATH.eyeShading, PATH.pigmentModel]);
+const GUARDED = new Set<string>([PATH.hairMotion, PATH.skinDetails, PATH.skinShading, PATH.eyeShading, PATH.pigmentModel]);
 
 // The stylesheet's first rule fetches a font from Google; the studio stays local, with system fonts.
 document.head.append(Object.assign(document.createElement('style'), { textContent: dialkitStyles.replace(/@import url\([^)]*\);?/g, '') }));
@@ -44,7 +44,7 @@ export function RenderDials({ ready, options, snapshot, patchOptions }: Props) {
 
   // What the studio currently renders, by control path; also the defaults of new controls.
   const current: Record<string, Value> = {
-    ...(metahuman && { [PATH.hairStyle]: hairStyle, ...(hairStyle !== 'none' && { [PATH.hairMotion]: snapshot.hairMotionEnabled }) }),
+    ...(metahuman && hairStyle !== 'none' && { [PATH.hairMotion]: snapshot.hairMotionEnabled }),
     [PATH.preset]: settings.preset, [PATH.kelvin]: settings.kelvin, [PATH.exposureEV]: settings.exposureEV,
     [PATH.toneMapping]: settings.toneMapping, [PATH.ambientOcclusion]: settings.ambientOcclusion,
     ...(snapshot.skinDetailsAvailable && { [PATH.skinDetails]: snapshot.skinDetailsEnabled }),
@@ -54,10 +54,7 @@ export function RenderDials({ ready, options, snapshot, patchOptions }: Props) {
   };
   const has = (path: string) => path in current;
   const config: DialConfig = {
-    ...(has(PATH.hairStyle) && { Cheveux: {
-      [leaf(PATH.hairStyle)]: { type: 'select', options: HAIR_STYLES.map(({ id, label }) => ({ value: id, label })), default: hairStyle },
-      ...(has(PATH.hairMotion) && { [leaf(PATH.hairMotion)]: snapshot.hairMotionEnabled }),
-    } }),
+    ...(has(PATH.hairMotion) && { Cheveux: { [leaf(PATH.hairMotion)]: snapshot.hairMotionEnabled } }),
     Éclairage: {
       [leaf(PATH.preset)]: { type: 'select', options: LIGHTING_PRESETS.map(({ id, label }) => ({ value: id, label })), default: settings.preset },
       [leaf(PATH.kelvin)]: [settings.kelvin, KELVIN_RANGE.min, KELVIN_RANGE.max, 100],
@@ -104,8 +101,7 @@ export function RenderDials({ ready, options, snapshot, patchOptions }: Props) {
       if (pending.current.get(path) === edited) continue;
       if (!ready && GUARDED.has(path)) { toPanel[path] = value; continue; }
       pending.current.set(path, edited);
-      if (path === PATH.hairStyle && isHairStyle(edited)) { rememberHair(edited); patch.hairStyle = edited; }
-      else if (path === PATH.hairMotion) { rememberHairMotion(edited === true); patch.hairMotion = edited === true; }
+      if (path === PATH.hairMotion) { rememberHairMotion(edited === true); patch.hairMotion = edited === true; }
       else if (path === PATH.preset && isLightingPreset(edited)) Object.assign(lighting, { preset: edited, kelvin: lightingPreset(edited).kelvin, exposureEV: 0 });
       // A new ambiance resets its own temperature and exposure.
       else if (path === PATH.kelvin && !('preset' in lighting)) lighting.kelvin = Number(edited);
@@ -126,6 +122,8 @@ export function RenderDials({ ready, options, snapshot, patchOptions }: Props) {
   }, [dial.values, currentKey, ready]);
 
   return <>
+    {metahuman && <HairGallery ready={ready} style={hairStyle} shown={snapshot.hairShown} loading={snapshot.hairLoading} error={snapshot.hairError}
+      onChange={style => patchOptions({ hairStyle: style })} />}
     {/* Like the former native inputs, keys typed in a control never reach the studio shortcuts. */}
     <div className="render-dials" aria-busy={!ready} onKeyDown={event => event.stopPropagation()}><DialRoot mode="inline" theme="light" productionEnabled /></div>
     <p className="microcopy" id="lighting-hint">Éclairage : {preset.hint.charAt(0).toLocaleLowerCase('fr-FR') + preset.hint.slice(1)}.</p>

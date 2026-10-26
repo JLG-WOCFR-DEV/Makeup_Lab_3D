@@ -44,7 +44,8 @@ export interface StudioSnapshot {
   paintingBackend: 'CPU reference' | 'WebGPU compute';
   gpuInspectionPending: boolean;
   avatar: AvatarId; avatarBytes: number;
-  hairStyle: HairStyleId; hairTriangles: number; hairMotionEnabled: boolean;
+  /** Requested style; hairShown is on screen until a pending load ends (hairLoading). */
+  hairStyle: HairStyleId; hairShown: HairStyleId; hairLoading: boolean; hairError: string | null; hairTriangles: number; hairMotionEnabled: boolean;
   skinDetailsAvailable: boolean; skinDetailsEnabled: boolean; skinShadingAvailable: boolean; skinShadingEnabled: boolean; eyeShadingAvailable: boolean; eyeShadingEnabled: boolean;
   brushReserve: number; brushCapacity: number;
   simulationTick: number; simulationPlaying: boolean; materialTotals: MaterialTotals;
@@ -61,7 +62,7 @@ export const INITIAL_SNAPSHOT: StudioSnapshot = {
   strokes: 0, canUndo: false, canRedo: false, fps: 0, p95FrameMs: 0, mass: 0, triangles: 898,
   adapter: 'Non exposé', dpr: 1, resolution: '', textureBytes: 0, lastPaintMs: 0, lastComposeMs: 0, paintingBackend: 'CPU reference', gpuInspectionPending: false,
   avatar: 'canonical', avatarBytes: 0,
-  hairStyle: 'bob', hairTriangles: 0, hairMotionEnabled: true,
+  hairStyle: 'bob', hairShown: 'none', hairLoading: false, hairError: null, hairTriangles: 0, hairMotionEnabled: true,
   skinDetailsAvailable: false, skinDetailsEnabled: false, skinShadingAvailable: false, skinShadingEnabled: false, eyeShadingAvailable: false, eyeShadingEnabled: false,
   brushReserve: .65, brushCapacity: .004,
   simulationTick: 0, simulationPlaying: true, materialTotals: emptyMaterialTotals(),
@@ -191,7 +192,7 @@ export class Studio {
       this.highlightTex = this.makeTexture(new Uint8Array(ATLAS.width * ATLAS.height * 4));
       this.updateHighlightMask();
       const avatar = new URLSearchParams(location.search).get('avatar') === 'metahuman' ? 'metahuman' : 'canonical';
-      const surface = await loadAvatarSurface(avatar, this.face);
+      const surface = await loadAvatarSurface(avatar, this.face, this.options.hairStyle ?? 'bob');
       if (this.disposed) { surface.dispose(); return; }
       this.adoptSurface(surface);
       this.lights.add(this.keyLight); this.scene.add(this.lights);
@@ -238,6 +239,7 @@ export class Studio {
     try { surface.setFaceProfile(this.faceProfile); } catch (error) { surface.dispose(); throw error; }
     if (this.surface) { this.scene.remove(this.surface.root); this.surface.dispose(); }
     this.surface = surface;
+    surface.onHairChange = () => { if (this.surface === surface) { this.syncHair(); this.emit(); } };
     this.updateHair();
     this.mesh = surface.paintMesh as THREE.Mesh<THREE.BufferGeometry, THREE.MeshPhysicalNodeMaterial>;
     this.mesh.material.side = surface.id === 'canonical' ? THREE.DoubleSide : THREE.FrontSide;
@@ -288,11 +290,17 @@ export class Studio {
     if (this.snapshot.ready) this.emit();
   }
   private updateHair() {
-    const style = this.options.hairStyle ?? 'bob';
-    this.surface.setHair(style);
-    this.snapshot.hairStyle = style; this.snapshot.hairTriangles = this.surface.hairTriangles;
-    this.snapshot.triangles = this.surface.triangles;
-    this.keyLight.castShadow = this.surface.id === 'metahuman' && style !== 'none';
+    void this.surface.setHair(this.options.hairStyle ?? 'bob');
+    this.syncHair();
+  }
+  private syncHair() {
+    const shown = this.surface.hairStyle;
+    this.snapshot.hairStyle = this.options.hairStyle ?? 'bob'; this.snapshot.hairShown = shown;
+    this.snapshot.hairLoading = this.surface.hairLoading; this.snapshot.hairError = this.surface.hairError;
+    this.snapshot.hairTriangles = this.surface.hairTriangles;
+    this.snapshot.triangles = this.surface.triangles; this.snapshot.avatarBytes = this.surface.bytes;
+    this.keyLight.castShadow = this.surface.id === 'metahuman' && shown !== 'none';
+    this.dirty = true;
   }
   private updateHairMotionPreference() {
     this.snapshot.hairMotionEnabled = hairMotionEnabled(this.options.hairMotion, this.reducedMotion.matches);
@@ -331,7 +339,7 @@ export class Studio {
     this.finishStroke(); this.pointerId = null; this.cursor.visible = false;
     this.snapshot.ready = false; this.emit();
     try {
-      const surface = await loadAvatarSurface(id, this.face);
+      const surface = await loadAvatarSurface(id, this.face, this.options.hairStyle ?? 'bob');
       if (this.disposed) { surface.dispose(); return null; }
       this.adoptSurface(surface); this.view('front'); this.dirty = true;
       return null;

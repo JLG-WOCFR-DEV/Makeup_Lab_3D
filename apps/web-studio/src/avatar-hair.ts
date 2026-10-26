@@ -2,19 +2,43 @@ import * as THREE from 'three/webgpu';
 import { color, mix, texture, uv, vec2 } from 'three/tsl';
 import { animateHairMotion, prepareHairMotion } from './hair-motion';
 
-export const HAIR_STYLES = [
-  { id: 'bob', label: 'Carré court' },
-  { id: 'waves', label: 'Mi-long souple' },
-  { id: 'bun', label: 'Chignon' },
-  { id: 'none', label: 'Sans cheveux' },
+export const HAIR_GROUPS = [
+  { id: 'short', label: 'Courts' },
+  { id: 'medium', label: 'Mi-longs' },
+  { id: 'long', label: 'Longs' },
+  { id: 'tied', label: 'Attachés' },
 ] as const;
+export type HairGroupId = typeof HAIR_GROUPS[number]['id'];
+/** Gallery order. The first three ids and 'none' predate the gallery: saved preferences stay valid. */
+export const HAIR_STYLES = [
+  { id: 'none', label: 'Sans cheveux', group: 'short' },
+  { id: 'pixie', label: 'Pixie', group: 'short' },
+  { id: 'bob', label: 'Carré court', group: 'short' },
+  { id: 'coils', label: 'Boucles serrées', group: 'short' },
+  { id: 'cornrows', label: 'Tresses plaquées', group: 'short' },
+  { id: 'bob-bangs', label: 'Carré à frange', group: 'medium' },
+  { id: 'bob-curly', label: 'Carré bouclé', group: 'medium' },
+  { id: 'waves', label: 'Mi-long souple', group: 'medium' },
+  { id: 'side-fringe', label: 'Frange de côté', group: 'medium' },
+  { id: 'long-straight', label: 'Long lisse', group: 'long' },
+  { id: 'long-bangs', label: 'Long à frange', group: 'long' },
+  { id: 'long-messy', label: 'Long flou relevé', group: 'long' },
+  { id: 'long-afro', label: 'Afro', group: 'long' },
+  { id: 'bun', label: 'Chignon', group: 'tied' },
+  { id: 'ponytail', label: 'Queue de cheval', group: 'tied' },
+  { id: 'updo-braids', label: 'Chignons tressés', group: 'tied' },
+] as const satisfies readonly { id: string; label: string; group: HairGroupId }[];
 export type HairStyleId = typeof HAIR_STYLES[number]['id'];
-type CardStyle = Exclude<HairStyleId, 'none'>;
+export type CardStyle = Exclude<HairStyleId, 'none'>;
 const PREFERENCE_KEY = 'makeup-lab-hair-v1';
 export const HAIR_ALPHA_TEST = .06;
+export const HAIR_DIRECTORY = '/assets/avatars/makeup-neutral/hair/';
+/** Decoded styles kept at once: the visible one and the two most recently shown. */
+export const HAIR_CACHE_STYLES = 3;
 export function isHairStyle(value: unknown): value is HairStyleId {
   return HAIR_STYLES.some(style => style.id === value);
 }
+export function hairStyleLabel(style: HairStyleId) { return HAIR_STYLES.find(entry => entry.id === style)!.label; }
 export function preferredHair(): HairStyleId {
   try { const saved = localStorage.getItem(PREFERENCE_KEY); return isHairStyle(saved) ? saved : 'bob'; }
   catch { return 'bob'; }
@@ -92,49 +116,97 @@ export class AvatarHair {
   }
 }
 
-export type HairLibrary = Map<CardStyle, AvatarHair>;
-export async function loadHairLibrary(): Promise<HairLibrary> {
-  const directory = '/assets/avatars/makeup-neutral/hair/';
+export interface HairManifestEntry { sourceName: string; geometry: string; attribute: string; tangent: string; triangles: number; files: Record<string, { bytes: number }> }
+export interface HairManifest {
+  version: number; model: string; atlasLayout: string; textureColorSpace: string; uvConvention: string;
+  styles: Partial<Record<CardStyle, HairManifestEntry>>;
+  thumbnails?: Partial<Record<HairStyleId, { file: string }>>;
+}
+export async function loadHairManifest(directory = HAIR_DIRECTORY): Promise<HairManifest> {
   const response = await fetch(directory + 'manifest.json');
   if (!response.ok) throw new Error('Les coiffures MetaHuman sont indisponibles.');
-  const manifest = await response.json() as { version: number; model: string; atlasLayout: string; textureColorSpace: string;
-    uvConvention: string; styles: Record<CardStyle, { geometry: string; attribute: string; tangent: string; files: Record<string, { bytes: number }> }> };
+  const manifest = await response.json() as HairManifest;
   if (manifest.version !== 1 || manifest.model !== 'epic-hair-cards-v1' || manifest.atlasLayout !== 'compact' ||
     manifest.textureColorSpace !== 'linear' || manifest.uvConvention !== 'gltf-flipY-false') throw new Error('Convention de coiffure incompatible.');
+  return manifest;
+}
+
+/** One fitted style: GLB, linear atlases and the CPU coverage mask used by picking. */
+export async function loadAvatarHair(style: CardStyle, entry: HairManifestEntry, directory = HAIR_DIRECTORY): Promise<AvatarHair> {
+  if (!/^[\w.-]+\.glb$/.test(entry.geometry) ||
+    ![entry.attribute, entry.tangent].every(file => /^[\w.-]+\.png$/.test(file))) throw new Error('Asset de coiffure incompatible.');
   const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
-  const library: HairLibrary = new Map();
-  // Sequential styles bound decoding memory; switches reuse the loaded resources.
+  const textures: THREE.Texture[] = [];
+  let scene: THREE.Object3D | undefined;
   try {
-    for (const style of ['bob', 'waves', 'bun'] as const) {
-      const entry = manifest.styles[style];
-      if (!entry || !/^[\w.-]+\.glb$/.test(entry.geometry) ||
-        ![entry.attribute, entry.tangent].every(file => /^[\w.-]+\.png$/.test(file))) throw new Error('Asset de coiffure incompatible.');
-      const textures: THREE.Texture[] = [];
-      let scene: THREE.Object3D | undefined;
-      try {
-        scene = (await new GLTFLoader().loadAsync(directory + entry.geometry)).scene;
-        const loader = new THREE.TextureLoader();
-        for (const file of [entry.attribute, entry.tangent]) textures.push(await loader.loadAsync(directory + file));
-        const [attribute, tangent] = textures as [THREE.Texture, THREE.Texture];
-        const img = attribute.image as HTMLImageElement;
-        const canvas = document.createElement('canvas'); canvas.width = img.width; canvas.height = img.height;
-        const context = canvas.getContext('2d', { willReadFrequently: true });
-        if (!context) throw new Error('Lecture du masque de mèches indisponible.');
-        context.drawImage(img, 0, 0);
-        const pixels = context.getImageData(0, 0, img.width, img.height).data;
-        const red = new Uint8Array(img.width * img.height);
-        for (let i = 0; i < red.length; i++) red[i] = pixels[i * 4]!;
-        const bytes = [entry.geometry, entry.attribute, entry.tangent].reduce((sum, file) => sum + entry.files[file]!.bytes, 0);
-        library.set(style, new AvatarHair(style, scene, attribute, tangent, { width: img.width, height: img.height, red }, bytes));
-      } catch (error) {
-        textures.forEach(tex => tex.dispose());
-        scene?.traverse(object => {
-          const mesh = object as THREE.Mesh;
-          if (mesh.isMesh) { mesh.geometry.dispose(); for (const mat of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) mat.dispose(); }
-        });
-        throw error;
-      }
+    scene = (await new GLTFLoader().loadAsync(directory + entry.geometry)).scene;
+    const loader = new THREE.TextureLoader();
+    for (const file of [entry.attribute, entry.tangent]) textures.push(await loader.loadAsync(directory + file));
+    const [attribute, tangent] = textures as [THREE.Texture, THREE.Texture];
+    const img = attribute.image as HTMLImageElement;
+    const canvas = document.createElement('canvas'); canvas.width = img.width; canvas.height = img.height;
+    const context = canvas.getContext('2d', { willReadFrequently: true });
+    if (!context) throw new Error('Lecture du masque de mèches indisponible.');
+    context.drawImage(img, 0, 0);
+    const pixels = context.getImageData(0, 0, img.width, img.height).data;
+    const red = new Uint8Array(img.width * img.height);
+    for (let i = 0; i < red.length; i++) red[i] = pixels[i * 4]!;
+    const bytes = [entry.geometry, entry.attribute, entry.tangent].reduce((sum, file) => sum + entry.files[file]!.bytes, 0);
+    return new AvatarHair(style, scene, attribute, tangent, { width: img.width, height: img.height, red }, bytes);
+  } catch (error) {
+    textures.forEach(tex => tex.dispose());
+    scene?.traverse(object => {
+      const mesh = object as THREE.Mesh;
+      if (mesh.isMesh) { mesh.geometry.dispose(); for (const mat of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) mat.dispose(); }
+    });
+    throw error;
+  }
+}
+
+/**
+ * Styles are loaded on demand and kept in a small LRU cache owned by the avatar.
+ * A style resolved after dispose() is released immediately.
+ */
+export class HairLibrary {
+  private cache = new Map<CardStyle, AvatarHair>();
+  private loading = new Map<CardStyle, Promise<AvatarHair>>();
+  private disposed = false;
+  constructor(readonly manifest: HairManifest, readonly capacity = HAIR_CACHE_STYLES,
+    private loadStyle: (style: CardStyle, entry: HairManifestEntry) => Promise<AvatarHair> = loadAvatarHair) {}
+  has(style: HairStyleId) { return style === 'none' || !!this.manifest.styles[style]; }
+  /** Cached style, marked as most recently used. */
+  get(style: CardStyle) {
+    const hair = this.cache.get(style);
+    if (hair) { this.cache.delete(style); this.cache.set(style, hair); }
+    return hair;
+  }
+  get cached(): CardStyle[] { return [...this.cache.keys()]; }
+  get bytes() { return [...this.cache.values()].reduce((sum, hair) => sum + hair.bytes, 0); }
+  load(style: CardStyle): Promise<AvatarHair> {
+    const cached = this.get(style);
+    if (cached) return Promise.resolve(cached);
+    const pending = this.loading.get(style);
+    if (pending) return pending;
+    const entry = this.manifest.styles[style];
+    if (!entry) return Promise.reject(new Error('Coiffure absente du manifeste.'));
+    const job = this.loadStyle(style, entry).then(hair => {
+      this.loading.delete(style);
+      if (this.disposed) { hair.dispose(); throw new Error('Avatar libéré pendant le chargement de la coiffure.'); }
+      this.cache.set(style, hair);
+      return hair;
+    }, (error: unknown) => { this.loading.delete(style); throw error; });
+    this.loading.set(style, job);
+    return job;
+  }
+  /** Releases the least recently used styles beyond the capacity, never `keep`. */
+  trim(keep: CardStyle | null) {
+    for (const [style, hair] of this.cache) {
+      if (this.cache.size <= this.capacity) break;
+      if (style !== keep) { this.cache.delete(style); hair.dispose(); }
     }
-    return library;
-  } catch (error) { library.forEach(hair => hair.dispose()); throw error; }
+  }
+  dispose() {
+    this.disposed = true;
+    this.cache.forEach(hair => hair.dispose()); this.cache.clear();
+  }
 }

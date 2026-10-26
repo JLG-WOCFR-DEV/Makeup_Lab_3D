@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import * as THREE from 'three/webgpu';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { AvatarSurface } from '../apps/web-studio/src/avatar-surface';
-import { AvatarHair, type HairLibrary } from '../apps/web-studio/src/avatar-hair';
+import { AvatarHair, HAIR_STYLES, HairLibrary, type CardStyle, type HairManifest } from '../apps/web-studio/src/avatar-hair';
 import { parseCanonicalOBJ, regionAt } from '../packages/face-canonical/src/model';
 
 describe('Surface MetaHuman réelle et atlas canonique', () => {
@@ -30,17 +30,17 @@ describe('Surface MetaHuman réelle et atlas canonique', () => {
     });
     if (!skin || !eyes) throw new Error('Fixture MetaHuman sans surfaces explicites.');
     scene.updateMatrixWorld(true);
-    const hairManifest = JSON.parse(await readFile(resolve(directory, 'hair/manifest.json'), 'utf8'));
-    const library: HairLibrary = new Map();
-    for (const style of ['bob', 'waves', 'bun'] as const) {
-      const entry = hairManifest.styles[style];
+    const hairManifest = JSON.parse(await readFile(resolve(directory, 'hair/manifest.json'), 'utf8')) as HairManifest;
+    // Same on-demand library as the studio; the loader reads the real GLB and coverage fixture.
+    const library = new HairLibrary(hairManifest, undefined, async style => {
+      const entry = hairManifest.styles[style] as HairManifest['styles'][CardStyle] & { batch?: string; textureStats: { attribute: { size: number[] } } };
       const hairBuffer = await readFile(resolve(directory, 'hair', entry.geometry));
       const hairScene = (await new GLTFLoader().parseAsync(new Uint8Array(hairBuffer).buffer, '')).scene;
-      const mask = await readFile(`assets-source/metahuman/hair-cards-20261024/${style}-coverage.r8`);
-      const width = entry.textureStats.attribute.size[0];
+      const mask = await readFile(`assets-source/metahuman/hair-cards-${entry.batch ?? '20261024'}/${style}-coverage.r8`);
+      const width = entry.textureStats.attribute.size[0]!;
       expect(mask.length).toBe(width * width);
-      library.set(style, new AvatarHair(style, hairScene, new THREE.Texture(), new THREE.Texture(), { width, height: width, red: mask }));
-    }
+      return new AvatarHair(style, hairScene, new THREE.Texture(), new THREE.Texture(), { width, height: width, red: mask });
+    });
     surface = new AvatarSurface('metahuman', scene, skin, face, buffer.length, [], library);
   });
   afterAll(() => surface?.dispose());
@@ -85,23 +85,24 @@ describe('Surface MetaHuman réelle et atlas canonique', () => {
     expect(surface.worldPoint({ u: -1, v: .48 })).toBeNull();
   });
 
-  it('garde les quatre zones accessibles avec chaque coiffure et exclut les cheveux du maquillage', () => {
+  it.each(HAIR_STYLES.map(style => style.id).filter(style => style !== 'none'))('%s : quatre zones accessibles, cheveux exclus du maquillage', async style => {
     const uv0 = surface.paintMesh.geometry.getAttribute('uv').array.slice();
     const uv1 = surface.paintMesh.geometry.getAttribute('uv1').array.slice();
-    for (const style of ['bob', 'waves', 'bun'] as const) {
-      surface.setHair(style);
-      expect(surface.hairTriangles).toBeGreaterThan(0);
-      for (const anchor of anchors) {
-        const point = surface.worldPoint(anchor.uv)!;
-        const hit = new THREE.Raycaster(point.clone().add(new THREE.Vector3(0, 0, 1)), new THREE.Vector3(0, 0, -1)).intersectObject(surface.root, true)[0]!;
-        expect(regionAt(face, surface.canonicalUV(hit)!)).toBe(anchor.region);
-      }
-      const crown = new THREE.Raycaster(new THREE.Vector3(.025, 2, .021), new THREE.Vector3(0, -1, 0)).intersectObject(surface.root, true)[0]!;
-      expect(crown.object).not.toBe(surface.paintMesh);
-      expect(surface.canonicalUV(crown)).toBeNull();
-      expect(surface.root.children.filter(child => child.name.startsWith('MakeupNeutral_hair_'))).toHaveLength(1);
+    await surface.setHair(style);
+    expect(surface.hairError).toBeNull();
+    expect(surface.hairStyle).toBe(style);
+    expect(surface.hairTriangles).toBeGreaterThan(0);
+    for (const anchor of anchors) {
+      const point = surface.worldPoint(anchor.uv)!;
+      const hit = new THREE.Raycaster(point.clone().add(new THREE.Vector3(0, 0, 1)), new THREE.Vector3(0, 0, -1)).intersectObject(surface.root, true)[0]!;
+      expect(regionAt(face, surface.canonicalUV(hit)!)).toBe(anchor.region);
     }
-    surface.setHair('none');
+    const crown = new THREE.Raycaster(new THREE.Vector3(.025, 2, .021), new THREE.Vector3(0, -1, 0)).intersectObject(surface.root, true)[0]!;
+    // Cornrows leave the scalp visible between rows: still outside the makeup atlas.
+    if (style !== 'cornrows') expect(crown.object).not.toBe(surface.paintMesh);
+    expect(surface.canonicalUV(crown)).toBeNull();
+    expect(surface.root.children.filter(child => child.name.startsWith('MakeupNeutral_hair_'))).toHaveLength(1);
+    await surface.setHair('none');
     expect(surface.hairTriangles).toBe(0);
     expect(surface.triangles).toBe(59426);
     expect(surface.paintMesh.geometry.getAttribute('uv').array).toEqual(uv0);
