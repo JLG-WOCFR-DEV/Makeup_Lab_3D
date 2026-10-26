@@ -1,0 +1,79 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { CATALOG, createPickupLook, kitFrom, type BrushStroke, type MakeupLook } from '../packages/domain/src';
+import { PaintAtlas } from '../packages/paint-engine/src/atlas';
+import { replayFilmTimeline } from '../packages/paint-engine/src/film';
+import { buildMask, parseCanonicalOBJ } from '../packages/face-canonical/src/model';
+import { kmCoefficients, kmLayer, kmOver } from '../packages/paint-engine/src/optics';
+const size = 128, mask = buildMask(parseCanonicalOBJ(readFileSync('apps/web-studio/public/assets/canonical/canonical_face_model.obj', 'utf8')), size);
+const BASE: [number, number, number] = [.52, .40, .32];
+
+function study(ids: string[], strokes: [layerId: string, u: number, v: number][]) {
+  const look = createPickupLook(kitFrom(CATALOG, ids));
+  strokes.forEach(([layerId, u, v], n) => look.strokes.push({ id: `pigment-${n}`, layerId, mode: 'deposit', radiusUV: .03, load: .65, seed: 41 + n,
+    applicator: 'soft-brush', material: { model: 'surface-film-v1' }, transfer: { model: 'finite-brush-v1', flow: 1 },
+    samples: [0, 1, 2, 3].map(i => ({ uv: { u: u + i * .006, v }, pressure: .8, angleRad: 0, tMs: i * 30, simulationTick: 0 })) } satisfies BrushStroke));
+  const atlas = new PaintAtlas(size, mask); atlas.configureSimulation(look); replayFilmTimeline(look, atlas);
+  return { look, atlas };
+}
+const maxDifference = (a: Uint8Array, b: Uint8Array) => a.reduce((max, value, i) => i % 4 === 3 ? max : Math.max(max, Math.abs(value - b[i]!)), 0);
+const reorder = (look: MakeupLook) => ({ ...look, layers: look.layers.map(layer => ({ ...layer, order: look.layers.length - layer.order })) });
+
+describe('pigment-km-v1 : composition Kubelka-Munk des pigments', () => {
+  it('respecte les limites du modèle à deux flux', () => {
+    expect(kmLayer(0, 0)).toEqual({ reflectance: 0, transmittance: 1 });
+    expect(kmLayer(.7, 0).transmittance).toBeCloseTo(Math.exp(-.7), 12);
+    const lossless = kmLayer(0, 2); expect(lossless.reflectance + lossless.transmittance).toBeCloseTo(1, 12);
+    for (const [k, s] of [[.2, .3], [2, .1], [.01, 5], [30, 30]]) {
+      const { reflectance, transmittance } = kmLayer(k!, s!); expect(reflectance + transmittance).toBeLessThan(1);
+      expect(reflectance).toBeGreaterThanOrEqual(0); expect(transmittance).toBeGreaterThan(0);
+    }
+    const thick = kmOver(.36 * 50, .5 * 50, .9), ratio = .36 / .5;
+    expect(thick).toBeCloseTo(1 + ratio - Math.sqrt(ratio * ratio + 2 * ratio), 6);
+  });
+
+  it('donne à chaque produit sa teinte en masse et rien au gloss', () => {
+    for (const { product } of CATALOG.entries) {
+      const { absorption, scattering } = kmCoefficients(product);
+      if (product.family === 'gloss') { expect([...absorption, ...scattering].every(value => value === 0)).toBe(true); continue; }
+      absorption.forEach((k, c) => expect(kmOver(k * 60, scattering[c]! * 60, .5)).toBeCloseTo(product.parameters.opticalTintLinear[c]!, 3));
+      expect(kmCoefficients(product)).toEqual({ absorption, scattering });
+    }
+  });
+
+  it('garde l’aspect historique d’un produit seul', () => {
+    for (const { product } of CATALOG.entries.filter(entry => entry.product.family !== 'gloss')) {
+      const region = product.family === 'powder' ? ['leftCheek', .7, .48] as const : ['upperLip', .46, .335] as const;
+      const { look, atlas } = study([product.id], [[`${product.id}-${region[0]}`, region[1], region[2]], [`${product.id}-${region[0]}`, region[1] + .01, region[2]]]);
+      const alpha = atlas.compose(look, BASE, undefined, false, 'alpha').color.slice(), km = atlas.compose(look, BASE, undefined, false, 'pigment-km-v1').color;
+      expect(maxDifference(alpha, km), product.id).toBeLessThanOrEqual(3);
+    }
+  });
+
+  it('mélange deux produits sur la même joue, sans dépendre de l’ordre des calques', () => {
+    const { look, atlas } = study(['blush-peche', 'blush-prune'], [['blush-peche-leftCheek', .7, .48], ['blush-prune-leftCheek', .7, .48]]);
+    const km = atlas.compose(look, BASE, undefined, false, 'pigment-km-v1').color.slice();
+    expect(maxDifference(km, atlas.compose(reorder(look), BASE, undefined, false, 'pigment-km-v1').color)).toBe(0);
+    const alpha = atlas.compose(look, BASE, undefined, false, 'alpha').color.slice();
+    expect(maxDifference(alpha, atlas.compose(reorder(look), BASE, undefined, false, 'alpha').color)).toBeGreaterThan(10);
+    expect(maxDifference(alpha, km)).toBeGreaterThanOrEqual(5);
+  });
+
+  it('compose la même couleur en superposition sur la peau native', () => {
+    const { look, atlas } = study(['blush-rose', 'poudre-bronzante', 'rouge-nude', 'lipstick-carmin', 'gloss-clear'],
+      [['blush-rose-leftCheek', .7, .48], ['poudre-bronzante-leftCheek', .71, .48], ['rouge-nude-upperLip', .46, .335], ['lipstick-carmin-upperLip', .47, .335], ['gloss-clear-upperLip', .47, .335]]);
+    for (const model of ['alpha', 'pigment-km-v1'] as const) {
+      const direct = atlas.compose(look, BASE, BASE, false, model).color.slice(), overlay = atlas.compose(look, BASE, BASE, true, model);
+      let error = 0;
+      for (let i = 0; i < mask.length; i++) {
+        if (!mask[i]) continue;
+        for (let c = 0; c < 3; c++) {
+          const offset = overlay.color[i * 4 + c]! / 255, transmittance = overlay.transmit[i * 4 + c]! / 255, skin = BASE[c]!;
+          const value = offset + transmittance * skin / (1 - (model === 'pigment-km-v1' ? offset * skin : 0));
+          error = Math.max(error, Math.abs(Math.round(Math.min(1, value) * 255) - direct[i * 4 + c]!));
+        }
+      }
+      expect(error, model).toBeLessThanOrEqual(3);
+    }
+  });
+});

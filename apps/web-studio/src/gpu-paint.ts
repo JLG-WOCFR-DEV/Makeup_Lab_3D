@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { Fn, If, Loop, instanceIndex, storage, float, int, uint, uniform, uv, vec2, vec3, vec4, ivec2, textureLoad, texture, select, max, clamp, mix } from 'three/tsl';
+import { Fn, If, Loop, instanceIndex, storage, float, int, uint, uniform, uv, vec2, vec3, vec4, ivec2, textureLoad, texture, select, max, clamp, mix, step } from 'three/tsl';
 import { buildPaintLayout, type LayerTile } from '../../../packages/paint-engine/src/layout';
 import { strokeStamps, type Stamp } from '../../../packages/paint-engine/src/atlas';
 import { FiniteBrushPlan, type BrushTransferReport } from '../../../packages/paint-engine/src/brush-transfer';
@@ -9,6 +9,7 @@ import { lookTick, validateCheckpoint, type PaintCheckpoint } from '../../../pac
 import { FLOW_NEIGHBORS, flowEvents, flowIntervals, flowProfile } from '../../../packages/paint-engine/src/flow';
 import { GPUPickup } from './gpu-pickup';
 import { pickupDuration } from '../../../packages/paint-engine/src/pickup';
+import { KM_MAX_DEPTH, kmCoefficients, type PigmentModel } from '../../../packages/paint-engine/src/optics';
 
 const scalarUniform = () => uniform(0);
 const colorUniform = () => uniform(new THREE.Color());
@@ -47,12 +48,16 @@ export class GPUPaintAtlas {
   private grainOffset = uniform(.65);
   private erase = uniform(0);
   private before = uniform(0);
+  /** 1 = pigment-km-v1, 0 = historical alpha stack; both are compiled, switching needs no rebuild. */
+  private pigmentModel = uniform(0);
   private zeroKernel;
   private depositKernel;
   private smudgeKernel;
   private layerOpacity = new Map<string, ReturnType<typeof scalarUniform>>();
   private layerTint = new Map<string, ReturnType<typeof colorUniform>>();
   private layerRoughness = new Map<string, ReturnType<typeof scalarUniform>>();
+  private layerAbsorption = new Map<string, THREE.Vector3>();
+  private layerScattering = new Map<string, THREE.Vector3>();
   readonly nodes;
   private previewScene = new THREE.Scene();
   private previewCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 2);
@@ -169,6 +174,8 @@ export class GPUPaintAtlas {
       this.layerOpacity.set(layer.id, uniform(layer.visible ? layer.opacity : 0));
       this.layerTint.set(layer.id, uniform(new THREE.Color(...product.parameters.opticalTintLinear)));
       this.layerRoughness.set(layer.id, uniform(product.parameters.roughness));
+      const optics = kmCoefficients(product);
+      this.layerAbsorption.set(layer.id, new THREE.Vector3(...optics.absorption)); this.layerScattering.set(layer.id, new THREE.Vector3(...optics.scattering));
     }
     this.nodes = this.surfaceNodes();
     this.previewSize = Math.min(size, 256);
@@ -190,7 +197,8 @@ export class GPUPaintAtlas {
     const regionCode = select(valid, texture(this.maskTexture, vec2(coordinates.x, float(1).sub(coordinates.y))).r.mul(255).round(), float(0));
     const isLip = regionCode.equal(3).or(regionCode.equal(4));
     const colors = Fn(() => {
-      const color = (nativeBase ?? select(isLip, vec3(.43, .25, .23), vec3(.52, .40, .32))).toVar();
+      const background = (nativeBase ?? select(isLip, vec3(.43, .25, .23), vec3(.52, .40, .32))).toVar();
+      const color = background.toVar(), absorption = vec3(0).toVar(), scattering = vec3(0).toVar();
       for (const layer of [...this.look.layers].sort((a, b) => a.order - b.order)) {
         const tile = this.tiles.get(layer.id)!, product = this.products.get(layer.productId)!;
         if (product.family === 'gloss') continue;
@@ -198,10 +206,23 @@ export class GPUPaintAtlas {
         const index = uint(y.mul(tile.width).add(x).add(tile.offset));
         const amount = this.readState.element(index);
         const material = this.readMaterial.element(index), profile = filmProfile(product);
-        const alpha = float(1).sub(amount.mul(-2.3).sub(material.x.mul(profile.absorption)).exp()).mul(this.layerOpacity.get(layer.id)!).mul(float(1).sub(this.before)).mul(float(regionCode.equal(tile.regionCode)));
+        const visible = this.layerOpacity.get(layer.id)!.mul(float(1).sub(this.before)).mul(float(regionCode.equal(tile.regionCode)));
+        const depth = amount.mul(2.3).add(material.x.mul(profile.absorption)).toVar();
+        const alpha = float(1).sub(depth.negate().exp()).mul(visible);
         color.assign(mix(color, this.layerTint.get(layer.id)!, alpha));
+        // pigment-km-v1: the products of a texel form one mixed film; K and S add up.
+        absorption.addAssign(uniform(this.layerAbsorption.get(layer.id)!).mul(depth.mul(visible)));
+        scattering.addAssign(uniform(this.layerScattering.get(layer.id)!).mul(depth.mul(visible)));
       }
-      return color;
+      // Kubelka layer over the skin, written with sinh(q)/q so that q → 0 stays finite.
+      const q = absorption.mul(absorption).add(absorption.mul(scattering).mul(2)).sqrt().min(KM_MAX_DEPTH).toVar();
+      const expQ = q.exp(), expMinusQ = q.negate().exp();
+      // Per-channel blend, not a vector select: the series below 1e-2, the exponential form above.
+      const shq = mix(q.mul(q).div(6).add(q.mul(q).mul(q.mul(q)).div(120)).add(1), expQ.sub(expMinusQ).div(q.mul(2).max(1e-30)), step(float(1e-2), q));
+      const denominator = scattering.add(absorption).mul(shq).add(expQ.add(expMinusQ).mul(.5)).toVar();
+      const reflectance = scattering.mul(shq).div(denominator).toVar(), transmittance = float(1).div(denominator);
+      const km = reflectance.add(transmittance.mul(transmittance).mul(background).div(float(1).sub(reflectance.mul(background))));
+      return mix(color, km, this.pigmentModel);
     })();
     const surface = Fn(() => {
       const roughness = (nativeRoughness ?? select(isLip, float(.5), float(.58))).toVar(), gloss = float(0).toVar();
@@ -271,8 +292,8 @@ export class GPUPaintAtlas {
   reset() { this.renderer.compute(this.zeroKernel); this.pickup?.reset(); this.brushPlan = null; this.lastTransfer = null; this.tick = 0; this.hasMaterial = false; }
   cleanTool(productId: string) { if (!this.pickup) throw new Error('Moteur de prélèvement absent.'); this.pickup.clean(productId); }
   readbackTools() { return this.pickup ? this.pickup.readback() : Promise.resolve(new Float32Array()); }
-  sync(look: MakeupLook, before: boolean) {
-    this.before.value = before ? 1 : 0;
+  sync(look: MakeupLook, before: boolean, model: PigmentModel = 'alpha') {
+    this.before.value = before ? 1 : 0; this.pigmentModel.value = model === 'pigment-km-v1' ? 1 : 0;
     for (const layer of look.layers) {
       const product = this.products.get(layer.productId)!;
       this.layerOpacity.get(layer.id)!.value = layer.visible ? layer.opacity : 0;

@@ -10,6 +10,7 @@ import { captureCPUCheckpoint, validateCheckpoint, type PaintCheckpoint } from '
 import { buildPaintLayout, type LayerTile } from './layout';
 import { flowEvents, flowIntervals, flowLayer } from './flow';
 import { pickupStamp, pickupDuration, cleanTool } from './pickup';
+import { kmCoefficients, kmLayer, kmOver, type PigmentModel } from './optics';
 
 /** Experimental CPU reference; not a GPU solver or calibrated material model. */
 export class PaintAtlas {
@@ -27,9 +28,10 @@ export class PaintAtlas {
   get workspaceBytes() { return this.flowScratch?.byteLength ?? 0; }
   private color: Uint8Array;
   private surface: Uint8Array;
+  private transmit: Uint8Array;
   constructor(readonly size: number, readonly mask: Uint8Array) {
     if (mask.length !== size * size) throw new Error('Taille du masque incompatible.');
-    this.color = new Uint8Array(size * size * 4); this.surface = new Uint8Array(this.color.length);
+    this.color = new Uint8Array(size * size * 4); this.surface = new Uint8Array(this.color.length); this.transmit = new Uint8Array(this.color.length);
   }
   reset() { this.fields.clear(); this.materialFields.clear(); this.materialProducts.clear(); this.brushFields.clear(); this.brushPlan = null; this.lastTransfer = null; this.tick = 0; }
   tool(productId: string) { let value = this.brushFields.get(productId); if (!value) { value = new Float32Array(8); this.brushFields.set(productId, value); } return value; }
@@ -197,17 +199,23 @@ export class PaintAtlas {
     for (const [id, field] of this.materialFields) if (!layerId || id === layerId) for (let i = 0; i < field.length; i += 4) total += field[i]! + field[i + 1]! + field[i + 2]!;
     return total / (this.size * this.size);
   }
-  compose(look: MakeupLook, base: [number, number, number] = [.52, .40, .32], lip: [number, number, number] = [.43, .25, .23], overlay = false) {
-    const { color, surface } = this;
+  /**
+   * Overlay output is affine in the native skin rg, per channel: color + transmit·rg / (1 − color·rg·km),
+   * where km = 1 only for pigment-km-v1 (film reflectance and squared transmittance).
+   */
+  compose(look: MakeupLook, base: [number, number, number] = [.52, .40, .32], lip: [number, number, number] = [.43, .25, .23], overlay = false, model: PigmentModel = 'alpha') {
+    const { color, surface, transmit } = this, km = model === 'pigment-km-v1';
     const layers = [...look.layers].sort((a, b) => a.order - b.order).filter(l => l.visible);
     const prepared = layers.map(layer => { const product = look.products.find(p => p.id === layer.productId)!;
-      return { layer, field: this.fields.get(layer.id), material: this.materialFields.get(layer.id), product, profile: filmProfile(product) }; });
+      return { layer, field: this.fields.get(layer.id), material: this.materialFields.get(layer.id), product, profile: filmProfile(product), optics: kmCoefficients(product) }; });
+    const k = [0, 0, 0], s = [0, 0, 0];
     for (let i = 0; i < this.size * this.size; i++) {
       if (!this.mask[i]) {
         for (let c = 0; c < 3; c++) color[i * 4 + c] = overlay ? 0 : Math.round(base[c]! * 255);
         color[i * 4 + 3] = overlay ? 0 : 255;
         surface[i * 4] = 0; surface[i * 4 + 1] = overlay ? 0 : 148;
         surface[i * 4 + 2] = overlay ? 255 : 0; surface[i * 4 + 3] = 255;
+        transmit.fill(255, i * 4, i * 4 + 4);
         continue;
       }
       // Overlay encodes affine composition: tint + nativeColor * transmittance,
@@ -215,7 +223,8 @@ export class PaintAtlas {
       const rgb = overlay ? [0, 0, 0] : [...base]; let roughness = overlay ? 0 : .58, gloss = 0;
       let transmittance = 1, roughnessTransmittance = 1;
       if (!overlay && (this.mask[i] === 3 || this.mask[i] === 4)) { rgb[0] = lip[0]; rgb[1] = lip[1]; rgb[2] = lip[2]; roughness = .5; }
-      for (const { layer, field, material, product, profile } of prepared) {
+      k.fill(0); s.fill(0);
+      for (const { layer, field, material, product, profile, optics } of prepared) {
         const amount = field?.[i] ?? 0, pigment = material?.[i * 4] ?? 0, binder = material?.[i * 4 + 1] ?? 0, vehicle = material?.[i * 4 + 2] ?? 0;
         const thickness = pigment + binder + vehicle, total = amount + thickness;
         if (!total) continue;
@@ -226,15 +235,24 @@ export class PaintAtlas {
         roughnessTransmittance *= 1 - coverage;
         roughness += (targetRoughness - roughness) * coverage;
         if (product.family === 'gloss') { gloss = Math.max(gloss, coverage * (1 - fraction * (1 - product.parameters.specular * (.35 + .65 * wet)))); }
-        else {
+        else if (km) {
+          const depth = (amount * 2.3 + pigment * profile.absorption) * layer.opacity;
+          for (let c = 0; c < 3; c++) { k[c] = k[c]! + depth * optics.absorption[c]!; s[c] = s[c]! + depth * optics.scattering[c]!; }
+        } else {
           transmittance *= 1 - alpha;
           for (let c = 0; c < 3; c++) rgb[c] = rgb[c]! * (1 - alpha) + product.parameters.opticalTintLinear[c]! * alpha;
         }
       }
+      if (km) for (let c = 0; c < 3; c++) {
+        if (overlay) {
+          const film = kmLayer(k[c]!, s[c]!); rgb[c] = film.reflectance; transmit[i * 4 + c] = Math.round(film.transmittance ** 2 * 255);
+        } else rgb[c] = kmOver(k[c]!, s[c]!, rgb[c]!);
+      } else transmit.fill(Math.round(transmittance * 255), i * 4, i * 4 + 3);
+      transmit[i * 4 + 3] = 255;
       for (let c = 0; c < 3; c++) color[i * 4 + c] = Math.round(Math.max(0, Math.min(1, rgb[c]!)) * 255);
       color[i * 4 + 3] = overlay ? Math.round((1 - transmittance) * 255) : 255;
       surface.set([Math.round(gloss * 255), Math.round(roughness * 255), overlay ? Math.round(roughnessTransmittance * 255) : 0, 255], i * 4);
     }
-    return { color, surface };
+    return { color, surface, transmit };
   }
 }

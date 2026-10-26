@@ -24,6 +24,11 @@ pour l’aide, F pour le mode focus. Lire `benchmarks/2026-10-25-ergonomie-rappo
 Une étude enregistrée garde ses propres produits. Lire
 `benchmarks/2026-10-26-catalogue-rapport.md`.
 
+Les produits superposés sur un même texel se mélangent désormais selon un
+modèle Kubelka-Munk RGB non calibré (`pigment-km-v1`), indépendant de l’ordre
+des calques ; « Le rendu → Pigments » permet de revenir à la superposition
+historique. Lire `benchmarks/2026-10-26-pigments-rapport.md`.
+
 ## Ouvrir le studio
 
 Adresse locale : **http://127.0.0.1:5194/**.

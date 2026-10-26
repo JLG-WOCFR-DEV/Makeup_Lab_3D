@@ -115,3 +115,10 @@
 - La trousse par défaut doit rester identique à l’octet près aux anciens produits (test `HISTORICAL`). Ne pas modifier ni renommer un produit existant : ajouter une entrée. Un look garde ses produits ; le catalogue ne sert qu’aux nouvelles études.
 - `base`, `finish`, `coverage`, `kind`, `description` sont descriptifs ; seuls `family` et `parameters` pilotent les solveurs. Une nouvelle famille ou un gloss teinté exige un nouveau modèle versionné, pas une simple entrée.
 - La trousse ne change que sur une étude vide (`Studio.canChangeKit()`), au plus 6 produits. Préférence locale `makeup-lab.kit.v1`. La fenêtre « Composer la trousse » est un `<dialog>` modal ; ne pas fermer le dialogue dans le nettoyage d’effet (StrictMode).
+
+## Pigments courants
+
+- Lire `benchmarks/2026-10-26-pigments-rapport.md`. `pigment-km-v1` (`packages/paint-engine/src/optics.ts`) : composition Kubelka-Munk RGB des produits d’un texel en un film mélangé (K et S additionnés selon τ = 2,3·quantité + absorption·pigment), sur la peau avec interréflexions. Réglage de rendu « Pigments », hors look et hors projet, mémorisé sous `makeup-lab.pigments.v1` ; `alpha` reste disponible.
+- Ne pas modifier `KM_FIT` ni la formule sans nouveau modèle versionné : les coefficients sont dérivés de la teinte et ajustés pour qu’un produit seul reste à 3/255 de l’alpha historique. Le gloss ne contribue pas au film coloré.
+- Garder CPU et GPU identiques : `scripts/pigment-qualification.html` exige 0–2/255. Le chemin CPU sur MetaHuman passe R et T² par canal (`transmitTex`) ; la formule du shader inclut le dénominateur d’interréflexion seulement en Kubelka-Munk.
+- Modèle non calibré : ne pas le présenter comme une mesure. Recettes multi-pigments, transport d’un vecteur de pigments et calibration ColorChecker restent à faire.

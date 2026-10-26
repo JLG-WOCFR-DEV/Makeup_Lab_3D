@@ -21,6 +21,7 @@ import { lightingSettings, type LightingPreset, type ToneMappingId } from './lig
 import { StudioLighting } from './studio-lighting';
 import { allowedCoverage, easeHighlight } from './region-highlight';
 import { ReplayCheckpointCache, replaySuffix } from '../../../packages/paint-engine/src/replay-cache';
+import type { PigmentModel } from '../../../packages/paint-engine/src/optics';
 
 export type ViewMode = 'material' | 'regions' | 'uv' | 'wireframe';
 export type Tool = BrushMode | 'orbit';
@@ -28,7 +29,9 @@ export type Tool = BrushMode | 'orbit';
 /** adaptive = timer while visible (the GPU queue drains between chunks), posted task while hidden (no timer throttling). */
 export type ReplayScheduler = 'adaptive' | 'task' | 'timeout';
 export interface ReplayReport { reason: 'undo' | 'redo' | 'load'; fromBoundary: number; strokes: number; replayedStrokes: number; ticks: number; ms: number; captured: number }
-export interface StudioOptions { tool: Tool; productId: string; radius: number; pressure: number; before: boolean; view: ViewMode; lighting: LightingPreset; kelvin?: number; exposureEV?: number; toneMapping?: ToneMappingId; ambientOcclusion?: boolean; brushLoad?: number; flow?: number; hairStyle?: HairStyleId; hairMotion?: boolean; skinDetails?: boolean }
+export interface StudioOptions { tool: Tool; productId: string; radius: number; pressure: number; before: boolean; view: ViewMode; lighting: LightingPreset; kelvin?: number; exposureEV?: number; toneMapping?: ToneMappingId; ambientOcclusion?: boolean; brushLoad?: number; flow?: number; hairStyle?: HairStyleId; hairMotion?: boolean; skinDetails?: boolean;
+  /** Optical composition only; default pigment-km-v1. Fields, gestures and projects are unchanged. */
+  pigmentModel?: PigmentModel }
 export interface StudioSnapshot {
   ready: boolean; busy: boolean; error: string | null; backend: string; compute: ComputeProbe; region: string; uv: CanonicalUV | null;
   strokes: number; canUndo: boolean; canRedo: boolean; fps: number; p95FrameMs: number; mass: number; triangles: number;
@@ -83,6 +86,9 @@ export class Studio {
   private lastInspection = 0;
   private colorTex!: THREE.DataTexture;
   private surfaceTex!: THREE.DataTexture;
+  /** CPU overlay only: per-channel transmittance of the film over the native skin. */
+  private transmitTex!: THREE.DataTexture;
+  private overlayKM = uniform(1);
   private debugTex!: THREE.DataTexture;
   private highlightTex!: THREE.DataTexture;
   private highlightKey = '';
@@ -175,6 +181,7 @@ export class Studio {
       if (!this.gpu) {
         this.colorTex = this.makeTexture(new Uint8Array(ATLAS.width * ATLAS.height * 4));
         this.surfaceTex = this.makeTexture(new Uint8Array(ATLAS.width * ATLAS.height * 4));
+        this.transmitTex = this.makeTexture(new Uint8Array(ATLAS.width * ATLAS.height * 4).fill(255));
       }
       this.debugTex = this.makeTexture(this.debugPixels('regions'));
       this.highlightTex = this.makeTexture(new Uint8Array(ATLAS.width * ATLAS.height * 4));
@@ -292,7 +299,9 @@ export class Studio {
     const nativeSkin = this.surface.id === 'metahuman';
     const nodes = this.gpu?.surfaceNodes(coordinates, nativeSkin ? this.surface.nativeColor : undefined, nativeSkin ? this.surface.nativeRoughness : undefined);
     const color = this.gpu ? nodes!.color : nativeSkin
-      ? texture(this.colorTex, coordinates).rgb.add(this.surface.nativeColor.mul(texture(this.colorTex, coordinates).a.oneMinus()))
+      // Film over native skin: offset + transmittance·skin / (1 − reflectance·skin), the denominator only for pigment-km-v1.
+      ? texture(this.colorTex, coordinates).rgb.add(texture(this.transmitTex, coordinates).rgb.mul(this.surface.nativeColor)
+        .div(float(1).sub(texture(this.colorTex, coordinates).rgb.mul(this.surface.nativeColor).mul(this.overlayKM))))
       : texture(this.colorTex, coordinates).rgb;
     this.mesh.material.colorNode = this.options.view === 'regions' || this.options.view === 'uv'
       ? texture(this.debugTex, coordinates).rgb : color;
@@ -431,7 +440,7 @@ export class Studio {
     if (!this.atlas || !this.mesh) return;
     const started = performance.now();
     if (this.gpu) {
-      this.gpu.sync(this.look, this.options.before);
+      this.gpu.sync(this.look, this.options.before, this.pigmentModel());
       this.snapshot.strokes = this.look.strokes.length; this.snapshot.canUndo = this.hasHistory(); this.snapshot.canRedo = !!this.redoStack.length;
       this.snapshot.textureBytes = this.gpu.bytes;
       this.snapshot.lastComposeMs = performance.now() - started;
@@ -439,14 +448,16 @@ export class Studio {
       return;
     }
     const overlay = this.surface.id === 'metahuman';
-    const composed = this.atlas.compose(this.options.before ? { ...this.look, layers: [] } : this.look, undefined, undefined, overlay);
+    const composed = this.atlas.compose(this.options.before ? { ...this.look, layers: [] } : this.look, undefined, undefined, overlay, this.pigmentModel());
     (this.colorTex.image.data as Uint8Array).set(composed.color); this.colorTex.needsUpdate = true;
+    (this.transmitTex.image.data as Uint8Array).set(composed.transmit); this.transmitTex.needsUpdate = true;
+    this.overlayKM.value = this.pigmentModel() === 'pigment-km-v1' ? 1 : 0;
     (this.surfaceTex.image.data as Uint8Array).set(composed.surface); this.surfaceTex.needsUpdate = true;
     const { data } = this.atlasImage;
     // Atlas preview displays linear color through a simple sRGB transfer, independently of studio lighting.
     for (let i = 0; i < data.length; i += 4) {
       for (let c = 0; c < 3; c++) {
-        const preview = composed.color[i + c]! + (overlay ? .32 * (255 - composed.color[i + 3]!) : 0);
+        const preview = composed.color[i + c]! + (overlay ? .32 * composed.transmit[i + c]! : 0);
         data[i + c] = this.srgb[Math.min(255, Math.round(preview))]!;
       }
       data[i + 3] = this.atlas.mask[i / 4] ? 255 : 35;
@@ -556,9 +567,10 @@ export class Studio {
       this.connectPaintMaterial();
     }
     this.lighting?.apply(lightingSettings(this.options));
-    if (this.gpu) { this.gpu.sync(this.look, options.before); this.gpuRevision++; }
+    if (this.gpu) { this.gpu.sync(this.look, options.before, this.pigmentModel()); this.gpuRevision++; }
     this.dirty = true;
   }
+  private pigmentModel(): PigmentModel { return this.options.pigmentModel ?? 'pigment-km-v1'; }
   /** Left drag paints; right drag, two fingers or a held Space key always rotate; the wheel zooms. */
   private updateControls() {
     if (!this.controls) return;
@@ -881,7 +893,7 @@ export class Studio {
     this.controls?.dispose(); this.renderer?.setAnimationLoop(null);
     if (this.surface) { this.scene.remove(this.surface.root); this.surface.dispose(); }
     this.scene.traverse(obj => { const mesh = obj as THREE.Mesh; if (mesh.isMesh) { mesh.geometry.dispose(); const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material]; materials.forEach(m => m.dispose()); } });
-    this.colorTex?.dispose(); this.surfaceTex?.dispose(); this.debugTex?.dispose(); this.highlightTex?.dispose();
+    this.colorTex?.dispose(); this.surfaceTex?.dispose(); this.transmitTex?.dispose(); this.debugTex?.dispose(); this.highlightTex?.dispose();
     this.gpu?.dispose();
     this.lighting?.dispose(); this.keyLight.dispose();
     this.renderer?.dispose(); this.renderer?.domElement.remove();
