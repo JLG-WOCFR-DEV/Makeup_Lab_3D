@@ -226,3 +226,33 @@ kbd { font: 500 10px/1 inherit; min-width: 20px; padding: 4px 5px; text-align: c
 .kit-actions button { min-height: 44px; }
 @media (max-width: 640px) { .kit-groups { grid-template-columns: 1fr; } .kit-editor { padding: 16px 14px; } }
 @media (max-width: 520px) { .product-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* Réglages de rendu DialKit : jetons du studio, cibles de 44 px, sans barre de versions. */
+.render-dials { margin-top: 18px; }
+.render-dials .dialkit-root {
+  --dial-glass-bg: var(--surface-panel); --dial-dropdown-bg: var(--surface-panel);
+  --dial-surface: transparent; --dial-surface-hover: var(--surface-hover); --dial-surface-active: var(--accent-soft); --dial-surface-subtle: var(--surface-hover);
+  --dial-text-root: var(--text-primary); --dial-text-section: var(--text-primary); --dial-text-label: var(--text-secondary); --dial-text-focus: var(--text-primary);
+  --dial-text-primary: var(--text-primary); --dial-text-secondary: var(--text-secondary); --dial-text-tertiary: var(--text-secondary);
+  --dial-border: var(--border); --dial-border-hover: var(--accent-border); --dial-focus-ring: var(--accent);
+  --dial-radius: 5px; --dial-row-height: 44px; --dial-row-gap: 4px;
+  font-family: var(--font-ui);
+}
+.render-dials .dialkit-panel-inline { background: transparent; padding: 0; }
+.render-dials .dialkit-panel-header { display: none; }
+.render-dials :is(.dialkit-select-trigger, .dialkit-slider, .dialkit-labeled-control) { border: 1px solid var(--border); }
+.render-dials :is(.dialkit-select-label, .dialkit-select-value, .dialkit-slider-label, .dialkit-slider-value, .dialkit-labeled-control-label, .dialkit-segmented-button, .dialkit-select-option) { font-size: 11px; }
+.render-dials :is(.dialkit-slider-value, .dialkit-pad-value) { font-family: var(--font-ui); font-variant-numeric: tabular-nums; }
+.render-dials .dialkit-select-trigger { height: auto; min-height: var(--dial-row-height); flex-wrap: wrap; row-gap: 2px; padding: 6px 8px 6px 11px; text-align: left; }
+.render-dials .dialkit-select-right { margin-left: auto; min-width: 0; max-width: 100%; }
+.render-dials .dialkit-select-value { color: var(--text-primary); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.render-dials .dialkit-labeled-control { height: auto; min-height: var(--dial-row-height); flex-wrap: wrap; row-gap: 0; padding: 0 2px 0 11px; }
+.render-dials .dialkit-labeled-control-label { flex: 1 1 auto; }
+.render-dials .dialkit-segmented { height: auto; margin-left: auto; }
+.render-dials .dialkit-segmented-button { min-width: 44px; min-height: 44px; }
+.render-dials .dialkit-slider:focus-visible, .render-dials .dialkit-select-trigger:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.render-dials + .microcopy { margin-top: 10px; }
+/* DialKit écrit « Off / On » en dur : libellés visibles en français. */
+.render-dials .dialkit-segmented-button { font-size: 0; }
+.render-dials .dialkit-segmented-button::after { font-size: 11px; content: 'Non' / ''; }
+.render-dials .dialkit-segmented-button:last-of-type::after { content: 'Oui' / ''; }

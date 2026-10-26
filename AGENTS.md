@@ -7,6 +7,7 @@
 - Évaluer MetaHuman comme source possible de l’avatar réaliste.
 - Demande du 24 octobre : pouvoir modifier le visage, les yeux, la bouche et les autres traits. Le premier éditeur local est décrit dans `FACE_SHAPE_MODEL.md` ; ne pas le présenter comme l’éditeur DNA complet d’Epic.
 - Communiquer et documenter en français.
+- Demande du 26 octobre : utiliser DialKit (`dialkit`, adaptateur React, pair `motion`) pour l’interface des réglages. Toolcraft (`toolcraft`, poe-code) génère des CLI/MCP/SDK et non des contrôles visuels : ne l’employer que pour exposer des commandes outillées. Épingler une version publiée depuis au moins deux semaines ; préserver les cibles de 44 px, l’ordre de `.render-settings` et la séparation rendu / look / projet. Les réglages de rendu passent par `RenderDials.tsx` (lire `benchmarks/2026-10-26-dialkit-rapport.md`) : tout nouveau réglage de rendu y entre, sans `persist` DialKit ni import de `dialkit/styles.css` (requête Google Fonts).
 
 ## Contexte du dossier
 
