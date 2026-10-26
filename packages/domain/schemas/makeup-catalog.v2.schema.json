@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://makeuplab.local/schemas/makeup-catalog-v1.json",
-  "title": "Catalogue de produits Makeup Lab v1",
+  "$id": "https://makeuplab.local/schemas/makeup-catalog-v2.json",
+  "title": "Catalogue de produits Makeup Lab v2",
   "description": "Produits génériques, sans marque. `product` est recopié tel quel dans un MakeupLook ; les autres champs sont descriptifs et ne pilotent pas la physique.",
   "type": "object",
   "required": [
@@ -12,7 +12,7 @@
   ],
   "properties": {
     "catalogVersion": {
-      "const": "makeup-catalog-v1"
+      "const": "makeup-catalog-v2"
     },
     "kitLimit": {
       "type": "integer",
@@ -52,7 +52,10 @@
         "leftCheek",
         "rightCheek",
         "upperLip",
-        "lowerLip"
+        "lowerLip",
+        "leftEyelid",
+        "rightEyelid",
+        "faceSkin"
       ]
     },
     "entry": {
@@ -83,7 +86,8 @@
           "enum": [
             "pressed-powder",
             "wax-oil",
-            "oil-polymer"
+            "oil-polymer",
+            "water-silicone"
           ]
         },
         "finish": {

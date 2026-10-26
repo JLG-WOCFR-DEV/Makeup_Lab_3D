@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { Check, Sparkles, X } from 'lucide-react';
 import { CATALOG, COVERAGE_LABELS, FINISH_LABELS, REGION_LABELS, type CosmeticProduct } from '../../../packages/domain/src';
-import { productSwatch } from './kit';
+import { productGroup, productSwatch, type KitGroup } from './kit';
 
 interface Props {
   products: CosmeticProduct[]; canChange: boolean; busy: boolean;
   onApply: (ids: string[]) => void; onClose: () => void;
 }
-const GROUPS = [{ label: 'Joues', families: ['powder'] }, { label: 'Lèvres', families: ['cream', 'gloss'] }] as const;
+const GROUPS: readonly KitGroup[] = ['Teint', 'Joues', 'Yeux', 'Lèvres'];
 
 /** Chooses the products of a new study from makeup-catalog-v1, in a modal dialog (Escape closes it). */
 export function KitEditor({ products, canChange, busy, onApply, onClose }: Props) {
@@ -15,6 +15,7 @@ export function KitEditor({ products, canChange, busy, onApply, onClose }: Props
   const [selected, setSelected] = useState<string[]>(() => current.filter(id => CATALOG.entries.some(entry => entry.product.id === id)));
   const toggle = (id: string) => setSelected(ids => ids.includes(id) ? ids.filter(other => other !== id) : ids.length < CATALOG.kitLimit ? [...ids, id] : ids);
   const unchanged = selected.join() === current.join();
+  const skinProducts = new Set(CATALOG.entries.filter(entry => entry.product.allowedRegions.includes('faceSkin')).map(entry => entry.product.id));
   const dialog = useRef<HTMLDialogElement>(null);
   // No close() on cleanup: its asynchronous close event would reopen-then-close the dialog under StrictMode.
   useEffect(() => { const element = dialog.current; if (element && !element.open) element.showModal(); }, []);
@@ -22,11 +23,14 @@ export function KitEditor({ products, canChange, busy, onApply, onClose }: Props
     onClick={event => { if (event.target === event.currentTarget) onClose(); }}>
     <div className="kit-heading"><h3 id="kit-title">Composer la trousse</h3><output aria-live="polite">{selected.length} / {CATALOG.kitLimit}</output>
       <button className="icon-button" aria-label="Fermer" onClick={onClose}><X size={17} /></button></div>
-    <p className="microcopy">Produits génériques, sans marque. L’ordre de sélection donne les touches 1 à {CATALOG.kitLimit}. Une étude enregistrée garde toujours ses propres produits.</p>
-    <div className="kit-groups">{GROUPS.map(group => <fieldset key={group.label} className="kit-group">
-      <legend>{group.label}</legend>
-      {CATALOG.entries.filter(entry => (group.families as readonly string[]).includes(entry.product.family)).map(entry => {
-        const { product } = entry, index = selected.indexOf(product.id), full = index < 0 && selected.length >= CATALOG.kitLimit;
+    <p className="microcopy">Produits génériques, sans marque. L’ordre de sélection donne les touches 1 à {CATALOG.kitLimit}. Un seul fond de teint par trousse pour l’instant. Une étude enregistrée garde toujours ses propres produits.</p>
+    <div className="kit-groups">{GROUPS.map(group => <fieldset key={group} className="kit-group">
+      <legend>{group}</legend>
+      {CATALOG.entries.filter(entry => productGroup(entry.product) === group).map(entry => {
+        const { product } = entry, index = selected.indexOf(product.id);
+        // One face-skin product per kit (MAX_SKIN_PRODUCTS): its tile covers most of the atlas.
+        const skinTaken = product.allowedRegions.includes('faceSkin') && selected.some(id => id !== product.id && skinProducts.has(id));
+        const full = index < 0 && (selected.length >= CATALOG.kitLimit || skinTaken);
         return <label key={product.id} className={`kit-entry ${index >= 0 ? 'is-selected' : ''} ${full ? 'is-full' : ''}`}>
           <input type="checkbox" checked={index >= 0} disabled={full} onChange={() => toggle(product.id)} />
           <span className={`product-swatch swatch-${product.family}`} style={{ background: productSwatch(product) }} aria-hidden="true">

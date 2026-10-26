@@ -112,7 +112,7 @@
 
 ## Catalogue courant
 
-- Lire `benchmarks/2026-10-26-catalogue-rapport.md`. `makeup-catalog-v1` : `packages/domain/catalog/makeup-catalog.v1.json`, schéma `packages/domain/schemas/makeup-catalog.v1.schema.json`, `parseCatalog()`/`kitFrom()` dans `packages/domain/src/catalog.ts`. Plus de produits codés en dur ; `PRODUCTS` = trousse par défaut.
+- Lire `benchmarks/2026-10-26-catalogue-rapport.md` puis `benchmarks/2026-10-26-regions-rapport.md`. Catalogue courant `makeup-catalog-v2` : `packages/domain/catalog/makeup-catalog.v2.json`, schéma `packages/domain/schemas/makeup-catalog.v2.schema.json` (la v1 n’existe plus que dans l’historique git), `parseCatalog()`/`kitFrom()` dans `packages/domain/src/catalog.ts`. Plus de produits codés en dur ; `PRODUCTS` = trousse par défaut.
 - La trousse par défaut doit rester identique à l’octet près aux anciens produits (test `HISTORICAL`). Ne pas modifier ni renommer un produit existant : ajouter une entrée. Un look garde ses produits ; le catalogue ne sert qu’aux nouvelles études.
 - `base`, `finish`, `coverage`, `kind`, `description` sont descriptifs ; seuls `family` et `parameters` pilotent les solveurs. Une nouvelle famille ou un gloss teinté exige un nouveau modèle versionné, pas une simple entrée.
 - La trousse ne change que sur une étude vide (`Studio.canChangeKit()`), au plus 6 produits. Préférence locale `makeup-lab.kit.v1`. La fenêtre « Composer la trousse » est un `<dialog>` modal ; ne pas fermer le dialogue dans le nettoyage d’effet (StrictMode).
@@ -136,3 +136,10 @@
 - Lire `benchmarks/2026-10-26-yeux-rapport.md`. `eye-shading-v1` (`apps/web-studio/src/eye-shading.ts`) : cornée réfractive (n = 1,376, iris ≈ 2,5 mm sous l’apex), iris éclairé comme un disque plat, anneau limbique, film lacrymal en clearcoat, occlusion fixe de la paupière supérieure. Réglage de rendu `eyeShading` (DialKit « Yeux · Cornée et larmes »), mémorisé sous `makeup-lab.eye-shading.v1`.
 - Le décalage de l’iris est calculé en espace vue avec la jacobienne écran des UV : ne pas revenir à `parallaxDirection` (la base tangentielle de l’œil Epic ne suit pas ses UV). Axe optique et sens haut viennent de `eyeFrame()` sur le maillage.
 - Ménisque, caroncule, ombre portée réelle des paupières et occlusion de la bouche restent à faire.
+
+## Régions courantes
+
+- Lire `benchmarks/2026-10-26-regions-rapport.md`. Masque `p1-regions-v2` (`MASK_VERSIONS` dans `packages/face-canonical/src/model.ts`) : codes globaux 1–4 inchangés (joues, lèvres), 5–6 paupières, 7 teint (ovale du visage percé aux yeux et à la bouche). `buildMask`, `regionAt`, `regionPolygons` prennent la version, v1 par défaut.
+- MakeupLook v0.6 (`RegionsLook`, ATLAS_V2) = v0.5 sur le masque v2. Utiliser `hasFlow()` / `hasPickup()` au lieu de comparer `schemaVersion` ; `createStudyLook()` ne passe en v0.6 que si la trousse touche paupières ou teint. Ne jamais réinterpréter un look v1 avec le masque v2 sans le convertir explicitement.
+- Le studio choisit le masque par look (`maskFor`, `adoptMask`) ; les projets portent le hash du masque de leur version. Un seul produit de teint par trousse (`MAX_SKIN_PRODUCTS`) et highlighter hors teint, tant que l’atlas adaptatif (point 9b) n’existe pas : la tuile du teint fait environ 870 000 cellules et les checkpoints sont bornés à 2 millions.
+- `vitest.config.ts` exclut `.claude/**` : d’autres sessions y ont des worktrees git.

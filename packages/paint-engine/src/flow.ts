@@ -1,4 +1,5 @@
 import type { CosmeticProduct, FlowEvent, MakeupLook } from '../../domain/src';
+import { hasFlow } from '../../domain/src';
 import { FILM_HZ, filmProfile, wetFraction } from './film';
 import type { LayerTile } from './layout';
 export const FLOW_NEIGHBORS = [[-1, 0], [1, 0], [0, -1], [0, 1]] as const;
@@ -8,7 +9,7 @@ export function flowProfile(product: CosmeticProduct) {
   return { diffusivity: product.family === 'powder' ? 0 : (product.family === 'gloss' ? 8e-6 : 2e-6) *
     product.parameters.spread * (1 - .8 * product.parameters.viscosity) };
 }
-export const flowEvents = (look: MakeupLook): FlowEvent[] => look.schemaVersion === '0.4.0' || look.schemaVersion === '0.5.0' ? look.simulation.flowEvents : [];
+export const flowEvents = (look: MakeupLook): FlowEvent[] => hasFlow(look) ? look.simulation.flowEvents : [];
 export const flowEnabled = (events: FlowEvent[], tick: number) => events.filter(event => event.tick <= tick).at(-1)?.enabled ?? false;
 
 /** Inactive intervals keep the historical analytical drying; active steps are fixed at 1/30 s. */

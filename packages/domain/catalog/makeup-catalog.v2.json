@@ -1,5 +1,5 @@
 {
-  "catalogVersion": "makeup-catalog-v1",
+  "catalogVersion": "makeup-catalog-v2",
   "kitLimit": 6,
   "defaultKit": [
     "blush-rose",
@@ -325,6 +325,241 @@
       "description": "Plus épais et moins brillant que le gloss, il s’étale lentement.",
       "base": "oil-polymer",
       "finish": "shiny",
+      "coverage": "sheer"
+    },
+    {
+      "product": {
+        "id": "fond-teint-clair",
+        "label": "Fond de teint · clair rosé",
+        "family": "cream",
+        "allowedRegions": [
+          "rightCheek",
+          "leftCheek",
+          "rightEyelid",
+          "leftEyelid",
+          "faceSkin"
+        ],
+        "parameters": {
+          "viscosity": 0.45,
+          "adhesion": 0.7,
+          "grain": 0,
+          "pigmentStrength": 0.6,
+          "spread": 0.7,
+          "wetness": 0.55,
+          "roughness": 0.55,
+          "specular": 0.25,
+          "opticalTintLinear": [
+            0.761,
+            0.468,
+            0.352
+          ],
+          "seed": 151
+        }
+      },
+      "kind": "Fond de teint",
+      "description": "Fluide clair et rosé, couvrance modulable : unifie le teint sans masquer la peau.",
+      "base": "water-silicone",
+      "finish": "satin",
+      "coverage": "buildable"
+    },
+    {
+      "product": {
+        "id": "fond-teint-dore",
+        "label": "Fond de teint · beige doré",
+        "family": "cream",
+        "allowedRegions": [
+          "rightCheek",
+          "leftCheek",
+          "rightEyelid",
+          "leftEyelid",
+          "faceSkin"
+        ],
+        "parameters": {
+          "viscosity": 0.45,
+          "adhesion": 0.7,
+          "grain": 0,
+          "pigmentStrength": 0.65,
+          "spread": 0.7,
+          "wetness": 0.55,
+          "roughness": 0.58,
+          "specular": 0.22,
+          "opticalTintLinear": [
+            0.552,
+            0.296,
+            0.162
+          ],
+          "seed": 157
+        }
+      },
+      "kind": "Fond de teint",
+      "description": "Fluide beige à sous-ton doré, un peu plus couvrant.",
+      "base": "water-silicone",
+      "finish": "satin",
+      "coverage": "buildable"
+    },
+    {
+      "product": {
+        "id": "fond-teint-caramel",
+        "label": "Fond de teint · caramel",
+        "family": "cream",
+        "allowedRegions": [
+          "rightCheek",
+          "leftCheek",
+          "rightEyelid",
+          "leftEyelid",
+          "faceSkin"
+        ],
+        "parameters": {
+          "viscosity": 0.45,
+          "adhesion": 0.7,
+          "grain": 0,
+          "pigmentStrength": 0.65,
+          "spread": 0.7,
+          "wetness": 0.55,
+          "roughness": 0.56,
+          "specular": 0.22,
+          "opticalTintLinear": [
+            0.413,
+            0.175,
+            0.093
+          ],
+          "seed": 181
+        }
+      },
+      "kind": "Fond de teint",
+      "description": "Fluide caramel à sous-ton chaud, pour les carnations moyennes à mates.",
+      "base": "water-silicone",
+      "finish": "satin",
+      "coverage": "buildable"
+    },
+    {
+      "product": {
+        "id": "fard-taupe",
+        "label": "Fard · taupe mat",
+        "family": "powder",
+        "allowedRegions": [
+          "rightEyelid",
+          "leftEyelid"
+        ],
+        "parameters": {
+          "viscosity": 0,
+          "adhesion": 0.7,
+          "grain": 0.35,
+          "pigmentStrength": 0.75,
+          "spread": 0.55,
+          "wetness": 0,
+          "roughness": 0.82,
+          "specular": 0.15,
+          "opticalTintLinear": [
+            0.216,
+            0.138,
+            0.117
+          ],
+          "seed": 163
+        }
+      },
+      "kind": "Fard à paupières",
+      "description": "Taupe neutre et mat, pour creuser le pli de la paupière.",
+      "base": "pressed-powder",
+      "finish": "matte",
+      "coverage": "buildable"
+    },
+    {
+      "product": {
+        "id": "fard-bronze",
+        "label": "Fard · bronze satiné",
+        "family": "powder",
+        "allowedRegions": [
+          "rightEyelid",
+          "leftEyelid"
+        ],
+        "parameters": {
+          "viscosity": 0,
+          "adhesion": 0.65,
+          "grain": 0.3,
+          "pigmentStrength": 0.7,
+          "spread": 0.6,
+          "wetness": 0,
+          "roughness": 0.5,
+          "specular": 0.35,
+          "opticalTintLinear": [
+            0.305,
+            0.117,
+            0.042
+          ],
+          "seed": 167
+        }
+      },
+      "kind": "Fard à paupières",
+      "description": "Bronze chaud au fini satiné, lumineux sur la paupière mobile.",
+      "base": "pressed-powder",
+      "finish": "satin",
+      "coverage": "buildable"
+    },
+    {
+      "product": {
+        "id": "fard-prune",
+        "label": "Fard · prune fumée",
+        "family": "powder",
+        "allowedRegions": [
+          "rightEyelid",
+          "leftEyelid"
+        ],
+        "parameters": {
+          "viscosity": 0,
+          "adhesion": 0.72,
+          "grain": 0.4,
+          "pigmentStrength": 0.85,
+          "spread": 0.5,
+          "wetness": 0,
+          "roughness": 0.8,
+          "specular": 0.15,
+          "opticalTintLinear": [
+            0.117,
+            0.04,
+            0.068
+          ],
+          "seed": 173
+        }
+      },
+      "kind": "Fard à paupières",
+      "description": "Prune profonde pour un regard fumé ; se dégrade vers le haut.",
+      "base": "pressed-powder",
+      "finish": "matte",
+      "coverage": "buildable"
+    },
+    {
+      "product": {
+        "id": "highlighter-champagne",
+        "label": "Highlighter · champagne satiné",
+        "family": "powder",
+        "allowedRegions": [
+          "rightCheek",
+          "leftCheek",
+          "rightEyelid",
+          "leftEyelid"
+        ],
+        "parameters": {
+          "viscosity": 0,
+          "adhesion": 0.6,
+          "grain": 0.2,
+          "pigmentStrength": 0.45,
+          "spread": 0.65,
+          "wetness": 0,
+          "roughness": 0.28,
+          "specular": 0.7,
+          "opticalTintLinear": [
+            0.839,
+            0.658,
+            0.468
+          ],
+          "seed": 179
+        }
+      },
+      "kind": "Highlighter",
+      "description": "Champagne clair et satiné, sur les pommettes et sous l’arcade. La nacre et les paillettes viendront avec leur propre modèle.",
+      "base": "pressed-powder",
+      "finish": "satin",
       "coverage": "sheer"
     }
   ]

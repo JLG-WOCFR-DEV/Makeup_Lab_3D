@@ -1,4 +1,5 @@
 import * as THREE from 'three/webgpu';
+import { hasPickup } from '../../../packages/domain/src';
 import { Fn, If, Loop, instanceIndex, storage, float, int, uint, uniform, uv, vec2, vec3, vec4, ivec2, textureLoad, texture, select, max, clamp, mix, step } from 'three/tsl';
 import { buildPaintLayout, type LayerTile } from '../../../packages/paint-engine/src/layout';
 import { strokeStamps, type Stamp } from '../../../packages/paint-engine/src/atlas';
@@ -183,7 +184,7 @@ export class GPUPaintAtlas {
     this.previewMaterial.fragmentNode = vec4(this.nodes.color, this.nodes.alpha);
     this.previewScene.add(new THREE.Mesh(this.previewGeometry, this.previewMaterial));
     this.previewCamera.position.z = 1;
-    if (look.schemaVersion === '0.5.0') this.pickup = new GPUPickup(this.renderer, this.size, this.maskTexture, this.state, this.materialState, look.products, checkpoint?.brush);
+    if (hasPickup(look)) this.pickup = new GPUPickup(this.renderer, this.size, this.maskTexture, this.state, this.materialState, look.products, checkpoint?.brush);
     if (checkpoint) { this.tick = checkpoint.tick; this.hasMaterial = checkpoint.material.some(value => value !== 0); }
     else this.reset();
     this.configureSimulation(look);
@@ -263,7 +264,7 @@ export class GPUPaintAtlas {
   configureSimulation(look: MakeupLook) {
     this.flowConfig = structuredClone(flowEvents(look));
     if (this.flowConfig.length && !this.flowScratch) this.createFlowKernels();
-    if (look.schemaVersion === '0.5.0' && !this.pickup) this.pickup = new GPUPickup(this.renderer, this.size, this.maskTexture, this.state, this.materialState, look.products);
+    if (hasPickup(look) && !this.pickup) this.pickup = new GPUPickup(this.renderer, this.size, this.maskTexture, this.state, this.materialState, look.products);
   }
   private createFlowKernels() {
     this.flowScratch = new THREE.StorageBufferAttribute(new Float32Array(this.layout.count * 4), 4);
@@ -381,7 +382,7 @@ export class GPUPaintAtlas {
   async checkpoint(look: MakeupLook): Promise<PaintCheckpoint> {
     if (this.tick !== lookTick(look)) throw new Error('Horloge du checkpoint incohérente.');
     const [scalar, material, tools] = await Promise.all([this.readback(), this.readbackMaterial(), this.readbackTools()]);
-    const brush = look.schemaVersion === '0.5.0' ? { model: 'brush-pickup-v1' as const, productIds: look.products.map(product => product.id), cleanCount: look.toolCleanEvents.length, values: tools } : undefined;
+    const brush = hasPickup(look) ? { model: 'brush-pickup-v1' as const, productIds: look.products.map(product => product.id), cleanCount: look.toolCleanEvents.length, values: tools } : undefined;
     const value: PaintCheckpoint = { format: brush ? 'paint-f32-v2' : 'paint-f32-v1', layout: structuredClone(this.layout), tick: lookTick(look), strokeCount: look.strokes.length, scalar, material, ...(brush ? { brush } : {}) };
     validateCheckpoint(value, look, this.layout); return value;
   }

@@ -1,8 +1,9 @@
 import * as THREE from 'three/webgpu';
+import { hasPickup, hasFlow } from '../../../packages/domain/src';
 import { float, smoothstep, texture, uniform, vec3 } from 'three/tsl';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { ATLAS, createFlowLook, filmLook, finiteBrushLook, pickupLook, setLookFlow, REGION_LABELS, type BrushMode, type BrushStroke, type CanonicalUV, type CosmeticProduct, type MakeupLook, type ToolCleanEvent } from '../../../packages/domain/src';
-import { buildMask, parseCanonicalOBJ, regionAt, regionPolygons, type CanonicalFace } from '../../../packages/face-canonical/src/model';
+import { ATLAS, createFlowLook, createStudyLook, filmLook, finiteBrushLook, pickupLook, setLookFlow, REGION_LABELS, type BrushMode, type BrushStroke, type CanonicalUV, type CosmeticProduct, type MakeupLook, type ToolCleanEvent } from '../../../packages/domain/src';
+import { buildMask, isMaskVersion, parseCanonicalOBJ, regionAt, regionPolygons, type CanonicalFace, type RegionMaskVersion } from '../../../packages/face-canonical/src/model';
 import { PaintAtlas } from '../../../packages/paint-engine/src/atlas';
 import { brushCapacity } from '../../../packages/paint-engine/src/brush-transfer';
 import { FILM_HZ, advanceTimelineAsync, emptyMaterialTotals, sumMaterial, type MaterialTotals } from '../../../packages/paint-engine/src/film';
@@ -111,6 +112,8 @@ export class Studio {
   private ioLocks = 0;
   private redoStack: (BrushStroke | ToolCleanEvent)[] = [];
   private replayCache = new ReplayCheckpointCache();
+  /** One immutable anatomical mask per mask version, built once on demand. */
+  private masks = new Map<RegionMaskVersion, Uint8Array>();
   private replayScheduler: ReplayScheduler = 'adaptive';
   private lastReplay: ReplayReport | null = null;
   private replayCaptureErrors = 0;
@@ -156,7 +159,7 @@ export class Studio {
       if (!response.ok) throw new Error(`Maillage indisponible (${response.status}).`);
       this.face = parseCanonicalOBJ(await response.text());
       if (this.disposed) return;
-      this.atlas = new PaintAtlas(ATLAS.width, buildMask(this.face, ATLAS.width));
+      this.atlas = new PaintAtlas(ATLAS.width, this.maskFor(this.look));
       this.atlas.configureSimulation(this.look);
       const forceWebGL = new URLSearchParams(location.search).get('backend') === 'webgl';
       this.renderer = new THREE.WebGPURenderer({ antialias: true, alpha: false, forceWebGL });
@@ -344,7 +347,7 @@ export class Studio {
   }
   private debugPixels(view: 'regions' | 'uv') {
     const bytes = new Uint8Array(ATLAS.width * ATLAS.height * 4);
-    const palette = [[.55, .55, .52], [.19, .42, .53], [.55, .3, .22], [.5, .18, .27], [.63, .3, .38]];
+    const palette = [[.55, .55, .52], [.19, .42, .53], [.55, .3, .22], [.5, .18, .27], [.63, .3, .38], [.36, .3, .55], [.48, .36, .62], [.66, .6, .5]];
     for (let y = 0; y < ATLAS.height; y++) for (let x = 0; x < ATLAS.width; x++) {
       const i = y * ATLAS.width + x, c = view === 'uv' ? [x / ATLAS.width, 1 - y / ATLAS.height, ((x >> 6) + (y >> 6)) % 2 ? .25 : .65] : palette[this.atlas.mask[i]!]!;
       bytes.set([Math.round(c[0]! * 255), Math.round(c[1]! * 255), Math.round(c[2]! * 255), 255], i * 4);
@@ -368,7 +371,7 @@ export class Studio {
     listen('pointermove', e => {
       const hit = this.hit(e.clientX, e.clientY);
       this.snapshot.uv = hit ? this.surface.canonicalUV(hit) : null;
-      const region = this.snapshot.uv ? regionAt(this.face, this.snapshot.uv) : null;
+      const region = this.snapshot.uv ? regionAt(this.face, this.snapshot.uv, this.maskVersion(this.look)) : null;
       this.snapshot.region = region ? REGION_LABELS[region] : 'Hors des zones maquillables';
       const painting = this.options.tool !== 'orbit' && !this.temporaryOrbit;
       this.hovering = !!hit && painting;
@@ -396,7 +399,7 @@ export class Studio {
   private paintPointer(e: PointerEvent) {
     const hit = this.hit(e.clientX, e.clientY);
     const uv = hit ? this.surface.canonicalUV(hit) : null;
-    const region = uv ? regionAt(this.face, uv) : null;
+    const region = uv ? regionAt(this.face, uv, this.maskVersion(this.look)) : null;
     const product = this.look.products.find(p => p.id === this.options.productId);
     const layer = this.look.layers.find(l => l.productId === product?.id && l.region === region);
     if (!uv || !region || !product || !layer || !product.allowedRegions.includes(region)) { this.finishStroke(); return; }
@@ -475,7 +478,7 @@ export class Studio {
     if (context) {
       context.putImageData(this.atlasImage, 0, 0);
       context.lineWidth = 3; context.strokeStyle = '#8b4056';
-      for (const [, poly] of regionPolygons(this.face)) {
+      for (const [, poly] of regionPolygons(this.face, this.maskVersion(this.look))) {
         context.beginPath(); poly.forEach((p, i) => { if (i) context.lineTo(p.u * ATLAS.width, (1 - p.v) * ATLAS.height); else context.moveTo(p.u * ATLAS.width, (1 - p.v) * ATLAS.height); });
         context.closePath(); context.stroke();
       }
@@ -497,7 +500,7 @@ export class Studio {
     const target = this.atlasCanvas.getContext('2d'); if (!target) return;
     target.clearRect(0, 0, ATLAS.width, ATLAS.height); target.drawImage(small, 0, 0, ATLAS.width, ATLAS.height);
     target.lineWidth = 3; target.strokeStyle = '#8b4056';
-    for (const [, poly] of regionPolygons(this.face)) {
+    for (const [, poly] of regionPolygons(this.face, this.maskVersion(this.look))) {
       target.beginPath(); poly.forEach((p, i) => { if (i) target.lineTo(p.u * ATLAS.width, (1 - p.v) * ATLAS.height); else target.moveTo(p.u * ATLAS.width, (1 - p.v) * ATLAS.height); });
       target.closePath(); target.stroke();
     }
@@ -630,11 +633,11 @@ export class Studio {
   async undo() {
     if (this.ioLocks) return;
     this.simulationPlaying = false;
-    if (this.look.schemaVersion === '0.4.0' || this.look.schemaVersion === '0.5.0') {
+    if (hasFlow(this.look)) {
       if (!this.hasHistory()) return;
       return this.withProjectIO(async () => {
         const next = structuredClone(this.look);
-        if (next.schemaVersion === '0.5.0') {
+        if (hasPickup(next)) {
           const clean = next.toolCleanEvents.at(-1);
           if (clean && clean.afterStrokeId === (next.strokes.at(-1)?.id ?? null)) {
             next.toolCleanEvents.pop(); await this.replaceFlowJournal(next, 'undo'); this.redoStack.push(clean); this.emit(); return;
@@ -657,12 +660,12 @@ export class Studio {
   async redo() {
     if (this.ioLocks) return;
     this.simulationPlaying = false;
-    if (this.look.schemaVersion === '0.4.0' || this.look.schemaVersion === '0.5.0') {
+    if (hasFlow(this.look)) {
       const action = this.redoStack.at(-1); if (!action) return;
       return this.withProjectIO(async () => {
         const next = structuredClone(this.look);
         if ('samples' in action) next.strokes.push(action);
-        else if (next.schemaVersion === '0.5.0') next.toolCleanEvents.push(action);
+        else if (hasPickup(next)) next.toolCleanEvents.push(action);
         else throw new Error('Action d’historique incompatible.');
         await this.replaceFlowJournal(next, 'redo'); this.redoStack.pop(); if ('samples' in action) this.updateBrushAfter(action); this.emit();
       });
@@ -679,18 +682,19 @@ export class Studio {
     this.finishStroke(); this.look.strokes = []; this.redoStack = []; this.replayCache.clear(); this.atlas.reset();
     this.look = finiteBrushLook(this.look);
     if ('simulation' in this.look) this.look.simulation.tick = 0;
-    if (this.look.schemaVersion === '0.4.0' || this.look.schemaVersion === '0.5.0') this.look.simulation.flowEvents = [{ tick: 0, enabled: wasFlowEnabled }];
-    if (this.look.schemaVersion === '0.5.0') this.look.toolCleanEvents = [];
+    if (hasFlow(this.look)) this.look.simulation.flowEvents = [{ tick: 0, enabled: wasFlowEnabled }];
+    if (hasPickup(this.look)) this.look.toolCleanEvents = [];
     this.inspectedTools = new Float32Array();
     this.atlas.configureSimulation(this.look);
     for (const product of this.look.products) this.look.brushReserves[product.id] = this.options.brushLoad ?? .65;
     if (this.gpu) { this.gpu.reset(); this.gpu.configureSimulation(this.look); this.gpuRevision++; } this.snapshot.mass = 0; this.dirty = true;
   }
   load(look: MakeupLook) {
-    if (look.schemaVersion === '0.4.0' || look.schemaVersion === '0.5.0') return this.withProjectIO(async () => {
+    if (hasFlow(look)) return this.withProjectIO(async () => {
       this.replayCache.clear(); await this.replaceFlowJournal(look, 'load'); this.redoStack = []; this.simulationPlaying = false; this.simulationRemainder = 0;
     });
     this.finishStroke(); this.replayCache.clear(); this.look = structuredClone(look); this.redoStack = []; this.inspectedTools = new Float32Array(); this.simulationPlaying = false; this.simulationRemainder = 0;
+    this.adoptMask(this.look);
     if (this.gpu) {
       const previous = this.gpu;
       this.gpu = new GPUPaintAtlas(this.renderer, ATLAS.width, this.atlas.mask, this.look); previous.dispose();
@@ -698,16 +702,35 @@ export class Studio {
     }
     this.replayPaint(); this.dirty = true;
   }
+  private maskVersion(look: MakeupLook): RegionMaskVersion {
+    return isMaskVersion(look.atlas.regionMaskVersion) ? look.atlas.regionMaskVersion : 'p0-polygons-v1';
+  }
+  /** The immutable anatomical mask of a look's version (p0-polygons-v1 or p1-regions-v2). */
+  private maskFor(look: MakeupLook) {
+    const version = this.maskVersion(look);
+    let mask = this.masks.get(version);
+    if (!mask) { mask = buildMask(this.face, ATLAS.width, version); this.masks.set(version, mask); }
+    return mask;
+  }
+  /** Moves the CPU atlas, the zone highlight and the region view to the mask of the shown look. */
+  private adoptMask(look: MakeupLook) {
+    const mask = this.maskFor(look);
+    if (this.atlas.mask !== mask) { this.atlas = new PaintAtlas(ATLAS.width, mask); this.atlas.configureSimulation(look); }
+    this.highlightKey = ''; this.updateHighlightMask();
+    if (this.debugTex && (this.options.view === 'regions' || this.options.view === 'uv')) {
+      (this.debugTex.image.data as Uint8Array).set(this.debugPixels(this.options.view)); this.debugTex.needsUpdate = true;
+    }
+  }
   /** True when nothing would be lost by replacing the look: no gesture, clean or redo action. */
   canChangeKit() {
-    return this.look.strokes.length === 0 && !this.redoStack.length && !(this.look.schemaVersion === '0.5.0' && this.look.toolCleanEvents.length);
+    return this.look.strokes.length === 0 && !this.redoStack.length && !(hasPickup(this.look) && this.look.toolCleanEvents.length);
   }
   /** Starts a fresh study with another kit. Only on an empty study: saved products are never rewritten. */
   async setKit(products: CosmeticProduct[]) {
     if (!this.snapshot.ready || this.snapshot.error || this.ioLocks) return;
     if (!this.canChangeKit()) throw new Error('Effacez l’étude avant de changer de trousse.');
     const flow = flowEnabled(flowEvents(this.look), 'simulation' in this.look ? this.look.simulation.tick : 0);
-    const look = setLookFlow(createFlowLook(products), flow);
+    const look = setLookFlow(createStudyLook(products), flow);
     look.title = this.look.title;
     for (const product of look.products) look.brushReserves[product.id] = this.options.brushLoad ?? .65;
     this.highlightKey = '';
@@ -737,8 +760,9 @@ export class Studio {
     const fromTick = start.entry?.tick ?? 0;
     let replacement: GPUPaintAtlas | null = null;
     try {
-      replacement = this.gpu ? new GPUPaintAtlas(this.renderer, ATLAS.width, this.atlas.mask, start.prefix ?? look, start.entry?.checkpoint) : null;
-      const cpu = replacement ? null : new PaintAtlas(ATLAS.width, this.atlas.mask), target = replacement ?? cpu!;
+      const mask = this.maskFor(look);
+      replacement = this.gpu ? new GPUPaintAtlas(this.renderer, ATLAS.width, mask, start.prefix ?? look, start.entry?.checkpoint) : null;
+      const cpu = replacement ? null : new PaintAtlas(ATLAS.width, mask), target = replacement ?? cpu!;
       if (replacement) await replacement.warmup();
       else if (start.entry) cpu!.restoreCheckpoint(start.prefix!, start.entry.checkpoint);
       const { captured, failures } = await replaySuffix(look, this.replayCache, start, target,
@@ -746,8 +770,8 @@ export class Studio {
       this.replayCaptureErrors += failures;
       if (this.disposed) { replacement?.dispose(); return; }
       this.look = structuredClone(look);
-      if (replacement) { const previous = this.gpu; this.gpu = replacement; this.inspectedTools = new Float32Array(); this.gpuRevision++; this.connectPaintMaterial(); previous?.dispose(); }
-      else this.atlas = cpu!;
+      if (replacement) { const previous = this.gpu; this.gpu = replacement; this.inspectedTools = new Float32Array(); this.gpuRevision++; this.connectPaintMaterial(); previous?.dispose(); this.adoptMask(look); }
+      else { this.atlas = cpu!; this.adoptMask(look); }
       this.lastReplay = { reason, fromBoundary: from, strokes: look.strokes.length, replayedStrokes: look.strokes.length - from,
         ticks: ('simulation' in look ? look.simulation.tick : 0) - fromTick, ms: performance.now() - started, captured };
       this.dirty = true;
@@ -787,17 +811,18 @@ export class Studio {
       const { checkpoint, look } = project;
       if (!checkpoint) { await this.load(look); if (profile) this.applyFaceProfile(profile); return; }
       const { sha256 } = await import('../../../packages/project-io/src/archive');
-      if (project.maskSha256 !== await sha256(this.atlas.mask)) throw new Error('Ce checkpoint utilise un autre masque anatomique.');
-      validateCheckpoint(checkpoint, look, buildPaintLayout(ATLAS.width, this.atlas.mask, look.layers));
+      const mask = this.maskFor(look);
+      if (project.maskSha256 !== await sha256(mask)) throw new Error('Ce checkpoint utilise un autre masque anatomique.');
+      validateCheckpoint(checkpoint, look, buildPaintLayout(ATLAS.width, mask, look.layers));
       // Build and warm the replacement before releasing the current resources.
-      const replacement = this.gpu ? new GPUPaintAtlas(this.renderer, ATLAS.width, this.atlas.mask, look, checkpoint) : null;
+      const replacement = this.gpu ? new GPUPaintAtlas(this.renderer, ATLAS.width, mask, look, checkpoint) : null;
       if (replacement) {
         try { await replacement.warmup(); } catch (error) { replacement.dispose(); throw error; }
       }
       if (this.disposed) { replacement?.dispose(); return; }
       try { if (profile) this.applyFaceProfile(profile); } catch (error) { replacement?.dispose(); throw error; }
-      if (replacement) { const previous = this.gpu; this.gpu = replacement; this.inspectedTools = new Float32Array(); this.gpuRevision++; this.connectPaintMaterial(); previous?.dispose(); }
-      else this.atlas.restoreCheckpoint(look, checkpoint);
+      if (replacement) { const previous = this.gpu; this.gpu = replacement; this.inspectedTools = new Float32Array(); this.gpuRevision++; this.connectPaintMaterial(); previous?.dispose(); this.adoptMask(look); }
+      else { this.adoptMask(look); this.atlas.restoreCheckpoint(look, checkpoint); }
       this.look = structuredClone(look); this.redoStack = []; this.replayCache.clear(); this.simulationPlaying = false; this.simulationRemainder = 0;
       this.faceUndo = []; this.faceRedo = []; this.faceEditStart = null; this.emitFaceHistory();
       this.dirty = true; this.emit();
@@ -832,7 +857,7 @@ export class Studio {
     if (!this.snapshot.ready || this.snapshot.error || this.ioLocks) return;
     if (!Number.isFinite(seconds) || seconds < 0) throw new Error('Durée de simulation invalide.');
     this.finishStroke(); this.look = filmLook(this.look); this.simulationPlaying = false;
-    if (this.look.schemaVersion === '0.4.0' || this.look.schemaVersion === '0.5.0') {
+    if (hasFlow(this.look)) {
       return this.withProjectIO(async () => {
         const target = this.gpu ?? this.atlas;
         await advanceTimelineAsync(target, Math.min(108000, target.tick + Math.round(seconds * FILM_HZ)), flowEvents(this.look), this.yieldPhysics);
@@ -852,9 +877,9 @@ export class Studio {
     });
   }
   async cleanBlender() {
-    if (!this.snapshot.ready || this.snapshot.error || this.ioLocks || this.look.schemaVersion !== '0.5.0') return;
+    if (!this.snapshot.ready || this.snapshot.error || this.ioLocks || !hasPickup(this.look)) return;
     return this.withProjectIO(async () => {
-      if (this.look.schemaVersion !== '0.5.0') return;
+      if (!hasPickup(this.look)) return;
       if (this.look.toolCleanEvents.length >= 2000) throw new Error('Limite de nettoyages atteinte. Exportez votre étude.');
       const product = this.look.products.find(product => product.id === this.options.productId) ?? this.look.products[0]!;
       const event: ToolCleanEvent = { id: crypto.randomUUID(), productId: product.id, afterStrokeId: this.look.strokes.at(-1)?.id ?? null, tick: this.look.simulation.tick };
@@ -862,7 +887,7 @@ export class Studio {
       this.look.toolCleanEvents.push(event); this.redoStack = []; this.dirty = true;
     });
   }
-  private hasHistory() { return this.look.strokes.length > 0 || this.look.schemaVersion === '0.5.0' && this.look.toolCleanEvents.length > 0; }
+  private hasHistory() { return this.look.strokes.length > 0 || hasPickup(this.look) && this.look.toolCleanEvents.length > 0; }
   toggleSimulation() {
     if (!this.snapshot.ready || this.snapshot.error) return;
     this.look = filmLook(this.look); this.simulationPlaying = !this.simulationPlaying; this.simulationFrame = 0; this.emit();

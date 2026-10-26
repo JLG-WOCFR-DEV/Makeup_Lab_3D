@@ -1,4 +1,5 @@
 import type { MakeupLook } from '../../domain/src';
+import { hasPickup } from '../../domain/src';
 import type { BrushTransferReport } from './brush-transfer';
 import { lookTick, type PaintCheckpoint } from './checkpoint';
 import { boundaryCleanCount, replayFilmTimelineAsync, type ReplayTarget } from './film';
@@ -35,7 +36,7 @@ const hex = ([a, b]: [number, number]) => a.toString(16).padStart(8, '0') + b.to
  * (schema, products, layer tiles, strokes and anchored cleans). Visibility and opacity are excluded.
  */
 export function boundaryKeys(look: MakeupLook): string[] {
-  const cleans = look.schemaVersion === '0.5.0' ? look.toolCleanEvents : [];
+  const cleans = hasPickup(look) ? look.toolCleanEvents : [];
   let state = fnv([2166136261, 3735928559], JSON.stringify([look.schemaVersion, look.products,
     look.layers.map(layer => [layer.id, layer.productId, layer.region])]));
   let next = 0;
@@ -54,7 +55,7 @@ export function boundaryKeys(look: MakeupLook): string[] {
 /** The look as the timeline sees it at a boundary; shares stroke objects, no deep copy. */
 export function prefixLook(look: MakeupLook, boundary: number, tick: number): MakeupLook {
   const prefix = { ...look, strokes: look.strokes.slice(0, boundary) } as MakeupLook;
-  if (prefix.schemaVersion === '0.5.0' && look.schemaVersion === '0.5.0') prefix.toolCleanEvents = look.toolCleanEvents.slice(0, boundaryCleanCount(look, boundary));
+  if (hasPickup(prefix) && hasPickup(look)) prefix.toolCleanEvents = look.toolCleanEvents.slice(0, boundaryCleanCount(look, boundary));
   if ('simulation' in prefix && 'simulation' in look) (prefix as { simulation: object }).simulation = { ...look.simulation, tick };
   return prefix;
 }

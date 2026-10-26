@@ -1,4 +1,5 @@
 import type { CosmeticProduct, MakeupLook, BrushStroke, MakeupLayer, FlowEvent, ToolCleanEvent } from '../../domain/src';
+import { hasPickup, hasFlow } from '../../domain/src';
 import { strokeStamps, type Stamp } from './stamps';
 
 export const FILM_HZ = 30;
@@ -23,7 +24,7 @@ export interface ReplayTarget {
 }
 /** Cleans consumed by the timeline once `boundary` strokes are replayed, in the replay order. */
 export function boundaryCleanCount(look: MakeupLook, boundary: number) {
-  const cleans = look.schemaVersion === '0.5.0' ? look.toolCleanEvents : []; let count = 0;
+  const cleans = hasPickup(look) ? look.toolCleanEvents : []; let count = 0;
   for (const id of [null, ...look.strokes.slice(0, boundary).map(stroke => stroke.id)]) while (cleans[count]?.afterStrokeId === id) count++;
   return count;
 }
@@ -34,7 +35,7 @@ export function boundaryCleanCount(look: MakeupLook, boundary: number) {
 type FilmBatch = { boundary: number } | { clean: ToolCleanEvent }
   | { stroke: BrushStroke; product: CosmeticProduct; layer: MakeupLayer; stamps: Stamp[]; from: number; end: number; tick: number | undefined };
 function* filmBatches(look: MakeupLook, from = 0): Generator<FilmBatch> {
-  const cleans = look.schemaVersion === '0.5.0' ? look.toolCleanEvents : []; let nextClean = boundaryCleanCount(look, from);
+  const cleans = hasPickup(look) ? look.toolCleanEvents : []; let nextClean = boundaryCleanCount(look, from);
   function* after(id: string | null): Generator<FilmBatch> {
     while (cleans[nextClean]?.afterStrokeId === id) yield { clean: cleans[nextClean++]! };
   }
@@ -80,7 +81,7 @@ export interface ReplayResume {
   onBoundary?: (boundary: number) => void | Promise<void>;
 }
 export async function replayFilmTimelineAsync(look: MakeupLook, target: ReplayTarget & { tick: number }, yieldWork: () => Promise<void>, resume: ReplayResume = {}) {
-  const events = look.schemaVersion === '0.4.0' || look.schemaVersion === '0.5.0' ? look.simulation.flowEvents : [];
+  const events = hasFlow(look) ? look.simulation.flowEvents : [];
   let lastYield = performance.now(), stampsSinceYield = 0;
   for (const batch of filmBatches(look, resume.from)) {
     if ('boundary' in batch) { await resume.onBoundary?.(batch.boundary); continue; }

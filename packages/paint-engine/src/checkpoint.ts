@@ -1,4 +1,5 @@
 import type { MakeupLook } from '../../domain/src';
+import { hasPickup } from '../../domain/src';
 import { buildPaintLayout, type PaintLayout } from './layout';
 import { brushCapacity } from './brush-transfer';
 import { toolAmount } from './pickup';
@@ -18,7 +19,7 @@ export interface PaintCheckpoint {
 export const lookTick = (look: MakeupLook) => 'simulation' in look ? look.simulation.tick : 0;
 
 export function validateCheckpoint(value: PaintCheckpoint, look: MakeupLook, layout?: PaintLayout) {
-  if (value.format !== (look.schemaVersion === '0.5.0' ? 'paint-f32-v2' : 'paint-f32-v1') || value.tick !== lookTick(look) || value.strokeCount !== look.strokes.length ||
+  if (value.format !== (hasPickup(look) ? 'paint-f32-v2' : 'paint-f32-v1') || value.tick !== lookTick(look) || value.strokeCount !== look.strokes.length ||
       !Number.isSafeInteger(value.layout.count) || value.layout.count < 1 || value.layout.count > 2_000_000 ||
       !Number.isSafeInteger(value.layout.size) || value.layout.size < 16 || value.layout.size > 1024 ||
       value.scalar.length !== value.layout.count || value.material.length !== value.layout.count * 4 ||
@@ -29,7 +30,7 @@ export function validateCheckpoint(value: PaintCheckpoint, look: MakeupLook, lay
   for (let i = 0; i < value.material.length; i += 4) {
     if (value.material[i + 3]! + 1e-7 < value.material[i + 2]!) throw new Error('Bilan du checkpoint invalide.');
   }
-  if (look.schemaVersion === '0.5.0') {
+  if (hasPickup(look)) {
     const brush = value.brush;
     if (!brush || brush.model !== 'brush-pickup-v1' || brush.cleanCount !== look.toolCleanEvents.length ||
         JSON.stringify(brush.productIds) !== JSON.stringify(look.products.map(product => product.id)) || brush.values.length !== look.products.length * 8) throw new Error('Réserve de checkpoint incompatible.');
@@ -51,7 +52,7 @@ export function captureCPUCheckpoint(size: number, mask: Uint8Array, look: Makeu
     }
   }
   let brush: ToolCheckpoint | undefined;
-  if (look.schemaVersion === '0.5.0') {
+  if (hasPickup(look)) {
     const values = new Float32Array(look.products.length * 8);
     look.products.forEach((product, i) => { if (tools.has(product.id)) values.set(tools.get(product.id)!, i * 8); });
     brush = { model: 'brush-pickup-v1', productIds: look.products.map(product => product.id), cleanCount: look.toolCleanEvents.length, values };

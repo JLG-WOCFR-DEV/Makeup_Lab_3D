@@ -1,12 +1,21 @@
-import type { BrushSample as ArchivedSample, BrushStroke as ArchivedStroke, MakeupLook as ArchivedLook } from '../../../02_DOSSIER_TECHNIQUE/contracts/domain';
+import type { BrushSample as ArchivedSample, BrushStroke as ArchivedStroke, MakeupLook as ArchivedLook,
+  FaceRegion as ArchivedRegion, CosmeticProduct as ArchivedProduct, MakeupLayer as ArchivedLayer } from '../../../02_DOSSIER_TECHNIQUE/contracts/domain';
+
+/**
+ * Archived regions plus `faceSkin` (mask p1-regions-v2): the rest of the face oval, for complexion
+ * products. Older looks only use the archived regions; their schemas still refuse any other.
+ */
+export type FaceRegion = ArchivedRegion | 'faceSkin';
+export type CosmeticProduct = Omit<ArchivedProduct, 'allowedRegions'> & { allowedRegions: FaceRegion[] };
+export type MakeupLayer = Omit<ArchivedLayer, 'region'> & { region: FaceRegion };
 
 /** Tick when this input sample arrived; generated stamps use the destination sample's tick. */
 export type BrushSample = ArchivedSample & { simulationTick?: number };
 export type BrushStroke = Omit<ArchivedStroke, 'samples'> & { samples: BrushSample[];
   transfer?: { model: 'finite-brush-v1'; flow: number }; material?: { model: 'surface-film-v1' };
   pickup?: { model: 'brush-pickup-v1' } };
-export type LegacyLook = ArchivedLook;
-export interface FiniteBrushLook extends Omit<ArchivedLook, 'schemaVersion' | 'strokes'> {
+export type LegacyLook = Omit<ArchivedLook, 'products' | 'layers'> & { products: CosmeticProduct[]; layers: MakeupLayer[] };
+export interface FiniteBrushLook extends Omit<LegacyLook, 'schemaVersion' | 'strokes'> {
   schemaVersion: '0.2.0';
   strokes: BrushStroke[];
   /** Tool reserves, as fractions of each product's normalized capacity. No face data. */
@@ -26,4 +35,8 @@ export interface PickupLook extends Omit<FlowLook, 'schemaVersion'> {
   schemaVersion: '0.5.0';
   toolCleanEvents: ToolCleanEvent[];
 }
-export type MakeupLook = LegacyLook | FiniteBrushLook | FilmLook | FlowLook | PickupLook;
+/** v0.6: same solvers and events as v0.5, on the p1-regions-v2 mask (eyelids and face skin). */
+export interface RegionsLook extends Omit<PickupLook, 'schemaVersion'> {
+  schemaVersion: '0.6.0';
+}
+export type MakeupLook = LegacyLook | FiniteBrushLook | FilmLook | FlowLook | PickupLook | RegionsLook;

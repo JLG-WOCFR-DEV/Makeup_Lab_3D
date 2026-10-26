@@ -1,10 +1,11 @@
 import Ajv2020 from 'ajv/dist/2020.js';
-import catalogSchema from '../schemas/makeup-catalog.v1.schema.json';
-import catalogData from '../catalog/makeup-catalog.v1.json';
-import type { CosmeticProduct } from '../../../02_DOSSIER_TECHNIQUE/contracts/domain';
+import catalogSchema from '../schemas/makeup-catalog.v2.schema.json';
+import catalogData from '../catalog/makeup-catalog.v2.json';
+import type { CosmeticProduct } from './types';
 
 /**
- * makeup-catalog-v1 : generic products, no brand. A look copies `product` verbatim and keeps it;
+ * makeup-catalog-v2 : generic products, no brand. v2 adds eyelid and face-skin regions (complexion,
+ * eyeshadows, a satin highlighter) and keeps every v1 entry unchanged. A look copies `product` verbatim and keeps it;
  * the catalog only feeds new studies, so editing it never reinterprets a saved look.
  * `base`, `finish` and `coverage` are descriptive: the solver reads only family and parameters.
  */
@@ -12,17 +13,19 @@ export interface CatalogEntry {
   product: CosmeticProduct;
   kind: string;
   description: string;
-  base: 'pressed-powder' | 'wax-oil' | 'oil-polymer';
+  base: 'pressed-powder' | 'wax-oil' | 'oil-polymer' | 'water-silicone';
   finish: 'matte' | 'satin' | 'shiny';
   coverage: 'sheer' | 'buildable' | 'opaque';
 }
-export interface ProductCatalog { catalogVersion: 'makeup-catalog-v1'; kitLimit: number; defaultKit: string[]; entries: CatalogEntry[] }
+export interface ProductCatalog { catalogVersion: 'makeup-catalog-v2'; kitLimit: number; defaultKit: string[]; entries: CatalogEntry[] }
 
-export const BASE_LABELS: Record<CatalogEntry['base'], string> = { 'pressed-powder': 'Poudre compacte', 'wax-oil': 'Cires et huiles', 'oil-polymer': 'Huiles et polymères' };
+export const BASE_LABELS: Record<CatalogEntry['base'], string> = { 'pressed-powder': 'Poudre compacte', 'wax-oil': 'Cires et huiles', 'oil-polymer': 'Huiles et polymères', 'water-silicone': 'Émulsion eau-silicone' };
 export const FINISH_LABELS: Record<CatalogEntry['finish'], string> = { matte: 'Mat', satin: 'Satiné', shiny: 'Brillant' };
 export const COVERAGE_LABELS: Record<CatalogEntry['coverage'], string> = { sheer: 'Légère', buildable: 'Modulable', opaque: 'Couvrante' };
 /** A look may hold 32 layers; each product contributes one layer per allowed region. */
 export const MAX_LOOK_LAYERS = 32;
+/** Products reaching the face-skin region in one kit (see kitFrom). */
+export const MAX_SKIN_PRODUCTS = 1;
 
 const validateCatalogSchema = new Ajv2020({ allErrors: true }).compile<ProductCatalog>(catalogSchema);
 
@@ -53,6 +56,9 @@ export function kitFrom(catalog: ProductCatalog, ids: readonly string[]): Cosmet
     return structuredClone(entry.product);
   });
   if (products.reduce((layers, product) => layers + product.allowedRegions.length, 0) > MAX_LOOK_LAYERS) throw new Error('Cette trousse dépasse le nombre de calques d’une étude.');
+  // The face-skin tile covers most of the atlas: two of them would exceed the checkpoint cell budget
+  // until the adaptive atlas gives large regions a coarser density.
+  if (products.filter(product => product.allowedRegions.includes('faceSkin')).length > MAX_SKIN_PRODUCTS) throw new Error('Un seul produit pour la zone teint par trousse, pour l’instant.');
   return products;
 }
 

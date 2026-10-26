@@ -1,4 +1,6 @@
 import { zipSync } from 'fflate';
+import { MASK_VERSIONS, isMaskVersion, regionCode } from '../../face-canonical/src/model';
+import { hasPickup } from '../../domain/src';
 import { parseLook, type MakeupLook } from '../../domain/src';
 import { validateCheckpoint, type PaintCheckpoint } from '../../paint-engine/src/checkpoint';
 import type { PaintLayout } from '../../paint-engine/src/layout';
@@ -85,7 +87,7 @@ export async function decodeProject(bytes: Uint8Array): Promise<MakeupProject> {
   let brush: PaintCheckpoint['brush'];
   if (withBrush) {
     const source = object(descriptor.brush); keys(source, ['model', 'productIds', 'cleanCount', 'channels']);
-    if (look.schemaVersion !== '0.5.0' || source.model !== 'brush-pickup-v1' ||
+    if (!hasPickup(look) || source.model !== 'brush-pickup-v1' ||
         JSON.stringify(source.productIds) !== JSON.stringify(look.products.map(product => product.id)) ||
         source.cleanCount !== look.toolCleanEvents.length || JSON.stringify(source.channels) !== JSON.stringify(TOOL_CHANNELS)) throw new Error('Encodage de réserve inconnu.');
     brush = { model: 'brush-pickup-v1', productIds: look.products.map(product => product.id), cleanCount: look.toolCleanEvents.length, values: new Float32Array(look.products.length * 8) };
@@ -93,12 +95,15 @@ export async function decodeProject(bytes: Uint8Array): Promise<MakeupProject> {
   const layout = object(descriptor.layout); keys(layout, ['tiles', 'count', 'size']);
   if (!Number.isSafeInteger(layout.count) || Number(layout.count) < 1 || Number(layout.count) > 2_000_000 ||
       layout.size !== look.atlas.width || !Array.isArray(layout.tiles) || layout.tiles.length !== look.layers.length) throw new Error('Disposition de checkpoint invalide.');
+  // Region codes are global; a mask version only uses its first codes (4 in p0-polygons-v1, 7 in p1-regions-v2).
+  const maskVersion = isMaskVersion(look.atlas.regionMaskVersion) ? look.atlas.regionMaskVersion : 'p0-polygons-v1';
+  const maxRegionCode = MASK_VERSIONS[maskVersion].regions.length;
   let offset = 0;
   for (let i = 0; i < layout.tiles.length; i++) {
     const tile = object(layout.tiles[i]); keys(tile, ['id', 'regionCode', 'x', 'y', 'width', 'height', 'offset']);
     if (tile.id !== look.layers[i]!.id || tile.offset !== offset ||
         !['regionCode', 'x', 'y', 'width', 'height'].every(key => Number.isSafeInteger(tile[key])) ||
-        Number(tile.regionCode) < 1 || Number(tile.regionCode) > 4 || Number(tile.x) < 0 || Number(tile.y) < 0 ||
+        tile.regionCode !== regionCode(look.layers[i]!.region) || Number(tile.regionCode) > maxRegionCode || Number(tile.x) < 0 || Number(tile.y) < 0 ||
         Number(tile.width) < 1 || Number(tile.height) < 1 || Number(tile.x) + Number(tile.width) > Number(layout.size) ||
         Number(tile.y) + Number(tile.height) > Number(layout.size)) throw new Error('Tuile de checkpoint invalide.');
     offset += Number(tile.width) * Number(tile.height);

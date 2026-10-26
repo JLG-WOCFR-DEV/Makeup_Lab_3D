@@ -24,3 +24,18 @@ export function rememberKit(ids: readonly string[]) {
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(ids)); } catch { /* storage unavailable: kit stays for this session */ }
 }
 export const isDefaultKit = (ids: readonly string[]) => ids.join() === CATALOG.defaultKit.join();
+
+export type KitGroup = 'Teint' | 'Joues' | 'Yeux' | 'Lèvres';
+/** Where a product goes on the face, for grouping the catalog. */
+export function productGroup(product: CosmeticProduct): KitGroup {
+  const regions = product.allowedRegions;
+  if (regions.some(region => region === 'upperLip' || region === 'lowerLip')) return 'Lèvres';
+  if (regions.every(region => region === 'leftEyelid' || region === 'rightEyelid')) return 'Yeux';
+  if (regions.includes('faceSkin') && product.family !== 'powder') return 'Teint';
+  return 'Joues';
+}
+/** Starting brush diameter in UV radius: wide for complexion, fine for eyelids and lips. */
+export function defaultRadius(product: CosmeticProduct) {
+  const group = productGroup(product);
+  return group === 'Teint' ? .07 : group === 'Yeux' ? .016 : product.family === 'powder' ? .045 : .018;
+}

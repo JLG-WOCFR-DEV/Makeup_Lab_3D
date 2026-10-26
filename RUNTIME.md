@@ -38,6 +38,11 @@ le duvet. Réglage de rendu non mesuré. Lire `benchmarks/2026-10-26-peau-rappor
 cornée, ajoute l’anneau limbique, un film lacrymal humide et l’ombre de la
 paupière supérieure. Lire `benchmarks/2026-10-26-yeux-rapport.md`.
 
+Fonds de teint, fards à paupières et highlighter satiné se composent dans la
+trousse. Une trousse qui en contient crée une étude v0.6 sur le masque
+`p1-regions-v2` (paupières, teint). L’atlas adaptatif reste à faire. Lire
+`benchmarks/2026-10-26-regions-rapport.md`.
+
 ## Ouvrir le studio
 
 Adresse locale : **http://127.0.0.1:5194/**.

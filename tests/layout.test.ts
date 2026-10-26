@@ -23,5 +23,7 @@ it('stocke chaque texel maquillé sans collision entre les calques et conserve l
 it('refuse les régions sans domaine et les tailles incohérentes', () => {
   const look = createLook(), mask = buildMask(face, 64);
   expect(() => buildPaintLayout(64, mask.slice(1), look.layers)).toThrow();
-  expect(() => buildPaintLayout(64, mask, [{ ...look.layers[0]!, region: 'leftEyelid' }])).toThrow('pas encore');
+  // Eyelids exist since p1-regions-v2 but stay empty in the historical mask; unknown regions are refused.
+  expect(() => buildPaintLayout(64, mask, [{ ...look.layers[0]!, region: 'leftEyelid' }])).toThrow('vide');
+  expect(() => buildPaintLayout(64, mask, [{ ...look.layers[0]!, region: 'forehead' as 'faceSkin' }])).toThrow('pas encore');
 });

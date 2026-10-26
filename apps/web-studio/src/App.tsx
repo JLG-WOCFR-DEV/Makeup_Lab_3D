@@ -17,7 +17,7 @@ import { preferredEyeShading, preferredPigmentModel, preferredSkinShading } from
 import { SHORTCUTS, TOOL_KEYS, nextView, shortcutAction, stepRadius, type ViewAngle } from './shortcuts';
 import { FocusPalette } from './FocusPalette';
 import { KitEditor } from './KitEditor';
-import { isDefaultKit, preferredKit, productKind, productSwatch, rememberKit } from './kit';
+import { defaultRadius, isDefaultKit, preferredKit, productKind, productSwatch, rememberKit } from './kit';
 import './style.css';
 
 function lightingOptions() {
@@ -127,7 +127,7 @@ export default function App() {
     try {
       await studio.current?.setKit(kitFrom(CATALOG, ids));
       const kit = studio.current?.getProducts() ?? products;
-      rememberKit(ids); setProducts(kit); patchOptions({ productId: kit[0]!.id, tool: 'deposit', before: false, view: 'material', radius: kit[0]!.family === 'powder' ? .045 : .018 });
+      rememberKit(ids); setProducts(kit); patchOptions({ productId: kit[0]!.id, tool: 'deposit', before: false, view: 'material', radius: defaultRadius(kit[0]!) });
       setLayerVersion(v => v + 1); setKitOpen(false);
       setNotice(`Nouvelle étude avec ${kit.length} produit${kit.length > 1 ? 's' : ''}. Touches 1 à ${kit.length} pour les choisir.`);
     } catch (error) { setNotice(`Trousse inchangée : ${error instanceof Error ? error.message : String(error)}`); }
@@ -159,9 +159,9 @@ export default function App() {
     <main className="studio-layout">
       <aside className="products-panel" aria-label="Produits et outils">
         <div className="panel-heading"><Paintbrush size={17} /><h2>La trousse</h2></div>
-        <p className="panel-intro">{products.length} produit{products.length > 1 ? 's' : ''} : poudres pour les joues, rouges et gloss pour les lèvres.</p>
+        <p className="panel-intro">{products.length} produit{products.length > 1 ? 's' : ''} dans la trousse. Composez-la pour le teint, les joues, les yeux et les lèvres.</p>
         <div className="product-list" role="group" aria-label="Choisir un produit">
-          {products.map(product => <button key={product.id} disabled={!ready} className={`product ${product.id === options.productId ? 'selected' : ''}`} aria-pressed={product.id === options.productId} onClick={() => patchOptions({ productId: product.id, tool: 'deposit', before: false, view: 'material', radius: product.family === 'powder' ? .045 : .018 })}>
+          {products.map(product => <button key={product.id} disabled={!ready} className={`product ${product.id === options.productId ? 'selected' : ''}`} aria-pressed={product.id === options.productId} onClick={() => patchOptions({ productId: product.id, tool: 'deposit', before: false, view: 'material', radius: defaultRadius(product) })}>
             <span className={`product-swatch swatch-${product.family}`} style={{ background: productSwatch(product) }} aria-hidden="true">{product.family === 'gloss' && <Sparkles size={18} />}</span>
             <span><strong>{productKind(product)}</strong><small>{product.label}</small></span>
             {product.id === options.productId && <span className="selection-mark" aria-hidden="true" />}
