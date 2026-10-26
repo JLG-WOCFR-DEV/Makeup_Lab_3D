@@ -1,6 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { color, mix, texture, uv, vec2 } from 'three/tsl';
 import { animateHairMotion, prepareHairMotion } from './hair-motion';
+import { HAIR_LAYER, createHairMaterial, type HairNodeMaterial, type HairShadingModel } from './hair-shading';
 
 export const HAIR_STYLES = [
   { id: 'bob', label: 'Carré court' },
@@ -42,6 +43,10 @@ export class AvatarHair {
   readonly root = new THREE.Group();
   readonly triangles: number;
   private material: THREE.MeshPhysicalNodeMaterial;
+  /** hair-shading-v1; `material` stays as the historical comparison (epic-hair-cards-v1). */
+  private fibreMaterial: HairNodeMaterial;
+  private shading: HairShadingModel = 'hair-shading-v1';
+  private meshes: THREE.Mesh[] = [];
   private movingMeshes: THREE.Mesh[] = [];
   constructor(readonly style: CardStyle, scene: THREE.Object3D,
     private attribute: THREE.Texture, private tangent: THREE.Texture, coverage: HairCoverage, readonly bytes = 0) {
@@ -66,14 +71,15 @@ export class AvatarHair {
     this.material.maskShadowNode = attrs.r.greaterThan(.25);
     // glTF flips V; negate the tangent-space bitangent coordinate once.
     this.material.anisotropyNode = vec2(fibre.r.mul(2).sub(1), fibre.g.mul(2).sub(1).negate()).normalize().mul(.72);
+    this.fibreMaterial = createHairMaterial(attribute, tangent);
     let triangles = 0;
     scene.traverse(object => {
       const mesh = object as THREE.Mesh;
       if (!mesh.isMesh) return;
       if (!mesh.geometry.getAttribute('uv') || !mesh.geometry.getAttribute('tangent')) throw new Error('Coiffure sans UV ou tangentes.');
       for (const mat of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) mat.dispose();
-      mesh.material = this.material;
-      mesh.castShadow = true; mesh.receiveShadow = true;
+      mesh.material = this.fibreMaterial; mesh.layers.enable(HAIR_LAYER); this.meshes.push(mesh);
+      mesh.castShadow = false; mesh.receiveShadow = true;
       prepareHairMotion(mesh, style); this.movingMeshes.push(mesh);
       triangles += (mesh.geometry.index?.count ?? mesh.geometry.getAttribute('position').count) / 3;
       mesh.raycast = function(raycaster, hits) {
@@ -85,10 +91,18 @@ export class AvatarHair {
     this.triangles = triangles;
   }
   animate(seconds: number) { animateHairMotion(this.movingMeshes, seconds); }
+  /** Coverage atlas (Attribute R) for the deep opacity map. */
+  get coverage() { return this.attribute; }
+  /** Fibre cards shadow through the deep opacity map; the historical cards cast a binary mask into the shadow map. */
+  setShading(model: HairShadingModel) {
+    if (model === this.shading) return;
+    this.shading = model;
+    for (const mesh of this.meshes) { mesh.material = model === 'hair-shading-v1' ? this.fibreMaterial : this.material; mesh.castShadow = model !== 'hair-shading-v1'; }
+  }
   dispose() {
     this.root.removeFromParent();
     this.root.traverse(object => { if (object instanceof THREE.Mesh) object.geometry.dispose(); });
-    this.attribute.dispose(); this.tangent.dispose(); this.material.dispose();
+    this.attribute.dispose(); this.tangent.dispose(); this.material.dispose(); this.fibreMaterial.dispose();
   }
 }
 

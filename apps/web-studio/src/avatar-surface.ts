@@ -7,6 +7,7 @@ import { FaceShape } from './face-shape';
 import { neutralFaceProfile, parseFaceProfile, type FaceProfile } from '../../../packages/domain/src/face-profile';
 import { SkinNodeMaterial, applySkinShading, type MakeupSkinInfluence } from './skin-shading';
 import { applyEyeShading, eyeFrame } from './eye-shading';
+import type { HairShadingModel } from './hair-shading';
 
 export type AvatarId = 'canonical' | 'metahuman';
 
@@ -15,6 +16,7 @@ export class AvatarSurface {
   readonly coordinates: THREE.Node<'vec2'>;
   private baseTriangles: number;
   private hair: AvatarHair | null = null;
+  private hairShading: HairShadingModel = 'hair-shading-v1';
   private shape: FaceShape | null = null;
   private profile = neutralFaceProfile();
   get faceProfile() { return structuredClone(this.profile); }
@@ -64,7 +66,7 @@ export class AvatarSurface {
     if (this.id !== 'metahuman' || this.hair?.style === style) return;
     const replacement = style === 'none' ? null : this.hairLibrary.get(style);
     if (replacement === undefined) throw new Error('Coiffure non chargée.');
-    this.hair?.root.removeFromParent(); this.hair = replacement;
+    this.hair?.root.removeFromParent(); this.hair = replacement; replacement?.setShading(this.hairShading);
     if (replacement) { this.root.add(replacement.root); this.root.updateMatrixWorld(true); }
   }
   setFaceProfile(source: FaceProfile) {
@@ -114,6 +116,10 @@ export class AvatarSurface {
     applySkinShading(material, material.normalMap!, material.roughnessMap!, this.normalScale, this.details, this.skinShading, makeup);
   }
   animateHair(seconds: number) { this.hair?.animate(seconds); }
+  /** Visible hair, for the deep opacity map. */
+  get visibleHair() { return this.hair; }
+  /** Applied to the visible hair now and to each newly shown style. */
+  setHairShading(model: HairShadingModel) { this.hairShading = model; this.hair?.setShading(model); }
   get nativeColor() {
     const material = this.paintMesh.material as THREE.MeshPhysicalNodeMaterial;
     return material.map ? texture(material.map, uv()).rgb : vec3(.32);

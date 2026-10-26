@@ -1,4 +1,5 @@
 import { isPigmentModel, type PigmentModel } from '../../../packages/paint-engine/src/optics';
+import { isHairShadingModel, isHairTint, type HairShadingModel, type HairTint } from './hair-shading';
 
 const STORAGE_KEY = 'makeup-lab.pigments.v1';
 export const PIGMENT_MODEL_LABELS: Record<PigmentModel, { label: string; hint: string }> = {
@@ -30,4 +31,25 @@ export function preferredEyeShading(): boolean {
 }
 export function rememberEyeShading(enabled: boolean) {
   try { localStorage.setItem(EYE_KEY, enabled ? 'on' : 'off'); } catch { /* storage unavailable: choice stays for this session */ }
+}
+
+const HAIR_SHADING_KEY = 'makeup-lab.hair-shading.v1', HAIR_TINT_KEY = 'makeup-lab.hair-tint.v1';
+export const HAIR_SHADING_LABELS: Record<HairShadingModel, { label: string; hint: string }> = {
+  'hair-shading-v1': { label: 'Fibres · Marschner', hint: 'Reflets R/TT/TRT, mélanine, diffusion dans la masse et ombres douces. Approximation non calibrée.' },
+  'epic-hair-cards-v1': { label: 'Cartes · historique', hint: 'Reflet anisotrope approché et ombre binaire, pour comparaison.' },
+};
+/** hair-shading-v1 by default; remembered per viewer, never part of a look or a project. */
+export function preferredHairShading(): HairShadingModel {
+  try { const saved = localStorage.getItem(HAIR_SHADING_KEY); if (isHairShadingModel(saved)) return saved; } catch { /* storage unavailable */ }
+  return 'hair-shading-v1';
+}
+export function rememberHairShading(model: HairShadingModel) {
+  try { localStorage.setItem(HAIR_SHADING_KEY, model); } catch { /* storage unavailable: choice stays for this session */ }
+}
+export function preferredHairTint(): HairTint {
+  try { const saved = localStorage.getItem(HAIR_TINT_KEY); if (isHairTint(saved)) return saved; } catch { /* storage unavailable */ }
+  return 'brown';
+}
+export function rememberHairTint(tint: HairTint) {
+  try { localStorage.setItem(HAIR_TINT_KEY, tint); } catch { /* storage unavailable: choice stays for this session */ }
 }

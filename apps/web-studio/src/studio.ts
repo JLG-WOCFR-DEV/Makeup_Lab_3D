@@ -15,6 +15,7 @@ import { buildPaintLayout } from '../../../packages/paint-engine/src/layout';
 import type { MakeupProject, OpenedProject } from '../../../packages/project-io/src/archive';
 import type { HairStyleId } from './avatar-hair';
 import { HairMotionClock, hairMotionEnabled } from './hair-motion';
+import { HairDeepShadow, setHairTint, type HairShadingModel, type HairTint } from './hair-shading';
 import { toolAmount } from '../../../packages/paint-engine/src/pickup';
 import { neutralFaceProfile, parseFaceProfile, type FaceProfile } from '../../../packages/domain/src/face-profile';
 import { lightingSettings, type LightingPreset, type ToneMappingId } from './lighting';
@@ -35,7 +36,11 @@ export interface StudioOptions { tool: Tool; productId: string; radius: number; 
   /** skin-shading-v1 on the MetaHuman skin: scattering, dual lobe, pores, fuzz. Display only. */
   skinShading?: boolean;
   /** eye-shading-v1 on the MetaHuman eyes: refractive cornea, limbus, tear film. Display only. */
-  eyeShading?: boolean }
+  eyeShading?: boolean;
+  /** hair-shading-v1 (fibre BSDF, deep opacity shadows) or the historical cards. Display only. */
+  hairShading?: HairShadingModel;
+  /** Melanin preset of hair-shading-v1. Display only. */
+  hairTint?: HairTint }
 export interface StudioSnapshot {
   ready: boolean; busy: boolean; error: string | null; backend: string; compute: ComputeProbe; region: string; uv: CanonicalUV | null;
   strokes: number; canUndo: boolean; canRedo: boolean; fps: number; p95FrameMs: number; mass: number; triangles: number;
@@ -45,6 +50,7 @@ export interface StudioSnapshot {
   gpuInspectionPending: boolean;
   avatar: AvatarId; avatarBytes: number;
   hairStyle: HairStyleId; hairTriangles: number; hairMotionEnabled: boolean;
+  hairShading: HairShadingModel; hairTint: HairTint;
   skinDetailsAvailable: boolean; skinDetailsEnabled: boolean; skinShadingAvailable: boolean; skinShadingEnabled: boolean; eyeShadingAvailable: boolean; eyeShadingEnabled: boolean;
   brushReserve: number; brushCapacity: number;
   simulationTick: number; simulationPlaying: boolean; materialTotals: MaterialTotals;
@@ -62,6 +68,7 @@ export const INITIAL_SNAPSHOT: StudioSnapshot = {
   adapter: 'Non exposé', dpr: 1, resolution: '', textureBytes: 0, lastPaintMs: 0, lastComposeMs: 0, paintingBackend: 'CPU reference', gpuInspectionPending: false,
   avatar: 'canonical', avatarBytes: 0,
   hairStyle: 'bob', hairTriangles: 0, hairMotionEnabled: true,
+  hairShading: 'hair-shading-v1', hairTint: 'brown',
   skinDetailsAvailable: false, skinDetailsEnabled: false, skinShadingAvailable: false, skinShadingEnabled: false, eyeShadingAvailable: false, eyeShadingEnabled: false,
   brushReserve: .65, brushCapacity: .004,
   simulationTick: 0, simulationPlaying: true, materialTotals: emptyMaterialTotals(),
@@ -130,6 +137,7 @@ export class Studio {
   private keyLight = new THREE.DirectionalLight('#fff4e8', 3);
   private lights = new THREE.Group();
   private lighting: StudioLighting | null = null;
+  private hairShadow: HairDeepShadow | null = null;
   private releaseListeners: (() => void)[] = [];
   private hairClock = new HairMotionClock();
   private reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -196,6 +204,8 @@ export class Studio {
       this.adoptSurface(surface);
       this.lights.add(this.keyLight); this.scene.add(this.lights);
       this.lighting = new StudioLighting(this.renderer, this.scene, this.camera, this.keyLight);
+      // Installs the key light's shadow filter: before any material is compiled.
+      this.hairShadow = new HairDeepShadow(this.renderer, this.keyLight);
       this.lighting.apply(lightingSettings(this.options));
       this.cursor.visible = false; this.cursor.renderOrder = 10; this.scene.add(this.cursor);
       this.camera.position.set(0, -.6, 39); this.camera.lookAt(0, -.6, 2);
@@ -292,7 +302,20 @@ export class Studio {
     this.surface.setHair(style);
     this.snapshot.hairStyle = style; this.snapshot.hairTriangles = this.surface.hairTriangles;
     this.snapshot.triangles = this.surface.triangles;
-    this.keyLight.castShadow = this.surface.id === 'metahuman' && style !== 'none';
+    // Without hair, the shadow is faded out instead of switched off: toggling castShadow back on left compiled
+    // materials with a disposed ShadowNode (bob → none → bob stopped the studio, three 0.186).
+    this.keyLight.castShadow = this.surface.id === 'metahuman';
+    this.keyLight.shadow.intensity = style !== 'none' ? 1 : 0;
+  }
+  private updateHairShading() {
+    const model = this.options.hairShading ?? 'hair-shading-v1', tint = this.options.hairTint ?? 'brown';
+    this.surface.setHairShading(model); setHairTint(tint);
+    this.snapshot.hairShading = model; this.snapshot.hairTint = tint;
+  }
+  /** Deep opacity map of the visible hair, from the key light, before the frame that uses it. */
+  private renderHairShadow() {
+    const hair = this.surface.visibleHair;
+    this.hairShadow?.render(this.scene, hair && this.keyLight.castShadow && this.keyLight.shadow.intensity > 0 ? hair : null, (this.options.hairShading ?? 'hair-shading-v1') === 'hair-shading-v1');
   }
   private updateHairMotionPreference() {
     this.snapshot.hairMotionEnabled = hairMotionEnabled(this.options.hairMotion, this.reducedMotion.matches);
@@ -301,6 +324,7 @@ export class Studio {
     this.surface.setSkinDetails(this.options.skinDetails ?? true);
     this.surface.setSkinShading(this.options.skinShading ?? true);
     this.surface.setEyeShading(this.options.eyeShading ?? true);
+    this.updateHairShading();
     const coordinates = this.surface.coordinates;
     const nativeSkin = this.surface.id === 'metahuman';
     const nodes = this.gpu?.surfaceNodes(coordinates, nativeSkin ? this.surface.nativeColor : undefined, nativeSkin ? this.surface.nativeRoughness : undefined);
@@ -539,7 +563,7 @@ export class Studio {
       if (this.dirty) this.refresh();
       const highlight = this.options.view === 'material' && !this.options.before && this.hovering ? this.pointerId === null ? 1 : .45 : 0;
       this.highlightStrength.value = easeHighlight(this.highlightStrength.value, highlight, this.previousFrame ? time - this.previousFrame : 0);
-      this.controls.update(); this.lighting!.render();
+      this.controls.update(); this.renderHairShadow(); this.lighting!.render();
       // A change made during the readback throttle window must still be inspected later.
       // In particular, undo/redo can change the GPU without generating another pointer event.
       this.inspectGPU();
@@ -566,6 +590,7 @@ export class Studio {
     this.surface.setSkinDetails(options.skinDetails ?? true);
     this.surface.setSkinShading(options.skinShading ?? true);
     this.surface.setEyeShading(options.eyeShading ?? true);
+    this.updateHairShading();
     if (changedHair) { this.finishStroke(); this.updateHair(); this.cursor.visible = false; }
     this.updateControls();
     this.updateHighlightMask();
@@ -870,7 +895,7 @@ export class Studio {
   getLayers() { return this.look.layers; }
   getProducts() { return structuredClone(this.look.products); }
   toggleLayer(id: string) { const layer = this.look.layers.find(l => l.id === id); if (layer) layer.visible = !layer.visible; if (this.gpu) this.gpuRevision++; this.dirty = true; }
-  screenshot() { this.lighting!.render(); return this.renderer.domElement.toDataURL('image/png'); }
+  screenshot() { this.renderHairShadow(); this.lighting!.render(); return this.renderer.domElement.toDataURL('image/png'); }
   diagnostics() { return { ...this.snapshot, gpuInspectionPending: !!this.gpu && (this.inspectionPending || this.inspectedRevision !== this.gpuRevision),
     paintRevision: this.gpu ? this.gpuRevision : null, inspectedPaintRevision: this.gpu ? this.inspectedRevision : null,
     faceShapeBytes: this.surface?.shapeBytes ?? 0,
@@ -910,7 +935,7 @@ export class Studio {
     this.scene.traverse(obj => { const mesh = obj as THREE.Mesh; if (mesh.isMesh) { mesh.geometry.dispose(); const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material]; materials.forEach(m => m.dispose()); } });
     this.colorTex?.dispose(); this.surfaceTex?.dispose(); this.transmitTex?.dispose(); this.debugTex?.dispose(); this.highlightTex?.dispose();
     this.gpu?.dispose();
-    this.lighting?.dispose(); this.keyLight.dispose();
+    this.hairShadow?.dispose(); this.lighting?.dispose(); this.keyLight.dispose();
     this.renderer?.dispose(); this.renderer?.domElement.remove();
   }
 }

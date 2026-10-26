@@ -1,0 +1,161 @@
+{
+  "passed": true,
+  "checkedAt": "2026-10-26T14:45:41.596Z",
+  "backend": "WebGL2",
+  "adapter": "Informations non exposées",
+  "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Claude/3.6556.2 Chrome/152.0.7977.167 Safari/537.36",
+  "canvas": "960×800",
+  "devicePixelRatio": 1,
+  "model": "hair-shading-v1",
+  "deepShadowSize": 1024,
+  "sheets": [
+    {
+      "style": "bob",
+      "file": "hair-shading-webgl-bob.png",
+      "rows": [
+        "softbox · front",
+        "softbox · right",
+        "evening · front",
+        "evening · right",
+        "raking · front",
+        "raking · right"
+      ]
+    },
+    {
+      "style": "waves",
+      "file": "hair-shading-webgl-waves.png",
+      "rows": [
+        "softbox · front",
+        "softbox · right",
+        "evening · front",
+        "evening · right",
+        "raking · front",
+        "raking · right"
+      ]
+    },
+    {
+      "style": "bun",
+      "file": "hair-shading-webgl-bun.png",
+      "rows": [
+        "softbox · front",
+        "softbox · right",
+        "evening · front",
+        "evening · right",
+        "raking · front",
+        "raking · right"
+      ]
+    }
+  ],
+  "pausedFrames": [
+    {
+      "style": "bob",
+      "model": "epic-hair-cards-v1",
+      "changedPixels": 0,
+      "maximum": 0,
+      "firstPixels": []
+    },
+    {
+      "style": "bob",
+      "model": "hair-shading-v1",
+      "changedPixels": 0,
+      "maximum": 0,
+      "firstPixels": []
+    },
+    {
+      "style": "waves",
+      "model": "epic-hair-cards-v1",
+      "changedPixels": 0,
+      "maximum": 0,
+      "firstPixels": []
+    },
+    {
+      "style": "waves",
+      "model": "hair-shading-v1",
+      "changedPixels": 0,
+      "maximum": 0,
+      "firstPixels": []
+    },
+    {
+      "style": "bun",
+      "model": "epic-hair-cards-v1",
+      "changedPixels": 0,
+      "maximum": 0,
+      "firstPixels": []
+    },
+    {
+      "style": "bun",
+      "model": "hair-shading-v1",
+      "changedPixels": 0,
+      "maximum": 0,
+      "firstPixels": []
+    }
+  ],
+  "deepShadowEffect": [
+    {
+      "style": "bob",
+      "file": "hair-shading-webgl-bob-deep-shadow.png",
+      "changedPixels": 25263,
+      "darkerPixels": 25263
+    },
+    {
+      "style": "waves",
+      "file": "hair-shading-webgl-waves-deep-shadow.png",
+      "changedPixels": 25668,
+      "darkerPixels": 25668
+    },
+    {
+      "style": "bun",
+      "file": "hair-shading-webgl-bun-deep-shadow.png",
+      "changedPixels": 21913,
+      "darkerPixels": 21913
+    }
+  ],
+  "frameCost": {
+    "perStyle": [
+      {
+        "style": "bob",
+        "model": "epic-hair-cards-v1",
+        "medianMs": 0.9000000059604645,
+        "p90Ms": 1.0999999940395355
+      },
+      {
+        "style": "bob",
+        "model": "hair-shading-v1",
+        "medianMs": 6.399999991059303,
+        "p90Ms": 7.100000008940697
+      },
+      {
+        "style": "waves",
+        "model": "epic-hair-cards-v1",
+        "medianMs": 0.5,
+        "p90Ms": 0.6000000089406967
+      },
+      {
+        "style": "waves",
+        "model": "hair-shading-v1",
+        "medianMs": 6.700000002980232,
+        "p90Ms": 8.300000011920929
+      },
+      {
+        "style": "bun",
+        "model": "epic-hair-cards-v1",
+        "medianMs": 1.2000000029802322,
+        "p90Ms": 2.2999999970197678
+      },
+      {
+        "style": "bun",
+        "model": "hair-shading-v1",
+        "medianMs": 4.200000002980232,
+        "p90Ms": 4.799999997019768
+      }
+    ],
+    "withoutHair": {
+      "medianMs": 0.7000000029802322,
+      "p90Ms": 1.2000000029802322
+    },
+    "note": "Soumission + attente de la file GPU (WebGPU onSubmittedWorkDone, WebGL2 readPixels 1 px) : majorant du coût d’une image, pas une mesure par passe."
+  },
+  "unchangedLookAndFields": true,
+  "opticalSha256": "08055eaf54b3aa862e7c80b8db21c8d7b56dd66cbc84e81ee61afdbe747c9023",
+  "materialSha256": "5fc879f9a3d98d6403ac801472b8087384d41e4ae22492b11fcd6595aea8d03e"
+}

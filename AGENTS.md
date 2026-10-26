@@ -136,3 +136,10 @@
 - Lire `benchmarks/2026-10-26-yeux-rapport.md`. `eye-shading-v1` (`apps/web-studio/src/eye-shading.ts`) : cornée réfractive (n = 1,376, iris ≈ 2,5 mm sous l’apex), iris éclairé comme un disque plat, anneau limbique, film lacrymal en clearcoat, occlusion fixe de la paupière supérieure. Réglage de rendu `eyeShading` (DialKit « Yeux · Cornée et larmes »), mémorisé sous `makeup-lab.eye-shading.v1`.
 - Le décalage de l’iris est calculé en espace vue avec la jacobienne écran des UV : ne pas revenir à `parallaxDirection` (la base tangentielle de l’œil Epic ne suit pas ses UV). Axe optique et sens haut viennent de `eyeFrame()` sur le maillage.
 - Ménisque, caroncule, ombre portée réelle des paupières et occlusion de la bouche restent à faire.
+
+## Cheveux courants
+
+- Lire `benchmarks/2026-10-26-hair-shading-rapport.md`. `hair-shading-v1` (`apps/web-studio/src/hair-shading.ts`) : BSDF de fibre R/TT/TRT (formes de Karis), absorption eumélanine/phéomélanine, diffusion multiple légère, carte d’opacité profonde 1024² depuis la caméra d’ombre de la lumière clé, couverture affûtée et tramée pour l’alpha-to-coverage. Réglage de rendu « Cheveux · Qualité » / « Teinte », hors look et hors projet, mémorisé sous `makeup-lab.hair-shading.v1` et `makeup-lab.hair-tint.v1` ; `epic-hair-cards-v1` reste l’option de comparaison. Modifier `HAIR_SHADING` ou les teintes exige un nouveau modèle versionné.
+- Les cartes `hair-shading-v1` ne projettent pas dans la carte d’ombre de Three : le filtre de la lumière clé multiplie le PCF de la tête par la transmittance des cheveux. Garder la passe « avant » en mélange MAX (le test de profondeur n’était pas déterministe sur GPU Apple) et neutraliser le MRT pendant ces passes.
+- Sans cheveux, éteindre l’ombre par `shadow.intensity = 0`, pas par `castShadow = false` : le retour à une coupe arrêtait le studio (ShadowNode libéré, Three 0.186).
+- Harness `scripts/hair-shading-proof.html` (`?backend=webgl`, `?sink=<port>` avec `scripts/capture-sink.mjs` lancé par Portly, `?timerFrames` si le panneau est masqué). Le coût WebGPU n’est pas qualifié ; approximation sans équivalence Unreal revendiquée.
