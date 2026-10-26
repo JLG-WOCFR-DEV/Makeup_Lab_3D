@@ -193,6 +193,43 @@ yeux) est un réglage indépendant du look, comme « Détails de peau ».
 6. **Tenue dans le temps** : sébum, transfert par contact (lèvres qui se
    pressent), estompage spontané, oxydation de la teinte d’un fond de teint.
 
+### 3.7 Cheveux de qualité AAA (ajout du 26 octobre 2026)
+
+Aujourd’hui : cartes Epic LOD0 (`epic-hair-cards-v1`), reflet anisotrope
+approché, alpha-to-coverage, ombre PCF binaire et quatre morph targets de
+flexion. C’est crédible de loin, mais pas au niveau d’un jeu AAA : mèches
+parfois en « rubans », reflets plats, pas de diffusion dans la masse, silhouette
+dure, aucune dynamique réelle.
+
+Pistes, de la plus rentable à la plus lourde :
+
+1. **BSDF capillaire physique** en TSL : modèle de Marschner (lobes R, TT, TRT)
+   avec approximation de multi-diffusion (« dual scattering », proche du modèle
+   Hair d’Unreal). La direction des fibres vient de l’atlas Tangent existant. La
+   couleur devient physique (absorption eumélanine/phéomélanine) au lieu d’une
+   teinte RGB.
+2. **Ombres volumiques** : deep opacity maps ou ombres de fibres, pour
+   l’auto-ombrage dans la masse, au lieu du masque binaire ; ombre douce des
+   cheveux sur le front et les joues, utile pour juger le maquillage.
+3. **Silhouette et transparence** : transparence indépendante de l’ordre
+   (weighted blended OIT ou couches triées) et antialiasing temporel, pour des
+   pointes fines sans crénelage ; petits cheveux de silhouette et duvet.
+4. **Fibres réelles (strands)** : export du groom Epic en courbes (Alembic)
+   après accord sur les conditions de licence, rendu de fibres GPU généré par
+   compute WebGPU, et LOD adaptatif strands ↔ cartes selon la distance.
+5. **Dynamique** : simulation de mèches guides (position-based dynamics,
+   collisions tête/épaules), interpolation des fibres depuis les guides, à la
+   place des seules morph targets.
+6. **Personnalisation** : couleur par mélanine, racines, mèches, reflets
+   teints, pour travailler l’harmonie maquillage/cheveux.
+7. **Qualification** : comparer aux rendus Unreal de MakeupNeutral (Path
+   Tracer ou Lumen) sous les mêmes vues et ambiances, avec un budget GPU
+   mesuré à 1080p et des profils Éco / Standard / Ultra.
+
+Contraintes : les grooms et cartes restent des assets Epic non versionnés ;
+toute nouvelle requête ou condition Epic doit être validée par l’utilisateur.
+Les cheveux restent indépendants du MakeupLook et du format de projet.
+
 ---
 
 ## 4. Architecture et qualité
@@ -241,14 +278,17 @@ yeux) est un réglage indépendant du look, comme « Détails de peau ».
    normale, SSS et rugosité.
 8. Yeux : cornée réfractive et ménisque.
 9. Régions paupières + atlas adaptatif ; fond de teint, fard, highlighter.
-10. Découpage de `studio.ts` en modules (au fil des points 6–9).
+10. Cheveux de qualité AAA (§3.7) : BSDF de Marschner et multi-diffusion,
+    ombres volumiques, silhouette sans crénelage ; puis fibres réelles avec LOD
+    et dynamique de mèches.
+11. Découpage de `studio.ts` en modules (au fil des points 6–10).
 
 **Vague 3 — apprendre et jouer, produits réels**
-11. Leçons guidées et score GPU (symétrie, dégradé, ΔE, zone cible).
-12. Expressions (blendshapes ARKit du MetaHuman) et timelapse vidéo.
-13. Applicateurs différenciés, paillettes et nacres.
-14. Calibration de produits réels par swatches mesurés.
-15. Ensuite seulement : pont caméra P1 (les blendshapes MediaPipe peuvent aussi
+12. Leçons guidées et score GPU (symétrie, dégradé, ΔE, zone cible).
+13. Expressions (blendshapes ARKit du MetaHuman) et timelapse vidéo.
+14. Applicateurs différenciés, paillettes et nacres.
+15. Calibration de produits réels par swatches mesurés.
+16. Ensuite seulement : pont caméra P1 (les blendshapes MediaPipe peuvent aussi
     animer l’avatar en « miroir vivant », sans transmettre d’image).
 
 Le P0 du cahier reste la référence de recette : ces propositions n’en
