@@ -1,0 +1,14 @@
+{
+  "completed_at": "2026-10-26T21:18:09.506051+00:00",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "preset": "/MetaHumanCharacter/Optional/Presets/Lani.Lani",
+  "asset_path": "/Game/Characters/MetaHumans/Lani.Lani",
+  "saved": true,
+  "created_in_this_run": true,
+  "file": "/Volumes/Dev/Code/Makeup_Lab_3D/pipeline/metahuman/MakeupAvatarLab/Content/Characters/MetaHumans/Lani.uasset",
+  "bytes": 9628048,
+  "sha256": "f2d42a95f5a9b15c913bd55e4ad144c2e7329c87cfca5f48e808ff98d113680e",
+  "cloud_requested": false,
+  "rig_requested": false,
+  "highres_requested": false
+}

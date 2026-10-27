@@ -16,6 +16,7 @@ import { validateCheckpoint } from '../../../packages/paint-engine/src/checkpoin
 import { buildPaintLayout } from '../../../packages/paint-engine/src/layout';
 import type { MakeupProject, OpenedProject } from '../../../packages/project-io/src/archive';
 import type { HairStyleId } from './avatar-hair';
+import type { MetaHumanFaceId } from './metahuman-faces';
 import { HairMotionClock, hairMotionEnabled } from './hair-motion';
 import { HairDeepShadow, setHairTint, type HairShadingModel, type HairTint } from './hair-shading';
 import { toolAmount } from '../../../packages/paint-engine/src/pickup';
@@ -42,7 +43,9 @@ export interface StudioOptions { tool: Tool; productId: string; radius: number; 
   /** hair-shading-v1 (fibre BSDF, deep opacity shadows) or the historical cards. Display only. */
   hairShading?: HairShadingModel;
   /** Melanin preset of hair-shading-v1. Display only. */
-  hairTint?: HairTint }
+  hairTint?: HairTint;
+  /** MetaHuman face loaded with the MetaHuman avatar; outside the look and the project. */
+  metahumanFace?: MetaHumanFaceId }
 export interface StudioSnapshot {
   ready: boolean; busy: boolean; error: string | null; backend: string; compute: ComputeProbe; region: string; uv: CanonicalUV | null;
   strokes: number; canUndo: boolean; canRedo: boolean; fps: number; p95FrameMs: number; mass: number; triangles: number;
@@ -50,7 +53,7 @@ export interface StudioSnapshot {
   lastComposeMs: number;
   paintingBackend: 'CPU reference' | 'WebGPU compute';
   gpuInspectionPending: boolean;
-  avatar: AvatarId; avatarBytes: number;
+  avatar: AvatarId; avatarBytes: number; metahumanFace: MetaHumanFaceId;
   /** Requested style; hairShown is on screen until a pending load ends (hairLoading). */
   hairStyle: HairStyleId; hairShown: HairStyleId; hairLoading: boolean; hairError: string | null; hairTriangles: number; hairMotionEnabled: boolean;
   hairShading: HairShadingModel; hairTint: HairTint;
@@ -69,7 +72,7 @@ export const INITIAL_SNAPSHOT: StudioSnapshot = {
   ready: false, busy: false, error: null, backend: 'Initialisation', compute: { status: 'unavailable', detail: 'Test en attente.' }, region: 'Survolez une joue', uv: null,
   strokes: 0, canUndo: false, canRedo: false, fps: 0, p95FrameMs: 0, mass: 0, triangles: 898,
   adapter: 'Non exposé', dpr: 1, resolution: '', textureBytes: 0, lastPaintMs: 0, lastComposeMs: 0, paintingBackend: 'CPU reference', gpuInspectionPending: false,
-  avatar: 'canonical', avatarBytes: 0,
+  avatar: 'canonical', avatarBytes: 0, metahumanFace: 'makeup-neutral',
   hairStyle: 'bob', hairShown: 'none', hairLoading: false, hairError: null, hairTriangles: 0, hairMotionEnabled: true,
   hairShading: 'hair-shading-v1', hairTint: 'brown',
   skinDetailsAvailable: false, skinDetailsEnabled: false, skinShadingAvailable: false, skinShadingEnabled: false, eyeShadingAvailable: false, eyeShadingEnabled: false,
@@ -206,7 +209,7 @@ export class Studio {
       this.highlightTex = this.makeTexture(new Uint8Array(ATLAS.width * ATLAS.height * 4));
       this.updateHighlightMask();
       const avatar = new URLSearchParams(location.search).get('avatar') === 'metahuman' ? 'metahuman' : 'canonical';
-      const surface = await loadAvatarSurface(avatar, this.face, this.options.hairStyle ?? 'bob');
+      const surface = await loadAvatarSurface(avatar, this.face, this.options.hairStyle ?? 'bob', this.options.metahumanFace);
       if (this.disposed) { surface.dispose(); return; }
       this.adoptSurface(surface);
       this.lights.add(this.keyLight); this.scene.add(this.lights);
@@ -264,6 +267,7 @@ export class Studio {
     this.connectPaintMaterial();
     this.scene.add(surface.root); surface.root.updateMatrixWorld(true);
     this.snapshot.avatar = surface.id; this.snapshot.avatarBytes = surface.bytes; this.snapshot.triangles = surface.triangles;
+    this.snapshot.metahumanFace = surface.metahumanFace;
   }
   private applyFaceProfile(profile: FaceProfile) {
     this.surface.setFaceProfile(profile); this.faceProfile = structuredClone(profile);
@@ -363,13 +367,14 @@ export class Studio {
     this.mesh.material.wireframe = this.options.view === 'wireframe';
     this.mesh.material.needsUpdate = true;
   }
-  async switchAvatar(id: AvatarId) {
-    if (!this.snapshot.ready || id === this.surface.id) return null;
+  /** Same look on another surface; for the MetaHuman, `metahumanFace` picks the face. */
+  async switchAvatar(id: AvatarId, metahumanFace: MetaHumanFaceId = this.options.metahumanFace ?? 'makeup-neutral') {
+    if (!this.snapshot.ready || id === this.surface.id && (id === 'canonical' || metahumanFace === this.surface.metahumanFace)) return null;
     const wasPlaying = this.simulationPlaying; this.simulationPlaying = false;
     this.finishStroke(); this.pointerId = null; this.cursor.visible = false;
     this.snapshot.ready = false; this.emit();
     try {
-      const surface = await loadAvatarSurface(id, this.face, this.options.hairStyle ?? 'bob');
+      const surface = await loadAvatarSurface(id, this.face, this.options.hairStyle ?? 'bob', metahumanFace);
       if (this.disposed) { surface.dispose(); return null; }
       this.adoptSurface(surface); this.view('front'); this.dirty = true;
       return null;

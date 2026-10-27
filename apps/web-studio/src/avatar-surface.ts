@@ -8,6 +8,8 @@ import { neutralFaceProfile, parseFaceProfile, type FaceProfile } from '../../..
 import { SkinNodeMaterial, applySkinShading, type MakeupSkinInfluence } from './skin-shading';
 import { applyEyeShading, eyeFrame } from './eye-shading';
 import type { HairShadingModel } from './hair-shading';
+import { faceDirectory, type MetaHumanFaceId } from './metahuman-faces';
+import { parseFaceHairFit } from './face-hair-fit';
 
 export type AvatarId = 'canonical' | 'metahuman';
 
@@ -20,6 +22,8 @@ export class AvatarSurface {
   private hairJob: Promise<void> | null = null;
   private disposed = false;
   private hairShading: HairShadingModel = 'hair-shading-v1';
+  /** MetaHuman face shown by this surface; MakeupNeutral for the canonical one too. */
+  metahumanFace: MetaHumanFaceId = 'makeup-neutral';
   /** Last failed style load, cleared by the next request. */
   hairError: string | null = null;
   /** Called when an asynchronous hair load ends, shown or failed. */
@@ -212,7 +216,7 @@ export class AvatarSurface {
 }
 
 /** `hairStyle` is preloaded with the MetaHuman avatar (the remembered choice); other styles load on demand. */
-export async function loadAvatarSurface(id: AvatarId, face: CanonicalFace, hairStyle: HairStyleId = 'none') {
+export async function loadAvatarSurface(id: AvatarId, face: CanonicalFace, hairStyle: HairStyleId = 'none', metahumanFace: MetaHumanFaceId = 'makeup-neutral') {
   if (id === 'canonical') {
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.BufferAttribute(face.positions.slice(), 3));
@@ -221,10 +225,10 @@ export async function loadAvatarSurface(id: AvatarId, face: CanonicalFace, hairS
     const mesh = new THREE.Mesh(geometry, new THREE.MeshPhysicalNodeMaterial({ side: THREE.DoubleSide }));
     return new AvatarSurface(id, mesh, mesh, face);
   }
-  const directory = '/assets/avatars/makeup-neutral/';
+  const directory = faceDirectory(metahumanFace);
   const response = await fetch(directory + 'manifest.json');
   if (!response.ok) throw new Error(`Avatar MetaHuman indisponible (${response.status}).`);
-  const manifest: { schemaVersion: number; geometry: string; bytes: number; canonicalUvSet: number; canonicalV: string; canonicalAtlas: string;
+  const manifest: { schemaVersion: number; geometry: string; sha256: string; bytes: number; canonicalUvSet: number; canonicalV: string; canonicalAtlas: string;
     skinTextures?: boolean; textureBytes?: number; textures?: Record<string, { file: string; colorSpace: string; uvSet: number }>;
     skinDetail?: { model: string; normalScale: number[]; uvSet: number; specularChannel: string; specularF0Scale: number } } = await response.json();
   if (manifest.schemaVersion !== 1 || !/^[\w.-]+\.glb$/.test(manifest.geometry) || manifest.canonicalUvSet !== 1 ||
@@ -288,8 +292,16 @@ export async function loadAvatarSurface(id: AvatarId, face: CanonicalFace, hairS
     const centre = bounds.getCenter(new THREE.Vector3()), scale = 18 / height;
     scene.scale.setScalar(scale); scene.position.copy(centre).multiplyScalar(-scale).add(new THREE.Vector3(0, -.6, 2));
     scene.updateMatrixWorld(true);
-    const hairLibrary = new HairLibrary(await loadHairManifest());
+    // Preset faces reuse the cards fitted to MakeupNeutral, moved by their own face-hair-fit-v1.
+    let fit = null;
+    if (metahumanFace !== 'makeup-neutral') {
+      const response = await fetch(directory + 'hair-fit.json');
+      if (!response.ok) throw new Error(`Ajustement des coiffures indisponible (${response.status}).`);
+      fit = parseFaceHairFit(await response.json(), manifest.sha256);
+    }
+    const hairLibrary = new HairLibrary(await loadHairManifest(), undefined, undefined, fit);
     const surface = new AvatarSurface(id, scene, paintMesh, face, manifest.bytes + (manifest.textureBytes ?? 0), [...textures.values()], hairLibrary);
+    surface.metahumanFace = metahumanFace;
     // A failed preload leaves the avatar usable; the error is shown by the hair selector.
     await surface.setHair(hairLibrary.has(hairStyle) ? hairStyle : 'none');
     return surface;

@@ -3,17 +3,22 @@ from pathlib import Path
 from datetime import datetime, timezone
 import hashlib
 import json
+import os
 import unreal
 
 root = Path(__file__).resolve().parents[1]
-character = unreal.load_asset('/Game/Characters/MetaHumans/MakeupNeutral')
+name = os.environ.get('MAKEUP_CHARACTER', 'MakeupNeutral')
+# MakeupNeutral keeps its historical report paths; preset faces have their own folder.
+reports = root / 'pipeline/metahuman' if name == 'MakeupNeutral' else root / 'pipeline/metahuman/faces' / name
+sources = root / 'assets-source/metahuman' if name == 'MakeupNeutral' else root / 'assets-source/metahuman/faces' / name
+character = unreal.load_asset('/Game/Characters/MetaHumans/' + name)
 if character is None:
     raise RuntimeError('Créer le personnage neutre avant cet export.')
 subsystem = unreal.get_editor_subsystem(unreal.MetaHumanCharacterEditorSubsystem)
 if not subsystem.try_add_object_to_edit(character):
     raise RuntimeError('Impossible d’ouvrir le personnage pour l’export géométrique.')
 run_id = datetime.now(timezone.utc).strftime('%Y%m%d_%H%M%S')
-package_path = '/Game/Exports/MakeupNeutral_' + run_id
+package_path = f'/Game/Exports/{name}_' + run_id
 try:
     params = unreal.MetaHumanGeometryExportParams()
     params.project_path = package_path
@@ -41,7 +46,7 @@ try:
         'materials': 'topologie de contrôle, sans peau haute résolution',
         'web_export_created': False,
     }
-    output = root / 'pipeline/metahuman/geometry-stage.json'
+    output = reports / 'geometry-stage.json'
     output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n')
     unreal.log('MAKEUP_METAHUMAN_GEOMETRY=' + str(output))
 finally:

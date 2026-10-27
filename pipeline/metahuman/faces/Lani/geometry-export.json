@@ -1,0 +1,17 @@
+{
+  "completed_at": "2026-10-27T10:00:25.841494+00:00",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "saved": true,
+  "exports": [
+    {
+      "asset": "/Game/Exports/Lani_20261027_095927/Lani_Head.Lani_Head",
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Lani/fbx-20261027_095949/Lani_Head.fbx",
+      "bytes": 4191184,
+      "sha256": "83ae6f35b4b26b8fbaae9dd7a2afa81be0059b945794bd540ca16f777d3f8d4f"
+    }
+  ],
+  "mode": "commandlet with Metal rendering enabled, material baking disabled, LOD0",
+  "cloud_requested": false,
+  "skin_textures_exported": false,
+  "web_export_created": false
+}

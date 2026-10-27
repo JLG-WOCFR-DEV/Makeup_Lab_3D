@@ -1,0 +1,14 @@
+{
+  "completed_at": "2026-10-26T21:17:32.834536+00:00",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "preset": "/MetaHumanCharacter/Optional/Presets/Aoi.Aoi",
+  "asset_path": "/Game/Characters/MetaHumans/Aoi.Aoi",
+  "saved": true,
+  "created_in_this_run": true,
+  "file": "/Volumes/Dev/Code/Makeup_Lab_3D/pipeline/metahuman/MakeupAvatarLab/Content/Characters/MetaHumans/Aoi.uasset",
+  "bytes": 9285858,
+  "sha256": "509b17f5636aac35a421a6b2f7f876dafad022f339f259c6e6c9531093e28927",
+  "cloud_requested": false,
+  "rig_requested": false,
+  "highres_requested": false
+}

@@ -1,0 +1,18 @@
+{
+  "completed_at": "2026-10-27T09:55:07.129732+00:00",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "saved": true,
+  "package_path": "/Game/Exports/Vivian_20261027_095506",
+  "assets": [
+    {
+      "asset": "/Game/Exports/Vivian_20261027_095506/Vivian_Head.Vivian_Head",
+      "uasset": "/Volumes/Dev/Code/Makeup_Lab_3D/pipeline/metahuman/MakeupAvatarLab/Content/Exports/Vivian_20261027_095506/Vivian_Head.uasset",
+      "bytes": 18349408,
+      "sha256": "de3bf6b7b7ecdc967aed1f32c9dc95c6bef1da3b4ddd54d02c4fa842e60d2724"
+    }
+  ],
+  "cloud_requested": false,
+  "skin_textures_exported": false,
+  "materials": "topologie de contrôle, sans peau haute résolution",
+  "web_export_created": false
+}

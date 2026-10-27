@@ -15,5 +15,20 @@
   "user_answer": "Oui, autoriser les requêtes Epic",
   "cloud_completed_at": "2026-10-23T23:43:32.772400+00:00",
   "source_asset_sha256": "df2ec2c0d36aff5782e12881d5dce5c296d58bd471a8cc45c7107368f3176abb",
-  "dcc_completed_at": "2026-10-23T23:54:28.312123+00:00"
+  "dcc_completed_at": "2026-10-23T23:54:28.312123+00:00",
+  "preset_faces_authorization": {
+    "authorized_at": "2026-10-26T21:16:16.290682+00:00",
+    "user_answer": "Oui, j'autorise les requêtes Epic pour le rig et les textures de nouveaux visages. Commence par 4 visages variés parmi les presets et ajoute un choix de visage dans le studio.",
+    "action": "Epic MetaHuman request_auto_rigging JOINTS_ONLY + request_texture_sources",
+    "characters": [
+      "Vivian",
+      "Aoi",
+      "Lani",
+      "Zuri"
+    ],
+    "source": "Presets Epic installés localement (/MetaHumanCharacter/Optional/Presets), dupliqués dans le projet",
+    "data": "Géométrie synthétique des presets, paramètres du modèle, choix de rig et de textures ; authentification Epic gérée par EOS. Aucun portrait personnel.",
+    "agreement_accepted_by_agent": false,
+    "note": "Toute nouvelle condition contractuelle affichée reste à valider par l’utilisateur."
+  }
 }

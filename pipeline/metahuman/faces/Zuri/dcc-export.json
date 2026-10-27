@@ -1,0 +1,219 @@
+{
+  "started_at": "2026-10-27T09:54:07.568692+00:00",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "character": "/Game/Characters/MetaHumans/Zuri.Zuri",
+  "character_sha256": "37359743c38fb5e6a5e85c09f880e31d5b64ec4ffe48b96d9457e33f478fdf0a",
+  "output": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Zuri/dcc-20261027_095407",
+  "bake_makeup": false,
+  "cloud_requested": false,
+  "saved": true,
+  "stage": "exported",
+  "updated_at": "2026-10-27T09:54:38.252068+00:00",
+  "rig_prerequisite_verified": true,
+  "manifest": {
+    "metaHumanName": "Zuri",
+    "exportPluginVersion": "1.0.0",
+    "exportEngineVersion": "5.8.4-58902052+++UE5+Release-5.8",
+    "exportedAt": "2026.10.27-10.54.38",
+    "dna": {
+      "head": "head.dna",
+      "body": "body.dna"
+    },
+    "thumbnail": "Zuri.png",
+    "folders": {
+      "maps": "Maps",
+      "masks": "Masks"
+    },
+    "files": {
+      "maps": [
+        "Body_Basecolor.png",
+        "Body_Normal.png",
+        "Body_SRMF.png",
+        "Eyelashes_Color.png",
+        "Eyes_Color.png",
+        "Eyes_Normal.png",
+        "Head_Basecolor.png",
+        "Head_Basecolor_Animated_CM1.png",
+        "Head_Basecolor_Animated_CM2.png",
+        "Head_Basecolor_Animated_CM3.png",
+        "Head_Normal.png",
+        "Head_Normal_Animated_WM1.png",
+        "Head_Normal_Animated_WM2.png",
+        "Head_Normal_Animated_WM3.png",
+        "Head_SRMF.png",
+        "Teeth_Color.png",
+        "Teeth_Normal.png"
+      ],
+      "masks": [
+        "head_wm2_msk_01.tga",
+        "head_wm2_msk_02.tga",
+        "head_wm2_msk_03.tga",
+        "head_wm1_msk_04.tga",
+        "head_wm1_msk_01.tga",
+        "head_wm1_msk_03.tga",
+        "head_wm13_msk_01.tga",
+        "head_wm1_msk_02.tga",
+        "head_wm3_msk_01.tga",
+        "head_wm3_msk_02.tga"
+      ]
+    }
+  },
+  "files": [
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Zuri/dcc-20261027_095407/Zuri/head.dna",
+      "bytes": 11274801,
+      "sha256": "4d345b3788afabd7d6ecb5b35d55116c9c6dd6678fc8e44ec2c1268849771660"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Zuri/dcc-20261027_095407/Zuri/ExportManifest.json",
+      "bytes": 1076,
+      "sha256": "b50fb21798289d836590f9725887fcbfc2e11ca84baece2b6fc7afd4a2d18cf0"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Zuri/dcc-20261027_095407/Zuri/Zuri.png",
+      "bytes": 866687,
+      "sha256": "7dc9fc514b452a6c27248cb3352ffd068a8de079ec2ca2336e34beea5fa2166b"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Zuri/dcc-20261027_095407/Zuri/body.dna",
+      "bytes": 4615753,
+      "sha256": "b9cfe2b088a03e0051a014614a2250d396fddf01aa803e87a75c40bec8599ee4"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Zuri/dcc-20261027_095407/Zuri/Maps/Head_Basecolor.png",
+      "bytes": 3426476,
+      "sha256": "2284f7bba0bbf5be3ebdce23126cfc4cd5882c89ddf940babbb7ab54cddca28e"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Zuri/dcc-20261027_095407/Zuri/Maps/Head_Basecolor_Animated_CM1.png",
+      "bytes": 5146508,
+      "sha256": "a8ea4802cd40c232afc26df1cbe997c5de9b1800f287c25b192dc2ec164650c7"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Zuri/dcc-20261027_095407/Zuri/Maps/Head_Basecolor_Animated_CM2.png",
+      "bytes": 5112218,
+      "sha256": "f1600fcded42355001aab411d7c7dac1e5a5f76059e45a32a2fc70a76193c25f"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Zuri/dcc-20261027_095407/Zuri/Maps/Head_Basecolor_Animated_CM3.png",
+      "bytes": 4327745,
+      "sha256": "dcdb8a20eaaa292e5595774481d7fed729827e4e2129f526f80689d3bf91553d"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Zuri/dcc-20261027_095407/Zuri/Maps/Teeth_Color.png",
+      "bytes": 1081959,
+      "sha256": "d768a556db6c79d886876709918e1737f64d4b160f8b1d5b4db20c7fb69cffb8"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Zuri/dcc-20261027_095407/Zuri/Maps/Eyes_Normal.png",
+      "bytes": 5745486,
+      "sha256": "6cce7eba8733b613022557833b1eef351669af0e44c043731629213eef1508e5"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Zuri/dcc-20261027_095407/Zuri/Maps/Head_Normal_Animated_WM1.png",
+      "bytes": 7086469,
+      "sha256": "5beeb33d8023d10f10d3dfc8633d0e9888511222ed93b8ab259b820187e8a5de"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Zuri/dcc-20261027_095407/Zuri/Maps/Body_Basecolor.png",
+      "bytes": 2917212,
+      "sha256": "2ff9baf5ed90e702292ef7bfae827e883ad972ab40c9d27761b6b7a51d006a5d"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Zuri/dcc-20261027_095407/Zuri/Maps/Head_Normal_Animated_WM2.png",
+      "bytes": 7144454,
+      "sha256": "a5dc2f139f41633fc4f7d261e4444d94039e194638152ba339330d29444a4a1d"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Zuri/dcc-20261027_095407/Zuri/Maps/Body_Normal.png",
+      "bytes": 7394906,
+      "sha256": "08ace1db0887477ca2c6d5980fd7013ea5f668d3d73b0a8bfa33ec8d08dd7cdd"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Zuri/dcc-20261027_095407/Zuri/Maps/Head_Normal_Animated_WM3.png",
+      "bytes": 6937399,
+      "sha256": "db7c105f5cc10bea67e142db355f27101ef410d98c601e3e50724956c7aa8c52"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Zuri/dcc-20261027_095407/Zuri/Maps/Eyelashes_Color.png",
+      "bytes": 542118,
+      "sha256": "4f9a3c427794b55f3c2787ab4a832acbb274f1cc5ebec78e191bf664276adebd"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Zuri/dcc-20261027_095407/Zuri/Maps/Head_SRMF.png",
+      "bytes": 10038632,
+      "sha256": "d56d68f97b531dfe8f423c48d54530a92846fec999e3f136cb622c3b826ab6a7"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Zuri/dcc-20261027_095407/Zuri/Maps/Teeth_Normal.png",
+      "bytes": 6640733,
+      "sha256": "018d6e410363b3389b46418e752d7983a83ce2ccbbf7175ffaef2af3f0469045"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Zuri/dcc-20261027_095407/Zuri/Maps/Head_Normal.png",
+      "bytes": 6844603,
+      "sha256": "737d2f34cebd60552f3dd28e9d3aafc866cb40036b4c71a68bdcff183322d0cc"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Zuri/dcc-20261027_095407/Zuri/Maps/Eyes_Color.png",
+      "bytes": 2463862,
+      "sha256": "b60597be3f560a1c221676dfc83e106c2e71aa34d4520eb61f5510c18f4ec348"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Zuri/dcc-20261027_095407/Zuri/Maps/Body_SRMF.png",
+      "bytes": 73381,
+      "sha256": "943844edf49ea97c364764966d80b019f4c9a4741b4aa1fc2bb7e57b8f8c7281"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Zuri/dcc-20261027_095407/Zuri/Masks/head_wm2_msk_01.tga",
+      "bytes": 28835,
+      "sha256": "f193f192007f6ebdd948aabaf5a8a4a72d4bb582a2136699bdeb537d7749352b"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Zuri/dcc-20261027_095407/Zuri/Masks/head_wm2_msk_02.tga",
+      "bytes": 76658,
+      "sha256": "0bfe847cc026a5320cac4e0cc1b7a0e8eb3a2e66f045fc144d596573bceaa512"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Zuri/dcc-20261027_095407/Zuri/Masks/head_wm2_msk_03.tga",
+      "bytes": 21105,
+      "sha256": "5cbd801fcce1f1607d4cced06f1048b5fa69619c746419e47af3d046237ae854"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Zuri/dcc-20261027_095407/Zuri/Masks/head_wm1_msk_04.tga",
+      "bytes": 12622,
+      "sha256": "c0dff7a5c3ad91e307d06663d4e986b97ea359da70f8606cfd7305a14a39e593"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Zuri/dcc-20261027_095407/Zuri/Masks/head_wm1_msk_01.tga",
+      "bytes": 26044,
+      "sha256": "d14a7fda7619bc394ae61b7c2474746ec37852bfa874d077d4a0ff52c59cb5e8"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Zuri/dcc-20261027_095407/Zuri/Masks/head_wm1_msk_03.tga",
+      "bytes": 80264,
+      "sha256": "27afc81aec9b4f11112b49d83e4d2951ff47c1ebadc466c8144eeb62cd6dba8a"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Zuri/dcc-20261027_095407/Zuri/Masks/head_wm13_msk_01.tga",
+      "bytes": 7669,
+      "sha256": "2e6cd7276725307a0b44e1481f372fd1b26c30d2a06db8570fabbf2b316f847a"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Zuri/dcc-20261027_095407/Zuri/Masks/head_wm1_msk_02.tga",
+      "bytes": 42023,
+      "sha256": "fcfee888c589fc5236c47674cab85abcbcc38391ebd558d3d959d00d06a5da42"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Zuri/dcc-20261027_095407/Zuri/Masks/head_wm3_msk_01.tga",
+      "bytes": 24465,
+      "sha256": "65e2d7b0ff9100bcbdeeed3bd1f261cc8cbf38e597d8aa0eca38f80fd01e9617"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Zuri/dcc-20261027_095407/Zuri/Masks/head_wm3_msk_02.tga",
+      "bytes": 47759,
+      "sha256": "6ec806ec176389d619a979f7e220d851a10c2279ef7668b2daea4d01d08b0763"
+    }
+  ],
+  "completed_at": "2026-10-27T09:54:38.251898+00:00"
+}

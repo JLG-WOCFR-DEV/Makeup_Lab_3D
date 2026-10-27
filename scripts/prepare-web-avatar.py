@@ -8,11 +8,20 @@ import hashlib
 import json
 import shutil
 import struct
+import sys
 
 root = Path(__file__).resolve().parents[1]
-record = json.loads((root / 'pipeline/metahuman/canonical-mapping.json').read_text())
+name = sys.argv[1] if len(sys.argv) > 1 else 'MakeupNeutral'
+if not name.isidentifier():
+    raise RuntimeError('Nom de personnage invalide.')
+neutral = name == 'MakeupNeutral'
+# MakeupNeutral keeps its historical paths; preset faces have their own folders.
+reports = root / 'pipeline/metahuman' if neutral else root / 'pipeline/metahuman/faces' / name
+sources = root / 'assets-source/metahuman' if neutral else root / 'assets-source/metahuman/faces' / name
+face_id = 'makeup-neutral' if neutral else name.lower()
+record = json.loads((reports / 'canonical-mapping.json').read_text())
 source = Path(record['glb']).resolve()
-if not source.is_relative_to(root / 'assets-source/metahuman') or not record['saved']:
+if not source.is_relative_to(sources) or not record['saved']:
     raise RuntimeError('Export MetaHuman local non validé.')
 binary = source.read_bytes()
 digest = hashlib.sha256(binary).hexdigest()
@@ -39,23 +48,23 @@ for mesh in gltf['meshes']:
             skin_triangles += count
 if skin_triangles != 48004 or total_triangles != 59426:
     raise RuntimeError('Comptage inattendu pour le personnage qualifié.')
-destination = root / 'apps/web-studio/public/assets/avatars/makeup-neutral'
+destination = root / 'apps/web-studio/public/assets/avatars' / face_id
 destination.mkdir(parents=True, exist_ok=True)
-filename = 'makeup-neutral.' + digest[:12] + '.glb'
+filename = face_id + '.' + digest[:12] + '.glb'
 asset = destination / filename
 if asset.exists() and hashlib.sha256(asset.read_bytes()).hexdigest() != digest:
     raise RuntimeError('Un fichier différent occupe la destination.')
 if not asset.exists():
     shutil.copy2(source, asset)
-manifest = {'schemaVersion': 1, 'id': 'makeup-neutral', 'label': 'MetaHuman · matériau de travail',
+manifest = {'schemaVersion': 1, 'id': face_id, 'label': 'MetaHuman · matériau de travail' if neutral else name,
     'geometry': filename, 'sha256': digest, 'bytes': len(binary), 'triangles': total_triangles,
     'skinTriangles': skin_triangles, 'canonicalUvSet': 1, 'canonicalV': 'one-minus-gltf-v',
     'canonicalAtlas': 'mediapipe-canonical-468', 'atlasVersion': '1.0.0',
-    'nativeUvPreserved': True, 'mapping': 'experimental-single-frontal-view',
-    'skinTextures': False, 'source': 'Epic MetaHuman Creator 5.8.4 / locally generated MakeupNeutral',
+    'nativeUvPreserved': True, 'mapping': 'experimental-single-frontal-view' if neutral else 'experimental-single-frontal-view, transferred from MakeupNeutral',
+    'skinTextures': False, 'source': 'Epic MetaHuman Creator 5.8.4 / ' + ('locally generated MakeupNeutral' if neutral else f'Epic preset {name}, duplicated locally'),
     'license': 'https://www.metahuman.com/license', 'preparedAt': datetime.now(timezone.utc).isoformat()}
 (destination / 'manifest.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + '\n')
-(destination / 'SOURCE.md').write_text('''# MakeupNeutral — géométrie de travail
+if neutral: (destination / 'SOURCE.md').write_text('''# MakeupNeutral — géométrie de travail
 
 Personnage neutre généré localement avec Epic MetaHuman Creator 5.8.4.
 Licence applicable : https://www.metahuman.com/license

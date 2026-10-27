@@ -3,17 +3,22 @@ from pathlib import Path
 from datetime import datetime, timezone
 import hashlib
 import json
+import os
 import unreal
 
 root = Path(__file__).resolve().parents[1]
-stage = json.loads((root / 'pipeline/metahuman/geometry-stage.json').read_text())
+name = os.environ.get('MAKEUP_CHARACTER', 'MakeupNeutral')
+# MakeupNeutral keeps its historical report paths; preset faces have their own folder.
+reports = root / 'pipeline/metahuman' if name == 'MakeupNeutral' else root / 'pipeline/metahuman/faces' / name
+sources = root / 'assets-source/metahuman' if name == 'MakeupNeutral' else root / 'assets-source/metahuman/faces' / name
+stage = json.loads((reports / 'geometry-stage.json').read_text())
 command_line = unreal.SystemLibrary.get_command_line().lower()
 if 'nullrhi' in command_line or 'allowcommandletrendering' not in command_line:
     raise RuntimeError('Le convertisseur FBX 5.8.4 nécessite --render pour préparer ses données de mesh.')
 if not unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).load_level('/Engine/Maps/Entry'):
     raise RuntimeError('Le niveau minimal nécessaire au convertisseur FBX ne se charge pas.')
 run_id = datetime.now(timezone.utc).strftime('%Y%m%d_%H%M%S')
-destination = root / 'assets-source/metahuman' / ('fbx-' + run_id)
+destination = sources / ('fbx-' + run_id)
 destination.mkdir(parents=True, exist_ok=False)
 exports = []
 for item in stage['assets']:
@@ -48,5 +53,5 @@ report = {
     'mode': 'commandlet with Metal rendering enabled, material baking disabled, LOD0',
     'cloud_requested': False, 'skin_textures_exported': False, 'web_export_created': False,
 }
-(root / 'pipeline/metahuman/geometry-export.json').write_text(json.dumps(report, indent=2) + '\n')
+(reports / 'geometry-export.json').write_text(json.dumps(report, indent=2) + '\n')
 unreal.log('MAKEUP_METAHUMAN_FBX_EXPORTED')

@@ -1,0 +1,14 @@
+{
+  "completed_at": "2026-10-26T21:18:38.924431+00:00",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "preset": "/MetaHumanCharacter/Optional/Presets/Zuri.Zuri",
+  "asset_path": "/Game/Characters/MetaHumans/Zuri.Zuri",
+  "saved": true,
+  "created_in_this_run": true,
+  "file": "/Volumes/Dev/Code/Makeup_Lab_3D/pipeline/metahuman/MakeupAvatarLab/Content/Characters/MetaHumans/Zuri.uasset",
+  "bytes": 8969970,
+  "sha256": "ec464d88c2b2935c5e88217dcad30c4c77fd6eeda2dc9e7dad6daf92d830525c",
+  "cloud_requested": false,
+  "rig_requested": false,
+  "highres_requested": false
+}

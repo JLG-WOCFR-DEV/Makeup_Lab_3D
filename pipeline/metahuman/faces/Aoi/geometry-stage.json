@@ -1,0 +1,18 @@
+{
+  "completed_at": "2026-10-27T09:57:14.127585+00:00",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "saved": true,
+  "package_path": "/Game/Exports/Aoi_20261027_095713",
+  "assets": [
+    {
+      "asset": "/Game/Exports/Aoi_20261027_095713/Aoi_Head.Aoi_Head",
+      "uasset": "/Volumes/Dev/Code/Makeup_Lab_3D/pipeline/metahuman/MakeupAvatarLab/Content/Exports/Aoi_20261027_095713/Aoi_Head.uasset",
+      "bytes": 18341704,
+      "sha256": "958d3227b437002efd041a348be554f58b0590ecfbefaf2783f9402b3007dc29"
+    }
+  ],
+  "cloud_requested": false,
+  "skin_textures_exported": false,
+  "materials": "topologie de contrôle, sans peau haute résolution",
+  "web_export_created": false
+}

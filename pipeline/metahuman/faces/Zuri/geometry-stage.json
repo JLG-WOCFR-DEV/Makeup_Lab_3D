@@ -1,0 +1,18 @@
+{
+  "completed_at": "2026-10-26T21:34:43.847979+00:00",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "saved": true,
+  "package_path": "/Game/Exports/Zuri_20261026_213443",
+  "assets": [
+    {
+      "asset": "/Game/Exports/Zuri_20261026_213443/Zuri_Head.Zuri_Head",
+      "uasset": "/Volumes/Dev/Code/Makeup_Lab_3D/pipeline/metahuman/MakeupAvatarLab/Content/Exports/Zuri_20261026_213443/Zuri_Head.uasset",
+      "bytes": 18344955,
+      "sha256": "9fa6bc8ffed0a3aad66d7ff643306cdc38dacaee0f0f3a8f5564a24eff6c86fb"
+    }
+  ],
+  "cloud_requested": false,
+  "skin_textures_exported": false,
+  "materials": "topologie de contrôle, sans peau haute résolution",
+  "web_export_created": false
+}

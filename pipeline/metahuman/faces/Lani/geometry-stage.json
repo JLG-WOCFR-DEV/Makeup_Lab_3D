@@ -1,0 +1,18 @@
+{
+  "completed_at": "2026-10-27T09:59:27.919761+00:00",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "saved": true,
+  "package_path": "/Game/Exports/Lani_20261027_095927",
+  "assets": [
+    {
+      "asset": "/Game/Exports/Lani_20261027_095927/Lani_Head.Lani_Head",
+      "uasset": "/Volumes/Dev/Code/Makeup_Lab_3D/pipeline/metahuman/MakeupAvatarLab/Content/Exports/Lani_20261027_095927/Lani_Head.uasset",
+      "bytes": 18348767,
+      "sha256": "f3c3bcfcf9a699efc35558a471ff23b43836d6661002c9530fc1ce8c61f0489f"
+    }
+  ],
+  "cloud_requested": false,
+  "skin_textures_exported": false,
+  "materials": "topologie de contrôle, sans peau haute résolution",
+  "web_export_created": false
+}

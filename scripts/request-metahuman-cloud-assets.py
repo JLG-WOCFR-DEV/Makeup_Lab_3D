@@ -7,20 +7,25 @@ from datetime import datetime, timezone
 from pathlib import Path
 import hashlib
 import json
+import os
 import shutil
 import unreal
 
 root = Path(__file__).resolve().parents[1]
-report_path = root / 'pipeline/metahuman/cloud-assets.json'
-character_file = root / 'pipeline/metahuman/MakeupAvatarLab/Content/Characters/MetaHumans/MakeupNeutral.uasset'
+name = os.environ.get('MAKEUP_CHARACTER', 'MakeupNeutral')
+# MakeupNeutral keeps its historical report paths; preset faces have their own folder.
+reports = root / 'pipeline/metahuman' if name == 'MakeupNeutral' else root / 'pipeline/metahuman/faces' / name
+sources = root / 'assets-source/metahuman' if name == 'MakeupNeutral' else root / 'assets-source/metahuman/faces' / name
+report_path = reports / 'cloud-assets.json'
+character_file = root / f'pipeline/metahuman/MakeupAvatarLab/Content/Characters/MetaHumans/{name}.uasset'
 run_id = datetime.now(timezone.utc).strftime('%Y%m%d_%H%M%S')
-backup = root / 'assets-source/metahuman/backups' / run_id / character_file.name
+backup = sources / 'backups' / run_id / character_file.name
 backup.parent.mkdir(parents=True, exist_ok=False)
 shutil.copy2(character_file, backup)
 report = {
     'started_at': datetime.now(timezone.utc).isoformat(),
     'engine': unreal.SystemLibrary.get_engine_version(),
-    'character': '/Game/Characters/MetaHumans/MakeupNeutral.MakeupNeutral',
+    'character': f'/Game/Characters/MetaHumans/{name}.{name}',
     'backup': str(backup),
     'backup_sha256': hashlib.sha256(backup.read_bytes()).hexdigest(),
     'saved': False, 'stage': 'loading',

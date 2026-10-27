@@ -30,19 +30,31 @@ const STYLE_MOTION: Record<CardStyle, StyleMotion> = {
   'updo-braids': { amplitude: .0013, root: 'scalp', firm: .08, free: 'Group1' },
 };
 /** Head centre of MakeupNeutral in the fitted hair space (scripts/prepare-hair-cards.py). */
-const HEAD_CENTRE = new THREE.Vector3(0, 1.632, .021);
-const SCALP_RADII = Array.from({ length: profile.points.length / 3 }, (_, i) =>
+export const HEAD_CENTRE = new THREE.Vector3(0, 1.632, .021);
+/** Neutral scalp radius per node of the hair-profile.json grid. */
+export const SCALP_RADII = Array.from({ length: profile.points.length / 3 }, (_, i) =>
   Math.hypot(profile.points[i * 3]! - HEAD_CENTRE.x, profile.points[i * 3 + 1]! - HEAD_CENTRE.y, profile.points[i * 3 + 2]! - HEAD_CENTRE.z));
+export function headRadius(point: THREE.Vector3) {
+  return Math.hypot(point.x - HEAD_CENTRE.x, point.y - HEAD_CENTRE.y, point.z - HEAD_CENTRE.z);
+}
+/** Polar angle from the head centre: the profile describes the skull above SCALP_POLAR. */
+export function headPolar(point: THREE.Vector3) {
+  return Math.acos(THREE.MathUtils.clamp((point.y - HEAD_CENTRE.y) / headRadius(point), -1, 1));
+}
+export const SCALP_POLAR = 1.85;
+/** Bilinear value of a grid laid out like hair-profile.json, in the direction of `point`. */
+export function profileSample(values: ArrayLike<number>, point: THREE.Vector3) {
+  const dx = point.x - HEAD_CENTRE.x, dz = point.z - HEAD_CENTRE.z;
+  const u = ((Math.atan2(dx, dz) + Math.PI) / (2 * Math.PI) % 1) * profile.columns;
+  const v = Math.min(headPolar(point) / profile.maxPolar * profile.rows, profile.rows - 1e-5);
+  const x = Math.floor(u), y = Math.floor(v), fx = u - x, fy = v - y, x1 = Math.min(x + 1, profile.columns), row = profile.columns + 1;
+  const r = (column: number, line: number) => values[line * row + column]!;
+  return (r(x, y) * (1 - fx) + r(x1, y) * fx) * (1 - fy) + (r(x, y + 1) * (1 - fx) + r(x1, y + 1) * fx) * fy;
+}
 /** Radial distance in metres above the fitted scalp profile; Infinity below the skull. */
 export function scalpGap(point: THREE.Vector3) {
-  const dx = point.x - HEAD_CENTRE.x, dy = point.y - HEAD_CENTRE.y, dz = point.z - HEAD_CENTRE.z;
-  const radius = Math.hypot(dx, dy, dz), polar = Math.acos(THREE.MathUtils.clamp(dy / radius, -1, 1));
-  if (polar > 1.85) return Infinity;
-  const u = ((Math.atan2(dx, dz) + Math.PI) / (2 * Math.PI) % 1) * profile.columns;
-  const v = Math.min(polar / profile.maxPolar * profile.rows, profile.rows - 1e-5);
-  const x = Math.floor(u), y = Math.floor(v), fx = u - x, fy = v - y, x1 = Math.min(x + 1, profile.columns), row = profile.columns + 1;
-  const r = (column: number, line: number) => SCALP_RADII[line * row + column]!;
-  return radius - ((r(x, y) * (1 - fx) + r(x1, y) * fx) * (1 - fy) + (r(x, y + 1) * (1 - fx) + r(x1, y + 1) * fx) * fy);
+  if (headPolar(point) > SCALP_POLAR) return Infinity;
+  return headRadius(point) - profileSample(SCALP_RADII, point);
 }
 const MODES = 4;
 const PREFERENCE_KEY = 'makeup-lab-hair-motion-v1';

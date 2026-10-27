@@ -1,0 +1,60 @@
+{
+  "completed_at": "2026-10-27T09:58:39.248050+00:00",
+  "saved": true,
+  "source": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Aoi/fbx-20261027_095734/Aoi_Head.fbx",
+  "source_sha256": "551ec95ad1ac69670b15bcf6b63137365dd056a4db8ed0005da035f3e07f954a",
+  "blender": "5.2.1 LTS",
+  "glb": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Aoi/glb-geometry-20261027_095835/Aoi_geometry.glb",
+  "bytes": 2191312,
+  "sha256": "54a58ec9b18d4e4e54a92197081e3b091ddbe0fbd2b3d82168f835064a00aa1e",
+  "meshes": [
+    {
+      "source_slots_triangles": {
+        "M_GrayTexture_Head": 48004,
+        "M_GrayTexture_Teeth": 8350,
+        "M_Hide": 1004,
+        "M_GrayTexture_Eyes": 1536,
+        "M_GrayTexture_Eyes_4": 1536,
+        "M_Hide_5": 980,
+        "M_Hide_6": 1722,
+        "M_Hide_7": 386,
+        "M_Hide_8": 576,
+        "M_GrayTexture_Head_9": 0,
+        "M_Hide_10": 0,
+        "M_GrayTexture_Head_11": 0,
+        "M_GrayTexture_Head_12": 0,
+        "M_GrayTexture_Head_13": 0,
+        "M_GrayTexture_Head_14": 0
+      },
+      "hidden_triangles_removed": 4668,
+      "vertices": 30631,
+      "triangles": 59426,
+      "uv_layers": [
+        "DiffuseUV"
+      ]
+    }
+  ],
+  "blender_world_bounds_m": [
+    [
+      -0.1765374392271042,
+      -0.15250681340694427,
+      1.4100896120071411
+    ],
+    [
+      0.1766718477010727,
+      0.09944731742143631,
+      1.7871079444885254
+    ]
+  ],
+  "previews": [
+    "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Aoi/glb-geometry-20261027_095835/negative-y.png",
+    "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Aoi/glb-geometry-20261027_095835/positive-y.png",
+    "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Aoi/glb-geometry-20261027_095835/negative-x.png",
+    "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Aoi/glb-geometry-20261027_095835/positive-x.png"
+  ],
+  "native_uv_preserved": true,
+  "canonical_mapping": false,
+  "skin_textures": false,
+  "rig_exported": false,
+  "studio_integrated": false
+}

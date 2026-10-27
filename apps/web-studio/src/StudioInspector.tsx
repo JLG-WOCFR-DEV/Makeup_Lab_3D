@@ -5,6 +5,8 @@ import type { StudioOptions, StudioSnapshot } from './studio';
 import { FaceEditor } from './FaceEditor';
 import type { FaceProfile } from '../../../packages/domain/src/face-profile';
 import { RenderDials } from './RenderDials';
+import { FaceGallery } from './FaceGallery';
+import type { MetaHumanFaceId } from './metahuman-faces';
 
 interface Props {
   ready: boolean; options: StudioOptions; layers: MakeupLayer[]; snapshot: StudioSnapshot;
@@ -12,14 +14,16 @@ interface Props {
   patchOptions: (patch: Partial<StudioOptions>) => void;
   onToggleLayer: (id: string) => void; reset: () => void;
   onAvatarChange: (id: StudioSnapshot['avatar']) => void;
+  onMetaHumanFaceChange: (face: MetaHumanFaceId) => void;
   onFaceChange: (profile: FaceProfile, preview?: boolean) => void; onFaceCommit: () => void;
   onFaceUndo: () => void; onFaceRedo: () => void;
 }
-export function StudioInspector({ ready, options, layers, snapshot, atlasCanvas, patchOptions, onToggleLayer, onAvatarChange, onFaceChange, onFaceCommit, onFaceUndo, onFaceRedo, reset }: Props) {
+export function StudioInspector({ ready, options, layers, snapshot, atlasCanvas, patchOptions, onToggleLayer, onAvatarChange, onMetaHumanFaceChange, onFaceChange, onFaceCommit, onFaceUndo, onFaceRedo, reset }: Props) {
   return <aside className="inspector-panel" aria-label="Rendu, atlas et calques">
         <div className="panel-heading"><SlidersHorizontal size={17} /><h2>Le rendu</h2></div>
         <div className="render-settings">
         <label className="select-label" htmlFor="avatar">Visage</label><div className="select-wrap"><select id="avatar" value={snapshot.avatar} disabled={!ready} onChange={e => onAvatarChange(e.target.value as StudioSnapshot['avatar'])}><option value="canonical">Canonique · étude</option><option value="metahuman">MetaHuman · peau</option></select><ChevronDown size={14} /></div>
+        {snapshot.avatar === 'metahuman' && <FaceGallery ready={ready} face={snapshot.metahumanFace} onChange={onMetaHumanFaceChange} />}
         <label className="select-label" htmlFor="view-mode">Afficher</label><div className="select-wrap"><select id="view-mode" value={options.view} onChange={e => patchOptions({ view: e.target.value as StudioOptions['view'] })}><option value="material">Matières</option><option value="regions">Régions anatomiques</option><option value="uv">Coordonnées UV</option><option value="wireframe">Maillage</option></select><ChevronDown size={14} /></div>
         <RenderDials ready={ready} options={options} snapshot={snapshot} patchOptions={patchOptions} />
         </div>

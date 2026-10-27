@@ -1,0 +1,17 @@
+{
+  "completed_at": "2026-10-27T09:55:54.475791+00:00",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "saved": true,
+  "exports": [
+    {
+      "asset": "/Game/Exports/Vivian_20261027_095506/Vivian_Head.Vivian_Head",
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Vivian/fbx-20261027_095532/Vivian_Head.fbx",
+      "bytes": 4186272,
+      "sha256": "fb67848610d5ff4c6f6e40a04fc56ff07acf33716f27b7408ff657a678c1f739"
+    }
+  ],
+  "mode": "commandlet with Metal rendering enabled, material baking disabled, LOD0",
+  "cloud_requested": false,
+  "skin_textures_exported": false,
+  "web_export_created": false
+}

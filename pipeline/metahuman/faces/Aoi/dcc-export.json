@@ -1,0 +1,219 @@
+{
+  "started_at": "2026-10-27T09:58:17.987703+00:00",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "character": "/Game/Characters/MetaHumans/Aoi.Aoi",
+  "character_sha256": "1eadf05e0be65f66e4aca1cd1303d56cc9434988d67a090ea703accb064412bf",
+  "output": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Aoi/dcc-20261027_095817",
+  "bake_makeup": false,
+  "cloud_requested": false,
+  "saved": true,
+  "stage": "exported",
+  "updated_at": "2026-10-27T09:58:50.537142+00:00",
+  "rig_prerequisite_verified": true,
+  "manifest": {
+    "metaHumanName": "Aoi",
+    "exportPluginVersion": "1.0.0",
+    "exportEngineVersion": "5.8.4-58902052+++UE5+Release-5.8",
+    "exportedAt": "2026.10.27-10.58.50",
+    "dna": {
+      "head": "head.dna",
+      "body": "body.dna"
+    },
+    "thumbnail": "Aoi.png",
+    "folders": {
+      "maps": "Maps",
+      "masks": "Masks"
+    },
+    "files": {
+      "maps": [
+        "Body_Basecolor.png",
+        "Body_Normal.png",
+        "Body_SRMF.png",
+        "Eyelashes_Color.png",
+        "Eyes_Color.png",
+        "Eyes_Normal.png",
+        "Head_Basecolor.png",
+        "Head_Basecolor_Animated_CM1.png",
+        "Head_Basecolor_Animated_CM2.png",
+        "Head_Basecolor_Animated_CM3.png",
+        "Head_Normal.png",
+        "Head_Normal_Animated_WM1.png",
+        "Head_Normal_Animated_WM2.png",
+        "Head_Normal_Animated_WM3.png",
+        "Head_SRMF.png",
+        "Teeth_Color.png",
+        "Teeth_Normal.png"
+      ],
+      "masks": [
+        "head_wm2_msk_01.tga",
+        "head_wm2_msk_02.tga",
+        "head_wm2_msk_03.tga",
+        "head_wm1_msk_04.tga",
+        "head_wm1_msk_01.tga",
+        "head_wm1_msk_03.tga",
+        "head_wm13_msk_01.tga",
+        "head_wm1_msk_02.tga",
+        "head_wm3_msk_01.tga",
+        "head_wm3_msk_02.tga"
+      ]
+    }
+  },
+  "files": [
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Aoi/dcc-20261027_095817/Aoi/head.dna",
+      "bytes": 11274801,
+      "sha256": "5368bb7d53acb60904070d8d1a1fea5a1d991ebf0e3bbf4e24ba7e77c7007bc8"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Aoi/dcc-20261027_095817/Aoi/Aoi.png",
+      "bytes": 710721,
+      "sha256": "1253b5cc8d449f00a72bc34ed226a8b2c06098302a8af53b22bbcb16c7b6d0b3"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Aoi/dcc-20261027_095817/Aoi/ExportManifest.json",
+      "bytes": 1074,
+      "sha256": "921fc5942966e60e8db320ff2ab168759f3fa7acc8b16c0ce3a26658dab5c79b"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Aoi/dcc-20261027_095817/Aoi/body.dna",
+      "bytes": 4595689,
+      "sha256": "7b5d4720b5d816af65c5e87056405220ba888082b6b85f7c2847eefb6e317c30"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Aoi/dcc-20261027_095817/Aoi/Maps/Head_Basecolor.png",
+      "bytes": 3450009,
+      "sha256": "5f1af6af182c772007c835a50a900d91f0dc9640970d657b3a93fe26864b0563"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Aoi/dcc-20261027_095817/Aoi/Maps/Head_Basecolor_Animated_CM1.png",
+      "bytes": 4492921,
+      "sha256": "0aaa1a38a0873c9866563df35e88ce0f5b5bd7939e69289013ea8a99904ce65e"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Aoi/dcc-20261027_095817/Aoi/Maps/Head_Basecolor_Animated_CM2.png",
+      "bytes": 4555980,
+      "sha256": "6ef2f84c7c2a43d83ad859c2dd2778bc8c899ba2fa76739cf078298405a6f412"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Aoi/dcc-20261027_095817/Aoi/Maps/Head_Basecolor_Animated_CM3.png",
+      "bytes": 3881242,
+      "sha256": "9d9bc6be5522eb3a73339345fd46eeaff5eae03dcf1e0c1136a53635e58edb16"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Aoi/dcc-20261027_095817/Aoi/Maps/Teeth_Color.png",
+      "bytes": 1104010,
+      "sha256": "4155206db55ee92a86452162e22d889afe46e14108d4bd42c5bb9bf22ef2edaf"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Aoi/dcc-20261027_095817/Aoi/Maps/Eyes_Normal.png",
+      "bytes": 5745486,
+      "sha256": "6cce7eba8733b613022557833b1eef351669af0e44c043731629213eef1508e5"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Aoi/dcc-20261027_095817/Aoi/Maps/Head_Normal_Animated_WM1.png",
+      "bytes": 7105833,
+      "sha256": "8687672c315a2e996b65c31a16360db508140d2eb0c0f680484ddc70b928acfd"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Aoi/dcc-20261027_095817/Aoi/Maps/Body_Basecolor.png",
+      "bytes": 3717467,
+      "sha256": "8c35563cd9f329353962306ed33849ec5e982bd0a5f82d60fe7d0cfa2353adbf"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Aoi/dcc-20261027_095817/Aoi/Maps/Head_Normal_Animated_WM2.png",
+      "bytes": 7020657,
+      "sha256": "e10398ee623540aa83b7a132f46f202f65da857d64be648d98807fde33225f17"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Aoi/dcc-20261027_095817/Aoi/Maps/Body_Normal.png",
+      "bytes": 8381349,
+      "sha256": "9e5cf5b5eb38b7d918718a7ef67a33d62ffc7908983a207ebd54e570d08dbf6e"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Aoi/dcc-20261027_095817/Aoi/Maps/Head_Normal_Animated_WM3.png",
+      "bytes": 6880651,
+      "sha256": "48269cb0b32690aff02036425e37b2cd3f4f256ccd6955ef5b5b67e668bef359"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Aoi/dcc-20261027_095817/Aoi/Maps/Eyelashes_Color.png",
+      "bytes": 542118,
+      "sha256": "4f9a3c427794b55f3c2787ab4a832acbb274f1cc5ebec78e191bf664276adebd"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Aoi/dcc-20261027_095817/Aoi/Maps/Head_SRMF.png",
+      "bytes": 10140621,
+      "sha256": "20ff7ecd65c4a4bc3fdfdcc3949f43a61f9851f8427d47f75ba613e3c8dcd3b2"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Aoi/dcc-20261027_095817/Aoi/Maps/Teeth_Normal.png",
+      "bytes": 6640733,
+      "sha256": "018d6e410363b3389b46418e752d7983a83ce2ccbbf7175ffaef2af3f0469045"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Aoi/dcc-20261027_095817/Aoi/Maps/Head_Normal.png",
+      "bytes": 6747016,
+      "sha256": "1fb5901a2944d78e1b38240d89be22fd2cd98f0b65325536e7dab24c1f6fe57d"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Aoi/dcc-20261027_095817/Aoi/Maps/Eyes_Color.png",
+      "bytes": 3168394,
+      "sha256": "bc2849bcd10f6d648d9ef029e40cc53eefb32e5cd2f98044515f1427fe8bc55e"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Aoi/dcc-20261027_095817/Aoi/Maps/Body_SRMF.png",
+      "bytes": 73381,
+      "sha256": "943844edf49ea97c364764966d80b019f4c9a4741b4aa1fc2bb7e57b8f8c7281"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Aoi/dcc-20261027_095817/Aoi/Masks/head_wm2_msk_01.tga",
+      "bytes": 28835,
+      "sha256": "f193f192007f6ebdd948aabaf5a8a4a72d4bb582a2136699bdeb537d7749352b"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Aoi/dcc-20261027_095817/Aoi/Masks/head_wm2_msk_02.tga",
+      "bytes": 76658,
+      "sha256": "0bfe847cc026a5320cac4e0cc1b7a0e8eb3a2e66f045fc144d596573bceaa512"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Aoi/dcc-20261027_095817/Aoi/Masks/head_wm2_msk_03.tga",
+      "bytes": 21105,
+      "sha256": "5cbd801fcce1f1607d4cced06f1048b5fa69619c746419e47af3d046237ae854"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Aoi/dcc-20261027_095817/Aoi/Masks/head_wm1_msk_04.tga",
+      "bytes": 12622,
+      "sha256": "c0dff7a5c3ad91e307d06663d4e986b97ea359da70f8606cfd7305a14a39e593"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Aoi/dcc-20261027_095817/Aoi/Masks/head_wm1_msk_01.tga",
+      "bytes": 26044,
+      "sha256": "d14a7fda7619bc394ae61b7c2474746ec37852bfa874d077d4a0ff52c59cb5e8"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Aoi/dcc-20261027_095817/Aoi/Masks/head_wm1_msk_03.tga",
+      "bytes": 80264,
+      "sha256": "27afc81aec9b4f11112b49d83e4d2951ff47c1ebadc466c8144eeb62cd6dba8a"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Aoi/dcc-20261027_095817/Aoi/Masks/head_wm13_msk_01.tga",
+      "bytes": 7669,
+      "sha256": "2e6cd7276725307a0b44e1481f372fd1b26c30d2a06db8570fabbf2b316f847a"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Aoi/dcc-20261027_095817/Aoi/Masks/head_wm1_msk_02.tga",
+      "bytes": 42023,
+      "sha256": "fcfee888c589fc5236c47674cab85abcbcc38391ebd558d3d959d00d06a5da42"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Aoi/dcc-20261027_095817/Aoi/Masks/head_wm3_msk_01.tga",
+      "bytes": 24465,
+      "sha256": "65e2d7b0ff9100bcbdeeed3bd1f261cc8cbf38e597d8aa0eca38f80fd01e9617"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Aoi/dcc-20261027_095817/Aoi/Masks/head_wm3_msk_02.tga",
+      "bytes": 47759,
+      "sha256": "6ec806ec176389d619a979f7e220d851a10c2279ef7668b2daea4d01d08b0763"
+    }
+  ],
+  "completed_at": "2026-10-27T09:58:50.537099+00:00"
+}

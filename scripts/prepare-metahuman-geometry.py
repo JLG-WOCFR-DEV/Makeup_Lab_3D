@@ -13,14 +13,21 @@ import bmesh
 import bpy
 from mathutils import Vector
 
-root = Path(sys.argv[sys.argv.index('--') + 1]).resolve()
-record = json.loads((root / 'pipeline/metahuman/geometry-export.json').read_text())
+arguments = sys.argv[sys.argv.index('--') + 1:]
+root = Path(arguments[0]).resolve()
+name = arguments[1] if len(arguments) > 1 else 'MakeupNeutral'
+if not name.isidentifier():
+    raise RuntimeError('Nom de personnage invalide.')
+# MakeupNeutral keeps its historical report paths; preset faces have their own folder.
+reports = root / 'pipeline/metahuman' if name == 'MakeupNeutral' else root / 'pipeline/metahuman/faces' / name
+sources = root / 'assets-source/metahuman' if name == 'MakeupNeutral' else root / 'assets-source/metahuman/faces' / name
+record = json.loads((reports / 'geometry-export.json').read_text())
 source = Path(record['exports'][0]['file']).resolve()
-if not source.is_relative_to(root / 'assets-source/metahuman'):
+if not source.is_relative_to(sources):
     raise RuntimeError('Source géométrique hors du projet.')
 if hashlib.sha256(source.read_bytes()).hexdigest() != record['exports'][0]['sha256']:
     raise RuntimeError('La source FBX a changé.')
-output = root / 'assets-source/metahuman' / ('glb-geometry-' + datetime.now(timezone.utc).strftime('%Y%m%d_%H%M%S'))
+output = sources / ('glb-geometry-' + datetime.now(timezone.utc).strftime('%Y%m%d_%H%M%S'))
 output.mkdir(exist_ok=False)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.fbx(filepath=str(source), use_anim=False)
@@ -30,7 +37,7 @@ stats = []
 heads = []
 for original in sources:
     data = bpy.data.meshes.new_from_object(original.evaluated_get(depsgraph), preserve_all_data_layers=True, depsgraph=depsgraph)
-    head = bpy.data.objects.new('MakeupNeutral_Static', data)
+    head = bpy.data.objects.new(name + '_Static', data)
     head.matrix_world = original.matrix_world.copy()
     bpy.context.collection.objects.link(head)
     hidden = {i for i, m in enumerate(data.materials) if m and m.name.startswith('M_Hide')}
@@ -59,7 +66,7 @@ for original in sources:
         raise RuntimeError('UV natifs absents ou remplacés.')
     if any(not math.isfinite(x) for uv in data.uv_layers[0].data for x in uv.uv):
         raise RuntimeError('UV non finis.')
-    head['source'] = 'Epic MetaHuman Creator 5.8.4 / MakeupNeutral'
+    head['source'] = 'Epic MetaHuman Creator 5.8.4 / ' + name
     head['geometryOnly'] = True
     head['canonicalMapping'] = 'absent'
     stats.append({'source_slots_triangles': slot_counts, 'hidden_triangles_removed': removed_triangles,
@@ -73,7 +80,7 @@ bpy.ops.object.select_all(action='DESELECT')
 for head in heads:
     head.select_set(True)
 bpy.context.view_layer.objects.active = heads[0]
-glb = output / 'MakeupNeutral_geometry.glb'
+glb = output / (name + '_geometry.glb')
 bpy.ops.export_scene.gltf(filepath=str(glb), export_format='GLB', use_selection=True,
     export_apply=True, export_yup=True, export_normals=True, export_tangents=True,
     export_texcoords=True, export_skins=False, export_animations=False, export_extras=True,
@@ -127,5 +134,5 @@ report = {'completed_at': datetime.now(timezone.utc).isoformat(), 'saved': True,
     'blender_world_bounds_m': [list(low), list(high)], 'previews': previews,
     'native_uv_preserved': True, 'canonical_mapping': False,
     'skin_textures': False, 'rig_exported': False, 'studio_integrated': False}
-(root / 'pipeline/metahuman/glb-geometry.json').write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n')
+(reports / 'glb-geometry.json').write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n')
 print('MAKEUP_METAHUMAN_GLB_GEOMETRY=' + str(glb))

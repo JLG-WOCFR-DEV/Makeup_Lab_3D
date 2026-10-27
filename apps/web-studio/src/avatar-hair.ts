@@ -2,6 +2,7 @@ import * as THREE from 'three/webgpu';
 import { color, mix, texture, uv, vec2 } from 'three/tsl';
 import { animateHairMotion, prepareHairMotion } from './hair-motion';
 import { HAIR_LAYER, createHairMaterial, type HairNodeMaterial, type HairShadingModel } from './hair-shading';
+import { applyFaceHairFit, type FaceHairFit } from './face-hair-fit';
 
 export const HAIR_GROUPS = [
   { id: 'short', label: 'Courts' },
@@ -115,6 +116,8 @@ export class AvatarHair {
     this.triangles = triangles;
   }
   animate(seconds: number) { animateHairMotion(this.movingMeshes, seconds); }
+  /** Places the neutral-fitted cards on a preset face (face-hair-fit-v1), once, after the bend targets. */
+  fitToFace(fit: FaceHairFit) { return applyFaceHairFit(this.root, this.meshes, fit); }
   /** Coverage atlas (Attribute R) for the deep opacity map. */
   get coverage() { return this.attribute; }
   /** Fibre cards shadow through the deep opacity map; the historical cards cast a binary mask into the shadow map. */
@@ -186,7 +189,9 @@ export class HairLibrary {
   private loading = new Map<CardStyle, Promise<AvatarHair>>();
   private disposed = false;
   constructor(readonly manifest: HairManifest, readonly capacity = HAIR_CACHE_STYLES,
-    private loadStyle: (style: CardStyle, entry: HairManifestEntry) => Promise<AvatarHair> = loadAvatarHair) {}
+    private loadStyle: (style: CardStyle, entry: HairManifestEntry) => Promise<AvatarHair> = loadAvatarHair,
+    /** Preset face the cards are moved onto; null for MakeupNeutral. */
+    private fit: FaceHairFit | null = null) {}
   has(style: HairStyleId) { return style === 'none' || !!this.manifest.styles[style]; }
   /** Cached style, marked as most recently used. */
   get(style: CardStyle) {
@@ -206,6 +211,7 @@ export class HairLibrary {
     const job = this.loadStyle(style, entry).then(hair => {
       this.loading.delete(style);
       if (this.disposed) { hair.dispose(); throw new Error('Avatar libéré pendant le chargement de la coiffure.'); }
+      if (this.fit) hair.fitToFace(this.fit);
       this.cache.set(style, hair);
       return hair;
     }, (error: unknown) => { this.loading.delete(style); throw error; });

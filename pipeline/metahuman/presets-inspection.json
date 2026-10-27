@@ -1,0 +1,488 @@
+{
+  "completed_at": "2026-10-26T21:14:52.003445+00:00",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "saved": true,
+  "folder": "/MetaHumanCharacter/Optional/Presets",
+  "presets": [
+    {
+      "path": "/MetaHumanCharacter/Optional/Presets/Ada.Ada",
+      "class": "MetaHumanCharacter",
+      "has_high_resolution_textures": false,
+      "fixed_body_type": false,
+      "has_face_dna_blendshapes": false,
+      "face_texture_types": [
+        "<FaceTextureType.BASECOLOR: 0>",
+        "<FaceTextureType.NORMAL: 4>",
+        "<FaceTextureType.CAVITY: 8>"
+      ],
+      "skin_settings": "<Struct 'MetaHumanCharacterSkinSettings' (0x6a40c2a00d8) {skin: {u: 0.787081, v: 1.000000, show_top_underwear: True, body_texture_index: 1, face_texture_index: 16, roughness: 1.060000, palm_lightness: 0.750000, palm_tint: 0.500000, palm_cavity_darkness: 0.150000, fingernail_tint_color: {r: 0.083333, g: 0.000000, b: 0.004665, a: 1.000000}, fingernail_tint_intensity: 0.000000, fingernail_metallic: 0.000000, fingernail_roughness: 0.500000, toenail_tint_color: {r: 0.083333, g: 0.000000, b: 0.004665, a: 1.000000}, toenail_tint_intensity: 0.000000, toenail_metallic: 0.000000, toenail_roughness: 0.50"
+    },
+    {
+      "path": "/MetaHumanCharacter/Optional/Presets/Aera.Aera",
+      "class": "MetaHumanCharacter",
+      "has_high_resolution_textures": false,
+      "fixed_body_type": false,
+      "has_face_dna_blendshapes": false,
+      "face_texture_types": [
+        "<FaceTextureType.BASECOLOR: 0>",
+        "<FaceTextureType.NORMAL: 4>",
+        "<FaceTextureType.CAVITY: 8>"
+      ],
+      "skin_settings": "<Struct 'MetaHumanCharacterSkinSettings' (0x6a41673e0d8) {skin: {u: 0.203349, v: 0.000000, show_top_underwear: True, body_texture_index: 1, face_texture_index: 34, roughness: 1.060000, palm_lightness: 0.750000, palm_tint: 0.500000, palm_cavity_darkness: 0.150000, fingernail_tint_color: {r: 0.083333, g: 0.000000, b: 0.004665, a: 1.000000}, fingernail_tint_intensity: 0.000000, fingernail_metallic: 0.000000, fingernail_roughness: 0.500000, toenail_tint_color: {r: 0.083333, g: 0.000000, b: 0.004665, a: 1.000000}, toenail_tint_intensity: 0.000000, toenail_metallic: 0.000000, toenail_roughness: 0.50"
+    },
+    {
+      "path": "/MetaHumanCharacter/Optional/Presets/Aoi.Aoi",
+      "class": "MetaHumanCharacter",
+      "has_high_resolution_textures": false,
+      "fixed_body_type": false,
+      "has_face_dna_blendshapes": false,
+      "face_texture_types": [
+        "<FaceTextureType.BASECOLOR: 0>",
+        "<FaceTextureType.NORMAL: 4>",
+        "<FaceTextureType.CAVITY: 8>"
+      ],
+      "skin_settings": "<Struct 'MetaHumanCharacterSkinSettings' (0x6a4262beed8) {skin: {u: 0.314992, v: 0.018229, show_top_underwear: False, body_texture_index: 7, face_texture_index: 8, roughness: 1.060000, palm_lightness: 0.750000, palm_tint: 0.500000, palm_cavity_darkness: 0.150000, fingernail_tint_color: {r: 0.083333, g: 0.000000, b: 0.004665, a: 1.000000}, fingernail_tint_intensity: 0.000000, fingernail_metallic: 0.000000, fingernail_roughness: 0.500000, toenail_tint_color: {r: 0.083333, g: 0.000000, b: 0.004665, a: 1.000000}, toenail_tint_intensity: 0.000000, toenail_metallic: 0.000000, toenail_roughness: 0.50"
+    },
+    {
+      "path": "/MetaHumanCharacter/Optional/Presets/Asha.Asha",
+      "class": "MetaHumanCharacter",
+      "has_high_resolution_textures": false,
+      "fixed_body_type": false,
+      "has_face_dna_blendshapes": false,
+      "face_texture_types": [
+        "<FaceTextureType.BASECOLOR: 0>",
+        "<FaceTextureType.NORMAL: 4>",
+        "<FaceTextureType.CAVITY: 8>"
+      ],
+      "skin_settings": "<Struct 'MetaHumanCharacterSkinSettings' (0x6a4262bd2d8) {skin: {u: 0.815789, v: 0.304688, show_top_underwear: True, body_texture_index: 1, face_texture_index: 128, roughness: 1.060000, palm_lightness: 0.750000, palm_tint: 0.500000, palm_cavity_darkness: 0.150000, fingernail_tint_color: {r: 0.083333, g: 0.000000, b: 0.004665, a: 1.000000}, fingernail_tint_intensity: 0.000000, fingernail_metallic: 0.000000, fingernail_roughness: 0.500000, toenail_tint_color: {r: 0.083333, g: 0.000000, b: 0.004665, a: 1.000000}, toenail_tint_intensity: 0.000000, toenail_metallic: 0.000000, toenail_roughness: 0.5"
+    },
+    {
+      "path": "/MetaHumanCharacter/Optional/Presets/Bo.Bo",
+      "class": "MetaHumanCharacter",
+      "has_high_resolution_textures": false,
+      "fixed_body_type": false,
+      "has_face_dna_blendshapes": false,
+      "face_texture_types": [
+        "<FaceTextureType.BASECOLOR: 0>",
+        "<FaceTextureType.NORMAL: 4>",
+        "<FaceTextureType.CAVITY: 8>"
+      ],
+      "skin_settings": "<Struct 'MetaHumanCharacterSkinSettings' (0x6a41ad3d2d8) {skin: {u: 0.295853, v: 0.617188, show_top_underwear: False, body_texture_index: 5, face_texture_index: 23, roughness: 1.060000, palm_lightness: 0.750000, palm_tint: 0.500000, palm_cavity_darkness: 0.150000, fingernail_tint_color: {r: 0.083333, g: 0.000000, b: 0.004665, a: 1.000000}, fingernail_tint_intensity: 0.000000, fingernail_metallic: 0.000000, fingernail_roughness: 0.500000, toenail_tint_color: {r: 0.083333, g: 0.000000, b: 0.004665, a: 1.000000}, toenail_tint_intensity: 0.000000, toenail_metallic: 0.000000, toenail_roughness: 0.5"
+    },
+    {
+      "path": "/MetaHumanCharacter/Optional/Presets/Bruce.Bruce",
+      "class": "MetaHumanCharacter",
+      "has_high_resolution_textures": false,
+      "fixed_body_type": false,
+      "has_face_dna_blendshapes": false,
+      "face_texture_types": [
+        "<FaceTextureType.BASECOLOR: 0>",
+        "<FaceTextureType.NORMAL: 4>",
+        "<FaceTextureType.CAVITY: 8>"
+      ],
+      "skin_settings": "<Struct 'MetaHumanCharacterSkinSettings' (0x6a413a000d8) {skin: {u: 0.359649, v: 0.830729, show_top_underwear: False, body_texture_index: 6, face_texture_index: 13, roughness: 1.060000, palm_lightness: 0.750000, palm_tint: 0.500000, palm_cavity_darkness: 0.150000, fingernail_tint_color: {r: 0.083333, g: 0.000000, b: 0.004665, a: 1.000000}, fingernail_tint_intensity: 0.000000, fingernail_metallic: 0.000000, fingernail_roughness: 0.500000, toenail_tint_color: {r: 0.083333, g: 0.000000, b: 0.004665, a: 1.000000}, toenail_tint_intensity: 0.000000, toenail_metallic: 0.000000, toenail_roughness: 0.5"
+    },
+    {
+      "path": "/MetaHumanCharacter/Optional/Presets/Cameron.Cameron",
+      "class": "MetaHumanCharacter",
+      "has_high_resolution_textures": false,
+      "fixed_body_type": false,
+      "has_face_dna_blendshapes": false,
+      "face_texture_types": [
+        "<FaceTextureType.BASECOLOR: 0>",
+        "<FaceTextureType.NORMAL: 4>",
+        "<FaceTextureType.CAVITY: 8>"
+      ],
+      "skin_settings": "<Struct 'MetaHumanCharacterSkinSettings' (0x6a413a00ed8) {skin: {u: 0.868421, v: 1.000000, show_top_underwear: False, body_texture_index: 2, face_texture_index: 94, roughness: 1.060000, palm_lightness: 0.750000, palm_tint: 0.500000, palm_cavity_darkness: 0.150000, fingernail_tint_color: {r: 0.083333, g: 0.000000, b: 0.004665, a: 1.000000}, fingernail_tint_intensity: 0.000000, fingernail_metallic: 0.000000, fingernail_roughness: 0.500000, toenail_tint_color: {r: 0.083333, g: 0.000000, b: 0.004665, a: 1.000000}, toenail_tint_intensity: 0.000000, toenail_metallic: 0.000000, toenail_roughness: 0.5"
+    },
+    {
+      "path": "/MetaHumanCharacter/Optional/Presets/Celeste.Celeste",
+      "class": "MetaHumanCharacter",
+      "has_high_resolution_textures": false,
+      "fixed_body_type": false,
+      "has_face_dna_blendshapes": false,
+      "face_texture_types": [
+        "<FaceTextureType.BASECOLOR: 0>",
+        "<FaceTextureType.NORMAL: 4>",
+        "<FaceTextureType.CAVITY: 8>"
+      ],
+      "skin_settings": "<Struct 'MetaHumanCharacterSkinSettings' (0x6a413a01cd8) {skin: {u: 0.300638, v: 0.664062, show_top_underwear: True, body_texture_index: 3, face_texture_index: 99, roughness: 1.060000, palm_lightness: 0.750000, palm_tint: 0.500000, palm_cavity_darkness: 0.150000, fingernail_tint_color: {r: 0.083333, g: 0.000000, b: 0.004665, a: 1.000000}, fingernail_tint_intensity: 0.000000, fingernail_metallic: 0.000000, fingernail_roughness: 0.500000, toenail_tint_color: {r: 0.083333, g: 0.000000, b: 0.004665, a: 1.000000}, toenail_tint_intensity: 0.000000, toenail_metallic: 0.000000, toenail_roughness: 0.50"
+    },
+    {
+      "path": "/MetaHumanCharacter/Optional/Presets/Dominic.Dominic",
+      "class": "MetaHumanCharacter",
+      "has_high_resolution_textures": false,
+      "fixed_body_type": false,
+      "has_face_dna_blendshapes": false,
+      "face_texture_types": [
+        "<FaceTextureType.BASECOLOR: 0>",
+        "<FaceTextureType.NORMAL: 4>",
+        "<FaceTextureType.CAVITY: 8>"
+      ],
+      "skin_settings": "<Struct 'MetaHumanCharacterSkinSettings' (0x6a413a02ad8) {skin: {u: 0.755981, v: 0.859375, show_top_underwear: False, body_texture_index: 5, face_texture_index: 137, roughness: 1.060000, palm_lightness: 0.750000, palm_tint: 0.500000, palm_cavity_darkness: 0.150000, fingernail_tint_color: {r: 0.083333, g: 0.000000, b: 0.004665, a: 1.000000}, fingernail_tint_intensity: 0.000000, fingernail_metallic: 0.000000, fingernail_roughness: 0.500000, toenail_tint_color: {r: 0.083333, g: 0.000000, b: 0.004665, a: 1.000000}, toenail_tint_intensity: 0.000000, toenail_metallic: 0.000000, toenail_roughness: 0."
+    },
+    {
+      "path": "/MetaHumanCharacter/Optional/Presets/Etta.Etta",
+      "class": "MetaHumanCharacter",
+      "has_high_resolution_textures": false,
+      "fixed_body_type": false,
+      "has_face_dna_blendshapes": false,
+      "face_texture_types": [
+        "<FaceTextureType.BASECOLOR: 0>",
+        "<FaceTextureType.NORMAL: 4>",
+        "<FaceTextureType.CAVITY: 8>"
+      ],
+      "skin_settings": "<Struct 'MetaHumanCharacterSkinSettings' (0x6a413a038d8) {skin: {u: 0.576555, v: 0.617188, show_top_underwear: True, body_texture_index: 3, face_texture_index: 56, roughness: 1.060000, palm_lightness: 0.750000, palm_tint: 0.500000, palm_cavity_darkness: 0.150000, fingernail_tint_color: {r: 0.083333, g: 0.000000, b: 0.004665, a: 1.000000}, fingernail_tint_intensity: 0.000000, fingernail_metallic: 0.000000, fingernail_roughness: 0.500000, toenail_tint_color: {r: 0.083333, g: 0.000000, b: 0.004665, a: 1.000000}, toenail_tint_intensity: 0.000000, toenail_metallic: 0.000000, toenail_roughness: 0.50"
+    },
+    {
+      "path": "/MetaHumanCharacter/Optional/Presets/Grace.Grace",
+      "class": "MetaHumanCharacter",
+      "has_high_resolution_textures": false,
+      "fixed_body_type": false,
+      "has_face_dna_blendshapes": false,
+      "face_texture_types": [
+        "<FaceTextureType.BASECOLOR: 0>",
+        "<FaceTextureType.NORMAL: 4>",
+        "<FaceTextureType.CAVITY: 8>"
+      ],
+      "skin_settings": "<Struct 'MetaHumanCharacterSkinSettings' (0x6a413a046d8) {skin: {u: 0.411483, v: 0.640625, show_top_underwear: True, body_texture_index: 8, face_texture_index: 121, roughness: 0.961000, palm_lightness: 0.750000, palm_tint: 0.500000, palm_cavity_darkness: 0.150000, fingernail_tint_color: {r: 0.083333, g: 0.000000, b: 0.004665, a: 1.000000}, fingernail_tint_intensity: 0.000000, fingernail_metallic: 0.000000, fingernail_roughness: 0.500000, toenail_tint_color: {r: 0.083333, g: 0.000000, b: 0.004665, a: 1.000000}, toenail_tint_intensity: 0.000000, toenail_metallic: 0.000000, toenail_roughness: 0.5"
+    },
+    {
+      "path": "/MetaHumanCharacter/Optional/Presets/Isaiah.Isaiah",
+      "class": "MetaHumanCharacter",
+      "has_high_resolution_textures": false,
+      "fixed_body_type": false,
+      "has_face_dna_blendshapes": false,
+      "face_texture_types": [
+        "<FaceTextureType.BASECOLOR: 0>",
+        "<FaceTextureType.NORMAL: 4>",
+        "<FaceTextureType.CAVITY: 8>"
+      ],
+      "skin_settings": "<Struct 'MetaHumanCharacterSkinSettings' (0x6a413a054d8) {skin: {u: 0.923445, v: 0.664062, show_top_underwear: False, body_texture_index: 5, face_texture_index: 77, roughness: 1.060000, palm_lightness: 0.750000, palm_tint: 0.500000, palm_cavity_darkness: 0.150000, fingernail_tint_color: {r: 0.083333, g: 0.000000, b: 0.004665, a: 1.000000}, fingernail_tint_intensity: 0.000000, fingernail_metallic: 0.000000, fingernail_roughness: 0.500000, toenail_tint_color: {r: 0.083333, g: 0.000000, b: 0.004665, a: 1.000000}, toenail_tint_intensity: 0.000000, toenail_metallic: 0.000000, toenail_roughness: 0.5"
+    },
+    {
+      "path": "/MetaHumanCharacter/Optional/Presets/Jelena.Jelena",
+      "class": "MetaHumanCharacter",
+      "has_high_resolution_textures": false,
+      "fixed_body_type": false,
+      "has_face_dna_blendshapes": false,
+      "face_texture_types": [
+        "<FaceTextureType.BASECOLOR: 0>",
+        "<FaceTextureType.NORMAL: 4>",
+        "<FaceTextureType.CAVITY: 8>"
+      ],
+      "skin_settings": "<Struct 'MetaHumanCharacterSkinSettings' (0x6a413a070d8) {skin: {u: 0.212919, v: 0.575521, show_top_underwear: True, body_texture_index: 1, face_texture_index: 58, roughness: 1.060000, palm_lightness: 0.750000, palm_tint: 0.500000, palm_cavity_darkness: 0.150000, fingernail_tint_color: {r: 0.083333, g: 0.000000, b: 0.004665, a: 1.000000}, fingernail_tint_intensity: 0.000000, fingernail_metallic: 0.000000, fingernail_roughness: 0.500000, toenail_tint_color: {r: 0.083333, g: 0.000000, b: 0.004665, a: 1.000000}, toenail_tint_intensity: 0.000000, toenail_metallic: 0.000000, toenail_roughness: 0.50"
+    },
+    {
+      "path": "/MetaHumanCharacter/Optional/Presets/Jorge.Jorge",
+      "class": "MetaHumanCharacter",
+      "has_high_resolution_textures": false,
+      "fixed_body_type": false,
+      "has_face_dna_blendshapes": false,
+      "face_texture_types": [
+        "<FaceTextureType.BASECOLOR: 0>",
+        "<FaceTextureType.NORMAL: 4>",
+        "<FaceTextureType.CAVITY: 8>"
+      ],
+      "skin_settings": "<Struct 'MetaHumanCharacterSkinSettings' (0x6a413a07ed8) {skin: {u: 0.586124, v: 0.898438, show_top_underwear: False, body_texture_index: 3, face_texture_index: 137, roughness: 1.060000, palm_lightness: 0.750000, palm_tint: 0.500000, palm_cavity_darkness: 0.150000, fingernail_tint_color: {r: 0.083333, g: 0.000000, b: 0.004665, a: 1.000000}, fingernail_tint_intensity: 0.000000, fingernail_metallic: 0.000000, fingernail_roughness: 0.500000, toenail_tint_color: {r: 0.083333, g: 0.000000, b: 0.004665, a: 1.000000}, toenail_tint_intensity: 0.000000, toenail_metallic: 0.000000, toenail_roughness: 0."
+    },
+    {
+      "path": "/MetaHumanCharacter/Optional/Presets/Kelvin.Kelvin",
+      "class": "MetaHumanCharacter",
+      "has_high_resolution_textures": false,
+      "fixed_body_type": false,
+      "has_face_dna_blendshapes": false,
+      "face_texture_types": [
+        "<FaceTextureType.BASECOLOR: 0>",
+        "<FaceTextureType.NORMAL: 4>",
+        "<FaceTextureType.CAVITY: 8>"
+      ],
+      "skin_settings": "<Struct 'MetaHumanCharacterSkinSettings' (0x6a413a08cd8) {skin: {u: 0.305423, v: 0.200521, show_top_underwear: False, body_texture_index: 2, face_texture_index: 27, roughness: 1.060000, palm_lightness: 0.750000, palm_tint: 0.500000, palm_cavity_darkness: 0.150000, fingernail_tint_color: {r: 0.083333, g: 0.000000, b: 0.004665, a: 1.000000}, fingernail_tint_intensity: 0.000000, fingernail_metallic: 0.000000, fingernail_roughness: 0.500000, toenail_tint_color: {r: 0.083333, g: 0.000000, b: 0.004665, a: 1.000000}, toenail_tint_intensity: 0.000000, toenail_metallic: 0.000000, toenail_roughness: 0.5"
+    },
+    {
+      "path": "/MetaHumanCharacter/Optional/Presets/Lani.Lani",
+      "class": "MetaHumanCharacter",
+      "has_high_resolution_textures": false,
+      "fixed_body_type": false,
+      "has_face_dna_blendshapes": false,
+      "face_texture_types": [
+        "<FaceTextureType.BASECOLOR: 0>",
+        "<FaceTextureType.NORMAL: 4>",
+        "<FaceTextureType.CAVITY: 8>"
+      ],
+      "skin_settings": "<Struct 'MetaHumanCharacterSkinSettings' (0x6a413a09ad8) {skin: {u: 0.614833, v: 0.611979, show_top_underwear: True, body_texture_index: 7, face_texture_index: 151, roughness: 1.069000, palm_lightness: 0.750000, palm_tint: 0.500000, palm_cavity_darkness: 0.150000, fingernail_tint_color: {r: 0.083333, g: 0.000000, b: 0.004665, a: 1.000000}, fingernail_tint_intensity: 0.000000, fingernail_metallic: 0.000000, fingernail_roughness: 0.500000, toenail_tint_color: {r: 0.083333, g: 0.000000, b: 0.004665, a: 1.000000}, toenail_tint_intensity: 0.000000, toenail_metallic: 0.000000, toenail_roughness: 0.5"
+    },
+    {
+      "path": "/MetaHumanCharacter/Optional/Presets/Lorenzo.Lorenzo",
+      "class": "MetaHumanCharacter",
+      "has_high_resolution_textures": false,
+      "fixed_body_type": false,
+      "has_face_dna_blendshapes": false,
+      "face_texture_types": [
+        "<FaceTextureType.BASECOLOR: 0>",
+        "<FaceTextureType.NORMAL: 4>",
+        "<FaceTextureType.CAVITY: 8>"
+      ],
+      "skin_settings": "<Struct 'MetaHumanCharacterSkinSettings' (0x6a413a0a8d8) {skin: {u: 0.399522, v: 0.450521, show_top_underwear: False, body_texture_index: 7, face_texture_index: 151, roughness: 1.060000, palm_lightness: 0.750000, palm_tint: 0.500000, palm_cavity_darkness: 0.150000, fingernail_tint_color: {r: 0.083333, g: 0.000000, b: 0.004665, a: 1.000000}, fingernail_tint_intensity: 0.000000, fingernail_metallic: 0.000000, fingernail_roughness: 0.500000, toenail_tint_color: {r: 0.083333, g: 0.000000, b: 0.004665, a: 1.000000}, toenail_tint_intensity: 0.000000, toenail_metallic: 0.000000, toenail_roughness: 0."
+    },
+    {
+      "path": "/MetaHumanCharacter/Optional/Presets/Mateo.Mateo",
+      "class": "MetaHumanCharacter",
+      "has_high_resolution_textures": false,
+      "fixed_body_type": false,
+      "has_face_dna_blendshapes": false,
+      "face_texture_types": [
+        "<FaceTextureType.BASECOLOR: 0>",
+        "<FaceTextureType.NORMAL: 4>",
+        "<FaceTextureType.CAVITY: 8>"
+      ],
+      "skin_settings": "<Struct 'MetaHumanCharacterSkinSettings' (0x6a413a0b6d8) {skin: {u: 0.755981, v: 0.757812, show_top_underwear: False, body_texture_index: 1, face_texture_index: 36, roughness: 1.128965, palm_lightness: 0.750000, palm_tint: 0.500000, palm_cavity_darkness: 0.150000, fingernail_tint_color: {r: 0.083333, g: 0.000000, b: 0.004665, a: 1.000000}, fingernail_tint_intensity: 0.000000, fingernail_metallic: 0.000000, fingernail_roughness: 0.500000, toenail_tint_color: {r: 0.083333, g: 0.000000, b: 0.004665, a: 1.000000}, toenail_tint_intensity: 0.000000, toenail_metallic: 0.000000, toenail_roughness: 0.5"
+    },
+    {
+      "path": "/MetaHumanCharacter/Optional/Presets/Mikel.Mikel",
+      "class": "MetaHumanCharacter",
+      "has_high_resolution_textures": false,
+      "fixed_body_type": false,
+      "has_face_dna_blendshapes": false,
+      "face_texture_types": [
+        "<FaceTextureType.BASECOLOR: 0>",
+        "<FaceTextureType.NORMAL: 4>",
+        "<FaceTextureType.CAVITY: 8>"
+      ],
+      "skin_settings": "<Struct 'MetaHumanCharacterSkinSettings' (0x6a413a0c4d8) {skin: {u: 0.952153, v: 0.796875, show_top_underwear: False, body_texture_index: 1, face_texture_index: 37, roughness: 1.060000, palm_lightness: 0.750000, palm_tint: 0.500000, palm_cavity_darkness: 0.150000, fingernail_tint_color: {r: 0.083333, g: 0.000000, b: 0.004665, a: 1.000000}, fingernail_tint_intensity: 0.000000, fingernail_metallic: 0.000000, fingernail_roughness: 0.500000, toenail_tint_color: {r: 0.083333, g: 0.000000, b: 0.004665, a: 1.000000}, toenail_tint_intensity: 0.000000, toenail_metallic: 0.000000, toenail_roughness: 0.5"
+    },
+    {
+      "path": "/MetaHumanCharacter/Optional/Presets/Omari.Omari",
+      "class": "MetaHumanCharacter",
+      "has_high_resolution_textures": false,
+      "fixed_body_type": false,
+      "has_face_dna_blendshapes": false,
+      "face_texture_types": [
+        "<FaceTextureType.BASECOLOR: 0>",
+        "<FaceTextureType.NORMAL: 4>",
+        "<FaceTextureType.CAVITY: 8>"
+      ],
+      "skin_settings": "<Struct 'MetaHumanCharacterSkinSettings' (0x6a413a0d2d8) {skin: {u: 0.844498, v: 0.937500, show_top_underwear: False, body_texture_index: 5, face_texture_index: 94, roughness: 1.060000, palm_lightness: 0.750000, palm_tint: 0.500000, palm_cavity_darkness: 0.150000, fingernail_tint_color: {r: 0.083333, g: 0.000000, b: 0.004665, a: 1.000000}, fingernail_tint_intensity: 0.000000, fingernail_metallic: 0.000000, fingernail_roughness: 0.500000, toenail_tint_color: {r: 0.083333, g: 0.000000, b: 0.004665, a: 1.000000}, toenail_tint_intensity: 0.000000, toenail_metallic: 0.000000, toenail_roughness: 0.5"
+    },
+    {
+      "path": "/MetaHumanCharacter/Optional/Presets/Orlando.Orlando",
+      "class": "MetaHumanCharacter",
+      "has_high_resolution_textures": false,
+      "fixed_body_type": false,
+      "has_face_dna_blendshapes": false,
+      "face_texture_types": [
+        "<FaceTextureType.BASECOLOR: 0>",
+        "<FaceTextureType.NORMAL: 4>",
+        "<FaceTextureType.CAVITY: 8>"
+      ],
+      "skin_settings": "<Struct 'MetaHumanCharacterSkinSettings' (0x6a427f700d8) {skin: {u: 0.386762, v: 0.419271, show_top_underwear: False, body_texture_index: 2, face_texture_index: 85, roughness: 1.060000, palm_lightness: 0.750000, palm_tint: 0.500000, palm_cavity_darkness: 0.150000, fingernail_tint_color: {r: 0.083333, g: 0.000000, b: 0.004665, a: 1.000000}, fingernail_tint_intensity: 0.000000, fingernail_metallic: 0.000000, fingernail_roughness: 0.500000, toenail_tint_color: {r: 0.083333, g: 0.000000, b: 0.004665, a: 1.000000}, toenail_tint_intensity: 0.000000, toenail_metallic: 0.000000, toenail_roughness: 0.5"
+    },
+    {
+      "path": "/MetaHumanCharacter/Optional/Presets/Sook-ja.Sook-ja",
+      "class": "MetaHumanCharacter",
+      "has_high_resolution_textures": false,
+      "fixed_body_type": false,
+      "has_face_dna_blendshapes": false,
+      "face_texture_types": [
+        "<FaceTextureType.BASECOLOR: 0>",
+        "<FaceTextureType.NORMAL: 4>",
+        "<FaceTextureType.CAVITY: 8>"
+      ],
+      "skin_settings": "<Struct 'MetaHumanCharacterSkinSettings' (0x6a427f70ed8) {skin: {u: 0.259171, v: 0.164062, show_top_underwear: True, body_texture_index: 8, face_texture_index: 47, roughness: 1.060000, palm_lightness: 0.750000, palm_tint: 0.500000, palm_cavity_darkness: 0.150000, fingernail_tint_color: {r: 0.083333, g: 0.000000, b: 0.004665, a: 1.000000}, fingernail_tint_intensity: 0.000000, fingernail_metallic: 0.000000, fingernail_roughness: 0.500000, toenail_tint_color: {r: 0.083333, g: 0.000000, b: 0.004665, a: 1.000000}, toenail_tint_intensity: 0.000000, toenail_metallic: 0.000000, toenail_roughness: 0.50"
+    },
+    {
+      "path": "/MetaHumanCharacter/Optional/Presets/Sunita.Sunita",
+      "class": "MetaHumanCharacter",
+      "has_high_resolution_textures": false,
+      "fixed_body_type": false,
+      "has_face_dna_blendshapes": false,
+      "face_texture_types": [
+        "<FaceTextureType.BASECOLOR: 0>",
+        "<FaceTextureType.NORMAL: 4>",
+        "<FaceTextureType.CAVITY: 8>"
+      ],
+      "skin_settings": "<Struct 'MetaHumanCharacterSkinSettings' (0x6a427f71cd8) {skin: {u: 0.643541, v: 0.799479, show_top_underwear: True, body_texture_index: 3, face_texture_index: 80, roughness: 1.060000, palm_lightness: 0.750000, palm_tint: 0.500000, palm_cavity_darkness: 0.150000, fingernail_tint_color: {r: 0.083333, g: 0.000000, b: 0.004665, a: 1.000000}, fingernail_tint_intensity: 0.000000, fingernail_metallic: 0.000000, fingernail_roughness: 0.500000, toenail_tint_color: {r: 0.083333, g: 0.000000, b: 0.004665, a: 1.000000}, toenail_tint_intensity: 0.000000, toenail_metallic: 0.000000, toenail_roughness: 0.50"
+    },
+    {
+      "path": "/MetaHumanCharacter/Optional/Presets/Trey.Trey",
+      "class": "MetaHumanCharacter",
+      "has_high_resolution_textures": false,
+      "fixed_body_type": false,
+      "has_face_dna_blendshapes": false,
+      "face_texture_types": [
+        "<FaceTextureType.BASECOLOR: 0>",
+        "<FaceTextureType.NORMAL: 4>",
+        "<FaceTextureType.CAVITY: 8>"
+      ],
+      "skin_settings": "<Struct 'MetaHumanCharacterSkinSettings' (0x6a427f72ad8) {skin: {u: 0.646730, v: 0.643229, show_top_underwear: False, body_texture_index: 2, face_texture_index: 37, roughness: 1.060000, palm_lightness: 0.750000, palm_tint: 0.500000, palm_cavity_darkness: 0.150000, fingernail_tint_color: {r: 0.083333, g: 0.000000, b: 0.004665, a: 1.000000}, fingernail_tint_intensity: 0.000000, fingernail_metallic: 0.000000, fingernail_roughness: 0.500000, toenail_tint_color: {r: 0.083333, g: 0.000000, b: 0.004665, a: 1.000000}, toenail_tint_intensity: 0.000000, toenail_metallic: 0.000000, toenail_roughness: 0.5"
+    },
+    {
+      "path": "/MetaHumanCharacter/Optional/Presets/Tuya.Tuya",
+      "class": "MetaHumanCharacter",
+      "has_high_resolution_textures": false,
+      "fixed_body_type": false,
+      "has_face_dna_blendshapes": false,
+      "face_texture_types": [
+        "<FaceTextureType.BASECOLOR: 0>",
+        "<FaceTextureType.NORMAL: 4>",
+        "<FaceTextureType.CAVITY: 8>"
+      ],
+      "skin_settings": "<Struct 'MetaHumanCharacterSkinSettings' (0x6a427f738d8) {skin: {u: 0.581340, v: 0.609375, show_top_underwear: True, body_texture_index: 1, face_texture_index: 92, roughness: 1.060000, palm_lightness: 0.750000, palm_tint: 0.500000, palm_cavity_darkness: 0.150000, fingernail_tint_color: {r: 0.083333, g: 0.000000, b: 0.004665, a: 1.000000}, fingernail_tint_intensity: 0.000000, fingernail_metallic: 0.000000, fingernail_roughness: 0.500000, toenail_tint_color: {r: 0.083333, g: 0.000000, b: 0.004665, a: 1.000000}, toenail_tint_intensity: 0.000000, toenail_metallic: 0.000000, toenail_roughness: 0.50"
+    },
+    {
+      "path": "/MetaHumanCharacter/Optional/Presets/Victor.Victor",
+      "class": "MetaHumanCharacter",
+      "has_high_resolution_textures": false,
+      "fixed_body_type": false,
+      "has_face_dna_blendshapes": false,
+      "face_texture_types": [
+        "<FaceTextureType.BASECOLOR: 0>",
+        "<FaceTextureType.NORMAL: 4>",
+        "<FaceTextureType.CAVITY: 8>"
+      ],
+      "skin_settings": "<Struct 'MetaHumanCharacterSkinSettings' (0x6a427f746d8) {skin: {u: 0.326157, v: 0.414062, show_top_underwear: False, body_texture_index: 2, face_texture_index: 28, roughness: 1.060000, palm_lightness: 0.750000, palm_tint: 0.500000, palm_cavity_darkness: 0.150000, fingernail_tint_color: {r: 0.083333, g: 0.000000, b: 0.004665, a: 1.000000}, fingernail_tint_intensity: 0.000000, fingernail_metallic: 0.000000, fingernail_roughness: 0.500000, toenail_tint_color: {r: 0.083333, g: 0.000000, b: 0.004665, a: 1.000000}, toenail_tint_intensity: 0.000000, toenail_metallic: 0.000000, toenail_roughness: 0.5"
+    },
+    {
+      "path": "/MetaHumanCharacter/Optional/Presets/Vivian.Vivian",
+      "class": "MetaHumanCharacter",
+      "has_high_resolution_textures": false,
+      "fixed_body_type": false,
+      "has_face_dna_blendshapes": false,
+      "face_texture_types": [
+        "<FaceTextureType.BASECOLOR: 0>",
+        "<FaceTextureType.NORMAL: 4>",
+        "<FaceTextureType.CAVITY: 8>"
+      ],
+      "skin_settings": "<Struct 'MetaHumanCharacterSkinSettings' (0x6a427f754d8) {skin: {u: 0.206539, v: 0.419271, show_top_underwear: True, body_texture_index: 1, face_texture_index: 17, roughness: 1.060000, palm_lightness: 0.750000, palm_tint: 0.500000, palm_cavity_darkness: 0.150000, fingernail_tint_color: {r: 0.083333, g: 0.000000, b: 0.004665, a: 1.000000}, fingernail_tint_intensity: 0.000000, fingernail_metallic: 0.000000, fingernail_roughness: 0.500000, toenail_tint_color: {r: 0.083333, g: 0.000000, b: 0.004665, a: 1.000000}, toenail_tint_intensity: 0.000000, toenail_metallic: 0.000000, toenail_roughness: 0.50"
+    },
+    {
+      "path": "/MetaHumanCharacter/Optional/Presets/Walter.Walter",
+      "class": "MetaHumanCharacter",
+      "has_high_resolution_textures": false,
+      "fixed_body_type": false,
+      "has_face_dna_blendshapes": false,
+      "face_texture_types": [
+        "<FaceTextureType.BASECOLOR: 0>",
+        "<FaceTextureType.NORMAL: 4>",
+        "<FaceTextureType.CAVITY: 8>"
+      ],
+      "skin_settings": "<Struct 'MetaHumanCharacterSkinSettings' (0x6a427f762d8) {skin: {u: 0.500000, v: 0.500000, show_top_underwear: False, body_texture_index: 8, face_texture_index: 121, roughness: 1.060000, palm_lightness: 0.750000, palm_tint: 0.500000, palm_cavity_darkness: 0.150000, fingernail_tint_color: {r: 0.083333, g: 0.000000, b: 0.004665, a: 1.000000}, fingernail_tint_intensity: 0.000000, fingernail_metallic: 0.000000, fingernail_roughness: 0.500000, toenail_tint_color: {r: 0.083333, g: 0.000000, b: 0.004665, a: 1.000000}, toenail_tint_intensity: 0.000000, toenail_metallic: 0.000000, toenail_roughness: 0."
+    },
+    {
+      "path": "/MetaHumanCharacter/Optional/Presets/Zuri.Zuri",
+      "class": "MetaHumanCharacter",
+      "has_high_resolution_textures": false,
+      "fixed_body_type": false,
+      "has_face_dna_blendshapes": false,
+      "face_texture_types": [
+        "<FaceTextureType.BASECOLOR: 0>",
+        "<FaceTextureType.NORMAL: 4>",
+        "<FaceTextureType.CAVITY: 8>"
+      ],
+      "skin_settings": "<Struct 'MetaHumanCharacterSkinSettings' (0x6a427f770d8) {skin: {u: 0.952951, v: 0.945312, show_top_underwear: True, body_texture_index: 3, face_texture_index: 56, roughness: 1.060000, palm_lightness: 0.750000, palm_tint: 0.500000, palm_cavity_darkness: 0.150000, fingernail_tint_color: {r: 0.083333, g: 0.000000, b: 0.004665, a: 1.000000}, fingernail_tint_intensity: 0.000000, fingernail_metallic: 0.000000, fingernail_roughness: 0.500000, toenail_tint_color: {r: 0.083333, g: 0.000000, b: 0.004665, a: 1.000000}, toenail_tint_intensity: 0.000000, toenail_metallic: 0.000000, toenail_roughness: 0.50"
+    }
+  ],
+  "subsystem_methods": {
+    "acquire_editor_element_handle": "x.acquire_editor_element_handle(allow_create=True) -> ScriptTypedElementHandle\nAcquire Editor Object Element Handle\n\nArgs:\n    allow_create (bool): \n\nReturns:\n    ScriptTypedElementHandle:",
+    "align_to_target_meshes": "x.align_to_target_meshes(meta_human_character, target_mesh_key, conform_target_params) -> bool\nSynchronously aligns tthe body and head meshes to target meshes\nPython/Blueprint-friendly wrapper that calls AlignToTargetMeshesAsync in blocking mode.\n\nArgs:\n    meta_human_character (MetaHumanCharacter): \n    target_mesh_key (MetaHumanCharacterTargetMeshKey): \n    conform_target_params (ConformTargetParams): \n\nReturns:\n    bool:",
+    "assemble_for_preview": "x.assemble_for_preview(character) -> None\nRuns the editor pipeline (Preview quality) for the given character. Use whenever changes are made that should be reflected in the preview\n\nArgs:\n    character (MetaHumanCharacter):",
+    "build_meta_human": "x.build_meta_human(character, params) -> None\n\nbrief: Assemble a MetaHuman Character. Which type of assembly and configuration options can be set using InParams\n\nArgs:\n    character (MetaHumanCharacter): The character to be assembled. The character must be opened for edit or the build will fail\n    params (MetaHumanCharacterEditorBuildParameters): Parameter that determine which type of build to make",
+    "call_method": "call_method(self, name: str, *args: Tuple[object, ...], **kwargs: Mapping[str, object]) -> Any -- call a method on this object via Unreal reflection using the given ordered (a tuple passed as args) or named (a dict passed as kwargs) argument data - allows calling methods that don't have Python glue",
+    "can_build_meta_human": "x.can_build_meta_human(character, log_error=False) -> bool\n\nbrief: Checks if MetaHuman character is ready for assembly. If the character is not ready a message with the reason why can be printed in the logs using bInLogError.\n\nArgs:\n    character (MetaHumanCharacter): The character to verify\n    log_error (bool): Set to log an error message if the character can't be built\n\nReturns:\n    bool: true if the character can be built and false otherwise",
+    "cast": "cast(cls: Type[_T], object: object) -> _T -- cast the given object to this Unreal object type or raise an exception if the cast is not possible",
+    "commit_body_state": "x.commit_body_state(character) -> None\nCommits the Body State of the given Character to be serialized. This needs to be done after after using the\nsculpting or blending APIs to persist the changes\nRequires the character to be added for edit using TryAddObjectToEdit\n\nArgs:\n    character (MetaHumanCharacter):",
+    "commit_eyes_settings": "x.commit_eyes_settings(character, eyes_settings) -> None\n\nbrief: Commits the eyes settings to the character and updates the associated actors\n\nArgs:\n    character (MetaHumanCharacter): The character in which the eyes settings are going to be committed\n    eyes_settings (MetaHumanCharacterEyesSettings): the eyes settings to commit to the character",
+    "commit_face_state": "x.commit_face_state(character) -> None\nCommits the Face State of the given Character to be serialized. This needs to be done after after using the\nsculpting or blending APIs to persist the changes\nRequires the character to be added for edit using TryAddObjectToEdit\n\nArgs:\n    character (MetaHumanCharacter):",
+    "commit_head_model_settings": "x.commit_head_model_settings(meta_human_character, head_model_settings) -> None\nSet all the Head Model settings to the character and apply the changes to all the registered actors.\n\nArgs:\n    meta_human_character (MetaHumanCharacter): \n    head_model_settings (MetaHumanCharacterHeadModelSettings):",
+    "commit_makeup_settings": "x.commit_makeup_settings(character, makeup_settings) -> None\n\nbrief: Commits the makeup settings to the character and updates the associated actors\n\nArgs:\n    character (MetaHumanCharacter): The character in which the makeup settings are going to be commited\n    makeup_settings (MetaHumanCharacterMakeupSettings): the makeup settings to commit to the character",
+    "commit_posed_state_as_a_pose": "x.commit_posed_state_as_a_pose(meta_human_character, target_mesh_key) -> None\nAfter conforming body state in pose, finalizes body and face states by evaluating solved body state in MetaHuman A Pose, and updating face state from it.\n\nArgs:\n    meta_human_character (MetaHumanCharacter): \n    target_mesh_key (MetaHumanCharacterTargetMeshKey):",
+    "commit_skin_settings": "x.commit_skin_settings(character, skin_settings) -> None\nSet all the skin settings to the character and apply the changes to all registered actors.\nThis will synthesize textures if needed based on skin settings. This will also discard any\nhigh resolution textures currently stored in the Character\n\nArgs:\n    character (MetaHumanCharacter): \n    skin_settings (MetaHumanCharacterSkinSettings):",
+    "commit_target_mesh_keypoints": "x.commit_target_mesh_keypoints(meta_human_character, target_mesh_key, target_mesh_key_points, key_point_types) -> None\nCommit the target mesh keypoints to the character (filters out preset keypoints, only commits Custom)\n\nArgs:\n    meta_human_character (MetaHumanCharacter): \n    target_mesh_key (MetaHumanCharacterTargetMeshKey): \n    target_mesh_key_points (MetaHumanCharacterTargetKeyPoints): \n    key_point_types (Map[Name, KeyPointType]):",
+    "compare_body_state": "x.compare_body_state(character1, character2, tolerance) -> bool\nEvaluate the body state for each of the supplied characters, and compare the vertices and vertex normals\nRequires the characters to have been added for edit using TryAddObjectToEdit\nReturns true if all corresponding vertices and vertex normals are within InTolerance of each other in terms of vector norm\n\nArgs:\n    character1 (MetaHumanCharacter): \n    character2 (MetaHumanCharacter): \n    tolerance (float): \n\nReturns:\n    bool:",
+    "compare_face_state": "x.compare_face_state(character1, character2, tolerance) -> bool\nEvaluate the face state for each of the supplied characters, and compare the vertices and vertex normals\nRequires the characters to have been added for edit using TryAddObjectToEdit\nReturns true if all corresponding vertices and vertex normals are within InTolerance of each other in terms of vector norm\n\nArgs:\n    character1 (MetaHumanCharacter): \n    character2 (MetaHumanCharacter): \n    tolerance (float): \n\nReturns:\n    bool:",
+    "compare_face_textures": "X.compare_face_textures(character1, character2, pixel_tolerance) -> bool\nCompare the face textures for the two supplied characters\nDoes NOT require the characters to have been added for edit\nReturns true if face textures are identical to within the specified tolerance for each channel of each pixel, false otherwise\n\nArgs:\n    character1 (MetaHumanCharacter): \n    character2 (MetaHumanCharacter): \n    pixel_tolerance (int32): \n\nReturns:\n    bool:",
+    "conform_body": "x.conform_body(meta_human_character, vertices, joint_rotations, repose, estimate_joints_from_mesh) -> bool\nConform Body\ndeprecated: Use ConformBodyToTarget instead.\n\nArgs:\n    meta_human_character (MetaHumanCharacter): \n    vertices (Array[Vector]): \n    joint_rotations (Array[Vector]): \n    repose (bool): \n    estimate_joints_from_mesh (bool): \n\nReturns:\n    bool:",
+    "conform_body_to_target": "x.conform_body_to_target(meta_human_character, vertices, joint_rotations, target_is_in_a_pose, estimate_joints_from_mesh) -> bool\nConform Body to Target\n\nArgs:\n    meta_human_character (MetaHumanCharacter): \n    vertices (Array[Vector3f]): \n    joint_rotations (Array[Vector3f]): \n    target_is_in_a_pose (bool): \n    estimate_joints_from_mesh (bool): \n\nReturns:\n    bool:",
+    "conform_to_target_meshes": "x.conform_to_target_meshes(meta_human_character, target_mesh_key, conform_target_params) -> bool\nSynchronously conforms the body and head meshes to target parameters.\nPython/Blueprint-friendly wrapper around ConformTargetMeshesAsync that\nruns with bBlocking=true and returns the solver result.\n\nArgs:\n    meta_human_character (MetaHumanCharacter): The character to conform. Must be open for editing.\n    target_mesh_key (MetaHumanCharacterTargetMeshKey): Identifies which target mesh slot (body / head / combined) the conform applies to. Used as the per-mesh key for target-pose state storage so successive conforms against different meshes don't overwrite each other.\n    conform_target_params (ConformTargetParams): Solver inputs: target mesh data, keypoints, face tracking, solver settings.\n\nReturns:\n    bool: true if the conform solver succeeded; false on invalid input or solve failure.",
+    "fit_face_state_from_body_with_eyes_teeth_dna": "x.fit_face_state_from_body_with_eyes_teeth_dna(meta_human_character, face_dna_file_path) -> bool\nUpdates the face state to fit the current body state, then re-fits teeth and eyes using\nvertex positions read from a face DNA file. The head shape is driven by the body,\nnot the DNA — only teeth (mesh index 1), left eye (3), and right eye (4) are taken from the DNA.\nCall this after ConformBody.\n\nArgs:\n    meta_human_character (MetaHumanCharacter): The character whose face state will be updated.\n    face_dna_file_path (str): Path to the face DNA file to extract teeth and eye vertices from.\n\nReturns:\n    bool: true if the face state was successfully updated.",
+    "fit_face_state_from_body_with_eyes_teeth_template": "x.fit_face_state_from_body_with_eyes_teeth_template(meta_human_character, teeth_mesh, left_eye_mesh, right_eye_mesh, match_vertices_by_u_vs) -> bool\nUpdates the face state to fit the current body state, and optionally re-fits teeth and/or eyes\nusing vertices extracted from the supplied template mesh objects. Call this after ConformBody.\n\nArgs:\n    meta_human_character (MetaHumanCharacter): The character whose face state will be updated.\n    teeth_mesh (Object): Optional static or skeletal mesh in MetaHuman teeth topology. Pass null to skip.\n    left_eye_mesh (Object): Optional static or skeletal mesh in MetaHuman left eye topology. Pass null to skip.\n    right_eye_mesh (Object): Optional static or skeletal mesh in MetaHuman right eye topology. Pass null to skip.\n    match_vertices_by_u_vs (bool): When true, use UV correspondence to map template vertices to the DNA archetype order.\n\nReturns:\n    bool: true if the face state was successfully updated.",
+    "fit_state_to_target_vertices": "x.fit_state_to_target_vertices(character, params) -> bool\n\nbrief: Fit the character to the supplied vertices. Requires the character to be added for edit using TryAddObjectToEdit\n\nArgs:\n    character (MetaHumanCharacter): The character to be fitted\n    params (MetaHumanCharacterFitToVerticesParams): Parameters to control the fitting process as well as the meshes\n\nReturns:\n    bool: true if successful, false otherwise",
+    "get_body_constraints": "x.get_body_constraints(character, scale_measurement_ranges_with_height=False) -> Array[MetaHumanCharacterBodyConstraint]\n\nbrief: Gets the list of body constrains from the underlying parametric body model Requires the character to be added for edit using TryAddObjectToEdit\n\nArgs:\n    character (MetaHumanCharacter): the character to retrieve the body constraints for\n    scale_measurement_ranges_with_height (bool): scale the measurement ranges by height to help stay within realistic model proportions\n\nReturns:\n    Array[MetaHumanCharacterBodyConstraint]: the list of body constraints provided by the underlying parametric body model",
+    "get_class": "get_class(self) -> Class -- get the Unreal class of this instance",
+    "get_default_object": "get_default_object(cls: Type[_T]) -> _T -- get the Unreal class default object (CDO) of this type",
+    "get_editor_property": "get_editor_property(self, name: str) -> object -- get the value of any property visible to the editor",
+    "get_face_landmarks": "x.get_face_landmarks(character) -> Array[Vector]\n\nbrief: Gets the positions of the face landmarks for a given character. Requires the character to be added for edit using TryAddObjectToEdit\n\nArgs:\n    character (MetaHumanCharacter): The character to obtain the landmarks for\n\nReturns:\n    Array[Vector]: \n\n    out_face_landmarks (Array[Vector]): the list with the face landmarks positions",
+    "get_face_model_coefficients": "x.get_face_model_coefficients(character) -> Array[float]\n\nbrief: Gets the coefficients of the underlying face model for the given character. Requires the character to be added for edit using TryAddObjectToEdit\n\nArgs:\n    character (MetaHumanCharacter): The character to obtain the coefficients for\n\nReturns:\n    Array[float]: \n\n    out_coefficients (Array[float]): The coefficients array to fill",
+    "get_fname": "get_fname(self) -> Name -- get the name of this instance",
+    "get_full_name": "get_full_name(self) -> str -- get the full name (class name + full path) of this instance",
+    "get_joints_for_body_conforming": "x.get_joints_for_body_conforming(template_mesh) -> (ImportErrorCode, out_joint_world_translations=Array[Vector], out_joint_rotations=Array[Vector])\nGet Joints for Body Conforming\ndeprecated: Use GetJointsForBodyConformingFromTemplate instead.\n\nArgs:\n    template_mesh (SkeletalMesh): \n\nReturns:\n    tuple: \n\n    out_joint_world_translations (Array[Vector]): \n\n    out_joint_rotations (Array[Vector]):",
+    "get_joints_for_body_conforming_from_dna": "x.get_joints_for_body_conforming_from_dna(body_dna_file_path) -> (ImportErrorCode, out_joint_world_translations=Array[Vector3f], out_joint_rotations=Array[Vector3f])\nGet the body joint data for conforming, from a DNA file path.\nSuitable for use from Python and Blueprints.\n\nArgs:\n    body_dna_file_path (str): Absolute file path to the body DNA file\n\nReturns:\n    tuple: EImportErrorCode::Success on success, otherwise an error code describing the failure\n\n    out_joint_world_translations (Array[Vector3f]): On success, contains the body joint world translations\n\n    out_joint_rotations (Array[Vector3f]): On success, contains the body joint rotations",
+    "get_joints_for_body_conforming_from_template": "x.get_joints_for_body_conforming_from_template(template_mesh) -> (ImportErrorCode, out_joint_world_translations=Array[Vector3f], out_joint_rotations=Array[Vector3f])\nGet Joints for Body Conforming from Template\n\nArgs:\n    template_mesh (SkeletalMesh): \n\nReturns:\n    tuple: \n\n    out_joint_world_translations (Array[Vector3f]): \n\n    out_joint_rotations (Array[Vector3f]):",
+    "get_mesh_data_for_conforming": "X.get_mesh_data_for_conforming(mesh) -> (out_vertices=Array[Vector3f], out_triangle_indices=Array[int32]) or None\nExtract topology vertices and triangle indices from a static or skeletal mesh.\nUses the MeshDescription to return the same data that the interactive conform tool uses internally.\n\nArgs:\n    mesh (Object): The source mesh (UStaticMesh or USkeletalMesh)\n\nReturns:\n    tuple or None: true if extraction succeeded\n\n    out_vertices (Array[Vector3f]): Topology vertex positions\n\n    out_triangle_indices (Array[int32]): Triangle indices (3 per triangle, referencing OutVertices)",
+    "get_mesh_for_body_conforming": "x.get_mesh_for_body_conforming(meta_human_character, body_template_mesh, head_template_mesh, match_vertices_by_u_vs) -> (ImportErrorCode, out_vertices=Array[Vector])\nGet Mesh for Body Conforming\ndeprecated: Use GetMeshForBodyConformingFromTemplate instead.\n\nArgs:\n    meta_human_character (MetaHumanCharacter): \n    body_template_mesh (Object): \n    head_template_mesh (Object): \n    match_vertices_by_u_vs (bool): \n\nReturns:\n    Array[Vector]: \n\n    out_vertices (Array[Vector]):",
+    "get_mesh_for_body_conforming_from_dna": "x.get_mesh_for_body_conforming_from_dna(meta_human_character, body_dna_file_path, head_dna_file_path) -> (ImportErrorCode, out_vertices=Array[Vector3f])\nGet the body mesh vertices for conforming, from DNA file paths.\n\nArgs:\n    meta_human_character (MetaHumanCharacter): The character to conform\n    body_dna_file_path (str): Absolute file path to the body DNA file\n    head_dna_file_path (str): Absolute file path to the head DNA file (optional, pass empty string to omit)\n\nReturns:\n    Array[Vector3f]: EImportErrorCode::Success on success, otherwise an error code describing the failure\n\n    out_vertices (Array[Vector3f]): On success, contains the body mesh vertices",
+    "get_mesh_for_body_conforming_from_template": "x.get_mesh_for_body_conforming_from_template(meta_human_character, body_template_mesh, head_template_mesh, match_vertices_by_u_vs) -> (ImportErrorCode, out_vertices=Array[Vector3f])\nGet Mesh for Body Conforming from Template\n\nArgs:\n    meta_human_character (MetaHumanCharacter): \n    body_template_mesh (Object): \n    head_template_mesh (Object): \n    match_vertices_by_u_vs (bool): \n\nReturns:\n    Array[Vector3f]: \n\n    out_vertices (Array[Vector3f]):",
+    "get_name": "get_name(self) -> str -- get the name of this instance",
+    "get_outer": "get_outer(self) -> Any -- get the outer object from this instance (if any)",
+    "get_outermost": "get_outermost(self) -> Package -- get the outermost object (the package) from this instance",
+    "get_package": "get_package(self) -> Package -- get the package directly associated with this instance",
+    "get_path_name": "get_path_name(self) -> str -- get the path name of this instance",
+    "get_preset_body_key_points": "x.get_preset_body_key_points(character) -> Map[Name, int32]\nGet preset keypoints from MetaHumanCreator API (body or head) without committing them\n\nArgs:\n    character (MetaHumanCharacter): \n\nReturns:\n    Map[Name, int32]:",
+    "get_preview_collection": "x.get_preview_collection(character) -> MetaHumanCollection\nReturns the Collection used to build the Character's preview.\n\nIf the Character is not being actively edited (i.e. TryAddObjectToEdit hasn't been called)\nthis will return nullptr, otherwise it will always return a valid Collection.\n\nArgs:\n    character (MetaHumanCharacter): The character whose preview Collection is requested.\n\nReturns:\n    MetaHumanCollection: The preview Collection, or nullptr if InCharacter is null or has not been added for editing.",
+    "get_typed_outer": "get_typed_outer(self, type: Union[Class, type]) -> Any -- get the first outer object of the given type from this instance (if any)",
+    "get_world": "get_world(self) -> Optional[World] -- get the world associated with this instance (if any)",
+    "import_body_whole_rig": "x.import_body_whole_rig(meta_human_character, body_dna_file_path, head_dna_file_path) -> ImportErrorCode\nImport body as a fully rigged Character from DNA file paths, sets character to a fixed body type\n\nArgs:\n    meta_human_character (MetaHumanCharacter): \n    body_dna_file_path (str): \n    head_dna_file_path (str): \n\nReturns:\n    ImportErrorCode:",
+    "import_from_face_dna": "x.import_from_face_dna(character, dna_file_path, import_params) -> ImportErrorCode\n\nbrief: Either fits the Character face state to the input face DNA, or imports the DNA as-is, depending on options Requires the character to be added for edit using TryAddObjectToEdit\n\nArgs:\n    character (MetaHumanCharacter): The character to import the DNA to\n    dna_file_path (str): Path to the DNA file to be imported\n    import_params (ImportFromDNAParams): Options for how to perform the import operation\n\nReturns:\n    ImportErrorCode: code indicating success or failure",
+    "import_from_identity": "x.import_from_identity(meta_human_character, meta_human_identity, import_params) -> ImportErrorCode\nFits the Character face state to the conformed mesh of the input Identity asset.\nSuitable for use from Python and Blueprints.\n\nArgs:\n    meta_human_character (MetaHumanCharacter): The character to import into\n    meta_human_identity (MetaHumanIdentity): The MetaHuman Identity asset to import from\n    import_params (ImportFromIdentityParams): Options controlling the import\n\nReturns:\n    ImportErrorCode: EImportErrorCode::Success on success, otherwise an error code describing the failure",
+    "import_from_template": "x.import_from_template(character, template_mesh, template_left_eye_mesh, template_right_eye_mesh, template_teeth_mesh, import_params) -> ImportErrorCode\n\nbrief: Fits the Character face state to the conformed mesh of the input asset, which must be a SkelMesh or Static Mesh which has the correct number of vertices. In addition, the user can (optionally) in the case of a StaticMesh pass in up to three additional meshes for left eye, right eye and teeth, which if not null will be used in the fitting. Note that for the StaticMesh, if the extra meshes are present, they will be used and the flags in the import options will be ignored. Eye and Teeth meshes must contain the correct number of vertices for a MetaHuman.\n\nArgs:\n    character (MetaHumanCharacter): The character to import the template mesh(es) to\n    template_mesh (Object): The head mesh (either StaticMesh or SkelMesh) which much match the topology of a MetaHuman head mesh\n    template_left_eye_mesh (Object): If not nullptr, must be a StaticMesh for the left eye which much match the topology of a MetaHuman left eye mesh\n    template_right_eye_mesh (Object): If not nullptr, must be a StaticMesh for the right eye which much match the topology of a MetaHuman right eye mesh\n    template_teeth_mesh (Object): If not nullptr, must be a StaticMesh for the teeth which much match the topology of a MetaHuman teeth mesh\n    import_params (ImportFromTemplateParams): the parameters used during the fitting process\n\nReturns:\n    ImportErro",
+    "is_editor_property_overridden": "x.is_editor_property_overridden(property_name) -> EditorPropertyValueState\nAttempts to query whether the value of a named property on the given object overrides the value of its archetype (ie, would ResetEditorProperty do anything?).\n\nArgs:\n    property_name (Name): The name of the object property to query the value of.\n\nReturns:\n    EditorPropertyValueState: What state the requested property is in.",
+    "is_object_added_for_editing": "x.is_object_added_for_editing(character) -> bool\nReturns true if the object is registered for editing\n\nArgs:\n    character (MetaHumanCharacter): \n\nReturns:\n    bool:",
+    "is_package_external": "is_package_external(self) -> bool -- returns true if this instance has a different package than its outer's package",
+    "modify": "modify(self, always_mark_dirty: bool = True) -> bool -- inform that this instance is about to be modified (tracks changes for undo/redo if transactional)",
+    "on_edit_preview_collection": "x.on_edit_preview_collection(character) -> None\nAny code that modifies the preview collection for a Character must call this function\nafterwards, in order to propagate the edits back to the Character asset.\n\nArgs:\n    character (MetaHumanCharacter): The character whose preview Collection was edited.",
+    "remove_face_rig": "x.remove_face_rig(character) -> None\nRemove the face rig from InCharacter, reverting the face mesh back to the\narchetype DNA and unregistering any morph targets.\n\nArgs:\n    character (MetaHumanCharacter): Character to remove the face rig from. No-op if null.",
+    "remove_object_to_edit": "x.remove_object_to_edit(character) -> None\nTells the subsystem that a character is no longer being edited.\nUnloads the texture synthesis model when the last object being\nedited is removed from the subsystem\n\nArgs:\n    character (MetaHumanCharacter):",
+    "rename": "rename(self, name: Union[Name, str]=\"None\", outer: Optional[Object]=None) -> bool -- rename this instance and/or change its outer",
+    "request_auto_rigging": "x.request_auto_rigging(character, params=[MetaHumanRigType.JOINTS_ONLY, True, False]) -> None\n\nbrief: Make a request to auto-rig a character Requires the character to be added for edit using TryAddObjectToEdit\n\nArgs:\n    character (MetaHumanCharacter): The character to be auto-rigged\n    params (MetaHumanCharacterAutoRiggingRequestParams): Parameters to control the auto-rigging process",
+    "request_texture_sources": "x.request_texture_sources(character, params=[True, False]) -> None\n\nbrief: Request high resolution textures for the given character. This function does nothing if there is already a pending request\n\nArgs:\n    character (MetaHumanCharacter): The character to request the textures for\n    params (MetaHumanCharacterTextureRequestParams): Parameters to control the request",
+    "reset_editor_property": "x.reset_editor_property(property_name, change_notify_mode=PropertyAccessChangeNotifyMode.DEFAULT) -> bool\nAttempts to reset the value of a named property on the given object so that it matches the value of the archetype.\n\nArgs:\n    property_name (Name): The name of the object property to reset the value of.\n    change_notify_mode (PropertyAccessChangeNotifyMode): When to emit property change notifications.\n\nReturns:\n    bool: Whether the property value was found and correctly reset.",
+    "set_body_constraints": "x.set_body_constraints(character, body_constraints) -> None\n\nbrief: Set body constraints and evaluate the parametric body Requires the character to be added for edit using TryAddObjectToEdit\n\nArgs:\n    character (MetaHumanCharacter): The character to update the constraints\n    body_constraints (Array[MetaHumanCharacterBodyConstraint]):",
+    "set_body_joints": "x.set_body_joints(meta_human_character, component_joint_translations, joint_rotations, import_helper_joints) -> bool\nSet custom body joints\n\nArgs:\n    meta_human_character (MetaHumanCharacter): \n    component_joint_translations (Array[Vector3f]): \n    joint_rotations (Array[Vector3f]): \n    import_helper_joints (bool): \n\nReturns:\n    bool:",
+    "set_body_mesh": "x.set_body_mesh(meta_human_character, vertices, reposition_helper_joints) -> bool\nSet custom body neutral mesh\n\nArgs:\n    meta_human_character (MetaHumanCharacter): \n    vertices (Array[Vector3f]): \n    reposition_helper_joints (bool): \n\nReturns:\n    bool:",
+    "set_editor_properties": "set_editor_properties(self, properties: Mapping[str, object]) -> None -- set the value of any properties visible to the editor (from a name->value dict), ensuring that the pre/post change notifications are called",
+    "set_editor_property": "set_editor_property(self, name: str, value: object, notify_mode: PropertyAccessChangeNotifyMode=PropertyAccessChangeNotifyMode.DEFAULT) -> None -- set the value of any property visible to the editor, ensuring that the pre/post change notifications are called",
+    "set_face_model_coefficients": "x.set_face_model_coefficients(character, coefficients) -> None\n\nbrief: Sets the coefficients of the underlying face model for the given character. Requires the character to be added for edit using TryAddObjectToEdit\n\nArgs:\n    character (MetaHumanCharacter): The character to update\n    coefficients (Array[float]): The coefficients to apply",
+    "spawn_meta_human_actor": "x.spawn_meta_human_actor(character, keep_transient=False) -> Actor\n\nbrief: Spawns a MetaHuman Editor Actor in the main editor level The spawned actor will reflect any changes made to the character while its added to the subsystem\n\nArgs:\n    character (MetaHumanCharacter): \n    keep_transient (bool): If true, the spawned actor retains its RF_Transient flag and will not persist in the level\n\nReturns:\n    Actor:",
+    "static_class": "static_class(cls) -> Class -- get the Unreal class of this type",
+    "track_face_landmarks_from_image": "x.track_face_landmarks_from_image(image_data, width, height) -> Map[str, TrackingPoints] or None\nRun face landmark detection on an image and return tracking contour curves.\nUse with a front-facing portrait of the target mesh — typically a SceneCapture2D\nrender. The first call after editor start synchronously loads the face contour\ntracker NNE models (the default tracker asset), so it can take several seconds;\nsubsequent calls hit the cached models and are fast.\n\nArgs:\n    image_data (Array[Color]): Raw pixel data (BGRA8); length must equal InWidth * InHeight.\n    width (int32): Image width in pixels.\n    height (int32): Image height in pixels.\n\nReturns:\n    Map[str, TrackingPoints] or None: true if any landmarks were detected; false on invalid input, model load failure, or no face found.\n\n    out_curve_tracking_points (Map[str, TrackingPoints]): Named contour curves (2D points in image space).",
+    "translate_face_landmarks": "x.translate_face_landmarks(character, landmark_indices, deltas) -> None\n\nbrief: Translates the face landmarks by the given deltas Requires the character to be added for edit using TryAddObjectToEdit The number of landmark indices and deltas must match\n\nArgs:\n    character (MetaHumanCharacter): the character to translate the landmarks for\n    landmark_indices (Array[int32]): The index of each landmark to be translated\n    deltas (Array[Vector]): the list of translation deltas to apply to each landmark",
+    "try_add_object_to_edit": "x.try_add_object_to_edit(character) -> bool\nRegisters an object to be edited. The first object registered will\nalso load the Texture Synthesis model to make it to be used\n\nMost functions taking a Character on this class require the Character to be registered for\nediting first.\n\nCall RemoveObjectToEdit when done editing. If TryAddObjectToEdit returns false, the\nCharacter is not registered, so there's no need to call RemoveObjectToEdit.\n\nArgs:\n    character (MetaHumanCharacter): \n\nReturns:\n    bool:"
+  },
+  "character_methods": {
+    "acquire_editor_element_handle": "x.acquire_editor_element_handle(allow_create=True) -> ScriptTypedElementHandle\nAcquire Editor Object Element Handle\n\nArgs:\n    allow_create (bool): \n\nReturns:\n    ScriptTypedElementHandle:",
+    "call_method": "call_method(self, name: str, *args: Tuple[object, ...], **kwargs: Mapping[str, object]) -> Any -- call a method on this object via Unreal reflection using the given ordered (a tuple passed as args) or named (a dict passed as kwargs) argument data - allows calling methods that don't have Python glue",
+    "cast": "cast(cls: Type[_T], object: object) -> _T -- cast the given object to this Unreal object type or raise an exception if the cast is not possible",
+    "get_class": "get_class(self) -> Class -- get the Unreal class of this instance",
+    "get_default_object": "get_default_object(cls: Type[_T]) -> _T -- get the Unreal class default object (CDO) of this type",
+    "get_editor_property": "get_editor_property(self, name: str) -> object -- get the value of any property visible to the editor",
+    "get_fname": "get_fname(self) -> Name -- get the name of this instance",
+    "get_full_name": "get_full_name(self) -> str -- get the full name (class name + full path) of this instance",
+    "get_name": "get_name(self) -> str -- get the name of this instance",
+    "get_outer": "get_outer(self) -> Any -- get the outer object from this instance (if any)",
+    "get_outermost": "get_outermost(self) -> Package -- get the outermost object (the package) from this instance",
+    "get_package": "get_package(self) -> Package -- get the package directly associated with this instance",
+    "get_path_name": "get_path_name(self) -> str -- get the path name of this instance",
+    "get_typed_outer": "get_typed_outer(self, type: Union[Class, type]) -> Any -- get the first outer object of the given type from this instance (if any)",
+    "get_world": "get_world(self) -> Optional[World] -- get the world associated with this instance (if any)",
+    "is_editor_property_overridden": "x.is_editor_property_overridden(property_name) -> EditorPropertyValueState\nAttempts to query whether the value of a named property on the given object overrides the value of its archetype (ie, would ResetEditorProperty do anything?).\n\nArgs:\n    property_name (Name): The name of the object property to query the value of.\n\nReturns:\n    EditorPropertyValueState: What state the requested property is in.",
+    "is_package_external": "is_package_external(self) -> bool -- returns true if this instance has a different package than its outer's package",
+    "modify": "modify(self, always_mark_dirty: bool = True) -> bool -- inform that this instance is about to be modified (tracks changes for undo/redo if transactional)",
+    "rename": "rename(self, name: Union[Name, str]=\"None\", outer: Optional[Object]=None) -> bool -- rename this instance and/or change its outer",
+    "reset_editor_property": "x.reset_editor_property(property_name, change_notify_mode=PropertyAccessChangeNotifyMode.DEFAULT) -> bool\nAttempts to reset the value of a named property on the given object so that it matches the value of the archetype.\n\nArgs:\n    property_name (Name): The name of the object property to reset the value of.\n    change_notify_mode (PropertyAccessChangeNotifyMode): When to emit property change notifications.\n\nReturns:\n    bool: Whether the property value was found and correctly reset.",
+    "set_editor_properties": "set_editor_properties(self, properties: Mapping[str, object]) -> None -- set the value of any properties visible to the editor (from a name->value dict), ensuring that the pre/post change notifications are called",
+    "set_editor_property": "set_editor_property(self, name: str, value: object, notify_mode: PropertyAccessChangeNotifyMode=PropertyAccessChangeNotifyMode.DEFAULT) -> None -- set the value of any property visible to the editor, ensuring that the pre/post change notifications are called",
+    "static_class": "static_class(cls) -> Class -- get the Unreal class of this type"
+  },
+  "cloud_requested": false,
+  "character_created": false
+}

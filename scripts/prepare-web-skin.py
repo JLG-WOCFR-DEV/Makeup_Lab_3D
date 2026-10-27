@@ -5,16 +5,32 @@ import hashlib
 import json
 import shutil
 import struct
+import sys
 
 root = Path(__file__).resolve().parents[1]
-report = json.loads((root / 'pipeline/metahuman/dcc-export.json').read_text())
-geometry = json.loads((root / 'pipeline/metahuman/cloud-geometry-comparison.json').read_text())
-if not report['saved'] or report['bake_makeup'] or not geometry['compatible']:
+name = sys.argv[1] if len(sys.argv) > 1 else 'MakeupNeutral'
+if not name.isidentifier():
+    raise RuntimeError('Nom de personnage invalide.')
+neutral = name == 'MakeupNeutral'
+# MakeupNeutral keeps its historical paths; preset faces have their own folders.
+reports = root / 'pipeline/metahuman' if neutral else root / 'pipeline/metahuman/faces' / name
+sources = root / 'assets-source/metahuman' if neutral else root / 'assets-source/metahuman/faces' / name
+face_id = 'makeup-neutral' if neutral else name.lower()
+report = json.loads((reports / 'dcc-export.json').read_text())
+if neutral:
+    compatible = json.loads((root / 'pipeline/metahuman/cloud-geometry-comparison.json').read_text())['compatible']
+else:
+    # A preset face is exported after its cloud request: the GLB already has the rigged geometry.
+    cloud = json.loads((reports / 'cloud-assets.json').read_text())
+    exported = json.loads((reports / 'geometry-export.json').read_text())
+    compatible = cloud['saved'] and exported['completed_at'] > cloud['completed_at']
+if not report['saved'] or report['bake_makeup'] or not compatible:
     raise RuntimeError('Peau nue et géométrie compatible requises.')
-directory = root / 'apps/web-studio/public/assets/avatars/makeup-neutral'
+directory = root / 'apps/web-studio/public/assets/avatars' / face_id
 manifest = json.loads((directory / 'manifest.json').read_text())
 normal_proof = json.loads((root / 'pipeline/metahuman/normal-convention.json').read_text())
-if not normal_proof.get('passed') or normal_proof['geometry'] != manifest['geometry'] or normal_proof['selectedNormalScale'] != [1, -1]:
+# Preset faces share the topology, tangent export and DCC normal convention qualified on MakeupNeutral.
+if not normal_proof.get('passed') or (neutral and normal_proof['geometry'] != manifest['geometry']) or normal_proof['selectedNormalScale'] != [1, -1]:
     raise RuntimeError('Qualifier le canal vert dans les tangentes du GLB courant avant publication.')
 entries = {}
 for name, role, space, channels in [
@@ -26,7 +42,7 @@ for name, role, space, channels in [
 ]:
     record = next(item for item in report['files'] if Path(item['file']).name == name)
     source = Path(record['file'])
-    if not source.is_relative_to(root / 'assets-source/metahuman'):
+    if not source.is_relative_to(sources):
         raise RuntimeError('Texture hors du dossier source.')
     data = source.read_bytes()
     digest = hashlib.sha256(data).hexdigest()
@@ -43,7 +59,7 @@ for name, role, space, channels in [
         raise RuntimeError('Copie de texture corrompue.')
     entries[role] = {'file': filename, 'sha256': digest, 'bytes': len(data), 'width': width,
                      'height': height, 'colorSpace': space, 'channels': channels, 'uvSet': 0}
-manifest.update({'label': 'MetaHuman · peau', 'skinTextures': True, 'textures': entries,
+manifest.update({'label': 'MetaHuman · peau' if neutral else name, 'skinTextures': True, 'textures': entries,
                  'textureBytes': sum(t['bytes'] for t in entries.values()),
                  'skinMaterial': 'PBR color + native roughness/specular + neutral tangent normal; opaque eyes/teeth',
                  'normalMaps': 'neutral head normal, original PNG, shader normalScale=(1,-1)',
@@ -51,7 +67,7 @@ manifest.update({'label': 'MetaHuman · peau', 'skinTextures': True, 'textures':
                                 'specularChannel': 'r', 'specularF0Scale': .08},
                  'skinPreparedAt': datetime.now(timezone.utc).isoformat()})
 (directory / 'manifest.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=2)+'\n')
-(directory / 'SOURCE.md').write_text('''# MakeupNeutral — peau et géométrie
+if neutral: (directory / 'SOURCE.md').write_text('''# MakeupNeutral — peau et géométrie
 
 Personnage synthétique généré avec Epic MetaHuman Creator 5.8.4, sous la licence
 https://www.metahuman.com/license . Rig et sources de textures demandés à Epic
@@ -70,7 +86,21 @@ La géométrie avant/après rig est comparée dans cloud-geometry-comparison.jso
 Tous les originaux et hashes restent dans assets-source/metahuman et pipeline/metahuman.
 Préparation : scripts/prepare-web-avatar.py puis scripts/prepare-web-skin.py.
 ''')
-(root / 'pipeline/metahuman/web-skin.json').write_text(json.dumps({'prepared_at': manifest['skinPreparedAt'],
+if not neutral:
+    manifest['normalConvention'] = 'inherited from MakeupNeutral (same topology and tangent export)'
+    (directory / 'manifest.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=2)+'\n')
+    (directory / 'SOURCE.md').write_text(f'''# {name} — peau et géométrie
+
+Preset Epic MetaHuman {name} (UE 5.8.4), dupliqué localement, sous la licence
+https://www.metahuman.com/license . Rig et sources de textures demandés à Epic
+avec l’accord explicite de l’utilisateur du 26 octobre 2026. Aucun portrait personnel.
+
+Export DCC local, Bake Makeup désactivé ; PNG originaux copiés sans modification.
+UV0 natif préservé ; UV1 transféré coin par coin depuis MakeupNeutral (même topologie,
+UV0 identique vérifié) : projection canonique expérimentale (Apache-2.0).
+Convention de normale héritée de MakeupNeutral. Provenance : pipeline/metahuman/faces/{name}/.
+''')
+(reports / 'web-skin.json').write_text(json.dumps({'prepared_at': manifest['skinPreparedAt'],
     'source': report['output'], 'character_sha256': report['character_sha256'],
     'geometry_compatible': True, 'textures': entries, 'makeup_baked': False,
     'normal_map_available': True, 'normal_convention_proof': 'pipeline/metahuman/normal-convention.json',

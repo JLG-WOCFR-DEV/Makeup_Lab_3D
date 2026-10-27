@@ -1,0 +1,17 @@
+{
+  "completed_at": "2026-10-26T21:35:30.069032+00:00",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "saved": true,
+  "exports": [
+    {
+      "asset": "/Game/Exports/Zuri_20261026_213443/Zuri_Head.Zuri_Head",
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Zuri/fbx-20261026_213510/Zuri_Head.fbx",
+      "bytes": 4185728,
+      "sha256": "4f683e69f032ea5862b648dcac5bdd74854ad9de3b0ed5cb19734db70a2f371b"
+    }
+  ],
+  "mode": "commandlet with Metal rendering enabled, material baking disabled, LOD0",
+  "cloud_requested": false,
+  "skin_textures_exported": false,
+  "web_export_created": false
+}

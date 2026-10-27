@@ -1,0 +1,17 @@
+{
+  "completed_at": "2026-10-27T09:57:58.484079+00:00",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "saved": true,
+  "exports": [
+    {
+      "asset": "/Game/Exports/Aoi_20261027_095713/Aoi_Head.Aoi_Head",
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Aoi/fbx-20261027_095734/Aoi_Head.fbx",
+      "bytes": 4184064,
+      "sha256": "551ec95ad1ac69670b15bcf6b63137365dd056a4db8ed0005da035f3e07f954a"
+    }
+  ],
+  "mode": "commandlet with Metal rendering enabled, material baking disabled, LOD0",
+  "cloud_requested": false,
+  "skin_textures_exported": false,
+  "web_export_created": false
+}
