@@ -73,7 +73,7 @@ for loop, value in enumerate(ref_uv):
 face_keys = {(polygon.material_index, *face_uv[loop].uv) for polygon in b.polygons for loop in polygon.loop_indices}
 if face_keys != set(by_uv):
     raise RuntimeError(f'UV0 différent de MakeupNeutral ({len(face_keys ^ set(by_uv))} points) ; aucun transfert.')
-source = list(range(len(b.loops)))
+reference_of = list(range(len(b.loops)))
 unmapped = set()  # face corners of polygons left outside the atlas
 for polygon in b.polygons:
     loops = list(polygon.loop_indices)
@@ -87,7 +87,7 @@ for polygon in b.polygons:
     inside = all(tuple(canonical_ref[c].uv) != (-2.0, -2.0) for c in chosen)
     for loop, reference_loop in zip(loops, chosen):
         if inside:
-            source[loop] = reference_loop
+            reference_of[loop] = reference_loop
         else:
             unmapped.add(loop)
 for index, slot in enumerate(reference.material_slots):
@@ -99,7 +99,7 @@ for index, slot in enumerate(reference.material_slots):
 differing = sum(tuple(face_uv[l].uv) != tuple(ref_uv[l].uv) for l in range(len(b.loops)))
 canonical = b.uv_layers.new(name='MakeupCanonical')
 region = b.color_attributes.new(name='MakeupRegion', type='FLOAT_COLOR', domain='CORNER')
-for loop, reference_loop in enumerate(source):
+for loop, reference_loop in enumerate(reference_of):
     outside = loop in unmapped
     canonical.data[loop].uv = (-2, -2) if outside else canonical_ref[reference_loop].uv
     region.data[loop].color = (0.32, 0.32, 0.32, 1) if outside else a.color_attributes['MakeupRegion'].data[reference_loop].color
@@ -110,7 +110,7 @@ for index, slot in enumerate(reference.material_slots):
 if uv_bytes(b.uv_layers[0]) != native:
     raise RuntimeError('Le transfert a altéré les UV de peau.')
 positions = lambda obj, loops: np.array([obj.matrix_world @ obj.data.vertices[obj.data.loops[l].vertex_index].co for l in loops])
-offset = np.linalg.norm(positions(head, range(len(b.loops))) - positions(reference, source), axis=1)
+offset = np.linalg.norm(positions(head, range(len(b.loops))) - positions(reference, reference_of), axis=1)
 head.name = name + '_Static'
 head['canonicalMapping'] = 'experimental-single-frontal-view, transferred from MakeupNeutral'
 head['canonicalUvLayer'] = 'MakeupCanonical'
