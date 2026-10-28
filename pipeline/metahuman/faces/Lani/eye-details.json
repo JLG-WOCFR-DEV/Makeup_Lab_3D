@@ -1,0 +1,23 @@
+{
+  "completed_at": "2026-10-28T07:48:56.958152+00:00",
+  "saved": true,
+  "source": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Lani/fbx-20261027_095949/Lani_Head.fbx",
+  "source_sha256": "83ae6f35b4b26b8fbaae9dd7a2afa81be0059b945794bd540ca16f777d3f8d4f",
+  "glb": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Lani/eye-details-20261028_074856/Lani_eye_details.glb",
+  "sha256": "e4577a14c507f07f1eb0d1ccd46be8e3683eb389497975ebcd074bf566754d84",
+  "bytes": 48132,
+  "published": "/Volumes/Dev/Code/Makeup_Lab_3D/apps/web-studio/public/assets/avatars/lani/eye-details.e4577a14c507.glb",
+  "surfaces": {
+    "eyeShell": {
+      "section": 5,
+      "triangles": 980,
+      "vertices": 560
+    },
+    "tearLine": {
+      "section": 7,
+      "triangles": 386,
+      "vertices": 276
+    }
+  },
+  "unreal_materials_exported": false
+}

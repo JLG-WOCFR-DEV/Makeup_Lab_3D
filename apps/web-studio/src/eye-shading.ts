@@ -26,9 +26,10 @@ export const EYE_SHADING = {
 
 /**
  * Wires eye-shading-v1 on one eye mesh. `frontAxis` is the optical axis in object space,
- * from the eyeball centre toward the UV centre (the pupil). `enabled` switches every term.
+ * from the eyeball centre toward the UV centre (the pupil). `enabled` switches every term. `fixedLid`
+ * false drops the static upper-lid shade, when eye-surround-v1 supplies the real lid occlusion.
  */
-export function applyEyeShading(material: THREE.MeshPhysicalNodeMaterial, { frontAxis, upV }: EyeFrame, enabled: THREE.Node<'float'>) {
+export function applyEyeShading(material: THREE.MeshPhysicalNodeMaterial, { frontAxis, upV }: EyeFrame, enabled: THREE.Node<'float'>, fixedLid = true) {
   const map = material.map;
   if (!map) return;
   const { corneaRadiusUV, irisDepth, corneaIndex, limbus, roughness, tearFilm, upperLid } = EYE_SHADING;
@@ -59,7 +60,7 @@ export function applyEyeShading(material: THREE.MeshPhysicalNodeMaterial, { fron
 
   const r = radius.div(corneaRadiusUV);
   const ring = smoothstep(limbus.inner, limbus.peak, r).mul(float(1).sub(smoothstep(limbus.peak, limbus.outer, r)));
-  const lid = smoothstep(upperLid.start, upperLid.end, centred.y.mul(upV)).mul(upperLid.shade);
+  const lid = fixedLid ? smoothstep(upperLid.start, upperLid.end, centred.y.mul(upV)).mul(upperLid.shade) : float(0);
   material.colorNode = base.mul(float(1).sub(ring.mul(limbus.strength).add(lid).min(1).mul(enabled)));
 
   material.normalNode = mix(normalView, axis, cornea.mul(enabled)).normalize();

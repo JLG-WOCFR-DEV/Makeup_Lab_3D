@@ -1,0 +1,23 @@
+{
+  "completed_at": "2026-10-28T07:48:55.483545+00:00",
+  "saved": true,
+  "source": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Aoi/fbx-20261027_095734/Aoi_Head.fbx",
+  "source_sha256": "551ec95ad1ac69670b15bcf6b63137365dd056a4db8ed0005da035f3e07f954a",
+  "glb": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Aoi/eye-details-20261028_074855/Aoi_eye_details.glb",
+  "sha256": "a2bf84653d4726179a0fb3c743b64e82c972905f217b921cb0a6ae5fa5aeb585",
+  "bytes": 48132,
+  "published": "/Volumes/Dev/Code/Makeup_Lab_3D/apps/web-studio/public/assets/avatars/aoi/eye-details.a2bf84653d47.glb",
+  "surfaces": {
+    "eyeShell": {
+      "section": 5,
+      "triangles": 980,
+      "vertices": 560
+    },
+    "tearLine": {
+      "section": 7,
+      "triangles": 386,
+      "vertices": 276
+    }
+  },
+  "unreal_materials_exported": false
+}

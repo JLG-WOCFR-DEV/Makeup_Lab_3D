@@ -1,89 +1,39 @@
 import * as THREE from 'three/webgpu';
 import { hasPickup, hasFlow } from '../../../packages/domain/src';
-import { float, smoothstep, texture, uniform, vec3 } from 'three/tsl';
+import { uniform } from 'three/tsl';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { ATLAS, createFlowLook, createStudyLook, filmLook, finiteBrushLook, pickupLook, setLookFlow, REGION_LABELS, type BrushMode, type BrushStroke, type CanonicalUV, type CosmeticProduct, type MakeupLook, type ToolCleanEvent } from '../../../packages/domain/src';
-import { buildMask, isMaskVersion, parseCanonicalOBJ, regionAt, regionGrid, regionPolygons, type CanonicalFace, type RegionGrid, type RegionMaskVersion } from '../../../packages/face-canonical/src/model';
-import { atlasMasks, type RegionGridSource } from '../../../packages/paint-engine/src/density';
+import { parseCanonicalOBJ, regionAt, type CanonicalFace } from '../../../packages/face-canonical/src/model';
+import { atlasMasks } from '../../../packages/paint-engine/src/density';
 import { PaintAtlas } from '../../../packages/paint-engine/src/atlas';
 import { brushCapacity } from '../../../packages/paint-engine/src/brush-transfer';
-import { FILM_HZ, advanceTimelineAsync, emptyMaterialTotals, sumMaterial, type MaterialTotals } from '../../../packages/paint-engine/src/film';
+import { FILM_HZ, advanceTimelineAsync, sumMaterial } from '../../../packages/paint-engine/src/film';
 import { flowEnabled, flowEvents } from '../../../packages/paint-engine/src/flow';
-import { probeCompute, type ComputeProbe } from './compute-probe';
+import { probeCompute } from './compute-probe';
 import { GPUPaintAtlas } from './gpu-paint';
 import { loadAvatarSurface, type AvatarId, type AvatarSurface } from './avatar-surface';
 import { validateCheckpoint } from '../../../packages/paint-engine/src/checkpoint';
 import { buildPaintLayout } from '../../../packages/paint-engine/src/layout';
 import type { MakeupProject, OpenedProject } from '../../../packages/project-io/src/archive';
-import type { HairStyleId } from './avatar-hair';
 import type { MetaHumanFaceId } from './metahuman-faces';
 import { HairMotionClock, hairMotionEnabled } from './hair-motion';
-import { HairDeepShadow, setHairTint, type HairShadingModel, type HairTint } from './hair-shading';
+import { HairDeepShadow, setHairTint } from './hair-shading';
 import { toolAmount } from '../../../packages/paint-engine/src/pickup';
 import { neutralFaceProfile, parseFaceProfile, type FaceProfile } from '../../../packages/domain/src/face-profile';
-import { lightingSettings, type LightingPreset, type ToneMappingId } from './lighting';
+import { lightingSettings } from './lighting';
 import { StudioLighting } from './studio-lighting';
+import { FaceProfileHistory } from './face-history';
+import { bindPaintMaterial } from './paint-material';
+import { yieldForReplay } from './replay-scheduler';
+import { FrameStats } from './frame-stats';
+import { RegionMasks, regionDebugPixels } from './region-masks';
+import { drawCpuAtlasPreview, drawGpuAtlasPreview } from './atlas-preview';
 import { allowedCoverage, easeHighlight } from './region-highlight';
 import { ReplayCheckpointCache, replaySuffix } from '../../../packages/paint-engine/src/replay-cache';
 import type { PigmentModel } from '../../../packages/paint-engine/src/optics';
 
-export type ViewMode = 'material' | 'regions' | 'uv' | 'wireframe';
-export type Tool = BrushMode | 'orbit';
-/** Last asynchronous replay of the journal: where it resumed and what it had to recompute. */
-/** adaptive = timer while visible (the GPU queue drains between chunks), posted task while hidden (no timer throttling). */
-export type ReplayScheduler = 'adaptive' | 'task' | 'timeout';
-export interface ReplayReport { reason: 'undo' | 'redo' | 'load'; fromBoundary: number; strokes: number; replayedStrokes: number; ticks: number; ms: number; captured: number }
-export interface StudioOptions { tool: Tool; productId: string; radius: number; pressure: number; before: boolean; view: ViewMode; lighting: LightingPreset; kelvin?: number; exposureEV?: number; toneMapping?: ToneMappingId; ambientOcclusion?: boolean; brushLoad?: number; flow?: number; hairStyle?: HairStyleId; hairMotion?: boolean; skinDetails?: boolean;
-  /** Optical composition only; default pigment-km-v1. Fields, gestures and projects are unchanged. */
-  pigmentModel?: PigmentModel;
-  /** skin-shading-v1 on the MetaHuman skin: scattering, dual lobe, pores, fuzz. Display only. */
-  skinShading?: boolean;
-  /** eye-shading-v1 on the MetaHuman eyes: refractive cornea, limbus, tear film. Display only. */
-  eyeShading?: boolean;
-  /** hair-shading-v1 (fibre BSDF, deep opacity shadows) or the historical cards. Display only. */
-  hairShading?: HairShadingModel;
-  /** Melanin preset of hair-shading-v1. Display only. */
-  hairTint?: HairTint;
-  /** MetaHuman face loaded with the MetaHuman avatar; outside the look and the project. */
-  metahumanFace?: MetaHumanFaceId }
-export interface StudioSnapshot {
-  ready: boolean; busy: boolean; error: string | null; backend: string; compute: ComputeProbe; region: string; uv: CanonicalUV | null;
-  strokes: number; canUndo: boolean; canRedo: boolean; fps: number; p95FrameMs: number; mass: number; triangles: number;
-  adapter: string; dpr: number; resolution: string; textureBytes: number; lastPaintMs: number;
-  lastComposeMs: number;
-  paintingBackend: 'CPU reference' | 'WebGPU compute';
-  gpuInspectionPending: boolean;
-  avatar: AvatarId; avatarBytes: number; metahumanFace: MetaHumanFaceId;
-  /** Requested style; hairShown is on screen until a pending load ends (hairLoading). */
-  hairStyle: HairStyleId; hairShown: HairStyleId; hairLoading: boolean; hairError: string | null; hairTriangles: number; hairMotionEnabled: boolean;
-  hairShading: HairShadingModel; hairTint: HairTint;
-  skinDetailsAvailable: boolean; skinDetailsEnabled: boolean; skinShadingAvailable: boolean; skinShadingEnabled: boolean; eyeShadingAvailable: boolean; eyeShadingEnabled: boolean;
-  brushReserve: number; brushCapacity: number;
-  simulationTick: number; simulationPlaying: boolean; materialTotals: MaterialTotals;
-  surfaceFlowEnabled: boolean;
-  blenderReserve: number; blenderRemoved: number;
-  faceProfile: FaceProfile; canUndoFace: boolean; canRedoFace: boolean;
-  /** Region under the pointer for the selected product, null outside the face or in rotation. */
-  hover: { label: string; allowed: boolean } | null;
-  /** Empty study with no redo: the kit can be replaced without losing anything. */
-  canChangeKit: boolean;
-}
-export const INITIAL_SNAPSHOT: StudioSnapshot = {
-  ready: false, busy: false, error: null, backend: 'Initialisation', compute: { status: 'unavailable', detail: 'Test en attente.' }, region: 'Survolez une joue', uv: null,
-  strokes: 0, canUndo: false, canRedo: false, fps: 0, p95FrameMs: 0, mass: 0, triangles: 898,
-  adapter: 'Non exposé', dpr: 1, resolution: '', textureBytes: 0, lastPaintMs: 0, lastComposeMs: 0, paintingBackend: 'CPU reference', gpuInspectionPending: false,
-  avatar: 'canonical', avatarBytes: 0, metahumanFace: 'makeup-neutral',
-  hairStyle: 'bob', hairShown: 'none', hairLoading: false, hairError: null, hairTriangles: 0, hairMotionEnabled: true,
-  hairShading: 'hair-shading-v1', hairTint: 'brown',
-  skinDetailsAvailable: false, skinDetailsEnabled: false, skinShadingAvailable: false, skinShadingEnabled: false, eyeShadingAvailable: false, eyeShadingEnabled: false,
-  brushReserve: .65, brushCapacity: .004,
-  simulationTick: 0, simulationPlaying: true, materialTotals: emptyMaterialTotals(),
-  surfaceFlowEnabled: true,
-  blenderReserve: 0, blenderRemoved: 0,
-  faceProfile: neutralFaceProfile(), canUndoFace: false, canRedoFace: false,
-  hover: null,
-  canChangeKit: true,
-};
+export * from './studio-types';
+import { INITIAL_SNAPSHOT, type ReplayReport, type ReplayScheduler, type StudioOptions, type StudioSnapshot } from './studio-types';
 
 export class Studio {
   private renderer!: THREE.WebGPURenderer;
@@ -115,7 +65,6 @@ export class Studio {
   private touchPointers = new Set<number>();
   private atlasCanvas: HTMLCanvasElement;
   private atlasImage = new ImageData(ATLAS.width, ATLAS.height);
-  private srgb = Uint8Array.from({ length: 256 }, (_, n) => { const v = n / 255; return Math.round(255 * (v <= .0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - .055)); });
   private options: StudioOptions;
   private look: MakeupLook = createFlowLook();
   private simulationPlaying = true;
@@ -124,10 +73,7 @@ export class Studio {
   private ioLocks = 0;
   private redoStack: (BrushStroke | ToolCleanEvent)[] = [];
   private replayCache = new ReplayCheckpointCache();
-  /** One immutable anatomical mask per mask version, built once on demand. */
-  private masks = new Map<RegionMaskVersion, Uint8Array>();
-  /** Regions at other resolutions (atlas-density-v1), keyed by version, region and resolution. */
-  private regionGrids = new Map<string, RegionGrid>();
+  private regions!: RegionMasks;
   private replayScheduler: ReplayScheduler = 'adaptive';
   private lastReplay: ReplayReport | null = null;
   private replayCaptureErrors = 0;
@@ -140,9 +86,7 @@ export class Studio {
   private dirty = true;
   private disposed = false;
   private observer: ResizeObserver;
-  private frameTimes: number[] = [];
-  private previousFrame = 0;
-  private lastReport = 0;
+  private frameStats = new FrameStats();
   private cursor = new THREE.Mesh(new THREE.RingGeometry(.92, 1, 48), new THREE.MeshBasicMaterial({ color: '#8b4056', depthTest: false, transparent: true, opacity: .9 }));
   private keyLight = new THREE.DirectionalLight('#fff4e8', 3);
   private lights = new THREE.Group();
@@ -152,9 +96,7 @@ export class Studio {
   private hairClock = new HairMotionClock();
   private reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   private faceProfile = neutralFaceProfile();
-  private faceUndo: FaceProfile[] = [];
-  private faceRedo: FaceProfile[] = [];
-  private faceEditStart: FaceProfile | null = null;
+  private faceHistory = new FaceProfileHistory();
 
   constructor(private host: HTMLDivElement, atlasCanvas: HTMLCanvasElement, options: StudioOptions, private onChange: (snapshot: StudioSnapshot) => void) {
     this.options = options; this.atlasCanvas = atlasCanvas;
@@ -173,8 +115,9 @@ export class Studio {
       const response = await fetch('/assets/canonical/canonical_face_model.obj');
       if (!response.ok) throw new Error(`Maillage indisponible (${response.status}).`);
       this.face = parseCanonicalOBJ(await response.text());
+      this.regions = new RegionMasks(this.face);
       if (this.disposed) return;
-      this.atlas = new PaintAtlas(ATLAS.width, this.maskFor(this.look), this.gridsFor(this.look));
+      this.atlas = new PaintAtlas(ATLAS.width, this.regions.mask(this.look), this.regions.gridsFor(this.look));
       this.atlas.configureSimulation(this.look);
       const forceWebGL = new URLSearchParams(location.search).get('backend') === 'webgl';
       this.renderer = new THREE.WebGPURenderer({ antialias: true, alpha: false, forceWebGL });
@@ -192,7 +135,7 @@ export class Studio {
       const compute = await probeCompute(this.renderer);
       if (this.disposed) { this.renderer.dispose(); return; }
       if (compute.status === 'passed' && new URLSearchParams(location.search).get('paint') !== 'cpu') {
-        this.gpu = new GPUPaintAtlas(this.renderer, ATLAS.width, this.atlas.mask, this.look, undefined, this.gridsFor(this.look));
+        this.gpu = new GPUPaintAtlas(this.renderer, ATLAS.width, this.atlas.mask, this.look, undefined, this.regions.gridsFor(this.look));
         await this.gpu.warmup();
         if (this.disposed) { this.gpu.dispose(); this.renderer.dispose(); return; }
         this.snapshot.paintingBackend = 'WebGPU compute';
@@ -205,7 +148,7 @@ export class Studio {
         this.surfaceTex = this.makeTexture(new Uint8Array(ATLAS.width * ATLAS.height * 4));
         this.transmitTex = this.makeTexture(new Uint8Array(ATLAS.width * ATLAS.height * 4).fill(255));
       }
-      this.debugTex = this.makeTexture(this.debugPixels('regions'));
+      this.debugTex = this.makeTexture(regionDebugPixels(this.atlas.mask, 'regions'));
       this.highlightTex = this.makeTexture(new Uint8Array(ATLAS.width * ATLAS.height * 4));
       this.updateHighlightMask();
       const avatar = new URLSearchParams(location.search).get('avatar') === 'metahuman' ? 'metahuman' : 'canonical';
@@ -282,31 +225,28 @@ export class Studio {
     if (!preview) this.commitFaceEdit();
     const previous = structuredClone(this.faceProfile);
     this.applyFaceProfile(profile);
-    if (preview) this.faceEditStart ??= previous;
-    else { this.faceUndo.push(previous); this.faceUndo = this.faceUndo.slice(-100); this.faceRedo = []; }
+    if (preview) this.faceHistory.preview(previous);
+    else this.faceHistory.record(previous);
     this.emitFaceHistory();
   }
   commitFaceEdit() {
-    if (this.faceEditStart && JSON.stringify(this.faceEditStart) !== JSON.stringify(this.faceProfile)) {
-      this.faceUndo.push(this.faceEditStart); this.faceUndo = this.faceUndo.slice(-100); this.faceRedo = [];
-    }
-    this.faceEditStart = null; this.emitFaceHistory();
+    this.faceHistory.commit(this.faceProfile); this.emitFaceHistory();
   }
   undoFace() {
     if (!this.snapshot.ready || this.ioLocks) return;
     this.finishStroke(); this.pointerId = null;
-    this.commitFaceEdit(); const previous = this.faceUndo.pop(); if (!previous) return;
-    this.faceRedo.push(structuredClone(this.faceProfile)); this.applyFaceProfile(previous); this.emitFaceHistory();
+    this.commitFaceEdit(); const previous = this.faceHistory.undo(this.faceProfile); if (!previous) return;
+    this.applyFaceProfile(previous); this.emitFaceHistory();
   }
   redoFace() {
     if (!this.snapshot.ready || this.ioLocks) return;
     this.finishStroke(); this.pointerId = null;
-    this.commitFaceEdit(); const next = this.faceRedo.pop(); if (!next) return;
-    this.faceUndo.push(structuredClone(this.faceProfile)); this.applyFaceProfile(next); this.emitFaceHistory();
+    this.commitFaceEdit(); const next = this.faceHistory.redo(this.faceProfile); if (!next) return;
+    this.applyFaceProfile(next); this.emitFaceHistory();
   }
   private emitFaceHistory() {
-    this.snapshot.canUndoFace = this.faceUndo.length > 0 || this.faceEditStart !== null;
-    this.snapshot.canRedoFace = this.faceRedo.length > 0;
+    this.snapshot.canUndoFace = this.faceHistory.canUndo;
+    this.snapshot.canRedoFace = this.faceHistory.canRedo;
     if (this.snapshot.ready) this.emit();
   }
   private updateHair() {
@@ -343,29 +283,9 @@ export class Studio {
     this.surface.setSkinShading(this.options.skinShading ?? true);
     this.surface.setEyeShading(this.options.eyeShading ?? true);
     this.updateHairShading();
-    const coordinates = this.surface.coordinates;
-    const nativeSkin = this.surface.id === 'metahuman';
-    const nodes = this.gpu?.surfaceNodes(coordinates, nativeSkin ? this.surface.nativeColor : undefined, nativeSkin ? this.surface.nativeRoughness : undefined);
-    const color = this.gpu ? nodes!.color : nativeSkin
-      // Film over native skin: offset + transmittance·skin / (1 − reflectance·skin), the denominator only for pigment-km-v1.
-      ? texture(this.colorTex, coordinates).rgb.add(texture(this.transmitTex, coordinates).rgb.mul(this.surface.nativeColor)
-        .div(float(1).sub(texture(this.colorTex, coordinates).rgb.mul(this.surface.nativeColor).mul(this.overlayKM))))
-      : texture(this.colorTex, coordinates).rgb;
-    this.mesh.material.colorNode = this.options.view === 'regions' || this.options.view === 'uv'
-      ? texture(this.debugTex, coordinates).rgb : color;
-    this.mesh.material.roughnessNode = nodes?.roughness ?? (nativeSkin
-      ? texture(this.surfaceTex, coordinates).g.add(this.surface.nativeRoughness.mul(texture(this.surfaceTex, coordinates).b))
-      : texture(this.surfaceTex, coordinates).g);
-    this.mesh.material.clearcoatNode = nodes?.clearcoat ?? texture(this.surfaceTex, coordinates).r;
-    // skin-shading-v1 reads the makeup over the skin: GPU nodes, or the alpha channels of the CPU overlay.
-    if (nativeSkin) this.surface.setMakeupInfluence(nodes ? { poreFill: nodes.skin.x, powder: nodes.skin.y, cover: nodes.skin.z }
-      : { poreFill: texture(this.surfaceTex, coordinates).a, powder: texture(this.transmitTex, coordinates).a, cover: texture(this.colorTex, coordinates).a });
-    // Soft ring at the boundary of the allowed regions, faint fill inside; display only.
-    const coverage = texture(this.highlightTex, coordinates).r;
-    const ring = float(1).sub(coverage.sub(.5).abs().mul(2)).clamp(0, 1).pow(3);
-    this.mesh.material.emissiveNode = vec3(1, .42, .6).mul(ring.mul(.32).add(smoothstep(.5, 1, coverage).mul(.05))).mul(this.highlightStrength);
-    this.mesh.material.wireframe = this.options.view === 'wireframe';
-    this.mesh.material.needsUpdate = true;
+    bindPaintMaterial(this.mesh.material, this.surface, { gpu: this.gpu, view: this.options.view,
+      colorTex: this.colorTex, surfaceTex: this.surfaceTex, transmitTex: this.transmitTex, debugTex: this.debugTex, highlightTex: this.highlightTex,
+      overlayKM: this.overlayKM, highlightStrength: this.highlightStrength });
   }
   /** Same look on another surface; for the MetaHuman, `metahumanFace` picks the face. */
   async switchAvatar(id: AvatarId, metahumanFace: MetaHumanFaceId = this.options.metahumanFace ?? 'makeup-neutral') {
@@ -385,15 +305,6 @@ export class Studio {
       if (!this.disposed) { this.snapshot.ready = true; this.emit(); }
     }
   }
-  private debugPixels(view: 'regions' | 'uv') {
-    const bytes = new Uint8Array(ATLAS.width * ATLAS.height * 4);
-    const palette = [[.55, .55, .52], [.19, .42, .53], [.55, .3, .22], [.5, .18, .27], [.63, .3, .38], [.36, .3, .55], [.48, .36, .62], [.66, .6, .5]];
-    for (let y = 0; y < ATLAS.height; y++) for (let x = 0; x < ATLAS.width; x++) {
-      const i = y * ATLAS.width + x, c = view === 'uv' ? [x / ATLAS.width, 1 - y / ATLAS.height, ((x >> 6) + (y >> 6)) % 2 ? .25 : .65] : palette[this.atlas.mask[i]!]!;
-      bytes.set([Math.round(c[0]! * 255), Math.round(c[1]! * 255), Math.round(c[2]! * 255), 255], i * 4);
-    }
-    return bytes;
-  }
   private bindEvents() {
     const canvas = this.renderer.domElement;
     const listen = <K extends keyof HTMLElementEventMap>(name: K, fn: (event: HTMLElementEventMap[K]) => void) => {
@@ -411,7 +322,7 @@ export class Studio {
     listen('pointermove', e => {
       const hit = this.hit(e.clientX, e.clientY);
       this.snapshot.uv = hit ? this.surface.canonicalUV(hit) : null;
-      const region = this.snapshot.uv ? regionAt(this.face, this.snapshot.uv, this.maskVersion(this.look)) : null;
+      const region = this.snapshot.uv ? regionAt(this.face, this.snapshot.uv, this.regions.version(this.look)) : null;
       this.snapshot.region = region ? REGION_LABELS[region] : 'Hors des zones maquillables';
       const painting = this.options.tool !== 'orbit' && !this.temporaryOrbit;
       this.hovering = !!hit && painting;
@@ -439,7 +350,7 @@ export class Studio {
   private paintPointer(e: PointerEvent) {
     const hit = this.hit(e.clientX, e.clientY);
     const uv = hit ? this.surface.canonicalUV(hit) : null;
-    const region = uv ? regionAt(this.face, uv, this.maskVersion(this.look)) : null;
+    const region = uv ? regionAt(this.face, uv, this.regions.version(this.look)) : null;
     const product = this.look.products.find(p => p.id === this.options.productId);
     const layer = this.look.layers.find(l => l.productId === product?.id && l.region === region);
     if (!uv || !region || !product || !layer || !product.allowedRegions.includes(region)) { this.finishStroke(); return; }
@@ -505,45 +416,12 @@ export class Studio {
     (this.transmitTex.image.data as Uint8Array).set(composed.transmit); this.transmitTex.needsUpdate = true;
     this.overlayKM.value = this.pigmentModel() === 'pigment-km-v1' ? 1 : 0;
     (this.surfaceTex.image.data as Uint8Array).set(composed.surface); this.surfaceTex.needsUpdate = true;
-    const { data } = this.atlasImage;
-    // Atlas preview displays linear color through a simple sRGB transfer, independently of studio lighting.
-    for (let i = 0; i < data.length; i += 4) {
-      for (let c = 0; c < 3; c++) {
-        const preview = composed.color[i + c]! + (overlay ? .32 * composed.transmit[i + c]! : 0);
-        data[i + c] = this.srgb[Math.min(255, Math.round(preview))]!;
-      }
-      data[i + 3] = this.atlas.mask[i / 4] ? 255 : 35;
-    }
-    const context = this.atlasCanvas.getContext('2d');
-    if (context) {
-      context.putImageData(this.atlasImage, 0, 0);
-      context.lineWidth = 3; context.strokeStyle = '#8b4056';
-      for (const [, poly] of regionPolygons(this.face, this.maskVersion(this.look))) {
-        context.beginPath(); poly.forEach((p, i) => { if (i) context.lineTo(p.u * ATLAS.width, (1 - p.v) * ATLAS.height); else context.moveTo(p.u * ATLAS.width, (1 - p.v) * ATLAS.height); });
-        context.closePath(); context.stroke();
-      }
-    }
+    drawCpuAtlasPreview(this.atlasCanvas, this.atlasImage, composed, this.atlas.mask, overlay, this.face, this.regions.version(this.look));
     this.snapshot.strokes = this.look.strokes.length; this.snapshot.canUndo = this.hasHistory(); this.snapshot.canRedo = !!this.redoStack.length;
     this.snapshot.mass = this.atlas.mass(); this.snapshot.materialTotals = this.atlas.materialTotals();
     this.snapshot.textureBytes = ATLAS.width * ATLAS.height * (8 + this.atlas.fields.size * 4 + this.atlas.materialFields.size * 16) + this.atlas.workspaceBytes + this.atlas.brushFields.size * 32;
     this.snapshot.lastComposeMs = performance.now() - started;
     this.dirty = false; this.emit();
-  }
-  private drawGPUPreview(pixels: Uint8Array, size: number) {
-    const small = document.createElement('canvas'); small.width = small.height = size;
-    const context = small.getContext('2d'); if (!context) return;
-    const bytes = new Uint8ClampedArray(pixels.length);
-    for (let i = 0; i < bytes.length; i += 4) {
-      bytes[i] = this.srgb[pixels[i]!]!; bytes[i + 1] = this.srgb[pixels[i + 1]!]!; bytes[i + 2] = this.srgb[pixels[i + 2]!]!; bytes[i + 3] = pixels[i + 3]!;
-    }
-    context.putImageData(new ImageData(bytes, size, size), 0, 0);
-    const target = this.atlasCanvas.getContext('2d'); if (!target) return;
-    target.clearRect(0, 0, ATLAS.width, ATLAS.height); target.drawImage(small, 0, 0, ATLAS.width, ATLAS.height);
-    target.lineWidth = 3; target.strokeStyle = '#8b4056';
-    for (const [, poly] of regionPolygons(this.face, this.maskVersion(this.look))) {
-      target.beginPath(); poly.forEach((p, i) => { if (i) target.lineTo(p.u * ATLAS.width, (1 - p.v) * ATLAS.height); else target.moveTo(p.u * ATLAS.width, (1 - p.v) * ATLAS.height); });
-      target.closePath(); target.stroke();
-    }
   }
   private inspectGPU(force = false) {
     const gpu = this.gpu;
@@ -561,7 +439,7 @@ export class Studio {
       this.snapshot.materialTotals = sumMaterial(materials, ATLAS.width);
       this.inspectedTools = tools;
       this.snapshot.mass = total / (ATLAS.width * ATLAS.height) + this.snapshot.materialTotals.pigment + this.snapshot.materialTotals.binder + this.snapshot.materialTotals.vehicle;
-      this.drawGPUPreview(pixels, gpu.previewSize); this.inspectedRevision = revision;
+      drawGpuAtlasPreview(this.atlasCanvas, pixels, gpu.previewSize, this.face, this.regions.version(this.look)); this.inspectedRevision = revision;
     }).catch(error => {
       if (!this.disposed && this.gpu === gpu && !this.snapshot.error) this.fail(error instanceof Error ? error.message : String(error));
     }).finally(() => {
@@ -581,22 +459,13 @@ export class Studio {
       this.surface.animateHair(this.hairClock.step(time, this.snapshot.hairMotionEnabled && !document.hidden && this.surface.hairTriangles > 0));
       if (this.dirty) this.refresh();
       const highlight = this.options.view === 'material' && !this.options.before && this.hovering ? this.pointerId === null ? 1 : .45 : 0;
-      this.highlightStrength.value = easeHighlight(this.highlightStrength.value, highlight, this.previousFrame ? time - this.previousFrame : 0);
+      this.highlightStrength.value = easeHighlight(this.highlightStrength.value, highlight, this.frameStats.elapsed(time));
       this.controls.update(); this.renderHairShadow(); this.lighting!.render();
       // A change made during the readback throttle window must still be inspected later.
       // In particular, undo/redo can change the GPU without generating another pointer event.
       this.inspectGPU();
-      if (this.previousFrame && !document.hidden) {
-        const dt = time - this.previousFrame;
-        if (dt > 0 && dt < 1000) { this.frameTimes.push(dt); if (this.frameTimes.length > 240) this.frameTimes.shift(); }
-      }
-      this.previousFrame = time;
-      if (time - this.lastReport > 750 && this.frameTimes.length > 10) {
-        const sorted = [...this.frameTimes].sort((a, b) => a - b);
-        this.snapshot.fps = 1000 / sorted[Math.floor(sorted.length * .5)]!;
-        this.snapshot.p95FrameMs = sorted[Math.floor(sorted.length * .95)]!;
-        this.lastReport = time; this.emit();
-      }
+      const report = this.frameStats.record(time, document.hidden);
+      if (report) { Object.assign(this.snapshot, report); this.emit(); }
     } catch (error) { this.fail(error instanceof Error ? error.message : String(error)); }
   }
   setOptions(options: StudioOptions) {
@@ -617,7 +486,7 @@ export class Studio {
     this.mesh.material.wireframe = options.view === 'wireframe';
     if (changedView) {
       if (options.view === 'regions' || options.view === 'uv') {
-        (this.debugTex.image.data as Uint8Array).set(this.debugPixels(options.view)); this.debugTex.needsUpdate = true;
+        (this.debugTex.image.data as Uint8Array).set(regionDebugPixels(this.atlas.mask, options.view)); this.debugTex.needsUpdate = true;
       }
       this.connectPaintMaterial();
     }
@@ -738,39 +607,19 @@ export class Studio {
     this.adoptMask(this.look);
     if (this.gpu) {
       const previous = this.gpu;
-      this.gpu = new GPUPaintAtlas(this.renderer, ATLAS.width, this.atlas.mask, this.look, undefined, this.gridsFor(this.look)); previous.dispose();
+      this.gpu = new GPUPaintAtlas(this.renderer, ATLAS.width, this.atlas.mask, this.look, undefined, this.regions.gridsFor(this.look)); previous.dispose();
       this.connectPaintMaterial();
     }
     this.replayPaint(); this.dirty = true;
   }
-  private maskVersion(look: MakeupLook): RegionMaskVersion {
-    return isMaskVersion(look.atlas.regionMaskVersion) ? look.atlas.regionMaskVersion : 'p0-polygons-v1';
-  }
-  /** The immutable anatomical mask of a look's version (p0-polygons-v1 or p1-regions-v2). */
-  private maskFor(look: MakeupLook) {
-    const version = this.maskVersion(look);
-    let mask = this.masks.get(version);
-    if (!mask) { mask = buildMask(this.face, ATLAS.width, version); this.masks.set(version, mask); }
-    return mask;
-  }
-  /** Region grids of a look's mask version at any resolution, built once each. */
-  private gridsFor(look: MakeupLook): RegionGridSource {
-    const version = this.maskVersion(look);
-    return (region, resolution) => {
-      const key = `${version}|${region}|${resolution}`;
-      let grid = this.regionGrids.get(key);
-      if (!grid) { grid = regionGrid(this.face, version, region, resolution); this.regionGrids.set(key, grid); }
-      return grid;
-    };
-  }
   /** Moves the CPU atlas, the zone highlight and the region view to the mask of the shown look. */
   private adoptMask(look: MakeupLook) {
-    const mask = this.maskFor(look);
-    if (this.atlas.mask !== mask) this.atlas = new PaintAtlas(ATLAS.width, mask, this.gridsFor(look));
+    const mask = this.regions.mask(look);
+    if (this.atlas.mask !== mask) this.atlas = new PaintAtlas(ATLAS.width, mask, this.regions.gridsFor(look));
     this.atlas.configureSimulation(look);
     this.highlightKey = ''; this.updateHighlightMask();
     if (this.debugTex && (this.options.view === 'regions' || this.options.view === 'uv')) {
-      (this.debugTex.image.data as Uint8Array).set(this.debugPixels(this.options.view)); this.debugTex.needsUpdate = true;
+      (this.debugTex.image.data as Uint8Array).set(regionDebugPixels(this.atlas.mask, this.options.view)); this.debugTex.needsUpdate = true;
     }
   }
   /** True when nothing would be lost by replacing the look: no gesture, clean or redo action. */
@@ -789,20 +638,7 @@ export class Studio {
     await this.load(look);
     this.updateHighlightMask(); this.emit();
   }
-  /**
-   * Yields to input and rendering between bounded replay chunks. While visible, a timer leaves
-   * the GPU time to drain: posted tasks saturated its queue and stretched frames to 83 ms.
-   * While hidden there is no frame to protect, and a posted task avoids timer throttling.
-   */
-  private yieldPhysics = () => {
-    const task = this.replayScheduler === 'task' || this.replayScheduler === 'adaptive' && document.visibilityState === 'hidden';
-    if (!task) return new Promise<void>(resolve => setTimeout(resolve, 0));
-    return new Promise<void>(resolve => {
-      const channel = new MessageChannel();
-      channel.port1.onmessage = () => { channel.port1.close(); resolve(); };
-      channel.port2.postMessage(null);
-    });
-  };
+  private yieldPhysics = () => yieldForReplay(this.replayScheduler);
   /**
    * Rebuilds the fields of a v0.4/v0.5 journal in a replacement engine. Resumes from the furthest
    * exact boundary checkpoint, then replays only the suffix; the result has the bits of a full replay.
@@ -812,9 +648,9 @@ export class Studio {
     const fromTick = start.entry?.tick ?? 0;
     let replacement: GPUPaintAtlas | null = null;
     try {
-      const mask = this.maskFor(look);
-      replacement = this.gpu ? new GPUPaintAtlas(this.renderer, ATLAS.width, mask, start.prefix ?? look, start.entry?.checkpoint, this.gridsFor(look)) : null;
-      const cpu = replacement ? null : new PaintAtlas(ATLAS.width, mask, this.gridsFor(look)), target = replacement ?? cpu!;
+      const mask = this.regions.mask(look);
+      replacement = this.gpu ? new GPUPaintAtlas(this.renderer, ATLAS.width, mask, start.prefix ?? look, start.entry?.checkpoint, this.regions.gridsFor(look)) : null;
+      const cpu = replacement ? null : new PaintAtlas(ATLAS.width, mask, this.regions.gridsFor(look)), target = replacement ?? cpu!;
       if (replacement) await replacement.warmup();
       else if (start.entry) cpu!.restoreCheckpoint(start.prefix!, start.entry.checkpoint);
       const { captured, failures } = await replaySuffix(look, this.replayCache, start, target,
@@ -863,11 +699,11 @@ export class Studio {
       const { checkpoint, look } = project;
       if (!checkpoint) { await this.load(look); if (profile) this.applyFaceProfile(profile); return; }
       const { sha256 } = await import('../../../packages/project-io/src/archive');
-      const mask = this.maskFor(look);
+      const mask = this.regions.mask(look);
       if (project.maskSha256 !== await sha256(mask)) throw new Error('Ce checkpoint utilise un autre masque anatomique.');
-      validateCheckpoint(checkpoint, look, buildPaintLayout(ATLAS.width, mask, look.layers, atlasMasks(look, ATLAS.width, mask, this.gridsFor(look)).density));
+      validateCheckpoint(checkpoint, look, buildPaintLayout(ATLAS.width, mask, look.layers, atlasMasks(look, ATLAS.width, mask, this.regions.gridsFor(look)).density));
       // Build and warm the replacement before releasing the current resources.
-      const replacement = this.gpu ? new GPUPaintAtlas(this.renderer, ATLAS.width, mask, look, checkpoint, this.gridsFor(look)) : null;
+      const replacement = this.gpu ? new GPUPaintAtlas(this.renderer, ATLAS.width, mask, look, checkpoint, this.regions.gridsFor(look)) : null;
       if (replacement) {
         try { await replacement.warmup(); } catch (error) { replacement.dispose(); throw error; }
       }
@@ -876,7 +712,7 @@ export class Studio {
       if (replacement) { const previous = this.gpu; this.gpu = replacement; this.inspectedTools = new Float32Array(); this.gpuRevision++; this.connectPaintMaterial(); previous?.dispose(); this.adoptMask(look); }
       else { this.adoptMask(look); this.atlas.restoreCheckpoint(look, checkpoint); }
       this.look = structuredClone(look); this.redoStack = []; this.replayCache.clear(); this.simulationPlaying = false; this.simulationRemainder = 0;
-      this.faceUndo = []; this.faceRedo = []; this.faceEditStart = null; this.emitFaceHistory();
+      this.faceHistory.reset(); this.emitFaceHistory();
       this.dirty = true; this.emit();
     });
   }
@@ -953,7 +789,7 @@ export class Studio {
     faceShapeBytes: this.surface?.shapeBytes ?? 0,
     replay: { last: this.lastReplay, cacheEntries: this.replayCache.size, cacheBytes: this.replayCache.bytes, cacheBudget: this.replayCache.budgetBytes,
       cacheEvictions: this.replayCache.evictions, captureErrors: this.replayCaptureErrors, scheduler: this.replayScheduler },
-    date: new Date().toISOString(), browser: navigator.userAgent, three: THREE.REVISION, atlas: ATLAS, frameTimesMs: [...this.frameTimes], gpuCells: this.gpu?.layout.count ?? null, cpuPaintFields: (this.atlas?.fields.size ?? 0) + (this.atlas?.materialFields.size ?? 0) * 4, measures: this.gpu ? 'lastPaintMs = préparation et soumission CPU, pas durée GPU. Composition du visage sur GPU ; aperçu et quantité relus à cadence limitée.' : 'FPS et durées de frames via requestAnimationFrame ; lastPaintMs = CPU avant composition, pas latence écran.' }; }
+    date: new Date().toISOString(), browser: navigator.userAgent, three: THREE.REVISION, atlas: ATLAS, frameTimesMs: [...this.frameStats.times], gpuCells: this.gpu?.layout.count ?? null, cpuPaintFields: (this.atlas?.fields.size ?? 0) + (this.atlas?.materialFields.size ?? 0) * 4, measures: this.gpu ? 'lastPaintMs = préparation et soumission CPU, pas durée GPU. Composition du visage sur GPU ; aperçu et quantité relus à cadence limitée.' : 'FPS et durées de frames via requestAnimationFrame ; lastPaintMs = CPU avant composition, pas latence écran.' }; }
   screenPoint(uv: CanonicalUV) {
     const point = this.surface.worldPoint(uv); if (!point) return null;
     const projected = point.project(this.camera), rect = this.renderer.domElement.getBoundingClientRect();

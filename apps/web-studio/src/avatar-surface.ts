@@ -7,6 +7,7 @@ import { FaceShape } from './face-shape';
 import { neutralFaceProfile, parseFaceProfile, type FaceProfile } from '../../../packages/domain/src/face-profile';
 import { SkinNodeMaterial, applySkinShading, type MakeupSkinInfluence } from './skin-shading';
 import { applyEyeShading, eyeFrame } from './eye-shading';
+import { EYE_SURROUND_SURFACES, applyEyeSurround, type EyeSurroundSurface } from './eye-surround';
 import type { HairShadingModel } from './hair-shading';
 import { faceDirectory, type MetaHumanFaceId } from './metahuman-faces';
 import { parseFaceHairFit } from './face-hair-fit';
@@ -45,6 +46,8 @@ export class AvatarSurface {
   private eyeShading = uniform(1);
   /** eye-shading-v1 on the MetaHuman eyes (refractive cornea, limbus, tear film). */
   readonly eyeShadingAvailable: boolean;
+  /** eye-surround-v1: Epic's occlusion shell and tear line, loaded beside the head. */
+  readonly eyeSurroundAvailable: boolean = false;
   readonly skinDetailsAvailable: boolean;
   /** skin-shading-v1 needs the Epic normal and SRMF textures (fuzz in alpha). */
   readonly skinShadingAvailable: boolean;
@@ -63,10 +66,18 @@ export class AvatarSurface {
     }
     this.skinShadingAvailable = this.skinDetailsAvailable && skinMaterial instanceof SkinNodeMaterial;
     let eyes = 0;
+    const surround: [THREE.Mesh, EyeSurroundSurface][] = [];
+    if (id === 'metahuman') root.traverse(object => {
+      const mesh = object as THREE.Mesh, kind = mesh.isMesh ? (mesh.material as THREE.Material).userData.makeupSurface : null;
+      if (EYE_SURROUND_SURFACES.includes(kind)) surround.push([mesh, kind]);
+    });
+    // eye-surround-v1 replaces the static upper-lid shade of eye-shading-v1 with the occlusion shell.
+    this.eyeSurroundAvailable = surround.length === EYE_SURROUND_SURFACES.length;
+    for (const [mesh, kind] of surround) applyEyeSurround(mesh, kind, this.eyeShading, root);
     if (id === 'metahuman') root.traverse(object => {
       const mesh = object as THREE.Mesh;
       if (!mesh.isMesh || (mesh.material as THREE.Material).userData.makeupSurface !== 'eyes' || !(mesh.material as THREE.MeshPhysicalNodeMaterial).map) return;
-      applyEyeShading(mesh.material as THREE.MeshPhysicalNodeMaterial, eyeFrame(mesh), this.eyeShading); eyes++;
+      applyEyeShading(mesh.material as THREE.MeshPhysicalNodeMaterial, eyeFrame(mesh), this.eyeShading, !this.eyeSurroundAvailable); eyes++;
     });
     this.eyeShadingAvailable = eyes > 0;
     this.setMakeupInfluence(null);
@@ -122,7 +133,7 @@ export class AvatarSurface {
       this.root.updateMatrixWorld(true);
       this.root.traverse(object => {
         const mesh = object as THREE.Mesh;
-        if (!mesh.isMesh || mesh !== this.paintMesh && !['eyes', 'teeth'].includes((mesh.material as THREE.Material).userData.makeupSurface)) return;
+        if (!mesh.isMesh || mesh !== this.paintMesh && !['eyes', 'teeth', ...EYE_SURROUND_SURFACES].includes((mesh.material as THREE.Material).userData.makeupSurface)) return;
         meshes.push(mesh);
       });
       this.shape = new FaceShape(this.root, meshes, id => {
@@ -230,7 +241,8 @@ export async function loadAvatarSurface(id: AvatarId, face: CanonicalFace, hairS
   if (!response.ok) throw new Error(`Avatar MetaHuman indisponible (${response.status}).`);
   const manifest: { schemaVersion: number; geometry: string; sha256: string; bytes: number; canonicalUvSet: number; canonicalV: string; canonicalAtlas: string;
     skinTextures?: boolean; textureBytes?: number; textures?: Record<string, { file: string; colorSpace: string; uvSet: number }>;
-    skinDetail?: { model: string; normalScale: number[]; uvSet: number; specularChannel: string; specularF0Scale: number } } = await response.json();
+    skinDetail?: { model: string; normalScale: number[]; uvSet: number; specularChannel: string; specularF0Scale: number };
+    eyeDetails?: { file: string; bytes: number; model: string } } = await response.json();
   if (manifest.schemaVersion !== 1 || !/^[\w.-]+\.glb$/.test(manifest.geometry) || manifest.canonicalUvSet !== 1 ||
       manifest.canonicalV !== 'one-minus-gltf-v' || manifest.canonicalAtlas !== 'mediapipe-canonical-468') throw new Error('Manifest MetaHuman incompatible.');
   if (manifest.skinDetail && (manifest.skinDetail.model !== 'epic-skin-detail-v1' || manifest.skinDetail.uvSet !== 0 ||
@@ -279,6 +291,21 @@ export async function loadAvatarSurface(id: AvatarId, face: CanonicalFace, hairS
     });
     if (!skin) throw new Error('Le GLB ne contient pas la peau attendue.');
     const paintMesh: THREE.Mesh = skin;
+    // eye-surround-v1: Epic's eyeshell and eyeEdge, exported with the head transform beside the skin GLB.
+    let eyeDetailBytes = 0;
+    if (manifest.eyeDetails) {
+      if (manifest.eyeDetails.model !== 'eye-surround-v1' || !/^[\w.-]+\.glb$/.test(manifest.eyeDetails.file)) throw new Error('Détails des yeux incompatibles.');
+      const details = (await new GLTFLoader().loadAsync(directory + manifest.eyeDetails.file)).scene;
+      const parts: THREE.Mesh[] = [];
+      details.traverse(object => { if ((object as THREE.Mesh).isMesh) parts.push(object as THREE.Mesh); });
+      const kinds = parts.map(mesh => (mesh.material as THREE.Material).userData.makeupSurface).sort().join();
+      if (kinds !== [...EYE_SURROUND_SURFACES].sort().join()) {
+        details.traverse(object => { const mesh = object as THREE.Mesh; if (mesh.isMesh) { mesh.geometry.dispose(); (mesh.material as THREE.Material).dispose(); } });
+        throw new Error('Détails des yeux incomplets.');
+      }
+      scene.add(...details.children);
+      eyeDetailBytes = manifest.eyeDetails.bytes;
+    }
     // Normalize the visible face to the existing studio scale, independent of bust size.
     scene.updateMatrixWorld(true);
     const bounds = new THREE.Box3();
@@ -300,7 +327,7 @@ export async function loadAvatarSurface(id: AvatarId, face: CanonicalFace, hairS
       fit = parseFaceHairFit(await response.json(), manifest.sha256);
     }
     const hairLibrary = new HairLibrary(await loadHairManifest(), undefined, undefined, fit);
-    const surface = new AvatarSurface(id, scene, paintMesh, face, manifest.bytes + (manifest.textureBytes ?? 0), [...textures.values()], hairLibrary);
+    const surface = new AvatarSurface(id, scene, paintMesh, face, manifest.bytes + (manifest.textureBytes ?? 0) + eyeDetailBytes, [...textures.values()], hairLibrary);
     surface.metahumanFace = metahumanFace;
     // A failed preload leaves the avatar usable; the error is shown by the hair selector.
     await surface.setHair(hairLibrary.has(hairStyle) ? hairStyle : 'none');

@@ -136,7 +136,7 @@
 
 - Lire `benchmarks/2026-10-26-yeux-rapport.md`. `eye-shading-v1` (`apps/web-studio/src/eye-shading.ts`) : cornée réfractive (n = 1,376, iris ≈ 2,5 mm sous l’apex), iris éclairé comme un disque plat, anneau limbique, film lacrymal en clearcoat, occlusion fixe de la paupière supérieure. Réglage de rendu `eyeShading` (DialKit « Yeux · Cornée et larmes »), mémorisé sous `makeup-lab.eye-shading.v1`.
 - Le décalage de l’iris est calculé en espace vue avec la jacobienne écran des UV : ne pas revenir à `parallaxDirection` (la base tangentielle de l’œil Epic ne suit pas ses UV). Axe optique et sens haut viennent de `eyeFrame()` sur le maillage.
-- Ménisque, caroncule, ombre portée réelle des paupières et occlusion de la bouche restent à faire.
+- `eye-surround-v1` (`eye-surround.ts`, lire `benchmarks/2026-10-28-vague-2-fin-rapport.md`) : sections Epic eyeshell (5) et eyeEdge (7) exportées par `prepare-eye-details.py` dans `eye-details.<hash>.glb`, hors du GLB de peau. Coque = ombre depuis son bord (2,8 mm, plus forte sous la paupière supérieure) ; bande humide = reflets seuls (diffus noir, mélange additif). Quand elles sont chargées, `eye-shading-v1` abandonne son ombre fixe de paupière. Elles suivent la morphologie et n’interceptent pas le pinceau. Cils (section 6) et occlusion de la bouche restent à faire.
 
 ## Régions courantes
 
@@ -165,3 +165,8 @@
 - UV1 est transféré depuis MakeupNeutral (`transfer-canonical-mapping.py`) en appariant chaque coin par slot et UV0, jamais par indice : l’export glTF peut séparer des sommets et trianguler ou ordonner autrement les mêmes quads (Lani). L’ensemble des points UV0 doit être identique ; un triangle n’est maquillable que si ses trois sommets sont projetés. Ne pas refaire une projection MediaPipe par visage sans nouveau contrat de look.
 - Les coiffures restent ajustées à MakeupNeutral. `face-hair-fit-v1` (`hair-fit.json`, `face-hair-fit.ts`) : similitude du crâne neutre vers le visage et écart radial résiduel, appliqués au chargement après les morph targets de flexion ; les bornes sont élargies, pas recalculées. `hair-motion.ts` garde le profil neutre.
 - Les jobs `portly temp` relèvent de la limite mémoire globale (6 Go), pas de celle du projet. L’export DCC dépasse cette limite : avec l’accord de l’utilisateur, il est lancé directement, borné à 30 min ; ne pas modifier les limites Portly.
+
+## Architecture du studio
+
+- `studio.ts` orchestre ; la logique autonome vit dans des modules (`studio-types`, `region-masks`, `atlas-preview`, `face-history`, `paint-material`, `replay-scheduler`, `frame-stats`). `studio.ts` réexporte les types : importer depuis `./studio` reste valable. Nouvelle logique sans état du studio : la mettre dans un module plutôt que dans la classe.
+- `window.__makeupLab` (dev) expose le `Studio`. Quand le panneau du navigateur intégré est masqué, l’instantané n’est rafraîchi qu’à la frame : lire `exportLook()` pour compter les gestes. `screenshot()` peut rendre l’image déjà affichée quand la boucle tourne : comparer l’écran après quelques images.

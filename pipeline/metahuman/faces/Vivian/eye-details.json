@@ -1,0 +1,23 @@
+{
+  "completed_at": "2026-10-28T07:48:53.690221+00:00",
+  "saved": true,
+  "source": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Vivian/fbx-20261027_095532/Vivian_Head.fbx",
+  "source_sha256": "fb67848610d5ff4c6f6e40a04fc56ff07acf33716f27b7408ff657a678c1f739",
+  "glb": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Vivian/eye-details-20261028_074853/Vivian_eye_details.glb",
+  "sha256": "149d3696e2bea07a020c1f23bc5a5a36c21192f5f3fec2d0611fc5e8f079e07f",
+  "bytes": 48136,
+  "published": "/Volumes/Dev/Code/Makeup_Lab_3D/apps/web-studio/public/assets/avatars/vivian/eye-details.149d3696e2be.glb",
+  "surfaces": {
+    "eyeShell": {
+      "section": 5,
+      "triangles": 980,
+      "vertices": 560
+    },
+    "tearLine": {
+      "section": 7,
+      "triangles": 386,
+      "vertices": 276
+    }
+  },
+  "unreal_materials_exported": false
+}

@@ -81,3 +81,7 @@ Chaîne, via Portly, avec `--character <Nom>` :
 4. `prepare-web-avatar.py <Nom>` et `prepare-web-skin.py <Nom>` publient dans `apps/web-studio/public/assets/avatars/<nom>/`. La convention de normale est héritée de MakeupNeutral (même topologie, même export des tangentes).
 5. `node scripts/prepare-face-hair-fit.mjs <nom>` écrit `hair-fit.json` (`face-hair-fit-v1`) : similitude du crâne neutre vers le visage (Umeyama, même topologie) et écart radial résiduel des crânes sur la grille de `hair-profile.json`. Les coiffures restent ajustées à MakeupNeutral ; le studio les déplace au chargement.
 6. `render-face-thumbnails.py -- <racine> <id> …` rend les vignettes de la galerie (sans cheveux, matériaux Blender simplifiés).
+
+## Détails des yeux — 28 octobre 2026
+
+`scripts/prepare-eye-details.py -- <racine> [Nom]` exporte les sections auxiliaires 5 (eyeshell, 980 triangles) et 7 (eyeEdge, 386 triangles) de la tête LOD0 depuis le FBX de `geometry-export.json`, avec la transformation de la tête, dans `eye-details.<hash>.glb`. Le manifeste de l’avatar reçoit `eyeDetails` et le rapport `eye-details.json`. Le GLB de peau et le mapping canonique ne changent pas. Les sections sont identifiées par leurs rendus isolés ; leurs matériaux Unreal ne sont pas exportés.

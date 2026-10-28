@@ -1,0 +1,23 @@
+{
+  "completed_at": "2026-10-28T07:48:58.262266+00:00",
+  "saved": true,
+  "source": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Zuri/fbx-20261026_213510/Zuri_Head.fbx",
+  "source_sha256": "4f683e69f032ea5862b648dcac5bdd74854ad9de3b0ed5cb19734db70a2f371b",
+  "glb": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Zuri/eye-details-20261028_074858/Zuri_eye_details.glb",
+  "sha256": "fcbba8195a8636026f345e26b817b4d6415bf1ac97588ba2fc87e69f749c7bc0",
+  "bytes": 48132,
+  "published": "/Volumes/Dev/Code/Makeup_Lab_3D/apps/web-studio/public/assets/avatars/zuri/eye-details.fcbba8195a86.glb",
+  "surfaces": {
+    "eyeShell": {
+      "section": 5,
+      "triangles": 980,
+      "vertices": 560
+    },
+    "tearLine": {
+      "section": 7,
+      "triangles": 386,
+      "vertices": 276
+    }
+  },
+  "unreal_materials_exported": false
+}

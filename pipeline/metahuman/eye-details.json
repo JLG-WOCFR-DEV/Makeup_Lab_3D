@@ -1,0 +1,23 @@
+{
+  "completed_at": "2026-10-28T07:48:52.056777+00:00",
+  "saved": true,
+  "source": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/fbx-20261024_000143/MakeupNeutral_Head.fbx",
+  "source_sha256": "05b000754a893d5baf2e79cc5309143090223fe10373f149ca831c7534c516f7",
+  "glb": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/eye-details-20261028_074851/MakeupNeutral_eye_details.glb",
+  "sha256": "3bdb75d4cbfae22781d0898144f4e1eeaf1e3cfe493a81dce58ea9b669b59b40",
+  "bytes": 48172,
+  "published": "/Volumes/Dev/Code/Makeup_Lab_3D/apps/web-studio/public/assets/avatars/makeup-neutral/eye-details.3bdb75d4cbfa.glb",
+  "surfaces": {
+    "eyeShell": {
+      "section": 5,
+      "triangles": 980,
+      "vertices": 560
+    },
+    "tearLine": {
+      "section": 7,
+      "triangles": 386,
+      "vertices": 276
+    }
+  },
+  "unreal_materials_exported": false
+}
