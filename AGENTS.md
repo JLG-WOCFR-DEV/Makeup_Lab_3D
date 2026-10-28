@@ -150,6 +150,7 @@
 - Lire `benchmarks/2026-10-26-densite-rapport.md`. `atlas-density-v1` (`packages/paint-engine/src/density.ts`) : lèvres et paupières à 2048, joues à 1024, teint à 512. MakeupLook v0.7 (`DensityLook`, `atlasDensity`) ; `createStudyLook()` crée une v0.7 dès que la trousse touche paupières ou teint, la trousse par défaut reste v0.4. Au plus `MAX_SKIN_PRODUCTS` = 3 produits de teint.
 - Chaque calque a une grille (`LayerGrid`) : l’atlas entier pour tout look antérieur (indices et bits inchangés), sa tuile à sa résolution sinon. Les solveurs prennent la grille en dernier paramètre facultatif (`pickupStamp`, `FiniteBrushPlan`, `flowGrid`) ; ne pas casser l’équivalence au bit près des formats historiques.
 - GPU : le tampon `cells` (code de région par cellule) remplace la texture de masque dans les noyaux ; la composition lit un calque dense avec un décalage de 1e-3 cellule, comme `PaintAtlas.cellReader`. `scripts/density-qualification.html` exige GPU = CPU (champs à 1e-5, composition et peau à 2/255).
+- Diagnostics GPU (lire `benchmarks/2026-10-28-b2-rapport.md`) : intégrer les tampons relus par `sumMaterialTiles()` / `sumScalarTiles()` avec `gpu.layout`, jamais en divisant par la seule aire de l’atlas ; une disposition uniforme garde les bits historiques.
 - Les masques et grilles se construisent par lignes (`classifyCells`), à l’identique du test point par point ; ne pas revenir au test par texel (3,4 s pour le masque v2).
 
 ## Cheveux courants

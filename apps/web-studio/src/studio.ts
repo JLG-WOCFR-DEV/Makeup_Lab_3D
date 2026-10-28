@@ -7,7 +7,7 @@ import { parseCanonicalOBJ, regionAt, type CanonicalFace } from '../../../packag
 import { atlasMasks } from '../../../packages/paint-engine/src/density';
 import { PaintAtlas } from '../../../packages/paint-engine/src/atlas';
 import { brushCapacity } from '../../../packages/paint-engine/src/brush-transfer';
-import { FILM_HZ, advanceTimelineAsync, sumMaterial } from '../../../packages/paint-engine/src/film';
+import { FILM_HZ, advanceTimelineAsync, sumMaterialTiles, sumScalarTiles } from '../../../packages/paint-engine/src/film';
 import { flowEnabled, flowEvents } from '../../../packages/paint-engine/src/flow';
 import { probeCompute } from './compute-probe';
 import { GPUPaintAtlas } from './gpu-paint';
@@ -432,14 +432,11 @@ export class Studio {
     this.inspectionPending = true; this.snapshot.gpuInspectionPending = true; this.lastInspection = performance.now();
     void Promise.all([gpu.readback(), gpu.preview(), gpu.readbackMaterial(), gpu.readbackTools()]).then(([values, pixels, materials, tools]) => {
       if (this.disposed || this.gpu !== gpu) return;
-      let total = 0;
-      for (let i = 0; i < values.length; i++) {
-        if (!Number.isFinite(values[i]) || values[i]! < -1e-8) throw new Error('État de peinture GPU invalide.');
-        total += values[i]!;
-      }
-      this.snapshot.materialTotals = sumMaterial(materials, ATLAS.width);
+      // Tiles of atlas-density-v1 have their own resolution: integrate each at its cell area.
+      const scalar = sumScalarTiles(values, gpu.layout);
+      this.snapshot.materialTotals = sumMaterialTiles(materials, gpu.layout);
       this.inspectedTools = tools;
-      this.snapshot.mass = total / (ATLAS.width * ATLAS.height) + this.snapshot.materialTotals.pigment + this.snapshot.materialTotals.binder + this.snapshot.materialTotals.vehicle;
+      this.snapshot.mass = scalar + this.snapshot.materialTotals.pigment + this.snapshot.materialTotals.binder + this.snapshot.materialTotals.vehicle;
       drawGpuAtlasPreview(this.atlasCanvas, pixels, gpu.previewSize, this.face, this.regions.version(this.look)); this.inspectedRevision = revision;
     }).catch(error => {
       if (!this.disposed && this.gpu === gpu && !this.snapshot.error) this.fail(error instanceof Error ? error.message : String(error));

@@ -1,6 +1,7 @@
 import type { CosmeticProduct, MakeupLook, BrushStroke, MakeupLayer, FlowEvent, ToolCleanEvent } from '../../domain/src';
 import { hasPickup, hasFlow } from '../../domain/src';
 import { strokeStamps, type Stamp } from './stamps';
+import { tileResolution, type PaintLayout } from './layout';
 
 export const FILM_HZ = 30;
 export interface MaterialTotals { pigment: number; binder: number; vehicle: number; released: number }
@@ -113,4 +114,42 @@ export function sumMaterial(data: Float32Array, size: number): MaterialTotals {
   for (const key of Object.keys(result) as (keyof MaterialTotals)[]) result[key] /= size * size;
   result.released = Math.max(0, result.released);
   return result;
+}
+/** True when every tile lives at the atlas resolution: the historical whole-buffer arithmetic applies. */
+const uniformLayout = (layout: PaintLayout) => layout.tiles.every(tile => tile.resolution === undefined);
+/**
+ * Normalized UV integrals of a GPU material buffer (atlas-density-v1): cells are grouped by tile resolution and
+ * each group is divided by its cell count, as `PaintAtlas.materialTotals()`. A uniform layout keeps `sumMaterial`.
+ */
+export function sumMaterialTiles(data: Float32Array, layout: PaintLayout): MaterialTotals {
+  if (uniformLayout(layout)) return sumMaterial(data, layout.size);
+  const groups = new Map<number, MaterialTotals>();
+  for (const tile of layout.tiles) {
+    const resolution = tileResolution(tile, layout.size), group = groups.get(resolution) ?? emptyMaterialTotals(); groups.set(resolution, group);
+    for (let i = tile.offset * 4, end = (tile.offset + tile.width * tile.height) * 4; i < end; i += 4) {
+      for (let c = 0; c < 4; c++) if (!Number.isFinite(data[i + c]) || data[i + c]! < -1e-8) throw new Error('Champ matière invalide.');
+      group.pigment += data[i]!; group.binder += data[i + 1]!; group.vehicle += data[i + 2]!; group.released += data[i + 3]! - data[i + 2]!;
+    }
+  }
+  const result = emptyMaterialTotals();
+  for (const [resolution, group] of groups) for (const key of Object.keys(result) as (keyof MaterialTotals)[]) result[key] += group[key] / (resolution * resolution);
+  result.released = Math.max(0, result.released);
+  return result;
+}
+/** Normalized UV integral of a GPU scalar buffer, grouped by tile resolution like `sumMaterialTiles`. */
+export function sumScalarTiles(data: Float32Array, layout: PaintLayout): number {
+  const valid = (value: number | undefined) => { if (!Number.isFinite(value) || value! < -1e-8) throw new Error('État de peinture GPU invalide.'); return value!; };
+  if (uniformLayout(layout)) {
+    let total = 0; for (let i = 0; i < data.length; i++) total += valid(data[i]);
+    return total / (layout.size * layout.size);
+  }
+  const groups = new Map<number, number>();
+  for (const tile of layout.tiles) {
+    const resolution = tileResolution(tile, layout.size);
+    let sum = groups.get(resolution) ?? 0;
+    for (let i = tile.offset, end = tile.offset + tile.width * tile.height; i < end; i++) sum += valid(data[i]);
+    groups.set(resolution, sum);
+  }
+  let total = 0; for (const [resolution, sum] of groups) total += sum / (resolution * resolution);
+  return total;
 }

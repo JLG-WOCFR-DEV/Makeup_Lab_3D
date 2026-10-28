@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<title>Recette B2 — diagnostics de l’atlas adaptatif</title>
+<style>body{font:15px system-ui;margin:24px;background:#f5f3ef;color:#242424}#stage{width:640px;height:480px}pre{white-space:pre-wrap}</style>
+<h1>Recette B2 — diagnostics de l’atlas adaptatif</h1>
+<p>Études synthétiques sur une instance jetable, WebGPU compute. Aucun accès à IndexedDB ou aux préférences enregistrées.</p>
+<div id="stage"></div><canvas id="atlas" width="1024" height="1024" hidden></canvas>
+<pre id="report">Vérification en cours…</pre>
+<script type="module">
+import { Studio } from '../apps/web-studio/src/studio.ts';
+import { CATALOG, createStudyLook, kitFrom, parseLook, setLookFlow } from '../packages/domain/src/index.ts';
+import { parseCanonicalOBJ, landmarkUV } from '../packages/face-canonical/src/model.ts';
+import { PaintAtlas } from '../packages/paint-engine/src/atlas.ts';
+import { replayFilmTimelineAsync, sumMaterial } from '../packages/paint-engine/src/film.ts';
+import { pickupFixture } from './pickup-qualification.ts';
+const report = { date: new Date().toISOString(), harness: 'scripts/b2-proof.html', input: 'Études synthétiques ; aucun stockage', tolerances: { restoredCPU: 1e-6, replayedCPU: 1e-3 }, results: [] };
+const show = () => document.getElementById('report').textContent = JSON.stringify(report, null, 2);
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+const studio = new Studio(document.getElementById('stage'), document.getElementById('atlas'), {
+  tool: 'deposit', productId: 'blush-rose', radius: .025, pressure: .6, before: false, view: 'material', lighting: 'softbox', hairStyle: 'none', hairMotion: false,
+}, () => {});
+const KEYS = ['pigment', 'binder', 'vehicle', 'released'];
+const relative = (a, b) => b === 0 ? Math.abs(a) : Math.abs(a / b - 1);
+const totalsError = (a, b) => Math.max(...KEYS.map(key => relative(a[key], b[key])));
+/** Readback of the shown study, forced: the harness also runs while the browser pane is hidden (no animation frame). */
+async function inspected() {
+  for (let i = 0; i < 200 && studio.diagnostics().gpuInspectionPending; i++) { studio.inspectGPU(true); await sleep(50); }
+  const diag = studio.diagnostics(); if (diag.gpuInspectionPending) throw Error('Relecture GPU non terminée.');
+  return diag;
+}
+try {
+  await studio.init();
+  const initial = studio.diagnostics();
+  if (!initial.ready || initial.error) throw Error(initial.error || 'Studio indisponible');
+  if (initial.paintingBackend !== 'WebGPU compute') throw Error('Cette recette exige la peinture WebGPU compute.');
+  report.environment = { backend: initial.backend, painting: initial.paintingBackend, adapter: initial.adapter, browser: initial.browser, resolution: initial.resolution, dpr: initial.dpr };
+  const face = parseCanonicalOBJ(await (await fetch('/assets/canonical/canonical_face_model.obj')).text());
+  const centroid = ids => ids.map(id => landmarkUV(face, id)).reduce((a, p) => ({ u: a.u + p.u / ids.length, v: a.v + p.v / ids.length }), { u: 0, v: 0 });
+  const AT = { faceSkin: landmarkUV(face, 151), upperLip: centroid([0, 37, 267, 13]), rightEyelid: centroid([159, 158, 52, 65]), rightCheek: centroid([117, 101, 205, 187, 147, 123]) };
+  const LAYER = { faceSkin: 'fond-teint-caramel-faceSkin', upperLip: 'lipstick-carmin-upperLip', rightEyelid: 'fard-prune-rightEyelid', rightCheek: 'blush-rose-rightCheek' };
+  const stroke = (region, i) => ({ id: `b2-${region}`, layerId: LAYER[region], mode: 'deposit', radiusUV: .012, load: .65, seed: 41 + i, applicator: 'precision-tip',
+    material: { model: 'surface-film-v1' }, transfer: { model: 'finite-brush-v1', flow: 1 }, samples: [{ uv: AT[region], pressure: .7, tMs: 0, angleRad: 0, simulationTick: 0 }] });
+  const cases = [['upperLip'], ['faceSkin'], ['rightEyelid'], ['faceSkin', 'rightEyelid', 'upperLip', 'rightCheek']].map(regions => {
+    const look = setLookFlow(createStudyLook(kitFrom(CATALOG, ['fond-teint-caramel', 'fard-prune', 'lipstick-carmin', 'blush-rose'])), false);
+    look.strokes.push(...regions.map(stroke));
+    return { id: 'density-' + regions.join('+'), look: parseLook(JSON.stringify(look)) };
+  });
+  cases.push({ id: 'uniform-pickupFixture', look: pickupFixture() });
+
+  for (const { id, look } of cases) {
+    await studio.load(look);
+    const diag = await inspected(), project = await studio.captureProject(), cp = project.checkpoint;
+    const resolutions = [...new Set(cp.layout.tiles.map(tile => tile.resolution ?? cp.layout.size))].sort((a, b) => a - b);
+    const mask = studio.regions.mask(look), grids = studio.regions.gridsFor(look);
+    // Same field values, integrated by PaintAtlas: the GPU diagnostic must follow its arithmetic.
+    const restored = new PaintAtlas(1024, mask, grids); restored.restoreCheckpoint(look, cp);
+    // Independent CPU solver replay of the journal.
+    const replayed = new PaintAtlas(1024, mask, grids); replayed.configureSimulation(look); await replayFilmTimelineAsync(look, replayed, async () => {});
+    let scalar = 0; for (const value of cp.scalar) scalar += value;
+    const historical = sumMaterial(cp.material, cp.layout.size), historicalMass = scalar / cp.layout.size ** 2 + historical.pigment + historical.binder + historical.vehicle;
+    const errors = {
+      restoredMass: relative(diag.mass, restored.mass()), restoredTotals: totalsError(diag.materialTotals, restored.materialTotals()),
+      replayedMass: relative(diag.mass, replayed.mass()), replayedTotals: totalsError(diag.materialTotals, replayed.materialTotals()),
+    };
+    const uniform = resolutions.length === 1 && resolutions[0] === cp.layout.size;
+    const checks = {
+      nonzero: diag.mass > 0,
+      matchesRestoredCPU: errors.restoredMass <= 1e-6 && errors.restoredTotals <= 1e-6,
+      matchesReplayedCPU: errors.replayedMass <= 1e-3 && errors.replayedTotals <= 1e-3,
+      ...(uniform ? { historicalBits: Object.is(diag.mass, historicalMass) && KEYS.every(key => Object.is(diag.materialTotals[key], historical[key])) } : {}),
+    };
+    report.results.push({ id, schemaVersion: look.schemaVersion, resolutions, pass: Object.values(checks).every(Boolean), checks, errors,
+      reportedMass: diag.mass, cpuMass: restored.mass(), formerFormulaRatio: historicalMass / restored.mass() });
+    show();
+  }
+  report.completed = true;
+  report.pass = report.results.every(result => result.pass);
+} catch (error) { report.completed = false; report.error = String(error && error.stack || error); }
+finally { show(); studio.dispose(); }
+</script>
+</html>

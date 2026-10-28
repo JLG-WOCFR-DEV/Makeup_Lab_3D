@@ -1,0 +1,142 @@
+{
+  "date": "2026-10-28T09:53:02.987Z",
+  "harness": "scripts/b2-proof.html",
+  "input": "Études synthétiques ; aucun stockage",
+  "tolerances": {
+    "restoredCPU": 1e-06,
+    "replayedCPU": 0.001
+  },
+  "results": [
+    {
+      "id": "density-upperLip",
+      "schemaVersion": "0.7.0",
+      "resolutions": [
+        512,
+        1024,
+        2048
+      ],
+      "pass": true,
+      "checks": {
+        "nonzero": true,
+        "matchesRestoredCPU": true,
+        "matchesReplayedCPU": true
+      },
+      "errors": {
+        "restoredMass": 0,
+        "restoredTotals": 0,
+        "replayedMass": 3.391844639599739e-07,
+        "replayedTotals": 3.74907506928146e-07
+      },
+      "reportedMass": 1.8982253801140547e-05,
+      "cpuMass": 1.8982253801140547e-05,
+      "formerFormulaRatio": 4
+    },
+    {
+      "id": "density-faceSkin",
+      "schemaVersion": "0.7.0",
+      "resolutions": [
+        512,
+        1024,
+        2048
+      ],
+      "pass": true,
+      "checks": {
+        "nonzero": true,
+        "matchesRestoredCPU": true,
+        "matchesReplayedCPU": true
+      },
+      "errors": {
+        "restoredMass": 0,
+        "restoredTotals": 0,
+        "replayedMass": 6.432253907284746e-08,
+        "replayedTotals": 7.574212035343919e-08
+      },
+      "reportedMass": 1.5244250717083574e-05,
+      "cpuMass": 1.5244250717083574e-05,
+      "formerFormulaRatio": 0.25
+    },
+    {
+      "id": "density-rightEyelid",
+      "schemaVersion": "0.7.0",
+      "resolutions": [
+        512,
+        1024,
+        2048
+      ],
+      "pass": true,
+      "checks": {
+        "nonzero": true,
+        "matchesRestoredCPU": true,
+        "matchesReplayedCPU": true
+      },
+      "errors": {
+        "restoredMass": 2.220446049250313e-16,
+        "restoredTotals": 0,
+        "replayedMass": 4.758074267918744e-08,
+        "replayedTotals": 5.808310410415629e-08
+      },
+      "reportedMass": 7.000400456998695e-06,
+      "cpuMass": 7.000400456998693e-06,
+      "formerFormulaRatio": 4.000000000000001
+    },
+    {
+      "id": "density-faceSkin+rightEyelid+upperLip+rightCheek",
+      "schemaVersion": "0.7.0",
+      "resolutions": [
+        512,
+        1024,
+        2048
+      ],
+      "pass": true,
+      "checks": {
+        "nonzero": true,
+        "matchesRestoredCPU": true,
+        "matchesReplayedCPU": true
+      },
+      "errors": {
+        "restoredMass": 0,
+        "restoredTotals": 1.1102230246251565e-16,
+        "replayedMass": 1.4963599126449623e-07,
+        "replayedTotals": 1.9674848228401487e-07
+      },
+      "reportedMass": 4.754239409186492e-05,
+      "cpuMass": 4.754239409186492e-05,
+      "formerFormulaRatio": 2.399297409865317
+    },
+    {
+      "id": "uniform-pickupFixture",
+      "schemaVersion": "0.5.0",
+      "resolutions": [
+        1024
+      ],
+      "pass": true,
+      "checks": {
+        "nonzero": true,
+        "matchesRestoredCPU": true,
+        "matchesReplayedCPU": true,
+        "historicalBits": true
+      },
+      "errors": {
+        "restoredMass": 3.3306690738754696e-16,
+        "restoredTotals": 0,
+        "replayedMass": 4.8987624845509004e-08,
+        "replayedTotals": 4.009874023935822e-07
+      },
+      "reportedMass": 0.0003868382311412461,
+      "cpuMass": 0.0003868382311412462,
+      "formerFormulaRatio": 0.9999999999999997
+    }
+  ],
+  "environment": {
+    "backend": "WebGPU",
+    "painting": "WebGPU compute",
+    "adapter": "apple · metal-3",
+    "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Claude/3.6556.2 Chrome/152.0.7977.167 Safari/537.36",
+    "resolution": "640 × 480",
+    "dpr": 1
+  },
+  "completed": true,
+  "pass": true,
+  "branch": "fiabilite-b1-b3",
+  "baseCommit": "2e086ee"
+}
