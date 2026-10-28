@@ -6,6 +6,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { AvatarSurface } from '../apps/web-studio/src/avatar-surface';
 import { AvatarHair, HAIR_STYLES, HairLibrary, type CardStyle, type HairManifest } from '../apps/web-studio/src/avatar-hair';
 import { parseCanonicalOBJ, regionAt } from '../packages/face-canonical/src/model';
+import { sameBits } from './same-bits';
 
 describe('Surface MetaHuman réelle et atlas canonique', () => {
   let surface: AvatarSurface, face: ReturnType<typeof parseCanonicalOBJ>, eyes: THREE.Object3D;
@@ -105,7 +106,7 @@ describe('Surface MetaHuman réelle et atlas canonique', () => {
     await surface.setHair('none');
     expect(surface.hairTriangles).toBe(0);
     expect(surface.triangles).toBe(59426);
-    expect(surface.paintMesh.geometry.getAttribute('uv').array).toEqual(uv0);
-    expect(surface.paintMesh.geometry.getAttribute('uv1').array).toEqual(uv1);
+    expect(sameBits(surface.paintMesh.geometry.getAttribute('uv').array, uv0), 'uv').toBe(true);
+    expect(sameBits(surface.paintMesh.geometry.getAttribute('uv1').array, uv1), 'uv1').toBe(true);
   });
 });

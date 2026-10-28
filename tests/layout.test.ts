@@ -8,14 +8,18 @@ const face = parseCanonicalOBJ(readFileSync('apps/web-studio/public/assets/canon
 it('stocke chaque texel maquillé sans collision entre les calques et conserve les coordonnées canoniques', () => {
   const size = 128, mask = buildMask(face, size), look = createLook(), layout = buildPaintLayout(size, mask, look.layers);
   const seen = new Set<number>(), data = new Float32Array(layout.count);
+  // Counted per tile, then asserted once: a per-texel `expect` made this test take seconds.
   for (const tile of layout.tiles) {
     const code = REGION_IDS.indexOf(look.layers.find(l => l.id === tile.id)!.region) + 1;
+    let missing = 0, collisions = 0, wrong = 0;
     for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) if (mask[y * size + x] === code) {
       const index = tileIndex(tile, x, y);
-      expect(index).not.toBeNull(); expect(seen.has(index!)).toBe(false); seen.add(index!); data[index!] = code;
+      if (index === null) { missing++; continue; }
+      if (seen.has(index)) collisions++; seen.add(index); data[index] = code;
     }
     const full = unpackLayer(layout, data, tile.id);
-    for (let i = 0; i < full.length; i++) expect(full[i]).toBe(mask[i] === code ? code : 0);
+    for (let i = 0; i < full.length; i++) if (!Object.is(full[i], mask[i] === code ? code : 0)) wrong++;
+    expect({ tile: tile.id, missing, collisions, wrong }).toEqual({ tile: tile.id, missing: 0, collisions: 0, wrong: 0 });
   }
   expect(layout.count).toBeLessThan(size * size * look.layers.length * .15);
 });

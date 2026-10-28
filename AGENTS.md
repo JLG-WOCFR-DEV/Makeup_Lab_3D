@@ -81,6 +81,8 @@
 - Les tests de navigateur isolés n’écrivent pas IndexedDB. Pour un parcours de pointeur pendant des modifications concurrentes, construire le harness avec `scripts/build-pickup-ui-proof.mjs` et le servir statiquement via un serveur temporaire Portly lié à 127.0.0.1. Servir le bundle par Vite dev le transforme de nouveau et réintroduit React Refresh ; le build de bibliothèque définit explicitement `process.env.NODE_ENV` à production. Arrêter le serveur de preuve après usage.
 - Les tests complets peuvent utiliser `npm test -- --maxWorkers=1` quand plusieurs projets sollicitent le Mac ; ne pas masquer les échecs en augmentant les timeouts. React Doctor se lance maintenant en mode local `--no-score --json --no-parallel` : l’envoi à son API de score a été refusé par l’auto-review. Les deux alertes de chargement séquentiel des coiffures sont intentionnelles pour borner la mémoire, et restent visibles.
 
+- Tests rapides (lire `benchmarks/2026-10-28-tests-react-rapport.md`) : comparer les grands tableaux typés avec `sameBits()` (`tests/same-bits.ts`), jamais `toEqual`, et calculer les écarts sur la boucle avant une seule assertion plutôt qu’un `expect` par sommet ou texel.
+
 ## Morphologie courante
 
 - Lire `FACE_SHAPE_MODEL.md` et `benchmarks/2026-10-24-face-rapport.md`. `local-face-shape-v1` est une déformation locale symétrique du modèle statique, pas une nouvelle identité DNA ou un rig Epic. Garder les coefficients versionnés.

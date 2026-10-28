@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Brush, CircleHelp, Eye, Focus, Hand, Maximize2, Minimize2, Paintbrush, Redo2, RotateCcw, Sparkles, Undo2, X } from 'lucide-react';
 import { CATALOG, PRODUCTS, kitFrom } from '../../../packages/domain/src';
 import { INITIAL_SNAPSHOT, Studio, type StudioOptions, type StudioSnapshot, type Tool } from './studio';
@@ -152,7 +152,9 @@ export default function App() {
     setNotice(error ? `${error} Le visage précédent et votre étude sont conservés.` : `Même étude sur ${metaHumanFaceLabel(face)}. Correspondance expérimentale.`);
   };
   const ready = snapshot.interactive;
-  latest.current = { options, products, ready, viewAngle };
+  // Synced after each commit, never during render (a render can be replayed or dropped); the radius and view
+  // shortcuts also advance it themselves when key repeat outruns React.
+  useLayoutEffect(() => { latest.current = { options, products, ready, viewAngle }; }, [options, products, ready, viewAngle]);
   const showView = (angle: ViewAngle) => { studio.current?.view(angle); setViewAngle(angle); };
   const toolNotice = snapshot.brushReserve === 0 && options.tool === 'deposit' ? 'Pinceau vide. Utilisez Recharger pour continuer.' : notice;
   const layers = studio.current?.getLayers() ?? [];
