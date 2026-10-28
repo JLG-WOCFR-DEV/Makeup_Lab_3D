@@ -29,7 +29,8 @@ export interface StudioOptions { tool: Tool; productId: string; radius: number; 
   /** MetaHuman face loaded with the MetaHuman avatar; outside the look and the project. */
   metahumanFace?: MetaHumanFaceId }
 export interface StudioSnapshot {
-  ready: boolean; busy: boolean; error: string | null; backend: string; compute: ComputeProbe; region: string; uv: CanonicalUV | null;
+  /** `ready && !busy && !error`: the look may change. After a GPU loss only the gesture export stays available. */
+  ready: boolean; busy: boolean; error: string | null; interactive: boolean; backend: string; compute: ComputeProbe; region: string; uv: CanonicalUV | null;
   strokes: number; canUndo: boolean; canRedo: boolean; fps: number; p95FrameMs: number; mass: number; triangles: number;
   adapter: string; dpr: number; resolution: string; textureBytes: number; lastPaintMs: number;
   lastComposeMs: number;
@@ -51,7 +52,7 @@ export interface StudioSnapshot {
   canChangeKit: boolean;
 }
 export const INITIAL_SNAPSHOT: StudioSnapshot = {
-  ready: false, busy: false, error: null, backend: 'Initialisation', compute: { status: 'unavailable', detail: 'Test en attente.' }, region: 'Survolez une joue', uv: null,
+  ready: false, busy: false, error: null, interactive: false, backend: 'Initialisation', compute: { status: 'unavailable', detail: 'Test en attente.' }, region: 'Survolez une joue', uv: null,
   strokes: 0, canUndo: false, canRedo: false, fps: 0, p95FrameMs: 0, mass: 0, triangles: 898,
   adapter: 'Non exposé', dpr: 1, resolution: '', textureBytes: 0, lastPaintMs: 0, lastComposeMs: 0, paintingBackend: 'CPU reference', gpuInspectionPending: false,
   avatar: 'canonical', avatarBytes: 0, metahumanFace: 'makeup-neutral',

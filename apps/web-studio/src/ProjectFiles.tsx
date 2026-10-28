@@ -33,6 +33,7 @@ export function ProjectFiles({ studio, ready, canExportJSON, notice, onLoaded }:
   const importFile = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]; event.target.value = ''; if (!file || !studio.current) return;
     const instance = studio.current;
+    if (!instance.canMutate()) { notice(`Import impossible : ${instance.refusal()}`); return; }
     try {
       await instance.withProjectIO(async () => {
         const { openProject, MAX_PROJECT_BYTES } = await import('../../../packages/project-io/src/archive');

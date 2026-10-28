@@ -1,0 +1,48 @@
+[portly] starting: npm test -- tests/face-shape.test.ts --maxWorkers=1  (cwd: /Volumes/Dev/Code/Makeup_Lab_3D)
+
+> makeup-lab-3d@0.1.0 test
+> vitest run tests/face-shape.test.ts --maxWorkers=1
+
+
+ RUN  v5.0.5 /Volumes/Dev/Code/Makeup_Lab_3D
+
+ ❯ tests/face-shape.test.ts (17 tests | 8 failed) 89001ms
+   ❯ Morphologie locale sur le vrai MetaHuman (17)
+     × Largeur de la mâchoire : modification sans dérive et retour exact aux attributs importés 5659ms
+     × Taille des yeux : modification sans dérive et retour exact aux attributs importés 5147ms
+     × Écartement des yeux : modification sans dérive et retour exact aux attributs importés 6139ms
+     × Inclinaison des yeux : modification sans dérive et retour exact aux attributs importés 10435ms
+     × Largeur du nez : modification sans dérive et retour exact aux attributs importés 10815ms
+     × Longueur du nez : modification sans dérive et retour exact aux attributs importés 13277ms
+     × Largeur de la bouche : modification sans dérive et retour exact aux attributs importés 13339ms
+     × Volume des lèvres : modification sans dérive et retour exact aux attributs importés 8821ms
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ Failed Tests 8 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/face-shape.test.ts > Morphologie locale sur le vrai MetaHuman > Largeur de la mâchoire : modification sans dérive et retour exact aux attributs importés
+ FAIL  tests/face-shape.test.ts > Morphologie locale sur le vrai MetaHuman > Taille des yeux : modification sans dérive et retour exact aux attributs importés
+ FAIL  tests/face-shape.test.ts > Morphologie locale sur le vrai MetaHuman > Écartement des yeux : modification sans dérive et retour exact aux attributs importés
+ FAIL  tests/face-shape.test.ts > Morphologie locale sur le vrai MetaHuman > Inclinaison des yeux : modification sans dérive et retour exact aux attributs importés
+ FAIL  tests/face-shape.test.ts > Morphologie locale sur le vrai MetaHuman > Largeur du nez : modification sans dérive et retour exact aux attributs importés
+ FAIL  tests/face-shape.test.ts > Morphologie locale sur le vrai MetaHuman > Longueur du nez : modification sans dérive et retour exact aux attributs importés
+ FAIL  tests/face-shape.test.ts > Morphologie locale sur le vrai MetaHuman > Largeur de la bouche : modification sans dérive et retour exact aux attributs importés
+ FAIL  tests/face-shape.test.ts > Morphologie locale sur le vrai MetaHuman > Volume des lèvres : modification sans dérive et retour exact aux attributs importés
+Error: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ tests/face-shape.test.ts:41:25
+     39|     expect(() => parseFaceProfile({ model: 'other', parameters: neutralFacePro…
+     40|   });
+     41|   it.each(FACE_CONTROLS)('$label : modification sans dérive et retour exact au…
+       |                         ^
+     42|       set(id, .75);
+     43|       const result = surface.paintMesh.geometry.getAttribute('position').array;
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/8]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  8 failed | 9 passed (17)
+   Start at  10:05:43
+   Duration  89.80s (tests 100%)
+
+⠙[portly] process exited (1)

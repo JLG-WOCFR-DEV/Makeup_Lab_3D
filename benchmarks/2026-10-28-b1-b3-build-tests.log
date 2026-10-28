@@ -1,0 +1,14 @@
+# Branche fiabilite-b1-b3, base 4084a86 — 2026-10-28
+## npm test -- --maxWorkers=1 (Portly tmp_c6726118)
+ Test Files  26 passed (26)
+      Tests  186 passed (186)
+   Duration  22.94s (tests 83%, import 15%, transform 1%)
+## npm run build (Portly tmp_475bcfe4)
+dist/assets/zip-worker-9DLk-kXh.js      6.29 kB
+dist/assets/index-CbtKnxj2.css         27.59 kB │ gzip:   6.11 kB
+dist/assets/archive-DQwHPOmh.js        19.19 kB │ gzip:   8.79 kB
+dist/assets/GLTFLoader-CuTS1Nw9.js     45.19 kB │ gzip:  13.48 kB
+dist/assets/index-C5yj7Tyo.js       1,955.87 kB │ gzip: 558.17 kB
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 1.31s

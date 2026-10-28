@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<title>Recette B1/B3 — verrou et perte GPU</title>
+<style>body{font:15px system-ui;margin:24px;background:#f5f3ef;color:#242424}#stage{width:640px;height:480px}pre{white-space:pre-wrap}</style>
+<h1>Recette B1/B3 — verrou et perte GPU</h1>
+<p>Études synthétiques sur une instance jetable. Aucun accès à IndexedDB ou aux préférences enregistrées. <code>?backend=webgl</code> pour le CPU sur WebGL2.</p>
+<div id="stage"></div><canvas id="atlas" width="1024" height="1024" hidden></canvas>
+<pre id="report">Vérification en cours…</pre>
+<script type="module">
+import { Studio } from '../apps/web-studio/src/studio.ts';
+import { setLookFlow } from '../packages/domain/src/index.ts';
+import { pickupFixture } from './pickup-qualification.ts';
+const report = { date: new Date().toISOString(), harness: 'scripts/b1-b3-proof.html', input: 'pickupFixture() synthétique, 6 gestes ; aucun stockage', results: [] };
+const show = () => document.getElementById('report').textContent = JSON.stringify(report, null, 2);
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+const strokes = () => studio.exportLook().strokes.length;
+const journal = () => JSON.stringify(studio.exportLook());
+const settled = async promise => { try { await promise; return 'résolu'; } catch (error) { return 'rejeté : ' + (error instanceof Error ? error.message : String(error)); } };
+const within = (promise, ms) => Promise.race([settled(promise), sleep(ms).then(() => `non terminé après ${ms} ms`)]);
+const sameFields = (a, b) => ['scalar', 'material'].every(key => a.checkpoint[key].length === b.checkpoint[key].length && a.checkpoint[key].every((value, i) => Object.is(value, b.checkpoint[key][i])))
+  && (!a.checkpoint.brush || a.checkpoint.brush.values.every((value, i) => Object.is(value, b.checkpoint.brush.values[i])));
+/** Fields of the shown look equal those of a fresh replay of its journal: no divergence between look and fields. */
+const consistent = async () => {
+  const shown = await studio.captureProject();
+  await studio.load(JSON.parse(JSON.stringify(shown.look)));
+  return sameFields(shown, await studio.captureProject());
+};
+const studio = new Studio(document.getElementById('stage'), document.getElementById('atlas'), {
+  tool: 'deposit', productId: 'blush-rose', radius: .025, pressure: .6, before: false, view: 'material', lighting: 'softbox', hairStyle: 'none', hairMotion: false,
+}, () => {});
+const pass = (id, checks, data = {}) => { report.results.push({ id, pass: Object.values(checks).every(Boolean), checks, ...data }); show(); };
+try {
+  await studio.init();
+  const initial = studio.diagnostics();
+  if (!initial.ready || initial.error) throw Error(initial.error || 'Studio indisponible');
+  report.environment = { backend: initial.backend, painting: initial.paintingBackend, adapter: initial.adapter, browser: initial.browser, resolution: initial.resolution, dpr: initial.dpr };
+
+  // B1 — every look mutation is refused while undo, redo or a timeline advance holds the lock.
+  for (const operation of ['undo', 'redo', 'advanceSimulation']) {
+    await studio.load(pickupFixture());
+    if (operation === 'redo') await studio.undo();
+    if (operation === 'advanceSimulation') await studio.load(setLookFlow(pickupFixture(), true));
+    const before = strokes();
+    const running = operation === 'advanceSimulation' ? studio.advanceSimulation(2) : studio[operation]();
+    const during = studio.diagnostics();
+    const clearAccepted = studio.clear(), afterClear = strokes();
+    const layerAccepted = studio.toggleLayer(studio.getLayers()[0].id), refillAccepted = studio.refillBrush();
+    const loadOutcome = await settled(studio.load(pickupFixture()));
+    await running;
+    const after = strokes(), expected = operation === 'undo' ? before - 1 : operation === 'redo' ? before + 1 : before;
+    pass(`b1-clear-during-${operation}`, {
+      busyAndNotInteractive: during.busy && !during.interactive,
+      clearRefused: clearAccepted === false && afterClear === before,
+      otherMutationsRefused: layerAccepted === false && refillAccepted === false && loadOutcome.startsWith('rejeté'),
+      noResurrection: after === expected,
+      lookMatchesFields: await consistent(),
+    }, { before, afterClear, after, expected, loadOutcome });
+  }
+  // Once idle, clear works and nothing comes back.
+  await studio.load(pickupFixture());
+  const accepted = studio.clear(); await sleep(200);
+  pass('b1-clear-idle', { clearAccepted: accepted === true, empty: strokes() === 0, interactive: studio.diagnostics().interactive, lookMatchesFields: await consistent() });
+  // The project restore used at startup runs inside an outer IO lock, as in App and ProjectFiles.
+  await studio.load(pickupFixture());
+  const saved = await studio.captureProject(); studio.clear();
+  const restore = await settled(studio.withProjectIO(() => studio.loadProject(saved)));
+  pass('project-restore-under-lock', { restored: restore === 'résolu', sameFields: sameFields(saved, await studio.captureProject()), interactive: studio.diagnostics().interactive }, { restore });
+
+  // B3 — a real device loss during a replay: the gesture journal stays exportable, nothing else changes the look.
+  if (initial.paintingBackend === 'WebGPU compute') {
+    await studio.load(pickupFixture());
+    const replay = studio.undo();
+    // Only this disposable test instance loses its GPU device.
+    studio.renderer.backend.device.destroy();
+    for (let i = 0; i < 100 && !studio.diagnostics().error; i++) await sleep(50);
+    const replayOutcome = await within(replay, 10000);
+    const lost = studio.diagnostics(), frozen = journal();
+    const attempts = {
+      clear: studio.clear(),
+      undo: await settled(studio.undo()),
+      toggleLayer: studio.toggleLayer(studio.getLayers()[0].id),
+      refillBrush: studio.refillBrush(),
+      load: await settled(studio.load(pickupFixture())),
+      loadProject: await settled(studio.loadProject({ look: pickupFixture() })),
+      captureProject: await settled(studio.captureProject()),
+      switchAvatar: await studio.switchAvatar('metahuman'),
+    };
+    const exported = studio.exportLook();
+    const appExpressions = { ready: lost.interactive, canExportJSON: !!lost.error || lost.ready && !lost.busy };
+    pass('b3-device-lost-during-undo', {
+      errorShown: !!lost.error,
+      notInteractive: lost.interactive === false && studio.canMutate() === false,
+      appReadyFalse: appExpressions.ready === false,
+      jsonExportAvailable: appExpressions.canExportJSON && exported.strokes.length > 0,
+      mutationsRefused: attempts.clear === false && attempts.toggleLayer === false && attempts.refillBrush === false
+        && attempts.load.startsWith('rejeté') && attempts.loadProject.startsWith('rejeté') && attempts.captureProject.startsWith('rejeté') && typeof attempts.switchAvatar === 'string',
+      lookUnchanged: journal() === frozen,
+    }, { replayOutcome, snapshot: { ready: lost.ready, busy: lost.busy, interactive: lost.interactive, error: lost.error }, strokes: exported.strokes.length, attempts, appExpressions });
+  }
+  report.completed = true;
+  report.pass = report.results.every(result => result.pass);
+} catch (error) { report.completed = false; report.error = String(error && error.stack || error); }
+finally { show(); studio.dispose(); }
+</script>
+</html>

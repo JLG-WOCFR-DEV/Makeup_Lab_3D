@@ -169,4 +169,5 @@
 ## Architecture du studio
 
 - `studio.ts` orchestre ; la logique autonome vit dans des modules (`studio-types`, `region-masks`, `atlas-preview`, `face-history`, `paint-material`, `replay-scheduler`, `frame-stats`). `studio.ts` réexporte les types : importer depuis `./studio` reste valable. Nouvelle logique sans état du studio : la mettre dans un module plutôt que dans la classe.
+- Disponibilité (lire `benchmarks/2026-10-28-b1-b3-rapport.md`) : toute mutation du look passe par `canMutate()` (`ready && !error && !ioLocks`), exposé dans `snapshot.interactive` qu’App utilise comme `ready`. Après une perte GPU, seul l’export Gestes JSON reste permis. Un code déjà sous `withProjectIO` appelle `loadLook()`, pas `load()`.
 - `window.__makeupLab` (dev) expose le `Studio`. Quand le panneau du navigateur intégré est masqué, l’instantané n’est rafraîchi qu’à la frame : lire `exportLook()` pour compter les gestes. `screenshot()` peut rendre l’image déjà affichée quand la boucle tourne : comparer l’écran après quelques images.
