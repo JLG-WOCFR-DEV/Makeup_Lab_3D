@@ -20,9 +20,9 @@ d’outil. Au survol, la zone autorisée pour le produit s’éclaire. Raccourci
 pour l’aide, F pour le mode focus. Lire `benchmarks/2026-10-25-ergonomie-rapport.md`.
 
 « Composer la trousse » choisit de 1 à 6 produits génériques dans le catalogue
-`makeup-catalog-v1` (dix produits : poudres, rouges, gloss), sur une étude vide.
-Une étude enregistrée garde ses propres produits. Lire
-`benchmarks/2026-10-26-catalogue-rapport.md`.
+`makeup-catalog-v2` (17 produits : blushs, bronzer, rouges, gloss et baume, fonds
+de teint, fards à paupières, highlighter), sur une étude vide. Une étude
+enregistrée garde ses propres produits. Lire `benchmarks/2026-10-26-catalogue-rapport.md`.
 
 Les produits superposés sur un même texel se mélangent désormais selon un
 modèle Kubelka-Munk RGB non calibré (`pigment-km-v1`), indépendant de l’ordre
@@ -36,7 +36,16 @@ le duvet. Réglage de rendu non mesuré. Lire `benchmarks/2026-10-26-peau-rappor
 
 « Cornée et larmes » (`eye-shading-v1`, MetaHuman) réfracte l’iris derrière la
 cornée, ajoute l’anneau limbique, un film lacrymal humide et l’ombre de la
-paupière supérieure. Lire `benchmarks/2026-10-26-yeux-rapport.md`.
+paupière supérieure. Lire `benchmarks/2026-10-26-yeux-rapport.md`. La coque
+d’occlusion et la bande humide Epic (`eye-surround-v1`) remplacent cette ombre
+fixe quand elles sont chargées ; lire `benchmarks/2026-10-28-vague-2-fin-rapport.md`.
+Les cils et l’occlusion de la bouche restent à faire.
+
+Cinq visages MetaHuman sont proposés dans la galerie de visages : Neutre
+(MakeupNeutral), Vivian, Aoi, Lani et Zuri. Le même look s’y applique par le
+transfert UV1 ; le choix est mémorisé hors du look et du projet. Le placement
+anatomique sur les quatre nouveaux visages reste à qualifier. Lire
+`benchmarks/2026-10-27-visages-rapport.md`.
 
 Fonds de teint, fards à paupières et highlighter satiné se composent dans la
 trousse. Une trousse qui en contient crée une étude v0.6 sur le masque
@@ -68,7 +77,7 @@ Pour réinstaller les dépendances, utiliser `npm ci --cache /Volumes/Dev/Caches
 6. Le panneau Diagnostics expose le backend réel, la preuve compute, les durées mesurées et un export des mesures.
 7. Dans « Le rendu », changer Visage vers « MetaHuman · peau » : le même look reste en place. Le lien `http://127.0.0.1:5194/?avatar=metahuman` ouvre directement cet avatar. Le canonique reste le défaut et un outil de diagnostic.
 8. Dans « La trousse », faire défiler jusqu’à « Réserve du pinceau ». La jauge diminue pendant le dépôt. Régler la charge souhaitée, puis Recharger ; ajuster le débit pour modifier la dose. Un mouvement lent dépose davantage. La réserve est partagée entre les régions d’un même produit, et distincte entre produits.
-9. Avec le MetaHuman, choisir **Coiffure** dans « Le rendu » : Carré court, Mi-long souple ou Chignon. Les trois coiffures utilisent désormais les mèches texturées Epic, avec implantation ajustée, ombres découpées et reflets orientés. Le choix est mémorisé séparément du maquillage ; Sans cheveux reste disponible. Pas de simulation de groom. Voir `benchmarks/2026-10-24-hair-cards-rapport.md`.
+9. Avec le MetaHuman, choisir **Coiffure** dans « Le rendu » : la galerie propose 15 coupes en mèches texturées Epic (Courts, Mi-longs, Longs, Attachés), chargées à la demande, plus Sans cheveux. Le rendu `hair-shading-v1` ajoute reflets de fibre, teintes et ombres d’opacité. Le choix est mémorisé séparément du maquillage. Pas de simulation de groom. Voir `benchmarks/2026-10-26-hair-styles-rapport.md` et `benchmarks/2026-10-26-hair-shading-rapport.md`.
 10. Dans « Temps de matière », **Étalement des films** permet aux films humides de se répartir pendant la lecture ou avec +30 s. La poudre reste en place. Une ancienne étude garde cette option désactivée jusqu’à son activation explicite ; ses champs ne changent pas au moment de cocher. Pause fige le transport et le séchage.
 11. **Estomper** prélève désormais une partie de la matière et la redépose au fil des gestes. « Sur l’estompeur » montre la charge retenue pour le produit choisi. **Nettoyer l’estompeur** retire cette charge en conservant le maquillage déjà posé ; cette action est annulable. Les anciens gestes gardent leur calcul.
 
@@ -85,9 +94,9 @@ Les contrôles sont utilisables au clavier. `⌘Z`/`Ctrl+Z` annule ; `⇧⌘Z`/`
 - OBJ MediaPipe officiel : 468 sommets/landmarks, 898 triangles ; correspondance UV réindexée à partir des indices OBJ.
 - Masques anatomiques expérimentaux joues/lèvres, atlas de 1024², raycasting et gestes rééchantillonnés à distance UV fixe.
 - Référence CPU conservée pour le dépôt, l’accumulation, l’estompe par échanges conservatifs et l’effacement. Poudre granuleuse, crème plus dense, gloss sans ajout de couleur avec rugosité/clearcoat variables. Le mode `?paint=cpu` force cette référence sur un renderer WebGPU ; `?backend=webgl` teste le repli sans compute.
-- Journal de gestes, calques, undo/redo, import du schéma v0.1 de l’archive, format v0.2 pour les transferts finis, v0.3 pour les champs et le temps de matière, v0.4 pour l’étalement et v0.5 pour le prélèvement retenu et les nettoyages. Références, versions d’atlas, modèles, réserves et chronologies contrôlés avant import.
-- Sauvegarde locale volontaire dans IndexedDB et archive .makeup avec checkpoints Float32, aperçu de l’atlas, vues de diagnostic UV/régions/maillage et trois éclairages.
-- Reprise après perte du GPU, message contrôlé pour un asset manquant ; les gestes restent exportables après la perte du renderer.
+- Journal de gestes, calques, undo/redo, import du schéma v0.1 de l’archive, format v0.2 pour les transferts finis, v0.3 pour les champs et le temps de matière, v0.4 pour l’étalement, v0.5 pour le prélèvement retenu et les nettoyages, v0.6 pour les paupières et le teint, v0.7 pour l’atlas adaptatif. Références, versions d’atlas, modèles, réserves et chronologies contrôlés avant import.
+- Sauvegarde locale volontaire dans IndexedDB et archive .makeup avec checkpoints Float32, aperçu de l’atlas, vues de diagnostic UV/régions/maillage et huit ambiances d’éclairage.
+- Une seule règle de disponibilité, `canMutate()` (`snapshot.interactive`) : aucune modification de l’étude pendant un rejeu, une IO ou après une erreur. Après une perte du GPU, seul l’export Gestes JSON reste permis. Message contrôlé pour un asset manquant. Lire `benchmarks/2026-10-28-b1-b3-rapport.md`.
 - Avatar MetaHuman statique de 59 426 triangles, avec couleur peau/yeux/dents et rugosité de peau issues du DCC Epic. Les UV natifs de peau restent séparés des UV canoniques. Changement de visage sans modifier le JSON du look ni ses champs de peinture ; yeux/dents/crâne arrière exclus du raycasting maquillage.
 - Sur CPU, un atlas de tintes prémultipliées et de transmittance compose la matière au-dessus de la texture native dans le shader. La peau n’est pas copiée dans l’atlas canonique. Sur WebGPU, le shader compose directement depuis les champs GPU.
 - Réserve finie par produit, recharge manuelle, charge et débit réglables. Le dépôt dépend des timestamps rééchantillonnés, de la pression, de l’adhérence et du grain. Le budget scalaire d’outil est calculé depuis le masque immuable côté CPU, sans lire les champs peints ; le GPU applique les coefficients au buffer matière. Annulation/rétablissement restaure aussi la réserve.
@@ -95,9 +104,9 @@ Les contrôles sont utilisables au clavier. `⌘Z`/`Ctrl+Z` annule ; `⇧⌘Z`/`
 
 ## Limites actuelles
 
-Le visage canonique reste un **maillage de travail**. Le MetaHuman possède maintenant ses textures de peau dans le studio, avec un matériau PBR simplifié. La normale neutre et le spéculaire natif sont maintenant intégrés. SSS, fuzz, cornée, rig facial et grooms Unreal ne sont pas encore reproduits. Le placement UV1 provient d’une seule vue frontale et reste expérimental, notamment aux contours/profils. Le photoréalisme final reste à évaluer. Le dépôt et l’estompe tournent sur GPU ; le modèle cosmétique complet reste à développer.
+Le visage canonique reste un **maillage de travail**. Le MetaHuman possède ses textures de peau, sa normale neutre et son spéculaire natif. Diffusion sous-cutanée, duvet, cornée et film lacrymal sont des approximations web non mesurées (`skin-shading-v1`, `eye-shading-v1`). Rig facial, expressions, cils et grooms Unreal ne sont pas reproduits. Le placement UV1 provient d’une seule vue frontale et reste expérimental, notamment aux contours/profils. Le photoréalisme final reste à évaluer. Le dépôt et l’estompe tournent sur GPU ; le modèle cosmétique complet reste à développer.
 
-Le rapport courant est `benchmarks/2026-10-24-avatar-studio-rapport.md`. Les preuves `browser-skin-paint-{gpu,cpu,webgl}.json` portent sur la portabilité, le rejeu et les différences avant/après à 840 × 700, pas sur un benchmark de performance 1080p. Les cinq textures et le GLB représentent maintenant 26 102 360 octets de fichiers locaux ; ce nombre ne mesure pas la VRAM. Le GLTFLoader est chargé à la demande.
+Le rapport d’intégration de l’avatar est `benchmarks/2026-10-24-avatar-studio-rapport.md` ; ses chiffres datent du 24 octobre, avant les quatre visages supplémentaires et les quinze coupes. Les preuves `browser-skin-paint-{gpu,cpu,webgl}.json` portent sur la portabilité, le rejeu et les différences avant/après à 840 × 700, pas sur un benchmark de performance 1080p. Les cinq textures et le GLB représentent maintenant 26 102 360 octets de fichiers locaux ; ce nombre ne mesure pas la VRAM. Le GLTFLoader est chargé à la demande.
 
 Le modèle matière est une référence simplifiée, non calibrée. La réserve de pinceau, les champs pigment/liant/véhicule, le séchage, l’étalement autonome et le prélèvement sont qualifiés. L’étalement utilise un nivellement diffusif normalisé en UV, sans gravité ni capillarité mesurée. L’estompeur conserve sa charge entre les gestes, séparément par produit ; sa matière ne sèche pas dans cette version. Le geste est interpolé dans l’atlas UV ; il ne prétend pas à une empreinte géodésique de rayon physique uniforme. Les masques sont dérivés de polygones de landmarks et restent à affiner. Voir `FLOW_MODEL.md` et `PICKUP_MODEL.md`.
 
@@ -107,16 +116,18 @@ L’estompe GPU conserve l’ordre d’échange de la référence CPU afin de re
 
 La caméra et le suivi MediaPipe en direct ne sont pas encore implémentés. Les checkpoints binaires de reprise, IndexedDB et les archives `.makeup` sont qualifiés ; le cache de checkpoints `replay-cache-v1` accélère undo/redo sans changer un bit des champs (`benchmarks/2026-10-25-historique-rapport.md`). Le pont vers une topologie indépendante est désormais vérifié sur le vrai MetaHuman, avec un mapping frontal expérimental ; le transfert vers une vidéo reste à développer.
 
-Le serveur local n’est pas publié sur Internet. Le bundle final comporte encore un chunk principal important (~393 ko gzip). Le GLTFLoader est séparé (~13,45 ko gzip) et chargé à la demande. Les textures PNG ne sont pas encore optimisées pour le réseau. React Doctor remonte un avertissement de complexité sur le composant principal ; aucune règle n’est désactivée.
+Le serveur local n’est pas publié sur Internet. Le bundle final comporte un chunk principal important (1 956,71 kB minifié, ~558 kB gzip au 28 octobre, avec l’avertissement de taille Vite). Le GLTFLoader est séparé (~13,5 kB gzip) et chargé à la demande. Les textures PNG ne sont pas encore optimisées pour le réseau. React Doctor local : aucune erreur, huit avertissements (complexité d’App et de RenderDials, deux chargements séquentiels de coiffures volontaires) ; aucune règle n’est désactivée.
 
 ## Validation reproductible
 
 Build et tests bornés via Portly :
 
 ```sh
-/Applications/Portly.app/Contents/Resources/portly-cli temp 'npm run build && npm test' --path /Volumes/Dev/Code/Makeup_Lab_3D --timeout 5m
+/Applications/Portly.app/Contents/Resources/portly-cli temp 'npm run build && npm test -- --maxWorkers=1' --path /Volumes/Dev/Code/Makeup_Lab_3D --timeout 30m
 # Puis : portly wait <identifiant-retourné>
 ```
+
+Au 28 octobre : 188 tests dans 26 fichiers, aucun au-dessus de 0,3 s hors forte charge machine. Les grands tableaux se comparent au bit près avec `tests/same-bits.ts`. Ne pas augmenter les délais pour masquer un échec. Lire `benchmarks/2026-10-28-tests-react-rapport.md`.
 
 Les anciens scripts `scripts/browser-*.js` décrivent les premiers parcours de test. Les contrôles actuels utilisent CUA et les pages de harness du projet ; réutiliser leurs rapports pour éviter les sélecteurs de fichier et téléchargements bloquants. Les tests destructifs ne détruisent que le device GPU de leur page de test.
 
@@ -126,11 +137,13 @@ Les captures sont dans `output/playwright`. Les résultats structurés, l’envi
 
 ## Suite du travail
 
-1. Qualifier les profils/bords du mapping MetaHuman et les matériaux avancés : SSS et réponse des yeux ; normale neutre et spéculaire natif sont intégrés. La peau et le transfert canonique sont désormais intégrés au studio.
-2. Affiner le transport des composants et comparer poudre, crème et gloss à des références visuelles ; les champs séparés et le séchage sont acquis et comparés au CPU.
-3. Comparer le dépôt, l’étalement et le prélèvement à des références de matière ; leurs modèles normalisés sont qualifiés. Versionner les futures évolutions de solveur et les checkpoints pour préserver les looks existants.
-4. Étendre le transfert déjà testé sur une topologie différente vers une image/vidéo autorisée, puis la caméra.
-5. Compléter stockage, formats, mesures à 1080p, références de peau et validation P0 avant la caméra live P1.
+Ordre repris du [bilan du 28 octobre](BILAN_CLAUDE_2026-10-28.md). Les transitions d’état (B1, B3) et les diagnostics de l’atlas adaptatif (B2) sont corrigés.
+
+1. Recette anatomique : peindre paupières, teint, lèvres et joues sur les cinq visages, de face, de profil et en gros plan, avec des formes extrêmes, et vérifier les coutures et frontières de densité.
+2. Qualification des performances : scène fixe en 1080p, séquence prolongée, FPS médiane et 1 % low, latence du pinceau au P95, mémoire et chargement. Puis profils Éco/Standard/Ultra et textures compressées.
+3. Fonctions Must : applicateurs différenciés, ajout de calques et opacité ; matrice de conformité F-001 à F-010 et tests T-001 à T-020.
+4. Réalisme : références de peau et de produits, calibration couleur, cils et occlusion de la bouche. Versionner toute évolution de solveur pour préserver les looks existants.
+5. Pont image/clip autorisé, puis caméra live P1, avec le même look portable.
 
 Le Launcher Epic 20.3.6 et Unreal 5.8.4/Core Data sont installés sur le NVMe.
 DDC et Zen externes sont confirmés par les logs. Rig et sources de textures
@@ -181,8 +194,11 @@ sans remplacer un essai interactif long ou un profilage 1080p. Le P0 reste en co
 
 ## Mouvement des cheveux
 
-Les trois coiffures MetaHuman ont un léger mouvement des pointes, avec racines
-fixes et chignon maintenu. Sous Coiffure, **Animer les mèches** permet de figer
+Les coiffures MetaHuman ont un léger mouvement des pointes, avec racines
+fixes et masses attachées maintenues. Les trois premières coupes (24 octobre) gardent
+leurs morph targets d’origine ; les douze ajoutées le 26 octobre ont les leurs
+(`benchmarks/2026-10-26-hair-styles-rapport.md`). Le texte qui suit décrit la
+qualification du 24 octobre. Sous Coiffure, **Animer les mèches** permet de figer
 ou reprendre la pose ; ce choix de rendu est mémorisé séparément de l’étude.
 Sans choix explicite, la préférence système de réduction du mouvement est suivie.
 L’horloge s’arrête lorsque la page est masquée, indépendamment du temps de matière.
