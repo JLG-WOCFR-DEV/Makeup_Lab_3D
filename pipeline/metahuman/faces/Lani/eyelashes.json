@@ -1,0 +1,27 @@
+{
+  "model": "epic-eyelash-cards-v1",
+  "geometrySha256": "0a50dabf1272f7595f79221e6048a1f2b25ed5d4ef4a8440f92d23a1cad6459f",
+  "section": 6,
+  "sectionMaterial": "M_Hide_6",
+  "triangles": 1722,
+  "vertices": 2144,
+  "uvSet": 0,
+  "coverage": "texture alpha",
+  "colorSpace": "srgb",
+  "uvConvention": "gltf-flipY-false",
+  "geometry": {
+    "file": "eyelashes.a99ae89f64b8.glb",
+    "sha256": "a99ae89f64b80c490f80d1e21126dbfae72c186cb3b04a75d0c56f72e6d14100",
+    "bytes": 106416
+  },
+  "texture": {
+    "file": "eyelashes.4f9a3c427794.png",
+    "sha256": "4f9a3c427794b55f3c2787ab4a832acbb274f1cc5ebec78e191bf664276adebd",
+    "bytes": 542118
+  },
+  "source": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Lani/fbx-20261027_095949/Lani_Head.fbx",
+  "textureSource": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Lani/dcc-20261027_100044/Lani/Maps/Eyelashes_Color.png",
+  "preparedAt": "2026-10-30T15:26:03.242014+00:00",
+  "saved": true,
+  "unreal_materials_exported": false
+}

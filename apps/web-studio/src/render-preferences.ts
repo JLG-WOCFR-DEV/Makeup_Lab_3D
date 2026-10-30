@@ -44,6 +44,15 @@ export function rememberEyeShading(enabled: boolean) {
   try { localStorage.setItem(EYE_KEY, enabled ? 'on' : 'off'); } catch { /* storage unavailable: choice stays for this session */ }
 }
 
+const EYELASHES_KEY = 'makeup-lab.eyelashes.v1';
+/** epic-eyelash-cards-v1 shown by default. */
+export function preferredEyelashes(): boolean {
+  try { return localStorage.getItem(EYELASHES_KEY) !== 'off'; } catch { return true; }
+}
+export function rememberEyelashes(shown: boolean) {
+  try { localStorage.setItem(EYELASHES_KEY, shown ? 'on' : 'off'); } catch { /* storage unavailable: choice stays for this session */ }
+}
+
 const HAIR_SHADING_KEY = 'makeup-lab.hair-shading.v1', HAIR_TINT_KEY = 'makeup-lab.hair-tint.v1';
 export const HAIR_SHADING_LABELS: Record<HairShadingModel, { label: string; hint: string }> = {
   'hair-shading-v1': { label: 'Fibres · Marschner', hint: 'Reflets R/TT/TRT, mélanine, diffusion dans la masse et ombres douces. Approximation non calibrée.' },

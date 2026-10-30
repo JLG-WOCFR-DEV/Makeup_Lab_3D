@@ -1,0 +1,27 @@
+{
+  "model": "epic-eyelash-cards-v1",
+  "geometrySha256": "dfb752ffd2a81e7957754061eb80074e840fd9625ee9540b3e6d5fc0978dc126",
+  "section": 6,
+  "sectionMaterial": "M_Hide_6",
+  "triangles": 1722,
+  "vertices": 2144,
+  "uvSet": 0,
+  "coverage": "texture alpha",
+  "colorSpace": "srgb",
+  "uvConvention": "gltf-flipY-false",
+  "geometry": {
+    "file": "eyelashes.32a4ddd582fc.glb",
+    "sha256": "32a4ddd582fcde3d40d7f799bc2a0f4f688614d0830855f8c30d0e1e65d1d64f",
+    "bytes": 106412
+  },
+  "texture": {
+    "file": "eyelashes.4f9a3c427794.png",
+    "sha256": "4f9a3c427794b55f3c2787ab4a832acbb274f1cc5ebec78e191bf664276adebd",
+    "bytes": 542118
+  },
+  "source": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Zuri/fbx-20261026_213510/Zuri_Head.fbx",
+  "textureSource": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Zuri/dcc-20261027_095407/Zuri/Maps/Eyelashes_Color.png",
+  "preparedAt": "2026-10-30T15:26:05.121986+00:00",
+  "saved": true,
+  "unreal_materials_exported": false
+}

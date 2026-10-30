@@ -21,6 +21,7 @@ import { HairDeepShadow, setHairTint } from './hair-shading';
 import { toolAmount } from '../../../packages/paint-engine/src/pickup';
 import { neutralFaceProfile, parseFaceProfile, type FaceProfile } from '../../../packages/domain/src/face-profile';
 import { lightingSettings } from './lighting';
+import { LookdevMotion, lightRotation } from './lookdev';
 import { StudioLighting } from './studio-lighting';
 import { FaceProfileHistory } from './face-history';
 import { bindPaintMaterial } from './paint-material';
@@ -94,6 +95,9 @@ export class Studio {
   private hairShadow: HairDeepShadow | null = null;
   private releaseListeners: (() => void)[] = [];
   private hairClock = new HairMotionClock();
+  private lookdev = new LookdevMotion();
+  /** The user is rotating or zooming: the turntable waits. */
+  private userOrbiting = false;
   private reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   private faceProfile = neutralFaceProfile();
   private faceHistory = new FaceProfileHistory();
@@ -152,7 +156,7 @@ export class Studio {
       this.highlightTex = this.makeTexture(new Uint8Array(ATLAS.width * ATLAS.height * 4));
       this.updateHighlightMask();
       const avatar = new URLSearchParams(location.search).get('avatar') === 'metahuman' ? 'metahuman' : 'canonical';
-      const surface = await loadAvatarSurface(avatar, this.face, this.options.hairStyle ?? 'bob', this.options.metahumanFace);
+      const surface = await loadAvatarSurface(avatar, this.face, this.options.hairStyle ?? 'bob', this.options.metahumanFace, this.options.brows ?? 'natural');
       if (this.disposed) { surface.dispose(); return; }
       this.adoptSurface(surface);
       this.lights.add(this.keyLight); this.scene.add(this.lights);
@@ -167,6 +171,8 @@ export class Studio {
       this.controls.minPolarAngle = Math.PI * .2; this.controls.maxPolarAngle = Math.PI * .8;
       this.controls.minAzimuthAngle = -Math.PI * .49; this.controls.maxAzimuthAngle = Math.PI * .49;
       this.controls.enablePan = false; this.controls.enableDamping = false;
+      this.controls.addEventListener('start', () => { this.userOrbiting = true; });
+      this.controls.addEventListener('end', () => { this.userOrbiting = false; this.lookdev.resumeFrom(this.controls.getAzimuthalAngle()); });
       this.updateControls();
       this.view('front');
       this.bindEvents(); this.observer.observe(this.host); this.resize();
@@ -249,6 +255,11 @@ export class Studio {
     this.snapshot.canRedoFace = this.faceHistory.canRedo;
     if (this.snapshot.ready) this.emit();
   }
+  /** epic-brow-cards-v1: the latest request wins; the snapshot follows the style on screen. */
+  private updateBrows() {
+    const surface = this.surface;
+    void surface.setBrows(this.options.brows ?? 'natural').then(() => { if (this.surface === surface && !this.disposed) { this.dirty = true; this.emit(); } });
+  }
   private updateHair() {
     void this.surface.setHair(this.options.hairStyle ?? 'bob');
     this.syncHair();
@@ -283,6 +294,7 @@ export class Studio {
     this.surface.setSkinShading(this.options.skinShading ?? true);
     this.surface.setSkinType(this.options.skinType ?? 'normal');
     this.surface.setEyeShading(this.options.eyeShading ?? true);
+    this.surface.setEyelashes(this.options.eyelashes ?? true);
     this.updateHairShading();
     bindPaintMaterial(this.mesh.material, this.surface, { gpu: this.gpu, view: this.options.view,
       colorTex: this.colorTex, surfaceTex: this.surfaceTex, transmitTex: this.transmitTex, debugTex: this.debugTex, highlightTex: this.highlightTex,
@@ -296,7 +308,7 @@ export class Studio {
     this.finishStroke(); this.pointerId = null; this.cursor.visible = false;
     this.snapshot.ready = false; this.emit();
     try {
-      const surface = await loadAvatarSurface(id, this.face, this.options.hairStyle ?? 'bob', metahumanFace);
+      const surface = await loadAvatarSurface(id, this.face, this.options.hairStyle ?? 'bob', metahumanFace, this.options.brows ?? 'natural');
       if (this.disposed) { surface.dispose(); return null; }
       this.adoptSurface(surface); this.view('front'); this.dirty = true;
       return null;
@@ -459,6 +471,10 @@ export class Studio {
       if (this.dirty) this.refresh();
       const highlight = this.options.view === 'material' && !this.options.before && this.hovering ? this.pointerId === null ? 1 : .45 : 0;
       this.highlightStrength.value = easeHighlight(this.highlightStrength.value, highlight, this.frameStats.elapsed(time));
+      const azimuth = this.lookdev.step(time, { orbit: !!this.options.lightOrbit, turntable: !!this.options.turntable },
+        this.pointerId !== null || this.userOrbiting, document.hidden);
+      this.lighting!.setRotation(lightRotation(this.options.lightAngle, this.lookdev.lightPhase));
+      if (azimuth !== null) this.setAzimuth(azimuth);
       this.controls.update(); this.renderHairShadow(); this.lighting!.render();
       // A change made during the readback throttle window must still be inspected later.
       // In particular, undo/redo can change the GPU without generating another pointer event.
@@ -467,10 +483,18 @@ export class Studio {
       if (report) { Object.assign(this.snapshot, report); this.emit(); }
     } catch (error) { this.fail(error instanceof Error ? error.message : String(error)); }
   }
+  /** Turntable of lookdev-v1: the camera turns around the target at its distance and height, lights fixed. */
+  private setAzimuth(azimuth: number) {
+    const offset = this.camera.position.clone().sub(this.controls.target), spherical = new THREE.Spherical().setFromVector3(offset);
+    spherical.theta = azimuth;
+    this.camera.position.copy(this.controls.target).add(offset.setFromSpherical(spherical));
+  }
   setOptions(options: StudioOptions) {
+    if (options.turntable && !this.options.turntable && this.controls) this.lookdev.resumeFrom(this.controls.getAzimuthalAngle());
     if (this.options.tool !== options.tool || this.options.productId !== options.productId || this.options.flow !== options.flow) this.finishStroke();
     const changedView = this.options.view !== options.view;
     const changedHair = this.options.hairStyle !== options.hairStyle;
+    const changedBrows = (this.options.brows ?? 'natural') !== (options.brows ?? 'natural');
     this.options = options;
     this.updateHairMotionPreference();
     if (!this.mesh) return;
@@ -478,8 +502,10 @@ export class Studio {
     this.surface.setSkinShading(options.skinShading ?? true);
     this.surface.setSkinType(options.skinType ?? 'normal');
     this.surface.setEyeShading(options.eyeShading ?? true);
+    this.surface.setEyelashes(options.eyelashes ?? true);
     this.updateHairShading();
     if (changedHair) { this.finishStroke(); this.updateHair(); this.cursor.visible = false; }
+    if (changedBrows) this.updateBrows();
     this.updateControls();
     this.updateHighlightMask();
     if (options.tool === 'orbit') { this.cursor.visible = false; this.hovering = false; this.snapshot.hover = null; }
@@ -539,6 +565,7 @@ export class Studio {
     const portraitY = this.surface.id === 'metahuman' ? 2 : -.6;
     this.camera.position.set((angle === 'left' ? 24 : angle === 'right' ? -24 : 0) * avatarScale, angle === 'lips' ? lips?.y ?? -4 : portraitY, angle === 'lips' ? (lips?.z ?? 5) + 14 : (angle === 'front' ? 39 : 30) * avatarScale);
     this.controls.target.set(0, angle === 'lips' ? lips?.y ?? -4 : portraitY, angle === 'lips' ? lips?.z ?? 5 : 2); this.controls.update();
+    this.lookdev.resumeFrom(this.controls.getAzimuthalAngle());
   }
   async undo() {
     if (!this.canMutate()) return;
@@ -821,6 +848,8 @@ export class Studio {
     this.snapshot.skinTypeAvailable = this.surface?.skinTypeAvailable ?? false;
     this.snapshot.eyeShadingAvailable = this.surface?.eyeShadingAvailable ?? false;
     this.snapshot.eyeShadingEnabled = this.snapshot.eyeShadingAvailable && (this.options.eyeShading ?? true);
+    this.snapshot.eyelashesAvailable = this.surface?.eyelashesAvailable ?? false;
+    this.snapshot.browStyle = this.surface?.browStyle ?? 'none'; this.snapshot.browError = this.surface?.browError ?? null;
     this.snapshot.busy = this.ioLocks > 0; this.snapshot.interactive = this.canMutate();
     this.snapshot.canChangeKit = this.canChangeKit();
     this.snapshot.simulationTick = 'simulation' in this.look ? this.look.simulation.tick : 0;
