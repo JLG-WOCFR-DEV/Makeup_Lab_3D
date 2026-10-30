@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import * as THREE from 'three/webgpu';
 import { AvatarSurface } from '../apps/web-studio/src/avatar-surface';
 import { parseCanonicalOBJ } from '../packages/face-canonical/src/model';
+import { sameBits } from './same-bits';
 
 const directory = 'apps/web-studio/public/assets/avatars/makeup-neutral/';
 describe('Détails natifs de peau', () => {
@@ -28,7 +29,7 @@ describe('Détails natifs de peau', () => {
     expect(surface.skinDetailsAvailable).toBe(true); expect(material.normalScale.toArray()).toEqual([1, -1]);
     surface.setSkinDetails(false); expect(material.normalScale.toArray()).toEqual([0, 0]);
     surface.setSkinDetails(true); expect(material.normalScale.toArray()).toEqual([1, -1]);
-    expect(geometry.getAttribute('uv').array).toEqual(uv); expect(geometry.getAttribute('normal').array).toEqual(normals);
+    expect(sameBits(geometry.getAttribute('uv').array, uv), 'uv').toBe(true); expect(sameBits(geometry.getAttribute('normal').array, normals), 'normal').toBe(true);
     expect(material.normalMap).toBe(normal); expect(material.roughnessMap).toBe(srmf);
     expect(material.ior).toBe(1.5); expect(material.specularIntensity).toBe(1);
     surface.dispose();

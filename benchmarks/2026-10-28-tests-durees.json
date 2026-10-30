@@ -1,0 +1,98 @@
+{
+  "date": "2026-10-28",
+  "command": "npm test -- --maxWorkers=1 (Portly tmp_4585b0f0)",
+  "passed": 188,
+  "total": 188,
+  "slowest": [
+    {
+      "file": "density.test.ts",
+      "test": "rejoue, sauvegarde et reprend au bit près",
+      "ms": 251,
+      "status": "passed"
+    },
+    {
+      "file": "project.test.ts",
+      "test": "archive la réserve retenue v0.5 et continue le transfert depuis les mêmes bits",
+      "ms": 238,
+      "status": "passed"
+    },
+    {
+      "file": "project.test.ts",
+      "test": "conserve les événements v0.4 et les bits du film étalé, puis reprend les mêmes pas",
+      "ms": 234,
+      "status": "passed"
+    },
+    {
+      "file": "avatar-surface.test.ts",
+      "test": "pixie : quatre zones accessibles, cheveux exclus du maquillage",
+      "ms": 209,
+      "status": "passed"
+    },
+    {
+      "file": "film.test.ts",
+      "test": "conserve le bilan après dix minutes à 30 ticks par seconde",
+      "ms": 191,
+      "status": "passed"
+    },
+    {
+      "file": "avatar-surface.test.ts",
+      "test": "cornrows : quatre zones accessibles, cheveux exclus du maquillage",
+      "ms": 188,
+      "status": "passed"
+    },
+    {
+      "file": "hair-motion.test.ts",
+      "test": "long-messy : racines fixes, pointes mobiles, enveloppe bornée et UV intacts sur le vrai GLB",
+      "ms": 176,
+      "status": "passed"
+    },
+    {
+      "file": "project.test.ts",
+      "test": "conserve une morphologie v2 séparée du look et refuse les paramètres invalides",
+      "ms": 164,
+      "status": "passed"
+    },
+    {
+      "file": "avatar-surface.test.ts",
+      "test": "long-messy : quatre zones accessibles, cheveux exclus du maquillage",
+      "ms": 140,
+      "status": "passed"
+    },
+    {
+      "file": "avatar-surface.test.ts",
+      "test": "bob : quatre zones accessibles, cheveux exclus du maquillage",
+      "ms": 136,
+      "status": "passed"
+    },
+    {
+      "file": "hair-motion.test.ts",
+      "test": "cornrows : racines fixes, pointes mobiles, enveloppe bornée et UV intacts sur le vrai GLB",
+      "ms": 130,
+      "status": "passed"
+    },
+    {
+      "file": "project.test.ts",
+      "test": "archive les bits float32, le look et l’horloge sans avatar ni image",
+      "ms": 116,
+      "status": "passed"
+    },
+    {
+      "file": "avatar-surface.test.ts",
+      "test": "bob-bangs : quatre zones accessibles, cheveux exclus du maquillage",
+      "ms": 115,
+      "status": "passed"
+    },
+    {
+      "file": "flow.test.ts",
+      "test": "ne franchit pas les frontières des régions et ne touche pas le champ historique",
+      "ms": 109,
+      "status": "passed"
+    },
+    {
+      "file": "avatar-surface.test.ts",
+      "test": "bob-curly : quatre zones accessibles, cheveux exclus du maquillage",
+      "ms": 92,
+      "status": "passed"
+    }
+  ]
+}

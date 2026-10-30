@@ -7,7 +7,7 @@ import { parseCanonicalOBJ, regionAt, type CanonicalFace } from '../../../packag
 import { atlasMasks } from '../../../packages/paint-engine/src/density';
 import { PaintAtlas } from '../../../packages/paint-engine/src/atlas';
 import { brushCapacity } from '../../../packages/paint-engine/src/brush-transfer';
-import { FILM_HZ, advanceTimelineAsync, sumMaterial } from '../../../packages/paint-engine/src/film';
+import { FILM_HZ, advanceTimelineAsync, sumMaterialTiles, sumScalarTiles } from '../../../packages/paint-engine/src/film';
 import { flowEnabled, flowEvents } from '../../../packages/paint-engine/src/flow';
 import { probeCompute } from './compute-probe';
 import { GPUPaintAtlas } from './gpu-paint';
@@ -233,13 +233,13 @@ export class Studio {
     this.faceHistory.commit(this.faceProfile); this.emitFaceHistory();
   }
   undoFace() {
-    if (!this.snapshot.ready || this.ioLocks) return;
+    if (!this.canMutate()) return;
     this.finishStroke(); this.pointerId = null;
     this.commitFaceEdit(); const previous = this.faceHistory.undo(this.faceProfile); if (!previous) return;
     this.applyFaceProfile(previous); this.emitFaceHistory();
   }
   redoFace() {
-    if (!this.snapshot.ready || this.ioLocks) return;
+    if (!this.canMutate()) return;
     this.finishStroke(); this.pointerId = null;
     this.commitFaceEdit(); const next = this.faceHistory.redo(this.faceProfile); if (!next) return;
     this.applyFaceProfile(next); this.emitFaceHistory();
@@ -281,6 +281,7 @@ export class Studio {
   private connectPaintMaterial() {
     this.surface.setSkinDetails(this.options.skinDetails ?? true);
     this.surface.setSkinShading(this.options.skinShading ?? true);
+    this.surface.setSkinType(this.options.skinType ?? 'normal');
     this.surface.setEyeShading(this.options.eyeShading ?? true);
     this.updateHairShading();
     bindPaintMaterial(this.mesh.material, this.surface, { gpu: this.gpu, view: this.options.view,
@@ -289,7 +290,8 @@ export class Studio {
   }
   /** Same look on another surface; for the MetaHuman, `metahumanFace` picks the face. */
   async switchAvatar(id: AvatarId, metahumanFace: MetaHumanFaceId = this.options.metahumanFace ?? 'makeup-neutral') {
-    if (!this.snapshot.ready || id === this.surface.id && (id === 'canonical' || metahumanFace === this.surface.metahumanFace)) return null;
+    if (!this.canMutate()) return this.refusal();
+    if (id === this.surface.id && (id === 'canonical' || metahumanFace === this.surface.metahumanFace)) return null;
     const wasPlaying = this.simulationPlaying; this.simulationPlaying = false;
     this.finishStroke(); this.pointerId = null; this.cursor.visible = false;
     this.snapshot.ready = false; this.emit();
@@ -431,14 +433,11 @@ export class Studio {
     this.inspectionPending = true; this.snapshot.gpuInspectionPending = true; this.lastInspection = performance.now();
     void Promise.all([gpu.readback(), gpu.preview(), gpu.readbackMaterial(), gpu.readbackTools()]).then(([values, pixels, materials, tools]) => {
       if (this.disposed || this.gpu !== gpu) return;
-      let total = 0;
-      for (let i = 0; i < values.length; i++) {
-        if (!Number.isFinite(values[i]) || values[i]! < -1e-8) throw new Error('État de peinture GPU invalide.');
-        total += values[i]!;
-      }
-      this.snapshot.materialTotals = sumMaterial(materials, ATLAS.width);
+      // Tiles of atlas-density-v1 have their own resolution: integrate each at its cell area.
+      const scalar = sumScalarTiles(values, gpu.layout);
+      this.snapshot.materialTotals = sumMaterialTiles(materials, gpu.layout);
       this.inspectedTools = tools;
-      this.snapshot.mass = total / (ATLAS.width * ATLAS.height) + this.snapshot.materialTotals.pigment + this.snapshot.materialTotals.binder + this.snapshot.materialTotals.vehicle;
+      this.snapshot.mass = scalar + this.snapshot.materialTotals.pigment + this.snapshot.materialTotals.binder + this.snapshot.materialTotals.vehicle;
       drawGpuAtlasPreview(this.atlasCanvas, pixels, gpu.previewSize, this.face, this.regions.version(this.look)); this.inspectedRevision = revision;
     }).catch(error => {
       if (!this.disposed && this.gpu === gpu && !this.snapshot.error) this.fail(error instanceof Error ? error.message : String(error));
@@ -477,6 +476,7 @@ export class Studio {
     if (!this.mesh) return;
     this.surface.setSkinDetails(options.skinDetails ?? true);
     this.surface.setSkinShading(options.skinShading ?? true);
+    this.surface.setSkinType(options.skinType ?? 'normal');
     this.surface.setEyeShading(options.eyeShading ?? true);
     this.updateHairShading();
     if (changedHair) { this.finishStroke(); this.updateHair(); this.cursor.visible = false; }
@@ -541,7 +541,7 @@ export class Studio {
     this.controls.target.set(0, angle === 'lips' ? lips?.y ?? -4 : portraitY, angle === 'lips' ? lips?.z ?? 5 : 2); this.controls.update();
   }
   async undo() {
-    if (this.ioLocks) return;
+    if (!this.canMutate()) return;
     this.simulationPlaying = false;
     if (hasFlow(this.look)) {
       if (!this.hasHistory()) return;
@@ -568,7 +568,7 @@ export class Studio {
     this.replayPaint(); this.dirty = true;
   }
   async redo() {
-    if (this.ioLocks) return;
+    if (!this.canMutate()) return;
     this.simulationPlaying = false;
     if (hasFlow(this.look)) {
       const action = this.redoStack.at(-1); if (!action) return;
@@ -587,7 +587,9 @@ export class Studio {
   private replayPaint() {
     if (this.gpu) { this.gpu.replay(this.look); this.gpuRevision++; } else this.atlas.replay(this.look);
   }
+  /** Erases every gesture. Refused (false) during IO or a replay, whose result would bring the gestures back, and after a failure. */
   clear() {
+    if (!this.canMutate()) return false;
     const wasFlowEnabled = flowEnabled(flowEvents(this.look), 'simulation' in this.look ? this.look.simulation.tick : 0);
     this.finishStroke(); this.look.strokes = []; this.redoStack = []; this.replayCache.clear(); this.atlas.reset();
     this.look = finiteBrushLook(this.look);
@@ -598,8 +600,14 @@ export class Studio {
     this.atlas.configureSimulation(this.look);
     for (const product of this.look.products) this.look.brushReserves[product.id] = this.options.brushLoad ?? .65;
     if (this.gpu) { this.gpu.reset(); this.gpu.configureSimulation(this.look); this.gpuRevision++; } this.snapshot.mass = 0; this.dirty = true;
+    return true;
   }
-  load(look: MakeupLook) {
+  /** Replaces the study. Rejected while the look may not change; IO already holding the lock uses `loadLook()`. */
+  async load(look: MakeupLook) {
+    if (!this.canMutate()) throw new Error(this.refusal());
+    await this.loadLook(look);
+  }
+  private loadLook(look: MakeupLook) {
     if (hasFlow(look)) return this.withProjectIO(async () => {
       this.replayCache.clear(); await this.replaceFlowJournal(look, 'load'); this.redoStack = []; this.simulationPlaying = false; this.simulationRemainder = 0;
     });
@@ -696,8 +704,9 @@ export class Studio {
   async loadProject(project: OpenedProject) {
     const profile = project.faceProfile ? parseFaceProfile(project.faceProfile) : project.checkpoint ? neutralFaceProfile() : null;
     return this.withProjectIO(async () => {
+      if (!this.snapshot.ready || this.snapshot.error) throw new Error(this.refusal());
       const { checkpoint, look } = project;
-      if (!checkpoint) { await this.load(look); if (profile) this.applyFaceProfile(profile); return; }
+      if (!checkpoint) { await this.loadLook(look); if (profile) this.applyFaceProfile(profile); return; }
       const { sha256 } = await import('../../../packages/project-io/src/archive');
       const mask = this.regions.mask(look);
       if (project.maskSha256 !== await sha256(mask)) throw new Error('Ce checkpoint utilise un autre masque anatomique.');
@@ -727,11 +736,12 @@ export class Studio {
     if (report?.strokeId === stroke.id) this.look.brushReserves[layer.productId] = report.remaining;
   }
   refillBrush() {
+    if (!this.canMutate()) return false;
     this.finishStroke();
     this.look = finiteBrushLook(this.look);
     const product = this.look.products.find(product => product.id === this.options.productId) ?? this.look.products[0]!;
     this.look.brushReserves[product.id] = this.options.brushLoad ?? .65;
-    this.emit();
+    this.emit(); return true;
   }
   private advanceTicks(ticks: number) {
     if (!('simulation' in this.look)) return;
@@ -777,14 +787,14 @@ export class Studio {
   }
   private hasHistory() { return this.look.strokes.length > 0 || hasPickup(this.look) && this.look.toolCleanEvents.length > 0; }
   toggleSimulation() {
-    if (!this.snapshot.ready || this.snapshot.error) return;
+    if (!this.canMutate()) return;
     this.look = filmLook(this.look); this.simulationPlaying = !this.simulationPlaying; this.simulationFrame = 0; this.emit();
   }
   getLayers() { return this.look.layers; }
   getProducts() { return structuredClone(this.look.products); }
-  toggleLayer(id: string) { const layer = this.look.layers.find(l => l.id === id); if (layer) layer.visible = !layer.visible; if (this.gpu) this.gpuRevision++; this.dirty = true; }
+  toggleLayer(id: string) { if (!this.canMutate()) return false; const layer = this.look.layers.find(l => l.id === id); if (layer) layer.visible = !layer.visible; if (this.gpu) this.gpuRevision++; this.dirty = true; return true; }
   screenshot() { this.renderHairShadow(); this.lighting!.render(); return this.renderer.domElement.toDataURL('image/png'); }
-  diagnostics() { return { ...this.snapshot, gpuInspectionPending: !!this.gpu && (this.inspectionPending || this.inspectedRevision !== this.gpuRevision),
+  diagnostics() { return { ...this.snapshot, interactive: this.canMutate(), gpuInspectionPending: !!this.gpu && (this.inspectionPending || this.inspectedRevision !== this.gpuRevision),
     paintRevision: this.gpu ? this.gpuRevision : null, inspectedPaintRevision: this.gpu ? this.inspectedRevision : null,
     faceShapeBytes: this.surface?.shapeBytes ?? 0,
     replay: { last: this.lastReplay, cacheEntries: this.replayCache.size, cacheBytes: this.replayCache.bytes, cacheBudget: this.replayCache.budgetBytes,
@@ -795,15 +805,23 @@ export class Studio {
     const projected = point.project(this.camera), rect = this.renderer.domElement.getBoundingClientRect();
     return { x: rect.left + (projected.x + 1) / 2 * rect.width, y: rect.top + (1 - projected.y) / 2 * rect.height };
   }
+  /** The look may change: rendering works and no IO, replay or avatar change is in flight. */
+  canMutate() { return this.snapshot.ready && !this.snapshot.error && !this.ioLocks && !this.disposed; }
+  /** Why `canMutate()` is false, for the notices of refused actions. */
+  refusal() {
+    if (this.snapshot.error) return 'Le rendu est interrompu : exportez les gestes JSON puis rechargez le studio.';
+    return this.ioLocks ? 'Une opération est en cours ; réessayez lorsqu’elle sera terminée.' : 'Le studio n’est pas prêt.';
+  }
   private fail(error: string) { this.snapshot.error = error; this.simulationPlaying = false; this.renderer?.setAnimationLoop(null); this.emit(); }
   private emit() {
     this.snapshot.skinDetailsAvailable = this.surface?.skinDetailsAvailable ?? false;
     this.snapshot.skinDetailsEnabled = this.snapshot.skinDetailsAvailable && (this.options.skinDetails ?? true);
     this.snapshot.skinShadingAvailable = this.surface?.skinShadingAvailable ?? false;
     this.snapshot.skinShadingEnabled = this.snapshot.skinShadingAvailable && (this.options.skinShading ?? true);
+    this.snapshot.skinTypeAvailable = this.surface?.skinTypeAvailable ?? false;
     this.snapshot.eyeShadingAvailable = this.surface?.eyeShadingAvailable ?? false;
     this.snapshot.eyeShadingEnabled = this.snapshot.eyeShadingAvailable && (this.options.eyeShading ?? true);
-    this.snapshot.busy = this.ioLocks > 0;
+    this.snapshot.busy = this.ioLocks > 0; this.snapshot.interactive = this.canMutate();
     this.snapshot.canChangeKit = this.canChangeKit();
     this.snapshot.simulationTick = 'simulation' in this.look ? this.look.simulation.tick : 0;
     this.snapshot.simulationPlaying = 'simulation' in this.look && this.simulationPlaying;

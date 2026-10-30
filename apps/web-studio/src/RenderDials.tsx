@@ -5,7 +5,8 @@ import type { StudioOptions, StudioSnapshot } from './studio';
 import { HairGallery } from './HairGallery';
 import { rememberHairMotion } from './hair-motion';
 import { KELVIN_RANGE, LIGHTING_PRESETS, TONE_MAPPINGS, isLightingPreset, isToneMapping, lightingPreset, lightingSettings, rememberLighting, type LightingSettings } from './lighting';
-import { HAIR_SHADING_LABELS, PIGMENT_MODEL_LABELS, rememberEyeShading, rememberHairShading, rememberHairTint, rememberPigmentModel, rememberSkinShading } from './render-preferences';
+import { HAIR_SHADING_LABELS, PIGMENT_MODEL_LABELS, rememberEyeShading, rememberHairShading, rememberHairTint, rememberPigmentModel, rememberSkinShading, rememberSkinType } from './render-preferences';
+import { SKIN_TYPES, isSkinType } from './skin-type';
 import { HAIR_SHADING_MODELS, HAIR_TINTS, isHairShadingModel, isHairTint } from './hair-shading';
 import { PIGMENT_MODELS, isPigmentModel } from '../../../packages/paint-engine/src/optics';
 
@@ -17,10 +18,10 @@ const PATH = {
   hairMotion: 'Cheveux.Animer les mèches', hairShading: 'Cheveux.Qualité', hairTint: 'Cheveux.Teinte',
   preset: 'Éclairage.Ambiance', kelvin: 'Éclairage.Température · K', exposureEV: 'Éclairage.Exposition', reset: 'Éclairage.Rétablir',
   toneMapping: 'Éclairage.Rendu des couleurs', ambientOcclusion: 'Éclairage.Ombres de contact',
-  skinDetails: 'Peau.Détails de peau', skinShading: 'Peau.Peau vivante', eyeShading: 'Yeux.Cornée et larmes', pigmentModel: 'Pigments.Composition',
+  skinDetails: 'Peau.Détails de peau', skinShading: 'Peau.Peau vivante', skinType: 'Peau.Type de peau', eyeShading: 'Yeux.Cornée et larmes', pigmentModel: 'Pigments.Composition',
 } as const;
 /** Controls that were disabled while the studio is busy; lighting always stays editable. */
-const GUARDED = new Set<string>([PATH.hairMotion, PATH.hairShading, PATH.hairTint, PATH.skinDetails, PATH.skinShading, PATH.eyeShading, PATH.pigmentModel]);
+const GUARDED = new Set<string>([PATH.hairMotion, PATH.hairShading, PATH.hairTint, PATH.skinDetails, PATH.skinShading, PATH.skinType, PATH.eyeShading, PATH.pigmentModel]);
 
 // The stylesheet's first rule fetches a font from Google; the studio stays local, with system fonts.
 document.head.append(Object.assign(document.createElement('style'), { textContent: dialkitStyles.replace(/@import url\([^)]*\);?/g, '') }));
@@ -41,6 +42,7 @@ export function RenderDials({ ready, options, snapshot, patchOptions }: Props) {
   const settings = lightingSettings(options), preset = lightingPreset(settings.preset);
   const metahuman = snapshot.avatar === 'metahuman', hairStyle = options.hairStyle ?? 'bob';
   const pigmentModel = options.pigmentModel ?? 'pigment-km-v1';
+  const skinType = options.skinType ?? 'normal', skinTypeEntry = SKIN_TYPES.find(entry => entry.id === skinType)!;
   const hairShading = options.hairShading ?? 'hair-shading-v1', hairTint = options.hairTint ?? 'brown';
   const adjusted = settings.kelvin !== preset.kelvin || settings.exposureEV !== 0;
 
@@ -52,6 +54,7 @@ export function RenderDials({ ready, options, snapshot, patchOptions }: Props) {
     [PATH.toneMapping]: settings.toneMapping, [PATH.ambientOcclusion]: settings.ambientOcclusion,
     ...(snapshot.skinDetailsAvailable && { [PATH.skinDetails]: snapshot.skinDetailsEnabled }),
     ...(snapshot.skinShadingAvailable && { [PATH.skinShading]: snapshot.skinShadingEnabled }),
+    ...(snapshot.skinTypeAvailable && { [PATH.skinType]: skinType }),
     ...(snapshot.eyeShadingAvailable && { [PATH.eyeShading]: snapshot.eyeShadingEnabled }),
     [PATH.pigmentModel]: pigmentModel,
   };
@@ -73,6 +76,7 @@ export function RenderDials({ ready, options, snapshot, patchOptions }: Props) {
     ...((has(PATH.skinDetails) || has(PATH.skinShading)) && { Peau: {
       ...(has(PATH.skinDetails) && { [leaf(PATH.skinDetails)]: snapshot.skinDetailsEnabled }),
       ...(has(PATH.skinShading) && { [leaf(PATH.skinShading)]: snapshot.skinShadingEnabled }),
+      ...(has(PATH.skinType) && { [leaf(PATH.skinType)]: { type: 'select', options: SKIN_TYPES.map(({ id, label }) => ({ value: id, label })), default: skinType } }),
     } }),
     ...(has(PATH.eyeShading) && { Yeux: { [leaf(PATH.eyeShading)]: snapshot.eyeShadingEnabled } }),
     Pigments: { [leaf(PATH.pigmentModel)]: { type: 'select', options: PIGMENT_MODELS.slice().reverse().map(model => ({ value: model, label: PIGMENT_MODEL_LABELS[model].label })), default: pigmentModel } },
@@ -119,6 +123,7 @@ export function RenderDials({ ready, options, snapshot, patchOptions }: Props) {
       else if (path === PATH.ambientOcclusion) lighting.ambientOcclusion = edited === true;
       else if (path === PATH.skinDetails) patch.skinDetails = edited === true;
       else if (path === PATH.skinShading) { rememberSkinShading(edited === true); patch.skinShading = edited === true; }
+      else if (path === PATH.skinType && isSkinType(edited)) { rememberSkinType(edited); patch.skinType = edited; }
       else if (path === PATH.eyeShading) { rememberEyeShading(edited === true); patch.eyeShading = edited === true; }
       else if (path === PATH.pigmentModel && isPigmentModel(edited)) { rememberPigmentModel(edited); patch.pigmentModel = edited; }
       else { pending.current.delete(path); toPanel[path] = value; }
@@ -136,6 +141,7 @@ export function RenderDials({ ready, options, snapshot, patchOptions }: Props) {
     {/* Like the former native inputs, keys typed in a control never reach the studio shortcuts. */}
     <div className="render-dials" aria-busy={!ready} onKeyDown={event => event.stopPropagation()}><DialRoot mode="inline" theme="light" productionEnabled /></div>
     <p className="microcopy" id="lighting-hint">Éclairage : {preset.hint.charAt(0).toLocaleLowerCase('fr-FR') + preset.hint.slice(1)}.</p>
+    {snapshot.skinTypeAvailable && <p className="microcopy" id="skin-type-hint">Peau {skinTypeEntry.label.toLocaleLowerCase('fr-FR')} : {skinTypeEntry.hint.charAt(0).toLocaleLowerCase('fr-FR') + skinTypeEntry.hint.slice(1)}</p>}
     <p className="microcopy" id="pigment-model-hint">Pigments : {PIGMENT_MODEL_LABELS[pigmentModel].hint}</p>
   </>;
 }

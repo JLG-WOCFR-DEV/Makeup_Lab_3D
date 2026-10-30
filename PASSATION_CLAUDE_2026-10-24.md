@@ -1,5 +1,14 @@
 # Makeup Lab — point de pause pour revue avec Claude
 
+> **Document historique : état au 24 octobre 2026.** Il est remplacé par
+> [BILAN_CLAUDE_2026-10-28.md](BILAN_CLAUDE_2026-10-28.md) et par les rapports
+> de correction du 28 octobre (`benchmarks/2026-10-28-b1-b3-rapport.md`,
+> `2026-10-28-b2-rapport.md`, `2026-10-28-tests-react-rapport.md`). Plusieurs
+> points « à faire » ci-dessous sont faits depuis : cache d’historique
+> (`replay-cache-v1`), cornée et peau approchées, 15 coupes au lieu de trois,
+> catalogue v2 de 17 produits, MakeupLook jusqu’à v0.7, cinq visages
+> MetaHuman. Le texte ci-dessous n’est pas modifié.
+
 Le 24 octobre, l’utilisateur demande : « fais une pause de l’app à la prochaine
 étape, on va demander de l’aide à Claude ». Le développement de ce chat est
 suspendu au jalon de morphologie validé. Aucun code du cache d’historique n’a

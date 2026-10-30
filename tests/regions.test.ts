@@ -6,6 +6,7 @@ import { buildPaintLayout } from '../packages/paint-engine/src/layout';
 import { PaintAtlas } from '../packages/paint-engine/src/atlas';
 import { replayFilmTimelineAsync } from '../packages/paint-engine/src/film';
 import { decodeProject, encodeProject, sha256 } from '../packages/project-io/src/archive';
+import { sameBits } from './same-bits';
 const face = parseCanonicalOBJ(readFileSync('apps/web-studio/public/assets/canonical/canonical_face_model.obj', 'utf8'));
 const size = 1024, v1 = buildMask(face, size), v2 = buildMask(face, size, 'p1-regions-v2');
 const count = (mask: Uint8Array, code: number) => mask.reduce((n, value) => n + (value === code ? 1 : 0), 0);
@@ -78,7 +79,7 @@ describe('p1-regions-v2 : paupières et teint', () => {
     expect(maskSha256).not.toBe(await sha256(v1));
     const decoded = await decodeProject(await encodeProject({ look: parsed, checkpoint, maskSha256 }));
     expect(decoded.look.schemaVersion).toBe('0.7.0'); expect(decoded.maskSha256).toBe(maskSha256);
-    expect(decoded.checkpoint.material).toEqual(checkpoint.material);
+    expect(sameBits(decoded.checkpoint.material, checkpoint.material)).toBe(true);
   });
 
   it('refuse les nouvelles régions avant v0.6 et un atlas v0.7 sur l’ancien masque', () => {

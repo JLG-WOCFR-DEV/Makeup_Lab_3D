@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<title>Bilan Claude — preuves isolées</title>
+<style>body{font:15px system-ui;margin:24px;background:#f5f3ef;color:#242424}#stage{width:640px;height:480px}pre{white-space:pre-wrap}button{padding:14px}</style>
+<h1>Bilan Claude — preuves isolées</h1>
+<p>Études synthétiques. Aucun accès à IndexedDB ou aux préférences enregistrées.</p>
+<div id="stage"></div><canvas id="atlas" width="1024" height="1024" hidden></canvas>
+<pre id="report">Vérification en cours…</pre>
+<script type="module">
+import { Studio } from '../apps/web-studio/src/studio.ts';
+import { CATALOG, createStudyLook, kitFrom, parseLook, setLookFlow } from '../packages/domain/src/index.ts';
+import { parseCanonicalOBJ, landmarkUV } from '../packages/face-canonical/src/model.ts';
+import { pickupFixture } from './pickup-qualification.ts';
+const report = { date: new Date().toISOString(), sourceCommit: '4084a86', input: 'Synthétique, sans stockage ni préférences', results: [] };
+const show = () => document.getElementById('report').textContent = JSON.stringify(report, null, 2);
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+const studio = new Studio(document.getElementById('stage'), document.getElementById('atlas'), {
+  tool: 'deposit', productId: 'blush-rose', radius: .025, pressure: .6, before: false, view: 'material', lighting: 'softbox', hairStyle: 'none', hairMotion: false,
+}, () => {});
+try {
+  await studio.init();
+  const initial = studio.diagnostics();
+  if (!initial.ready || initial.error) throw Error(initial.error || 'Studio indisponible');
+  report.environment = { backend: initial.backend, painting: initial.paintingBackend, adapter: initial.adapter, browser: initial.browser, resolution: initial.resolution, dpr: initial.dpr };
+  if (initial.paintingBackend === 'WebGPU compute') {
+    const face = parseCanonicalOBJ(await (await fetch('/assets/canonical/canonical_face_model.obj')).text());
+    for (const area of ['upperLip', 'faceSkin']) {
+      const look = setLookFlow(createStudyLook(kitFrom(CATALOG, ['fond-teint-caramel', 'lipstick-carmin'])), false);
+      const uv = area === 'faceSkin' ? landmarkUV(face, 151) : [0, 37, 267, 13].map(id => landmarkUV(face, id)).reduce((a,p) => ({u:a.u+p.u/4,v:a.v+p.v/4}),{u:0,v:0});
+      const layerId = (area === 'faceSkin' ? 'fond-teint-caramel-' : 'lipstick-carmin-') + area;
+      look.strokes.push({ id: 'bilan-density-' + area, layerId, mode: 'deposit', radiusUV: .012, load: .65, seed: 41, applicator: 'precision-tip', material: {model:'surface-film-v1'}, transfer:{model:'finite-brush-v1',flow:1}, samples:[{uv,pressure:.7,tMs:0,angleRad:0,simulationTick:0}] });
+      await studio.load(parseLook(JSON.stringify(look)));
+      studio.screenshot();
+      for(let i=0;i<100 && studio.diagnostics().gpuInspectionPending;i++) await sleep(50);
+      const project = await studio.captureProject(), cp = project.checkpoint;
+      let correctMass = 0;
+      for(const tile of cp.layout.tiles) {
+        const resolution = tile.resolution ?? cp.layout.size;
+        let sum = 0;
+        for(let i=tile.offset;i<tile.offset+tile.width*tile.height;i++) sum += cp.scalar[i] + cp.material[i*4] + cp.material[i*4+1] + cp.material[i*4+2];
+        correctMass += sum / resolution ** 2;
+      }
+      const diag = studio.diagnostics();
+      report.results.push({ id:'density-mass-' + area, schemaVersion:look.schemaVersion, reportedMass:diag.mass, correctMass, ratio:diag.mass/correctMass, inspectionPending:diag.gpuInspectionPending, nonzero:correctMass>0 }); show();
+    }
+  }
+  await studio.load(pickupFixture()); studio.screenshot();
+  const beforeUndo = studio.exportLook().strokes.length;
+  const undo = studio.undo();
+  const busyBeforeClear = studio.diagnostics().busy;
+  studio.clear();
+  const immediatelyAfterClear = studio.exportLook().strokes.length;
+  await undo;
+  const afterUndo = studio.exportLook().strokes.length;
+  report.results.push({id:'clear-during-undo',beforeUndo,busyBeforeClear,immediatelyAfterClear,afterUndo,bugReproduced:busyBeforeClear && immediatelyAfterClear===0 && afterUndo>0}); show();
+  if (initial.paintingBackend === 'WebGPU compute') {
+    // Only this disposable test instance loses its GPU device.
+    studio.renderer.backend.device.destroy();
+    for(let i=0;i<100 && !studio.diagnostics().error;i++) await sleep(50);
+    const diag = studio.diagnostics();
+    report.results.push({id:'device-lost-ready',ready:diag.ready,busy:diag.busy,error:diag.error,appReadyExpression:diag.ready&&!diag.busy});
+  }
+  report.completed = true;
+} catch(error) { report.completed = false; report.error = String(error); }
+finally { show(); studio.dispose(); }
+</script>
+</html>

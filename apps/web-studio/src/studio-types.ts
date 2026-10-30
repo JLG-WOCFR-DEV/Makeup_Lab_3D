@@ -8,6 +8,7 @@ import type { HairStyleId } from './avatar-hair';
 import type { MetaHumanFaceId } from './metahuman-faces';
 import type { HairShadingModel, HairTint } from './hair-shading';
 import type { LightingPreset, ToneMappingId } from './lighting';
+import type { SkinType } from './skin-type';
 
 /** Options, snapshot and replay types shared by the studio and its UI (re-exported by studio.ts). */
 export type ViewMode = 'material' | 'regions' | 'uv' | 'wireframe';
@@ -20,6 +21,8 @@ export interface StudioOptions { tool: Tool; productId: string; radius: number; 
   pigmentModel?: PigmentModel;
   /** skin-shading-v1 on the MetaHuman skin: scattering, dual lobe, pores, fuzz. Display only. */
   skinShading?: boolean;
+  /** skin-type-v1 over the MetaHuman skin (shine, pores, relief, fuzz); default « normal ». Display only. */
+  skinType?: SkinType;
   /** eye-shading-v1 on the MetaHuman eyes: refractive cornea, limbus, tear film. Display only. */
   eyeShading?: boolean;
   /** hair-shading-v1 (fibre BSDF, deep opacity shadows) or the historical cards. Display only. */
@@ -29,7 +32,8 @@ export interface StudioOptions { tool: Tool; productId: string; radius: number; 
   /** MetaHuman face loaded with the MetaHuman avatar; outside the look and the project. */
   metahumanFace?: MetaHumanFaceId }
 export interface StudioSnapshot {
-  ready: boolean; busy: boolean; error: string | null; backend: string; compute: ComputeProbe; region: string; uv: CanonicalUV | null;
+  /** `ready && !busy && !error`: the look may change. After a GPU loss only the gesture export stays available. */
+  ready: boolean; busy: boolean; error: string | null; interactive: boolean; backend: string; compute: ComputeProbe; region: string; uv: CanonicalUV | null;
   strokes: number; canUndo: boolean; canRedo: boolean; fps: number; p95FrameMs: number; mass: number; triangles: number;
   adapter: string; dpr: number; resolution: string; textureBytes: number; lastPaintMs: number;
   lastComposeMs: number;
@@ -39,7 +43,7 @@ export interface StudioSnapshot {
   /** Requested style; hairShown is on screen until a pending load ends (hairLoading). */
   hairStyle: HairStyleId; hairShown: HairStyleId; hairLoading: boolean; hairError: string | null; hairTriangles: number; hairMotionEnabled: boolean;
   hairShading: HairShadingModel; hairTint: HairTint;
-  skinDetailsAvailable: boolean; skinDetailsEnabled: boolean; skinShadingAvailable: boolean; skinShadingEnabled: boolean; eyeShadingAvailable: boolean; eyeShadingEnabled: boolean;
+  skinDetailsAvailable: boolean; skinDetailsEnabled: boolean; skinShadingAvailable: boolean; skinShadingEnabled: boolean; skinTypeAvailable: boolean; eyeShadingAvailable: boolean; eyeShadingEnabled: boolean;
   brushReserve: number; brushCapacity: number;
   simulationTick: number; simulationPlaying: boolean; materialTotals: MaterialTotals;
   surfaceFlowEnabled: boolean;
@@ -51,13 +55,13 @@ export interface StudioSnapshot {
   canChangeKit: boolean;
 }
 export const INITIAL_SNAPSHOT: StudioSnapshot = {
-  ready: false, busy: false, error: null, backend: 'Initialisation', compute: { status: 'unavailable', detail: 'Test en attente.' }, region: 'Survolez une joue', uv: null,
+  ready: false, busy: false, error: null, interactive: false, backend: 'Initialisation', compute: { status: 'unavailable', detail: 'Test en attente.' }, region: 'Survolez une joue', uv: null,
   strokes: 0, canUndo: false, canRedo: false, fps: 0, p95FrameMs: 0, mass: 0, triangles: 898,
   adapter: 'Non exposé', dpr: 1, resolution: '', textureBytes: 0, lastPaintMs: 0, lastComposeMs: 0, paintingBackend: 'CPU reference', gpuInspectionPending: false,
   avatar: 'canonical', avatarBytes: 0, metahumanFace: 'makeup-neutral',
   hairStyle: 'bob', hairShown: 'none', hairLoading: false, hairError: null, hairTriangles: 0, hairMotionEnabled: true,
   hairShading: 'hair-shading-v1', hairTint: 'brown',
-  skinDetailsAvailable: false, skinDetailsEnabled: false, skinShadingAvailable: false, skinShadingEnabled: false, eyeShadingAvailable: false, eyeShadingEnabled: false,
+  skinDetailsAvailable: false, skinDetailsEnabled: false, skinShadingAvailable: false, skinShadingEnabled: false, skinTypeAvailable: false, eyeShadingAvailable: false, eyeShadingEnabled: false,
   brushReserve: .65, brushCapacity: .004,
   simulationTick: 0, simulationPlaying: true, materialTotals: emptyMaterialTotals(),
   surfaceFlowEnabled: true,

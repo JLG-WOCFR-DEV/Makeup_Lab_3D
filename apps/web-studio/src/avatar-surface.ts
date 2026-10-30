@@ -6,6 +6,7 @@ import { HairLibrary, loadHairManifest, type AvatarHair, type HairStyleId } from
 import { FaceShape } from './face-shape';
 import { neutralFaceProfile, parseFaceProfile, type FaceProfile } from '../../../packages/domain/src/face-profile';
 import { SkinNodeMaterial, applySkinShading, type MakeupSkinInfluence } from './skin-shading';
+import { SkinTypeControls, type SkinType } from './skin-type';
 import { applyEyeShading, eyeFrame } from './eye-shading';
 import { EYE_SURROUND_SURFACES, applyEyeSurround, type EyeSurroundSurface } from './eye-surround';
 import type { HairShadingModel } from './hair-shading';
@@ -51,20 +52,24 @@ export class AvatarSurface {
   readonly skinDetailsAvailable: boolean;
   /** skin-shading-v1 needs the Epic normal and SRMF textures (fuzz in alpha). */
   readonly skinShadingAvailable: boolean;
+  /** skin-type-v1 factors over the native skin; null when skin-shading-v1 is unavailable. */
+  private skinType: SkinTypeControls | null = null;
   constructor(readonly id: AvatarId, readonly root: THREE.Object3D, readonly paintMesh: THREE.Mesh,
     private face: CanonicalFace, bytes = 0, private textures: THREE.Texture[] = [], private hairLibrary: HairLibrary | null = null) {
     this.coordinates = id === 'canonical' ? uv() : vec2(uv(1).x, uv(1).y.oneMinus());
     this.baseBytes = bytes;
     const skinMaterial = paintMesh.material as THREE.MeshPhysicalNodeMaterial;
     this.skinDetailsAvailable = id === 'metahuman' && !!skinMaterial.normalMap && !!skinMaterial.roughnessMap;
+    this.skinShadingAvailable = this.skinDetailsAvailable && skinMaterial instanceof SkinNodeMaterial;
+    if (this.skinShadingAvailable) this.skinType = new SkinTypeControls(face, this.coordinates);
     if (this.skinDetailsAvailable) {
       // Unreal Specular: F0=0.08*S. IOR 1.5 in Three gives F0=0.04.
       // Scaling F0 color retains specularIntensity=1 and the correct grazing limit.
       skinMaterial.ior = 1.5; skinMaterial.specularIntensity = 1;
-      skinMaterial.specularColorNode = vec3(mix(float(1), texture(skinMaterial.roughnessMap!, uv()).r.mul(2), this.details));
+      const specular = mix(float(1), texture(skinMaterial.roughnessMap!, uv()).r.mul(2), this.details);
+      skinMaterial.specularColorNode = vec3(this.skinType ? specular.mul(this.skinType.factor('specular')) : specular);
       this.setSkinDetails(true);
     }
-    this.skinShadingAvailable = this.skinDetailsAvailable && skinMaterial instanceof SkinNodeMaterial;
     let eyes = 0;
     const surround: [THREE.Mesh, EyeSurroundSurface][] = [];
     if (id === 'metahuman') root.traverse(object => {
@@ -164,12 +169,15 @@ export class AvatarSurface {
   }
   setSkinShading(enabled: boolean) { this.skinShading.value = enabled && this.skinShadingAvailable ? 1 : 0; }
   get skinShadingEnabled() { return this.skinShading.value === 1; }
+  /** skin-type-v1: changes uniforms only. */
+  setSkinType(type: SkinType) { this.skinType?.set(type); }
+  get skinTypeAvailable() { return this.skinType !== null; }
   setEyeShading(enabled: boolean) { this.eyeShading.value = enabled && this.eyeShadingAvailable ? 1 : 0; }
   /** Makeup fields seen by the skin; rebuilds the skin nodes (call before the material recompiles). */
   setMakeupInfluence(makeup: MakeupSkinInfluence | null) {
     if (!this.skinShadingAvailable) return;
     const material = this.paintMesh.material as SkinNodeMaterial;
-    applySkinShading(material, material.normalMap!, material.roughnessMap!, this.normalScale, this.details, this.skinShading, makeup);
+    applySkinShading(material, material.normalMap!, material.roughnessMap!, this.normalScale, this.details, this.skinShading, makeup, this.skinType);
   }
   animateHair(seconds: number) { this.hair?.animate(seconds); }
   /** Visible hair, for the deep opacity map. */
@@ -182,7 +190,9 @@ export class AvatarSurface {
   }
   get nativeRoughness() {
     const material = this.paintMesh.material as THREE.MeshPhysicalNodeMaterial;
-    return material.roughnessMap ? texture(material.roughnessMap, uv()).g : float(.65);
+    if (!material.roughnessMap) return float(.65);
+    const native = texture(material.roughnessMap, uv()).g;
+    return this.skinType ? native.mul(this.skinType.factor('roughness')) : native;
   }
   canonicalUV(hit: THREE.Intersection): CanonicalUV | null {
     if (hit.object !== this.paintMesh) return null;
@@ -217,6 +227,7 @@ export class AvatarSurface {
     this.disposed = true; this.onHairChange = null;
     this.hairLibrary?.dispose(); this.hair = null;
     for (const tex of this.textures) tex.dispose();
+    this.skinType?.dispose();
     this.root.traverse(object => {
       const mesh = object as THREE.Mesh;
       if (!mesh.isMesh) return;

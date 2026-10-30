@@ -1,0 +1,77 @@
+{
+  "date": "2026-10-28",
+  "sourceCommit": "4084a86",
+  "sourceBranch": "vague-2-fin",
+  "harness": "scripts/bilan-claude-proof.html",
+  "input": "Études synthétiques ; aucun accès au stockage ou aux préférences dans le harness.",
+  "webgpu": {
+    "date": "2026-10-28T09:07:21.702Z",
+    "environment": {
+      "backend": "WebGPU",
+      "painting": "WebGPU compute",
+      "adapter": "apple · metal-3",
+      "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36",
+      "resolution": "640 × 480",
+      "dpr": 1
+    },
+    "results": [
+      {
+        "id": "density-mass-upperLip",
+        "schemaVersion": "0.7.0",
+        "reportedMass": 0.00007592901284178555,
+        "correctMass": 0.000018982253210446387,
+        "ratio": 4,
+        "inspectionPending": false,
+        "nonzero": true
+      },
+      {
+        "id": "density-mass-faceSkin",
+        "schemaVersion": "0.7.0",
+        "reportedMass": 0.000003811062679492938,
+        "correctMass": 0.000015244250717971752,
+        "ratio": 0.25,
+        "inspectionPending": false,
+        "nonzero": true
+      },
+      {
+        "id": "clear-during-undo",
+        "beforeUndo": 6,
+        "busyBeforeClear": true,
+        "immediatelyAfterClear": 0,
+        "afterUndo": 5,
+        "bugReproduced": true
+      },
+      {
+        "id": "device-lost-ready",
+        "ready": true,
+        "busy": false,
+        "error": "Connexion au GPU perdue : Device was destroyed.. Exportez vos gestes puis rechargez le studio.",
+        "appReadyExpression": true
+      }
+    ],
+    "completed": true
+  },
+  "webgl": {
+    "date": "2026-10-28T09:08:36.214Z",
+    "environment": {
+      "backend": "WebGL2",
+      "painting": "CPU reference",
+      "adapter": "Informations non exposées",
+      "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36",
+      "resolution": "640 × 480",
+      "dpr": 1
+    },
+    "results": [
+      {
+        "id": "clear-during-undo",
+        "beforeUndo": 6,
+        "busyBeforeClear": true,
+        "immediatelyAfterClear": 0,
+        "afterUndo": 5,
+        "bugReproduced": true
+      }
+    ],
+    "completed": true
+  },
+  "scope": "Reproductions ciblées sur le vrai Studio, sans modification du code de production. Ce résultat ne constitue pas une recette complète ni un benchmark de performance."
+}

@@ -5,7 +5,7 @@ import { buildMask, landmarkUV, parseCanonicalOBJ, regionCode, regionGrid } from
 import { PaintAtlas } from '../packages/paint-engine/src/atlas';
 import { buildPaintLayout, cellMask } from '../packages/paint-engine/src/layout';
 import { atlasMasks } from '../packages/paint-engine/src/density';
-import { replayFilmTimeline, replayFilmTimelineAsync } from '../packages/paint-engine/src/film';
+import { replayFilmTimeline, replayFilmTimelineAsync, sumMaterial, sumMaterialTiles, sumScalarTiles } from '../packages/paint-engine/src/film';
 import { toolAmount } from '../packages/paint-engine/src/pickup';
 import { ReplayCheckpointCache, replaySuffix } from '../packages/paint-engine/src/replay-cache';
 const face = parseCanonicalOBJ(readFileSync('apps/web-studio/public/assets/canonical/canonical_face_model.obj', 'utf8'));
@@ -93,6 +93,31 @@ describe('atlas-density-v1 : atlas adaptatif', () => {
     resumed.restoreCheckpoint(from.prefix!, from.entry!.checkpoint);
     await replaySuffix(look, cache, from, resumed, prefix => resumed.checkpoint(prefix), async () => {});
     expect(sameBits(resumed.checkpoint(look).material, reference.material)).toBe(true);
+  });
+
+  it('intègre les diagnostics d’une disposition GPU à la résolution de chaque tuile', () => {
+    const look = createStudyLook(kitFrom(CATALOG, ['fond-teint-caramel', 'fard-prune', 'lipstick-carmin', 'blush-rose'])) as DensityLook;
+    look.strokes.push(stroke('fond-teint-caramel-faceSkin', FOREHEAD, 'deposit', 0), stroke('fard-prune-rightEyelid', LID, 'deposit', 10),
+      stroke('lipstick-carmin-upperLip', centroid([0, 37, 267, 13]), 'deposit', 20), stroke('blush-rose-rightCheek', CHEEK, 'deposit', 30));
+    look.simulation.tick = 60;
+    const atlas = atlasFor(); atlas.configureSimulation(look); replayFilmTimeline(look, atlas);
+    const { layout, scalar, material } = atlas.checkpoint(look), cpu = atlas.materialTotals(), gpu = sumMaterialTiles(material, layout);
+    expect(new Set(layout.tiles.map(tile => tile.resolution ?? size))).toEqual(new Set([128, 256, 512]));
+    for (const key of ['pigment', 'binder', 'vehicle', 'released'] as const) expect(gpu[key] / cpu[key], key).toBeCloseTo(1, 10);
+    expect((sumScalarTiles(scalar, layout) + gpu.pigment + gpu.binder + gpu.vehicle) / atlas.mass()).toBeCloseTo(1, 10);
+    // The whole-buffer division by the atlas area (B2 of the 28 October review) misses this mixed study.
+    expect(Math.abs(sumMaterial(material, size).pigment / cpu.pigment - 1)).toBeGreaterThan(.01);
+  });
+
+  it('garde l’arithmétique historique des diagnostics sur une disposition uniforme', () => {
+    const look = regionsLook(createFlowLook(kitFrom(CATALOG, ['fard-bronze', 'blush-rose'])));
+    look.strokes.push(stroke('fard-bronze-rightEyelid', LID, 'deposit', 0), stroke('blush-rose-rightCheek', CHEEK, 'deposit', 10)); look.simulation.tick = 30;
+    const atlas = atlasFor(); atlas.configureSimulation(look); replayFilmTimeline(look, atlas);
+    const { layout, scalar, material } = atlas.checkpoint(look);
+    expect(layout.tiles.every(tile => tile.resolution === undefined)).toBe(true);
+    expect(sumMaterialTiles(material, layout)).toStrictEqual(sumMaterial(material, size));
+    let total = 0; for (const value of scalar) total += value;
+    expect(Object.is(sumScalarTiles(scalar, layout), total / (size * size))).toBe(true);
   });
 
   it('compose les calques denses dans l’atlas d’affichage', () => {

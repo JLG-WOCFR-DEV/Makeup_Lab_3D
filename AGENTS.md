@@ -81,6 +81,8 @@
 - Les tests de navigateur isolés n’écrivent pas IndexedDB. Pour un parcours de pointeur pendant des modifications concurrentes, construire le harness avec `scripts/build-pickup-ui-proof.mjs` et le servir statiquement via un serveur temporaire Portly lié à 127.0.0.1. Servir le bundle par Vite dev le transforme de nouveau et réintroduit React Refresh ; le build de bibliothèque définit explicitement `process.env.NODE_ENV` à production. Arrêter le serveur de preuve après usage.
 - Les tests complets peuvent utiliser `npm test -- --maxWorkers=1` quand plusieurs projets sollicitent le Mac ; ne pas masquer les échecs en augmentant les timeouts. React Doctor se lance maintenant en mode local `--no-score --json --no-parallel` : l’envoi à son API de score a été refusé par l’auto-review. Les deux alertes de chargement séquentiel des coiffures sont intentionnelles pour borner la mémoire, et restent visibles.
 
+- Tests rapides (lire `benchmarks/2026-10-28-tests-react-rapport.md`) : comparer les grands tableaux typés avec `sameBits()` (`tests/same-bits.ts`), jamais `toEqual`, et calculer les écarts sur la boucle avant une seule assertion plutôt qu’un `expect` par sommet ou texel.
+
 ## Morphologie courante
 
 - Lire `FACE_SHAPE_MODEL.md` et `benchmarks/2026-10-24-face-rapport.md`. `local-face-shape-v1` est une déformation locale symétrique du modèle statique, pas une nouvelle identité DNA ou un rig Epic. Garder les coefficients versionnés.
@@ -130,6 +132,7 @@
 - Lire `benchmarks/2026-10-26-peau-rapport.md`. `skin-shading-v1` (`apps/web-studio/src/skin-shading.ts`) : diffusion approchée par canal limitée au côté éclairé, translucidité Barré-Brisebois avec la couleur de lumière sans ombre, double lobe direct, pores procéduraux (Mikkelsen non normalisé, hauteur en unités du monde), duvet `sheen` masqué par A de SRMF. Réglage de rendu `skinShading`, mémorisé sous `makeup-lab.skin-shading.v1` ; `epic-skin-detail-v1` reste inchangé.
 - Ne pas remettre la lumière enveloppée au-delà du terminateur (ligne dure avec les ombres) ni le `bumpMap` normalisé de Three pour les pores. Modifier `SKIN_SHADING` exige un nouveau modèle versionné.
 - Le maquillage influence la peau par `surfaceNodes().skin` (pores comblés, poudre, couverture) ; en CPU par les alphas de la superposition : rugosité = pores comblés, transmittance = poudre, couleur = 1 − Π(1 − α). `pigment-qualification.html` exige GPU = CPU sur ces trois valeurs.
+- `skin-type-v1` (`skin-type.ts`, lire `benchmarks/2026-10-30-types-de-peau-rapport.md`) : types normale, sèche, grasse, mixte, mature ; réglage de rendu « Peau · Type de peau », mémorisé sous `makeup-lab.skin-type.v1`, hors look et hors projet. Facteurs de rugosité native, spéculaire, pores, relief et duvet, différents dans la zone T (`tZoneMask`, UV canonique). « Normale » doit rester exactement le rendu antérieur : écrire `a + (b − a)·t`, pas `mix()`. Modifier `SKIN_TYPE` exige un nouveau modèle versionné ; le comportement du maquillage selon le type relève d’un futur modèle physique.
 - Préférences de rendu dans `render-preferences.ts`. Une autre session migre les réglages de rendu vers DialKit (`RenderDials.tsx`) : ne pas modifier `StudioInspector.tsx` ni les contrôles de rendu sans coordination.
 
 ## Yeux courants
@@ -150,6 +153,7 @@
 - Lire `benchmarks/2026-10-26-densite-rapport.md`. `atlas-density-v1` (`packages/paint-engine/src/density.ts`) : lèvres et paupières à 2048, joues à 1024, teint à 512. MakeupLook v0.7 (`DensityLook`, `atlasDensity`) ; `createStudyLook()` crée une v0.7 dès que la trousse touche paupières ou teint, la trousse par défaut reste v0.4. Au plus `MAX_SKIN_PRODUCTS` = 3 produits de teint.
 - Chaque calque a une grille (`LayerGrid`) : l’atlas entier pour tout look antérieur (indices et bits inchangés), sa tuile à sa résolution sinon. Les solveurs prennent la grille en dernier paramètre facultatif (`pickupStamp`, `FiniteBrushPlan`, `flowGrid`) ; ne pas casser l’équivalence au bit près des formats historiques.
 - GPU : le tampon `cells` (code de région par cellule) remplace la texture de masque dans les noyaux ; la composition lit un calque dense avec un décalage de 1e-3 cellule, comme `PaintAtlas.cellReader`. `scripts/density-qualification.html` exige GPU = CPU (champs à 1e-5, composition et peau à 2/255).
+- Diagnostics GPU (lire `benchmarks/2026-10-28-b2-rapport.md`) : intégrer les tampons relus par `sumMaterialTiles()` / `sumScalarTiles()` avec `gpu.layout`, jamais en divisant par la seule aire de l’atlas ; une disposition uniforme garde les bits historiques.
 - Les masques et grilles se construisent par lignes (`classifyCells`), à l’identique du test point par point ; ne pas revenir au test par texel (3,4 s pour le masque v2).
 
 ## Cheveux courants
@@ -169,4 +173,5 @@
 ## Architecture du studio
 
 - `studio.ts` orchestre ; la logique autonome vit dans des modules (`studio-types`, `region-masks`, `atlas-preview`, `face-history`, `paint-material`, `replay-scheduler`, `frame-stats`). `studio.ts` réexporte les types : importer depuis `./studio` reste valable. Nouvelle logique sans état du studio : la mettre dans un module plutôt que dans la classe.
+- Disponibilité (lire `benchmarks/2026-10-28-b1-b3-rapport.md`) : toute mutation du look passe par `canMutate()` (`ready && !error && !ioLocks`), exposé dans `snapshot.interactive` qu’App utilise comme `ready`. Après une perte GPU, seul l’export Gestes JSON reste permis. Un code déjà sous `withProjectIO` appelle `loadLook()`, pas `load()`.
 - `window.__makeupLab` (dev) expose le `Studio`. Quand le panneau du navigateur intégré est masqué, l’instantané n’est rafraîchi qu’à la frame : lire `exportLook()` pour compter les gestes. `screenshot()` peut rendre l’image déjà affichée quand la boucle tourne : comparer l’écran après quelques images.

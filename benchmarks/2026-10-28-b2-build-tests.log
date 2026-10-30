@@ -1,0 +1,26 @@
+# B2 — branche fiabilite-b1-b3, base 2e086ee — 2026-10-28
+Charge machine pendant les essais : moyenne 1 min entre 104 et 282 (autres projets actifs).
+## tsc + density/film/flow (tmp_c5f114a0, parallèle)
+ FAIL  tests/density.test.ts > atlas-density-v1 : atlas adaptatif > rejoue, sauvegarde et reprend au bit près
+ FAIL  tests/film.test.ts > Pigment, liant, véhicule et temps > conserve le bilan après dix minutes à 30 ticks par seconde
+ Test Files  2 failed | 1 passed (3)
+      Tests  2 failed | 29 passed (31)
+   Duration  25.98s (tests 67%, import 28%, transform 5%)
+## density seul, un worker (tmp_f46031f1)
+ Test Files  1 passed (1)
+      Tests  8 passed (8)
+   Duration  11.17s (tests 64%, import 32%, transform 3%, worker 1%)
+## suite complète, un worker (tmp_d0811209)
+ FAIL  tests/avatar-surface.test.ts > Surface MetaHuman réelle et atlas canonique > cornrows : quatre zones accessibles, cheveux exclus du maquillage
+ FAIL  tests/face-shape.test.ts > Morphologie locale sur le vrai MetaHuman > Largeur du visage : modification sans dérive et retour exact aux attributs importés
+ Test Files  2 failed | 24 passed (26)
+      Tests  2 failed | 186 passed (188)
+   Duration  179.34s (tests 79%, import 20%, transform 1%)
+## build (tmp_3ed20e95)
+dist/assets/index-BUHkCXSO.js       1,956.67 kB │ gzip: 558.38 kB
+✓ built in 4.18s
+## relance isolée avatar-surface + face-shape, un worker (tmp_a9191600)
+ FAIL  tests/face-shape.test.ts > Morphologie locale sur le vrai MetaHuman > Largeur du visage : modification sans dérive et retour exact aux attributs importés
+ Test Files  1 failed | 1 passed (2)
+      Tests  1 failed | 35 passed (36)
+   Duration  57.39s (tests 98%, import 2%, transform 1%)

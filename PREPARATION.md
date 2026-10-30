@@ -1,10 +1,41 @@
 # Makeup Lab 3D — reprise du projet
 
-État au 24 octobre 2026. Ce document complète l’archive du 22 octobre sans la modifier.
+Ce document complète l’archive du 22 octobre sans la modifier. La section suivante donne l’état au 28 octobre 2026. Le reste est le journal de reprise des 23 et 24 octobre, conservé tel quel : ses constats « à faire » ou « prévus » décrivent l’état de ces dates.
 
-**Pause demandée par l’utilisateur :** développement suspendu au jalon de
-morphologie validé, avant l’implémentation du cache d’historique. La passation
-pour une revue avec Claude est dans `PASSATION_CLAUDE_2026-10-24.md`.
+## État courant (28 octobre 2026)
+
+Point d’entrée : [BILAN_CLAUDE_2026-10-28.md](BILAN_CLAUDE_2026-10-28.md), puis `RUNTIME.md` pour lancer et essayer le studio. Le dossier est un dépôt git depuis le 24 octobre. Le travail courant est sur la branche `fiabilite-b1-b3`. Les assets Epic et leurs dérivés restent ignorés.
+
+- **Fait depuis la pause du 24 octobre :**
+  - historique par checkpoints exacts (`replay-cache-v1`) ;
+  - éclairage IBL (`studio-light-v1`) et ergonomie : rotation permanente, raccourcis, mode focus ;
+  - catalogue `makeup-catalog-v2` de 17 produits et trousse composable ;
+  - pigments Kubelka-Munk (`pigment-km-v1`) ;
+  - peau vivante (`skin-shading-v1`) et yeux (`eye-shading-v1`, `eye-surround-v1`) ;
+  - paupières et teint (`p1-regions-v2`, MakeupLook v0.6) puis atlas adaptatif (v0.7) ;
+  - 15 coupes en cartes Epic avec `hair-shading-v1` ;
+  - cinq visages MetaHuman (Neutre, Vivian, Aoi, Lani, Zuri) ;
+  - découpage de `studio.ts`.
+- **Fiabilisation du 28 octobre :**
+  - verrou de l’étude pendant les rejeux et perte GPU (B1, B3) ;
+  - diagnostics GPU de l’atlas adaptatif (B2) ;
+  - tests au bit près sans délais dépassés ;
+  - rendu React pur.
+
+  Voir `benchmarks/2026-10-28-b1-b3-rapport.md`, `2026-10-28-b2-rapport.md` et `2026-10-28-tests-react-rapport.md`. Suite : 188/188 tests, build réussi.
+- **Toujours à faire avant le P0 :**
+  - recette anatomique sur les cinq visages ;
+  - qualification des performances en 1080p ;
+  - applicateurs différenciés et gestion complète des calques ;
+  - calibration des matières et des couleurs ;
+  - cils et occlusion de la bouche ;
+  - pont image/clip, puis caméra.
+
+  Le P0 n’est pas terminé.
+
+## Journal de reprise (23–24 octobre)
+
+**Pause demandée par l’utilisateur (24 octobre) :** développement suspendu au jalon de morphologie validé, avant l’implémentation du cache d’historique. La passation pour une revue avec Claude est dans `PASSATION_CLAUDE_2026-10-24.md`. Le développement a repris le 25 octobre ; le cache d’historique est fait.
 
 **Modification des visages :** à la demande du 24 octobre, onze réglages locaux
 du visage, des yeux, du nez et de la bouche sont disponibles dans « Le rendu →
@@ -36,6 +67,8 @@ rig MetaHuman. Aucune nouvelle requête Epic ni écriture dans l’étude enregi
 
 ## Décisions de reprise
 
+Décisions du 23 octobre. La première a été remplacée le 24 octobre par la demande de l’utilisateur de solliciter Claude (voir `AGENTS.md`).
+
 1. **Codex prend la suite.** La passation à Claude prévue dans l’archive est suspendue conformément à la demande actuelle.
 2. **Conserver l’orientation produit :** studio de maquillage 3D, puis essayage caméra ; priorité à l’équilibre entre matière crédible et photoréalisme.
 3. **Conserver la stack documentée pour le premier prototype :** TypeScript, React, Three.js/WebGPU, atlas facial canonique et format `MakeupLook` indépendant de l’avatar.
@@ -64,7 +97,7 @@ Les points 3 à 5 sont la recommandation technique de reprise, fondée sur le ca
 | Volume `/Volumes/Dev` | Environ 1,8 Tio au total et 690 Gio disponibles |
 | Dossier projet | `/Volumes/Dev/Code/Makeup_Lab_3D` |
 | Installation Epic/Unreal | Aucune trouvée dans les emplacements standards inspectés (`/Applications`, `/Users/Shared`, dossiers utilisateur Epic/Unreal) |
-| Dépôt Git | Le projet local est signalé comme non Git par l’application |
+| Dépôt Git | Le projet local est signalé comme non Git par l’application (dépôt git créé le 24 octobre, commit de référence `41758d8`) |
 
 Ces constats ne sont pas un test de fonctionnement d’Unreal ou de MetaHuman. La liaison physique et les performances du volume `/Volumes/Dev` n’ont pas été mesurées. L’archive mentionne aussi une station RTX 4080 / 64 Go, dont la disponibilité actuelle n’a pas été vérifiée.
 
@@ -110,6 +143,8 @@ Avant le premier lancement :
 La contrainte porte sur le moteur et les données volumineuses. Quelques préférences, logs ou composants système peuvent rester dans la bibliothèque macOS ; aucun déplacement global ni lien symbolique de `~/Library` n’est effectué.
 
 ## Première preuve à produire
+
+Recommandation du 23 octobre, réalisée depuis : peinture canonique, puis MetaHuman affiché dans le navigateur avec la même trace (voir `benchmarks/2026-10-23-gpu-rapport.md` et `benchmarks/2026-10-24-avatar-studio-rapport.md`).
 
 Le jalon suivant recommandé reste **P0-001** : initialiser le renderer, charger le visage canonique, afficher les UV/régions et déposer une trace persistante sur une joue. La trace doit rester ancrée pendant la rotation et respecter gauche/droite anatomiques. Il faut identifier le backend réellement utilisé et vérifier séparément la disponibilité du compute.
 

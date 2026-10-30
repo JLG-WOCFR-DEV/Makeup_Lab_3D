@@ -1,0 +1,119 @@
+{
+  "date": "2026-10-28",
+  "branch": "fiabilite-b1-b3",
+  "baseCommit": "4084a86",
+  "harness": "scripts/b1-b3-proof.html",
+  "input": "pickupFixture() synthétique, 6 gestes ; aucun accès à IndexedDB ni aux préférences",
+  "environment": {
+    "browser": "Chromium 152 (navigateur intégré Claude), Apple Metal",
+    "resolution": "640 × 480",
+    "dpr": 1
+  },
+  "webgpu": {
+    "painting": "WebGPU compute",
+    "pass": true,
+    "results": [
+      {
+        "id": "b1-clear-during-undo",
+        "pass": true,
+        "before": 6,
+        "afterClear": 6,
+        "after": 5,
+        "expected": 5
+      },
+      {
+        "id": "b1-clear-during-redo",
+        "pass": true,
+        "before": 5,
+        "afterClear": 5,
+        "after": 6,
+        "expected": 6
+      },
+      {
+        "id": "b1-clear-during-advanceSimulation",
+        "pass": true,
+        "before": 6,
+        "afterClear": 6,
+        "after": 6,
+        "expected": 6
+      },
+      {
+        "id": "b1-clear-idle",
+        "pass": true
+      },
+      {
+        "id": "project-restore-under-lock",
+        "pass": true
+      },
+      {
+        "id": "b3-device-lost-during-undo",
+        "pass": true,
+        "replayOutcome": "résolu",
+        "snapshot": {
+          "ready": true,
+          "busy": false,
+          "interactive": false,
+          "error": "Connexion au GPU perdue : Device was destroyed.. Exportez vos gestes puis rechargez le studio."
+        },
+        "attempts": {
+          "clear": false,
+          "toggleLayer": false,
+          "refillBrush": false,
+          "load": "rejeté",
+          "loadProject": "rejeté",
+          "captureProject": "rejeté",
+          "switchAvatar": "refus (message)"
+        },
+        "appExpressions": {
+          "ready": false,
+          "canExportJSON": true
+        },
+        "lookUnchanged": true
+      }
+    ]
+  },
+  "webgl": {
+    "painting": "CPU reference",
+    "pass": true,
+    "results": [
+      {
+        "id": "b1-clear-during-undo",
+        "pass": true,
+        "before": 6,
+        "afterClear": 6,
+        "after": 5
+      },
+      {
+        "id": "b1-clear-during-redo",
+        "pass": true,
+        "before": 5,
+        "afterClear": 5,
+        "after": 6
+      },
+      {
+        "id": "b1-clear-during-advanceSimulation",
+        "pass": true,
+        "before": 6,
+        "afterClear": 6,
+        "after": 6
+      },
+      {
+        "id": "b1-clear-idle",
+        "pass": true
+      },
+      {
+        "id": "project-restore-under-lock",
+        "pass": true
+      }
+    ]
+  },
+  "bilanHarnessAfterFix": {
+    "clear-during-undo": {
+      "immediatelyAfterClear": 6,
+      "afterUndo": 5,
+      "bugReproduced": false
+    },
+    "note": "device-lost-ready du bilan calcule encore l’ancienne expression ready && !busy ; App utilise désormais snapshot.interactive (false après perte)."
+  },
+  "scope": "Recette ciblée B1/B3 sur le vrai Studio. Ni benchmark ni recette complète du P0."
+}
