@@ -14,7 +14,7 @@ import { preferredHair } from './avatar-hair';
 import { metaHumanFaceLabel, preferredMetaHumanFace, rememberMetaHumanFace, type MetaHumanFaceId } from './metahuman-faces';
 import { preferredHairMotion } from './hair-motion';
 import { preferredLighting } from './lighting';
-import { preferredEyeShading, preferredHairShading, preferredHairTint, preferredPigmentModel, preferredSkinShading } from './render-preferences';
+import { preferredEyeShading, preferredHairShading, preferredHairTint, preferredPigmentModel, preferredSkinShading, preferredSkinType } from './render-preferences';
 import { SHORTCUTS, TOOL_KEYS, nextView, shortcutAction, stepRadius, type ViewAngle } from './shortcuts';
 import { FocusPalette } from './FocusPalette';
 import { KitEditor } from './KitEditor';
@@ -25,7 +25,7 @@ function lightingOptions() {
   const { preset, ...settings } = preferredLighting();
   return { lighting: preset, ...settings };
 }
-const INITIAL_OPTIONS: StudioOptions = { tool: 'deposit', productId: PRODUCTS[0]!.id, radius: .045, pressure: .6, before: false, view: 'material', ...lightingOptions(), brushLoad: .65, flow: 1, hairStyle: preferredHair(), hairMotion: preferredHairMotion(), pigmentModel: preferredPigmentModel(), skinShading: preferredSkinShading(), eyeShading: preferredEyeShading(), hairShading: preferredHairShading(), hairTint: preferredHairTint(), metahumanFace: preferredMetaHumanFace() };
+const INITIAL_OPTIONS: StudioOptions = { tool: 'deposit', productId: PRODUCTS[0]!.id, radius: .045, pressure: .6, before: false, view: 'material', ...lightingOptions(), brushLoad: .65, flow: 1, hairStyle: preferredHair(), hairMotion: preferredHairMotion(), pigmentModel: preferredPigmentModel(), skinShading: preferredSkinShading(), skinType: preferredSkinType(), eyeShading: preferredEyeShading(), hairShading: preferredHairShading(), hairTint: preferredHairTint(), metahumanFace: preferredMetaHumanFace() };
 
 declare global { interface Window { __makeupLab?: Studio } }
 

@@ -1,4 +1,5 @@
 import * as THREE from 'three/webgpu';
+import type { SkinTypeControls } from './skin-type';
 import { BRDF_GGX, BRDF_Lambert, F_Schlick, Fn, diffuseContribution, faceDirection, float, fwidth, mix, mx_noise_float, mx_worley_noise_float,
   normalMap, normalView, normalViewGeometry, normalWorldGeometry, positionView, positionViewDirection, positionWorld, roughness, smoothstep,
   specularColor, specularColorBlended, specularF90, texture, uv, vec3 } from 'three/tsl';
@@ -97,9 +98,11 @@ const perturb = Fn(([surfaceNormal, height]: [THREE.Node<'vec3'>, THREE.Node<'fl
 /**
  * Wires skin-shading-v1 on the MetaHuman skin. The Epic normal map and its sign stay those of
  * epic-skin-detail-v1; `details` and `normalScale` remain driven by « Détails de peau ».
+ * `type` (skin-type-v1) scales pore depth, Epic relief and fuzz; « Normale » multiplies them by 1.
  */
 export function applySkinShading(material: SkinNodeMaterial, normalTexture: THREE.Texture, surfaceTexture: THREE.Texture,
-  normalScale: THREE.Node<'vec2'>, details: THREE.Node<'float'>, enabled: THREE.Node<'float'>, makeup: MakeupSkinInfluence | null) {
+  normalScale: THREE.Node<'vec2'>, details: THREE.Node<'float'>, enabled: THREE.Node<'float'>, makeup: MakeupSkinInfluence | null,
+  type: SkinTypeControls | null = null) {
   const poreFill = makeup?.poreFill ?? float(0), powder = makeup?.powder ?? float(0), cover = makeup?.cover ?? float(0);
   const { frequency, radius, depth, grain, fade } = SKIN_SHADING.pores;
   const cells = uv().mul(frequency);
@@ -107,12 +110,14 @@ export function applySkinShading(material: SkinNodeMaterial, normalTexture: THRE
   const fine = mx_noise_float(cells.mul(2.7)).mul(grain);
   // Fade when a pore becomes smaller than about a pixel; creams and gloss fill the pores.
   const visibility = float(1).sub(smoothstep(fade[0], fade[1], fwidth(cells).length())).mul(float(1).sub(poreFill.mul(.9))).mul(details).mul(enabled);
-  const height = pores.add(fine).mul(-depth).mul(visibility);
-  material.normalNode = perturb(asVec3(normalMap(texture(normalTexture), normalScale)), height);
+  const poreDepth = type ? type.factor('pores').mul(-depth) : float(-depth);
+  const height = pores.add(fine).mul(poreDepth).mul(visibility);
+  material.normalNode = perturb(asVec3(normalMap(texture(normalTexture), type ? normalScale.mul(type.relief) : normalScale)), height);
 
   const fuzzMask = texture(surfaceTexture, uv()).a;
   const { color, roughness: fuzzRoughness, powderBoost, fill } = SKIN_SHADING.fuzz;
-  material.sheenNode = v3(color).mul(fuzzMask).mul(powder.mul(powderBoost).add(1)).mul(float(1).sub(poreFill.mul(fill))).mul(enabled);
+  const sheen = v3(color).mul(fuzzMask).mul(powder.mul(powderBoost).add(1)).mul(float(1).sub(poreFill.mul(fill))).mul(enabled);
+  material.sheenNode = type ? sheen.mul(type.fuzz) : sheen;
   material.sheenRoughnessNode = float(fuzzRoughness);
 
   // Thin, curved parts (ears, nostrils) transmit back light: curvature in world units per screen step.

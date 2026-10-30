@@ -281,6 +281,7 @@ export class Studio {
   private connectPaintMaterial() {
     this.surface.setSkinDetails(this.options.skinDetails ?? true);
     this.surface.setSkinShading(this.options.skinShading ?? true);
+    this.surface.setSkinType(this.options.skinType ?? 'normal');
     this.surface.setEyeShading(this.options.eyeShading ?? true);
     this.updateHairShading();
     bindPaintMaterial(this.mesh.material, this.surface, { gpu: this.gpu, view: this.options.view,
@@ -475,6 +476,7 @@ export class Studio {
     if (!this.mesh) return;
     this.surface.setSkinDetails(options.skinDetails ?? true);
     this.surface.setSkinShading(options.skinShading ?? true);
+    this.surface.setSkinType(options.skinType ?? 'normal');
     this.surface.setEyeShading(options.eyeShading ?? true);
     this.updateHairShading();
     if (changedHair) { this.finishStroke(); this.updateHair(); this.cursor.visible = false; }
@@ -816,6 +818,7 @@ export class Studio {
     this.snapshot.skinDetailsEnabled = this.snapshot.skinDetailsAvailable && (this.options.skinDetails ?? true);
     this.snapshot.skinShadingAvailable = this.surface?.skinShadingAvailable ?? false;
     this.snapshot.skinShadingEnabled = this.snapshot.skinShadingAvailable && (this.options.skinShading ?? true);
+    this.snapshot.skinTypeAvailable = this.surface?.skinTypeAvailable ?? false;
     this.snapshot.eyeShadingAvailable = this.surface?.eyeShadingAvailable ?? false;
     this.snapshot.eyeShadingEnabled = this.snapshot.eyeShadingAvailable && (this.options.eyeShading ?? true);
     this.snapshot.busy = this.ioLocks > 0; this.snapshot.interactive = this.canMutate();

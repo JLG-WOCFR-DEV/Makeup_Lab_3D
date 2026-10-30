@@ -8,6 +8,7 @@ import type { HairStyleId } from './avatar-hair';
 import type { MetaHumanFaceId } from './metahuman-faces';
 import type { HairShadingModel, HairTint } from './hair-shading';
 import type { LightingPreset, ToneMappingId } from './lighting';
+import type { SkinType } from './skin-type';
 
 /** Options, snapshot and replay types shared by the studio and its UI (re-exported by studio.ts). */
 export type ViewMode = 'material' | 'regions' | 'uv' | 'wireframe';
@@ -20,6 +21,8 @@ export interface StudioOptions { tool: Tool; productId: string; radius: number; 
   pigmentModel?: PigmentModel;
   /** skin-shading-v1 on the MetaHuman skin: scattering, dual lobe, pores, fuzz. Display only. */
   skinShading?: boolean;
+  /** skin-type-v1 over the MetaHuman skin (shine, pores, relief, fuzz); default « normal ». Display only. */
+  skinType?: SkinType;
   /** eye-shading-v1 on the MetaHuman eyes: refractive cornea, limbus, tear film. Display only. */
   eyeShading?: boolean;
   /** hair-shading-v1 (fibre BSDF, deep opacity shadows) or the historical cards. Display only. */
@@ -40,7 +43,7 @@ export interface StudioSnapshot {
   /** Requested style; hairShown is on screen until a pending load ends (hairLoading). */
   hairStyle: HairStyleId; hairShown: HairStyleId; hairLoading: boolean; hairError: string | null; hairTriangles: number; hairMotionEnabled: boolean;
   hairShading: HairShadingModel; hairTint: HairTint;
-  skinDetailsAvailable: boolean; skinDetailsEnabled: boolean; skinShadingAvailable: boolean; skinShadingEnabled: boolean; eyeShadingAvailable: boolean; eyeShadingEnabled: boolean;
+  skinDetailsAvailable: boolean; skinDetailsEnabled: boolean; skinShadingAvailable: boolean; skinShadingEnabled: boolean; skinTypeAvailable: boolean; eyeShadingAvailable: boolean; eyeShadingEnabled: boolean;
   brushReserve: number; brushCapacity: number;
   simulationTick: number; simulationPlaying: boolean; materialTotals: MaterialTotals;
   surfaceFlowEnabled: boolean;
@@ -58,7 +61,7 @@ export const INITIAL_SNAPSHOT: StudioSnapshot = {
   avatar: 'canonical', avatarBytes: 0, metahumanFace: 'makeup-neutral',
   hairStyle: 'bob', hairShown: 'none', hairLoading: false, hairError: null, hairTriangles: 0, hairMotionEnabled: true,
   hairShading: 'hair-shading-v1', hairTint: 'brown',
-  skinDetailsAvailable: false, skinDetailsEnabled: false, skinShadingAvailable: false, skinShadingEnabled: false, eyeShadingAvailable: false, eyeShadingEnabled: false,
+  skinDetailsAvailable: false, skinDetailsEnabled: false, skinShadingAvailable: false, skinShadingEnabled: false, skinTypeAvailable: false, eyeShadingAvailable: false, eyeShadingEnabled: false,
   brushReserve: .65, brushCapacity: .004,
   simulationTick: 0, simulationPlaying: true, materialTotals: emptyMaterialTotals(),
   surfaceFlowEnabled: true,
