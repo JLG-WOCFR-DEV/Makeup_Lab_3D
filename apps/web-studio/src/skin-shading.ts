@@ -62,11 +62,11 @@ class SkinLightingModel extends THREE.PhysicalLightingModel {
     const dual = ggx(near).mul(1 - secondWeight).add(ggx(far).mul(secondWeight)).sub(ggx(1)).mul(material.skinEnabledNode);
     directSpecular.addAssign(dual.mul(lambert).mul(lightColor).mul(asVec3(this.multiScatteringCompensation)));
 
-    const { distortion, power, scale, tint } = SKIN_SHADING.translucency;
-    const back = positionViewDirection.dot(lightDirection.add(normalViewGeometry.mul(distortion)).normalize().negate()).clamp().pow(power).mul(scale);
+    const { distortion, power } = SKIN_SHADING.translucency;
+    const back = positionViewDirection.dot(lightDirection.add(normalViewGeometry.mul(distortion)).normalize().negate()).clamp().pow(power);
     // Light crossing a thin part comes from its far side, which the shadow map hides: use the unshadowed color.
     const unshadowed = asVec3((input.lightNode as { baseColorNode?: unknown }).baseColorNode ?? input.lightColor);
-    directDiffuse.addAssign(v3(tint).mul(back).mul(material.skinTranslucencyNode).mul(unshadowed).mul(diffuseContribution));
+    directDiffuse.addAssign(material.skinTransmissionNode.mul(back).mul(unshadowed).mul(diffuseContribution));
   }
 }
 
@@ -76,7 +76,8 @@ class SkinLightingModel extends THREE.PhysicalLightingModel {
  */
 export class SkinNodeMaterial extends THREE.MeshPhysicalNodeMaterial {
   skinScatterNode: THREE.Node<'float'> = float(0);
-  skinTranslucencyNode: THREE.Node<'float'> = float(0);
+  /** Colour and strength of the back-lit term: curvature × tint (skin-shading-v1) or transmittance (skin-thickness-v1). */
+  skinTransmissionNode: THREE.Node<'vec3'> = vec3(0);
   skinEnabledNode: THREE.Node<'float'> = float(0);
   setupLightingModel(): THREE.PhysicalLightingModel {
     return new SkinLightingModel(this.useClearcoat, this.useSheen, this.useIridescence, this.useAnisotropy, this.useTransmission, this.useDispersion);
@@ -102,7 +103,7 @@ const perturb = Fn(([surfaceNormal, height]: [THREE.Node<'vec3'>, THREE.Node<'fl
  */
 export function applySkinShading(material: SkinNodeMaterial, normalTexture: THREE.Texture, surfaceTexture: THREE.Texture,
   normalScale: THREE.Node<'vec2'>, details: THREE.Node<'float'>, enabled: THREE.Node<'float'>, makeup: MakeupSkinInfluence | null,
-  type: SkinTypeControls | null = null) {
+  type: SkinTypeControls | null = null, transmission: THREE.Node<'vec3'> | null = null) {
   const poreFill = makeup?.poreFill ?? float(0), powder = makeup?.powder ?? float(0), cover = makeup?.cover ?? float(0);
   const { frequency, radius, depth, grain, fade } = SKIN_SHADING.pores;
   const cells = uv().mul(frequency);
@@ -120,12 +121,16 @@ export function applySkinShading(material: SkinNodeMaterial, normalTexture: THRE
   material.sheenNode = type ? sheen.mul(type.fuzz) : sheen;
   material.sheenRoughnessNode = float(fuzzRoughness);
 
-  // Thin, curved parts (ears, nostrils) transmit back light: curvature in world units per screen step.
-  const curvature = fwidth(normalWorldGeometry).length().div(fwidth(positionWorld).length().max(1e-6));
-  const thin = smoothstep(SKIN_SHADING.translucency.curvature[0], SKIN_SHADING.translucency.curvature[1], curvature);
   const skin = float(1).sub(cover.mul(SKIN_SHADING.coverScatter));
   material.skinScatterNode = skin.mul(enabled);
-  material.skinTranslucencyNode = thin.mul(skin).mul(enabled);
+  if (transmission) material.skinTransmissionNode = transmission.mul(skin.mul(enabled));
+  else {
+    // skin-shading-v1: thin, curved parts (ears, nostrils) transmit back light; curvature in world units per screen step.
+    const curvature = fwidth(normalWorldGeometry).length().div(fwidth(positionWorld).length().max(1e-6));
+    const thin = smoothstep(SKIN_SHADING.translucency.curvature[0], SKIN_SHADING.translucency.curvature[1], curvature);
+    const { scale, tint } = SKIN_SHADING.translucency;
+    material.skinTransmissionNode = v3(tint).mul(thin.mul(skin).mul(enabled).mul(scale));
+  }
   material.skinEnabledNode = enabled;
   material.needsUpdate = true;
 }

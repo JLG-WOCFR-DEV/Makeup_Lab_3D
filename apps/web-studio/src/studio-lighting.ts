@@ -66,6 +66,9 @@ export class StudioLighting {
   private withoutAO: THREE.Node;
   private aoNode: ReturnType<typeof ao>;
   private applied: LightingSettings | null = null;
+  /** Key direction of the preset, before the lookdev-v1 rotation. */
+  private keyDirection = new THREE.Vector3(0, 0, 1);
+  private rotation = 0;
 
   constructor(private renderer: THREE.WebGPURenderer, private scene: THREE.Scene, camera: THREE.Camera, private keyLight: THREE.DirectionalLight) {
     this.pmrem = new THREE.PMREMGenerator(renderer);
@@ -105,7 +108,8 @@ export class StudioLighting {
       this.scene.environmentIntensity = preset.environmentIntensity;
       this.keyLight.color.setRGB(1, 1, 1);
       this.keyLight.intensity = preset.key.intensity;
-      this.keyLight.position.set(...normalize(preset.key.direction)).multiplyScalar(30);
+      this.keyDirection.set(...normalize(preset.key.direction));
+      this.placeKey();
     }
     const [r, g, b] = illuminantMultiplier(settings.kelvin);
     this.illuminant.value.set(r, g, b);
@@ -120,11 +124,26 @@ export class StudioLighting {
     this.applied = { ...settings };
   }
 
+  /**
+   * Turns the whole lighting around the vertical axis (lookdev-v1): the environment through
+   * `scene.environmentRotation`, sampled along Rᵀ·v, and the shadowed key along R·d, so that
+   * the key stays aligned with its panel.
+   */
+  setRotation(angle: number) {
+    if (angle === this.rotation) return;
+    this.rotation = angle; this.scene.environmentRotation.set(0, angle, 0);
+    this.placeKey();
+  }
+
+  private placeKey() {
+    this.keyLight.position.copy(this.keyDirection).applyEuler(this.scene.environmentRotation).multiplyScalar(30);
+  }
+
   render() { this.pipeline.render(); }
 
   dispose() {
     this.pipeline.dispose(); this.aoNode.dispose(); this.pmrem.dispose();
     for (const target of this.environments.values()) target.dispose();
-    this.environments.clear(); this.scene.environment = null; this.scene.backgroundNode = null;
+    this.environments.clear(); this.scene.environment = null; this.scene.backgroundNode = null; this.scene.environmentRotation.set(0, 0, 0);
   }
 }

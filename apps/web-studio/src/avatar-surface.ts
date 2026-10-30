@@ -7,6 +7,9 @@ import { FaceShape } from './face-shape';
 import { neutralFaceProfile, parseFaceProfile, type FaceProfile } from '../../../packages/domain/src/face-profile';
 import { SkinNodeMaterial, applySkinShading, type MakeupSkinInfluence } from './skin-shading';
 import { SkinTypeControls, type SkinType } from './skin-type';
+import { loadEyelashes, shadeEyelashes } from './eyelashes';
+import { loadBrows, type AvatarBrows, type BrowStyleId } from './brows';
+import { THICKNESS_ATTRIBUTE, loadSkinThickness, thicknessTransmission } from './skin-thickness';
 import { applyEyeShading, eyeFrame } from './eye-shading';
 import { EYE_SURROUND_SURFACES, applyEyeSurround, type EyeSurroundSurface } from './eye-surround';
 import type { HairShadingModel } from './hair-shading';
@@ -39,7 +42,7 @@ export class AvatarSurface {
   /** Style on screen: the previous one stays visible while the requested one loads. */
   get hairStyle(): HairStyleId { return this.hair?.style ?? 'none'; }
   get hairLoading() { return this.hairJob !== null; }
-  get bytes() { return this.baseBytes + (this.hairLibrary?.bytes ?? 0); }
+  get bytes() { return this.baseBytes + (this.hairLibrary?.bytes ?? 0) + (this.brows?.cards.bytes ?? 0); }
   private baseBytes: number;
   private details = uniform(1);
   private normalScale = uniform(new THREE.Vector2(1, -1));
@@ -49,6 +52,15 @@ export class AvatarSurface {
   readonly eyeShadingAvailable: boolean;
   /** eye-surround-v1: Epic's occlusion shell and tear line, loaded beside the head. */
   readonly eyeSurroundAvailable: boolean = false;
+  /** epic-eyelash-cards-v1: Epic's lash cards, loaded beside the head. */
+  private eyelashes: THREE.Mesh | null = null;
+  /** epic-brow-cards-v1: the shown style, its own face-shape copy, and the latest request. */
+  private brows: { cards: AvatarBrows; shape: FaceShape } | null = null;
+  private wantedBrows: BrowStyleId = 'none';
+  private browJob: Promise<void> | null = null;
+  browError: string | null = null;
+  /** SHA-256 of the head GLB, for the files fitted to it (eyebrows). */
+  geometrySha256 = '';
   readonly skinDetailsAvailable: boolean;
   /** skin-shading-v1 needs the Epic normal and SRMF textures (fuzz in alpha). */
   readonly skinShadingAvailable: boolean;
@@ -79,6 +91,10 @@ export class AvatarSurface {
     // eye-surround-v1 replaces the static upper-lid shade of eye-shading-v1 with the occlusion shell.
     this.eyeSurroundAvailable = surround.length === EYE_SURROUND_SURFACES.length;
     for (const [mesh, kind] of surround) applyEyeSurround(mesh, kind, this.eyeShading, root);
+    if (id === 'metahuman') root.traverse(object => {
+      const mesh = object as THREE.Mesh;
+      if (mesh.isMesh && (mesh.material as THREE.Material).userData.makeupSurface === 'eyelashes') this.eyelashes = mesh;
+    });
     if (id === 'metahuman') root.traverse(object => {
       const mesh = object as THREE.Mesh;
       if (!mesh.isMesh || (mesh.material as THREE.Material).userData.makeupSurface !== 'eyes' || !(mesh.material as THREE.MeshPhysicalNodeMaterial).map) return;
@@ -138,30 +154,66 @@ export class AvatarSurface {
       this.root.updateMatrixWorld(true);
       this.root.traverse(object => {
         const mesh = object as THREE.Mesh;
-        if (!mesh.isMesh || mesh !== this.paintMesh && !['eyes', 'teeth', ...EYE_SURROUND_SURFACES].includes((mesh.material as THREE.Material).userData.makeupSurface)) return;
+        if (!mesh.isMesh || mesh !== this.paintMesh && !['eyes', 'teeth', 'eyelashes', ...EYE_SURROUND_SURFACES].includes((mesh.material as THREE.Material).userData.makeupSurface)) return;
         meshes.push(mesh);
       });
-      this.shape = new FaceShape(this.root, meshes, id => {
-        const uv = { u: this.face.uv[id * 2]!, v: this.face.uv[id * 2 + 1]! };
-        const world = this.worldPoint(uv);
-        if (world) return this.root.worldToLocal(world);
-        // The canonical contour can lie just beyond the fitted high-resolution
-        // UV boundary. Its nearest mapped vertex supplies only a shape anchor.
-        const coords = this.paintMesh.geometry.getAttribute(this.id === 'canonical' ? 'uv' : 'uv1');
-        const positions = this.paintMesh.geometry.getAttribute('position');
-        let nearest = -1, distance = Infinity;
-        for (let i = 0; i < coords.count; i++) {
-          const u = coords.getX(i), v = this.id === 'canonical' ? coords.getY(i) : 1 - coords.getY(i);
-          if (u < 0 || u > 1 || v < 0 || v > 1) continue;
-          const d = (u - uv.u) ** 2 + (v - uv.v) ** 2;
-          if (d < distance) { nearest = i; distance = d; }
-        }
-        if (nearest < 0 || distance > .01) throw new Error('Repère du visage indisponible.');
-        return this.root.worldToLocal(new THREE.Vector3().fromBufferAttribute(positions, nearest).applyMatrix4(this.paintMesh.matrixWorld));
-      });
+      this.shape = new FaceShape(this.root, meshes, this.shapeAnchor);
     }
-    this.shape.apply(profile); this.profile = profile;
+    this.shape.apply(profile); this.brows?.shape.apply(profile); this.profile = profile;
   }
+  /** Canonical landmark in root space, for local-face-shape-v1. */
+  private shapeAnchor = (id: number) => {
+    const uv = { u: this.face.uv[id * 2]!, v: this.face.uv[id * 2 + 1]! };
+    const world = this.worldPoint(uv);
+    if (world) return this.root.worldToLocal(world);
+    // The canonical contour can lie just beyond the fitted high-resolution
+    // UV boundary. Its nearest mapped vertex supplies only a shape anchor.
+    const coords = this.paintMesh.geometry.getAttribute(this.id === 'canonical' ? 'uv' : 'uv1');
+    const positions = this.paintMesh.geometry.getAttribute('position');
+    let nearest = -1, distance = Infinity;
+    for (let i = 0; i < coords.count; i++) {
+      const u = coords.getX(i), v = this.id === 'canonical' ? coords.getY(i) : 1 - coords.getY(i);
+      if (u < 0 || u > 1 || v < 0 || v > 1) continue;
+      const d = (u - uv.u) ** 2 + (v - uv.v) ** 2;
+      if (d < distance) { nearest = i; distance = d; }
+    }
+    if (nearest < 0 || distance > .01) throw new Error('Repère du visage indisponible.');
+    return this.root.worldToLocal(new THREE.Vector3().fromBufferAttribute(positions, nearest).applyMatrix4(this.paintMesh.matrixWorld));
+  };
+  /**
+   * Shows an eyebrow style fitted to this face (the latest request wins). A failure leaves the avatar
+   * usable, without brows; the error is reported in browError.
+   */
+  setBrows(style: BrowStyleId): Promise<void> {
+    if (this.id !== 'metahuman' || this.disposed) return Promise.resolve();
+    this.wantedBrows = style;
+    if (style === (this.brows?.cards.style ?? 'none')) return this.browJob ?? Promise.resolve();
+    this.browJob ??= this.loadWantedBrows();
+    return this.browJob;
+  }
+  private async loadWantedBrows() {
+    try {
+      while (this.wantedBrows !== (this.brows?.cards.style ?? 'none') && !this.disposed) {
+        const style = this.wantedBrows;
+        let cards: AvatarBrows | null = null;
+        this.browError = null;
+        if (style !== 'none') {
+          try { cards = await loadBrows(faceDirectory(this.metahumanFace), this.geometrySha256, style); }
+          catch (error) { this.browError = error instanceof Error ? error.message : String(error); this.wantedBrows = this.brows?.cards.style ?? 'none'; break; }
+        }
+        if (this.disposed) { cards?.dispose(); break; }
+        this.brows?.cards.dispose(); this.brows = null;
+        if (cards) {
+          this.root.add(cards.root); this.root.updateMatrixWorld(true);
+          const shape = new FaceShape(this.root, cards.meshes, this.shapeAnchor);
+          shape.apply(this.profile);
+          this.brows = { cards, shape };
+        }
+      }
+    } finally { this.browJob = null; }
+  }
+  get browStyle(): BrowStyleId { return this.brows?.cards.style ?? 'none'; }
+  get browTriangles() { return this.brows?.cards.triangles ?? 0; }
   setSkinDetails(enabled: boolean) {
     if (!this.skinDetailsAvailable) return;
     const material = this.paintMesh.material as THREE.MeshPhysicalNodeMaterial;
@@ -173,12 +225,18 @@ export class AvatarSurface {
   setSkinType(type: SkinType) { this.skinType?.set(type); }
   get skinTypeAvailable() { return this.skinType !== null; }
   setEyeShading(enabled: boolean) { this.eyeShading.value = enabled && this.eyeShadingAvailable ? 1 : 0; }
+  get eyelashesAvailable() { return this.eyelashes !== null; }
+  setEyelashes(visible: boolean) { if (this.eyelashes) this.eyelashes.visible = visible; }
+  get eyelashesShown() { return this.eyelashes?.visible ?? false; }
   /** Makeup fields seen by the skin; rebuilds the skin nodes (call before the material recompiles). */
   setMakeupInfluence(makeup: MakeupSkinInfluence | null) {
     if (!this.skinShadingAvailable) return;
     const material = this.paintMesh.material as SkinNodeMaterial;
-    applySkinShading(material, material.normalMap!, material.roughnessMap!, this.normalScale, this.details, this.skinShading, makeup, this.skinType);
+    applySkinShading(material, material.normalMap!, material.roughnessMap!, this.normalScale, this.details, this.skinShading, makeup, this.skinType,
+      this.skinThicknessAvailable ? thicknessTransmission() : null);
   }
+  /** skin-thickness-v1 data of this face: back light crosses ears and alae, not eyelids or lips. */
+  get skinThicknessAvailable() { return !!this.paintMesh.geometry.getAttribute(THICKNESS_ATTRIBUTE); }
   animateHair(seconds: number) { this.hair?.animate(seconds); }
   /** Visible hair, for the deep opacity map. */
   get visibleHair() { return this.hair; }
@@ -226,6 +284,7 @@ export class AvatarSurface {
   dispose() {
     this.disposed = true; this.onHairChange = null;
     this.hairLibrary?.dispose(); this.hair = null;
+    this.brows?.cards.dispose(); this.brows = null;
     for (const tex of this.textures) tex.dispose();
     this.skinType?.dispose();
     this.root.traverse(object => {
@@ -238,7 +297,8 @@ export class AvatarSurface {
 }
 
 /** `hairStyle` is preloaded with the MetaHuman avatar (the remembered choice); other styles load on demand. */
-export async function loadAvatarSurface(id: AvatarId, face: CanonicalFace, hairStyle: HairStyleId = 'none', metahumanFace: MetaHumanFaceId = 'makeup-neutral') {
+export async function loadAvatarSurface(id: AvatarId, face: CanonicalFace, hairStyle: HairStyleId = 'none', metahumanFace: MetaHumanFaceId = 'makeup-neutral',
+  browStyle: BrowStyleId = 'none') {
   if (id === 'canonical') {
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.BufferAttribute(face.positions.slice(), 3));
@@ -302,6 +362,10 @@ export async function loadAvatarSurface(id: AvatarId, face: CanonicalFace, hairS
     });
     if (!skin) throw new Error('Le GLB ne contient pas la peau attendue.');
     const paintMesh: THREE.Mesh = skin;
+    if (manifest.skinDetail) {
+      const thickness = await loadSkinThickness(directory, manifest.sha256, paintMesh.geometry.getAttribute('position').count);
+      if (thickness) paintMesh.geometry.setAttribute(THICKNESS_ATTRIBUTE, new THREE.BufferAttribute(thickness, 1));
+    }
     // eye-surround-v1: Epic's eyeshell and eyeEdge, exported with the head transform beside the skin GLB.
     let eyeDetailBytes = 0;
     if (manifest.eyeDetails) {
@@ -316,6 +380,16 @@ export async function loadAvatarSurface(id: AvatarId, face: CanonicalFace, hairS
       }
       scene.add(...details.children);
       eyeDetailBytes = manifest.eyeDetails.bytes;
+    }
+    // epic-eyelash-cards-v1: section 6 of the head with its coverage atlas, beside the skin GLB.
+    if (manifest.skinTextures) {
+      const lashes = await loadEyelashes(directory, manifest.sha256);
+      if (lashes) {
+        textures.set('eyelashes', lashes.map);
+        scene.add(...lashes.nodes);
+        scene.traverse(object => { const mesh = object as THREE.Mesh; if (mesh.isMesh && (mesh.material as THREE.Material).userData.makeupSurface === 'eyelashes') shadeEyelashes(mesh, lashes.map); });
+        eyeDetailBytes += lashes.bytes;
+      }
     }
     // Normalize the visible face to the existing studio scale, independent of bust size.
     scene.updateMatrixWorld(true);
@@ -339,7 +413,9 @@ export async function loadAvatarSurface(id: AvatarId, face: CanonicalFace, hairS
     }
     const hairLibrary = new HairLibrary(await loadHairManifest(), undefined, undefined, fit);
     const surface = new AvatarSurface(id, scene, paintMesh, face, manifest.bytes + (manifest.textureBytes ?? 0) + eyeDetailBytes, [...textures.values()], hairLibrary);
-    surface.metahumanFace = metahumanFace;
+    surface.metahumanFace = metahumanFace; surface.geometrySha256 = manifest.sha256;
+    // Like the hair, a failed eyebrow load leaves the avatar usable (browError).
+    await surface.setBrows(browStyle);
     // A failed preload leaves the avatar usable; the error is shown by the hair selector.
     await surface.setHair(hairLibrary.has(hairStyle) ? hairStyle : 'none');
     return surface;

@@ -5,6 +5,7 @@ import { neutralFaceProfile, type FaceProfile } from '../../../packages/domain/s
 import type { ComputeProbe } from './compute-probe';
 import type { AvatarId } from './avatar-surface';
 import type { HairStyleId } from './avatar-hair';
+import type { BrowStyleId } from './brows';
 import type { MetaHumanFaceId } from './metahuman-faces';
 import type { HairShadingModel, HairTint } from './hair-shading';
 import type { LightingPreset, ToneMappingId } from './lighting';
@@ -25,12 +26,22 @@ export interface StudioOptions { tool: Tool; productId: string; radius: number; 
   skinType?: SkinType;
   /** eye-shading-v1 on the MetaHuman eyes: refractive cornea, limbus, tear film. Display only. */
   eyeShading?: boolean;
+  /** epic-eyelash-cards-v1 on the MetaHuman; default shown. Display only. */
+  eyelashes?: boolean;
+  /** epic-brow-cards-v1 style on the MetaHuman; default « natural ». Display only. */
+  brows?: BrowStyleId;
   /** hair-shading-v1 (fibre BSDF, deep opacity shadows) or the historical cards. Display only. */
   hairShading?: HairShadingModel;
   /** Melanin preset of hair-shading-v1. Display only. */
   hairTint?: HairTint;
   /** MetaHuman face loaded with the MetaHuman avatar; outside the look and the project. */
-  metahumanFace?: MetaHumanFaceId }
+  metahumanFace?: MetaHumanFaceId;
+  /** lookdev-v1, display only and never remembered: lighting orientation in degrees around the head (default 0). */
+  lightAngle?: number;
+  /** lookdev-v1: the lighting turns around the head. */
+  lightOrbit?: boolean;
+  /** lookdev-v1: the camera sweeps in front of the face, lights fixed. */
+  turntable?: boolean }
 export interface StudioSnapshot {
   /** `ready && !busy && !error`: the look may change. After a GPU loss only the gesture export stays available. */
   ready: boolean; busy: boolean; error: string | null; interactive: boolean; backend: string; compute: ComputeProbe; region: string; uv: CanonicalUV | null;
@@ -44,6 +55,9 @@ export interface StudioSnapshot {
   hairStyle: HairStyleId; hairShown: HairStyleId; hairLoading: boolean; hairError: string | null; hairTriangles: number; hairMotionEnabled: boolean;
   hairShading: HairShadingModel; hairTint: HairTint;
   skinDetailsAvailable: boolean; skinDetailsEnabled: boolean; skinShadingAvailable: boolean; skinShadingEnabled: boolean; skinTypeAvailable: boolean; eyeShadingAvailable: boolean; eyeShadingEnabled: boolean;
+  eyelashesAvailable: boolean;
+  /** Eyebrow style on screen (none while a request loads or failed), and the last error. */
+  browStyle: BrowStyleId; browError: string | null;
   brushReserve: number; brushCapacity: number;
   simulationTick: number; simulationPlaying: boolean; materialTotals: MaterialTotals;
   surfaceFlowEnabled: boolean;
@@ -62,6 +76,7 @@ export const INITIAL_SNAPSHOT: StudioSnapshot = {
   hairStyle: 'bob', hairShown: 'none', hairLoading: false, hairError: null, hairTriangles: 0, hairMotionEnabled: true,
   hairShading: 'hair-shading-v1', hairTint: 'brown',
   skinDetailsAvailable: false, skinDetailsEnabled: false, skinShadingAvailable: false, skinShadingEnabled: false, skinTypeAvailable: false, eyeShadingAvailable: false, eyeShadingEnabled: false,
+  eyelashesAvailable: false, browStyle: 'none', browError: null,
   brushReserve: .65, brushCapacity: .004,
   simulationTick: 0, simulationPlaying: true, materialTotals: emptyMaterialTotals(),
   surfaceFlowEnabled: true,

@@ -1,0 +1,27 @@
+{
+  "model": "epic-eyelash-cards-v1",
+  "geometrySha256": "021562f1d1cce1148f5013cafdac2a602de58629c44ba354ab2970ebc6086fdb",
+  "section": 6,
+  "sectionMaterial": "M_Hide_6",
+  "triangles": 1722,
+  "vertices": 2144,
+  "uvSet": 0,
+  "coverage": "texture alpha",
+  "colorSpace": "srgb",
+  "uvConvention": "gltf-flipY-false",
+  "geometry": {
+    "file": "eyelashes.ff439f012f9e.glb",
+    "sha256": "ff439f012f9ea46d88d945b9aa99fadcb4e208f0736da7b03d9be58d030bcd6e",
+    "bytes": 106416
+  },
+  "texture": {
+    "file": "eyelashes.4f9a3c427794.png",
+    "sha256": "4f9a3c427794b55f3c2787ab4a832acbb274f1cc5ebec78e191bf664276adebd",
+    "bytes": 542118
+  },
+  "source": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Vivian/fbx-20261027_095532/Vivian_Head.fbx",
+  "textureSource": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Vivian/dcc-20261027_095614/Vivian/Maps/Eyelashes_Color.png",
+  "preparedAt": "2026-10-30T15:25:58.407626+00:00",
+  "saved": true,
+  "unreal_materials_exported": false
+}

@@ -3,7 +3,8 @@
  * Every preset is lit in relative white; its colour temperature is applied afterwards as a
  * linear multiplier on the HDR image, which is exact for a single-spectrum illumination.
  */
-export type LightingPreset = 'softbox' | 'raking' | 'neutral' | 'daylight' | 'office' | 'vanity' | 'ringlight' | 'evening';
+export type LightingPreset = 'softbox' | 'raking' | 'neutral' | 'daylight' | 'office' | 'vanity' | 'ringlight' | 'evening'
+  | 'lookdev-softbox' | 'lookdev-hard' | 'lookdev-three' | 'lookdev-backlight';
 export type ToneMappingId = 'neutral' | 'agx' | 'aces';
 type Vec3 = [number, number, number];
 
@@ -55,6 +56,25 @@ export const LIGHTING_PRESETS: readonly LightingDefinition[] = [
     room: { walls: .03, floor: .02 }, environmentIntensity: 1,
     panels: [{ direction: [.85, .1, .5], width: 4, height: 5, intensity: 8 }, { direction: [-.6, .35, -.7], width: 3, height: 9, intensity: 4, tint: [.5, .68, 1.6] }],
     key: { direction: [.85, .1, .5], intensity: 1.7 } },
+  // lookdev-v1: dark room, so that a single source decides the skin; studio-light-v1 presets above are unchanged.
+  { id: 'lookdev-softbox', label: 'Lookdev · Softbox seule', hint: 'Une seule boîte à lumière, sans débouchage', kelvin: 5600, exposureEV: .25,
+    room: { walls: .015, floor: .01 }, environmentIntensity: 1,
+    panels: [{ direction: [-.6, .4, .7], width: 8, height: 10, intensity: 8 }],
+    key: { direction: [-.6, .4, .7], intensity: 2 } },
+  { id: 'lookdev-hard', label: 'Lookdev · Lumière dure', hint: 'Petite source dure : révèle rugosité et fausse diffusion', kelvin: 5200, exposureEV: .15,
+    room: { walls: .02, floor: .012 }, environmentIntensity: 1,
+    panels: [{ direction: [-.75, .35, .55], width: 1.2, height: 1.2, intensity: 40 }],
+    key: { direction: [-.75, .35, .55], intensity: 3 } },
+  { id: 'lookdev-three', label: 'Lookdev · Trois points', hint: 'Principale, débouchage et liseré arrière', kelvin: 5600, exposureEV: .1,
+    room: { walls: .03, floor: .02 }, environmentIntensity: 1,
+    panels: [{ direction: [-.6, .4, .7], width: 6, height: 8, intensity: 7 }, { direction: [.75, 0, .65], width: 8, height: 10, intensity: 1.2 },
+      { direction: [.55, .45, -.7], width: 2.5, height: 9, intensity: 14 }],
+    key: { direction: [-.6, .4, .7], intensity: 1.8 } },
+  { id: 'lookdev-backlight', label: 'Lookdev · Contre-jour', hint: 'Liserés arrière : duvet, oreilles et translucidité', kelvin: 5200, exposureEV: .4,
+    room: { walls: .02, floor: .012 }, environmentIntensity: 1,
+    panels: [{ direction: [-.6, .3, -.75], width: 3, height: 10, intensity: 14 }, { direction: [.6, .3, -.75], width: 3, height: 10, intensity: 10 },
+      { direction: [0, .1, 1], width: 10, height: 10, intensity: .5 }],
+    key: { direction: [-.6, .3, -.75], intensity: 2.6 } },
 ];
 
 export const TONE_MAPPINGS: readonly { id: ToneMappingId; label: string }[] = [

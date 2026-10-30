@@ -1,4 +1,4 @@
-"""Export installed Epic hair cards only. No character mutation, save, cloud or download."""
+"""Export installed Epic groom cards (hair, eyebrows) only. No character mutation, save, cloud or download."""
 from pathlib import Path
 from datetime import datetime, timezone
 import hashlib
@@ -19,9 +19,15 @@ BATCHES = {
         'braids': 'Hair_M_TwistedBraids', 'long-straight': 'Hair_L_Straight', 'long-bangs': 'Hair_L_StraightBangs',
         'long-messy': 'Hair_L_MessyClumps', 'long-afro': 'Hair_L_AfroCurly'},
         'lods': [0, 1], 'report': 'hair-export-20261026.json'},
+    # Eyebrow cards for epic-brow-cards-v1: same atlases (Attribute, Tangent) as the hair cards.
+    '20261030': {'base': '/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows', 'styles': {
+        'natural': 'Eyebrows_M_Natural', 'fine': 'Eyebrows_M_Fine', 'thin': 'Eyebrows_M_Thin',
+        'arch': 'Eyebrows_M_SlightArch', 'full': 'Eyebrows_M_Full', 'thick': 'Eyebrows_M_Thick'},
+        'lods': [0], 'report': 'hair-export-20261030.json'},
 }
 batch_id = os.environ.get('MAKEUP_HAIR_BATCH', '20261024')
 batch = BATCHES[batch_id]
+base = batch.get('base', base)
 styles = batch['styles']
 destination = root / f'assets-source/metahuman/hair-cards-{batch_id}'
 destination.mkdir(parents=True, exist_ok=True)

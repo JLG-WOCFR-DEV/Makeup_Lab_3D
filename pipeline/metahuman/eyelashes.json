@@ -1,0 +1,27 @@
+{
+  "model": "epic-eyelash-cards-v1",
+  "geometrySha256": "eeb593114cfdd9a7504a577eb85c53842705c3cb17d5a0135d5b6fcf938bdc62",
+  "section": 6,
+  "sectionMaterial": "M_Hide_6",
+  "triangles": 1722,
+  "vertices": 2144,
+  "uvSet": 0,
+  "coverage": "texture alpha",
+  "colorSpace": "srgb",
+  "uvConvention": "gltf-flipY-false",
+  "geometry": {
+    "file": "eyelashes.59ed2efba14f.glb",
+    "sha256": "59ed2efba14f18dc656aca557985350d2fcc9985067ca050672e6a1b826f0e19",
+    "bytes": 106432
+  },
+  "texture": {
+    "file": "eyelashes.4f9a3c427794.png",
+    "sha256": "4f9a3c427794b55f3c2787ab4a832acbb274f1cc5ebec78e191bf664276adebd",
+    "bytes": 542118
+  },
+  "source": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/fbx-20261024_000143/MakeupNeutral_Head.fbx",
+  "textureSource": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/dcc-20261023_234843/MakeupNeutral/Maps/Eyelashes_Color.png",
+  "preparedAt": "2026-10-30T15:25:46.442550+00:00",
+  "saved": true,
+  "unreal_materials_exported": false
+}
