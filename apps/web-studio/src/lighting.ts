@@ -3,13 +3,14 @@
  * Every preset is lit in relative white; its colour temperature is applied afterwards as a
  * linear multiplier on the HDR image, which is exact for a single-spectrum illumination.
  */
-export type LightingPreset = 'softbox' | 'raking' | 'neutral' | 'daylight' | 'office' | 'vanity' | 'ringlight' | 'evening';
+export type LightingPreset = 'softbox' | 'raking' | 'neutral' | 'daylight' | 'office' | 'vanity' | 'ringlight' | 'evening'
+  | 'butterfly' | 'clamshell' | 'rembrandt' | 'overcast' | 'sun' | 'golden' | 'stage';
 export type ToneMappingId = 'neutral' | 'agx' | 'aces';
 type Vec3 = [number, number, number];
 
 export interface EnvironmentPanel {
   /** Direction from the face toward the source, in studio space (+z faces the subject). */
-  direction: Vec3; width: number; height: number; intensity: number; tint?: Vec3; shape?: 'panel' | 'ring' | 'bulbs';
+  direction: Vec3; width: number; height: number; intensity: number; tint?: Vec3; shape?: 'panel' | 'ring' | 'bulbs' | 'dish' | 'disc';
 }
 export interface LightingDefinition {
   id: LightingPreset; label: string; hint: string; kelvin: number; exposureEV: number;
@@ -17,7 +18,7 @@ export interface LightingDefinition {
   room: { walls: number; floor: number; tint?: Vec3 };
   panels: EnvironmentPanel[];
   /** Shadow-casting key, aligned with the main panel; fill stays in the environment. */
-  key: { direction: Vec3; intensity: number };
+  key: { direction: Vec3; intensity: number; tint?: Vec3 };
   environmentIntensity: number;
 }
 
@@ -55,6 +56,37 @@ export const LIGHTING_PRESETS: readonly LightingDefinition[] = [
     room: { walls: .03, floor: .02 }, environmentIntensity: 1,
     panels: [{ direction: [.85, .1, .5], width: 4, height: 5, intensity: 8 }, { direction: [-.6, .35, -.7], width: 3, height: 9, intensity: 4, tint: [.5, .68, 1.6] }],
     key: { direction: [.85, .1, .5], intensity: 1.7 } },
+  // Portrait set-ups: a beauty dish reads as a ring with a dark centre in the eyes.
+  { id: 'butterfly', label: 'Beauty dish, papillon', hint: 'Source haute et frontale : ombre sous le nez, pommettes sculptées', kelvin: 5600, exposureEV: 0,
+    room: { walls: .04, floor: .025 }, environmentIntensity: 1,
+    panels: [{ direction: [0, .76, .65], width: 5, height: 5, intensity: 18, shape: 'dish' }],
+    key: { direction: [0, .76, .65], intensity: 2.8 } },
+  { id: 'clamshell', label: 'Clamshell beauté', hint: 'Beauty dish et réflecteur sous le menton : peau lissée, cernes adoucis', kelvin: 5600, exposureEV: 0,
+    room: { walls: .08, floor: .05 }, environmentIntensity: 1,
+    panels: [{ direction: [0, .58, .81], width: 5.5, height: 5.5, intensity: 16, shape: 'dish' }, { direction: [0, -.5, .87], width: 11, height: 3.5, intensity: 3.2 }],
+    key: { direction: [0, .58, .81], intensity: 1.8 } },
+  { id: 'rembrandt', label: 'Rembrandt', hint: 'Clé à 45° sans débouchage : triangle de lumière sous l’œil opposé', kelvin: 5200, exposureEV: .1,
+    room: { walls: .02, floor: .015 }, environmentIntensity: 1,
+    panels: [{ direction: [-.74, .45, .5], width: 4, height: 5.5, intensity: 14 }],
+    key: { direction: [-.74, .45, .5], intensity: 3.4 } },
+  // Outdoors: the room becomes sky and ground; the sun is a small disc carried by the key.
+  { id: 'overcast', label: 'Ciel couvert', hint: 'Extérieur sans soleil : très diffus, légèrement froid', kelvin: 6800, exposureEV: .15,
+    room: { walls: .55, floor: .2, tint: [.96, .99, 1.05] }, environmentIntensity: 1,
+    panels: [{ direction: [0, 1, .1], width: 30, height: 30, intensity: 2.2 }, { direction: [0, .35, 1], width: 26, height: 9, intensity: 1.1 }],
+    key: { direction: [.15, .9, .4], intensity: .35 } },
+  { id: 'sun', label: 'Plein soleil', hint: 'Soleil haut et dur : ombres nettes, brillances et démarcations', kelvin: 5800, exposureEV: -.2,
+    room: { walls: .12, floor: .16, tint: [.98, 1, .95] }, environmentIntensity: 1,
+    panels: [{ direction: [0, 1, 0], width: 30, height: 30, intensity: 1.4, tint: [.62, .8, 1.35] }, { direction: [.32, .85, .42], width: 1.2, height: 1.2, intensity: 90, shape: 'disc' }],
+    key: { direction: [.32, .85, .42], intensity: 3.6 } },
+  { id: 'golden', label: 'Heure dorée', hint: 'Soleil bas et chaud de côté, ciel bleu en débouchage', kelvin: 3300, exposureEV: .2,
+    room: { walls: .1, floor: .1, tint: [1.08, .98, .86] }, environmentIntensity: 1,
+    panels: [{ direction: [-.4, .7, -.3], width: 26, height: 20, intensity: 1.3, tint: [.55, .75, 1.55] }, { direction: [.88, .14, .45], width: 1.8, height: 1.8, intensity: 40, shape: 'disc' }],
+    key: { direction: [.88, .14, .45], intensity: 2.6 } },
+  // Coloured gels: the key carries the magenta gel so its shadows match the source.
+  { id: 'stage', label: 'Scène, gélatines', hint: 'Magenta de face, cyan en contre-jour : maquillage de soirée', kelvin: 6500, exposureEV: .15,
+    room: { walls: .025, floor: .015 }, environmentIntensity: 1,
+    panels: [{ direction: [-.72, .18, .67], width: 3, height: 10, intensity: 8, tint: [1.22, .68, 1.1] }, { direction: [.74, .22, -.63], width: 2.5, height: 11, intensity: 7, tint: [.3, .95, 1.6] }],
+    key: { direction: [-.72, .18, .67], intensity: 1.6, tint: [1.22, .68, 1.1] } },
 ];
 
 export const TONE_MAPPINGS: readonly { id: ToneMappingId; label: string }[] = [

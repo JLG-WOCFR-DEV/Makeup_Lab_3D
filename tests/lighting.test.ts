@@ -39,3 +39,21 @@ it('garde des presets valides et des réglages par défaut compatibles avec les 
   expect(lightingSettings({ lighting: 'vanity', kelvin: 3300, exposureEV: .5, toneMapping: 'agx', ambientOcclusion: false }))
     .toEqual({ preset: 'vanity', kelvin: 3300, exposureEV: .5, toneMapping: 'agx', ambientOcclusion: false });
 });
+
+it('ajoute les nouvelles ambiances après les huit historiques, avec leurs formes de source', () => {
+  expect(LIGHTING_PRESETS.slice(0, 8).map(p => p.id)).toEqual(['softbox', 'raking', 'neutral', 'daylight', 'office', 'vanity', 'ringlight', 'evening']);
+  for (const preset of LIGHTING_PRESETS.slice(0, 8)) expect(preset.key.tint).toBeUndefined();
+  const geometries = (id: string) => {
+    const types: string[] = [];
+    environmentScene(LIGHTING_PRESETS.find(p => p.id === id)!).traverse(object => { const mesh = object as { isMesh?: boolean; geometry?: { type: string } }; if (mesh.isMesh) types.push(mesh.geometry!.type); });
+    return types;
+  };
+  expect(geometries('butterfly')).toContain('RingGeometry');
+  expect(geometries('sun')).toContain('CircleGeometry');
+  // Le soleil et la clé partagent leur direction, pour que reflet et ombre coïncident.
+  for (const id of ['sun', 'golden', 'butterfly', 'rembrandt']) {
+    const preset = LIGHTING_PRESETS.find(p => p.id === id)!;
+    const main = preset.panels.reduce((a, b) => (b.intensity > a.intensity ? b : a));
+    expect(normalize(main.direction)).toEqual(normalize(preset.key.direction));
+  }
+});

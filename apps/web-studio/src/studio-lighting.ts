@@ -18,7 +18,9 @@ function emissive(intensity: number, tint: [number, number, number] = [1, 1, 1])
 function panelObject(panel: EnvironmentPanel) {
   const material = emissive(panel.intensity, panel.tint);
   const group = new THREE.Group();
-  if (panel.shape === 'ring') group.add(new THREE.Mesh(new THREE.TorusGeometry(panel.width / 2, panel.width * .07, 12, 64), material));
+  if (panel.shape === 'dish') group.add(new THREE.Mesh(new THREE.RingGeometry(panel.width * .1, panel.width / 2, 48), material));
+  else if (panel.shape === 'disc') group.add(new THREE.Mesh(new THREE.CircleGeometry(panel.width / 2, 32), material));
+  else if (panel.shape === 'ring') group.add(new THREE.Mesh(new THREE.TorusGeometry(panel.width / 2, panel.width * .07, 12, 64), material));
   else if (panel.shape === 'bulbs') {
     // Bulbs around a mirror frame: three per side, four on top.
     const bulb = new THREE.SphereGeometry(.45, 12, 8);
@@ -103,7 +105,7 @@ export class StudioLighting {
     if (previous?.preset !== preset.id) {
       this.scene.environment = this.environment(preset);
       this.scene.environmentIntensity = preset.environmentIntensity;
-      this.keyLight.color.setRGB(1, 1, 1);
+      this.keyLight.color.setRGB(...preset.key.tint ?? [1, 1, 1]);
       this.keyLight.intensity = preset.key.intensity;
       this.keyLight.position.set(...normalize(preset.key.direction)).multiplyScalar(30);
     }
