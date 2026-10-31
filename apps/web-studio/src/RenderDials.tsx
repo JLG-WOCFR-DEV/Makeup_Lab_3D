@@ -5,9 +5,11 @@ import type { StudioOptions, StudioSnapshot } from './studio';
 import { HairGallery } from './HairGallery';
 import { rememberHairMotion } from './hair-motion';
 import { KELVIN_RANGE, LIGHTING_PRESETS, TONE_MAPPINGS, isLightingPreset, isToneMapping, lightingPreset, lightingSettings, rememberLighting, type LightingSettings } from './lighting';
-import { HAIR_SHADING_LABELS, PIGMENT_MODEL_LABELS, rememberEyeShading, rememberEyelashes, rememberHairShading, rememberHairTint, rememberPigmentModel, rememberSkinShading, rememberSkinType } from './render-preferences';
+import { HAIR_SHADING_LABELS, PIGMENT_MODEL_LABELS, rememberEyeColor, rememberEyeShading, rememberEyelashes, rememberHairShading, rememberHairTint, rememberPigmentModel, rememberSkinShading, rememberSkinType } from './render-preferences';
 import { SKIN_TYPES, isSkinType } from './skin-type';
-import { BROW_STYLES, isBrowStyle, rememberBrows } from './brows';
+import { BROW_STYLES, BROW_TINTS, isBrowStyle, isBrowTint, rememberBrowTint, rememberBrows } from './brows';
+import { EYE_COLORS, isEyeColor } from './eye-shading';
+import { DEFAULT_LASHES, FALSE_LASHES, LASH_COLORS, LASH_STYLING, isLashSettings, rememberLashes, type LashSettings } from './lash-styling';
 import { HAIR_SHADING_MODELS, HAIR_TINTS, isHairShadingModel, isHairTint } from './hair-shading';
 import { PIGMENT_MODELS, isPigmentModel } from '../../../packages/paint-engine/src/optics';
 
@@ -20,10 +22,15 @@ const PATH = {
   preset: 'Éclairage.Ambiance', kelvin: 'Éclairage.Température · K', exposureEV: 'Éclairage.Exposition', reset: 'Éclairage.Rétablir',
   toneMapping: 'Éclairage.Rendu des couleurs', ambientOcclusion: 'Éclairage.Ombres de contact',
   lightAngle: 'Lookdev.Orientation de la lumière · °', lightOrbit: 'Lookdev.Lumière tournante', turntable: 'Lookdev.Platine tournante',
-  skinDetails: 'Peau.Détails de peau', skinShading: 'Peau.Peau vivante', skinType: 'Peau.Type de peau', eyeShading: 'Yeux.Cornée et larmes', eyelashes: 'Yeux.Cils', brows: 'Yeux.Sourcils', pigmentModel: 'Pigments.Composition',
+  skinDetails: 'Peau.Détails de peau', skinShading: 'Peau.Peau vivante', skinType: 'Peau.Type de peau', eyeShading: 'Yeux.Cornée et larmes', eyeColor: 'Yeux.Couleur de l’iris',
+  eyelashes: 'Cils.Afficher', falseLashes: 'Cils.Faux cils', lashLength: 'Cils.Longueur · ×', lashCurl: 'Cils.Recourbés', lashDensity: 'Cils.Densité', lashColor: 'Cils.Couleur',
+  brows: 'Sourcils.Style', browTint: 'Sourcils.Couleur', pigmentModel: 'Pigments.Composition',
 } as const;
 /** Controls that were disabled while the studio is busy; lighting always stays editable. */
-const GUARDED = new Set<string>([PATH.hairMotion, PATH.hairShading, PATH.hairTint, PATH.skinDetails, PATH.skinShading, PATH.skinType, PATH.eyeShading, PATH.eyelashes, PATH.brows, PATH.pigmentModel]);
+const GUARDED = new Set<string>([PATH.hairMotion, PATH.hairShading, PATH.hairTint, PATH.skinDetails, PATH.skinShading, PATH.skinType, PATH.eyeShading, PATH.eyeColor,
+  PATH.eyelashes, PATH.falseLashes, PATH.lashLength, PATH.lashCurl, PATH.lashDensity, PATH.lashColor, PATH.brows, PATH.browTint, PATH.pigmentModel]);
+/** lash-styling-v1 field edited by each control. */
+const LASH_FIELDS: Record<string, keyof LashSettings> = { [PATH.falseLashes]: 'falseLashes', [PATH.lashLength]: 'length', [PATH.lashCurl]: 'curl', [PATH.lashDensity]: 'density', [PATH.lashColor]: 'color' };
 
 // The stylesheet's first rule fetches a font from Google; the studio stays local, with system fonts.
 document.head.append(Object.assign(document.createElement('style'), { textContent: dialkitStyles.replace(/@import url\([^)]*\);?/g, '') }));
@@ -34,7 +41,8 @@ const read = (values: Record<string, unknown>, path: string) => {
   return folder?.[leaf(path)] as Value | undefined;
 };
 const normalize = (path: string, value: Value) => path === PATH.kelvin ? Math.round(Number(value) / 100) * 100
-  : path === PATH.exposureEV ? Math.round(Number(value) * 10) / 10 : path === PATH.lightAngle ? Math.round(Number(value) / 5) * 5 : value;
+  : path === PATH.exposureEV ? Math.round(Number(value) * 10) / 10 : path === PATH.lightAngle ? Math.round(Number(value) / 5) * 5
+  : path === PATH.lashLength || path === PATH.lashCurl || path === PATH.lashDensity ? Math.round(Number(value) * 20) / 20 : value;
 
 /**
  * Rendering settings in a DialKit panel. Like the former controls, they never touch the look,
@@ -47,6 +55,7 @@ export function RenderDials({ ready, options, snapshot, patchOptions }: Props) {
   const skinType = options.skinType ?? 'normal', skinTypeEntry = SKIN_TYPES.find(entry => entry.id === skinType)!;
   const hairShading = options.hairShading ?? 'hair-shading-v1', hairTint = options.hairTint ?? 'brown';
   const adjusted = settings.kelvin !== preset.kelvin || settings.exposureEV !== 0;
+  const lashes = options.lashStyle ?? DEFAULT_LASHES, browTint = options.browTint ?? 'hair';
 
   // What the studio currently renders, by control path; also the defaults of new controls.
   const current: Record<string, Value> = {
@@ -59,8 +68,10 @@ export function RenderDials({ ready, options, snapshot, patchOptions }: Props) {
     ...(snapshot.skinShadingAvailable && { [PATH.skinShading]: snapshot.skinShadingEnabled }),
     ...(snapshot.skinTypeAvailable && { [PATH.skinType]: skinType }),
     ...(snapshot.eyeShadingAvailable && { [PATH.eyeShading]: snapshot.eyeShadingEnabled }),
-    ...(snapshot.eyelashesAvailable && { [PATH.eyelashes]: options.eyelashes ?? true }),
-    ...(metahuman && { [PATH.brows]: options.brows ?? 'natural' }),
+    ...(snapshot.eyeShadingAvailable && { [PATH.eyeColor]: options.eyeColor ?? 'natural' }),
+    ...(snapshot.eyelashesAvailable && { [PATH.eyelashes]: options.eyelashes ?? true, [PATH.falseLashes]: lashes.falseLashes,
+      [PATH.lashLength]: lashes.length, [PATH.lashCurl]: lashes.curl, [PATH.lashDensity]: lashes.density, [PATH.lashColor]: lashes.color }),
+    ...(metahuman && { [PATH.brows]: options.brows ?? 'natural', [PATH.browTint]: browTint }),
     [PATH.pigmentModel]: pigmentModel,
   };
   const has = (path: string) => path in current;
@@ -89,10 +100,22 @@ export function RenderDials({ ready, options, snapshot, patchOptions }: Props) {
       ...(has(PATH.skinShading) && { [leaf(PATH.skinShading)]: snapshot.skinShadingEnabled }),
       ...(has(PATH.skinType) && { [leaf(PATH.skinType)]: { type: 'select', options: SKIN_TYPES.map(({ id, label }) => ({ value: id, label })), default: skinType } }),
     } }),
-    ...((has(PATH.eyeShading) || has(PATH.eyelashes) || has(PATH.brows)) && { Yeux: {
-      ...(has(PATH.eyeShading) && { [leaf(PATH.eyeShading)]: snapshot.eyeShadingEnabled }),
-      ...(has(PATH.eyelashes) && { [leaf(PATH.eyelashes)]: options.eyelashes ?? true }),
-      ...(has(PATH.brows) && { [leaf(PATH.brows)]: { type: 'select', options: BROW_STYLES.map(({ id, label }) => ({ value: id, label })), default: options.brows ?? 'natural' } }),
+    ...(has(PATH.eyeShading) && { Yeux: {
+      [leaf(PATH.eyeShading)]: snapshot.eyeShadingEnabled,
+      [leaf(PATH.eyeColor)]: { type: 'select', options: EYE_COLORS.map(({ id, label }) => ({ value: id, label })), default: options.eyeColor ?? 'natural' },
+    } }),
+    // lash-styling-v1: the whole system shows or hides together; false lashes sit on the upper lids.
+    ...(has(PATH.eyelashes) && { Cils: {
+      [leaf(PATH.eyelashes)]: options.eyelashes ?? true,
+      [leaf(PATH.falseLashes)]: { type: 'select', options: FALSE_LASHES.map(({ id, label }) => ({ value: id, label })), default: lashes.falseLashes },
+      [leaf(PATH.lashLength)]: [lashes.length, LASH_STYLING.length.min, LASH_STYLING.length.max, .05],
+      [leaf(PATH.lashCurl)]: [lashes.curl, 0, 1, .05],
+      [leaf(PATH.lashDensity)]: [lashes.density, 0, 1, .05],
+      [leaf(PATH.lashColor)]: { type: 'select', options: LASH_COLORS.map(({ id, label }) => ({ value: id, label })), default: lashes.color },
+    } }),
+    ...(has(PATH.brows) && { Sourcils: {
+      [leaf(PATH.brows)]: { type: 'select', options: BROW_STYLES.map(({ id, label }) => ({ value: id, label })), default: options.brows ?? 'natural' },
+      [leaf(PATH.browTint)]: { type: 'select', options: BROW_TINTS.map(({ id, label }) => ({ value: id, label })), default: browTint },
     } }),
     Pigments: { [leaf(PATH.pigmentModel)]: { type: 'select', options: PIGMENT_MODELS.slice().reverse().map(model => ({ value: model, label: PIGMENT_MODEL_LABELS[model].label })), default: pigmentModel } },
   };
@@ -113,6 +136,7 @@ export function RenderDials({ ready, options, snapshot, patchOptions }: Props) {
   useEffect(() => {
     const previous = synced.current, toPanel: Record<string, Value> = {};
     const lighting: Partial<LightingSettings> = {}, patch: Partial<StudioOptions> = {};
+    let lashPatch: LashSettings | null = null;
     for (const [path, value] of Object.entries(current)) {
       const shown = read(dial.values, path);
       if (value !== previous[path]) {
@@ -143,12 +167,16 @@ export function RenderDials({ ready, options, snapshot, patchOptions }: Props) {
       else if (path === PATH.skinShading) { rememberSkinShading(edited === true); patch.skinShading = edited === true; }
       else if (path === PATH.skinType && isSkinType(edited)) { rememberSkinType(edited); patch.skinType = edited; }
       else if (path === PATH.eyeShading) { rememberEyeShading(edited === true); patch.eyeShading = edited === true; }
+      else if (path === PATH.eyeColor && isEyeColor(edited)) { rememberEyeColor(edited); patch.eyeColor = edited; }
       else if (path === PATH.eyelashes) { rememberEyelashes(edited === true); patch.eyelashes = edited === true; }
+      else if (path in LASH_FIELDS && isLashSettings({ ...(lashPatch ?? lashes), [LASH_FIELDS[path]!]: edited })) lashPatch = { ...(lashPatch ?? lashes), [LASH_FIELDS[path]!]: edited };
+      else if (path === PATH.browTint && isBrowTint(edited)) { rememberBrowTint(edited); patch.browTint = edited; }
       else if (path === PATH.brows && isBrowStyle(edited)) { rememberBrows(edited); patch.brows = edited; }
       else if (path === PATH.pigmentModel && isPigmentModel(edited)) { rememberPigmentModel(edited); patch.pigmentModel = edited; }
       else { pending.current.delete(path); toPanel[path] = value; }
     }
     synced.current = current;
+    if (lashPatch) { rememberLashes(lashPatch); patch.lashStyle = lashPatch; }
     if (Object.keys(lighting).length) updateLighting(lighting);
     if (Object.keys(patch).length) patchOptions(patch);
     if (Object.keys(toPanel).length) for (const [path, value] of Object.entries(toPanel)) dial.setValue(path, value);

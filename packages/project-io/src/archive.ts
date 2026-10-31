@@ -7,7 +7,7 @@ import { validateCheckpoint, type PaintCheckpoint } from '../../paint-engine/src
 import type { PaintLayout } from '../../paint-engine/src/layout';
 import { TOOL_CHANNELS } from '../../paint-engine/src/pickup';
 import { MAX_PROJECT_BYTES, unzipProject } from './zip';
-import { parseFaceProfile, type FaceProfile } from '../../domain/src/face-profile';
+import { parseFaceProfile, storedFaceProfile, type FaceProfile } from '../../domain/src/face-profile';
 
 export interface MakeupProject { look: MakeupLook; checkpoint: PaintCheckpoint; maskSha256: string; faceProfile?: FaceProfile }
 export type OpenedProject = { look: MakeupLook; checkpoint?: PaintCheckpoint; maskSha256?: string; faceProfile?: FaceProfile };
@@ -49,7 +49,7 @@ export async function encodeProject(project: MakeupProject) {
   };
   const files = Object.fromEntries(await Promise.all(names.map(async path => [path, { bytes: data[path].length, sha256: await sha256(data[path]) }])));
   const manifest = jsonBytes(project.faceProfile
-    ? { format: 'makeup-project-v2', files, faceProfile: parseFaceProfile(project.faceProfile) }
+    ? { format: 'makeup-project-v2', files, faceProfile: storedFaceProfile(parseFaceProfile(project.faceProfile)) }
     : { format: 'makeup-project-v1', files });
   if (Object.values(data).reduce((sum, bytes) => sum + bytes.length, manifest.length) > MAX_PROJECT_BYTES) throw new Error('Projet trop volumineux (32 Mio maximum).');
   // Store fields without recompression: predictable work and no additional rounding.

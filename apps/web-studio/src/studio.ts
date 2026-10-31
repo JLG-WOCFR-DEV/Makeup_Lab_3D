@@ -18,6 +18,8 @@ import type { MakeupProject, OpenedProject } from '../../../packages/project-io/
 import type { MetaHumanFaceId } from './metahuman-faces';
 import { HairMotionClock, hairMotionEnabled } from './hair-motion';
 import { HairDeepShadow, setHairTint } from './hair-shading';
+import { setBrowTint } from './brows';
+import { DEFAULT_LASHES } from './lash-styling';
 import { toolAmount } from '../../../packages/paint-engine/src/pickup';
 import { neutralFaceProfile, parseFaceProfile, type FaceProfile } from '../../../packages/domain/src/face-profile';
 import { lightingSettings } from './lighting';
@@ -278,7 +280,7 @@ export class Studio {
   }
   private updateHairShading() {
     const model = this.options.hairShading ?? 'hair-shading-v1', tint = this.options.hairTint ?? 'brown';
-    this.surface.setHairShading(model); setHairTint(tint);
+    this.surface.setHairShading(model); setHairTint(tint); setBrowTint(this.options.browTint ?? 'hair', tint);
     this.snapshot.hairShading = model; this.snapshot.hairTint = tint;
   }
   /** Deep opacity map of the visible hair, from the key light, before the frame that uses it. */
@@ -294,7 +296,9 @@ export class Studio {
     this.surface.setSkinShading(this.options.skinShading ?? true);
     this.surface.setSkinType(this.options.skinType ?? 'normal');
     this.surface.setEyeShading(this.options.eyeShading ?? true);
+    this.surface.setEyeColor(this.options.eyeColor ?? 'natural');
     this.surface.setEyelashes(this.options.eyelashes ?? true);
+    this.surface.setLashStyle(this.options.lashStyle ?? DEFAULT_LASHES);
     this.updateHairShading();
     bindPaintMaterial(this.mesh.material, this.surface, { gpu: this.gpu, view: this.options.view,
       colorTex: this.colorTex, surfaceTex: this.surfaceTex, transmitTex: this.transmitTex, debugTex: this.debugTex, highlightTex: this.highlightTex,
@@ -502,7 +506,10 @@ export class Studio {
     this.surface.setSkinShading(options.skinShading ?? true);
     this.surface.setSkinType(options.skinType ?? 'normal');
     this.surface.setEyeShading(options.eyeShading ?? true);
+    this.surface.setEyeColor(options.eyeColor ?? 'natural');
     this.surface.setEyelashes(options.eyelashes ?? true);
+    // Rebuilds only when the lash geometry changes; triangles follow.
+    this.surface.setLashStyle(options.lashStyle ?? DEFAULT_LASHES); this.snapshot.triangles = this.surface.triangles;
     this.updateHairShading();
     if (changedHair) { this.finishStroke(); this.updateHair(); this.cursor.visible = false; }
     if (changedBrows) this.updateBrows();

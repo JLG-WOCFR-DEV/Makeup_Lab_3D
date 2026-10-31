@@ -3,8 +3,8 @@ import { beforeAll, afterAll, describe, expect, it } from 'vitest';
 import * as THREE from 'three/webgpu';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { AvatarSurface } from '../apps/web-studio/src/avatar-surface';
-import { FACE_CONTROLS, neutralFaceProfile, parseFaceProfile } from '../packages/domain/src/face-profile';
-import { parseCanonicalOBJ, regionAt } from '../packages/face-canonical/src/model';
+import { FACE_CONTROLS, FACE_PRESETS, neutralFaceProfile, parseFaceProfile, storedFaceProfile, withFacePreset } from '../packages/domain/src/face-profile';
+import { landmarkUV, parseCanonicalOBJ, regionAt } from '../packages/face-canonical/src/model';
 import { sameBits } from './same-bits';
 
 describe('Morphologie locale sur le vrai MetaHuman', () => {
@@ -32,6 +32,46 @@ describe('Morphologie locale sur le vrai MetaHuman', () => {
     set('faceWidth', .5); surface.setFaceProfile(neutralFaceProfile());
   });
   afterAll(() => surface?.dispose());
+  it('lit un profil v1 comme le v2 aux nouveaux réglages nuls, et le réécrit en v1', () => {
+    const v1 = { model: 'local-face-shape-v1', parameters: Object.fromEntries(FACE_CONTROLS.slice(0, 11).map(({ id }) => [id, .25])) };
+    const profile = parseFaceProfile(v1);
+    expect(profile.model).toBe('local-face-shape-v2'); expect(FACE_CONTROLS).toHaveLength(21);
+    expect(FACE_CONTROLS.slice(11).every(({ id }) => profile.parameters[id] === 0)).toBe(true);
+    expect(storedFaceProfile(profile)).toEqual(v1);
+    // v1 never carries v2 fields; v2 must carry all of them.
+    expect(() => parseFaceProfile({ ...v1, parameters: { ...v1.parameters, noseTip: 0 } })).toThrow();
+    expect(() => parseFaceProfile({ model: 'local-face-shape-v2', parameters: v1.parameters })).toThrow();
+    const nose = withFacePreset(profile, 'rhinoplasty');
+    expect(nose.parameters.eyeSize).toBe(.25); expect(nose.parameters.noseBridge).toBeLessThan(0); expect(storedFaceProfile(nose).model).toBe('local-face-shape-v2');
+    expect(FACE_PRESETS.every(preset => Object.values(preset.parameters).every(value => Math.abs(value) <= 1))).toBe(true);
+  });
+  it('affine le nez, repulpe les lèvres et lève les sourcils sans toucher les globes', () => {
+    // Unmoved points are rewritten through the root→mesh transform: equal to 0.1 µm (float32 of a 1.6 m-high head), not to the bit.
+    const at = (id: number) => surface.worldPoint(landmarkUV(face, id))!;
+    const measure = () => ({ bridge: at(196).distanceTo(at(419)), alae: at(129).distanceTo(at(358)), tip: at(4).clone(), hump: at(195).clone(),
+      top: at(0).clone(), bottom: at(17).clone(), corner: at(61).clone(), brow: at(105).clone(), lid: at(159).clone(), eyes: eyes.geometry.getAttribute('position').array.slice() });
+    // Face height from nasion → lower lip (0.49 of it on the canonical face): the forehead and chin landmarks lie outside UV1.
+    const neutral = measure(), h = (at(168).y - at(17).y) / .49;
+    const with_ = (parameters: Partial<Record<typeof FACE_CONTROLS[number]['id'], number>>) => {
+      const profile = neutralFaceProfile(); Object.assign(profile.parameters, parameters); surface.setFaceProfile(profile); return measure();
+    };
+    let shaped = with_({ noseBridge: -1 });
+    expect(shaped.bridge / neutral.bridge).toBeLessThan(.75);
+    shaped = with_({ nostrilWidth: -1 }); expect(shaped.alae / neutral.alae).toBeLessThan(.92);
+    shaped = with_({ noseTipLift: 1 }); expect(shaped.tip.y - neutral.tip.y).toBeGreaterThan(.012 * h);
+    shaped = with_({ noseHump: -1 }); expect(neutral.hump.z - shaped.hump.z).toBeGreaterThan(.01 * h);
+    shaped = with_({ upperLip: 1 });
+    expect(shaped.top.y - neutral.top.y).toBeGreaterThan(.012 * h); expect(shaped.top.z - neutral.top.z).toBeGreaterThan(.01 * h);
+    expect(shaped.bottom.distanceTo(neutral.bottom), 'lèvre inférieure').toBeLessThan(1e-7);
+    shaped = with_({ lowerLip: 1 }); expect(neutral.bottom.y - shaped.bottom.y).toBeGreaterThan(.012 * h);
+    expect(shaped.top.distanceTo(neutral.top), 'lèvre supérieure').toBeLessThan(1e-7);
+    shaped = with_({ mouthCorners: 1 }); expect(shaped.corner.y - neutral.corner.y).toBeGreaterThan(.01 * h);
+    shaped = with_({ browLift: 1 });
+    expect(shaped.brow.y - neutral.brow.y).toBeGreaterThan(.012 * h); expect(shaped.lid.distanceTo(neutral.lid), 'paupière').toBeLessThan(1e-7);
+    let globes = 0; for (let i = 0; i < shaped.eyes.length; i++) globes = Math.max(globes, Math.abs(shaped.eyes[i]! - neutral.eyes[i]!));
+    expect(globes, 'globes').toBeLessThan(1e-6);
+    surface.setFaceProfile(neutralFaceProfile());
+  });
   it('valide strictement le modèle et les onze bornes', () => {
     expect(parseFaceProfile(neutralFaceProfile())).toEqual(neutralFaceProfile());
     for (const value of [NaN, Infinity, 1.01, -1.01]) {

@@ -54,7 +54,10 @@ checkpoint ne détermine pas celle du conteneur ZIP.
 
 Le manifeste `makeup-project-v2` possède exactement `format`, `files` et
 `faceProfile`. Celui-ci contient `model: local-face-shape-v1` et les onze
-paramètres bornés de `FACE_SHAPE_MODEL.md`. Il reste séparé de `look.json`.
+paramètres bornés de `FACE_SHAPE_MODEL.md`, ou, depuis le 30 octobre,
+`model: local-face-shape-v2` et ses vingt et un paramètres. Un profil dont les
+dix réglages v2 sont nuls est toujours écrit en v1 : il reste lisible par les
+studios antérieurs, octet pour octet. Le profil reste séparé de `look.json`.
 Les quatre entrées ZIP et leurs hashes restent identiques ; le manifeste est
 borné à 64 Kio. La validation du profil précède toute mutation du Studio.
 Les hashes détectent une corruption, sans authentifier les choix de forme.

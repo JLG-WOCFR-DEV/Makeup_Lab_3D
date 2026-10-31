@@ -5,7 +5,9 @@ import { neutralFaceProfile, type FaceProfile } from '../../../packages/domain/s
 import type { ComputeProbe } from './compute-probe';
 import type { AvatarId } from './avatar-surface';
 import type { HairStyleId } from './avatar-hair';
-import type { BrowStyleId } from './brows';
+import type { BrowStyleId, BrowTint } from './brows';
+import type { LashSettings } from './lash-styling';
+import type { EyeColorId } from './eye-shading';
 import type { MetaHumanFaceId } from './metahuman-faces';
 import type { HairShadingModel, HairTint } from './hair-shading';
 import type { LightingPreset, ToneMappingId } from './lighting';
@@ -28,6 +30,12 @@ export interface StudioOptions { tool: Tool; productId: string; radius: number; 
   eyeShading?: boolean;
   /** epic-eyelash-cards-v1 on the MetaHuman; default shown. Display only. */
   eyelashes?: boolean;
+  /** lash-styling-v1: length, curl, density, colour and false lashes; default the Epic lashes. Display only. */
+  lashStyle?: LashSettings;
+  /** eye-color-v1 iris colour; default the Epic texture. Display only. */
+  eyeColor?: EyeColorId;
+  /** Brow melanin: the hair tint by default. Display only. */
+  browTint?: BrowTint;
   /** epic-brow-cards-v1 style on the MetaHuman; default « natural ». Display only. */
   brows?: BrowStyleId;
   /** hair-shading-v1 (fibre BSDF, deep opacity shadows) or the historical cards. Display only. */

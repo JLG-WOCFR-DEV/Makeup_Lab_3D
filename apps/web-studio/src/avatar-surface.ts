@@ -7,10 +7,11 @@ import { FaceShape } from './face-shape';
 import { neutralFaceProfile, parseFaceProfile, type FaceProfile } from '../../../packages/domain/src/face-profile';
 import { SkinNodeMaterial, applySkinShading, type MakeupSkinInfluence } from './skin-shading';
 import { SkinTypeControls, type SkinType } from './skin-type';
-import { loadEyelashes, shadeEyelashes } from './eyelashes';
+import { LashRig, lashTint, loadEyelashes, shadeEyelashes } from './eyelashes';
+import type { LashSettings } from './lash-styling';
 import { loadBrows, type AvatarBrows, type BrowStyleId } from './brows';
 import { THICKNESS_ATTRIBUTE, loadSkinThickness, thicknessTransmission } from './skin-thickness';
-import { applyEyeShading, eyeFrame } from './eye-shading';
+import { EyeColorControls, applyEyeShading, eyeFrame, type EyeColorId } from './eye-shading';
 import { EYE_SURROUND_SURFACES, applyEyeSurround, type EyeSurroundSurface } from './eye-surround';
 import type { HairShadingModel } from './hair-shading';
 import { faceDirectory, type MetaHumanFaceId } from './metahuman-faces';
@@ -37,7 +38,7 @@ export class AvatarSurface {
   private profile = neutralFaceProfile();
   get faceProfile() { return structuredClone(this.profile); }
   get shapeBytes() { return this.shape?.bytes ?? 0; }
-  get triangles() { return this.baseTriangles + this.hairTriangles; }
+  get triangles() { return this.baseTriangles + this.hairTriangles + (this.lashes?.triangles ?? 0); }
   get hairTriangles() { return this.hair?.triangles ?? 0; }
   /** Style on screen: the previous one stays visible while the requested one loads. */
   get hairStyle(): HairStyleId { return this.hair?.style ?? 'none'; }
@@ -52,8 +53,14 @@ export class AvatarSurface {
   readonly eyeShadingAvailable: boolean;
   /** eye-surround-v1: Epic's occlusion shell and tear line, loaded beside the head. */
   readonly eyeSurroundAvailable: boolean = false;
-  /** epic-eyelash-cards-v1: Epic's lash cards, loaded beside the head. */
-  private eyelashes: THREE.Mesh | null = null;
+  /** epic-eyelash-cards-v1 restyled by lash-styling-v1, with false lashes; its own copy of the face shape. */
+  private lashes: LashRig | null = null;
+  /** eye-color-v1 uniforms of both eyes. */
+  private eyeColor = new EyeColorControls();
+  /** Eyeballs: every copy of the face shape centres the eye fields on them. */
+  private globes: THREE.Mesh[] = [];
+  /** Landmarks of the neutral skin, read once: later copies of the shape must not see a deformed skin. */
+  private anchors = new Map<number, THREE.Vector3>();
   /** epic-brow-cards-v1: the shown style, its own face-shape copy, and the latest request. */
   private brows: { cards: AvatarBrows; shape: FaceShape } | null = null;
   private wantedBrows: BrowStyleId = 'none';
@@ -93,19 +100,29 @@ export class AvatarSurface {
     for (const [mesh, kind] of surround) applyEyeSurround(mesh, kind, this.eyeShading, root);
     if (id === 'metahuman') root.traverse(object => {
       const mesh = object as THREE.Mesh;
-      if (mesh.isMesh && (mesh.material as THREE.Material).userData.makeupSurface === 'eyelashes') this.eyelashes = mesh;
+      if (mesh.isMesh && (mesh.material as THREE.Material).userData.makeupSurface === 'eyes') this.globes.push(mesh);
     });
+    let natural: THREE.Mesh | null = null;
     if (id === 'metahuman') root.traverse(object => {
       const mesh = object as THREE.Mesh;
-      if (!mesh.isMesh || (mesh.material as THREE.Material).userData.makeupSurface !== 'eyes' || !(mesh.material as THREE.MeshPhysicalNodeMaterial).map) return;
-      applyEyeShading(mesh.material as THREE.MeshPhysicalNodeMaterial, eyeFrame(mesh), this.eyeShading, !this.eyeSurroundAvailable); eyes++;
+      if (mesh.isMesh && (mesh.material as THREE.Material).userData.makeupSurface === 'eyelashes') natural = mesh;
     });
+    const lashMap = natural ? ((natural as THREE.Mesh).material as THREE.MeshPhysicalNodeMaterial).map : null;
+    if (natural && lashMap) {
+      const tint = lashTint();
+      shadeEyelashes(natural, lashMap, tint);
+      this.lashes = new LashRig(natural, lashMap, tint, root, meshes => new FaceShape(root, meshes, this.shapeAnchor, this.globes));
+    }
+    for (const mesh of this.globes) {
+      if (!(mesh.material as THREE.MeshPhysicalNodeMaterial).map) continue;
+      applyEyeShading(mesh.material as THREE.MeshPhysicalNodeMaterial, eyeFrame(mesh), this.eyeShading, !this.eyeSurroundAvailable, this.eyeColor); eyes++;
+    }
     this.eyeShadingAvailable = eyes > 0;
     this.setMakeupInfluence(null);
     let triangles = 0;
     root.traverse(object => {
       const mesh = object as THREE.Mesh;
-      if (mesh.isMesh) triangles += (mesh.geometry.index?.count ?? mesh.geometry.getAttribute('position').count) / 3;
+      if (mesh.isMesh && !this.lashes?.meshes.includes(mesh)) triangles += (mesh.geometry.index?.count ?? mesh.geometry.getAttribute('position').count) / 3;
     });
     this.baseTriangles = triangles;
   }
@@ -154,15 +171,21 @@ export class AvatarSurface {
       this.root.updateMatrixWorld(true);
       this.root.traverse(object => {
         const mesh = object as THREE.Mesh;
-        if (!mesh.isMesh || mesh !== this.paintMesh && !['eyes', 'teeth', 'eyelashes', ...EYE_SURROUND_SURFACES].includes((mesh.material as THREE.Material).userData.makeupSurface)) return;
+        if (!mesh.isMesh || mesh !== this.paintMesh && !['eyes', 'teeth', ...EYE_SURROUND_SURFACES].includes((mesh.material as THREE.Material).userData.makeupSurface)) return;
         meshes.push(mesh);
       });
-      this.shape = new FaceShape(this.root, meshes, this.shapeAnchor);
+      this.shape = new FaceShape(this.root, meshes, this.shapeAnchor, this.globes);
     }
-    this.shape.apply(profile); this.brows?.shape.apply(profile); this.profile = profile;
+    this.shape.apply(profile); this.brows?.shape.apply(profile); this.lashes?.applyProfile(profile); this.profile = profile;
   }
-  /** Canonical landmark in root space, for local-face-shape-v1. */
+  /** Canonical landmark in root space, for local-face-shape-v2, read on the neutral skin and kept. */
   private shapeAnchor = (id: number) => {
+    let anchor = this.anchors.get(id);
+    if (!anchor) { anchor = this.neutralAnchor(id); this.anchors.set(id, anchor); }
+    return anchor.clone();
+  };
+  private neutralAnchor(id: number) {
+    if (this.shape && Object.values(this.profile.parameters).some(value => value !== 0)) throw new Error('Repère lu sur un visage déformé.');
     const uv = { u: this.face.uv[id * 2]!, v: this.face.uv[id * 2 + 1]! };
     const world = this.worldPoint(uv);
     if (world) return this.root.worldToLocal(world);
@@ -179,7 +202,7 @@ export class AvatarSurface {
     }
     if (nearest < 0 || distance > .01) throw new Error('Repère du visage indisponible.');
     return this.root.worldToLocal(new THREE.Vector3().fromBufferAttribute(positions, nearest).applyMatrix4(this.paintMesh.matrixWorld));
-  };
+  }
   /**
    * Shows an eyebrow style fitted to this face (the latest request wins). A failure leaves the avatar
    * usable, without brows; the error is reported in browError.
@@ -205,7 +228,7 @@ export class AvatarSurface {
         this.brows?.cards.dispose(); this.brows = null;
         if (cards) {
           this.root.add(cards.root); this.root.updateMatrixWorld(true);
-          const shape = new FaceShape(this.root, cards.meshes, this.shapeAnchor);
+          const shape = new FaceShape(this.root, cards.meshes, this.shapeAnchor, this.globes);
           shape.apply(this.profile);
           this.brows = { cards, shape };
         }
@@ -225,9 +248,14 @@ export class AvatarSurface {
   setSkinType(type: SkinType) { this.skinType?.set(type); }
   get skinTypeAvailable() { return this.skinType !== null; }
   setEyeShading(enabled: boolean) { this.eyeShading.value = enabled && this.eyeShadingAvailable ? 1 : 0; }
-  get eyelashesAvailable() { return this.eyelashes !== null; }
-  setEyelashes(visible: boolean) { if (this.eyelashes) this.eyelashes.visible = visible; }
-  get eyelashesShown() { return this.eyelashes?.visible ?? false; }
+  get eyelashesAvailable() { return this.lashes !== null; }
+  setEyelashes(visible: boolean) { this.lashes?.setVisible(visible); }
+  get eyelashesShown() { return this.lashes?.shown ?? false; }
+  /** lash-styling-v1: rebuilds the lash geometry only when length, curl, density or false lashes change. */
+  setLashStyle(settings: LashSettings) { this.lashes?.set(settings); }
+  get lashStyle() { return this.lashes?.style ?? null; }
+  /** eye-color-v1: uniforms only. */
+  setEyeColor(id: EyeColorId) { this.eyeColor.set(id); }
   /** Makeup fields seen by the skin; rebuilds the skin nodes (call before the material recompiles). */
   setMakeupInfluence(makeup: MakeupSkinInfluence | null) {
     if (!this.skinShadingAvailable) return;
@@ -285,6 +313,7 @@ export class AvatarSurface {
     this.disposed = true; this.onHairChange = null;
     this.hairLibrary?.dispose(); this.hair = null;
     this.brows?.cards.dispose(); this.brows = null;
+    this.lashes?.dispose(); this.lashes = null;
     for (const tex of this.textures) tex.dispose();
     this.skinType?.dispose();
     this.root.traverse(object => {

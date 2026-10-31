@@ -1,10 +1,11 @@
 import * as THREE from 'three/webgpu';
-import { createHairMaterial } from './hair-shading';
+import { uniform } from 'three/tsl';
+import { HAIR_TINTS, createHairMaterial, hairTint, isHairTint, type HairTint, type Melanin } from './hair-shading';
 
 /**
  * epic-brow-cards-v1 : Epic's eyebrow cards (scripts/prepare-brow-cards.py) laid on each face by
  * scripts/prepare-brow-fit.mjs (UV0 binding on the skin, 0.25–2.5 mm above it). Display only: outside
- * the look, the fields and the project. Shaded by hair-shading-v1 with the hair tint; they never
+ * the look, the fields and the project. Shaded by hair-shading-v1 with the hair tint or their own; they never
  * intercept the brush (the eyelid region reaches under the brow) and cast no shadow.
  */
 export const BROWS = { model: 'epic-brow-cards-v1', directory: '/assets/avatars/brows/' } as const;
@@ -20,6 +21,24 @@ export const BROW_STYLES = [
 export type BrowStyleId = typeof BROW_STYLES[number]['id'];
 export type BrowCardStyle = Exclude<BrowStyleId, 'none'>;
 export const isBrowStyle = (value: unknown): value is BrowStyleId => BROW_STYLES.some(style => style.id === value);
+
+/** Brow colour: the hair tint by default, or one of its melanin presets. Display only. */
+export const BROW_TINTS = [{ id: 'hair', label: 'Comme les cheveux' }, ...HAIR_TINTS.map(({ id, label }) => ({ id, label }))] as const;
+export type BrowTint = 'hair' | HairTint;
+export const isBrowTint = (value: unknown): value is BrowTint => value === 'hair' || isHairTint(value);
+/** Shared by every brow material, like the hair tint: one studio renders at a time. */
+const browMelanin: Melanin = { eumelanin: uniform(HAIR_TINTS[0].eumelanin), pheomelanin: uniform(HAIR_TINTS[0].pheomelanin) };
+export function setBrowTint(tint: BrowTint, hair: HairTint) {
+  const entry = hairTint(tint === 'hair' ? hair : tint);
+  browMelanin.eumelanin.value = entry.eumelanin; browMelanin.pheomelanin.value = entry.pheomelanin;
+}
+const TINT_KEY = 'makeup-lab.brow-tint.v1';
+export function preferredBrowTint(): BrowTint {
+  try { const saved = localStorage.getItem(TINT_KEY); return isBrowTint(saved) ? saved : 'hair'; } catch { return 'hair'; }
+}
+export function rememberBrowTint(tint: BrowTint) {
+  try { localStorage.setItem(TINT_KEY, tint); } catch { /* storage unavailable: choice stays for this session */ }
+}
 
 const PREFERENCE_KEY = 'makeup-lab.brows.v1';
 export function preferredBrows(): BrowStyleId {
@@ -62,7 +81,7 @@ export class AvatarBrows {
   constructor(readonly style: BrowCardStyle, private attribute: THREE.Texture, private tangent: THREE.Texture, readonly bytes: number) {
     this.root.name = `brows_${style}`;
     for (const tex of [attribute, tangent]) { tex.flipY = false; tex.colorSpace = THREE.NoColorSpace; tex.anisotropy = 8; tex.needsUpdate = true; }
-    this.material = createHairMaterial(attribute, tangent);
+    this.material = createHairMaterial(attribute, tangent, browMelanin);
   }
   add(mesh: THREE.Mesh) {
     for (const material of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) material.dispose();

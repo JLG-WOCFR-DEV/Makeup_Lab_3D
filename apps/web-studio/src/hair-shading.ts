@@ -84,6 +84,8 @@ const v3 = (values: readonly number[]) => vec3(values[0]!, values[1]!, values[2]
 /** Melanin of the current tint; shared by every hair material, changed without recompiling. */
 const eumelanin = uniform(HAIR_TINTS[0].eumelanin), pheomelanin = uniform(HAIR_TINTS[0].pheomelanin);
 export function setHairTint(id: HairTint) { const tint = hairTint(id); eumelanin.value = tint.eumelanin; pheomelanin.value = tint.pheomelanin; }
+/** Melanin uniforms of a fibre material; the hair shares one pair, the brows have their own. */
+export interface Melanin { eumelanin: THREE.UniformNode<'float', number>; pheomelanin: THREE.UniformNode<'float', number> }
 
 // ── Deep opacity map ────────────────────────────────────────────────────────────────────────────────
 // Rendered from the key light's shadow camera, so the receivers' shadow coordinates address it directly.
@@ -322,7 +324,7 @@ export class HairNodeMaterial extends THREE.MeshStandardNodeMaterial {
  * A root (0) to tip (1); the bitangent component is negated once for glTF's flipped V, as in the historical material.
  * The geometric bitangent is used (not the face-flipped one) so that both sides of a card see the same fibre.
  */
-export function createHairMaterial(attribute: THREE.Texture, tangent: THREE.Texture) {
+export function createHairMaterial(attribute: THREE.Texture, tangent: THREE.Texture, melanin: Melanin = { eumelanin, pheomelanin }) {
   const attrs = texture(attribute, uv()), atlas = texture(tangent, uv());
   const material = new HairNodeMaterial({ side: THREE.DoubleSide, roughness: .5, metalness: 0, alphaTest: 0, alphaToCoverage: true });
   const tangentView = modelViewMatrix.mul(vec4(tangentGeometry.xyz, 0)).xyz.normalize();
@@ -332,8 +334,8 @@ export function createHairMaterial(attribute: THREE.Texture, tangent: THREE.Text
 
   // Per-fibre melanin and roughness from the strand seed; darker roots over the first part of the card.
   const seed = attrs.b.sub(.5).mul(2), { fibreVariation, root, roughness, roughnessVariation, meanChord } = HAIR_SHADING;
-  const melanin = seed.mul(fibreVariation).add(1).mul(float(1).add(float(1).sub(smoothstep(0, root.extent, atlas.a)).mul(root.darken)));
-  const sigma = asVec3(v3(HAIR_SHADING.eumelaninSigma).mul(eumelanin).add(v3(HAIR_SHADING.pheomelaninSigma).mul(pheomelanin)).mul(melanin));
+  const strandMelanin = seed.mul(fibreVariation).add(1).mul(float(1).add(float(1).sub(smoothstep(0, root.extent, atlas.a)).mul(root.darken)));
+  const sigma = asVec3(v3(HAIR_SHADING.eumelaninSigma).mul(melanin.eumelanin).add(v3(HAIR_SHADING.pheomelaninSigma).mul(melanin.pheomelanin)).mul(strandMelanin));
   material.absorptionNode = sigma;
   material.widthNode = asFloat(seed.mul(roughnessVariation).add(1).mul(roughness));
   material.shiftNode = asFloat(seed.mul(HAIR_SHADING.shiftVariation).add(1).mul(HAIR_SHADING.cuticleShift));

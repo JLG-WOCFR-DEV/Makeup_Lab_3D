@@ -53,6 +53,16 @@ describe('Projet portable et checkpoints exacts', () => {
     await expect(decodeProject(pack(files))).rejects.toThrow('hors limites');
     faceProfile.parameters.eyeSize = Infinity; await expect(encodeProject(project)).rejects.toThrow('hors limites');
   });
+  it('écrit local-face-shape-v1 tant que les réglages v2 sont neutres, v2 sinon', async () => {
+    const source = fixture(1024), faceProfile = neutralFaceProfile(); faceProfile.parameters.eyeSize = .3;
+    const project = { look: source.look, checkpoint: source.checkpoint, maskSha256: await sha256(source.mask), faceProfile };
+    const stored = async () => JSON.parse(new TextDecoder().decode(unzipSync(await encodeProject(project))['manifest.json']!)).faceProfile;
+    // A profile made only with the v1 controls stays readable by studios that know v1 only.
+    expect(await stored()).toEqual({ model: 'local-face-shape-v1', parameters: Object.fromEntries(Object.entries(faceProfile.parameters).slice(0, 11)) });
+    faceProfile.parameters.noseBridge = -.6; faceProfile.parameters.upperLip = .5;
+    expect((await stored()).model).toBe('local-face-shape-v2');
+    expect((await decodeProject(await encodeProject(project))).faceProfile).toEqual(faceProfile);
+  });
   let saved: Awaited<ReturnType<typeof decodeProject>>, archive: Uint8Array;
   beforeAll(async () => {
     const source = fixture(1024);

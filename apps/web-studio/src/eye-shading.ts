@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { float, mix, normalView, normalViewGeometry, positionView, refract, smoothstep, texture, transformNormalToView, uniform, uv, vec2 } from 'three/tsl';
+import { dot, float, mix, normalView, normalViewGeometry, positionView, refract, smoothstep, texture, transformNormalToView, uniform, uv, vec2, vec3 } from 'three/tsl';
 
 /**
  * eye-shading-v1 : MetaHuman eyes, display only.
@@ -11,6 +11,48 @@ import { float, mix, normalView, normalViewGeometry, positionView, refract, smoo
  * - Tear film: a wet clearcoat over the whole visible eye, smoother on the cornea.
  * Iris and pupil radii come from the Epic texture (iris ≈ 0.15 UV, cornea border ≈ 0.17 UV).
  */
+/**
+ * eye-color-v1 : iris colour, display only (outside the look and the project). The Epic iris keeps its fibres
+ * and crypts: its luminance is divided by its local mean (a coarse mip), then carries a colour that goes
+ * from `inner` around the pupil (collarette) to `outer` at the limbus, darkened toward the limbal edge.
+ * Radii measured on the five Epic textures: pupil ≈ 0.043 UV, iris ≈ 0.152 UV.
+ */
+export const EYE_COLOR = {
+  model: 'eye-color-v1',
+  pupil: { inner: .04, outer: .052 },
+  iris: { inner: .143, outer: .157 },
+  collarette: { inner: .05, outer: .13 },
+  limbalEdge: { inner: .118, outer: .152, darken: .45 },
+  /** Mip level of the local mean (2048² texture → 128², about 0.008 UV): wider than a fibre, narrower than the iris. */
+  meanLevel: 4,
+  /** The fibres are faint once divided by their mean: their contrast is raised, bounded against bright specks. */
+  detail: { max: 3, contrast: 1.8 },
+} as const;
+export const EYE_COLORS = [
+  { id: 'natural', label: 'Couleur d’origine', inner: '', outer: '' },
+  { id: 'darkBrown', label: 'Brun foncé', inner: '#3e2513', outer: '#24140a' },
+  { id: 'hazel', label: 'Noisette', inner: '#80561f', outer: '#4c4a26' },
+  { id: 'amber', label: 'Ambre', inner: '#a8742a', outer: '#734814' },
+  { id: 'green', label: 'Vert', inner: '#7f702c', outer: '#3e5b37' },
+  { id: 'blueGreen', label: 'Bleu-vert', inner: '#6f8a73', outer: '#305656' },
+  { id: 'blue', label: 'Bleu', inner: '#6d8aa6', outer: '#2c4a6c' },
+  { id: 'grey', label: 'Gris', inner: '#868e92', outer: '#525c62' },
+] as const;
+export type EyeColorId = typeof EYE_COLORS[number]['id'];
+export const isEyeColor = (value: unknown): value is EyeColorId => EYE_COLORS.some(color => color.id === value);
+/** Uniforms shared by both eyes of a surface: a new colour never recompiles the material. */
+export class EyeColorControls {
+  readonly amount = uniform(0);
+  readonly inner = uniform(new THREE.Color());
+  readonly outer = uniform(new THREE.Color());
+  set(id: EyeColorId) {
+    const entry = EYE_COLORS.find(color => color.id === id)!;
+    this.amount.value = entry.inner ? 1 : 0;
+    // Hex values are sRGB; Color.set converts them to the linear working space.
+    if (entry.inner) { this.inner.value.set(entry.inner); this.outer.value.set(entry.outer); }
+  }
+}
+
 export const EYE_SHADING = {
   model: 'eye-shading-v1',
   corneaRadiusUV: .17,
@@ -29,7 +71,7 @@ export const EYE_SHADING = {
  * from the eyeball centre toward the UV centre (the pupil). `enabled` switches every term. `fixedLid`
  * false drops the static upper-lid shade, when eye-surround-v1 supplies the real lid occlusion.
  */
-export function applyEyeShading(material: THREE.MeshPhysicalNodeMaterial, { frontAxis, upV }: EyeFrame, enabled: THREE.Node<'float'>, fixedLid = true) {
+export function applyEyeShading(material: THREE.MeshPhysicalNodeMaterial, { frontAxis, upV }: EyeFrame, enabled: THREE.Node<'float'>, fixedLid = true, color?: EyeColorControls) {
   const map = material.map;
   if (!map) return;
   const { corneaRadiusUV, irisDepth, corneaIndex, limbus, roughness, tearFilm, upperLid } = EYE_SHADING;
@@ -56,7 +98,17 @@ export function applyEyeShading(material: THREE.MeshPhysicalNodeMaterial, { fron
   const pu = lateral.dot(tangentU), pv = lateral.dot(tangentV);
   const offset = vec2(pu.mul(vv).sub(pv.mul(uvDot)), pv.mul(uu).sub(pu.mul(uvDot))).div(gram).mul(cornea).mul(enabled);
   const irisUV = uv().add(offset);
-  const base = texture(map, irisUV).rgb;
+  const native = texture(map, irisUV).rgb;
+  let base: THREE.Node<'vec3'> = native;
+  if (color) {
+    const { pupil, iris, collarette, limbalEdge, meanLevel, detail } = EYE_COLOR, irisRadius = irisUV.sub(.5).length();
+    const luminance = (rgb: THREE.Node<'vec3'>) => dot(rgb, vec3(.2126, .7152, .0722));
+    const fibres = luminance(native).div(luminance(texture(map, irisUV).level(float(meanLevel)).rgb).max(1e-4)).pow(detail.contrast).min(detail.max);
+    const tint = mix(color.inner, color.outer, smoothstep(collarette.inner, collarette.outer, irisRadius))
+      .mul(float(1).sub(smoothstep(limbalEdge.inner, limbalEdge.outer, irisRadius).mul(limbalEdge.darken)));
+    const mask = smoothstep(pupil.inner, pupil.outer, irisRadius).mul(float(1).sub(smoothstep(iris.inner, iris.outer, irisRadius)));
+    base = mix(native, tint.mul(fibres), mask.mul(color.amount));
+  }
 
   const r = radius.div(corneaRadiusUV);
   const ring = smoothstep(limbus.inner, limbus.peak, r).mul(float(1).sub(smoothstep(limbus.peak, limbus.outer, r)));
