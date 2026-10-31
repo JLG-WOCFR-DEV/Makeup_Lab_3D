@@ -9,6 +9,7 @@ import { SkinNodeMaterial, applySkinShading, type MakeupSkinInfluence } from './
 import { applyEyeShading, eyeFrame } from './eye-shading';
 import { EYE_SURROUND_SURFACES, applyEyeSurround, type EyeSurroundSurface } from './eye-surround';
 import type { HairShadingModel } from './hair-shading';
+import { measureScalp, releaseScalp, scalpColor, scalpInputs, scalpOcclusion, scalpRoughness, scalpTexture, setScalp } from './hair-scalp';
 import { faceDirectory, type MetaHumanFaceId } from './metahuman-faces';
 import { parseFaceHairFit } from './face-hair-fit';
 
@@ -22,13 +23,17 @@ export class AvatarSurface {
   private wantedHair: HairStyleId = 'none';
   private hairJob: Promise<void> | null = null;
   private disposed = false;
-  private hairShading: HairShadingModel = 'hair-shading-v1';
+  private hairShading: HairShadingModel = 'hair-shading-v2';
+  /** hair-scalp-v1 of the last measured style: wall time until the map was shown (ms), stages in the worker, failure. */
+  lastScalp: { ms: number; stages?: Record<string, number>; error?: string } | null = null;
   /** MetaHuman face shown by this surface; MakeupNeutral for the canonical one too. */
   metahumanFace: MetaHumanFaceId = 'makeup-neutral';
   /** Last failed style load, cleared by the next request. */
   hairError: string | null = null;
   /** Called when an asynchronous hair load ends, shown or failed. */
   onHairChange: (() => void) | null = null;
+  /** Called when the visible style's hair-scalp-v1 map is shown (the frame must be redrawn). */
+  onScalpChange: (() => void) | null = null;
   private shape: FaceShape | null = null;
   private profile = neutralFaceProfile();
   get faceProfile() { return structuredClone(this.profile); }
@@ -62,6 +67,8 @@ export class AvatarSurface {
       // Scaling F0 color retains specularIntensity=1 and the correct grazing limit.
       skinMaterial.ior = 1.5; skinMaterial.specularIntensity = 1;
       skinMaterial.specularColorNode = vec3(mix(float(1), texture(skinMaterial.roughnessMap!, uv()).r.mul(2), this.details));
+      // hair-scalp-v1: less ambient light under the hair volume (1 without a scalp map).
+      skinMaterial.aoNode = scalpOcclusion();
       this.setSkinDetails(true);
     }
     this.skinShadingAvailable = this.skinDetailsAvailable && skinMaterial instanceof SkinNodeMaterial;
@@ -122,6 +129,8 @@ export class AvatarSurface {
     if (this.hair !== hair) {
       this.hair?.root.removeFromParent(); this.hair = hair; hair?.setShading(this.hairShading);
       if (hair) { this.root.add(hair.root); this.root.updateMatrixWorld(true); }
+      if (hair && !hair.scalp) hair.scalpJob ??= this.measureScalp(hair);
+      this.showScalp();
     }
     this.hairLibrary!.trim(hair?.style ?? null);
   }
@@ -175,14 +184,32 @@ export class AvatarSurface {
   /** Visible hair, for the deep opacity map. */
   get visibleHair() { return this.hair; }
   /** Applied to the visible hair now and to each newly shown style. */
-  setHairShading(model: HairShadingModel) { this.hairShading = model; this.hair?.setShading(model); }
+  /** Measured off the main thread; the style shows at once and its scalp when ready (then onScalpChange). */
+  private async measureScalp(hair: AvatarHair) {
+    const started = performance.now();
+    try {
+      const map = await measureScalp(...scalpInputs(this.paintMesh, hair.cards), hair.coverageMask);
+      if (this.disposed || hair.released) return;
+      hair.scalp = scalpTexture(map); this.lastScalp = { ms: performance.now() - started, stages: map.ms };
+      this.showScalp();
+    } catch (error) {
+      // The style stays usable without its scalp.
+      this.lastScalp = { ms: performance.now() - started, error: error instanceof Error ? error.message : String(error) };
+    }
+    if (!this.disposed) this.onScalpChange?.();
+  }
+  /** Pending hair-scalp-v1 measurement of the visible style, for harnesses. */
+  get scalpPending() { return this.hair?.scalpJob ?? Promise.resolve(); }
+  setHairShading(model: HairShadingModel) { this.hairShading = model; this.hair?.setShading(model); this.showScalp(); }
+  /** hair-scalp-v1 belongs to hair-shading-v2: the skin under v1 and the historical cards stays unchanged. */
+  private showScalp() { if (this.id === 'metahuman') setScalp(this.hair?.scalp ?? null, this.hairShading === 'hair-shading-v2'); }
   get nativeColor() {
     const material = this.paintMesh.material as THREE.MeshPhysicalNodeMaterial;
-    return material.map ? texture(material.map, uv()).rgb : vec3(.32);
+    return material.map ? scalpColor(texture(material.map, uv()).rgb) : vec3(.32);
   }
   get nativeRoughness() {
     const material = this.paintMesh.material as THREE.MeshPhysicalNodeMaterial;
-    return material.roughnessMap ? texture(material.roughnessMap, uv()).g : float(.65);
+    return material.roughnessMap ? scalpRoughness(texture(material.roughnessMap, uv()).g) : float(.65);
   }
   canonicalUV(hit: THREE.Intersection): CanonicalUV | null {
     if (hit.object !== this.paintMesh) return null;
@@ -214,7 +241,8 @@ export class AvatarSurface {
     return null;
   }
   dispose() {
-    this.disposed = true; this.onHairChange = null;
+    this.disposed = true; this.onHairChange = null; this.onScalpChange = null;
+    if (this.hair?.scalp) releaseScalp(this.hair.scalp);
     this.hairLibrary?.dispose(); this.hair = null;
     for (const tex of this.textures) tex.dispose();
     this.root.traverse(object => {

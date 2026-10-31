@@ -22,9 +22,9 @@ export interface StudioOptions { tool: Tool; productId: string; radius: number; 
   skinShading?: boolean;
   /** eye-shading-v1 on the MetaHuman eyes: refractive cornea, limbus, tear film. Display only. */
   eyeShading?: boolean;
-  /** hair-shading-v1 (fibre BSDF, deep opacity shadows) or the historical cards. Display only. */
+  /** hair-shading-v2 (v1 + sub-pixel coverage and scalp), hair-shading-v1 (fibre BSDF, deep opacity shadows) or the historical cards. Display only. */
   hairShading?: HairShadingModel;
-  /** Melanin preset of hair-shading-v1. Display only. */
+  /** Melanin preset of the fibre models. Display only. */
   hairTint?: HairTint;
   /** MetaHuman face loaded with the MetaHuman avatar; outside the look and the project. */
   metahumanFace?: MetaHumanFaceId }
@@ -57,7 +57,7 @@ export const INITIAL_SNAPSHOT: StudioSnapshot = {
   adapter: 'Non exposé', dpr: 1, resolution: '', textureBytes: 0, lastPaintMs: 0, lastComposeMs: 0, paintingBackend: 'CPU reference', gpuInspectionPending: false,
   avatar: 'canonical', avatarBytes: 0, metahumanFace: 'makeup-neutral',
   hairStyle: 'bob', hairShown: 'none', hairLoading: false, hairError: null, hairTriangles: 0, hairMotionEnabled: true,
-  hairShading: 'hair-shading-v1', hairTint: 'brown',
+  hairShading: 'hair-shading-v2', hairTint: 'brown',
   skinDetailsAvailable: false, skinDetailsEnabled: false, skinShadingAvailable: false, skinShadingEnabled: false, eyeShadingAvailable: false, eyeShadingEnabled: false,
   brushReserve: .65, brushCapacity: .004,
   simulationTick: 0, simulationPlaying: true, materialTotals: emptyMaterialTotals(),

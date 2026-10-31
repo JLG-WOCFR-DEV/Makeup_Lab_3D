@@ -2,17 +2,19 @@ import * as THREE from 'three/webgpu';
 import { Studio, type StudioOptions } from '../apps/web-studio/src/studio';
 import { buildMask, parseCanonicalOBJ } from '../packages/face-canonical/src/model';
 import { sha256 } from '../packages/project-io/src/archive';
-import { HAIR_SHADING, type HairShadingModel } from '../apps/web-studio/src/hair-shading';
+import { HAIR_SHADING, HAIR_SHADING_V2, type HairShadingModel } from '../apps/web-studio/src/hair-shading';
+import { HAIR_SCALP } from '../apps/web-studio/src/hair-scalp-map';
+import type { AvatarSurface } from '../apps/web-studio/src/avatar-surface';
 import { projectFixture } from './project-fixture';
 
 /**
- * Before/after of hair-shading-v1 against the historical cards, on the real studio. Isolated runtime: never reads
+ * Historical cards, hair-shading-v1 and hair-shading-v2 side by side, on the real studio. Isolated runtime: never reads
  * or writes the user's saved study. `?backend=webgl` forces WebGL2; `?sink=<port>` posts PNG contact sheets and the
  * JSON report to scripts/capture-sink.mjs; `?quick` limits to the bob and the front view; `?styles=`, `?lights=`, `?views=`,
  * `?zoom=` and `?lift=` frame close-ups; `?keep` leaves the studio alive (window.hairProofStudio) for inspection.
  */
-const MODELS: HairShadingModel[] = ['epic-hair-cards-v1', 'hair-shading-v1'];
-const LABELS: Record<HairShadingModel, string> = { 'epic-hair-cards-v1': 'historique', 'hair-shading-v1': 'hair-shading-v1' };
+const MODELS: HairShadingModel[] = ['epic-hair-cards-v1', 'hair-shading-v1', 'hair-shading-v2'];
+const LABELS: Record<HairShadingModel, string> = { 'epic-hair-cards-v1': 'historique', 'hair-shading-v1': 'hair-shading-v1', 'hair-shading-v2': 'hair-shading-v2' };
 const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
 export async function hairShadingProof(host: HTMLDivElement, atlas: HTMLCanvasElement, status: HTMLElement, capture: (label: string, data: string) => void) {
@@ -53,7 +55,12 @@ export async function hairShadingProof(host: HTMLDivElement, atlas: HTMLCanvasEl
     return { look: JSON.stringify(project.look), optical: await sha256(new Uint8Array(project.checkpoint.scalar.buffer)), material: await sha256(new Uint8Array(project.checkpoint.material.buffer)) };
   };
   const gpuErrors: string[] = [];
+  // hair-scalp-v1 is measured in a worker when a style is first shown: wait for it before comparing frames.
+  const scalps: Record<string, unknown> = {};
   const settle = async () => {
+    const surface = (studio as unknown as { surface: AvatarSurface }).surface;
+    await surface.scalpPending;
+    if (surface.visibleHair && !(surface.hairStyle in scalps)) scalps[surface.hairStyle] = surface.lastScalp;
     await wait(250); await image(); await wait(150);
     const error = studio.diagnostics().error; if (error) throw new Error(error);
     if (gpuErrors.length) throw new Error(`Erreurs GPU : ${gpuErrors.join(' | ')}`);
@@ -109,10 +116,10 @@ export async function hairShadingProof(host: HTMLDivElement, atlas: HTMLCanvasEl
         }
         rows.push({ label: `${lighting} · ${view}`, cells });
       }
-      // Contact sheet: historical (left) and hair-shading-v1 (right), head crop.
+      // Contact sheet: one column per model (historical, v1, v2), head crop.
       const first = rows[0]!.cells[0]!, crop = zoom === 1 ? { x: first.width * .22, y: 0, w: first.width * .56, h: first.height * .78 }
         : { x: first.width * .1, y: 0, w: first.width * .8, h: first.height };
-      const sheet = document.createElement('canvas'); sheet.width = Math.round(crop.w * 2); sheet.height = Math.round(crop.h * rows.length);
+      const sheet = document.createElement('canvas'); sheet.width = Math.round(crop.w * MODELS.length); sheet.height = Math.round(crop.h * rows.length);
       const context = sheet.getContext('2d')!;
       rows.forEach((row, r) => row.cells.forEach((cell, c) => {
         context.drawImage(cell, crop.x, crop.y, crop.w, crop.h, c * crop.w, r * crop.h, crop.w, crop.h);
@@ -165,7 +172,8 @@ export async function hairShadingProof(host: HTMLDivElement, atlas: HTMLCanvasEl
     if (gpuErrors.length) throw new Error(`Erreurs GPU : ${gpuErrors.join(' | ')}`);
     const unstable = pauses.filter(pause => pause.changedPixels !== 0);
     const report = { passed: unstable.length === 0, checkedAt: new Date().toISOString(), backend: state.backend, adapter: state.adapter, browser: navigator.userAgent,
-      canvas: `${host.clientWidth}×${host.clientHeight}`, devicePixelRatio: devicePixelRatio, model: HAIR_SHADING.model, deepShadowSize: HAIR_SHADING.deepShadow.size,
+      canvas: `${host.clientWidth}×${host.clientHeight}`, devicePixelRatio: devicePixelRatio, models: MODELS, deepShadowSize: HAIR_SHADING.deepShadow.size,
+      coverageV2: HAIR_SHADING_V2.coverage, scalp: { model: HAIR_SCALP.model, size: HAIR_SCALP.size, perStyle: scalps },
       sheets, pausedFrames: pauses, deepShadowEffect: shadowEffect, frameCost: { perStyle: costs, withoutHair,
         note: 'Soumission + attente de la file GPU (WebGPU onSubmittedWorkDone, WebGL2 readPixels 1 px) : majorant du coût d’une image, pas une mesure par passe.' },
       unchangedLookAndFields: true, opticalSha256: before.optical, materialSha256: before.material };

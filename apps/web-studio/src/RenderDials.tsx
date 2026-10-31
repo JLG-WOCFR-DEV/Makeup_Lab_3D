@@ -6,7 +6,7 @@ import { HairGallery } from './HairGallery';
 import { rememberHairMotion } from './hair-motion';
 import { KELVIN_RANGE, LIGHTING_PRESETS, TONE_MAPPINGS, isLightingPreset, isToneMapping, lightingPreset, lightingSettings, rememberLighting, type LightingSettings } from './lighting';
 import { HAIR_SHADING_LABELS, PIGMENT_MODEL_LABELS, rememberEyeShading, rememberHairShading, rememberHairTint, rememberPigmentModel, rememberSkinShading } from './render-preferences';
-import { HAIR_SHADING_MODELS, HAIR_TINTS, isHairShadingModel, isHairTint } from './hair-shading';
+import { HAIR_SHADING_MODELS, HAIR_TINTS, isFibreModel, isHairShadingModel, isHairTint } from './hair-shading';
 import { PIGMENT_MODELS, isPigmentModel } from '../../../packages/paint-engine/src/optics';
 
 interface Props { ready: boolean; options: StudioOptions; snapshot: StudioSnapshot; patchOptions: (patch: Partial<StudioOptions>) => void }
@@ -41,13 +41,13 @@ export function RenderDials({ ready, options, snapshot, patchOptions }: Props) {
   const settings = lightingSettings(options), preset = lightingPreset(settings.preset);
   const metahuman = snapshot.avatar === 'metahuman', hairStyle = options.hairStyle ?? 'bob';
   const pigmentModel = options.pigmentModel ?? 'pigment-km-v1';
-  const hairShading = options.hairShading ?? 'hair-shading-v1', hairTint = options.hairTint ?? 'brown';
+  const hairShading = options.hairShading ?? 'hair-shading-v2', hairTint = options.hairTint ?? 'brown';
   const adjusted = settings.kelvin !== preset.kelvin || settings.exposureEV !== 0;
 
   // What the studio currently renders, by control path; also the defaults of new controls.
   const current: Record<string, Value> = {
     ...(metahuman && hairStyle !== 'none' && { [PATH.hairMotion]: snapshot.hairMotionEnabled,
-      [PATH.hairShading]: hairShading, ...(hairShading === 'hair-shading-v1' && { [PATH.hairTint]: hairTint }) }),
+      [PATH.hairShading]: hairShading, ...(isFibreModel(hairShading) && { [PATH.hairTint]: hairTint }) }),
     [PATH.preset]: settings.preset, [PATH.kelvin]: settings.kelvin, [PATH.exposureEV]: settings.exposureEV,
     [PATH.toneMapping]: settings.toneMapping, [PATH.ambientOcclusion]: settings.ambientOcclusion,
     ...(snapshot.skinDetailsAvailable && { [PATH.skinDetails]: snapshot.skinDetailsEnabled }),

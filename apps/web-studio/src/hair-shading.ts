@@ -48,11 +48,34 @@ export const HAIR_SHADING = {
     receiverTaps: 4, receiverRadius: 2.5, hairTaps: 1, hairRadius: 0 },
 } as const;
 
-export const HAIR_SHADING_MODELS = ['hair-shading-v1', 'epic-hair-cards-v1'] as const;
+/**
+ * hair-shading-v2 : hair-shading-v1 unchanged, except the card silhouette and the scalp under the hair.
+ * - Coverage: the Epic atlas is binary (strands 1 to 2 texels wide at 4096²). v1 sharpened its filtered value at 0.12
+ *   at every distance, so a mip-averaged strand covering a third of a pixel became opaque: strands thickened into
+ *   dark outlines. v2 sharpens at the strand edge (0.5) only while the atlas is magnified; once a texel is smaller
+ *   than a pixel, it keeps the filtered fraction as a probability. Alpha-to-coverage alone cannot carry it: every card
+ *   with the same alpha lights the same MSAA samples, so stacked cards did not add up and the bulk turned see-through
+ *   (measured on the bob with fringe). Each fragment therefore compares the fraction with its own threshold
+ *   (interleaved gradient noise offset by the strand seed: independent between layers, fixed for a paused frame),
+ *   through a ramp narrow enough to stay nearly binary and wide enough for alpha-to-coverage to smooth the grain.
+ * - The skin under the visible style gets hair-scalp-v1 (`hair-scalp.ts`): roots, tint and ambient occlusion.
+ */
+export const HAIR_SHADING_V2 = {
+  model: 'hair-shading-v2',
+  /**
+   * Atlas texels per pixel: sharpened below `sharpen[0]`, filtered coverage above `sharpen[1]`; width of the threshold
+   * ramp once minified (alpha units). Discard of v1.
+   */
+  coverage: { edge: .5, sharpen: [.6, 1.4], ramp: .35 },
+} as const;
+
+export const HAIR_SHADING_MODELS = ['hair-shading-v2', 'hair-shading-v1', 'epic-hair-cards-v1'] as const;
 export type HairShadingModel = typeof HAIR_SHADING_MODELS[number];
 export function isHairShadingModel(value: unknown): value is HairShadingModel {
   return HAIR_SHADING_MODELS.includes(value as HairShadingModel);
 }
+/** Models drawn with the fibre material and the deep opacity map. */
+export function isFibreModel(model: HairShadingModel) { return model !== 'epic-hair-cards-v1'; }
 /** Concentrations in pbrt units (brown ≈ 1.3 eumelanin). The default matches the historical brown. */
 export const HAIR_TINTS = [
   { id: 'brown', label: 'Brun', eumelanin: 1, pheomelanin: .75 },
@@ -84,6 +107,16 @@ const v3 = (values: readonly number[]) => vec3(values[0]!, values[1]!, values[2]
 /** Melanin of the current tint; shared by every hair material, changed without recompiling. */
 const eumelanin = uniform(HAIR_TINTS[0].eumelanin), pheomelanin = uniform(HAIR_TINTS[0].pheomelanin);
 export function setHairTint(id: HairTint) { const tint = hairTint(id); eumelanin.value = tint.eumelanin; pheomelanin.value = tint.pheomelanin; }
+/** 1 for hair-shading-v2; shared by every fibre material, switched without recompiling (v1 keeps its exact nodes). */
+const v2 = uniform(1);
+export function setHairShadingModel(model: HairShadingModel) { v2.value = model === 'hair-shading-v2' ? 1 : 0; }
+/** σa of the current tint, without per-fibre variation. */
+const tintAbsorption = () => asVec3(v3(HAIR_SHADING.eumelaninSigma).mul(eumelanin).add(v3(HAIR_SHADING.pheomelaninSigma).mul(pheomelanin)));
+/** Light through one fibre of the current tint, along the mean chord: the colour of hair seen against light. */
+export function hairFibreFilter(darken = 1): Vec3Node {
+  const f0 = ((1 - HAIR_SHADING.ior) / (1 + HAIR_SHADING.ior)) ** 2;
+  return asVec3(exp(tintAbsorption().mul(-HAIR_SHADING.meanChord * darken)).mul((1 - f0) ** 2));
+}
 
 // ── Deep opacity map ────────────────────────────────────────────────────────────────────────────────
 // Rendered from the key light's shadow camera, so the receivers' shadow coordinates address it directly.
@@ -352,9 +385,17 @@ export function createHairMaterial(attribute: THREE.Texture, tangent: THREE.Text
   const coverage = attrs.r, footprint = max(fwidth(coverage), 1e-3);
   const sharp = coverage.sub(edge).div(footprint).add(.5).clamp();
   const noise = interleavedGradientNoise(screenCoordinate.xy.add(attrs.b.mul(97))).sub(.5).mul(dither);
+  // hair-shading-v2: sharpen at the strand edge only while a texel spans more than a pixel; fractional coverage beyond.
+  const next = HAIR_SHADING_V2.coverage, image = attribute.image as { width?: number; height?: number } | null;
+  const texels = uv().mul(vec2(image?.width ?? 4096, image?.height ?? 4096));
+  const perPixel = max(texels.dFdx().length(), texels.dFdy().length());
+  const crisp = coverage.sub(next.edge).div(footprint).add(.5).clamp();
+  const minified = smoothstep(next.sharpen[0], next.sharpen[1], perPixel), fraction = mix(crisp, coverage, minified);
+  const threshold = interleavedGradientNoise(screenCoordinate.xy.add(attrs.b.mul(131).add(17)));
+  const layered = fraction.sub(threshold).div(minified.mul(next.ramp).max(1e-3)).add(.5).clamp();
   material.opacityNode = asFloat(Fn(() => {
     Discard(coverage.lessThan(discard));
-    return sharp.add(noise.mul(abs(sharp.sub(.5)).mul(-2).add(1))).clamp();
+    return v2.greaterThan(.5).select(layered, sharp.add(noise.mul(abs(sharp.sub(.5)).mul(-2).add(1))).clamp());
   })());
   material.colorNode = material.backwardAlbedoNode;
   // Environment lookups follow the fibre's specular cone: the mirror direction keeps −sin θ of the view along the

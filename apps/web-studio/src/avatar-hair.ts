@@ -1,7 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { color, mix, texture, uv, vec2 } from 'three/tsl';
 import { animateHairMotion, prepareHairMotion } from './hair-motion';
-import { HAIR_LAYER, createHairMaterial, type HairNodeMaterial, type HairShadingModel } from './hair-shading';
+import { HAIR_LAYER, createHairMaterial, isFibreModel, type HairNodeMaterial, type HairShadingModel } from './hair-shading';
 import { applyFaceHairFit, type FaceHairFit } from './face-hair-fit';
 
 export const HAIR_GROUPS = [
@@ -68,13 +68,19 @@ export class AvatarHair {
   readonly root = new THREE.Group();
   readonly triangles: number;
   private material: THREE.MeshPhysicalNodeMaterial;
-  /** hair-shading-v1; `material` stays as the historical comparison (epic-hair-cards-v1). */
+  /** hair-shading-v1 and v2 (a shared uniform switches them); `material` stays as the historical comparison (epic-hair-cards-v1). */
   private fibreMaterial: HairNodeMaterial;
-  private shading: HairShadingModel = 'hair-shading-v1';
+  private shading: HairShadingModel = 'hair-shading-v2';
   private meshes: THREE.Mesh[] = [];
   private movingMeshes: THREE.Mesh[] = [];
+  /** hair-scalp-v1 map of this style on its face, measured once when first shown (hair-scalp.ts); released with the style. */
+  scalp: THREE.Texture | null = null;
+  /** Measurement of `scalp` in progress or done; set by the avatar surface. */
+  scalpJob: Promise<void> | null = null;
+  /** True once disposed: a late scalp measurement is dropped. */
+  released = false;
   constructor(readonly style: CardStyle, scene: THREE.Object3D,
-    private attribute: THREE.Texture, private tangent: THREE.Texture, coverage: HairCoverage, readonly bytes = 0) {
+    private attribute: THREE.Texture, private tangent: THREE.Texture, readonly coverageMask: HairCoverage, readonly bytes = 0) {
     this.root.name = `MakeupNeutral_hair_${style}`;
     this.root.add(scene);
     this.root.updateMatrixWorld(true);
@@ -110,7 +116,7 @@ export class AvatarHair {
       mesh.raycast = function(raycaster, hits) {
         const candidates: THREE.Intersection[] = [];
         THREE.Mesh.prototype.raycast.call(this, raycaster, candidates);
-        for (const hit of candidates) if (hit.uv && hairCoverageAt(coverage, hit.uv) > HAIR_ALPHA_TEST) hits.push(hit);
+        for (const hit of candidates) if (hit.uv && hairCoverageAt(coverageMask, hit.uv) > HAIR_ALPHA_TEST) hits.push(hit);
       };
     });
     this.triangles = triangles;
@@ -118,18 +124,21 @@ export class AvatarHair {
   animate(seconds: number) { animateHairMotion(this.movingMeshes, seconds); }
   /** Places the neutral-fitted cards on a preset face (face-hair-fit-v1), once, after the bend targets. */
   fitToFace(fit: FaceHairFit) { return applyFaceHairFit(this.root, this.meshes, fit); }
+  /** Card meshes, at rest positions (after the face fit). */
+  get cards(): readonly THREE.Mesh[] { return this.meshes; }
   /** Coverage atlas (Attribute R) for the deep opacity map. */
   get coverage() { return this.attribute; }
   /** Fibre cards shadow through the deep opacity map; the historical cards cast a binary mask into the shadow map. */
   setShading(model: HairShadingModel) {
     if (model === this.shading) return;
     this.shading = model;
-    for (const mesh of this.meshes) { mesh.material = model === 'hair-shading-v1' ? this.fibreMaterial : this.material; mesh.castShadow = model !== 'hair-shading-v1'; }
+    for (const mesh of this.meshes) { mesh.material = isFibreModel(model) ? this.fibreMaterial : this.material; mesh.castShadow = !isFibreModel(model); }
   }
   dispose() {
+    this.released = true;
     this.root.removeFromParent();
     this.root.traverse(object => { if (object instanceof THREE.Mesh) object.geometry.dispose(); });
-    this.attribute.dispose(); this.tangent.dispose(); this.material.dispose(); this.fibreMaterial.dispose();
+    this.attribute.dispose(); this.tangent.dispose(); this.material.dispose(); this.fibreMaterial.dispose(); this.scalp?.dispose();
   }
 }
 

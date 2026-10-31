@@ -17,7 +17,7 @@ import { buildPaintLayout } from '../../../packages/paint-engine/src/layout';
 import type { MakeupProject, OpenedProject } from '../../../packages/project-io/src/archive';
 import type { MetaHumanFaceId } from './metahuman-faces';
 import { HairMotionClock, hairMotionEnabled } from './hair-motion';
-import { HairDeepShadow, setHairTint } from './hair-shading';
+import { HairDeepShadow, isFibreModel, setHairShadingModel, setHairTint } from './hair-shading';
 import { toolAmount } from '../../../packages/paint-engine/src/pickup';
 import { neutralFaceProfile, parseFaceProfile, type FaceProfile } from '../../../packages/domain/src/face-profile';
 import { lightingSettings } from './lighting';
@@ -202,6 +202,7 @@ export class Studio {
     if (this.surface) { this.scene.remove(this.surface.root); this.surface.dispose(); }
     this.surface = surface;
     surface.onHairChange = () => { if (this.surface === surface) { this.syncHair(); this.emit(); } };
+    surface.onScalpChange = () => { if (this.surface === surface) this.dirty = true; };
     this.updateHair();
     this.mesh = surface.paintMesh as THREE.Mesh<THREE.BufferGeometry, THREE.MeshPhysicalNodeMaterial>;
     this.mesh.material.side = surface.id === 'canonical' ? THREE.DoubleSide : THREE.FrontSide;
@@ -266,14 +267,14 @@ export class Studio {
     this.dirty = true;
   }
   private updateHairShading() {
-    const model = this.options.hairShading ?? 'hair-shading-v1', tint = this.options.hairTint ?? 'brown';
-    this.surface.setHairShading(model); setHairTint(tint);
+    const model = this.options.hairShading ?? 'hair-shading-v2', tint = this.options.hairTint ?? 'brown';
+    this.surface.setHairShading(model); setHairTint(tint); setHairShadingModel(model);
     this.snapshot.hairShading = model; this.snapshot.hairTint = tint;
   }
   /** Deep opacity map of the visible hair, from the key light, before the frame that uses it. */
   private renderHairShadow() {
     const hair = this.surface.visibleHair;
-    this.hairShadow?.render(this.scene, hair && this.keyLight.castShadow && this.keyLight.shadow.intensity > 0 ? hair : null, (this.options.hairShading ?? 'hair-shading-v1') === 'hair-shading-v1');
+    this.hairShadow?.render(this.scene, hair && this.keyLight.castShadow && this.keyLight.shadow.intensity > 0 ? hair : null, isFibreModel(this.options.hairShading ?? 'hair-shading-v2'));
   }
   private updateHairMotionPreference() {
     this.snapshot.hairMotionEnabled = hairMotionEnabled(this.options.hairMotion, this.reducedMotion.matches);

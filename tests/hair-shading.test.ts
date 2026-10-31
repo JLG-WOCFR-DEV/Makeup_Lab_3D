@@ -1,8 +1,8 @@
 import * as THREE from 'three/webgpu';
 import { describe, expect, it } from 'vitest';
 import { AvatarHair } from '../apps/web-studio/src/avatar-hair';
-import { HAIR_LAYER, HAIR_SHADING, HAIR_SHADING_MODELS, HAIR_TINTS, HairNodeMaterial, hairFresnel, isHairShadingModel, isHairTint,
-  melaninAbsorption } from '../apps/web-studio/src/hair-shading';
+import { HAIR_LAYER, HAIR_SHADING, HAIR_SHADING_MODELS, HAIR_SHADING_V2, HAIR_TINTS, HairNodeMaterial, hairFresnel, isFibreModel, isHairShadingModel,
+  isHairTint, melaninAbsorption } from '../apps/web-studio/src/hair-shading';
 
 /** CPU mirror of the shader's volume albedo, for the calibration against the historical brown. */
 function volumeAlbedo(eumelanin: number, pheomelanin: number) {
@@ -42,9 +42,16 @@ describe('hair-shading-v1 : fibre et mélanine', () => {
     expect(luminance('chestnut')).toBeLessThan(luminance('blond'));
   });
   it('valide les identifiants de réglage', () => {
-    expect(HAIR_SHADING_MODELS).toEqual(['hair-shading-v1', 'epic-hair-cards-v1']);
-    expect(isHairShadingModel('hair-shading-v1')).toBe(true); expect(isHairShadingModel('v2')).toBe(false);
+    expect(HAIR_SHADING_MODELS).toEqual(['hair-shading-v2', 'hair-shading-v1', 'epic-hair-cards-v1']);
+    expect(isHairShadingModel('hair-shading-v1')).toBe(true); expect(isHairShadingModel('hair-shading-v2')).toBe(true);
+    expect(isHairShadingModel('v2')).toBe(false);
+    expect(HAIR_SHADING_MODELS.filter(isFibreModel)).toEqual(['hair-shading-v2', 'hair-shading-v1']);
     expect(isHairTint('auburn')).toBe(true); expect(isHairTint('green')).toBe(false);
+  });
+  it('hair-shading-v2 ne change que la silhouette : constantes de v1 intactes', () => {
+    expect(HAIR_SHADING.model).toBe('hair-shading-v1');
+    expect(HAIR_SHADING.coverage).toEqual({ edge: .12, dither: .22, discard: .03 });
+    expect(HAIR_SHADING_V2).toEqual({ model: 'hair-shading-v2', coverage: { edge: .5, sharpen: [.6, 1.4], ramp: .35 } });
   });
   it('garde des couches d’opacité croissantes', () => {
     const layers = HAIR_SHADING.deepShadow.layers;
@@ -52,7 +59,7 @@ describe('hair-shading-v1 : fibre et mélanine', () => {
   });
 });
 
-describe('hair-shading-v1 : branchement des cartes', () => {
+describe('hair-shading-v1/v2 : branchement des cartes', () => {
   it('bascule entre fibres et cartes historiques sans toucher la géométrie ni le picking', () => {
     const mask = { width: 2, height: 2, red: new Uint8Array([0, 255, 255, 0]) };
     const geometry = new THREE.PlaneGeometry(2, 2); geometry.computeTangents();
@@ -61,7 +68,7 @@ describe('hair-shading-v1 : branchement des cartes', () => {
     hair.root.updateMatrixWorld(true);
     const positions = Float32Array.from(geometry.getAttribute('position').array);
     const ray = (x: number, y: number) => new THREE.Raycaster(new THREE.Vector3(x, y, 1), new THREE.Vector3(0, 0, -1)).intersectObject(hair.root, true);
-    // hair-shading-v1 by default: fibre material, deep opacity layer, no binary cast into the shadow map.
+    // hair-shading-v2 by default: fibre material, deep opacity layer, no binary cast into the shadow map.
     expect(mesh.material).toBeInstanceOf(HairNodeMaterial);
     expect(mesh.layers.isEnabled(HAIR_LAYER)).toBe(true); expect(mesh.layers.isEnabled(0)).toBe(true);
     expect(mesh.castShadow).toBe(false); expect(mesh.receiveShadow).toBe(true);
@@ -73,6 +80,10 @@ describe('hair-shading-v1 : branchement des cartes', () => {
     expect([ray(-.5, -.5).length, ray(.5, -.5).length]).toEqual(fibreHits);
     hair.setShading('hair-shading-v1');
     expect(mesh.material).toBeInstanceOf(HairNodeMaterial); expect(mesh.castShadow).toBe(false);
+    // v1 and v2 share one material: a uniform switches the silhouette, nothing recompiles.
+    const fibre = mesh.material;
+    hair.setShading('hair-shading-v2');
+    expect(mesh.material).toBe(fibre); expect(mesh.castShadow).toBe(false);
     expect(Array.from(geometry.getAttribute('position').array)).toEqual(Array.from(positions));
     expect(fibreHits[0]).toBe(0); expect(fibreHits[1]).toBeGreaterThan(0);
     expect(hair.coverage).toBeInstanceOf(THREE.Texture);

@@ -35,13 +35,14 @@ export function rememberEyeShading(enabled: boolean) {
 
 const HAIR_SHADING_KEY = 'makeup-lab.hair-shading.v1', HAIR_TINT_KEY = 'makeup-lab.hair-tint.v1';
 export const HAIR_SHADING_LABELS: Record<HairShadingModel, { label: string; hint: string }> = {
+  'hair-shading-v2': { label: 'Fibres · cuir chevelu', hint: 'Fibres Marschner, couverture sous-pixel des mèches fines, racines et occlusion sur la peau sous les cheveux. Approximation non calibrée.' },
   'hair-shading-v1': { label: 'Fibres · Marschner', hint: 'Reflets R/TT/TRT, mélanine, diffusion dans la masse et ombres douces. Approximation non calibrée.' },
   'epic-hair-cards-v1': { label: 'Cartes · historique', hint: 'Reflet anisotrope approché et ombre binaire, pour comparaison.' },
 };
-/** hair-shading-v1 by default; remembered per viewer, never part of a look or a project. */
+/** hair-shading-v2 by default; remembered per viewer, never part of a look or a project. */
 export function preferredHairShading(): HairShadingModel {
   try { const saved = localStorage.getItem(HAIR_SHADING_KEY); if (isHairShadingModel(saved)) return saved; } catch { /* storage unavailable */ }
-  return 'hair-shading-v1';
+  return 'hair-shading-v2';
 }
 export function rememberHairShading(model: HairShadingModel) {
   try { localStorage.setItem(HAIR_SHADING_KEY, model); } catch { /* storage unavailable: choice stays for this session */ }
