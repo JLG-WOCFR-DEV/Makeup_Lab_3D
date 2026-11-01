@@ -1,4 +1,4 @@
-import { CATALOG, catalogEntry, kitFrom, type CosmeticProduct } from '../../../packages/domain/src';
+import { CATALOG, catalogEntry, kitFrom, routineStepOf, type CosmeticProduct } from '../../../packages/domain/src';
 
 const FAMILY_KINDS: Record<CosmeticProduct['family'], string> = { powder: 'Blush poudre', cream: 'Rouge crème', gloss: 'Gloss transparent' };
 /** Catalog kind when known; a product saved in an older look falls back to its family. */
@@ -34,8 +34,10 @@ export function productGroup(product: CosmeticProduct): KitGroup {
   if (regions.includes('faceSkin') && product.family !== 'powder') return 'Teint';
   return 'Joues';
 }
-/** Starting brush diameter in UV radius: wide for complexion, fine for eyelids and lips. */
+/** Starting brush radius in UV units: the routine step's (fine for a liner, wide for complexion), else by zone. */
 export function defaultRadius(product: CosmeticProduct) {
+  const step = routineStepOf(product.id)?.radiusUV;
+  if (step !== undefined) return step;
   const group = productGroup(product);
   return group === 'Teint' ? .07 : group === 'Yeux' ? .016 : product.family === 'powder' ? .045 : .018;
 }

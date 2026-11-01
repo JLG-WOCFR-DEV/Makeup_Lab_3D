@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://makeuplab.local/schemas/makeup-routine-v1.json",
+  "title": "Étapes de maquillage Makeup Lab v1",
+  "description": "Ordre d’application et options de chaque étape. Descriptif : la routine aide à composer une trousse, elle n’entre ni dans un MakeupLook ni dans un projet.",
+  "type": "object",
+  "required": ["routineVersion", "phases", "steps"],
+  "properties": {
+    "routineVersion": { "const": "makeup-routine-v1" },
+    "phases": { "type": "array", "minItems": 1, "maxItems": 16, "items": { "$ref": "#/$defs/phase" } },
+    "steps": { "type": "array", "minItems": 1, "maxItems": 64, "items": { "$ref": "#/$defs/step" } }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[a-z0-9-]{1,40}$" },
+    "text": { "type": "string", "minLength": 1, "maxLength": 160 },
+    "phase": {
+      "type": "object",
+      "required": ["id", "label"],
+      "properties": { "id": { "$ref": "#/$defs/id" }, "label": { "type": "string", "minLength": 1, "maxLength": 40 } },
+      "additionalProperties": false
+    },
+    "option": {
+      "type": "object",
+      "required": ["label"],
+      "properties": { "label": { "type": "string", "minLength": 1, "maxLength": 40 }, "productId": { "$ref": "#/$defs/id" } },
+      "additionalProperties": false
+    },
+    "step": {
+      "type": "object",
+      "required": ["id", "phase", "label", "hint", "options"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "phase": { "$ref": "#/$defs/id" },
+        "label": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "hint": { "$ref": "#/$defs/text" },
+        "radiusUV": { "type": "number", "minimum": 0.002, "maximum": 0.1 },
+        "alternativeTo": { "$ref": "#/$defs/id" },
+        "pending": { "$ref": "#/$defs/text" },
+        "options": { "type": "array", "minItems": 1, "maxItems": 8, "items": { "$ref": "#/$defs/option" } }
+      },
+      "additionalProperties": false
+    }
+  }
+}

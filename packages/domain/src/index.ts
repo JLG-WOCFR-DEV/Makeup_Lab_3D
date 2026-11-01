@@ -36,6 +36,7 @@ export const hasRegionsV2 = (look: MakeupLook): look is RegionsLook | DensityLoo
 /** Default kit of makeup-catalog-v1; kept as a constant for older callers and harnesses. */
 export const PRODUCTS: CosmeticProduct[] = defaultKit();
 export { CATALOG, catalogEntry, defaultKit, kitFrom, parseCatalog, BASE_LABELS, COVERAGE_LABELS, FINISH_LABELS, MAX_LOOK_LAYERS, MAX_SKIN_PRODUCTS, type CatalogEntry, type ProductCatalog } from './catalog';
+export { ROUTINE, parseRoutine, routineStepOf, type MakeupRoutine, type RoutineOption, type RoutineStep } from './routine';
 
 /** A new look copies its kit; layers are product × allowed region, in kit order. */
 export function createLook(products: CosmeticProduct[] = PRODUCTS): LegacyLook {

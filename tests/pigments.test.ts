@@ -19,6 +19,8 @@ function inside(code: number) {
 }
 const BASE: [number, number, number] = [.52, .40, .32];
 const FIRST_CATALOG = ['blush-rose', 'blush-peche', 'blush-prune', 'poudre-bronzante', 'lipstick-carmin', 'rouge-nude', 'rouge-framboise', 'rouge-brique-mat', 'gloss-clear', 'baume-transparent'];
+/** Light, covering products of the routine (makeup-routine-v1): the two-flux film departs further from alpha over skin. */
+const LIGHT_COVERING = ['anticernes-clair', 'anticernes-peche', 'fard-ivoire', 'khol-beige'];
 
 function study(ids: string[], strokes: [layerId: string, u: number, v: number][]) {
   const look = pickupLook(createStudyLook(kitFrom(CATALOG, ids)));
@@ -62,9 +64,10 @@ describe('pigment-km-v1 : composition Kubelka-Munk des pigments', () => {
       const alpha = atlas.compose(look, BASE, undefined, false, 'alpha').color.slice(), km = atlas.compose(look, BASE, undefined, false, 'pigment-km-v1').color;
       measured[product.id] = maxDifference(alpha, km);
     }
-    // The ten products of the first catalog stay within 3/255 (pigment-km-v1 fit); later ones are reported.
-    for (const [id, difference] of Object.entries(measured)) expect(difference, id).toBeLessThanOrEqual(FIRST_CATALOG.includes(id) ? 3 : 4);
+    // The ten products of the first catalog stay within 3/255 (pigment-km-v1 fit); later ones are reported,
+    // light covering ones up to 7/255 (benchmarks/2026-11-01-etapes-rapport.md).
     console.info('pigment-km-v1, produit seul contre alpha (/255) :', JSON.stringify(measured));
+    for (const [id, difference] of Object.entries(measured)) expect(difference, id).toBeLessThanOrEqual(FIRST_CATALOG.includes(id) ? 3 : LIGHT_COVERING.includes(id) ? 7 : 4);
   });
 
   it('mélange deux produits sur la même joue, sans dépendre de l’ordre des calques', () => {

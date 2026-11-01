@@ -13,13 +13,13 @@ export interface CatalogEntry {
   product: CosmeticProduct;
   kind: string;
   description: string;
-  base: 'pressed-powder' | 'wax-oil' | 'oil-polymer' | 'water-silicone';
+  base: 'pressed-powder' | 'loose-powder' | 'wax-oil' | 'oil-polymer' | 'water-silicone';
   finish: 'matte' | 'satin' | 'shiny';
   coverage: 'sheer' | 'buildable' | 'opaque';
 }
 export interface ProductCatalog { catalogVersion: 'makeup-catalog-v2'; kitLimit: number; defaultKit: string[]; entries: CatalogEntry[] }
 
-export const BASE_LABELS: Record<CatalogEntry['base'], string> = { 'pressed-powder': 'Poudre compacte', 'wax-oil': 'Cires et huiles', 'oil-polymer': 'Huiles et polymères', 'water-silicone': 'Émulsion eau-silicone' };
+export const BASE_LABELS: Record<CatalogEntry['base'], string> = { 'pressed-powder': 'Poudre compacte', 'loose-powder': 'Poudre libre', 'wax-oil': 'Cires et huiles', 'oil-polymer': 'Huiles et polymères', 'water-silicone': 'Émulsion eau-silicone' };
 export const FINISH_LABELS: Record<CatalogEntry['finish'], string> = { matte: 'Mat', satin: 'Satiné', shiny: 'Brillant' };
 export const COVERAGE_LABELS: Record<CatalogEntry['coverage'], string> = { sheer: 'Légère', buildable: 'Modulable', opaque: 'Couvrante' };
 /** A look may hold 32 layers; each product contributes one layer per allowed region. */

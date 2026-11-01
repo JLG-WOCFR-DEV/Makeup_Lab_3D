@@ -562,6 +562,892 @@
       "base": "pressed-powder",
       "finish": "satin",
       "coverage": "sheer"
+    },
+    {
+      "product": {
+        "id": "base-matifiante",
+        "label": "Base de teint · matifiante",
+        "family": "cream",
+        "allowedRegions": [
+          "rightCheek",
+          "leftCheek",
+          "rightEyelid",
+          "leftEyelid",
+          "faceSkin"
+        ],
+        "parameters": {
+          "viscosity": 0.35,
+          "adhesion": 0.6,
+          "grain": 0,
+          "pigmentStrength": 0.08,
+          "spread": 0.8,
+          "wetness": 0.5,
+          "roughness": 0.85,
+          "specular": 0.08,
+          "opticalTintLinear": [
+            0.823,
+            0.716,
+            0.624
+          ],
+          "seed": 191
+        }
+      },
+      "kind": "Base de teint",
+      "description": "Gel-crème presque incolore : rugosité haute et reflets atténués, avant le fond de teint.",
+      "base": "water-silicone",
+      "finish": "matte",
+      "coverage": "sheer"
+    },
+    {
+      "product": {
+        "id": "base-enlumineur",
+        "label": "Base de teint · enlumineur",
+        "family": "cream",
+        "allowedRegions": [
+          "rightCheek",
+          "leftCheek",
+          "rightEyelid",
+          "leftEyelid",
+          "faceSkin"
+        ],
+        "parameters": {
+          "viscosity": 0.35,
+          "adhesion": 0.6,
+          "grain": 0,
+          "pigmentStrength": 0.15,
+          "spread": 0.8,
+          "wetness": 0.55,
+          "roughness": 0.22,
+          "specular": 0.65,
+          "opticalTintLinear": [
+            0.888,
+            0.708,
+            0.546
+          ],
+          "seed": 193
+        }
+      },
+      "kind": "Base enlumineur",
+      "description": "Lait champagne à rugosité basse : la peau renvoie plus de lumière sous le fond de teint.",
+      "base": "water-silicone",
+      "finish": "satin",
+      "coverage": "sheer"
+    },
+    {
+      "product": {
+        "id": "base-paupieres-transparente",
+        "label": "Base paupières · transparente",
+        "family": "cream",
+        "allowedRegions": [
+          "rightEyelid",
+          "leftEyelid"
+        ],
+        "parameters": {
+          "viscosity": 0.55,
+          "adhesion": 0.9,
+          "grain": 0,
+          "pigmentStrength": 0.05,
+          "spread": 0.5,
+          "wetness": 0.4,
+          "roughness": 0.7,
+          "specular": 0.12,
+          "opticalTintLinear": [
+            0.823,
+            0.738,
+            0.672
+          ],
+          "seed": 197
+        }
+      },
+      "kind": "Base paupières",
+      "description": "Crème très adhérente et presque incolore, posée avant les fards.",
+      "base": "water-silicone",
+      "finish": "matte",
+      "coverage": "sheer"
+    },
+    {
+      "product": {
+        "id": "base-paupieres-beige",
+        "label": "Base paupières · beige",
+        "family": "cream",
+        "allowedRegions": [
+          "rightEyelid",
+          "leftEyelid"
+        ],
+        "parameters": {
+          "viscosity": 0.55,
+          "adhesion": 0.9,
+          "grain": 0,
+          "pigmentStrength": 0.45,
+          "spread": 0.5,
+          "wetness": 0.4,
+          "roughness": 0.7,
+          "specular": 0.12,
+          "opticalTintLinear": [
+            0.694,
+            0.485,
+            0.352
+          ],
+          "seed": 199
+        }
+      },
+      "kind": "Base paupières",
+      "description": "Beige neutre : unifie la paupière et donne un fond régulier aux fards.",
+      "base": "water-silicone",
+      "finish": "matte",
+      "coverage": "buildable"
+    },
+    {
+      "product": {
+        "id": "bronzer-creme-chaud",
+        "label": "Bronzer crème · marron chaud",
+        "family": "cream",
+        "allowedRegions": [
+          "rightCheek",
+          "leftCheek",
+          "faceSkin"
+        ],
+        "parameters": {
+          "viscosity": 0.5,
+          "adhesion": 0.75,
+          "grain": 0,
+          "pigmentStrength": 0.55,
+          "spread": 0.65,
+          "wetness": 0.5,
+          "roughness": 0.6,
+          "specular": 0.2,
+          "opticalTintLinear": [
+            0.371,
+            0.136,
+            0.05
+          ],
+          "seed": 211
+        }
+      },
+      "kind": "Bronzer crème",
+      "description": "Marron chaud : réchauffe le haut des joues, les tempes et le front.",
+      "base": "wax-oil",
+      "finish": "satin",
+      "coverage": "buildable"
+    },
+    {
+      "product": {
+        "id": "contour-creme-froid",
+        "label": "Contouring crème · marron froid",
+        "family": "cream",
+        "allowedRegions": [
+          "rightCheek",
+          "leftCheek",
+          "faceSkin"
+        ],
+        "parameters": {
+          "viscosity": 0.5,
+          "adhesion": 0.75,
+          "grain": 0,
+          "pigmentStrength": 0.6,
+          "spread": 0.6,
+          "wetness": 0.5,
+          "roughness": 0.7,
+          "specular": 0.12,
+          "opticalTintLinear": [
+            0.205,
+            0.114,
+            0.084
+          ],
+          "seed": 223
+        }
+      },
+      "kind": "Contouring crème",
+      "description": "Taupe froid : creuse sous la pommette, le long de la mâchoire et sur les côtés du nez.",
+      "base": "wax-oil",
+      "finish": "matte",
+      "coverage": "buildable"
+    },
+    {
+      "product": {
+        "id": "blush-creme-rose",
+        "label": "Blush crème · rose",
+        "family": "cream",
+        "allowedRegions": [
+          "leftCheek",
+          "rightCheek"
+        ],
+        "parameters": {
+          "viscosity": 0.45,
+          "adhesion": 0.7,
+          "grain": 0,
+          "pigmentStrength": 0.6,
+          "spread": 0.65,
+          "wetness": 0.55,
+          "roughness": 0.45,
+          "specular": 0.3,
+          "opticalTintLinear": [
+            0.631,
+            0.165,
+            0.212
+          ],
+          "seed": 227
+        }
+      },
+      "kind": "Blush crème",
+      "description": "Rose frais et fondant, à tapoter sur la pommette avant la poudre.",
+      "base": "wax-oil",
+      "finish": "satin",
+      "coverage": "buildable"
+    },
+    {
+      "product": {
+        "id": "blush-creme-corail",
+        "label": "Blush crème · corail",
+        "family": "cream",
+        "allowedRegions": [
+          "leftCheek",
+          "rightCheek"
+        ],
+        "parameters": {
+          "viscosity": 0.45,
+          "adhesion": 0.7,
+          "grain": 0,
+          "pigmentStrength": 0.5,
+          "spread": 0.7,
+          "wetness": 0.55,
+          "roughness": 0.42,
+          "specular": 0.32,
+          "opticalTintLinear": [
+            0.745,
+            0.195,
+            0.114
+          ],
+          "seed": 229
+        }
+      },
+      "kind": "Blush crème",
+      "description": "Corail chaud et léger, effet bonne mine.",
+      "base": "wax-oil",
+      "finish": "satin",
+      "coverage": "sheer"
+    },
+    {
+      "product": {
+        "id": "anticernes-clair",
+        "label": "Anticernes · clair",
+        "family": "cream",
+        "allowedRegions": [
+          "rightEyelid",
+          "leftEyelid",
+          "faceSkin"
+        ],
+        "parameters": {
+          "viscosity": 0.6,
+          "adhesion": 0.8,
+          "grain": 0,
+          "pigmentStrength": 0.85,
+          "spread": 0.45,
+          "wetness": 0.45,
+          "roughness": 0.55,
+          "specular": 0.2,
+          "opticalTintLinear": [
+            0.807,
+            0.552,
+            0.381
+          ],
+          "seed": 233
+        }
+      },
+      "kind": "Anticernes",
+      "description": "Plus couvrant que le fond de teint : sous l’œil, au coin interne et sur la paupière.",
+      "base": "water-silicone",
+      "finish": "satin",
+      "coverage": "opaque"
+    },
+    {
+      "product": {
+        "id": "anticernes-peche",
+        "label": "Correcteur · pêche",
+        "family": "cream",
+        "allowedRegions": [
+          "rightEyelid",
+          "leftEyelid",
+          "faceSkin"
+        ],
+        "parameters": {
+          "viscosity": 0.6,
+          "adhesion": 0.8,
+          "grain": 0,
+          "pigmentStrength": 0.8,
+          "spread": 0.45,
+          "wetness": 0.45,
+          "roughness": 0.55,
+          "specular": 0.2,
+          "opticalTintLinear": [
+            0.791,
+            0.386,
+            0.212
+          ],
+          "seed": 239
+        }
+      },
+      "kind": "Anticernes",
+      "description": "Pêche : neutralise un cerne bleuté, sous l’anticernes clair.",
+      "base": "water-silicone",
+      "finish": "satin",
+      "coverage": "opaque"
+    },
+    {
+      "product": {
+        "id": "poudre-libre-transparente",
+        "label": "Poudre libre · transparente",
+        "family": "powder",
+        "allowedRegions": [
+          "rightCheek",
+          "leftCheek",
+          "rightEyelid",
+          "leftEyelid",
+          "faceSkin"
+        ],
+        "parameters": {
+          "viscosity": 0,
+          "adhesion": 0.55,
+          "grain": 0.15,
+          "pigmentStrength": 0.12,
+          "spread": 0.75,
+          "wetness": 0,
+          "roughness": 0.9,
+          "specular": 0.08,
+          "opticalTintLinear": [
+            0.855,
+            0.761,
+            0.672
+          ],
+          "seed": 241
+        }
+      },
+      "kind": "Poudre libre",
+      "description": "Voile très fin qui fixe les crèmes et mate les zones brillantes.",
+      "base": "loose-powder",
+      "finish": "matte",
+      "coverage": "sheer"
+    },
+    {
+      "product": {
+        "id": "poudre-libre-beige",
+        "label": "Poudre libre · beige",
+        "family": "powder",
+        "allowedRegions": [
+          "rightCheek",
+          "leftCheek",
+          "rightEyelid",
+          "leftEyelid",
+          "faceSkin"
+        ],
+        "parameters": {
+          "viscosity": 0,
+          "adhesion": 0.55,
+          "grain": 0.15,
+          "pigmentStrength": 0.3,
+          "spread": 0.75,
+          "wetness": 0,
+          "roughness": 0.88,
+          "specular": 0.1,
+          "opticalTintLinear": [
+            0.687,
+            0.479,
+            0.305
+          ],
+          "seed": 251
+        }
+      },
+      "kind": "Poudre libre",
+      "description": "Légèrement teintée : fixe et unifie un peu plus.",
+      "base": "loose-powder",
+      "finish": "matte",
+      "coverage": "sheer"
+    },
+    {
+      "product": {
+        "id": "bronzer-poudre-terre",
+        "label": "Bronzer poudre · terre chaude",
+        "family": "powder",
+        "allowedRegions": [
+          "rightCheek",
+          "leftCheek",
+          "faceSkin"
+        ],
+        "parameters": {
+          "viscosity": 0,
+          "adhesion": 0.65,
+          "grain": 0.3,
+          "pigmentStrength": 0.6,
+          "spread": 0.65,
+          "wetness": 0,
+          "roughness": 0.8,
+          "specular": 0.15,
+          "opticalTintLinear": [
+            0.332,
+            0.144,
+            0.065
+          ],
+          "seed": 257
+        }
+      },
+      "kind": "Bronzer poudre",
+      "description": "Sur tout le visage : tempes, front, arête du nez et joues.",
+      "base": "pressed-powder",
+      "finish": "matte",
+      "coverage": "buildable"
+    },
+    {
+      "product": {
+        "id": "highlighter-dore",
+        "label": "Highlighter · doré",
+        "family": "powder",
+        "allowedRegions": [
+          "rightCheek",
+          "leftCheek",
+          "rightEyelid",
+          "leftEyelid",
+          "faceSkin"
+        ],
+        "parameters": {
+          "viscosity": 0,
+          "adhesion": 0.6,
+          "grain": 0.2,
+          "pigmentStrength": 0.45,
+          "spread": 0.65,
+          "wetness": 0,
+          "roughness": 0.26,
+          "specular": 0.72,
+          "opticalTintLinear": [
+            0.761,
+            0.468,
+            0.168
+          ],
+          "seed": 263
+        }
+      },
+      "kind": "Highlighter",
+      "description": "Doré chaud et satiné, pour les carnations moyennes à foncées. Nacre et paillettes non modélisées.",
+      "base": "pressed-powder",
+      "finish": "satin",
+      "coverage": "sheer"
+    },
+    {
+      "product": {
+        "id": "fard-chocolat",
+        "label": "Fard · chocolat mat",
+        "family": "powder",
+        "allowedRegions": [
+          "rightEyelid",
+          "leftEyelid"
+        ],
+        "parameters": {
+          "viscosity": 0,
+          "adhesion": 0.72,
+          "grain": 0.4,
+          "pigmentStrength": 0.85,
+          "spread": 0.5,
+          "wetness": 0,
+          "roughness": 0.82,
+          "specular": 0.14,
+          "opticalTintLinear": [
+            0.105,
+            0.042,
+            0.025
+          ],
+          "seed": 269
+        }
+      },
+      "kind": "Fard à paupières",
+      "description": "Brun profond et mat, en V au coin externe pour allonger l’œil.",
+      "base": "pressed-powder",
+      "finish": "matte",
+      "coverage": "buildable"
+    },
+    {
+      "product": {
+        "id": "fard-or-rose",
+        "label": "Fard · or rose lumineux",
+        "family": "powder",
+        "allowedRegions": [
+          "rightEyelid",
+          "leftEyelid"
+        ],
+        "parameters": {
+          "viscosity": 0,
+          "adhesion": 0.65,
+          "grain": 0.25,
+          "pigmentStrength": 0.7,
+          "spread": 0.6,
+          "wetness": 0,
+          "roughness": 0.36,
+          "specular": 0.52,
+          "opticalTintLinear": [
+            0.584,
+            0.258,
+            0.195
+          ],
+          "seed": 271
+        }
+      },
+      "kind": "Fard à paupières",
+      "description": "Rose doré lumineux, au centre de la paupière mobile.",
+      "base": "pressed-powder",
+      "finish": "satin",
+      "coverage": "buildable"
+    },
+    {
+      "product": {
+        "id": "fard-cuivre",
+        "label": "Fard · cuivre brillant",
+        "family": "powder",
+        "allowedRegions": [
+          "rightEyelid",
+          "leftEyelid"
+        ],
+        "parameters": {
+          "viscosity": 0,
+          "adhesion": 0.65,
+          "grain": 0.25,
+          "pigmentStrength": 0.75,
+          "spread": 0.6,
+          "wetness": 0,
+          "roughness": 0.28,
+          "specular": 0.62,
+          "opticalTintLinear": [
+            0.434,
+            0.125,
+            0.042
+          ],
+          "seed": 277
+        }
+      },
+      "kind": "Fard à paupières",
+      "description": "Cuivre à rugosité basse, très réfléchissant. Paillettes non modélisées.",
+      "base": "pressed-powder",
+      "finish": "shiny",
+      "coverage": "buildable"
+    },
+    {
+      "product": {
+        "id": "fard-ivoire",
+        "label": "Fard · ivoire lumineux",
+        "family": "powder",
+        "allowedRegions": [
+          "rightEyelid",
+          "leftEyelid"
+        ],
+        "parameters": {
+          "viscosity": 0,
+          "adhesion": 0.6,
+          "grain": 0.2,
+          "pigmentStrength": 0.5,
+          "spread": 0.6,
+          "wetness": 0,
+          "roughness": 0.4,
+          "specular": 0.5,
+          "opticalTintLinear": [
+            0.88,
+            0.761,
+            0.604
+          ],
+          "seed": 281
+        }
+      },
+      "kind": "Fard à paupières",
+      "description": "Ivoire clair au coin interne : ouvre et illumine le regard.",
+      "base": "pressed-powder",
+      "finish": "satin",
+      "coverage": "sheer"
+    },
+    {
+      "product": {
+        "id": "fard-caramel",
+        "label": "Fard · caramel de transition",
+        "family": "powder",
+        "allowedRegions": [
+          "rightEyelid",
+          "leftEyelid"
+        ],
+        "parameters": {
+          "viscosity": 0,
+          "adhesion": 0.68,
+          "grain": 0.35,
+          "pigmentStrength": 0.6,
+          "spread": 0.7,
+          "wetness": 0,
+          "roughness": 0.85,
+          "specular": 0.12,
+          "opticalTintLinear": [
+            0.434,
+            0.212,
+            0.102
+          ],
+          "seed": 283
+        }
+      },
+      "kind": "Fard à paupières",
+      "description": "Caramel doux et mat, dans le creux de la paupière pour fondre les bords.",
+      "base": "pressed-powder",
+      "finish": "matte",
+      "coverage": "buildable"
+    },
+    {
+      "product": {
+        "id": "fard-beige-rose",
+        "label": "Fard · beige rosé de transition",
+        "family": "powder",
+        "allowedRegions": [
+          "rightEyelid",
+          "leftEyelid"
+        ],
+        "parameters": {
+          "viscosity": 0,
+          "adhesion": 0.68,
+          "grain": 0.35,
+          "pigmentStrength": 0.5,
+          "spread": 0.7,
+          "wetness": 0,
+          "roughness": 0.85,
+          "specular": 0.12,
+          "opticalTintLinear": [
+            0.584,
+            0.352,
+            0.275
+          ],
+          "seed": 293
+        }
+      },
+      "kind": "Fard à paupières",
+      "description": "Beige rosé discret, transition légère au-dessus de la paupière mobile.",
+      "base": "pressed-powder",
+      "finish": "matte",
+      "coverage": "sheer"
+    },
+    {
+      "product": {
+        "id": "khol-noir",
+        "label": "Crayon khôl · noir",
+        "family": "cream",
+        "allowedRegions": [
+          "rightEyelid",
+          "leftEyelid",
+          "faceSkin"
+        ],
+        "parameters": {
+          "viscosity": 0.85,
+          "adhesion": 0.9,
+          "grain": 0,
+          "pigmentStrength": 0.95,
+          "spread": 0.2,
+          "wetness": 0.25,
+          "roughness": 0.55,
+          "specular": 0.2,
+          "opticalTintLinear": [
+            0.011,
+            0.01,
+            0.009
+          ],
+          "seed": 307
+        }
+      },
+      "kind": "Crayon khôl",
+      "description": "Trait au ras des cils, en haut et en bas ; l’intérieur de l’œil n’est pas modélisé.",
+      "base": "wax-oil",
+      "finish": "satin",
+      "coverage": "opaque"
+    },
+    {
+      "product": {
+        "id": "khol-beige",
+        "label": "Crayon khôl · beige",
+        "family": "cream",
+        "allowedRegions": [
+          "rightEyelid",
+          "leftEyelid",
+          "faceSkin"
+        ],
+        "parameters": {
+          "viscosity": 0.85,
+          "adhesion": 0.9,
+          "grain": 0,
+          "pigmentStrength": 0.9,
+          "spread": 0.2,
+          "wetness": 0.25,
+          "roughness": 0.6,
+          "specular": 0.15,
+          "opticalTintLinear": [
+            0.768,
+            0.565,
+            0.407
+          ],
+          "seed": 311
+        }
+      },
+      "kind": "Crayon khôl",
+      "description": "Beige au ras des cils inférieurs pour agrandir l’œil ; la muqueuse n’est pas modélisée.",
+      "base": "wax-oil",
+      "finish": "matte",
+      "coverage": "opaque"
+    },
+    {
+      "product": {
+        "id": "crayon-levres-nude",
+        "label": "Contour lèvres · nude",
+        "family": "cream",
+        "allowedRegions": [
+          "upperLip",
+          "lowerLip"
+        ],
+        "parameters": {
+          "viscosity": 0.9,
+          "adhesion": 0.92,
+          "grain": 0,
+          "pigmentStrength": 0.9,
+          "spread": 0.15,
+          "wetness": 0.2,
+          "roughness": 0.62,
+          "specular": 0.2,
+          "opticalTintLinear": [
+            0.392,
+            0.13,
+            0.102
+          ],
+          "seed": 313
+        }
+      },
+      "kind": "Crayon contour lèvres",
+      "description": "Nude rosé et mat : dessine le bord des lèvres, sans déborder sur la peau.",
+      "base": "wax-oil",
+      "finish": "matte",
+      "coverage": "opaque"
+    },
+    {
+      "product": {
+        "id": "crayon-levres-rouge",
+        "label": "Contour lèvres · rouge",
+        "family": "cream",
+        "allowedRegions": [
+          "upperLip",
+          "lowerLip"
+        ],
+        "parameters": {
+          "viscosity": 0.9,
+          "adhesion": 0.92,
+          "grain": 0,
+          "pigmentStrength": 0.92,
+          "spread": 0.15,
+          "wetness": 0.2,
+          "roughness": 0.62,
+          "specular": 0.2,
+          "opticalTintLinear": [
+            0.342,
+            0.023,
+            0.028
+          ],
+          "seed": 317
+        }
+      },
+      "kind": "Crayon contour lèvres",
+      "description": "Rouge profond, sous un rouge à lèvres rouge ou framboise.",
+      "base": "wax-oil",
+      "finish": "matte",
+      "coverage": "opaque"
+    },
+    {
+      "product": {
+        "id": "rouge-cerise-brillant",
+        "label": "Rouge · cerise brillant",
+        "family": "cream",
+        "allowedRegions": [
+          "upperLip",
+          "lowerLip"
+        ],
+        "parameters": {
+          "viscosity": 0.7,
+          "adhesion": 0.85,
+          "grain": 0,
+          "pigmentStrength": 0.9,
+          "spread": 0.35,
+          "wetness": 0.45,
+          "roughness": 0.18,
+          "specular": 0.7,
+          "opticalTintLinear": [
+            0.451,
+            0.007,
+            0.026
+          ],
+          "seed": 331
+        }
+      },
+      "kind": "Rouge brillant",
+      "description": "Rouge cerise à rugosité basse : couleur et brillance dans le même film.",
+      "base": "wax-oil",
+      "finish": "shiny",
+      "coverage": "opaque"
+    },
+    {
+      "product": {
+        "id": "encre-levres-baie",
+        "label": "Encre à lèvres · baie",
+        "family": "cream",
+        "allowedRegions": [
+          "upperLip",
+          "lowerLip"
+        ],
+        "parameters": {
+          "viscosity": 0.2,
+          "adhesion": 0.95,
+          "grain": 0,
+          "pigmentStrength": 0.85,
+          "spread": 0.5,
+          "wetness": 0.6,
+          "roughness": 0.6,
+          "specular": 0.2,
+          "opticalTintLinear": [
+            0.254,
+            0.014,
+            0.047
+          ],
+          "seed": 337
+        }
+      },
+      "kind": "Encre à lèvres",
+      "description": "Très fluide et adhérente : sèche en une teinte mate qui tient.",
+      "base": "water-silicone",
+      "finish": "matte",
+      "coverage": "buildable"
+    },
+    {
+      "product": {
+        "id": "baume-teinte-rose",
+        "label": "Baume teinté · rose",
+        "family": "cream",
+        "allowedRegions": [
+          "upperLip",
+          "lowerLip"
+        ],
+        "parameters": {
+          "viscosity": 0.6,
+          "adhesion": 0.8,
+          "grain": 0,
+          "pigmentStrength": 0.3,
+          "spread": 0.4,
+          "wetness": 0.6,
+          "roughness": 0.25,
+          "specular": 0.6,
+          "opticalTintLinear": [
+            0.584,
+            0.144,
+            0.188
+          ],
+          "seed": 347
+        }
+      },
+      "kind": "Baume à lèvres teinté",
+      "description": "Peu pigmenté et brillant, couleur légère. Modèle crème : le gloss reste incolore.",
+      "base": "oil-polymer",
+      "finish": "shiny",
+      "coverage": "sheer"
     }
   ]
 }
