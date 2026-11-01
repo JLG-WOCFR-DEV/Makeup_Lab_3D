@@ -7,6 +7,7 @@ import type { AvatarId } from './avatar-surface';
 import type { HairStyleId } from './avatar-hair';
 import type { MetaHumanFaceId } from './metahuman-faces';
 import type { HairShadingModel, HairTint } from './hair-shading';
+import type { EyeColorId } from './eye-color';
 import type { LightingPreset, ToneMappingId } from './lighting';
 
 /** Options, snapshot and replay types shared by the studio and its UI (re-exported by studio.ts). */
@@ -22,6 +23,8 @@ export interface StudioOptions { tool: Tool; productId: string; radius: number; 
   skinShading?: boolean;
   /** eye-shading-v1 on the MetaHuman eyes: refractive cornea, limbus, tear film. Display only. */
   eyeShading?: boolean;
+  /** eye-color-v1 iris colour of the MetaHuman eyes; `native` keeps the Epic texture. Display only. */
+  eyeColor?: EyeColorId;
   /** hair-shading-v1 (fibre BSDF, deep opacity shadows) or the historical cards. Display only. */
   hairShading?: HairShadingModel;
   /** Melanin preset of hair-shading-v1. Display only. */
@@ -40,7 +43,7 @@ export interface StudioSnapshot {
   /** Requested style; hairShown is on screen until a pending load ends (hairLoading). */
   hairStyle: HairStyleId; hairShown: HairStyleId; hairLoading: boolean; hairError: string | null; hairTriangles: number; hairMotionEnabled: boolean;
   hairShading: HairShadingModel; hairTint: HairTint;
-  skinDetailsAvailable: boolean; skinDetailsEnabled: boolean; skinShadingAvailable: boolean; skinShadingEnabled: boolean; eyeShadingAvailable: boolean; eyeShadingEnabled: boolean;
+  skinDetailsAvailable: boolean; skinDetailsEnabled: boolean; skinShadingAvailable: boolean; skinShadingEnabled: boolean; eyeShadingAvailable: boolean; eyeShadingEnabled: boolean; eyeColor: EyeColorId;
   brushReserve: number; brushCapacity: number;
   simulationTick: number; simulationPlaying: boolean; materialTotals: MaterialTotals;
   surfaceFlowEnabled: boolean;
@@ -55,10 +58,10 @@ export const INITIAL_SNAPSHOT: StudioSnapshot = {
   ready: false, busy: false, error: null, interactive: false, backend: 'Initialisation', compute: { status: 'unavailable', detail: 'Test en attente.' }, region: 'Survolez une joue', uv: null,
   strokes: 0, canUndo: false, canRedo: false, fps: 0, p95FrameMs: 0, mass: 0, triangles: 898,
   adapter: 'Non exposé', dpr: 1, resolution: '', textureBytes: 0, lastPaintMs: 0, lastComposeMs: 0, paintingBackend: 'CPU reference', gpuInspectionPending: false,
-  avatar: 'canonical', avatarBytes: 0, metahumanFace: 'makeup-neutral',
+  avatar: 'metahuman', avatarBytes: 0, metahumanFace: 'makeup-neutral',
   hairStyle: 'bob', hairShown: 'none', hairLoading: false, hairError: null, hairTriangles: 0, hairMotionEnabled: true,
   hairShading: 'hair-shading-v1', hairTint: 'brown',
-  skinDetailsAvailable: false, skinDetailsEnabled: false, skinShadingAvailable: false, skinShadingEnabled: false, eyeShadingAvailable: false, eyeShadingEnabled: false,
+  skinDetailsAvailable: false, skinDetailsEnabled: false, skinShadingAvailable: false, skinShadingEnabled: false, eyeShadingAvailable: false, eyeShadingEnabled: false, eyeColor: 'blue',
   brushReserve: .65, brushCapacity: .004,
   simulationTick: 0, simulationPlaying: true, materialTotals: emptyMaterialTotals(),
   surfaceFlowEnabled: true,

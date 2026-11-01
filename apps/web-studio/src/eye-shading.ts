@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { float, mix, normalView, normalViewGeometry, positionView, refract, smoothstep, texture, transformNormalToView, uniform, uv, vec2 } from 'three/tsl';
+import { eyeColorNode, irisLuminance } from './eye-color';
 
 /**
  * eye-shading-v1 : MetaHuman eyes, display only.
@@ -56,7 +57,8 @@ export function applyEyeShading(material: THREE.MeshPhysicalNodeMaterial, { fron
   const pu = lateral.dot(tangentU), pv = lateral.dot(tangentV);
   const offset = vec2(pu.mul(vv).sub(pv.mul(uvDot)), pv.mul(uu).sub(pu.mul(uvDot))).div(gram).mul(cornea).mul(enabled);
   const irisUV = uv().add(offset);
-  const base = texture(map, irisUV).rgb;
+  // eye-color-v1 recolours the iris where the refracted ray reads it, whether eye-shading-v1 is on or off.
+  const base = eyeColorNode(texture(map, irisUV).rgb, irisUV, irisLuminance(map));
 
   const r = radius.div(corneaRadiusUV);
   const ring = smoothstep(limbus.inner, limbus.peak, r).mul(float(1).sub(smoothstep(limbus.peak, limbus.outer, r)));

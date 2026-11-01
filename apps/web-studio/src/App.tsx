@@ -14,7 +14,7 @@ import { preferredHair } from './avatar-hair';
 import { metaHumanFaceLabel, preferredMetaHumanFace, rememberMetaHumanFace, type MetaHumanFaceId } from './metahuman-faces';
 import { preferredHairMotion } from './hair-motion';
 import { preferredLighting } from './lighting';
-import { preferredEyeShading, preferredHairShading, preferredHairTint, preferredPigmentModel, preferredSkinShading } from './render-preferences';
+import { preferredEyeColor, preferredEyeShading, preferredHairShading, preferredHairTint, preferredPigmentModel, preferredSkinShading } from './render-preferences';
 import { SHORTCUTS, TOOL_KEYS, nextView, shortcutAction, stepRadius, type ViewAngle } from './shortcuts';
 import { FocusPalette } from './FocusPalette';
 import { KitEditor } from './KitEditor';
@@ -25,7 +25,7 @@ function lightingOptions() {
   const { preset, ...settings } = preferredLighting();
   return { lighting: preset, ...settings };
 }
-const INITIAL_OPTIONS: StudioOptions = { tool: 'deposit', productId: PRODUCTS[0]!.id, radius: .045, pressure: .6, before: false, view: 'material', ...lightingOptions(), brushLoad: .65, flow: 1, hairStyle: preferredHair(), hairMotion: preferredHairMotion(), pigmentModel: preferredPigmentModel(), skinShading: preferredSkinShading(), eyeShading: preferredEyeShading(), hairShading: preferredHairShading(), hairTint: preferredHairTint(), metahumanFace: preferredMetaHumanFace() };
+const INITIAL_OPTIONS: StudioOptions = { tool: 'deposit', productId: PRODUCTS[0]!.id, radius: .045, pressure: .6, before: false, view: 'material', ...lightingOptions(), brushLoad: .65, flow: 1, hairStyle: preferredHair(), hairMotion: preferredHairMotion(), pigmentModel: preferredPigmentModel(), skinShading: preferredSkinShading(), eyeShading: preferredEyeShading(), eyeColor: preferredEyeColor(), hairShading: preferredHairShading(), hairTint: preferredHairTint(), metahumanFace: preferredMetaHumanFace() };
 
 declare global { interface Window { __makeupLab?: Studio } }
 
@@ -138,13 +138,6 @@ export default function App() {
     if (!instance.clear()) { setNotice(`Gestes conservés. ${instance.refusal()}`); return; }
     patchOptions({ before: false }); setNotice('Tous les gestes ont été effacés. Le fichier enregistré reste disponible.');
   };
-  const changeAvatar = async (avatar: StudioSnapshot['avatar']) => {
-    setNotice('Préparation du visage. Votre maquillage est conservé.');
-    const error = await studio.current?.switchAvatar(avatar);
-    setNotice(error ? `${error} Le visage précédent et votre étude sont conservés.` : avatar === 'metahuman'
-      ? 'Même étude sur le MetaHuman. Peau Epic ; correspondance expérimentale.'
-      : 'Même étude sur le visage canonique. Calques et gestes conservés.');
-  };
   const changeMetaHumanFace = async (face: MetaHumanFaceId) => {
     setNotice(`Préparation de ${metaHumanFaceLabel(face)}. Votre maquillage est conservé.`);
     const error = await studio.current?.switchAvatar('metahuman', face);
@@ -213,7 +206,7 @@ export default function App() {
           onTool={chooseTool} onExit={() => setFocus(false)} />}
         {!ready && !snapshot.error && <div className="stage-message" role="status"><span className="loading-dot" /><strong>Préparation du visage</strong><p>Chargement du maillage et vérification du GPU…</p></div>}
         {snapshot.error && <div className="stage-message error" role="alert"><strong>Le rendu est interrompu</strong><p>{snapshot.error}</p><button className="secondary-button" onClick={() => location.reload()}>Recharger le studio</button></div>}
-        <div className="face-context"><span className="context-line" /><span>{snapshot.avatar === 'metahuman' ? `MetaHuman · ${metaHumanFaceLabel(snapshot.metahumanFace)}` : 'Visage canonique'}<span>{snapshot.avatar === 'metahuman' ? 'Correspondance expérimentale' : '468 repères · maillage de travail'}</span></span></div>
+        <div className="face-context"><span className="context-line" /><span>{`MetaHuman · ${metaHumanFaceLabel(snapshot.metahumanFace)}`}<span>Correspondance expérimentale</span></span></div>
         <div className="view-toolbar">
           <div className="view-angles" role="group" aria-label="Vues du visage">
             <button disabled={!ready} onClick={() => showView('front')}>Face</button><button disabled={!ready} onClick={() => showView('right')}>¾ droit</button><button disabled={!ready} onClick={() => showView('left')}>¾ gauche</button><button disabled={!ready} onClick={() => showView('lips')}>Lèvres</button>
@@ -225,7 +218,7 @@ export default function App() {
           <p className="microcopy">Enregistrer conserve le look sur ce navigateur ; Exporter crée un fichier portable. Gauche et droite désignent celles du sujet. La correspondance anatomique du MetaHuman reste expérimentale.</p></section>}
       </section>
 
-      <StudioInspector ready={ready} options={options} layers={layers} snapshot={snapshot} atlasCanvas={atlasCanvas} patchOptions={patchOptions} onAvatarChange={avatar => { void changeAvatar(avatar); }} onMetaHumanFaceChange={face => { void changeMetaHumanFace(face); }} reset={reset} onToggleLayer={id => { if (studio.current?.toggleLayer(id)) setLayerVersion(v => v + 1); }}
+      <StudioInspector ready={ready} options={options} layers={layers} snapshot={snapshot} atlasCanvas={atlasCanvas} patchOptions={patchOptions} onMetaHumanFaceChange={face => { void changeMetaHumanFace(face); }} reset={reset} onToggleLayer={id => { if (studio.current?.toggleLayer(id)) setLayerVersion(v => v + 1); }}
         onFaceChange={(profile, preview) => studio.current?.setFaceProfile(profile, preview)} onFaceCommit={() => studio.current?.commitFaceEdit()}
         onFaceUndo={() => studio.current?.undoFace()} onFaceRedo={() => studio.current?.redoFace()} />
     </main>

@@ -138,6 +138,7 @@
 ## Yeux courants
 
 - Lire `benchmarks/2026-10-26-yeux-rapport.md`. `eye-shading-v1` (`apps/web-studio/src/eye-shading.ts`) : cornée réfractive (n = 1,376, iris ≈ 2,5 mm sous l’apex), iris éclairé comme un disque plat, anneau limbique, film lacrymal en clearcoat, occlusion fixe de la paupière supérieure. Réglage de rendu `eyeShading` (DialKit « Yeux · Cornée et larmes »), mémorisé sous `makeup-lab.eye-shading.v1`.
+- `eye-color-v1` (`eye-color.ts`, lire `benchmarks/2026-11-01-yeux-couleur-rapport.md`) : couleur d’iris par préréglage (Bleu par défaut, Gris, Vert, Noisette, Marron, Texture Epic), DialKit « Yeux · Couleur », mémorisée sous `makeup-lab.eye-color.v1`, hors look et hors projet. La luminance de la texture Epic, divisée par la luminance moyenne de son iris, garde pupille, fibres et limbe ; le limbe ambré est désaturé jusqu’à 0,17 UV. Modifier `EYE_COLOR` ou les teintes exige un nouveau modèle versionné.
 - Le décalage de l’iris est calculé en espace vue avec la jacobienne écran des UV : ne pas revenir à `parallaxDirection` (la base tangentielle de l’œil Epic ne suit pas ses UV). Axe optique et sens haut viennent de `eyeFrame()` sur le maillage.
 - `eye-surround-v1` (`eye-surround.ts`, lire `benchmarks/2026-10-28-vague-2-fin-rapport.md`) : sections Epic eyeshell (5) et eyeEdge (7) exportées par `prepare-eye-details.py` dans `eye-details.<hash>.glb`, hors du GLB de peau. Coque = ombre depuis son bord (2,8 mm, plus forte sous la paupière supérieure) ; bande humide = reflets seuls (diffus noir, mélange additif). Quand elles sont chargées, `eye-shading-v1` abandonne son ombre fixe de paupière. Elles suivent la morphologie et n’interceptent pas le pinceau. Cils (section 6) et occlusion de la bouche restent à faire.
 
@@ -172,6 +173,7 @@
 
 ## Architecture du studio
 
+- Depuis le 1er novembre, le studio ne charge et ne propose que le MetaHuman (plus de sélecteur Visage ni de paramètre `?avatar=`). La surface canonique reste le maillage du solveur et l’API `switchAvatar('canonical')` / `loadAvatarSurface('canonical')` des harness de qualification ; ne pas la réexposer dans l’interface.
 - `studio.ts` orchestre ; la logique autonome vit dans des modules (`studio-types`, `region-masks`, `atlas-preview`, `face-history`, `paint-material`, `replay-scheduler`, `frame-stats`). `studio.ts` réexporte les types : importer depuis `./studio` reste valable. Nouvelle logique sans état du studio : la mettre dans un module plutôt que dans la classe.
 - Disponibilité (lire `benchmarks/2026-10-28-b1-b3-rapport.md`) : toute mutation du look passe par `canMutate()` (`ready && !error && !ioLocks`), exposé dans `snapshot.interactive` qu’App utilise comme `ready`. Après une perte GPU, seul l’export Gestes JSON reste permis. Un code déjà sous `withProjectIO` appelle `loadLook()`, pas `load()`.
 - `window.__makeupLab` (dev) expose le `Studio`. Quand le panneau du navigateur intégré est masqué, l’instantané n’est rafraîchi qu’à la frame : lire `exportLook()` pour compter les gestes. `screenshot()` peut rendre l’image déjà affichée quand la boucle tourne : comparer l’écran après quelques images.

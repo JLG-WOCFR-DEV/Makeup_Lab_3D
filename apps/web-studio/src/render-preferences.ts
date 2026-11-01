@@ -1,5 +1,6 @@
 import { isPigmentModel, type PigmentModel } from '../../../packages/paint-engine/src/optics';
 import { isHairShadingModel, isHairTint, type HairShadingModel, type HairTint } from './hair-shading';
+import { isEyeColor, type EyeColorId } from './eye-color';
 
 const STORAGE_KEY = 'makeup-lab.pigments.v1';
 export const PIGMENT_MODEL_LABELS: Record<PigmentModel, { label: string; hint: string }> = {
@@ -31,6 +32,16 @@ export function preferredEyeShading(): boolean {
 }
 export function rememberEyeShading(enabled: boolean) {
   try { localStorage.setItem(EYE_KEY, enabled ? 'on' : 'off'); } catch { /* storage unavailable: choice stays for this session */ }
+}
+
+const EYE_COLOR_KEY = 'makeup-lab.eye-color.v1';
+/** eye-color-v1, blue by default; remembered per viewer, never part of a look or a project. */
+export function preferredEyeColor(): EyeColorId {
+  try { const saved = localStorage.getItem(EYE_COLOR_KEY); if (isEyeColor(saved)) return saved; } catch { /* storage unavailable */ }
+  return 'blue';
+}
+export function rememberEyeColor(color: EyeColorId) {
+  try { localStorage.setItem(EYE_COLOR_KEY, color); } catch { /* storage unavailable: choice stays for this session */ }
 }
 
 const HAIR_SHADING_KEY = 'makeup-lab.hair-shading.v1', HAIR_TINT_KEY = 'makeup-lab.hair-tint.v1';

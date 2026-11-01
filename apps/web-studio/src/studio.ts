@@ -18,6 +18,7 @@ import type { MakeupProject, OpenedProject } from '../../../packages/project-io/
 import type { MetaHumanFaceId } from './metahuman-faces';
 import { HairMotionClock, hairMotionEnabled } from './hair-motion';
 import { HairDeepShadow, setHairTint } from './hair-shading';
+import { setEyeColor } from './eye-color';
 import { toolAmount } from '../../../packages/paint-engine/src/pickup';
 import { neutralFaceProfile, parseFaceProfile, type FaceProfile } from '../../../packages/domain/src/face-profile';
 import { lightingSettings } from './lighting';
@@ -151,8 +152,8 @@ export class Studio {
       this.debugTex = this.makeTexture(regionDebugPixels(this.atlas.mask, 'regions'));
       this.highlightTex = this.makeTexture(new Uint8Array(ATLAS.width * ATLAS.height * 4));
       this.updateHighlightMask();
-      const avatar = new URLSearchParams(location.search).get('avatar') === 'metahuman' ? 'metahuman' : 'canonical';
-      const surface = await loadAvatarSurface(avatar, this.face, this.options.hairStyle ?? 'bob', this.options.metahumanFace);
+      // The studio shows the MetaHuman only; the canonical surface stays for the qualification harnesses.
+      const surface = await loadAvatarSurface('metahuman', this.face, this.options.hairStyle ?? 'bob', this.options.metahumanFace);
       if (this.disposed) { surface.dispose(); return; }
       this.adoptSurface(surface);
       this.lights.add(this.keyLight); this.scene.add(this.lights);
@@ -270,6 +271,10 @@ export class Studio {
     this.surface.setHairShading(model); setHairTint(tint);
     this.snapshot.hairShading = model; this.snapshot.hairTint = tint;
   }
+  private updateEyeColor() {
+    const color = this.options.eyeColor ?? 'blue';
+    setEyeColor(color); this.snapshot.eyeColor = color;
+  }
   /** Deep opacity map of the visible hair, from the key light, before the frame that uses it. */
   private renderHairShadow() {
     const hair = this.surface.visibleHair;
@@ -282,6 +287,7 @@ export class Studio {
     this.surface.setSkinDetails(this.options.skinDetails ?? true);
     this.surface.setSkinShading(this.options.skinShading ?? true);
     this.surface.setEyeShading(this.options.eyeShading ?? true);
+    this.updateEyeColor();
     this.updateHairShading();
     bindPaintMaterial(this.mesh.material, this.surface, { gpu: this.gpu, view: this.options.view,
       colorTex: this.colorTex, surfaceTex: this.surfaceTex, transmitTex: this.transmitTex, debugTex: this.debugTex, highlightTex: this.highlightTex,
@@ -476,6 +482,7 @@ export class Studio {
     this.surface.setSkinDetails(options.skinDetails ?? true);
     this.surface.setSkinShading(options.skinShading ?? true);
     this.surface.setEyeShading(options.eyeShading ?? true);
+    this.updateEyeColor();
     this.updateHairShading();
     if (changedHair) { this.finishStroke(); this.updateHair(); this.cursor.visible = false; }
     this.updateControls();
