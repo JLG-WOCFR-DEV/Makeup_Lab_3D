@@ -10,7 +10,7 @@ import { SkinTypeControls, type SkinType } from './skin-type';
 import { LashRig, lashTint, loadEyelashes, shadeEyelashes } from './eyelashes';
 import type { LashSettings } from './lash-styling';
 import { loadBrows, type AvatarBrows, type BrowStyleId } from './brows';
-import { THICKNESS_ATTRIBUTE, loadSkinThickness, thicknessTransmission } from './skin-thickness';
+import { THICKNESS_ATTRIBUTE, loadSkinThickness, slabTransmittance, thicknessTransmission } from './skin-thickness';
 import { EyeColorControls, applyEyeShading, eyeFrame, type EyeColorId } from './eye-shading';
 import { EYE_SURROUND_SURFACES, applyEyeSurround, type EyeSurroundSurface } from './eye-surround';
 import type { HairShadingModel } from './hair-shading';
@@ -48,6 +48,7 @@ export class AvatarSurface {
   private details = uniform(1);
   private normalScale = uniform(new THREE.Vector2(1, -1));
   private skinShading = uniform(1);
+  private skinTransmission = uniform(1);
   private eyeShading = uniform(1);
   /** eye-shading-v1 on the MetaHuman eyes (refractive cornea, limbus, tear film). */
   readonly eyeShadingAvailable: boolean;
@@ -261,8 +262,11 @@ export class AvatarSurface {
     if (!this.skinShadingAvailable) return;
     const material = this.paintMesh.material as SkinNodeMaterial;
     applySkinShading(material, material.normalMap!, material.roughnessMap!, this.normalScale, this.details, this.skinShading, makeup, this.skinType,
-      this.skinThicknessAvailable ? thicknessTransmission() : null);
+      this.skinThicknessAvailable ? thicknessTransmission() : null, this.skinThicknessAvailable ? slabTransmittance().mul(this.skinTransmission) : null);
   }
+  /** skin-transmission-v1 over the thickness data: uniform only, off gives skin-thickness-v1 alone. */
+  setSkinTransmission(enabled: boolean) { this.skinTransmission.value = enabled ? 1 : 0; }
+  get skinTransmissionEnabled() { return this.skinThicknessAvailable && this.skinTransmission.value === 1; }
   /** skin-thickness-v1 data of this face: back light crosses ears and alae, not eyelids or lips. */
   get skinThicknessAvailable() { return !!this.paintMesh.geometry.getAttribute(THICKNESS_ATTRIBUTE); }
   animateHair(seconds: number) { this.hair?.animate(seconds); }

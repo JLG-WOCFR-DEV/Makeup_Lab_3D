@@ -294,6 +294,7 @@ export class Studio {
   private connectPaintMaterial() {
     this.surface.setSkinDetails(this.options.skinDetails ?? true);
     this.surface.setSkinShading(this.options.skinShading ?? true);
+    this.surface.setSkinTransmission(this.options.skinTransmission ?? true);
     this.surface.setSkinType(this.options.skinType ?? 'normal');
     this.surface.setEyeShading(this.options.eyeShading ?? true);
     this.surface.setEyeColor(this.options.eyeColor ?? 'natural');
@@ -504,6 +505,7 @@ export class Studio {
     if (!this.mesh) return;
     this.surface.setSkinDetails(options.skinDetails ?? true);
     this.surface.setSkinShading(options.skinShading ?? true);
+    this.surface.setSkinTransmission(options.skinTransmission ?? true);
     this.surface.setSkinType(options.skinType ?? 'normal');
     this.surface.setEyeShading(options.eyeShading ?? true);
     this.surface.setEyeColor(options.eyeColor ?? 'natural');

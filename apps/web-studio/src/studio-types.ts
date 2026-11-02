@@ -24,6 +24,8 @@ export interface StudioOptions { tool: Tool; productId: string; radius: number; 
   pigmentModel?: PigmentModel;
   /** skin-shading-v1 on the MetaHuman skin: scattering, dual lobe, pores, fuzz. Display only. */
   skinShading?: boolean;
+  /** skin-transmission-v1 over skin-thickness-v1 (light through ears from the key and the environment); for comparisons, no UI. Display only. */
+  skinTransmission?: boolean;
   /** skin-type-v1 over the MetaHuman skin (shine, pores, relief, fuzz); default « normal ». Display only. */
   skinType?: SkinType;
   /** eye-shading-v1 on the MetaHuman eyes: refractive cornea, limbus, tear film. Display only. */

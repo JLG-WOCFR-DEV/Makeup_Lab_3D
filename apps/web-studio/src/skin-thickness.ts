@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { attribute, exp, vec3 } from 'three/tsl';
+import { attribute, exp, smoothstep, vec3 } from 'three/tsl';
 
 /**
  * skin-thickness-v1 : translucency of skin-shading-v1 driven by the thickness of the head under each
@@ -54,8 +54,39 @@ export async function loadSkinThickness(directory: string, geometrySha256: strin
 
 export const THICKNESS_ATTRIBUTE = 'skinThickness';
 
+/** Transmittance exp(−t / ℓ) through the thickness attribute, per channel. */
+export function thicknessTransmittance(): THREE.Node<'vec3'> {
+  const [r, g, b] = SKIN_THICKNESS.meanFreePathMm, thickness = attribute(THICKNESS_ATTRIBUTE, 'float');
+  return exp(vec3(thickness.div(-r), thickness.div(-g), thickness.div(-b))) as THREE.Node<'vec3'>;
+}
+
 /** Transmittance through the thickness attribute, per channel, times the strength of the term. */
 export function thicknessTransmission(): THREE.Node<'vec3'> {
-  const [r, g, b] = SKIN_THICKNESS.meanFreePathMm, thickness = attribute(THICKNESS_ATTRIBUTE, 'float');
-  return exp(vec3(thickness.div(-r), thickness.div(-g), thickness.div(-b))).mul(SKIN_THICKNESS.scale) as THREE.Node<'vec3'>;
+  return thicknessTransmittance().mul(SKIN_THICKNESS.scale) as THREE.Node<'vec3'>;
+}
+
+/**
+ * skin-transmission-v1 : diffuse transmission through the skin-thickness-v1 thickness, added to the
+ * view-dependent lobe of skin-shading-v1. A thin part (ear, ala) lit on its far side glows whatever the
+ * viewpoint, as a slab: radiance = irradiance on the far face × exp(−t / ℓ) × albedo / π.
+ * - key light: irradiance on the far face, max(0, −N·L), unshadowed (the shadow map hides that face);
+ * - environment: irradiance of the studio environment along −N, so back panels and rims light the ears too.
+ * The skin-thickness-v1 constants are unchanged. Display only; not measured: weights are versioned visual choices.
+ */
+export const SKIN_TRANSMISSION = {
+  model: 'skin-transmission-v1',
+  /** Weights of the diffuse transmission, key light and environment; 1 is the slab above. */
+  key: 1,
+  environment: 1,
+  /**
+   * Fade-in of the slab, millimetres. Every face has a cluster of vertices below 1 mm (mouth interior, eyelid
+   * margins against the globe: their far side is a cavity, not air), then nothing until about 2 mm (alae, ears).
+   */
+  thinFadeMm: [1, 2],
+} as const;
+
+/** Transmittance of skin-transmission-v1: exp(−t / ℓ), faded out on the sub-millimetre surfaces of cavities. */
+export function slabTransmittance(): THREE.Node<'vec3'> {
+  const [from, to] = SKIN_TRANSMISSION.thinFadeMm;
+  return thicknessTransmittance().mul(smoothstep(from, to, attribute(THICKNESS_ATTRIBUTE, 'float'))) as THREE.Node<'vec3'>;
 }

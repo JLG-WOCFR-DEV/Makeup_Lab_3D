@@ -5,7 +5,7 @@ import { expect, it } from 'vitest';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { landmarkUV, parseCanonicalOBJ } from '../packages/face-canonical/src/model';
 import { METAHUMAN_FACES } from '../apps/web-studio/src/metahuman-faces';
-import { SKIN_THICKNESS, decodeSkinThickness, parseSkinThickness, type SkinThicknessMetadata } from '../apps/web-studio/src/skin-thickness';
+import { SKIN_THICKNESS, SKIN_TRANSMISSION, decodeSkinThickness, parseSkinThickness, type SkinThicknessMetadata } from '../apps/web-studio/src/skin-thickness';
 
 const root = 'apps/web-studio/public/assets/avatars/';
 const meta = (patch: Partial<SkinThicknessMetadata> = {}): SkinThicknessMetadata => ({ model: 'skin-thickness-v1', geometrySha256: 'abc', vertices: 3,
@@ -66,4 +66,18 @@ it('rend les oreilles et les ailes du nez minces, pas les paupières, les lèvre
     lateral++; if (thickness[i]! < 6) ear++;
   }
   expect(ear / lateral).toBeGreaterThan(.2);
+});
+
+it('sépare les surfaces de cavité (< 1 mm) des parties minces réelles (≥ 2 mm) sur chaque visage', () => {
+  // skin-transmission-v1 fades its slab between these bounds: almost no vertex may fall inside.
+  const [from, to] = SKIN_TRANSMISSION.thinFadeMm;
+  for (const { id } of METAHUMAN_FACES) {
+    const value = JSON.parse(readFileSync(`${root}${id}/skin-thickness.json`, 'utf8'));
+    const thickness = decodeSkinThickness(readFileSync(`${root}${id}/${value.file}`), value);
+    let cavity = 0, between = 0, thin = 0;
+    for (const t of thickness) { if (t < from) cavity++; else if (t < to) between++; else if (t <= 7) thin++; }
+    expect(cavity).toBeGreaterThan(300);
+    expect(thin).toBeGreaterThan(1000);
+    expect(between / thickness.length).toBeLessThan(.002);
+  }
 });

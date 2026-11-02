@@ -1,7 +1,8 @@
 import * as THREE from 'three/webgpu';
 import type { SkinTypeControls } from './skin-type';
-import { BRDF_GGX, BRDF_Lambert, F_Schlick, Fn, diffuseContribution, faceDirection, float, fwidth, mix, mx_noise_float, mx_worley_noise_float,
-  normalMap, normalView, normalViewGeometry, normalWorldGeometry, positionView, positionViewDirection, positionWorld, roughness, smoothstep,
+import { SKIN_TRANSMISSION } from './skin-thickness';
+import { BRDF_GGX, BRDF_Lambert, F_Schlick, Fn, diffuseContribution, faceDirection, float, fwidth, isolate, materialEnvIntensity, mix, mx_noise_float,
+  mx_worley_noise_float, normalMap, normalView, normalViewGeometry, normalWorldGeometry, positionView, positionViewDirection, positionWorld, roughness, smoothstep,
   specularColor, specularColorBlended, specularF90, texture, uv, vec3 } from 'three/tsl';
 
 /**
@@ -67,6 +68,45 @@ class SkinLightingModel extends THREE.PhysicalLightingModel {
     // Light crossing a thin part comes from its far side, which the shadow map hides: use the unshadowed color.
     const unshadowed = asVec3((input.lightNode as { baseColorNode?: unknown }).baseColorNode ?? input.lightColor);
     directDiffuse.addAssign(material.skinTransmissionNode.mul(back).mul(unshadowed).mul(diffuseContribution));
+    // skin-transmission-v1: the far face of a thin part receives the key whatever the viewpoint.
+    const farFace = normalViewGeometry.dot(lightDirection).negate().clamp();
+    directDiffuse.addAssign(material.skinDiffuseTransmissionNode.mul(SKIN_TRANSMISSION.key).mul(farFace).mul(unshadowed).mul(lambertDiffuse()));
+  }
+
+  // In Three r186, start() also evaluates the lights and the indirect term: the variable must exist first.
+  start(builder: THREE.NodeBuilder) {
+    this.backIrradiance = asVec3(vec3().toVar('skinBackIrradiance'));
+    super.start(builder);
+  }
+
+  // After the ambient occlusion of the front face: the light comes from the far side of the part.
+  indirect(builder: THREE.NodeBuilder) {
+    super.indirect(builder);
+    const material = builder.material as SkinNodeMaterial, { reflectedLight } = builder.context as unknown as { reflectedLight: THREE.LightingModelReflectedLight };
+    asVec3(reflectedLight.indirectDiffuse).addAssign(material.skinDiffuseTransmissionNode.mul(SKIN_TRANSMISSION.environment)
+      .mul(this.backIrradiance!).mul(lambertDiffuse()));
+  }
+
+  /** Environment irradiance on the far face (−N), filled by SkinEnvironmentNode. */
+  backIrradiance: Vec3Node | null = null;
+}
+
+const lambertDiffuse = () => asVec3(BRDF_Lambert({ diffuseColor: diffuseContribution }));
+const irradianceContext = (direction: THREE.Node<'vec3'>) => ({ getUV: () => direction, getTextureLevel: () => float(1) });
+
+/** Three's environment light, plus its irradiance along −N for skin-transmission-v1 (same PMREM, rotation and intensity). */
+class SkinEnvironmentNode extends THREE.EnvironmentNode {
+  setup(builder: THREE.NodeBuilder) {
+    const result = super.setup(builder);
+    const model = (builder.context as unknown as { lightingModel?: unknown }).lightingModel;
+    if (!(model instanceof SkinLightingModel) || !model.backIrradiance || !this.envNode) return result;
+    // Same lookup as Three's: a texture resolves to the PMREM node it cached for this renderer.
+    const node = this.envNode as THREE.Node & { isTextureNode?: boolean; value?: THREE.Texture };
+    const cache = (this as unknown as { _getPMREMNodeCache(renderer: unknown): WeakMap<object, THREE.Node> })._getPMREMNodeCache(builder.renderer);
+    const envNode = node.isTextureNode && node.value ? cache.get(node.value) ?? node : node;
+    const irradiance = (envNode as unknown as { context(value: object): THREE.Node }).context(irradianceContext(normalWorldGeometry.negate()));
+    model.backIrradiance.addAssign(asVec3(isolate(asVec3(irradiance).mul(Math.PI).mul(materialEnvIntensity))));
+    return result;
   }
 }
 
@@ -78,9 +118,15 @@ export class SkinNodeMaterial extends THREE.MeshPhysicalNodeMaterial {
   skinScatterNode: THREE.Node<'float'> = float(0);
   /** Colour and strength of the back-lit term: curvature × tint (skin-shading-v1) or transmittance (skin-thickness-v1). */
   skinTransmissionNode: THREE.Node<'vec3'> = vec3(0);
+  /** Transmittance of the diffuse transmission (skin-transmission-v1); zero without thickness data. */
+  skinDiffuseTransmissionNode: THREE.Node<'vec3'> = vec3(0);
   skinEnabledNode: THREE.Node<'float'> = float(0);
   setupLightingModel(): THREE.PhysicalLightingModel {
     return new SkinLightingModel(this.useClearcoat, this.useSheen, this.useIridescence, this.useAnisotropy, this.useTransmission, this.useDispersion);
+  }
+  setupEnvironment(builder: THREE.NodeBuilder) {
+    const environment = super.setupEnvironment(builder);
+    return environment ? new SkinEnvironmentNode(environment.envNode) : null;
   }
 }
 
@@ -100,10 +146,12 @@ const perturb = Fn(([surfaceNormal, height]: [THREE.Node<'vec3'>, THREE.Node<'fl
  * Wires skin-shading-v1 on the MetaHuman skin. The Epic normal map and its sign stay those of
  * epic-skin-detail-v1; `details` and `normalScale` remain driven by « Détails de peau ».
  * `type` (skin-type-v1) scales pore depth, Epic relief and fuzz; « Normale » multiplies them by 1.
+ * `transmission` (skin-thickness-v1) replaces the curvature of the back-lit lobe; `diffuseTransmission`
+ * (skin-transmission-v1) adds the slab transmission of the key light and of the environment.
  */
 export function applySkinShading(material: SkinNodeMaterial, normalTexture: THREE.Texture, surfaceTexture: THREE.Texture,
   normalScale: THREE.Node<'vec2'>, details: THREE.Node<'float'>, enabled: THREE.Node<'float'>, makeup: MakeupSkinInfluence | null,
-  type: SkinTypeControls | null = null, transmission: THREE.Node<'vec3'> | null = null) {
+  type: SkinTypeControls | null = null, transmission: THREE.Node<'vec3'> | null = null, diffuseTransmission: THREE.Node<'vec3'> | null = null) {
   const poreFill = makeup?.poreFill ?? float(0), powder = makeup?.powder ?? float(0), cover = makeup?.cover ?? float(0);
   const { frequency, radius, depth, grain, fade } = SKIN_SHADING.pores;
   const cells = uv().mul(frequency);
@@ -131,6 +179,7 @@ export function applySkinShading(material: SkinNodeMaterial, normalTexture: THRE
     const { scale, tint } = SKIN_SHADING.translucency;
     material.skinTransmissionNode = v3(tint).mul(thin.mul(skin).mul(enabled).mul(scale));
   }
+  material.skinDiffuseTransmissionNode = diffuseTransmission ? diffuseTransmission.mul(skin.mul(enabled)) : vec3(0);
   material.skinEnabledNode = enabled;
   material.needsUpdate = true;
 }
