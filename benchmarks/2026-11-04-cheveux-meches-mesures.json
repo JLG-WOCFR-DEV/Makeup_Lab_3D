@@ -1,0 +1,151 @@
+{
+ "model": "hair-shading-v11",
+ "date": "2026-11-04",
+ "note": "Chrome for Testing sans écran, Apple Metal 3. La RMS est une différence seconde de luminance, pas une mesure perceptuelle.",
+ "jitter": {
+  "long-straight-zoom": {
+   "v9": 6.83,
+   "v10": 7.2,
+   "v11": 7.72
+  },
+  "long-side-waves-orbit": {
+   "v9": 4.0,
+   "v10": 4.57,
+   "v11": 4.57
+  },
+  "long-side-waves-zoom": {
+   "v9": 6.81,
+   "v10": 7.25,
+   "v11": 8.04
+  },
+  "long-straight-orbit": {
+   "v9": 7.94,
+   "v10": 8.82,
+   "v11": 8.6
+  }
+ },
+ "engines": {
+  "webgpu-compute": {
+   "passed": true,
+   "backend": "WebGPU",
+   "painting": "WebGPU compute",
+   "checks": [
+    {
+     "timing": [
+      {
+       "model": "hair-shading-v9",
+       "medianMs": 22.299999952316284,
+       "p95Ms": 24,
+       "draws": 33
+      },
+      {
+       "model": "hair-shading-v11",
+       "medianMs": 25,
+       "p95Ms": 32.5,
+       "draws": 33
+      },
+      {
+       "model": "hair-shading-v11",
+       "medianMs": 25.600000023841858,
+       "p95Ms": 30.5,
+       "draws": 33
+      },
+      {
+       "model": "hair-shading-v9",
+       "medianMs": 22.399999976158142,
+       "p95Ms": 24.80000001192093,
+       "draws": 33
+      },
+      {
+       "model": "hair-shading-v9",
+       "medianMs": 22.100000023841858,
+       "p95Ms": 24.900000035762787,
+       "draws": 33
+      },
+      {
+       "model": "hair-shading-v11",
+       "medianMs": 24.69999998807907,
+       "p95Ms": 32.30000001192093,
+       "draws": 33
+      },
+      {
+       "model": "hair-shading-v11",
+       "medianMs": 26.900000035762787,
+       "p95Ms": 31.30000001192093,
+       "draws": 33
+      },
+      {
+       "model": "hair-shading-v9",
+       "medianMs": 21,
+       "p95Ms": 26.5,
+       "draws": 33
+      }
+     ],
+     "style": "long-straight"
+    },
+    {
+     "pauseDifferentBytes": 0,
+     "v9ReturnDifferentBytes": 0,
+     "v10ReturnDifferentBytes": 0,
+     "v9v10DifferentBytes": 616330
+    },
+    {
+     "grid": [
+      48,
+      64,
+      47
+     ],
+     "measureMs": 756
+    }
+   ],
+   "fieldsUnchanged": true,
+   "consoleErrors": []
+  },
+  "webgl2-cpu": {
+   "passed": true,
+   "backend": "WebGL2",
+   "painting": "CPU reference",
+   "checks": [
+    {
+     "pauseDifferentBytes": 0,
+     "v9ReturnDifferentBytes": 0,
+     "v10ReturnDifferentBytes": 0,
+     "v9v10DifferentBytes": 605642
+    },
+    {
+     "grid": [
+      47,
+      64,
+      42
+     ],
+     "measureMs": 75.29999995231628
+    }
+   ],
+   "fieldsUnchanged": true,
+   "consoleErrors": []
+  },
+  "webgpu-cpu": {
+   "passed": true,
+   "backend": "WebGPU",
+   "painting": "CPU reference",
+   "checks": [
+    {
+     "pauseDifferentBytes": 0,
+     "v9ReturnDifferentBytes": 0,
+     "v10ReturnDifferentBytes": 0,
+     "v9v10DifferentBytes": 605597
+    },
+    {
+     "grid": [
+      47,
+      64,
+      42
+     ],
+     "measureMs": 75.30000001192093
+    }
+   ],
+   "fieldsUnchanged": true,
+   "consoleErrors": []
+  }
+ }
+}
