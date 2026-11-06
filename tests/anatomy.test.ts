@@ -6,7 +6,7 @@ import type { FaceRegion } from '../packages/domain/src';
 import { ATLAS_DENSITY_V1 } from '../packages/paint-engine/src/density';
 import { FACE_IDS, PAINTED, densityJoints, lipBorder, loadFace, measureRegions, seamProfile, seams, uv1Signature, type LoadedFace } from './anatomy-metrics';
 
-// Recette anatomique (benchmarks/2026-10-28-anatomie-rapport.md). ANATOMY_REPORT=<file.json> writes the measures.
+// Recette anatomique (benchmarks/2026-11-06-anatomie-rapport.md). ANATOMY_REPORT=<file.json> writes the measures.
 const face = parseCanonicalOBJ(readFileSync('apps/web-studio/public/assets/canonical/canonical_face_model.obj', 'utf8'));
 const classify = regionClassifier(face, 'p1-regions-v2');
 const resolution = (region: FaceRegion) => {
@@ -45,13 +45,14 @@ describe.each(FACE_IDS)('Recette anatomique : %s', id => {
   it('place chaque région sur la bonne partie du visage', () => {
     const r = neutral.regions;
     expect(neutral.forward[2]!).toBeGreaterThan(.95);
-    // Folds of the frontal projection are edge-on slivers (nose sides, lid crease): under 1 % of a region.
-    for (const region of PAINTED) expect(r[region].folds.areaMm2 / r[region].areaMm2, region).toBeLessThan(.01);
+    // Folds of the frontal projection are edge-on slivers (nose sides, lid crease): visible ones stay under 1 % of a region.
+    for (const region of PAINTED) expect(r[region].folds.visibleMm2 / r[region].areaMm2, region).toBeLessThan(.01);
     // Face frame: x toward the anatomical left eye, y up, unit = interpupillary distance.
     expect(r.rightCheek.centroidIPD[0]!).toBeLessThan(-.3); expect(r.leftCheek.centroidIPD[0]!).toBeGreaterThan(.3);
     for (const cheek of [r.rightCheek, r.leftCheek]) { expect(cheek.centroidIPD[1]!).toBeLessThan(-.25); expect(cheek.centroidIPD[1]!).toBeGreaterThan(r.upperLip.centroidIPD[1]!); }
     expect(r.upperLip.centroidIPD[1]!).toBeGreaterThan(r.lowerLip.centroidIPD[1]!);
-    for (const lip of [r.upperLip, r.lowerLip]) { expect(Math.abs(lip.centroidIPD[0]!)).toBeLessThan(.03); expect(lip.centroidIPD[1]!).toBeLessThan(-.9); }
+    // Les visages ne sont pas symétriques : les lèvres se comparent à l'axe du bas du visage, pas au milieu des yeux.
+    for (const lip of [r.upperLip, r.lowerLip]) { expect(Math.abs(lip.centroidIPD[0]! - neutral.noseTipIPD[0]!)).toBeLessThan(.03); expect(lip.centroidIPD[1]!).toBeLessThan(-.9); }
     for (const lid of [r.rightEyelid, r.leftEyelid]) {
       expect(lid.eyelid!.aboveEyeFraction).toBeGreaterThan(.85);
       expect(Math.abs(lid.centroidIPD[0]!)).toBeGreaterThan(.35); expect(Math.abs(lid.centroidIPD[0]!)).toBeLessThan(.65);
@@ -85,7 +86,7 @@ describe.each(FACE_IDS)('Recette anatomique : %s', id => {
       const result = { eyelidClearanceP05Mm: Math.min(...lids.map(l => l.clearanceP05Mm)), lidAboveEye: Math.min(...lids.map(l => l.aboveEyeFraction)), flippedPaintedTriangles: flips, cellP95Ratio: +cellRatio.toFixed(3) };
       extremes[`${label} ${sign > 0 ? '+1' : '−1'}`] = result;
       expect(flips).toBe(0);
-      // The lid may rest on the globe (median radius), never sink into it: 5 % of its vertices at most 0.5 mm below.
+      // The lid may rest on the globe, never sink into it: 5 % of its vertices at most 0.5 mm below its sampled surface.
       expect(result.eyelidClearanceP05Mm).toBeGreaterThan(-.5);
       expect(result.lidAboveEye).toBeGreaterThan(.85);
       expect(cellRatio).toBeLessThan(1.3);

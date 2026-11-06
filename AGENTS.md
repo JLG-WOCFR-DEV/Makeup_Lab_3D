@@ -86,6 +86,7 @@
 - Les tests complets peuvent utiliser `npm test -- --maxWorkers=1` quand plusieurs projets sollicitent le Mac ; ne pas masquer les échecs en augmentant les timeouts. React Doctor se lance maintenant en mode local `--no-score --json --no-parallel` : l’envoi à son API de score a été refusé par l’auto-review. Les deux alertes de chargement séquentiel des coiffures sont intentionnelles pour borner la mémoire, et restent visibles.
 
 - Tests rapides (lire `benchmarks/2026-10-28-tests-react-rapport.md`) : comparer les grands tableaux typés avec `sameBits()` (`tests/same-bits.ts`), jamais `toEqual`, et calculer les écarts sur la boucle avant une seule assertion plutôt qu’un `expect` par sommet ou texel.
+- Recette anatomique (lire `benchmarks/2026-11-06-anatomie-rapport.md`) : `tests/anatomy.test.ts` couvre cinq visages. La surface de l’œil se lit sur ses triangles, jamais sur ses sommets ; les lèvres se comparent à la pointe du nez géométrique, pas au milieu des yeux ni à un repère lu par l’UV1 ; seuls les plis visibles comptent. Sous forte charge du Mac, des tests de bijoux dépassent leurs 5 s sans échec d’assertion : diagnostiquer avec `--testTimeout` en ligne de commande, sans modifier la configuration.
 
 ## Visage vivant courant
 

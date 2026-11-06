@@ -37,7 +37,8 @@ describe('Surface MetaHuman réelle et atlas canonique', () => {
       const entry = hairManifest.styles[style] as HairManifest['styles'][CardStyle] & { batch?: string; textureStats: { attribute: { size: number[] } } };
       const hairBuffer = await readFile(resolve(directory, 'hair', entry.geometry));
       const hairScene = (await new GLTFLoader().parseAsync(new Uint8Array(hairBuffer).buffer, '')).scene;
-      const mask = await readFile(`assets-source/metahuman/hair-cards-${entry.batch ?? '20261024'}/${style}-coverage.r8`);
+      // Le masque suit l'atlas : long-side-waves partage celui de long-straight.
+      const mask = await readFile(`assets-source/metahuman/hair-cards-${entry.batch ?? '20261024'}/${entry.attribute.replace(/-attribute\.png$/, '')}-coverage.r8`);
       const width = entry.textureStats.attribute.size[0]!;
       expect(mask.length).toBe(width * width);
       return new AvatarHair(style, hairScene, new THREE.Texture(), new THREE.Texture(), { width, height: width, red: mask });

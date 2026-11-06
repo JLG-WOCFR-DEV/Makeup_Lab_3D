@@ -1,5 +1,5 @@
 /**
- * Anatomical acceptance measures of the five MetaHuman faces (benchmarks/2026-10-28-anatomie-rapport.md).
+ * Anatomical acceptance measures of the five MetaHuman faces (benchmarks/2026-11-06-anatomie-rapport.md).
  * Geometry is read in the GLB's native metres, before the studio's display normalization; results are in mm.
  */
 import { readFile } from 'node:fs/promises';
@@ -154,17 +154,25 @@ export function triangles(loaded: LoadedFace, classify: ReturnType<typeof region
 
 /**
  * Right and left eyeballs (anatomical right is −X, one mesh each): centre, median radius and the surface radius
- * in any direction (largest vertex radius in 3° bins of the direction from the centre, cornea included).
+ * in any direction (largest radius of the sampled triangles in 1,5° bins of the direction from the centre, cornea included).
  */
 export function eyeballs(loaded: LoadedFace) {
   const BINS = 120;
   const bin = (d: number[]) => { const r = Math.hypot(d[0]!, d[1]!, d[2]!); return Math.min(BINS - 1, Math.floor(Math.acos(d[1]! / r) / Math.PI * BINS)) * BINS * 2 + Math.min(BINS * 2 - 1, Math.floor((Math.atan2(d[2]!, d[0]!) + Math.PI) / Math.PI * BINS)); };
   return loaded.eyes.map(mesh => {
-    const positions = worldPositions(mesh), points: number[][] = [];
+    const positions = worldPositions(mesh), points: number[][] = [], index = indexOf(mesh);
     for (let i = 0; i < positions.length; i += 3) points.push([positions[i]!, positions[i + 1]!, positions[i + 2]!]);
     const centre = [0, 1, 2].map(k => points.reduce((s, p) => s + p[k]!, 0) / points.length);
     const surface = new Float64Array(BINS * BINS * 2);
-    for (const p of points) { const d = p.map((x, k) => x - centre[k]!), b = bin(d); surface[b] = Math.max(surface[b]!, Math.hypot(d[0]!, d[1]!, d[2]!)); }
+    // Échantillonne les triangles, pas les sommets : la plupart des cases n'en contiennent aucun hors de la cornée dense.
+    for (let t = 0; t < index.length; t += 3) {
+      const [a, b, c] = [points[index[t]!]!, points[index[t + 1]!]!, points[index[t + 2]!]!];
+      const steps = Math.min(32, Math.ceil(Math.max(Math.hypot(...a.map((x, k) => x - b[k]!)), Math.hypot(...b.map((x, k) => x - c[k]!)), Math.hypot(...c.map((x, k) => x - a[k]!))) / .15));
+      for (let i = 0; i <= steps; i++) for (let j = 0; j <= steps - i; j++) {
+        const u = i / steps, v = j / steps, d = a.map((x, k) => x * u + b[k]! * v + c[k]! * (1 - u - v) - centre[k]!), cell = bin(d);
+        surface[cell] = Math.max(surface[cell]!, Math.hypot(d[0]!, d[1]!, d[2]!));
+      }
+    }
     const radius = quantile(points.map(p => Math.hypot(p[0]! - centre[0]!, p[1]! - centre[1]!, p[2]! - centre[2]!)), .5);
     /** Signed distance of a point outside the globe's surface along its direction from the centre (mm). */
     const clearance = (p: number[]) => { const d = p.map((x, k) => x - centre[k]!); return Math.hypot(d[0]!, d[1]!, d[2]!) - (surface[bin(d)] || radius); };
@@ -216,7 +224,10 @@ export function measureRegions(loaded: LoadedFace, classify: ReturnType<typeof r
     const a = regions[r], b = regions[l];
     return [`${r}/${l}`, { areaRatio: round(a.areaMm2 / b.areaMm2, 4), mirroredCentroidMm: round(Math.hypot(a.centroidIPD[0]! + b.centroidIPD[0]!, a.centroidIPD[1]! - b.centroidIPD[1]!, a.centroidIPD[2]! - b.centroidIPD[2]!) * ipd, 2) }];
   }));
-  return { ipdMm: round(ipd, 2), eyeRadiusMm: [round(right.radius), round(left.radius)], forward: ez.map(x => round(x, 4)), regions, symmetry, triangles: list, depth };
+  // Pointe du nez : sommet le plus avant, lu sur la géométrie seule, donc indépendant de l'UV1 mesuré ici.
+  let noseTip = [0, 0, -Infinity];
+  for (let i = 0; i < positions.length; i += 3) { const p = frame([positions[i]!, positions[i + 1]!, positions[i + 2]!]); if (p[2]! > noseTip[2]!) noseTip = p; }
+  return { ipdMm: round(ipd, 2), eyeRadiusMm: [round(right.radius), round(left.radius)], forward: ez.map(x => round(x, 4)), noseTipIPD: noseTip.map(x => round(x / ipd, 4)), regions, symmetry, triangles: list, depth };
 }
 
 /**

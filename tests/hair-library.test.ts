@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import * as THREE from 'three/webgpu';
 import { AvatarSurface } from '../apps/web-studio/src/avatar-surface';
 import { AvatarHair, HAIR_STYLES, HairLibrary, isHairStyle, type CardStyle, type HairManifest } from '../apps/web-studio/src/avatar-hair';
@@ -37,7 +37,10 @@ function deferredLoader() {
 function metahuman(library: HairLibrary) {
   const skin = new THREE.Mesh(new THREE.PlaneGeometry(), new THREE.MeshPhysicalNodeMaterial());
   const root = new THREE.Group(); root.add(skin);
-  return new AvatarSurface('metahuman', root, skin, {} as CanonicalFace, 100, [], library);
+  const surface = new AvatarSurface('metahuman', root, skin, {} as CanonicalFace, 100, [], library);
+  // Ce fichier teste le chargement : l'adaptation au crâne exige une vraie peau, couverte par avatar-surface.test.ts.
+  vi.spyOn(surface as unknown as { updateHairShape(): void }, 'updateHairShape').mockImplementation(() => {});
+  return surface;
 }
 
 it('garde les anciennes préférences et propose au moins douze nouvelles coupes', () => {
@@ -75,6 +78,7 @@ it('garde la coiffure visible pendant un chargement et n’affiche que la derni�
   surface.onHairChange = () => notified++;
   const shown = surface.setHair('bob');
   await finish('bob'); await shown;
+  expect(surface.hairError).toBeNull();
   expect(surface.hairStyle).toBe('bob'); expect(surface.hairLoading).toBe(false); expect(notified).toBe(1);
   const hairRoots = () => surface.root.children.filter(child => child.name.startsWith('MakeupNeutral_hair_')).map(child => child.name);
 
