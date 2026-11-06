@@ -1,0 +1,7 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><title>Makeup Lab — geste de contact</title>
+<style>body{font:14px system-ui;background:#f6f6f4;color:#292b26;margin:20px}#stage{width:600px;height:600px}#stage canvas{display:block}pre{white-space:pre-wrap}img{max-width:600px}</style>
+<h1>Contact dans le studio</h1><p>Étude synthétique isolée, sans IndexedDB.</p><div id="stage"></div><canvas id="atlas" hidden width="1024" height="1024"></canvas><pre id="report">Initialisation…</pre>
+<script type="module">
+window.requestAnimationFrame=callback=>setTimeout(()=>callback(performance.now()),16);window.cancelAnimationFrame=clearTimeout;
+const {runContactStudio}=await import('./contact-studio-proof.ts');try{const result=await runContactStudio();document.querySelector('#report').textContent=JSON.stringify(result,null,2)}catch(e){document.querySelector('#report').textContent=JSON.stringify({passed:false,error:e.message,stack:e.stack},null,2)}
+</script></html>

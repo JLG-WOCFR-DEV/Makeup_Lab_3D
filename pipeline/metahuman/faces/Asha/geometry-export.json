@@ -1,0 +1,17 @@
+{
+  "completed_at": "2026-11-02T20:50:17.460629+00:00",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "saved": true,
+  "exports": [
+    {
+      "asset": "/Game/Exports/Asha_20261102_203942/Asha_Head.Asha_Head",
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Asha/fbx-20261102_204958/Asha_Head.fbx",
+      "bytes": 4188256,
+      "sha256": "41d23683f8e2112e2e2cf38c73087a557df1dc6f38214b865b34e93b5ed2b95f"
+    }
+  ],
+  "mode": "commandlet with Metal rendering enabled, material baking disabled, LOD0",
+  "cloud_requested": false,
+  "skin_textures_exported": false,
+  "web_export_created": false
+}

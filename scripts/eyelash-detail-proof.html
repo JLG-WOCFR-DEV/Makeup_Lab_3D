@@ -1,0 +1,4 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><title>Finesse des cils — comparaison</title>
+<style>body{font:14px system-ui;background:#eee;margin:16px}#stage{width:840px;height:600px}#shots{display:flex;flex-wrap:wrap;gap:12px}figure{margin:0}img{width:600px}pre{white-space:pre-wrap}</style>
+<h1>Finesse des cils</h1><pre id="report">Initialisation…</pre><div id="stage"></div><canvas id="atlas" width="1024" height="1024" hidden></canvas><div id="shots"></div>
+<script type="module">window.requestAnimationFrame=cb=>setTimeout(()=>cb(performance.now()),16);window.cancelAnimationFrame=clearTimeout;const {run}=await import('./eyelash-detail-proof.ts');try{document.querySelector('#report').textContent=JSON.stringify(await run(),null,2)}catch(e){document.querySelector('#report').textContent=JSON.stringify({passed:false,error:e.message,stack:e.stack})}finally{document.querySelector('#stage').style.display='none'}</script></html>

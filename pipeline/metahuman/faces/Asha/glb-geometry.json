@@ -1,0 +1,60 @@
+{
+  "completed_at": "2026-11-02T20:50:25.480264+00:00",
+  "saved": true,
+  "source": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Asha/fbx-20261102_204958/Asha_Head.fbx",
+  "source_sha256": "41d23683f8e2112e2e2cf38c73087a557df1dc6f38214b865b34e93b5ed2b95f",
+  "blender": "5.2.1 LTS",
+  "glb": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Asha/glb-geometry-20261102_205020/Asha_geometry.glb",
+  "bytes": 2191500,
+  "sha256": "e1d42c42b319cd498ae65ee2643d51bc528fa43a1cbe5c580ce6c81a1fae1c3d",
+  "meshes": [
+    {
+      "source_slots_triangles": {
+        "M_GrayTexture_Head": 48004,
+        "M_GrayTexture_Teeth": 8350,
+        "M_Hide": 1004,
+        "M_GrayTexture_Eyes": 1536,
+        "M_GrayTexture_Eyes_4": 1536,
+        "M_Hide_5": 980,
+        "M_Hide_6": 1722,
+        "M_Hide_7": 386,
+        "M_Hide_8": 576,
+        "M_GrayTexture_Head_9": 0,
+        "M_Hide_10": 0,
+        "M_GrayTexture_Head_11": 0,
+        "M_GrayTexture_Head_12": 0,
+        "M_GrayTexture_Head_13": 0,
+        "M_GrayTexture_Head_14": 0
+      },
+      "hidden_triangles_removed": 4668,
+      "vertices": 30633,
+      "triangles": 59426,
+      "uv_layers": [
+        "DiffuseUV"
+      ]
+    }
+  ],
+  "blender_world_bounds_m": [
+    [
+      -0.13910919427871704,
+      -0.13840213418006897,
+      1.3237980604171753
+    ],
+    [
+      0.1391066610813141,
+      0.08036031574010849,
+      1.7057108879089355
+    ]
+  ],
+  "previews": [
+    "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Asha/glb-geometry-20261102_205020/negative-y.png",
+    "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Asha/glb-geometry-20261102_205020/positive-y.png",
+    "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Asha/glb-geometry-20261102_205020/negative-x.png",
+    "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Asha/glb-geometry-20261102_205020/positive-x.png"
+  ],
+  "native_uv_preserved": true,
+  "canonical_mapping": false,
+  "skin_textures": false,
+  "rig_exported": false,
+  "studio_integrated": false
+}

@@ -1,0 +1,17 @@
+{
+  "completed_at": "2026-11-02T20:51:03.126389+00:00",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "saved": true,
+  "exports": [
+    {
+      "asset": "/Game/Exports/Ada_20261102_204301/Ada_Head.Ada_Head",
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Ada/fbx-20261102_205038/Ada_Head.fbx",
+      "bytes": 4184976,
+      "sha256": "d0a1a960c6e468bcffdf6dbb69df0a90ca1c3a5ea3d808e6d8cabe40d7c2c07d"
+    }
+  ],
+  "mode": "commandlet with Metal rendering enabled, material baking disabled, LOD0",
+  "cloud_requested": false,
+  "skin_textures_exported": false,
+  "web_export_created": false
+}

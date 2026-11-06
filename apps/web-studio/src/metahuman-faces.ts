@@ -9,6 +9,10 @@ export const METAHUMAN_FACES = [
   { id: 'aoi', label: 'Aoi' },
   { id: 'lani', label: 'Lani' },
   { id: 'zuri', label: 'Zuri' },
+  { id: 'aera', label: 'Aera' },
+  { id: 'asha', label: 'Asha' },
+  { id: 'ada', label: 'Ada' },
+  { id: 'tuya', label: 'Tuya' },
 ] as const;
 export type MetaHumanFaceId = typeof METAHUMAN_FACES[number]['id'];
 const PREFERENCE_KEY = 'makeup-lab.face.v1';

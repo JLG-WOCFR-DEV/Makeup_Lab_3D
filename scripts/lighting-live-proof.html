@@ -1,0 +1,8 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><title>Aperçus du look courant — vérification</title>
+<style>body{font:15px system-ui;background:#e7e7e3;color:#292b26;margin:20px}#stage{width:640px;height:720px;pointer-events:none}#atlas{display:none}#portraits{display:flex;flex-wrap:wrap;gap:12px}figure{margin:0;width:192px}img{width:100%}pre{white-space:pre-wrap}</style>
+<h1>Aperçus du look courant</h1><p>Studio jetable, sans lecture ni écriture de l’étude enregistrée.</p><p id="status">Initialisation…</p>
+<div id="stage"></div><canvas id="atlas" width="1024" height="1024"></canvas><div id="portraits"></div><pre id="report"></pre>
+<script>window.requestAnimationFrame=cb=>setTimeout(()=>cb(performance.now()),16);window.cancelAnimationFrame=id=>clearTimeout(id)</script>
+<script type="module">
+try{const {run}=await import('./lighting-live-proof.ts');const report=await run(document.getElementById('stage'),document.getElementById('atlas'),document.getElementById('status'),(name,src)=>{const figure=document.createElement('figure'),img=document.createElement('img'),caption=document.createElement('figcaption');img.src=src;img.alt=name;caption.textContent=name;figure.append(caption,img);document.getElementById('portraits').append(figure)});document.getElementById('report').textContent=JSON.stringify(report,null,2);document.getElementById('status').textContent='Vérification réussie.'}catch(error){document.getElementById('status').textContent='Échec : '+error.message;document.getElementById('report').textContent=error.stack}
+</script></html>

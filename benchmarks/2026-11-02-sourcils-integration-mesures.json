@@ -1,0 +1,124 @@
+{
+  "gpu": {
+    "passed": true,
+    "checkedAt": "2026-11-02T18:39:44.523Z",
+    "model": "epic-brow-cards-v1",
+    "backend": "WebGPU",
+    "rows": [
+      {
+        "style": "natural",
+        "triangles": 2570,
+        "error": null
+      },
+      {
+        "style": "fine",
+        "triangles": 3996,
+        "error": null
+      },
+      {
+        "style": "thin",
+        "triangles": 2906,
+        "error": null
+      },
+      {
+        "style": "arch",
+        "triangles": 4364,
+        "error": null
+      },
+      {
+        "style": "full",
+        "triangles": 3424,
+        "error": null
+      },
+      {
+        "style": "thick",
+        "triangles": 2448,
+        "error": null
+      },
+      {
+        "face": "vivian",
+        "style": "natural",
+        "triangles": 2570
+      },
+      {
+        "face": "aoi",
+        "style": "natural",
+        "triangles": 2570
+      },
+      {
+        "face": "lani",
+        "style": "natural",
+        "triangles": 2570
+      },
+      {
+        "face": "zuri",
+        "style": "natural",
+        "triangles": 2570
+      }
+    ],
+    "unchangedLook": true,
+    "unchangedFields": true,
+    "failures": []
+  },
+  "webgl": {
+    "passed": true,
+    "checkedAt": "2026-11-02T18:42:55.201Z",
+    "model": "epic-brow-cards-v1",
+    "backend": "WebGL2",
+    "rows": [
+      {
+        "style": "natural",
+        "triangles": 2570,
+        "error": null
+      },
+      {
+        "style": "fine",
+        "triangles": 3996,
+        "error": null
+      },
+      {
+        "style": "thin",
+        "triangles": 2906,
+        "error": null
+      },
+      {
+        "style": "arch",
+        "triangles": 4364,
+        "error": null
+      },
+      {
+        "style": "full",
+        "triangles": 3424,
+        "error": null
+      },
+      {
+        "style": "thick",
+        "triangles": 2448,
+        "error": null
+      },
+      {
+        "face": "vivian",
+        "style": "natural",
+        "triangles": 2570
+      },
+      {
+        "face": "aoi",
+        "style": "natural",
+        "triangles": 2570
+      },
+      {
+        "face": "lani",
+        "style": "natural",
+        "triangles": 2570
+      },
+      {
+        "face": "zuri",
+        "style": "natural",
+        "triangles": 2570
+      }
+    ],
+    "unchangedLook": true,
+    "unchangedFields": true,
+    "failures": []
+  }
+}

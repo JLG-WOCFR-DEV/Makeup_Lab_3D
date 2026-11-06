@@ -1,0 +1,273 @@
+{
+  "model": "pendant-sway-v1",
+  "checkedAt": "2026-11-03T19:24:13.226610+00:00",
+  "tests": {
+    "passed": 299,
+    "files": 2,
+    "faceControls": 26,
+    "faces": 9,
+    "fullSuiteRun": false
+  },
+  "build": "passed",
+  "typecheck": "passed",
+  "reactDoctor": {
+    "version": "0.9.14",
+    "scoreApi": false,
+    "errorCount": 0,
+    "warningCount": 11,
+    "affectedFileCount": 10,
+    "totalDiagnosticCount": 11,
+    "score": null,
+    "scoreLabel": null
+  },
+  "browsers": {
+    "gpu": {
+      "model": "pendant-sway-v1",
+      "checkedAt": "2026-11-03T19:19:52.319Z",
+      "passed": true,
+      "backend": "WebGPU",
+      "painting": "WebGPU compute",
+      "reducedMotion": true,
+      "visibilityTest": "document.hidden simulé + événement visibilitychange réel",
+      "pausePixelIdentical": true,
+      "unchangedFields": true,
+      "unchangedLook": true,
+      "rows": [
+        {
+          "face": "makeup-neutral",
+          "pendants": 2,
+          "pivotError": 0,
+          "fixed": true
+        },
+        {
+          "face": "vivian",
+          "pendants": 2,
+          "pivotError": 0,
+          "fixed": true
+        },
+        {
+          "face": "aoi",
+          "pendants": 2,
+          "pivotError": 0,
+          "fixed": true
+        },
+        {
+          "face": "lani",
+          "pendants": 2,
+          "pivotError": 0,
+          "fixed": true
+        },
+        {
+          "face": "zuri",
+          "pendants": 2,
+          "pivotError": 0,
+          "fixed": true
+        },
+        {
+          "face": "aera",
+          "pendants": 2,
+          "pivotError": 0,
+          "fixed": true
+        },
+        {
+          "face": "asha",
+          "pendants": 2,
+          "pivotError": 0,
+          "fixed": true
+        },
+        {
+          "face": "ada",
+          "pendants": 2,
+          "pivotError": 0,
+          "fixed": true
+        },
+        {
+          "face": "tuya",
+          "pendants": 2,
+          "pivotError": 0,
+          "fixed": true
+        }
+      ],
+      "failures": []
+    },
+    "gpu-cpu": {
+      "model": "pendant-sway-v1",
+      "checkedAt": "2026-11-03T19:20:44.078Z",
+      "passed": true,
+      "backend": "WebGPU",
+      "painting": "CPU reference",
+      "reducedMotion": true,
+      "visibilityTest": "document.hidden simulé + événement visibilitychange réel",
+      "pausePixelIdentical": true,
+      "unchangedFields": true,
+      "unchangedLook": true,
+      "rows": [
+        {
+          "face": "makeup-neutral",
+          "pendants": 2,
+          "pivotError": 0,
+          "fixed": true
+        },
+        {
+          "face": "vivian",
+          "pendants": 2,
+          "pivotError": 0,
+          "fixed": true
+        },
+        {
+          "face": "aoi",
+          "pendants": 2,
+          "pivotError": 0,
+          "fixed": true
+        },
+        {
+          "face": "lani",
+          "pendants": 2,
+          "pivotError": 0,
+          "fixed": true
+        },
+        {
+          "face": "zuri",
+          "pendants": 2,
+          "pivotError": 0,
+          "fixed": true
+        },
+        {
+          "face": "aera",
+          "pendants": 2,
+          "pivotError": 0,
+          "fixed": true
+        },
+        {
+          "face": "asha",
+          "pendants": 2,
+          "pivotError": 0,
+          "fixed": true
+        },
+        {
+          "face": "ada",
+          "pendants": 2,
+          "pivotError": 0,
+          "fixed": true
+        },
+        {
+          "face": "tuya",
+          "pendants": 2,
+          "pivotError": 0,
+          "fixed": true
+        }
+      ],
+      "failures": []
+    },
+    "webgl": {
+      "model": "pendant-sway-v1",
+      "checkedAt": "2026-11-03T19:22:42.212Z",
+      "passed": true,
+      "backend": "WebGL2",
+      "painting": "CPU reference",
+      "reducedMotion": true,
+      "visibilityTest": "document.hidden simulé + événement visibilitychange réel",
+      "pausePixelIdentical": true,
+      "unchangedFields": true,
+      "unchangedLook": true,
+      "rows": [
+        {
+          "face": "makeup-neutral",
+          "pendants": 2,
+          "pivotError": 0,
+          "fixed": true
+        },
+        {
+          "face": "vivian",
+          "pendants": 2,
+          "pivotError": 0,
+          "fixed": true
+        },
+        {
+          "face": "aoi",
+          "pendants": 2,
+          "pivotError": 0,
+          "fixed": true
+        },
+        {
+          "face": "lani",
+          "pendants": 2,
+          "pivotError": 0,
+          "fixed": true
+        },
+        {
+          "face": "zuri",
+          "pendants": 2,
+          "pivotError": 0,
+          "fixed": true
+        },
+        {
+          "face": "aera",
+          "pendants": 2,
+          "pivotError": 0,
+          "fixed": true
+        },
+        {
+          "face": "asha",
+          "pendants": 2,
+          "pivotError": 0,
+          "fixed": true
+        },
+        {
+          "face": "ada",
+          "pendants": 2,
+          "pivotError": 0,
+          "fixed": true
+        },
+        {
+          "face": "tuya",
+          "pendants": 2,
+          "pivotError": 0,
+          "fixed": true
+        }
+      ],
+      "failures": []
+    }
+  },
+  "ui": {
+    "method": "CUA sur origine isolée 127.0.0.1:5242",
+    "reducedMotionDefault": false,
+    "explicitOnSurvivesReload": true,
+    "keyboardSpacePause": true,
+    "pointerResume": true,
+    "slotAfterStyleChange": {
+      "style": "Pendante · goutte",
+      "metal": "Or jaune",
+      "sizePercent": 90
+    },
+    "desktop": {
+      "width": 1280,
+      "height": 720,
+      "targetWidth": 44,
+      "targetHeight": 44
+    },
+    "mobile": {
+      "width": 375,
+      "height": 812,
+      "documentWidth": 360,
+      "targetWidth": 44,
+      "targetHeight": 44
+    },
+    "screenshots": "Inspectées dans CUA ; pas de fichier de capture UI archivé",
+    "mainStudyTouched": false
+  },
+  "sourceSha256": {
+    "apps/web-studio/src/jewelry-motion.ts": "25b09f3b1cef85151515dd194ab448badfec55a5d07b81b92a4e8ee52c88b0b2",
+    "apps/web-studio/src/avatar-jewelry.ts": "ebefaa1d26729be46bfb5514937f1483d6d92b55792441e72127c682c481c602",
+    "apps/web-studio/src/jewelry-earrings.ts": "b9e5f6a7a7aa09a8153ab49d5b7412caaaee069ba5d6e4dd4aa61a041686691d",
+    "apps/web-studio/src/jewelry-dials.ts": "0dcac1f1a40457d5dfc47dba7ef0f2e97a92a9fd6687ef4e894192b5666886ff",
+    "apps/web-studio/src/RenderDials.tsx": "3ca5bc48a537c9f826f8e4c10b9189320b2cec5de76242ff02f44d1b25a82c45",
+    "apps/web-studio/src/studio-types.ts": "f8cd8570d07362cab87786aed52203c0df5ebae84ed05c5e524f766e3daa5664",
+    "apps/web-studio/src/studio.ts": "09cc6b399fc92049b3f46631f53565991e2874a22ffece99c22a1c9193334107",
+    "apps/web-studio/src/App.tsx": "12e18af0c2d590ca82d8136f884b9074042e5c023759e71e380e29a3f90231be",
+    "tests/jewelry-motion.test.ts": "7e7298b7572ba19588b38dea40ba04103bacebebbe3da1a29dffd9210a5006da",
+    "tests/jewelry.test.ts": "ba691ac42354331b555d3861da3e7656ab53a2c410ce2001857c457648d88882",
+    "scripts/jewelry-motion-proof.ts": "7f3540041c4a65f1104c30089a4713028758512ee46a6f95b841dea6439c107a",
+    "scripts/build-jewelry-motion-proof.mjs": "e3e469d0dad5d365470c0737ed464861f0eea3882434aee88334f0588397f064"
+  }
+}

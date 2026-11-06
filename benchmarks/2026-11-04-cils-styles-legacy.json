@@ -1,0 +1,1031 @@
+{
+  "model": "eyelash-styles-v3",
+  "cases": [
+    {
+      "face": "makeup-neutral",
+      "settings": {
+        "style": "natural",
+        "upper": {
+          "length": 1.2,
+          "thickness": 0.85,
+          "density": 1.3,
+          "curl": 1.5
+        },
+        "lower": {
+          "length": 0.75,
+          "thickness": 0.7,
+          "density": 0.6,
+          "curl": 0.5
+        }
+      },
+      "sha256": "87722d4a7143634cea0a34b9edb7beaca9ac9a7e28aa576380033a2f4fc110f5"
+    },
+    {
+      "face": "makeup-neutral",
+      "settings": {
+        "style": "short",
+        "upper": {
+          "length": 1.2,
+          "thickness": 0.85,
+          "density": 1.3,
+          "curl": 1.5
+        },
+        "lower": {
+          "length": 0.75,
+          "thickness": 0.7,
+          "density": 0.6,
+          "curl": 0.5
+        }
+      },
+      "sha256": "24c05716ba72c57872695465dcb35de2fd1c8a96558b77db2bcf3f5a89211061"
+    },
+    {
+      "face": "makeup-neutral",
+      "settings": {
+        "style": "full",
+        "upper": {
+          "length": 1.2,
+          "thickness": 0.85,
+          "density": 1.3,
+          "curl": 1.5
+        },
+        "lower": {
+          "length": 0.75,
+          "thickness": 0.7,
+          "density": 0.6,
+          "curl": 0.5
+        }
+      },
+      "sha256": "2fbca1f47e585f7bf4fe88ace15995c4b7addd3346ee61051b15f2c5490ba51c"
+    },
+    {
+      "face": "makeup-neutral",
+      "settings": {
+        "style": "wispy",
+        "upper": {
+          "length": 1.2,
+          "thickness": 0.85,
+          "density": 1.3,
+          "curl": 1.5
+        },
+        "lower": {
+          "length": 0.75,
+          "thickness": 0.7,
+          "density": 0.6,
+          "curl": 0.5
+        }
+      },
+      "sha256": "69b9d14b64c21ecb6c3582441f706e1a75e8e2261bb56b309a89b4ae5958d4a4"
+    },
+    {
+      "face": "makeup-neutral",
+      "settings": {
+        "style": "cat-eye",
+        "upper": {
+          "length": 1.2,
+          "thickness": 0.85,
+          "density": 1.3,
+          "curl": 1.5
+        },
+        "lower": {
+          "length": 0.75,
+          "thickness": 0.7,
+          "density": 0.6,
+          "curl": 0.5
+        }
+      },
+      "sha256": "a717d510d08ed023bf4b1a9524839dfc4178dd0e69f0587d6de785852bc9dbc5"
+    },
+    {
+      "face": "makeup-neutral",
+      "settings": {
+        "style": "volume",
+        "upper": {
+          "length": 1.2,
+          "thickness": 0.85,
+          "density": 1.3,
+          "curl": 1.5
+        },
+        "lower": {
+          "length": 0.75,
+          "thickness": 0.7,
+          "density": 0.6,
+          "curl": 0.5
+        }
+      },
+      "sha256": "c6ca8b33fca36556c22b571767604a8f2e41102e550d4aa8102019ac7c4ca0b2"
+    },
+    {
+      "face": "vivian",
+      "settings": {
+        "style": "natural",
+        "upper": {
+          "length": 1.2,
+          "thickness": 0.85,
+          "density": 1.3,
+          "curl": 1.5
+        },
+        "lower": {
+          "length": 0.75,
+          "thickness": 0.7,
+          "density": 0.6,
+          "curl": 0.5
+        }
+      },
+      "sha256": "a1318b5fc509dd720c26029d28e22795c0035c51eefa6962270ac594ffd42eb9"
+    },
+    {
+      "face": "vivian",
+      "settings": {
+        "style": "short",
+        "upper": {
+          "length": 1.2,
+          "thickness": 0.85,
+          "density": 1.3,
+          "curl": 1.5
+        },
+        "lower": {
+          "length": 0.75,
+          "thickness": 0.7,
+          "density": 0.6,
+          "curl": 0.5
+        }
+      },
+      "sha256": "4fd2d46e16d72eea5457f7298785b8c79a3bc048697fc22ab785d09ef80fa9e9"
+    },
+    {
+      "face": "vivian",
+      "settings": {
+        "style": "full",
+        "upper": {
+          "length": 1.2,
+          "thickness": 0.85,
+          "density": 1.3,
+          "curl": 1.5
+        },
+        "lower": {
+          "length": 0.75,
+          "thickness": 0.7,
+          "density": 0.6,
+          "curl": 0.5
+        }
+      },
+      "sha256": "6790f356ceee0e51af48867520bb47993dc83c49437a2f884d5dfb9b195b554b"
+    },
+    {
+      "face": "vivian",
+      "settings": {
+        "style": "wispy",
+        "upper": {
+          "length": 1.2,
+          "thickness": 0.85,
+          "density": 1.3,
+          "curl": 1.5
+        },
+        "lower": {
+          "length": 0.75,
+          "thickness": 0.7,
+          "density": 0.6,
+          "curl": 0.5
+        }
+      },
+      "sha256": "6ce6cff1a2ef0318a907c3383fe46fb2557dbb868dfd89c0a1acbbff25062974"
+    },
+    {
+      "face": "vivian",
+      "settings": {
+        "style": "cat-eye",
+        "upper": {
+          "length": 1.2,
+          "thickness": 0.85,
+          "density": 1.3,
+          "curl": 1.5
+        },
+        "lower": {
+          "length": 0.75,
+          "thickness": 0.7,
+          "density": 0.6,
+          "curl": 0.5
+        }
+      },
+      "sha256": "611405c4064310b6500c6d755b7c2e4bfff62543dc8c046fe103f9705d78b95b"
+    },
+    {
+      "face": "vivian",
+      "settings": {
+        "style": "volume",
+        "upper": {
+          "length": 1.2,
+          "thickness": 0.85,
+          "density": 1.3,
+          "curl": 1.5
+        },
+        "lower": {
+          "length": 0.75,
+          "thickness": 0.7,
+          "density": 0.6,
+          "curl": 0.5
+        }
+      },
+      "sha256": "a8f2564359fe0b7a7316439d13557d623a72d07cac413f11de896d7d3aeb8f41"
+    },
+    {
+      "face": "aoi",
+      "settings": {
+        "style": "natural",
+        "upper": {
+          "length": 1.2,
+          "thickness": 0.85,
+          "density": 1.3,
+          "curl": 1.5
+        },
+        "lower": {
+          "length": 0.75,
+          "thickness": 0.7,
+          "density": 0.6,
+          "curl": 0.5
+        }
+      },
+      "sha256": "f8d2d0a3d072a59197225448abab68591dda8ab280912e571ce1dd6085068070"
+    },
+    {
+      "face": "aoi",
+      "settings": {
+        "style": "short",
+        "upper": {
+          "length": 1.2,
+          "thickness": 0.85,
+          "density": 1.3,
+          "curl": 1.5
+        },
+        "lower": {
+          "length": 0.75,
+          "thickness": 0.7,
+          "density": 0.6,
+          "curl": 0.5
+        }
+      },
+      "sha256": "3ab9e3f7ccb804d0d3d16a9b817b8345452fbbbb646b8d2a56ee8d968b489fa9"
+    },
+    {
+      "face": "aoi",
+      "settings": {
+        "style": "full",
+        "upper": {
+          "length": 1.2,
+          "thickness": 0.85,
+          "density": 1.3,
+          "curl": 1.5
+        },
+        "lower": {
+          "length": 0.75,
+          "thickness": 0.7,
+          "density": 0.6,
+          "curl": 0.5
+        }
+      },
+      "sha256": "9384f9b37df5d384663471d021648c6caab542d56cfb7c507ee4a5750f066dc1"
+    },
+    {
+      "face": "aoi",
+      "settings": {
+        "style": "wispy",
+        "upper": {
+          "length": 1.2,
+          "thickness": 0.85,
+          "density": 1.3,
+          "curl": 1.5
+        },
+        "lower": {
+          "length": 0.75,
+          "thickness": 0.7,
+          "density": 0.6,
+          "curl": 0.5
+        }
+      },
+      "sha256": "08ecd9e2dd9fa4b3908f72b11115b8dbbf69f298f5499a826988ae93077e4048"
+    },
+    {
+      "face": "aoi",
+      "settings": {
+        "style": "cat-eye",
+        "upper": {
+          "length": 1.2,
+          "thickness": 0.85,
+          "density": 1.3,
+          "curl": 1.5
+        },
+        "lower": {
+          "length": 0.75,
+          "thickness": 0.7,
+          "density": 0.6,
+          "curl": 0.5
+        }
+      },
+      "sha256": "d94963f273b6eb6330018cc93a8a00688e9ec9471089cfe9cdbb09aee74b1d6b"
+    },
+    {
+      "face": "aoi",
+      "settings": {
+        "style": "volume",
+        "upper": {
+          "length": 1.2,
+          "thickness": 0.85,
+          "density": 1.3,
+          "curl": 1.5
+        },
+        "lower": {
+          "length": 0.75,
+          "thickness": 0.7,
+          "density": 0.6,
+          "curl": 0.5
+        }
+      },
+      "sha256": "0a0516bb0b7600c10bde41b0042e6bf7a350773e228ce5529898880b24af2103"
+    },
+    {
+      "face": "lani",
+      "settings": {
+        "style": "natural",
+        "upper": {
+          "length": 1.2,
+          "thickness": 0.85,
+          "density": 1.3,
+          "curl": 1.5
+        },
+        "lower": {
+          "length": 0.75,
+          "thickness": 0.7,
+          "density": 0.6,
+          "curl": 0.5
+        }
+      },
+      "sha256": "3177dfb442b8ba4e7de43ebfc74eeaaec84e7d448455048220cc2fb126bca009"
+    },
+    {
+      "face": "lani",
+      "settings": {
+        "style": "short",
+        "upper": {
+          "length": 1.2,
+          "thickness": 0.85,
+          "density": 1.3,
+          "curl": 1.5
+        },
+        "lower": {
+          "length": 0.75,
+          "thickness": 0.7,
+          "density": 0.6,
+          "curl": 0.5
+        }
+      },
+      "sha256": "816296ee5a40a87c479ac8c87dfa76a0c74fa75fd44ae01e874924e9f8162d3e"
+    },
+    {
+      "face": "lani",
+      "settings": {
+        "style": "full",
+        "upper": {
+          "length": 1.2,
+          "thickness": 0.85,
+          "density": 1.3,
+          "curl": 1.5
+        },
+        "lower": {
+          "length": 0.75,
+          "thickness": 0.7,
+          "density": 0.6,
+          "curl": 0.5
+        }
+      },
+      "sha256": "20b4ac4bffdf7eea8f58994a7f6ff3db54cf1933780a88d2930ccebae91b0619"
+    },
+    {
+      "face": "lani",
+      "settings": {
+        "style": "wispy",
+        "upper": {
+          "length": 1.2,
+          "thickness": 0.85,
+          "density": 1.3,
+          "curl": 1.5
+        },
+        "lower": {
+          "length": 0.75,
+          "thickness": 0.7,
+          "density": 0.6,
+          "curl": 0.5
+        }
+      },
+      "sha256": "a5e3821a9e848aabdd061b3eeaa80c9f1811f20de32a091efb2c71ba837ae7a2"
+    },
+    {
+      "face": "lani",
+      "settings": {
+        "style": "cat-eye",
+        "upper": {
+          "length": 1.2,
+          "thickness": 0.85,
+          "density": 1.3,
+          "curl": 1.5
+        },
+        "lower": {
+          "length": 0.75,
+          "thickness": 0.7,
+          "density": 0.6,
+          "curl": 0.5
+        }
+      },
+      "sha256": "8c2c41684b2f1a38173578e9278aec7ca15741e461414106fd9b6e63cb96f5c1"
+    },
+    {
+      "face": "lani",
+      "settings": {
+        "style": "volume",
+        "upper": {
+          "length": 1.2,
+          "thickness": 0.85,
+          "density": 1.3,
+          "curl": 1.5
+        },
+        "lower": {
+          "length": 0.75,
+          "thickness": 0.7,
+          "density": 0.6,
+          "curl": 0.5
+        }
+      },
+      "sha256": "d2b4a988f4650659cef21dceb9dd098bda0828a8551964c5d08097d13f4943be"
+    },
+    {
+      "face": "zuri",
+      "settings": {
+        "style": "natural",
+        "upper": {
+          "length": 1.2,
+          "thickness": 0.85,
+          "density": 1.3,
+          "curl": 1.5
+        },
+        "lower": {
+          "length": 0.75,
+          "thickness": 0.7,
+          "density": 0.6,
+          "curl": 0.5
+        }
+      },
+      "sha256": "a06e9e9e4947c2a1ea289a7678812c36eb919e8988f5a903909d8855d12697f7"
+    },
+    {
+      "face": "zuri",
+      "settings": {
+        "style": "short",
+        "upper": {
+          "length": 1.2,
+          "thickness": 0.85,
+          "density": 1.3,
+          "curl": 1.5
+        },
+        "lower": {
+          "length": 0.75,
+          "thickness": 0.7,
+          "density": 0.6,
+          "curl": 0.5
+        }
+      },
+      "sha256": "ccac3e4679f366e20ce23c1fac4ff2ef72ee2af8146ca9173eaead4ec079e358"
+    },
+    {
+      "face": "zuri",
+      "settings": {
+        "style": "full",
+        "upper": {
+          "length": 1.2,
+          "thickness": 0.85,
+          "density": 1.3,
+          "curl": 1.5
+        },
+        "lower": {
+          "length": 0.75,
+          "thickness": 0.7,
+          "density": 0.6,
+          "curl": 0.5
+        }
+      },
+      "sha256": "2272225540b4b0ece82abee2690d2d0b8d6fa517fde2bd7e4f071fc2be8dac58"
+    },
+    {
+      "face": "zuri",
+      "settings": {
+        "style": "wispy",
+        "upper": {
+          "length": 1.2,
+          "thickness": 0.85,
+          "density": 1.3,
+          "curl": 1.5
+        },
+        "lower": {
+          "length": 0.75,
+          "thickness": 0.7,
+          "density": 0.6,
+          "curl": 0.5
+        }
+      },
+      "sha256": "7245f047e7a0b56608e3bf619273e999196b9bc4a90d56b4ff73c8886179d47e"
+    },
+    {
+      "face": "zuri",
+      "settings": {
+        "style": "cat-eye",
+        "upper": {
+          "length": 1.2,
+          "thickness": 0.85,
+          "density": 1.3,
+          "curl": 1.5
+        },
+        "lower": {
+          "length": 0.75,
+          "thickness": 0.7,
+          "density": 0.6,
+          "curl": 0.5
+        }
+      },
+      "sha256": "2688b5d0ff15508c0736e4526d40870a58fda35ddd5f60c4f5d7898246ff1921"
+    },
+    {
+      "face": "zuri",
+      "settings": {
+        "style": "volume",
+        "upper": {
+          "length": 1.2,
+          "thickness": 0.85,
+          "density": 1.3,
+          "curl": 1.5
+        },
+        "lower": {
+          "length": 0.75,
+          "thickness": 0.7,
+          "density": 0.6,
+          "curl": 0.5
+        }
+      },
+      "sha256": "582129c9faf1a76b2e740358c07e6ba4d1c27c6b9a0f6485b3734db09e90c66b"
+    },
+    {
+      "face": "aera",
+      "settings": {
+        "style": "natural",
+        "upper": {
+          "length": 1.2,
+          "thickness": 0.85,
+          "density": 1.3,
+          "curl": 1.5
+        },
+        "lower": {
+          "length": 0.75,
+          "thickness": 0.7,
+          "density": 0.6,
+          "curl": 0.5
+        }
+      },
+      "sha256": "8b3e4bc70ce17b00d611075928d1ce5d2eb74ce45b29e9db6ba192509703ee2d"
+    },
+    {
+      "face": "aera",
+      "settings": {
+        "style": "short",
+        "upper": {
+          "length": 1.2,
+          "thickness": 0.85,
+          "density": 1.3,
+          "curl": 1.5
+        },
+        "lower": {
+          "length": 0.75,
+          "thickness": 0.7,
+          "density": 0.6,
+          "curl": 0.5
+        }
+      },
+      "sha256": "7d8f8cd9531ee5f122fb0c4dbaaf2c839b5ded35326094cf0bb18efc73883049"
+    },
+    {
+      "face": "aera",
+      "settings": {
+        "style": "full",
+        "upper": {
+          "length": 1.2,
+          "thickness": 0.85,
+          "density": 1.3,
+          "curl": 1.5
+        },
+        "lower": {
+          "length": 0.75,
+          "thickness": 0.7,
+          "density": 0.6,
+          "curl": 0.5
+        }
+      },
+      "sha256": "e33d68113b36970d69329e5a38099454c89025e3b062cc87572fc67bd620fe13"
+    },
+    {
+      "face": "aera",
+      "settings": {
+        "style": "wispy",
+        "upper": {
+          "length": 1.2,
+          "thickness": 0.85,
+          "density": 1.3,
+          "curl": 1.5
+        },
+        "lower": {
+          "length": 0.75,
+          "thickness": 0.7,
+          "density": 0.6,
+          "curl": 0.5
+        }
+      },
+      "sha256": "2f826c064221a9a097838a96758eafe363b1961b35c6d9fb01e08403cce2f83d"
+    },
+    {
+      "face": "aera",
+      "settings": {
+        "style": "cat-eye",
+        "upper": {
+          "length": 1.2,
+          "thickness": 0.85,
+          "density": 1.3,
+          "curl": 1.5
+        },
+        "lower": {
+          "length": 0.75,
+          "thickness": 0.7,
+          "density": 0.6,
+          "curl": 0.5
+        }
+      },
+      "sha256": "7ae0a90a476928ae04500052f23baee62cba22bd485444bc760d7706c0a6f0d0"
+    },
+    {
+      "face": "aera",
+      "settings": {
+        "style": "volume",
+        "upper": {
+          "length": 1.2,
+          "thickness": 0.85,
+          "density": 1.3,
+          "curl": 1.5
+        },
+        "lower": {
+          "length": 0.75,
+          "thickness": 0.7,
+          "density": 0.6,
+          "curl": 0.5
+        }
+      },
+      "sha256": "f2921836f3b1a10f4019c7de424eb198be3dcf02416f72ff484e81a1a4d02538"
+    },
+    {
+      "face": "asha",
+      "settings": {
+        "style": "natural",
+        "upper": {
+          "length": 1.2,
+          "thickness": 0.85,
+          "density": 1.3,
+          "curl": 1.5
+        },
+        "lower": {
+          "length": 0.75,
+          "thickness": 0.7,
+          "density": 0.6,
+          "curl": 0.5
+        }
+      },
+      "sha256": "065182631e4eefaf299659a2cd30fef9d6614cf50a3cc2fbeb1be37108bbd63f"
+    },
+    {
+      "face": "asha",
+      "settings": {
+        "style": "short",
+        "upper": {
+          "length": 1.2,
+          "thickness": 0.85,
+          "density": 1.3,
+          "curl": 1.5
+        },
+        "lower": {
+          "length": 0.75,
+          "thickness": 0.7,
+          "density": 0.6,
+          "curl": 0.5
+        }
+      },
+      "sha256": "4ee3633decd95b64d638e2d4b5449b9c3a792eb09f23fcf4582912134a81f0ee"
+    },
+    {
+      "face": "asha",
+      "settings": {
+        "style": "full",
+        "upper": {
+          "length": 1.2,
+          "thickness": 0.85,
+          "density": 1.3,
+          "curl": 1.5
+        },
+        "lower": {
+          "length": 0.75,
+          "thickness": 0.7,
+          "density": 0.6,
+          "curl": 0.5
+        }
+      },
+      "sha256": "39af155b47d2f19f8aec91efac206cdaef262488360f50d662717ddd71d41f1e"
+    },
+    {
+      "face": "asha",
+      "settings": {
+        "style": "wispy",
+        "upper": {
+          "length": 1.2,
+          "thickness": 0.85,
+          "density": 1.3,
+          "curl": 1.5
+        },
+        "lower": {
+          "length": 0.75,
+          "thickness": 0.7,
+          "density": 0.6,
+          "curl": 0.5
+        }
+      },
+      "sha256": "a7d4b54ca8cc2cd2d7f48ca83d9bba1813c792bc563bc1a8fabcc584544eb3c9"
+    },
+    {
+      "face": "asha",
+      "settings": {
+        "style": "cat-eye",
+        "upper": {
+          "length": 1.2,
+          "thickness": 0.85,
+          "density": 1.3,
+          "curl": 1.5
+        },
+        "lower": {
+          "length": 0.75,
+          "thickness": 0.7,
+          "density": 0.6,
+          "curl": 0.5
+        }
+      },
+      "sha256": "9da141e87916acc1536828cbec06e08a5fe5247657bb480c7c3582bab3ac8c3d"
+    },
+    {
+      "face": "asha",
+      "settings": {
+        "style": "volume",
+        "upper": {
+          "length": 1.2,
+          "thickness": 0.85,
+          "density": 1.3,
+          "curl": 1.5
+        },
+        "lower": {
+          "length": 0.75,
+          "thickness": 0.7,
+          "density": 0.6,
+          "curl": 0.5
+        }
+      },
+      "sha256": "4233bb9887d808dd56f08e73b92f480c1f01eb57b8b66a6724f1e79574a6a37a"
+    },
+    {
+      "face": "ada",
+      "settings": {
+        "style": "natural",
+        "upper": {
+          "length": 1.2,
+          "thickness": 0.85,
+          "density": 1.3,
+          "curl": 1.5
+        },
+        "lower": {
+          "length": 0.75,
+          "thickness": 0.7,
+          "density": 0.6,
+          "curl": 0.5
+        }
+      },
+      "sha256": "4b9065b66f08f0c8f09e3c679f8237a111325306492334e2516033ab170593db"
+    },
+    {
+      "face": "ada",
+      "settings": {
+        "style": "short",
+        "upper": {
+          "length": 1.2,
+          "thickness": 0.85,
+          "density": 1.3,
+          "curl": 1.5
+        },
+        "lower": {
+          "length": 0.75,
+          "thickness": 0.7,
+          "density": 0.6,
+          "curl": 0.5
+        }
+      },
+      "sha256": "5707dc357fc7c37973de60088c57eceb0dfaf42c7213f21cadee15251c7d27c3"
+    },
+    {
+      "face": "ada",
+      "settings": {
+        "style": "full",
+        "upper": {
+          "length": 1.2,
+          "thickness": 0.85,
+          "density": 1.3,
+          "curl": 1.5
+        },
+        "lower": {
+          "length": 0.75,
+          "thickness": 0.7,
+          "density": 0.6,
+          "curl": 0.5
+        }
+      },
+      "sha256": "7013c7494f110afad136de906bf00ac61dc7b4bf4f5199fbe62a5032a48ec386"
+    },
+    {
+      "face": "ada",
+      "settings": {
+        "style": "wispy",
+        "upper": {
+          "length": 1.2,
+          "thickness": 0.85,
+          "density": 1.3,
+          "curl": 1.5
+        },
+        "lower": {
+          "length": 0.75,
+          "thickness": 0.7,
+          "density": 0.6,
+          "curl": 0.5
+        }
+      },
+      "sha256": "d9953008ab11b0fd3681a9fd31a317036780a4048df02dadbba29a373e1b2be1"
+    },
+    {
+      "face": "ada",
+      "settings": {
+        "style": "cat-eye",
+        "upper": {
+          "length": 1.2,
+          "thickness": 0.85,
+          "density": 1.3,
+          "curl": 1.5
+        },
+        "lower": {
+          "length": 0.75,
+          "thickness": 0.7,
+          "density": 0.6,
+          "curl": 0.5
+        }
+      },
+      "sha256": "40bf4398544affec7cf33512cadd1dbd3a934a8edc426fa78be4e6cf25f0fe59"
+    },
+    {
+      "face": "ada",
+      "settings": {
+        "style": "volume",
+        "upper": {
+          "length": 1.2,
+          "thickness": 0.85,
+          "density": 1.3,
+          "curl": 1.5
+        },
+        "lower": {
+          "length": 0.75,
+          "thickness": 0.7,
+          "density": 0.6,
+          "curl": 0.5
+        }
+      },
+      "sha256": "607b8b9a49f0a81ce56db01f611bb004bb9fe631554e4728d84664fb7ac5bdb0"
+    },
+    {
+      "face": "tuya",
+      "settings": {
+        "style": "natural",
+        "upper": {
+          "length": 1.2,
+          "thickness": 0.85,
+          "density": 1.3,
+          "curl": 1.5
+        },
+        "lower": {
+          "length": 0.75,
+          "thickness": 0.7,
+          "density": 0.6,
+          "curl": 0.5
+        }
+      },
+      "sha256": "def37a33c0ecd7ef6a3c97f96423ed421b8fc0698aa50b0feee4fdb22b74b446"
+    },
+    {
+      "face": "tuya",
+      "settings": {
+        "style": "short",
+        "upper": {
+          "length": 1.2,
+          "thickness": 0.85,
+          "density": 1.3,
+          "curl": 1.5
+        },
+        "lower": {
+          "length": 0.75,
+          "thickness": 0.7,
+          "density": 0.6,
+          "curl": 0.5
+        }
+      },
+      "sha256": "af2da2a923abaf0a281fd188c418ba8af9569d94603fe7f699bfad108c2852c9"
+    },
+    {
+      "face": "tuya",
+      "settings": {
+        "style": "full",
+        "upper": {
+          "length": 1.2,
+          "thickness": 0.85,
+          "density": 1.3,
+          "curl": 1.5
+        },
+        "lower": {
+          "length": 0.75,
+          "thickness": 0.7,
+          "density": 0.6,
+          "curl": 0.5
+        }
+      },
+      "sha256": "f7d38bc6bb63ff317acddcb836a52e2ff76edeaa8b3159d7219d65b19b227557"
+    },
+    {
+      "face": "tuya",
+      "settings": {
+        "style": "wispy",
+        "upper": {
+          "length": 1.2,
+          "thickness": 0.85,
+          "density": 1.3,
+          "curl": 1.5
+        },
+        "lower": {
+          "length": 0.75,
+          "thickness": 0.7,
+          "density": 0.6,
+          "curl": 0.5
+        }
+      },
+      "sha256": "f51ee4ae6ff09fa3d75d46100a9a393fc161840ac1d15d8a87ce0b165c3a375f"
+    },
+    {
+      "face": "tuya",
+      "settings": {
+        "style": "cat-eye",
+        "upper": {
+          "length": 1.2,
+          "thickness": 0.85,
+          "density": 1.3,
+          "curl": 1.5
+        },
+        "lower": {
+          "length": 0.75,
+          "thickness": 0.7,
+          "density": 0.6,
+          "curl": 0.5
+        }
+      },
+      "sha256": "3741fb9da2b5c04fdbfec6842469559fbf3c77ebedbe99af09d6f8d47744f491"
+    },
+    {
+      "face": "tuya",
+      "settings": {
+        "style": "volume",
+        "upper": {
+          "length": 1.2,
+          "thickness": 0.85,
+          "density": 1.3,
+          "curl": 1.5
+        },
+        "lower": {
+          "length": 0.75,
+          "thickness": 0.7,
+          "density": 0.6,
+          "curl": 0.5
+        }
+      },
+      "sha256": "89e855c5641d1e94e0788d7a9098cf6ddd5b2c12ec0390ceef7abe23443b77cc"
+    }
+  ]
+}

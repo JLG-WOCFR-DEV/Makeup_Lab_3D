@@ -1,0 +1,23 @@
+{
+  "completed_at": "2026-11-02T20:51:35.127126+00:00",
+  "saved": true,
+  "source": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Ada/fbx-20261102_205038/Ada_Head.fbx",
+  "source_sha256": "d0a1a960c6e468bcffdf6dbb69df0a90ca1c3a5ea3d808e6d8cabe40d7c2c07d",
+  "glb": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Ada/eye-details-20261102_205134/Ada_eye_details.glb",
+  "sha256": "5df8862d8352a1baaaf8da385821a876840ebd3bd81b6beeb45ecd3624a390ba",
+  "bytes": 48128,
+  "published": "/Volumes/Dev/Code/Makeup_Lab_3D/apps/web-studio/public/assets/avatars/ada/eye-details.5df8862d8352.glb",
+  "surfaces": {
+    "eyeShell": {
+      "section": 5,
+      "triangles": 980,
+      "vertices": 560
+    },
+    "tearLine": {
+      "section": 7,
+      "triangles": 386,
+      "vertices": 276
+    }
+  },
+  "unreal_materials_exported": false
+}

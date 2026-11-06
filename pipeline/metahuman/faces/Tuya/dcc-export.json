@@ -1,0 +1,219 @@
+{
+  "started_at": "2026-11-02T21:22:08.357132+00:00",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "character": "/Game/Characters/MetaHumans/Tuya.Tuya",
+  "character_sha256": "5f6dc80bc35eefe9e08d7b8712b51451c2c15d16537d958360b6b6a7dcfd53b7",
+  "output": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Tuya/dcc-20261102_212208",
+  "bake_makeup": false,
+  "cloud_requested": false,
+  "saved": true,
+  "stage": "exported",
+  "updated_at": "2026-11-02T21:22:40.372890+00:00",
+  "rig_prerequisite_verified": true,
+  "manifest": {
+    "metaHumanName": "Tuya",
+    "exportPluginVersion": "1.0.0",
+    "exportEngineVersion": "5.8.4-58902052+++UE5+Release-5.8",
+    "exportedAt": "2026.11.02-22.22.40",
+    "dna": {
+      "head": "head.dna",
+      "body": "body.dna"
+    },
+    "thumbnail": "Tuya.png",
+    "folders": {
+      "maps": "Maps",
+      "masks": "Masks"
+    },
+    "files": {
+      "maps": [
+        "Body_Basecolor.png",
+        "Body_Normal.png",
+        "Body_SRMF.png",
+        "Eyelashes_Color.png",
+        "Eyes_Color.png",
+        "Eyes_Normal.png",
+        "Head_Basecolor.png",
+        "Head_Basecolor_Animated_CM1.png",
+        "Head_Basecolor_Animated_CM2.png",
+        "Head_Basecolor_Animated_CM3.png",
+        "Head_Normal.png",
+        "Head_Normal_Animated_WM1.png",
+        "Head_Normal_Animated_WM2.png",
+        "Head_Normal_Animated_WM3.png",
+        "Head_SRMF.png",
+        "Teeth_Color.png",
+        "Teeth_Normal.png"
+      ],
+      "masks": [
+        "head_wm2_msk_01.tga",
+        "head_wm2_msk_02.tga",
+        "head_wm2_msk_03.tga",
+        "head_wm1_msk_04.tga",
+        "head_wm1_msk_01.tga",
+        "head_wm1_msk_03.tga",
+        "head_wm13_msk_01.tga",
+        "head_wm1_msk_02.tga",
+        "head_wm3_msk_01.tga",
+        "head_wm3_msk_02.tga"
+      ]
+    }
+  },
+  "files": [
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Tuya/dcc-20261102_212208/Tuya/head.dna",
+      "bytes": 11274873,
+      "sha256": "e0997255b664df9ddb8a8c9e014115ef8a918b8253e078f48e8e793e4ed7b6f8"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Tuya/dcc-20261102_212208/Tuya/Tuya.png",
+      "bytes": 648740,
+      "sha256": "5ada15798a1e490a537870a3504b0baf468eefd63f2fd6f03903c003d4cc9569"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Tuya/dcc-20261102_212208/Tuya/ExportManifest.json",
+      "bytes": 1076,
+      "sha256": "cc11369abc1f00bb4081635d4b888faaea7eb3403b217f799bed045e1f89cb26"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Tuya/dcc-20261102_212208/Tuya/body.dna",
+      "bytes": 4624603,
+      "sha256": "d4468c96af9061cb7114fceb22657dff1b66f92f9fb9c228edcb5c7dfccb28b3"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Tuya/dcc-20261102_212208/Tuya/Maps/Head_Basecolor.png",
+      "bytes": 3692664,
+      "sha256": "3bfdf4c9dc7d4111a7dc773d92ef5f8b8536cfc6338813e8cb39abc85b19e922"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Tuya/dcc-20261102_212208/Tuya/Maps/Head_Basecolor_Animated_CM1.png",
+      "bytes": 5066361,
+      "sha256": "b812f6c4d2a12fcb0e4dc338d54b25473dc107a9c24efa84fca485782e7b8db7"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Tuya/dcc-20261102_212208/Tuya/Maps/Head_Basecolor_Animated_CM2.png",
+      "bytes": 5105008,
+      "sha256": "26279b7bf88dc5ed5fb30cc3885b93a4cc7cba8ce8aa3c197cdde987264ee604"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Tuya/dcc-20261102_212208/Tuya/Maps/Head_Basecolor_Animated_CM3.png",
+      "bytes": 4356914,
+      "sha256": "8c808ce492acd346e44525ee8bf7bfc14b42416e74e9683e2838c3cbb68c4661"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Tuya/dcc-20261102_212208/Tuya/Maps/Teeth_Color.png",
+      "bytes": 1108419,
+      "sha256": "03defb608807cdd6f46ba55a88e3fba49a9f71201c6df36a69094257a014299f"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Tuya/dcc-20261102_212208/Tuya/Maps/Eyes_Normal.png",
+      "bytes": 5745486,
+      "sha256": "6cce7eba8733b613022557833b1eef351669af0e44c043731629213eef1508e5"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Tuya/dcc-20261102_212208/Tuya/Maps/Head_Normal_Animated_WM1.png",
+      "bytes": 7616050,
+      "sha256": "e513cae8ed38394f02c4e9931e9f12e4c472abad847a6e15ce876e1cfa5e74e3"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Tuya/dcc-20261102_212208/Tuya/Maps/Body_Basecolor.png",
+      "bytes": 2731780,
+      "sha256": "2afae109036bceabc955fc5f188d719bb1bda4aad43fcaddbb5543293b223bdb"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Tuya/dcc-20261102_212208/Tuya/Maps/Head_Normal_Animated_WM2.png",
+      "bytes": 7590846,
+      "sha256": "f416bdee7a47c443ba4d49763683d9d5d3adfd50f16b74855d82dbc3bbcfd043"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Tuya/dcc-20261102_212208/Tuya/Maps/Body_Normal.png",
+      "bytes": 7137623,
+      "sha256": "87ca15c66e7eda850e8d162b363faef270648efdc8a35cdb7f324b6aebe589c9"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Tuya/dcc-20261102_212208/Tuya/Maps/Head_Normal_Animated_WM3.png",
+      "bytes": 7515188,
+      "sha256": "ae27213a443c4f7872d2dc6a4a9f07a8c8ba871061de7d63de127bd1b3fc13a1"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Tuya/dcc-20261102_212208/Tuya/Maps/Eyelashes_Color.png",
+      "bytes": 542118,
+      "sha256": "4f9a3c427794b55f3c2787ab4a832acbb274f1cc5ebec78e191bf664276adebd"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Tuya/dcc-20261102_212208/Tuya/Maps/Head_SRMF.png",
+      "bytes": 9911126,
+      "sha256": "8a93dad90c41a3bc0e73b860908296bc013b912ebd3e701df033da74121bad91"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Tuya/dcc-20261102_212208/Tuya/Maps/Teeth_Normal.png",
+      "bytes": 6640733,
+      "sha256": "018d6e410363b3389b46418e752d7983a83ce2ccbbf7175ffaef2af3f0469045"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Tuya/dcc-20261102_212208/Tuya/Maps/Head_Normal.png",
+      "bytes": 7542211,
+      "sha256": "7e7fcd293e2b2bba43526bc5c10f094fa10f8029f98632a61184bfdaa78c8629"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Tuya/dcc-20261102_212208/Tuya/Maps/Eyes_Color.png",
+      "bytes": 2746528,
+      "sha256": "5ff1306b55bf121cb1ee5571beef670682436d4a9448dfbd4e7176feda44f2c9"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Tuya/dcc-20261102_212208/Tuya/Maps/Body_SRMF.png",
+      "bytes": 73381,
+      "sha256": "943844edf49ea97c364764966d80b019f4c9a4741b4aa1fc2bb7e57b8f8c7281"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Tuya/dcc-20261102_212208/Tuya/Masks/head_wm2_msk_01.tga",
+      "bytes": 28835,
+      "sha256": "f193f192007f6ebdd948aabaf5a8a4a72d4bb582a2136699bdeb537d7749352b"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Tuya/dcc-20261102_212208/Tuya/Masks/head_wm2_msk_02.tga",
+      "bytes": 76658,
+      "sha256": "0bfe847cc026a5320cac4e0cc1b7a0e8eb3a2e66f045fc144d596573bceaa512"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Tuya/dcc-20261102_212208/Tuya/Masks/head_wm2_msk_03.tga",
+      "bytes": 21105,
+      "sha256": "5cbd801fcce1f1607d4cced06f1048b5fa69619c746419e47af3d046237ae854"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Tuya/dcc-20261102_212208/Tuya/Masks/head_wm1_msk_04.tga",
+      "bytes": 12622,
+      "sha256": "c0dff7a5c3ad91e307d06663d4e986b97ea359da70f8606cfd7305a14a39e593"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Tuya/dcc-20261102_212208/Tuya/Masks/head_wm1_msk_01.tga",
+      "bytes": 26044,
+      "sha256": "d14a7fda7619bc394ae61b7c2474746ec37852bfa874d077d4a0ff52c59cb5e8"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Tuya/dcc-20261102_212208/Tuya/Masks/head_wm1_msk_03.tga",
+      "bytes": 80264,
+      "sha256": "27afc81aec9b4f11112b49d83e4d2951ff47c1ebadc466c8144eeb62cd6dba8a"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Tuya/dcc-20261102_212208/Tuya/Masks/head_wm13_msk_01.tga",
+      "bytes": 7669,
+      "sha256": "2e6cd7276725307a0b44e1481f372fd1b26c30d2a06db8570fabbf2b316f847a"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Tuya/dcc-20261102_212208/Tuya/Masks/head_wm1_msk_02.tga",
+      "bytes": 42023,
+      "sha256": "fcfee888c589fc5236c47674cab85abcbcc38391ebd558d3d959d00d06a5da42"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Tuya/dcc-20261102_212208/Tuya/Masks/head_wm3_msk_01.tga",
+      "bytes": 24465,
+      "sha256": "65e2d7b0ff9100bcbdeeed3bd1f261cc8cbf38e597d8aa0eca38f80fd01e9617"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Tuya/dcc-20261102_212208/Tuya/Masks/head_wm3_msk_02.tga",
+      "bytes": 47759,
+      "sha256": "6ec806ec176389d619a979f7e220d851a10c2279ef7668b2daea4d01d08b0763"
+    }
+  ],
+  "completed_at": "2026-11-02T21:22:40.372861+00:00"
+}

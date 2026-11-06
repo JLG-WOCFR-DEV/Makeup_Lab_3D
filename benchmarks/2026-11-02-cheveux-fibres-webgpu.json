@@ -1,0 +1,156 @@
+{
+  "passed": true,
+  "checkedAt": "2026-11-02T20:27:14.545Z",
+  "backend": "WebGPU",
+  "adapter": "apple · metal-3",
+  "paintingBackend": "WebGPU compute",
+  "model": "hair-fibres-v1",
+  "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36",
+  "sheets": [
+    "hair-fibres-webgpu-bob-softbox-front.png",
+    "hair-fibres-webgpu-bob-softbox-right.png",
+    "hair-fibres-webgpu-bob-evening-front.png",
+    "hair-fibres-webgpu-bob-evening-right.png",
+    "hair-fibres-webgpu-coils-softbox-front.png",
+    "hair-fibres-webgpu-coils-softbox-right.png",
+    "hair-fibres-webgpu-coils-evening-front.png",
+    "hair-fibres-webgpu-coils-evening-right.png",
+    "hair-fibres-webgpu-bun-softbox-front.png",
+    "hair-fibres-webgpu-bun-softbox-right.png",
+    "hair-fibres-webgpu-bun-evening-front.png",
+    "hair-fibres-webgpu-bun-evening-right.png",
+    "hair-fibres-webgpu-aoi.png"
+  ],
+  "measurements": [
+    {
+      "style": "bob",
+      "lighting": "softbox",
+      "view": "front",
+      "changed": 27832,
+      "count": 1200,
+      "hairline": 430,
+      "triangles": 211213
+    },
+    {
+      "style": "bob",
+      "lighting": "softbox",
+      "view": "right",
+      "changed": 31389,
+      "count": 1200,
+      "hairline": 430,
+      "triangles": 211213
+    },
+    {
+      "style": "bob",
+      "lighting": "evening",
+      "view": "front",
+      "changed": 24982,
+      "count": 1200,
+      "hairline": 430,
+      "triangles": 211213
+    },
+    {
+      "style": "bob",
+      "lighting": "evening",
+      "view": "right",
+      "changed": 28676,
+      "count": 1200,
+      "hairline": 430,
+      "triangles": 211213
+    },
+    {
+      "style": "coils",
+      "lighting": "softbox",
+      "view": "front",
+      "changed": 7012,
+      "count": 1200,
+      "hairline": 389,
+      "triangles": 204708
+    },
+    {
+      "style": "coils",
+      "lighting": "softbox",
+      "view": "right",
+      "changed": 10316,
+      "count": 1200,
+      "hairline": 389,
+      "triangles": 204708
+    },
+    {
+      "style": "coils",
+      "lighting": "evening",
+      "view": "front",
+      "changed": 6875,
+      "count": 1200,
+      "hairline": 389,
+      "triangles": 204708
+    },
+    {
+      "style": "coils",
+      "lighting": "evening",
+      "view": "right",
+      "changed": 10319,
+      "count": 1200,
+      "hairline": 389,
+      "triangles": 204708
+    },
+    {
+      "style": "bun",
+      "lighting": "softbox",
+      "view": "front",
+      "changed": 54703,
+      "count": 1199,
+      "hairline": 296,
+      "triangles": 202604
+    },
+    {
+      "style": "bun",
+      "lighting": "softbox",
+      "view": "right",
+      "changed": 74614,
+      "count": 1199,
+      "hairline": 296,
+      "triangles": 202604
+    },
+    {
+      "style": "bun",
+      "lighting": "evening",
+      "view": "front",
+      "changed": 49857,
+      "count": 1199,
+      "hairline": 296,
+      "triangles": 202604
+    },
+    {
+      "style": "bun",
+      "lighting": "evening",
+      "view": "right",
+      "changed": 74213,
+      "count": 1199,
+      "hairline": 296,
+      "triangles": 202604
+    }
+  ],
+  "pauses": [
+    {
+      "style": "bob",
+      "paused": 0,
+      "restored": 0,
+      "moved": 96235
+    },
+    {
+      "style": "coils",
+      "paused": 0,
+      "restored": 0,
+      "moved": 66032
+    },
+    {
+      "style": "bun",
+      "paused": 0,
+      "restored": 0,
+      "moved": 103232
+    }
+  ],
+  "unchangedLookAndFields": true,
+  "gpuErrors": []
+}

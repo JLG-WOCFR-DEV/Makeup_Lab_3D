@@ -1,0 +1,489 @@
+{
+  "passed": true,
+  "checkedAt": "2026-11-03T19:55:58.575Z",
+  "backend": "WebGL2",
+  "paintingBackend": "CPU reference",
+  "adapter": "Informations non exposées",
+  "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36",
+  "model": "hair-shading-v5",
+  "dpr": 1,
+  "lighting": "softbox",
+  "sheets": [
+    "hair-closeup-webgl-long-straight-lengths.png",
+    "hair-closeup-webgl-long-straight-macro.png",
+    "hair-closeup-webgl-long-bangs-lengths.png",
+    "hair-closeup-webgl-long-bangs-macro.png",
+    "hair-closeup-webgl-long-messy-lengths.png",
+    "hair-closeup-webgl-long-messy-macro.png",
+    "hair-closeup-webgl-long-afro-lengths.png",
+    "hair-closeup-webgl-long-afro-macro.png"
+  ],
+  "measurements": [
+    {
+      "style": "long-straight",
+      "view": "lengths",
+      "stats": [
+        {
+          "model": "hair-shading-v4",
+          "grain": 5.479189976302887,
+          "cameraShimmer": 5.388220405000887,
+          "motionShimmer": 3.9610584514048273,
+          "orbitShimmer": 3.7235852642215486,
+          "mean": 85.10771179351515,
+          "count": 4108,
+          "returnedChangedPixels": 4
+        },
+        {
+          "model": "hair-shading-v5",
+          "grain": 5.3930504731267295,
+          "cameraShimmer": 5.367636439066401,
+          "motionShimmer": 3.9284963654051324,
+          "orbitShimmer": 3.679078079317426,
+          "mean": 85.10416046178676,
+          "count": 4108,
+          "returnedChangedPixels": 0
+        }
+      ],
+      "ratios": {
+        "grain": 0.9842787887354326,
+        "cameraShimmer": 0.9961798210935504,
+        "motionShimmer": 0.9917794482461761,
+        "orbitShimmer": 0.9880472228387586
+      }
+    },
+    {
+      "style": "long-straight",
+      "view": "macro",
+      "stats": [
+        {
+          "model": "hair-shading-v4",
+          "grain": 14.26687016182317,
+          "cameraShimmer": 11.099127129025689,
+          "motionShimmer": 1.067778307803063,
+          "orbitShimmer": 13.66737771755546,
+          "mean": 93.23556372019068,
+          "count": 4108,
+          "returnedChangedPixels": 0
+        },
+        {
+          "model": "hair-shading-v5",
+          "grain": 14.165842225012634,
+          "cameraShimmer": 11.154065966440651,
+          "motionShimmer": 1.0618577340988948,
+          "orbitShimmer": 13.805240961149726,
+          "mean": 93.27415144026794,
+          "count": 4108,
+          "returnedChangedPixels": 0
+        }
+      ],
+      "ratios": {
+        "grain": 0.9929187035653497,
+        "cameraShimmer": 1.0049498340523815,
+        "motionShimmer": 0.9944552406984652,
+        "orbitShimmer": 1.0100870296002125
+      }
+    },
+    {
+      "style": "long-bangs",
+      "view": "lengths",
+      "stats": [
+        {
+          "model": "hair-shading-v4",
+          "grain": 7.180084548723309,
+          "cameraShimmer": 7.6100908873945725,
+          "motionShimmer": 3.7757168468967954,
+          "orbitShimmer": 5.837247796247739,
+          "mean": 88.688539598847,
+          "count": 3595,
+          "returnedChangedPixels": 3
+        },
+        {
+          "model": "hair-shading-v5",
+          "grain": 7.02925318393339,
+          "cameraShimmer": 7.578342650309332,
+          "motionShimmer": 3.70737236591673,
+          "orbitShimmer": 5.783626278967275,
+          "mean": 88.67014202554722,
+          "count": 3595,
+          "returnedChangedPixels": 0
+        }
+      ],
+      "ratios": {
+        "grain": 0.9789930934982182,
+        "cameraShimmer": 0.995828139564295,
+        "motionShimmer": 0.9818989389958528,
+        "orbitShimmer": 0.990813904231557
+      }
+    },
+    {
+      "style": "long-bangs",
+      "view": "macro",
+      "stats": [
+        {
+          "model": "hair-shading-v4",
+          "grain": 13.573073778304103,
+          "cameraShimmer": 12.497327342313474,
+          "motionShimmer": 2.7980925831975743,
+          "orbitShimmer": 15.343448717367318,
+          "mean": 75.90545384807615,
+          "count": 3595,
+          "returnedChangedPixels": 0
+        },
+        {
+          "model": "hair-shading-v5",
+          "grain": 13.233104309711804,
+          "cameraShimmer": 12.189853346672777,
+          "motionShimmer": 2.7428195071423027,
+          "orbitShimmer": 15.139277870477386,
+          "mean": 76.09458321834144,
+          "count": 3595,
+          "returnedChangedPixels": 0
+        }
+      ],
+      "ratios": {
+        "grain": 0.9749526544874659,
+        "cameraShimmer": 0.975396819878467,
+        "motionShimmer": 0.9802461589773034,
+        "orbitShimmer": 0.9866932884092199
+      }
+    },
+    {
+      "style": "long-messy",
+      "view": "lengths",
+      "stats": [
+        {
+          "model": "hair-shading-v4",
+          "grain": 12.235729149448035,
+          "cameraShimmer": 11.694957543866757,
+          "motionShimmer": 8.543698510171474,
+          "orbitShimmer": 18.924465585092754,
+          "mean": 110.57556599730235,
+          "count": 4799,
+          "returnedChangedPixels": 0
+        },
+        {
+          "model": "hair-shading-v5",
+          "grain": 12.088264155052526,
+          "cameraShimmer": 11.335000081169412,
+          "motionShimmer": 8.180928054790687,
+          "orbitShimmer": 18.47162432142802,
+          "mean": 110.59967891127384,
+          "count": 4799,
+          "returnedChangedPixels": 0
+        }
+      ],
+      "ratios": {
+        "grain": 0.9879480010880952,
+        "cameraShimmer": 0.9692211398504718,
+        "motionShimmer": 0.9575394128258505,
+        "orbitShimmer": 0.9760711201260316
+      }
+    },
+    {
+      "style": "long-messy",
+      "view": "macro",
+      "stats": [
+        {
+          "model": "hair-shading-v4",
+          "grain": 18.259064559651385,
+          "cameraShimmer": 12.975011951763529,
+          "motionShimmer": 3.353002200605452,
+          "orbitShimmer": 19.862747003841484,
+          "mean": 116.20950210820399,
+          "count": 4799,
+          "returnedChangedPixels": 0
+        },
+        {
+          "model": "hair-shading-v5",
+          "grain": 18.209912674099733,
+          "cameraShimmer": 12.617779163276861,
+          "motionShimmer": 3.214514497421636,
+          "orbitShimmer": 19.666923729686474,
+          "mean": 116.58034949240661,
+          "count": 4799,
+          "returnedChangedPixels": 0
+        }
+      ],
+      "ratios": {
+        "grain": 0.9973080830405591,
+        "cameraShimmer": 0.9724676331848686,
+        "motionShimmer": 0.9586974016423822,
+        "orbitShimmer": 0.9901411786538318
+      }
+    },
+    {
+      "style": "long-afro",
+      "view": "lengths",
+      "stats": [
+        {
+          "model": "hair-shading-v4",
+          "grain": 6.181478597138257,
+          "cameraShimmer": 4.523241895695248,
+          "motionShimmer": 1.7665021878299052,
+          "orbitShimmer": 6.906046326574815,
+          "mean": 113.8200790589896,
+          "count": 4800,
+          "returnedChangedPixels": 0
+        },
+        {
+          "model": "hair-shading-v5",
+          "grain": 5.805153457684543,
+          "cameraShimmer": 4.208849065843525,
+          "motionShimmer": 1.628158155594039,
+          "orbitShimmer": 6.420141292606473,
+          "mean": 113.86926945916957,
+          "count": 4800,
+          "returnedChangedPixels": 0
+        }
+      ],
+      "ratios": {
+        "grain": 0.9391205302194308,
+        "cameraShimmer": 0.9304939162880214,
+        "motionShimmer": 0.9216847659804952,
+        "orbitShimmer": 0.9296406350333106
+      }
+    },
+    {
+      "style": "long-afro",
+      "view": "macro",
+      "stats": [
+        {
+          "model": "hair-shading-v4",
+          "grain": 5.312928460409785,
+          "cameraShimmer": 2.7640773406139707,
+          "motionShimmer": 0.8240543862342063,
+          "orbitShimmer": 2.236838484323731,
+          "mean": 93.48211117242019,
+          "count": 4800,
+          "returnedChangedPixels": 0
+        },
+        {
+          "model": "hair-shading-v5",
+          "grain": 4.966275275850131,
+          "cameraShimmer": 2.611769106178123,
+          "motionShimmer": 0.7867260642137519,
+          "orbitShimmer": 2.1400032183433475,
+          "mean": 93.38658005738678,
+          "count": 4800,
+          "returnedChangedPixels": 0
+        }
+      ],
+      "ratios": {
+        "grain": 0.9347528981158317,
+        "cameraShimmer": 0.9448972602184799,
+        "motionShimmer": 0.9547016281400567,
+        "orbitShimmer": 0.9567088698361429
+      }
+    }
+  ],
+  "zoomChecks": [
+    {
+      "model": "hair-shading-v4",
+      "transitionResidual": [
+        19.86822216116931,
+        28.002980539163616
+      ],
+      "maxJumpPerHeadPixel": 1800,
+      "first": 1199,
+      "last": 4108,
+      "buffersUnchanged": true,
+      "deepPassesDuringZoom": 4
+    },
+    {
+      "model": "hair-shading-v5",
+      "transitionResidual": [
+        21.514895809781407,
+        27.996756477933243
+      ],
+      "maxJumpPerHeadPixel": 63,
+      "first": 1199,
+      "last": 4108,
+      "buffersUnchanged": true,
+      "deepPassesDuringZoom": 0
+    }
+  ],
+  "costs": [
+    {
+      "style": "long-straight",
+      "model": "hair-shading-v4",
+      "state": "still",
+      "resolution": [
+        1920,
+        1080
+      ],
+      "medianMs": 45.59999996423721,
+      "p95Ms": 56.69999998807907,
+      "drawCalls": [
+        20,
+        28
+      ]
+    },
+    {
+      "style": "long-straight",
+      "model": "hair-shading-v5",
+      "state": "still",
+      "resolution": [
+        1920,
+        1080
+      ],
+      "medianMs": 47.799999952316284,
+      "p95Ms": 54.69999998807907,
+      "drawCalls": [
+        20,
+        28
+      ]
+    },
+    {
+      "style": "long-straight",
+      "model": "hair-shading-v4",
+      "state": "motion",
+      "resolution": [
+        1920,
+        1080
+      ],
+      "medianMs": 57.80000001192093,
+      "p95Ms": 64.80000001192093,
+      "drawCalls": [
+        28,
+        28
+      ]
+    },
+    {
+      "style": "long-straight",
+      "model": "hair-shading-v5",
+      "state": "motion",
+      "resolution": [
+        1920,
+        1080
+      ],
+      "medianMs": 55.19999998807907,
+      "p95Ms": 61.30000001192093,
+      "drawCalls": [
+        28,
+        28
+      ]
+    },
+    {
+      "style": "long-straight",
+      "model": "hair-shading-v4",
+      "state": "zoom",
+      "resolution": [
+        1920,
+        1080
+      ],
+      "medianMs": 24.69999998807907,
+      "p95Ms": 51.80000001192093,
+      "drawCalls": [
+        24,
+        32
+      ]
+    },
+    {
+      "style": "long-straight",
+      "model": "hair-shading-v5",
+      "state": "zoom",
+      "resolution": [
+        1920,
+        1080
+      ],
+      "medianMs": 20,
+      "p95Ms": 23.80000001192093,
+      "drawCalls": [
+        24,
+        24
+      ]
+    },
+    {
+      "style": "long-afro",
+      "model": "hair-shading-v4",
+      "state": "still",
+      "resolution": [
+        1920,
+        1080
+      ],
+      "medianMs": 40.80000001192093,
+      "p95Ms": 52.5,
+      "drawCalls": [
+        16,
+        20
+      ]
+    },
+    {
+      "style": "long-afro",
+      "model": "hair-shading-v5",
+      "state": "still",
+      "resolution": [
+        1920,
+        1080
+      ],
+      "medianMs": 34.39999997615814,
+      "p95Ms": 47,
+      "drawCalls": [
+        16,
+        20
+      ]
+    },
+    {
+      "style": "long-afro",
+      "model": "hair-shading-v4",
+      "state": "motion",
+      "resolution": [
+        1920,
+        1080
+      ],
+      "medianMs": 40.40000003576279,
+      "p95Ms": 58.5,
+      "drawCalls": [
+        20,
+        20
+      ]
+    },
+    {
+      "style": "long-afro",
+      "model": "hair-shading-v5",
+      "state": "motion",
+      "resolution": [
+        1920,
+        1080
+      ],
+      "medianMs": 36.299999952316284,
+      "p95Ms": 56.69999998807907,
+      "drawCalls": [
+        20,
+        20
+      ]
+    },
+    {
+      "style": "long-afro",
+      "model": "hair-shading-v4",
+      "state": "zoom",
+      "resolution": [
+        1920,
+        1080
+      ],
+      "medianMs": 18,
+      "p95Ms": 22.80000001192093,
+      "drawCalls": [
+        20,
+        24
+      ]
+    },
+    {
+      "style": "long-afro",
+      "model": "hair-shading-v5",
+      "state": "zoom",
+      "resolution": [
+        1920,
+        1080
+      ],
+      "medianMs": 17.69999998807907,
+      "p95Ms": 22.400000035762787,
+      "drawCalls": [
+        20,
+        20
+      ]
+    }
+  ],
+  "unchangedLookAndFields": true,
+  "gpuErrors": []
+}

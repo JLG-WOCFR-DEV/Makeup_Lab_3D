@@ -1,0 +1,1026 @@
+{
+  "energy-before": {
+    "passed": false,
+    "checkedAt": "2026-11-02T17:54:23.021Z",
+    "backend": "WebGPU",
+    "optics": {
+      "passed": false,
+      "reflected": [
+        0.0764373391866684,
+        0.0764373391866684,
+        0.0764373391866684
+      ],
+      "dark": [
+        0,
+        0,
+        0
+      ],
+      "maximumNormalReflectance": 0.04
+    },
+    "materials": [
+      {
+        "name": "MakeupNeutral_Head001_2",
+        "type": "MeshPhysicalNodeMaterial",
+        "surface": "eyes",
+        "emissive": "000000",
+        "hasEmissiveNode": false,
+        "roughness": 0.15,
+        "ior": 1.5,
+        "clearcoat": 0,
+        "receiveShadow": false
+      },
+      {
+        "name": "MakeupNeutral_Head001_3",
+        "type": "MeshPhysicalNodeMaterial",
+        "surface": "eyes",
+        "emissive": "000000",
+        "hasEmissiveNode": false,
+        "roughness": 0.15,
+        "ior": 1.5,
+        "clearcoat": 0,
+        "receiveShadow": false
+      },
+      {
+        "name": "MakeupNeutral_eyeShell",
+        "type": "MeshBasicNodeMaterial",
+        "surface": "eyeShell",
+        "hasEmissiveNode": false,
+        "receiveShadow": false
+      },
+      {
+        "name": "MakeupNeutral_tearLine",
+        "type": "MeshPhysicalNodeMaterial",
+        "surface": "tearLine",
+        "emissive": "000000",
+        "hasEmissiveNode": false,
+        "roughness": 0.08,
+        "ior": 1.336,
+        "clearcoat": 1,
+        "receiveShadow": false
+      }
+    ],
+    "zeroLight": {
+      "median": 0,
+      "p95": 0,
+      "maximum": 0,
+      "clippedFraction": 0
+    },
+    "unchangedLook": true,
+    "errors": [],
+    "shots": [
+      {
+        "label": "softbox",
+        "stats": {
+          "median": 0.17310605865116158,
+          "p95": 0.39555384891268286,
+          "maximum": 0.9822505503331171,
+          "clippedFraction": 0
+        }
+      },
+      {
+        "label": "office",
+        "stats": {
+          "median": 0.09956293393813909,
+          "p95": 0.18394318228945344,
+          "maximum": 0.4959148230599431,
+          "clippedFraction": 0
+        }
+      },
+      {
+        "label": "ringlight",
+        "stats": {
+          "median": 0.08672433492482845,
+          "p95": 0.18875754064203676,
+          "maximum": 0.9665431810896017,
+          "clippedFraction": 0
+        }
+      },
+      {
+        "label": "evening",
+        "stats": {
+          "median": 0.07045726089592343,
+          "p95": 0.19630053172892603,
+          "maximum": 0.9610227895575114,
+          "clippedFraction": 1.767533936651584e-05
+        }
+      },
+      {
+        "label": "ringlight-eyes-off",
+        "stats": {
+          "median": 0.12049409441314102,
+          "p95": 0.24241325532513558,
+          "maximum": 0.4533314444116021,
+          "clippedFraction": 0
+        }
+      },
+      {
+        "label": "ringlight-eyes-on",
+        "stats": {
+          "median": 0.12049409441314102,
+          "p95": 0.24241325532513558,
+          "maximum": 0.4533314444116021,
+          "clippedFraction": 0
+        }
+      },
+      {
+        "label": "evening-eyes-off",
+        "stats": {
+          "median": 0.08447107639597529,
+          "p95": 0.12132150225664512,
+          "maximum": 0.5539162100582808,
+          "clippedFraction": 0
+        }
+      },
+      {
+        "label": "evening-eyes-on",
+        "stats": {
+          "median": 0.08447107639597529,
+          "p95": 0.12132150225664512,
+          "maximum": 0.5539162100582808,
+          "clippedFraction": 0
+        }
+      },
+      {
+        "label": "office-eyes-off",
+        "stats": {
+          "median": 0.10556776822629761,
+          "p95": 0.16437693186718477,
+          "maximum": 0.4552385776359616,
+          "clippedFraction": 0
+        }
+      },
+      {
+        "label": "office-eyes-on",
+        "stats": {
+          "median": 0.10556776822629761,
+          "p95": 0.16437693186718477,
+          "maximum": 0.4552385776359616,
+          "clippedFraction": 0
+        }
+      },
+      {
+        "label": "zero-light",
+        "stats": {
+          "median": 0,
+          "p95": 0,
+          "maximum": 0,
+          "clippedFraction": 0
+        }
+      }
+    ]
+  },
+  "shadow-before": {
+    "passed": false,
+    "checkedAt": "2026-11-02T18:00:03.817Z",
+    "backend": "WebGPU",
+    "optics": {
+      "passed": true,
+      "reflected": [
+        0.02504279650747776,
+        0.02504279650747776,
+        0.02504279650747776
+      ],
+      "dark": [
+        0,
+        0,
+        0
+      ],
+      "maximumNormalReflectance": 0.04
+    },
+    "shadow": {
+      "unblocked": [
+        0.369359477124183,
+        0.27681045751633987
+      ],
+      "blocked": [
+        0.369359477124183,
+        0.27681045751633987
+      ],
+      "passed": false
+    },
+    "materials": [
+      {
+        "name": "MakeupNeutral_Head001_2",
+        "type": "MeshPhysicalNodeMaterial",
+        "surface": "eyes",
+        "emissive": "000000",
+        "hasEmissiveNode": false,
+        "roughness": 0.15,
+        "ior": 1.5,
+        "clearcoat": 0,
+        "receiveShadow": false
+      },
+      {
+        "name": "MakeupNeutral_Head001_3",
+        "type": "MeshPhysicalNodeMaterial",
+        "surface": "eyes",
+        "emissive": "000000",
+        "hasEmissiveNode": false,
+        "roughness": 0.15,
+        "ior": 1.5,
+        "clearcoat": 0,
+        "receiveShadow": false
+      },
+      {
+        "name": "MakeupNeutral_eyeShell",
+        "type": "MeshBasicNodeMaterial",
+        "surface": "eyeShell",
+        "hasEmissiveNode": false,
+        "receiveShadow": false
+      },
+      {
+        "name": "MakeupNeutral_tearLine",
+        "type": "MeshPhysicalNodeMaterial",
+        "surface": "tearLine",
+        "emissive": "000000",
+        "hasEmissiveNode": false,
+        "roughness": 0.08,
+        "ior": 1.336,
+        "clearcoat": 1,
+        "receiveShadow": false
+      }
+    ],
+    "zeroLight": {
+      "median": 0,
+      "p95": 0,
+      "maximum": 0,
+      "clippedFraction": 0
+    },
+    "unchangedLook": true,
+    "errors": [],
+    "shots": [
+      {
+        "label": "softbox",
+        "stats": {
+          "median": 0.17290137429231486,
+          "p95": 0.39495212977764416,
+          "maximum": 0.9535594780808019,
+          "clippedFraction": 0
+        }
+      },
+      {
+        "label": "office",
+        "stats": {
+          "median": 0.09932495099499047,
+          "p95": 0.18394318228945344,
+          "maximum": 0.4959148230599431,
+          "clippedFraction": 0
+        }
+      },
+      {
+        "label": "ringlight",
+        "stats": {
+          "median": 0.14809614713283256,
+          "p95": 0.2955944980804313,
+          "maximum": 0.9659240754696478,
+          "clippedFraction": 0
+        }
+      },
+      {
+        "label": "evening",
+        "stats": {
+          "median": 0.07030540646086492,
+          "p95": 0.1956666460085335,
+          "maximum": 0.9389595332251148,
+          "clippedFraction": 1.767533936651584e-05
+        }
+      },
+      {
+        "label": "ringlight-eyes-off",
+        "stats": {
+          "median": 0.20317130600781208,
+          "p95": 0.3884476071968548,
+          "maximum": 0.6534222484056393,
+          "clippedFraction": 0
+        }
+      },
+      {
+        "label": "ringlight-eyes-on",
+        "stats": {
+          "median": 0.20317130600781208,
+          "p95": 0.3884476071968548,
+          "maximum": 0.6534222484056393,
+          "clippedFraction": 0
+        }
+      },
+      {
+        "label": "evening-eyes-off",
+        "stats": {
+          "median": 0.08447107639597529,
+          "p95": 0.12132150225664512,
+          "maximum": 0.5539162100582808,
+          "clippedFraction": 0
+        }
+      },
+      {
+        "label": "evening-eyes-on",
+        "stats": {
+          "median": 0.08447107639597529,
+          "p95": 0.12132150225664512,
+          "maximum": 0.5539162100582808,
+          "clippedFraction": 0
+        }
+      },
+      {
+        "label": "office-eyes-off",
+        "stats": {
+          "median": 0.10556776822629761,
+          "p95": 0.16437693186718477,
+          "maximum": 0.4552385776359616,
+          "clippedFraction": 0
+        }
+      },
+      {
+        "label": "office-eyes-on",
+        "stats": {
+          "median": 0.10556776822629761,
+          "p95": 0.16437693186718477,
+          "maximum": 0.4552385776359616,
+          "clippedFraction": 0
+        }
+      },
+      {
+        "label": "zero-light",
+        "stats": {
+          "median": 0,
+          "p95": 0,
+          "maximum": 0,
+          "clippedFraction": 0
+        }
+      },
+      {
+        "label": "shadow-open",
+        "stats": {
+          "median": 0.08147186868758932,
+          "p95": 0.19157352297960906,
+          "maximum": 0.4827930072840669,
+          "clippedFraction": 0
+        }
+      },
+      {
+        "label": "shadow-blocked",
+        "stats": {
+          "median": 0,
+          "p95": 0,
+          "maximum": 0.08262182258612819,
+          "clippedFraction": 0
+        }
+      }
+    ]
+  },
+  "qualified-webgpu": {
+    "passed": true,
+    "checkedAt": "2026-11-02T18:04:35.776Z",
+    "model": "eye-shading-v2",
+    "backend": "WebGPU",
+    "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36",
+    "adapter": "apple · metal-3",
+    "optics": {
+      "passed": true,
+      "reflected": [
+        0.02504279650747776,
+        0.02504279650747776,
+        0.02504279650747776
+      ],
+      "dim": [
+        0.00025042795459739864,
+        0.00025042795459739864,
+        0.00025042795459739864
+      ],
+      "dark": [
+        0,
+        0,
+        0
+      ],
+      "grazing60Degrees": [
+        0.054127827286720276,
+        0.054127827286720276,
+        0.054127827286720276
+      ],
+      "maximumNormalReflectance": 0.04
+    },
+    "shadow": {
+      "unblocked": [
+        0.3686797385620915,
+        0.27644444444444444
+      ],
+      "blocked": [
+        0,
+        0
+      ],
+      "passed": true
+    },
+    "materials": [
+      {
+        "name": "MakeupNeutral_Head001_2",
+        "type": "MeshPhysicalNodeMaterial",
+        "surface": "eyes",
+        "emissive": "000000",
+        "hasEmissiveNode": false,
+        "roughness": 0.15,
+        "ior": 1.5,
+        "clearcoat": 0,
+        "receiveShadow": true
+      },
+      {
+        "name": "MakeupNeutral_Head001_3",
+        "type": "MeshPhysicalNodeMaterial",
+        "surface": "eyes",
+        "emissive": "000000",
+        "hasEmissiveNode": false,
+        "roughness": 0.15,
+        "ior": 1.5,
+        "clearcoat": 0,
+        "receiveShadow": true
+      },
+      {
+        "name": "MakeupNeutral_eyeShell",
+        "type": "MeshBasicNodeMaterial",
+        "surface": "eyeShell",
+        "hasEmissiveNode": false,
+        "receiveShadow": false
+      },
+      {
+        "name": "MakeupNeutral_tearLine",
+        "type": "MeshPhysicalNodeMaterial",
+        "surface": "tearLine",
+        "emissive": "000000",
+        "hasEmissiveNode": false,
+        "roughness": 0.08,
+        "ior": 1.336,
+        "clearcoat": 1,
+        "receiveShadow": true
+      }
+    ],
+    "zeroLight": {
+      "median": 0,
+      "p95": 0,
+      "maximum": 0,
+      "clippedFraction": 0
+    },
+    "unchangedLook": true,
+    "errors": [],
+    "shots": [
+      {
+        "label": "softbox",
+        "stats": {
+          "median": 0.17290137429231486,
+          "p95": 0.39495212977764416,
+          "maximum": 0.9535594780808019,
+          "clippedFraction": 0
+        }
+      },
+      {
+        "label": "raking",
+        "stats": {
+          "median": 0.06113321178757626,
+          "p95": 0.2678028635128983,
+          "maximum": 0.9847559406962257,
+          "clippedFraction": 1.767533936651584e-05
+        }
+      },
+      {
+        "label": "neutral",
+        "stats": {
+          "median": 0.12910611032251407,
+          "p95": 0.17000429119211954,
+          "maximum": 0.8330273976986666,
+          "clippedFraction": 0
+        }
+      },
+      {
+        "label": "daylight",
+        "stats": {
+          "median": 0.15207382881371667,
+          "p95": 0.4350464096016343,
+          "maximum": 0.8813146368094542,
+          "clippedFraction": 0
+        }
+      },
+      {
+        "label": "office",
+        "stats": {
+          "median": 0.09932495099499047,
+          "p95": 0.18394318228945344,
+          "maximum": 0.4959148230599431,
+          "clippedFraction": 0
+        }
+      },
+      {
+        "label": "vanity",
+        "stats": {
+          "median": 0.08700183197073307,
+          "p95": 0.14903219197367581,
+          "maximum": 0.8160336170572473,
+          "clippedFraction": 0
+        }
+      },
+      {
+        "label": "ringlight",
+        "stats": {
+          "median": 0.14809614713283256,
+          "p95": 0.29557502920431344,
+          "maximum": 0.9659240754696478,
+          "clippedFraction": 0
+        }
+      },
+      {
+        "label": "evening",
+        "stats": {
+          "median": 0.07029342071916005,
+          "p95": 0.1956666460085335,
+          "maximum": 0.9389595332251148,
+          "clippedFraction": 1.767533936651584e-05
+        }
+      },
+      {
+        "label": "butterfly",
+        "stats": {
+          "median": 0.12143617850107777,
+          "p95": 0.3093104988391066,
+          "maximum": 0.9828642465426259,
+          "clippedFraction": 1.767533936651584e-05
+        }
+      },
+      {
+        "label": "clamshell",
+        "stats": {
+          "median": 0.1343853404628348,
+          "p95": 0.3185242838680187,
+          "maximum": 0.8957514470943411,
+          "clippedFraction": 0
+        }
+      },
+      {
+        "label": "rembrandt",
+        "stats": {
+          "median": 0.09488196775576335,
+          "p95": 0.3678766181513303,
+          "maximum": 0.9917189698225765,
+          "clippedFraction": 3.535067873303168e-05
+        }
+      },
+      {
+        "label": "overcast",
+        "stats": {
+          "median": 0.16368547497579655,
+          "p95": 0.2445458149487434,
+          "maximum": 0.36513059020578065,
+          "clippedFraction": 0
+        }
+      },
+      {
+        "label": "sun",
+        "stats": {
+          "median": 0.10247346064832544,
+          "p95": 0.2352910472637976,
+          "maximum": 0.6915359239890688,
+          "clippedFraction": 0
+        }
+      },
+      {
+        "label": "golden",
+        "stats": {
+          "median": 0.07805050270578838,
+          "p95": 0.19953923889129727,
+          "maximum": 0.9443762896508678,
+          "clippedFraction": 5.302601809954751e-05
+        }
+      },
+      {
+        "label": "stage",
+        "stats": {
+          "median": 0.05361298669163639,
+          "p95": 0.15566330930907663,
+          "maximum": 0.9487337756441541,
+          "clippedFraction": 3.535067873303168e-05
+        }
+      },
+      {
+        "label": "ringlight-eyes-off",
+        "stats": {
+          "median": 0.20317130600781208,
+          "p95": 0.3884476071968548,
+          "maximum": 0.6534222484056393,
+          "clippedFraction": 0
+        }
+      },
+      {
+        "label": "ringlight-eyes-on",
+        "stats": {
+          "median": 0.20317130600781208,
+          "p95": 0.3884476071968548,
+          "maximum": 0.6534222484056393,
+          "clippedFraction": 0
+        }
+      },
+      {
+        "label": "evening-eyes-off",
+        "stats": {
+          "median": 0.08447107639597529,
+          "p95": 0.12132150225664512,
+          "maximum": 0.5539162100582808,
+          "clippedFraction": 0
+        }
+      },
+      {
+        "label": "evening-eyes-on",
+        "stats": {
+          "median": 0.08447107639597529,
+          "p95": 0.12132150225664512,
+          "maximum": 0.5539162100582808,
+          "clippedFraction": 0
+        }
+      },
+      {
+        "label": "office-eyes-off",
+        "stats": {
+          "median": 0.10556776822629761,
+          "p95": 0.16437693186718477,
+          "maximum": 0.4552385776359616,
+          "clippedFraction": 0
+        }
+      },
+      {
+        "label": "office-eyes-on",
+        "stats": {
+          "median": 0.10556776822629761,
+          "p95": 0.16437693186718477,
+          "maximum": 0.4552385776359616,
+          "clippedFraction": 0
+        }
+      },
+      {
+        "label": "zero-light",
+        "stats": {
+          "median": 0,
+          "p95": 0,
+          "maximum": 0,
+          "clippedFraction": 0
+        }
+      },
+      {
+        "label": "shadow-open",
+        "stats": {
+          "median": 0.08147186868758932,
+          "p95": 0.19157352297960906,
+          "maximum": 0.4827930072840669,
+          "clippedFraction": 0
+        }
+      },
+      {
+        "label": "shadow-blocked",
+        "stats": {
+          "median": 0,
+          "p95": 0,
+          "maximum": 0,
+          "clippedFraction": 0
+        }
+      },
+      {
+        "label": "hair-bob-24",
+        "stats": {
+          "median": 0.07029342071916005,
+          "p95": 0.1956666460085335,
+          "maximum": 0.9389595332251148,
+          "clippedFraction": 1.767533936651584e-05
+        }
+      },
+      {
+        "label": "hair-none-25",
+        "stats": {
+          "median": 0.07029342071916005,
+          "p95": 0.1956666460085335,
+          "maximum": 0.9389595332251148,
+          "clippedFraction": 1.767533936651584e-05
+        }
+      },
+      {
+        "label": "hair-bob-26",
+        "stats": {
+          "median": 0.07029342071916005,
+          "p95": 0.1956666460085335,
+          "maximum": 0.9389595332251148,
+          "clippedFraction": 1.767533936651584e-05
+        }
+      },
+      {
+        "label": "hair-three-quarter",
+        "stats": {
+          "median": 0.03389982477185315,
+          "p95": 0.7583539008722598,
+          "maximum": 0.9759620756676503,
+          "clippedFraction": 1.767533936651584e-05
+        }
+      }
+    ]
+  },
+  "qualified-webgl": {
+    "passed": true,
+    "checkedAt": "2026-11-02T18:02:44.937Z",
+    "backend": "WebGL2",
+    "optics": {
+      "passed": true,
+      "reflected": [
+        0.02504279650747776,
+        0.02504279650747776,
+        0.02504279650747776
+      ],
+      "dim": [
+        0.00025042795459739864,
+        0.00025042795459739864,
+        0.00025042795459739864
+      ],
+      "dark": [
+        0,
+        0,
+        0
+      ],
+      "grazing60Degrees": [
+        0.054127827286720276,
+        0.054127827286720276,
+        0.054127827286720276
+      ],
+      "maximumNormalReflectance": 0.04
+    },
+    "shadow": {
+      "unblocked": [
+        0.3686797385620915,
+        0.2766013071895425
+      ],
+      "blocked": [
+        0,
+        0
+      ],
+      "passed": true
+    },
+    "materials": [
+      {
+        "name": "MakeupNeutral_Head001_2",
+        "type": "MeshPhysicalNodeMaterial",
+        "surface": "eyes",
+        "emissive": "000000",
+        "hasEmissiveNode": false,
+        "roughness": 0.15,
+        "ior": 1.5,
+        "clearcoat": 0,
+        "receiveShadow": true
+      },
+      {
+        "name": "MakeupNeutral_Head001_3",
+        "type": "MeshPhysicalNodeMaterial",
+        "surface": "eyes",
+        "emissive": "000000",
+        "hasEmissiveNode": false,
+        "roughness": 0.15,
+        "ior": 1.5,
+        "clearcoat": 0,
+        "receiveShadow": true
+      },
+      {
+        "name": "MakeupNeutral_eyeShell",
+        "type": "MeshBasicNodeMaterial",
+        "surface": "eyeShell",
+        "hasEmissiveNode": false,
+        "receiveShadow": false
+      },
+      {
+        "name": "MakeupNeutral_tearLine",
+        "type": "MeshPhysicalNodeMaterial",
+        "surface": "tearLine",
+        "emissive": "000000",
+        "hasEmissiveNode": false,
+        "roughness": 0.08,
+        "ior": 1.336,
+        "clearcoat": 1,
+        "receiveShadow": true
+      }
+    ],
+    "zeroLight": {
+      "median": 0,
+      "p95": 0,
+      "maximum": 0,
+      "clippedFraction": 0
+    },
+    "unchangedLook": true,
+    "errors": [],
+    "shots": [
+      {
+        "label": "softbox",
+        "stats": {
+          "median": 0.17293645793013523,
+          "p95": 0.3946743769804228,
+          "maximum": 0.9535594780808019,
+          "clippedFraction": 0
+        }
+      },
+      {
+        "label": "raking",
+        "stats": {
+          "median": 0.06113321178757626,
+          "p95": 0.2678028635128983,
+          "maximum": 0.9847559406962257,
+          "clippedFraction": 1.767533936651584e-05
+        }
+      },
+      {
+        "label": "neutral",
+        "stats": {
+          "median": 0.12910089001293384,
+          "p95": 0.1699981381151852,
+          "maximum": 0.7909222806821924,
+          "clippedFraction": 0
+        }
+      },
+      {
+        "label": "daylight",
+        "stats": {
+          "median": 0.1520592374675767,
+          "p95": 0.43488820340468676,
+          "maximum": 0.8990678503785278,
+          "clippedFraction": 0
+        }
+      },
+      {
+        "label": "office",
+        "stats": {
+          "median": 0.09932495099499047,
+          "p95": 0.18378571918943387,
+          "maximum": 0.4959148230599431,
+          "clippedFraction": 0
+        }
+      },
+      {
+        "label": "vanity",
+        "stats": {
+          "median": 0.08700183197073307,
+          "p95": 0.14903219197367581,
+          "maximum": 0.8160336170572473,
+          "clippedFraction": 0
+        }
+      },
+      {
+        "label": "ringlight",
+        "stats": {
+          "median": 0.1482089879633845,
+          "p95": 0.2959137804604458,
+          "maximum": 0.9578206149572975,
+          "clippedFraction": 0
+        }
+      },
+      {
+        "label": "evening",
+        "stats": {
+          "median": 0.07029342071916005,
+          "p95": 0.19587276029824474,
+          "maximum": 0.9389595332251148,
+          "clippedFraction": 1.767533936651584e-05
+        }
+      },
+      {
+        "label": "butterfly",
+        "stats": {
+          "median": 0.12143395609765058,
+          "p95": 0.3093104988391066,
+          "maximum": 0.983496649411411,
+          "clippedFraction": 1.767533936651584e-05
+        }
+      },
+      {
+        "label": "clamshell",
+        "stats": {
+          "median": 0.1343823984857841,
+          "p95": 0.3185242838680187,
+          "maximum": 0.9084514092931435,
+          "clippedFraction": 0
+        }
+      },
+      {
+        "label": "rembrandt",
+        "stats": {
+          "median": 0.0948821242832411,
+          "p95": 0.3678995731884631,
+          "maximum": 0.9917189698225765,
+          "clippedFraction": 3.535067873303168e-05
+        }
+      },
+      {
+        "label": "overcast",
+        "stats": {
+          "median": 0.1636553791561082,
+          "p95": 0.2445458149487434,
+          "maximum": 0.36513059020578065,
+          "clippedFraction": 0
+        }
+      },
+      {
+        "label": "sun",
+        "stats": {
+          "median": 0.1025163105670697,
+          "p95": 0.2352910472637976,
+          "maximum": 0.6915359239890688,
+          "clippedFraction": 0
+        }
+      },
+      {
+        "label": "golden",
+        "stats": {
+          "median": 0.07805712006381565,
+          "p95": 0.1995666880164501,
+          "maximum": 0.9443762896508678,
+          "clippedFraction": 5.302601809954751e-05
+        }
+      },
+      {
+        "label": "stage",
+        "stats": {
+          "median": 0.05360567364760071,
+          "p95": 0.15566330930907663,
+          "maximum": 0.9487337756441541,
+          "clippedFraction": 3.535067873303168e-05
+        }
+      },
+      {
+        "label": "ringlight-eyes-off",
+        "stats": {
+          "median": 0.20322441619520187,
+          "p95": 0.38877309927559434,
+          "maximum": 0.6534222484056393,
+          "clippedFraction": 0
+        }
+      },
+      {
+        "label": "ringlight-eyes-on",
+        "stats": {
+          "median": 0.20322441619520187,
+          "p95": 0.38877309927559434,
+          "maximum": 0.6534222484056393,
+          "clippedFraction": 0
+        }
+      },
+      {
+        "label": "evening-eyes-off",
+        "stats": {
+          "median": 0.08447107639597529,
+          "p95": 0.12132150225664512,
+          "maximum": 0.5539162100582808,
+          "clippedFraction": 0
+        }
+      },
+      {
+        "label": "evening-eyes-on",
+        "stats": {
+          "median": 0.08447107639597529,
+          "p95": 0.12132150225664512,
+          "maximum": 0.5539162100582808,
+          "clippedFraction": 0
+        }
+      },
+      {
+        "label": "office-eyes-off",
+        "stats": {
+          "median": 0.10556324221522674,
+          "p95": 0.16437693186718477,
+          "maximum": 0.4552385776359616,
+          "clippedFraction": 0
+        }
+      },
+      {
+        "label": "office-eyes-on",
+        "stats": {
+          "median": 0.10556324221522674,
+          "p95": 0.16437693186718477,
+          "maximum": 0.4552385776359616,
+          "clippedFraction": 0
+        }
+      },
+      {
+        "label": "zero-light",
+        "stats": {
+          "median": 0,
+          "p95": 0,
+          "maximum": 0,
+          "clippedFraction": 0
+        }
+      },
+      {
+        "label": "shadow-open",
+        "stats": {
+          "median": 0.08147186868758932,
+          "p95": 0.1915777156943287,
+          "maximum": 0.4827930072840669,
+          "clippedFraction": 0
+        }
+      },
+      {
+        "label": "shadow-blocked",
+        "stats": {
+          "median": 0,
+          "p95": 0,
+          "maximum": 0,
+          "clippedFraction": 0
+        }
+      }
+    ]
+  }
+}

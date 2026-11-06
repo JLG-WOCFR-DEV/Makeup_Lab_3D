@@ -1,0 +1,17 @@
+{
+  "completed_at": "2026-11-02T20:51:42.382853+00:00",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "saved": true,
+  "exports": [
+    {
+      "asset": "/Game/Exports/Tuya_20261102_204508/Tuya_Head.Tuya_Head",
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Tuya/fbx-20261102_205122/Tuya_Head.fbx",
+      "bytes": 4188720,
+      "sha256": "294aa7df8b1946296f7c80182c84436ce83e009cdd88089bc97997c23c6b877d"
+    }
+  ],
+  "mode": "commandlet with Metal rendering enabled, material baking disabled, LOD0",
+  "cloud_requested": false,
+  "skin_textures_exported": false,
+  "web_export_created": false
+}

@@ -1,0 +1,96 @@
+import { BufferGeometry, Euler, MathUtils, Quaternion, Vector2, Vector3 } from 'three/webgpu';
+import type { JewelrySlot } from './jewelry';
+
+/** Pendule amorti, en mètres/secondes, contraint dans l'enveloppe de contact. */
+export const JEWELRY_PHYSICS_V2 = 'jewelry-pendulum-v2';
+export const JEWELRY_PHYSICS_V3 = 'jewelry-pendulum-v3';
+export const JEWELRY_PHYSICS = 'jewelry-pendulum-v4';
+export const JEWELRY_SWING_LIMIT = .044;
+const STEP = 1 / 240, GRAVITY = 9.81, DAMPING_RATIO = .12;
+/** Corridor angulaire autour du pivot ; axe unitaire dans le plan local x/z. */
+export interface PendantSwing { axis: readonly [number, number]; min: number; max: number }
+export interface PendantForces { gravity: Vector3; pivot: Vector3; basis: Quaternion; damping?: number; swing?: PendantSwing }
+
+/** Longueur équivalente d'un pendule physique : I / (m × distance du centre de masse).
+ * Masse surfacique uniforme approchée ; aucune calibration de matériau revendiquée. */
+export function pendulumLength(geometry: BufferGeometry) {
+  const p = geometry.getAttribute('position'), index = geometry.index;
+  const a = new Vector3(), b = new Vector3(), c = new Vector3(), cross = new Vector3(), centre = new Vector3();
+  let moment = 0, gravityMoment = 0;
+  for (let i = 0; i < (index?.count ?? p.count); i += 3) {
+    a.fromBufferAttribute(p, index ? index.getX(i) : i);
+    b.fromBufferAttribute(p, index ? index.getX(i + 1) : i + 1);
+    c.fromBufferAttribute(p, index ? index.getX(i + 2) : i + 2);
+    centre.copy(a).add(b).add(c).multiplyScalar(1 / 3);
+    const area = cross.subVectors(b, a).cross(c.sub(a)).length() * .5;
+    moment += area * centre.lengthSq(); gravityMoment += area * Math.max(0, -centre.y);
+  }
+  return MathUtils.clamp(gravityMoment > 1e-12 ? moment / gravityMoment : .015, .004, .06);
+}
+
+export class PendantPendulum {
+  private angle = new Vector2();
+  private velocity: Vector2;
+  private remainder = 0;
+  private previousPivot: Vector3 | null = null;
+  private previousVelocity = new Vector3();
+  private inverse = new Quaternion();
+  private deltaVelocity = new Vector3();
+  private pivotVelocity = new Vector3();
+  private euler = new Euler();
+  private swingAxis = new Vector3();
+  private constrain(swing: PendantSwing) {
+    const [x,z]=swing.axis;
+    const along=this.angle.x*x+this.angle.y*z;
+    const clamped=MathUtils.clamp(along,swing.min,swing.max);
+    let velocity=this.velocity.x*x+this.velocity.y*z;
+    if((along<=swing.min&&velocity<0)||(along>=swing.max&&velocity>0))velocity=0;
+    this.angle.set(x*clamped,z*clamped);this.velocity.set(x*velocity,z*velocity);
+  }
+  constructor(slot: JewelrySlot, readonly length: number) {
+    // Petite impulsion de pose, puis retour au repos sans animation périodique imposée.
+    this.velocity = new Vector2(.14, slot.startsWith('left') ? .36 : -.31);
+  }
+  /** Reconfigurer une butée en pause ne fait pas avancer le temps ni l'attache. */
+  restrict(swing: PendantSwing, target: Quaternion) {
+    const [x,z]=swing.axis,angle=MathUtils.clamp(this.angle.x*x+this.angle.y*z,swing.min,swing.max);
+    target.setFromAxisAngle(this.swingAxis.set(x,0,z),angle);
+  }
+  pose(target: Quaternion) { target.setFromEuler(this.euler.set(this.angle.x,0,this.angle.y)); }
+  advance(delta: number, size: number, target: Quaternion, forces?: PendantForces) {
+    if (!(delta > 0) || !Number.isFinite(delta)) return;
+    const elapsed = Math.min(delta, .1), length = this.length * MathUtils.clamp(size, .6, 1.5);
+    const gravity = forces?.gravity;
+    if (forces) {
+      this.inverse.copy(forces.basis).invert();
+      if (this.previousPivot) {
+        this.pivotVelocity.subVectors(forces.pivot, this.previousPivot).divideScalar(elapsed);
+        this.deltaVelocity.copy(this.pivotVelocity).sub(this.previousVelocity).applyQuaternion(this.inverse);
+        // Une édition morphologique peut téléporter l'attache : borner l'impulsion, jamais déplacer le perçage.
+        this.velocity.x += MathUtils.clamp(this.deltaVelocity.z / length, -.6, .6);
+        this.velocity.y -= MathUtils.clamp(this.deltaVelocity.x / length, -.6, .6);
+        this.previousVelocity.copy(this.pivotVelocity);
+      } else this.previousPivot = new Vector3();
+      this.previousPivot.copy(forces.pivot);
+    }
+    const gx = gravity?.x ?? 0, gy = gravity?.y ?? -GRAVITY, gz = gravity?.z ?? 0;
+    const damping = 2 * DAMPING_RATIO * Math.sqrt(GRAVITY / length) * MathUtils.clamp(forces?.damping ?? 1, 1, 6);
+    if(forces?.swing)this.constrain(forces.swing);
+    this.remainder += elapsed;
+    while (this.remainder + 1e-12 >= STEP) {
+      this.remainder -= STEP;
+      this.velocity.x += STEP * ((-gz * Math.cos(this.angle.x) + gy * Math.sin(this.angle.x)) / length - damping * this.velocity.x);
+      this.velocity.y += STEP * ((gx * Math.cos(this.angle.y) + gy * Math.sin(this.angle.y)) / length - damping * this.velocity.y);
+      this.angle.addScaledVector(this.velocity, STEP);
+      if (this.angle.length() > JEWELRY_SWING_LIMIT) {
+        this.angle.setLength(JEWELRY_SWING_LIMIT);
+        // Réaction inélastique de la butée ; supprimer seulement la vitesse vers l'obstacle.
+        const outward = Math.max(0, this.velocity.dot(this.angle) / this.angle.lengthSq());
+        this.velocity.addScaledVector(this.angle, -outward);
+      }
+      if(forces?.swing)this.constrain(forces.swing);
+    }
+    if(forces?.swing)this.restrict(forces.swing,target);
+    else this.pose(target);
+  }
+}

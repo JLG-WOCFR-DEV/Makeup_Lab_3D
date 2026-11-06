@@ -30,5 +30,32 @@
     "data": "Géométrie synthétique des presets, paramètres du modèle, choix de rig et de textures ; authentification Epic gérée par EOS. Aucun portrait personnel.",
     "agreement_accepted_by_agent": false,
     "note": "Toute nouvelle condition contractuelle affichée reste à valider par l’utilisateur."
+  },
+  "diverse_faces_authorization": {
+    "authorized_at": "2026-11-02T20:18:33.529342+00:00",
+    "user_answer": "Oui, autoriser ces quatre visages",
+    "characters": [
+      "Aera",
+      "Asha",
+      "Ada",
+      "Tuya"
+    ],
+    "action": "Epic MetaHuman request_auto_rigging JOINTS_ONLY + request_texture_sources",
+    "data": "Géométries synthétiques et paramètres des quatre presets, sans photo personnelle ; authentification gérée par EOS.",
+    "agreement_accepted_by_agent": false,
+    "note": "Toute nouvelle condition contractuelle affichée reste à valider par l’utilisateur."
+  },
+  "diverse_faces_local_dcc_authorization": {
+    "authorized_at": "2026-11-02T21:18:52.689738+00:00",
+    "user_answer": "Oui, autoriser ces exports locaux",
+    "characters": [
+      "Aera",
+      "Asha",
+      "Ada",
+      "Tuya"
+    ],
+    "action": "Exports DCC locaux hors Portly, séquentiels, 30 minutes maximum chacun avec arrêt du groupe de processus.",
+    "portly_limits_changed": false,
+    "risk_acknowledged": "Unreal peut ralentir temporairement le Mac par sa consommation mémoire."
   }
 }

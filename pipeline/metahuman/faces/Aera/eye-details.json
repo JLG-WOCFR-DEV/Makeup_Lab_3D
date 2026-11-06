@@ -1,0 +1,23 @@
+{
+  "completed_at": "2026-11-02T20:46:14.184455+00:00",
+  "saved": true,
+  "source": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Aera/fbx-20261102_204535/Aera_Head.fbx",
+  "source_sha256": "11fd400d6c0b28582909de84209988f141b85d40e09e5046867747b71cbc7294",
+  "glb": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Aera/eye-details-20261102_204614/Aera_eye_details.glb",
+  "sha256": "810145ba77d94cb524dbc03d23ac19c1e743a6ecef2ca1762e6a8920faedb5d2",
+  "bytes": 48128,
+  "published": "/Volumes/Dev/Code/Makeup_Lab_3D/apps/web-studio/public/assets/avatars/aera/eye-details.810145ba77d9.glb",
+  "surfaces": {
+    "eyeShell": {
+      "section": 5,
+      "triangles": 980,
+      "vertices": 560
+    },
+    "tearLine": {
+      "section": 7,
+      "triangles": 386,
+      "vertices": 276
+    }
+  },
+  "unreal_materials_exported": false
+}

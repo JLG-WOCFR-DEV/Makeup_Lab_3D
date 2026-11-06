@@ -1,3 +1,4 @@
+import type { BrushContact } from './brush-contact';
 import type { BrushSample as ArchivedSample, BrushStroke as ArchivedStroke, MakeupLook as ArchivedLook,
   FaceRegion as ArchivedRegion, CosmeticProduct as ArchivedProduct, MakeupLayer as ArchivedLayer } from '../../../02_DOSSIER_TECHNIQUE/contracts/domain';
 
@@ -5,15 +6,18 @@ import type { BrushSample as ArchivedSample, BrushStroke as ArchivedStroke, Make
  * Archived regions plus `faceSkin` (mask p1-regions-v2): the rest of the face oval, for complexion
  * products. Older looks only use the archived regions; their schemas still refuse any other.
  */
-export type FaceRegion = ArchivedRegion | 'faceSkin';
-export type CosmeticProduct = Omit<ArchivedProduct, 'allowedRegions'> & { allowedRegions: FaceRegion[] };
+export type FaceRegion = ArchivedRegion | 'faceSkin' | 'rightEyebrow' | 'leftEyebrow' | 'neck' | 'rightEyelashes' | 'leftEyelashes';
+export interface BrowCosmetic { model: 'brow-cosmetics-v1'; kind: 'pencil' | 'gel' }
+export type CosmeticProduct = Omit<ArchivedProduct, 'allowedRegions'> & { allowedRegions: FaceRegion[]; browCosmetic?: BrowCosmetic;
+  application?: { model: 'skin-application-v1'; sourceProductId: string; zone: 'skin' | 'lips' | 'mascara' };
+  surfaceCosmetic?: { model: 'fiber-coating-v1'; kind: 'fuzz' | 'mascara' } };
 export type MakeupLayer = Omit<ArchivedLayer, 'region'> & { region: FaceRegion };
 
 /** Tick when this input sample arrived; generated stamps use the destination sample's tick. */
 export type BrushSample = ArchivedSample & { simulationTick?: number };
 export type BrushStroke = Omit<ArchivedStroke, 'samples'> & { samples: BrushSample[];
   transfer?: { model: 'finite-brush-v1'; flow: number }; material?: { model: 'surface-film-v1' };
-  pickup?: { model: 'brush-pickup-v1' } };
+  grooming?: { model: 'fiber-groom-v1' | 'fiber-groom-v2' | 'fiber-groom-v3' }; pickup?: { model: 'brush-pickup-v1' }; contact?: BrushContact };
 export type LegacyLook = Omit<ArchivedLook, 'products' | 'layers'> & { products: CosmeticProduct[]; layers: MakeupLayer[] };
 export interface FiniteBrushLook extends Omit<LegacyLook, 'schemaVersion' | 'strokes'> {
   schemaVersion: '0.2.0';
@@ -44,4 +48,28 @@ export interface DensityLook extends Omit<RegionsLook, 'schemaVersion'> {
   schemaVersion: '0.7.0';
   atlasDensity: { model: 'atlas-density-v1' };
 }
-export type MakeupLook = LegacyLook | FiniteBrushLook | FilmLook | FlowLook | PickupLook | RegionsLook | DensityLook;
+/** v0.8 adds opt-in contacts, preserving the mask and density of the opened study. */
+export interface ContactLook extends Omit<PickupLook, 'schemaVersion'> {
+  schemaVersion: '0.8.0';
+  atlasDensity?: { model: 'atlas-density-v1' };
+}
+/** v0.9 : cosmétiques sourcils, masque v3 et atlas-density-v2, indépendants de l’avatar. */
+export interface BrowLook extends Omit<ContactLook, 'schemaVersion' | 'atlasDensity'> {
+  schemaVersion: '0.9.0';
+  atlasDensity: { model: 'atlas-density-v2' };
+}
+/** Cou, duvet et cils ; les îlots du masque v4 n’altèrent aucun ancien look. */
+export interface SurfaceLook extends Omit<BrowLook, 'schemaVersion' | 'atlasDensity'> {
+  schemaVersion: '0.10.0';
+  atlasDensity: { model: 'atlas-density-v3' };
+}
+/** Le coiffage conserve le masque et la densité de l’étude ouverte. */
+export interface GroomLook extends Omit<SurfaceLook, 'schemaVersion' | 'atlasDensity'> {
+  schemaVersion: '0.11.0';
+  atlasDensity: { model: 'atlas-density-v2' | 'atlas-density-v3' };
+}
+export interface IndividualGroomLook extends Omit<GroomLook, 'schemaVersion'> { schemaVersion: '0.12.0' }
+// Distribuer l'intersection pour que TypeScript discrimine chaque version dans contactLook().
+export type InteractiveGroomLook = (Omit<IndividualGroomLook, 'schemaVersion'> & { schemaVersion: '0.13.0' })
+  | (Omit<IndividualGroomLook, 'schemaVersion'> & { schemaVersion: '0.14.0' });
+export type MakeupLook = LegacyLook | FiniteBrushLook | FilmLook | FlowLook | PickupLook | RegionsLook | DensityLook | ContactLook | BrowLook | SurfaceLook | GroomLook | IndividualGroomLook | InteractiveGroomLook;

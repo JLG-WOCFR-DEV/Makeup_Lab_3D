@@ -1,0 +1,23 @@
+{
+  "completed_at": "2026-11-02T20:50:47.200076+00:00",
+  "saved": true,
+  "source": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Asha/fbx-20261102_204958/Asha_Head.fbx",
+  "source_sha256": "41d23683f8e2112e2e2cf38c73087a557df1dc6f38214b865b34e93b5ed2b95f",
+  "glb": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Asha/eye-details-20261102_205047/Asha_eye_details.glb",
+  "sha256": "a2419f9ef1e75d4054c8d204776862eca515a1c956f1b48fd0acfb5851156470",
+  "bytes": 48132,
+  "published": "/Volumes/Dev/Code/Makeup_Lab_3D/apps/web-studio/public/assets/avatars/asha/eye-details.a2419f9ef1e7.glb",
+  "surfaces": {
+    "eyeShell": {
+      "section": 5,
+      "triangles": 980,
+      "vertices": 560
+    },
+    "tearLine": {
+      "section": 7,
+      "triangles": 386,
+      "vertices": 276
+    }
+  },
+  "unreal_materials_exported": false
+}

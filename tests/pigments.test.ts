@@ -1,18 +1,30 @@
 import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it } from 'vitest';
 import { CATALOG, createStudyLook, kitFrom, pickupLook, type BrushStroke, type MakeupLook } from '../packages/domain/src';
 import { PaintAtlas } from '../packages/paint-engine/src/atlas';
 import { replayFilmTimeline } from '../packages/paint-engine/src/film';
-import { buildMask, parseCanonicalOBJ, regionCode, regionGrid } from '../packages/face-canonical/src/model';
+import { buildMask, isMaskVersion, parseCanonicalOBJ, regionCode, regionGrid, type RegionMaskVersion } from '../packages/face-canonical/src/model';
 import { kmCoefficients, kmLayer, kmOver } from '../packages/paint-engine/src/optics';
 const face = parseCanonicalOBJ(readFileSync('apps/web-studio/public/assets/canonical/canonical_face_model.obj', 'utf8'));
-const size = 128, mask = buildMask(face, size), maskV2 = buildMask(face, size, 'p1-regions-v2');
-/** A texel near the centroid of a region of the v2 mask, as canonical UV. */
-function inside(code: number) {
+const size = 128, mask = buildMask(face, size);
+const masks = new Map<RegionMaskVersion, Uint8Array>([['p0-polygons-v1', mask]]);
+const maskFor = (version: RegionMaskVersion) => {
+  let found = masks.get(version);
+  if (!found) { found = buildMask(face, size, version); masks.set(version, found); }
+  return found;
+};
+const maskVersion = (look: MakeupLook) => {
+  const version = look.atlas.regionMaskVersion;
+  if (!isMaskVersion(version)) throw new Error(`Masque inconnu : ${version}.`);
+  return version;
+};
+/** Un texel près du centre de la région, dans le masque réellement porté par le look. */
+function inside(code: number, regionMask: Uint8Array) {
   let sx = 0, sy = 0, n = 0;
-  for (let i = 0; i < maskV2.length; i++) if (maskV2[i] === code) { sx += i % size; sy += Math.floor(i / size); n++; }
+  for (let i = 0; i < regionMask.length; i++) if (regionMask[i] === code) { sx += i % size; sy += Math.floor(i / size); n++; }
+  if (!n) throw new Error(`Région ${code} absente du masque de qualification des pigments.`);
   let best = 0, distance = Infinity;
-  for (let i = 0; i < maskV2.length; i++) if (maskV2[i] === code) {
+  for (let i = 0; i < regionMask.length; i++) if (regionMask[i] === code) {
     const d = (i % size - sx / n) ** 2 + (Math.floor(i / size) - sy / n) ** 2; if (d < distance) { distance = d; best = i; }
   }
   return { u: (best % size + .5) / size, v: 1 - (Math.floor(best / size) + .5) / size };
@@ -27,7 +39,8 @@ function study(ids: string[], strokes: [layerId: string, u: number, v: number][]
   strokes.forEach(([layerId, u, v], n) => look.strokes.push({ id: `pigment-${n}`, layerId, mode: 'deposit', radiusUV: .03, load: .65, seed: 41 + n,
     applicator: 'soft-brush', material: { model: 'surface-film-v1' }, transfer: { model: 'finite-brush-v1', flow: 1 },
     samples: [0, 1, 2, 3].map(i => ({ uv: { u: u + i * .006, v }, pressure: .8, angleRad: 0, tMs: i * 30, simulationTick: 0 })) } satisfies BrushStroke));
-  const atlas = new PaintAtlas(size, look.schemaVersion === '0.7.0' ? maskV2 : mask, (region, resolution) => regionGrid(face, 'p1-regions-v2', region, resolution));
+  const version = maskVersion(look);
+  const atlas = new PaintAtlas(size, maskFor(version), (region, resolution) => regionGrid(face, version, region, resolution));
   atlas.configureSimulation(look); replayFilmTimeline(look, atlas);
   return { look, atlas };
 }
@@ -56,18 +69,20 @@ describe('pigment-km-v1 : composition Kubelka-Munk des pigments', () => {
     }
   });
 
-  it('garde l’aspect historique d’un produit seul', () => {
+  describe('aspect historique d’un produit seul', () => {
     const measured: Record<string, number> = {};
-    for (const { product } of CATALOG.entries.filter(entry => entry.product.family !== 'gloss')) {
-      const region = product.allowedRegions[0]!, { u, v } = inside(regionCode(region)), radius = region.endsWith('Eyelid') ? .004 : .01;
+    afterAll(() => console.info('pigment-km-v1, produit seul contre alpha (/255) :', JSON.stringify(measured)));
+    // Les revêtements de fibres n’emploient pas la composition de pigments sur la peau.
+    // Un cas par produit conserve la limite de temps par mesure quand le catalogue grandit.
+    it.each(CATALOG.entries.filter(entry => entry.product.family !== 'gloss' && !entry.product.surfaceCosmetic).map(entry => entry.product))('$id', product => {
+      const region = product.allowedRegions[0]!, version = maskVersion(createStudyLook([product]));
+      const { u, v } = inside(regionCode(region), maskFor(version)), radius = region.endsWith('Eyelid') ? .004 : .01;
       const { look, atlas } = study([product.id], [[`${product.id}-${region}`, u - radius, v], [`${product.id}-${region}`, u, v]]);
       const alpha = atlas.compose(look, BASE, undefined, false, 'alpha').color.slice(), km = atlas.compose(look, BASE, undefined, false, 'pigment-km-v1').color;
       measured[product.id] = maxDifference(alpha, km);
-    }
-    // The ten products of the first catalog stay within 3/255 (pigment-km-v1 fit); later ones are reported,
-    // light covering ones up to 7/255 (benchmarks/2026-11-01-etapes-rapport.md).
-    console.info('pigment-km-v1, produit seul contre alpha (/255) :', JSON.stringify(measured));
-    for (const [id, difference] of Object.entries(measured)) expect(difference, id).toBeLessThanOrEqual(FIRST_CATALOG.includes(id) ? 3 : LIGHT_COVERING.includes(id) ? 7 : 4);
+      // Les bornes historiques restent 3/255, puis 4/255 ou 7/255 pour LIGHT_COVERING.
+      expect(measured[product.id], product.id).toBeLessThanOrEqual(FIRST_CATALOG.includes(product.id) ? 3 : LIGHT_COVERING.includes(product.id) ? 7 : 4);
+    });
   });
 
   it('mélange deux produits sur la même joue, sans dépendre de l’ordre des calques', () => {

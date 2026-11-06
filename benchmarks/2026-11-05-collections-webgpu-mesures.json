@@ -1,0 +1,276 @@
+{
+  "date": "2026-11-05",
+  "status": "webgpu-qualified",
+  "browser": "Chrome for Testing 156.0.8078.4",
+  "clock": "native requestAnimationFrame et scheduler.yield",
+  "runs": {
+    "webgpu": {
+      "mode": "webgpu",
+      "passed": true,
+      "durationMs": 6373,
+      "browser": "156.0.8078.4",
+      "status": "Contrôles réussis.",
+      "report": {
+        "mascaraSkinAllowed": true,
+        "brushVisible": true,
+        "blushSkinAllowed": true,
+        "lipstick-carmin-free": "front refusé",
+        "gloss-clear-free": "front refusé",
+        "undoRedo": true,
+        "project": true,
+        "gelOnSkin": true,
+        "glossError": 0,
+        "fieldError": 4.898756742477417e-07,
+        "backend": "WebGPU compute",
+        "renderBackend": "WebGPU",
+        "errors": [],
+        "passed": true
+      },
+      "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36",
+      "vertexBuffers": {
+        "max": 7,
+        "limit": 8
+      },
+      "errors": [],
+      "stages": [
+        {
+          "label": "Préparation…",
+          "ms": 292
+        },
+        {
+          "label": "Initialisation",
+          "ms": 452
+        },
+        {
+          "label": "Rejeu",
+          "ms": 3351
+        },
+        {
+          "label": "Checkpoint",
+          "ms": 3744
+        },
+        {
+          "label": "Historique",
+          "ms": 3974
+        },
+        {
+          "label": "Archive",
+          "ms": 4907
+        },
+        {
+          "label": "Référence CPU",
+          "ms": 5724
+        },
+        {
+          "label": "Composition du gel",
+          "ms": 6342
+        },
+        {
+          "label": "Contrôles réussis.",
+          "ms": 6363
+        }
+      ]
+    },
+    "webgpu-cpu": {
+      "mode": "webgpu-cpu",
+      "passed": true,
+      "durationMs": 7637,
+      "browser": "156.0.8078.4",
+      "status": "Contrôles réussis.",
+      "report": {
+        "mascaraSkinAllowed": true,
+        "brushVisible": true,
+        "blushSkinAllowed": true,
+        "lipstick-carmin-free": "front refusé",
+        "gloss-clear-free": "front refusé",
+        "undoRedo": true,
+        "project": true,
+        "gelOnSkin": true,
+        "fieldError": 0,
+        "backend": "CPU reference",
+        "renderBackend": "WebGPU",
+        "errors": [],
+        "passed": true
+      },
+      "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36",
+      "vertexBuffers": {
+        "max": 7,
+        "limit": 8
+      },
+      "errors": [],
+      "stages": [
+        {
+          "label": "Préparation…",
+          "ms": 185
+        },
+        {
+          "label": "Initialisation",
+          "ms": 342
+        },
+        {
+          "label": "Rejeu",
+          "ms": 5616
+        },
+        {
+          "label": "Checkpoint",
+          "ms": 5904
+        },
+        {
+          "label": "Historique",
+          "ms": 5979
+        },
+        {
+          "label": "Archive",
+          "ms": 6238
+        },
+        {
+          "label": "Référence CPU",
+          "ms": 7150
+        },
+        {
+          "label": "Composition du gel",
+          "ms": 7631
+        },
+        {
+          "label": "Contrôles réussis.",
+          "ms": 7632
+        }
+      ]
+    },
+    "webgl": {
+      "mode": "webgl",
+      "passed": true,
+      "durationMs": 10178,
+      "browser": "156.0.8078.4",
+      "status": "Contrôles réussis.",
+      "report": {
+        "mascaraSkinAllowed": true,
+        "brushVisible": true,
+        "blushSkinAllowed": true,
+        "lipstick-carmin-free": "front refusé",
+        "gloss-clear-free": "front refusé",
+        "undoRedo": true,
+        "project": true,
+        "gelOnSkin": true,
+        "fieldError": 0,
+        "backend": "CPU reference",
+        "renderBackend": "WebGL2",
+        "errors": [],
+        "passed": true
+      },
+      "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36",
+      "vertexBuffers": {
+        "max": 0,
+        "limit": null
+      },
+      "errors": [],
+      "stages": [
+        {
+          "label": "Préparation…",
+          "ms": 254
+        },
+        {
+          "label": "Initialisation",
+          "ms": 417
+        },
+        {
+          "label": "Rejeu",
+          "ms": 8014
+        },
+        {
+          "label": "Checkpoint",
+          "ms": 8291
+        },
+        {
+          "label": "Historique",
+          "ms": 8361
+        },
+        {
+          "label": "Archive",
+          "ms": 8673
+        },
+        {
+          "label": "Référence CPU",
+          "ms": 9681
+        },
+        {
+          "label": "Composition du gel",
+          "ms": 10166
+        },
+        {
+          "label": "Contrôles réussis.",
+          "ms": 10173
+        }
+      ]
+    },
+    "ui": {
+      "passed": true,
+      "checks": {
+        "webgpuReady": true,
+        "lipstickSelected": true,
+        "pagination": true,
+        "mascaraSelected": true,
+        "lashesApplied": true,
+        "noStroke": true,
+        "collectionCanvas": true,
+        "disposedOnClose": true,
+        "reopened": true
+      },
+      "errors": []
+    }
+  },
+  "tests": {
+    "total": 44,
+    "passed": 43,
+    "failed": 1,
+    "files": [
+      {
+        "name": "collection-models.test.ts",
+        "status": "passed",
+        "passed": 2,
+        "failed": []
+      },
+      {
+        "name": "face-motion.test.ts",
+        "status": "passed",
+        "passed": 27,
+        "failed": []
+      },
+      {
+        "name": "jewelry-root-contact.test.ts",
+        "status": "failed",
+        "passed": 5,
+        "failed": [
+          {
+            "name": "waves : dégagement des racines oriente le métal, racines fixes, forme extrême = false",
+            "failure": "AssertionError: expected 9.9516565063725e-7 to be less than 1e-7"
+          }
+        ]
+      },
+      {
+        "name": "neck-mapping-buffer.test.ts",
+        "status": "passed",
+        "passed": 1,
+        "failed": []
+      },
+      {
+        "name": "replay-cache.test.ts",
+        "status": "passed",
+        "passed": 4,
+        "failed": []
+      },
+      {
+        "name": "skin-application.test.ts",
+        "status": "passed",
+        "passed": 4,
+        "failed": []
+      }
+    ]
+  },
+  "build": "passed",
+  "bundlesSha256": {
+    "output/collections-harness/proof.js": "057d3cb2d27dcf4a1ebd36b52fcc2b0df5d4a4c366a42c0ee30e1d8e8820b582",
+    "output/collections-harness/ui/studio.js": "7b887118192c93a5664c9d26cac15064e1f84b669298cb51f4e825b6088e91c9"
+  },
+  "savedStudy": "intacte, profil navigateur temporaire, aucune action Enregistrer"
+}

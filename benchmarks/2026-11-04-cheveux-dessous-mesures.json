@@ -1,0 +1,421 @@
+{
+  "model": "hair-shading-v8",
+  "proofs": {
+    "camera-orbit-webgpu-long-straight": {
+      "hairAnimated": true,
+      "initialModel": "hair-shading-v6",
+      "movement": "orbit",
+      "view": "lengths",
+      "sequenceFrames": 40,
+      "backend": "WebGPU",
+      "adapter": "apple · metal-3",
+      "style": "long-straight",
+      "results": [
+        {
+          "variant": "v7",
+          "jitterRms": 15.476971060626152,
+          "mean": 75.97029056127396,
+          "medianMs": null,
+          "p95Ms": null,
+          "draws": [],
+          "fibres": 4108,
+          "pauseChanges": 0,
+          "viewResetChanges": 0,
+          "faceTemporalChanges": 0,
+          "shadowReferenceMae": 0
+        },
+        {
+          "variant": "v8",
+          "jitterRms": 9.372043929569113,
+          "mean": 76.54736964775707,
+          "medianMs": null,
+          "p95Ms": null,
+          "draws": [],
+          "fibres": 4108,
+          "pauseChanges": 0,
+          "viewResetChanges": 0,
+          "faceTemporalChanges": 0,
+          "shadowReferenceMae": 0
+        }
+      ],
+      "fieldsUnchanged": true,
+      "errors": [],
+      "checkedAt": "2026-11-03T22:59:40.751Z"
+    },
+    "camera-timing-webgpu-orbit": {
+      "kind": "interleaved-1080p",
+      "movement": "orbit",
+      "style": "long-straight",
+      "backend": "WebGPU",
+      "blocks": [
+        {
+          "variant": "v7",
+          "medianMs": 35.19999998807907,
+          "p95Ms": 72.89999997615814,
+          "draws": [
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33
+          ]
+        },
+        {
+          "variant": "v8",
+          "medianMs": 31.899999976158142,
+          "p95Ms": 35.700000047683716,
+          "draws": [
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33
+          ]
+        },
+        {
+          "variant": "v8",
+          "medianMs": 32.39999997615814,
+          "p95Ms": 38.5,
+          "draws": [
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33
+          ]
+        },
+        {
+          "variant": "v7",
+          "medianMs": 35,
+          "p95Ms": 43,
+          "draws": [
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33
+          ]
+        },
+        {
+          "variant": "v7",
+          "medianMs": 51.60000002384186,
+          "p95Ms": 127.39999997615814,
+          "draws": [
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33
+          ]
+        },
+        {
+          "variant": "v8",
+          "medianMs": 31.600000023841858,
+          "p95Ms": 36.799999952316284,
+          "draws": [
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33
+          ]
+        },
+        {
+          "variant": "v8",
+          "medianMs": 32.40000003576279,
+          "p95Ms": 42.19999998807907,
+          "draws": [
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33
+          ]
+        },
+        {
+          "variant": "v7",
+          "medianMs": 30.30000001192093,
+          "p95Ms": 35.5,
+          "draws": [
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33
+          ]
+        }
+      ],
+      "fieldsUnchanged": true,
+      "errors": [],
+      "checkedAt": "2026-11-03T23:00:58.655Z"
+    },
+    "camera-zoom-webgpu-long-straight": {
+      "hairAnimated": true,
+      "initialModel": "hair-shading-v6",
+      "movement": "zoom",
+      "view": "lengths",
+      "sequenceFrames": 40,
+      "backend": "WebGPU",
+      "adapter": "apple · metal-3",
+      "style": "long-straight",
+      "results": [
+        {
+          "variant": "v7",
+          "jitterRms": 12.390933932125089,
+          "mean": 73.14372292678388,
+          "medianMs": null,
+          "p95Ms": null,
+          "draws": [],
+          "fibres": 4108,
+          "pauseChanges": 0,
+          "viewResetChanges": 0,
+          "faceTemporalChanges": 0,
+          "shadowReferenceMae": 0
+        },
+        {
+          "variant": "v8",
+          "jitterRms": 7.82394524263945,
+          "mean": 74.82791966750968,
+          "medianMs": null,
+          "p95Ms": null,
+          "draws": [],
+          "fibres": 4108,
+          "pauseChanges": 0,
+          "viewResetChanges": 0,
+          "faceTemporalChanges": 0,
+          "shadowReferenceMae": 0
+        }
+      ],
+      "fieldsUnchanged": true,
+      "errors": [],
+      "checkedAt": "2026-11-03T23:00:23.336Z"
+    },
+    "front-webgpu-bob": {
+      "style": "bob",
+      "view": "front",
+      "backend": "WebGPU",
+      "results": [
+        {
+          "variant": "baseline",
+          "holes": 0.05807497340746773,
+          "mean": 0.10616318645475054,
+          "maskPixels": 513302,
+          "fibres": 4800
+        },
+        {
+          "variant": "v8",
+          "holes": 0.045493685978235034,
+          "mean": 0.08702654658452509,
+          "maskPixels": 513302,
+          "fibres": 4800
+        }
+      ],
+      "fieldsUnchanged": true,
+      "errors": [],
+      "checkedAt": "2026-11-03T23:01:59.446Z"
+    },
+    "underside-webgl-bob": {
+      "style": "bob",
+      "view": "underside",
+      "backend": "WebGL2",
+      "results": [
+        {
+          "variant": "baseline",
+          "holes": 0.053053797696592284,
+          "mean": 0.09900028747511723,
+          "maskPixels": 485281,
+          "fibres": 4800
+        },
+        {
+          "variant": "v8",
+          "holes": 0.038264428238484506,
+          "mean": 0.08302891046030743,
+          "maskPixels": 485281,
+          "fibres": 4800
+        }
+      ],
+      "fieldsUnchanged": true,
+      "errors": [],
+      "checkedAt": "2026-11-03T22:59:05.920Z"
+    },
+    "underside-webgpu-bob": {
+      "style": "bob",
+      "view": "underside",
+      "backend": "WebGPU",
+      "results": [
+        {
+          "variant": "baseline",
+          "holes": 0.05321702862488847,
+          "mean": 0.09901142400107155,
+          "maskPixels": 485277,
+          "fibres": 4800
+        },
+        {
+          "variant": "v8",
+          "holes": 0.038672758033040926,
+          "mean": 0.08288497110820227,
+          "maskPixels": 485277,
+          "fibres": 4800
+        }
+      ],
+      "fieldsUnchanged": true,
+      "errors": [],
+      "checkedAt": "2026-11-03T22:57:08.858Z"
+    },
+    "underside-webgpu-long-bangs": {
+      "style": "long-bangs",
+      "view": "underside",
+      "backend": "WebGPU",
+      "results": [
+        {
+          "variant": "baseline",
+          "holes": 0.026038725724945855,
+          "mean": 0.15966415390273844,
+          "maskPixels": 419721,
+          "fibres": 3595
+        },
+        {
+          "variant": "v8",
+          "holes": 0.023465587854789253,
+          "mean": 0.12364501844884447,
+          "maskPixels": 419721,
+          "fibres": 3595
+        }
+      ],
+      "fieldsUnchanged": true,
+      "errors": [],
+      "checkedAt": "2026-11-03T23:02:46.916Z"
+    },
+    "underside-webgpu-long-straight": {
+      "style": "long-straight",
+      "view": "underside",
+      "backend": "WebGPU",
+      "results": [
+        {
+          "variant": "baseline",
+          "holes": 0.03890254558163919,
+          "mean": 0.10239237831340278,
+          "maskPixels": 429175,
+          "fibres": 4108
+        },
+        {
+          "variant": "v8",
+          "holes": 0.033345371934525546,
+          "mean": 0.07771184074822247,
+          "maskPixels": 429175,
+          "fibres": 4108
+        }
+      ],
+      "fieldsUnchanged": true,
+      "errors": [],
+      "checkedAt": "2026-11-03T22:57:42.672Z"
+    }
+  },
+  "diagnosis": {
+    "density135Holes": 0.05321702862488847,
+    "density200Holes": 0.05141599540056504,
+    "note": "Contrôle initial à densité 200 %, avant ajout du renfort local."
+  },
+  "checks": {
+    "typecheck": true,
+    "build": true,
+    "finalTargetedTestsPassed": 15,
+    "expandedTestsPassed": 143,
+    "expandedTestsFailed": 2,
+    "expandedFailures": [
+      "brows.test.ts : palette passée de cinq à six teintes dans une modification parallèle",
+      "hair-fibres-dense.test.ts : nouveau long-side-waves à 2144 fibres, ancienne borne commune 3000"
+    ],
+    "reactDoctorErrors": 0,
+    "reactDoctorWarnings": 13,
+    "sharedFailuresConfirmed": true
+  }
+}

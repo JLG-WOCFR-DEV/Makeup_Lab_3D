@@ -1,0 +1,80 @@
+{
+  "schemaVersion": "blender-photo-jewelry-v1",
+  "createdAt": "2026-11-03",
+  "blender": "5.2.1 LTS",
+  "generator": "scripts/jewelry/create-photo-models.py",
+  "thirdPartyMeshes": false,
+  "referencePhotosBundled": false,
+  "models": [
+    {
+      "model": "atelier-pear-v1",
+      "author": "Makeup Lab 3D",
+      "source": "Création Blender originale à partir de références photographiques",
+      "referencePhoto": "https://charlesfish.co.uk/products/swarovski-millenia-pear-drop-hoop-earrings-5636716",
+      "license": "Projet — création locale, aucun mesh tiers",
+      "animated": true,
+      "pivot": [
+        0,
+        -0.0015,
+        0.0026
+      ],
+      "label": "Pendante · cristal poire",
+      "triangles": {
+        "attachment": 476,
+        "pendant": 2794
+      },
+      "files": [
+        {
+          "path": "apps/web-studio/src/data/atelier-pear.json",
+          "bytes": 256271,
+          "sha256": "da8b55a1dab92f9c9a905a620af7239e852a9d8ad2d0c3509834e20b283ddeb6"
+        },
+        {
+          "path": "assets-source/jewelry/blender-photo-v1/atelier-pear.blend",
+          "bytes": 124068,
+          "sha256": "35110e932b74fad83ce246132cb3487411084de61e911d0683fb58e56cc979e8"
+        },
+        {
+          "path": "assets-source/jewelry/blender-photo-v1/atelier-pear.glb",
+          "bytes": 103020,
+          "sha256": "ac1384652a931397206c63d7b22e51a019374356fdda982c09ba75719acbf046"
+        }
+      ]
+    },
+    {
+      "model": "atelier-crossover-v1",
+      "author": "Makeup Lab 3D",
+      "source": "Création Blender originale à partir de références photographiques",
+      "referencePhoto": "https://www.pandorashop.co.za/crossover-pave-hoop-earrings",
+      "license": "Projet — création locale, aucun mesh tiers",
+      "animated": false,
+      "pivot": [
+        0,
+        -0.0015,
+        0.0026
+      ],
+      "label": "Créole · croisée pavée",
+      "triangles": {
+        "attachment": 476,
+        "pendant": 6514
+      },
+      "files": [
+        {
+          "path": "apps/web-studio/src/data/atelier-crossover.json",
+          "bytes": 562651,
+          "sha256": "77c0db76411e70806a2d7c89a18897b7d9ad51de2559222be0b4afa96ddc287f"
+        },
+        {
+          "path": "assets-source/jewelry/blender-photo-v1/atelier-crossover.blend",
+          "bytes": 148853,
+          "sha256": "69f7b107c4b51007762daf6f2aac5b0bdf32765a3b46c12427685ac71d61059c"
+        },
+        {
+          "path": "assets-source/jewelry/blender-photo-v1/atelier-crossover.glb",
+          "bytes": 192152,
+          "sha256": "5c7d69cf7f895f0092340a23e2394c1173e0c01a7cbdbc0416dbb035a6bce52b"
+        }
+      ]
+    }
+  ]
+}

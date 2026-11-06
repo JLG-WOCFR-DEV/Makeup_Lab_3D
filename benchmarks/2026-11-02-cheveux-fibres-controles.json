@@ -1,0 +1,58 @@
+{
+  "model": "hair-fibres-v1",
+  "sha256": {
+    "apps/web-studio/src/hair-fibres.ts": "f961e38b8160f11ed843c5456c96d18025620aac7414a1609c4cdf8b7aacd38c",
+    "apps/web-studio/src/avatar-hair.ts": "cc47aaf3d825aeedbe68f3a699ff1245dfff74d4852d65a7e3cd51e6d49de0fa",
+    "apps/web-studio/src/hair-shading.ts": "9e69b59ec2c9a91268c8e2297a3eb64e337da6b1a46d09a8e2081b8c4f3b033e",
+    "apps/web-studio/src/RenderDials.tsx": "7c67479b79e77d8fd3a1ce20e4009e3b6f849e311ee871aef857155e24e99357",
+    "apps/web-studio/src/render-preferences.ts": "db4b513daeb628e87c6f113c85fe7d8b2f08e05f0817afda5d69317f60c64dd5",
+    "apps/web-studio/src/studio.ts": "a2fbc8580eb1fea77153d2e21b3916ada56460c5a7bc3479cc15327be51e7d36",
+    "tests/hair-fibres.test.ts": "c8ba55ce2c504d8761b38e672c53d3041b68953786b79232494568b92a83c4c4",
+    "scripts/hair-fibres-proof.ts": "669d6e5d5e516def892bcdc2c04bcd12e30d98d88075f4af12bc059edf5a185e"
+  },
+  "build": "npm run build : réussi (Portly tmp_a51685f1)",
+  "tests": {
+    "geometry": {
+      "passed": 16,
+      "styles": 15,
+      "log": "/tmp/makeup-fibres-tests-final.log"
+    },
+    "avatarAndPicking": {
+      "passed": 19,
+      "durationSeconds": 11.12,
+      "log": "/tmp/makeup-fibres-avatar-final.log"
+    },
+    "otherHairChecks": {
+      "passed": 42,
+      "files": [
+        "hair-appearance",
+        "hair-shading",
+        "hair-library",
+        "hair-motion",
+        "hair-scalp",
+        "hair-coverage",
+        "face-hair-fit"
+      ],
+      "log": "/tmp/makeup-fibres-tests.log"
+    },
+    "note": "Deux lancements groupés ont dépassé 5 s pour quelques tests avatar sous charge. Le rejeu isolé passe sans changer les délais."
+  },
+  "ui": {
+    "origin": "http://127.0.0.1:5210",
+    "control": "Fibres de lisière · %",
+    "keyboard": [
+      100,
+      95
+    ],
+    "reload": 95,
+    "reset": 100,
+    "heightPx": 44,
+    "currentStudyAccess": false
+  },
+  "reactDoctor": {
+    "mode": "--no-score --json --no-parallel",
+    "errors": 0,
+    "warnings": 8,
+    "log": "/tmp/makeup-fibres-doctor.json"
+  }
+}

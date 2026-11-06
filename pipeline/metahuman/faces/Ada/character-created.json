@@ -1,0 +1,14 @@
+{
+  "completed_at": "2026-11-02T20:19:11.881251+00:00",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "preset": "/MetaHumanCharacter/Optional/Presets/Ada.Ada",
+  "asset_path": "/Game/Characters/MetaHumans/Ada.Ada",
+  "saved": true,
+  "created_in_this_run": true,
+  "file": "/Volumes/Dev/Code/Makeup_Lab_3D/pipeline/metahuman/MakeupAvatarLab/Content/Characters/MetaHumans/Ada.uasset",
+  "bytes": 8928350,
+  "sha256": "6cdbabcd8a893c4f946856009fd7dade6b48125113917fdeef573b6e903c637e",
+  "cloud_requested": false,
+  "rig_requested": false,
+  "highres_requested": false
+}

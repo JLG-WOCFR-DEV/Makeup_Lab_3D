@@ -1,0 +1,251 @@
+{
+  "model": "hair-fibres-v2",
+  "tests": {
+    "passed": 96,
+    "files": 10,
+    "typecheck": true,
+    "productionBuild": true,
+    "styles": [
+      {
+        "style": "pixie",
+        "count": 4800,
+        "interior": 3811,
+        "quadrants": [
+          1781,
+          2048,
+          504,
+          467
+        ],
+        "bytes": 27072000,
+        "maxMotion": 0.0009891092162220409
+      },
+      {
+        "style": "bob",
+        "count": 4800,
+        "interior": 3850,
+        "quadrants": [
+          1549,
+          1553,
+          876,
+          822
+        ],
+        "bytes": 27072000,
+        "maxMotion": 0.0014450658013675163
+      },
+      {
+        "style": "coils",
+        "count": 4800,
+        "interior": 3831,
+        "quadrants": [
+          1591,
+          1689,
+          791,
+          729
+        ],
+        "bytes": 27072000,
+        "maxMotion": 0.0007855357947055143
+      },
+      {
+        "style": "cornrows",
+        "count": 4800,
+        "interior": 3885,
+        "quadrants": [
+          1762,
+          1822,
+          579,
+          637
+        ],
+        "bytes": 27072000,
+        "maxMotion": 9.940146380604547e-05
+      },
+      {
+        "style": "bob-bangs",
+        "count": 4800,
+        "interior": 3811,
+        "quadrants": [
+          955,
+          1233,
+          1347,
+          1265
+        ],
+        "bytes": 27072000,
+        "maxMotion": 0.001531117777437378
+      },
+      {
+        "style": "bob-curly",
+        "count": 4762,
+        "interior": 3818,
+        "quadrants": [
+          1601,
+          1205,
+          1177,
+          779
+        ],
+        "bytes": 26857680,
+        "maxMotion": 0.0013086820073529874
+      },
+      {
+        "style": "waves",
+        "count": 4800,
+        "interior": 3817,
+        "quadrants": [
+          1643,
+          1629,
+          742,
+          786
+        ],
+        "bytes": 27072000,
+        "maxMotion": 0.002076459041215744
+      },
+      {
+        "style": "side-fringe",
+        "count": 4800,
+        "interior": 3801,
+        "quadrants": [
+          2011,
+          1585,
+          509,
+          695
+        ],
+        "bytes": 27072000,
+        "maxMotion": 0.0017287535631113889
+      },
+      {
+        "style": "long-straight",
+        "count": 4108,
+        "interior": 3301,
+        "quadrants": [
+          1242,
+          1409,
+          750,
+          707
+        ],
+        "bytes": 23169120,
+        "maxMotion": 0.002170646295021532
+      },
+      {
+        "style": "long-bangs",
+        "count": 3595,
+        "interior": 2885,
+        "quadrants": [
+          952,
+          716,
+          985,
+          942
+        ],
+        "bytes": 20275800,
+        "maxMotion": 0.0021812193200757427
+      },
+      {
+        "style": "long-messy",
+        "count": 4799,
+        "interior": 3837,
+        "quadrants": [
+          1648,
+          2290,
+          298,
+          563
+        ],
+        "bytes": 27066360,
+        "maxMotion": 0.002013812006586913
+      },
+      {
+        "style": "long-afro",
+        "count": 4800,
+        "interior": 3837,
+        "quadrants": [
+          1583,
+          1504,
+          863,
+          850
+        ],
+        "bytes": 27072000,
+        "maxMotion": 0.0009778964470581765
+      },
+      {
+        "style": "bun",
+        "count": 4799,
+        "interior": 3851,
+        "quadrants": [
+          1293,
+          1195,
+          1183,
+          1128
+        ],
+        "bytes": 27066360,
+        "maxMotion": 0.0008217816828447487
+      },
+      {
+        "style": "ponytail",
+        "count": 4800,
+        "interior": 3840,
+        "quadrants": [
+          1669,
+          1393,
+          973,
+          765
+        ],
+        "bytes": 27072000,
+        "maxMotion": 0.0017835200900708544
+      },
+      {
+        "style": "updo-braids",
+        "count": 4799,
+        "interior": 3759,
+        "quadrants": [
+          1615,
+          1593,
+          717,
+          874
+        ],
+        "bytes": 26841720,
+        "maxMotion": 0.00023538182929965773
+      }
+    ]
+  },
+  "controls": {
+    "isolatedOrigin": "http://127.0.0.1:5210",
+    "default": "Toute la chevelure",
+    "comparison": "Lisière · précédent",
+    "keyboardQuantity": [
+      100,
+      95
+    ],
+    "reloadKeptModeAndQuantity": true,
+    "reset": {
+      "mode": "full",
+      "quantity": 100
+    },
+    "sliderHeightPx": {
+      "1280": 44,
+      "390": 44
+    },
+    "modeHeightAt390Px": 51.9375,
+    "consoleErrors": [],
+    "studySaved": false
+  },
+  "reactDoctor": {
+    "version": "0.9.14",
+    "localOnly": true,
+    "errors": 0,
+    "warnings": 10
+  },
+  "sourceSha256": {
+    "apps/web-studio/src/hair-fibres.ts": "559ec6f7211d89c75a8351fcf5448a3b127446ae0e6089a15be6525d3d855da6",
+    "apps/web-studio/src/hair-fibres-build.ts": "251eb8915a5a39f6da0788a219cb360011f98fed99e6ce172673b931a956cb7a",
+    "apps/web-studio/src/hair-fibres-data.ts": "5a2ce4a7681a25c58675c5d8207e6597b20916782cad615cf5b8792ab98fa4e7",
+    "apps/web-studio/src/hair-fibres-worker.ts": "8801e1329244bf1bcf4068051e6a9f0723caeb7cef28b216d379c9d2207f0061",
+    "apps/web-studio/src/hair-fibres-detail.ts": "04467a4d29d7726250d819fa4b9e624be961f575d90f8eb52de736f8229599de",
+    "apps/web-studio/src/hair-picking.ts": "65249aeaa02b0c2d6fd0bc3c5b06a974351def81228b1e97f0dec7ca03c9af5d",
+    "apps/web-studio/src/hair-shadow-cache.ts": "f7067e76233c44ea414da12b70bd12d5d04d761533ee0ad0e1abcbb1166cd7a9",
+    "apps/web-studio/src/avatar-hair.ts": "65b95c2bbbd1fa9f2bd84bbc1ff5d25c292bd882ea2210869844d74c5fb335cf",
+    "apps/web-studio/src/hair-shading.ts": "9dc8ac1f297579a885eb955ffa6e604cd92c4947969dda5baf3237fc4ba70b18",
+    "apps/web-studio/src/studio.ts": "c5f2c91cc1e1a10da8d4669b42b0f2b22da89000baa8e31387ddcaf5bb144b8a",
+    "apps/web-studio/src/studio-types.ts": "49729b945faba9a0c42424643709ad28dcfd4aa9d72844127401e8a515f2e78c",
+    "apps/web-studio/src/render-preferences.ts": "60bdf028851cfb565273a86a4968b939cd3ba7acf5e1251844e449045940d5f4",
+    "apps/web-studio/src/RenderDials.tsx": "493c7676c8cd84d80b13cc7596f226d084cda2378dcd94a5b44b2b2772e3625e",
+    "tests/hair-fibres-dense.test.ts": "b2c9121642020eaee0c5466db571cac362fe2415b500676f942eb9a684b534ae",
+    "scripts/hair-fibres-dense-proof.ts": "b50421bc62874f9b2045925794b4fd345b1d2ee6f81ac7b144112ed4f8e73350",
+    "scripts/build-hair-fibres-dense-proof.mjs": "7bb3739ca3df7a0c3721d942aa515f459107834aea62959110597d9ec0b7e38a"
+  }
+}

@@ -1,5 +1,9 @@
 import * as THREE from 'three/webgpu';
-import { builtinAOContext, mrt, normalView, pass, screenUV, uniform, vec4 } from 'three/tsl';
+import { builtinAOContext, float, Fn, mrt, normalView, output, pass, positionView, screenUV, uniform, vec4 } from 'three/tsl';
+import { HairNodeMaterial } from './hair-shading';
+import { HairTemporalNode, HairTemporalState } from './hair-temporal';
+import { HairCameraState, HairCameraTemporalNode } from './hair-camera-temporal';
+import { StudioShadowCache } from './studio-shadow-cache';
 import { ao } from 'three/addons/tsl/display/GTAONode.js';
 import { illuminantMultiplier, lightingPreset, normalize, type EnvironmentPanel, type LightingDefinition, type LightingPreset, type LightingSettings, type ToneMappingId } from './lighting';
 
@@ -67,6 +71,17 @@ export class StudioLighting {
   private withAO: THREE.Node;
   private withoutAO: THREE.Node;
   private aoNode: ReturnType<typeof ao>;
+  private temporalState = new HairTemporalState();
+  private hairResolve: HairTemporalNode[] = [];
+  private hairPasses: THREE.PassNode[] = [];
+  private withHairAO: THREE.Node;
+  private withoutHairAO: THREE.Node;
+  private hairTemporal: false | 'fixed' | 'camera' = false;
+  private cameraState = new HairCameraState();
+  private cameraResolve: HairCameraTemporalNode[] = [];
+  private withCameraAO: THREE.Node;
+  private withoutCameraAO: THREE.Node;
+  private shadowCache = new StudioShadowCache();
   private applied: LightingSettings | null = null;
 
   constructor(private renderer: THREE.WebGPURenderer, private scene: THREE.Scene, camera: THREE.Camera, private keyLight: THREE.DirectionalLight) {
@@ -85,6 +100,24 @@ export class StudioLighting {
     aoPass.contextNode = builtinAOContext(this.aoNode.getTextureNode().sample(screenUV).r);
     const lit = (node: ReturnType<typeof pass>) => vec4(node.getTextureNode().rgb.mul(this.illuminant), 1);
     this.withoutAO = lit(scenePass); this.withAO = lit(aoPass);
+    const temporal = (useAO: boolean, reproject = false) => {
+      const beauty = pass(scene, camera);
+      this.hairPasses.push(beauty);
+      beauty.setMRT(mrt({ output, hairMask: Fn((builder: THREE.NodeBuilder) => {
+        const hair = builder.material instanceof HairNodeMaterial && builder.material.filterReflections;
+        return reproject ? (hair ? vec4(1, positionView.z.negate(), 0, 0) : vec4(0)) : vec4(float(hair ? 1 : 0));
+      })() }));
+      const mask = beauty.getTexture('hairMask');
+      mask.type = reproject ? THREE.HalfFloatType : THREE.UnsignedByteType;
+      if (reproject) mask.format = THREE.RGFormat;
+      if (useAO) beauty.contextNode = builtinAOContext(this.aoNode.getTextureNode().sample(screenUV).r);
+      const resolve = reproject ? new HairCameraTemporalNode(beauty.getTextureNode(), beauty.getTextureNode('hairMask')) : new HairTemporalNode(beauty.getTextureNode(), beauty.getTextureNode('hairMask'));
+      this.hairResolve.push(resolve);
+      if (resolve instanceof HairCameraTemporalNode) this.cameraResolve.push(resolve);
+      return vec4(resolve.rgb.mul(this.illuminant), 1);
+    };
+    this.withHairAO = temporal(true); this.withoutHairAO = temporal(false);
+    this.withCameraAO = temporal(true, true); this.withoutCameraAO = temporal(false, true);
     this.pipeline = new THREE.RenderPipeline(renderer, this.withAO);
   }
 
@@ -117,14 +150,49 @@ export class StudioLighting {
     if (this.renderer.toneMapping !== TONE_MAPPING[settings.toneMapping]) {
       this.renderer.toneMapping = TONE_MAPPING[settings.toneMapping]; this.pipeline.needsUpdate = true;
     }
-    const output = settings.ambientOcclusion ? this.withAO : this.withoutAO;
+    const output = this.outputFor(this.hairTemporal, settings.ambientOcclusion);
     if (this.pipeline.outputNode !== output) { this.pipeline.outputNode = output; this.pipeline.needsUpdate = true; }
-    this.applied = { ...settings };
+    this.applied = { ...settings }; this.temporalState.reset(); this.cameraState.reset(); this.hairResolve.forEach(node => node.reset());
   }
 
-  render() { this.pipeline.render(); }
+  private outputFor(mode: false | 'fixed' | 'camera', ao: boolean) {
+    if (mode === 'camera') return ao ? this.withCameraAO : this.withoutCameraAO;
+    if (mode === 'fixed') return ao ? this.withHairAO : this.withoutHairAO;
+    return ao ? this.withAO : this.withoutAO;
+  }
+  setHairTemporal(enabled: boolean, key: string, seconds: number, camera: THREE.Camera, hairTransform?: THREE.Matrix4, reproject = false, frameSeconds = performance.now() / 1000) {
+    camera.updateMatrixWorld();
+    const mode = enabled ? (reproject ? 'camera' : 'fixed') : false;
+    if (mode !== this.hairTemporal) { this.temporalState.reset(); this.cameraState.reset(); }
+    const weight = mode === 'camera'
+      ? this.cameraState.step(key, seconds, camera, hairTransform, frameSeconds)
+      : mode === 'fixed' ? this.temporalState.step(key, seconds, [...camera.matrixWorld.elements, ...camera.projectionMatrix.elements, ...(hairTransform?.elements ?? [])]) : 0;
+    if (!enabled) { this.temporalState.reset(); this.cameraState.reset(); }
+    this.hairResolve.forEach(node => { node.weight.value = weight; });
+    for (const node of this.cameraResolve) {
+      node.cameraMoving.value = this.cameraState.moving;
+      node.inverseProjection.value.copy(this.cameraState.inverseProjection);
+      node.previousProjection.value.copy(this.cameraState.previousProjection);
+      node.toPreviousView.value.copy(this.cameraState.toPreviousView);
+    }
+    if (mode !== this.hairTemporal) {
+      this.hairTemporal = mode; this.hairResolve.forEach(node => node.reset());
+      this.pipeline.outputNode = this.outputFor(mode, !!this.applied?.ambientOcclusion);
+      this.pipeline.needsUpdate = true;
+    }
+  }
+  render() {
+    // Three 0.186 met les passes FRAME en cache au rythme de son Animation.
+    // Un export/capture peut présenter plusieurs vues dans ce même tick. Leur
+    // donner une identité distincte évite de réutiliser une image animée en pause.
+    // Un seul incrément par présentation, jamais par sous-passe ou carte d'ombre.
+    const nodes = (this.renderer as unknown as { _nodes: { nodeFrame: THREE.NodeFrame } })._nodes;
+    nodes.nodeFrame.update();
+    this.shadowCache.update(this.scene, this.keyLight); this.pipeline.render();
+  }
 
   dispose() {
+    this.hairResolve.forEach(node => node.dispose()); this.hairPasses.forEach(node => node.dispose());
     this.pipeline.dispose(); this.aoNode.dispose(); this.pmrem.dispose();
     for (const target of this.environments.values()) target.dispose();
     this.environments.clear(); this.scene.environment = null; this.scene.backgroundNode = null;

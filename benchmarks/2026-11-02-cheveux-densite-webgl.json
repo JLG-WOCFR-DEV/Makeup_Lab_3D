@@ -1,0 +1,163 @@
+{
+  "passed": true,
+  "checkedAt": "2026-11-02T18:41:22.421Z",
+  "backend": "WebGL2",
+  "adapter": "Informations non exposées",
+  "comparisonCanvas": [
+    960,
+    800
+  ],
+  "dpr": 1,
+  "model": "hair-shading-v3",
+  "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36",
+  "sheets": [
+    "hair-density-webgl-bob-softbox-front.png",
+    "hair-density-webgl-bob-softbox-right.png",
+    "hair-density-webgl-bob-evening-front.png",
+    "hair-density-webgl-bob-evening-right.png",
+    "hair-density-webgl-bob-bangs-softbox-front.png",
+    "hair-density-webgl-bob-bangs-softbox-right.png",
+    "hair-density-webgl-bob-bangs-evening-front.png",
+    "hair-density-webgl-bob-bangs-evening-right.png",
+    "hair-density-webgl-coils-softbox-front.png",
+    "hair-density-webgl-coils-softbox-right.png",
+    "hair-density-webgl-coils-evening-front.png",
+    "hair-density-webgl-coils-evening-right.png"
+  ],
+  "coverage": [
+    {
+      "style": "bob",
+      "densities": [
+        0.65,
+        1,
+        1.35,
+        2
+      ],
+      "coveredPixelEquivalents": [
+        184810.71372155863,
+        194898.95293717,
+        200548.24705478447,
+        206773.99607437232
+      ]
+    },
+    {
+      "style": "bob-bangs",
+      "densities": [
+        0.65,
+        1,
+        1.35,
+        2
+      ],
+      "coveredPixelEquivalents": [
+        164752.3607808798,
+        177348.05097682856,
+        183490.580388542,
+        189509.56078065242
+      ]
+    },
+    {
+      "style": "coils",
+      "densities": [
+        0.65,
+        1,
+        1.35,
+        2
+      ],
+      "coveredPixelEquivalents": [
+        142661.9647034546,
+        155865.2784274104,
+        163257.1176428396,
+        170827.55685835105
+      ]
+    }
+  ],
+  "pauses": [
+    {
+      "style": "bob",
+      "pausedChangedPixels": 0,
+      "restoredChangedPixels": 0
+    },
+    {
+      "style": "bob-bangs",
+      "pausedChangedPixels": 0,
+      "restoredChangedPixels": 0
+    },
+    {
+      "style": "coils",
+      "pausedChangedPixels": 0,
+      "restoredChangedPixels": 0
+    }
+  ],
+  "effects": [
+    {
+      "style": "bob",
+      "roughnessChangedPixels": 52399,
+      "shadowChangedPixels": 34487,
+      "scalp": {
+        "ms": 3694.300000011921,
+        "stages": {
+          "sampling": 207,
+          "skin": 16.19999998807907,
+          "roots": 73.69999998807907,
+          "occlusion": 83.60000002384186,
+          "dilate": 6.5
+        }
+      }
+    },
+    {
+      "style": "bob-bangs",
+      "roughnessChangedPixels": 64015,
+      "shadowChangedPixels": 30708,
+      "scalp": {
+        "ms": 1347.199999988079,
+        "stages": {
+          "sampling": 101.30000001192093,
+          "skin": 11.099999964237213,
+          "roots": 55.5,
+          "occlusion": 52.40000003576279,
+          "dilate": 5
+        }
+      }
+    },
+    {
+      "style": "coils",
+      "roughnessChangedPixels": 45106,
+      "shadowChangedPixels": 25571,
+      "scalp": {
+        "ms": 1361.300000011921,
+        "stages": {
+          "sampling": 75.5,
+          "skin": 11.300000011920929,
+          "roots": 32.69999998807907,
+          "occlusion": 50.40000003576279,
+          "dilate": 4.599999964237213
+        }
+      }
+    }
+  ],
+  "costs": [
+    {
+      "model": "hair-shading-v1",
+      "resolution": [
+        1920,
+        1080
+      ],
+      "medianMs": 39,
+      "p90Ms": 40.60000002384186,
+      "samples": 30
+    },
+    {
+      "model": "hair-shading-v3",
+      "resolution": [
+        1920,
+        1080
+      ],
+      "medianMs": 38.59999996423721,
+      "p90Ms": 39.90000003576279,
+      "samples": 30
+    }
+  ],
+  "costNote": "Soumission + attente de la file, panneau masqué, autres studios actifs : mesure indicative, pas un timestamp GPU ni un FPS garanti.",
+  "unchangedLookAndFields": true,
+  "gpuErrors": []
+}

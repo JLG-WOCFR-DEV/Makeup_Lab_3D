@@ -1,3 +1,4 @@
+import type { GPUContact } from './gpu-contact';
 import * as THREE from 'three/webgpu';
 import { Fn, If, Loop, instanceIndex, storage, uniform, float, int, uint, vec2, vec3, vec4, max, min, mix } from 'three/tsl';
 import type { CosmeticProduct, BrushStroke } from '../../../packages/domain/src';
@@ -31,7 +32,7 @@ export class GPUPickup {
   private resetKernel;
   private productIds: string[];
   constructor(private renderer: THREE.WebGPURenderer, private size: number, cells: StorageBufferNode<'float'>,
-    legacy: StorageBufferNode<'float'>, material: StorageBufferNode<'vec4'>, products: CosmeticProduct[], checkpoint?: ToolCheckpoint) {
+    legacy: StorageBufferNode<'float'>, material: StorageBufferNode<'vec4'>, products: CosmeticProduct[], checkpoint?: ToolCheckpoint, private contact?: GPUContact) {
     this.productIds = products.map(product => product.id);
     this.attribute = new THREE.StorageBufferAttribute(checkpoint ? checkpoint.values.slice() : new Float32Array(products.length * 8), 4);
     this.tools = storage(this.attribute, 'vec4', products.length * 2);
@@ -55,7 +56,8 @@ export class GPUPickup {
             const code = uint(cells.element(index));
             const d = vec2(float(x).add(.5), float(y).add(.5)).sub(this.brush.xy).length().div(this.brush.z);
             If(code.equal(this.region).and(d.lessThan(1)), () => {
-              const weight = max(float(1).sub(d.mul(d)), 0).pow(mix(float(.7), float(2.8), this.powder)).toVar();
+              const historical = max(float(1).sub(d.mul(d)), 0).pow(mix(float(.7), float(2.8), this.powder));
+              const weight = this.contact ? this.contact.weight(index, float(x).add(.5).sub(this.brush.x).div(this.brush.z), this.brush.y.sub(float(y).add(.5)).div(this.brush.z), historical) : historical.toVar();
               work(index, weight);
             });
       });
@@ -109,6 +111,7 @@ export class GPUPickup {
     this.kernels = [...this.transferKernels, this.cleanKernel, this.resetKernel];
   }
   apply(stamp: Stamp, stroke: BrushStroke, product: CosmeticProduct, tile: LayerTile, dt: number) {
+    this.contact?.set(stroke, stamp);
     const resolution = tileResolution(tile, this.size), cx = stamp.uv.u * resolution, cy = (1 - stamp.uv.v) * resolution, radius = stroke.radiusUV * resolution;
     this.area.value = resolution * resolution;
     const x0 = Math.max(tile.x, Math.floor(cx - radius)), x1 = Math.min(tile.x + tile.width - 1, Math.ceil(cx + radius));

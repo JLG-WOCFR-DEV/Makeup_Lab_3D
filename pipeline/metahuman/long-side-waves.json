@@ -1,0 +1,36 @@
+{
+  "model": "long-side-waves-v4",
+  "source": "long-straight.glb",
+  "file": "long-side-waves-v4.glb",
+  "triangles": 34790,
+  "vertices": 36273,
+  "beforeBounds": [
+    [
+      -0.1338038146495819,
+      1.376507043838501,
+      -0.145976260304451
+    ],
+    [
+      0.13331276178359985,
+      1.7434498071670532,
+      0.11437883228063583
+    ]
+  ],
+  "afterBounds": [
+    [
+      -0.18517704625377537,
+      1.2182366223335266,
+      -0.1636998729231355
+    ],
+    [
+      0.18446052105843902,
+      1.7434485465944152,
+      0.16489215906952437
+    ]
+  ],
+  "maxDisplacementMetres": 0.27609052547925766,
+  "sharedAtlases": [
+    "long-straight-attribute.png",
+    "long-straight-tangent.png"
+  ]
+}

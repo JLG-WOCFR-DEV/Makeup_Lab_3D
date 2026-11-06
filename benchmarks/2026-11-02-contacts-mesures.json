@@ -1,0 +1,96 @@
+{
+  "contact-gpu-256": {
+    "passed": true,
+    "size": 256,
+    "zones": 23,
+    "brushes": 10,
+    "strokes": 83,
+    "fieldError": 9.5367431640625e-07,
+    "toolError": 7.275957614183426e-12,
+    "replayChangedValues": 0,
+    "input": "Gestes synthétiques ; aucune lecture/écriture IndexedDB.",
+    "consoleErrors": []
+  },
+  "contact-gpu-1024": {
+    "passed": true,
+    "size": 1024,
+    "zones": 23,
+    "brushes": 10,
+    "strokes": 83,
+    "fieldError": 1.4975666999816895e-06,
+    "toolError": 1.0913936421275139e-11,
+    "replayChangedValues": 0,
+    "input": "Gestes synthétiques ; aucune lecture/écriture IndexedDB.",
+    "consoleErrors": []
+  },
+  "contact-studio-gpu": {
+    "passed": true,
+    "backend": "WebGPU compute",
+    "strokes": 1,
+    "contact": {
+      "model": "brush-contact-v1",
+      "brush": "angled",
+      "target": "leftCheekbone"
+    },
+    "angle": 0.6,
+    "changedAfterRedo": 0,
+    "nonEmpty": 11992
+  },
+  "contact-studio-webgl": {
+    "passed": true,
+    "backend": "CPU reference",
+    "strokes": 1,
+    "contact": {
+      "model": "brush-contact-v1",
+      "brush": "angled",
+      "target": "leftCheekbone"
+    },
+    "angle": 0.6,
+    "changedAfterRedo": 0,
+    "nonEmpty": 11992
+  },
+  "contact-legacy-gpu": {
+    "passed": true,
+    "atlas": "128²",
+    "cells": 19032,
+    "layers": 18,
+    "strokes": 10,
+    "resolutions": {
+      "fond-teint-caramel-rightCheek": 128,
+      "fond-teint-caramel-leftCheek": 128,
+      "fond-teint-caramel-rightEyelid": 256,
+      "fond-teint-caramel-leftEyelid": 256,
+      "fond-teint-caramel-faceSkin": 64,
+      "fard-prune-rightEyelid": 256,
+      "fard-prune-leftEyelid": 256,
+      "lipstick-carmin-upperLip": 256,
+      "lipstick-carmin-lowerLip": 256,
+      "gloss-clear-upperLip": 256,
+      "gloss-clear-lowerLip": 256,
+      "highlighter-champagne-rightCheek": 128,
+      "highlighter-champagne-leftCheek": 128,
+      "highlighter-champagne-rightEyelid": 256,
+      "highlighter-champagne-leftEyelid": 256,
+      "highlighter-champagne-faceSkin": 64,
+      "blush-rose-leftCheek": 128,
+      "blush-rose-rightCheek": 128
+    },
+    "fieldError": 1.2218952178955078e-06,
+    "fieldPeak": 0.5388961434364319,
+    "toolError": 2.2737367544323206e-13,
+    "compositionError": {
+      "alpha": 0,
+      "pigment-km-v1": 0
+    },
+    "skinError": 0,
+    "cpuTotals": {
+      "pigment": 0.00042122180342171766,
+      "binder": 0.0004661003281878519,
+      "vehicle": 0.00038231135129826715,
+      "released": 0.00020422983021150344
+    },
+    "input": "Gestes synthétiques v0.7, aucune étude personnelle.",
+    "limitations": "Comparaison à 128² ; champs float32 GPU contre CPU, composition 8 bits.",
+    "consoleErrors": []
+  }
+}

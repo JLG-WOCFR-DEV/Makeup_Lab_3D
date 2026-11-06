@@ -1,0 +1,18 @@
+{
+  "completed_at": "2026-11-02T20:31:26.489108+00:00",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "saved": true,
+  "package_path": "/Game/Exports/Aera_20261102_203124",
+  "assets": [
+    {
+      "asset": "/Game/Exports/Aera_20261102_203124/Aera_Head.Aera_Head",
+      "uasset": "/Volumes/Dev/Code/Makeup_Lab_3D/pipeline/metahuman/MakeupAvatarLab/Content/Exports/Aera_20261102_203124/Aera_Head.uasset",
+      "bytes": 18354796,
+      "sha256": "5f93c879e4525fa65d21454043277cd0e385f63054053533137fa359ed850ccd"
+    }
+  ],
+  "cloud_requested": false,
+  "skin_textures_exported": false,
+  "materials": "topologie de contrôle, sans peau haute résolution",
+  "web_export_created": false
+}

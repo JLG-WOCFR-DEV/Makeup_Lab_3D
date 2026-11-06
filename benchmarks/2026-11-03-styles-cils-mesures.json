@@ -1,0 +1,180 @@
+{
+  "date": "2026-11-03",
+  "model": "eyelash-styles-v1",
+  "tests": 51,
+  "build": true,
+  "backends": {
+    "gpu": {
+      "styleTimes": {
+        "natural": 0.5,
+        "short": 40.59999996423721,
+        "full": 30.5,
+        "wispy": 19,
+        "cat-eye": 20.599999964237213,
+        "volume": 24.19999998807907
+      },
+      "groomedStyleMs": 151.30000001192093,
+      "styleReturn": true,
+      "fieldsPreserved": true,
+      "model": {
+        "model": "eyelash-styles-v1",
+        "settings": {
+          "style": "wispy",
+          "length": 1,
+          "thickness": 1,
+          "density": 1
+        },
+        "count": 425,
+        "upper": 306,
+        "lower": 119,
+        "triangles": 45900
+      },
+      "backend": "WebGPU compute",
+      "errors": [],
+      "shots": [
+        "fibres",
+        "natural",
+        "short",
+        "full",
+        "wispy",
+        "cat-eye",
+        "volume",
+        "fibres-oblique",
+        "mascara",
+        "portrait"
+      ],
+      "painted": true,
+      "deposit": true,
+      "history": true,
+      "project": true,
+      "morphReturn": true,
+      "passed": true
+    },
+    "cpu": {
+      "styleTimes": {
+        "natural": 0.10000002384185791,
+        "short": 21.899999976158142,
+        "full": 22.80000001192093,
+        "wispy": 20.200000047683716,
+        "cat-eye": 20.799999952316284,
+        "volume": 26.80000001192093
+      },
+      "groomedStyleMs": 129.65000000596046,
+      "styleReturn": true,
+      "fieldsPreserved": true,
+      "model": {
+        "model": "eyelash-styles-v1",
+        "settings": {
+          "style": "wispy",
+          "length": 1,
+          "thickness": 1,
+          "density": 1
+        },
+        "count": 425,
+        "upper": 306,
+        "lower": 119,
+        "triangles": 45900
+      },
+      "backend": "CPU reference",
+      "errors": [],
+      "shots": [
+        "fibres",
+        "natural",
+        "short",
+        "full",
+        "wispy",
+        "cat-eye",
+        "volume",
+        "fibres-oblique",
+        "mascara",
+        "portrait"
+      ],
+      "painted": true,
+      "deposit": true,
+      "history": true,
+      "project": true,
+      "morphReturn": true,
+      "passed": true
+    },
+    "webgl": {
+      "styleTimes": {
+        "natural": 0.6000000238418579,
+        "short": 27,
+        "full": 39,
+        "wispy": 33.89999997615814,
+        "cat-eye": 20.80000001192093,
+        "volume": 33.89999997615814
+      },
+      "groomedStyleMs": 100.09999999403954,
+      "styleReturn": true,
+      "shapedStyleReturn": true,
+      "fieldsPreserved": true,
+      "model": {
+        "model": "eyelash-styles-v1",
+        "settings": {
+          "style": "wispy",
+          "length": 1,
+          "thickness": 1,
+          "density": 1
+        },
+        "count": 425,
+        "upper": 306,
+        "lower": 119,
+        "triangles": 45900
+      },
+      "backend": "CPU reference",
+      "errors": [],
+      "shots": [
+        "fibres",
+        "natural",
+        "short",
+        "full",
+        "wispy",
+        "cat-eye",
+        "volume",
+        "fibres-oblique",
+        "mascara",
+        "portrait"
+      ],
+      "painted": true,
+      "deposit": true,
+      "history": true,
+      "project": true,
+      "morphReturn": true,
+      "passed": true
+    }
+  },
+  "ui": {
+    "style": "cat-eye",
+    "keyboardValues": [
+      105,
+      105,
+      105
+    ],
+    "initialCount": 451,
+    "adjustedCount": 474,
+    "reloadPreserved": true,
+    "resetPreservedStyle": true,
+    "targetsPx": [
+      345,
+      44
+    ],
+    "studyStrokes": 0
+  },
+  "reactDoctor": {
+    "errorCount": 0,
+    "warningCount": 13,
+    "affectedFileCount": 12,
+    "totalDiagnosticCount": 13,
+    "score": null,
+    "scoreLabel": null
+  },
+  "sha256": {
+    "apps/web-studio/src/eyelash-styles.ts": "e9a7ada695091e72be4ed4d510b87622416db7ab644987724a14816d8961068a",
+    "apps/web-studio/src/eyelash-fibres.ts": "629e350bac7646d4822199c0c3c7523a1fe7b4f11c96d9c049160a871434fd77",
+    "apps/web-studio/src/eyelash-controller.ts": "bf138b97cdd2cbc7576d9f33b528491a394df6a87afe1ddf89d453a3e4e0663d",
+    "apps/web-studio/src/eyelashes.ts": "8dc483cd69bd2f03633566be459e9a95c7a46ee3c86775c4d64f99e96017aaf9",
+    "apps/web-studio/src/RenderDials.tsx": "cbb0f27f380359ab000bdb8376e18c6a7f8d90a0804cf0681adaf80d5d03fd95",
+    "scripts/eyelash-styles-proof.tsx": "8933f7be1caf9c47012784f6a8767c258f211d58b19065b17ad79fa345f7ab7b"
+  }
+}

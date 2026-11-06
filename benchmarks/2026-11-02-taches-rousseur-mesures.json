@@ -1,0 +1,124 @@
+{
+  "gpu": {
+    "passed": true,
+    "model": "skin-freckles-v1",
+    "backend": "WebGPU",
+    "painting": "WebGPU compute",
+    "visible": {
+      "changed": 11199,
+      "mean": 0.04432864583333333,
+      "maximum": 25
+    },
+    "zero": {
+      "changed": 0,
+      "mean": 0,
+      "maximum": 0
+    },
+    "shuffled": {
+      "changed": 21563,
+      "mean": 0.08650260416666666,
+      "maximum": 27
+    },
+    "repeat": {
+      "changed": 0,
+      "mean": 0,
+      "maximum": 0
+    },
+    "disabled": {
+      "changed": 0,
+      "mean": 0,
+      "maximum": 0
+    },
+    "unchangedLookAndFields": true,
+    "faces": [
+      "makeup-neutral",
+      "vivian",
+      "aoi",
+      "lani",
+      "zuri"
+    ],
+    "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36"
+  },
+  "cpu": {
+    "passed": true,
+    "model": "skin-freckles-v1",
+    "backend": "WebGPU",
+    "painting": "CPU reference",
+    "visible": {
+      "changed": 11190,
+      "mean": 0.04432552083333333,
+      "maximum": 25
+    },
+    "zero": {
+      "changed": 0,
+      "mean": 0,
+      "maximum": 0
+    },
+    "shuffled": {
+      "changed": 21554,
+      "mean": 0.086503125,
+      "maximum": 27
+    },
+    "repeat": {
+      "changed": 0,
+      "mean": 0,
+      "maximum": 0
+    },
+    "disabled": {
+      "changed": 0,
+      "mean": 0,
+      "maximum": 0
+    },
+    "unchangedLookAndFields": true,
+    "faces": [],
+    "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36"
+  },
+  "webgl": {
+    "passed": true,
+    "model": "skin-freckles-v1",
+    "backend": "WebGL2",
+    "painting": "CPU reference",
+    "visible": {
+      "changed": 11163,
+      "mean": 0.044321875,
+      "maximum": 25
+    },
+    "zero": {
+      "changed": 0,
+      "mean": 0,
+      "maximum": 0
+    },
+    "shuffled": {
+      "changed": 21513,
+      "mean": 0.086496875,
+      "maximum": 27
+    },
+    "repeat": {
+      "changed": 0,
+      "mean": 0,
+      "maximum": 0
+    },
+    "disabled": {
+      "changed": 0,
+      "mean": 0,
+      "maximum": 0
+    },
+    "unchangedLookAndFields": true,
+    "faces": [],
+    "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36"
+  },
+  "ui": {
+    "widths": [
+      1440,
+      375
+    ],
+    "minimumSliderHeight": 44,
+    "mobileViewportWidth": 375,
+    "mobileScrollWidth": 360,
+    "keyboard": true,
+    "preferenceReload": true,
+    "reset": true,
+    "origin": "http://127.0.0.1:5203",
+    "savedStudyTouched": false
+  }
+}

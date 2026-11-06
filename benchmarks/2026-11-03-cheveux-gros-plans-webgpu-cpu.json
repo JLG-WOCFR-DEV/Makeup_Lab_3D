@@ -1,0 +1,110 @@
+{
+  "passed": true,
+  "checkedAt": "2026-11-03T19:57:46.099Z",
+  "backend": "WebGPU",
+  "paintingBackend": "CPU reference",
+  "adapter": "apple · metal-3",
+  "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36",
+  "model": "hair-shading-v5",
+  "dpr": 1.5,
+  "lighting": "raking",
+  "sheets": [
+    "hair-closeup-webgpu-cpu-long-afro-lengths.png",
+    "hair-closeup-webgpu-cpu-long-afro-macro.png"
+  ],
+  "measurements": [
+    {
+      "style": "long-afro",
+      "view": "lengths",
+      "stats": [
+        {
+          "model": "hair-shading-v4",
+          "grain": 6.8471349892796125,
+          "cameraShimmer": 4.751501943031872,
+          "motionShimmer": 2.1967894390980542,
+          "orbitShimmer": 9.060539073160044,
+          "mean": 110.93896891478573,
+          "count": 4800,
+          "returnedChangedPixels": 0
+        },
+        {
+          "model": "hair-shading-v5",
+          "grain": 6.313404643729366,
+          "cameraShimmer": 4.383942452176547,
+          "motionShimmer": 2.047348839619063,
+          "orbitShimmer": 8.129123639274615,
+          "mean": 111.01278043535879,
+          "count": 4800,
+          "returnedChangedPixels": 0
+        }
+      ],
+      "ratios": {
+        "grain": 0.9220505589000517,
+        "cameraShimmer": 0.9226435145639885,
+        "motionShimmer": 0.9319731801240142,
+        "orbitShimmer": 0.8972008810552397
+      }
+    },
+    {
+      "style": "long-afro",
+      "view": "macro",
+      "stats": [
+        {
+          "model": "hair-shading-v4",
+          "grain": 6.611925434301156,
+          "cameraShimmer": 2.496624419447396,
+          "motionShimmer": 1.0204437449390633,
+          "orbitShimmer": 2.773742901560036,
+          "mean": 76.28717657547351,
+          "count": 4800,
+          "returnedChangedPixels": 0
+        },
+        {
+          "model": "hair-shading-v5",
+          "grain": 6.448178929042051,
+          "cameraShimmer": 2.4359576682578856,
+          "motionShimmer": 1.0057687756661482,
+          "orbitShimmer": 2.750848359300635,
+          "mean": 76.2807646659439,
+          "count": 4800,
+          "returnedChangedPixels": 0
+        }
+      ],
+      "ratios": {
+        "grain": 0.9752346715210026,
+        "cameraShimmer": 0.9757004895422202,
+        "motionShimmer": 0.9856190315774914,
+        "orbitShimmer": 0.9917459753582337
+      }
+    }
+  ],
+  "zoomChecks": [
+    {
+      "model": "hair-shading-v4",
+      "transitionResidual": [
+        35.41515752539838,
+        27.823491851771305
+      ],
+      "maxJumpPerHeadPixel": 1800,
+      "first": 1200,
+      "last": 4800,
+      "buffersUnchanged": true,
+      "deepPassesDuringZoom": 4
+    },
+    {
+      "model": "hair-shading-v5",
+      "transitionResidual": [
+        31.683492812943197,
+        25.10963354338858
+      ],
+      "maxJumpPerHeadPixel": 63,
+      "first": 1200,
+      "last": 4800,
+      "buffersUnchanged": true,
+      "deepPassesDuringZoom": 0
+    }
+  ],
+  "costs": [],
+  "unchangedLookAndFields": true,
+  "gpuErrors": []
+}

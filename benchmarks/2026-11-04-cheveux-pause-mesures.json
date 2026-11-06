@@ -1,0 +1,308 @@
+{
+  "scope": "Correction du test de sculpture et des passes FRAME à la pause, sans changement des fibres",
+  "sculptedReference": {
+    "geometry": "long-side-waves-v4.glb",
+    "count": 1750,
+    "positionAndBendsSha256": "5cf4377152f9708e77b0556dbd2d00213c5b6ff70843cdc6709b1a11e5fd597c"
+  },
+  "rendererProof": {
+    "webgpu": [
+      {
+        "variant": "before",
+        "stale": true
+      },
+      {
+        "variant": "after",
+        "stale": false
+      }
+    ],
+    "webgl": [
+      {
+        "variant": "before",
+        "stale": true
+      },
+      {
+        "variant": "after",
+        "stale": false
+      }
+    ]
+  },
+  "immediatePause": [
+    {
+      "style": "long-messy",
+      "variant": "legacy-frame",
+      "changes": 160349
+    },
+    {
+      "style": "long-messy",
+      "variant": "fixed-frame",
+      "changes": 0
+    }
+  ],
+  "animatedZoom": {
+    "hairAnimated": true,
+    "initialModel": "hair-shading-v9",
+    "movement": "zoom",
+    "view": "lengths",
+    "sequenceFrames": 16,
+    "backend": "WebGL2",
+    "adapter": "Informations non exposées",
+    "style": "long-messy",
+    "results": [
+      {
+        "variant": "legacy-frame",
+        "jitterRms": 14.992145447581535,
+        "mean": 93.30842716027354,
+        "medianMs": null,
+        "p95Ms": null,
+        "draws": [],
+        "fibres": 4799,
+        "pauseChanges": 0,
+        "viewResetChanges": 0,
+        "faceTemporalChanges": null,
+        "shadowReferenceMae": null
+      },
+      {
+        "variant": "fixed-frame",
+        "jitterRms": 14.992145447581535,
+        "mean": 93.30842716027354,
+        "medianMs": null,
+        "p95Ms": null,
+        "draws": [],
+        "fibres": 4799,
+        "pauseChanges": 0,
+        "viewResetChanges": 0,
+        "faceTemporalChanges": null,
+        "shadowReferenceMae": null
+      }
+    ],
+    "fieldsUnchanged": true,
+    "errors": [],
+    "checkedAt": "2026-11-04T00:02:04.804Z"
+  },
+  "timing": {
+    "kind": "interleaved-1080p",
+    "movement": "orbit",
+    "style": "long-messy",
+    "backend": "WebGL2",
+    "blocks": [
+      {
+        "variant": "legacy-frame",
+        "medianMs": 105.89999997615814,
+        "p95Ms": 1499.699999988079,
+        "draws": [
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33
+        ]
+      },
+      {
+        "variant": "fixed-frame",
+        "medianMs": 192.5999999642372,
+        "p95Ms": 6217.699999988079,
+        "draws": [
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33
+        ]
+      },
+      {
+        "variant": "fixed-frame",
+        "medianMs": 166.4000000357628,
+        "p95Ms": 647.1999999880791,
+        "draws": [
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33
+        ]
+      },
+      {
+        "variant": "legacy-frame",
+        "medianMs": 143.5999999642372,
+        "p95Ms": 194,
+        "draws": [
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33
+        ]
+      },
+      {
+        "variant": "legacy-frame",
+        "medianMs": 141.10000002384186,
+        "p95Ms": 179.89999997615814,
+        "draws": [
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33
+        ]
+      },
+      {
+        "variant": "fixed-frame",
+        "medianMs": 88.19999998807907,
+        "p95Ms": 139.5,
+        "draws": [
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33
+        ]
+      },
+      {
+        "variant": "fixed-frame",
+        "medianMs": 235.10000002384186,
+        "p95Ms": 475.19999998807907,
+        "draws": [
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33
+        ]
+      },
+      {
+        "variant": "legacy-frame",
+        "medianMs": 297.9000000357628,
+        "p95Ms": 481.30000001192093,
+        "draws": [
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33
+        ]
+      }
+    ],
+    "fieldsUnchanged": true,
+    "errors": [],
+    "checkedAt": "2026-11-04T00:04:49.660Z"
+  },
+  "timingSummary": {
+    "legacy-frame": {
+      "medianOfMediansMs": 142.34999999403954,
+      "blockMedianRangeMs": [
+        105.89999997615814,
+        297.9000000357628
+      ],
+      "drawCalls": [
+        33
+      ]
+    },
+    "fixed-frame": {
+      "medianOfMediansMs": 179.5,
+      "blockMedianRangeMs": [
+        88.19999998807907,
+        235.10000002384186
+      ],
+      "drawCalls": [
+        33
+      ]
+    }
+  },
+  "timingConclusion": "33 appels identiques ; dispersion trop forte pour conclure sur un écart de performance.",
+  "validation": {
+    "testFiles": 17,
+    "testsPassed": 121,
+    "typecheck": "passed",
+    "productionBuild": "passed",
+    "fullAvatarWebGPU": "Tentative bloquée par Vertex buffer count (9) exceeds maximum number vertex buffers (8). Banc minimal WebGPU réussi."
+  }
+}

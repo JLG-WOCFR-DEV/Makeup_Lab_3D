@@ -1,3 +1,4 @@
+import { contactKernel } from './contact';
 import type { BrushStroke, CosmeticProduct } from '../../domain/src';
 import { uniformGrid, type LayerGrid } from './grid';
 import { grainNoise, type Stamp } from './stamps';
@@ -35,6 +36,7 @@ export class FiniteBrushPlan {
       // First touch is one reference pulse; later pulses use distance-resampled timestamps.
       // Bound pauses to 50 ms; this solver does not paint while the pointer is stationary.
       const dt = i === 0 ? 1 / 60 : Math.min(.05, Math.max(1 / 240, (stamp.tMs - stamps[i - 1]!.tMs) / 1000));
+      const contact = this.stroke.contact && contactKernel(this.stroke.contact, stamp, this.stroke.radiusUV, g);
       let kernelMass = 0;
       for (let y = Math.max(g.y0, Math.floor(cy - radius)); y <= Math.min(g.y0 + g.height - 1, Math.ceil(cy + radius)); y++) {
         for (let x = Math.max(g.x0, Math.floor(cx - radius)); x <= Math.min(g.x0 + g.width - 1, Math.ceil(cx + radius)); x++) {
@@ -43,7 +45,7 @@ export class FiniteBrushPlan {
           if (d >= 1) continue;
           const powder = this.product.family === 'powder';
           const grain = powder ? 1 - this.product.parameters.grain + 2 * this.product.parameters.grain * grainNoise(x, y, this.stroke.seed) : 1;
-          kernelMass += Math.pow(1 - d * d, powder ? 2.8 : .7) * grain;
+          kernelMass += (contact ? contact(x, y) : Math.pow(1 - d * d, powder ? 2.8 : .7)) * grain;
         }
       }
       kernelMass /= resolution * resolution;

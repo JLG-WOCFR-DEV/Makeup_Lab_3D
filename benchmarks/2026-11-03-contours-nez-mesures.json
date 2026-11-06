@@ -1,0 +1,128 @@
+{
+  "browser": [
+    {
+      "passed": true,
+      "checkedAt": "2026-11-03T19:18:45.845Z",
+      "backend": "WebGPU",
+      "painting": "WebGPU compute",
+      "groups": [
+        "Visage",
+        "Nez"
+      ],
+      "presets": 12,
+      "fieldsUnchanged": true,
+      "undoRedo": true,
+      "archiveRoundtrip": true,
+      "changedAvatar": [
+        "makeup-neutral",
+        "asha",
+        "canonical"
+      ],
+      "errors": []
+    },
+    {
+      "passed": true,
+      "checkedAt": "2026-11-03T19:19:26.539Z",
+      "backend": "WebGPU",
+      "painting": "CPU reference",
+      "groups": [
+        "Visage",
+        "Nez"
+      ],
+      "presets": 12,
+      "fieldsUnchanged": true,
+      "undoRedo": true,
+      "archiveRoundtrip": true,
+      "changedAvatar": [
+        "makeup-neutral",
+        "asha",
+        "canonical"
+      ],
+      "errors": []
+    },
+    {
+      "passed": true,
+      "checkedAt": "2026-11-03T19:19:09.314Z",
+      "backend": "WebGL2",
+      "painting": "CPU reference",
+      "groups": [
+        "Visage",
+        "Nez"
+      ],
+      "presets": 12,
+      "fieldsUnchanged": true,
+      "undoRedo": true,
+      "archiveRoundtrip": true,
+      "changedAvatar": [
+        "makeup-neutral",
+        "asha",
+        "canonical"
+      ],
+      "errors": []
+    }
+  ],
+  "build": {
+    "passed": true,
+    "log": "output/face-nose-build.log"
+  },
+  "tests": {
+    "presets": 255,
+    "project": 16,
+    "unrelatedFailures": [
+      {
+        "file": "tests/head-shape.test.ts",
+        "reason": "faceWidth v2 attendu sur le crâne arrière ; champ historique frontal, headWidth global v3 distinct"
+      }
+    ],
+    "log": "output/face-nose-tests.log"
+  },
+  "reactDoctor": {
+    "errorCount": 0,
+    "warningCount": 11,
+    "affectedFileCount": 10,
+    "totalDiagnosticCount": 11,
+    "score": null,
+    "scoreLabel": null
+  },
+  "ui": {
+    "isolatedOrigin": "http://127.0.0.1:5216",
+    "avatar": "ada",
+    "combined": [
+      "heart",
+      "upturned",
+      "almond",
+      "full"
+    ],
+    "undoNoseOnly": true,
+    "redo": true,
+    "resetOutlineOnly": true,
+    "fineKeyboardShowsCustom": true,
+    "viewport": [
+      375,
+      812
+    ],
+    "documentClientWidth": 360,
+    "documentScrollWidth": 360,
+    "presetSelects": 9,
+    "selectSize": [
+      330,
+      44
+    ],
+    "consoleErrors": []
+  },
+  "headTestFollowup": {
+    "checkedAt": "2026-11-03T20:25:13+01:00",
+    "resolved": true,
+    "correctionPresentBeforeVerification": true,
+    "command": "npm test -- tests/head-shape.test.ts tests/face-presets.test.ts tests/project.test.ts --maxWorkers=1",
+    "passed": 373,
+    "failed": 0,
+    "headShapeTests": 101,
+    "presetsTests": 255,
+    "projectTests": 17,
+    "durationSeconds": 39.27,
+    "log": "output/head-test-verification.log",
+    "historicalProfilesPreserved": true,
+    "note": "Le premier échec reste conservé dans les mesures historiques ; les contrôles courants distinguent faceWidth frontal et headWidth/headHeight/headDepth globaux."
+  }
+}

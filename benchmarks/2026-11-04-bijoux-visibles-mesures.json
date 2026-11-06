@@ -1,0 +1,4995 @@
+{
+  "model": "jewelry-contact-v2",
+  "physics": "jewelry-pendulum-v3",
+  "unitTests": 414,
+  "browserConfigurations": 123,
+  "maximumAnchorError": 0,
+  "maximumSkinProbePenetration": 0,
+  "maximumHairProbePenetration": 0.0018189210889295966,
+  "maximumHairEnvelopePenetration": 0.005759293892166895,
+  "reports": [
+    {
+      "model": "jewelry-contact-v2",
+      "physics": "jewelry-pendulum-v3",
+      "checkedAt": "2026-11-03T23:01:53.574Z",
+      "passed": true,
+      "backend": "WebGPU",
+      "painting": "WebGPU compute",
+      "pausePixelIdentical": true,
+      "unchangedFields": true,
+      "unchangedLook": true,
+      "rows": [
+        {
+          "face": "makeup-neutral",
+          "hair": "none",
+          "styles": [
+            "atelier-pearl-chain",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "skinDepth": 0,
+          "hairDepth": 0,
+          "contacts": [
+            {
+              "slot": "leftLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 1,
+              "tiltDegrees": 0,
+              "rotation": [
+                0.021948853405068403,
+                -3.2328286441921824e-05,
+                0.0014725353858489846,
+                0.9997580099347152
+              ]
+            },
+            {
+              "slot": "rightLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 0,
+              "tiltDegrees": 0,
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ]
+            }
+          ],
+          "corrected": 0,
+          "blocked": 0,
+          "constrained": 0,
+          "maximumPenetration": 0,
+          "maximumHairContact": 0,
+          "maximumTilt": 0
+        },
+        {
+          "face": "makeup-neutral",
+          "hair": "none",
+          "styles": [
+            "atelier-twist",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "skinDepth": 0,
+          "hairDepth": 0,
+          "contacts": [
+            {
+              "slot": "rightLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 0,
+              "tiltDegrees": 0,
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "slot": "leftLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 1,
+              "tiltDegrees": 0,
+              "rotation": [
+                0.021953760222522278,
+                -3.068835512922309e-05,
+                0.0013975250044025629,
+                0.9997580099174895
+              ]
+            }
+          ],
+          "corrected": 0,
+          "blocked": 0,
+          "constrained": 0,
+          "maximumPenetration": 0,
+          "maximumHairContact": 0,
+          "maximumTilt": 0
+        },
+        {
+          "face": "makeup-neutral",
+          "hair": "pixie",
+          "styles": [
+            "atelier-pearl-chain",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "skinDepth": 0,
+          "hairDepth": 0,
+          "contacts": [
+            {
+              "slot": "rightLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 0,
+              "tiltDegrees": 0,
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "slot": "leftLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 1,
+              "tiltDegrees": 0,
+              "rotation": [
+                0.02193902223970595,
+                -3.5381136833594333e-05,
+                0.001612313190839597,
+                0.9997580099691702
+              ]
+            }
+          ],
+          "corrected": 0,
+          "blocked": 0,
+          "constrained": 0,
+          "maximumPenetration": 0,
+          "maximumHairContact": 0,
+          "maximumTilt": 0
+        },
+        {
+          "face": "makeup-neutral",
+          "hair": "pixie",
+          "styles": [
+            "atelier-twist",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "skinDepth": 0,
+          "hairDepth": 0,
+          "contacts": [
+            {
+              "slot": "rightLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 0,
+              "tiltDegrees": 0,
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "slot": "leftLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 1,
+              "tiltDegrees": 0,
+              "rotation": [
+                0.021953117372074588,
+                -3.090826542128999e-05,
+                0.001407580773333244,
+                0.9997580099197474
+              ]
+            }
+          ],
+          "corrected": 0,
+          "blocked": 0,
+          "constrained": 0,
+          "maximumPenetration": 0,
+          "maximumHairContact": 0,
+          "maximumTilt": 0
+        },
+        {
+          "face": "makeup-neutral",
+          "hair": "bun",
+          "styles": [
+            "atelier-pearl-chain",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "skinDepth": 0,
+          "hairDepth": 0,
+          "contacts": [
+            {
+              "slot": "rightLobe1",
+              "skin": 0,
+              "hair": 0.0007099145141107582,
+              "hairSurface": 0,
+              "score": 5.076299152875403e-07,
+              "gain": 0,
+              "tiltDegrees": 19.76977423644076,
+              "rotation": [
+                0.17145090345491362,
+                -0.03612052910016551,
+                -0.008655630832133809,
+                0.9844922422939226
+              ]
+            },
+            {
+              "slot": "leftLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 1,
+              "tiltDegrees": 10,
+              "rotation": [
+                -0.06523659045587568,
+                5.559653856111623e-05,
+                0.0008504136646856114,
+                0.9978694608872025
+              ]
+            }
+          ],
+          "corrected": 2,
+          "blocked": 0,
+          "constrained": 1,
+          "maximumPenetration": 0,
+          "maximumHairContact": 0.0007099145141107582,
+          "maximumTilt": 19.76977423644076
+        },
+        {
+          "face": "makeup-neutral",
+          "hair": "bun",
+          "styles": [
+            "atelier-twist",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "skinDepth": 0,
+          "hairDepth": 0,
+          "contacts": [
+            {
+              "slot": "rightLobe1",
+              "skin": 0,
+              "hair": 0.0007099145141107582,
+              "hairSurface": 0,
+              "score": 5.076299152875403e-07,
+              "gain": 0,
+              "tiltDegrees": 19.76977423644076,
+              "rotation": [
+                0.17145090345491362,
+                -0.03612052910016551,
+                -0.008655630832133809,
+                0.9844922422939226
+              ]
+            },
+            {
+              "slot": "leftLobe1",
+              "skin": 0,
+              "hair": 0.00015979026893498272,
+              "hairSurface": 0,
+              "score": 2.5575133236473303e-08,
+              "gain": 1,
+              "tiltDegrees": 30,
+              "rotation": [
+                0.009630928611857856,
+                0.002783835003379771,
+                0.23984289301070505,
+                0.9707599508369733
+              ]
+            }
+          ],
+          "corrected": 2,
+          "blocked": 0,
+          "constrained": 1,
+          "maximumPenetration": 0,
+          "maximumHairContact": 0.0007099145141107582,
+          "maximumTilt": 30
+        },
+        {
+          "face": "makeup-neutral",
+          "hair": "bob",
+          "styles": [
+            "atelier-pearl-chain",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "skinDepth": 0,
+          "hairDepth": 0.0014973433608241114,
+          "contacts": [
+            {
+              "slot": "rightLobe1",
+              "skin": 0,
+              "hair": 0.005759293892166895,
+              "hairSurface": 0.0014973433608241114,
+              "score": 0.0002882490611854516,
+              "gain": 0,
+              "tiltDegrees": 35.94483807265367,
+              "rotation": [
+                0.05876239413277074,
+                -0.04481572030529941,
+                0.3029120732227066,
+                0.9501488347333926
+              ]
+            },
+            {
+              "slot": "leftLobe1",
+              "skin": 0,
+              "hair": 0.003739468243042246,
+              "hairSurface": 0,
+              "score": 1.425229738415981e-05,
+              "gain": 0.1,
+              "tiltDegrees": 31.24489380437182,
+              "rotation": [
+                -0.18707514876489054,
+                0.6882796337526822,
+                0.19106463068610577,
+                0.6743651395028136
+              ]
+            }
+          ],
+          "corrected": 2,
+          "blocked": 0,
+          "constrained": 2,
+          "maximumPenetration": 0,
+          "maximumHairContact": 0.005759293892166895,
+          "maximumTilt": 35.94483807265367
+        },
+        {
+          "face": "makeup-neutral",
+          "hair": "bob",
+          "styles": [
+            "atelier-twist",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "skinDepth": 0,
+          "hairDepth": 0.0014973433608241114,
+          "contacts": [
+            {
+              "slot": "rightLobe1",
+              "skin": 0,
+              "hair": 0.005759293892166895,
+              "hairSurface": 0.0014973433608241114,
+              "score": 0.0002882490611854516,
+              "gain": 0,
+              "tiltDegrees": 35.94483807265367,
+              "rotation": [
+                0.05876239413277074,
+                -0.04481572030529941,
+                0.3029120732227066,
+                0.9501488347333926
+              ]
+            },
+            {
+              "slot": "leftLobe1",
+              "skin": 0,
+              "hair": 0.003885588571651487,
+              "hairSurface": 1.9145657504771258e-05,
+              "score": 1.560184528978717e-05,
+              "gain": 0,
+              "tiltDegrees": 26.667147033995544,
+              "rotation": [
+                -0.1880032232902534,
+                -0.0325946798594489,
+                -0.13356777025439337,
+                0.9724978280832328
+              ]
+            }
+          ],
+          "corrected": 2,
+          "blocked": 0,
+          "constrained": 2,
+          "maximumPenetration": 0,
+          "maximumHairContact": 0.005759293892166895,
+          "maximumTilt": 35.94483807265367
+        },
+        {
+          "face": "makeup-neutral",
+          "hair": "waves",
+          "styles": [
+            "atelier-pearl-chain",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "skinDepth": 0,
+          "hairDepth": 0.0015420682874870137,
+          "contacts": [
+            {
+              "slot": "rightLobe1",
+              "skin": 0,
+              "hair": 0.0050615979008559586,
+              "hairSurface": 0.0005710621895087299,
+              "score": 6.329011518683117e-05,
+              "gain": 0,
+              "tiltDegrees": 43.58761304677128,
+              "rotation": [
+                0.09084876803509354,
+                0.16724262209349075,
+                -0.359980601686343,
+                0.9133402285629043
+              ]
+            },
+            {
+              "slot": "leftLobe1",
+              "skin": 0,
+              "hair": 0.004304485176871945,
+              "hairSurface": 0.0015420682874870137,
+              "score": 0.0002783484135459982,
+              "gain": 0,
+              "tiltDegrees": 48.13768092875422,
+              "rotation": [
+                0.08446234792772962,
+                -0.4165126395280323,
+                0.3989920510725324,
+                0.8125199542638081
+              ]
+            }
+          ],
+          "corrected": 2,
+          "blocked": 0,
+          "constrained": 2,
+          "maximumPenetration": 0,
+          "maximumHairContact": 0.0050615979008559586,
+          "maximumTilt": 48.13768092875422
+        },
+        {
+          "face": "makeup-neutral",
+          "hair": "waves",
+          "styles": [
+            "atelier-twist",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "skinDepth": 0,
+          "hairDepth": 0.0005710621895087299,
+          "contacts": [
+            {
+              "slot": "rightLobe1",
+              "skin": 0,
+              "hair": 0.0050615979008559586,
+              "hairSurface": 0.0005710621895087299,
+              "score": 6.329011518683117e-05,
+              "gain": 0,
+              "tiltDegrees": 43.58761304677128,
+              "rotation": [
+                0.09084876803509354,
+                0.16724262209349075,
+                -0.359980601686343,
+                0.9133402285629043
+              ]
+            },
+            {
+              "slot": "leftLobe1",
+              "skin": 0,
+              "hair": 0.0020121946932608287,
+              "hairSurface": 0,
+              "score": 4.191944541609651e-06,
+              "gain": 0,
+              "tiltDegrees": 40.92773574583148,
+              "rotation": [
+                0.3293984591717383,
+                0.17421091940299227,
+                -0.11716841844195777,
+                0.9205535141293306
+              ]
+            }
+          ],
+          "corrected": 2,
+          "blocked": 0,
+          "constrained": 2,
+          "maximumPenetration": 0,
+          "maximumHairContact": 0.0050615979008559586,
+          "maximumTilt": 43.58761304677128
+        },
+        {
+          "face": "makeup-neutral",
+          "hair": "long-straight",
+          "styles": [
+            "atelier-pearl-chain",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "skinDepth": 0,
+          "hairDepth": 0.0018189210889295966,
+          "contacts": [
+            {
+              "slot": "rightLobe1",
+              "skin": 0,
+              "hair": 0.005089305906842876,
+              "hairSurface": 0.0018189210889295966,
+              "score": 0.0004903968579059077,
+              "gain": 0,
+              "tiltDegrees": 56.9985963962399,
+              "rotation": [
+                0.008811531618545941,
+                -0.002834412513117019,
+                0.4770666272290262,
+                0.8788183863578197
+              ]
+            },
+            {
+              "slot": "leftLobe1",
+              "skin": 0,
+              "hair": 0.00460204195219173,
+              "hairSurface": 0.0015602821246864977,
+              "score": 0.0002862279434870228,
+              "gain": 0,
+              "tiltDegrees": 64.6252015624653,
+              "rotation": [
+                -0.3085057908948057,
+                0.017425577788291194,
+                0.4365263991400268,
+                0.8449646318497341
+              ]
+            }
+          ],
+          "corrected": 2,
+          "blocked": 0,
+          "constrained": 2,
+          "maximumPenetration": 0,
+          "maximumHairContact": 0.005089305906842876,
+          "maximumTilt": 64.6252015624653
+        },
+        {
+          "face": "makeup-neutral",
+          "hair": "long-straight",
+          "styles": [
+            "atelier-twist",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "skinDepth": 0,
+          "hairDepth": 0.0018189210889295966,
+          "contacts": [
+            {
+              "slot": "rightLobe1",
+              "skin": 0,
+              "hair": 0.005089305906842876,
+              "hairSurface": 0.0018189210889295966,
+              "score": 0.0004903968579059077,
+              "gain": 0,
+              "tiltDegrees": 56.9985963962399,
+              "rotation": [
+                0.008811531618545941,
+                -0.002834412513117019,
+                0.4770666272290262,
+                0.8788183863578197
+              ]
+            },
+            {
+              "slot": "leftLobe1",
+              "skin": 0,
+              "hair": 0.004942433175659373,
+              "hairSurface": 0.0016357347708557657,
+              "score": 0.0003406300203192227,
+              "gain": 0,
+              "tiltDegrees": 58.09352435235152,
+              "rotation": [
+                -0.400139750206785,
+                0.028009159932748377,
+                0.274992797466008,
+                0.8737749301771782
+              ]
+            }
+          ],
+          "corrected": 2,
+          "blocked": 0,
+          "constrained": 2,
+          "maximumPenetration": 0,
+          "maximumHairContact": 0.005089305906842876,
+          "maximumTilt": 58.09352435235152
+        },
+        {
+          "face": "vivian",
+          "hair": "none",
+          "styles": [
+            "atelier-pearl-chain",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "skinDepth": 0,
+          "hairDepth": 0,
+          "contacts": [
+            {
+              "slot": "rightLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 0,
+              "tiltDegrees": 3,
+              "rotation": [
+                -1.602509583183166e-18,
+                -4.196319025910482e-20,
+                -0.026176948307873153,
+                0.9996573249755573
+              ]
+            },
+            {
+              "slot": "leftLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 1,
+              "tiltDegrees": 0,
+              "rotation": [
+                0.021872221270933547,
+                -5.142068363322197e-05,
+                0.002350389551913274,
+                0.9997580102012401
+              ]
+            }
+          ],
+          "corrected": 1,
+          "blocked": 0,
+          "constrained": 0,
+          "maximumPenetration": 0,
+          "maximumHairContact": 0,
+          "maximumTilt": 3
+        },
+        {
+          "face": "vivian",
+          "hair": "none",
+          "styles": [
+            "atelier-twist",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "skinDepth": 0,
+          "hairDepth": 0,
+          "contacts": [
+            {
+              "slot": "rightLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 0,
+              "tiltDegrees": 3,
+              "rotation": [
+                -1.602509583183166e-18,
+                -4.196319025910482e-20,
+                -0.026176948307873153,
+                0.9996573249755573
+              ]
+            },
+            {
+              "slot": "leftLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 1,
+              "tiltDegrees": 15,
+              "rotation": [
+                -0.07269507343600576,
+                0.00961634346671163,
+                0.08189700265701182,
+                0.9939395520816454
+              ]
+            }
+          ],
+          "corrected": 2,
+          "blocked": 0,
+          "constrained": 0,
+          "maximumPenetration": 0,
+          "maximumHairContact": 0,
+          "maximumTilt": 15
+        },
+        {
+          "face": "aoi",
+          "hair": "none",
+          "styles": [
+            "atelier-pearl-chain",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "skinDepth": 0,
+          "hairDepth": 0,
+          "contacts": [
+            {
+              "slot": "rightLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 0,
+              "tiltDegrees": 3,
+              "rotation": [
+                0.026176948307873153,
+                -8.392638051820965e-20,
+                3.205019166366332e-18,
+                0.9996573249755573
+              ]
+            },
+            {
+              "slot": "leftLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 1,
+              "tiltDegrees": 0,
+              "rotation": [
+                0.02194496574666292,
+                -3.3569543193181166e-05,
+                0.001529344820362434,
+                0.9997580099483496
+              ]
+            }
+          ],
+          "corrected": 1,
+          "blocked": 0,
+          "constrained": 0,
+          "maximumPenetration": 0,
+          "maximumHairContact": 0,
+          "maximumTilt": 3
+        },
+        {
+          "face": "aoi",
+          "hair": "none",
+          "styles": [
+            "atelier-twist",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "skinDepth": 0,
+          "hairDepth": 0,
+          "contacts": [
+            {
+              "slot": "rightLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 0,
+              "tiltDegrees": 3,
+              "rotation": [
+                0.026176948307873153,
+                -8.392638051820965e-20,
+                3.205019166366332e-18,
+                0.9996573249755573
+              ]
+            },
+            {
+              "slot": "leftLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 1,
+              "tiltDegrees": 0,
+              "rotation": [
+                0.02194372408581222,
+                -3.395619820335099e-05,
+                0.0015470473930763123,
+                0.9997580099527015
+              ]
+            }
+          ],
+          "corrected": 1,
+          "blocked": 0,
+          "constrained": 0,
+          "maximumPenetration": 0,
+          "maximumHairContact": 0,
+          "maximumTilt": 3
+        },
+        {
+          "face": "lani",
+          "hair": "none",
+          "styles": [
+            "atelier-pearl-chain",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "skinDepth": 0,
+          "hairDepth": 0,
+          "contacts": [
+            {
+              "slot": "rightLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 0,
+              "tiltDegrees": 0,
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "slot": "leftLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 1,
+              "tiltDegrees": 0,
+              "rotation": [
+                0.021972448960384777,
+                -2.3390343541456978e-05,
+                0.001064272960693462,
+                0.9997580098517042
+              ]
+            }
+          ],
+          "corrected": 0,
+          "blocked": 0,
+          "constrained": 0,
+          "maximumPenetration": 0,
+          "maximumHairContact": 0,
+          "maximumTilt": 0
+        },
+        {
+          "face": "lani",
+          "hair": "none",
+          "styles": [
+            "atelier-twist",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "skinDepth": 0,
+          "hairDepth": 0,
+          "contacts": [
+            {
+              "slot": "rightLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 0,
+              "tiltDegrees": 0,
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "slot": "leftLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 1,
+              "tiltDegrees": 0,
+              "rotation": [
+                0.021984902976621742,
+                -1.6827670117973427e-05,
+                0.0007652341247416749,
+                0.9997580098077098
+              ]
+            }
+          ],
+          "corrected": 0,
+          "blocked": 0,
+          "constrained": 0,
+          "maximumPenetration": 0,
+          "maximumHairContact": 0,
+          "maximumTilt": 0
+        },
+        {
+          "face": "zuri",
+          "hair": "none",
+          "styles": [
+            "atelier-pearl-chain",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "skinDepth": 0,
+          "hairDepth": 0,
+          "contacts": [
+            {
+              "slot": "rightLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 0,
+              "tiltDegrees": 15,
+              "rotation": [
+                0.13052619222005157,
+                -2.0924117561400855e-18,
+                1.589344520221551e-17,
+                0.9914448613738104
+              ]
+            },
+            {
+              "slot": "leftLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 1,
+              "tiltDegrees": 0,
+              "rotation": [
+                0.02194873004742996,
+                -3.236842070629421e-05,
+                0.0014743717654797774,
+                0.9997580099351482
+              ]
+            }
+          ],
+          "corrected": 1,
+          "blocked": 0,
+          "constrained": 0,
+          "maximumPenetration": 0,
+          "maximumHairContact": 0,
+          "maximumTilt": 15
+        },
+        {
+          "face": "zuri",
+          "hair": "none",
+          "styles": [
+            "atelier-twist",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "skinDepth": 0,
+          "hairDepth": 0,
+          "contacts": [
+            {
+              "slot": "rightLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 0,
+              "tiltDegrees": 15,
+              "rotation": [
+                0.13052619222005157,
+                -2.0924117561400855e-18,
+                1.589344520221551e-17,
+                0.9914448613738104
+              ]
+            },
+            {
+              "slot": "leftLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 1,
+              "tiltDegrees": 0,
+              "rotation": [
+                0.021943694833302455,
+                -3.3965253091526155e-05,
+                0.0015474619974569295,
+                0.9997580099528042
+              ]
+            }
+          ],
+          "corrected": 1,
+          "blocked": 0,
+          "constrained": 0,
+          "maximumPenetration": 0,
+          "maximumHairContact": 0,
+          "maximumTilt": 15
+        },
+        {
+          "face": "aera",
+          "hair": "none",
+          "styles": [
+            "atelier-pearl-chain",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "skinDepth": 0,
+          "hairDepth": 0,
+          "contacts": [
+            {
+              "slot": "rightLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 0,
+              "tiltDegrees": 0,
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "slot": "leftLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 1,
+              "tiltDegrees": 0,
+              "rotation": [
+                0.021958718364024837,
+                -2.8934988174077638e-05,
+                0.0013173804460642259,
+                0.9997580099000639
+              ]
+            }
+          ],
+          "corrected": 0,
+          "blocked": 0,
+          "constrained": 0,
+          "maximumPenetration": 0,
+          "maximumHairContact": 0,
+          "maximumTilt": 0
+        },
+        {
+          "face": "aera",
+          "hair": "none",
+          "styles": [
+            "atelier-twist",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "skinDepth": 0,
+          "hairDepth": 0,
+          "contacts": [
+            {
+              "slot": "rightLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 0,
+              "tiltDegrees": 0,
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "slot": "leftLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 1,
+              "tiltDegrees": 0,
+              "rotation": [
+                0.021954141791067257,
+                -3.055706192051372e-05,
+                0.0013915218233202559,
+                0.9997580099161492
+              ]
+            }
+          ],
+          "corrected": 0,
+          "blocked": 0,
+          "constrained": 0,
+          "maximumPenetration": 0,
+          "maximumHairContact": 0,
+          "maximumTilt": 0
+        },
+        {
+          "face": "asha",
+          "hair": "none",
+          "styles": [
+            "atelier-pearl-chain",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "skinDepth": 0,
+          "hairDepth": 0,
+          "contacts": [
+            {
+              "slot": "rightLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 0,
+              "tiltDegrees": 3,
+              "rotation": [
+                0.026176948307873153,
+                -8.392638051820965e-20,
+                3.205019166366332e-18,
+                0.9996573249755573
+              ]
+            },
+            {
+              "slot": "leftLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 1,
+              "tiltDegrees": 0,
+              "rotation": [
+                0.02193054469658379,
+                -3.7811345928441966e-05,
+                0.0017237235318958903,
+                0.9997580099988193
+              ]
+            }
+          ],
+          "corrected": 1,
+          "blocked": 0,
+          "constrained": 0,
+          "maximumPenetration": 0,
+          "maximumHairContact": 0,
+          "maximumTilt": 3
+        },
+        {
+          "face": "asha",
+          "hair": "none",
+          "styles": [
+            "atelier-twist",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "skinDepth": 0,
+          "hairDepth": 0,
+          "contacts": [
+            {
+              "slot": "rightLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 0,
+              "tiltDegrees": 3,
+              "rotation": [
+                0.026176948307873153,
+                -8.392638051820965e-20,
+                3.205019166366332e-18,
+                0.9996573249755573
+              ]
+            },
+            {
+              "slot": "leftLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 1,
+              "tiltDegrees": 0,
+              "rotation": [
+                0.021936292509472273,
+                -3.618199592082639e-05,
+                0.001649013397466494,
+                0.9997580099787233
+              ]
+            }
+          ],
+          "corrected": 1,
+          "blocked": 0,
+          "constrained": 0,
+          "maximumPenetration": 0,
+          "maximumHairContact": 0,
+          "maximumTilt": 3
+        },
+        {
+          "face": "ada",
+          "hair": "none",
+          "styles": [
+            "atelier-pearl-chain",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "skinDepth": 0,
+          "hairDepth": 0,
+          "contacts": [
+            {
+              "slot": "rightLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 0,
+              "tiltDegrees": 0,
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "slot": "leftLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 1,
+              "tiltDegrees": 0,
+              "rotation": [
+                0.021927298368646844,
+                -3.8700386370899534e-05,
+                0.0017645138317686146,
+                0.9997580100101575
+              ]
+            }
+          ],
+          "corrected": 0,
+          "blocked": 0,
+          "constrained": 0,
+          "maximumPenetration": 0,
+          "maximumHairContact": 0,
+          "maximumTilt": 0
+        },
+        {
+          "face": "ada",
+          "hair": "none",
+          "styles": [
+            "atelier-twist",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "skinDepth": 0,
+          "hairDepth": 0,
+          "contacts": [
+            {
+              "slot": "rightLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 0,
+              "tiltDegrees": 0,
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "slot": "leftLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 1,
+              "tiltDegrees": 0,
+              "rotation": [
+                0.02192522751429083,
+                -3.9256657911226324e-05,
+                0.0017900456525561548,
+                0.9997580100173857
+              ]
+            }
+          ],
+          "corrected": 0,
+          "blocked": 0,
+          "constrained": 0,
+          "maximumPenetration": 0,
+          "maximumHairContact": 0,
+          "maximumTilt": 0
+        },
+        {
+          "face": "tuya",
+          "hair": "none",
+          "styles": [
+            "atelier-pearl-chain",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "skinDepth": 0,
+          "hairDepth": 0,
+          "contacts": [
+            {
+              "slot": "rightLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 0,
+              "tiltDegrees": 0,
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "slot": "leftLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 1,
+              "tiltDegrees": 0,
+              "rotation": [
+                0.021961086299428917,
+                -2.8058229619427714e-05,
+                0.0012773247836166393,
+                0.9997580098917349
+              ]
+            }
+          ],
+          "corrected": 0,
+          "blocked": 0,
+          "constrained": 0,
+          "maximumPenetration": 0,
+          "maximumHairContact": 0,
+          "maximumTilt": 0
+        },
+        {
+          "face": "tuya",
+          "hair": "none",
+          "styles": [
+            "atelier-twist",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "skinDepth": 0,
+          "hairDepth": 0,
+          "contacts": [
+            {
+              "slot": "rightLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 0,
+              "tiltDegrees": 0,
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "slot": "leftLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 1,
+              "tiltDegrees": 0,
+              "rotation": [
+                0.021961462396235903,
+                -2.7916396468689606e-05,
+                0.0012708461974568878,
+                0.9997580098904114
+              ]
+            }
+          ],
+          "corrected": 0,
+          "blocked": 0,
+          "constrained": 0,
+          "maximumPenetration": 0,
+          "maximumHairContact": 0,
+          "maximumTilt": 0
+        },
+        {
+          "style": "atelier-pearl-chain",
+          "size": 0.6,
+          "pivotError": 0,
+          "visible": 2,
+          "skinDepth": 0,
+          "hairDepth": 0,
+          "contacts": [
+            {
+              "slot": "leftLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 1,
+              "tiltDegrees": 0,
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "slot": "rightLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 1,
+              "tiltDegrees": 0,
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ]
+            }
+          ],
+          "corrected": 0,
+          "blocked": 0,
+          "constrained": 0,
+          "maximumPenetration": 0,
+          "maximumHairContact": 0,
+          "maximumTilt": 0
+        },
+        {
+          "style": "atelier-pearl-chain",
+          "size": 1.5,
+          "pivotError": 0,
+          "visible": 2,
+          "skinDepth": 0,
+          "hairDepth": 0,
+          "contacts": [
+            {
+              "slot": "leftLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 1,
+              "tiltDegrees": 0,
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "slot": "rightLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 1,
+              "tiltDegrees": 0,
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ]
+            }
+          ],
+          "corrected": 0,
+          "blocked": 0,
+          "constrained": 0,
+          "maximumPenetration": 0,
+          "maximumHairContact": 0,
+          "maximumTilt": 0
+        },
+        {
+          "style": "atelier-twist",
+          "size": 0.6,
+          "pivotError": 0,
+          "visible": 2,
+          "skinDepth": 0,
+          "hairDepth": 0,
+          "contacts": [
+            {
+              "slot": "leftLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 1,
+              "tiltDegrees": 0,
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "slot": "rightLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 1,
+              "tiltDegrees": 0,
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ]
+            }
+          ],
+          "corrected": 0,
+          "blocked": 0,
+          "constrained": 0,
+          "maximumPenetration": 0,
+          "maximumHairContact": 0,
+          "maximumTilt": 0
+        },
+        {
+          "style": "atelier-twist",
+          "size": 1.5,
+          "pivotError": 0,
+          "visible": 2,
+          "skinDepth": 0,
+          "hairDepth": 0,
+          "contacts": [
+            {
+              "slot": "leftLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 1,
+              "tiltDegrees": 0,
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "slot": "rightLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 1,
+              "tiltDegrees": 0,
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ]
+            }
+          ],
+          "corrected": 0,
+          "blocked": 0,
+          "constrained": 0,
+          "maximumPenetration": 0,
+          "maximumHairContact": 0,
+          "maximumTilt": 0
+        },
+        {
+          "face": "lani",
+          "slot": "labret",
+          "size": 1.5,
+          "visible": true,
+          "anchorError": 0
+        },
+        {
+          "face": "lani",
+          "slot": "leftLip",
+          "size": 1.5,
+          "visible": true,
+          "anchorError": 0
+        },
+        {
+          "face": "lani",
+          "slot": "rightLip",
+          "size": 1.5,
+          "visible": true,
+          "anchorError": 0
+        },
+        {
+          "face": "zuri",
+          "slot": "labret",
+          "size": 1.5,
+          "visible": true,
+          "anchorError": 0
+        },
+        {
+          "face": "zuri",
+          "slot": "leftLip",
+          "size": 1.5,
+          "visible": true,
+          "anchorError": 0
+        },
+        {
+          "face": "zuri",
+          "slot": "rightLip",
+          "size": 1.5,
+          "visible": true,
+          "anchorError": 0
+        },
+        {
+          "face": "makeup-neutral",
+          "slot": "labret",
+          "size": 1.5,
+          "visible": true,
+          "anchorError": 0
+        },
+        {
+          "face": "makeup-neutral",
+          "slot": "leftLip",
+          "size": 1.5,
+          "visible": true,
+          "anchorError": 0
+        },
+        {
+          "face": "makeup-neutral",
+          "slot": "rightLip",
+          "size": 1.5,
+          "visible": true,
+          "anchorError": 0
+        }
+      ],
+      "failures": []
+    },
+    {
+      "model": "jewelry-contact-v2",
+      "physics": "jewelry-pendulum-v3",
+      "checkedAt": "2026-11-03T23:04:08.699Z",
+      "passed": true,
+      "backend": "WebGPU",
+      "painting": "CPU reference",
+      "pausePixelIdentical": true,
+      "unchangedFields": true,
+      "unchangedLook": true,
+      "rows": [
+        {
+          "face": "makeup-neutral",
+          "hair": "none",
+          "styles": [
+            "atelier-pearl-chain",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "skinDepth": 0,
+          "hairDepth": 0,
+          "contacts": [
+            {
+              "slot": "leftLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 1,
+              "tiltDegrees": 0,
+              "rotation": [
+                0.02193867014606318,
+                -3.5485479116822696e-05,
+                0.0016170940056294686,
+                0.9997580099704028
+              ]
+            },
+            {
+              "slot": "rightLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 0,
+              "tiltDegrees": 0,
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ]
+            }
+          ],
+          "corrected": 0,
+          "blocked": 0,
+          "constrained": 0,
+          "maximumPenetration": 0,
+          "maximumHairContact": 0,
+          "maximumTilt": 0
+        },
+        {
+          "face": "makeup-neutral",
+          "hair": "none",
+          "styles": [
+            "atelier-twist",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "skinDepth": 0,
+          "hairDepth": 0,
+          "contacts": [
+            {
+              "slot": "rightLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 0,
+              "tiltDegrees": 0,
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "slot": "leftLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 1,
+              "tiltDegrees": 0,
+              "rotation": [
+                0.021953870662211817,
+                -3.065041315073591e-05,
+                0.0013957901331477307,
+                0.9997580099171015
+              ]
+            }
+          ],
+          "corrected": 0,
+          "blocked": 0,
+          "constrained": 0,
+          "maximumPenetration": 0,
+          "maximumHairContact": 0,
+          "maximumTilt": 0
+        },
+        {
+          "face": "makeup-neutral",
+          "hair": "pixie",
+          "styles": [
+            "atelier-pearl-chain",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "skinDepth": 0,
+          "hairDepth": 0,
+          "contacts": [
+            {
+              "slot": "rightLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 0,
+              "tiltDegrees": 0,
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "slot": "leftLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 1,
+              "tiltDegrees": 0,
+              "rotation": [
+                0.02193881904485483,
+                -3.544139175361731e-05,
+                0.0016150739571585662,
+                0.9997580099698815
+              ]
+            }
+          ],
+          "corrected": 0,
+          "blocked": 0,
+          "constrained": 0,
+          "maximumPenetration": 0,
+          "maximumHairContact": 0,
+          "maximumTilt": 0
+        },
+        {
+          "face": "makeup-neutral",
+          "hair": "pixie",
+          "styles": [
+            "atelier-twist",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "skinDepth": 0,
+          "hairDepth": 0,
+          "contacts": [
+            {
+              "slot": "rightLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 0,
+              "tiltDegrees": 0,
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "slot": "leftLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 1,
+              "tiltDegrees": 0,
+              "rotation": [
+                0.02195320527856911,
+                -3.087828815961413e-05,
+                0.0014062099601606295,
+                0.9997580099194388
+              ]
+            }
+          ],
+          "corrected": 0,
+          "blocked": 0,
+          "constrained": 0,
+          "maximumPenetration": 0,
+          "maximumHairContact": 0,
+          "maximumTilt": 0
+        },
+        {
+          "face": "makeup-neutral",
+          "hair": "bun",
+          "styles": [
+            "atelier-pearl-chain",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "skinDepth": 0,
+          "hairDepth": 0,
+          "contacts": [
+            {
+              "slot": "rightLobe1",
+              "skin": 0,
+              "hair": 0.0007099145141107582,
+              "hairSurface": 0,
+              "score": 5.076299152875403e-07,
+              "gain": 0,
+              "tiltDegrees": 19.76977423644076,
+              "rotation": [
+                0.17145090345491362,
+                -0.03612052910016551,
+                -0.008655630832133809,
+                0.9844922422939226
+              ]
+            },
+            {
+              "slot": "leftLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 1,
+              "tiltDegrees": 10,
+              "rotation": [
+                -0.06523688364619937,
+                5.608974675542334e-05,
+                0.0008579539792395468,
+                0.9978694352374174
+              ]
+            }
+          ],
+          "corrected": 2,
+          "blocked": 0,
+          "constrained": 1,
+          "maximumPenetration": 0,
+          "maximumHairContact": 0.0007099145141107582,
+          "maximumTilt": 19.76977423644076
+        },
+        {
+          "face": "makeup-neutral",
+          "hair": "bun",
+          "styles": [
+            "atelier-twist",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "skinDepth": 0,
+          "hairDepth": 0,
+          "contacts": [
+            {
+              "slot": "rightLobe1",
+              "skin": 0,
+              "hair": 0.0007099145141107582,
+              "hairSurface": 0,
+              "score": 5.076299152875403e-07,
+              "gain": 0,
+              "tiltDegrees": 19.76977423644076,
+              "rotation": [
+                0.17145090345491362,
+                -0.03612052910016551,
+                -0.008655630832133809,
+                0.9844922422939226
+              ]
+            },
+            {
+              "slot": "leftLobe1",
+              "skin": 0,
+              "hair": 0.00015979026919093163,
+              "hairSurface": 0,
+              "score": 2.5575133318404792e-08,
+              "gain": 1,
+              "tiltDegrees": 30,
+              "rotation": [
+                0.009630928538221362,
+                0.0027838349825039443,
+                0.23984289297285002,
+                0.9707599508471164
+              ]
+            }
+          ],
+          "corrected": 2,
+          "blocked": 0,
+          "constrained": 1,
+          "maximumPenetration": 0,
+          "maximumHairContact": 0.0007099145141107582,
+          "maximumTilt": 30
+        },
+        {
+          "face": "makeup-neutral",
+          "hair": "bob",
+          "styles": [
+            "atelier-pearl-chain",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "skinDepth": 0,
+          "hairDepth": 0.0014973433608241114,
+          "contacts": [
+            {
+              "slot": "rightLobe1",
+              "skin": 0,
+              "hair": 0.005759293892166895,
+              "hairSurface": 0.0014973433608241114,
+              "score": 0.0002882490611854516,
+              "gain": 0,
+              "tiltDegrees": 35.94483807265367,
+              "rotation": [
+                0.05876239413277074,
+                -0.04481572030529941,
+                0.3029120732227066,
+                0.9501488347333926
+              ]
+            },
+            {
+              "slot": "leftLobe1",
+              "skin": 0,
+              "hair": 0.003739468244249461,
+              "hairSurface": 0,
+              "score": 1.4252297393183833e-05,
+              "gain": 0.1,
+              "tiltDegrees": 31.24489380437182,
+              "rotation": [
+                -0.1870751494129775,
+                0.6882796336000291,
+                0.19106462881648373,
+                0.674365140008542
+              ]
+            }
+          ],
+          "corrected": 2,
+          "blocked": 0,
+          "constrained": 2,
+          "maximumPenetration": 0,
+          "maximumHairContact": 0.005759293892166895,
+          "maximumTilt": 35.94483807265367
+        },
+        {
+          "face": "makeup-neutral",
+          "hair": "bob",
+          "styles": [
+            "atelier-twist",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "skinDepth": 0,
+          "hairDepth": 0.0014973433608241114,
+          "contacts": [
+            {
+              "slot": "rightLobe1",
+              "skin": 0,
+              "hair": 0.005759293892166895,
+              "hairSurface": 0.0014973433608241114,
+              "score": 0.0002882490611854516,
+              "gain": 0,
+              "tiltDegrees": 35.94483807265367,
+              "rotation": [
+                0.05876239413277074,
+                -0.04481572030529941,
+                0.3029120732227066,
+                0.9501488347333926
+              ]
+            },
+            {
+              "slot": "leftLobe1",
+              "skin": 0,
+              "hair": 0.003885588571651487,
+              "hairSurface": 1.9145657504771258e-05,
+              "score": 1.560184528978717e-05,
+              "gain": 0,
+              "tiltDegrees": 26.667147033995544,
+              "rotation": [
+                -0.1880032232902534,
+                -0.0325946798594489,
+                -0.13356777025439337,
+                0.9724978280832328
+              ]
+            }
+          ],
+          "corrected": 2,
+          "blocked": 0,
+          "constrained": 2,
+          "maximumPenetration": 0,
+          "maximumHairContact": 0.005759293892166895,
+          "maximumTilt": 35.94483807265367
+        },
+        {
+          "face": "makeup-neutral",
+          "hair": "waves",
+          "styles": [
+            "atelier-pearl-chain",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "skinDepth": 0,
+          "hairDepth": 0.0015420682874870137,
+          "contacts": [
+            {
+              "slot": "rightLobe1",
+              "skin": 0,
+              "hair": 0.0050615979008559586,
+              "hairSurface": 0.0005710621895087299,
+              "score": 6.329011518683117e-05,
+              "gain": 0,
+              "tiltDegrees": 43.58761304677128,
+              "rotation": [
+                0.09084876803509354,
+                0.16724262209349075,
+                -0.359980601686343,
+                0.9133402285629043
+              ]
+            },
+            {
+              "slot": "leftLobe1",
+              "skin": 0,
+              "hair": 0.004304485176871945,
+              "hairSurface": 0.0015420682874870137,
+              "score": 0.0002783484135459982,
+              "gain": 0,
+              "tiltDegrees": 48.13768092875422,
+              "rotation": [
+                0.08446234792772962,
+                -0.4165126395280323,
+                0.3989920510725324,
+                0.8125199542638081
+              ]
+            }
+          ],
+          "corrected": 2,
+          "blocked": 0,
+          "constrained": 2,
+          "maximumPenetration": 0,
+          "maximumHairContact": 0.0050615979008559586,
+          "maximumTilt": 48.13768092875422
+        },
+        {
+          "face": "makeup-neutral",
+          "hair": "waves",
+          "styles": [
+            "atelier-twist",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "skinDepth": 0,
+          "hairDepth": 0.0005710621895087299,
+          "contacts": [
+            {
+              "slot": "rightLobe1",
+              "skin": 0,
+              "hair": 0.0050615979008559586,
+              "hairSurface": 0.0005710621895087299,
+              "score": 6.329011518683117e-05,
+              "gain": 0,
+              "tiltDegrees": 43.58761304677128,
+              "rotation": [
+                0.09084876803509354,
+                0.16724262209349075,
+                -0.359980601686343,
+                0.9133402285629043
+              ]
+            },
+            {
+              "slot": "leftLobe1",
+              "skin": 0,
+              "hair": 0.0020121946932608287,
+              "hairSurface": 0,
+              "score": 4.191944541609651e-06,
+              "gain": 0,
+              "tiltDegrees": 40.92773574583148,
+              "rotation": [
+                0.3293984591717383,
+                0.17421091940299227,
+                -0.11716841844195777,
+                0.9205535141293306
+              ]
+            }
+          ],
+          "corrected": 2,
+          "blocked": 0,
+          "constrained": 2,
+          "maximumPenetration": 0,
+          "maximumHairContact": 0.0050615979008559586,
+          "maximumTilt": 43.58761304677128
+        },
+        {
+          "face": "makeup-neutral",
+          "hair": "long-straight",
+          "styles": [
+            "atelier-pearl-chain",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "skinDepth": 0,
+          "hairDepth": 0.0018189210889295966,
+          "contacts": [
+            {
+              "slot": "rightLobe1",
+              "skin": 0,
+              "hair": 0.005089305906842876,
+              "hairSurface": 0.0018189210889295966,
+              "score": 0.0004903968579059077,
+              "gain": 0,
+              "tiltDegrees": 56.9985963962399,
+              "rotation": [
+                0.008811531618545941,
+                -0.002834412513117019,
+                0.4770666272290262,
+                0.8788183863578197
+              ]
+            },
+            {
+              "slot": "leftLobe1",
+              "skin": 0,
+              "hair": 0.00460204195219173,
+              "hairSurface": 0.0015602821246864977,
+              "score": 0.0002862279434870228,
+              "gain": 0,
+              "tiltDegrees": 64.6252015624653,
+              "rotation": [
+                -0.3085057908948057,
+                0.017425577788291194,
+                0.4365263991400268,
+                0.8449646318497341
+              ]
+            }
+          ],
+          "corrected": 2,
+          "blocked": 0,
+          "constrained": 2,
+          "maximumPenetration": 0,
+          "maximumHairContact": 0.005089305906842876,
+          "maximumTilt": 64.6252015624653
+        },
+        {
+          "face": "makeup-neutral",
+          "hair": "long-straight",
+          "styles": [
+            "atelier-twist",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "skinDepth": 0,
+          "hairDepth": 0.0018189210889295966,
+          "contacts": [
+            {
+              "slot": "rightLobe1",
+              "skin": 0,
+              "hair": 0.005089305906842876,
+              "hairSurface": 0.0018189210889295966,
+              "score": 0.0004903968579059077,
+              "gain": 0,
+              "tiltDegrees": 56.9985963962399,
+              "rotation": [
+                0.008811531618545941,
+                -0.002834412513117019,
+                0.4770666272290262,
+                0.8788183863578197
+              ]
+            },
+            {
+              "slot": "leftLobe1",
+              "skin": 0,
+              "hair": 0.004942433175659373,
+              "hairSurface": 0.0016357347708557657,
+              "score": 0.0003406300203192227,
+              "gain": 0,
+              "tiltDegrees": 58.09352435235152,
+              "rotation": [
+                -0.400139750206785,
+                0.028009159932748377,
+                0.274992797466008,
+                0.8737749301771782
+              ]
+            }
+          ],
+          "corrected": 2,
+          "blocked": 0,
+          "constrained": 2,
+          "maximumPenetration": 0,
+          "maximumHairContact": 0.005089305906842876,
+          "maximumTilt": 58.09352435235152
+        },
+        {
+          "face": "vivian",
+          "hair": "none",
+          "styles": [
+            "atelier-pearl-chain",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "skinDepth": 0,
+          "hairDepth": 0,
+          "contacts": [
+            {
+              "slot": "rightLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 0,
+              "tiltDegrees": 3,
+              "rotation": [
+                -1.602509583183166e-18,
+                -4.196319025910482e-20,
+                -0.026176948307873153,
+                0.9996573249755573
+              ]
+            },
+            {
+              "slot": "leftLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 1,
+              "tiltDegrees": 0,
+              "rotation": [
+                0.021875184020133984,
+                -5.082115190023922e-05,
+                0.002322670915711349,
+                0.9997580101910227
+              ]
+            }
+          ],
+          "corrected": 1,
+          "blocked": 0,
+          "constrained": 0,
+          "maximumPenetration": 0,
+          "maximumHairContact": 0,
+          "maximumTilt": 3
+        },
+        {
+          "face": "vivian",
+          "hair": "none",
+          "styles": [
+            "atelier-twist",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "skinDepth": 0,
+          "hairDepth": 0,
+          "contacts": [
+            {
+              "slot": "rightLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 0,
+              "tiltDegrees": 3,
+              "rotation": [
+                -1.602509583183166e-18,
+                -4.196319025910482e-20,
+                -0.026176948307873153,
+                0.9996573249755573
+              ]
+            },
+            {
+              "slot": "leftLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 1,
+              "tiltDegrees": 15,
+              "rotation": [
+                -0.07269507343600576,
+                0.00961634346671163,
+                0.08189700265701182,
+                0.9939395520816454
+              ]
+            }
+          ],
+          "corrected": 2,
+          "blocked": 0,
+          "constrained": 0,
+          "maximumPenetration": 0,
+          "maximumHairContact": 0,
+          "maximumTilt": 15
+        },
+        {
+          "face": "aoi",
+          "hair": "none",
+          "styles": [
+            "atelier-pearl-chain",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "skinDepth": 0,
+          "hairDepth": 0,
+          "contacts": [
+            {
+              "slot": "rightLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 0,
+              "tiltDegrees": 3,
+              "rotation": [
+                0.026176948307873153,
+                -8.392638051820965e-20,
+                3.205019166366332e-18,
+                0.9996573249755573
+              ]
+            },
+            {
+              "slot": "leftLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 1,
+              "tiltDegrees": 0,
+              "rotation": [
+                0.02193992929423693,
+                -3.5110865522478505e-05,
+                0.0015999308189273552,
+                0.9997580099659946
+              ]
+            }
+          ],
+          "corrected": 1,
+          "blocked": 0,
+          "constrained": 0,
+          "maximumPenetration": 0,
+          "maximumHairContact": 0,
+          "maximumTilt": 3
+        },
+        {
+          "face": "aoi",
+          "hair": "none",
+          "styles": [
+            "atelier-twist",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "skinDepth": 0,
+          "hairDepth": 0,
+          "contacts": [
+            {
+              "slot": "rightLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 0,
+              "tiltDegrees": 3,
+              "rotation": [
+                0.026176948307873153,
+                -8.392638051820965e-20,
+                3.205019166366332e-18,
+                0.9996573249755573
+              ]
+            },
+            {
+              "slot": "leftLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 1,
+              "tiltDegrees": 0,
+              "rotation": [
+                0.02194373962060685,
+                -3.3951388521407186e-05,
+                0.001546827168483897,
+                0.9997580099526472
+              ]
+            }
+          ],
+          "corrected": 1,
+          "blocked": 0,
+          "constrained": 0,
+          "maximumPenetration": 0,
+          "maximumHairContact": 0,
+          "maximumTilt": 3
+        },
+        {
+          "face": "lani",
+          "hair": "none",
+          "styles": [
+            "atelier-pearl-chain",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "skinDepth": 0,
+          "hairDepth": 0,
+          "contacts": [
+            {
+              "slot": "rightLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 0,
+              "tiltDegrees": 0,
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "slot": "leftLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 1,
+              "tiltDegrees": 0,
+              "rotation": [
+                0.02195835226907245,
+                -2.906813787074273e-05,
+                0.0013234646804588966,
+                0.9997580099013513
+              ]
+            }
+          ],
+          "corrected": 0,
+          "blocked": 0,
+          "constrained": 0,
+          "maximumPenetration": 0,
+          "maximumHairContact": 0,
+          "maximumTilt": 0
+        },
+        {
+          "face": "lani",
+          "hair": "none",
+          "styles": [
+            "atelier-twist",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "skinDepth": 0,
+          "hairDepth": 0,
+          "contacts": [
+            {
+              "slot": "rightLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 0,
+              "tiltDegrees": 0,
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "slot": "leftLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 1,
+              "tiltDegrees": 0,
+              "rotation": [
+                0.02198552782950487,
+                -1.6428885078835976e-05,
+                0.0007470782406096191,
+                0.999758009805499
+              ]
+            }
+          ],
+          "corrected": 0,
+          "blocked": 0,
+          "constrained": 0,
+          "maximumPenetration": 0,
+          "maximumHairContact": 0,
+          "maximumTilt": 0
+        },
+        {
+          "face": "zuri",
+          "hair": "none",
+          "styles": [
+            "atelier-pearl-chain",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "skinDepth": 0,
+          "hairDepth": 0,
+          "contacts": [
+            {
+              "slot": "rightLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 0,
+              "tiltDegrees": 15,
+              "rotation": [
+                0.13052619222005157,
+                -2.0924117561400855e-18,
+                1.589344520221551e-17,
+                0.9914448613738104
+              ]
+            },
+            {
+              "slot": "leftLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 1,
+              "tiltDegrees": 0,
+              "rotation": [
+                0.021932830979795988,
+                -3.7172057004495616e-05,
+                0.001694403324965844,
+                0.999758009990829
+              ]
+            }
+          ],
+          "corrected": 1,
+          "blocked": 0,
+          "constrained": 0,
+          "maximumPenetration": 0,
+          "maximumHairContact": 0,
+          "maximumTilt": 15
+        },
+        {
+          "face": "zuri",
+          "hair": "none",
+          "styles": [
+            "atelier-twist",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "skinDepth": 0,
+          "hairDepth": 0,
+          "contacts": [
+            {
+              "slot": "rightLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 0,
+              "tiltDegrees": 15,
+              "rotation": [
+                0.13052619222005157,
+                -2.0924117561400855e-18,
+                1.589344520221551e-17,
+                0.9914448613738104
+              ]
+            },
+            {
+              "slot": "leftLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 1,
+              "tiltDegrees": 0,
+              "rotation": [
+                0.021943652596300937,
+                -3.397832286451466e-05,
+                0.0015480604379551851,
+                0.999758009952952
+              ]
+            }
+          ],
+          "corrected": 1,
+          "blocked": 0,
+          "constrained": 0,
+          "maximumPenetration": 0,
+          "maximumHairContact": 0,
+          "maximumTilt": 15
+        },
+        {
+          "face": "aera",
+          "hair": "none",
+          "styles": [
+            "atelier-pearl-chain",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "skinDepth": 0,
+          "hairDepth": 0,
+          "contacts": [
+            {
+              "slot": "rightLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 0,
+              "tiltDegrees": 0,
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "slot": "leftLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 1,
+              "tiltDegrees": 0,
+              "rotation": [
+                0.021960068252217097,
+                -2.843854552385662e-05,
+                0.0012946983292903824,
+                0.9997580098953164
+              ]
+            }
+          ],
+          "corrected": 0,
+          "blocked": 0,
+          "constrained": 0,
+          "maximumPenetration": 0,
+          "maximumHairContact": 0,
+          "maximumTilt": 0
+        },
+        {
+          "face": "aera",
+          "hair": "none",
+          "styles": [
+            "atelier-twist",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "skinDepth": 0,
+          "hairDepth": 0,
+          "contacts": [
+            {
+              "slot": "rightLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 0,
+              "tiltDegrees": 0,
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "slot": "leftLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 1,
+              "tiltDegrees": 0,
+              "rotation": [
+                0.021954141791067257,
+                -3.055706192051372e-05,
+                0.0013915218233202559,
+                0.9997580099161492
+              ]
+            }
+          ],
+          "corrected": 0,
+          "blocked": 0,
+          "constrained": 0,
+          "maximumPenetration": 0,
+          "maximumHairContact": 0,
+          "maximumTilt": 0
+        },
+        {
+          "face": "asha",
+          "hair": "none",
+          "styles": [
+            "atelier-pearl-chain",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "skinDepth": 0,
+          "hairDepth": 0,
+          "contacts": [
+            {
+              "slot": "rightLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 0,
+              "tiltDegrees": 3,
+              "rotation": [
+                0.026176948307873153,
+                -8.392638051820965e-20,
+                3.205019166366332e-18,
+                0.9996573249755573
+              ]
+            },
+            {
+              "slot": "leftLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 1,
+              "tiltDegrees": 0,
+              "rotation": [
+                0.021928573436289574,
+                -3.8353732164677224e-05,
+                0.0017486067233992207,
+                0.9997580100057051
+              ]
+            }
+          ],
+          "corrected": 1,
+          "blocked": 0,
+          "constrained": 0,
+          "maximumPenetration": 0,
+          "maximumHairContact": 0,
+          "maximumTilt": 3
+        },
+        {
+          "face": "asha",
+          "hair": "none",
+          "styles": [
+            "atelier-twist",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "skinDepth": 0,
+          "hairDepth": 0,
+          "contacts": [
+            {
+              "slot": "rightLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 0,
+              "tiltDegrees": 3,
+              "rotation": [
+                0.026176948307873153,
+                -8.392638051820965e-20,
+                3.205019166366332e-18,
+                0.9996573249755573
+              ]
+            },
+            {
+              "slot": "leftLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 1,
+              "tiltDegrees": 0,
+              "rotation": [
+                0.02193725178373122,
+                -3.590265294838345e-05,
+                0.0016362106438114197,
+                0.9997580099753669
+              ]
+            }
+          ],
+          "corrected": 1,
+          "blocked": 0,
+          "constrained": 0,
+          "maximumPenetration": 0,
+          "maximumHairContact": 0,
+          "maximumTilt": 3
+        },
+        {
+          "face": "ada",
+          "hair": "none",
+          "styles": [
+            "atelier-pearl-chain",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "skinDepth": 0,
+          "hairDepth": 0,
+          "contacts": [
+            {
+              "slot": "rightLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 0,
+              "tiltDegrees": 0,
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "slot": "leftLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 1,
+              "tiltDegrees": 0,
+              "rotation": [
+                0.021907039625363084,
+                -4.383001540800064e-05,
+                0.002000243288708797,
+                0.9997580100807238
+              ]
+            }
+          ],
+          "corrected": 0,
+          "blocked": 0,
+          "constrained": 0,
+          "maximumPenetration": 0,
+          "maximumHairContact": 0,
+          "maximumTilt": 0
+        },
+        {
+          "face": "ada",
+          "hair": "none",
+          "styles": [
+            "atelier-twist",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "skinDepth": 0,
+          "hairDepth": 0,
+          "contacts": [
+            {
+              "slot": "rightLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 0,
+              "tiltDegrees": 0,
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "slot": "leftLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 1,
+              "tiltDegrees": 0,
+              "rotation": [
+                0.02192522751429083,
+                -3.9256657911226324e-05,
+                0.0017900456525561548,
+                0.9997580100173857
+              ]
+            }
+          ],
+          "corrected": 0,
+          "blocked": 0,
+          "constrained": 0,
+          "maximumPenetration": 0,
+          "maximumHairContact": 0,
+          "maximumTilt": 0
+        },
+        {
+          "face": "tuya",
+          "hair": "none",
+          "styles": [
+            "atelier-pearl-chain",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "skinDepth": 0,
+          "hairDepth": 0,
+          "contacts": [
+            {
+              "slot": "rightLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 0,
+              "tiltDegrees": 0,
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "slot": "leftLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 1,
+              "tiltDegrees": 0,
+              "rotation": [
+                0.021961747320969484,
+                -2.7808456253936e-05,
+                0.0012659159800088463,
+                0.999758009889409
+              ]
+            }
+          ],
+          "corrected": 0,
+          "blocked": 0,
+          "constrained": 0,
+          "maximumPenetration": 0,
+          "maximumHairContact": 0,
+          "maximumTilt": 0
+        },
+        {
+          "face": "tuya",
+          "hair": "none",
+          "styles": [
+            "atelier-twist",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "skinDepth": 0,
+          "hairDepth": 0,
+          "contacts": [
+            {
+              "slot": "rightLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 0,
+              "tiltDegrees": 0,
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "slot": "leftLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 1,
+              "tiltDegrees": 0,
+              "rotation": [
+                0.021961456424064912,
+                -2.7918654411620775e-05,
+                0.001270949332066859,
+                0.9997580098904325
+              ]
+            }
+          ],
+          "corrected": 0,
+          "blocked": 0,
+          "constrained": 0,
+          "maximumPenetration": 0,
+          "maximumHairContact": 0,
+          "maximumTilt": 0
+        },
+        {
+          "style": "atelier-pearl-chain",
+          "size": 0.6,
+          "pivotError": 0,
+          "visible": 2,
+          "skinDepth": 0,
+          "hairDepth": 0,
+          "contacts": [
+            {
+              "slot": "leftLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 1,
+              "tiltDegrees": 0,
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "slot": "rightLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 1,
+              "tiltDegrees": 0,
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ]
+            }
+          ],
+          "corrected": 0,
+          "blocked": 0,
+          "constrained": 0,
+          "maximumPenetration": 0,
+          "maximumHairContact": 0,
+          "maximumTilt": 0
+        },
+        {
+          "style": "atelier-pearl-chain",
+          "size": 1.5,
+          "pivotError": 0,
+          "visible": 2,
+          "skinDepth": 0,
+          "hairDepth": 0,
+          "contacts": [
+            {
+              "slot": "leftLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 1,
+              "tiltDegrees": 0,
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "slot": "rightLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 1,
+              "tiltDegrees": 0,
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ]
+            }
+          ],
+          "corrected": 0,
+          "blocked": 0,
+          "constrained": 0,
+          "maximumPenetration": 0,
+          "maximumHairContact": 0,
+          "maximumTilt": 0
+        },
+        {
+          "style": "atelier-twist",
+          "size": 0.6,
+          "pivotError": 0,
+          "visible": 2,
+          "skinDepth": 0,
+          "hairDepth": 0,
+          "contacts": [
+            {
+              "slot": "leftLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 1,
+              "tiltDegrees": 0,
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "slot": "rightLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 1,
+              "tiltDegrees": 0,
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ]
+            }
+          ],
+          "corrected": 0,
+          "blocked": 0,
+          "constrained": 0,
+          "maximumPenetration": 0,
+          "maximumHairContact": 0,
+          "maximumTilt": 0
+        },
+        {
+          "style": "atelier-twist",
+          "size": 1.5,
+          "pivotError": 0,
+          "visible": 2,
+          "skinDepth": 0,
+          "hairDepth": 0,
+          "contacts": [
+            {
+              "slot": "leftLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 1,
+              "tiltDegrees": 0,
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "slot": "rightLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 1,
+              "tiltDegrees": 0,
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ]
+            }
+          ],
+          "corrected": 0,
+          "blocked": 0,
+          "constrained": 0,
+          "maximumPenetration": 0,
+          "maximumHairContact": 0,
+          "maximumTilt": 0
+        },
+        {
+          "face": "lani",
+          "slot": "labret",
+          "size": 1.5,
+          "visible": true,
+          "anchorError": 0
+        },
+        {
+          "face": "lani",
+          "slot": "leftLip",
+          "size": 1.5,
+          "visible": true,
+          "anchorError": 0
+        },
+        {
+          "face": "lani",
+          "slot": "rightLip",
+          "size": 1.5,
+          "visible": true,
+          "anchorError": 0
+        },
+        {
+          "face": "zuri",
+          "slot": "labret",
+          "size": 1.5,
+          "visible": true,
+          "anchorError": 0
+        },
+        {
+          "face": "zuri",
+          "slot": "leftLip",
+          "size": 1.5,
+          "visible": true,
+          "anchorError": 0
+        },
+        {
+          "face": "zuri",
+          "slot": "rightLip",
+          "size": 1.5,
+          "visible": true,
+          "anchorError": 0
+        },
+        {
+          "face": "makeup-neutral",
+          "slot": "labret",
+          "size": 1.5,
+          "visible": true,
+          "anchorError": 0
+        },
+        {
+          "face": "makeup-neutral",
+          "slot": "leftLip",
+          "size": 1.5,
+          "visible": true,
+          "anchorError": 0
+        },
+        {
+          "face": "makeup-neutral",
+          "slot": "rightLip",
+          "size": 1.5,
+          "visible": true,
+          "anchorError": 0
+        }
+      ],
+      "failures": []
+    },
+    {
+      "model": "jewelry-contact-v2",
+      "physics": "jewelry-pendulum-v3",
+      "checkedAt": "2026-11-03T23:06:15.535Z",
+      "passed": true,
+      "backend": "WebGL2",
+      "painting": "CPU reference",
+      "pausePixelIdentical": true,
+      "unchangedFields": true,
+      "unchangedLook": true,
+      "rows": [
+        {
+          "face": "makeup-neutral",
+          "hair": "none",
+          "styles": [
+            "atelier-pearl-chain",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "skinDepth": 0,
+          "hairDepth": 0,
+          "contacts": [
+            {
+              "slot": "leftLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 1,
+              "tiltDegrees": 0,
+              "rotation": [
+                0.021968240728852912,
+                -2.5221498938862212e-05,
+                0.0011478113289176716,
+                0.999758009866542
+              ]
+            },
+            {
+              "slot": "rightLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 0,
+              "tiltDegrees": 0,
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ]
+            }
+          ],
+          "corrected": 0,
+          "blocked": 0,
+          "constrained": 0,
+          "maximumPenetration": 0,
+          "maximumHairContact": 0,
+          "maximumTilt": 0
+        },
+        {
+          "face": "makeup-neutral",
+          "hair": "none",
+          "styles": [
+            "atelier-twist",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "skinDepth": 0,
+          "hairDepth": 0,
+          "contacts": [
+            {
+              "slot": "rightLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 0,
+              "tiltDegrees": 0,
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "slot": "leftLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 1,
+              "tiltDegrees": 0,
+              "rotation": [
+                0.02195336723844826,
+                -3.0822979807975996e-05,
+                0.0014036808393849717,
+                0.9997580099188698
+              ]
+            }
+          ],
+          "corrected": 0,
+          "blocked": 0,
+          "constrained": 0,
+          "maximumPenetration": 0,
+          "maximumHairContact": 0,
+          "maximumTilt": 0
+        },
+        {
+          "face": "makeup-neutral",
+          "hair": "pixie",
+          "styles": [
+            "atelier-pearl-chain",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "skinDepth": 0,
+          "hairDepth": 0,
+          "contacts": [
+            {
+              "slot": "rightLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 0,
+              "tiltDegrees": 0,
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "slot": "leftLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 1,
+              "tiltDegrees": 0,
+              "rotation": [
+                0.021939528553554268,
+                -3.5230535158722526e-05,
+                0.0016054132446097983,
+                0.9997580099673977
+              ]
+            }
+          ],
+          "corrected": 0,
+          "blocked": 0,
+          "constrained": 0,
+          "maximumPenetration": 0,
+          "maximumHairContact": 0,
+          "maximumTilt": 0
+        },
+        {
+          "face": "makeup-neutral",
+          "hair": "pixie",
+          "styles": [
+            "atelier-twist",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "skinDepth": 0,
+          "hairDepth": 0,
+          "contacts": [
+            {
+              "slot": "rightLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 0,
+              "tiltDegrees": 0,
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "slot": "leftLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 1,
+              "tiltDegrees": 0,
+              "rotation": [
+                0.021953081335616253,
+                -3.092054575099798e-05,
+                0.0014081423383377803,
+                0.999758009919874
+              ]
+            }
+          ],
+          "corrected": 0,
+          "blocked": 0,
+          "constrained": 0,
+          "maximumPenetration": 0,
+          "maximumHairContact": 0,
+          "maximumTilt": 0
+        },
+        {
+          "face": "makeup-neutral",
+          "hair": "bun",
+          "styles": [
+            "atelier-pearl-chain",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "skinDepth": 0,
+          "hairDepth": 0,
+          "contacts": [
+            {
+              "slot": "rightLobe1",
+              "skin": 0,
+              "hair": 0.0007099145141107582,
+              "hairSurface": 0,
+              "score": 5.076299152875403e-07,
+              "gain": 0,
+              "tiltDegrees": 19.76977423644076,
+              "rotation": [
+                0.17145090345491362,
+                -0.03612052910016551,
+                -0.008655630832133809,
+                0.9844922422939226
+              ]
+            },
+            {
+              "slot": "leftLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 1,
+              "tiltDegrees": 10,
+              "rotation": [
+                -0.06523502644570103,
+                5.2887930642756553e-05,
+                0.0008090018652538324,
+                0.9978695977147906
+              ]
+            }
+          ],
+          "corrected": 2,
+          "blocked": 0,
+          "constrained": 1,
+          "maximumPenetration": 0,
+          "maximumHairContact": 0.0007099145141107582,
+          "maximumTilt": 19.76977423644076
+        },
+        {
+          "face": "makeup-neutral",
+          "hair": "bun",
+          "styles": [
+            "atelier-twist",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "skinDepth": 0,
+          "hairDepth": 0,
+          "contacts": [
+            {
+              "slot": "rightLobe1",
+              "skin": 0,
+              "hair": 0.0007099145141107582,
+              "hairSurface": 0,
+              "score": 5.076299152875403e-07,
+              "gain": 0,
+              "tiltDegrees": 19.76977423644076,
+              "rotation": [
+                0.17145090345491362,
+                -0.03612052910016551,
+                -0.008655630832133809,
+                0.9844922422939226
+              ]
+            },
+            {
+              "slot": "leftLobe1",
+              "skin": 0,
+              "hair": 0.00015979023456014294,
+              "hairSurface": 0,
+              "score": 2.55751222327868e-08,
+              "gain": 1,
+              "tiltDegrees": 30,
+              "rotation": [
+                0.009630938500142648,
+                0.0027838378066924407,
+                0.23984289809406859,
+                0.9707599494749001
+              ]
+            }
+          ],
+          "corrected": 2,
+          "blocked": 0,
+          "constrained": 1,
+          "maximumPenetration": 0,
+          "maximumHairContact": 0.0007099145141107582,
+          "maximumTilt": 30
+        },
+        {
+          "face": "makeup-neutral",
+          "hair": "bob",
+          "styles": [
+            "atelier-pearl-chain",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "skinDepth": 0,
+          "hairDepth": 0.0014973433608241114,
+          "contacts": [
+            {
+              "slot": "rightLobe1",
+              "skin": 0,
+              "hair": 0.005759293892166895,
+              "hairSurface": 0.0014973433608241114,
+              "score": 0.0002882490611854516,
+              "gain": 0,
+              "tiltDegrees": 35.94483807265367,
+              "rotation": [
+                0.05876239413277074,
+                -0.04481572030529941,
+                0.3029120732227066,
+                0.9501488347333926
+              ]
+            },
+            {
+              "slot": "leftLobe1",
+              "skin": 0,
+              "hair": 0.0037394682121286056,
+              "hairSurface": 0,
+              "score": 1.4252297153077774e-05,
+              "gain": 0.1,
+              "tiltDegrees": 31.24489380437182,
+              "rotation": [
+                -0.18707513216912722,
+                0.6882796376617046,
+                0.19106467856401013,
+                0.6743651265519347
+              ]
+            }
+          ],
+          "corrected": 2,
+          "blocked": 0,
+          "constrained": 2,
+          "maximumPenetration": 0,
+          "maximumHairContact": 0.005759293892166895,
+          "maximumTilt": 35.94483807265367
+        },
+        {
+          "face": "makeup-neutral",
+          "hair": "bob",
+          "styles": [
+            "atelier-twist",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "skinDepth": 0,
+          "hairDepth": 0.0014973433608241114,
+          "contacts": [
+            {
+              "slot": "rightLobe1",
+              "skin": 0,
+              "hair": 0.005759293892166895,
+              "hairSurface": 0.0014973433608241114,
+              "score": 0.0002882490611854516,
+              "gain": 0,
+              "tiltDegrees": 35.94483807265367,
+              "rotation": [
+                0.05876239413277074,
+                -0.04481572030529941,
+                0.3029120732227066,
+                0.9501488347333926
+              ]
+            },
+            {
+              "slot": "leftLobe1",
+              "skin": 0,
+              "hair": 0.003885588571651487,
+              "hairSurface": 1.9145657504771258e-05,
+              "score": 1.560184528978717e-05,
+              "gain": 0,
+              "tiltDegrees": 26.667147033995544,
+              "rotation": [
+                -0.1880032232902534,
+                -0.0325946798594489,
+                -0.13356777025439337,
+                0.9724978280832328
+              ]
+            }
+          ],
+          "corrected": 2,
+          "blocked": 0,
+          "constrained": 2,
+          "maximumPenetration": 0,
+          "maximumHairContact": 0.005759293892166895,
+          "maximumTilt": 35.94483807265367
+        },
+        {
+          "face": "makeup-neutral",
+          "hair": "waves",
+          "styles": [
+            "atelier-pearl-chain",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "skinDepth": 0,
+          "hairDepth": 0.0015420682874870137,
+          "contacts": [
+            {
+              "slot": "rightLobe1",
+              "skin": 0,
+              "hair": 0.0050615979008559586,
+              "hairSurface": 0.0005710621895087299,
+              "score": 6.329011518683117e-05,
+              "gain": 0,
+              "tiltDegrees": 43.58761304677128,
+              "rotation": [
+                0.09084876803509354,
+                0.16724262209349075,
+                -0.359980601686343,
+                0.9133402285629043
+              ]
+            },
+            {
+              "slot": "leftLobe1",
+              "skin": 0,
+              "hair": 0.004304485176871945,
+              "hairSurface": 0.0015420682874870137,
+              "score": 0.0002783484135459982,
+              "gain": 0,
+              "tiltDegrees": 48.13768092875422,
+              "rotation": [
+                0.08446234792772962,
+                -0.4165126395280323,
+                0.3989920510725324,
+                0.8125199542638081
+              ]
+            }
+          ],
+          "corrected": 2,
+          "blocked": 0,
+          "constrained": 2,
+          "maximumPenetration": 0,
+          "maximumHairContact": 0.0050615979008559586,
+          "maximumTilt": 48.13768092875422
+        },
+        {
+          "face": "makeup-neutral",
+          "hair": "waves",
+          "styles": [
+            "atelier-twist",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "skinDepth": 0,
+          "hairDepth": 0.0005710621895087299,
+          "contacts": [
+            {
+              "slot": "rightLobe1",
+              "skin": 0,
+              "hair": 0.0050615979008559586,
+              "hairSurface": 0.0005710621895087299,
+              "score": 6.329011518683117e-05,
+              "gain": 0,
+              "tiltDegrees": 43.58761304677128,
+              "rotation": [
+                0.09084876803509354,
+                0.16724262209349075,
+                -0.359980601686343,
+                0.9133402285629043
+              ]
+            },
+            {
+              "slot": "leftLobe1",
+              "skin": 0,
+              "hair": 0.0020121946932608287,
+              "hairSurface": 0,
+              "score": 4.191944541609651e-06,
+              "gain": 0,
+              "tiltDegrees": 40.92773574583148,
+              "rotation": [
+                0.3293984591717383,
+                0.17421091940299227,
+                -0.11716841844195777,
+                0.9205535141293306
+              ]
+            }
+          ],
+          "corrected": 2,
+          "blocked": 0,
+          "constrained": 2,
+          "maximumPenetration": 0,
+          "maximumHairContact": 0.0050615979008559586,
+          "maximumTilt": 43.58761304677128
+        },
+        {
+          "face": "makeup-neutral",
+          "hair": "long-straight",
+          "styles": [
+            "atelier-pearl-chain",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "skinDepth": 0,
+          "hairDepth": 0.0018189210889295966,
+          "contacts": [
+            {
+              "slot": "rightLobe1",
+              "skin": 0,
+              "hair": 0.005089305906842876,
+              "hairSurface": 0.0018189210889295966,
+              "score": 0.0004903968579059077,
+              "gain": 0,
+              "tiltDegrees": 56.9985963962399,
+              "rotation": [
+                0.008811531618545941,
+                -0.002834412513117019,
+                0.4770666272290262,
+                0.8788183863578197
+              ]
+            },
+            {
+              "slot": "leftLobe1",
+              "skin": 0,
+              "hair": 0.00460204195219173,
+              "hairSurface": 0.0015602821246864977,
+              "score": 0.0002862279434870228,
+              "gain": 0,
+              "tiltDegrees": 64.6252015624653,
+              "rotation": [
+                -0.3085057908948057,
+                0.017425577788291194,
+                0.4365263991400268,
+                0.8449646318497341
+              ]
+            }
+          ],
+          "corrected": 2,
+          "blocked": 0,
+          "constrained": 2,
+          "maximumPenetration": 0,
+          "maximumHairContact": 0.005089305906842876,
+          "maximumTilt": 64.6252015624653
+        },
+        {
+          "face": "makeup-neutral",
+          "hair": "long-straight",
+          "styles": [
+            "atelier-twist",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "skinDepth": 0,
+          "hairDepth": 0.0018189210889295966,
+          "contacts": [
+            {
+              "slot": "rightLobe1",
+              "skin": 0,
+              "hair": 0.005089305906842876,
+              "hairSurface": 0.0018189210889295966,
+              "score": 0.0004903968579059077,
+              "gain": 0,
+              "tiltDegrees": 56.9985963962399,
+              "rotation": [
+                0.008811531618545941,
+                -0.002834412513117019,
+                0.4770666272290262,
+                0.8788183863578197
+              ]
+            },
+            {
+              "slot": "leftLobe1",
+              "skin": 0,
+              "hair": 0.004942433175659373,
+              "hairSurface": 0.0016357347708557657,
+              "score": 0.0003406300203192227,
+              "gain": 0,
+              "tiltDegrees": 58.09352435235152,
+              "rotation": [
+                -0.400139750206785,
+                0.028009159932748377,
+                0.274992797466008,
+                0.8737749301771782
+              ]
+            }
+          ],
+          "corrected": 2,
+          "blocked": 0,
+          "constrained": 2,
+          "maximumPenetration": 0,
+          "maximumHairContact": 0.005089305906842876,
+          "maximumTilt": 58.09352435235152
+        },
+        {
+          "face": "vivian",
+          "hair": "none",
+          "styles": [
+            "atelier-pearl-chain",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "skinDepth": 0,
+          "hairDepth": 0,
+          "contacts": [
+            {
+              "slot": "rightLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 0,
+              "tiltDegrees": 3,
+              "rotation": [
+                -1.602509583183166e-18,
+                -4.196319025910482e-20,
+                -0.026176948307873153,
+                0.9996573249755573
+              ]
+            },
+            {
+              "slot": "leftLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 1,
+              "tiltDegrees": 0,
+              "rotation": [
+                0.021875854687484153,
+                -5.068439627275548e-05,
+                0.0023163497787474837,
+                0.9997580101887089
+              ]
+            }
+          ],
+          "corrected": 1,
+          "blocked": 0,
+          "constrained": 0,
+          "maximumPenetration": 0,
+          "maximumHairContact": 0,
+          "maximumTilt": 3
+        },
+        {
+          "face": "vivian",
+          "hair": "none",
+          "styles": [
+            "atelier-twist",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "skinDepth": 0,
+          "hairDepth": 0,
+          "contacts": [
+            {
+              "slot": "rightLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 0,
+              "tiltDegrees": 3,
+              "rotation": [
+                -1.602509583183166e-18,
+                -4.196319025910482e-20,
+                -0.026176948307873153,
+                0.9996573249755573
+              ]
+            },
+            {
+              "slot": "leftLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 1,
+              "tiltDegrees": 15,
+              "rotation": [
+                -0.0726958347863558,
+                0.009616159734983783,
+                0.08189554705617695,
+                0.9939396181101928
+              ]
+            }
+          ],
+          "corrected": 2,
+          "blocked": 0,
+          "constrained": 0,
+          "maximumPenetration": 0,
+          "maximumHairContact": 0,
+          "maximumTilt": 15
+        },
+        {
+          "face": "aoi",
+          "hair": "none",
+          "styles": [
+            "atelier-pearl-chain",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "skinDepth": 0,
+          "hairDepth": 0,
+          "contacts": [
+            {
+              "slot": "rightLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 0,
+              "tiltDegrees": 3,
+              "rotation": [
+                0.026176948307873153,
+                -8.392638051820965e-20,
+                3.205019166366332e-18,
+                0.9996573249755573
+              ]
+            },
+            {
+              "slot": "leftLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 1,
+              "tiltDegrees": 0,
+              "rotation": [
+                0.02193992929423693,
+                -3.5110865522478505e-05,
+                0.0015999308189273552,
+                0.9997580099659946
+              ]
+            }
+          ],
+          "corrected": 1,
+          "blocked": 0,
+          "constrained": 0,
+          "maximumPenetration": 0,
+          "maximumHairContact": 0,
+          "maximumTilt": 3
+        },
+        {
+          "face": "aoi",
+          "hair": "none",
+          "styles": [
+            "atelier-twist",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "skinDepth": 0,
+          "hairDepth": 0,
+          "contacts": [
+            {
+              "slot": "rightLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 0,
+              "tiltDegrees": 3,
+              "rotation": [
+                0.026176948307873153,
+                -8.392638051820965e-20,
+                3.205019166366332e-18,
+                0.9996573249755573
+              ]
+            },
+            {
+              "slot": "leftLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 1,
+              "tiltDegrees": 0,
+              "rotation": [
+                0.02194372913013567,
+                -3.395463652181458e-05,
+                0.0015469758871156,
+                0.9997580099526838
+              ]
+            }
+          ],
+          "corrected": 1,
+          "blocked": 0,
+          "constrained": 0,
+          "maximumPenetration": 0,
+          "maximumHairContact": 0,
+          "maximumTilt": 3
+        },
+        {
+          "face": "lani",
+          "hair": "none",
+          "styles": [
+            "atelier-pearl-chain",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "skinDepth": 0,
+          "hairDepth": 0,
+          "contacts": [
+            {
+              "slot": "rightLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 0,
+              "tiltDegrees": 0,
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "slot": "leftLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 1,
+              "tiltDegrees": 0,
+              "rotation": [
+                0.021967910298189813,
+                -2.535961206729554e-05,
+                0.001154114112233316,
+                0.9997580098677065
+              ]
+            }
+          ],
+          "corrected": 0,
+          "blocked": 0,
+          "constrained": 0,
+          "maximumPenetration": 0,
+          "maximumHairContact": 0,
+          "maximumTilt": 0
+        },
+        {
+          "face": "lani",
+          "hair": "none",
+          "styles": [
+            "atelier-twist",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "skinDepth": 0,
+          "hairDepth": 0,
+          "contacts": [
+            {
+              "slot": "rightLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 0,
+              "tiltDegrees": 0,
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "slot": "leftLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 1,
+              "tiltDegrees": 0,
+              "rotation": [
+                0.021984192109385445,
+                -1.727009035875279e-05,
+                0.0007853784701480254,
+                0.9997580098102242
+              ]
+            }
+          ],
+          "corrected": 0,
+          "blocked": 0,
+          "constrained": 0,
+          "maximumPenetration": 0,
+          "maximumHairContact": 0,
+          "maximumTilt": 0
+        },
+        {
+          "face": "zuri",
+          "hair": "none",
+          "styles": [
+            "atelier-pearl-chain",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "skinDepth": 0,
+          "hairDepth": 0,
+          "contacts": [
+            {
+              "slot": "rightLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 0,
+              "tiltDegrees": 15,
+              "rotation": [
+                0.13052619222005157,
+                -2.0924117561400855e-18,
+                1.589344520221551e-17,
+                0.9914448613738104
+              ]
+            },
+            {
+              "slot": "leftLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 1,
+              "tiltDegrees": 0,
+              "rotation": [
+                0.021950875079836958,
+                -3.1663124372173643e-05,
+                0.0014421047951519834,
+                0.9997580099276203
+              ]
+            }
+          ],
+          "corrected": 1,
+          "blocked": 0,
+          "constrained": 0,
+          "maximumPenetration": 0,
+          "maximumHairContact": 0,
+          "maximumTilt": 15
+        },
+        {
+          "face": "zuri",
+          "hair": "none",
+          "styles": [
+            "atelier-twist",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "skinDepth": 0,
+          "hairDepth": 0,
+          "contacts": [
+            {
+              "slot": "rightLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 0,
+              "tiltDegrees": 15,
+              "rotation": [
+                0.13052619222005157,
+                -2.0924117561400855e-18,
+                1.589344520221551e-17,
+                0.9914448613738104
+              ]
+            },
+            {
+              "slot": "leftLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 1,
+              "tiltDegrees": 0,
+              "rotation": [
+                0.021943459390146452,
+                -3.403804278349145e-05,
+                0.0015507949458151858,
+                0.9997580099536291
+              ]
+            }
+          ],
+          "corrected": 1,
+          "blocked": 0,
+          "constrained": 0,
+          "maximumPenetration": 0,
+          "maximumHairContact": 0,
+          "maximumTilt": 15
+        },
+        {
+          "face": "aera",
+          "hair": "none",
+          "styles": [
+            "atelier-pearl-chain",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "skinDepth": 0,
+          "hairDepth": 0,
+          "contacts": [
+            {
+              "slot": "rightLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 0,
+              "tiltDegrees": 0,
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "slot": "leftLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 1,
+              "tiltDegrees": 0,
+              "rotation": [
+                0.021954660984437116,
+                -3.0377483759125644e-05,
+                0.0013833113948221066,
+                0.9997580099143252
+              ]
+            }
+          ],
+          "corrected": 0,
+          "blocked": 0,
+          "constrained": 0,
+          "maximumPenetration": 0,
+          "maximumHairContact": 0,
+          "maximumTilt": 0
+        },
+        {
+          "face": "aera",
+          "hair": "none",
+          "styles": [
+            "atelier-twist",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "skinDepth": 0,
+          "hairDepth": 0,
+          "contacts": [
+            {
+              "slot": "rightLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 0,
+              "tiltDegrees": 0,
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "slot": "leftLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 1,
+              "tiltDegrees": 0,
+              "rotation": [
+                0.021954141791067257,
+                -3.055706192051372e-05,
+                0.0013915218233202559,
+                0.9997580099161492
+              ]
+            }
+          ],
+          "corrected": 0,
+          "blocked": 0,
+          "constrained": 0,
+          "maximumPenetration": 0,
+          "maximumHairContact": 0,
+          "maximumTilt": 0
+        },
+        {
+          "face": "asha",
+          "hair": "none",
+          "styles": [
+            "atelier-pearl-chain",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "skinDepth": 0,
+          "hairDepth": 0,
+          "contacts": [
+            {
+              "slot": "rightLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 0,
+              "tiltDegrees": 3,
+              "rotation": [
+                0.026176948307873153,
+                -8.392638051820965e-20,
+                3.205019166366332e-18,
+                0.9996573249755573
+              ]
+            },
+            {
+              "slot": "leftLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 1,
+              "tiltDegrees": 0,
+              "rotation": [
+                0.021922111185295093,
+                -4.0078731828498665e-05,
+                0.0018277908016538793,
+                0.999758010028257
+              ]
+            }
+          ],
+          "corrected": 1,
+          "blocked": 0,
+          "constrained": 0,
+          "maximumPenetration": 0,
+          "maximumHairContact": 0,
+          "maximumTilt": 3
+        },
+        {
+          "face": "asha",
+          "hair": "none",
+          "styles": [
+            "atelier-twist",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "skinDepth": 0,
+          "hairDepth": 0,
+          "contacts": [
+            {
+              "slot": "rightLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 0,
+              "tiltDegrees": 3,
+              "rotation": [
+                0.026176948307873153,
+                -8.392638051820965e-20,
+                3.205019166366332e-18,
+                0.9996573249755573
+              ]
+            },
+            {
+              "slot": "leftLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 1,
+              "tiltDegrees": 0,
+              "rotation": [
+                0.02193665044893376,
+                -3.607802320875008e-05,
+                0.001644247957137602,
+                0.999758009977471
+              ]
+            }
+          ],
+          "corrected": 1,
+          "blocked": 0,
+          "constrained": 0,
+          "maximumPenetration": 0,
+          "maximumHairContact": 0,
+          "maximumTilt": 3
+        },
+        {
+          "face": "ada",
+          "hair": "none",
+          "styles": [
+            "atelier-pearl-chain",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "skinDepth": 0,
+          "hairDepth": 0,
+          "contacts": [
+            {
+              "slot": "rightLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 0,
+              "tiltDegrees": 0,
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "slot": "leftLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 1,
+              "tiltDegrees": 0,
+              "rotation": [
+                0.021921910637206842,
+                -4.0131038932840695e-05,
+                0.001830193010448445,
+                0.9997580100289563
+              ]
+            }
+          ],
+          "corrected": 0,
+          "blocked": 0,
+          "constrained": 0,
+          "maximumPenetration": 0,
+          "maximumHairContact": 0,
+          "maximumTilt": 0
+        },
+        {
+          "face": "ada",
+          "hair": "none",
+          "styles": [
+            "atelier-twist",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "skinDepth": 0,
+          "hairDepth": 0,
+          "contacts": [
+            {
+              "slot": "rightLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 0,
+              "tiltDegrees": 0,
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "slot": "leftLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 1,
+              "tiltDegrees": 0,
+              "rotation": [
+                0.02192522751429083,
+                -3.9256657911226324e-05,
+                0.0017900456525561548,
+                0.9997580100173857
+              ]
+            }
+          ],
+          "corrected": 0,
+          "blocked": 0,
+          "constrained": 0,
+          "maximumPenetration": 0,
+          "maximumHairContact": 0,
+          "maximumTilt": 0
+        },
+        {
+          "face": "tuya",
+          "hair": "none",
+          "styles": [
+            "atelier-pearl-chain",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "skinDepth": 0,
+          "hairDepth": 0,
+          "contacts": [
+            {
+              "slot": "rightLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 0,
+              "tiltDegrees": 0,
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "slot": "leftLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 1,
+              "tiltDegrees": 0,
+              "rotation": [
+                0.021962733154559065,
+                -2.7431653478812802e-05,
+                0.0012487068479528312,
+                0.9997580098859393
+              ]
+            }
+          ],
+          "corrected": 0,
+          "blocked": 0,
+          "constrained": 0,
+          "maximumPenetration": 0,
+          "maximumHairContact": 0,
+          "maximumTilt": 0
+        },
+        {
+          "face": "tuya",
+          "hair": "none",
+          "styles": [
+            "atelier-twist",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "skinDepth": 0,
+          "hairDepth": 0,
+          "contacts": [
+            {
+              "slot": "rightLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 0,
+              "tiltDegrees": 0,
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "slot": "leftLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 1,
+              "tiltDegrees": 0,
+              "rotation": [
+                0.021961444971078704,
+                -2.7922984007540683e-05,
+                0.001271147092477093,
+                0.9997580098904727
+              ]
+            }
+          ],
+          "corrected": 0,
+          "blocked": 0,
+          "constrained": 0,
+          "maximumPenetration": 0,
+          "maximumHairContact": 0,
+          "maximumTilt": 0
+        },
+        {
+          "style": "atelier-pearl-chain",
+          "size": 0.6,
+          "pivotError": 0,
+          "visible": 2,
+          "skinDepth": 0,
+          "hairDepth": 0,
+          "contacts": [
+            {
+              "slot": "leftLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 1,
+              "tiltDegrees": 0,
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "slot": "rightLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 1,
+              "tiltDegrees": 0,
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ]
+            }
+          ],
+          "corrected": 0,
+          "blocked": 0,
+          "constrained": 0,
+          "maximumPenetration": 0,
+          "maximumHairContact": 0,
+          "maximumTilt": 0
+        },
+        {
+          "style": "atelier-pearl-chain",
+          "size": 1.5,
+          "pivotError": 0,
+          "visible": 2,
+          "skinDepth": 0,
+          "hairDepth": 0,
+          "contacts": [
+            {
+              "slot": "leftLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 1,
+              "tiltDegrees": 0,
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "slot": "rightLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 1,
+              "tiltDegrees": 0,
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ]
+            }
+          ],
+          "corrected": 0,
+          "blocked": 0,
+          "constrained": 0,
+          "maximumPenetration": 0,
+          "maximumHairContact": 0,
+          "maximumTilt": 0
+        },
+        {
+          "style": "atelier-twist",
+          "size": 0.6,
+          "pivotError": 0,
+          "visible": 2,
+          "skinDepth": 0,
+          "hairDepth": 0,
+          "contacts": [
+            {
+              "slot": "leftLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 1,
+              "tiltDegrees": 0,
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "slot": "rightLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 1,
+              "tiltDegrees": 0,
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ]
+            }
+          ],
+          "corrected": 0,
+          "blocked": 0,
+          "constrained": 0,
+          "maximumPenetration": 0,
+          "maximumHairContact": 0,
+          "maximumTilt": 0
+        },
+        {
+          "style": "atelier-twist",
+          "size": 1.5,
+          "pivotError": 0,
+          "visible": 2,
+          "skinDepth": 0,
+          "hairDepth": 0,
+          "contacts": [
+            {
+              "slot": "leftLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 1,
+              "tiltDegrees": 0,
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "slot": "rightLobe1",
+              "skin": 0,
+              "hair": 0,
+              "hairSurface": 0,
+              "score": 0,
+              "gain": 1,
+              "tiltDegrees": 0,
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ]
+            }
+          ],
+          "corrected": 0,
+          "blocked": 0,
+          "constrained": 0,
+          "maximumPenetration": 0,
+          "maximumHairContact": 0,
+          "maximumTilt": 0
+        },
+        {
+          "face": "lani",
+          "slot": "labret",
+          "size": 1.5,
+          "visible": true,
+          "anchorError": 0
+        },
+        {
+          "face": "lani",
+          "slot": "leftLip",
+          "size": 1.5,
+          "visible": true,
+          "anchorError": 0
+        },
+        {
+          "face": "lani",
+          "slot": "rightLip",
+          "size": 1.5,
+          "visible": true,
+          "anchorError": 0
+        },
+        {
+          "face": "zuri",
+          "slot": "labret",
+          "size": 1.5,
+          "visible": true,
+          "anchorError": 0
+        },
+        {
+          "face": "zuri",
+          "slot": "leftLip",
+          "size": 1.5,
+          "visible": true,
+          "anchorError": 0
+        },
+        {
+          "face": "zuri",
+          "slot": "rightLip",
+          "size": 1.5,
+          "visible": true,
+          "anchorError": 0
+        },
+        {
+          "face": "makeup-neutral",
+          "slot": "labret",
+          "size": 1.5,
+          "visible": true,
+          "anchorError": 0
+        },
+        {
+          "face": "makeup-neutral",
+          "slot": "leftLip",
+          "size": 1.5,
+          "visible": true,
+          "anchorError": 0
+        },
+        {
+          "face": "makeup-neutral",
+          "slot": "rightLip",
+          "size": 1.5,
+          "visible": true,
+          "anchorError": 0
+        }
+      ],
+      "failures": []
+    }
+  ]
+}

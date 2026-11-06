@@ -163,9 +163,15 @@ h1 { font-size: clamp(20px, 2.2vw, 29px); line-height: 1.2; letter-spacing: -1px
 .face-editor summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .face-editor fieldset { border: 0; padding: 12px 0 4px; margin: 0; min-width: 0; }
 .face-editor legend { font-size: 13px; font-weight: 600; padding: 0; }
+.portrait-appearance-apply { min-height: 44px; }
 .face-editor .range-label { margin-top: 8px; gap: 8px; }
 .face-editor .range-label output { font-variant-numeric: tabular-nums; }
 .face-editor input[type=range] { min-height: 44px; margin: 0; width: 100%; }
+.face-preset { display: grid; gap: 4px; margin-block: 8px; }
+.face-preset label { font-size: 12px; color: var(--muted); }
+.face-preset select { width: 100%; min-width: 0; min-height: 44px; }
+.face-fine-controls { margin-top: 12px; }
+@media (max-width: 800px) { .inspector-panel > .face-editor { grid-column: 1 / -1; min-width: 0; } }
 .face-history { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; margin-block: 12px; }
 .face-history .secondary-button { flex: 1; min-height: 44px; justify-content: center; }
 .lighting-adjust .range-label { margin-top: 10px; }
@@ -255,6 +261,15 @@ kbd { font: 500 10px/1 inherit; min-width: 20px; padding: 4px 5px; text-align: c
 .render-dials :is(.dialkit-select-label, .dialkit-select-value, .dialkit-slider-label, .dialkit-slider-value, .dialkit-labeled-control-label, .dialkit-segmented-button, .dialkit-select-option) { font-size: 11px; }
 .render-dials :is(.dialkit-slider-value, .dialkit-pad-value) { font-family: var(--font-ui); font-variant-numeric: tabular-nums; }
 .render-dials .dialkit-select-trigger { height: auto; min-height: var(--dial-row-height); flex-wrap: wrap; row-gap: 2px; padding: 6px 8px 6px 11px; text-align: left; }
+.render-dials .dialkit-button { min-height: 44px; }
+.render-dials .dialkit-color-control { min-height: 44px; padding-right: 0; border: 1px solid var(--border); }
+.render-dials :is(.dialkit-color-label, .dialkit-color-value) { font-size: 11px; }
+.render-dials .dialkit-color-value { min-height: 44px; }
+.render-dials .dialkit-color-swatch { min-width: 44px; width: 44px; height: 44px; }
+/* La couleur des cils est un albédo opaque ; l'opacité reste celle de la géométrie et du mascara. */
+.dialkit-color-popover[aria-label="Nuance color picker"] .dialkit-color-opacity { display: none; }
+.dialkit-color-formats .dialkit-segmented-button { font-size: 11px; }
+.dialkit-color-formats .dialkit-segmented-button::after { content: none; }
 .render-dials .dialkit-select-right { margin-left: auto; min-width: 0; max-width: 100%; }
 .render-dials .dialkit-select-value { color: var(--text-primary); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .render-dials .dialkit-labeled-control { height: auto; min-height: var(--dial-row-height); flex-wrap: wrap; row-gap: 0; padding: 0 2px 0 11px; }
@@ -294,3 +309,13 @@ kbd { font: 500 10px/1 inherit; min-width: 20px; padding: 4px 5px; text-align: c
 .hair-spinner { animation: hair-spin 1s linear infinite; flex: none; color: var(--accent); }
 @keyframes hair-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .hair-spinner { animation: none; } }
+
+/* Collections : une rangée entière avant l’inspecteur sur tablette/mobile. */
+@media (max-width: 800px) {
+  .inspector-panel > .product-collections { grid-column: 1 / -1; grid-row: 1; margin-bottom: 0; }
+  .inspector-panel > .panel-heading { grid-row: 2; }
+  .inspector-panel .render-settings { grid-row: 3 / 6; }
+  .inspector-panel .atlas-section { grid-row: 3; }
+  .inspector-panel .layers-section { grid-row: 4; }
+  .inspector-panel .reset-button { grid-row: 5; }
+}

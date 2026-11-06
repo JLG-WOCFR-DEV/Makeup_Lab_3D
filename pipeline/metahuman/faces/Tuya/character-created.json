@@ -1,0 +1,14 @@
+{
+  "completed_at": "2026-11-02T20:19:52.024912+00:00",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "preset": "/MetaHumanCharacter/Optional/Presets/Tuya.Tuya",
+  "asset_path": "/Game/Characters/MetaHumans/Tuya.Tuya",
+  "saved": true,
+  "created_in_this_run": true,
+  "file": "/Volumes/Dev/Code/Makeup_Lab_3D/pipeline/metahuman/MakeupAvatarLab/Content/Characters/MetaHumans/Tuya.uasset",
+  "bytes": 9382111,
+  "sha256": "479cd61a45e539f176499809e7b53ca34e7a8b54afce38623eddbb49b868dc43",
+  "cloud_requested": false,
+  "rig_requested": false,
+  "highres_requested": false
+}

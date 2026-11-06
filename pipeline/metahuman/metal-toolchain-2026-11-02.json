@@ -1,0 +1,10 @@
+{
+  "observed_at": "2026-11-02T20:37:02.937197+00:00",
+  "reason": "Le Xcode installé requiert Metal Toolchain 27B47 ; 27A266a ne répondait plus à xcrun metal.",
+  "download_export": "/Volumes/Dev/Unreal/Downloads/MetalToolchain/MetalToolchain-27B47.exportedBundle",
+  "buildVersion": "27B47",
+  "status": "installed",
+  "compiler": "Apple metal version 32023.922 (metalfe-32023.922.4)",
+  "verification": "xcodebuild -showComponent MetalToolchain -json ; xcrun metal --version (hors bac à sable)",
+  "note": "Composant Apple système monté par Cryptex ; pas une installation Unreal."
+}

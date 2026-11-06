@@ -1,0 +1,65 @@
+{
+  "passed": true,
+  "checkedAt": "2026-11-02T18:43:21.863Z",
+  "backend": "WebGPU",
+  "adapter": "apple · metal-3",
+  "paintingBackend": "CPU reference",
+  "comparisonCanvas": [
+    960,
+    800
+  ],
+  "dpr": 1,
+  "model": "hair-shading-v3",
+  "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36",
+  "sheets": [
+    "hair-density-webgpu-cpu-bob-softbox-front.png",
+    "hair-density-webgpu-cpu-bob-softbox-right.png",
+    "hair-density-webgpu-cpu-bob-evening-front.png",
+    "hair-density-webgpu-cpu-bob-evening-right.png"
+  ],
+  "coverage": [
+    {
+      "style": "bob",
+      "densities": [
+        0.65,
+        1,
+        1.35,
+        2
+      ],
+      "coveredPixelEquivalents": [
+        184816.91372155794,
+        194921.75293716995,
+        200617.67842733322,
+        206752.27058417935
+      ]
+    }
+  ],
+  "pauses": [
+    {
+      "style": "bob",
+      "pausedChangedPixels": 0,
+      "restoredChangedPixels": 0
+    }
+  ],
+  "effects": [
+    {
+      "style": "bob",
+      "roughnessChangedPixels": 52464,
+      "shadowChangedPixels": 34474,
+      "scalp": {
+        "ms": 822.5999999642372,
+        "stages": {
+          "sampling": 150.9000000357628,
+          "skin": 11.699999988079071,
+          "roots": 63,
+          "occlusion": 74.89999997615814,
+          "dilate": 7.800000011920929
+        }
+      }
+    }
+  ],
+  "costs": [],
+  "costNote": "Soumission + attente de la file, panneau masqué, autres studios actifs : mesure indicative, pas un timestamp GPU ni un FPS garanti.",
+  "unchangedLookAndFields": true,
+  "gpuErrors": []
+}

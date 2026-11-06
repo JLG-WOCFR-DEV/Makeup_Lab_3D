@@ -1,5 +1,8 @@
+import { deformFaceBuffers } from './face-shape-kernel';
+import { updateMorphBounds } from './morph-bounds';
 import * as THREE from 'three/webgpu';
-import { FACE_CONTROLS, neutralFaceProfile, parseFaceProfile, type FaceControl, type FaceProfile } from '../../../packages/domain/src/face-profile';
+import { ALL_FACE_CONTROLS, faceParameter, neutralFaceProfile, parseFaceProfile, type AnyFaceControl, type FaceProfile } from '../../../packages/domain/src/face-profile';
+import { HEAD_SHAPE, headMatrix } from './head-shape';
 
 type SurfaceKind = 'skin' | 'eyes' | 'teeth';
 interface Basis {
@@ -17,8 +20,9 @@ const ellipse = (x: number, y: number, rx: number, ry: number) => Math.hypot(x /
  */
 export class FaceShape {
   private bases: Basis[] = [];
-  private profile = neutralFaceProfile();
+  private profile: FaceProfile = neutralFaceProfile();
   private prepared = false;
+  private preparation: Generator<void> | null = null;
   readonly height: number;
   private top: THREE.Vector3;
   private chin: THREE.Vector3;
@@ -28,7 +32,8 @@ export class FaceShape {
   private eyeWidth: number;
   private mouthWidth: number;
   private cheeks: THREE.Vector3[];
-  constructor(private root: THREE.Object3D, private meshes: THREE.Mesh[], anchor: Anchor) {
+  private lids: { upper: THREE.Vector3; lower: THREE.Vector3 }[];
+  constructor(private root: THREE.Object3D, private meshes: THREE.Mesh[], private anchor: Anchor, eyeCentres?: readonly THREE.Vector3[]) {
     this.top = anchor(10); this.chin = anchor(152);
     this.height = this.top.y - this.chin.y;
     if (!(this.height > 0)) throw new Error('Repères de morphologie incompatibles.');
@@ -39,9 +44,11 @@ export class FaceShape {
     this.mouth = corners[0]!.clone().add(corners[1]!).multiplyScalar(.5);
     this.mouthWidth = corners[0]!.distanceTo(corners[1]!);
     this.nose = anchor(1); this.cheeks = [anchor(123), anchor(352)];
+    this.lids = [{ upper: anchor(159), lower: anchor(145) }, { upper: anchor(386), lower: anchor(374) }];
     // The same field moves eyelids and eyeballs. Centre the local scaling on the
     // actual globe, so eye-size does not pull the eye out of its socket.
-    for (const eye of this.eyes) {
+    for (const [index, eye] of this.eyes.entries()) {
+      if (eyeCentres) { eye.copy(eyeCentres[index]!); continue; }
       const bounds = new THREE.Box3();
       for (const mesh of meshes.filter(mesh => this.kind(mesh) === 'eyes')) {
         const matrix = new THREE.Matrix4().copy(root.matrixWorld).invert().multiply(mesh.matrixWorld);
@@ -54,15 +61,30 @@ export class FaceShape {
       if (!bounds.isEmpty()) bounds.getCenter(eye);
     }
   }
+  /** A separate geometry follows exactly the same neutral landmarks and globe centres. */
+  forMeshes(meshes: THREE.Mesh[]) { return new FaceShape(this.root, meshes, this.anchor, this.eyes); }
+  /** Coiffures : transformation globale v3, les paramètres locaux v1/v2 restent sans effet. */
+  hairMatrix(profile: FaceProfile) { return headMatrix(profile, this.headCentre()); }
+  private headCentre() { return new THREE.Vector3(0, (this.eyes[0]!.y + this.eyes[1]!.y) / 2, (this.eyes[0]!.z + this.eyes[1]!.z) / 2 - HEAD_SHAPE.centreDepth * this.height); }
   private kind(mesh: THREE.Mesh): SurfaceKind {
     const material = Array.isArray(mesh.material) ? mesh.material[0]! : mesh.material;
     return material.userData.makeupSurface === 'eyes' ? 'eyes' : material.userData.makeupSurface === 'teeth' ? 'teeth' : 'skin';
   }
-  private displacement(control: FaceControl, x: number, y: number, z: number, kind: SurfaceKind) {
+  private displacement(control: AnyFaceControl, x: number, y: number, z: number, kind: SurfaceKind) {
     const h = this.height, eyeY = (this.eyes[0]!.y + this.eyes[1]!.y) / 2;
     const front = kind === 'eyes' || kind === 'teeth' ? 1 : smooth((z - (this.eyes[0]!.z - .22 * h)) / (.14 * h));
     const head = falloff(Math.abs(y - (eyeY - .15 * h)) / h, .32, .62) * front;
     const result = new THREE.Vector3();
+    // v3 : champ sur toute la tête, y compris les sommets sans UV canoniques.
+    // Le raccord sous le menton protège le bas du cou et les épaules.
+    if (control === 'headWidth' || control === 'headHeight' || control === 'headDepth') {
+      const neck = smooth(((y - this.chin.y) / h - HEAD_SHAPE.neckStart) / (HEAD_SHAPE.neckEnd - HEAD_SHAPE.neckStart));
+      const centre = this.headCentre();
+      if (control === 'headWidth') result.x = (x - centre.x) * HEAD_SHAPE.width * neck;
+      if (control === 'headHeight') result.y = (y - centre.y) * HEAD_SHAPE.height * neck;
+      if (control === 'headDepth') result.z = (z - centre.z) * HEAD_SHAPE.depth * neck;
+      return result;
+    }
     if (control === 'faceWidth') result.x = x * .09 * head;
     if (control === 'faceLength') result.y = (y - eyeY) * .10 * head;
     if (control === 'jawWidth') result.x = x * .14 * falloff(Math.abs(y - (this.chin.y + .12 * h)) / h, .08, .33) * head;
@@ -89,13 +111,81 @@ export class FaceShape {
         result.y = (y - this.mouth.y) * .25 * lip; result.z = .009 * h * lip;
       }
     }
+    // local-face-shape-v2: lids follow the globe's curvature; its shape stays spherical.
+    // The eleven v1 fields above retain their coefficients and evaluation order.
+    if (control === 'lipFullness' && kind === 'skin') {
+      const weight = falloff(ellipse(x - this.mouth.x, y - this.mouth.y, this.mouthWidth * .70, .09 * h), .25, 1) * front;
+      result.y = (y - this.mouth.y) * .55 * weight;
+      result.z = .012 * h * weight;
+    }
+    if (control === 'eyeProjection' || kind === 'skin' && ['eyeRoundness', 'upperLidDrop', 'lidHood'].includes(control)) {
+      for (const [index, eye] of this.eyes.entries()) {
+        const lid = this.lids[index]!, middleY = (lid.upper.y + lid.lower.y) * .5;
+        const dx = x - eye.x, dy = y - middleY, w = this.eyeWidth;
+        const weight = falloff(ellipse(dx, dy, w * .78, w * .70), .45, 1.3) * front;
+        if (control === 'eyeProjection') { result.z += .008 * h * weight; continue; }
+        if (control === 'lidHood') {
+          const above = y - lid.upper.y;
+          const fold = smooth(above / (.025 * h)) * falloff(above / h, .045, .12);
+          result.y -= .012 * h * fold * weight; result.z += .008 * h * fold * weight;
+          continue;
+        }
+        const moveX = control === 'eyeRoundness' ? -.08 * dx * weight : 0;
+        const moveY = control === 'eyeRoundness' ? .22 * dy * weight
+          : -.055 * w * smooth(dy / Math.max(lid.upper.y - middleY, .01 * h)) * weight;
+        const radius = w * .52;
+        const depth = Math.sqrt(Math.max(radius * radius - dx * dx - (y - eye.y) ** 2, radius * radius * .25));
+        result.x += moveX; result.y += moveY;
+        result.z -= (dx * moveX + (y - eye.y) * moveY) / depth;
+      }
+    }
+    if (kind === 'skin') {
+      if (control === 'templeWidth') {
+        const weight = falloff(ellipse(Math.abs(x) - .31 * h, y - (eyeY + .12 * h), .18 * h, .25 * h), .15, 1) * front;
+        result.x = Math.sign(x) * HEAD_SHAPE.temple * h * weight;
+      }
+      if (control === 'cheekboneHeight') for (const cheek of this.cheeks) {
+        result.y += HEAD_SHAPE.cheekbone * h * falloff(ellipse(x - cheek.x, y - (cheek.y + .06 * h), .23 * h, .18 * h), .1, 1) * front;
+      }
+      if (control === 'chinWidth' || control === 'chinLength' || control === 'chinProjection') {
+        const weight = falloff(ellipse(x - this.chin.x, y - (this.chin.y + .05 * h), .20 * h, .19 * h), .2, 1) * front;
+        if (control === 'chinWidth') result.x = (x - this.chin.x) * HEAD_SHAPE.chinWidth * weight;
+        if (control === 'chinLength') result.y = -HEAD_SHAPE.chinLength * h * weight;
+        if (control === 'chinProjection') result.z = HEAD_SHAPE.chinProjection * h * weight;
+      }
+      if (control === 'noseProjection' || control === 'noseTip') {
+        const weight = falloff(ellipse(x - this.nose.x, y - (this.nose.y + .025 * h), .12 * h, .19 * h), .15, 1) * front;
+        if (control === 'noseProjection') result.z = HEAD_SHAPE.noseProjection * h * weight;
+        else result.y = HEAD_SHAPE.noseTip * h * weight;
+      }
+    }
     return result;
   }
+  /** Figer le neutre avant qu’un second déformeur touche les sommets. */
+  captureNeutral() { this.prepare(); }
   private prepare() {
+    if (this.prepared) return;
+    this.preparation ??= this.prepareChunks();
+    while (!this.prepared) this.preparation.next();
+    this.preparation = null;
+  }
+  /** Préparer pendant le chargement de l'avatar en laissant le navigateur rendre. */
+  async warmup() {
+    if (this.prepared) return;
+    this.preparation ??= this.prepareChunks();
+    while (!this.prepared) {
+      const start = performance.now();
+      while (!this.prepared && performance.now() - start < 3) this.preparation.next();
+      if (!this.prepared) await new Promise<void>(resolve => setTimeout(resolve, 0));
+    }
+    this.preparation = null;
+  }
+  private *prepareChunks(): Generator<void> {
     if (this.prepared) return;
     this.root.updateMatrixWorld(true);
     const epsilon = this.height * .0001;
-    this.bases = this.meshes.map(mesh => {
+    this.bases = [];
+    for (const mesh of this.meshes) {
       const geometry = mesh.geometry, positions = geometry.getAttribute('position');
       const matrix = new THREE.Matrix4().copy(this.root.matrixWorld).invert().multiply(mesh.matrixWorld);
       const point = new THREE.Vector3(), normalMatrix = new THREE.Matrix3().getNormalMatrix(matrix);
@@ -108,9 +198,11 @@ export class FaceShape {
         if (tangent && baseTangent) { point.set(tangent.getX(i), tangent.getY(i), tangent.getZ(i)).transformDirection(matrix).toArray(baseTangent, i * 4); baseTangent[i * 4 + 3] = tangent.getW(i); }
       }
       const kind = this.kind(mesh);
-      const fields = FACE_CONTROLS.map(({ id }) => {
+      const fields: Float32Array[] = [];
+      for (const { id } of ALL_FACE_CONTROLS) {
         const field = new Float32Array(positions.count * 12);
         for (let i = 0; i < positions.count; i++) {
+          if ((i & 127) === 0) yield;
           const [x, y, z] = [basePosition[i * 3]!, basePosition[i * 3 + 1]!, basePosition[i * 3 + 2]!];
           const delta = this.displacement(id, x, y, z, kind); delta.toArray(field, i * 12);
           for (let axis = 0; axis < 3; axis++) {
@@ -119,19 +211,19 @@ export class FaceShape {
             a.sub(b).multiplyScalar(1 / (2 * epsilon)).toArray(field, i * 12 + 3 + axis * 3);
           }
         }
-        return field;
-      });
+        fields.push(field);
+      }
       // A separate rest copy permits an exact reset of every imported attribute.
       const rest = { position: new Float32Array(positions.array), normal: new Float32Array(normal.array), ...(tangent ? { tangent: new Float32Array(tangent.array) } : {}) };
-      return { mesh, position: basePosition, normal: baseNormal, tangent: baseTangent, fields, rest };
-    });
+      this.bases.push({ mesh, position: basePosition, normal: baseNormal, tangent: baseTangent, fields, rest });
+    }
     this.prepared = true;
   }
   apply(source: FaceProfile) {
     const profile = parseFaceProfile(source);
     if (JSON.stringify(profile) === JSON.stringify(this.profile)) return;
     this.prepare();
-    const active = FACE_CONTROLS.flatMap(({ id }, index) => profile.parameters[id] === 0 ? [] : [{ index, weight: profile.parameters[id] }]);
+    const active = ALL_FACE_CONTROLS.flatMap(({ id }, index) => faceParameter(profile, id) === 0 ? [] : [{ index, weight: faceParameter(profile, id) }]);
     for (const basis of this.bases) {
       const { mesh } = basis, geometry = mesh.geometry, positions = geometry.getAttribute('position');
       const normals = geometry.getAttribute('normal'), tangents = geometry.getAttribute('tangent');
@@ -142,7 +234,9 @@ export class FaceShape {
         const toLocal = new THREE.Matrix4().copy(mesh.matrixWorld).invert().multiply(this.root.matrixWorld);
         const normalToLocal = new THREE.Matrix3().getNormalMatrix(toLocal), jacobian = new THREE.Matrix3(), inverse = new THREE.Matrix3();
         const point = new THREE.Vector3(), normal = new THREE.Vector3(), tangent = new THREE.Vector3();
-        for (let i = 0; i < positions.count; i++) {
+        if (positions instanceof THREE.BufferAttribute && normals instanceof THREE.BufferAttribute && positions.array instanceof Float32Array && normals.array instanceof Float32Array && !positions.normalized && !normals.normalized && (!tangents || (tangents instanceof THREE.BufferAttribute && tangents.array instanceof Float32Array && !tangents.normalized))) {
+          deformFaceBuffers(positions.array, normals.array, tangents ? tangents.array as Float32Array : null, basis, active, toLocal.elements, normalToLocal.elements);
+        } else for (let i = 0; i < positions.count; i++) {
           point.fromArray(basis.position, i * 3); jacobian.identity();
           for (const { index, weight } of active) {
             const field = basis.fields[index]!, offset = i * 12;
@@ -159,7 +253,7 @@ export class FaceShape {
         }
       }
       positions.needsUpdate = true; normals.needsUpdate = true; if (tangents) tangents.needsUpdate = true;
-      geometry.computeBoundingBox(); geometry.computeBoundingSphere();
+      updateMorphBounds(geometry);
     }
     this.profile = profile;
   }

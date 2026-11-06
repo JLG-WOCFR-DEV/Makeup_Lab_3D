@@ -1,0 +1,17 @@
+{
+  "completed_at": "2026-11-02T20:45:56.573580+00:00",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "saved": true,
+  "exports": [
+    {
+      "asset": "/Game/Exports/Aera_20261102_203124/Aera_Head.Aera_Head",
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Aera/fbx-20261102_204535/Aera_Head.fbx",
+      "bytes": 4185056,
+      "sha256": "11fd400d6c0b28582909de84209988f141b85d40e09e5046867747b71cbc7294"
+    }
+  ],
+  "mode": "commandlet with Metal rendering enabled, material baking disabled, LOD0",
+  "cloud_requested": false,
+  "skin_textures_exported": false,
+  "web_export_created": false
+}

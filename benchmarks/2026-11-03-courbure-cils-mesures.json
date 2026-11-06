@@ -1,0 +1,195 @@
+{
+  "date": "2026-11-03",
+  "models": [
+    "eyelash-styles-v2",
+    "eyelash-fibres-v4",
+    "brow-fibres-v2"
+  ],
+  "browser": {
+    "gpu": {
+      "styleTimes": {
+        "0": 19.80000001192093,
+        "1": 10.799999952316284,
+        "2": 14.199999988079071
+      },
+      "groomedStyleMs": 1531.3500000238419,
+      "styleReturn": true,
+      "shapedStyleReturn": true,
+      "fieldsPreserved": true,
+      "model": {
+        "model": "eyelash-styles-v2",
+        "settings": {
+          "style": "wispy",
+          "length": 1,
+          "thickness": 1,
+          "density": 1,
+          "curl": 1.5
+        },
+        "count": 425,
+        "upper": 306,
+        "lower": 119,
+        "triangles": 45900
+      },
+      "backend": "WebGPU compute",
+      "renderer": "WebGPU",
+      "contactErrors": [],
+      "errors": [],
+      "shots": [
+        "avant-zigzag",
+        "courbure-0",
+        "courbure-100",
+        "courbure-200",
+        "fibres-oblique",
+        "mascara",
+        "portrait"
+      ],
+      "painted": true,
+      "deposit": true,
+      "history": true,
+      "project": true,
+      "morphReturn": true,
+      "passed": true
+    },
+    "cpu": {
+      "styleTimes": {
+        "0": 85.20000004768372,
+        "1": 11,
+        "2": 16.30000001192093
+      },
+      "groomedStyleMs": 750.4000000059605,
+      "styleReturn": true,
+      "shapedStyleReturn": true,
+      "fieldsPreserved": true,
+      "model": {
+        "model": "eyelash-styles-v2",
+        "settings": {
+          "style": "wispy",
+          "length": 1,
+          "thickness": 1,
+          "density": 1,
+          "curl": 1.5
+        },
+        "count": 425,
+        "upper": 306,
+        "lower": 119,
+        "triangles": 45900
+      },
+      "backend": "CPU reference",
+      "renderer": "WebGPU",
+      "contactErrors": [],
+      "errors": [],
+      "shots": [
+        "avant-zigzag",
+        "courbure-0",
+        "courbure-100",
+        "courbure-200",
+        "fibres-oblique",
+        "mascara",
+        "portrait"
+      ],
+      "painted": true,
+      "deposit": true,
+      "history": true,
+      "project": true,
+      "morphReturn": true,
+      "passed": true
+    },
+    "webgl": {
+      "styleTimes": {
+        "0": 29.69999998807907,
+        "1": 18.899999976158142,
+        "2": 24.600000023841858
+      },
+      "groomedStyleMs": 660.8000000119209,
+      "styleReturn": true,
+      "shapedStyleReturn": true,
+      "fieldsPreserved": true,
+      "model": {
+        "model": "eyelash-styles-v2",
+        "settings": {
+          "style": "wispy",
+          "length": 1,
+          "thickness": 1,
+          "density": 1,
+          "curl": 1.5
+        },
+        "count": 425,
+        "upper": 306,
+        "lower": 119,
+        "triangles": 45900
+      },
+      "backend": "CPU reference",
+      "renderer": "WebGL2",
+      "contactErrors": [],
+      "errors": [],
+      "shots": [
+        "avant-zigzag",
+        "courbure-0",
+        "courbure-100",
+        "courbure-200",
+        "fibres-oblique",
+        "mascara",
+        "portrait"
+      ],
+      "painted": true,
+      "deposit": true,
+      "history": true,
+      "project": true,
+      "morphReturn": true,
+      "passed": true
+    }
+  },
+  "ui": {
+    "origin": "http://127.0.0.1:5212",
+    "slider": "Courbure · %",
+    "range": [
+      0,
+      200
+    ],
+    "step": 5,
+    "heightPx": 44,
+    "widthPx": 345,
+    "keyboardEnd": {
+      "display": 200,
+      "geometryCurl": 2
+    },
+    "reload": 200,
+    "keyboardHome": {
+      "display": 0,
+      "geometryCurl": 0
+    },
+    "reset": {
+      "display": 100,
+      "geometryCurl": 1
+    },
+    "strokes": 0,
+    "savedStudyTouched": false
+  },
+  "tests": {
+    "targetedSuitePassed": 88,
+    "finalCurlRerunPassed": 10,
+    "realDenseAssetsPassed": 3,
+    "realDenseAssetsSkipped": 24,
+    "restConfigurations": 162,
+    "restBendThresholdDegrees": 70,
+    "segmentRelativeLengthErrorBound": 0.001,
+    "rootErrorBoundMetres": 2e-07,
+    "makeupUVSameBits": true
+  },
+  "checks": {
+    "typecheck": true,
+    "productionBuild": true,
+    "reactDoctorErrors": 0,
+    "reactDoctorWarnings": 13,
+    "gitDiffCheck": true
+  },
+  "sha256": {
+    "apps/web-studio/src/fiber-guides.ts": "cd9ba029a98adbb07db534e07a49d5ea12125909db32a6a71cec9d342c17d5d9",
+    "apps/web-studio/src/eyelash-fibres.ts": "f2ebed8a8caa3a87267417c6f6b364d73e0f8562855b40a415752914d6f33283",
+    "apps/web-studio/src/brow-fibres.ts": "0f26ad35018c9285f25153f10d910cf01d80531db260fe503d6e8d77613b7d0c",
+    "apps/web-studio/src/eyelash-styles.ts": "f37a9699e6de90dc6d369bfd4c26de1bdfe6f9283a633e6aa73575fe08ab430f",
+    "apps/web-studio/src/RenderDials.tsx": "bc2fc7390d0526b6501cc3fea8805019c06d0a3acbfc9b90d8de8633acaa6804",
+    "tests/eyelash-curvature.test.ts": "9af28aef61e796684d5a4472103de9d22c9b86518cd0cca52a688327f1708fb7",
+    "scripts/eyelash-curl-proof.tsx": "eac8ad856345e3219aa33eb24d86b30278ac4528d667952dd6241246167b8f05"
+  }
+}

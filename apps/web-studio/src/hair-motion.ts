@@ -23,6 +23,7 @@ const STYLE_MOTION: Record<CardStyle, StyleMotion> = {
   'bob-curly': { amplitude: .0014, root: 'scalp' },
   'side-fringe': { amplitude: .0018, root: 'scalp' },
   'long-straight': { amplitude: .0023, root: 'scalp' },
+  'long-side-waves': { amplitude: .0023, root: 'scalp' },
   'long-bangs': { amplitude: .0023, root: 'scalp' },
   'long-messy': { amplitude: .002, root: 'scalp' },
   'long-afro': { amplitude: .001, root: 'scalp' },

@@ -80,7 +80,7 @@ export function applyEyeSurround(mesh: THREE.Mesh, surface: EyeSurroundSurface, 
   }
   (mesh.material as THREE.Material).userData.makeupSurface = surface;
   previous.dispose();
-  mesh.castShadow = false; mesh.receiveShadow = false;
+  mesh.castShadow = false; mesh.receiveShadow = surface === 'tearLine';
   // Thin shells over the eye and the lid margin: never intercept the brush.
   mesh.raycast = () => {};
 }

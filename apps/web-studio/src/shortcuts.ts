@@ -40,7 +40,7 @@ export function stepRadius(radius: number, direction: 1 | -1) {
   return Math.round(Math.min(RADIUS_RANGE.max, Math.max(RADIUS_RANGE.min, next)) * 1000) / 1000;
 }
 
-export const VIEW_CYCLE = ['front', 'right', 'left', 'lips'] as const;
+export const VIEW_CYCLE = ['front', 'right', 'left', 'eyes', 'neck', 'lips'] as const;
 export type ViewAngle = typeof VIEW_CYCLE[number];
 export function nextView(current: ViewAngle): ViewAngle {
   return VIEW_CYCLE[(VIEW_CYCLE.indexOf(current) + 1) % VIEW_CYCLE.length]!;

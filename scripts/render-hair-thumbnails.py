@@ -113,6 +113,13 @@ for style, entry in [('none', None), *manifest['styles'].items()]:
         print('HAIR_THUMB_SKIPPED', style)
         continue
     s = scene()
+    if style == 'long-side-waves':
+        # Cette coupe doit montrer ses longueurs dans la galerie.
+        offset = s.camera.location - Vector((0, -.01, 1.60))
+        target = Vector((0, -.01, 1.48))
+        s.camera.location = target + offset
+        s.camera.rotation_euler = (target - s.camera.location).to_track_quat('-Z', 'Y').to_euler()
+        s.camera.data.ortho_scale = .63
     if entry:
         add_hair(entry)
     s.render.filepath = str(path)

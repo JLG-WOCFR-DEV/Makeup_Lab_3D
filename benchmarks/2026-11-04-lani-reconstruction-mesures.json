@@ -1,0 +1,337 @@
+{
+  "date": "2026-11-04",
+  "environment": {
+    "surface": "navigateur intégré Codex sur macOS",
+    "paint": "WebGPU compute",
+    "sceneCssPixels": [
+      600,
+      600
+    ],
+    "viewportScreenshot": [
+      1280,
+      720
+    ],
+    "measure": "durée CPU des gestionnaires de pointeur, pas FPS ni latence écran"
+  },
+  "model": "reconstruction exacte des sections de fiber-groom-v2/v3",
+  "kernelBytes": 20521,
+  "kernelSourceSha256": "75e550a4dc23dc2f8b9058c8ece8d2fd8adf9ab53059053b93ee90c886d59cbf",
+  "paired": {
+    "deform": {
+      "calls": 7,
+      "referenceMs": 47.128083000000174,
+      "acceleratedMs": 28.332584000000793,
+      "speedup": 1.6633880976051763,
+      "attributeHashesMatchBaseline": true
+    },
+    "apply": {
+      "calls": 6,
+      "referenceMs": 37.98120900000026,
+      "acceleratedMs": 17.959040999999843,
+      "speedup": 2.1148795751399305,
+      "attributeHashesMatchBaseline": true
+    }
+  },
+  "browserComparison": {
+    "before": {
+      "passed": true,
+      "fiberVertices": 142799,
+      "brows": 2236,
+      "pointer": {
+        "samples": 40,
+        "median": 41.99999997019768,
+        "p95": 57.5,
+        "mean": 44.0649999961257,
+        "max": 94.89999997615814
+      },
+      "phases": {
+        "raycast": {
+          "samples": 40,
+          "median": 2.700000047683716,
+          "p95": 4.199999988079071,
+          "mean": 3.047499991953373,
+          "max": 8.199999988079071
+        },
+        "segment": {
+          "samples": 80,
+          "median": 1.050000011920929,
+          "p95": 3,
+          "mean": 1.2775000020861627,
+          "max": 4.400000035762787
+        },
+        "deform": {
+          "samples": 80,
+          "median": 8.600000023841858,
+          "p95": 27.899999976158142,
+          "mean": 10.902500001341105,
+          "max": 58
+        },
+        "individual": {
+          "samples": 80,
+          "median": 9.75,
+          "p95": 30.19999998807907,
+          "mean": 12.191250003129245,
+          "max": 59.90000003576279
+        },
+        "contacts": {
+          "samples": 80,
+          "median": 3.649999976158142,
+          "p95": 24,
+          "mean": 8.207499996572732,
+          "max": 27.599999964237213
+        },
+        "groom": {
+          "samples": 80,
+          "median": 18.849999994039536,
+          "p95": 46.60000002384186,
+          "mean": 20.41124999895692,
+          "max": 78
+        },
+        "apply": {
+          "samples": 20,
+          "median": 16.25,
+          "p95": 18.799999952316284,
+          "mean": 16.500000002980233,
+          "max": 19.30000001192093
+        }
+      },
+      "workerErrors": [],
+      "workerReplies": 7,
+      "reconstructionBackends": {},
+      "contacts": {
+        "brows": {
+          "candidates": 3642413,
+          "contacts": 197745,
+          "groups": 0,
+          "groupedFibers": 0,
+          "maxGroup": 0,
+          "maxCorrection": 0.00025761299721711704,
+          "iterations": 17,
+          "remainingContacts": 0,
+          "maxPenetration": 0,
+          "converged": true,
+          "backend": "wasm"
+        },
+        "lashes": {
+          "candidates": 0,
+          "contacts": 0,
+          "groups": 0,
+          "groupedFibers": 0,
+          "maxGroup": 0,
+          "maxCorrection": 0,
+          "iterations": 0,
+          "remainingContacts": 0,
+          "maxPenetration": 0,
+          "converged": true
+        }
+      }
+    },
+    "after": {
+      "passed": true,
+      "fiberVertices": 142799,
+      "brows": 2236,
+      "pointer": {
+        "samples": 40,
+        "median": 21.649999976158142,
+        "p95": 26.899999976158142,
+        "mean": 21.969999995827674,
+        "max": 27.399999976158142
+      },
+      "phases": {
+        "raycast": {
+          "samples": 40,
+          "median": 2.699999988079071,
+          "p95": 2.800000011920929,
+          "mean": 2.7000000044703483,
+          "max": 3.300000011920929
+        },
+        "segment": {
+          "samples": 80,
+          "median": 0.9999999701976776,
+          "p95": 2.300000011920929,
+          "mean": 1.0374999955296516,
+          "max": 5.199999988079071
+        },
+        "reconstruction": {
+          "samples": 100,
+          "median": 1.9500000178813934,
+          "p95": 3.399999976158142,
+          "mean": 1.5330000030994415,
+          "max": 3.800000011920929
+        },
+        "deform": {
+          "samples": 80,
+          "median": 1.4500000178813934,
+          "p95": 11.800000011920929,
+          "mean": 3.7812500059604646,
+          "max": 12.699999988079071
+        },
+        "individual": {
+          "samples": 80,
+          "median": 2.699999988079071,
+          "p95": 13.899999976158142,
+          "mean": 4.827500001341105,
+          "max": 14.5
+        },
+        "contacts": {
+          "samples": 80,
+          "median": 3.6500000059604645,
+          "p95": 10.699999988079071,
+          "mean": 4.697499999403954,
+          "max": 12.199999988079071
+        },
+        "groom": {
+          "samples": 80,
+          "median": 7.199999988079071,
+          "p95": 23.30000001192093,
+          "mean": 9.52875000089407,
+          "max": 23.900000035762787
+        },
+        "apply": {
+          "samples": 20,
+          "median": 3.75,
+          "p95": 5.099999964237213,
+          "mean": 3.9199999988079073,
+          "max": 5.199999988079071
+        }
+      },
+      "workerErrors": [],
+      "workerReplies": 6,
+      "reconstructionBackends": {
+        "wasm": 120
+      },
+      "contacts": {
+        "brows": {
+          "candidates": 3642413,
+          "contacts": 197745,
+          "groups": 0,
+          "groupedFibers": 0,
+          "maxGroup": 0,
+          "maxCorrection": 0.00025761299721711704,
+          "iterations": 17,
+          "remainingContacts": 0,
+          "maxPenetration": 0,
+          "converged": true,
+          "backend": "wasm"
+        },
+        "lashes": {
+          "candidates": 0,
+          "contacts": 0,
+          "groups": 0,
+          "groupedFibers": 0,
+          "maxGroup": 0,
+          "maxCorrection": 0,
+          "iterations": 0,
+          "remainingContacts": 0,
+          "maxPenetration": 0,
+          "converged": true
+        }
+      }
+    }
+  },
+  "sameFinalContacts": true,
+  "tests": {
+    "total": 100,
+    "passed": 100,
+    "failed": 0
+  },
+  "productionBuild": true,
+  "fullBrowser": {
+    "webgpu": {
+      "passed": true,
+      "backend": "WebGPU compute",
+      "fiberVertices": 142799,
+      "reconstructionBackends": {
+        "wasm": 306
+      },
+      "rootError": 0,
+      "contactsSeparated": true,
+      "historyExact": true,
+      "projectExact": true,
+      "heldProjectExact": true,
+      "replayExact": true,
+      "beforeExact": true,
+      "afterExact": true,
+      "morphReturnExact": true,
+      "styleReturnExact": true,
+      "workerErrors": [],
+      "errors": [],
+      "loadedContacts": {
+        "brows": {
+          "candidates": 4248232,
+          "contacts": 217105,
+          "groups": 0,
+          "groupedFibers": 0,
+          "maxGroup": 0,
+          "maxCorrection": 0.00029091166573146185,
+          "iterations": 20,
+          "remainingContacts": 0,
+          "maxPenetration": 0,
+          "converged": true,
+          "backend": "wasm"
+        },
+        "lashes": {
+          "candidates": 3711,
+          "contacts": 273,
+          "groups": 69,
+          "groupedFibers": 220,
+          "maxGroup": 4,
+          "maxCorrection": 0.0020024136850659664,
+          "iterations": 8,
+          "remainingContacts": 0,
+          "maxPenetration": 0,
+          "converged": true,
+          "backend": "wasm"
+        }
+      }
+    },
+    "webgl2": {
+      "passed": true,
+      "backend": "CPU reference",
+      "fiberVertices": 142799,
+      "reconstructionBackends": {
+        "wasm": 486
+      },
+      "rootError": 0,
+      "contactsSeparated": true,
+      "historyExact": true,
+      "projectExact": true,
+      "heldProjectExact": true,
+      "replayExact": true,
+      "beforeExact": true,
+      "afterExact": true,
+      "morphReturnExact": true,
+      "styleReturnExact": true,
+      "workerErrors": [],
+      "errors": [],
+      "loadedContacts": {
+        "brows": {
+          "candidates": 4736903,
+          "contacts": 227615,
+          "groups": 0,
+          "groupedFibers": 0,
+          "maxGroup": 0,
+          "maxCorrection": 0.00030217523890326865,
+          "iterations": 24,
+          "remainingContacts": 0,
+          "maxPenetration": 0,
+          "converged": true,
+          "backend": "wasm"
+        },
+        "lashes": {
+          "candidates": 3831,
+          "contacts": 266,
+          "groups": 69,
+          "groupedFibers": 221,
+          "maxGroup": 4,
+          "maxCorrection": 0.0020046749049014985,
+          "iterations": 8,
+          "remainingContacts": 0,
+          "maxPenetration": 0,
+          "converged": true,
+          "backend": "wasm"
+        }
+      }
+    }
+  }
+}

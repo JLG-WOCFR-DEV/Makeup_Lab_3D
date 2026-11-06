@@ -1,22 +1,24 @@
 import * as THREE from 'three/webgpu';
-import { float, smoothstep, texture, vec3 } from 'three/tsl';
+import { attribute, float, texture } from 'three/tsl';
 import type { AvatarSurface } from './avatar-surface';
 import type { GPUPaintAtlas } from './gpu-paint';
 import type { ViewMode } from './studio-types';
+import { eyelashBaseColor } from './eyelash-color';
 
 /** Textures and uniforms the paint material reads; the CPU overlay textures are absent with GPU painting. */
 export interface PaintSources {
   gpu: GPUPaintAtlas | null; view: ViewMode;
-  colorTex: THREE.DataTexture; surfaceTex: THREE.DataTexture; transmitTex: THREE.DataTexture;
-  debugTex: THREE.DataTexture; highlightTex: THREE.DataTexture;
-  /** pigment-km-v1 interreflection switch (CPU overlay) and zone highlight strength, both float uniforms. */
-  overlayKM: THREE.Node<'float'>; highlightStrength: THREE.Node<'float'>;
+  colorTex: THREE.DataTexture; surfaceTex: THREE.DataTexture; transmitTex: THREE.DataTexture; browTex: THREE.DataTexture; fuzzTex: THREE.DataTexture;
+  debugTex: THREE.DataTexture;
+  /** pigment-km-v1 interreflection switch (CPU overlay) (float uniform). */
+  overlayKM: THREE.Node<'float'>;
 }
 
-/** Composes the makeup over the surface: GPU nodes, or the CPU overlay; debug views and zone highlight. */
+/** Composes the makeup over the surface: GPU nodes, or the CPU overlay; explicit debug views. */
 export function bindPaintMaterial(material: THREE.MeshPhysicalNodeMaterial, surface: AvatarSurface, sources: PaintSources) {
   const { gpu, colorTex, surfaceTex, transmitTex } = sources;
-  const coordinates = surface.coordinates;
+  surface.setBrowGel(coordinates => gpu ? gpu.browGelNode(coordinates) : texture(sources.browTex, coordinates).r);
+  const coordinates = surface.paintCoordinates;
   const nativeSkin = surface.id === 'metahuman';
   const nodes = gpu?.surfaceNodes(coordinates, nativeSkin ? surface.nativeColor : undefined, nativeSkin ? surface.nativeRoughness : undefined);
   const color = gpu ? nodes!.color : nativeSkin
@@ -31,12 +33,22 @@ export function bindPaintMaterial(material: THREE.MeshPhysicalNodeMaterial, surf
     : texture(surfaceTex, coordinates).g);
   material.clearcoatNode = nodes?.clearcoat ?? texture(surfaceTex, coordinates).r;
   // skin-shading-v1 reads the makeup over the skin: GPU nodes, or the alpha channels of the CPU overlay.
-  if (nativeSkin) surface.setMakeupInfluence(nodes ? { poreFill: nodes.skin.x, powder: nodes.skin.y, cover: nodes.skin.z }
-    : { poreFill: texture(surfaceTex, coordinates).a, powder: texture(transmitTex, coordinates).a, cover: texture(colorTex, coordinates).a });
-  // Soft ring at the boundary of the allowed regions, faint fill inside; display only.
-  const coverage = texture(sources.highlightTex, coordinates).r;
-  const ring = float(1).sub(coverage.sub(.5).abs().mul(2)).clamp(0, 1).pow(3);
-  material.emissiveNode = vec3(1, .42, .6).mul(ring.mul(.32).add(smoothstep(.5, 1, coverage).mul(.05))).mul(sources.highlightStrength);
+  if (nativeSkin) surface.setMakeupInfluence(nodes ? { poreFill: nodes.skin.x, powder: nodes.skin.y, cover: nodes.skin.z, fuzz: gpu!.fuzzNode(surface.coordinates) }
+    : { poreFill: texture(surfaceTex, coordinates).a, powder: texture(transmitTex, coordinates).a, cover: texture(colorTex, coordinates).a, fuzz: texture(sources.fuzzTex, surface.coordinates) });
+  // Le survol ne doit pas modifier la couleur perçue du maquillage. Les régions
+  // restent consultables dans la vue de diagnostic explicitement choisie.
+  material.emissiveNode = null;
+  surface.root.traverse(object => {
+    if (!(object instanceof THREE.Mesh) || (object.material as THREE.Material).userData?.makeupSurface !== 'eyelashes') return;
+    const lashes = object.material as THREE.MeshPhysicalNodeMaterial, coords = attribute('makeupUV', 'vec2');
+    const native = object.geometry.hasAttribute('lashAtlasUV') ? texture(lashes.map!, attribute('lashAtlasUV', 'vec2')).rgb : texture(lashes.map!).rgb;
+    const base = eyelashBaseColor(object, native);
+    const film = gpu?.surfaceNodes(coords, base, float(.45));
+    lashes.colorNode = film?.color ?? texture(colorTex, coords).rgb.add(texture(transmitTex, coords).rgb.mul(base).div(float(1).sub(texture(colorTex, coords).rgb.mul(base).mul(sources.overlayKM))));
+    lashes.roughnessNode = film?.roughness ?? texture(surfaceTex, coords).g.add(float(.45).mul(texture(surfaceTex, coords).b));
+    lashes.clearcoatNode = film?.clearcoat ?? texture(surfaceTex, coords).r;
+    lashes.needsUpdate = true;
+  });
   material.wireframe = sources.view === 'wireframe';
   material.needsUpdate = true;
 }

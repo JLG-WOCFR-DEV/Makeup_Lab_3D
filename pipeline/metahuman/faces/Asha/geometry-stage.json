@@ -1,0 +1,18 @@
+{
+  "completed_at": "2026-11-02T20:39:45.183179+00:00",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "saved": true,
+  "package_path": "/Game/Exports/Asha_20261102_203942",
+  "assets": [
+    {
+      "asset": "/Game/Exports/Asha_20261102_203942/Asha_Head.Asha_Head",
+      "uasset": "/Volumes/Dev/Code/Makeup_Lab_3D/pipeline/metahuman/MakeupAvatarLab/Content/Exports/Asha_20261102_203942/Asha_Head.uasset",
+      "bytes": 18340711,
+      "sha256": "0f2465a11f446668fd2190e39b2e377621b0f11cc4ac5ac724d513c0f11d3c65"
+    }
+  ],
+  "cloud_requested": false,
+  "skin_textures_exported": false,
+  "materials": "topologie de contrôle, sans peau haute résolution",
+  "web_export_created": false
+}

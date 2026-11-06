@@ -1,0 +1,456 @@
+{
+  "checkedAt": "2026-11-03T20:09:10.710Z",
+  "model": "pendant-contact-v1",
+  "tests": {
+    "passed": 304,
+    "files": 4
+  },
+  "typecheck": true,
+  "productionBuild": true,
+  "reactDoctor": {
+    "version": "0.9.14",
+    "errors": 0,
+    "warnings": 13,
+    "scoreApi": false
+  },
+  "browser": [
+    {
+      "model": "pendant-contact-v1",
+      "imported": {
+        "id": "grab3d-drop",
+        "label": "Perle et pierre · Grab3D",
+        "author": "Grab3D",
+        "source": "https://grab3d.com/models/props/earrings/",
+        "license": "CC0-1.0"
+      },
+      "checkedAt": "2026-11-03T20:09:10.710Z",
+      "passed": true,
+      "backend": "WebGPU",
+      "painting": "WebGPU compute",
+      "pausePixelIdentical": true,
+      "unchangedFields": true,
+      "unchangedLook": true,
+      "rows": [
+        {
+          "face": "makeup-neutral",
+          "hair": "none",
+          "pivotError": 0,
+          "certified": 2,
+          "corrected": 1,
+          "blocked": 0,
+          "maximumTilt": 40
+        },
+        {
+          "face": "makeup-neutral",
+          "hair": "pixie",
+          "pivotError": 0,
+          "certified": 2,
+          "corrected": 1,
+          "blocked": 0,
+          "maximumTilt": 40
+        },
+        {
+          "face": "makeup-neutral",
+          "hair": "bun",
+          "pivotError": 0,
+          "certified": 1,
+          "corrected": 0,
+          "blocked": 1,
+          "maximumTilt": 0
+        },
+        {
+          "face": "makeup-neutral",
+          "hair": "bob",
+          "pivotError": 0,
+          "certified": 0,
+          "corrected": 0,
+          "blocked": 2,
+          "maximumTilt": 0
+        },
+        {
+          "face": "makeup-neutral",
+          "hair": "waves",
+          "pivotError": 0,
+          "certified": 0,
+          "corrected": 0,
+          "blocked": 2,
+          "maximumTilt": 0
+        },
+        {
+          "face": "makeup-neutral",
+          "hair": "long-straight",
+          "pivotError": 0,
+          "certified": 0,
+          "corrected": 0,
+          "blocked": 2,
+          "maximumTilt": 0
+        },
+        {
+          "face": "vivian",
+          "hair": "none",
+          "pivotError": 0,
+          "certified": 2,
+          "corrected": 1,
+          "blocked": 0,
+          "maximumTilt": 40
+        },
+        {
+          "face": "aoi",
+          "hair": "none",
+          "pivotError": 0,
+          "certified": 2,
+          "corrected": 1,
+          "blocked": 0,
+          "maximumTilt": 40
+        },
+        {
+          "face": "lani",
+          "hair": "none",
+          "pivotError": 0,
+          "certified": 2,
+          "corrected": 1,
+          "blocked": 0,
+          "maximumTilt": 40
+        },
+        {
+          "face": "zuri",
+          "hair": "none",
+          "pivotError": 0,
+          "certified": 2,
+          "corrected": 1,
+          "blocked": 0,
+          "maximumTilt": 30
+        },
+        {
+          "face": "aera",
+          "hair": "none",
+          "pivotError": 0,
+          "certified": 2,
+          "corrected": 1,
+          "blocked": 0,
+          "maximumTilt": 40
+        },
+        {
+          "face": "asha",
+          "hair": "none",
+          "pivotError": 0,
+          "certified": 2,
+          "corrected": 1,
+          "blocked": 0,
+          "maximumTilt": 40
+        },
+        {
+          "face": "ada",
+          "hair": "none",
+          "pivotError": 0,
+          "certified": 2,
+          "corrected": 1,
+          "blocked": 0,
+          "maximumTilt": 40
+        },
+        {
+          "face": "tuya",
+          "hair": "none",
+          "pivotError": 0,
+          "certified": 2,
+          "corrected": 1,
+          "blocked": 0,
+          "maximumTilt": 40
+        }
+      ],
+      "failures": []
+    },
+    {
+      "model": "pendant-contact-v1",
+      "imported": {
+        "id": "grab3d-drop",
+        "label": "Perle et pierre · Grab3D",
+        "author": "Grab3D",
+        "source": "https://grab3d.com/models/props/earrings/",
+        "license": "CC0-1.0"
+      },
+      "checkedAt": "2026-11-03T20:05:43.239Z",
+      "passed": true,
+      "backend": "WebGPU",
+      "painting": "CPU reference",
+      "pausePixelIdentical": true,
+      "unchangedFields": true,
+      "unchangedLook": true,
+      "rows": [
+        {
+          "face": "makeup-neutral",
+          "hair": "none",
+          "pivotError": 0,
+          "certified": 2,
+          "corrected": 1,
+          "blocked": 0,
+          "maximumTilt": 40
+        },
+        {
+          "face": "makeup-neutral",
+          "hair": "pixie",
+          "pivotError": 0,
+          "certified": 2,
+          "corrected": 1,
+          "blocked": 0,
+          "maximumTilt": 40
+        },
+        {
+          "face": "makeup-neutral",
+          "hair": "bun",
+          "pivotError": 0,
+          "certified": 1,
+          "corrected": 0,
+          "blocked": 1,
+          "maximumTilt": 0
+        },
+        {
+          "face": "makeup-neutral",
+          "hair": "bob",
+          "pivotError": 0,
+          "certified": 0,
+          "corrected": 0,
+          "blocked": 2,
+          "maximumTilt": 0
+        },
+        {
+          "face": "makeup-neutral",
+          "hair": "waves",
+          "pivotError": 0,
+          "certified": 0,
+          "corrected": 0,
+          "blocked": 2,
+          "maximumTilt": 0
+        },
+        {
+          "face": "makeup-neutral",
+          "hair": "long-straight",
+          "pivotError": 0,
+          "certified": 0,
+          "corrected": 0,
+          "blocked": 2,
+          "maximumTilt": 0
+        },
+        {
+          "face": "vivian",
+          "hair": "none",
+          "pivotError": 0,
+          "certified": 2,
+          "corrected": 1,
+          "blocked": 0,
+          "maximumTilt": 40
+        },
+        {
+          "face": "aoi",
+          "hair": "none",
+          "pivotError": 0,
+          "certified": 2,
+          "corrected": 1,
+          "blocked": 0,
+          "maximumTilt": 40
+        },
+        {
+          "face": "lani",
+          "hair": "none",
+          "pivotError": 0,
+          "certified": 2,
+          "corrected": 1,
+          "blocked": 0,
+          "maximumTilt": 40
+        },
+        {
+          "face": "zuri",
+          "hair": "none",
+          "pivotError": 0,
+          "certified": 2,
+          "corrected": 1,
+          "blocked": 0,
+          "maximumTilt": 30
+        },
+        {
+          "face": "aera",
+          "hair": "none",
+          "pivotError": 0,
+          "certified": 2,
+          "corrected": 1,
+          "blocked": 0,
+          "maximumTilt": 40
+        },
+        {
+          "face": "asha",
+          "hair": "none",
+          "pivotError": 0,
+          "certified": 2,
+          "corrected": 1,
+          "blocked": 0,
+          "maximumTilt": 40
+        },
+        {
+          "face": "ada",
+          "hair": "none",
+          "pivotError": 0,
+          "certified": 2,
+          "corrected": 1,
+          "blocked": 0,
+          "maximumTilt": 40
+        },
+        {
+          "face": "tuya",
+          "hair": "none",
+          "pivotError": 0,
+          "certified": 2,
+          "corrected": 1,
+          "blocked": 0,
+          "maximumTilt": 40
+        }
+      ],
+      "failures": []
+    },
+    {
+      "model": "pendant-contact-v1",
+      "imported": {
+        "id": "grab3d-drop",
+        "label": "Perle et pierre · Grab3D",
+        "author": "Grab3D",
+        "source": "https://grab3d.com/models/props/earrings/",
+        "license": "CC0-1.0"
+      },
+      "checkedAt": "2026-11-03T20:07:46.509Z",
+      "passed": true,
+      "backend": "WebGL2",
+      "painting": "CPU reference",
+      "pausePixelIdentical": true,
+      "unchangedFields": true,
+      "unchangedLook": true,
+      "rows": [
+        {
+          "face": "makeup-neutral",
+          "hair": "none",
+          "pivotError": 0,
+          "certified": 2,
+          "corrected": 1,
+          "blocked": 0,
+          "maximumTilt": 40
+        },
+        {
+          "face": "makeup-neutral",
+          "hair": "pixie",
+          "pivotError": 0,
+          "certified": 2,
+          "corrected": 1,
+          "blocked": 0,
+          "maximumTilt": 40
+        },
+        {
+          "face": "makeup-neutral",
+          "hair": "bun",
+          "pivotError": 0,
+          "certified": 1,
+          "corrected": 0,
+          "blocked": 1,
+          "maximumTilt": 0
+        },
+        {
+          "face": "makeup-neutral",
+          "hair": "bob",
+          "pivotError": 0,
+          "certified": 0,
+          "corrected": 0,
+          "blocked": 2,
+          "maximumTilt": 0
+        },
+        {
+          "face": "makeup-neutral",
+          "hair": "waves",
+          "pivotError": 0,
+          "certified": 0,
+          "corrected": 0,
+          "blocked": 2,
+          "maximumTilt": 0
+        },
+        {
+          "face": "makeup-neutral",
+          "hair": "long-straight",
+          "pivotError": 0,
+          "certified": 0,
+          "corrected": 0,
+          "blocked": 2,
+          "maximumTilt": 0
+        },
+        {
+          "face": "vivian",
+          "hair": "none",
+          "pivotError": 0,
+          "certified": 2,
+          "corrected": 1,
+          "blocked": 0,
+          "maximumTilt": 40
+        },
+        {
+          "face": "aoi",
+          "hair": "none",
+          "pivotError": 0,
+          "certified": 2,
+          "corrected": 1,
+          "blocked": 0,
+          "maximumTilt": 40
+        },
+        {
+          "face": "lani",
+          "hair": "none",
+          "pivotError": 0,
+          "certified": 2,
+          "corrected": 1,
+          "blocked": 0,
+          "maximumTilt": 40
+        },
+        {
+          "face": "zuri",
+          "hair": "none",
+          "pivotError": 0,
+          "certified": 2,
+          "corrected": 1,
+          "blocked": 0,
+          "maximumTilt": 30
+        },
+        {
+          "face": "aera",
+          "hair": "none",
+          "pivotError": 0,
+          "certified": 2,
+          "corrected": 1,
+          "blocked": 0,
+          "maximumTilt": 40
+        },
+        {
+          "face": "asha",
+          "hair": "none",
+          "pivotError": 0,
+          "certified": 2,
+          "corrected": 1,
+          "blocked": 0,
+          "maximumTilt": 40
+        },
+        {
+          "face": "ada",
+          "hair": "none",
+          "pivotError": 0,
+          "certified": 2,
+          "corrected": 1,
+          "blocked": 0,
+          "maximumTilt": 40
+        },
+        {
+          "face": "tuya",
+          "hair": "none",
+          "pivotError": 0,
+          "certified": 2,
+          "corrected": 1,
+          "blocked": 0,
+          "maximumTilt": 40
+        }
+      ],
+      "failures": []
+    }
+  ]
+}

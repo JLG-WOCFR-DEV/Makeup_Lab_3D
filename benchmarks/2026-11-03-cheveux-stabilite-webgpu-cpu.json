@@ -1,0 +1,77 @@
+{
+  "passed": true,
+  "checkedAt": "2026-11-03T19:29:20.367Z",
+  "backend": "WebGPU",
+  "paintingBackend": "CPU reference",
+  "adapter": "apple · metal-3",
+  "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36",
+  "model": "hair-shading-v4",
+  "lighting": "raking",
+  "sheets": [
+    "hair-stable-webgpu-cpu-bob-front.png",
+    "hair-stable-webgpu-cpu-bob-right.png"
+  ],
+  "measurements": [
+    {
+      "style": "bob",
+      "view": "front",
+      "stats": [
+        {
+          "model": "hair-shading-v3",
+          "grain": 22.936220482975205,
+          "cameraShimmer": 39.18177398200539,
+          "motionShimmer": 12.033476872631953,
+          "mean": 92.926989554193,
+          "count": 3000,
+          "returnedChangedPixels": 0
+        },
+        {
+          "model": "hair-shading-v4",
+          "grain": 18.62840611003609,
+          "cameraShimmer": 18.03618604662814,
+          "motionShimmer": 2.2611197701651675,
+          "mean": 95.24568768581437,
+          "count": 3000,
+          "returnedChangedPixels": 0
+        }
+      ],
+      "ratios": {
+        "grain": 0.8121829018806013,
+        "camera": 0.4603208128072872,
+        "motion": 0.1879024486520343
+      }
+    },
+    {
+      "style": "bob",
+      "view": "right",
+      "stats": [
+        {
+          "model": "hair-shading-v3",
+          "grain": 22.042449103486575,
+          "cameraShimmer": 37.91058045246943,
+          "motionShimmer": 5.223371301359888,
+          "mean": 115.63622019222419,
+          "count": 3000,
+          "returnedChangedPixels": 0
+        },
+        {
+          "model": "hair-shading-v4",
+          "grain": 17.16566577541383,
+          "cameraShimmer": 17.08961066126515,
+          "motionShimmer": 1.2876747914104412,
+          "mean": 117.841908869895,
+          "count": 3000,
+          "returnedChangedPixels": 0
+        }
+      ],
+      "ratios": {
+        "grain": 0.7787549239570953,
+        "camera": 0.4507873648279095,
+        "motion": 0.24652178011454
+      }
+    }
+  ],
+  "costs": [],
+  "unchangedLookAndFields": true,
+  "gpuErrors": []
+}

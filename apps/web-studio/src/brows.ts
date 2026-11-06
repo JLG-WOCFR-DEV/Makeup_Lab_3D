@@ -1,0 +1,233 @@
+import * as THREE from 'three/webgpu';
+import { attribute as attributeNode, uniform } from 'three/tsl';
+import { HAIR_TINTS, hairTint, isHairTint, type HairTint } from './hair-shading';
+import { bindBrowGel, createBrowMaterial, createBrowFiberMaterial, type BrowMelanin, type BrowGelSource } from './brow-material';
+import { buildBrowFibres } from './brow-fibres';
+
+/**
+ * epic-brow-cards-v1 : Epic's eyebrow cards (scripts/prepare-brow-cards.py) laid on each face by
+ * scripts/prepare-brow-fit.mjs (UV0 binding on the skin, 0.25–2.5 mm above it). Le style reste hors
+ * look/projet ; brow-cosmetics-v1 peut habiller ses fibres depuis les champs du look. Shaded by
+ * hair-shading-v1 with the hair tint or their own; they never
+ * intercept the brush (the eyelid region reaches under the brow) and cast no shadow.
+ */
+export const BROWS = { model: 'epic-brow-cards-v1', directory: '/assets/avatars/brows/' } as const;
+export const BROW_STYLES = [
+  { id: 'none', label: 'Sans sourcils' },
+  { id: 'natural', label: 'Naturels' },
+  { id: 'fine', label: 'Fins' },
+  { id: 'thin', label: 'Très fins' },
+  { id: 'arch', label: 'Légèrement arqués' },
+  { id: 'full', label: 'Fournis' },
+  { id: 'thick', label: 'Épais' },
+] as const;
+export type BrowStyleId = typeof BROW_STYLES[number]['id'];
+export type BrowCardStyle = Exclude<BrowStyleId, 'none'>;
+export const isBrowStyle = (value: unknown): value is BrowStyleId => BROW_STYLES.some(style => style.id === value);
+
+/** Brow colour: the hair tint by default, or one of its melanin presets. Display only. */
+export const BROW_TINTS = [{ id: 'hair', label: 'Comme les cheveux' }, ...HAIR_TINTS.map(({ id, label }) => ({ id, label }))] as const;
+export type BrowTint = 'hair' | HairTint;
+export const isBrowTint = (value: unknown): value is BrowTint => value === 'hair' || isHairTint(value);
+/** Shared by every brow material, like the hair tint: one studio renders at a time. */
+const browMelanin: BrowMelanin = { eumelanin: uniform(HAIR_TINTS[0].eumelanin), pheomelanin: uniform(HAIR_TINTS[0].pheomelanin) };
+export function setBrowTint(tint: BrowTint, hair: HairTint) {
+  const entry = hairTint(tint === 'hair' ? hair : tint);
+  browMelanin.eumelanin.value = entry.eumelanin; browMelanin.pheomelanin.value = entry.pheomelanin;
+}
+const TINT_KEY = 'makeup-lab.brow-tint.v1';
+export function preferredBrowTint(): BrowTint {
+  try { const saved = localStorage.getItem(TINT_KEY); return isBrowTint(saved) ? saved : 'hair'; } catch { return 'hair'; }
+}
+export function rememberBrowTint(tint: BrowTint) {
+  try { localStorage.setItem(TINT_KEY, tint); } catch { /* storage unavailable: choice stays for this session */ }
+}
+
+const PREFERENCE_KEY = 'makeup-lab.brows.v1';
+export function preferredBrows(): BrowStyleId {
+  try { const saved = localStorage.getItem(PREFERENCE_KEY); return isBrowStyle(saved) ? saved : 'natural'; } catch { return 'natural'; }
+}
+export function rememberBrows(style: BrowStyleId) {
+  try { localStorage.setItem(PREFERENCE_KEY, style); } catch { /* storage unavailable: choice stays for this session */ }
+}
+
+interface FileMetadata { bytes: number; sha256: string }
+interface BrowCards { geometry: string; attribute: string; tangent: string; files: Record<string, FileMetadata> }
+interface BrowManifest { model: string; version: number; atlasLayout: string; textureColorSpace: string; uvConvention: string; geometry: string; styles: Partial<Record<BrowCardStyle, BrowCards>> }
+export interface BrowFit {
+  model: string; geometrySha256: string; encoding: string;
+  styles: Partial<Record<BrowCardStyle, { file: string; sha256: string; bytes: number; vertices: number; geometrySha256: string }>>;
+}
+
+const hash = (value: unknown): value is string => typeof value === 'string' && /^[0-9a-f]{64}$/.test(value);
+const metadata = (value: unknown): value is FileMetadata => {
+  const file = value as Partial<FileMetadata> | null;
+  return !!file && Number.isSafeInteger(file.bytes) && file.bytes! > 0 && file.bytes! <= 16 * 1024 * 1024 && hash(file.sha256);
+};
+
+/** A local, versioned atlas: reject incompatible conventions and paths before loading any resources. */
+export function parseBrowManifest(value: unknown): BrowManifest {
+  const result = value as Partial<BrowManifest> | null;
+  if (!result || result.model !== BROWS.model || result.version !== 1 || result.atlasLayout !== 'compact' ||
+      result.textureColorSpace !== 'linear' || result.uvConvention !== 'gltf-flipY-false' ||
+      result.geometry !== 'epic-template-metres-y-up' || !result.styles || typeof result.styles !== 'object') throw new Error('Sourcils incompatibles.');
+  for (const [style, cards] of Object.entries(result.styles)) {
+    if (!isBrowStyle(style) || style === 'none' || !cards || cards.geometry !== `${style}.glb` ||
+        cards.attribute !== `${style}-attribute.png` || cards.tangent !== `${style}-tangent.png` || !cards.files ||
+        ![cards.geometry, cards.attribute, cards.tangent].every(file => metadata(cards.files[file]))) throw new Error('Cartes de sourcils incompatibles.');
+  }
+  return result as BrowManifest;
+}
+
+/** Checks the fit of a face against its head GLB and the shared card geometry; throws on any mismatch. */
+export function parseBrowFit(value: unknown, geometrySha256: string, style: BrowCardStyle, cardsSha256: string) {
+  const fit = value as Partial<BrowFit> | null;
+  if (!fit || fit.model !== BROWS.model || fit.encoding !== 'float32-xyz-metres') throw new Error('Sourcils incompatibles.');
+  if (!hash(geometrySha256) || fit.geometrySha256 !== geometrySha256) throw new Error('Sourcils ajustés pour un autre GLB.');
+  const entry = fit.styles?.[style];
+  if (!entry || !metadata(entry) || entry.file !== `${style}.${entry.sha256.slice(0, 12)}.bin` ||
+      !Number.isSafeInteger(entry.vertices) || entry.vertices <= 0 || entry.bytes !== entry.vertices * 12) throw new Error('Sourcils incomplets.');
+  if (!hash(cardsSha256) || entry.geometrySha256 !== cardsSha256) throw new Error('Sourcils ajustés pour d’autres cartes.');
+  return entry;
+}
+
+const hex = async (bytes: ArrayBuffer) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))].map(byte => byte.toString(16).padStart(2, '0')).join('');
+let manifest: Promise<BrowManifest> | null = null;
+async function fetchJSON(url: string) {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`Sourcils indisponibles (${response.status}).`);
+  return response.json() as Promise<unknown>;
+}
+
+/** Validate the exact bytes before handing them to GLTFLoader or the image decoder. */
+export async function verifyBrowBytes(bytes: ArrayBuffer, expected: FileMetadata) {
+  if (!metadata(expected) || bytes.byteLength !== expected.bytes || await hex(bytes) !== expected.sha256) throw new Error('Sourcils modifiés ou incomplets.');
+  return bytes;
+}
+async function fetchBytes(url: string, expected: FileMetadata) {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`Sourcils indisponibles (${response.status}).`);
+  return verifyBrowBytes(await response.arrayBuffer(), expected);
+}
+function decodeTexture(bytes: ArrayBuffer) {
+  const url = URL.createObjectURL(new Blob([bytes], { type: 'image/png' }));
+  return new Promise<THREE.Texture>((resolve, reject) => {
+    let texture: THREE.Texture | undefined;
+    texture = new THREE.TextureLoader().load(url, resolve, undefined, error => { texture?.dispose(); reject(error); });
+  }).finally(() => URL.revokeObjectURL(url));
+}
+function disposeScene(scene: THREE.Object3D) {
+  const geometries = new Set<THREE.BufferGeometry>(), materials = new Set<THREE.Material>();
+  scene.traverse(object => {
+    const mesh = object as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    geometries.add(mesh.geometry);
+    for (const material of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) materials.add(material);
+  });
+  for (const geometry of geometries) geometry.dispose();
+  for (const material of materials) material.dispose();
+}
+
+/** Cards of one style on one face, in the avatar's metres, with their own material and atlases. */
+export class AvatarBrows {
+  readonly root = new THREE.Group();
+  readonly meshes: THREE.Mesh[] = [];
+  readonly fiberMeshes: THREE.Mesh[] = [];
+  private fiberMaterial: ReturnType<typeof createBrowMaterial> | null = null;
+  private material: ReturnType<typeof createBrowMaterial>;
+  private disposed = false;
+  constructor(readonly style: BrowCardStyle, private attribute: THREE.Texture, private tangent: THREE.Texture, readonly bytes: number) {
+    this.root.name = `brows_${style}`;
+    for (const tex of [attribute, tangent]) { tex.flipY = false; tex.colorSpace = THREE.NoColorSpace; tex.anisotropy = 8; tex.needsUpdate = true; }
+    this.material = createBrowMaterial(attribute, tangent, browMelanin);
+  }
+  add(mesh: THREE.Mesh) {
+    for (const material of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) material.dispose();
+    mesh.material = this.material; mesh.castShadow = false; mesh.receiveShadow = true;
+    mesh.raycast = () => {};
+    this.root.add(mesh); this.meshes.push(mesh);
+  }
+  get triangles() { return [...this.meshes, ...this.fiberMeshes].filter(mesh => mesh.visible).reduce((sum, mesh) => sum + (mesh.geometry.index?.count ?? mesh.geometry.getAttribute('position').count) / 3, 0); }
+  prepareFibres() {
+    if (this.fiberMaterial) return;
+    this.fiberMaterial = createBrowFiberMaterial(this.attribute, this.tangent, browMelanin);
+    for (const source of this.meshes) {
+      const mesh = new THREE.Mesh(buildBrowFibres(source), this.fiberMaterial);
+      mesh.visible = false; mesh.receiveShadow = true; mesh.raycast = () => {};
+      this.root.add(mesh); this.fiberMeshes.push(mesh);
+    }
+  }
+  setIndividual(enabled: boolean) {
+    for (const mesh of this.meshes) mesh.visible = !enabled;
+    for (const mesh of this.fiberMeshes) mesh.visible = enabled;
+  }
+  setGel(source: BrowGelSource | null) {
+    if (source && this.meshes.some(mesh => !mesh.geometry.getAttribute('browCanonicalUV'))) throw new Error('Sourcils sans UV de maquillage.');
+    bindBrowGel(this.material, this.attribute, this.tangent, browMelanin, source ? source(attributeNode('browCanonicalUV', 'vec2')) : null);
+    if (this.fiberMaterial) bindBrowGel(this.fiberMaterial, this.attribute, this.tangent, browMelanin, source ? source(attributeNode('browCanonicalUV', 'vec2')) : null);
+  }
+  dispose() {
+    if (this.disposed) return;
+    this.disposed = true;
+    this.root.removeFromParent();
+    for (const mesh of this.meshes) mesh.geometry.dispose();
+    for (const mesh of this.fiberMeshes) mesh.geometry.dispose();
+    this.fiberMaterial?.dispose();
+    this.material.dispose(); this.attribute.dispose(); this.tangent.dispose();
+  }
+}
+
+/** Loads a style fitted to the face in `faceDirectory`, after checking every file against its hash. */
+export async function loadBrows(faceDirectory: string, geometrySha256: string, style: BrowCardStyle) {
+  if (!isBrowStyle(style) || String(style) === 'none') throw new Error('Style de sourcils absent.');
+  manifest ??= fetchJSON(BROWS.directory + 'manifest.json').then(parseBrowManifest).catch(error => { manifest = null; throw error; });
+  const cards = (await manifest).styles[style];
+  if (!cards) throw new Error('Style de sourcils absent.');
+  const cardsSha256 = cards.files[cards.geometry]!.sha256;
+  const fit = parseBrowFit(await fetchJSON(faceDirectory + 'brows/brows.json'), geometrySha256, style, cardsSha256);
+  const [geometry, positions, attributeBytes, tangentBytes] = await Promise.all([
+    fetchBytes(BROWS.directory + cards.geometry, cards.files[cards.geometry]!),
+    fetchBytes(faceDirectory + 'brows/' + fit.file, fit),
+    fetchBytes(BROWS.directory + cards.attribute, cards.files[cards.attribute]!),
+    fetchBytes(BROWS.directory + cards.tangent, cards.files[cards.tangent]!)]);
+  const fitted = new Float32Array(positions);
+  if (!fitted.every(Number.isFinite)) throw new Error('Positions de sourcils invalides.');
+  const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
+  // All results settle before cleanup, so a late successful decode cannot leak after another rejects.
+  const [sceneResult, attributeResult, tangentResult] = await Promise.allSettled([
+    new GLTFLoader().parseAsync(geometry, ''), decodeTexture(attributeBytes), decodeTexture(tangentBytes)]);
+  if (sceneResult.status === 'rejected' || attributeResult.status === 'rejected' || tangentResult.status === 'rejected') {
+    if (sceneResult.status === 'fulfilled') disposeScene(sceneResult.value.scene);
+    if (attributeResult.status === 'fulfilled') attributeResult.value.dispose();
+    if (tangentResult.status === 'fulfilled') tangentResult.value.dispose();
+    throw new Error('Décodage des sourcils impossible.');
+  }
+  const gltf = sceneResult.value, attribute = attributeResult.value, tangent = tangentResult.value;
+  let brows: AvatarBrows | null = null;
+  try {
+    brows = new AvatarBrows(style, attribute, tangent, geometry.byteLength + positions.byteLength + attributeBytes.byteLength + tangentBytes.byteLength);
+    const meshes: THREE.Mesh[] = [];
+    gltf.scene.updateMatrixWorld(true);
+    // Same traversal order as the fit script.
+    gltf.scene.traverse(object => { if ((object as THREE.Mesh).isMesh) meshes.push(object as THREE.Mesh); });
+    let offset = 0;
+    for (const mesh of meshes) {
+      const geometry = mesh.geometry.applyMatrix4(mesh.matrixWorld), position = geometry.getAttribute('position');
+      if (!(position.array instanceof Float32Array) || position.itemSize !== 3 || !geometry.getAttribute('normal') ||
+          !geometry.getAttribute('uv') || !geometry.getAttribute('tangent')) throw new Error('Sourcils sans UV ou tangentes.');
+      if (offset + position.count * 3 > fitted.length) throw new Error('Sourcils incomplets.');
+      (position.array as Float32Array).set(fitted.subarray(offset, offset + position.count * 3)); position.needsUpdate = true;
+      offset += position.count * 3;
+      geometry.computeBoundingBox(); geometry.computeBoundingSphere();
+      mesh.removeFromParent(); mesh.position.set(0, 0, 0); mesh.quaternion.identity(); mesh.scale.set(1, 1, 1);
+      brows.add(mesh);
+    }
+    if (offset !== fitted.length) throw new Error('Sourcils incomplets.');
+    return brows;
+  } catch (error) {
+    disposeScene(gltf.scene);
+    if (brows) brows.dispose();
+    else { attribute.dispose(); tangent.dispose(); }
+    throw error;
+  }
+}

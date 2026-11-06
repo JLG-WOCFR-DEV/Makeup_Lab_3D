@@ -1,0 +1,498 @@
+{
+  "reports": {
+    "gpu": {
+      "model": "pendant-contact-v1",
+      "imported": [
+        {
+          "model": "atelier-pear-v1",
+          "author": "Makeup Lab 3D",
+          "source": "Création Blender originale à partir de références photographiques",
+          "referencePhoto": "https://charlesfish.co.uk/products/swarovski-millenia-pear-drop-hoop-earrings-5636716",
+          "license": "Projet — création locale, aucun mesh tiers",
+          "animated": true
+        },
+        {
+          "model": "atelier-crossover-v1",
+          "author": "Makeup Lab 3D",
+          "source": "Création Blender originale à partir de références photographiques",
+          "referencePhoto": "https://www.pandorashop.co.za/crossover-pave-hoop-earrings",
+          "license": "Projet — création locale, aucun mesh tiers",
+          "animated": false
+        }
+      ],
+      "checkedAt": "2026-11-03T20:35:45.625Z",
+      "passed": true,
+      "backend": "WebGPU",
+      "painting": "WebGPU compute",
+      "pausePixelIdentical": true,
+      "unchangedFields": true,
+      "unchangedLook": true,
+      "rows": [
+        {
+          "face": "makeup-neutral",
+          "hair": "none",
+          "pivotError": 0,
+          "certified": 2,
+          "corrected": 2,
+          "blocked": 0,
+          "maximumTilt": 30
+        },
+        {
+          "face": "makeup-neutral",
+          "hair": "pixie",
+          "pivotError": 0,
+          "certified": 2,
+          "corrected": 2,
+          "blocked": 0,
+          "maximumTilt": 30
+        },
+        {
+          "face": "makeup-neutral",
+          "hair": "bun",
+          "pivotError": 0,
+          "certified": 2,
+          "corrected": 2,
+          "blocked": 0,
+          "maximumTilt": 40
+        },
+        {
+          "face": "makeup-neutral",
+          "hair": "bob",
+          "pivotError": 0,
+          "certified": 0,
+          "corrected": 0,
+          "blocked": 2,
+          "maximumTilt": 0
+        },
+        {
+          "face": "makeup-neutral",
+          "hair": "waves",
+          "pivotError": 0,
+          "certified": 0,
+          "corrected": 0,
+          "blocked": 2,
+          "maximumTilt": 0
+        },
+        {
+          "face": "makeup-neutral",
+          "hair": "long-straight",
+          "pivotError": 0,
+          "certified": 0,
+          "corrected": 0,
+          "blocked": 2,
+          "maximumTilt": 0
+        },
+        {
+          "face": "vivian",
+          "hair": "none",
+          "pivotError": 0,
+          "certified": 2,
+          "corrected": 2,
+          "blocked": 0,
+          "maximumTilt": 40
+        },
+        {
+          "face": "aoi",
+          "hair": "none",
+          "pivotError": 0,
+          "certified": 2,
+          "corrected": 2,
+          "blocked": 0,
+          "maximumTilt": 30
+        },
+        {
+          "face": "lani",
+          "hair": "none",
+          "pivotError": 0,
+          "certified": 2,
+          "corrected": 2,
+          "blocked": 0,
+          "maximumTilt": 40
+        },
+        {
+          "face": "zuri",
+          "hair": "none",
+          "pivotError": 0,
+          "certified": 2,
+          "corrected": 2,
+          "blocked": 0,
+          "maximumTilt": 40
+        },
+        {
+          "face": "aera",
+          "hair": "none",
+          "pivotError": 0,
+          "certified": 2,
+          "corrected": 2,
+          "blocked": 0,
+          "maximumTilt": 22
+        },
+        {
+          "face": "asha",
+          "hair": "none",
+          "pivotError": 0,
+          "certified": 2,
+          "corrected": 2,
+          "blocked": 0,
+          "maximumTilt": 40
+        },
+        {
+          "face": "ada",
+          "hair": "none",
+          "pivotError": 0,
+          "certified": 2,
+          "corrected": 2,
+          "blocked": 0,
+          "maximumTilt": 30
+        },
+        {
+          "face": "tuya",
+          "hair": "none",
+          "pivotError": 0,
+          "certified": 2,
+          "corrected": 2,
+          "blocked": 0,
+          "maximumTilt": 30
+        }
+      ],
+      "failures": []
+    },
+    "gpu-cpu": {
+      "model": "pendant-contact-v1",
+      "imported": [
+        {
+          "model": "atelier-pear-v1",
+          "author": "Makeup Lab 3D",
+          "source": "Création Blender originale à partir de références photographiques",
+          "referencePhoto": "https://charlesfish.co.uk/products/swarovski-millenia-pear-drop-hoop-earrings-5636716",
+          "license": "Projet — création locale, aucun mesh tiers",
+          "animated": true
+        },
+        {
+          "model": "atelier-crossover-v1",
+          "author": "Makeup Lab 3D",
+          "source": "Création Blender originale à partir de références photographiques",
+          "referencePhoto": "https://www.pandorashop.co.za/crossover-pave-hoop-earrings",
+          "license": "Projet — création locale, aucun mesh tiers",
+          "animated": false
+        }
+      ],
+      "checkedAt": "2026-11-03T20:37:50.884Z",
+      "passed": true,
+      "backend": "WebGPU",
+      "painting": "CPU reference",
+      "pausePixelIdentical": true,
+      "unchangedFields": true,
+      "unchangedLook": true,
+      "rows": [
+        {
+          "face": "makeup-neutral",
+          "hair": "none",
+          "pivotError": 0,
+          "certified": 2,
+          "corrected": 2,
+          "blocked": 0,
+          "maximumTilt": 30
+        },
+        {
+          "face": "makeup-neutral",
+          "hair": "pixie",
+          "pivotError": 0,
+          "certified": 2,
+          "corrected": 2,
+          "blocked": 0,
+          "maximumTilt": 30
+        },
+        {
+          "face": "makeup-neutral",
+          "hair": "bun",
+          "pivotError": 0,
+          "certified": 2,
+          "corrected": 2,
+          "blocked": 0,
+          "maximumTilt": 40
+        },
+        {
+          "face": "makeup-neutral",
+          "hair": "bob",
+          "pivotError": 0,
+          "certified": 0,
+          "corrected": 0,
+          "blocked": 2,
+          "maximumTilt": 0
+        },
+        {
+          "face": "makeup-neutral",
+          "hair": "waves",
+          "pivotError": 0,
+          "certified": 0,
+          "corrected": 0,
+          "blocked": 2,
+          "maximumTilt": 0
+        },
+        {
+          "face": "makeup-neutral",
+          "hair": "long-straight",
+          "pivotError": 0,
+          "certified": 0,
+          "corrected": 0,
+          "blocked": 2,
+          "maximumTilt": 0
+        },
+        {
+          "face": "vivian",
+          "hair": "none",
+          "pivotError": 0,
+          "certified": 2,
+          "corrected": 2,
+          "blocked": 0,
+          "maximumTilt": 40
+        },
+        {
+          "face": "aoi",
+          "hair": "none",
+          "pivotError": 0,
+          "certified": 2,
+          "corrected": 2,
+          "blocked": 0,
+          "maximumTilt": 30
+        },
+        {
+          "face": "lani",
+          "hair": "none",
+          "pivotError": 0,
+          "certified": 2,
+          "corrected": 2,
+          "blocked": 0,
+          "maximumTilt": 40
+        },
+        {
+          "face": "zuri",
+          "hair": "none",
+          "pivotError": 0,
+          "certified": 2,
+          "corrected": 2,
+          "blocked": 0,
+          "maximumTilt": 40
+        },
+        {
+          "face": "aera",
+          "hair": "none",
+          "pivotError": 0,
+          "certified": 2,
+          "corrected": 2,
+          "blocked": 0,
+          "maximumTilt": 22
+        },
+        {
+          "face": "asha",
+          "hair": "none",
+          "pivotError": 0,
+          "certified": 2,
+          "corrected": 2,
+          "blocked": 0,
+          "maximumTilt": 40
+        },
+        {
+          "face": "ada",
+          "hair": "none",
+          "pivotError": 0,
+          "certified": 2,
+          "corrected": 2,
+          "blocked": 0,
+          "maximumTilt": 30
+        },
+        {
+          "face": "tuya",
+          "hair": "none",
+          "pivotError": 0,
+          "certified": 2,
+          "corrected": 2,
+          "blocked": 0,
+          "maximumTilt": 30
+        }
+      ],
+      "failures": []
+    },
+    "webgl": {
+      "model": "pendant-contact-v1",
+      "imported": [
+        {
+          "model": "atelier-pear-v1",
+          "author": "Makeup Lab 3D",
+          "source": "Création Blender originale à partir de références photographiques",
+          "referencePhoto": "https://charlesfish.co.uk/products/swarovski-millenia-pear-drop-hoop-earrings-5636716",
+          "license": "Projet — création locale, aucun mesh tiers",
+          "animated": true
+        },
+        {
+          "model": "atelier-crossover-v1",
+          "author": "Makeup Lab 3D",
+          "source": "Création Blender originale à partir de références photographiques",
+          "referencePhoto": "https://www.pandorashop.co.za/crossover-pave-hoop-earrings",
+          "license": "Projet — création locale, aucun mesh tiers",
+          "animated": false
+        }
+      ],
+      "checkedAt": "2026-11-03T20:39:29.708Z",
+      "passed": true,
+      "backend": "WebGL2",
+      "painting": "CPU reference",
+      "pausePixelIdentical": true,
+      "unchangedFields": true,
+      "unchangedLook": true,
+      "rows": [
+        {
+          "face": "makeup-neutral",
+          "hair": "none",
+          "pivotError": 0,
+          "certified": 2,
+          "corrected": 2,
+          "blocked": 0,
+          "maximumTilt": 30
+        },
+        {
+          "face": "makeup-neutral",
+          "hair": "pixie",
+          "pivotError": 0,
+          "certified": 2,
+          "corrected": 2,
+          "blocked": 0,
+          "maximumTilt": 30
+        },
+        {
+          "face": "makeup-neutral",
+          "hair": "bun",
+          "pivotError": 0,
+          "certified": 2,
+          "corrected": 2,
+          "blocked": 0,
+          "maximumTilt": 40
+        },
+        {
+          "face": "makeup-neutral",
+          "hair": "bob",
+          "pivotError": 0,
+          "certified": 0,
+          "corrected": 0,
+          "blocked": 2,
+          "maximumTilt": 0
+        },
+        {
+          "face": "makeup-neutral",
+          "hair": "waves",
+          "pivotError": 0,
+          "certified": 0,
+          "corrected": 0,
+          "blocked": 2,
+          "maximumTilt": 0
+        },
+        {
+          "face": "makeup-neutral",
+          "hair": "long-straight",
+          "pivotError": 0,
+          "certified": 0,
+          "corrected": 0,
+          "blocked": 2,
+          "maximumTilt": 0
+        },
+        {
+          "face": "vivian",
+          "hair": "none",
+          "pivotError": 0,
+          "certified": 2,
+          "corrected": 2,
+          "blocked": 0,
+          "maximumTilt": 40
+        },
+        {
+          "face": "aoi",
+          "hair": "none",
+          "pivotError": 0,
+          "certified": 2,
+          "corrected": 2,
+          "blocked": 0,
+          "maximumTilt": 30
+        },
+        {
+          "face": "lani",
+          "hair": "none",
+          "pivotError": 0,
+          "certified": 2,
+          "corrected": 2,
+          "blocked": 0,
+          "maximumTilt": 40
+        },
+        {
+          "face": "zuri",
+          "hair": "none",
+          "pivotError": 0,
+          "certified": 2,
+          "corrected": 2,
+          "blocked": 0,
+          "maximumTilt": 40
+        },
+        {
+          "face": "aera",
+          "hair": "none",
+          "pivotError": 0,
+          "certified": 2,
+          "corrected": 2,
+          "blocked": 0,
+          "maximumTilt": 22
+        },
+        {
+          "face": "asha",
+          "hair": "none",
+          "pivotError": 0,
+          "certified": 2,
+          "corrected": 2,
+          "blocked": 0,
+          "maximumTilt": 40
+        },
+        {
+          "face": "ada",
+          "hair": "none",
+          "pivotError": 0,
+          "certified": 2,
+          "corrected": 2,
+          "blocked": 0,
+          "maximumTilt": 30
+        },
+        {
+          "face": "tuya",
+          "hair": "none",
+          "pivotError": 0,
+          "certified": 2,
+          "corrected": 2,
+          "blocked": 0,
+          "maximumTilt": 30
+        }
+      ],
+      "failures": []
+    }
+  },
+  "tests": 309,
+  "ui": {
+    "isolatedOrigin": "http://127.0.0.1:5222",
+    "leftLobe1": {
+      "style": "atelier-pear",
+      "metal": "gold",
+      "size": 1
+    },
+    "rightLobe1": {
+      "style": "atelier-crossover",
+      "metal": "silver",
+      "size": 0.95
+    },
+    "reloadPreserved": true
+  },
+  "typecheck": "passed",
+  "webBuild": "passed",
+  "reactDoctor": {
+    "version": "0.9.14",
+    "errors": 0,
+    "warnings": 13,
+    "remoteScore": false
+  }
+}

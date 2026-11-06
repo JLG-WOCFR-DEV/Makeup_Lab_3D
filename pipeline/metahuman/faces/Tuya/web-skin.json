@@ -1,0 +1,62 @@
+{
+  "prepared_at": "2026-11-02T21:22:43.840301+00:00",
+  "source": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Tuya/dcc-20261102_212208",
+  "character_sha256": "5f6dc80bc35eefe9e08d7b8712b51451c2c15d16537d958360b6b6a7dcfd53b7",
+  "geometry_compatible": true,
+  "textures": {
+    "skinColor": {
+      "file": "head_basecolor.3bfdf4c9dc7d.png",
+      "sha256": "3bfdf4c9dc7d4111a7dc773d92ef5f8b8536cfc6338813e8cb39abc85b19e922",
+      "bytes": 3692664,
+      "width": 2048,
+      "height": 2048,
+      "colorSpace": "srgb",
+      "channels": "rgba",
+      "uvSet": 0
+    },
+    "skinSurface": {
+      "file": "head_srmf.8a93dad90c41.png",
+      "sha256": "8a93dad90c41a3bc0e73b860908296bc013b912ebd3e701df033da74121bad91",
+      "bytes": 9911126,
+      "width": 2048,
+      "height": 2048,
+      "colorSpace": "linear",
+      "channels": "specular,roughness,metallic,fuzz",
+      "uvSet": 0
+    },
+    "skinNormal": {
+      "file": "head_normal.7e7fcd293e2b.png",
+      "sha256": "7e7fcd293e2b2bba43526bc5c10f094fa10f8029f98632a61184bfdaa78c8629",
+      "bytes": 7542211,
+      "width": 2048,
+      "height": 2048,
+      "colorSpace": "linear",
+      "channels": "tangent-x,tangent-y,tangent-z,unused",
+      "uvSet": 0
+    },
+    "eyeColor": {
+      "file": "eyes_color.5ff1306b55bf.png",
+      "sha256": "5ff1306b55bf121cb1ee5571beef670682436d4a9448dfbd4e7176feda44f2c9",
+      "bytes": 2746528,
+      "width": 2048,
+      "height": 2048,
+      "colorSpace": "srgb",
+      "channels": "rgba",
+      "uvSet": 0
+    },
+    "teethColor": {
+      "file": "teeth_color.03defb608807.png",
+      "sha256": "03defb608807cdd6f46ba55a88e3fba49a9f71201c6df36a69094257a014299f",
+      "bytes": 1108419,
+      "width": 1024,
+      "height": 1024,
+      "colorSpace": "srgb",
+      "channels": "rgba",
+      "uvSet": 0
+    }
+  },
+  "makeup_baked": false,
+  "normal_map_available": true,
+  "normal_convention_proof": "pipeline/metahuman/normal-convention.json",
+  "deployed": false
+}

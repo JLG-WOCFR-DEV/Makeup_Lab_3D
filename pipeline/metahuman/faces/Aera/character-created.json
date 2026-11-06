@@ -1,0 +1,14 @@
+{
+  "completed_at": "2026-11-02T20:16:27.616276+00:00",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "preset": "/MetaHumanCharacter/Optional/Presets/Aera.Aera",
+  "asset_path": "/Game/Characters/MetaHumans/Aera.Aera",
+  "saved": true,
+  "created_in_this_run": true,
+  "file": "/Volumes/Dev/Code/Makeup_Lab_3D/pipeline/metahuman/MakeupAvatarLab/Content/Characters/MetaHumans/Aera.uasset",
+  "bytes": 8954867,
+  "sha256": "1f78ab111297bf5d963f75dee06597d69f6500ef08678648ace96f0f0fb1aafb",
+  "cloud_requested": false,
+  "rig_requested": false,
+  "highres_requested": false
+}

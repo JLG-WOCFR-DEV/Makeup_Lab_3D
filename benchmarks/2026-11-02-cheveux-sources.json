@@ -1,0 +1,11 @@
+{
+  "model": "hair-shading-v3",
+  "files": {
+    "apps/web-studio/src/hair-appearance.ts": "1154b82eb7629ea628a6173fd12a5aca2175bcd53dc6f161d8d02296e4c30b00",
+    "apps/web-studio/src/hair-shading.ts": "d2b2235bc0a4d9f472195dcb2b2024ef1aa47aaf108b746a3041cecd5f66ffaa",
+    "apps/web-studio/src/avatar-hair.ts": "8fad6b9d5aa801a81b7010df2c23bbff4080b00b7f92319fe16a24c5488ad3b2",
+    "apps/web-studio/src/hair-scalp.ts": "97d9d2fa4f0d23276eab6cdc0ab26016ed3a3ae7eda0f52243fb56b12c87e53c",
+    "apps/web-studio/src/hair-scalp-map.ts": "3262804a51a92d4a6bffc80db8cdab6b7bb6a1c3450c3cfca83588e27f605d17",
+    "apps/web-studio/src/hair-scalp-worker.ts": "d6a0132e376b18b57a92b2e84dcd7a9a7f303dacdf30a21bec0e47699e413558"
+  }
+}

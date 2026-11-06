@@ -29,7 +29,7 @@ export const SKIN_SHADING = {
 } as const;
 
 /** Makeup seen by the skin, per fragment: pores filled by creams/gloss, powder coverage, total pigment coverage. */
-export interface MakeupSkinInfluence { poreFill: THREE.Node<'float'>; powder: THREE.Node<'float'>; cover: THREE.Node<'float'> }
+export interface MakeupSkinInfluence { poreFill: THREE.Node<'float'>; powder: THREE.Node<'float'>; cover: THREE.Node<'float'>; fuzz?: THREE.Node<'vec4'> }
 
 const v3 = (values: readonly number[]) => vec3(values[0]!, values[1]!, values[2]!);
 /** TSL helpers return loosely typed operator nodes; the shader graph below is in vec3 or float. */
@@ -114,6 +114,11 @@ export function applySkinShading(material: SkinNodeMaterial, normalTexture: THRE
   const { color, roughness: fuzzRoughness, powderBoost, fill } = SKIN_SHADING.fuzz;
   material.sheenNode = v3(color).mul(fuzzMask).mul(powder.mul(powderBoost).add(1)).mul(float(1).sub(poreFill.mul(fill))).mul(enabled);
   material.sheenRoughnessNode = float(fuzzRoughness);
+  // fiber-coating-v1 : dépôt distinct sur le duvet simulé (SRMF A). Le diffuse de peau reste intact.
+  if (makeup?.fuzz) {
+    material.sheenNode = asVec3(material.sheenNode).mul(float(1).sub(makeup.fuzz.a)).add(makeup.fuzz.rgb.mul(fuzzMask).mul(enabled));
+    material.sheenRoughnessNode = mix(float(fuzzRoughness), float(.85), makeup.fuzz.a);
+  }
 
   // Thin, curved parts (ears, nostrils) transmit back light: curvature in world units per screen step.
   const curvature = fwidth(normalWorldGeometry).length().div(fwidth(positionWorld).length().max(1e-6));

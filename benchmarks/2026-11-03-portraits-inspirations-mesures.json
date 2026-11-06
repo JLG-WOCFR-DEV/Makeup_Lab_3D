@@ -1,0 +1,53 @@
+{
+  "gpu": {
+    "passed": true,
+    "portraits": [
+      "sydney-2026",
+      "scarlett-2010"
+    ],
+    "base": "vivian",
+    "backend": "WebGPU",
+    "painting": "WebGPU compute",
+    "fieldsUnchanged": true,
+    "shapeHistory": true,
+    "archiveRoundtrip": true,
+    "lastSelectionWins": true,
+    "manualChoicesSurviveShapeAndImport": true,
+    "reapplyKeepsShape": true,
+    "errors": []
+  },
+  "gpu-cpu": {
+    "passed": true,
+    "portraits": [
+      "sydney-2026",
+      "scarlett-2010"
+    ],
+    "base": "vivian",
+    "backend": "WebGPU",
+    "painting": "CPU reference",
+    "fieldsUnchanged": true,
+    "shapeHistory": true,
+    "archiveRoundtrip": true,
+    "lastSelectionWins": true,
+    "manualChoicesSurviveShapeAndImport": true,
+    "reapplyKeepsShape": true,
+    "errors": []
+  },
+  "webgl": {
+    "passed": true,
+    "portraits": [
+      "sydney-2026",
+      "scarlett-2010"
+    ],
+    "base": "vivian",
+    "backend": "WebGL2",
+    "painting": "CPU reference",
+    "fieldsUnchanged": true,
+    "shapeHistory": true,
+    "archiveRoundtrip": true,
+    "lastSelectionWins": true,
+    "manualChoicesSurviveShapeAndImport": true,
+    "reapplyKeepsShape": true,
+    "errors": []
+  }
+}

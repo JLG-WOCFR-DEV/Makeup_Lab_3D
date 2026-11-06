@@ -1,0 +1,1516 @@
+{
+  "audit": {
+    "passed": true,
+    "audit": true,
+    "checkedAt": "2026-11-02T20:08:39.154Z",
+    "model": "eye-color-v2",
+    "paletteBefore": [
+      {
+        "id": "blue",
+        "label": "Bleu",
+        "srgb": "#4c6576"
+      },
+      {
+        "id": "grey",
+        "label": "Gris",
+        "srgb": "#8b969e"
+      },
+      {
+        "id": "green",
+        "label": "Vert",
+        "srgb": "#6f8c5c"
+      },
+      {
+        "id": "hazel",
+        "label": "Noisette",
+        "srgb": "#8c6c3e"
+      },
+      {
+        "id": "brown",
+        "label": "Marron",
+        "srgb": "#5c3b22"
+      },
+      {
+        "id": "native",
+        "label": "Texture Epic",
+        "srgb": null
+      }
+    ],
+    "paletteAfter": [
+      {
+        "id": "blue",
+        "label": "Bleu",
+        "srgb": "#4c6576"
+      },
+      {
+        "id": "grey",
+        "label": "Gris",
+        "srgb": "#8b969e"
+      },
+      {
+        "id": "green",
+        "label": "Vert",
+        "srgb": "#6f8c5c"
+      },
+      {
+        "id": "hazel",
+        "label": "Noisette",
+        "srgb": "#8c6c3e"
+      },
+      {
+        "id": "brown",
+        "label": "Marron",
+        "srgb": "#5c3b22"
+      },
+      {
+        "id": "native",
+        "label": "Texture Epic",
+        "srgb": null
+      }
+    ],
+    "backend": "WebGPU",
+    "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36",
+    "comparisons": [
+      {
+        "lighting": "evening",
+        "color": "blue",
+        "changed": false,
+        "old": [],
+        "current": [
+          0.0457838647590845,
+          0.013232034043832388
+        ],
+        "ratio": [
+          1,
+          1
+        ]
+      },
+      {
+        "lighting": "evening",
+        "color": "grey",
+        "changed": false,
+        "old": [],
+        "current": [
+          0.1290722688933863,
+          0.05345572093741216
+        ],
+        "ratio": [
+          1,
+          1
+        ]
+      },
+      {
+        "lighting": "evening",
+        "color": "green",
+        "changed": false,
+        "old": [],
+        "current": [
+          0.10791721078813664,
+          0.050117288412395135
+        ],
+        "ratio": [
+          1,
+          1
+        ]
+      },
+      {
+        "lighting": "evening",
+        "color": "hazel",
+        "changed": false,
+        "old": [],
+        "current": [
+          0.0923943012481495,
+          0.04284727985256041
+        ],
+        "ratio": [
+          1,
+          1
+        ]
+      },
+      {
+        "lighting": "evening",
+        "color": "brown",
+        "changed": false,
+        "old": [],
+        "current": [
+          0.04179561591848687,
+          0.014720631039734033
+        ],
+        "ratio": [
+          1,
+          1
+        ]
+      },
+      {
+        "lighting": "evening",
+        "color": "native",
+        "changed": false,
+        "old": [],
+        "current": [
+          0.06608906259374464,
+          0.028566879910054906
+        ],
+        "ratio": [
+          1,
+          1
+        ]
+      },
+      {
+        "lighting": "rembrandt",
+        "color": "blue",
+        "changed": false,
+        "old": [],
+        "current": [
+          0.03709349522538183,
+          0.03173087665654541
+        ],
+        "ratio": [
+          1,
+          1
+        ]
+      },
+      {
+        "lighting": "rembrandt",
+        "color": "grey",
+        "changed": false,
+        "old": [],
+        "current": [
+          0.12663694480967377,
+          0.10496728597398863
+        ],
+        "ratio": [
+          1,
+          1
+        ]
+      },
+      {
+        "lighting": "rembrandt",
+        "color": "green",
+        "changed": false,
+        "old": [],
+        "current": [
+          0.09192215898713034,
+          0.07828206481750134
+        ],
+        "ratio": [
+          1,
+          1
+        ]
+      },
+      {
+        "lighting": "rembrandt",
+        "color": "hazel",
+        "changed": false,
+        "old": [],
+        "current": [
+          0.0726417508359558,
+          0.061360103485396895
+        ],
+        "ratio": [
+          1,
+          1
+        ]
+      },
+      {
+        "lighting": "rembrandt",
+        "color": "brown",
+        "changed": false,
+        "old": [],
+        "current": [
+          0.023341702164517565,
+          0.01960361728094172
+        ],
+        "ratio": [
+          1,
+          1
+        ]
+      },
+      {
+        "lighting": "rembrandt",
+        "color": "native",
+        "changed": false,
+        "old": [],
+        "current": [
+          0.04884425233455204,
+          0.04122605373473005
+        ],
+        "ratio": [
+          1,
+          1
+        ]
+      },
+      {
+        "lighting": "ringlight",
+        "color": "blue",
+        "changed": false,
+        "old": [],
+        "current": [
+          0.10318666664128137,
+          0.06821002914081932
+        ],
+        "ratio": [
+          1,
+          1
+        ]
+      },
+      {
+        "lighting": "ringlight",
+        "color": "grey",
+        "changed": false,
+        "old": [],
+        "current": [
+          0.30615566402559385,
+          0.20520552522656996
+        ],
+        "ratio": [
+          1,
+          1
+        ]
+      },
+      {
+        "lighting": "ringlight",
+        "color": "green",
+        "changed": false,
+        "old": [],
+        "current": [
+          0.22751318675281,
+          0.15328100489260155
+        ],
+        "ratio": [
+          1,
+          1
+        ]
+      },
+      {
+        "lighting": "ringlight",
+        "color": "hazel",
+        "changed": false,
+        "old": [],
+        "current": [
+          0.15993577990634933,
+          0.10995692417658813
+        ],
+        "ratio": [
+          1,
+          1
+        ]
+      },
+      {
+        "lighting": "ringlight",
+        "color": "brown",
+        "changed": false,
+        "old": [],
+        "current": [
+          0.04925071211420433,
+          0.034223035822677134
+        ],
+        "ratio": [
+          1,
+          1
+        ]
+      },
+      {
+        "lighting": "ringlight",
+        "color": "native",
+        "changed": false,
+        "old": [],
+        "current": [
+          0.10197022201235287,
+          0.07103235594330673
+        ],
+        "ratio": [
+          1,
+          1
+        ]
+      },
+      {
+        "lighting": "softbox",
+        "color": "blue",
+        "changed": false,
+        "old": [],
+        "current": [
+          0.11871301194291947,
+          0.06138828156375414
+        ],
+        "ratio": [
+          1,
+          1
+        ]
+      },
+      {
+        "lighting": "softbox",
+        "color": "grey",
+        "changed": false,
+        "old": [],
+        "current": [
+          0.2899330924760443,
+          0.18618062894451662
+        ],
+        "ratio": [
+          1,
+          1
+        ]
+      },
+      {
+        "lighting": "softbox",
+        "color": "green",
+        "changed": false,
+        "old": [],
+        "current": [
+          0.223510945076866,
+          0.13943733529710112
+        ],
+        "ratio": [
+          1,
+          1
+        ]
+      },
+      {
+        "lighting": "softbox",
+        "color": "hazel",
+        "changed": false,
+        "old": [],
+        "current": [
+          0.16393756979726562,
+          0.10062876498446295
+        ],
+        "ratio": [
+          1,
+          1
+        ]
+      },
+      {
+        "lighting": "softbox",
+        "color": "brown",
+        "changed": false,
+        "old": [],
+        "current": [
+          0.059534496710242045,
+          0.03164307925971203
+        ],
+        "ratio": [
+          1,
+          1
+        ]
+      },
+      {
+        "lighting": "softbox",
+        "color": "native",
+        "changed": false,
+        "old": [],
+        "current": [
+          0.10510206260038835,
+          0.06548947341467135
+        ],
+        "ratio": [
+          1,
+          1
+        ]
+      }
+    ],
+    "dark": [
+      {
+        "color": "blue",
+        "luminance": [
+          0,
+          0
+        ]
+      },
+      {
+        "color": "grey",
+        "luminance": [
+          0,
+          0
+        ]
+      },
+      {
+        "color": "green",
+        "luminance": [
+          0,
+          0
+        ]
+      },
+      {
+        "color": "hazel",
+        "luminance": [
+          0,
+          0
+        ]
+      },
+      {
+        "color": "brown",
+        "luminance": [
+          0,
+          0
+        ]
+      },
+      {
+        "color": "native",
+        "luminance": [
+          0,
+          0
+        ]
+      }
+    ],
+    "unchangedLook": true,
+    "errors": []
+  },
+  "results": [
+    {
+      "passed": true,
+      "audit": false,
+      "checkedAt": "2026-11-02T20:10:21.838Z",
+      "model": "eye-color-v3",
+      "paletteBefore": [
+        {
+          "id": "blue",
+          "label": "Bleu",
+          "srgb": "#4c6576"
+        },
+        {
+          "id": "grey",
+          "label": "Gris",
+          "srgb": "#8b969e"
+        },
+        {
+          "id": "green",
+          "label": "Vert",
+          "srgb": "#6f8c5c"
+        },
+        {
+          "id": "hazel",
+          "label": "Noisette",
+          "srgb": "#8c6c3e"
+        },
+        {
+          "id": "brown",
+          "label": "Marron",
+          "srgb": "#5c3b22"
+        },
+        {
+          "id": "native",
+          "label": "Texture Epic",
+          "srgb": null
+        }
+      ],
+      "paletteAfter": [
+        {
+          "id": "blue",
+          "label": "Bleu",
+          "srgb": "#4c6576"
+        },
+        {
+          "id": "grey",
+          "label": "Gris",
+          "srgb": "#60686d"
+        },
+        {
+          "id": "green",
+          "label": "Vert",
+          "srgb": "#55634b"
+        },
+        {
+          "id": "hazel",
+          "label": "Noisette",
+          "srgb": "#705b3f"
+        },
+        {
+          "id": "brown",
+          "label": "Marron",
+          "srgb": "#5c3b22"
+        },
+        {
+          "id": "native",
+          "label": "Texture Epic",
+          "srgb": null
+        }
+      ],
+      "backend": "WebGPU",
+      "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36",
+      "comparisons": [
+        {
+          "lighting": "evening",
+          "color": "blue",
+          "changed": false,
+          "old": [
+            0.0457838647590845,
+            0.013232034043832388
+          ],
+          "current": [
+            0.0457838647590845,
+            0.013232034043832388
+          ],
+          "ratio": [
+            1,
+            1
+          ]
+        },
+        {
+          "lighting": "evening",
+          "color": "grey",
+          "changed": true,
+          "old": [
+            0.1290722688933863,
+            0.05345572093741216
+          ],
+          "current": [
+            0.05410147164419727,
+            0.01797521958322673
+          ],
+          "ratio": [
+            0.4191564315715647,
+            0.3362637201034619
+          ]
+        },
+        {
+          "lighting": "evening",
+          "color": "green",
+          "changed": true,
+          "old": [
+            0.10791721078813664,
+            0.050117288412395135
+          ],
+          "current": [
+            0.05673086347406712,
+            0.02212772542680067
+          ],
+          "ratio": [
+            0.5256887484373675,
+            0.44151880773597446
+          ]
+        },
+        {
+          "lighting": "evening",
+          "color": "hazel",
+          "changed": true,
+          "old": [
+            0.0923943012481495,
+            0.04284727985256041
+          ],
+          "current": [
+            0.06302629414873823,
+            0.026101333448290073
+          ],
+          "ratio": [
+            0.6821448216753577,
+            0.6091713065124796
+          ]
+        },
+        {
+          "lighting": "evening",
+          "color": "brown",
+          "changed": false,
+          "old": [
+            0.04179561591848687,
+            0.014720631039734033
+          ],
+          "current": [
+            0.04179561591848687,
+            0.014720631039734033
+          ],
+          "ratio": [
+            1,
+            1
+          ]
+        },
+        {
+          "lighting": "evening",
+          "color": "native",
+          "changed": false,
+          "old": [
+            0.06608906259374464,
+            0.028566879910054906
+          ],
+          "current": [
+            0.06608906259374464,
+            0.028566879910054906
+          ],
+          "ratio": [
+            1,
+            1
+          ]
+        },
+        {
+          "lighting": "rembrandt",
+          "color": "blue",
+          "changed": false,
+          "old": [
+            0.03709349522538183,
+            0.03173087665654541
+          ],
+          "current": [
+            0.03709349522538183,
+            0.03173087665654541
+          ],
+          "ratio": [
+            1,
+            1
+          ]
+        },
+        {
+          "lighting": "rembrandt",
+          "color": "grey",
+          "changed": true,
+          "old": [
+            0.12663694480967377,
+            0.10496728597398863
+          ],
+          "current": [
+            0.03696115879069306,
+            0.03228887245297245
+          ],
+          "ratio": [
+            0.29186710755098383,
+            0.30760891027490006
+          ]
+        },
+        {
+          "lighting": "rembrandt",
+          "color": "green",
+          "changed": true,
+          "old": [
+            0.09192215898713034,
+            0.07828206481750134
+          ],
+          "current": [
+            0.03545897985063565,
+            0.030244022065376117
+          ],
+          "ratio": [
+            0.38575007638365105,
+            0.38634675945101704
+          ]
+        },
+        {
+          "lighting": "rembrandt",
+          "color": "hazel",
+          "changed": true,
+          "old": [
+            0.0726417508359558,
+            0.061360103485396895
+          ],
+          "current": [
+            0.0418753847183248,
+            0.035479145633120816
+          ],
+          "ratio": [
+            0.5764644193790214,
+            0.578211958875925
+          ]
+        },
+        {
+          "lighting": "rembrandt",
+          "color": "brown",
+          "changed": false,
+          "old": [
+            0.023341702164517565,
+            0.01960361728094172
+          ],
+          "current": [
+            0.023341702164517565,
+            0.01960361728094172
+          ],
+          "ratio": [
+            1,
+            1
+          ]
+        },
+        {
+          "lighting": "rembrandt",
+          "color": "native",
+          "changed": false,
+          "old": [
+            0.04884425233455204,
+            0.04122605373473005
+          ],
+          "current": [
+            0.04884425233455204,
+            0.04122605373473005
+          ],
+          "ratio": [
+            1,
+            1
+          ]
+        },
+        {
+          "lighting": "ringlight",
+          "color": "blue",
+          "changed": false,
+          "old": [
+            0.10318666664128137,
+            0.06821002914081932
+          ],
+          "current": [
+            0.10318666664128137,
+            0.06821002914081932
+          ],
+          "ratio": [
+            1,
+            1
+          ]
+        },
+        {
+          "lighting": "ringlight",
+          "color": "grey",
+          "changed": true,
+          "old": [
+            0.30615566402559385,
+            0.20520552522656996
+          ],
+          "current": [
+            0.11882448359149145,
+            0.07709288723858033
+          ],
+          "ratio": [
+            0.3881178679795975,
+            0.37568621582416517
+          ]
+        },
+        {
+          "lighting": "ringlight",
+          "color": "green",
+          "changed": true,
+          "old": [
+            0.22751318675281,
+            0.15328100489260155
+          ],
+          "current": [
+            0.09466633136337059,
+            0.06292215222751317
+          ],
+          "ratio": [
+            0.41609162402627803,
+            0.4105019553570936
+          ]
+        },
+        {
+          "lighting": "ringlight",
+          "color": "hazel",
+          "changed": true,
+          "old": [
+            0.15993577990634933,
+            0.10995692417658813
+          ],
+          "current": [
+            0.09712813826044434,
+            0.06609886395107102
+          ],
+          "ratio": [
+            0.6072946173602798,
+            0.601134166366075
+          ]
+        },
+        {
+          "lighting": "ringlight",
+          "color": "brown",
+          "changed": false,
+          "old": [
+            0.04925071211420433,
+            0.034223035822677134
+          ],
+          "current": [
+            0.04925071211420433,
+            0.034223035822677134
+          ],
+          "ratio": [
+            1,
+            1
+          ]
+        },
+        {
+          "lighting": "ringlight",
+          "color": "native",
+          "changed": false,
+          "old": [
+            0.10197022201235287,
+            0.07103235594330673
+          ],
+          "current": [
+            0.10197022201235287,
+            0.07103235594330673
+          ],
+          "ratio": [
+            1,
+            1
+          ]
+        },
+        {
+          "lighting": "softbox",
+          "color": "blue",
+          "changed": false,
+          "old": [
+            0.11871301194291947,
+            0.06138828156375414
+          ],
+          "current": [
+            0.11871301194291947,
+            0.06138828156375414
+          ],
+          "ratio": [
+            1,
+            1
+          ]
+        },
+        {
+          "lighting": "softbox",
+          "color": "grey",
+          "changed": true,
+          "old": [
+            0.2899330924760443,
+            0.18618062894451662
+          ],
+          "current": [
+            0.1323177043934848,
+            0.06933931298305156
+          ],
+          "ratio": [
+            0.45637323860993045,
+            0.3724303294931679
+          ]
+        },
+        {
+          "lighting": "softbox",
+          "color": "green",
+          "changed": true,
+          "old": [
+            0.223510945076866,
+            0.13943733529710112
+          ],
+          "current": [
+            0.1115716334879541,
+            0.0566283586013879
+          ],
+          "ratio": [
+            0.4991774941919928,
+            0.4061204876063434
+          ]
+        },
+        {
+          "lighting": "softbox",
+          "color": "hazel",
+          "changed": true,
+          "old": [
+            0.16393756979726562,
+            0.10062876498446295
+          ],
+          "current": [
+            0.11158079171278365,
+            0.060519453662109236
+          ],
+          "ratio": [
+            0.6806297778524514,
+            0.6014130618760294
+          ]
+        },
+        {
+          "lighting": "softbox",
+          "color": "brown",
+          "changed": false,
+          "old": [
+            0.059534496710242045,
+            0.03164307925971203
+          ],
+          "current": [
+            0.059534496710242045,
+            0.03164307925971203
+          ],
+          "ratio": [
+            1,
+            1
+          ]
+        },
+        {
+          "lighting": "softbox",
+          "color": "native",
+          "changed": false,
+          "old": [
+            0.10510206260038835,
+            0.06548947341467135
+          ],
+          "current": [
+            0.10510206260038835,
+            0.06548947341467135
+          ],
+          "ratio": [
+            1,
+            1
+          ]
+        }
+      ],
+      "dark": [
+        {
+          "color": "blue",
+          "luminance": [
+            0,
+            0
+          ]
+        },
+        {
+          "color": "grey",
+          "luminance": [
+            0,
+            0
+          ]
+        },
+        {
+          "color": "green",
+          "luminance": [
+            0,
+            0
+          ]
+        },
+        {
+          "color": "hazel",
+          "luminance": [
+            0,
+            0
+          ]
+        },
+        {
+          "color": "brown",
+          "luminance": [
+            0,
+            0
+          ]
+        },
+        {
+          "color": "native",
+          "luminance": [
+            0,
+            0
+          ]
+        }
+      ],
+      "unchangedLook": true,
+      "errors": []
+    },
+    {
+      "passed": true,
+      "audit": false,
+      "checkedAt": "2026-11-02T20:13:30.975Z",
+      "model": "eye-color-v3",
+      "paletteBefore": [
+        {
+          "id": "blue",
+          "label": "Bleu",
+          "srgb": "#4c6576"
+        },
+        {
+          "id": "grey",
+          "label": "Gris",
+          "srgb": "#8b969e"
+        },
+        {
+          "id": "green",
+          "label": "Vert",
+          "srgb": "#6f8c5c"
+        },
+        {
+          "id": "hazel",
+          "label": "Noisette",
+          "srgb": "#8c6c3e"
+        },
+        {
+          "id": "brown",
+          "label": "Marron",
+          "srgb": "#5c3b22"
+        },
+        {
+          "id": "native",
+          "label": "Texture Epic",
+          "srgb": null
+        }
+      ],
+      "paletteAfter": [
+        {
+          "id": "blue",
+          "label": "Bleu",
+          "srgb": "#4c6576"
+        },
+        {
+          "id": "grey",
+          "label": "Gris",
+          "srgb": "#60686d"
+        },
+        {
+          "id": "green",
+          "label": "Vert",
+          "srgb": "#55634b"
+        },
+        {
+          "id": "hazel",
+          "label": "Noisette",
+          "srgb": "#705b3f"
+        },
+        {
+          "id": "brown",
+          "label": "Marron",
+          "srgb": "#5c3b22"
+        },
+        {
+          "id": "native",
+          "label": "Texture Epic",
+          "srgb": null
+        }
+      ],
+      "backend": "WebGL2",
+      "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36",
+      "comparisons": [
+        {
+          "lighting": "evening",
+          "color": "blue",
+          "changed": false,
+          "old": [
+            0.045754431613258886,
+            0.013303169159213394
+          ],
+          "current": [
+            0.045754431613258886,
+            0.013303169159213394
+          ],
+          "ratio": [
+            1,
+            1
+          ]
+        },
+        {
+          "lighting": "evening",
+          "color": "grey",
+          "changed": true,
+          "old": [
+            0.12906148464781778,
+            0.053555953788522376
+          ],
+          "current": [
+            0.05409865393280544,
+            0.018017281930986992
+          ],
+          "ratio": [
+            0.4191696235358638,
+            0.3364197751408228
+          ]
+        },
+        {
+          "lighting": "evening",
+          "color": "green",
+          "changed": true,
+          "old": [
+            0.10793224718896083,
+            0.05017975005500005
+          ],
+          "current": [
+            0.05663998622482201,
+            0.022118543915295778
+          ],
+          "ratio": [
+            0.5247735287643958,
+            0.44078625124781434
+          ]
+        },
+        {
+          "lighting": "evening",
+          "color": "hazel",
+          "changed": true,
+          "old": [
+            0.09236849903690704,
+            0.042924281779413785
+          ],
+          "current": [
+            0.06299020492597643,
+            0.026152812168530354
+          ],
+          "ratio": [
+            0.681944662766555,
+            0.6092778046451339
+          ]
+        },
+        {
+          "lighting": "evening",
+          "color": "brown",
+          "changed": false,
+          "old": [
+            0.04172270897615643,
+            0.014731813129569903
+          ],
+          "current": [
+            0.04172270897615643,
+            0.014731813129569903
+          ],
+          "ratio": [
+            1,
+            1
+          ]
+        },
+        {
+          "lighting": "evening",
+          "color": "native",
+          "changed": false,
+          "old": [
+            0.06608818600781614,
+            0.028610400915779235
+          ],
+          "current": [
+            0.06608818600781614,
+            0.028610400915779235
+          ],
+          "ratio": [
+            1,
+            1
+          ]
+        },
+        {
+          "lighting": "rembrandt",
+          "color": "blue",
+          "changed": false,
+          "old": [
+            0.037088568851958936,
+            0.03178360830522762
+          ],
+          "current": [
+            0.037088568851958936,
+            0.03178360830522762
+          ],
+          "ratio": [
+            1,
+            1
+          ]
+        },
+        {
+          "lighting": "rembrandt",
+          "color": "grey",
+          "changed": true,
+          "old": [
+            0.12662934057475683,
+            0.10517573220704374
+          ],
+          "current": [
+            0.036923460310129365,
+            0.032349684028817355
+          ],
+          "ratio": [
+            0.29158692718873674,
+            0.3075774548936381
+          ]
+        },
+        {
+          "lighting": "rembrandt",
+          "color": "green",
+          "changed": true,
+          "old": [
+            0.09192215898713034,
+            0.0785029662451399
+          ],
+          "current": [
+            0.03545752539071563,
+            0.03033898115138229
+          ],
+          "ratio": [
+            0.38573425364911085,
+            0.38646923297959546
+          ]
+        },
+        {
+          "lighting": "rembrandt",
+          "color": "hazel",
+          "changed": true,
+          "old": [
+            0.0726417508359558,
+            0.06143024026922391
+          ],
+          "current": [
+            0.0418753847183248,
+            0.03552122067999385
+          ],
+          "ratio": [
+            0.5764644193790214,
+            0.578236720617056
+          ]
+        },
+        {
+          "lighting": "rembrandt",
+          "color": "brown",
+          "changed": false,
+          "old": [
+            0.023328650720614012,
+            0.019616430579958363
+          ],
+          "current": [
+            0.023328650720614012,
+            0.019616430579958363
+          ],
+          "ratio": [
+            1,
+            1
+          ]
+        },
+        {
+          "lighting": "rembrandt",
+          "color": "native",
+          "changed": false,
+          "old": [
+            0.04884425233455204,
+            0.04128651016492783
+          ],
+          "current": [
+            0.04884425233455204,
+            0.04128651016492783
+          ],
+          "ratio": [
+            1,
+            1
+          ]
+        },
+        {
+          "lighting": "ringlight",
+          "color": "blue",
+          "changed": false,
+          "old": [
+            0.10328764167662807,
+            0.06831796661714473
+          ],
+          "current": [
+            0.10328764167662807,
+            0.06831796661714473
+          ],
+          "ratio": [
+            1,
+            1
+          ]
+        },
+        {
+          "lighting": "ringlight",
+          "color": "grey",
+          "changed": true,
+          "old": [
+            0.3062906154099747,
+            0.20556678145599847
+          ],
+          "current": [
+            0.11887737614220706,
+            0.07744989631182919
+          ],
+          "ratio": [
+            0.38811955104497037,
+            0.37676270340598456
+          ]
+        },
+        {
+          "lighting": "ringlight",
+          "color": "green",
+          "changed": true,
+          "old": [
+            0.2276875741186766,
+            0.15357432312545602
+          ],
+          "current": [
+            0.09468158115320452,
+            0.0630977678684201
+          ],
+          "ratio": [
+            0.4158399136171307,
+            0.4108614420971601
+          ]
+        },
+        {
+          "lighting": "ringlight",
+          "color": "hazel",
+          "changed": true,
+          "old": [
+            0.16005341480910545,
+            0.11013542478092049
+          ],
+          "current": [
+            0.09732027008944559,
+            0.06627701160028542
+          ],
+          "ratio": [
+            0.6080486955277947,
+            0.6017774184112198
+          ]
+        },
+        {
+          "lighting": "ringlight",
+          "color": "brown",
+          "changed": false,
+          "old": [
+            0.04925071211420433,
+            0.03431641742412227
+          ],
+          "current": [
+            0.04925071211420433,
+            0.03431641742412227
+          ],
+          "ratio": [
+            1,
+            1
+          ]
+        },
+        {
+          "lighting": "ringlight",
+          "color": "native",
+          "changed": false,
+          "old": [
+            0.10202984761629517,
+            0.0712821722654655
+          ],
+          "current": [
+            0.10202984761629517,
+            0.0712821722654655
+          ],
+          "ratio": [
+            1,
+            1
+          ]
+        },
+        {
+          "lighting": "softbox",
+          "color": "blue",
+          "changed": false,
+          "old": [
+            0.11862074304035308,
+            0.06153169664117322
+          ],
+          "current": [
+            0.11862074304035308,
+            0.06153169664117322
+          ],
+          "ratio": [
+            1,
+            1
+          ]
+        },
+        {
+          "lighting": "softbox",
+          "color": "grey",
+          "changed": true,
+          "old": [
+            0.28989818400443335,
+            0.1863193448236281
+          ],
+          "current": [
+            0.13224697476352731,
+            0.06946235988702973
+          ],
+          "ratio": [
+            0.45618421245958857,
+            0.37281346149420796
+          ]
+        },
+        {
+          "lighting": "softbox",
+          "color": "green",
+          "changed": true,
+          "old": [
+            0.22347826591287326,
+            0.13966153863614575
+          ],
+          "current": [
+            0.11149223269109401,
+            0.05671250639909615
+          ],
+          "ratio": [
+            0.49889519339013094,
+            0.4060710411249787
+          ]
+        },
+        {
+          "lighting": "softbox",
+          "color": "hazel",
+          "changed": true,
+          "old": [
+            0.16393369449495374,
+            0.10074249419110404
+          ],
+          "current": [
+            0.1114321022843946,
+            0.06061289550858961
+          ],
+          "ratio": [
+            0.6797388580041106,
+            0.6016616522677077
+          ]
+        },
+        {
+          "lighting": "softbox",
+          "color": "brown",
+          "changed": false,
+          "old": [
+            0.059513230705192974,
+            0.03168945419371621
+          ],
+          "current": [
+            0.059513230705192974,
+            0.03168945419371621
+          ],
+          "ratio": [
+            1,
+            1
+          ]
+        },
+        {
+          "lighting": "softbox",
+          "color": "native",
+          "changed": false,
+          "old": [
+            0.10509978749480213,
+            0.0654840727558305
+          ],
+          "current": [
+            0.10509978749480213,
+            0.0654840727558305
+          ],
+          "ratio": [
+            1,
+            1
+          ]
+        }
+      ],
+      "dark": [
+        {
+          "color": "blue",
+          "luminance": [
+            0,
+            0
+          ]
+        },
+        {
+          "color": "grey",
+          "luminance": [
+            0,
+            0
+          ]
+        },
+        {
+          "color": "green",
+          "luminance": [
+            0,
+            0
+          ]
+        },
+        {
+          "color": "hazel",
+          "luminance": [
+            0,
+            0
+          ]
+        },
+        {
+          "color": "brown",
+          "luminance": [
+            0,
+            0
+          ]
+        },
+        {
+          "color": "native",
+          "luminance": [
+            0,
+            0
+          ]
+        }
+      ],
+      "unchangedLook": true,
+      "errors": []
+    }
+  ]
+}

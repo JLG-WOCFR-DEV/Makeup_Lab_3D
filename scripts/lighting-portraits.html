@@ -1,0 +1,8 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><title>Portraits du guide des éclairages</title>
+<style>body{font:15px system-ui;margin:20px;background:#e7e7e3;color:#292b26}#stage{width:512px;height:640px;pointer-events:none}#atlas{display:none}#portraits{display:flex;flex-wrap:wrap;gap:12px}figure{margin:0;width:256px}img{width:100%}pre{white-space:pre-wrap}</style>
+<h1>Portraits de référence des éclairages</h1><p>Rendu isolé, sans lecture ni écriture de l’étude enregistrée.</p><p id="status">Initialisation…</p>
+<div id="stage"></div><canvas id="atlas" width="1024" height="1024"></canvas><div id="portraits"></div><pre id="report"></pre>
+<script>window.requestAnimationFrame=cb=>setTimeout(()=>cb(performance.now()),16);window.cancelAnimationFrame=id=>clearTimeout(id)</script>
+<script type="module">
+try{const {run}=await import('./lighting-portraits.ts');const report=await run(document.getElementById('stage'),document.getElementById('atlas'),document.getElementById('status'),(label,data)=>{const figure=document.createElement('figure'),image=document.createElement('img'),caption=document.createElement('figcaption');image.src=data;image.alt=label;caption.textContent=label;figure.append(caption,image);document.getElementById('portraits').append(figure)});document.getElementById('report').textContent=JSON.stringify(report,null,2);document.getElementById('status').textContent=report.passed?'Portraits terminés.':'Échec de la vérification.'}catch(error){document.getElementById('status').textContent='Échec : '+error.message;document.getElementById('report').textContent=error.stack}
+</script></html>

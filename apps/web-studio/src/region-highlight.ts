@@ -1,3 +1,5 @@
+import { subzoneCells } from '../../../packages/paint-engine/src/contact';
+import { faceTarget } from '../../../packages/domain/src/face-subzones';
 import type { FaceRegion } from '../../../packages/domain/src';
 import { REGION_IDS } from '../../../packages/face-canonical/src/model';
 
@@ -7,10 +9,11 @@ import { REGION_IDS } from '../../../packages/face-canonical/src/model';
  * so the shader can draw a ring at the boundary (value ≈ 0.5) and a faint fill inside.
  * Display only: the painting mask and its hard boundary are unchanged.
  */
-export function allowedCoverage(mask: Uint8Array, size: number, regions: readonly FaceRegion[], radius = 5): Uint8Array {
+export function allowedCoverage(mask: Uint8Array, size: number, regions: readonly FaceRegion[], radius = 5, target = 'all'): Uint8Array {
   const codes = new Set(regions.map(region => REGION_IDS.indexOf(region) + 1).filter(code => code > 0));
+  const bits = faceTarget(target).bits, cells = bits ? subzoneCells({ resolution: size, x0: 0, y0: 0, width: size, height: size, mask }) : null;
   let field = new Float32Array(size * size);
-  for (let i = 0; i < field.length; i++) field[i] = codes.has(mask[i]!) ? 1 : 0;
+  for (let i = 0; i < field.length; i++) field[i] = codes.has(mask[i]!) && (!cells || (cells[i]! & bits)) ? 1 : 0;
   for (let pass = 0; pass < 2; pass++) field = boxBlur(boxBlur(field, size, radius, 1, size), size, radius, size, 1);
   return Uint8Array.from(field, v => Math.round(Math.min(1, Math.max(0, v)) * 255));
 }

@@ -1,0 +1,63 @@
+{
+  "date": "2026-11-04",
+  "initialThreeBackendQualification": {
+    "webgpu": {
+      "mascaraSkinAllowed": true,
+      "brushVisible": true,
+      "blushSkinAllowed": true,
+      "lipstick-carmin-free": "front refusé",
+      "gloss-clear-free": "front refusé",
+      "undoRedo": true,
+      "project": true,
+      "fieldError": 4.898756742477417e-07,
+      "backend": "WebGPU compute",
+      "errors": [],
+      "passed": true
+    },
+    "webgpu-cpu": {
+      "mascaraSkinAllowed": true,
+      "brushVisible": true,
+      "blushSkinAllowed": true,
+      "lipstick-carmin-free": "front refusé",
+      "gloss-clear-free": "front refusé",
+      "undoRedo": true,
+      "project": true,
+      "fieldError": 0,
+      "backend": "CPU reference",
+      "errors": [],
+      "passed": true
+    }
+  },
+  "finalWebGLQualification": {
+    "mascaraSkinAllowed": true,
+    "brushVisible": true,
+    "blushSkinAllowed": true,
+    "lipstick-carmin-free": "front refusé",
+    "gloss-clear-free": "front refusé",
+    "undoRedo": true,
+    "project": true,
+    "gelOnSkin": true,
+    "fieldError": 0,
+    "backend": "CPU reference",
+    "errors": [],
+    "passed": true
+  },
+  "finalWebGPURecheck": {
+    "status": "incomplete",
+    "detail": "Compilation/rejeu resté en attente dans le navigateur intégré, puis commandes CDP en timeout. Ne pas présenter cette réexécution comme réussie."
+  },
+  "unitTests": {
+    "skinApplication": 4,
+    "collectionModels": 2,
+    "neckMappingBuffer": 1,
+    "historyAndGrooming": 22
+  },
+  "typecheck": "passed",
+  "build": "passed",
+  "reactDoctor": {
+    "errors": 0,
+    "warnings": 1,
+    "warning": "Gestionnaire du dialogue natif préexistant."
+  },
+  "study": "Aucune sauvegarde ni remplacement de l’étude principale."
+}

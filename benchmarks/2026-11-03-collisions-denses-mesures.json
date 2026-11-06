@@ -1,0 +1,523 @@
+{
+  "model": "fiber-contact-dense-v1",
+  "date": "2026-11-03",
+  "comparison": {
+    "fixture": "14 brins croisés, couverture 0,95, rayon 40 µm",
+    "before": {
+      "penetrationMetres": 3.401957153199679e-07,
+      "report": {
+        "candidates": 8033,
+        "contacts": 2817,
+        "groups": 4,
+        "groupedFibers": 14,
+        "maxGroup": 4,
+        "maxCorrection": 0.0002521774800608369
+      }
+    },
+    "after": {
+      "penetrationMetres": 0,
+      "report": {
+        "candidates": 7676,
+        "contacts": 1629,
+        "groups": 4,
+        "groupedFibers": 14,
+        "maxGroup": 4,
+        "maxCorrection": 0.00025521183203879456,
+        "iterations": 8,
+        "remainingContacts": 0,
+        "maxPenetration": 0,
+        "converged": true
+      }
+    }
+  },
+  "targeted": {
+    "numTotalTests": 61,
+    "numPassedTests": 61,
+    "numFailedTests": 0,
+    "startTime": 1793745231098
+  },
+  "fullSuite": {
+    "numTotalTests": 1475,
+    "numPassedTests": 1430,
+    "numFailedTests": 45,
+    "startTime": 1793745311193,
+    "failures": [
+      {
+        "file": "anatomy.test.ts",
+        "count": 5,
+        "tests": [
+          "Recette anatomique : aoi forme extrême tous les réglages à ±1 : hors du globe, sans retournement",
+          "Recette anatomique : aoi forme extrême faceLength à ±1 : hors du globe, sans retournement",
+          "Recette anatomique : lani place chaque région sur la bonne partie du visage",
+          "Recette anatomique : lani forme extrême tous les réglages à ±1 : hors du globe, sans retournement",
+          "Recette anatomique : zuri place chaque région sur la bonne partie du visage"
+        ]
+      },
+      {
+        "file": "fiber-interactions-brows.test.ts",
+        "count": 1,
+        "tests": [
+          "lani : collisions des sourcils, racines fixes et UV inchangés"
+        ]
+      },
+      {
+        "file": "jewelry.test.ts",
+        "count": 39,
+        "tests": [
+          "Bijoux sur Neutre qualifie chaque type de chaque emplacement et libère les pièces remplacées",
+          "Bijoux sur Neutre règle taille et métal par bijou, sans toucher aux voisins ni déformer leurs maillages",
+          "Bijoux sur Neutre balance les pendantes sous une attache fixe, suit chaque forme et conserve le métal rigide",
+          "Bijoux sur Neutre le rayon traverse le trou de la créole mais rencontre son métal sans UV de maquillage",
+          "Bijoux sur Vivian qualifie chaque type de chaque emplacement et libère les pièces remplacées",
+          "Bijoux sur Vivian règle taille et métal par bijou, sans toucher aux voisins ni déformer leurs maillages",
+          "Bijoux sur Vivian balance les pendantes sous une attache fixe, suit chaque forme et conserve le métal rigide",
+          "Bijoux sur Vivian le rayon traverse le trou de la créole mais rencontre son métal sans UV de maquillage",
+          "Bijoux sur Aoi suit Épaisseur des lèvres aux deux extrêmes, sans étirer les bijoux ni dériver au retour",
+          "Bijoux sur Aoi suit Largeur de la tête entière aux deux extrêmes, sans étirer les bijoux ni dériver au retour",
+          "Bijoux sur Aoi suit Hauteur de la tête entière aux deux extrêmes, sans étirer les bijoux ni dériver au retour",
+          "Bijoux sur Aoi suit Profondeur du crâne aux deux extrêmes, sans étirer les bijoux ni dériver au retour",
+          "Bijoux sur Aoi suit Largeur des tempes aux deux extrêmes, sans étirer les bijoux ni dériver au retour",
+          "Bijoux sur Aoi suit Hauteur des pommettes aux deux extrêmes, sans étirer les bijoux ni dériver au retour",
+          "Bijoux sur Aoi suit Largeur du menton aux deux extrêmes, sans étirer les bijoux ni dériver au retour",
+          "Bijoux sur Aoi suit Hauteur du menton aux deux extrêmes, sans étirer les bijoux ni dériver au retour",
+          "Bijoux sur Aoi suit Projection du menton aux deux extrêmes, sans étirer les bijoux ni dériver au retour",
+          "Bijoux sur Aoi suit Projection du nez aux deux extrêmes, sans étirer les bijoux ni dériver au retour",
+          "Bijoux sur Aoi suit Inclinaison de la pointe aux deux extrêmes, sans étirer les bijoux ni dériver au retour",
+          "Bijoux sur Aoi qualifie chaque type de chaque emplacement et libère les pièces remplacées",
+          "Bijoux sur Aoi règle taille et métal par bijou, sans toucher aux voisins ni déformer leurs maillages",
+          "Bijoux sur Aoi balance les pendantes sous une attache fixe, suit chaque forme et conserve le métal rigide",
+          "Bijoux sur Aoi le rayon traverse le trou de la créole mais rencontre son métal sans UV de maquillage",
+          "Bijoux sur Lani qualifie chaque type de chaque emplacement et libère les pièces remplacées",
+          "Bijoux sur Lani règle taille et métal par bijou, sans toucher aux voisins ni déformer leurs maillages",
+          "Bijoux sur Lani balance les pendantes sous une attache fixe, suit chaque forme et conserve le métal rigide",
+          "Bijoux sur Lani le rayon traverse le trou de la créole mais rencontre son métal sans UV de maquillage",
+          "Bijoux sur Aera qualifie chaque type de chaque emplacement et libère les pièces remplacées",
+          "Bijoux sur Aera règle taille et métal par bijou, sans toucher aux voisins ni déformer leurs maillages",
+          "Bijoux sur Aera balance les pendantes sous une attache fixe, suit chaque forme et conserve le métal rigide",
+          "Bijoux sur Aera le rayon traverse le trou de la créole mais rencontre son métal sans UV de maquillage",
+          "Bijoux sur Ada qualifie chaque type de chaque emplacement et libère les pièces remplacées",
+          "Bijoux sur Ada règle taille et métal par bijou, sans toucher aux voisins ni déformer leurs maillages",
+          "Bijoux sur Ada balance les pendantes sous une attache fixe, suit chaque forme et conserve le métal rigide",
+          "Bijoux sur Ada le rayon traverse le trou de la créole mais rencontre son métal sans UV de maquillage",
+          "Bijoux sur Tuya qualifie chaque type de chaque emplacement et libère les pièces remplacées",
+          "Bijoux sur Tuya règle taille et métal par bijou, sans toucher aux voisins ni déformer leurs maillages",
+          "Bijoux sur Tuya balance les pendantes sous une attache fixe, suit chaque forme et conserve le métal rigide",
+          "Bijoux sur Tuya le rayon traverse le trou de la créole mais rencontre son métal sans UV de maquillage"
+        ]
+      }
+    ]
+  },
+  "denseAssets": {
+    "profiles": 9,
+    "styles": [
+      "natural",
+      "full",
+      "volume"
+    ],
+    "cases": 27,
+    "maximumThickness": 1.6,
+    "maximumDensity": 1.8,
+    "coverage": 0.95,
+    "dry": 0.8,
+    "renderedPenetrationUpperBoundMetres": 1e-07,
+    "relativeSegmentLengthErrorUpperBound": 1e-09,
+    "rootDisplacementMetres": 0
+  },
+  "browsers": {
+    "webgpu": {
+      "passed": true,
+      "dense": true,
+      "contactsSeparated": true,
+      "rootError": 0,
+      "geometryMoved": true,
+      "historyExact": true,
+      "projectExact": true,
+      "heldProjectExact": true,
+      "replayExact": true,
+      "beforeExact": true,
+      "afterExact": true,
+      "morphReturnExact": true,
+      "styleReturnExact": true,
+      "noDeposit": true,
+      "coatingRetains": true,
+      "combinedDeposit": true,
+      "coatingCpuGpuMaxError": 5.9184379335164294e-06,
+      "pointerCpuMs": {
+        "median": 56.59999996423721,
+        "p95": 126.5,
+        "samples": 62
+      },
+      "workerErrors": [],
+      "errors": [],
+      "bareContacts": {
+        "brows": {
+          "candidates": 1724642,
+          "contacts": 96124,
+          "groups": 0,
+          "groupedFibers": 0,
+          "maxGroup": 0,
+          "maxCorrection": 0.00022244130567707177,
+          "iterations": 12,
+          "remainingContacts": 0,
+          "maxPenetration": 0,
+          "converged": true
+        },
+        "lashes": {
+          "candidates": 310921,
+          "contacts": 38355,
+          "groups": 0,
+          "groupedFibers": 0,
+          "maxGroup": 0,
+          "maxCorrection": 0.0007645994172653101,
+          "iterations": 12,
+          "remainingContacts": 0,
+          "maxPenetration": 0,
+          "converged": true
+        }
+      },
+      "lightContacts": {
+        "brows": {
+          "candidates": 2786212,
+          "contacts": 145991,
+          "groups": 0,
+          "groupedFibers": 0,
+          "maxGroup": 0,
+          "maxCorrection": 0.0003029974453693294,
+          "iterations": 22,
+          "remainingContacts": 0,
+          "maxPenetration": 0,
+          "converged": true
+        },
+        "lashes": {
+          "candidates": 383376,
+          "contacts": 43009,
+          "groups": 212,
+          "groupedFibers": 807,
+          "maxGroup": 4,
+          "maxCorrection": 0.00340014813387981,
+          "iterations": 14,
+          "remainingContacts": 0,
+          "maxPenetration": 0,
+          "converged": true
+        }
+      },
+      "loadedContacts": {
+        "brows": {
+          "candidates": 1893932,
+          "contacts": 103995,
+          "groups": 0,
+          "groupedFibers": 0,
+          "maxGroup": 0,
+          "maxCorrection": 0.00022154779227740704,
+          "iterations": 13,
+          "remainingContacts": 0,
+          "maxPenetration": 0,
+          "converged": true
+        },
+        "lashes": {
+          "candidates": 416559,
+          "contacts": 45285,
+          "groups": 213,
+          "groupedFibers": 812,
+          "maxGroup": 4,
+          "maxCorrection": 0.003505439646863297,
+          "iterations": 15,
+          "remainingContacts": 0,
+          "maxPenetration": 0,
+          "converged": true
+        }
+      },
+      "heldContacts": {
+        "brows": {
+          "candidates": 1893932,
+          "contacts": 103995,
+          "groups": 0,
+          "groupedFibers": 0,
+          "maxGroup": 0,
+          "maxCorrection": 0.00022154779227740704,
+          "iterations": 13,
+          "remainingContacts": 0,
+          "maxPenetration": 0,
+          "converged": true
+        },
+        "lashes": {
+          "candidates": 416559,
+          "contacts": 45285,
+          "groups": 213,
+          "groupedFibers": 812,
+          "maxGroup": 4,
+          "maxCorrection": 0.003505439646863297,
+          "iterations": 15,
+          "remainingContacts": 0,
+          "maxPenetration": 0,
+          "converged": true
+        }
+      }
+    },
+    "webgpu-cpu": {
+      "passed": true,
+      "dense": true,
+      "contactsSeparated": true,
+      "rootError": 0,
+      "geometryMoved": true,
+      "historyExact": true,
+      "projectExact": true,
+      "heldProjectExact": true,
+      "replayExact": true,
+      "beforeExact": true,
+      "afterExact": true,
+      "morphReturnExact": true,
+      "styleReturnExact": true,
+      "noDeposit": true,
+      "coatingRetains": true,
+      "combinedDeposit": true,
+      "coatingCpuGpuMaxError": 0,
+      "pointerCpuMs": {
+        "median": 48.40000003576279,
+        "p95": 127.89999997615814,
+        "samples": 62
+      },
+      "workerErrors": [],
+      "errors": [],
+      "bareContacts": {
+        "brows": {
+          "candidates": 1724642,
+          "contacts": 96124,
+          "groups": 0,
+          "groupedFibers": 0,
+          "maxGroup": 0,
+          "maxCorrection": 0.00022244130567707177,
+          "iterations": 12,
+          "remainingContacts": 0,
+          "maxPenetration": 0,
+          "converged": true
+        },
+        "lashes": {
+          "candidates": 314152,
+          "contacts": 38095,
+          "groups": 0,
+          "groupedFibers": 0,
+          "maxGroup": 0,
+          "maxCorrection": 0.0007584544837835749,
+          "iterations": 12,
+          "remainingContacts": 0,
+          "maxPenetration": 0,
+          "converged": true
+        }
+      },
+      "lightContacts": {
+        "brows": {
+          "candidates": 2505283,
+          "contacts": 142666,
+          "groups": 0,
+          "groupedFibers": 0,
+          "maxGroup": 0,
+          "maxCorrection": 0.00026012279212624226,
+          "iterations": 16,
+          "remainingContacts": 0,
+          "maxPenetration": 0,
+          "converged": true
+        },
+        "lashes": {
+          "candidates": 323972,
+          "contacts": 40254,
+          "groups": 212,
+          "groupedFibers": 807,
+          "maxGroup": 4,
+          "maxCorrection": 0.0034326922097977566,
+          "iterations": 10,
+          "remainingContacts": 0,
+          "maxPenetration": 0,
+          "converged": true
+        }
+      },
+      "loadedContacts": {
+        "brows": {
+          "candidates": 1888309,
+          "contacts": 104478,
+          "groups": 0,
+          "groupedFibers": 0,
+          "maxGroup": 0,
+          "maxCorrection": 0.0002218135606056118,
+          "iterations": 13,
+          "remainingContacts": 0,
+          "maxPenetration": 0,
+          "converged": true
+        },
+        "lashes": {
+          "candidates": 402136,
+          "contacts": 44766,
+          "groups": 213,
+          "groupedFibers": 812,
+          "maxGroup": 4,
+          "maxCorrection": 0.0035152006699777083,
+          "iterations": 14,
+          "remainingContacts": 0,
+          "maxPenetration": 0,
+          "converged": true
+        }
+      },
+      "heldContacts": {
+        "brows": {
+          "candidates": 1888309,
+          "contacts": 104478,
+          "groups": 0,
+          "groupedFibers": 0,
+          "maxGroup": 0,
+          "maxCorrection": 0.0002218135606056118,
+          "iterations": 13,
+          "remainingContacts": 0,
+          "maxPenetration": 0,
+          "converged": true
+        },
+        "lashes": {
+          "candidates": 402136,
+          "contacts": 44766,
+          "groups": 213,
+          "groupedFibers": 812,
+          "maxGroup": 4,
+          "maxCorrection": 0.0035152006699777083,
+          "iterations": 14,
+          "remainingContacts": 0,
+          "maxPenetration": 0,
+          "converged": true
+        }
+      }
+    },
+    "webgl": {
+      "passed": true,
+      "dense": true,
+      "contactsSeparated": true,
+      "rootError": 0,
+      "geometryMoved": true,
+      "historyExact": true,
+      "projectExact": true,
+      "heldProjectExact": true,
+      "replayExact": true,
+      "beforeExact": true,
+      "afterExact": true,
+      "morphReturnExact": true,
+      "styleReturnExact": true,
+      "noDeposit": true,
+      "coatingRetains": true,
+      "combinedDeposit": true,
+      "coatingCpuGpuMaxError": 0,
+      "pointerCpuMs": {
+        "median": 31,
+        "p95": 90.5,
+        "samples": 62
+      },
+      "workerErrors": [],
+      "errors": [],
+      "bareContacts": {
+        "brows": {
+          "candidates": 1724642,
+          "contacts": 96124,
+          "groups": 0,
+          "groupedFibers": 0,
+          "maxGroup": 0,
+          "maxCorrection": 0.00022244130567707177,
+          "iterations": 12,
+          "remainingContacts": 0,
+          "maxPenetration": 0,
+          "converged": true
+        },
+        "lashes": {
+          "candidates": 314152,
+          "contacts": 38095,
+          "groups": 0,
+          "groupedFibers": 0,
+          "maxGroup": 0,
+          "maxCorrection": 0.0007584544837835749,
+          "iterations": 12,
+          "remainingContacts": 0,
+          "maxPenetration": 0,
+          "converged": true
+        }
+      },
+      "lightContacts": {
+        "brows": {
+          "candidates": 2505283,
+          "contacts": 142666,
+          "groups": 0,
+          "groupedFibers": 0,
+          "maxGroup": 0,
+          "maxCorrection": 0.00026012279212624226,
+          "iterations": 16,
+          "remainingContacts": 0,
+          "maxPenetration": 0,
+          "converged": true
+        },
+        "lashes": {
+          "candidates": 323972,
+          "contacts": 40254,
+          "groups": 212,
+          "groupedFibers": 807,
+          "maxGroup": 4,
+          "maxCorrection": 0.0034326922097977566,
+          "iterations": 10,
+          "remainingContacts": 0,
+          "maxPenetration": 0,
+          "converged": true
+        }
+      },
+      "loadedContacts": {
+        "brows": {
+          "candidates": 1888309,
+          "contacts": 104478,
+          "groups": 0,
+          "groupedFibers": 0,
+          "maxGroup": 0,
+          "maxCorrection": 0.0002218135606056118,
+          "iterations": 13,
+          "remainingContacts": 0,
+          "maxPenetration": 0,
+          "converged": true
+        },
+        "lashes": {
+          "candidates": 402136,
+          "contacts": 44766,
+          "groups": 213,
+          "groupedFibers": 812,
+          "maxGroup": 4,
+          "maxCorrection": 0.0035152006699777083,
+          "iterations": 14,
+          "remainingContacts": 0,
+          "maxPenetration": 0,
+          "converged": true
+        }
+      },
+      "heldContacts": {
+        "brows": {
+          "candidates": 1888309,
+          "contacts": 104478,
+          "groups": 0,
+          "groupedFibers": 0,
+          "maxGroup": 0,
+          "maxCorrection": 0.0002218135606056118,
+          "iterations": 13,
+          "remainingContacts": 0,
+          "maxPenetration": 0,
+          "converged": true
+        },
+        "lashes": {
+          "candidates": 402136,
+          "contacts": 44766,
+          "groups": 213,
+          "groupedFibers": 812,
+          "maxGroup": 4,
+          "maxCorrection": 0.0035152006699777083,
+          "iterations": 14,
+          "remainingContacts": 0,
+          "maxPenetration": 0,
+          "converged": true
+        }
+      }
+    }
+  },
+  "laniIsolatedVerification": {
+    "passed": false,
+    "durationMs": 8301.211167000001,
+    "failure": "timeout 5000 ms"
+  }
+}

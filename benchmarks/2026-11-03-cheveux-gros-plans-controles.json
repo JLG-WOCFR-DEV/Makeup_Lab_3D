@@ -1,0 +1,57 @@
+{
+  "model": "hair-shading-v5",
+  "targetedUniqueTestsPassedAcrossRuns": 76,
+  "finalEightFilesPassed": 57,
+  "denseFile": {
+    "initialTimeouts": 9,
+    "isolatedRetryTimeouts": 5,
+    "lastTargetedRetryPassed": 4,
+    "timeoutIncreased": false
+  },
+  "typecheck": true,
+  "productionBuild": {
+    "passed": true,
+    "isolatedOutput": "output/hair-closeup-production-final",
+    "sharedOutputCollision": "ENOTEMPTY"
+  },
+  "reactDoctor": {
+    "errorCount": 0,
+    "warningCount": 13,
+    "affectedFileCount": 12,
+    "totalDiagnosticCount": 13,
+    "score": null,
+    "scoreLabel": null
+  },
+  "geometrySourcesUnchanged": {
+    "apps/web-studio/src/hair-fibres.ts": true,
+    "apps/web-studio/src/hair-fibres-build.ts": true,
+    "apps/web-studio/src/hair-fibres-data.ts": true,
+    "apps/web-studio/src/hair-fibres-worker.ts": true
+  },
+  "sourceSha256": {
+    "apps/web-studio/src/hair-antialias.ts": "8240392398ec40a6abf4c8a013f2a3c769937e9eb986fe76c8927e7f3e7e2d63",
+    "apps/web-studio/src/hair-fibres-detail.ts": "034af067bc4f55a8f612f770836ef3defc45a36b0abc6ef45babdff2408fb5ff",
+    "apps/web-studio/src/avatar-hair.ts": "6aa267614da18112e48cce8ee1f5f61a6eaa0292d8220047a68f1f911b0e6f00",
+    "apps/web-studio/src/hair-shading.ts": "1bfb8b5a682425b6a3e5d944e26325360a0f0bdaeee43b38b8c523e08a02c552",
+    "apps/web-studio/src/brow-material.ts": "7277959d9b42d21f414dfc4b071e0bf9137efe32e2bc8e43037b133da978e147",
+    "scripts/hair-closeup-proof.ts": "839eb2ee744ea70cec55b23bdcf52f6cd9096135fac4e823b89bc9d6707d363e",
+    "tests/hair-closeup.test.ts": "4b4b18b9cf918c46ce61e9f748de2fdeadb2870eff1c5a7fa104030977c60f2a"
+  },
+  "ui": {
+    "origin": "http://127.0.0.1:5210",
+    "oldExplicitChoicePreserved": true,
+    "selection": "Fibres · gros plans",
+    "keyboardQuantity": [
+      100,
+      95,
+      100
+    ],
+    "reloadKeptModelAndQuantity": true,
+    "mobileWidthPx": 390,
+    "qualityHeightPx": 51.9375,
+    "quantityHeightPx": 44,
+    "consoleErrors": [],
+    "studySaved": false
+  },
+  "finalGeometryMountTests": 2
+}

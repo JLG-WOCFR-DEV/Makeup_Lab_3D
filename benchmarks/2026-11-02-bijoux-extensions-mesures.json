@@ -1,0 +1,244 @@
+{
+  "model": "face-jewelry-v1",
+  "extension": "face-jewelry-extension-v1",
+  "slotCount": 19,
+  "addedSlots": 10,
+  "unitTests": {
+    "jewelry": 136,
+    "hairFibres": 16,
+    "passed": true,
+    "fullSuiteRerun": false
+  },
+  "build": {
+    "command": "npm run build",
+    "passed": true
+  },
+  "browser": {
+    "gpu": {
+      "model": "face-jewelry-v1",
+      "extension": "face-jewelry-extension-v1",
+      "passed": true,
+      "backend": "WebGPU",
+      "painting": "WebGPU compute",
+      "checkedAt": "2026-11-02T21:35:35.985Z",
+      "rows": [
+        {
+          "face": "makeup-neutral",
+          "count": 19,
+          "triangles": 17360,
+          "geometryBytes": 553728
+        },
+        {
+          "face": "vivian",
+          "count": 19,
+          "triangles": 17360,
+          "geometryBytes": 553728
+        },
+        {
+          "face": "aoi",
+          "count": 19,
+          "triangles": 17360,
+          "geometryBytes": 553728
+        },
+        {
+          "face": "lani",
+          "count": 19,
+          "triangles": 17360,
+          "geometryBytes": 553728
+        },
+        {
+          "face": "zuri",
+          "count": 19,
+          "triangles": 17360,
+          "geometryBytes": 553728
+        },
+        {
+          "face": "aera",
+          "count": 19,
+          "triangles": 17360,
+          "geometryBytes": 553728
+        },
+        {
+          "face": "asha",
+          "count": 19,
+          "triangles": 17360,
+          "geometryBytes": 553728
+        },
+        {
+          "face": "ada",
+          "count": 19,
+          "triangles": 17360,
+          "geometryBytes": 553728
+        },
+        {
+          "face": "tuya",
+          "count": 19,
+          "triangles": 17360,
+          "geometryBytes": 553728
+        }
+      ],
+      "unchangedFields": true,
+      "unchangedLook": true,
+      "failures": []
+    },
+    "gpu-cpu": {
+      "model": "face-jewelry-v1",
+      "extension": "face-jewelry-extension-v1",
+      "passed": true,
+      "backend": "WebGPU",
+      "painting": "CPU reference",
+      "checkedAt": "2026-11-02T21:37:06.431Z",
+      "rows": [
+        {
+          "face": "makeup-neutral",
+          "count": 19,
+          "triangles": 17360,
+          "geometryBytes": 553728
+        },
+        {
+          "face": "vivian",
+          "count": 19,
+          "triangles": 17360,
+          "geometryBytes": 553728
+        },
+        {
+          "face": "aoi",
+          "count": 19,
+          "triangles": 17360,
+          "geometryBytes": 553728
+        },
+        {
+          "face": "lani",
+          "count": 19,
+          "triangles": 17360,
+          "geometryBytes": 553728
+        },
+        {
+          "face": "zuri",
+          "count": 19,
+          "triangles": 17360,
+          "geometryBytes": 553728
+        },
+        {
+          "face": "aera",
+          "count": 19,
+          "triangles": 17360,
+          "geometryBytes": 553728
+        },
+        {
+          "face": "asha",
+          "count": 19,
+          "triangles": 17360,
+          "geometryBytes": 553728
+        },
+        {
+          "face": "ada",
+          "count": 19,
+          "triangles": 17360,
+          "geometryBytes": 553728
+        },
+        {
+          "face": "tuya",
+          "count": 19,
+          "triangles": 17360,
+          "geometryBytes": 553728
+        }
+      ],
+      "unchangedFields": true,
+      "unchangedLook": true,
+      "failures": []
+    },
+    "webgl": {
+      "model": "face-jewelry-v1",
+      "extension": "face-jewelry-extension-v1",
+      "passed": true,
+      "backend": "WebGL2",
+      "painting": "CPU reference",
+      "checkedAt": "2026-11-02T21:39:02.192Z",
+      "rows": [
+        {
+          "face": "makeup-neutral",
+          "count": 19,
+          "triangles": 17360,
+          "geometryBytes": 449568
+        },
+        {
+          "face": "vivian",
+          "count": 19,
+          "triangles": 17360,
+          "geometryBytes": 449568
+        },
+        {
+          "face": "aoi",
+          "count": 19,
+          "triangles": 17360,
+          "geometryBytes": 449568
+        },
+        {
+          "face": "lani",
+          "count": 19,
+          "triangles": 17360,
+          "geometryBytes": 449568
+        },
+        {
+          "face": "zuri",
+          "count": 19,
+          "triangles": 17360,
+          "geometryBytes": 449568
+        },
+        {
+          "face": "aera",
+          "count": 19,
+          "triangles": 17360,
+          "geometryBytes": 449568
+        },
+        {
+          "face": "asha",
+          "count": 19,
+          "triangles": 17360,
+          "geometryBytes": 449568
+        },
+        {
+          "face": "ada",
+          "count": 19,
+          "triangles": 17360,
+          "geometryBytes": 449568
+        },
+        {
+          "face": "tuya",
+          "count": 19,
+          "triangles": 17360,
+          "geometryBytes": 449568
+        }
+      ],
+      "unchangedFields": true,
+      "unchangedLook": true,
+      "failures": []
+    }
+  },
+  "ui": {
+    "mobileViewportWidth": 375,
+    "documentClientWidth": 360,
+    "documentScrollWidth": 360,
+    "newControlMinHeight": 44,
+    "existingSelectionPreserved": true,
+    "currentStudySaved": false
+  },
+  "reactDoctor": {
+    "errorCount": 0,
+    "warningCount": 10,
+    "affectedFileCount": 9,
+    "totalDiagnosticCount": 10,
+    "score": null,
+    "scoreLabel": null
+  },
+  "sha256": {
+    "apps/web-studio/src/jewelry.ts": "17efa37dece4c92bdc40ab73955283567a73a406974aea155eb4e720b445a707",
+    "apps/web-studio/src/jewelry-extension.ts": "0772b505d0a58b706d3d7fb238b1d7d49ed06ba596a1d221e7230268bfec052f",
+    "apps/web-studio/src/avatar-jewelry.ts": "8ffdee65efb917dc5febb990720f5cab4e993be2be07b748a347ab48c079e8c4",
+    "scripts/jewelry-proof.ts": "3f80da59aeda58a8f2c876b752519b7548277e64919494a6aec7849943181acf",
+    "tests/jewelry.test.ts": "e093598f55896a4a8de5c0e03bb427198c700989e650405be24a11c82f8517ed"
+  },
+  "captures": "output/jewelry-extension-2026-11-02",
+  "geometryBytesAreVRAM": false
+}

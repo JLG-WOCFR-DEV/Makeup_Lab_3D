@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { describe, expect, it } from 'vitest';
-import { EYE_SHADING, eyeFrame } from '../apps/web-studio/src/eye-shading';
+import { EYE_SHADING, EYE_SHADING_V1, dielectricF0, eyeFrame } from '../apps/web-studio/src/eye-shading';
 
 /** Eyeball whose UV is a frontal projection, like the MetaHuman eye: pupil at UV (0.5, 0.5). */
 function eyeball(vDown: boolean, yaw = 0) {
@@ -31,4 +31,13 @@ describe('eye-shading-v1 : repère de l’œil', () => {
     expect(EYE_SHADING.limbus.inner).toBeLessThan(EYE_SHADING.limbus.peak);
     expect(EYE_SHADING.limbus.peak).toBeLessThan(EYE_SHADING.limbus.outer);
   });
+});
+
+it('versionne une interface humide unique, sans réinterpréter les constantes v1', () => {
+  expect(EYE_SHADING.model).toBe('eye-shading-v2');
+  expect(EYE_SHADING_V1.model).toBe('eye-shading-v1');
+  expect(EYE_SHADING.irisDepth).toBe(EYE_SHADING_V1.irisDepth);
+  expect(dielectricF0(EYE_SHADING.corneaIndex)).toBeCloseTo(.02504, 4);
+  expect(dielectricF0(EYE_SHADING.tearIndex)).toBeCloseTo(.02069, 4);
+  expect(dielectricF0(1)).toBe(0);
 });

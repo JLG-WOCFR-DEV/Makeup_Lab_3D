@@ -1,0 +1,34 @@
+{
+  "completed_at": "2026-11-02T20:50:32.012040+00:00",
+  "saved": true,
+  "method": "corner-transfer-from-MakeupNeutral",
+  "experimental": true,
+  "reference_glb": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/canonical-proof-20261023_185923/MakeupNeutral_canonical_regions.glb",
+  "reference_sha256": "eeb593114cfdd9a7504a577eb85c53842705c3cb17d5a0135d5b6fcf938bdc62",
+  "source_glb": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Asha/glb-geometry-20261102_205020/Asha_geometry.glb",
+  "source_sha256": "e1d42c42b319cd498ae65ee2643d51bc528fa43a1cbe5c580ce6c81a1fae1c3d",
+  "glb": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Asha/canonical-20261102_205031/Asha_canonical_regions.glb",
+  "sha256": "6697a009207810d0920fb13538faa57db788b3522e57e3999e7c65afd580b8dd",
+  "bytes": 2985280,
+  "topology": {
+    "loops": 178278,
+    "polygons": 59426,
+    "material_slots": 4
+  },
+  "vertices": {
+    "reference": 30631,
+    "face": 30634
+  },
+  "uv0_sha256": "0ce9d8436665dbd50b914c131efbe0f79ae48c0227f59f89787f093db7e6a7a0",
+  "corners_ordered_unlike_reference": 8034,
+  "corners_left_unmapped": 113067,
+  "reference_corners_unmapped": 113067,
+  "corner_offset_from_reference_m": {
+    "mean": 0.01788977161049843,
+    "p95": 0.024390045553445816,
+    "max": 0.0373501218855381
+  },
+  "limitations": [
+    "Projection frontale de MakeupNeutral, non validée anatomiquement sur ce visage."
+  ]
+}

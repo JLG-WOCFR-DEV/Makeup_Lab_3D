@@ -37,7 +37,7 @@ const hex = ([a, b]: [number, number]) => a.toString(16).padStart(8, '0') + b.to
  */
 export function boundaryKeys(look: MakeupLook): string[] {
   const cleans = hasPickup(look) ? look.toolCleanEvents : [];
-  let state = fnv([2166136261, 3735928559], JSON.stringify([look.schemaVersion, look.products,
+  let state = fnv([2166136261, 3735928559], JSON.stringify([look.schemaVersion, look.atlas, 'atlasDensity' in look ? look.atlasDensity : null, look.products,
     look.layers.map(layer => [layer.id, layer.productId, layer.region])]));
   let next = 0;
   const absorb = (id: string | null) => {
@@ -47,6 +47,7 @@ export function boundaryKeys(look: MakeupLook): string[] {
   const keys = [hex(state)];
   for (const stroke of look.strokes) {
     state = fnv(state, `s|${stroke.id}|${stroke.samples.length}|${stroke.samples.at(-1)?.tMs ?? 0}`);
+    if ('contact' in stroke && stroke.contact) state = fnv(state, JSON.stringify(stroke));
     absorb(stroke.id); keys.push(hex(state));
   }
   return keys;

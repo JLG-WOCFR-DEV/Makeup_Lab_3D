@@ -5,6 +5,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { animateHairMotion, HairMotionClock, hairMotionEnabled, prepareHairMotion, scalpGap } from '../apps/web-studio/src/hair-motion';
 import { HAIR_STYLES, type CardStyle } from '../apps/web-studio/src/avatar-hair';
 const CARD_STYLES = HAIR_STYLES.map(style => style.id).filter((style): style is CardStyle => style !== 'none');
+const hairManifest = JSON.parse(await readFile('apps/web-studio/public/assets/avatars/makeup-neutral/hair/manifest.json', 'utf8')) as { styles: Record<CardStyle, { geometry: string }> };
 
 it('suspend le temps des cheveux sans rattrapage, indépendamment du framerate et du maquillage', () => {
   const a = new HairMotionClock(), b = new HairMotionClock();
@@ -22,7 +23,7 @@ it('suspend le temps des cheveux sans rattrapage, indépendamment du framerate e
 });
 
 it.each(CARD_STYLES)('%s : racines fixes, pointes mobiles, enveloppe bornée et UV intacts sur le vrai GLB', async style => {
-  const data = await readFile(`apps/web-studio/public/assets/avatars/makeup-neutral/hair/${style}.glb`);
+  const data = await readFile(`apps/web-studio/public/assets/avatars/makeup-neutral/hair/${hairManifest.styles[style].geometry}`);
   const { scene } = await new GLTFLoader().parseAsync(new Uint8Array(data).buffer, '');
   scene.updateMatrixWorld(true);
   const meshes: THREE.Mesh[] = [];

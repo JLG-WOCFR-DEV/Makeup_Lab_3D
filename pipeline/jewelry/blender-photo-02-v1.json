@@ -1,0 +1,116 @@
+{
+  "schemaVersion": "blender-photo-jewelry-v1",
+  "collection": "blender-photo-02-v1",
+  "createdAt": "2026-11-03",
+  "blender": "5.2.1 LTS",
+  "generator": "scripts/jewelry/create-photo-collection-02.py",
+  "thirdPartyMeshes": false,
+  "referencePhotosBundled": false,
+  "models": [
+    {
+      "model": "atelier-links-v1",
+      "author": "Makeup Lab 3D",
+      "source": "Création Blender originale à partir de références photographiques",
+      "referencePhoto": "https://www.zalando.de/missoma-molten-ovate-triple-link-drop-ohrringe-gold-coloured-0mi51l00h-f11.html",
+      "license": "Projet — création locale, aucun mesh tiers",
+      "animated": true,
+      "pivot": [
+        0,
+        -0.0015,
+        0.0026
+      ],
+      "label": "Pendante · maillons ovales",
+      "triangles": {
+        "attachment": 476,
+        "pendant": 4320
+      },
+      "files": [
+        {
+          "path": "apps/web-studio/src/data/atelier-links.json",
+          "bytes": 229347,
+          "sha256": "e5c4425ebb3cd4403b8947549b954354ce6ac251ef98bb9fa3abdf57ea784a98"
+        },
+        {
+          "path": "assets-source/jewelry/blender-photo-02-v1/atelier-links.blend",
+          "bytes": 130302,
+          "sha256": "6e253a488031679b3f92878f0665e39211a6b1fa17c1cf09269c4360ea5d0f64"
+        },
+        {
+          "path": "assets-source/jewelry/blender-photo-02-v1/atelier-links.glb",
+          "bytes": 73632,
+          "sha256": "2ed45d670ffeaa1c57aeee06369fc5b34b69f243ed9a4bf3e623ccf5c4c8197c"
+        }
+      ]
+    },
+    {
+      "model": "atelier-blossom-v1",
+      "author": "Makeup Lab 3D",
+      "source": "Création Blender originale à partir de références photographiques",
+      "referencePhoto": "https://fourseasonsjewelry.com/idyllia-stud-earrings-flower-pink-gold-tone-plated-5650563-swarovski/",
+      "license": "Projet — création locale, aucun mesh tiers",
+      "animated": false,
+      "pivot": [
+        0,
+        0,
+        0.0034
+      ],
+      "label": "Fleur · cristaux roses",
+      "triangles": {
+        "attachment": 420,
+        "pendant": 2406
+      },
+      "files": [
+        {
+          "path": "apps/web-studio/src/data/atelier-blossom.json",
+          "bytes": 185896,
+          "sha256": "afacc10e903f3e005786560a4233cd95b20a113f451d19fd3b51f006183e92d3"
+        },
+        {
+          "path": "assets-source/jewelry/blender-photo-02-v1/atelier-blossom.blend",
+          "bytes": 119718,
+          "sha256": "e3bef3ea3564dcc48b43a9614b2bd3d5f7de2566669a6315d46d8c04713bae49"
+        },
+        {
+          "path": "assets-source/jewelry/blender-photo-02-v1/atelier-blossom.glb",
+          "bytes": 85076,
+          "sha256": "09a028b9ec523950c16c9a1c4197ba6aa07aa4cee66880cbde3b724162243d31"
+        }
+      ]
+    },
+    {
+      "model": "atelier-fan-v1",
+      "author": "Makeup Lab 3D",
+      "source": "Création Blender originale à partir de références photographiques",
+      "referencePhoto": "https://www.oliverbonas.com/jewellery/aida-fine-circle-bar-fan-earrings",
+      "license": "Projet — création locale, aucun mesh tiers",
+      "animated": true,
+      "pivot": [
+        0,
+        -0.0015,
+        0.0026
+      ],
+      "label": "Pendante · éventail",
+      "triangles": {
+        "attachment": 476,
+        "pendant": 4156
+      },
+      "files": [
+        {
+          "path": "apps/web-studio/src/data/atelier-fan.json",
+          "bytes": 307661,
+          "sha256": "7a9b9c5a1ee4cd04a723fcc8a635d3657fa690ae3051f9f347cebf278b68b83a"
+        },
+        {
+          "path": "assets-source/jewelry/blender-photo-02-v1/atelier-fan.blend",
+          "bytes": 119951,
+          "sha256": "930f7a5ac9ee2738b36fc1b8a539f88b14138051cc333f446046121bc4bede54"
+        },
+        {
+          "path": "assets-source/jewelry/blender-photo-02-v1/atelier-fan.glb",
+          "bytes": 121152,
+          "sha256": "06cff2f765190a021134861ad89849ee5938ab555d03cb3fc76c9b498c8b05bd"
+        }
+      ]
+    }
+  ]
+}

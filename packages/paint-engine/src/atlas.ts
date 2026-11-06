@@ -1,3 +1,5 @@
+import { isFuzzCoating } from '../../domain/src/surface-cosmetics';
+import { contactKernel } from './contact';
 import type { BrushStroke, CosmeticProduct, MakeupLayer, MakeupLook, FlowEvent } from '../../domain/src';
 import { REGION_IDS } from '../../face-canonical/src/model';
 
@@ -13,6 +15,7 @@ import { atlasMasks, type AtlasMasks, type RegionGridSource } from './density';
 import { flowEvents, flowIntervals, flowGrid } from './flow';
 import { pickupStamp, pickupDuration, cleanTool } from './pickup';
 import { kmCoefficients, kmLayer, kmOver, type PigmentModel } from './optics';
+import { browGelCoverage, isBrowGelLayer } from './brow-cosmetics';
 
 /**
  * Experimental CPU reference; not a GPU solver or calibrated material model.
@@ -35,6 +38,8 @@ export class PaintAtlas {
   private color: Uint8Array;
   private surface: Uint8Array;
   private transmit: Uint8Array;
+  private brows: Uint8Array;
+  private fuzz: Uint8Array;
   private uniform: LayerGrid;
   private grids = new Map<string, LayerGrid>();
   private density: AtlasMasks['density'];
@@ -43,6 +48,7 @@ export class PaintAtlas {
     if (mask.length !== size * size) throw new Error('Taille du masque incompatible.');
     this.uniform = uniformGrid(size, mask);
     this.color = new Uint8Array(size * size * 4); this.surface = new Uint8Array(this.color.length); this.transmit = new Uint8Array(this.color.length);
+    this.brows = new Uint8Array(this.color.length); this.fuzz = new Uint8Array(this.color.length);
   }
   reset() { this.fields.clear(); this.materialFields.clear(); this.materialProducts.clear(); this.brushFields.clear(); this.brushPlan = null; this.lastTransfer = null; this.tick = 0; }
   tool(productId: string) { let value = this.brushFields.get(productId); if (!value) { value = new Float32Array(8); this.brushFields.set(productId, value); } return value; }
@@ -56,7 +62,7 @@ export class PaintAtlas {
   }
   private film(layerId: string) { const grid = this.gridOf(layerId); return new Float32Array(grid.width * grid.height * 4); }
   applyStroke(stroke: BrushStroke, product: CosmeticProduct, layer: MakeupLayer, from = 0) {
-    const stamps = strokeStamps(stroke.samples, stroke.radiusUV);
+    const stamps = strokeStamps(stroke.samples, stroke.radiusUV, stroke.contact);
     this.applyBatch(stroke, product, layer, stamps, from, stamps.length);
     return stamps.length;
   }
@@ -70,7 +76,7 @@ export class PaintAtlas {
         material = this.film(layer.id); this.materialFields.set(layer.id, material); this.materialProducts.set(layer.id, product);
       }
       const grid = this.gridOf(layer.id);
-      for (let i = from; i < end; i++) pickupStamp(legacy, material, tool, this.size, this.mask, region, stamps[i]!, stroke.radiusUV, product, pickupDuration(stamps, i), grid);
+      for (let i = from; i < end; i++) pickupStamp(legacy, material, tool, this.size, this.mask, region, stamps[i]!, stroke.radiusUV, product, pickupDuration(stamps, i), grid, stroke.contact);
       this.lastTransfer = null; return;
     }
     const field = stroke.material ? this.fields.get(layer.id) : this.field(layer.id), regionCode = REGION_IDS.indexOf(layer.region) + 1;
@@ -86,6 +92,7 @@ export class PaintAtlas {
     const transfers = plan?.append(stamps, from, end);
     for (let stampIndex = from; stampIndex < end; stampIndex++) {
       const stamp = stamps[stampIndex]!;
+      const contact = stroke.contact && contactKernel(stroke.contact, stamp, stroke.radiusUV, g);
       const cx = stamp.uv.u * resolution, cy = (1 - stamp.uv.v) * resolution;
       const x0 = Math.max(g.x0, Math.floor(cx - radius)), x1 = Math.min(g.x0 + g.width - 1, Math.ceil(cx + radius));
       const y0 = Math.max(g.y0, Math.floor(cy - radius)), y1 = Math.min(g.y0 + g.height - 1, Math.ceil(cy + radius));
@@ -120,7 +127,8 @@ export class PaintAtlas {
         if (mask[i] !== regionCode) continue;
         const d = Math.hypot(x + .5 - cx, y + .5 - cy) / radius;
         if (d >= 1) continue;
-        const falloff = product.family === 'powder' ? Math.pow(1 - d * d, 2.8) : Math.pow(1 - d * d, .7);
+        const falloff = contact ? contact(x, y) : product.family === 'powder' ? Math.pow(1 - d * d, 2.8) : Math.pow(1 - d * d, .7);
+        if (falloff <= 0) continue;
         const grain = product.family === 'powder' ? stroke.transfer
           ? 1 - product.parameters.grain + 2 * product.parameters.grain * grainNoise(x, y, stroke.seed)
           : .65 + .7 * grainNoise(x, y, stroke.seed) : 1;
@@ -254,12 +262,14 @@ export class PaintAtlas {
    * where km = 1 only for pigment-km-v1 (film reflectance and squared transmittance).
    */
   compose(look: MakeupLook, base: [number, number, number] = [.52, .40, .32], lip: [number, number, number] = [.43, .25, .23], overlay = false, model: PigmentModel = 'alpha') {
-    const { color, surface, transmit } = this, km = model === 'pigment-km-v1';
+    const { color, surface, transmit, brows, fuzz } = this, km = model === 'pigment-km-v1';
+    brows.fill(0); fuzz.fill(0);
     const layers = [...look.layers].sort((a, b) => a.order - b.order).filter(l => l.visible);
     const prepared = layers.map(layer => { const product = look.products.find(p => p.id === layer.productId)!;
       return { layer, field: this.fields.get(layer.id), material: this.materialFields.get(layer.id), product, profile: filmProfile(product), optics: kmCoefficients(product), cell: this.cellReader(layer.id) }; });
-    const k = [0, 0, 0], s = [0, 0, 0];
+    const k = [0, 0, 0], s = [0, 0, 0], fuzzPixel = [0, 0, 0, 0];
     for (let i = 0; i < this.size * this.size; i++) {
+      brows[i * 4 + 3] = 255; fuzzPixel.fill(0);
       if (!this.mask[i]) {
         for (let c = 0; c < 3; c++) color[i * 4 + c] = overlay ? 0 : Math.round(base[c]! * 255);
         color[i * 4 + 3] = overlay ? 0 : 255;
@@ -273,10 +283,20 @@ export class PaintAtlas {
       const rgb = overlay ? [0, 0, 0] : [...base]; let roughness = overlay ? 0 : .58, gloss = 0;
       let transmittance = 1, roughnessTransmittance = 1;
       if (!overlay && (this.mask[i] === 3 || this.mask[i] === 4)) { rgb[0] = lip[0]; rgb[1] = lip[1]; rgb[2] = lip[2]; roughness = .5; }
-      k.fill(0); s.fill(0); let poreFill = 0, powder = 0, uncovered = 1;
+      k.fill(0); s.fill(0); let poreFill = 0, powder = 0, uncovered = 1, browUncovered = 1;
       for (const { layer, field, material, product, profile, optics, cell } of prepared) {
         const j = cell(i); if (j < 0) continue;
         const amount = field?.[j] ?? 0, pigment = material?.[j * 4] ?? 0, binder = material?.[j * 4 + 1] ?? 0, vehicle = material?.[j * 4 + 2] ?? 0;
+        if (isFuzzCoating(product)) {
+          const alpha = (1 - Math.exp(-amount * 2.3 - pigment * profile.absorption)) * layer.opacity;
+          for (let c = 0; c < 3; c++) fuzzPixel[c] = fuzzPixel[c]! * (1 - alpha) + product.parameters.opticalTintLinear[c]! * alpha;
+          fuzzPixel[3] = fuzzPixel[3]! + (1 - fuzzPixel[3]!) * alpha;
+          continue;
+        }
+        if (isBrowGelLayer(product, layer.region)) {
+          browUncovered *= 1 - browGelCoverage(amount, binder, layer.opacity);
+          continue; // Le gel habille les fibres : il ne rend pas la peau sous-jacente brillante.
+        }
         const thickness = pigment + binder + vehicle, total = amount + thickness;
         if (!total) continue;
         const alpha = (1 - Math.exp(-amount * 2.3 - pigment * profile.absorption)) * layer.opacity;
@@ -296,6 +316,7 @@ export class PaintAtlas {
           for (let c = 0; c < 3; c++) rgb[c] = rgb[c]! * (1 - alpha) + product.parameters.opticalTintLinear[c]! * alpha;
         }
       }
+      fuzz.set(fuzzPixel.map(value => Math.round(Math.max(0, Math.min(1, value)) * 255)), i * 4);
       if (km) for (let c = 0; c < 3; c++) {
         if (overlay) {
           const film = kmLayer(k[c]!, s[c]!); rgb[c] = film.reflectance; transmit[i * 4 + c] = Math.round(film.transmittance ** 2 * 255);
@@ -307,7 +328,8 @@ export class PaintAtlas {
       // Pigment coverage 1 − Π(1 − α): the historical alpha-overlay transmittance, now kept for both models.
       color[i * 4 + 3] = overlay ? Math.round((1 - uncovered) * 255) : 255;
       surface.set([Math.round(gloss * 255), Math.round(roughness * 255), overlay ? Math.round(roughnessTransmittance * 255) : 0, Math.round(poreFill * 255)], i * 4);
+      brows[i * 4] = Math.round((1 - browUncovered) * 255);
     }
-    return { color, surface, transmit };
+    return { color, surface, transmit, brows, fuzz };
   }
 }

@@ -33,14 +33,14 @@ normal_proof = json.loads((root / 'pipeline/metahuman/normal-convention.json').r
 if not normal_proof.get('passed') or (neutral and normal_proof['geometry'] != manifest['geometry']) or normal_proof['selectedNormalScale'] != [1, -1]:
     raise RuntimeError('Qualifier le canal vert dans les tangentes du GLB courant avant publication.')
 entries = {}
-for name, role, space, channels in [
+for texture_name, role, space, channels in [
     ('Head_Basecolor.png', 'skinColor', 'srgb', 'rgba'),
     ('Head_SRMF.png', 'skinSurface', 'linear', 'specular,roughness,metallic,fuzz'),
     ('Head_Normal.png', 'skinNormal', 'linear', 'tangent-x,tangent-y,tangent-z,unused'),
     ('Eyes_Color.png', 'eyeColor', 'srgb', 'rgba'),
     ('Teeth_Color.png', 'teethColor', 'srgb', 'rgba'),
 ]:
-    record = next(item for item in report['files'] if Path(item['file']).name == name)
+    record = next(item for item in report['files'] if Path(item['file']).name == texture_name)
     source = Path(record['file'])
     if not source.is_relative_to(sources):
         raise RuntimeError('Texture hors du dossier source.')
@@ -93,7 +93,8 @@ if not neutral:
 
 Preset Epic MetaHuman {name} (UE 5.8.4), dupliqué localement, sous la licence
 https://www.metahuman.com/license . Rig et sources de textures demandés à Epic
-avec l’accord explicite de l’utilisateur du 26 octobre 2026. Aucun portrait personnel.
+avec l’accord explicite de l’utilisateur consigné dans pipeline/metahuman/cloud-request-status.json.
+Aucun portrait personnel.
 
 Export DCC local, Bake Makeup désactivé ; PNG originaux copiés sans modification.
 UV0 natif préservé ; UV1 transféré coin par coin depuis MakeupNeutral (même topologie,

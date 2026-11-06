@@ -1,0 +1,187 @@
+{
+  "views": {
+    "passed": true,
+    "checkedAt": "2026-11-03T19:38:24.724Z",
+    "presetModel": "face-feature-presets-v2",
+    "avatar": "makeup-neutral",
+    "backend": "WebGPU",
+    "choices": [
+      "neutral",
+      "round",
+      "oval",
+      "square",
+      "long",
+      "heart"
+    ],
+    "anglesDegrees": [
+      0,
+      -90,
+      180
+    ],
+    "fixedCameraDistance": 57.38,
+    "target": [
+      0,
+      2,
+      -3
+    ],
+    "lighting": "softbox",
+    "hair": "none",
+    "hairAdjustedAndRestored": false,
+    "strokes": 0,
+    "captures": 21,
+    "globalWidthControl": [
+      -1,
+      0,
+      1
+    ],
+    "errors": []
+  },
+  "hairViews": {
+    "passed": true,
+    "checkedAt": "2026-11-03T19:39:12.653Z",
+    "presetModel": "face-feature-presets-v2",
+    "avatar": "makeup-neutral",
+    "backend": "WebGPU",
+    "choices": [
+      "neutral",
+      "round",
+      "oval",
+      "square",
+      "long",
+      "heart"
+    ],
+    "anglesDegrees": [
+      0,
+      -90,
+      180
+    ],
+    "fixedCameraDistance": 57.38,
+    "target": [
+      0,
+      2,
+      -3
+    ],
+    "lighting": "softbox",
+    "hair": "bob",
+    "hairAdjustedAndRestored": true,
+    "strokes": 0,
+    "captures": 21,
+    "globalWidthControl": [
+      -1,
+      0,
+      1
+    ],
+    "errors": []
+  },
+  "browser": [
+    {
+      "passed": true,
+      "checkedAt": "2026-11-03T19:40:10.059Z",
+      "backend": "WebGPU",
+      "painting": "WebGPU compute",
+      "groups": [
+        "Visage",
+        "Nez"
+      ],
+      "presets": 12,
+      "fieldsUnchanged": true,
+      "undoRedo": true,
+      "archiveRoundtrip": true,
+      "changedAvatar": [
+        "makeup-neutral",
+        "asha",
+        "canonical"
+      ],
+      "errors": []
+    },
+    {
+      "passed": true,
+      "checkedAt": "2026-11-03T19:41:55.397Z",
+      "backend": "WebGPU",
+      "painting": "CPU reference",
+      "groups": [
+        "Visage",
+        "Nez"
+      ],
+      "presets": 12,
+      "fieldsUnchanged": true,
+      "undoRedo": true,
+      "archiveRoundtrip": true,
+      "changedAvatar": [
+        "makeup-neutral",
+        "asha",
+        "canonical"
+      ],
+      "errors": []
+    },
+    {
+      "passed": true,
+      "checkedAt": "2026-11-03T19:41:23.251Z",
+      "backend": "WebGL2",
+      "painting": "CPU reference",
+      "groups": [
+        "Visage",
+        "Nez"
+      ],
+      "presets": 12,
+      "fieldsUnchanged": true,
+      "undoRedo": true,
+      "archiveRoundtrip": true,
+      "changedAvatar": [
+        "makeup-neutral",
+        "asha",
+        "canonical"
+      ],
+      "errors": []
+    }
+  ],
+  "build": {
+    "passed": true,
+    "log": "output/cranial-presets-build.log"
+  },
+  "tests": {
+    "passed": 392,
+    "failed": 0,
+    "presets": 265,
+    "headShape": 110,
+    "project": 17,
+    "seconds": 71.73,
+    "log": "output/cranial-presets-tests.log"
+  },
+  "reactDoctor": {
+    "errorCount": 0,
+    "warningCount": 13,
+    "affectedFileCount": 12,
+    "totalDiagnosticCount": 13,
+    "score": null,
+    "scoreLabel": null
+  },
+  "ui": {
+    "isolatedOrigin": "http://127.0.0.1:5216",
+    "roundHead": [
+      0.65,
+      -0.65,
+      0.35
+    ],
+    "longHead": [
+      -0.5,
+      0.8,
+      0.45
+    ],
+    "eyeAndNosePreserved": true,
+    "undoRedo": true,
+    "fineControlShowsCustom": true,
+    "neutralResetsHead": true,
+    "viewport": [
+      375,
+      812
+    ],
+    "documentClientWidth": 360,
+    "documentScrollWidth": 360,
+    "controlSize": [
+      330,
+      44
+    ],
+    "consoleErrors": []
+  }
+}

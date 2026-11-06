@@ -1,0 +1,196 @@
+{
+  "profiles": [
+    "aera",
+    "asha",
+    "ada",
+    "tuya"
+  ],
+  "validation": {
+    "build": "passed",
+    "testFiles": 5,
+    "testsPassed": 53,
+    "newAssetTests": 17
+  },
+  "browser": [
+    {
+      "passed": true,
+      "checkedAt": "2026-11-02T21:24:13.412Z",
+      "backend": "WebGPU",
+      "painting": "WebGPU compute",
+      "results": [
+        {
+          "id": "aera",
+          "fieldsAndLookUnchanged": true,
+          "triangles": 276297,
+          "skin": true,
+          "eyes": true,
+          "neck": true,
+          "brows": 2570,
+          "hair": 211213
+        },
+        {
+          "id": "asha",
+          "fieldsAndLookUnchanged": true,
+          "triangles": 276297,
+          "skin": true,
+          "eyes": true,
+          "neck": true,
+          "brows": 2570,
+          "hair": 211213
+        },
+        {
+          "id": "ada",
+          "fieldsAndLookUnchanged": true,
+          "triangles": 276297,
+          "skin": true,
+          "eyes": true,
+          "neck": true,
+          "brows": 2570,
+          "hair": 211213
+        },
+        {
+          "id": "tuya",
+          "fieldsAndLookUnchanged": true,
+          "triangles": 276297,
+          "skin": true,
+          "eyes": true,
+          "neck": true,
+          "brows": 2570,
+          "hair": 211213
+        }
+      ],
+      "errors": [],
+      "returnToNeutral": true,
+      "limitations": "Mapping frontal expérimental ; aucune équivalence avec les matériaux Unreal ni mesure de VRAM."
+    },
+    {
+      "passed": true,
+      "checkedAt": "2026-11-02T21:26:07.713Z",
+      "backend": "WebGPU",
+      "painting": "CPU reference",
+      "results": [
+        {
+          "id": "aera",
+          "fieldsAndLookUnchanged": true,
+          "triangles": 276297,
+          "skin": true,
+          "eyes": true,
+          "neck": true,
+          "brows": 2570,
+          "hair": 211213
+        },
+        {
+          "id": "asha",
+          "fieldsAndLookUnchanged": true,
+          "triangles": 276297,
+          "skin": true,
+          "eyes": true,
+          "neck": true,
+          "brows": 2570,
+          "hair": 211213
+        },
+        {
+          "id": "ada",
+          "fieldsAndLookUnchanged": true,
+          "triangles": 276297,
+          "skin": true,
+          "eyes": true,
+          "neck": true,
+          "brows": 2570,
+          "hair": 211213
+        },
+        {
+          "id": "tuya",
+          "fieldsAndLookUnchanged": true,
+          "triangles": 276297,
+          "skin": true,
+          "eyes": true,
+          "neck": true,
+          "brows": 2570,
+          "hair": 211213
+        }
+      ],
+      "errors": [],
+      "returnToNeutral": true,
+      "limitations": "Mapping frontal expérimental ; aucune équivalence avec les matériaux Unreal ni mesure de VRAM."
+    },
+    {
+      "passed": true,
+      "checkedAt": "2026-11-02T21:25:01.206Z",
+      "backend": "WebGL2",
+      "painting": "CPU reference",
+      "results": [
+        {
+          "id": "aera",
+          "fieldsAndLookUnchanged": true,
+          "triangles": 276297,
+          "skin": true,
+          "eyes": true,
+          "neck": true,
+          "brows": 2570,
+          "hair": 211213
+        },
+        {
+          "id": "asha",
+          "fieldsAndLookUnchanged": true,
+          "triangles": 276297,
+          "skin": true,
+          "eyes": true,
+          "neck": true,
+          "brows": 2570,
+          "hair": 211213
+        },
+        {
+          "id": "ada",
+          "fieldsAndLookUnchanged": true,
+          "triangles": 276297,
+          "skin": true,
+          "eyes": true,
+          "neck": true,
+          "brows": 2570,
+          "hair": 211213
+        },
+        {
+          "id": "tuya",
+          "fieldsAndLookUnchanged": true,
+          "triangles": 276297,
+          "skin": true,
+          "eyes": true,
+          "neck": true,
+          "brows": 2570,
+          "hair": 211213
+        }
+      ],
+      "errors": [],
+      "returnToNeutral": true,
+      "limitations": "Mapping frontal expérimental ; aucune équivalence avec les matériaux Unreal ni mesure de VRAM."
+    }
+  ],
+  "gallery": {
+    "total": 9,
+    "thumbnailsLoaded": 9,
+    "desktopViewport": [
+      1280,
+      900
+    ],
+    "desktopMinimumTile": [
+      65.328125,
+      93.34375
+    ],
+    "mobileViewport": [
+      375,
+      812
+    ],
+    "mobileClientWidth": 360,
+    "mobileScrollWidth": 360,
+    "mobileMinimumTile": [
+      73.5,
+      101.5
+    ],
+    "pointerSelection": "asha",
+    "keyboardArrowRightSelection": "ada",
+    "origin": "http://127.0.0.1:5216/",
+    "userStudyAccessed": false
+  },
+  "captures": "output/profils-2026-11-02/"
+}

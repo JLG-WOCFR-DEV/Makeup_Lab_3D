@@ -1,0 +1,236 @@
+{
+  "passed": true,
+  "checkedAt": "2026-11-02T21:47:53.984Z",
+  "backend": "WebGL2",
+  "paintingBackend": "CPU reference",
+  "adapter": "Informations non exposées",
+  "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36",
+  "model": "hair-fibres-v2",
+  "sheets": [
+    "hair-dense-webgl-bob-front.png",
+    "hair-dense-webgl-bob-right.png",
+    "hair-dense-webgl-coils-front.png",
+    "hair-dense-webgl-coils-right.png",
+    "hair-dense-webgl-bun-front.png",
+    "hair-dense-webgl-bun-right.png"
+  ],
+  "measurements": [
+    {
+      "style": "bob",
+      "view": "front",
+      "counts": [
+        1200,
+        3000
+      ],
+      "changed": 46866,
+      "denseCapacity": 4800,
+      "interior": 3850,
+      "triangles": 326413,
+      "cpuBufferBytes": 38145600,
+      "buildMs": 1143.699999988079
+    },
+    {
+      "style": "bob",
+      "view": "right",
+      "counts": [
+        1200,
+        3000
+      ],
+      "changed": 57623,
+      "denseCapacity": 4800,
+      "interior": 3850,
+      "triangles": 326413,
+      "cpuBufferBytes": 38145600,
+      "buildMs": 1143.699999988079
+    },
+    {
+      "style": "coils",
+      "view": "front",
+      "counts": [
+        1200,
+        3000
+      ],
+      "changed": 11980,
+      "denseCapacity": 4800,
+      "interior": 3831,
+      "triangles": 319908,
+      "cpuBufferBytes": 38145600,
+      "buildMs": 262.80000001192093
+    },
+    {
+      "style": "coils",
+      "view": "right",
+      "counts": [
+        1200,
+        3000
+      ],
+      "changed": 18192,
+      "denseCapacity": 4800,
+      "interior": 3831,
+      "triangles": 319908,
+      "cpuBufferBytes": 38145600,
+      "buildMs": 262.80000001192093
+    },
+    {
+      "style": "bun",
+      "view": "front",
+      "counts": [
+        1199,
+        2999
+      ],
+      "changed": 79127,
+      "denseCapacity": 4799,
+      "interior": 3851,
+      "triangles": 317852,
+      "cpuBufferBytes": 37094796,
+      "buildMs": 254.19999998807907
+    },
+    {
+      "style": "bun",
+      "view": "right",
+      "counts": [
+        1199,
+        2999
+      ],
+      "changed": 107906,
+      "denseCapacity": 4799,
+      "interior": 3851,
+      "triangles": 317852,
+      "cpuBufferBytes": 37094796,
+      "buildMs": 254.19999998807907
+    }
+  ],
+  "pauses": [
+    {
+      "style": "bob",
+      "paused": 0,
+      "forced": 0,
+      "restored": 0,
+      "moved": 98034
+    },
+    {
+      "style": "coils",
+      "paused": 0,
+      "forced": 0,
+      "restored": 0,
+      "moved": 66291
+    },
+    {
+      "style": "bun",
+      "paused": 0,
+      "forced": 0,
+      "restored": 0,
+      "moved": 103317
+    }
+  ],
+  "shadowSampling": [
+    {
+      "style": "bob",
+      "rms255": 0.4057668066622612,
+      "max255": 48,
+      "changedChannels": 18656
+    },
+    {
+      "style": "coils",
+      "rms255": 0.14473395132679362,
+      "max255": 39,
+      "changedChannels": 7680
+    },
+    {
+      "style": "bun",
+      "rms255": 0.6322784526351239,
+      "max255": 43,
+      "changedChannels": 56692
+    }
+  ],
+  "lod": [
+    {
+      "style": "bob",
+      "detailCounts": [
+        3000,
+        1200,
+        4800,
+        3000
+      ]
+    },
+    {
+      "style": "coils",
+      "detailCounts": [
+        3000,
+        1200,
+        4800,
+        3000
+      ]
+    },
+    {
+      "style": "bun",
+      "detailCounts": [
+        2999,
+        1199,
+        4799,
+        2999
+      ]
+    }
+  ],
+  "costs": [
+    {
+      "variant": "v1 précédent",
+      "count": 1200,
+      "triangles": 211213,
+      "resolution": [
+        1920,
+        1080
+      ],
+      "medianMs": 6.199999988079071,
+      "p95Ms": 7.100000023841858,
+      "pickingMedianMs": 4.599999964237213,
+      "pickingP95Ms": 6.100000023841858,
+      "shadowPasses": 70
+    },
+    {
+      "variant": "v2 immobile",
+      "count": 3000,
+      "triangles": 326413,
+      "resolution": [
+        1920,
+        1080
+      ],
+      "medianMs": 2.099999964237213,
+      "p95Ms": 2.399999976158142,
+      "pickingMedianMs": 5.800000011920929,
+      "pickingP95Ms": 12.099999964237213,
+      "shadowPasses": 0
+    },
+    {
+      "variant": "v1 animé",
+      "count": 1200,
+      "triangles": 211213,
+      "resolution": [
+        1920,
+        1080
+      ],
+      "medianMs": 7.900000035762787,
+      "p95Ms": 8.300000011920929,
+      "pickingMedianMs": 10.600000023841858,
+      "pickingP95Ms": 19.30000001192093,
+      "shadowPasses": 70
+    },
+    {
+      "variant": "v2 animé",
+      "count": 3000,
+      "triangles": 326413,
+      "resolution": [
+        1920,
+        1080
+      ],
+      "medianMs": 8,
+      "p95Ms": 8.400000035762787,
+      "pickingMedianMs": 12.900000035762787,
+      "pickingP95Ms": 19.69999998807907,
+      "shadowPasses": 70
+    }
+  ],
+  "costNote": "Soumission CPU et attente de fin GPU ; médiane/p95 de 30 rendus chauds à 1080p. Pas une mesure de FPS du studio entier. Autres applications actives.",
+  "unchangedLookAndFields": true,
+  "gpuErrors": []
+}

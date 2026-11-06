@@ -1,0 +1,1737 @@
+{
+  "date": "2026-11-04",
+  "models": [
+    "hair-skull-fit-v1",
+    "hair-shading-v12"
+  ],
+  "sourceSha256": {
+    "apps/web-studio/src/hair-skull-fit.ts": "38cb5ca34a6412d3b0aaf934c946c293d8a511fa2c703d2d14258ab66579d8fe",
+    "apps/web-studio/src/avatar-hair.ts": "0d9528d5580fad56850ea16e7e1cab421e8aadfc46d004f6a4212df46674ee06",
+    "apps/web-studio/src/avatar-surface.ts": "3c4c67bb3101801e97e5089368236df27b333d67de4f3b126ed491ae9c6e9a00",
+    "apps/web-studio/src/hair-shading.ts": "9eb11787be93c8d6fd90d6feb659e3a8c4becd14bc188210e852d9c600656be2",
+    "apps/web-studio/src/render-preferences.ts": "a0bf76d4441004e369a7ced3d42e298dec2e2d3c49cfcd90baf647630ab1c1b2",
+    "apps/web-studio/src/RenderDials.tsx": "31ded19549dfe308838c1d37e38c22758e16d3fd08b2d3e64dd9491c5d1258ee",
+    "apps/web-studio/src/studio-types.ts": "5aeea8ae92f72db265549b73ef7c5675bb7e92448a6921545a3f7c9aa3fc925a",
+    "apps/web-studio/src/studio.ts": "72117e3ef31ea5415d81d74e3dbfd9a4b53d1169d4af31d4d90dfcbe749d1921"
+  },
+  "tests": {
+    "passed": 251,
+    "files": 14,
+    "nineAvatars": [
+      {
+        "face": "makeup-neutral",
+        "model": "hair-skull-fit-v1",
+        "vertices": 36273,
+        "following": 16180,
+        "seated": 4700,
+        "pushed": 13,
+        "maximumBase": 0.0023308178650312612,
+        "maximumOffset": 0.002330817845541708,
+        "applyMs": 12.275916999999936,
+        "maximumLocalChange": 0.9239497184753418
+      },
+      {
+        "face": "vivian",
+        "model": "hair-skull-fit-v1",
+        "vertices": 36273,
+        "following": 16255,
+        "seated": 4735,
+        "pushed": 24,
+        "maximumBase": 0.0023308187337015116,
+        "maximumOffset": 0.002330818781647497,
+        "applyMs": 9.768375000000106,
+        "maximumLocalChange": 0.9219784736633301
+      },
+      {
+        "face": "aoi",
+        "model": "hair-skull-fit-v1",
+        "vertices": 36273,
+        "following": 16191,
+        "seated": 4650,
+        "pushed": 35,
+        "maximumBase": 0.0023308183606611,
+        "maximumOffset": 0.002330818425057845,
+        "applyMs": 6.477125000000342,
+        "maximumLocalChange": 0.9724826812744141
+      },
+      {
+        "face": "lani",
+        "model": "hair-skull-fit-v1",
+        "vertices": 36273,
+        "following": 16129,
+        "seated": 4867,
+        "pushed": 28,
+        "maximumBase": 0.0023308187823164288,
+        "maximumOffset": 0.0023308187304493804,
+        "applyMs": 12.742083000000093,
+        "maximumLocalChange": 0.9416079521179199
+      },
+      {
+        "face": "zuri",
+        "model": "hair-skull-fit-v1",
+        "vertices": 36273,
+        "following": 16158,
+        "seated": 4383,
+        "pushed": 5,
+        "maximumBase": 0.0023308186782766806,
+        "maximumOffset": 0.0023308186394302346,
+        "applyMs": 7.356666000000587,
+        "maximumLocalChange": 0.9312968254089355
+      },
+      {
+        "face": "aera",
+        "model": "hair-skull-fit-v1",
+        "vertices": 36273,
+        "following": 16170,
+        "seated": 4977,
+        "pushed": 30,
+        "maximumBase": 0.0023308177611277145,
+        "maximumOffset": 0.0023308177584718173,
+        "applyMs": 6.583416999999827,
+        "maximumLocalChange": 0.9374518394470215
+      },
+      {
+        "face": "asha",
+        "model": "hair-skull-fit-v1",
+        "vertices": 36273,
+        "following": 16188,
+        "seated": 4536,
+        "pushed": 14,
+        "maximumBase": 0.0023308183454740393,
+        "maximumOffset": 0.0023308183652843233,
+        "applyMs": 14.873874999999316,
+        "maximumLocalChange": 0.9160728454589844
+      },
+      {
+        "face": "ada",
+        "model": "hair-skull-fit-v1",
+        "vertices": 36273,
+        "following": 16195,
+        "seated": 4954,
+        "pushed": 21,
+        "maximumBase": 0.0023308084238545324,
+        "maximumOffset": 0.0023308084391956987,
+        "applyMs": 6.639874999998938,
+        "maximumLocalChange": 0.9314794540405273
+      },
+      {
+        "face": "tuya",
+        "model": "hair-skull-fit-v1",
+        "vertices": 36273,
+        "following": 16154,
+        "seated": 4874,
+        "pushed": 14,
+        "maximumBase": 0.002330818779225871,
+        "maximumOffset": 0.00233081870917876,
+        "applyMs": 10.094750000000204,
+        "maximumLocalChange": 0.9330673217773438
+      }
+    ]
+  },
+  "reactDoctor": {
+    "version": "0.9.22",
+    "errorCount": 0,
+    "warningCount": 14,
+    "affectedFileCount": 13,
+    "totalDiagnosticCount": 14,
+    "score": null,
+    "scoreLabel": null
+  },
+  "runs": {
+    "library": {
+      "passed": true,
+      "checks": [
+        {
+          "style": "pixie",
+          "exactReset": true,
+          "rays": 40,
+          "stats": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 35582,
+            "following": 31603,
+            "seated": 10385,
+            "pushed": 51,
+            "maximumBase": 0.002330817994286524,
+            "maximumOffset": 0.0023308180046102828,
+            "applyMs": 43
+          },
+          "mapsCurrent": true
+        },
+        {
+          "style": "bob",
+          "exactReset": true,
+          "rays": 40,
+          "stats": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 40703,
+            "following": 31292,
+            "seated": 4866,
+            "pushed": 61,
+            "maximumBase": 0.002330818755091767,
+            "maximumOffset": 0.0023308188283343387,
+            "applyMs": 44.5
+          },
+          "mapsCurrent": true
+        },
+        {
+          "style": "coils",
+          "exactReset": true,
+          "rays": 40,
+          "stats": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 32591,
+            "following": 28834,
+            "seated": 9104,
+            "pushed": 44,
+            "maximumBase": 0.0023308183601405425,
+            "maximumOffset": 0.00233081841311145,
+            "applyMs": 44.60000002384186
+          },
+          "mapsCurrent": true
+        },
+        {
+          "style": "cornrows",
+          "exactReset": true,
+          "rays": 40,
+          "stats": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 72976,
+            "following": 54962,
+            "seated": 33535,
+            "pushed": 148,
+            "maximumBase": 0.002330818764682887,
+            "maximumOffset": 0.002330818846321146,
+            "applyMs": 54.59999996423721
+          },
+          "mapsCurrent": true
+        },
+        {
+          "style": "bob-bangs",
+          "exactReset": true,
+          "rays": 40,
+          "stats": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 36420,
+            "following": 27258,
+            "seated": 8678,
+            "pushed": 3,
+            "maximumBase": 0.0023308187119105324,
+            "maximumOffset": 0.0023308187476125874,
+            "applyMs": 45.19999998807907
+          },
+          "mapsCurrent": true
+        },
+        {
+          "style": "bob-curly",
+          "exactReset": true,
+          "rays": 40,
+          "stats": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 31346,
+            "following": 16690,
+            "seated": 5537,
+            "pushed": 10,
+            "maximumBase": 0.0023308187544430815,
+            "maximumOffset": 0.0023308187934395455,
+            "applyMs": 43.69999998807907
+          },
+          "mapsCurrent": true
+        },
+        {
+          "style": "waves",
+          "exactReset": true,
+          "rays": 40,
+          "stats": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 39852,
+            "following": 22925,
+            "seated": 2977,
+            "pushed": 0,
+            "maximumBase": 0.002330815578658025,
+            "maximumOffset": 0.002330815585757748,
+            "applyMs": 44.30000001192093
+          },
+          "mapsCurrent": true
+        },
+        {
+          "style": "side-fringe",
+          "exactReset": true,
+          "rays": 40,
+          "stats": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 27078,
+            "following": 16496,
+            "seated": 1709,
+            "pushed": 1,
+            "maximumBase": 0.0023308183138008643,
+            "maximumOffset": 0.0023308183761472615,
+            "applyMs": 41
+          },
+          "mapsCurrent": true
+        },
+        {
+          "style": "long-straight",
+          "exactReset": true,
+          "rays": 40,
+          "stats": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 36273,
+            "following": 16255,
+            "seated": 4735,
+            "pushed": 24,
+            "maximumBase": 0.0023308187337015116,
+            "maximumOffset": 0.0023308187816474973,
+            "applyMs": 41.700000047683716
+          },
+          "mapsCurrent": true
+        },
+        {
+          "style": "long-side-waves",
+          "exactReset": true,
+          "rays": 40,
+          "stats": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 36273,
+            "following": 15678,
+            "seated": 4203,
+            "pushed": 2,
+            "maximumBase": 0.002330818500637192,
+            "maximumOffset": 0.0023308184942006436,
+            "applyMs": 24.100000023841858
+          },
+          "mapsCurrent": true
+        },
+        {
+          "style": "long-bangs",
+          "exactReset": true,
+          "rays": 40,
+          "stats": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 35277,
+            "following": 14071,
+            "seated": 5322,
+            "pushed": 3,
+            "maximumBase": 0.0023308187597615407,
+            "maximumOffset": 0.0023308188219562397,
+            "applyMs": 37.19999998807907
+          },
+          "mapsCurrent": true
+        },
+        {
+          "style": "long-messy",
+          "exactReset": true,
+          "rays": 40,
+          "stats": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 113393,
+            "following": 91563,
+            "seated": 15106,
+            "pushed": 15,
+            "maximumBase": 0.0023308186663445534,
+            "maximumOffset": 0.002330818666917648,
+            "applyMs": 52.5
+          },
+          "mapsCurrent": true
+        },
+        {
+          "style": "long-afro",
+          "exactReset": true,
+          "rays": 40,
+          "stats": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 32592,
+            "following": 27040,
+            "seated": 4750,
+            "pushed": 0,
+            "maximumBase": 0.0023308184308351012,
+            "maximumOffset": 0.002330818511433609,
+            "applyMs": 43
+          },
+          "mapsCurrent": true
+        },
+        {
+          "style": "bun",
+          "exactReset": true,
+          "rays": 40,
+          "stats": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 30654,
+            "following": 26818,
+            "seated": 1521,
+            "pushed": 23,
+            "maximumBase": 0.0023308155242759915,
+            "maximumOffset": 0.0023308155887850584,
+            "applyMs": 40
+          },
+          "mapsCurrent": true
+        },
+        {
+          "style": "ponytail",
+          "exactReset": true,
+          "rays": 40,
+          "stats": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 33534,
+            "following": 26760,
+            "seated": 9684,
+            "pushed": 73,
+            "maximumBase": 0.0023308187875525515,
+            "maximumOffset": 0.002330818841556909,
+            "applyMs": 41.90000003576279
+          },
+          "mapsCurrent": true
+        },
+        {
+          "style": "updo-braids",
+          "exactReset": true,
+          "rays": 40,
+          "stats": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 39358,
+            "following": 32680,
+            "seated": 9544,
+            "pushed": 85,
+            "maximumBase": 0.0023308187006871603,
+            "maximumOffset": 0.002330818723960321,
+            "applyMs": 43.09999996423721
+          },
+          "mapsCurrent": true
+        }
+      ],
+      "timings": [
+        {
+          "style": "pixie",
+          "amount": -1,
+          "totalEditMs": 956.6000000238419,
+          "fit": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 35582,
+            "following": 31603,
+            "seated": 10385,
+            "pushed": 51,
+            "maximumBase": 0.002330817994286524,
+            "maximumOffset": 0.009905687334302613,
+            "applyMs": 70.70000004768372
+          }
+        },
+        {
+          "style": "pixie",
+          "amount": 0,
+          "totalEditMs": 96.5,
+          "fit": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 35582,
+            "following": 31603,
+            "seated": 10385,
+            "pushed": 51,
+            "maximumBase": 0.002330817994286524,
+            "maximumOffset": 0.0023308180046102828,
+            "applyMs": 43.69999998807907
+          }
+        },
+        {
+          "style": "pixie",
+          "amount": 1,
+          "totalEditMs": 106.30000001192093,
+          "fit": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 35582,
+            "following": 31603,
+            "seated": 10385,
+            "pushed": 51,
+            "maximumBase": 0.002330817994286524,
+            "maximumOffset": 0.007408814798241758,
+            "applyMs": 46
+          }
+        },
+        {
+          "style": "bob",
+          "amount": -1,
+          "totalEditMs": 114.5,
+          "fit": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 40703,
+            "following": 31292,
+            "seated": 4866,
+            "pushed": 61,
+            "maximumBase": 0.002330818755091767,
+            "maximumOffset": 0.00906652759705496,
+            "applyMs": 44.19999998807907
+          }
+        },
+        {
+          "style": "bob",
+          "amount": 0,
+          "totalEditMs": 98.10000002384186,
+          "fit": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 40703,
+            "following": 31292,
+            "seated": 4866,
+            "pushed": 61,
+            "maximumBase": 0.002330818755091767,
+            "maximumOffset": 0.0023308188283343387,
+            "applyMs": 44.5
+          }
+        },
+        {
+          "style": "bob",
+          "amount": 1,
+          "totalEditMs": 111.10000002384186,
+          "fit": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 40703,
+            "following": 31292,
+            "seated": 4866,
+            "pushed": 61,
+            "maximumBase": 0.002330818755091767,
+            "maximumOffset": 0.007383169811459071,
+            "applyMs": 46.40000003576279
+          }
+        },
+        {
+          "style": "coils",
+          "amount": -1,
+          "totalEditMs": 107.39999997615814,
+          "fit": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 32591,
+            "following": 28834,
+            "seated": 9104,
+            "pushed": 44,
+            "maximumBase": 0.0023308183601405425,
+            "maximumOffset": 0.008551992165201373,
+            "applyMs": 44
+          }
+        },
+        {
+          "style": "coils",
+          "amount": 0,
+          "totalEditMs": 94.69999998807907,
+          "fit": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 32591,
+            "following": 28834,
+            "seated": 9104,
+            "pushed": 44,
+            "maximumBase": 0.0023308183601405425,
+            "maximumOffset": 0.00233081841311145,
+            "applyMs": 41.799999952316284
+          }
+        },
+        {
+          "style": "coils",
+          "amount": 1,
+          "totalEditMs": 103,
+          "fit": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 32591,
+            "following": 28834,
+            "seated": 9104,
+            "pushed": 44,
+            "maximumBase": 0.0023308183601405425,
+            "maximumOffset": 0.004717016935877002,
+            "applyMs": 42.69999998807907
+          }
+        },
+        {
+          "style": "cornrows",
+          "amount": -1,
+          "totalEditMs": 131.69999998807907,
+          "fit": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 72976,
+            "following": 54962,
+            "seated": 33535,
+            "pushed": 148,
+            "maximumBase": 0.002330818764682887,
+            "maximumOffset": 0.006907624311837362,
+            "applyMs": 54.60000002384186
+          }
+        },
+        {
+          "style": "cornrows",
+          "amount": 0,
+          "totalEditMs": 116.10000002384186,
+          "fit": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 72976,
+            "following": 54962,
+            "seated": 33535,
+            "pushed": 148,
+            "maximumBase": 0.002330818764682887,
+            "maximumOffset": 0.002330818846321146,
+            "applyMs": 53.69999998807907
+          }
+        },
+        {
+          "style": "cornrows",
+          "amount": 1,
+          "totalEditMs": 121.39999997615814,
+          "fit": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 72976,
+            "following": 54962,
+            "seated": 33535,
+            "pushed": 148,
+            "maximumBase": 0.002330818764682887,
+            "maximumOffset": 0.0033141740231255553,
+            "applyMs": 54.19999998807907
+          }
+        },
+        {
+          "style": "bob-bangs",
+          "amount": -1,
+          "totalEditMs": 114.40000003576279,
+          "fit": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 36420,
+            "following": 27258,
+            "seated": 8678,
+            "pushed": 3,
+            "maximumBase": 0.0023308187119105324,
+            "maximumOffset": 0.009588689207844983,
+            "applyMs": 47.89999997615814
+          }
+        },
+        {
+          "style": "bob-bangs",
+          "amount": 0,
+          "totalEditMs": 97.39999997615814,
+          "fit": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 36420,
+            "following": 27258,
+            "seated": 8678,
+            "pushed": 3,
+            "maximumBase": 0.0023308187119105324,
+            "maximumOffset": 0.0023308187476125874,
+            "applyMs": 43.10000002384186
+          }
+        },
+        {
+          "style": "bob-bangs",
+          "amount": 1,
+          "totalEditMs": 102.39999997615814,
+          "fit": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 36420,
+            "following": 27258,
+            "seated": 8678,
+            "pushed": 3,
+            "maximumBase": 0.0023308187119105324,
+            "maximumOffset": 0.007365010284237311,
+            "applyMs": 43.39999997615814
+          }
+        },
+        {
+          "style": "bob-curly",
+          "amount": -1,
+          "totalEditMs": 110.69999998807907,
+          "fit": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 31346,
+            "following": 16690,
+            "seated": 5537,
+            "pushed": 10,
+            "maximumBase": 0.0023308187544430815,
+            "maximumOffset": 0.009880914005104796,
+            "applyMs": 43.89999997615814
+          }
+        },
+        {
+          "style": "bob-curly",
+          "amount": 0,
+          "totalEditMs": 98.69999998807907,
+          "fit": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 31346,
+            "following": 16690,
+            "seated": 5537,
+            "pushed": 10,
+            "maximumBase": 0.0023308187544430815,
+            "maximumOffset": 0.0023308187934395455,
+            "applyMs": 42.69999998807907
+          }
+        },
+        {
+          "style": "bob-curly",
+          "amount": 1,
+          "totalEditMs": 110.30000001192093,
+          "fit": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 31346,
+            "following": 16690,
+            "seated": 5537,
+            "pushed": 10,
+            "maximumBase": 0.0023308187544430815,
+            "maximumOffset": 0.0074541047443841685,
+            "applyMs": 44.39999997615814
+          }
+        },
+        {
+          "style": "waves",
+          "amount": -1,
+          "totalEditMs": 114.09999996423721,
+          "fit": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 39852,
+            "following": 22925,
+            "seated": 2977,
+            "pushed": 0,
+            "maximumBase": 0.002330815578658025,
+            "maximumOffset": 0.007761222315163617,
+            "applyMs": 47
+          }
+        },
+        {
+          "style": "waves",
+          "amount": 0,
+          "totalEditMs": 108.30000001192093,
+          "fit": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 39852,
+            "following": 22925,
+            "seated": 2977,
+            "pushed": 0,
+            "maximumBase": 0.002330815578658025,
+            "maximumOffset": 0.002330815585757748,
+            "applyMs": 46.80000001192093
+          }
+        },
+        {
+          "style": "waves",
+          "amount": 1,
+          "totalEditMs": 115.69999998807907,
+          "fit": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 39852,
+            "following": 22925,
+            "seated": 2977,
+            "pushed": 0,
+            "maximumBase": 0.002330815578658025,
+            "maximumOffset": 0.006350091204513337,
+            "applyMs": 46.10000002384186
+          }
+        },
+        {
+          "style": "side-fringe",
+          "amount": -1,
+          "totalEditMs": 112.89999997615814,
+          "fit": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 27078,
+            "following": 16496,
+            "seated": 1709,
+            "pushed": 1,
+            "maximumBase": 0.0023308183138008643,
+            "maximumOffset": 0.009896784213496605,
+            "applyMs": 42.69999998807907
+          }
+        },
+        {
+          "style": "side-fringe",
+          "amount": 0,
+          "totalEditMs": 99.19999998807907,
+          "fit": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 27078,
+            "following": 16496,
+            "seated": 1709,
+            "pushed": 1,
+            "maximumBase": 0.0023308183138008643,
+            "maximumOffset": 0.0023308183761472615,
+            "applyMs": 43.09999996423721
+          }
+        },
+        {
+          "style": "side-fringe",
+          "amount": 1,
+          "totalEditMs": 105.69999998807907,
+          "fit": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 27078,
+            "following": 16496,
+            "seated": 1709,
+            "pushed": 1,
+            "maximumBase": 0.0023308183138008643,
+            "maximumOffset": 0.007474532131861389,
+            "applyMs": 42.39999997615814
+          }
+        },
+        {
+          "style": "long-straight",
+          "amount": -1,
+          "totalEditMs": 111.19999998807907,
+          "fit": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 36273,
+            "following": 16255,
+            "seated": 4735,
+            "pushed": 24,
+            "maximumBase": 0.0023308187337015116,
+            "maximumOffset": 0.009807283066140272,
+            "applyMs": 40.10000002384186
+          }
+        },
+        {
+          "style": "long-straight",
+          "amount": 0,
+          "totalEditMs": 99.5,
+          "fit": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 36273,
+            "following": 16255,
+            "seated": 4735,
+            "pushed": 24,
+            "maximumBase": 0.0023308187337015116,
+            "maximumOffset": 0.0023308187816474973,
+            "applyMs": 39.69999998807907
+          }
+        },
+        {
+          "style": "long-straight",
+          "amount": 1,
+          "totalEditMs": 111.29999995231628,
+          "fit": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 36273,
+            "following": 16255,
+            "seated": 4735,
+            "pushed": 24,
+            "maximumBase": 0.0023308187337015116,
+            "maximumOffset": 0.007430549170083206,
+            "applyMs": 42.5
+          }
+        },
+        {
+          "style": "long-side-waves",
+          "amount": -1,
+          "totalEditMs": 93.5,
+          "fit": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 36273,
+            "following": 15678,
+            "seated": 4203,
+            "pushed": 2,
+            "maximumBase": 0.002330818500637192,
+            "maximumOffset": 0.009920425312215542,
+            "applyMs": 24.80000001192093
+          }
+        },
+        {
+          "style": "long-side-waves",
+          "amount": 0,
+          "totalEditMs": 81.20000004768372,
+          "fit": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 36273,
+            "following": 15678,
+            "seated": 4203,
+            "pushed": 2,
+            "maximumBase": 0.002330818500637192,
+            "maximumOffset": 0.0023308184942006436,
+            "applyMs": 23.899999976158142
+          }
+        },
+        {
+          "style": "long-side-waves",
+          "amount": 1,
+          "totalEditMs": 94.09999996423721,
+          "fit": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 36273,
+            "following": 15678,
+            "seated": 4203,
+            "pushed": 2,
+            "maximumBase": 0.002330818500637192,
+            "maximumOffset": 0.007408744001044971,
+            "applyMs": 24.80000001192093
+          }
+        },
+        {
+          "style": "long-bangs",
+          "amount": -1,
+          "totalEditMs": 106.19999998807907,
+          "fit": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 35277,
+            "following": 14071,
+            "seated": 5322,
+            "pushed": 3,
+            "maximumBase": 0.0023308187597615407,
+            "maximumOffset": 0.009921881629175594,
+            "applyMs": 38.200000047683716
+          }
+        },
+        {
+          "style": "long-bangs",
+          "amount": 0,
+          "totalEditMs": 95,
+          "fit": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 35277,
+            "following": 14071,
+            "seated": 5322,
+            "pushed": 3,
+            "maximumBase": 0.0023308187597615407,
+            "maximumOffset": 0.0023308188219562397,
+            "applyMs": 37.80000001192093
+          }
+        },
+        {
+          "style": "long-bangs",
+          "amount": 1,
+          "totalEditMs": 104.60000002384186,
+          "fit": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 35277,
+            "following": 14071,
+            "seated": 5322,
+            "pushed": 3,
+            "maximumBase": 0.0023308187597615407,
+            "maximumOffset": 0.0074443926810729595,
+            "applyMs": 37.19999998807907
+          }
+        },
+        {
+          "style": "long-messy",
+          "amount": -1,
+          "totalEditMs": 144.79999995231628,
+          "fit": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 113393,
+            "following": 91563,
+            "seated": 15106,
+            "pushed": 15,
+            "maximumBase": 0.0023308186663445534,
+            "maximumOffset": 0.007429764850361975,
+            "applyMs": 54.700000047683716
+          }
+        },
+        {
+          "style": "long-messy",
+          "amount": 0,
+          "totalEditMs": 124.19999998807907,
+          "fit": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 113393,
+            "following": 91563,
+            "seated": 15106,
+            "pushed": 15,
+            "maximumBase": 0.0023308186663445534,
+            "maximumOffset": 0.002330818666917648,
+            "applyMs": 55
+          }
+        },
+        {
+          "style": "long-messy",
+          "amount": 1,
+          "totalEditMs": 134.5,
+          "fit": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 113393,
+            "following": 91563,
+            "seated": 15106,
+            "pushed": 15,
+            "maximumBase": 0.0023308186663445534,
+            "maximumOffset": 0.0034023827826106805,
+            "applyMs": 55.59999996423721
+          }
+        },
+        {
+          "style": "long-afro",
+          "amount": -1,
+          "totalEditMs": 107.40000003576279,
+          "fit": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 32592,
+            "following": 27040,
+            "seated": 4750,
+            "pushed": 0,
+            "maximumBase": 0.0023308184308351012,
+            "maximumOffset": 0.008093545786554596,
+            "applyMs": 44
+          }
+        },
+        {
+          "style": "long-afro",
+          "amount": 0,
+          "totalEditMs": 97,
+          "fit": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 32592,
+            "following": 27040,
+            "seated": 4750,
+            "pushed": 0,
+            "maximumBase": 0.0023308184308351012,
+            "maximumOffset": 0.002330818511433609,
+            "applyMs": 42.80000001192093
+          }
+        },
+        {
+          "style": "long-afro",
+          "amount": 1,
+          "totalEditMs": 100.69999998807907,
+          "fit": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 32592,
+            "following": 27040,
+            "seated": 4750,
+            "pushed": 0,
+            "maximumBase": 0.0023308184308351012,
+            "maximumOffset": 0.0056585663405124215,
+            "applyMs": 41.59999996423721
+          }
+        },
+        {
+          "style": "bun",
+          "amount": -1,
+          "totalEditMs": 107.19999998807907,
+          "fit": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 30654,
+            "following": 26818,
+            "seated": 1521,
+            "pushed": 23,
+            "maximumBase": 0.0023308155242759915,
+            "maximumOffset": 0.008494261876922614,
+            "applyMs": 41.80000001192093
+          }
+        },
+        {
+          "style": "bun",
+          "amount": 0,
+          "totalEditMs": 102.60000002384186,
+          "fit": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 30654,
+            "following": 26818,
+            "seated": 1521,
+            "pushed": 23,
+            "maximumBase": 0.0023308155242759915,
+            "maximumOffset": 0.0023308155887850584,
+            "applyMs": 40.5
+          }
+        },
+        {
+          "style": "bun",
+          "amount": 1,
+          "totalEditMs": 107,
+          "fit": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 30654,
+            "following": 26818,
+            "seated": 1521,
+            "pushed": 23,
+            "maximumBase": 0.0023308155242759915,
+            "maximumOffset": 0.0069498506267733975,
+            "applyMs": 43.19999998807907
+          }
+        },
+        {
+          "style": "ponytail",
+          "amount": -1,
+          "totalEditMs": 103.39999997615814,
+          "fit": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 33534,
+            "following": 26760,
+            "seated": 9684,
+            "pushed": 73,
+            "maximumBase": 0.0023308187875525515,
+            "maximumOffset": 0.009388898641182622,
+            "applyMs": 42.39999997615814
+          }
+        },
+        {
+          "style": "ponytail",
+          "amount": 0,
+          "totalEditMs": 97.89999997615814,
+          "fit": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 33534,
+            "following": 26760,
+            "seated": 9684,
+            "pushed": 73,
+            "maximumBase": 0.0023308187875525515,
+            "maximumOffset": 0.002330818841556909,
+            "applyMs": 41.60000002384186
+          }
+        },
+        {
+          "style": "ponytail",
+          "amount": 1,
+          "totalEditMs": 100.19999998807907,
+          "fit": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 33534,
+            "following": 26760,
+            "seated": 9684,
+            "pushed": 73,
+            "maximumBase": 0.0023308187875525515,
+            "maximumOffset": 0.005913989993418573,
+            "applyMs": 41.69999998807907
+          }
+        },
+        {
+          "style": "updo-braids",
+          "amount": -1,
+          "totalEditMs": 104.5,
+          "fit": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 39358,
+            "following": 32680,
+            "seated": 9544,
+            "pushed": 85,
+            "maximumBase": 0.0023308187006871603,
+            "maximumOffset": 0.009426422477614832,
+            "applyMs": 43.30000001192093
+          }
+        },
+        {
+          "style": "updo-braids",
+          "amount": 0,
+          "totalEditMs": 96.30000001192093,
+          "fit": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 39358,
+            "following": 32680,
+            "seated": 9544,
+            "pushed": 85,
+            "maximumBase": 0.0023308187006871603,
+            "maximumOffset": 0.002330818723960321,
+            "applyMs": 43.09999996423721
+          }
+        },
+        {
+          "style": "updo-braids",
+          "amount": 1,
+          "totalEditMs": 102.70000004768372,
+          "fit": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 39358,
+            "following": 32680,
+            "seated": 9544,
+            "pushed": 85,
+            "maximumBase": 0.0023308187006871603,
+            "maximumOffset": 0.005729858912766205,
+            "applyMs": 44
+          }
+        }
+      ],
+      "fieldsUnchanged": true,
+      "lateAndCachedStyle": true,
+      "undoRedo": true,
+      "avatarSwitch": true,
+      "backend": "WebGPU",
+      "painting": "WebGPU compute",
+      "errors": [],
+      "browser": "156.0.8078.4",
+      "browserErrors": []
+    },
+    "gpu": {
+      "passed": true,
+      "checks": [
+        {
+          "style": "long-straight",
+          "exactReset": true,
+          "rays": 40,
+          "stats": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 36273,
+            "following": 16255,
+            "seated": 4735,
+            "pushed": 24,
+            "maximumBase": 0.0023308187337015116,
+            "maximumOffset": 0.0023308187816474973,
+            "applyMs": 37.89999997615814
+          },
+          "mapsCurrent": true
+        },
+        {
+          "style": "bob-curly",
+          "exactReset": true,
+          "rays": 40,
+          "stats": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 31346,
+            "following": 16690,
+            "seated": 5537,
+            "pushed": 10,
+            "maximumBase": 0.0023308187544430815,
+            "maximumOffset": 0.0023308187934395455,
+            "applyMs": 42
+          },
+          "mapsCurrent": true
+        },
+        {
+          "style": "bun",
+          "exactReset": true,
+          "rays": 40,
+          "stats": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 30654,
+            "following": 26818,
+            "seated": 1521,
+            "pushed": 23,
+            "maximumBase": 0.0023308155242759915,
+            "maximumOffset": 0.0023308155887850584,
+            "applyMs": 40.200000047683716
+          },
+          "mapsCurrent": true
+        }
+      ],
+      "timings": [
+        {
+          "style": "long-straight",
+          "amount": -1,
+          "totalEditMs": 889.3000000119209,
+          "fit": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 36273,
+            "following": 16255,
+            "seated": 4735,
+            "pushed": 24,
+            "maximumBase": 0.0023308187337015116,
+            "maximumOffset": 0.009807283066140272,
+            "applyMs": 64.30000001192093
+          }
+        },
+        {
+          "style": "long-straight",
+          "amount": 0,
+          "totalEditMs": 95.19999998807907,
+          "fit": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 36273,
+            "following": 16255,
+            "seated": 4735,
+            "pushed": 24,
+            "maximumBase": 0.0023308187337015116,
+            "maximumOffset": 0.0023308187816474973,
+            "applyMs": 41
+          }
+        },
+        {
+          "style": "long-straight",
+          "amount": 1,
+          "totalEditMs": 98.5,
+          "fit": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 36273,
+            "following": 16255,
+            "seated": 4735,
+            "pushed": 24,
+            "maximumBase": 0.0023308187337015116,
+            "maximumOffset": 0.007430549170083206,
+            "applyMs": 37.200000047683716
+          }
+        },
+        {
+          "style": "bob-curly",
+          "amount": -1,
+          "totalEditMs": 105.19999998807907,
+          "fit": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 31346,
+            "following": 16690,
+            "seated": 5537,
+            "pushed": 10,
+            "maximumBase": 0.0023308187544430815,
+            "maximumOffset": 0.009880914005104796,
+            "applyMs": 42.80000001192093
+          }
+        },
+        {
+          "style": "bob-curly",
+          "amount": 0,
+          "totalEditMs": 93,
+          "fit": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 31346,
+            "following": 16690,
+            "seated": 5537,
+            "pushed": 10,
+            "maximumBase": 0.0023308187544430815,
+            "maximumOffset": 0.0023308187934395455,
+            "applyMs": 40.89999997615814
+          }
+        },
+        {
+          "style": "bob-curly",
+          "amount": 1,
+          "totalEditMs": 100.10000002384186,
+          "fit": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 31346,
+            "following": 16690,
+            "seated": 5537,
+            "pushed": 10,
+            "maximumBase": 0.0023308187544430815,
+            "maximumOffset": 0.0074541047443841685,
+            "applyMs": 40.80000001192093
+          }
+        },
+        {
+          "style": "bun",
+          "amount": -1,
+          "totalEditMs": 100.29999995231628,
+          "fit": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 30654,
+            "following": 26818,
+            "seated": 1521,
+            "pushed": 23,
+            "maximumBase": 0.0023308155242759915,
+            "maximumOffset": 0.008494261876922614,
+            "applyMs": 41.19999998807907
+          }
+        },
+        {
+          "style": "bun",
+          "amount": 0,
+          "totalEditMs": 94.30000001192093,
+          "fit": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 30654,
+            "following": 26818,
+            "seated": 1521,
+            "pushed": 23,
+            "maximumBase": 0.0023308155242759915,
+            "maximumOffset": 0.0023308155887850584,
+            "applyMs": 40.19999998807907
+          }
+        },
+        {
+          "style": "bun",
+          "amount": 1,
+          "totalEditMs": 98.5,
+          "fit": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 30654,
+            "following": 26818,
+            "seated": 1521,
+            "pushed": 23,
+            "maximumBase": 0.0023308155242759915,
+            "maximumOffset": 0.0069498506267733975,
+            "applyMs": 40.89999997615814
+          }
+        },
+        {
+          "animated1080p": true,
+          "frames": 40,
+          "medianMs": 14.449999988079071,
+          "p95Ms": 15.300000011920929
+        }
+      ],
+      "fieldsUnchanged": true,
+      "lateAndCachedStyle": true,
+      "undoRedo": true,
+      "avatarSwitch": true,
+      "backend": "WebGPU",
+      "painting": "WebGPU compute",
+      "errors": [],
+      "browser": "156.0.8078.4",
+      "browserErrors": []
+    },
+    "gpuCpu": {
+      "passed": true,
+      "checks": [
+        {
+          "style": "long-straight",
+          "exactReset": true,
+          "rays": 40,
+          "stats": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 36273,
+            "following": 16255,
+            "seated": 4735,
+            "pushed": 24,
+            "maximumBase": 0.0023308187337015116,
+            "maximumOffset": 0.0023308187816474973,
+            "applyMs": 37.89999997615814
+          },
+          "mapsCurrent": true
+        },
+        {
+          "style": "bob-curly",
+          "exactReset": true,
+          "rays": 40,
+          "stats": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 31346,
+            "following": 16690,
+            "seated": 5537,
+            "pushed": 10,
+            "maximumBase": 0.0023308187544430815,
+            "maximumOffset": 0.0023308187934395455,
+            "applyMs": 40.69999998807907
+          },
+          "mapsCurrent": true
+        },
+        {
+          "style": "bun",
+          "exactReset": true,
+          "rays": 40,
+          "stats": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 30654,
+            "following": 26818,
+            "seated": 1521,
+            "pushed": 23,
+            "maximumBase": 0.0023308155242759915,
+            "maximumOffset": 0.0023308155887850584,
+            "applyMs": 39.59999996423721
+          },
+          "mapsCurrent": true
+        }
+      ],
+      "timings": [
+        {
+          "style": "long-straight",
+          "amount": -1,
+          "totalEditMs": 917.1999999880791,
+          "fit": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 36273,
+            "following": 16255,
+            "seated": 4735,
+            "pushed": 24,
+            "maximumBase": 0.0023308187337015116,
+            "maximumOffset": 0.009807283066140272,
+            "applyMs": 64.80000001192093
+          }
+        },
+        {
+          "style": "long-straight",
+          "amount": 0,
+          "totalEditMs": 93.90000003576279,
+          "fit": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 36273,
+            "following": 16255,
+            "seated": 4735,
+            "pushed": 24,
+            "maximumBase": 0.0023308187337015116,
+            "maximumOffset": 0.0023308187816474973,
+            "applyMs": 39.5
+          }
+        },
+        {
+          "style": "long-straight",
+          "amount": 1,
+          "totalEditMs": 99.29999995231628,
+          "fit": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 36273,
+            "following": 16255,
+            "seated": 4735,
+            "pushed": 24,
+            "maximumBase": 0.0023308187337015116,
+            "maximumOffset": 0.007430549170083206,
+            "applyMs": 38.80000001192093
+          }
+        },
+        {
+          "style": "bob-curly",
+          "amount": -1,
+          "totalEditMs": 107.59999996423721,
+          "fit": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 31346,
+            "following": 16690,
+            "seated": 5537,
+            "pushed": 10,
+            "maximumBase": 0.0023308187544430815,
+            "maximumOffset": 0.009880914005104796,
+            "applyMs": 40.39999997615814
+          }
+        },
+        {
+          "style": "bob-curly",
+          "amount": 0,
+          "totalEditMs": 95.5,
+          "fit": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 31346,
+            "following": 16690,
+            "seated": 5537,
+            "pushed": 10,
+            "maximumBase": 0.0023308187544430815,
+            "maximumOffset": 0.0023308187934395455,
+            "applyMs": 40.5
+          }
+        },
+        {
+          "style": "bob-curly",
+          "amount": 1,
+          "totalEditMs": 102.19999998807907,
+          "fit": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 31346,
+            "following": 16690,
+            "seated": 5537,
+            "pushed": 10,
+            "maximumBase": 0.0023308187544430815,
+            "maximumOffset": 0.0074541047443841685,
+            "applyMs": 41.60000002384186
+          }
+        },
+        {
+          "style": "bun",
+          "amount": -1,
+          "totalEditMs": 102.79999995231628,
+          "fit": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 30654,
+            "following": 26818,
+            "seated": 1521,
+            "pushed": 23,
+            "maximumBase": 0.0023308155242759915,
+            "maximumOffset": 0.008494261876922614,
+            "applyMs": 41.10000002384186
+          }
+        },
+        {
+          "style": "bun",
+          "amount": 0,
+          "totalEditMs": 94.5,
+          "fit": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 30654,
+            "following": 26818,
+            "seated": 1521,
+            "pushed": 23,
+            "maximumBase": 0.0023308155242759915,
+            "maximumOffset": 0.0023308155887850584,
+            "applyMs": 40.09999996423721
+          }
+        },
+        {
+          "style": "bun",
+          "amount": 1,
+          "totalEditMs": 99.69999998807907,
+          "fit": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 30654,
+            "following": 26818,
+            "seated": 1521,
+            "pushed": 23,
+            "maximumBase": 0.0023308155242759915,
+            "maximumOffset": 0.0069498506267733975,
+            "applyMs": 40.69999998807907
+          }
+        }
+      ],
+      "fieldsUnchanged": true,
+      "lateAndCachedStyle": true,
+      "undoRedo": true,
+      "avatarSwitch": true,
+      "backend": "WebGPU",
+      "painting": "CPU reference",
+      "errors": [],
+      "browser": "156.0.8078.4",
+      "browserErrors": []
+    },
+    "webgl": {
+      "passed": true,
+      "checks": [
+        {
+          "style": "long-straight",
+          "exactReset": true,
+          "rays": 40,
+          "stats": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 36273,
+            "following": 16255,
+            "seated": 4735,
+            "pushed": 24,
+            "maximumBase": 0.0023308187337015116,
+            "maximumOffset": 0.0023308187816474973,
+            "applyMs": 25.900000035762787
+          },
+          "mapsCurrent": true
+        },
+        {
+          "style": "bob-curly",
+          "exactReset": true,
+          "rays": 40,
+          "stats": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 31346,
+            "following": 16690,
+            "seated": 5537,
+            "pushed": 10,
+            "maximumBase": 0.0023308187544430815,
+            "maximumOffset": 0.0023308187934395455,
+            "applyMs": 27
+          },
+          "mapsCurrent": true
+        },
+        {
+          "style": "bun",
+          "exactReset": true,
+          "rays": 40,
+          "stats": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 30654,
+            "following": 26818,
+            "seated": 1521,
+            "pushed": 23,
+            "maximumBase": 0.0023308155242759915,
+            "maximumOffset": 0.0023308155887850584,
+            "applyMs": 27.30000001192093
+          },
+          "mapsCurrent": true
+        }
+      ],
+      "timings": [
+        {
+          "style": "long-straight",
+          "amount": -1,
+          "totalEditMs": 829.3000000119209,
+          "fit": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 36273,
+            "following": 16255,
+            "seated": 4735,
+            "pushed": 24,
+            "maximumBase": 0.0023308187337015116,
+            "maximumOffset": 0.009807283066140272,
+            "applyMs": 52.200000047683716
+          }
+        },
+        {
+          "style": "long-straight",
+          "amount": 0,
+          "totalEditMs": 50.60000002384186,
+          "fit": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 36273,
+            "following": 16255,
+            "seated": 4735,
+            "pushed": 24,
+            "maximumBase": 0.0023308187337015116,
+            "maximumOffset": 0.0023308187816474973,
+            "applyMs": 26.69999998807907
+          }
+        },
+        {
+          "style": "long-straight",
+          "amount": 1,
+          "totalEditMs": 62,
+          "fit": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 36273,
+            "following": 16255,
+            "seated": 4735,
+            "pushed": 24,
+            "maximumBase": 0.0023308187337015116,
+            "maximumOffset": 0.007430549170083206,
+            "applyMs": 28.5
+          }
+        },
+        {
+          "style": "bob-curly",
+          "amount": -1,
+          "totalEditMs": 66.69999998807907,
+          "fit": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 31346,
+            "following": 16690,
+            "seated": 5537,
+            "pushed": 10,
+            "maximumBase": 0.0023308187544430815,
+            "maximumOffset": 0.009880914005104796,
+            "applyMs": 28.80000001192093
+          }
+        },
+        {
+          "style": "bob-curly",
+          "amount": 0,
+          "totalEditMs": 53.30000001192093,
+          "fit": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 31346,
+            "following": 16690,
+            "seated": 5537,
+            "pushed": 10,
+            "maximumBase": 0.0023308187544430815,
+            "maximumOffset": 0.0023308187934395455,
+            "applyMs": 29
+          }
+        },
+        {
+          "style": "bob-curly",
+          "amount": 1,
+          "totalEditMs": 55.60000002384186,
+          "fit": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 31346,
+            "following": 16690,
+            "seated": 5537,
+            "pushed": 10,
+            "maximumBase": 0.0023308187544430815,
+            "maximumOffset": 0.0074541047443841685,
+            "applyMs": 27
+          }
+        },
+        {
+          "style": "bun",
+          "amount": -1,
+          "totalEditMs": 58.19999998807907,
+          "fit": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 30654,
+            "following": 26818,
+            "seated": 1521,
+            "pushed": 23,
+            "maximumBase": 0.0023308155242759915,
+            "maximumOffset": 0.008494261876922614,
+            "applyMs": 28.80000001192093
+          }
+        },
+        {
+          "style": "bun",
+          "amount": 0,
+          "totalEditMs": 50.40000003576279,
+          "fit": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 30654,
+            "following": 26818,
+            "seated": 1521,
+            "pushed": 23,
+            "maximumBase": 0.0023308155242759915,
+            "maximumOffset": 0.0023308155887850584,
+            "applyMs": 27.099999964237213
+          }
+        },
+        {
+          "style": "bun",
+          "amount": 1,
+          "totalEditMs": 55.5,
+          "fit": {
+            "model": "hair-skull-fit-v1",
+            "vertices": 30654,
+            "following": 26818,
+            "seated": 1521,
+            "pushed": 23,
+            "maximumBase": 0.0023308155242759915,
+            "maximumOffset": 0.0069498506267733975,
+            "applyMs": 27.100000023841858
+          }
+        }
+      ],
+      "fieldsUnchanged": true,
+      "lateAndCachedStyle": true,
+      "undoRedo": true,
+      "avatarSwitch": true,
+      "backend": "WebGL2",
+      "painting": "CPU reference",
+      "errors": [],
+      "browser": "156.0.8078.4",
+      "browserErrors": []
+    }
+  }
+}

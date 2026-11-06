@@ -8,9 +8,15 @@ import type { RegionGrid } from '../../face-canonical/src/model';
  */
 export const ATLAS_DENSITY_V1 = {
   model: 'atlas-density-v1',
-  scale: { rightCheek: 1, leftCheek: 1, upperLip: 2, lowerLip: 2, rightEyelid: 2, leftEyelid: 2, faceSkin: .5 } satisfies Record<FaceRegion, number>,
+  scale: { rightCheek: 1, leftCheek: 1, upperLip: 2, lowerLip: 2, rightEyelid: 2, leftEyelid: 2, faceSkin: .5 } satisfies Partial<Record<FaceRegion, number>>,
 } as const;
-export type AtlasDensityModel = typeof ATLAS_DENSITY_V1.model;
+/** Extension pour les nouvelles études sourcils ; les résolutions des sept régions restent identiques. */
+export const ATLAS_DENSITY_V2 = {
+  model: 'atlas-density-v2',
+  scale: { ...ATLAS_DENSITY_V1.scale, rightEyebrow: 2, leftEyebrow: 2 } satisfies Partial<Record<FaceRegion, number>>,
+} as const;
+export const ATLAS_DENSITY_V3 = { model: 'atlas-density-v3', scale: { ...ATLAS_DENSITY_V2.scale, neck: 2, rightEyelashes: 2, leftEyelashes: 2 } satisfies Record<FaceRegion, number> } as const;
+export type AtlasDensityModel = typeof ATLAS_DENSITY_V3.model | typeof ATLAS_DENSITY_V1.model | typeof ATLAS_DENSITY_V2.model;
 
 /** Grids at other resolutions than the atlas, supplied by the caller (they need the canonical face). */
 export type RegionGridSource = (region: FaceRegion, resolution: number) => RegionGrid;
@@ -18,10 +24,20 @@ export type RegionGridSource = (region: FaceRegion, resolution: number) => Regio
 export interface AtlasMasks { size: number; mask: Uint8Array; density?: { resolutionOf(region: FaceRegion): number; grid: RegionGridSource } }
 
 export const lookDensity = (look: MakeupLook): AtlasDensityModel | null =>
-  'atlasDensity' in look && look.atlasDensity?.model === ATLAS_DENSITY_V1.model ? ATLAS_DENSITY_V1.model : null;
+  'atlasDensity' in look && look.atlasDensity ? look.atlasDensity.model : null;
+
+/** Même résolution au solveur et au validateur de projet, sans élargir le modèle v1. */
+export function densityResolution(look: MakeupLook, size: number, region: FaceRegion): number {
+  const model = lookDensity(look);
+  if (!model) return size;
+  const scale: Partial<Record<FaceRegion, number>> = model === ATLAS_DENSITY_V3.model ? ATLAS_DENSITY_V3.scale : model === ATLAS_DENSITY_V2.model ? ATLAS_DENSITY_V2.scale : ATLAS_DENSITY_V1.scale;
+  const factor = scale[region];
+  if (factor === undefined) throw new Error(`Région ${region} absente de ${model}.`);
+  return Math.round(size * factor);
+}
 
 /** Masks for a look: uniform for every historical look, adaptive for atlas-density-v1. */
 export function atlasMasks(look: MakeupLook, size: number, mask: Uint8Array, grid: RegionGridSource): AtlasMasks {
   if (!lookDensity(look)) return { size, mask };
-  return { size, mask, density: { resolutionOf: region => Math.round(size * ATLAS_DENSITY_V1.scale[region]), grid } };
+  return { size, mask, density: { resolutionOf: region => densityResolution(look, size, region), grid } };
 }

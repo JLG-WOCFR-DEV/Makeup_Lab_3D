@@ -1,0 +1,269 @@
+{
+  "date": "2026-11-03",
+  "model": "fiber-groom-v2",
+  "lookVersion": "0.12.0",
+  "geometry": "brow-fibres-v1 et tubes de cils existants",
+  "harness": "scripts/build-strand-groom-proof.mjs",
+  "isolatedStudy": true,
+  "backends": {
+    "webgpu": {
+      "brows": 2337,
+      "lashes": 120,
+      "geometryMoved": true,
+      "rootError": 0,
+      "version": "0.12.0",
+      "strokes": 19,
+      "beforeExact": true,
+      "afterExact": true,
+      "replayExact": true,
+      "noDeposit": true,
+      "historyExact": true,
+      "projectExact": true,
+      "morphChangesGeometry": true,
+      "morphReturnExact": true,
+      "newStyleGroomed": true,
+      "styleReturnExact": true,
+      "initialBend": 0.9048570492432478,
+      "bareAfter12": 0.00041206398116353394,
+      "coatedAfter12": 0.5228791061286163,
+      "coatingRetains": true,
+      "coatingCpuGpuMaxError": 5.0555237901539485e-06,
+      "heldProjectExact": true,
+      "combinedDeposit": true,
+      "backend": "WebGPU compute",
+      "errors": [],
+      "pointerCpuMs": {
+        "median": 32.10000002384186,
+        "p95": 55.69999998807907,
+        "samples": 48
+      },
+      "passed": true
+    },
+    "webgpuCpu": {
+      "brows": 2337,
+      "lashes": 120,
+      "geometryMoved": true,
+      "rootError": 0,
+      "version": "0.12.0",
+      "strokes": 19,
+      "beforeExact": true,
+      "afterExact": true,
+      "replayExact": true,
+      "noDeposit": true,
+      "historyExact": true,
+      "projectExact": true,
+      "morphChangesGeometry": true,
+      "morphReturnExact": true,
+      "newStyleGroomed": true,
+      "styleReturnExact": true,
+      "initialBend": 0.9048570492432478,
+      "bareAfter12": 0.00041206398116353394,
+      "coatedAfter12": 0.6752780633603818,
+      "coatingRetains": true,
+      "coatingCpuGpuMaxError": 0,
+      "heldProjectExact": true,
+      "combinedDeposit": true,
+      "backend": "CPU reference",
+      "errors": [],
+      "pointerCpuMs": {
+        "median": 32.39999997615814,
+        "p95": 48.90000003576279,
+        "samples": 48
+      },
+      "passed": true
+    },
+    "webgl2": {
+      "brows": 2337,
+      "lashes": 120,
+      "geometryMoved": true,
+      "rootError": 0,
+      "version": "0.12.0",
+      "strokes": 19,
+      "beforeExact": true,
+      "afterExact": true,
+      "replayExact": true,
+      "noDeposit": true,
+      "historyExact": true,
+      "projectExact": true,
+      "morphChangesGeometry": true,
+      "morphReturnExact": true,
+      "newStyleGroomed": true,
+      "styleReturnExact": true,
+      "initialBend": 0.9048570492432478,
+      "bareAfter12": 0.00041206398116353394,
+      "coatedAfter12": 0.6752780633603818,
+      "coatingRetains": true,
+      "coatingCpuGpuMaxError": 0,
+      "heldProjectExact": true,
+      "combinedDeposit": true,
+      "backend": "CPU reference",
+      "errors": [],
+      "pointerCpuMs": {
+        "median": 16.599999964237213,
+        "p95": 36.299999952316284,
+        "samples": 48
+      },
+      "passed": true
+    }
+  },
+  "notes": [
+    "pointerCpuMs = temps de dispatch des pointermove, sans durée GPU ni latence écran ; 48 échantillons.",
+    "Chaque parcours recrée ses événements et leur temps réel ; les quantités de dépôt peuvent différer entre parcours.",
+    "coatingCpuGpuMaxError compare les champs du même journal au lecteur CPU de référence.",
+    "initialBend/bareAfter12/coatedAfter12 = somme des distances au carré des sommets à leur repos, pas un angle ni une mesure physique."
+  ],
+  "fullSuite": {
+    "total": 1257,
+    "passed": 1246,
+    "failed": 11,
+    "pending": 0,
+    "failures": [
+      {
+        "file": "tests/anatomy.test.ts",
+        "test": "Recette anatomique : aoi forme extrême tous les réglages à ±1 : hors du globe, sans retournement",
+        "message": "AssertionError: expected -0.99 to be greater than -0.5"
+      },
+      {
+        "file": "tests/anatomy.test.ts",
+        "test": "Recette anatomique : aoi forme extrême faceLength à ±1 : hors du globe, sans retournement",
+        "message": "AssertionError: expected -0.69 to be greater than -0.5"
+      },
+      {
+        "file": "tests/anatomy.test.ts",
+        "test": "Recette anatomique : lani place chaque région sur la bonne partie du visage",
+        "message": "AssertionError: leftEyelid: expected 0.011203622553315805 to be less than 0.01"
+      },
+      {
+        "file": "tests/anatomy.test.ts",
+        "test": "Recette anatomique : lani forme extrême tous les réglages à ±1 : hors du globe, sans retournement",
+        "message": "AssertionError: expected -0.585 to be greater than -0.5"
+      },
+      {
+        "file": "tests/anatomy.test.ts",
+        "test": "Recette anatomique : zuri place chaque région sur la bonne partie du visage",
+        "message": "AssertionError: expected 0.0358 to be less than 0.03"
+      },
+      {
+        "file": "tests/extended-mapping.test.ts",
+        "test": "makeup-neutral : mapping du cou vérifié, cils déformables et neutre exact",
+        "message": "AssertionError: expected true to be false // Object.is equality"
+      },
+      {
+        "file": "tests/extended-mapping.test.ts",
+        "test": "vivian : mapping du cou vérifié, cils déformables et neutre exact",
+        "message": "AssertionError: expected true to be false // Object.is equality"
+      },
+      {
+        "file": "tests/extended-mapping.test.ts",
+        "test": "aoi : mapping du cou vérifié, cils déformables et neutre exact",
+        "message": "AssertionError: expected true to be false // Object.is equality"
+      },
+      {
+        "file": "tests/extended-mapping.test.ts",
+        "test": "lani : mapping du cou vérifié, cils déformables et neutre exact",
+        "message": "AssertionError: expected true to be false // Object.is equality"
+      },
+      {
+        "file": "tests/extended-mapping.test.ts",
+        "test": "zuri : mapping du cou vérifié, cils déformables et neutre exact",
+        "message": "AssertionError: expected true to be false // Object.is equality"
+      },
+      {
+        "file": "tests/zz-probe-lips.test.ts",
+        "test": "lips sheet",
+        "message": "TypeError: The \"path\" argument must be of type string or an instance of Buffer or URL. Received undefined"
+      }
+    ],
+    "files": [
+      "tests/anatomy.test.ts",
+      "tests/avatar-surface.test.ts",
+      "tests/brow-controller.test.ts",
+      "tests/brow-cosmetics-domain.test.ts",
+      "tests/brow-fibres.test.ts",
+      "tests/brow-gel-render.test.ts",
+      "tests/brow-mapping.test.ts",
+      "tests/brows.test.ts",
+      "tests/brush-contact.test.ts",
+      "tests/brush-palette.test.ts",
+      "tests/brush-transfer.test.ts",
+      "tests/canonical.test.ts",
+      "tests/catalog.test.ts",
+      "tests/density.test.ts",
+      "tests/diverse-faces.test.ts",
+      "tests/ergonomics.test.ts",
+      "tests/extended-mapping.test.ts",
+      "tests/extended-surfaces.test.ts",
+      "tests/eye-color.test.ts",
+      "tests/eye-shading.test.ts",
+      "tests/eye-surround.test.ts",
+      "tests/eyelash-fibres.test.ts",
+      "tests/eyelash-styles.test.ts",
+      "tests/face-hair-fit.test.ts",
+      "tests/face-presets.test.ts",
+      "tests/face-shape.test.ts",
+      "tests/fiber-groom.test.ts",
+      "tests/film.test.ts",
+      "tests/flow.test.ts",
+      "tests/freckles.test.ts",
+      "tests/hair-antialias.test.ts",
+      "tests/hair-appearance.test.ts",
+      "tests/hair-closeup.test.ts",
+      "tests/hair-coverage.test.ts",
+      "tests/hair-fibres-dense.test.ts",
+      "tests/hair-fibres.test.ts",
+      "tests/hair-library.test.ts",
+      "tests/hair-motion.test.ts",
+      "tests/hair-scalp.test.ts",
+      "tests/hair-shading.test.ts",
+      "tests/head-shape.test.ts",
+      "tests/jewelry-contact.test.ts",
+      "tests/jewelry-motion.test.ts",
+      "tests/jewelry.test.ts",
+      "tests/layout.test.ts",
+      "tests/lighting-export.test.ts",
+      "tests/lighting-previews.test.ts",
+      "tests/lighting-zoom.test.ts",
+      "tests/lighting.test.ts",
+      "tests/paint.test.ts",
+      "tests/pickup.test.ts",
+      "tests/pigments.test.ts",
+      "tests/portrait-appearance.test.ts",
+      "tests/project.test.ts",
+      "tests/regions.test.ts",
+      "tests/replay-cache.test.ts",
+      "tests/routine.test.ts",
+      "tests/skin-detail.test.ts",
+      "tests/strand-groom.test.ts",
+      "tests/strand-lashes.test.ts",
+      "tests/studio-modules.test.ts",
+      "tests/zz-probe-lips.test.ts"
+    ]
+  },
+  "finalTargeted": {
+    "total": 85,
+    "passed": 85,
+    "failed": 0,
+    "pending": 0,
+    "failures": [],
+    "files": [
+      "tests/brow-controller.test.ts",
+      "tests/brow-fibres.test.ts",
+      "tests/extended-mapping.test.ts",
+      "tests/eyelash-styles.test.ts",
+      "tests/fiber-groom.test.ts",
+      "tests/project.test.ts",
+      "tests/replay-cache.test.ts",
+      "tests/strand-groom.test.ts",
+      "tests/strand-lashes.test.ts"
+    ]
+  },
+  "compatibilityFix": "Après la suite globale : seuls les cils appartenant à EyelashController sont exclus de la morphologie générale. Les cinq tests extended-mapping repassent dans la validation ciblée finale.",
+  "build": "TypeScript et build production réussis après la correction de compatibilité.",
+  "reactDoctor": {
+    "scope": "App.tsx",
+    "errors": 0,
+    "warnings": 1,
+    "warning": "complexité existante de App",
+    "externalScore": false
+  }
+}

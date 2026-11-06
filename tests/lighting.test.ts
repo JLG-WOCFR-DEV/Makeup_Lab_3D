@@ -1,8 +1,15 @@
 import { expect, it } from 'vitest';
 import { environmentScene } from '../apps/web-studio/src/studio-lighting';
-import { LIGHTING_PRESETS, defaultLighting, illuminantMultiplier, kelvinToLinearRGB, lightingSettings, normalize } from '../apps/web-studio/src/lighting';
+import { LIGHTING_PRESETS, defaultLighting, illuminantMultiplier, kelvinToLinearRGB, lightingPreset, lightingSettings, normalize } from '../apps/web-studio/src/lighting';
 
 const luminance = ([r, g, b]: number[]) => .2126 * r! + .7152 * g! + .0722 * b!;
+
+it('éclaircit le préréglage ring light sans écraser la correction d’exposition de l’utilisateur', () => {
+  expect(lightingPreset('ringlight').exposureEV).toBe(.6);
+  expect(lightingSettings({ lighting: 'ringlight', exposureEV: -.3 }).exposureEV).toBe(-.3);
+  expect(defaultLighting('ringlight').exposureEV).toBe(0);
+  expect(lightingPreset('softbox').exposureEV).toBe(0);
+});
 
 it('donne un blanc neutre à 6504 K et une luminance constante pour toute température', () => {
   for (const v of kelvinToLinearRGB(6504)) expect(v).toBeCloseTo(1, 6);

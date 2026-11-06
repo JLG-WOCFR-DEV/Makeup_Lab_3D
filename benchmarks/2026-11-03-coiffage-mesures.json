@@ -1,0 +1,100 @@
+{
+  "date": "2026-11-03",
+  "model": "fiber-groom-v1",
+  "lookVersion": "0.11.0",
+  "isolatedStudy": true,
+  "indexedDBAccess": false,
+  "browser": {
+    "webgpu_compute": {
+      "brows": 601,
+      "lashes": 67,
+      "geometryMoved": true,
+      "rootError": 0,
+      "version": "0.11.0",
+      "strokes": 19,
+      "beforeExact": true,
+      "afterExact": true,
+      "replayExact": true,
+      "noDeposit": true,
+      "historyExact": true,
+      "projectExact": true,
+      "morphChangesGeometry": true,
+      "morphReturnExact": true,
+      "newStyleGroomed": true,
+      "styleReturnExact": true,
+      "combinedDeposit": true,
+      "backend": "WebGPU compute",
+      "errors": [],
+      "passed": true
+    },
+    "cpu_sur_webgpu": {
+      "brows": 601,
+      "lashes": 67,
+      "geometryMoved": true,
+      "rootError": 0,
+      "version": "0.11.0",
+      "strokes": 19,
+      "beforeExact": true,
+      "afterExact": true,
+      "replayExact": true,
+      "noDeposit": true,
+      "historyExact": true,
+      "projectExact": true,
+      "morphChangesGeometry": true,
+      "morphReturnExact": true,
+      "newStyleGroomed": true,
+      "styleReturnExact": true,
+      "combinedDeposit": true,
+      "backend": "CPU reference",
+      "errors": [],
+      "passed": true
+    },
+    "cpu_sur_webgl2": {
+      "brows": 601,
+      "lashes": 67,
+      "geometryMoved": true,
+      "rootError": 0,
+      "version": "0.11.0",
+      "strokes": 19,
+      "beforeExact": true,
+      "afterExact": true,
+      "replayExact": true,
+      "noDeposit": true,
+      "historyExact": true,
+      "projectExact": true,
+      "morphChangesGeometry": true,
+      "morphReturnExact": true,
+      "newStyleGroomed": true,
+      "styleReturnExact": true,
+      "combinedDeposit": true,
+      "backend": "CPU reference",
+      "errors": [],
+      "passed": true
+    }
+  },
+  "validation": {
+    "groomTestsPassed": 11,
+    "avatarProfiles": 9,
+    "buildPassed": true,
+    "reactDoctor": {
+      "errors": 0,
+      "warnings": 1,
+      "scope": "App.tsx, local, sans score"
+    },
+    "fullSuite": {
+      "passed": 689,
+      "failed": 17,
+      "total": 706
+    },
+    "isolatedHairRerun": {
+      "passed": 38,
+      "failed": 0
+    },
+    "isolatedBoundaryRerun": {
+      "passed": 0,
+      "failed": 1,
+      "reason": "timeout 5000 ms",
+      "observedMs": 6344
+    }
+  }
+}

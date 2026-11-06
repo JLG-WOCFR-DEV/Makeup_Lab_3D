@@ -1,3 +1,5 @@
+import type { BrushContact } from '../../domain/src/brush-contact';
+import { contactKernel } from './contact';
 import type { CosmeticProduct } from '../../domain/src';
 import { uniformGrid, type LayerGrid } from './grid';
 import { brushCapacity } from './brush-transfer';
@@ -19,7 +21,7 @@ export function cleanTool(values: Float32Array) {
 
 /** Three local passes, no neighboring reads. The retained tool survives stroke boundaries. */
 export function pickupStamp(legacy: Float32Array | undefined, material: Float32Array | undefined, tool: Float32Array,
-  size: number, mask: Uint8Array, region: number, stamp: Stamp, radiusUV: number, product: CosmeticProduct, dt: number, grid?: LayerGrid) {
+  size: number, mask: Uint8Array, region: number, stamp: Stamp, radiusUV: number, product: CosmeticProduct, dt: number, grid?: LayerGrid, contact?: BrushContact) {
   // A layer grid at its own resolution (atlas-density-v1), or the whole uniform atlas.
   const g = grid ?? uniformGrid(size, mask), resolution = g.resolution;
   const area = resolution * resolution, radius = radiusUV * resolution, cx = stamp.uv.u * resolution, cy = (1 - stamp.uv.v) * resolution;
@@ -27,12 +29,13 @@ export function pickupStamp(legacy: Float32Array | undefined, material: Float32A
   const powder = product.family === 'powder', profile = pickupProfile(product), film = filmProfile(product);
   const releaseFraction = Math.min(.5, 1 - Math.exp(-profile.releaseRate * stamp.pressure * dt));
   const pickupFraction = 1 - Math.exp(-profile.pickupRate * stamp.pressure * dt);
+  const kernel = contact && contactKernel(contact, stamp, radiusUV, g);
   const visit = (work: (i: number, weight: number) => void) => {
     for (let y = Math.max(g.y0, Math.floor(cy - radius)); y <= Math.min(g.y0 + g.height - 1, Math.ceil(cy + radius)); y++) {
       for (let x = Math.max(g.x0, Math.floor(cx - radius)); x <= Math.min(g.x0 + g.width - 1, Math.ceil(cx + radius)); x++) {
         const i = (y - g.y0) * g.width + x - g.x0; if (g.mask[i] !== region) continue;
         const d = Math.hypot(x + .5 - cx, y + .5 - cy) / radius;
-        if (d < 1) work(i, Math.pow(1 - d * d, powder ? 2.8 : .7));
+        if (d < 1) work(i, (kernel ? kernel(x, y) : Math.pow(1 - d * d, powder ? 2.8 : .7)));
       }
     }
   };

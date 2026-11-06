@@ -1,0 +1,186 @@
+{
+  "model": "eyelash-fibres-v3",
+  "checkedAt": "2026-11-03T19:40:39.264171+00:00",
+  "geometry": [
+    {
+      "face": "makeup-neutral",
+      "count": 303,
+      "upper": 184,
+      "lower": 119,
+      "diameter": 0.000126106749004427,
+      "middleDiameter": 0.00011608372319545267,
+      "tipDiameter": 3.859286100656918e-06,
+      "guides": 303,
+      "groomed": 121
+    },
+    {
+      "face": "vivian",
+      "count": 303,
+      "upper": 184,
+      "lower": 119,
+      "diameter": 0.0001261493977663464,
+      "middleDiameter": 0.0001161161192400268,
+      "tipDiameter": 3.8362163454208315e-06,
+      "guides": 303,
+      "groomed": 121
+    },
+    {
+      "face": "aoi",
+      "count": 303,
+      "upper": 184,
+      "lower": 119,
+      "diameter": 0.0001261272859545364,
+      "middleDiameter": 0.00011608682221572301,
+      "tipDiameter": 3.8362163454208315e-06,
+      "guides": 303,
+      "groomed": 128
+    },
+    {
+      "face": "lani",
+      "count": 303,
+      "upper": 184,
+      "lower": 119,
+      "diameter": 0.00012618593474285862,
+      "middleDiameter": 0.000116074073801751,
+      "tipDiameter": 3.8362163454208315e-06,
+      "guides": 303,
+      "groomed": 123
+    },
+    {
+      "face": "zuri",
+      "count": 303,
+      "upper": 184,
+      "lower": 119,
+      "diameter": 0.00012618852791181038,
+      "middleDiameter": 0.00011606194709635291,
+      "tipDiameter": 3.8362163454208315e-06,
+      "guides": 303,
+      "groomed": 121
+    },
+    {
+      "face": "aera",
+      "count": 317,
+      "upper": 212,
+      "lower": 105,
+      "diameter": 0.000126128648902526,
+      "middleDiameter": 0.00011605879098908058,
+      "tipDiameter": 3.819700689008551e-06,
+      "guides": 317,
+      "groomed": 137
+    },
+    {
+      "face": "asha",
+      "count": 303,
+      "upper": 184,
+      "lower": 119,
+      "diameter": 0.00012614779694061347,
+      "middleDiameter": 0.00011605895820026888,
+      "tipDiameter": 3.8362163454208315e-06,
+      "guides": 303,
+      "groomed": 122
+    },
+    {
+      "face": "ada",
+      "count": 303,
+      "upper": 184,
+      "lower": 119,
+      "diameter": 0.00012610963273020044,
+      "middleDiameter": 0.0001160559694231263,
+      "tipDiameter": 3.839391918753783e-06,
+      "guides": 303,
+      "groomed": 121
+    },
+    {
+      "face": "tuya",
+      "count": 303,
+      "upper": 184,
+      "lower": 119,
+      "diameter": 0.00012620683491360688,
+      "middleDiameter": 0.00011609703750654825,
+      "tipDiameter": 3.829204188131268e-06,
+      "guides": 303,
+      "groomed": 124
+    }
+  ],
+  "backends": {
+    "WebGPU compute": {
+      "model": {
+        "model": "eyelash-fibres-v3",
+        "count": 303,
+        "upper": 184,
+        "lower": 119,
+        "triangles": 32724
+      },
+      "backend": "WebGPU compute",
+      "errors": [],
+      "shots": [
+        "fibres",
+        "cards",
+        "fibres-oblique",
+        "mascara",
+        "portrait"
+      ],
+      "painted": true,
+      "deposit": true,
+      "history": true,
+      "project": true,
+      "morphReturn": true,
+      "passed": true
+    },
+    "CPU sur WebGPU": {
+      "model": {
+        "model": "eyelash-fibres-v3",
+        "count": 303,
+        "upper": 184,
+        "lower": 119,
+        "triangles": 32724
+      },
+      "backend": "CPU reference",
+      "errors": [],
+      "shots": [
+        "fibres",
+        "cards",
+        "fibres-oblique",
+        "mascara",
+        "portrait"
+      ],
+      "painted": true,
+      "deposit": true,
+      "history": true,
+      "project": true,
+      "morphReturn": true,
+      "passed": true
+    },
+    "CPU sur WebGL2": {
+      "model": {
+        "model": "eyelash-fibres-v3",
+        "count": 303,
+        "upper": 184,
+        "lower": 119,
+        "triangles": 32724
+      },
+      "backend": "CPU reference",
+      "errors": [],
+      "shots": [
+        "fibres",
+        "cards",
+        "fibres-oblique",
+        "mascara",
+        "portrait"
+      ],
+      "painted": true,
+      "deposit": true,
+      "history": true,
+      "project": true,
+      "morphReturn": true,
+      "passed": true
+    }
+  },
+  "tests": {
+    "passed": 33,
+    "files": 3,
+    "command": "npm test -- tests/eyelash-fibres.test.ts tests/fiber-groom.test.ts tests/extended-surfaces.test.ts --maxWorkers=1"
+  },
+  "build": "npm run build: passed",
+  "proofBundleSha256": "95772b556b611072ec39cfdc1f5c72ef3f2cb82be3362f785f68ffe5cfa9622d"
+}

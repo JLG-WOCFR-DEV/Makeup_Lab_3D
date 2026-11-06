@@ -1,7 +1,9 @@
+import { validateSurfaceProduct } from './surface-cosmetics';
 import Ajv2020 from 'ajv/dist/2020.js';
 import catalogSchema from '../schemas/makeup-catalog.v2.schema.json';
 import catalogData from '../catalog/makeup-catalog.v2.json';
 import type { CosmeticProduct } from './types';
+import { validateBrowProduct } from './brow-cosmetics';
 
 /**
  * makeup-catalog-v2 : generic products, no brand. v2 adds eyelid and face-skin regions (complexion,
@@ -36,6 +38,7 @@ export function parseCatalog(value: unknown): ProductCatalog {
   const seeds = catalog.entries.map(entry => entry.product.parameters.seed);
   if (new Set(seeds).size !== seeds.length) throw new Error('Catalogue invalide : graines de grain dupliquées.');
   for (const entry of catalog.entries) {
+    validateBrowProduct(entry.product); validateSurfaceProduct(entry.product);
     const { family, parameters } = entry.product;
     if (family === 'gloss' && (parameters.pigmentStrength !== 0 || parameters.opticalTintLinear.some(value => value !== 1)))
       throw new Error(`Catalogue invalide : ${entry.product.id} est un gloss teinté, que surface-film-v1 ne compose pas.`);

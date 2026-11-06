@@ -1,0 +1,18 @@
+{
+  "completed_at": "2026-11-02T20:45:08.999166+00:00",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "saved": true,
+  "package_path": "/Game/Exports/Tuya_20261102_204508",
+  "assets": [
+    {
+      "asset": "/Game/Exports/Tuya_20261102_204508/Tuya_Head.Tuya_Head",
+      "uasset": "/Volumes/Dev/Code/Makeup_Lab_3D/pipeline/metahuman/MakeupAvatarLab/Content/Exports/Tuya_20261102_204508/Tuya_Head.uasset",
+      "bytes": 18355168,
+      "sha256": "de35f18c16fd5017a39f0b98511cd91670dbee946ecd75eac644306a9e5c1575"
+    }
+  ],
+  "cloud_requested": false,
+  "skin_textures_exported": false,
+  "materials": "topologie de contrôle, sans peau haute résolution",
+  "web_export_created": false
+}

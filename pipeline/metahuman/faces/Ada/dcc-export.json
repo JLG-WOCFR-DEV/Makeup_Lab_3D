@@ -1,0 +1,219 @@
+{
+  "started_at": "2026-11-02T21:21:14.986619+00:00",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "character": "/Game/Characters/MetaHumans/Ada.Ada",
+  "character_sha256": "ff57582f791398a04dc40ecc15c1c06e4e3f0bc2b385963d3f224227dde32397",
+  "output": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Ada/dcc-20261102_212114",
+  "bake_makeup": false,
+  "cloud_requested": false,
+  "saved": true,
+  "stage": "exported",
+  "updated_at": "2026-11-02T21:21:44.673261+00:00",
+  "rig_prerequisite_verified": true,
+  "manifest": {
+    "metaHumanName": "Ada",
+    "exportPluginVersion": "1.0.0",
+    "exportEngineVersion": "5.8.4-58902052+++UE5+Release-5.8",
+    "exportedAt": "2026.11.02-22.21.44",
+    "dna": {
+      "head": "head.dna",
+      "body": "body.dna"
+    },
+    "thumbnail": "Ada.png",
+    "folders": {
+      "maps": "Maps",
+      "masks": "Masks"
+    },
+    "files": {
+      "maps": [
+        "Body_Basecolor.png",
+        "Body_Normal.png",
+        "Body_SRMF.png",
+        "Eyelashes_Color.png",
+        "Eyes_Color.png",
+        "Eyes_Normal.png",
+        "Head_Basecolor.png",
+        "Head_Basecolor_Animated_CM1.png",
+        "Head_Basecolor_Animated_CM2.png",
+        "Head_Basecolor_Animated_CM3.png",
+        "Head_Normal.png",
+        "Head_Normal_Animated_WM1.png",
+        "Head_Normal_Animated_WM2.png",
+        "Head_Normal_Animated_WM3.png",
+        "Head_SRMF.png",
+        "Teeth_Color.png",
+        "Teeth_Normal.png"
+      ],
+      "masks": [
+        "head_wm2_msk_01.tga",
+        "head_wm2_msk_02.tga",
+        "head_wm2_msk_03.tga",
+        "head_wm1_msk_04.tga",
+        "head_wm1_msk_01.tga",
+        "head_wm1_msk_03.tga",
+        "head_wm13_msk_01.tga",
+        "head_wm1_msk_02.tga",
+        "head_wm3_msk_01.tga",
+        "head_wm3_msk_02.tga"
+      ]
+    }
+  },
+  "files": [
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Ada/dcc-20261102_212114/Ada/head.dna",
+      "bytes": 11274345,
+      "sha256": "ecb999010030c462f29afef5f774a86b734333ac16cc43784d9914d05659173e"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Ada/dcc-20261102_212114/Ada/Ada.png",
+      "bytes": 653294,
+      "sha256": "40100d9e63ac5694a56729943560ba2c21d509e34415811e0ee722438fec45ba"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Ada/dcc-20261102_212114/Ada/ExportManifest.json",
+      "bytes": 1074,
+      "sha256": "e7a1fe36c9c7c69488beea7a12e5d5a7afb13f4bdd77c5ccbea67f348619bf5a"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Ada/dcc-20261102_212114/Ada/body.dna",
+      "bytes": 4556443,
+      "sha256": "c1c9d72500b1b673a270c7f5a58ff881d5cc5f0f5a7edbe17e7a3a837d9a07ea"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Ada/dcc-20261102_212114/Ada/Maps/Head_Basecolor.png",
+      "bytes": 1805058,
+      "sha256": "09d26cf6cc7b351471ff2f6ded5a2e0fa3206c76f54fce518c2d04057413b013"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Ada/dcc-20261102_212114/Ada/Maps/Head_Basecolor_Animated_CM1.png",
+      "bytes": 2793744,
+      "sha256": "834e0f037836b6d9d8ba7093403f73259002bfe78af4646ec66539d3ddb14ce0"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Ada/dcc-20261102_212114/Ada/Maps/Head_Basecolor_Animated_CM2.png",
+      "bytes": 2741230,
+      "sha256": "f2344dca6441324d4cad9663e16fcbd71756507e3a255d5776a5130fe6bc2086"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Ada/dcc-20261102_212114/Ada/Maps/Head_Basecolor_Animated_CM3.png",
+      "bytes": 2092335,
+      "sha256": "df1567f0f80c5cf14691f1dd517dff05da3bf1b2f538f962fe70b7861895fae0"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Ada/dcc-20261102_212114/Ada/Maps/Teeth_Color.png",
+      "bytes": 1118404,
+      "sha256": "18d2e5540dabdf075835918ac618243fd86c3ec99c4f0b7e15da3ab97d0e5edb"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Ada/dcc-20261102_212114/Ada/Maps/Eyes_Normal.png",
+      "bytes": 5745486,
+      "sha256": "6cce7eba8733b613022557833b1eef351669af0e44c043731629213eef1508e5"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Ada/dcc-20261102_212114/Ada/Maps/Head_Normal_Animated_WM1.png",
+      "bytes": 7699898,
+      "sha256": "5c38987a5f9c8412f75b98607a47785145bdb12a3fe28a0936c1960c5786ece5"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Ada/dcc-20261102_212114/Ada/Maps/Body_Basecolor.png",
+      "bytes": 2816614,
+      "sha256": "54d346f2d8f76315638cd9ffa76b71ddda0ab11ddfeac7e770e6addc7caaba54"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Ada/dcc-20261102_212114/Ada/Maps/Head_Normal_Animated_WM2.png",
+      "bytes": 7590422,
+      "sha256": "83bd9e2d6d6803550c187ae027f5b4124c6a22d7db2928f4b39f109012fdf249"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Ada/dcc-20261102_212114/Ada/Maps/Body_Normal.png",
+      "bytes": 7137623,
+      "sha256": "87ca15c66e7eda850e8d162b363faef270648efdc8a35cdb7f324b6aebe589c9"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Ada/dcc-20261102_212114/Ada/Maps/Head_Normal_Animated_WM3.png",
+      "bytes": 7491160,
+      "sha256": "302cb0e9fb894919fa281b2c6a792842443a72b671dcb181264aedfc5e8e7c59"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Ada/dcc-20261102_212114/Ada/Maps/Eyelashes_Color.png",
+      "bytes": 542118,
+      "sha256": "4f9a3c427794b55f3c2787ab4a832acbb274f1cc5ebec78e191bf664276adebd"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Ada/dcc-20261102_212114/Ada/Maps/Head_SRMF.png",
+      "bytes": 10272720,
+      "sha256": "40021f1be22bb8e70b66ddec2b3e306444fa0534bec2c9936b09c4c787fee592"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Ada/dcc-20261102_212114/Ada/Maps/Teeth_Normal.png",
+      "bytes": 6640733,
+      "sha256": "018d6e410363b3389b46418e752d7983a83ce2ccbbf7175ffaef2af3f0469045"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Ada/dcc-20261102_212114/Ada/Maps/Head_Normal.png",
+      "bytes": 7510014,
+      "sha256": "5c276baa04dc12cea83eefcad414bb65f18bee3492766502612d39ed02b52774"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Ada/dcc-20261102_212114/Ada/Maps/Eyes_Color.png",
+      "bytes": 3622636,
+      "sha256": "38fcf24124f705d6418c0e699ec3ac924598b9d6297750e8512f3db9f2e6062a"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Ada/dcc-20261102_212114/Ada/Maps/Body_SRMF.png",
+      "bytes": 73381,
+      "sha256": "943844edf49ea97c364764966d80b019f4c9a4741b4aa1fc2bb7e57b8f8c7281"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Ada/dcc-20261102_212114/Ada/Masks/head_wm2_msk_01.tga",
+      "bytes": 28835,
+      "sha256": "f193f192007f6ebdd948aabaf5a8a4a72d4bb582a2136699bdeb537d7749352b"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Ada/dcc-20261102_212114/Ada/Masks/head_wm2_msk_02.tga",
+      "bytes": 76658,
+      "sha256": "0bfe847cc026a5320cac4e0cc1b7a0e8eb3a2e66f045fc144d596573bceaa512"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Ada/dcc-20261102_212114/Ada/Masks/head_wm2_msk_03.tga",
+      "bytes": 21105,
+      "sha256": "5cbd801fcce1f1607d4cced06f1048b5fa69619c746419e47af3d046237ae854"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Ada/dcc-20261102_212114/Ada/Masks/head_wm1_msk_04.tga",
+      "bytes": 12622,
+      "sha256": "c0dff7a5c3ad91e307d06663d4e986b97ea359da70f8606cfd7305a14a39e593"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Ada/dcc-20261102_212114/Ada/Masks/head_wm1_msk_01.tga",
+      "bytes": 26044,
+      "sha256": "d14a7fda7619bc394ae61b7c2474746ec37852bfa874d077d4a0ff52c59cb5e8"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Ada/dcc-20261102_212114/Ada/Masks/head_wm1_msk_03.tga",
+      "bytes": 80264,
+      "sha256": "27afc81aec9b4f11112b49d83e4d2951ff47c1ebadc466c8144eeb62cd6dba8a"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Ada/dcc-20261102_212114/Ada/Masks/head_wm13_msk_01.tga",
+      "bytes": 7669,
+      "sha256": "2e6cd7276725307a0b44e1481f372fd1b26c30d2a06db8570fabbf2b316f847a"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Ada/dcc-20261102_212114/Ada/Masks/head_wm1_msk_02.tga",
+      "bytes": 42023,
+      "sha256": "fcfee888c589fc5236c47674cab85abcbcc38391ebd558d3d959d00d06a5da42"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Ada/dcc-20261102_212114/Ada/Masks/head_wm3_msk_01.tga",
+      "bytes": 24465,
+      "sha256": "65e2d7b0ff9100bcbdeeed3bd1f261cc8cbf38e597d8aa0eca38f80fd01e9617"
+    },
+    {
+      "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Ada/dcc-20261102_212114/Ada/Masks/head_wm3_msk_02.tga",
+      "bytes": 47759,
+      "sha256": "6ec806ec176389d619a979f7e220d851a10c2279ef7668b2daea4d01d08b0763"
+    }
+  ],
+  "completed_at": "2026-11-02T21:21:44.673049+00:00"
+}

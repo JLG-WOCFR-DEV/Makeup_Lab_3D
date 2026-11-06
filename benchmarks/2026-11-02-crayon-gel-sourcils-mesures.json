@@ -1,0 +1,297 @@
+{
+  "gpu": {
+    "passed": true,
+    "checkedAt": "2026-11-02T20:27:33.216Z",
+    "model": "brow-cosmetics-v1",
+    "schemaVersion": "0.9.0",
+    "backend": "WebGPU",
+    "paintingBackend": "WebGPU compute",
+    "adapter": "apple · metal-3",
+    "strokes": 12,
+    "checks": {
+      "pencilPixels": {
+        "maximum": 70,
+        "changedChannels": 592,
+        "mean": 0.008763492063492063
+      },
+      "gelPixels": {
+        "maximum": 21,
+        "changedChannels": 1203,
+        "mean": 0.004374603174603174
+      },
+      "materials": [
+        {
+          "name": "Eyebrows_M_Natural_CardsMesh_Group0_LOD0",
+          "gelModel": "brow-cosmetics-v1",
+          "canonicalUV": true
+        }
+      ],
+      "undoRedo": {
+        "exactFields": true,
+        "exactLook": true
+      },
+      "jsonReplay": true,
+      "project": {
+        "bytes": 4303291,
+        "exactFields": true,
+        "exactLook": true
+      },
+      "beforePixels": {
+        "maximum": 0,
+        "changedChannels": 0,
+        "mean": 0
+      },
+      "composition": {
+        "gelCoveragePeak": 213,
+        "skinUnchanged": true
+      },
+      "cpuGPU": {
+        "size": 128,
+        "fieldError": 8.821487426757812e-06,
+        "gelError": 0
+      },
+      "renderChanges": {
+        "exactLook": true,
+        "exactFields": true,
+        "materials": [
+          {
+            "name": "Eyebrows_M_Natural_CardsMesh_Group0_LOD0",
+            "gelModel": "brow-cosmetics-v1",
+            "canonicalUV": true
+          }
+        ]
+      },
+      "pointer": {
+        "version": "0.9.0",
+        "strokes": [
+          {
+            "layerId": "crayon-sourcils-brun-fonce-rightEyebrow",
+            "contact": "brow-pencil",
+            "samples": 3
+          },
+          {
+            "layerId": "gel-sourcils-transparent-rightEyebrow",
+            "contact": "spoolie",
+            "samples": 3
+          }
+        ],
+        "pencilPeak": 0.4753376543521881,
+        "gelPeak": 0.31692591309547424
+      }
+    },
+    "errors": [],
+    "failures": [],
+    "input": "Étude synthétique dédiée ; aucune lecture/écriture IndexedDB ni sauvegarde utilisateur.",
+    "limitations": "Gel transparent sur fibres, sans brossage géométrique ni calibration matière ; parité compute isolée à 128², rendu Studio à atlas 1024²."
+  },
+  "cpu-webgpu": {
+    "passed": true,
+    "checkedAt": "2026-11-02T20:28:18.205Z",
+    "model": "brow-cosmetics-v1",
+    "schemaVersion": "0.9.0",
+    "backend": "WebGPU",
+    "paintingBackend": "CPU reference",
+    "adapter": "apple · metal-3",
+    "strokes": 12,
+    "checks": {
+      "pencilPixels": {
+        "maximum": 66,
+        "changedChannels": 738,
+        "mean": 0.008761904761904762
+      },
+      "gelPixels": {
+        "maximum": 21,
+        "changedChannels": 1120,
+        "mean": 0.004165873015873016
+      },
+      "materials": [
+        {
+          "name": "Eyebrows_M_Natural_CardsMesh_Group0_LOD0",
+          "gelModel": "brow-cosmetics-v1",
+          "canonicalUV": true
+        }
+      ],
+      "undoRedo": {
+        "exactFields": true,
+        "exactLook": true
+      },
+      "jsonReplay": true,
+      "project": {
+        "bytes": 4303291,
+        "exactFields": true,
+        "exactLook": true
+      },
+      "beforePixels": {
+        "maximum": 0,
+        "changedChannels": 0,
+        "mean": 0
+      },
+      "composition": {
+        "gelCoveragePeak": 213,
+        "skinUnchanged": true
+      },
+      "cpuGPU": {
+        "skipped": "Backend CPU : la preuve WebGPU distincte compare les solveurs."
+      },
+      "renderChanges": {
+        "exactLook": true,
+        "exactFields": true,
+        "materials": [
+          {
+            "name": "Eyebrows_M_Natural_CardsMesh_Group0_LOD0",
+            "gelModel": "brow-cosmetics-v1",
+            "canonicalUV": true
+          }
+        ]
+      },
+      "pointer": {
+        "version": "0.9.0",
+        "strokes": [
+          {
+            "layerId": "crayon-sourcils-brun-fonce-rightEyebrow",
+            "contact": "brow-pencil",
+            "samples": 3
+          },
+          {
+            "layerId": "gel-sourcils-transparent-rightEyebrow",
+            "contact": "spoolie",
+            "samples": 3
+          }
+        ],
+        "pencilPeak": 0.4753372371196747,
+        "gelPeak": 0.35292577743530273
+      }
+    },
+    "errors": [],
+    "failures": [],
+    "input": "Étude synthétique dédiée ; aucune lecture/écriture IndexedDB ni sauvegarde utilisateur.",
+    "limitations": "Gel transparent sur fibres, sans brossage géométrique ni calibration matière ; parité compute isolée à 128², rendu Studio à atlas 1024²."
+  },
+  "webgl": {
+    "passed": true,
+    "checkedAt": "2026-11-02T20:28:56.875Z",
+    "model": "brow-cosmetics-v1",
+    "schemaVersion": "0.9.0",
+    "backend": "WebGL2",
+    "paintingBackend": "CPU reference",
+    "adapter": "Informations non exposées",
+    "strokes": 12,
+    "checks": {
+      "pencilPixels": {
+        "maximum": 66,
+        "changedChannels": 753,
+        "mean": 0.008863492063492063
+      },
+      "gelPixels": {
+        "maximum": 26,
+        "changedChannels": 1107,
+        "mean": 0.004105555555555556
+      },
+      "materials": [
+        {
+          "name": "Eyebrows_M_Natural_CardsMesh_Group0_LOD0",
+          "gelModel": "brow-cosmetics-v1",
+          "canonicalUV": true
+        }
+      ],
+      "undoRedo": {
+        "exactFields": true,
+        "exactLook": true
+      },
+      "jsonReplay": true,
+      "project": {
+        "bytes": 4303291,
+        "exactFields": true,
+        "exactLook": true
+      },
+      "beforePixels": {
+        "maximum": 0,
+        "changedChannels": 0,
+        "mean": 0
+      },
+      "composition": {
+        "gelCoveragePeak": 213,
+        "skinUnchanged": true
+      },
+      "cpuGPU": {
+        "skipped": "Backend CPU : la preuve WebGPU distincte compare les solveurs."
+      },
+      "renderChanges": {
+        "exactLook": true,
+        "exactFields": true,
+        "materials": [
+          {
+            "name": "Eyebrows_M_Natural_CardsMesh_Group0_LOD0",
+            "gelModel": "brow-cosmetics-v1",
+            "canonicalUV": true
+          }
+        ]
+      },
+      "pointer": {
+        "version": "0.9.0",
+        "strokes": [
+          {
+            "layerId": "crayon-sourcils-brun-fonce-rightEyebrow",
+            "contact": "brow-pencil",
+            "samples": 3
+          },
+          {
+            "layerId": "gel-sourcils-transparent-rightEyebrow",
+            "contact": "spoolie",
+            "samples": 3
+          }
+        ],
+        "pencilPeak": 0.4753372371196747,
+        "gelPeak": 0.34151414036750793
+      }
+    },
+    "errors": [],
+    "failures": [],
+    "input": "Étude synthétique dédiée ; aucune lecture/écriture IndexedDB ni sauvegarde utilisateur.",
+    "limitations": "Gel transparent sur fibres, sans brossage géométrique ni calibration matière ; parité compute isolée à 128², rendu Studio à atlas 1024²."
+  },
+  "reactDoctor": {
+    "errorCount": 0,
+    "warningCount": 2,
+    "affectedFileCount": 2,
+    "totalDiagnosticCount": 2,
+    "score": null,
+    "scoreLabel": null
+  },
+  "sharedSuite": {
+    "passed": 334,
+    "failed": 13,
+    "job": "tmp_4eb5ba88",
+    "note": "État partagé évoluant pendant la suite ; résultats détaillés dans le rapport, corrections ciblées suivantes distinguées."
+  },
+  "targetedValidation": {
+    "passed": 60,
+    "jobs": [
+      "tmp_fe937447",
+      "tmp_1f8bdd3f"
+    ],
+    "note": "Contrats6, gel1, mapping11, brows8, contrôleur6, palette3, régions5, densité8, contacts8, cache4. Passes réparties après correction des tests, hors tests de projet intermittents."
+  },
+  "pigments": {
+    "passed": 73,
+    "pencilMaxError255": 1,
+    "job": "tmp_dda85187"
+  },
+  "typecheck": {
+    "passed": true,
+    "job": "tmp_9ed54bd2"
+  },
+  "mappingAlphaCoverage": {
+    "natural": 0.968942324250043,
+    "fine": 0.7673576781518779,
+    "thin": 0.9375189931972389,
+    "arch": 0.8164807778745881,
+    "full": 0.7073561436503348,
+    "thick": 0.7784473013516864
+  },
+  "proofBundle": {
+    "sha256": "23c153ea2e65709ed358c2e105d499f0360fa83dc399a6c8c298955400110691",
+    "path": "output/brow-cosmetics-harness/brow-cosmetics-proof.js",
+    "buildJob": "tmp_2108e4e2"
+  }
+}

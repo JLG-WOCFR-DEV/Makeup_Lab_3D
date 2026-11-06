@@ -1,0 +1,115 @@
+{
+  "date": "2026-11-02",
+  "model": "extended-surfaces-v1",
+  "gpu": {
+    "gestures": [
+      {
+        "layer": "teint-cou-clair-neck",
+        "contact": {
+          "model": "brush-contact-v1",
+          "brush": "kabuki",
+          "target": "neck"
+        }
+      },
+      {
+        "layer": "voile-duvet-leftCheek",
+        "contact": {
+          "model": "brush-contact-v1",
+          "brush": "powder",
+          "target": "all"
+        }
+      },
+      {
+        "layer": "mascara-brun-rightEyelashes",
+        "contact": {
+          "model": "brush-contact-v1",
+          "brush": "spoolie",
+          "target": "rightEyelashes"
+        }
+      },
+      {
+        "layer": "mascara-brun-leftEyelashes",
+        "contact": {
+          "model": "brush-contact-v1",
+          "brush": "spoolie",
+          "target": "leftEyelashes"
+        }
+      }
+    ],
+    "undoRedo": true,
+    "project": true,
+    "fieldError": 2.742977812886238e-06,
+    "fuzzError": 0,
+    "errors": [],
+    "backend": "WebGPU compute",
+    "passed": true
+  },
+  "webgl": {
+    "gestures": [
+      {
+        "layer": "teint-cou-clair-neck",
+        "contact": {
+          "model": "brush-contact-v1",
+          "brush": "kabuki",
+          "target": "neck"
+        }
+      },
+      {
+        "layer": "voile-duvet-leftCheek",
+        "contact": {
+          "model": "brush-contact-v1",
+          "brush": "powder",
+          "target": "all"
+        }
+      },
+      {
+        "layer": "mascara-brun-rightEyelashes",
+        "contact": {
+          "model": "brush-contact-v1",
+          "brush": "spoolie",
+          "target": "rightEyelashes"
+        }
+      },
+      {
+        "layer": "mascara-brun-leftEyelashes",
+        "contact": {
+          "model": "brush-contact-v1",
+          "brush": "spoolie",
+          "target": "leftEyelashes"
+        }
+      }
+    ],
+    "undoRedo": true,
+    "project": true,
+    "fieldError": 0,
+    "errors": [],
+    "backend": "CPU reference",
+    "passed": true
+  },
+  "tests": {
+    "passed": 498,
+    "failed": 6,
+    "failedFiles": [
+      "tests/anatomy.test.ts",
+      "tests/zz-probe-lips.test.ts"
+    ]
+  },
+  "reactDoctor": {
+    "version": "0.9.14",
+    "errors": 0,
+    "warnings": 1,
+    "warning": "App : complexité préexistante"
+  },
+  "desktop": [
+    1280,
+    900
+  ],
+  "mobileFrame": [
+    375,
+    812
+  ],
+  "mobileDocument": {
+    "clientWidth": 360,
+    "scrollWidth": 360
+  }
+}

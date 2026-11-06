@@ -35,4 +35,4 @@ for (const [style, proof] of Object.entries(manifest.thumbnails ?? {})) {
 const missing = Object.keys(manifest.styles).filter(style => !manifest.thumbnails?.[style]);
 if (missing.length || !manifest.thumbnails?.none) throw Error('Vignettes absentes : ' + [...missing, ...(manifest.thumbnails?.none ? [] : ['none'])].join(', '));
 console.log(Object.keys(manifest.thumbnails).length, 'vignettes intègres.');
-await writeFile(new URL('manifest.json', directory), JSON.stringify(manifest, null, 2) + '\n');
+if (!process.argv.includes('--check')) await writeFile(new URL('manifest.json', directory), JSON.stringify(manifest, null, 2) + '\n');

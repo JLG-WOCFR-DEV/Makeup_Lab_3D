@@ -1,11 +1,12 @@
+import { BRUSH_CONTACTS, type BrushContact } from '../../domain/src/brush-contact';
 import type { BrushSample } from '../../domain/src';
 
 export interface Stamp extends BrushSample { weight: number }
 
 /** Fixed UV spacing makes replay independent of pointer event density. */
-export function strokeStamps(samples: BrushSample[], radius: number): Stamp[] {
+export function strokeStamps(samples: BrushSample[], radius: number, contact?: BrushContact): Stamp[] {
   if (!samples.length) return [];
-  const spacing = Math.max(radius * .22, 1 / 4096);
+  const spacing = Math.max(radius * (contact ? BRUSH_CONTACTS[contact.brush].spacing : .22), 1 / 4096);
   const stamps: Stamp[] = [{ ...samples[0]!, weight: 1 }];
   let remaining = spacing;
   for (let i = 1; i < samples.length; i++) {

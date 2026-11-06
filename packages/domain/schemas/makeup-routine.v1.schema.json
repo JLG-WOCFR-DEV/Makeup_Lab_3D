@@ -37,7 +37,7 @@
         "radiusUV": { "type": "number", "minimum": 0.002, "maximum": 0.1 },
         "alternativeTo": { "$ref": "#/$defs/id" },
         "pending": { "$ref": "#/$defs/text" },
-        "options": { "type": "array", "minItems": 1, "maxItems": 8, "items": { "$ref": "#/$defs/option" } }
+        "options": { "type": "array", "minItems": 1, "maxItems": 16, "items": { "$ref": "#/$defs/option" } }
       },
       "additionalProperties": false
     }

@@ -45,7 +45,7 @@ function* filmBatches(look: MakeupLook, from = 0): Generator<FilmBatch> {
     const stroke = look.strokes[index] as BrushStroke;
     const layer = look.layers.find(layer => layer.id === stroke.layerId)!;
     const product = look.products.find(product => product.id === layer.productId)!;
-    const stamps = strokeStamps(stroke.samples, stroke.radiusUV);
+    const stamps = strokeStamps(stroke.samples, stroke.radiusUV, stroke.contact);
     if (!stroke.material) yield { stroke, product, layer, stamps, from: 0, end: stamps.length, tick: undefined };
     else for (let from = 0; from < stamps.length;) {
         const tick = stamps[from]!.simulationTick!; let end = from + 1;

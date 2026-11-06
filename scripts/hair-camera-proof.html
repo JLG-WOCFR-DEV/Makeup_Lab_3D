@@ -1,0 +1,10 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><title>Makeup Lab — fibres géométriques des cheveux</title>
+<style>body{font:15px system-ui;margin:24px;background:#f6f6f4;color:#292b26}#stage{width:960px;height:800px}#atlas{display:none}img{max-width:100%}pre{white-space:pre-wrap}</style>
+<h1>Jitter pendant les rotations et les zooms</h1><p id="status" role="status">Initialisation…</p><div id="stage"></div><canvas id="atlas" width="1024" height="1024"></canvas><div id="captures"></div><pre id="report"></pre>
+<script>if(new URLSearchParams(location.search).has('timerFrames')){window.requestAnimationFrame=cb=>setTimeout(()=>cb(performance.now()),16);window.cancelAnimationFrame=id=>clearTimeout(id)}</script>
+<script type="module">
+const errors=[],original=console.error;console.error=(...args)=>{errors.push(args.map(String).join(' '));original(...args)};
+try{document.querySelector('#status').textContent='Import du banc';const {run}=await import(`./hair-camera-proof.ts?t=${Date.now()}`);const result=await run();if(errors.length)throw Error(errors.join('\n'));document.querySelector('#report').textContent=JSON.stringify({...result,consoleErrors:errors},null,2);document.querySelector('#status').textContent='Contrôles réussis.'}
+catch(error){document.querySelector('#report').textContent=JSON.stringify({passed:false,error:error.message,consoleErrors:errors},null,2);document.querySelector('#status').textContent='Échec : '+error.message}
+finally{console.error=original}
+</script></html>

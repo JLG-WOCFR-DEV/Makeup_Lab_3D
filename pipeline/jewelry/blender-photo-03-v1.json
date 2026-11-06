@@ -1,0 +1,81 @@
+{
+  "schemaVersion": "blender-photo-jewelry-v1",
+  "collection": "blender-photo-03-v1",
+  "createdAt": "2026-11-03",
+  "blender": "5.2.1 LTS",
+  "generator": "scripts/jewelry/create-photo-collection-03.py",
+  "thirdPartyMeshes": false,
+  "referencePhotosBundled": false,
+  "models": [
+    {
+      "model": "atelier-twist-v1",
+      "author": "Makeup Lab 3D",
+      "source": "Création Blender originale à partir de références photographiques",
+      "referencePhoto": "https://www.therealreal.com/products/jewelry/earrings/hoop/mejuri-twisted-hoop-earrings-p3ewj",
+      "license": "Projet — création locale, aucun mesh tiers",
+      "animated": true,
+      "pivot": [
+        0,
+        -0.0024,
+        0.004
+      ],
+      "label": "Créole · torsadée",
+      "triangles": {
+        "attachment": 476,
+        "pendant": 6116
+      },
+      "files": [
+        {
+          "path": "apps/web-studio/src/data/atelier-twist.json",
+          "bytes": 316495,
+          "sha256": "fd82bc6dc62759f462ecbebb4dd0513ede98c9370b4417d7f217d589bf1a9680"
+        },
+        {
+          "path": "assets-source/jewelry/blender-photo-03-v1/atelier-twist.blend",
+          "bytes": 195576,
+          "sha256": "18d97d99a541a3f3ee10e96effc735b32492c25208b63c0e2268e72fdca17f98"
+        },
+        {
+          "path": "assets-source/jewelry/blender-photo-03-v1/atelier-twist.glb",
+          "bytes": 122600,
+          "sha256": "ea4b442387d6ebda1bf403cfb4563f4d6845009800e8eed81d51847e77a15829"
+        }
+      ]
+    },
+    {
+      "model": "atelier-pearl-chain-v1",
+      "author": "Makeup Lab 3D",
+      "source": "Création Blender originale à partir de références photographiques",
+      "referencePhoto": "https://www.rummeles.com/jewelry-collections/earrings/mikimoto-akoya-cultured-pearl-m-code-chain-earrings-meq10171axxk.html",
+      "license": "Projet — création locale, aucun mesh tiers",
+      "animated": true,
+      "pivot": [
+        0,
+        -0.0015,
+        0.0026
+      ],
+      "label": "Pendante · chaîne et perle",
+      "triangles": {
+        "attachment": 476,
+        "pendant": 5348
+      },
+      "files": [
+        {
+          "path": "apps/web-studio/src/data/atelier-pearl-chain.json",
+          "bytes": 272137,
+          "sha256": "41f758a1214076a7be9c952ddcb4ed162dc86779759732ed937cf0fe0d024ba6"
+        },
+        {
+          "path": "assets-source/jewelry/blender-photo-03-v1/atelier-pearl-chain.blend",
+          "bytes": 134920,
+          "sha256": "3f993d359d41e46836a611a84009439b9203aa17df0a1e8b826d744a64eaed57"
+        },
+        {
+          "path": "assets-source/jewelry/blender-photo-03-v1/atelier-pearl-chain.glb",
+          "bytes": 103060,
+          "sha256": "b05f50f929e159886bbf62e9b65b8e0938ba68d56aaf87f69afc823725df8dc1"
+        }
+      ]
+    }
+  ]
+}

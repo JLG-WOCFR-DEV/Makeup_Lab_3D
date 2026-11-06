@@ -1,0 +1,16 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><title>Palette mobile — 375 × 812</title>
+<style>html,body{margin:0;background:#f6f6f4}iframe{width:375px;height:812px;border:0;display:block}</style>
+<iframe title="Studio mobile de validation" src="/"></iframe>
+<button id="settings">Voir les réglages</button><button id="model">Voir le modèle</button><p id="report"></p>
+<script>
+const frame=document.querySelector('iframe');
+frame.addEventListener('load',()=>{
+ const open=()=>{const doc=frame.contentDocument, launch=doc.querySelector('.brush-palette-launch');
+ if(!launch){setTimeout(open,100);return} launch.click();
+ setTimeout(()=>{const doc=frame.contentDocument;[...doc.querySelectorAll('.brush-list button')].find(button=>button.textContent.includes('Biseauté'))?.click();
+ document.querySelector('#report').textContent=frame.contentWindow.innerWidth+' × '+frame.contentWindow.innerHeight;},100);
+ };open();
+});
+document.querySelector('#settings').onclick=()=>{frame.contentDocument.querySelector('.contact-preview').scrollIntoView({block:'start'});document.querySelector('#settings').hidden=true;document.querySelector('#model').hidden=true;document.querySelector('#report').hidden=true;document.body.style.overflow='hidden';window.scrollTo(0,0)};
+document.querySelector('#model').onclick=()=>frame.contentDocument.querySelector('.brush-viewer').scrollIntoView({block:'start'});
+</script></html>

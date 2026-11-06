@@ -1,0 +1,186 @@
+{
+  "checkedAt": "2026-11-03T23:18:24.396Z",
+  "portraitPalette": "face-portraits-v5",
+  "appearance": "portrait-appearance-v4",
+  "bases": "portrait-bases-v2",
+  "hair": {
+    "sourceName": "Hair_L_Straight / sculpture locale long-side-waves-v4",
+    "batch": "20261026",
+    "lod": 0,
+    "geometry": "long-side-waves-v4.glb",
+    "attribute": "long-straight-attribute.png",
+    "tangent": "long-straight-tangent.png",
+    "fit": {
+      "heightOffsetMetres": 0.127,
+      "heightMethod": "root-mode-band-v1",
+      "verticesAdjusted": 2454,
+      "maxClearanceMetres": 0.01122186709460131
+    },
+    "motion": {
+      "cards": 729,
+      "rootAtVMin": 0.9835390946502057
+    },
+    "triangles": 34790,
+    "textureStats": {
+      "attribute": {
+        "original": [
+          4096,
+          4096
+        ],
+        "size": [
+          4096,
+          4096
+        ],
+        "min": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "max": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "mean": [
+          0.1736152470111847,
+          0.42778143286705017,
+          0.38048720359802246,
+          1
+        ]
+      },
+      "tangent": {
+        "original": [
+          512,
+          512
+        ],
+        "size": [
+          512,
+          512
+        ],
+        "min": [
+          0.07058823853731155,
+          0,
+          0.3686274588108063,
+          0
+        ],
+        "max": [
+          0.7803922295570374,
+          0.5568627715110779,
+          0.7803922295570374,
+          1
+        ],
+        "mean": [
+          0.5081854462623596,
+          0.002466116100549698,
+          0.5096133351325989,
+          0.6309404969215393
+        ]
+      }
+    },
+    "files": {
+      "long-straight-attribute.png": {
+        "bytes": 21945577,
+        "sha256": "0d6841d24dda34a5656e91fb17915345204f1b426435001774a0a5ebf3ae316e"
+      },
+      "long-straight-tangent.png": {
+        "bytes": 361065,
+        "sha256": "fe002d386b6eeca1f469ee718f9c32e19d5d48c7dc5e503755de0a40e2c80cc8"
+      },
+      "long-side-waves-v4.glb": {
+        "bytes": 2051844,
+        "sha256": "7402b933b2c2452e2da30a6c93a73a191081c6b9e44b31b09d1046213e8dab57"
+      }
+    },
+    "gltfBoundsMetres": [
+      [
+        -0.18517704625377537,
+        1.2182366223335266,
+        -0.1636998729231355
+      ],
+      [
+        0.18446052105843902,
+        1.7434485465944152,
+        0.16489215906952437
+      ]
+    ],
+    "derivation": {
+      "model": "long-side-waves-v4",
+      "sourceGeometry": "long-straight.glb",
+      "sourceSha256": "e77211bd246fb7f936524fdc905de05ad6225b6b7b850693b23279b33691dff0",
+      "reference": "photo fournie par utilisateur, 3 novembre 2026",
+      "minimumScalpClearanceMetres": 0.0015
+    }
+  },
+  "tests": {
+    "passed": 191,
+    "files": 7,
+    "motionFinalAssetPassed": 18,
+    "build": true,
+    "proofTypecheck": true,
+    "reactDoctor": {
+      "errorCount": 0,
+      "warningCount": 51,
+      "affectedFileCount": 34,
+      "totalDiagnosticCount": 51,
+      "score": null,
+      "scoreLabel": null
+    }
+  },
+  "backends": [
+    {
+      "tag": "gpu",
+      "passed": true,
+      "baseBefore": "tuya",
+      "baseAfter": "vivian",
+      "hair": "long-side-waves",
+      "backend": "WebGPU",
+      "painting": "WebGPU compute",
+      "fieldsUnchanged": true,
+      "shapeHistory": true,
+      "archiveRoundtrip": true,
+      "manualChoicesSurviveShapeAndImport": true,
+      "reapplyKeepsShape": true,
+      "errors": []
+    },
+    {
+      "tag": "webgl",
+      "passed": true,
+      "baseBefore": "tuya",
+      "baseAfter": "vivian",
+      "hair": "long-side-waves",
+      "backend": "WebGL2",
+      "painting": "CPU reference",
+      "fieldsUnchanged": true,
+      "shapeHistory": true,
+      "archiveRoundtrip": true,
+      "manualChoicesSurviveShapeAndImport": true,
+      "reapplyKeepsShape": true,
+      "errors": []
+    },
+    {
+      "tag": "gpu-cpu",
+      "passed": true,
+      "baseBefore": "tuya",
+      "baseAfter": "vivian",
+      "hair": "long-side-waves",
+      "backend": "WebGPU",
+      "painting": "CPU reference",
+      "fieldsUnchanged": true,
+      "shapeHistory": true,
+      "archiveRoundtrip": true,
+      "manualChoicesSurviveShapeAndImport": true,
+      "reapplyKeepsShape": true,
+      "errors": []
+    }
+  ],
+  "ui": {
+    "base": "vivian",
+    "hair": "long-side-waves",
+    "brows": "full",
+    "eyeColor": "grey",
+    "error": null
+  },
+  "likeness": "approximation visuelle, non qualifiée comme sosie"
+}

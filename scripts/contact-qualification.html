@@ -1,0 +1,9 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><title>Makeup Lab — contacts et sous-zones</title>
+<style>body{font:15px system-ui;margin:24px;background:#f6f6f4;color:#292b26}#stage canvas{display:none}pre{white-space:pre-wrap;font-size:12px}#zones{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}figure{margin:0}figure canvas{width:180px;height:180px}figcaption{font-size:12px}</style>
+<h1>Contacts et sous-zones : GPU contre CPU</h1><p id="status" role="status">Contrôle en cours…</p><div id="stage"></div><pre id="report"></pre><div id="zones"></div>
+<script type="module">
+// Background-safe shader compilation in an isolated proof page, no personal study or IndexedDB.
+window.requestAnimationFrame=callback=>setTimeout(()=>callback(performance.now()),16);window.cancelAnimationFrame=clearTimeout;
+const errors=[],original=console.error;console.error=(...args)=>{errors.push(args.map(String).join(' '));original.apply(console,args)};
+try{const {qualifyContacts}=await import('./contact-qualification.ts');const result=new URLSearchParams(location.search).has('legacy') ? await (await import('./density-qualification.ts')).qualifyDensity(document.querySelector('#stage')) : await qualifyContacts(document.querySelector('#stage'));if(errors.length)throw new Error(errors.join('\n'));result.consoleErrors=errors;document.querySelector('#report').textContent=JSON.stringify(result,null,2);document.querySelector('#status').textContent='Contrôles réussis.'}catch(e){document.querySelector('#report').textContent=JSON.stringify({passed:false,error:e.message,consoleErrors:errors},null,2);document.querySelector('#status').textContent='Échec : '+e.message}finally{console.error=original}
+</script></html>

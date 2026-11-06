@@ -1448,6 +1448,1052 @@
       "base": "oil-polymer",
       "finish": "shiny",
       "coverage": "sheer"
+    },
+    {
+      "product": {
+        "id": "fond-teint-olive",
+        "label": "Fond de teint · olive moyen",
+        "family": "cream",
+        "allowedRegions": [
+          "rightCheek",
+          "leftCheek",
+          "rightEyelid",
+          "leftEyelid",
+          "faceSkin"
+        ],
+        "parameters": {
+          "viscosity": 0.45,
+          "adhesion": 0.7,
+          "grain": 0,
+          "pigmentStrength": 0.65,
+          "spread": 0.7,
+          "wetness": 0.55,
+          "roughness": 0.58,
+          "specular": 0.22,
+          "opticalTintLinear": [
+            0.38,
+            0.27,
+            0.14
+          ],
+          "seed": 353
+        }
+      },
+      "kind": "Fond de teint",
+      "description": "Sous-ton olive, couvrance modulable pour unifier le visage.",
+      "base": "water-silicone",
+      "finish": "satin",
+      "coverage": "buildable"
+    },
+    {
+      "product": {
+        "id": "fond-teint-cacao",
+        "label": "Fond de teint · cacao",
+        "family": "cream",
+        "allowedRegions": [
+          "rightCheek",
+          "leftCheek",
+          "rightEyelid",
+          "leftEyelid",
+          "faceSkin"
+        ],
+        "parameters": {
+          "viscosity": 0.45,
+          "adhesion": 0.7,
+          "grain": 0,
+          "pigmentStrength": 0.65,
+          "spread": 0.7,
+          "wetness": 0.55,
+          "roughness": 0.56,
+          "specular": 0.22,
+          "opticalTintLinear": [
+            0.17,
+            0.075,
+            0.036
+          ],
+          "seed": 359
+        }
+      },
+      "kind": "Fond de teint",
+      "description": "Teinte profonde chaude, à déposer en couches fines.",
+      "base": "water-silicone",
+      "finish": "satin",
+      "coverage": "buildable"
+    },
+    {
+      "product": {
+        "id": "fond-teint-espresso",
+        "label": "Fond de teint · espresso",
+        "family": "cream",
+        "allowedRegions": [
+          "rightCheek",
+          "leftCheek",
+          "rightEyelid",
+          "leftEyelid",
+          "faceSkin"
+        ],
+        "parameters": {
+          "viscosity": 0.45,
+          "adhesion": 0.7,
+          "grain": 0,
+          "pigmentStrength": 0.65,
+          "spread": 0.7,
+          "wetness": 0.55,
+          "roughness": 0.56,
+          "specular": 0.22,
+          "opticalTintLinear": [
+            0.064,
+            0.028,
+            0.018
+          ],
+          "seed": 367
+        }
+      },
+      "kind": "Fond de teint",
+      "description": "Teinte très profonde neutre, couvrance modulable.",
+      "base": "water-silicone",
+      "finish": "satin",
+      "coverage": "buildable"
+    },
+    {
+      "product": {
+        "id": "correcteur-vert",
+        "label": "Correcteur · vert doux",
+        "family": "cream",
+        "allowedRegions": [
+          "rightCheek",
+          "leftCheek",
+          "rightEyelid",
+          "leftEyelid",
+          "faceSkin"
+        ],
+        "parameters": {
+          "viscosity": 0.6,
+          "adhesion": 0.8,
+          "grain": 0,
+          "pigmentStrength": 0.6,
+          "spread": 0.45,
+          "wetness": 0.45,
+          "roughness": 0.55,
+          "specular": 0.2,
+          "opticalTintLinear": [
+            0.29,
+            0.46,
+            0.26
+          ],
+          "seed": 373
+        }
+      },
+      "kind": "Correcteur couleur",
+      "description": "Correction colorée locale avant le fond de teint ; estomper les bords.",
+      "base": "water-silicone",
+      "finish": "satin",
+      "coverage": "buildable"
+    },
+    {
+      "product": {
+        "id": "correcteur-lavande",
+        "label": "Correcteur · lavande",
+        "family": "cream",
+        "allowedRegions": [
+          "rightCheek",
+          "leftCheek",
+          "rightEyelid",
+          "leftEyelid",
+          "faceSkin"
+        ],
+        "parameters": {
+          "viscosity": 0.6,
+          "adhesion": 0.8,
+          "grain": 0,
+          "pigmentStrength": 0.5,
+          "spread": 0.45,
+          "wetness": 0.45,
+          "roughness": 0.55,
+          "specular": 0.2,
+          "opticalTintLinear": [
+            0.46,
+            0.34,
+            0.56
+          ],
+          "seed": 379
+        }
+      },
+      "kind": "Correcteur couleur",
+      "description": "Voile violet doux sur une petite zone, à recouvrir de teint.",
+      "base": "water-silicone",
+      "finish": "satin",
+      "coverage": "buildable"
+    },
+    {
+      "product": {
+        "id": "correcteur-orange",
+        "label": "Correcteur · orange",
+        "family": "cream",
+        "allowedRegions": [
+          "rightCheek",
+          "leftCheek",
+          "rightEyelid",
+          "leftEyelid",
+          "faceSkin"
+        ],
+        "parameters": {
+          "viscosity": 0.6,
+          "adhesion": 0.8,
+          "grain": 0,
+          "pigmentStrength": 0.65,
+          "spread": 0.45,
+          "wetness": 0.45,
+          "roughness": 0.55,
+          "specular": 0.2,
+          "opticalTintLinear": [
+            0.58,
+            0.16,
+            0.045
+          ],
+          "seed": 383
+        }
+      },
+      "kind": "Correcteur couleur",
+      "description": "Orange soutenu pour les corrections locales des teints profonds.",
+      "base": "water-silicone",
+      "finish": "satin",
+      "coverage": "buildable"
+    },
+    {
+      "product": {
+        "id": "anticernes-moyen",
+        "label": "Anticernes · beige moyen",
+        "family": "cream",
+        "allowedRegions": [
+          "rightEyelid",
+          "leftEyelid",
+          "faceSkin"
+        ],
+        "parameters": {
+          "viscosity": 0.6,
+          "adhesion": 0.8,
+          "grain": 0,
+          "pigmentStrength": 0.85,
+          "spread": 0.45,
+          "wetness": 0.45,
+          "roughness": 0.55,
+          "specular": 0.2,
+          "opticalTintLinear": [
+            0.48,
+            0.29,
+            0.16
+          ],
+          "seed": 389
+        }
+      },
+      "kind": "Anticernes",
+      "description": "Beige moyen couvrant pour le dessous de l’œil et les petites retouches.",
+      "base": "water-silicone",
+      "finish": "satin",
+      "coverage": "opaque"
+    },
+    {
+      "product": {
+        "id": "anticernes-profond",
+        "label": "Anticernes · ambré profond",
+        "family": "cream",
+        "allowedRegions": [
+          "rightEyelid",
+          "leftEyelid",
+          "faceSkin"
+        ],
+        "parameters": {
+          "viscosity": 0.6,
+          "adhesion": 0.8,
+          "grain": 0,
+          "pigmentStrength": 0.85,
+          "spread": 0.45,
+          "wetness": 0.45,
+          "roughness": 0.55,
+          "specular": 0.2,
+          "opticalTintLinear": [
+            0.22,
+            0.095,
+            0.043
+          ],
+          "seed": 397
+        }
+      },
+      "kind": "Anticernes",
+      "description": "Ambré profond pour corriger sans éclaircir excessivement.",
+      "base": "water-silicone",
+      "finish": "satin",
+      "coverage": "opaque"
+    },
+    {
+      "product": {
+        "id": "poudre-compacte-neutre",
+        "label": "Poudre compacte · beige neutre",
+        "family": "powder",
+        "allowedRegions": [
+          "rightCheek",
+          "leftCheek",
+          "rightEyelid",
+          "leftEyelid",
+          "faceSkin"
+        ],
+        "parameters": {
+          "viscosity": 0,
+          "adhesion": 0.55,
+          "grain": 0.24,
+          "pigmentStrength": 0.38,
+          "spread": 0.75,
+          "wetness": 0,
+          "roughness": 0.88,
+          "specular": 0.1,
+          "opticalTintLinear": [
+            0.49,
+            0.35,
+            0.24
+          ],
+          "seed": 401
+        }
+      },
+      "kind": "Poudre compacte",
+      "description": "Retouches localisées : zone T, ailes du nez et menton.",
+      "base": "pressed-powder",
+      "finish": "matte",
+      "coverage": "sheer"
+    },
+    {
+      "product": {
+        "id": "poudre-libre-banane",
+        "label": "Poudre libre · banane",
+        "family": "powder",
+        "allowedRegions": [
+          "rightCheek",
+          "leftCheek",
+          "rightEyelid",
+          "leftEyelid",
+          "faceSkin"
+        ],
+        "parameters": {
+          "viscosity": 0,
+          "adhesion": 0.55,
+          "grain": 0.15,
+          "pigmentStrength": 0.22,
+          "spread": 0.75,
+          "wetness": 0,
+          "roughness": 0.88,
+          "specular": 0.1,
+          "opticalTintLinear": [
+            0.65,
+            0.49,
+            0.22
+          ],
+          "seed": 409
+        }
+      },
+      "kind": "Poudre libre",
+      "description": "Voile jaune chaud, à déposer légèrement sur les zones à matifier.",
+      "base": "loose-powder",
+      "finish": "matte",
+      "coverage": "sheer"
+    },
+    {
+      "product": {
+        "id": "contour-poudre-froid",
+        "label": "Contouring poudre · taupe froid",
+        "family": "powder",
+        "allowedRegions": [
+          "rightCheek",
+          "leftCheek",
+          "faceSkin"
+        ],
+        "parameters": {
+          "viscosity": 0,
+          "adhesion": 0.65,
+          "grain": 0.3,
+          "pigmentStrength": 0.55,
+          "spread": 0.65,
+          "wetness": 0,
+          "roughness": 0.8,
+          "specular": 0.15,
+          "opticalTintLinear": [
+            0.18,
+            0.115,
+            0.084
+          ],
+          "seed": 419
+        }
+      },
+      "kind": "Contouring poudre",
+      "description": "Ombre mate pour creuser les pommettes, les côtés du nez et la mâchoire.",
+      "base": "pressed-powder",
+      "finish": "matte",
+      "coverage": "buildable"
+    },
+    {
+      "product": {
+        "id": "eyeliner-creme-noir",
+        "label": "Eyeliner crème · noir",
+        "family": "cream",
+        "allowedRegions": [
+          "rightEyelid",
+          "leftEyelid",
+          "faceSkin"
+        ],
+        "parameters": {
+          "viscosity": 0.9,
+          "adhesion": 0.9,
+          "grain": 0,
+          "pigmentStrength": 0.95,
+          "spread": 0.12,
+          "wetness": 0.25,
+          "roughness": 0.3,
+          "specular": 0.45,
+          "opticalTintLinear": [
+            0.007,
+            0.006,
+            0.006
+          ],
+          "seed": 421
+        }
+      },
+      "kind": "Eyeliner crème",
+      "description": "Trait fin sur la peau au ras des cils ; sans application sur la muqueuse.",
+      "base": "wax-oil",
+      "finish": "satin",
+      "coverage": "opaque"
+    },
+    {
+      "product": {
+        "id": "eyeliner-creme-brun",
+        "label": "Eyeliner crème · brun",
+        "family": "cream",
+        "allowedRegions": [
+          "rightEyelid",
+          "leftEyelid",
+          "faceSkin"
+        ],
+        "parameters": {
+          "viscosity": 0.9,
+          "adhesion": 0.9,
+          "grain": 0,
+          "pigmentStrength": 0.95,
+          "spread": 0.12,
+          "wetness": 0.25,
+          "roughness": 0.4,
+          "specular": 0.3,
+          "opticalTintLinear": [
+            0.063,
+            0.025,
+            0.014
+          ],
+          "seed": 431
+        }
+      },
+      "kind": "Eyeliner crème",
+      "description": "Brun dense pour un trait plus doux, sur la peau au ras des cils.",
+      "base": "wax-oil",
+      "finish": "satin",
+      "coverage": "opaque"
+    },
+    {
+      "product": {
+        "id": "crayon-levres-brun",
+        "label": "Contour lèvres · brun",
+        "family": "cream",
+        "allowedRegions": [
+          "upperLip",
+          "lowerLip"
+        ],
+        "parameters": {
+          "viscosity": 0.9,
+          "adhesion": 0.92,
+          "grain": 0,
+          "pigmentStrength": 0.9,
+          "spread": 0.15,
+          "wetness": 0.2,
+          "roughness": 0.62,
+          "specular": 0.2,
+          "opticalTintLinear": [
+            0.15,
+            0.048,
+            0.028
+          ],
+          "seed": 433
+        }
+      },
+      "kind": "Crayon lèvres",
+      "description": "Contour brun à fondre vers le centre des lèvres.",
+      "base": "wax-oil",
+      "finish": "matte",
+      "coverage": "opaque"
+    },
+    {
+      "product": {
+        "id": "rouge-brun-cacao",
+        "label": "Rouge · cacao mat",
+        "family": "cream",
+        "allowedRegions": [
+          "upperLip",
+          "lowerLip"
+        ],
+        "parameters": {
+          "viscosity": 0.9,
+          "adhesion": 0.95,
+          "grain": 0,
+          "pigmentStrength": 0.95,
+          "spread": 0.2,
+          "wetness": 0.18,
+          "roughness": 0.72,
+          "specular": 0.2,
+          "opticalTintLinear": [
+            0.13,
+            0.032,
+            0.023
+          ],
+          "seed": 439
+        }
+      },
+      "kind": "Rouge crème",
+      "description": "Brun cacao couvrant au fini mat.",
+      "base": "wax-oil",
+      "finish": "matte",
+      "coverage": "opaque"
+    },
+    {
+      "product": {
+        "id": "blush-creme-baie",
+        "label": "Blush crème · baie",
+        "family": "cream",
+        "allowedRegions": [
+          "leftCheek",
+          "rightCheek"
+        ],
+        "parameters": {
+          "viscosity": 0.45,
+          "adhesion": 0.7,
+          "grain": 0,
+          "pigmentStrength": 0.65,
+          "spread": 0.65,
+          "wetness": 0.55,
+          "roughness": 0.45,
+          "specular": 0.3,
+          "opticalTintLinear": [
+            0.28,
+            0.035,
+            0.075
+          ],
+          "seed": 443
+        }
+      },
+      "kind": "Blush crème",
+      "description": "Baie soutenue, modulable en petites touches sur les pommettes.",
+      "base": "wax-oil",
+      "finish": "satin",
+      "coverage": "buildable"
+    },
+    {
+      "product": {
+        "id": "crayon-sourcils-taupe",
+        "label": "Crayon sourcils · taupe",
+        "family": "cream",
+        "allowedRegions": [
+          "rightEyebrow",
+          "leftEyebrow"
+        ],
+        "parameters": {
+          "viscosity": 0.95,
+          "adhesion": 0.95,
+          "grain": 0,
+          "pigmentStrength": 0.86,
+          "spread": 0.08,
+          "wetness": 0.1,
+          "roughness": 0.68,
+          "specular": 0.2,
+          "opticalTintLinear": [
+            0.16,
+            0.112,
+            0.075
+          ],
+          "seed": 449
+        },
+        "browCosmetic": {
+          "model": "brow-cosmetics-v1",
+          "kind": "pencil"
+        }
+      },
+      "kind": "Crayon sourcils",
+      "description": "Petits traits mats sur la peau entre les poils, pour dessiner et combler le sourcil.",
+      "base": "wax-oil",
+      "finish": "matte",
+      "coverage": "buildable"
+    },
+    {
+      "product": {
+        "id": "crayon-sourcils-brun",
+        "label": "Crayon sourcils · brun",
+        "family": "cream",
+        "allowedRegions": [
+          "rightEyebrow",
+          "leftEyebrow"
+        ],
+        "parameters": {
+          "viscosity": 0.95,
+          "adhesion": 0.95,
+          "grain": 0,
+          "pigmentStrength": 0.86,
+          "spread": 0.08,
+          "wetness": 0.1,
+          "roughness": 0.68,
+          "specular": 0.2,
+          "opticalTintLinear": [
+            0.065,
+            0.028,
+            0.013
+          ],
+          "seed": 457
+        },
+        "browCosmetic": {
+          "model": "brow-cosmetics-v1",
+          "kind": "pencil"
+        }
+      },
+      "kind": "Crayon sourcils",
+      "description": "Petits traits mats sur la peau entre les poils, pour dessiner et combler le sourcil.",
+      "base": "wax-oil",
+      "finish": "matte",
+      "coverage": "buildable"
+    },
+    {
+      "product": {
+        "id": "crayon-sourcils-brun-fonce",
+        "label": "Crayon sourcils · brun foncé",
+        "family": "cream",
+        "allowedRegions": [
+          "rightEyebrow",
+          "leftEyebrow"
+        ],
+        "parameters": {
+          "viscosity": 0.95,
+          "adhesion": 0.95,
+          "grain": 0,
+          "pigmentStrength": 0.86,
+          "spread": 0.08,
+          "wetness": 0.1,
+          "roughness": 0.68,
+          "specular": 0.2,
+          "opticalTintLinear": [
+            0.027,
+            0.011,
+            0.006
+          ],
+          "seed": 461
+        },
+        "browCosmetic": {
+          "model": "brow-cosmetics-v1",
+          "kind": "pencil"
+        }
+      },
+      "kind": "Crayon sourcils",
+      "description": "Petits traits mats sur la peau entre les poils, pour dessiner et combler le sourcil.",
+      "base": "wax-oil",
+      "finish": "matte",
+      "coverage": "buildable"
+    },
+    {
+      "product": {
+        "id": "crayon-sourcils-noir-doux",
+        "label": "Crayon sourcils · noir doux",
+        "family": "cream",
+        "allowedRegions": [
+          "rightEyebrow",
+          "leftEyebrow"
+        ],
+        "parameters": {
+          "viscosity": 0.95,
+          "adhesion": 0.95,
+          "grain": 0,
+          "pigmentStrength": 0.86,
+          "spread": 0.08,
+          "wetness": 0.1,
+          "roughness": 0.68,
+          "specular": 0.2,
+          "opticalTintLinear": [
+            0.009,
+            0.007,
+            0.006
+          ],
+          "seed": 463
+        },
+        "browCosmetic": {
+          "model": "brow-cosmetics-v1",
+          "kind": "pencil"
+        }
+      },
+      "kind": "Crayon sourcils",
+      "description": "Petits traits mats sur la peau entre les poils, pour dessiner et combler le sourcil.",
+      "base": "wax-oil",
+      "finish": "matte",
+      "coverage": "buildable"
+    },
+    {
+      "product": {
+        "id": "gel-sourcils-transparent",
+        "label": "Gel sourcils · transparent",
+        "family": "gloss",
+        "allowedRegions": [
+          "rightEyebrow",
+          "leftEyebrow"
+        ],
+        "parameters": {
+          "viscosity": 0.9,
+          "adhesion": 0.95,
+          "grain": 0,
+          "pigmentStrength": 0,
+          "spread": 0.08,
+          "wetness": 0.65,
+          "roughness": 0.18,
+          "specular": 0.8,
+          "opticalTintLinear": [
+            1,
+            1,
+            1
+          ],
+          "seed": 467
+        },
+        "browCosmetic": {
+          "model": "brow-cosmetics-v1",
+          "kind": "gel"
+        }
+      },
+      "kind": "Gel sourcils",
+      "description": "Dépose un film transparent sur les fibres 3D pour lisser leurs reflets ; sans déplacement des poils.",
+      "base": "oil-polymer",
+      "finish": "shiny",
+      "coverage": "sheer"
+    },
+    {
+      "product": {
+        "id": "teint-cou-clair",
+        "label": "Visage & cou · clair rosé",
+        "family": "cream",
+        "allowedRegions": [
+          "rightCheek",
+          "leftCheek",
+          "rightEyelid",
+          "leftEyelid",
+          "faceSkin",
+          "neck"
+        ],
+        "parameters": {
+          "viscosity": 0.45,
+          "adhesion": 0.7,
+          "grain": 0,
+          "pigmentStrength": 0.6,
+          "spread": 0.7,
+          "wetness": 0.55,
+          "roughness": 0.55,
+          "specular": 0.25,
+          "opticalTintLinear": [
+            0.761,
+            0.468,
+            0.352
+          ],
+          "seed": 81001
+        }
+      },
+      "kind": "Fond de teint",
+      "description": "Fluide clair et rosé, couvrance modulable : unifie le teint sans masquer la peau. S’étend au cou dans une nouvelle étude.",
+      "base": "water-silicone",
+      "finish": "satin",
+      "coverage": "buildable"
+    },
+    {
+      "product": {
+        "id": "teint-cou-dore",
+        "label": "Visage & cou · beige doré",
+        "family": "cream",
+        "allowedRegions": [
+          "rightCheek",
+          "leftCheek",
+          "rightEyelid",
+          "leftEyelid",
+          "faceSkin",
+          "neck"
+        ],
+        "parameters": {
+          "viscosity": 0.45,
+          "adhesion": 0.7,
+          "grain": 0,
+          "pigmentStrength": 0.65,
+          "spread": 0.7,
+          "wetness": 0.55,
+          "roughness": 0.58,
+          "specular": 0.22,
+          "opticalTintLinear": [
+            0.552,
+            0.296,
+            0.162
+          ],
+          "seed": 81002
+        }
+      },
+      "kind": "Fond de teint",
+      "description": "Fluide beige à sous-ton doré, un peu plus couvrant. S’étend au cou dans une nouvelle étude.",
+      "base": "water-silicone",
+      "finish": "satin",
+      "coverage": "buildable"
+    },
+    {
+      "product": {
+        "id": "teint-cou-caramel",
+        "label": "Visage & cou · caramel",
+        "family": "cream",
+        "allowedRegions": [
+          "rightCheek",
+          "leftCheek",
+          "rightEyelid",
+          "leftEyelid",
+          "faceSkin",
+          "neck"
+        ],
+        "parameters": {
+          "viscosity": 0.45,
+          "adhesion": 0.7,
+          "grain": 0,
+          "pigmentStrength": 0.65,
+          "spread": 0.7,
+          "wetness": 0.55,
+          "roughness": 0.56,
+          "specular": 0.22,
+          "opticalTintLinear": [
+            0.413,
+            0.175,
+            0.093
+          ],
+          "seed": 81003
+        }
+      },
+      "kind": "Fond de teint",
+      "description": "Fluide caramel à sous-ton chaud, pour les carnations moyennes à mates. S’étend au cou dans une nouvelle étude.",
+      "base": "water-silicone",
+      "finish": "satin",
+      "coverage": "buildable"
+    },
+    {
+      "product": {
+        "id": "teint-cou-olive",
+        "label": "Visage & cou · olive moyen",
+        "family": "cream",
+        "allowedRegions": [
+          "rightCheek",
+          "leftCheek",
+          "rightEyelid",
+          "leftEyelid",
+          "faceSkin",
+          "neck"
+        ],
+        "parameters": {
+          "viscosity": 0.45,
+          "adhesion": 0.7,
+          "grain": 0,
+          "pigmentStrength": 0.65,
+          "spread": 0.7,
+          "wetness": 0.55,
+          "roughness": 0.58,
+          "specular": 0.22,
+          "opticalTintLinear": [
+            0.38,
+            0.27,
+            0.14
+          ],
+          "seed": 81004
+        }
+      },
+      "kind": "Fond de teint",
+      "description": "Sous-ton olive, couvrance modulable pour unifier le visage. S’étend au cou dans une nouvelle étude.",
+      "base": "water-silicone",
+      "finish": "satin",
+      "coverage": "buildable"
+    },
+    {
+      "product": {
+        "id": "teint-cou-cacao",
+        "label": "Visage & cou · cacao",
+        "family": "cream",
+        "allowedRegions": [
+          "rightCheek",
+          "leftCheek",
+          "rightEyelid",
+          "leftEyelid",
+          "faceSkin",
+          "neck"
+        ],
+        "parameters": {
+          "viscosity": 0.45,
+          "adhesion": 0.7,
+          "grain": 0,
+          "pigmentStrength": 0.65,
+          "spread": 0.7,
+          "wetness": 0.55,
+          "roughness": 0.56,
+          "specular": 0.22,
+          "opticalTintLinear": [
+            0.17,
+            0.075,
+            0.036
+          ],
+          "seed": 81005
+        }
+      },
+      "kind": "Fond de teint",
+      "description": "Teinte profonde chaude, à déposer en couches fines. S’étend au cou dans une nouvelle étude.",
+      "base": "water-silicone",
+      "finish": "satin",
+      "coverage": "buildable"
+    },
+    {
+      "product": {
+        "id": "teint-cou-espresso",
+        "label": "Visage & cou · espresso",
+        "family": "cream",
+        "allowedRegions": [
+          "rightCheek",
+          "leftCheek",
+          "rightEyelid",
+          "leftEyelid",
+          "faceSkin",
+          "neck"
+        ],
+        "parameters": {
+          "viscosity": 0.45,
+          "adhesion": 0.7,
+          "grain": 0,
+          "pigmentStrength": 0.65,
+          "spread": 0.7,
+          "wetness": 0.55,
+          "roughness": 0.56,
+          "specular": 0.22,
+          "opticalTintLinear": [
+            0.064,
+            0.028,
+            0.018
+          ],
+          "seed": 81006
+        }
+      },
+      "kind": "Fond de teint",
+      "description": "Teinte très profonde neutre, couvrance modulable. S’étend au cou dans une nouvelle étude.",
+      "base": "water-silicone",
+      "finish": "satin",
+      "coverage": "buildable"
+    },
+    {
+      "product": {
+        "id": "voile-duvet",
+        "label": "Duvet · voile de poudre",
+        "family": "powder",
+        "allowedRegions": [
+          "faceSkin",
+          "rightCheek",
+          "leftCheek"
+        ],
+        "parameters": {
+          "viscosity": 0,
+          "adhesion": 0.55,
+          "grain": 0.15,
+          "pigmentStrength": 0.3,
+          "spread": 0.75,
+          "wetness": 0,
+          "roughness": 0.88,
+          "specular": 0.1,
+          "opticalTintLinear": [
+            0.687,
+            0.479,
+            0.305
+          ],
+          "seed": 81020
+        },
+        "surfaceCosmetic": {
+          "model": "fiber-coating-v1",
+          "kind": "fuzz"
+        }
+      },
+      "kind": "Poudre sur duvet",
+      "description": "Voile sur la couche de duvet simulée, sans colorer directement la peau.",
+      "base": "loose-powder",
+      "finish": "matte",
+      "coverage": "sheer"
+    },
+    {
+      "product": {
+        "id": "mascara-noir",
+        "label": "Mascara · noir",
+        "family": "cream",
+        "allowedRegions": [
+          "rightEyelashes",
+          "leftEyelashes"
+        ],
+        "parameters": {
+          "viscosity": 0.9,
+          "adhesion": 0.9,
+          "grain": 0,
+          "pigmentStrength": 0.95,
+          "spread": 0.05,
+          "wetness": 0.25,
+          "roughness": 0.28,
+          "specular": 0.6,
+          "opticalTintLinear": [
+            0.007,
+            0.006,
+            0.006
+          ],
+          "seed": 81030
+        },
+        "surfaceCosmetic": {
+          "model": "fiber-coating-v1",
+          "kind": "mascara"
+        }
+      },
+      "kind": "Mascara",
+      "description": "Dépôt au goupillon sur les fibres des cils naturels.",
+      "base": "wax-oil",
+      "finish": "satin",
+      "coverage": "opaque"
+    },
+    {
+      "product": {
+        "id": "mascara-brun",
+        "label": "Mascara · brun",
+        "family": "cream",
+        "allowedRegions": [
+          "rightEyelashes",
+          "leftEyelashes"
+        ],
+        "parameters": {
+          "viscosity": 0.9,
+          "adhesion": 0.9,
+          "grain": 0,
+          "pigmentStrength": 0.95,
+          "spread": 0.05,
+          "wetness": 0.25,
+          "roughness": 0.28,
+          "specular": 0.6,
+          "opticalTintLinear": [
+            0.063,
+            0.025,
+            0.014
+          ],
+          "seed": 81031
+        },
+        "surfaceCosmetic": {
+          "model": "fiber-coating-v1",
+          "kind": "mascara"
+        }
+      },
+      "kind": "Mascara",
+      "description": "Dépôt au goupillon sur les fibres des cils naturels.",
+      "base": "wax-oil",
+      "finish": "satin",
+      "coverage": "opaque"
     }
   ]
 }

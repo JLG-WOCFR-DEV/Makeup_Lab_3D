@@ -85,3 +85,25 @@ Chaîne, via Portly, avec `--character <Nom>` :
 ## Détails des yeux — 28 octobre 2026
 
 `scripts/prepare-eye-details.py -- <racine> [Nom]` exporte les sections auxiliaires 5 (eyeshell, 980 triangles) et 7 (eyeEdge, 386 triangles) de la tête LOD0 depuis le FBX de `geometry-export.json`, avec la transformation de la tête, dans `eye-details.<hash>.glb`. Le manifeste de l’avatar reçoit `eyeDetails` et le rapport `eye-details.json`. Le GLB de peau et le mapping canonique ne changent pas. Les sections sont identifiées par leurs rendus isolés ; leurs matériaux Unreal ne sont pas exportés.
+
+## Quatre profils supplémentaires — 2 novembre 2026
+
+Aera, Asha, Ada et Tuya suivent la même chaîne et sont disponibles dans la galerie
+(neuf profils au total). Rigs, textures et exports DCC ont réussi après les accords
+explicites conservés dans `cloud-request-status.json`. Ne pas répéter ces appels.
+Voir `benchmarks/2026-11-02-profils-diversifies-rapport.md` pour les 53 tests ciblés,
+les trois parcours navigateur et les limites du mapping.
+
+Pour les surfaces ajoutées depuis octobre : `prepare-eyelashes.py -- <racine> <Nom>`
+dans Blender exporte la section 6 et sa texture alpha, en vérifiant les sources FBX
+et DCC. `node scripts/prepare-brow-fit.mjs <id> …` prépare les six sourcils ;
+`python3 scripts/prepare-neck-mapping.py <id> …` transfère l’îlot du cou par UV0.
+Passer les nouveaux identifiants explicitement pour préserver les assets existants.
+
+## Animation du visage — 4 novembre 2026
+
+`node scripts/prepare-face-motion.mjs [identifiant…]` cuit `face-motion-v1` depuis le `head.dna`
+local de chaque visage, sans accès réseau ni nouvelle requête Epic, et écrit `face-motion.json` et
+son binaire dans le dossier web de l’avatar. Les GLB publiés ne sont pas modifiés. Le script s’arrête
+si un sommet n’a pas de correspondance dans le DNA. À relancer après tout nouvel export de visage.
+Voir `../../FACE_MOTION_MODEL.md`.

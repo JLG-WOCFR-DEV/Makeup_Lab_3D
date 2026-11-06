@@ -1,0 +1,1536 @@
+{
+  "collection": "blender-photo-03-v1",
+  "physics": "jewelry-pendulum-v2",
+  "lipFit": "lip-ring-fit-v1",
+  "tests": {
+    "suitePassed": 407,
+    "cacheRegressionPassed": 1,
+    "total": 408,
+    "files": 6,
+    "suiteLog": "output/jewelry-03-tests-final.log",
+    "cacheLog": "output/jewelry-03-cache-test.log"
+  },
+  "lipRegression": {
+    "beforeFailed": 27,
+    "afterFailed": 0,
+    "cases": 81,
+    "minimumRepro": "lani labret neutre 150 %",
+    "beforeCrossings": 60,
+    "keptVisible": true,
+    "additionalBlockedRecovery": true
+  },
+  "build": {
+    "passed": true,
+    "log": "output/jewelry-03-build-final.log"
+  },
+  "reactDoctor": {
+    "errorCount": 0,
+    "warningCount": 13,
+    "affectedFileCount": 12,
+    "totalDiagnosticCount": 13,
+    "score": null,
+    "scoreLabel": null
+  },
+  "ui": {
+    "origin": "http://127.0.0.1:5222",
+    "leftLobe1": {
+      "style": "atelier-twist",
+      "metal": "gold",
+      "size": 1.05
+    },
+    "rightLobe1": {
+      "style": "atelier-pearl-chain",
+      "metal": "rose",
+      "size": 0.95
+    },
+    "motion": true,
+    "persistedAfterReload": true,
+    "sliderHeightPx": 44,
+    "mainStudyTouched": false
+  },
+  "previousAssetHashesUnchanged": 15,
+  "reports": [
+    {
+      "collection": "blender-photo-03-v1",
+      "models": [
+        {
+          "model": "atelier-twist-v1",
+          "author": "Makeup Lab 3D",
+          "source": "Création Blender originale à partir de références photographiques",
+          "referencePhoto": "https://www.therealreal.com/products/jewelry/earrings/hoop/mejuri-twisted-hoop-earrings-p3ewj",
+          "license": "Projet — création locale, aucun mesh tiers",
+          "animated": true
+        },
+        {
+          "model": "atelier-pearl-chain-v1",
+          "author": "Makeup Lab 3D",
+          "source": "Création Blender originale à partir de références photographiques",
+          "referencePhoto": "https://www.rummeles.com/jewelry-collections/earrings/mikimoto-akoya-cultured-pearl-m-code-chain-earrings-meq10171axxk.html",
+          "license": "Projet — création locale, aucun mesh tiers",
+          "animated": true
+        }
+      ],
+      "checkedAt": "2026-11-03T22:41:22.893Z",
+      "passed": true,
+      "backend": "WebGPU",
+      "painting": "WebGPU compute",
+      "pausePixelIdentical": true,
+      "unchangedFields": true,
+      "unchangedLook": true,
+      "rows": [
+        {
+          "face": "makeup-neutral",
+          "hair": "none",
+          "styles": [
+            "atelier-pearl-chain",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "corrected": 0,
+          "blocked": 0,
+          "maximumTilt": 0
+        },
+        {
+          "face": "makeup-neutral",
+          "hair": "none",
+          "styles": [
+            "atelier-twist",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "corrected": 0,
+          "blocked": 0,
+          "maximumTilt": 0
+        },
+        {
+          "face": "makeup-neutral",
+          "hair": "pixie",
+          "styles": [
+            "atelier-pearl-chain",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "corrected": 0,
+          "blocked": 0,
+          "maximumTilt": 0
+        },
+        {
+          "face": "makeup-neutral",
+          "hair": "pixie",
+          "styles": [
+            "atelier-twist",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "corrected": 0,
+          "blocked": 0,
+          "maximumTilt": 0
+        },
+        {
+          "face": "makeup-neutral",
+          "hair": "bun",
+          "styles": [
+            "atelier-pearl-chain",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 1,
+          "corrected": 1,
+          "blocked": 1,
+          "maximumTilt": 10
+        },
+        {
+          "face": "makeup-neutral",
+          "hair": "bun",
+          "styles": [
+            "atelier-twist",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 1,
+          "corrected": 1,
+          "blocked": 1,
+          "maximumTilt": 70
+        },
+        {
+          "face": "makeup-neutral",
+          "hair": "bob",
+          "styles": [
+            "atelier-pearl-chain",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 0,
+          "corrected": 0,
+          "blocked": 2,
+          "maximumTilt": 0
+        },
+        {
+          "face": "makeup-neutral",
+          "hair": "bob",
+          "styles": [
+            "atelier-twist",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 0,
+          "corrected": 0,
+          "blocked": 2,
+          "maximumTilt": 0
+        },
+        {
+          "face": "makeup-neutral",
+          "hair": "waves",
+          "styles": [
+            "atelier-pearl-chain",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 0,
+          "corrected": 0,
+          "blocked": 2,
+          "maximumTilt": 0
+        },
+        {
+          "face": "makeup-neutral",
+          "hair": "waves",
+          "styles": [
+            "atelier-twist",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 0,
+          "corrected": 0,
+          "blocked": 2,
+          "maximumTilt": 0
+        },
+        {
+          "face": "makeup-neutral",
+          "hair": "long-straight",
+          "styles": [
+            "atelier-pearl-chain",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 0,
+          "corrected": 0,
+          "blocked": 2,
+          "maximumTilt": 0
+        },
+        {
+          "face": "makeup-neutral",
+          "hair": "long-straight",
+          "styles": [
+            "atelier-twist",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 0,
+          "corrected": 0,
+          "blocked": 2,
+          "maximumTilt": 0
+        },
+        {
+          "face": "vivian",
+          "hair": "none",
+          "styles": [
+            "atelier-pearl-chain",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "corrected": 1,
+          "blocked": 0,
+          "maximumTilt": 3
+        },
+        {
+          "face": "vivian",
+          "hair": "none",
+          "styles": [
+            "atelier-twist",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "corrected": 2,
+          "blocked": 0,
+          "maximumTilt": 15
+        },
+        {
+          "face": "aoi",
+          "hair": "none",
+          "styles": [
+            "atelier-pearl-chain",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "corrected": 1,
+          "blocked": 0,
+          "maximumTilt": 3
+        },
+        {
+          "face": "aoi",
+          "hair": "none",
+          "styles": [
+            "atelier-twist",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "corrected": 1,
+          "blocked": 0,
+          "maximumTilt": 3
+        },
+        {
+          "face": "lani",
+          "hair": "none",
+          "styles": [
+            "atelier-pearl-chain",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "corrected": 0,
+          "blocked": 0,
+          "maximumTilt": 0
+        },
+        {
+          "face": "lani",
+          "hair": "none",
+          "styles": [
+            "atelier-twist",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "corrected": 0,
+          "blocked": 0,
+          "maximumTilt": 0
+        },
+        {
+          "face": "zuri",
+          "hair": "none",
+          "styles": [
+            "atelier-pearl-chain",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "corrected": 1,
+          "blocked": 0,
+          "maximumTilt": 15
+        },
+        {
+          "face": "zuri",
+          "hair": "none",
+          "styles": [
+            "atelier-twist",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "corrected": 1,
+          "blocked": 0,
+          "maximumTilt": 15
+        },
+        {
+          "face": "aera",
+          "hair": "none",
+          "styles": [
+            "atelier-pearl-chain",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "corrected": 0,
+          "blocked": 0,
+          "maximumTilt": 0
+        },
+        {
+          "face": "aera",
+          "hair": "none",
+          "styles": [
+            "atelier-twist",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "corrected": 0,
+          "blocked": 0,
+          "maximumTilt": 0
+        },
+        {
+          "face": "asha",
+          "hair": "none",
+          "styles": [
+            "atelier-pearl-chain",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "corrected": 1,
+          "blocked": 0,
+          "maximumTilt": 3
+        },
+        {
+          "face": "asha",
+          "hair": "none",
+          "styles": [
+            "atelier-twist",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "corrected": 1,
+          "blocked": 0,
+          "maximumTilt": 3
+        },
+        {
+          "face": "ada",
+          "hair": "none",
+          "styles": [
+            "atelier-pearl-chain",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "corrected": 0,
+          "blocked": 0,
+          "maximumTilt": 0
+        },
+        {
+          "face": "ada",
+          "hair": "none",
+          "styles": [
+            "atelier-twist",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "corrected": 0,
+          "blocked": 0,
+          "maximumTilt": 0
+        },
+        {
+          "face": "tuya",
+          "hair": "none",
+          "styles": [
+            "atelier-pearl-chain",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "corrected": 0,
+          "blocked": 0,
+          "maximumTilt": 0
+        },
+        {
+          "face": "tuya",
+          "hair": "none",
+          "styles": [
+            "atelier-twist",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "corrected": 0,
+          "blocked": 0,
+          "maximumTilt": 0
+        },
+        {
+          "style": "atelier-pearl-chain",
+          "size": 0.6,
+          "pivotError": 0,
+          "visible": 2,
+          "corrected": 0,
+          "blocked": 0,
+          "maximumTilt": 0
+        },
+        {
+          "style": "atelier-pearl-chain",
+          "size": 1.5,
+          "pivotError": 0,
+          "visible": 2,
+          "corrected": 0,
+          "blocked": 0,
+          "maximumTilt": 0
+        },
+        {
+          "style": "atelier-twist",
+          "size": 0.6,
+          "pivotError": 0,
+          "visible": 2,
+          "corrected": 0,
+          "blocked": 0,
+          "maximumTilt": 0
+        },
+        {
+          "style": "atelier-twist",
+          "size": 1.5,
+          "pivotError": 0,
+          "visible": 2,
+          "corrected": 0,
+          "blocked": 0,
+          "maximumTilt": 0
+        },
+        {
+          "face": "lani",
+          "slot": "labret",
+          "size": 1.5,
+          "visible": true,
+          "anchorError": 0
+        },
+        {
+          "face": "lani",
+          "slot": "leftLip",
+          "size": 1.5,
+          "visible": true,
+          "anchorError": 0
+        },
+        {
+          "face": "lani",
+          "slot": "rightLip",
+          "size": 1.5,
+          "visible": true,
+          "anchorError": 0
+        },
+        {
+          "face": "zuri",
+          "slot": "labret",
+          "size": 1.5,
+          "visible": true,
+          "anchorError": 0
+        },
+        {
+          "face": "zuri",
+          "slot": "leftLip",
+          "size": 1.5,
+          "visible": true,
+          "anchorError": 0
+        },
+        {
+          "face": "zuri",
+          "slot": "rightLip",
+          "size": 1.5,
+          "visible": true,
+          "anchorError": 0
+        },
+        {
+          "face": "makeup-neutral",
+          "slot": "labret",
+          "size": 1.5,
+          "visible": true,
+          "anchorError": 0
+        },
+        {
+          "face": "makeup-neutral",
+          "slot": "leftLip",
+          "size": 1.5,
+          "visible": true,
+          "anchorError": 0
+        },
+        {
+          "face": "makeup-neutral",
+          "slot": "rightLip",
+          "size": 1.5,
+          "visible": true,
+          "anchorError": 0
+        }
+      ],
+      "failures": []
+    },
+    {
+      "collection": "blender-photo-03-v1",
+      "models": [
+        {
+          "model": "atelier-twist-v1",
+          "author": "Makeup Lab 3D",
+          "source": "Création Blender originale à partir de références photographiques",
+          "referencePhoto": "https://www.therealreal.com/products/jewelry/earrings/hoop/mejuri-twisted-hoop-earrings-p3ewj",
+          "license": "Projet — création locale, aucun mesh tiers",
+          "animated": true
+        },
+        {
+          "model": "atelier-pearl-chain-v1",
+          "author": "Makeup Lab 3D",
+          "source": "Création Blender originale à partir de références photographiques",
+          "referencePhoto": "https://www.rummeles.com/jewelry-collections/earrings/mikimoto-akoya-cultured-pearl-m-code-chain-earrings-meq10171axxk.html",
+          "license": "Projet — création locale, aucun mesh tiers",
+          "animated": true
+        }
+      ],
+      "checkedAt": "2026-11-03T22:43:33.825Z",
+      "passed": true,
+      "backend": "WebGPU",
+      "painting": "CPU reference",
+      "pausePixelIdentical": true,
+      "unchangedFields": true,
+      "unchangedLook": true,
+      "rows": [
+        {
+          "face": "makeup-neutral",
+          "hair": "none",
+          "styles": [
+            "atelier-pearl-chain",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "corrected": 0,
+          "blocked": 0,
+          "maximumTilt": 0
+        },
+        {
+          "face": "makeup-neutral",
+          "hair": "none",
+          "styles": [
+            "atelier-twist",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "corrected": 0,
+          "blocked": 0,
+          "maximumTilt": 0
+        },
+        {
+          "face": "makeup-neutral",
+          "hair": "pixie",
+          "styles": [
+            "atelier-pearl-chain",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "corrected": 0,
+          "blocked": 0,
+          "maximumTilt": 0
+        },
+        {
+          "face": "makeup-neutral",
+          "hair": "pixie",
+          "styles": [
+            "atelier-twist",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "corrected": 0,
+          "blocked": 0,
+          "maximumTilt": 0
+        },
+        {
+          "face": "makeup-neutral",
+          "hair": "bun",
+          "styles": [
+            "atelier-pearl-chain",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 1,
+          "corrected": 1,
+          "blocked": 1,
+          "maximumTilt": 10
+        },
+        {
+          "face": "makeup-neutral",
+          "hair": "bun",
+          "styles": [
+            "atelier-twist",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 1,
+          "corrected": 1,
+          "blocked": 1,
+          "maximumTilt": 70
+        },
+        {
+          "face": "makeup-neutral",
+          "hair": "bob",
+          "styles": [
+            "atelier-pearl-chain",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 0,
+          "corrected": 0,
+          "blocked": 2,
+          "maximumTilt": 0
+        },
+        {
+          "face": "makeup-neutral",
+          "hair": "bob",
+          "styles": [
+            "atelier-twist",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 0,
+          "corrected": 0,
+          "blocked": 2,
+          "maximumTilt": 0
+        },
+        {
+          "face": "makeup-neutral",
+          "hair": "waves",
+          "styles": [
+            "atelier-pearl-chain",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 0,
+          "corrected": 0,
+          "blocked": 2,
+          "maximumTilt": 0
+        },
+        {
+          "face": "makeup-neutral",
+          "hair": "waves",
+          "styles": [
+            "atelier-twist",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 0,
+          "corrected": 0,
+          "blocked": 2,
+          "maximumTilt": 0
+        },
+        {
+          "face": "makeup-neutral",
+          "hair": "long-straight",
+          "styles": [
+            "atelier-pearl-chain",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 0,
+          "corrected": 0,
+          "blocked": 2,
+          "maximumTilt": 0
+        },
+        {
+          "face": "makeup-neutral",
+          "hair": "long-straight",
+          "styles": [
+            "atelier-twist",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 0,
+          "corrected": 0,
+          "blocked": 2,
+          "maximumTilt": 0
+        },
+        {
+          "face": "vivian",
+          "hair": "none",
+          "styles": [
+            "atelier-pearl-chain",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "corrected": 1,
+          "blocked": 0,
+          "maximumTilt": 3
+        },
+        {
+          "face": "vivian",
+          "hair": "none",
+          "styles": [
+            "atelier-twist",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "corrected": 2,
+          "blocked": 0,
+          "maximumTilt": 15
+        },
+        {
+          "face": "aoi",
+          "hair": "none",
+          "styles": [
+            "atelier-pearl-chain",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "corrected": 1,
+          "blocked": 0,
+          "maximumTilt": 3
+        },
+        {
+          "face": "aoi",
+          "hair": "none",
+          "styles": [
+            "atelier-twist",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "corrected": 1,
+          "blocked": 0,
+          "maximumTilt": 3
+        },
+        {
+          "face": "lani",
+          "hair": "none",
+          "styles": [
+            "atelier-pearl-chain",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "corrected": 0,
+          "blocked": 0,
+          "maximumTilt": 0
+        },
+        {
+          "face": "lani",
+          "hair": "none",
+          "styles": [
+            "atelier-twist",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "corrected": 0,
+          "blocked": 0,
+          "maximumTilt": 0
+        },
+        {
+          "face": "zuri",
+          "hair": "none",
+          "styles": [
+            "atelier-pearl-chain",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "corrected": 1,
+          "blocked": 0,
+          "maximumTilt": 15
+        },
+        {
+          "face": "zuri",
+          "hair": "none",
+          "styles": [
+            "atelier-twist",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "corrected": 1,
+          "blocked": 0,
+          "maximumTilt": 15
+        },
+        {
+          "face": "aera",
+          "hair": "none",
+          "styles": [
+            "atelier-pearl-chain",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "corrected": 0,
+          "blocked": 0,
+          "maximumTilt": 0
+        },
+        {
+          "face": "aera",
+          "hair": "none",
+          "styles": [
+            "atelier-twist",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "corrected": 0,
+          "blocked": 0,
+          "maximumTilt": 0
+        },
+        {
+          "face": "asha",
+          "hair": "none",
+          "styles": [
+            "atelier-pearl-chain",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "corrected": 1,
+          "blocked": 0,
+          "maximumTilt": 3
+        },
+        {
+          "face": "asha",
+          "hair": "none",
+          "styles": [
+            "atelier-twist",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "corrected": 1,
+          "blocked": 0,
+          "maximumTilt": 3
+        },
+        {
+          "face": "ada",
+          "hair": "none",
+          "styles": [
+            "atelier-pearl-chain",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "corrected": 0,
+          "blocked": 0,
+          "maximumTilt": 0
+        },
+        {
+          "face": "ada",
+          "hair": "none",
+          "styles": [
+            "atelier-twist",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "corrected": 0,
+          "blocked": 0,
+          "maximumTilt": 0
+        },
+        {
+          "face": "tuya",
+          "hair": "none",
+          "styles": [
+            "atelier-pearl-chain",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "corrected": 0,
+          "blocked": 0,
+          "maximumTilt": 0
+        },
+        {
+          "face": "tuya",
+          "hair": "none",
+          "styles": [
+            "atelier-twist",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "corrected": 0,
+          "blocked": 0,
+          "maximumTilt": 0
+        },
+        {
+          "style": "atelier-pearl-chain",
+          "size": 0.6,
+          "pivotError": 0,
+          "visible": 2,
+          "corrected": 0,
+          "blocked": 0,
+          "maximumTilt": 0
+        },
+        {
+          "style": "atelier-pearl-chain",
+          "size": 1.5,
+          "pivotError": 0,
+          "visible": 2,
+          "corrected": 0,
+          "blocked": 0,
+          "maximumTilt": 0
+        },
+        {
+          "style": "atelier-twist",
+          "size": 0.6,
+          "pivotError": 0,
+          "visible": 2,
+          "corrected": 0,
+          "blocked": 0,
+          "maximumTilt": 0
+        },
+        {
+          "style": "atelier-twist",
+          "size": 1.5,
+          "pivotError": 0,
+          "visible": 2,
+          "corrected": 0,
+          "blocked": 0,
+          "maximumTilt": 0
+        },
+        {
+          "face": "lani",
+          "slot": "labret",
+          "size": 1.5,
+          "visible": true,
+          "anchorError": 0
+        },
+        {
+          "face": "lani",
+          "slot": "leftLip",
+          "size": 1.5,
+          "visible": true,
+          "anchorError": 0
+        },
+        {
+          "face": "lani",
+          "slot": "rightLip",
+          "size": 1.5,
+          "visible": true,
+          "anchorError": 0
+        },
+        {
+          "face": "zuri",
+          "slot": "labret",
+          "size": 1.5,
+          "visible": true,
+          "anchorError": 0
+        },
+        {
+          "face": "zuri",
+          "slot": "leftLip",
+          "size": 1.5,
+          "visible": true,
+          "anchorError": 0
+        },
+        {
+          "face": "zuri",
+          "slot": "rightLip",
+          "size": 1.5,
+          "visible": true,
+          "anchorError": 0
+        },
+        {
+          "face": "makeup-neutral",
+          "slot": "labret",
+          "size": 1.5,
+          "visible": true,
+          "anchorError": 0
+        },
+        {
+          "face": "makeup-neutral",
+          "slot": "leftLip",
+          "size": 1.5,
+          "visible": true,
+          "anchorError": 0
+        },
+        {
+          "face": "makeup-neutral",
+          "slot": "rightLip",
+          "size": 1.5,
+          "visible": true,
+          "anchorError": 0
+        }
+      ],
+      "failures": []
+    },
+    {
+      "collection": "blender-photo-03-v1",
+      "models": [
+        {
+          "model": "atelier-twist-v1",
+          "author": "Makeup Lab 3D",
+          "source": "Création Blender originale à partir de références photographiques",
+          "referencePhoto": "https://www.therealreal.com/products/jewelry/earrings/hoop/mejuri-twisted-hoop-earrings-p3ewj",
+          "license": "Projet — création locale, aucun mesh tiers",
+          "animated": true
+        },
+        {
+          "model": "atelier-pearl-chain-v1",
+          "author": "Makeup Lab 3D",
+          "source": "Création Blender originale à partir de références photographiques",
+          "referencePhoto": "https://www.rummeles.com/jewelry-collections/earrings/mikimoto-akoya-cultured-pearl-m-code-chain-earrings-meq10171axxk.html",
+          "license": "Projet — création locale, aucun mesh tiers",
+          "animated": true
+        }
+      ],
+      "checkedAt": "2026-11-03T22:45:12.892Z",
+      "passed": true,
+      "backend": "WebGL2",
+      "painting": "CPU reference",
+      "pausePixelIdentical": true,
+      "unchangedFields": true,
+      "unchangedLook": true,
+      "rows": [
+        {
+          "face": "makeup-neutral",
+          "hair": "none",
+          "styles": [
+            "atelier-pearl-chain",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "corrected": 0,
+          "blocked": 0,
+          "maximumTilt": 0
+        },
+        {
+          "face": "makeup-neutral",
+          "hair": "none",
+          "styles": [
+            "atelier-twist",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "corrected": 0,
+          "blocked": 0,
+          "maximumTilt": 0
+        },
+        {
+          "face": "makeup-neutral",
+          "hair": "pixie",
+          "styles": [
+            "atelier-pearl-chain",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "corrected": 0,
+          "blocked": 0,
+          "maximumTilt": 0
+        },
+        {
+          "face": "makeup-neutral",
+          "hair": "pixie",
+          "styles": [
+            "atelier-twist",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "corrected": 0,
+          "blocked": 0,
+          "maximumTilt": 0
+        },
+        {
+          "face": "makeup-neutral",
+          "hair": "bun",
+          "styles": [
+            "atelier-pearl-chain",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 1,
+          "corrected": 1,
+          "blocked": 1,
+          "maximumTilt": 10
+        },
+        {
+          "face": "makeup-neutral",
+          "hair": "bun",
+          "styles": [
+            "atelier-twist",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 1,
+          "corrected": 1,
+          "blocked": 1,
+          "maximumTilt": 70
+        },
+        {
+          "face": "makeup-neutral",
+          "hair": "bob",
+          "styles": [
+            "atelier-pearl-chain",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 0,
+          "corrected": 0,
+          "blocked": 2,
+          "maximumTilt": 0
+        },
+        {
+          "face": "makeup-neutral",
+          "hair": "bob",
+          "styles": [
+            "atelier-twist",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 0,
+          "corrected": 0,
+          "blocked": 2,
+          "maximumTilt": 0
+        },
+        {
+          "face": "makeup-neutral",
+          "hair": "waves",
+          "styles": [
+            "atelier-pearl-chain",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 0,
+          "corrected": 0,
+          "blocked": 2,
+          "maximumTilt": 0
+        },
+        {
+          "face": "makeup-neutral",
+          "hair": "waves",
+          "styles": [
+            "atelier-twist",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 0,
+          "corrected": 0,
+          "blocked": 2,
+          "maximumTilt": 0
+        },
+        {
+          "face": "makeup-neutral",
+          "hair": "long-straight",
+          "styles": [
+            "atelier-pearl-chain",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 0,
+          "corrected": 0,
+          "blocked": 2,
+          "maximumTilt": 0
+        },
+        {
+          "face": "makeup-neutral",
+          "hair": "long-straight",
+          "styles": [
+            "atelier-twist",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 0,
+          "corrected": 0,
+          "blocked": 2,
+          "maximumTilt": 0
+        },
+        {
+          "face": "vivian",
+          "hair": "none",
+          "styles": [
+            "atelier-pearl-chain",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "corrected": 1,
+          "blocked": 0,
+          "maximumTilt": 3
+        },
+        {
+          "face": "vivian",
+          "hair": "none",
+          "styles": [
+            "atelier-twist",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "corrected": 2,
+          "blocked": 0,
+          "maximumTilt": 15
+        },
+        {
+          "face": "aoi",
+          "hair": "none",
+          "styles": [
+            "atelier-pearl-chain",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "corrected": 1,
+          "blocked": 0,
+          "maximumTilt": 3
+        },
+        {
+          "face": "aoi",
+          "hair": "none",
+          "styles": [
+            "atelier-twist",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "corrected": 1,
+          "blocked": 0,
+          "maximumTilt": 3
+        },
+        {
+          "face": "lani",
+          "hair": "none",
+          "styles": [
+            "atelier-pearl-chain",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "corrected": 0,
+          "blocked": 0,
+          "maximumTilt": 0
+        },
+        {
+          "face": "lani",
+          "hair": "none",
+          "styles": [
+            "atelier-twist",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "corrected": 0,
+          "blocked": 0,
+          "maximumTilt": 0
+        },
+        {
+          "face": "zuri",
+          "hair": "none",
+          "styles": [
+            "atelier-pearl-chain",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "corrected": 1,
+          "blocked": 0,
+          "maximumTilt": 15
+        },
+        {
+          "face": "zuri",
+          "hair": "none",
+          "styles": [
+            "atelier-twist",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "corrected": 1,
+          "blocked": 0,
+          "maximumTilt": 15
+        },
+        {
+          "face": "aera",
+          "hair": "none",
+          "styles": [
+            "atelier-pearl-chain",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "corrected": 0,
+          "blocked": 0,
+          "maximumTilt": 0
+        },
+        {
+          "face": "aera",
+          "hair": "none",
+          "styles": [
+            "atelier-twist",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "corrected": 0,
+          "blocked": 0,
+          "maximumTilt": 0
+        },
+        {
+          "face": "asha",
+          "hair": "none",
+          "styles": [
+            "atelier-pearl-chain",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "corrected": 1,
+          "blocked": 0,
+          "maximumTilt": 3
+        },
+        {
+          "face": "asha",
+          "hair": "none",
+          "styles": [
+            "atelier-twist",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "corrected": 1,
+          "blocked": 0,
+          "maximumTilt": 3
+        },
+        {
+          "face": "ada",
+          "hair": "none",
+          "styles": [
+            "atelier-pearl-chain",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "corrected": 0,
+          "blocked": 0,
+          "maximumTilt": 0
+        },
+        {
+          "face": "ada",
+          "hair": "none",
+          "styles": [
+            "atelier-twist",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "corrected": 0,
+          "blocked": 0,
+          "maximumTilt": 0
+        },
+        {
+          "face": "tuya",
+          "hair": "none",
+          "styles": [
+            "atelier-pearl-chain",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "corrected": 0,
+          "blocked": 0,
+          "maximumTilt": 0
+        },
+        {
+          "face": "tuya",
+          "hair": "none",
+          "styles": [
+            "atelier-twist",
+            "atelier-blossom"
+          ],
+          "pivotError": 0,
+          "visible": 2,
+          "corrected": 0,
+          "blocked": 0,
+          "maximumTilt": 0
+        },
+        {
+          "style": "atelier-pearl-chain",
+          "size": 0.6,
+          "pivotError": 0,
+          "visible": 2,
+          "corrected": 0,
+          "blocked": 0,
+          "maximumTilt": 0
+        },
+        {
+          "style": "atelier-pearl-chain",
+          "size": 1.5,
+          "pivotError": 0,
+          "visible": 2,
+          "corrected": 0,
+          "blocked": 0,
+          "maximumTilt": 0
+        },
+        {
+          "style": "atelier-twist",
+          "size": 0.6,
+          "pivotError": 0,
+          "visible": 2,
+          "corrected": 0,
+          "blocked": 0,
+          "maximumTilt": 0
+        },
+        {
+          "style": "atelier-twist",
+          "size": 1.5,
+          "pivotError": 0,
+          "visible": 2,
+          "corrected": 0,
+          "blocked": 0,
+          "maximumTilt": 0
+        },
+        {
+          "face": "lani",
+          "slot": "labret",
+          "size": 1.5,
+          "visible": true,
+          "anchorError": 0
+        },
+        {
+          "face": "lani",
+          "slot": "leftLip",
+          "size": 1.5,
+          "visible": true,
+          "anchorError": 0
+        },
+        {
+          "face": "lani",
+          "slot": "rightLip",
+          "size": 1.5,
+          "visible": true,
+          "anchorError": 0
+        },
+        {
+          "face": "zuri",
+          "slot": "labret",
+          "size": 1.5,
+          "visible": true,
+          "anchorError": 0
+        },
+        {
+          "face": "zuri",
+          "slot": "leftLip",
+          "size": 1.5,
+          "visible": true,
+          "anchorError": 0
+        },
+        {
+          "face": "zuri",
+          "slot": "rightLip",
+          "size": 1.5,
+          "visible": true,
+          "anchorError": 0
+        },
+        {
+          "face": "makeup-neutral",
+          "slot": "labret",
+          "size": 1.5,
+          "visible": true,
+          "anchorError": 0
+        },
+        {
+          "face": "makeup-neutral",
+          "slot": "leftLip",
+          "size": 1.5,
+          "visible": true,
+          "anchorError": 0
+        },
+        {
+          "face": "makeup-neutral",
+          "slot": "rightLip",
+          "size": 1.5,
+          "visible": true,
+          "anchorError": 0
+        }
+      ],
+      "failures": []
+    }
+  ]
+}

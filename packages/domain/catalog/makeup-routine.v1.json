@@ -1,95 +1,618 @@
 {
   "routineVersion": "makeup-routine-v1",
   "phases": [
-    { "id": "preparer", "label": "Préparer et unifier" },
-    { "id": "sculpter-creme", "label": "Sculpter en crème" },
-    { "id": "sourcils", "label": "Sourcils" },
-    { "id": "poudres", "label": "Fixer et sculpter en poudre" },
-    { "id": "yeux", "label": "Yeux" },
-    { "id": "cils", "label": "Cils" },
-    { "id": "levres", "label": "Lèvres" },
-    { "id": "finir", "label": "Finir" }
+    {
+      "id": "preparer",
+      "label": "Préparer et unifier"
+    },
+    {
+      "id": "sculpter-creme",
+      "label": "Sculpter en crème"
+    },
+    {
+      "id": "sourcils",
+      "label": "Sourcils"
+    },
+    {
+      "id": "poudres",
+      "label": "Fixer et sculpter en poudre"
+    },
+    {
+      "id": "yeux",
+      "label": "Yeux"
+    },
+    {
+      "id": "cils",
+      "label": "Cils"
+    },
+    {
+      "id": "levres",
+      "label": "Lèvres"
+    },
+    {
+      "id": "finir",
+      "label": "Finir"
+    }
   ],
   "steps": [
-    { "id": "base-teint", "phase": "preparer", "label": "Base de teint matifiante ou enlumineur", "radiusUV": 0.07,
+    {
+      "id": "base-teint",
+      "phase": "preparer",
+      "label": "Base de teint matifiante ou enlumineur",
+      "radiusUV": 0.07,
       "hint": "Matifiante sur les zones qui brillent, enlumineur là où la peau doit capter la lumière.",
-      "options": [{ "label": "Matifiante", "productId": "base-matifiante" }, { "label": "Enlumineur", "productId": "base-enlumineur" }] },
-    { "id": "fond-teint", "phase": "preparer", "label": "Fond de teint", "radiusUV": 0.07,
+      "options": [
+        {
+          "label": "Matifiante",
+          "productId": "base-matifiante"
+        },
+        {
+          "label": "Enlumineur",
+          "productId": "base-enlumineur"
+        }
+      ]
+    },
+    {
+      "id": "correction-couleur",
+      "phase": "preparer",
+      "label": "Correction couleur",
+      "radiusUV": 0.016,
+      "hint": "Petites touches sur la peau avant le fond de teint, puis estomper. Les teintes restent des approximations non calibrées.",
+      "options": [
+        {
+          "label": "Vert doux",
+          "productId": "correcteur-vert"
+        },
+        {
+          "label": "Lavande",
+          "productId": "correcteur-lavande"
+        },
+        {
+          "label": "Orange",
+          "productId": "correcteur-orange"
+        }
+      ]
+    },
+    {
+      "id": "fond-teint",
+      "phase": "preparer",
+      "label": "Fond de teint",
+      "radiusUV": 0.07,
       "hint": "Du centre du visage vers l’extérieur, en couches fines.",
-      "options": [{ "label": "Clair rosé", "productId": "fond-teint-clair" }, { "label": "Beige doré", "productId": "fond-teint-dore" }, { "label": "Caramel", "productId": "fond-teint-caramel" }] },
-    { "id": "base-paupieres", "phase": "preparer", "label": "Base paupières", "radiusUV": 0.02,
+      "options": [
+        {
+          "label": "Clair rosé",
+          "productId": "fond-teint-clair"
+        },
+        {
+          "label": "Beige doré",
+          "productId": "fond-teint-dore"
+        },
+        {
+          "label": "Caramel",
+          "productId": "fond-teint-caramel"
+        },
+        {
+          "label": "Olive moyen",
+          "productId": "fond-teint-olive"
+        },
+        {
+          "label": "Cacao",
+          "productId": "fond-teint-cacao"
+        },
+        {
+          "label": "Espresso",
+          "productId": "fond-teint-espresso"
+        },
+        {
+          "label": "Visage & cou · clair rosé · cou inclus",
+          "productId": "teint-cou-clair"
+        },
+        {
+          "label": "Visage & cou · beige doré · cou inclus",
+          "productId": "teint-cou-dore"
+        },
+        {
+          "label": "Visage & cou · caramel · cou inclus",
+          "productId": "teint-cou-caramel"
+        },
+        {
+          "label": "Visage & cou · olive moyen · cou inclus",
+          "productId": "teint-cou-olive"
+        },
+        {
+          "label": "Visage & cou · cacao · cou inclus",
+          "productId": "teint-cou-cacao"
+        },
+        {
+          "label": "Visage & cou · espresso · cou inclus",
+          "productId": "teint-cou-espresso"
+        }
+      ]
+    },
+    {
+      "id": "base-paupieres",
+      "phase": "preparer",
+      "label": "Base paupières",
+      "radiusUV": 0.02,
       "hint": "Du ras des cils jusqu’à l’arcade, avant tout fard.",
-      "options": [{ "label": "Transparente", "productId": "base-paupieres-transparente" }, { "label": "Beige", "productId": "base-paupieres-beige" }] },
-    { "id": "bronzer-contour-creme", "phase": "sculpter-creme", "label": "Bronzer crème et/ou contouring", "radiusUV": 0.035,
+      "options": [
+        {
+          "label": "Transparente",
+          "productId": "base-paupieres-transparente"
+        },
+        {
+          "label": "Beige",
+          "productId": "base-paupieres-beige"
+        }
+      ]
+    },
+    {
+      "id": "bronzer-contour-creme",
+      "phase": "sculpter-creme",
+      "label": "Bronzer crème et/ou contouring",
+      "radiusUV": 0.035,
       "hint": "Marron chaud pour réchauffer, marron froid pour creuser ; les deux peuvent se combiner.",
-      "options": [{ "label": "Bronzer · marron chaud", "productId": "bronzer-creme-chaud" }, { "label": "Contouring · marron froid", "productId": "contour-creme-froid" }] },
-    { "id": "blush-creme", "phase": "sculpter-creme", "label": "Blush crème", "radiusUV": 0.035,
+      "options": [
+        {
+          "label": "Bronzer · marron chaud",
+          "productId": "bronzer-creme-chaud"
+        },
+        {
+          "label": "Contouring · marron froid",
+          "productId": "contour-creme-froid"
+        }
+      ]
+    },
+    {
+      "id": "blush-creme",
+      "phase": "sculpter-creme",
+      "label": "Blush crème",
+      "radiusUV": 0.035,
       "hint": "Tapoté sur la pommette, puis fondu vers la tempe.",
-      "options": [{ "label": "Rose", "productId": "blush-creme-rose" }, { "label": "Corail", "productId": "blush-creme-corail" }] },
-    { "id": "anticernes", "phase": "sculpter-creme", "label": "Anticernes", "radiusUV": 0.02,
+      "options": [
+        {
+          "label": "Rose",
+          "productId": "blush-creme-rose"
+        },
+        {
+          "label": "Corail",
+          "productId": "blush-creme-corail"
+        },
+        {
+          "label": "Baie",
+          "productId": "blush-creme-baie"
+        }
+      ]
+    },
+    {
+      "id": "anticernes",
+      "phase": "sculpter-creme",
+      "label": "Anticernes",
+      "radiusUV": 0.02,
       "hint": "Sous l’œil et au coin interne ; le correcteur pêche se pose avant le clair.",
-      "options": [{ "label": "Clair", "productId": "anticernes-clair" }, { "label": "Correcteur pêche", "productId": "anticernes-peche" }] },
-    { "id": "crayon-sourcils", "phase": "sourcils", "label": "Crayon sourcils",
+      "options": [
+        {
+          "label": "Clair",
+          "productId": "anticernes-clair"
+        },
+        {
+          "label": "Correcteur pêche",
+          "productId": "anticernes-peche"
+        },
+        {
+          "label": "Beige moyen",
+          "productId": "anticernes-moyen"
+        },
+        {
+          "label": "Ambré profond",
+          "productId": "anticernes-profond"
+        }
+      ]
+    },
+    {
+      "id": "crayon-sourcils",
+      "phase": "sourcils",
+      "label": "Crayon sourcils",
       "hint": "Petits traits dans le sens du poil pour combler et dessiner.",
-      "pending": "Le masque p1-regions-v2 n’a pas de zone sourcils : il faut une nouvelle version de masque et de look.",
-      "options": [{ "label": "Taupe" }, { "label": "Châtain" }, { "label": "Brun foncé" }] },
-    { "id": "gel-sourcils", "phase": "sourcils", "label": "Gel sourcils",
-      "hint": "Brosse les poils vers le haut et les fixe.",
-      "pending": "Les poils des sourcils sont des cartes Epic, pas une surface peignable : le gel demande un modèle versionné.",
-      "options": [{ "label": "Transparent" }, { "label": "Teinté" }] },
-    { "id": "poudre-libre", "phase": "poudres", "label": "Poudre libre", "radiusUV": 0.06,
+      "options": [
+        {
+          "label": "Taupe",
+          "productId": "crayon-sourcils-taupe"
+        },
+        {
+          "label": "Brun",
+          "productId": "crayon-sourcils-brun"
+        },
+        {
+          "label": "Brun foncé",
+          "productId": "crayon-sourcils-brun-fonce"
+        },
+        {
+          "label": "Noir doux",
+          "productId": "crayon-sourcils-noir-doux"
+        }
+      ],
+      "radiusUV": 0.006
+    },
+    {
+      "id": "gel-sourcils",
+      "phase": "sourcils",
+      "label": "Gel sourcils",
+      "hint": "Passer le goupillon sur les sourcils pour déposer le gel et lisser les reflets des fibres 3D.",
+      "options": [
+        {
+          "label": "Transparent",
+          "productId": "gel-sourcils-transparent"
+        }
+      ],
+      "radiusUV": 0.018
+    },
+    {
+      "id": "poudre-libre",
+      "phase": "poudres",
+      "label": "Poudre libre",
+      "radiusUV": 0.06,
       "hint": "Fixe les crèmes : zone T, sous l’œil, puis là où ça brille.",
-      "options": [{ "label": "Transparente", "productId": "poudre-libre-transparente" }, { "label": "Beige", "productId": "poudre-libre-beige" }] },
-    { "id": "bronzer-poudre", "phase": "poudres", "label": "Bronzer poudre", "radiusUV": 0.045,
+      "options": [
+        {
+          "label": "Transparente",
+          "productId": "poudre-libre-transparente"
+        },
+        {
+          "label": "Beige",
+          "productId": "poudre-libre-beige"
+        },
+        {
+          "label": "Banane",
+          "productId": "poudre-libre-banane"
+        },
+        {
+          "label": "Voile sur le duvet",
+          "productId": "voile-duvet"
+        }
+      ]
+    },
+    {
+      "id": "poudre-compacte",
+      "phase": "poudres",
+      "label": "Poudre compacte",
+      "alternativeTo": "poudre-libre",
+      "radiusUV": 0.04,
+      "hint": "Une alternative pour les retouches localisées sur la zone T et le menton.",
+      "options": [
+        {
+          "label": "Beige neutre",
+          "productId": "poudre-compacte-neutre"
+        }
+      ]
+    },
+    {
+      "id": "bronzer-poudre",
+      "phase": "poudres",
+      "label": "Bronzer poudre",
+      "radiusUV": 0.045,
       "hint": "Par-dessus le bronzer crème pour le fixer et l’intensifier.",
-      "options": [{ "label": "Ambré · joues", "productId": "poudre-bronzante" }, { "label": "Terre chaude · tout le visage", "productId": "bronzer-poudre-terre" }] },
-    { "id": "blush-poudre", "phase": "poudres", "label": "Blush poudre", "radiusUV": 0.045,
+      "options": [
+        {
+          "label": "Ambré · joues",
+          "productId": "poudre-bronzante"
+        },
+        {
+          "label": "Terre chaude · tout le visage",
+          "productId": "bronzer-poudre-terre"
+        }
+      ]
+    },
+    {
+      "id": "contour-poudre",
+      "phase": "poudres",
+      "label": "Contouring poudre",
+      "radiusUV": 0.025,
+      "hint": "Ombre froide sous la pommette, sur les côtés du nez et le long de la mâchoire, dans les limites du visage.",
+      "options": [
+        {
+          "label": "Taupe froid",
+          "productId": "contour-poudre-froid"
+        }
+      ]
+    },
+    {
+      "id": "blush-poudre",
+      "phase": "poudres",
+      "label": "Blush poudre",
+      "radiusUV": 0.045,
       "hint": "Fixe le blush crème ou s’utilise seul.",
-      "options": [{ "label": "Rose boisé", "productId": "blush-rose" }, { "label": "Pêche lumineuse", "productId": "blush-peche" }, { "label": "Prune profonde", "productId": "blush-prune" }] },
-    { "id": "highlighter", "phase": "poudres", "label": "Highlighter", "radiusUV": 0.025,
+      "options": [
+        {
+          "label": "Rose boisé",
+          "productId": "blush-rose"
+        },
+        {
+          "label": "Pêche lumineuse",
+          "productId": "blush-peche"
+        },
+        {
+          "label": "Prune profonde",
+          "productId": "blush-prune"
+        }
+      ]
+    },
+    {
+      "id": "highlighter",
+      "phase": "poudres",
+      "label": "Highlighter",
+      "radiusUV": 0.025,
       "hint": "Haut des pommettes, arête du nez, arcade et arc de Cupidon.",
-      "options": [{ "label": "Champagne", "productId": "highlighter-champagne" }, { "label": "Doré", "productId": "highlighter-dore" }] },
-    { "id": "fard-coin-externe", "phase": "yeux", "label": "Fard à paupières coin externe mat", "radiusUV": 0.014,
+      "options": [
+        {
+          "label": "Champagne",
+          "productId": "highlighter-champagne"
+        },
+        {
+          "label": "Doré",
+          "productId": "highlighter-dore"
+        }
+      ]
+    },
+    {
+      "id": "fard-coin-externe",
+      "phase": "yeux",
+      "label": "Fard à paupières coin externe mat",
+      "radiusUV": 0.014,
       "hint": "En V au coin externe, pour donner de la profondeur.",
-      "options": [{ "label": "Taupe", "productId": "fard-taupe" }, { "label": "Chocolat", "productId": "fard-chocolat" }, { "label": "Prune fumée", "productId": "fard-prune" }] },
-    { "id": "fard-paupiere-mobile", "phase": "yeux", "label": "Fard milieu de paupière mobile, brillant ou lumineux", "radiusUV": 0.016,
+      "options": [
+        {
+          "label": "Taupe",
+          "productId": "fard-taupe"
+        },
+        {
+          "label": "Chocolat",
+          "productId": "fard-chocolat"
+        },
+        {
+          "label": "Prune fumée",
+          "productId": "fard-prune"
+        }
+      ]
+    },
+    {
+      "id": "fard-paupiere-mobile",
+      "phase": "yeux",
+      "label": "Fard milieu de paupière mobile, brillant ou lumineux",
+      "radiusUV": 0.016,
       "hint": "Au centre de la paupière mobile, là où la lumière accroche.",
-      "options": [{ "label": "Bronze satiné", "productId": "fard-bronze" }, { "label": "Or rose lumineux", "productId": "fard-or-rose" }, { "label": "Cuivre brillant", "productId": "fard-cuivre" }] },
-    { "id": "fard-coin-interne", "phase": "yeux", "label": "Fard à paupières coin interne", "radiusUV": 0.01,
+      "options": [
+        {
+          "label": "Bronze satiné",
+          "productId": "fard-bronze"
+        },
+        {
+          "label": "Or rose lumineux",
+          "productId": "fard-or-rose"
+        },
+        {
+          "label": "Cuivre brillant",
+          "productId": "fard-cuivre"
+        }
+      ]
+    },
+    {
+      "id": "fard-coin-interne",
+      "phase": "yeux",
+      "label": "Fard à paupières coin interne",
+      "radiusUV": 0.01,
       "hint": "Une touche claire au coin interne pour ouvrir le regard.",
-      "options": [{ "label": "Ivoire lumineux", "productId": "fard-ivoire" }, { "label": "Champagne", "productId": "highlighter-champagne" }] },
-    { "id": "fard-transition", "phase": "yeux", "label": "Fard de transition au-dessus de la paupière mobile", "radiusUV": 0.022,
+      "options": [
+        {
+          "label": "Ivoire lumineux",
+          "productId": "fard-ivoire"
+        },
+        {
+          "label": "Champagne",
+          "productId": "highlighter-champagne"
+        }
+      ]
+    },
+    {
+      "id": "fard-transition",
+      "phase": "yeux",
+      "label": "Fard de transition au-dessus de la paupière mobile",
+      "radiusUV": 0.022,
       "hint": "Dans le creux, en petits mouvements, pour fondre les bords des autres fards.",
-      "options": [{ "label": "Caramel", "productId": "fard-caramel" }, { "label": "Beige rosé", "productId": "fard-beige-rose" }] },
-    { "id": "khol-noir", "phase": "yeux", "label": "Crayon khôl noir", "radiusUV": 0.006,
+      "options": [
+        {
+          "label": "Caramel",
+          "productId": "fard-caramel"
+        },
+        {
+          "label": "Beige rosé",
+          "productId": "fard-beige-rose"
+        }
+      ]
+    },
+    {
+      "id": "eyeliner",
+      "phase": "yeux",
+      "label": "Eyeliner crème",
+      "radiusUV": 0.006,
+      "hint": "Trait fin au ras des cils, sur la peau. La muqueuse et l’intérieur de l’œil restent exclus.",
+      "options": [
+        {
+          "label": "Noir",
+          "productId": "eyeliner-creme-noir"
+        },
+        {
+          "label": "Brun",
+          "productId": "eyeliner-creme-brun"
+        }
+      ]
+    },
+    {
+      "id": "khol-noir",
+      "phase": "yeux",
+      "label": "Crayon khôl noir",
+      "radiusUV": 0.006,
       "hint": "Au ras des cils ; la muqueuse (intérieur de l’œil) n’est pas modélisée.",
-      "options": [{ "label": "Noir", "productId": "khol-noir" }] },
-    { "id": "khol-beige", "phase": "yeux", "label": "Crayon khôl beige", "radiusUV": 0.006,
+      "options": [
+        {
+          "label": "Noir",
+          "productId": "khol-noir"
+        }
+      ]
+    },
+    {
+      "id": "khol-beige",
+      "phase": "yeux",
+      "label": "Crayon khôl beige",
+      "radiusUV": 0.006,
       "hint": "Au ras des cils inférieurs pour agrandir l’œil ; la muqueuse n’est pas modélisée.",
-      "options": [{ "label": "Beige", "productId": "khol-beige" }] },
-    { "id": "mascara", "phase": "cils", "label": "Mascara",
-      "hint": "De la racine vers la pointe, en zigzag.",
-      "pending": "Les cils sont des cartes Epic, pas une surface peignable : le mascara demande un modèle versionné de cils.",
-      "options": [{ "label": "Allongeant" }, { "label": "Volume" }, { "label": "2 en 1" }] },
-    { "id": "faux-cils", "phase": "cils", "label": "Faux cils",
+      "options": [
+        {
+          "label": "Beige",
+          "productId": "khol-beige"
+        }
+      ]
+    },
+    {
+      "id": "mascara",
+      "phase": "cils",
+      "label": "Mascara",
+      "hint": "Passer le goupillon sur les cils naturels. Tourner la tête pour atteindre les fibres de côté.",
+      "options": [
+        {
+          "label": "Noir",
+          "productId": "mascara-noir"
+        },
+        {
+          "label": "Brun",
+          "productId": "mascara-brun"
+        }
+      ],
+      "radiusUV": 0.012
+    },
+    {
+      "id": "faux-cils",
+      "phase": "cils",
+      "label": "Faux cils",
       "hint": "Posés au ras des cils naturels, après le mascara.",
       "pending": "Les faux cils sont une géométrie d’avatar, pas un dépôt : ils demandent leur propre modèle versionné.",
-      "options": [{ "label": "Frange entière" }, { "label": "Bouquets" }] },
-    { "id": "contour-levres", "phase": "levres", "label": "Contour lèvres", "radiusUV": 0.007,
+      "options": [
+        {
+          "label": "Frange entière"
+        },
+        {
+          "label": "Bouquets"
+        }
+      ]
+    },
+    {
+      "id": "contour-levres",
+      "phase": "levres",
+      "label": "Contour lèvres",
+      "radiusUV": 0.007,
       "hint": "Dessine le bord des lèvres, de l’arc de Cupidon vers les coins.",
-      "options": [{ "label": "Nude", "productId": "crayon-levres-nude" }, { "label": "Rouge", "productId": "crayon-levres-rouge" }] },
-    { "id": "rouge-levres", "phase": "levres", "label": "Rouge à lèvres brillant, mat ou satiné", "radiusUV": 0.018,
+      "options": [
+        {
+          "label": "Nude",
+          "productId": "crayon-levres-nude"
+        },
+        {
+          "label": "Rouge",
+          "productId": "crayon-levres-rouge"
+        },
+        {
+          "label": "Brun",
+          "productId": "crayon-levres-brun"
+        }
+      ]
+    },
+    {
+      "id": "rouge-levres",
+      "phase": "levres",
+      "label": "Rouge à lèvres brillant, mat ou satiné",
+      "radiusUV": 0.018,
       "hint": "Du centre vers les coins, en restant dans le contour.",
-      "options": [{ "label": "Carmin · satiné", "productId": "lipstick-carmin" }, { "label": "Nude rosé · satiné", "productId": "rouge-nude" }, { "label": "Framboise · satiné", "productId": "rouge-framboise" }, { "label": "Brique · mat", "productId": "rouge-brique-mat" }, { "label": "Cerise · brillant", "productId": "rouge-cerise-brillant" }] },
-    { "id": "encre-levres", "phase": "levres", "label": "Encre à lèvres", "alternativeTo": "rouge-levres", "radiusUV": 0.018,
+      "options": [
+        {
+          "label": "Carmin · satiné",
+          "productId": "lipstick-carmin"
+        },
+        {
+          "label": "Nude rosé · satiné",
+          "productId": "rouge-nude"
+        },
+        {
+          "label": "Framboise · satiné",
+          "productId": "rouge-framboise"
+        },
+        {
+          "label": "Brique · mat",
+          "productId": "rouge-brique-mat"
+        },
+        {
+          "label": "Cerise · brillant",
+          "productId": "rouge-cerise-brillant"
+        },
+        {
+          "label": "Cacao · mat",
+          "productId": "rouge-brun-cacao"
+        }
+      ]
+    },
+    {
+      "id": "encre-levres",
+      "phase": "levres",
+      "label": "Encre à lèvres",
+      "alternativeTo": "rouge-levres",
+      "radiusUV": 0.018,
       "hint": "Fluide, en couche fine ; laisser sécher.",
-      "options": [{ "label": "Baie", "productId": "encre-levres-baie" }] },
-    { "id": "baume-levres", "phase": "levres", "label": "Baume à lèvres teinté", "alternativeTo": "rouge-levres", "radiusUV": 0.018,
+      "options": [
+        {
+          "label": "Baie",
+          "productId": "encre-levres-baie"
+        }
+      ]
+    },
+    {
+      "id": "baume-levres",
+      "phase": "levres",
+      "label": "Baume à lèvres teinté",
+      "alternativeTo": "rouge-levres",
+      "radiusUV": 0.018,
       "hint": "Pour une couleur légère ; le gloss transparent se pose en touche finale.",
-      "options": [{ "label": "Baume teinté rose", "productId": "baume-teinte-rose" }, { "label": "Baume transparent", "productId": "baume-transparent" }, { "label": "Gloss transparent", "productId": "gloss-clear" }] },
-    { "id": "spray-fixateur", "phase": "finir", "label": "Spray fixateur",
+      "options": [
+        {
+          "label": "Baume teinté rose",
+          "productId": "baume-teinte-rose"
+        },
+        {
+          "label": "Baume transparent",
+          "productId": "baume-transparent"
+        },
+        {
+          "label": "Gloss transparent",
+          "productId": "gloss-clear"
+        }
+      ]
+    },
+    {
+      "id": "spray-fixateur",
+      "phase": "finir",
+      "label": "Spray fixateur",
       "hint": "Vaporisé à distance, en X puis en T.",
       "pending": "Le spray agit sur les films déjà posés (tenue, fini) sans déposer de couleur : il demande un modèle versionné.",
-      "options": [{ "label": "Matifiant" }, { "label": "Satiné" }, { "label": "Lumineux" }] }
+      "options": [
+        {
+          "label": "Matifiant"
+        },
+        {
+          "label": "Satiné"
+        },
+        {
+          "label": "Lumineux"
+        }
+      ]
+    }
   ]
 }

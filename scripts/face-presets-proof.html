@@ -1,0 +1,6 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Formes du visage — contrôle isolé</title>
+<style>body{font:15px system-ui;margin:20px;background:#e7e7e3;color:#292b26}#stage{width:640px;height:400px}#captures{display:flex;flex-wrap:wrap;gap:12px}figure{margin:0;width:320px}img{width:100%}pre{white-space:pre-wrap}</style>
+<h1>Formes du visage</h1><p id="status" role="status">Initialisation…</p><div id="stage"></div><canvas id="atlas" hidden width="1024" height="1024"></canvas><div id="captures"></div><pre id="report"></pre>
+<script>window.requestAnimationFrame=cb=>setTimeout(()=>cb(performance.now()),16);window.cancelAnimationFrame=clearTimeout;</script>
+<script type="module">try{const {run}=await import('./face-presets-proof.ts');const report=await run();document.querySelector('#report').textContent=JSON.stringify(report,null,2);document.querySelector('#status').textContent='Contrôles réussis.'}catch(e){document.querySelector('#status').textContent='Échec : '+e.message;document.querySelector('#report').textContent=e.stack}</script></html>

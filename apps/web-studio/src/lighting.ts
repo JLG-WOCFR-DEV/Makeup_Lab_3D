@@ -48,7 +48,7 @@ export const LIGHTING_PRESETS: readonly LightingDefinition[] = [
     room: { walls: .07, floor: .05 }, environmentIntensity: 1,
     panels: [{ direction: [0, .05, 1], width: 11, height: 13, intensity: 10, shape: 'bulbs' }],
     key: { direction: [0, .12, 1], intensity: 1.2 } },
-  { id: 'ringlight', label: 'Ring light', hint: 'Lumière frontale plate, reflet circulaire', kelvin: 5600, exposureEV: 0,
+  { id: 'ringlight', label: 'Ring light', hint: 'Lumière frontale plate, reflet circulaire', kelvin: 5600, exposureEV: .6,
     room: { walls: .1, floor: .06 }, environmentIntensity: 1,
     panels: [{ direction: [0, .02, 1], width: 6, height: 6, intensity: 14, shape: 'ring' }],
     key: { direction: [0, .03, 1], intensity: 1.5 } },

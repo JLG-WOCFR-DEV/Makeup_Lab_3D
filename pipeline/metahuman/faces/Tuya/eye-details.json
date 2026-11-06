@@ -1,0 +1,23 @@
+{
+  "completed_at": "2026-11-02T20:51:56.624466+00:00",
+  "saved": true,
+  "source": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Tuya/fbx-20261102_205122/Tuya_Head.fbx",
+  "source_sha256": "294aa7df8b1946296f7c80182c84436ce83e009cdd88089bc97997c23c6b877d",
+  "glb": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Tuya/eye-details-20261102_205156/Tuya_eye_details.glb",
+  "sha256": "c1b6df14f4861f818e488caca669e6414ed2df8dfd3dc03d24a20cd54648f2ce",
+  "bytes": 48128,
+  "published": "/Volumes/Dev/Code/Makeup_Lab_3D/apps/web-studio/public/assets/avatars/tuya/eye-details.c1b6df14f486.glb",
+  "surfaces": {
+    "eyeShell": {
+      "section": 5,
+      "triangles": 980,
+      "vertices": 560
+    },
+    "tearLine": {
+      "section": 7,
+      "triangles": 386,
+      "vertices": 276
+    }
+  },
+  "unreal_materials_exported": false
+}

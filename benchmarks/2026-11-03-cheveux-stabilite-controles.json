@@ -1,0 +1,53 @@
+{
+  "model": "hair-shading-v4",
+  "tests": {
+    "targetedPassedAcrossRuns": 103,
+    "initialRun": {
+      "passed": 92,
+      "timedOut": 1
+    },
+    "denseRetryPassed": 19,
+    "coverageAndPickingPassed": 29,
+    "browIsolationAndHairPassed": 17,
+    "typecheck": true,
+    "productionBuild": true
+  },
+  "reactDoctor": {
+    "localOnly": true,
+    "errors": 0,
+    "warnings": 11
+  },
+  "unchangedFibreSources": {
+    "apps/web-studio/src/hair-fibres.ts": true,
+    "apps/web-studio/src/hair-fibres-build.ts": true,
+    "apps/web-studio/src/hair-fibres-data.ts": true,
+    "apps/web-studio/src/hair-fibres-worker.ts": true,
+    "apps/web-studio/src/hair-fibres-detail.ts": true
+  },
+  "sourceSha256": {
+    "apps/web-studio/src/hair-antialias.ts": "e6e56a61f27fa9d83f7a57bfad2f5b7b7b2c937654882ab19c4d5b1a920b1bfe",
+    "apps/web-studio/src/hair-shading.ts": "cc76adbfbd24a4865b880f3dd05ea378248923751e3424d2f3ccc64865fe58cd",
+    "apps/web-studio/src/avatar-hair.ts": "923da5394c6b641fc3bf7aff04c2c7653f6a67ce8ab4058840fe4e184ea20775",
+    "apps/web-studio/src/brow-material.ts": "20fde806688356781645c995676571ed72df43e679aa2627aa3de431f904c875",
+    "scripts/hair-stability-proof.ts": "acfc74710c501e4d6152e5c6b95043438ba649d7c88f1a5dae6b8811ae2815ea",
+    "tests/hair-antialias.test.ts": "9098ec49c47c82a0e7a3f8dd914b6288ec40b183463d9dac1331bae44765a8b7"
+  },
+  "controls": {
+    "isolatedOrigin": "http://127.0.0.1:5210",
+    "default": "Fibres · rendu stable",
+    "comparison": "Fibres · densité réglable",
+    "keyboardQuantity": [
+      100,
+      95
+    ],
+    "reloadKeptModeAndQuantity": true,
+    "resetQuantity": 100,
+    "sliderHeightPx": {
+      "1280": 44,
+      "390": 44
+    },
+    "qualityButtonHeightAt390Px": 51.9375,
+    "consoleErrors": [],
+    "studySaved": false
+  }
+}

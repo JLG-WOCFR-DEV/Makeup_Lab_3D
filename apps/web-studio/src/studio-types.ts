@@ -1,3 +1,7 @@
+import type { FaceMotionSettings } from './face-motion';
+import type { ContactBrush } from '../../../packages/domain/src/brush-contact';
+import type { BrowStyleId, BrowTint } from './brows';
+import type { EyelashSettings } from './eyelash-styles';
 import type { BrushMode, CanonicalUV } from '../../../packages/domain/src';
 import { emptyMaterialTotals, type MaterialTotals } from '../../../packages/paint-engine/src/film';
 import type { PigmentModel } from '../../../packages/paint-engine/src/optics';
@@ -7,8 +11,12 @@ import type { AvatarId } from './avatar-surface';
 import type { HairStyleId } from './avatar-hair';
 import type { MetaHumanFaceId } from './metahuman-faces';
 import type { HairShadingModel, HairTint } from './hair-shading';
+import { HAIR_APPEARANCE } from './hair-appearance';
+import type { HairFibreMode } from './hair-fibres';
 import type { EyeColorId } from './eye-color';
 import type { LightingPreset, ToneMappingId } from './lighting';
+import type { FreckleSettings } from './freckles';
+import type { JewelrySettings } from './jewelry';
 
 /** Options, snapshot and replay types shared by the studio and its UI (re-exported by studio.ts). */
 export type ViewMode = 'material' | 'regions' | 'uv' | 'wireframe';
@@ -16,19 +24,35 @@ export type Tool = BrushMode | 'orbit';
 export type { ReplayScheduler } from './replay-scheduler';
 /** Last asynchronous replay of the journal: where it resumed and what it had to recompute. */
 export interface ReplayReport { reason: 'undo' | 'redo' | 'load'; fromBoundary: number; strokes: number; replayedStrokes: number; ticks: number; ms: number; captured: number }
-export interface StudioOptions { tool: Tool; productId: string; radius: number; pressure: number; before: boolean; view: ViewMode; lighting: LightingPreset; kelvin?: number; exposureEV?: number; toneMapping?: ToneMappingId; ambientOcclusion?: boolean; brushLoad?: number; flow?: number; hairStyle?: HairStyleId; hairMotion?: boolean; skinDetails?: boolean;
+export interface StudioOptions { brush?: ContactBrush; brushAngle?: number; faceTarget?: string; tool: Tool; productId: string; radius: number; pressure: number; before: boolean; view: ViewMode; lighting: LightingPreset; kelvin?: number; exposureEV?: number; toneMapping?: ToneMappingId; ambientOcclusion?: boolean; brushLoad?: number; flow?: number; hairStyle?: HairStyleId; hairMotion?: boolean; skinDetails?: boolean;
   /** Optical composition only; default pigment-km-v1. Fields, gestures and projects are unchanged. */
   pigmentModel?: PigmentModel;
   /** skin-shading-v1 on the MetaHuman skin: scattering, dual lobe, pores, fuzz. Display only. */
   skinShading?: boolean;
+  /** skin-freckles-v1, taches ajoutées à la peau avant le maquillage. Affichage uniquement. */
+  freckles?: FreckleSettings;
+  /** face-jewelry-v2 : composition de bijoux, préférence locale de rendu. */
+  jewelry?: JewelrySettings;
+  /** pendant-sway-v1 : choix de rendu, suit la réduction de mouvement en l'absence de choix explicite. */
+  jewelryMotion?: boolean;
+  /** Absent : visage immobile, comme les harness historiques. */
+  faceMotion?: FaceMotionSettings;
   /** eye-shading-v1 on the MetaHuman eyes: refractive cornea, limbus, tear film. Display only. */
   eyeShading?: boolean;
-  /** eye-color-v1 iris colour of the MetaHuman eyes; `native` keeps the Epic texture. Display only. */
+  /** eye-color-v3 iris colour of the MetaHuman eyes; `native` keeps the Epic texture. Display only. */
   eyeColor?: EyeColorId;
   /** hair-shading-v1 (fibre BSDF, deep opacity shadows) or the historical cards. Display only. */
   hairShading?: HairShadingModel;
   /** Melanin preset of hair-shading-v1. Display only. */
   hairTint?: HairTint;
+  /** hair-shading-v3 : multiplicateur de densité optique et rugosité longitudinale, affichage uniquement. */
+  hairDensity?: number;
+  hairRoughness?: number;
+  hairFibres?: number;
+  hairFibreMode?: HairFibreMode;
+  /** epic-brow-cards-v1, outside the look and project. */
+  brows?: BrowStyleId; browTint?: BrowTint;
+  eyelashes?: EyelashSettings;
   /** MetaHuman face loaded with the MetaHuman avatar; outside the look and the project. */
   metahumanFace?: MetaHumanFaceId }
 export interface StudioSnapshot {
@@ -43,7 +67,12 @@ export interface StudioSnapshot {
   /** Requested style; hairShown is on screen until a pending load ends (hairLoading). */
   hairStyle: HairStyleId; hairShown: HairStyleId; hairLoading: boolean; hairError: string | null; hairTriangles: number; hairMotionEnabled: boolean;
   hairShading: HairShadingModel; hairTint: HairTint;
+  hairDensity: number; hairRoughness: number;
+  hairFibres: number; hairFibreCount: number;
   skinDetailsAvailable: boolean; skinDetailsEnabled: boolean; skinShadingAvailable: boolean; skinShadingEnabled: boolean; eyeShadingAvailable: boolean; eyeShadingEnabled: boolean; eyeColor: EyeColorId;
+  browStyle: BrowStyleId; browLoading: boolean; browError: string | null; browTriangles: number;
+  jewelryCount: number; jewelryError: string | null; jewelryMotionEnabled: boolean;
+  faceMotionAvailable: boolean; faceMotionEnabled: boolean;
   brushReserve: number; brushCapacity: number;
   simulationTick: number; simulationPlaying: boolean; materialTotals: MaterialTotals;
   surfaceFlowEnabled: boolean;
@@ -60,8 +89,12 @@ export const INITIAL_SNAPSHOT: StudioSnapshot = {
   adapter: 'Non exposé', dpr: 1, resolution: '', textureBytes: 0, lastPaintMs: 0, lastComposeMs: 0, paintingBackend: 'CPU reference', gpuInspectionPending: false,
   avatar: 'metahuman', avatarBytes: 0, metahumanFace: 'makeup-neutral',
   hairStyle: 'bob', hairShown: 'none', hairLoading: false, hairError: null, hairTriangles: 0, hairMotionEnabled: true,
-  hairShading: 'hair-shading-v1', hairTint: 'brown',
+  hairShading: 'hair-shading-v12', hairTint: 'brown', hairDensity: HAIR_APPEARANCE.density.default, hairRoughness: HAIR_APPEARANCE.roughness.default,
+  hairFibres: 1, hairFibreCount: 0,
   skinDetailsAvailable: false, skinDetailsEnabled: false, skinShadingAvailable: false, skinShadingEnabled: false, eyeShadingAvailable: false, eyeShadingEnabled: false, eyeColor: 'blue',
+  browStyle: 'none', browLoading: false, browError: null, browTriangles: 0,
+  jewelryCount: 0, jewelryError: null, jewelryMotionEnabled: true,
+  faceMotionAvailable: false, faceMotionEnabled: false,
   brushReserve: .65, brushCapacity: .004,
   simulationTick: 0, simulationPlaying: true, materialTotals: emptyMaterialTotals(),
   surfaceFlowEnabled: true,

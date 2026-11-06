@@ -1,0 +1,7 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Contours — face, profil, dos</title>
+<style>body{font:15px system-ui;margin:20px;background:#e7e7e3;color:#292b26}#stage{width:800px;height:800px}#atlas{display:none}#captures{display:flex;flex-wrap:wrap;gap:12px}figure{margin:0;width:300px}img{width:100%}pre{white-space:pre-wrap}</style>
+<h1>Contours — face, profil, dos</h1><p>Même personnage, même éclairage, sans maquillage. Coiffure facultative pour contrôler son ajustement. Capture isolée, sans accès à l’étude enregistrée.</p>
+<p id="status" role="status">Initialisation…</p><div id="stage"></div><canvas id="atlas" width="1024" height="1024"></canvas><div id="captures"></div><pre id="report"></pre>
+<script>window.requestAnimationFrame=cb=>setTimeout(()=>cb(performance.now()),16);window.cancelAnimationFrame=id=>clearTimeout(id)</script>
+<script type="module">try{const {run}=await import('./face-views-proof.ts');const r=await run();document.querySelector('#report').textContent=JSON.stringify(r,null,2);document.querySelector('#status').textContent='Captures terminées.'}catch(e){document.querySelector('#status').textContent='Échec : '+e.message;document.querySelector('#report').textContent=e.stack}</script></html>

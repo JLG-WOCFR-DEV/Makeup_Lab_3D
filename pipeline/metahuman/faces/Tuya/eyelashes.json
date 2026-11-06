@@ -1,0 +1,27 @@
+{
+  "model": "epic-eyelash-cards-v1",
+  "geometrySha256": "286741b977f234c9a9ff0831a8f11dd1573f55d3a67dc8c3fa23641d2014c7d4",
+  "section": 6,
+  "sectionMaterial": "M_Hide_6",
+  "triangles": 1722,
+  "vertices": 2144,
+  "uvSet": 0,
+  "coverage": "texture alpha",
+  "colorSpace": "srgb",
+  "uvConvention": "gltf-flipY-false",
+  "geometry": {
+    "file": "eyelashes.a9c0e81a42d0.glb",
+    "sha256": "a9c0e81a42d0909865111f5ab93707c02365745124073d984b1cb1c14dd4d397",
+    "bytes": 106412
+  },
+  "texture": {
+    "file": "eyelashes.4f9a3c427794.png",
+    "sha256": "4f9a3c427794b55f3c2787ab4a832acbb274f1cc5ebec78e191bf664276adebd",
+    "bytes": 542118
+  },
+  "source": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Tuya/fbx-20261102_205122/Tuya_Head.fbx",
+  "textureSource": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/faces/Tuya/dcc-20261102_212208/Tuya/Maps/Eyelashes_Color.png",
+  "preparedAt": "2026-11-02T21:22:43.300821+00:00",
+  "saved": true,
+  "unreal_materials_exported": false
+}

@@ -1,0 +1,14 @@
+{
+  "completed_at": "2026-11-02T20:18:24.153061+00:00",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "preset": "/MetaHumanCharacter/Optional/Presets/Asha.Asha",
+  "asset_path": "/Game/Characters/MetaHumans/Asha.Asha",
+  "saved": true,
+  "created_in_this_run": true,
+  "file": "/Volumes/Dev/Code/Makeup_Lab_3D/pipeline/metahuman/MakeupAvatarLab/Content/Characters/MetaHumans/Asha.uasset",
+  "bytes": 9492178,
+  "sha256": "9295034f07c40fc2dad3a985146009b2cbc9e5f8757998a6129ced3c3b4bb022",
+  "cloud_requested": false,
+  "rig_requested": false,
+  "highres_requested": false
+}

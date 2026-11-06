@@ -1,3 +1,5 @@
+import { isFuzzCoating } from '../../../packages/domain/src/surface-cosmetics';
+import { GPUContact } from './gpu-contact';
 import * as THREE from 'three/webgpu';
 import { hasPickup } from '../../../packages/domain/src';
 import { Fn, If, Loop, instanceIndex, storage, float, int, uint, uniform, uv, vec2, vec3, vec4, texture, select, max, clamp, mix, step } from 'three/tsl';
@@ -13,6 +15,7 @@ import { FLOW_NEIGHBORS, flowEvents, flowIntervals, flowProfile } from '../../..
 import { GPUPickup } from './gpu-pickup';
 import { pickupDuration } from '../../../packages/paint-engine/src/pickup';
 import { KM_MAX_DEPTH, kmCoefficients, type PigmentModel } from '../../../packages/paint-engine/src/optics';
+import { BROW_COSMETICS, isBrowGelLayer } from '../../../packages/paint-engine/src/brow-cosmetics';
 
 const scalarUniform = () => uniform(0);
 const colorUniform = () => uniform(new THREE.Color());
@@ -44,6 +47,7 @@ export class GPUPaintAtlas {
   private cellCodes: Uint8Array;
   private cellAttribute: THREE.StorageBufferAttribute;
   private cells;
+  private contact: GPUContact;
   private tileExtent = uniform(0);
   private crop = uniform(new THREE.Vector4(0, 0, 1, 1));
   private tile = uniform(new THREE.Vector4(0, 0, 1, 0));
@@ -74,10 +78,11 @@ export class GPUPaintAtlas {
   private previewGeometry = new THREE.PlaneGeometry(2, 2);
   readonly previewSize: number;
   private disposed = false;
-  private previewMode: 'color' | 'surface' | 'skin' = 'color';
+  private previewMode: 'color' | 'surface' | 'skin' | 'brows' = 'color';
   private products: Map<string, CosmeticProduct>;
   private layers: Map<string, MakeupLayer>;
   private tiles: Map<string, LayerTile>;
+  private budgetGrids = new Map<string, LayerGrid>();
   private brushPlan: FiniteBrushPlan | null = null;
   lastTransfer: BrushTransferReport | null = null;
 
@@ -88,6 +93,7 @@ export class GPUPaintAtlas {
     });
     this.layout = buildPaintLayout(size, mask, look.layers, masks.density);
     this.cellCodes = cellMask(this.layout, masks);
+    this.contact = new GPUContact(this.layout, this.cellCodes);
     this.cellAttribute = new THREE.StorageBufferAttribute(Float32Array.from(this.cellCodes), 1);
     this.cells = storage(this.cellAttribute, 'float', this.layout.count).toReadOnly();
     if (checkpoint) validateCheckpoint(checkpoint, look, this.layout);
@@ -133,7 +139,7 @@ export class GPUPaintAtlas {
           const n1 = n0.bitXor(n0.shiftRight(uint(13))).mul(uint(1274126177));
           const noise = float(n1.bitXor(n1.shiftRight(uint(16)))).div(4294967295);
           const grain = mix(float(1), noise.mul(this.grainAmplitude).add(this.grainOffset), this.powder);
-          const falloff = max(float(1).sub(d.mul(d)), 0).pow(mix(float(.7), float(2.8), this.powder));
+          const falloff = this.contact.weight(index, dx.div(this.brush.z), dy.negate().div(this.brush.z), max(float(1).sub(d.mul(d)), 0).pow(mix(float(.7), float(2.8), this.powder)));
           const old = this.state.element(index);
           const deposited = falloff.mul(this.brush.w).mul(this.amount).mul(.18).mul(grain);
           const erased = old.mul(max(float(1).sub(falloff.mul(this.brush.w).mul(.55)), 0));
@@ -200,7 +206,7 @@ export class GPUPaintAtlas {
     this.previewMaterial.fragmentNode = vec4(this.nodes.color, this.nodes.alpha);
     this.previewScene.add(new THREE.Mesh(this.previewGeometry, this.previewMaterial));
     this.previewCamera.position.z = 1;
-    if (hasPickup(look)) this.pickup = new GPUPickup(this.renderer, this.size, this.cells, this.state, this.materialState, look.products, checkpoint?.brush);
+    if (hasPickup(look)) this.pickup = new GPUPickup(this.renderer, this.size, this.cells, this.state, this.materialState, look.products, checkpoint?.brush, this.contact);
     if (checkpoint) { this.tick = checkpoint.tick; this.hasMaterial = checkpoint.material.some(value => value !== 0); }
     else this.reset();
     this.configureSimulation(look);
@@ -231,7 +237,7 @@ export class GPUPaintAtlas {
       const color = background.toVar(), absorption = vec3(0).toVar(), scattering = vec3(0).toVar();
       for (const layer of [...this.look.layers].sort((a, b) => a.order - b.order)) {
         const tile = this.tiles.get(layer.id)!, product = this.products.get(layer.productId)!;
-        if (product.family === 'gloss') continue;
+        if (product.family === 'gloss' || isFuzzCoating(product)) continue;
         const { index, member } = cellOf(tile);
         const amount = this.readState.element(index);
         const material = this.readMaterial.element(index), profile = filmProfile(product);
@@ -257,6 +263,7 @@ export class GPUPaintAtlas {
       const roughness = (nativeRoughness ?? select(isLip, float(.5), float(.58))).toVar(), gloss = float(0).toVar();
       for (const layer of [...this.look.layers].sort((a, b) => a.order - b.order)) {
         const tile = this.tiles.get(layer.id)!, product = this.products.get(layer.productId)!;
+        if (isBrowGelLayer(product, layer.region) || isFuzzCoating(product)) continue;
         const { index, member } = cellOf(tile);
         const amount = this.readState.element(index);
         const material = this.readMaterial.element(index), profile = filmProfile(product);
@@ -276,6 +283,7 @@ export class GPUPaintAtlas {
       const poreFill = float(0).toVar(), powder = float(0).toVar(), uncovered = float(1).toVar();
       for (const layer of this.look.layers) {
         const tile = this.tiles.get(layer.id)!, product = this.products.get(layer.productId)!;
+        if (isBrowGelLayer(product, layer.region) || isFuzzCoating(product)) continue;
         const { index, member } = cellOf(tile);
         const amount = this.readState.element(index), material = this.readMaterial.element(index), profile = filmProfile(product);
         const visible = this.layerOpacity.get(layer.id)!.mul(float(1).sub(this.before)).mul(member);
@@ -285,13 +293,63 @@ export class GPUPaintAtlas {
       }
       return vec3(poreFill, powder, float(1).sub(uncovered));
     })();
-    return { color: colors, roughness: surface.x, clearcoat: surface.y, alpha: select(regionCode.greaterThan(0), float(1), float(.14)), skin };
+    return { color: colors, roughness: surface.x, clearcoat: surface.y, alpha: select(regionCode.greaterThan(0), float(1), float(.14)), skin, brows: this.browGelNode(coordinates) };
+  }
+
+  /** fiber-coating-v1 : couleur prémultipliée du duvet, indépendante de la peau. */
+  fuzzNode(coordinates: THREE.Node<'vec2'> = uv()): THREE.Node<'vec4'> {
+    const layers = this.look.layers.filter(layer => isFuzzCoating(this.products.get(layer.productId)!));
+    if (!layers.length) return vec4(0);
+    return Fn(() => {
+      const result = vec4(0).toVar();
+      for (const layer of [...layers].sort((a, b) => a.order - b.order)) {
+        const tile = this.tiles.get(layer.id)!, resolution = tileResolution(tile, this.size);
+        const x = coordinates.x.mul(resolution).sub(tile.resolution === undefined ? 0 : 1e-3).floor().sub(tile.x);
+        const y = float(1).sub(coordinates.y).mul(resolution).sub(tile.resolution === undefined ? 0 : 1e-3).floor().sub(tile.y);
+        const inside = x.greaterThanEqual(0).and(x.lessThan(tile.width)).and(y.greaterThanEqual(0)).and(y.lessThan(tile.height));
+        const index = uint(y.clamp(0, tile.height - 1).mul(tile.width).add(x.clamp(0, tile.width - 1)).add(tile.offset));
+        const member = select(inside, float(this.cells.element(index).equal(tile.regionCode)), float(0));
+        const product = this.products.get(layer.productId)!, pigment = this.readMaterial.element(index).x;
+        const depth = this.readState.element(index).mul(2.3).add(pigment.mul(filmProfile(product).absorption));
+        const alpha = float(1).sub(depth.negate().exp()).mul(this.layerOpacity.get(layer.id)!).mul(float(1).sub(this.before)).mul(member).toVar();
+        result.assign(vec4(result.rgb.mul(float(1).sub(alpha)).add(this.layerTint.get(layer.id)!.mul(alpha)), result.a.add(float(1).sub(result.a).mul(alpha))));
+      }
+      return result;
+    })();
+  }
+
+  /** brow-cosmetics-v1 : lecture directe du liant GPU, sans relecture CPU et sans toucher la peau. */
+  browGelNode(coordinates: THREE.Node<'vec2'> = uv()): THREE.Node<'float'> {
+    const layers = this.look.layers.filter(layer => isBrowGelLayer(this.products.get(layer.productId)!, layer.region));
+    if (!layers.length) return float(0);
+    return Fn(() => {
+      const uncovered = float(1).toVar();
+      const valid = coordinates.x.greaterThanEqual(0).and(coordinates.x.lessThanEqual(1)).and(coordinates.y.greaterThanEqual(0)).and(coordinates.y.lessThanEqual(1));
+      for (const layer of layers) {
+        const tile = this.tiles.get(layer.id)!, resolution = tile.resolution ?? this.size;
+        const bias = tile.resolution === undefined ? 0 : 1e-3;
+        const x = coordinates.x.mul(resolution).sub(bias).floor().sub(tile.x), y = float(1).sub(coordinates.y).mul(resolution).sub(bias).floor().sub(tile.y);
+        const inside = valid.and(x.greaterThanEqual(0)).and(x.lessThan(tile.width)).and(y.greaterThanEqual(0)).and(y.lessThan(tile.height));
+        const index = uint(clamp(y, 0, tile.height - 1).mul(tile.width).add(clamp(x, 0, tile.width - 1)).add(tile.offset));
+        const member = select(inside, float(this.cells.element(index).equal(tile.regionCode)), float(0));
+        const binder = this.readState.element(index).add(this.readMaterial.element(index).y);
+        const alpha = float(1).sub(binder.mul(-BROW_COSMETICS.gel.binderExtinction).exp())
+          .mul(this.layerOpacity.get(layer.id)!).mul(float(1).sub(this.before)).mul(member);
+        uncovered.mulAssign(float(1).sub(alpha));
+      }
+      return float(1).sub(uncovered);
+    })() as THREE.Node<'float'>;
   }
 
   configureSimulation(look: MakeupLook) {
     this.flowConfig = structuredClone(flowEvents(look));
     if (this.flowConfig.length && !this.flowScratch) this.createFlowKernels();
-    if (hasPickup(look) && !this.pickup) this.pickup = new GPUPickup(this.renderer, this.size, this.cells, this.state, this.materialState, look.products);
+    if (hasPickup(look) && !this.pickup) {
+      this.pickup = new GPUPickup(this.renderer, this.size, this.cells, this.state, this.materialState, look.products, undefined, this.contact);
+      // A first contact/deposit also enables pickup. Allocate its empty reserve before diagnostics
+      // read it, even when no smudge kernel has run. This path never restores a checkpoint.
+      this.pickup.reset();
+    }
   }
   private createFlowKernels() {
     this.flowScratch = new THREE.StorageBufferAttribute(new Float32Array(this.layout.count * 4), 4);
@@ -346,11 +404,17 @@ export class GPUPaintAtlas {
   }
   /** Grid of a dense tile for the CPU-planned brush budget; historical tiles keep the whole atlas. */
   private gridOf(tile: LayerTile): LayerGrid | undefined {
-    if (tile.resolution === undefined) return undefined;
-    return { resolution: tile.resolution, x0: tile.x, y0: tile.y, width: tile.width, height: tile.height, mask: this.cellCodes.subarray(tile.offset, tile.offset + tile.width * tile.height) };
+    const key = tile.resolution === undefined ? 'uniform' : `tile:${tile.id}`;
+    let grid = this.budgetGrids.get(key);
+    if (!grid) {
+      grid = tile.resolution === undefined ? { resolution: this.size, x0: 0, y0: 0, width: this.size, height: this.size, mask: this.mask }
+        : { resolution: tile.resolution, x0: tile.x, y0: tile.y, width: tile.width, height: tile.height, mask: this.cellCodes.subarray(tile.offset, tile.offset + tile.width * tile.height) };
+      this.budgetGrids.set(key, grid);
+    }
+    return grid;
   }
   apply(stroke: BrushStroke, product: CosmeticProduct, fromStamp = 0) {
-    const stamps = strokeStamps(stroke.samples, stroke.radiusUV);
+    const stamps = strokeStamps(stroke.samples, stroke.radiusUV, stroke.contact);
     const layer = this.layers.get(stroke.layerId)!;
     this.applyBatch(stroke, product, layer, stamps, fromStamp, stamps.length);
     return stamps.length;
@@ -377,6 +441,7 @@ export class GPUPaintAtlas {
     return end;
   }
   private applyStamp(stamp: Stamp, stroke: BrushStroke, product: CosmeticProduct, tile: LayerTile, dose = stroke.load) {
+    this.contact.set(stroke, stamp);
     const resolution = tileResolution(tile, this.size), cx = stamp.uv.u * resolution, cy = (1 - stamp.uv.v) * resolution, radius = stroke.radiusUV * resolution;
     const x0 = Math.max(tile.x, Math.floor(cx - radius)), x1 = Math.min(tile.x + tile.width - 1, Math.ceil(cx + radius));
     const y0 = Math.max(tile.y, Math.floor(cy - radius)), y1 = Math.min(tile.y + tile.height - 1, Math.ceil(cy + radius));
@@ -418,10 +483,10 @@ export class GPUPaintAtlas {
     const value: PaintCheckpoint = { format: brush ? 'paint-f32-v2' : 'paint-f32-v1', layout: structuredClone(this.layout), tick: lookTick(look), strokeCount: look.strokes.length, scalar, material, ...(brush ? { brush } : {}) };
     validateCheckpoint(value, look, this.layout); return value;
   }
-  async preview(mode: 'color' | 'surface' | 'skin' = 'color') {
+  async preview(mode: 'color' | 'surface' | 'skin' | 'brows' = 'color') {
     if (mode !== this.previewMode) {
       this.previewMode = mode;
-      this.previewMaterial.fragmentNode = mode === 'color' ? vec4(this.nodes.color, this.nodes.alpha) : mode === 'skin' ? vec4(this.nodes.skin, 1) : vec4(this.nodes.clearcoat, this.nodes.roughness, 0, 1);
+      this.previewMaterial.fragmentNode = mode === 'color' ? vec4(this.nodes.color, this.nodes.alpha) : mode === 'skin' ? vec4(this.nodes.skin, 1) : mode === 'brows' ? vec4(this.nodes.brows, 0, 0, 1) : vec4(this.nodes.clearcoat, this.nodes.roughness, 0, 1);
       this.previewMaterial.needsUpdate = true;
     }
     this.renderer.setRenderTarget(this.previewTarget); this.renderer.render(this.previewScene, this.previewCamera); this.renderer.setRenderTarget(null);
@@ -433,7 +498,7 @@ export class GPUPaintAtlas {
     if (this.disposed) return; this.disposed = true;
     this.zeroKernel.dispose(); this.depositKernel.dispose(); this.smudgeKernel.dispose(); this.dryKernel.dispose(); this.attribute.dispose(); this.materialAttribute.dispose();
     this.flowKernel?.dispose(); this.flowCopyKernel?.dispose(); this.flowScratch?.dispose();
-    this.pickup?.dispose();
+    this.pickup?.dispose(); this.contact.dispose();
     this.maskTexture.dispose(); this.cellAttribute.dispose(); this.previewMaterial.dispose(); this.previewGeometry.dispose(); this.previewTarget.dispose();
   }
 }

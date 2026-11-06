@@ -3,16 +3,16 @@ import { describe, expect, it } from 'vitest';
 import { CATALOG, MAX_SKIN_PRODUCTS, PRODUCTS, createLook, createPickupLook, createStudyLook, kitFrom, parseCatalog, parseLook, pickupLook, type BrushStroke } from '../packages/domain/src';
 import { PaintAtlas } from '../packages/paint-engine/src/atlas';
 import { replayFilmTimeline } from '../packages/paint-engine/src/film';
-import { buildMask, parseCanonicalOBJ, regionCode, regionGrid } from '../packages/face-canonical/src/model';
+import { buildMask, parseCanonicalOBJ, regionCode, regionGrid, type RegionMaskVersion } from '../packages/face-canonical/src/model';
 import { isDefaultKit, productKind, productSwatch } from '../apps/web-studio/src/kit';
 const face = parseCanonicalOBJ(readFileSync('apps/web-studio/public/assets/canonical/canonical_face_model.obj', 'utf8'));
-const size = 128, mask = buildMask(face, size), maskV2 = buildMask(face, size, 'p1-regions-v2');
+const size = 128;
 /** Texel of a region nearest its centroid, as canonical UV. */
-function inside(code: number) {
+function inside(code: number, mask: Uint8Array) {
   let sx = 0, sy = 0, n = 0;
-  for (let i = 0; i < maskV2.length; i++) if (maskV2[i] === code) { sx += i % size; sy += Math.floor(i / size); n++; }
+  for (let i = 0; i < mask.length; i++) if (mask[i] === code) { sx += i % size; sy += Math.floor(i / size); n++; }
   let best = 0, distance = Infinity;
-  for (let i = 0; i < maskV2.length; i++) if (maskV2[i] === code) {
+  for (let i = 0; i < mask.length; i++) if (mask[i] === code) {
     const d = (i % size - sx / n) ** 2 + (Math.floor(i / size) - sy / n) ** 2; if (d < distance) { distance = d; best = i; }
   }
   return { u: (best % size + .5) / size, v: 1 - (Math.floor(best / size) + .5) / size };
@@ -43,15 +43,16 @@ describe('makeup-catalog-v2 : produits en données', () => {
     }
     for (const kit of kits) {
       const look = pickupLook(createStudyLook(kitFrom(CATALOG, kit)));
+      const version = look.atlas.regionMaskVersion as RegionMaskVersion, mask = buildMask(face, size, version);
       for (const layer of look.layers) {
-        const product = look.products.find(product => product.id === layer.productId)!, { u, v } = inside(regionCode(layer.region));
+        const product = look.products.find(product => product.id === layer.productId)!, { u, v } = inside(regionCode(layer.region), mask);
         const stroke: BrushStroke = { id: `catalog-${layer.id}`, layerId: layer.id, mode: 'deposit', radiusUV: .02, load: .65, seed: product.parameters.seed,
           applicator: product.family === 'powder' ? 'soft-brush' : 'precision-tip', material: { model: 'surface-film-v1' }, transfer: { model: 'finite-brush-v1', flow: 1 },
           samples: [0, 1, 2].map(i => ({ uv: { u: u + (i - 1) * .004, v }, pressure: .7, angleRad: 0, tMs: i * 30, simulationTick: 0 })) };
         look.strokes.push(stroke);
       }
-      const parsed = parseLook(JSON.stringify(look)), v2 = look.schemaVersion === '0.7.0';
-      const atlas = new PaintAtlas(size, v2 ? maskV2 : mask, (region, resolution) => regionGrid(face, 'p1-regions-v2', region, resolution));
+      const parsed = parseLook(JSON.stringify(look));
+      const atlas = new PaintAtlas(size, mask, (region, resolution) => regionGrid(face, version, region, resolution));
       atlas.configureSimulation(parsed); replayFilmTimeline(parsed, atlas);
       for (const layer of parsed.layers) expect(atlas.materialFields.get(layer.id)?.some(value => value > 0), layer.id).toBe(true);
     }

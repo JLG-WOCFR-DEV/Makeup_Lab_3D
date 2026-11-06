@@ -1,0 +1,297 @@
+{
+  "model": "face-jewelry-v2",
+  "earrings": "ear-jewelry-v1",
+  "slotCount": 19,
+  "newLobeStyles": [
+    "large-hoop",
+    "drop",
+    "bar-drop"
+  ],
+  "individualSize": [
+    0.6,
+    1.5
+  ],
+  "unitTests": {
+    "jewelry": 183,
+    "passed": true,
+    "fullSuiteRerun": false
+  },
+  "build": {
+    "passed": true,
+    "command": "npm run build"
+  },
+  "browser": {
+    "gpu": {
+      "model": "face-jewelry-v2",
+      "earrings": "ear-jewelry-v1",
+      "extension": "face-jewelry-extension-v1",
+      "passed": true,
+      "backend": "WebGPU",
+      "painting": "WebGPU compute",
+      "checkedAt": "2026-11-03T18:59:25.391Z",
+      "rows": [
+        {
+          "face": "makeup-neutral",
+          "count": 19,
+          "triangles": 19576,
+          "geometryBytes": 621792
+        },
+        {
+          "face": "vivian",
+          "count": 19,
+          "triangles": 19576,
+          "geometryBytes": 621792
+        },
+        {
+          "face": "aoi",
+          "count": 19,
+          "triangles": 19576,
+          "geometryBytes": 621792
+        },
+        {
+          "face": "lani",
+          "count": 19,
+          "triangles": 19576,
+          "geometryBytes": 621792
+        },
+        {
+          "face": "zuri",
+          "count": 19,
+          "triangles": 19576,
+          "geometryBytes": 621792
+        },
+        {
+          "face": "aera",
+          "count": 19,
+          "triangles": 19576,
+          "geometryBytes": 621792
+        },
+        {
+          "face": "asha",
+          "count": 19,
+          "triangles": 19576,
+          "geometryBytes": 621792
+        },
+        {
+          "face": "ada",
+          "count": 19,
+          "triangles": 19576,
+          "geometryBytes": 621792
+        },
+        {
+          "face": "tuya",
+          "count": 19,
+          "triangles": 19576,
+          "geometryBytes": 621792
+        }
+      ],
+      "unchangedFields": true,
+      "unchangedLook": true,
+      "failures": []
+    },
+    "gpu-cpu": {
+      "model": "face-jewelry-v2",
+      "earrings": "ear-jewelry-v1",
+      "extension": "face-jewelry-extension-v1",
+      "passed": true,
+      "backend": "WebGPU",
+      "painting": "CPU reference",
+      "checkedAt": "2026-11-03T19:03:30.506Z",
+      "rows": [
+        {
+          "face": "makeup-neutral",
+          "count": 19,
+          "triangles": 19576,
+          "geometryBytes": 621792
+        },
+        {
+          "face": "vivian",
+          "count": 19,
+          "triangles": 19576,
+          "geometryBytes": 621792
+        },
+        {
+          "face": "aoi",
+          "count": 19,
+          "triangles": 19576,
+          "geometryBytes": 621792
+        },
+        {
+          "face": "lani",
+          "count": 19,
+          "triangles": 19576,
+          "geometryBytes": 621792
+        },
+        {
+          "face": "zuri",
+          "count": 19,
+          "triangles": 19576,
+          "geometryBytes": 621792
+        },
+        {
+          "face": "aera",
+          "count": 19,
+          "triangles": 19576,
+          "geometryBytes": 621792
+        },
+        {
+          "face": "asha",
+          "count": 19,
+          "triangles": 19576,
+          "geometryBytes": 621792
+        },
+        {
+          "face": "ada",
+          "count": 19,
+          "triangles": 19576,
+          "geometryBytes": 621792
+        },
+        {
+          "face": "tuya",
+          "count": 19,
+          "triangles": 19576,
+          "geometryBytes": 621792
+        }
+      ],
+      "unchangedFields": true,
+      "unchangedLook": true,
+      "failures": []
+    },
+    "webgl": {
+      "model": "face-jewelry-v2",
+      "earrings": "ear-jewelry-v1",
+      "extension": "face-jewelry-extension-v1",
+      "passed": true,
+      "backend": "WebGL2",
+      "painting": "CPU reference",
+      "checkedAt": "2026-11-03T19:05:57.224Z",
+      "rows": [
+        {
+          "face": "makeup-neutral",
+          "count": 19,
+          "triangles": 19576,
+          "geometryBytes": 504336
+        },
+        {
+          "face": "vivian",
+          "count": 19,
+          "triangles": 19576,
+          "geometryBytes": 504336
+        },
+        {
+          "face": "aoi",
+          "count": 19,
+          "triangles": 19576,
+          "geometryBytes": 504336
+        },
+        {
+          "face": "lani",
+          "count": 19,
+          "triangles": 19576,
+          "geometryBytes": 504336
+        },
+        {
+          "face": "zuri",
+          "count": 19,
+          "triangles": 19576,
+          "geometryBytes": 504336
+        },
+        {
+          "face": "aera",
+          "count": 19,
+          "triangles": 19576,
+          "geometryBytes": 504336
+        },
+        {
+          "face": "asha",
+          "count": 19,
+          "triangles": 19576,
+          "geometryBytes": 504336
+        },
+        {
+          "face": "ada",
+          "count": 19,
+          "triangles": 19576,
+          "geometryBytes": 504336
+        },
+        {
+          "face": "tuya",
+          "count": 19,
+          "triangles": 19576,
+          "geometryBytes": 504336
+        }
+      ],
+      "unchangedFields": true,
+      "unchangedLook": true,
+      "failures": []
+    }
+  },
+  "ui": {
+    "scope": "Contrôles individuels des bijoux, preuve isolée localhost:5226",
+    "desktop": {
+      "viewport": [
+        1280,
+        720
+      ],
+      "left": {
+        "model": "Grande créole",
+        "metal": "Argenté",
+        "size": 95
+      },
+      "right": {
+        "model": "Puce",
+        "metal": "Or jaune",
+        "size": 90
+      }
+    },
+    "reload": {
+      "passed": true,
+      "leftSize": 95,
+      "rightSize": 90,
+      "leftMetal": "Argenté",
+      "rightMetal": "Or jaune"
+    },
+    "mobile": {
+      "viewport": [
+        375,
+        812
+      ],
+      "clientWidth": 360,
+      "scrollWidth": 360,
+      "sliderMinHeight": 44,
+      "modelButtonHeight": 51.9375,
+      "modelButtonWidth": 151,
+      "modelButtonScrollWidth": 151,
+      "rightModel": "Pendante · barrette"
+    },
+    "screenshots": "Captures CUA inspectées dans le chat ; seuls les rendus 3D sont conservés en PNG.",
+    "currentStudyModified": false,
+    "legacyFixture": {
+      "metal": "gold",
+      "size": 0.9
+    },
+    "removeAndReadd": {
+      "passed": true,
+      "leftSize": 95,
+      "rightSize": 90,
+      "leftMetal": "Argenté",
+      "rightMetal": "Or jaune"
+    }
+  },
+  "reactDoctor": {
+    "errorCount": 0,
+    "warningCount": 11,
+    "affectedFileCount": 10,
+    "totalDiagnosticCount": 11,
+    "score": null,
+    "scoreLabel": null
+  },
+  "sha256": {
+    "apps/web-studio/src/jewelry.ts": "1a02536a6cd2c073e44616a33575a09b5304e6b99e76d343e6cff5a835eefd4d",
+    "apps/web-studio/src/jewelry-dials.ts": "cb2d98d78268e8f02b212d765c5b530cb3916409baea77da2f6706796c1b234a",
+    "apps/web-studio/src/jewelry-earrings.ts": "4f032a86abaa6e464b0d7f9fbc0e834b7278a633b8a35f5b6c260d325bc37625",
+    "apps/web-studio/src/avatar-jewelry.ts": "8cc2e7729760c336afe52dfe03d7cacbbb937b6129a35a6cd34f7638e196531c",
+    "tests/jewelry.test.ts": "e8daec668bbac78f9622140d40378e8d287f38058d163f1932ca7350cba43497"
+  },
+  "geometryBytesAreVRAM": false
+}

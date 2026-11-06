@@ -1,0 +1,16 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><title>Repères de la référence Sydney</title><h1>Analyse locale de la référence fournie</h1><pre id="report">Chargement…</pre><canvas id="view" style="max-width:800px;width:100%"></canvas><script type="module">
+import { FaceLandmarker, FilesetResolver } from '/@fs/Volumes/Dev/Code/Makeup_Lab_3D/node_modules/@mediapipe/tasks-vision/vision_bundle.mjs';
+const root='/@fs/Volumes/Dev/Code/Makeup_Lab_3D';
+try {
+ const image=new Image(); image.src=root+'/output/sydney-reference/reference.png'; await image.decode();
+ const files=await FilesetResolver.forVisionTasks(root+'/node_modules/@mediapipe/tasks-vision/wasm');
+ const detector=await FaceLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:root+'/assets-source/models/mediapipe-face-landmarker/face_landmarker-v1-float16.task',delegate:'CPU'},runningMode:'IMAGE',numFaces:1,outputFacialTransformationMatrixes:true});
+ const result=detector.detect(image); detector.close();
+ if(result.faceLandmarks.length!==1)throw Error('Détection du visage impossible');
+ const report={width:image.naturalWidth,height:image.naturalHeight,landmarks:result.faceLandmarks[0],matrix:result.facialTransformationMatrixes[0]};
+ const canvas=document.querySelector('canvas');canvas.width=image.naturalWidth;canvas.height=image.naturalHeight; const ctx=canvas.getContext('2d');ctx.drawImage(image,0,0);ctx.fillStyle='#00dbff';
+ for(const p of report.landmarks){ctx.beginPath();ctx.arc(p.x*canvas.width,p.y*canvas.height,3,0,Math.PI*2);ctx.fill();}
+ await fetch('http://127.0.0.1:5221/save?name=reference-landmarks.json',{method:'POST',body:JSON.stringify(report)});
+ document.querySelector('#report').textContent=JSON.stringify({passed:true,landmarks:report.landmarks.length,width:report.width,height:report.height});
+}catch(e){document.querySelector('#report').textContent=e.stack;}
+</script></html>

@@ -1,0 +1,106 @@
+{
+  "model": "local-face-shape-v2",
+  "categories": 6,
+  "variants": 12,
+  "avatarsChecked": [
+    "makeup-neutral",
+    "vivian",
+    "aoi",
+    "lani",
+    "zuri",
+    "aera",
+    "asha",
+    "ada",
+    "tuya"
+  ],
+  "browser": [
+    {
+      "passed": true,
+      "checkedAt": "2026-11-03T19:00:12.465Z",
+      "backend": "WebGPU",
+      "painting": "WebGPU compute",
+      "presets": 12,
+      "fieldsUnchanged": true,
+      "undoRedo": true,
+      "archiveRoundtrip": true,
+      "changedAvatar": [
+        "makeup-neutral",
+        "asha",
+        "canonical"
+      ],
+      "errors": []
+    },
+    {
+      "passed": true,
+      "checkedAt": "2026-11-03T19:02:00.331Z",
+      "backend": "WebGPU",
+      "painting": "CPU reference",
+      "presets": 12,
+      "fieldsUnchanged": true,
+      "undoRedo": true,
+      "archiveRoundtrip": true,
+      "changedAvatar": [
+        "makeup-neutral",
+        "asha",
+        "canonical"
+      ],
+      "errors": []
+    },
+    {
+      "passed": true,
+      "checkedAt": "2026-11-03T19:01:13.768Z",
+      "backend": "WebGL2",
+      "painting": "CPU reference",
+      "presets": 12,
+      "fieldsUnchanged": true,
+      "undoRedo": true,
+      "archiveRoundtrip": true,
+      "changedAvatar": [
+        "makeup-neutral",
+        "asha",
+        "canonical"
+      ],
+      "errors": []
+    }
+  ],
+  "ui": {
+    "origin": "http://127.0.0.1:5216/",
+    "combined": [
+      "almond",
+      "drooping",
+      "full"
+    ],
+    "undoAffectsOnlyLastChoice": true,
+    "fineKeyboardShowsCustom": true,
+    "resetRestoresNeutral": true,
+    "mobileViewport": [
+      375,
+      812
+    ],
+    "mobileClientWidth": 360,
+    "mobileScrollWidth": 360,
+    "editorWidth": 330,
+    "controlSize": [
+      330,
+      44
+    ],
+    "currentStudyAccessed": false
+  },
+  "reactDoctor": {
+    "errorCount": 0,
+    "warningCount": 11,
+    "affectedFileCount": 10,
+    "totalDiagnosticCount": 11,
+    "score": null,
+    "scoreLabel": null
+  },
+  "captures": "output/formes-2026-11-03/",
+  "tests": {
+    "initialTargetedPassed": 55,
+    "finalPresetChecksPassed": 146,
+    "finalPresetChecksSeconds": 3.16,
+    "typecheck": "passed",
+    "build": "passed",
+    "timeoutsRaised": false
+  }
+}

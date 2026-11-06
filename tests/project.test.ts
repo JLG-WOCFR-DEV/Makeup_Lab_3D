@@ -6,7 +6,7 @@ import { PaintAtlas } from '../packages/paint-engine/src/atlas';
 import { buildMask, parseCanonicalOBJ } from '../packages/face-canonical/src/model';
 import { decodeProject, encodeProject, openProject, sha256, MAX_PROJECT_BYTES } from '../packages/project-io/src/archive';
 import type { PaintCheckpoint } from '../packages/paint-engine/src/checkpoint';
-import { neutralFaceProfile } from '../packages/domain/src/face-profile';
+import { completeFaceProfile, detailedFaceProfile, neutralFaceProfile } from '../packages/domain/src/face-profile';
 const face = parseCanonicalOBJ(readFileSync('apps/web-studio/public/assets/canonical/canonical_face_model.obj', 'utf8'));
 function fixture(size: number) {
   const look = createFilmLook(), mask = buildMask(face, size), atlas = new PaintAtlas(size, mask);
@@ -42,8 +42,11 @@ async function changeDescriptor(archive: Uint8Array, edit: (value: Record<string
   files['manifest.json'] = bytes(manifest); return pack(files);
 }
 describe('Projet portable et checkpoints exacts', () => {
-  it('conserve une morphologie v2 séparée du look et refuse les paramètres invalides', async () => {
-    const source = fixture(1024), faceProfile = neutralFaceProfile(); faceProfile.parameters.eyeSize = .3; faceProfile.parameters.lipVolume = -.45;
+  it.each(['v1', 'v2', 'v3'])('conserve une morphologie %s séparée du look et refuse les paramètres invalides', async version => {
+    const source = fixture(1024), faceProfile = version === 'v1' ? neutralFaceProfile() : version === 'v2' ? detailedFaceProfile(neutralFaceProfile()) : completeFaceProfile(neutralFaceProfile());
+    faceProfile.parameters.eyeSize = .3; faceProfile.parameters.lipVolume = -.45;
+    if (faceProfile.model === 'local-face-shape-v2') Object.assign(faceProfile.parameters, { eyeRoundness: -.5, upperLidDrop: .6, lidHood: .4, eyeProjection: .7, lipFullness: -.5 });
+    if (faceProfile.model === 'local-face-shape-v3') Object.assign(faceProfile.parameters, { headWidth: .4, headHeight: -.3, headDepth: .7, chinProjection: .5, noseTip: .35 });
     const project = { look: source.look, checkpoint: source.checkpoint, maskSha256: await sha256(source.mask), faceProfile };
     const archive = await encodeProject(project), decoded = await decodeProject(archive);
     expect(decoded.faceProfile).toEqual(faceProfile); expect(decoded.look).toEqual(source.look); sameCheckpoint(decoded.checkpoint, source.checkpoint);

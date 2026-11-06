@@ -30,7 +30,7 @@
     "entries": {
       "type": "array",
       "minItems": 1,
-      "maxItems": 64,
+      "maxItems": 128,
       "items": {
         "$ref": "#/$defs/entry"
       }
@@ -55,7 +55,12 @@
         "lowerLip",
         "leftEyelid",
         "rightEyelid",
-        "faceSkin"
+        "faceSkin",
+        "rightEyebrow",
+        "leftEyebrow",
+        "neck",
+        "rightEyelashes",
+        "leftEyelashes"
       ]
     },
     "entry": {
@@ -143,6 +148,44 @@
             "$ref": "#/$defs/region"
           },
           "uniqueItems": true
+        },
+        "browCosmetic": {
+          "type": "object",
+          "required": [
+            "model",
+            "kind"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "model": {
+              "const": "brow-cosmetics-v1"
+            },
+            "kind": {
+              "enum": [
+                "pencil",
+                "gel"
+              ]
+            }
+          }
+        },
+        "surfaceCosmetic": {
+          "type": "object",
+          "required": [
+            "model",
+            "kind"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "model": {
+              "const": "fiber-coating-v1"
+            },
+            "kind": {
+              "enum": [
+                "fuzz",
+                "mascara"
+              ]
+            }
+          }
         }
       },
       "additionalProperties": false

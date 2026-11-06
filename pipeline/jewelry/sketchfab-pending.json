@@ -1,0 +1,87 @@
+{
+  "schemaVersion": "jewelry-source-plan-v1",
+  "checkedAt": "2026-11-03T20:22:49.348481+00:00",
+  "userRequestedIntegration": true,
+  "blocker": null,
+  "models": [
+    {
+      "id": "sketchfab-earrings-low-poly",
+      "title": "Earrings (Low Poly)",
+      "provider": "Sketchfab",
+      "uid": "bf344c143b6b4738946923ec6377e173",
+      "source": "https://sketchfab.com/3d-models/earrings-low-poly-bf344c143b6b4738946923ec6377e173",
+      "author": {
+        "name": "game_travel",
+        "username": "game_travel",
+        "url": "https://sketchfab.com/game_travel"
+      },
+      "license": {
+        "id": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "text": "CC-BY-4.0-LICENSE.txt",
+        "verifiedBy": "https://api.sketchfab.com/v3/models/bf344c143b6b4738946923ec6377e173"
+      },
+      "sourceCounts": {
+        "triangles": 5400,
+        "vertices": 2732
+      },
+      "downloadable": true,
+      "status": "abandoned-at-user-request",
+      "sourceDirectory": "assets-source/jewelry/sketchfab-earrings-low-poly",
+      "sourceFiles": [],
+      "sourceSha256": null,
+      "modifications": [],
+      "integrationValidated": false,
+      "attribution": "Earrings (Low Poly) — game_travel (Sketchfab), CC BY 4.0.",
+      "remaining": [
+        "Télécharger le paquet original depuis une session Sketchfab connectée.",
+        "Archiver les notices livrées et les sommes SHA-256.",
+        "Inspecter les unités, les matériaux et les pièces pour définir les attaches.",
+        "Préparer le dérivé web et documenter les modifications réelles.",
+        "Activer dans DialKit avec source, auteur, licence, métal et taille par bijou.",
+        "Qualifier attaches, morphologie, collisions cou/cheveux et trois backends."
+      ]
+    },
+    {
+      "id": "sketchfab-crossover-hoops",
+      "title": "diamond crossover hoop earrings",
+      "provider": "Sketchfab",
+      "uid": "7a9e9fee80ac4c6d803680a4c62ce852",
+      "source": "https://sketchfab.com/3d-models/diamond-crossover-hoop-earrings-7a9e9fee80ac4c6d803680a4c62ce852",
+      "author": {
+        "name": "Syahdat setiawan",
+        "username": "sadat_s",
+        "url": "https://sketchfab.com/sadat_s"
+      },
+      "license": {
+        "id": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "text": "CC-BY-4.0-LICENSE.txt",
+        "verifiedBy": "https://api.sketchfab.com/v3/models/7a9e9fee80ac4c6d803680a4c62ce852"
+      },
+      "sourceCounts": {
+        "triangles": 118748,
+        "vertices": 59552
+      },
+      "downloadable": true,
+      "status": "abandoned-at-user-request",
+      "sourceDirectory": "assets-source/jewelry/sketchfab-crossover-hoops",
+      "sourceFiles": [],
+      "sourceSha256": null,
+      "modifications": [],
+      "integrationValidated": false,
+      "attribution": "diamond crossover hoop earrings — Syahdat setiawan (Sketchfab), CC BY 4.0.",
+      "remaining": [
+        "Télécharger le paquet original depuis une session Sketchfab connectée.",
+        "Archiver les notices livrées et les sommes SHA-256.",
+        "Inspecter les unités, les matériaux et les pièces pour définir les attaches.",
+        "Préparer le dérivé web et documenter les modifications réelles.",
+        "Activer dans DialKit avec source, auteur, licence, métal et taille par bijou.",
+        "Qualifier attaches, morphologie, collisions cou/cheveux et trois backends."
+      ]
+    }
+  ],
+  "status": "abandoned-at-user-request",
+  "supersededBy": "blender-photo-v1",
+  "decision": "Le 3 novembre 2026, l’utilisateur abandonne Sketchfab et demande de créer les modèles dans Blender à partir de photos. Aucun mesh Sketchfab téléchargé ni utilisé."
+}

@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Visages et carnations — contrôle isolé</title>
+<style>
+body{font:15px system-ui;margin:24px;background:#e7e7e3;color:#292b26}#stage{width:640px;height:720px;max-width:100%}#atlas{display:none}#captures{display:flex;flex-wrap:wrap;gap:16px}figure{margin:0;width:300px}img{width:100%}pre{white-space:pre-wrap}
+</style>
+<h1>Visages et carnations</h1><p>Étude synthétique isolée. Aucun accès à l’étude enregistrée ni aux préférences.</p>
+<p id="status" role="status">Initialisation…</p><div id="stage"></div><canvas id="atlas" width="1024" height="1024"></canvas><div id="captures"></div><pre id="report"></pre>
+<script>window.requestAnimationFrame=cb=>setTimeout(()=>cb(performance.now()),16);window.cancelAnimationFrame=id=>clearTimeout(id)</script>
+<script type="module">
+try{const {run}=await import('./diverse-faces-proof.ts');const report=await run();document.querySelector('#report').textContent=JSON.stringify(report,null,2);document.querySelector('#status').textContent=report.passed?'Contrôles réussis.':'Échec des contrôles.'}catch(e){document.querySelector('#status').textContent='Échec : '+e.message;document.querySelector('#report').textContent=e.stack}
+</script></html>

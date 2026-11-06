@@ -1,0 +1,342 @@
+{
+  "startedAt": "2026-11-02T20:16:56.413Z",
+  "tests": {
+    "total": 347,
+    "passed": 332,
+    "failed": 15
+  },
+  "suites": [
+    {
+      "file": "tests/anatomy.test.ts",
+      "passed": 76,
+      "failed": [
+        {
+          "name": "Recette anatomique : aoi forme extrême tous les réglages à ±1 : hors du globe, sans retournement",
+          "reason": [
+            "AssertionError: expected -0.99 to be greater than -0.5"
+          ],
+          "durationMs": 397.83649999999943
+        },
+        {
+          "name": "Recette anatomique : aoi forme extrême faceLength à ±1 : hors du globe, sans retournement",
+          "reason": [
+            "AssertionError: expected -0.69 to be greater than -0.5"
+          ],
+          "durationMs": 98.46699999999873
+        },
+        {
+          "name": "Recette anatomique : lani place chaque région sur la bonne partie du visage",
+          "reason": [
+            "AssertionError: leftEyelid: expected 0.011203622553315805 to be less than 0.01"
+          ],
+          "durationMs": 1.152165999999852
+        },
+        {
+          "name": "Recette anatomique : lani forme extrême tous les réglages à ±1 : hors du globe, sans retournement",
+          "reason": [
+            "AssertionError: expected -0.585 to be greater than -0.5"
+          ],
+          "durationMs": 1038.1368750000001
+        },
+        {
+          "name": "Recette anatomique : zuri place chaque région sur la bonne partie du visage",
+          "reason": [
+            "AssertionError: expected 0.0358 to be less than 0.03"
+          ],
+          "durationMs": 1.0308329999970738
+        },
+        {
+          "name": "Frontières de régions (indépendantes du visage) mesure le creux de dépôt d’un trait qui franchit une frontière",
+          "reason": [
+            "Error: Test timed out in 5000ms."
+          ],
+          "durationMs": 10997.273916999999
+        }
+      ]
+    },
+    {
+      "file": "tests/avatar-surface.test.ts",
+      "passed": 19,
+      "failed": []
+    },
+    {
+      "file": "tests/brow-controller.test.ts",
+      "passed": 6,
+      "failed": []
+    },
+    {
+      "file": "tests/brow-cosmetics-domain.test.ts",
+      "passed": 5,
+      "failed": [
+        {
+          "name": "brow-cosmetics-v1 : nouveau look, anatomie et produits active quatre crayons et un gel transparent dans les étapes et garde les dix contacts historiques",
+          "reason": [
+            "AssertionError: expected [ { id: 'faux-cils', …(5) }, …(1) ] to have a length of 3 but got 2"
+          ],
+          "durationMs": 26.216459000000214
+        }
+      ]
+    },
+    {
+      "file": "tests/brow-gel-render.test.ts",
+      "passed": 1,
+      "failed": []
+    },
+    {
+      "file": "tests/brow-mapping.test.ts",
+      "passed": 2,
+      "failed": []
+    },
+    {
+      "file": "tests/brows.test.ts",
+      "passed": 8,
+      "failed": []
+    },
+    {
+      "file": "tests/brush-contact.test.ts",
+      "passed": 8,
+      "failed": []
+    },
+    {
+      "file": "tests/brush-palette.test.ts",
+      "passed": 2,
+      "failed": [
+        {
+          "name": "palette de pinceaux : préréglages et modèles de présentation propose un applicateur compatible pour chaque produit et réserve crayon et goupillon aux sourcils",
+          "reason": [
+            "AssertionError: expected true to be false // Object.is equality"
+          ],
+          "durationMs": 17.19745800000055
+        }
+      ]
+    },
+    {
+      "file": "tests/brush-transfer.test.ts",
+      "passed": 9,
+      "failed": []
+    },
+    {
+      "file": "tests/canonical.test.ts",
+      "passed": 5,
+      "failed": []
+    },
+    {
+      "file": "tests/catalog.test.ts",
+      "passed": 4,
+      "failed": [
+        {
+          "name": "makeup-catalog-v2 : produits en données compose des études valides avec chaque produit, que les solveurs existants rejouent",
+          "reason": [
+            "Error: Région rightEyelashes absente du masque p1-regions-v4."
+          ],
+          "durationMs": 388.68104199999993
+        }
+      ]
+    },
+    {
+      "file": "tests/density.test.ts",
+      "passed": 8,
+      "failed": []
+    },
+    {
+      "file": "tests/ergonomics.test.ts",
+      "passed": 4,
+      "failed": []
+    },
+    {
+      "file": "tests/eye-color.test.ts",
+      "passed": 5,
+      "failed": []
+    },
+    {
+      "file": "tests/eye-shading.test.ts",
+      "passed": 4,
+      "failed": []
+    },
+    {
+      "file": "tests/eye-surround.test.ts",
+      "passed": 2,
+      "failed": []
+    },
+    {
+      "file": "tests/face-hair-fit.test.ts",
+      "passed": 4,
+      "failed": []
+    },
+    {
+      "file": "tests/face-shape.test.ts",
+      "passed": 17,
+      "failed": []
+    },
+    {
+      "file": "tests/film.test.ts",
+      "passed": 11,
+      "failed": []
+    },
+    {
+      "file": "tests/flow.test.ts",
+      "passed": 12,
+      "failed": []
+    },
+    {
+      "file": "tests/freckles.test.ts",
+      "passed": 4,
+      "failed": []
+    },
+    {
+      "file": "tests/hair-appearance.test.ts",
+      "passed": 3,
+      "failed": []
+    },
+    {
+      "file": "tests/hair-coverage.test.ts",
+      "passed": 1,
+      "failed": []
+    },
+    {
+      "file": "tests/hair-fibres.test.ts",
+      "passed": 15,
+      "failed": [
+        {
+          "name": "waves : fibres finies, guidées, effilées et animées dans leurs bornes",
+          "reason": [
+            "Error: Test timed out in 5000ms."
+          ],
+          "durationMs": 6413.5324169999985
+        }
+      ]
+    },
+    {
+      "file": "tests/hair-library.test.ts",
+      "passed": 3,
+      "failed": []
+    },
+    {
+      "file": "tests/hair-motion.test.ts",
+      "passed": 17,
+      "failed": []
+    },
+    {
+      "file": "tests/hair-scalp.test.ts",
+      "passed": 6,
+      "failed": []
+    },
+    {
+      "file": "tests/hair-shading.test.ts",
+      "passed": 8,
+      "failed": []
+    },
+    {
+      "file": "tests/layout.test.ts",
+      "passed": 2,
+      "failed": []
+    },
+    {
+      "file": "tests/lighting.test.ts",
+      "passed": 5,
+      "failed": []
+    },
+    {
+      "file": "tests/paint.test.ts",
+      "passed": 12,
+      "failed": []
+    },
+    {
+      "file": "tests/pickup.test.ts",
+      "passed": 9,
+      "failed": []
+    },
+    {
+      "file": "tests/pigments.test.ts",
+      "passed": 5,
+      "failed": [
+        {
+          "name": "pigment-km-v1 : composition Kubelka-Munk des pigments garde l’aspect historique d’un produit seul",
+          "reason": [
+            "Error: Région rightEyebrow absente du masque p1-regions-v2."
+          ],
+          "durationMs": 1669.0513329999999
+        }
+      ]
+    },
+    {
+      "file": "tests/project.test.ts",
+      "passed": 14,
+      "failed": [
+        {
+          "name": "Projet portable et checkpoints exacts archive la réserve retenue v0.5 et continue le transfert depuis les mêmes bits",
+          "reason": [
+            "Error: Test timed out in 5000ms."
+          ],
+          "durationMs": 5733.772041999999
+        }
+      ]
+    },
+    {
+      "file": "tests/regions.test.ts",
+      "passed": 5,
+      "failed": []
+    },
+    {
+      "file": "tests/replay-cache.test.ts",
+      "passed": 4,
+      "failed": []
+    },
+    {
+      "file": "tests/routine.test.ts",
+      "passed": 2,
+      "failed": [
+        {
+          "name": "makeup-routine-v1 : étapes et options suit l’ordre d’application d’un maquillage complet",
+          "reason": [
+            "AssertionError: expected [ 'faux-cils', 'spray-fixateur' ] to deeply equal [ 'mascara', 'faux-cils', …(1) ]"
+          ],
+          "durationMs": 189.77195900000015
+        },
+        {
+          "name": "makeup-routine-v1 : étapes et options refuse des étapes incohérentes avec le catalogue",
+          "reason": [
+            "AssertionError: expected [Function] to throw error including 'mélange' but got 'Étapes invalides : mascara-noir n’app…'"
+          ],
+          "durationMs": 3.311541000000034
+        }
+      ]
+    },
+    {
+      "file": "tests/skin-detail.test.ts",
+      "passed": 2,
+      "failed": []
+    },
+    {
+      "file": "tests/studio-modules.test.ts",
+      "passed": 3,
+      "failed": []
+    },
+    {
+      "file": "tests/zz-probe-lips.test.ts",
+      "passed": 0,
+      "failed": [
+        {
+          "name": "lips sheet",
+          "reason": [
+            "Error: Test timed out in 5000ms."
+          ],
+          "durationMs": 5295.185208000001
+        }
+      ]
+    }
+  ],
+  "isolatedHairCheck": {
+    "startedAt": "2026-11-02T20:21:22.077Z",
+    "passed": 1,
+    "failed": 0,
+    "skipped": 15,
+    "cases": [
+      {
+        "name": "waves : fibres finies, guidées, effilées et animées dans leurs bornes",
+        "durationMs": 1081.1717079999999
+      }
+    ],
+    "timeoutMs": 5000
+  }
+}

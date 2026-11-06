@@ -1,59 +1,125 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { BROW_STYLES, BROW_TINTS, isBrowStyle, isBrowTint, rememberBrows, rememberBrowTint } from './brows';
 import { DialRoot, useDialKitController, type DialConfig } from 'dialkit';
 import dialkitStyles from 'dialkit/styles.css?raw';
 import type { StudioOptions, StudioSnapshot } from './studio';
 import { HairGallery } from './HairGallery';
+import { LightingGuide, LightingPreview } from './LightingGuide';
+import type { CaptureLightingPreviews } from './lighting-previews';
 import { rememberHairMotion } from './hair-motion';
+import { HAIR_APPEARANCE, hairAppearance } from './hair-appearance';
+import { rememberHairAppearance, rememberHairFibres, rememberHairFibreMode } from './render-preferences';
+import { fibreAmount, isHairFibreMode } from './hair-fibres';
 import { KELVIN_RANGE, LIGHTING_PRESETS, TONE_MAPPINGS, isLightingPreset, isToneMapping, lightingPreset, lightingSettings, rememberLighting, type LightingSettings } from './lighting';
 import { HAIR_SHADING_LABELS, PIGMENT_MODEL_LABELS, rememberEyeColor, rememberEyeShading, rememberHairShading, rememberHairTint, rememberPigmentModel, rememberSkinShading } from './render-preferences';
-import { HAIR_SHADING_MODELS, HAIR_TINTS, isHairShadingModel, isHairTint } from './hair-shading';
+import { HAIR_SHADING_MODELS, HAIR_TINTS, hasHairAppearance, isFibreModel, isHairShadingModel, isHairTint } from './hair-shading';
 import { EYE_COLORS, isEyeColor } from './eye-color';
 import { PIGMENT_MODELS, isPigmentModel } from '../../../packages/paint-engine/src/optics';
+import { DEFAULT_FRECKLES, FRECKLES, FRECKLE_TINTS, freckleSettings, isFreckleTint, type FreckleSettings } from './freckles';
+import { rememberFreckles } from './render-preferences';
+import { rememberEyelashes } from './render-preferences';
+import { DEFAULT_EYELASH_ROW, EYELASH_LIMITS, EYELASH_STYLES, eyelashSettings, isEyelashStyle, type EyelashSettings, type EyelashRow, type EyelashRowSettings } from './eyelash-styles';
+import { EYELASH_COLORS, eyelashColorChoice, eyelashPickerColor } from './eyelash-color';
+import { jewelrySettings, rememberJewelry } from './jewelry';
+import { rememberJewelryMotion } from './jewelry-motion';
+import { FACE_MOTION_INTENSITY, faceMotionSettings, rememberFaceMotion, type FaceMotionSettings } from './face-motion';
+import { JEWELRY_PATH, JEWELRY_PATHS, editJewelryDial, jewelryDialConfig, jewelryDialValues } from './jewelry-dials';
 
-interface Props { ready: boolean; options: StudioOptions; snapshot: StudioSnapshot; patchOptions: (patch: Partial<StudioOptions>) => void }
+interface Props { ready: boolean; options: StudioOptions; snapshot: StudioSnapshot; patchOptions: (patch: Partial<StudioOptions>) => void; captureLightingPreviews: CaptureLightingPreviews; playLips?: () => void }
 type Value = string | number | boolean;
 
 // DialKit labels come from the keys: no dot (path separator); a capital gets a space before it.
 const PATH = {
+  brows: 'Sourcils.Style', browTint: 'Sourcils.Couleur',
   hairMotion: 'Cheveux.Animer les mèches', hairShading: 'Cheveux.Qualité', hairTint: 'Cheveux.Teinte',
+  hairDensity: 'Cheveux.Densité · %', hairRoughness: 'Cheveux.Douceur des reflets', hairReset: 'Cheveux.Rétablir',
+  hairFibres: 'Cheveux.Quantité de fibres · %', hairFibreMode: 'Cheveux.Répartition des fibres',
   preset: 'Éclairage.Ambiance', kelvin: 'Éclairage.Température · K', exposureEV: 'Éclairage.Exposition', reset: 'Éclairage.Rétablir',
+  guide: 'Éclairage.Guide illustré',
   toneMapping: 'Éclairage.Rendu des couleurs', ambientOcclusion: 'Éclairage.Ombres de contact',
+  faceMotion: 'Visage vivant.Animer le visage', faceIntensity: 'Visage vivant.Intensité · %', faceEyes: 'Visage vivant.Fermer les yeux aux étapes', faceLips: 'Visage vivant.Moue après les lèvres', faceLipsPlay: 'Visage vivant.Faire la moue',
   skinDetails: 'Peau.Détails de peau', skinShading: 'Peau.Peau vivante', eyeColor: 'Yeux.Couleur', eyeShading: 'Yeux.Cornée et larmes', pigmentModel: 'Pigments.Composition',
+  freckles: 'Taches de rousseur.Activer', freckleDensity: 'Taches de rousseur.Densité',
+  freckleIntensity: 'Taches de rousseur.Intensité', freckleSize: 'Taches de rousseur.Taille',
+  freckleSpread: 'Taches de rousseur.Étendue', freckleTint: 'Taches de rousseur.Teinte',
+  freckleShuffle: 'Taches de rousseur.Disposition', freckleReset: 'Taches de rousseur.Rétablir',
 } as const;
 /** Controls that were disabled while the studio is busy; lighting always stays editable. */
 const GUARDED = new Set<string>([PATH.hairMotion, PATH.hairShading, PATH.hairTint, PATH.skinDetails, PATH.skinShading, PATH.eyeColor, PATH.eyeShading, PATH.pigmentModel]);
+GUARDED.add(PATH.hairDensity); GUARDED.add(PATH.hairRoughness);
+GUARDED.add(PATH.hairFibres);
+GUARDED.add(PATH.hairFibreMode);
+for (const path of [PATH.faceMotion, PATH.faceIntensity, PATH.faceEyes, PATH.faceLips]) GUARDED.add(path);
+const FRECKLE_FIELDS = new Map<string, 'density' | 'intensity' | 'size' | 'spread'>([
+  [PATH.freckleDensity, 'density'], [PATH.freckleIntensity, 'intensity'], [PATH.freckleSize, 'size'], [PATH.freckleSpread, 'spread'],
+]);
+for (const path of [PATH.freckles, PATH.freckleTint, ...FRECKLE_FIELDS.keys()]) GUARDED.add(path);
+GUARDED.add(PATH.brows); GUARDED.add(PATH.browTint);
+const LASH_ROWS = [{ row: 'upper', label: 'Cils du haut' }, { row: 'lower', label: 'Cils du bas' }] as const;
+const LASH_STYLES = new Map<string, EyelashRow>(LASH_ROWS.map(({ row, label }) => [`Cils.${label}.Style`, row]));
+const LASH_COLORS = new Map<string, EyelashRow>(LASH_ROWS.map(({ row, label }) => [`Cils.${label}.Couleur`, row]));
+const LASH_SHADES = new Map<string, EyelashRow>(LASH_ROWS.map(({ row, label }) => [`Cils.${label}.Nuance`, row]));
+const LASH_INTENSITIES = new Map<string, EyelashRow>(LASH_ROWS.map(({ row, label }) => [`Cils.${label}.Intensité de la couleur · %`, row]));
+const LASH_RESETS = new Map<string, EyelashRow>(LASH_ROWS.map(({ row, label }) => [`Cils.${label}.Rétablir`, row]));
+const LASH_LABELS = { length: 'Longueur · %', thickness: 'Épaisseur · %', density: 'Densité · %', curl: 'Courbure · %' } as const;
+const LASH_FIELDS = new Map<string, { row: EyelashRow; key: keyof EyelashRowSettings }>(LASH_ROWS.flatMap(({ row, label }) =>
+  (Object.keys(LASH_LABELS) as (keyof EyelashRowSettings)[]).map(key => [`Cils.${label}.${LASH_LABELS[key]}`, { row, key }] as const)));
+for (const path of [...LASH_STYLES.keys(), ...LASH_COLORS.keys(), ...LASH_SHADES.keys(), ...LASH_INTENSITIES.keys(), ...LASH_FIELDS.keys()]) GUARDED.add(path);
+for (const path of JEWELRY_PATHS) GUARDED.add(path);
+GUARDED.add(JEWELRY_PATH.motion);
 
 // The stylesheet's first rule fetches a font from Google; the studio stays local, with system fonts.
 document.head.append(Object.assign(document.createElement('style'), { textContent: dialkitStyles.replace(/@import url\([^)]*\);?/g, '') }));
 
 const leaf = (path: string) => path.slice(path.indexOf('.') + 1);
 const read = (values: Record<string, unknown>, path: string) => {
-  const folder = values[path.slice(0, path.indexOf('.'))] as Record<string, unknown> | undefined;
-  return folder?.[leaf(path)] as Value | undefined;
+  let value: unknown = values;
+  for (const part of path.split('.')) value = value && typeof value === 'object' ? (value as Record<string, unknown>)[part] : undefined;
+  return value as Value | undefined;
 };
 const normalize = (path: string, value: Value) => path === PATH.kelvin ? Math.round(Number(value) / 100) * 100
-  : path === PATH.exposureEV ? Math.round(Number(value) * 10) / 10 : value;
+  : path === PATH.exposureEV ? Math.round(Number(value) * 10) / 10
+  : path === PATH.hairDensity || path === PATH.hairRoughness || path === PATH.hairFibres || LASH_FIELDS.has(path) || LASH_INTENSITIES.has(path) ? Math.round(Number(value)) : value;
 
 /**
  * Rendering settings in a DialKit panel. Like the former controls, they never touch the look,
  * its fields or the project; preferences are still remembered under their own keys.
  */
-export function RenderDials({ ready, options, snapshot, patchOptions }: Props) {
+export function RenderDials({ ready, options, snapshot, patchOptions, captureLightingPreviews, playLips }: Props) {
+  const [guideOpen, setGuideOpen] = useState(false);
   const settings = lightingSettings(options), preset = lightingPreset(settings.preset);
   const metahuman = snapshot.avatar === 'metahuman', hairStyle = options.hairStyle ?? 'bob';
   const pigmentModel = options.pigmentModel ?? 'pigment-km-v1', eyeColor = options.eyeColor ?? 'blue';
-  const hairShading = options.hairShading ?? 'hair-shading-v1', hairTint = options.hairTint ?? 'brown';
+  const hairShading = options.hairShading ?? 'hair-shading-v12', hairTint = options.hairTint ?? 'brown';
+  const hair = hairAppearance(options.hairDensity, options.hairRoughness);
+  const freckles = freckleSettings(options.freckles);
+  const eyelashes = eyelashSettings(options.eyelashes);
+  const browStyle = options.brows ?? 'none', browTint = options.browTint ?? 'hair';
+  const jewelry = jewelrySettings(options.jewelry);
+  const face = faceMotionSettings(options.faceMotion);
   const adjusted = settings.kelvin !== preset.kelvin || settings.exposureEV !== 0;
 
   // What the studio currently renders, by control path; also the defaults of new controls.
   const current: Record<string, Value> = {
     ...(metahuman && hairStyle !== 'none' && { [PATH.hairMotion]: snapshot.hairMotionEnabled,
-      [PATH.hairShading]: hairShading, ...(hairShading === 'hair-shading-v1' && { [PATH.hairTint]: hairTint }) }),
+      [PATH.hairShading]: hairShading, ...(isFibreModel(hairShading) && { [PATH.hairTint]: hairTint }),
+      ...(hasHairAppearance(hairShading) && { [PATH.hairFibreMode]: options.hairFibreMode ?? 'full', [PATH.hairFibres]: Math.round(fibreAmount(options.hairFibres) * 100), [PATH.hairDensity]: Math.round(hair.density * 100), [PATH.hairRoughness]: Math.round(hair.roughness * 100) }) }),
     [PATH.preset]: settings.preset, [PATH.kelvin]: settings.kelvin, [PATH.exposureEV]: settings.exposureEV,
     [PATH.toneMapping]: settings.toneMapping, [PATH.ambientOcclusion]: settings.ambientOcclusion,
     ...(snapshot.skinDetailsAvailable && { [PATH.skinDetails]: snapshot.skinDetailsEnabled }),
     ...(snapshot.skinShadingAvailable && { [PATH.skinShading]: snapshot.skinShadingEnabled }),
+    ...(metahuman && { [PATH.freckles]: freckles.enabled, ...(freckles.enabled && {
+      [PATH.freckleDensity]: Math.round(freckles.density * 100), [PATH.freckleIntensity]: Math.round(freckles.intensity * 100),
+      [PATH.freckleSize]: Math.round(freckles.size * 100), [PATH.freckleSpread]: Math.round(freckles.spread * 100), [PATH.freckleTint]: freckles.tint,
+    }) }),
     ...(snapshot.eyeShadingAvailable && { [PATH.eyeColor]: eyeColor, [PATH.eyeShading]: snapshot.eyeShadingEnabled }),
+    ...(metahuman && { [PATH.brows]: browStyle, [PATH.browTint]: browTint }),
+    ...(metahuman && { ...Object.fromEntries([...LASH_STYLES].map(([path, row]) => [path, eyelashes[row].style])), ...Object.fromEntries([...LASH_FIELDS].map(([path, { row, key }]) => [path, Math.round(eyelashes[row][key] * 100)])) }),
+    ...(metahuman && { ...Object.fromEntries([...LASH_COLORS].map(([path, row]) => [path, eyelashColorChoice(eyelashes[row].color)])),
+      ...Object.fromEntries([...LASH_SHADES].filter(([, row]) => eyelashes[row].color !== 'native').map(([path, row]) => [path, eyelashes[row].color])) }),
+    ...(metahuman && Object.fromEntries([...LASH_INTENSITIES].map(([path, row]) => [path, Math.round(eyelashes[row].colorIntensity * 100)]))),
+    ...(metahuman && { ...jewelryDialValues(jewelry), [JEWELRY_PATH.motion]: snapshot.jewelryMotionEnabled }),
+    ...(snapshot.faceMotionAvailable && { [PATH.faceMotion]: snapshot.faceMotionEnabled, [PATH.faceIntensity]: Math.round(face.intensity * 100), [PATH.faceEyes]: face.eyeSteps, [PATH.faceLips]: face.lipFinish }),
     [PATH.pigmentModel]: pigmentModel,
   };
   const has = (path: string) => path in current;
@@ -62,9 +128,17 @@ export function RenderDials({ ready, options, snapshot, patchOptions }: Props) {
       [leaf(PATH.hairMotion)]: snapshot.hairMotionEnabled,
       ...(has(PATH.hairShading) && { [leaf(PATH.hairShading)]: { type: 'select', options: HAIR_SHADING_MODELS.map(model => ({ value: model, label: HAIR_SHADING_LABELS[model].label })), default: hairShading } }),
       ...(has(PATH.hairTint) && { [leaf(PATH.hairTint)]: { type: 'select', options: HAIR_TINTS.map(({ id, label }) => ({ value: id, label })), default: hairTint } }),
+      ...(has(PATH.hairDensity) && {
+        [leaf(PATH.hairFibreMode)]: { type: 'select', options: [{ value: 'full', label: 'Toute la chevelure' }, { value: 'edges', label: 'Lisière · précédent' }], default: options.hairFibreMode ?? 'full' },
+        [leaf(PATH.hairFibres)]: [Math.round(fibreAmount(options.hairFibres) * 100), 0, 100, 5],
+        [leaf(PATH.hairDensity)]: [Math.round(hair.density * 100), Math.round(HAIR_APPEARANCE.density.min * 100), Math.round(HAIR_APPEARANCE.density.max * 100), 5],
+        [leaf(PATH.hairRoughness)]: [Math.round(hair.roughness * 100), Math.round(HAIR_APPEARANCE.roughness.min * 100), Math.round(HAIR_APPEARANCE.roughness.max * 100), 1],
+        [leaf(PATH.hairReset)]: { type: 'action', label: 'Valeurs des cheveux' },
+      }),
     } }),
     Éclairage: {
       [leaf(PATH.preset)]: { type: 'select', options: LIGHTING_PRESETS.map(({ id, label }) => ({ value: id, label })), default: settings.preset },
+      [leaf(PATH.guide)]: { type: 'action', label: 'Voir les 15 éclairages' },
       [leaf(PATH.kelvin)]: [settings.kelvin, KELVIN_RANGE.min, KELVIN_RANGE.max, 100],
       [leaf(PATH.exposureEV)]: [settings.exposureEV, -2, 2, .1],
       ...(adjusted && { [leaf(PATH.reset)]: { type: 'action', label: 'Valeurs de l’éclairage' } }),
@@ -75,9 +149,45 @@ export function RenderDials({ ready, options, snapshot, patchOptions }: Props) {
       ...(has(PATH.skinDetails) && { [leaf(PATH.skinDetails)]: snapshot.skinDetailsEnabled }),
       ...(has(PATH.skinShading) && { [leaf(PATH.skinShading)]: snapshot.skinShadingEnabled }),
     } }),
+    ...(metahuman && { 'Taches de rousseur': {
+      [leaf(PATH.freckles)]: freckles.enabled,
+      ...(freckles.enabled && {
+        [leaf(PATH.freckleDensity)]: [Math.round(freckles.density * 100), 0, 100, 1],
+        [leaf(PATH.freckleIntensity)]: [Math.round(freckles.intensity * 100), 0, 100, 1],
+        [leaf(PATH.freckleSize)]: [Math.round(freckles.size * 100), 0, 100, 1],
+        [leaf(PATH.freckleSpread)]: [Math.round(freckles.spread * 100), 0, 100, 1],
+        [leaf(PATH.freckleTint)]: { type: 'select', options: FRECKLE_TINTS.map(({ id, label }) => ({ value: id, label })), default: freckles.tint },
+        [leaf(PATH.freckleShuffle)]: { type: 'action', label: 'Nouvelle disposition' },
+        [leaf(PATH.freckleReset)]: { type: 'action', label: 'Réinitialiser les taches' },
+      }),
+    } }),
     ...(has(PATH.eyeShading) && { Yeux: {
       [leaf(PATH.eyeColor)]: { type: 'select', options: EYE_COLORS.map(({ id, label }) => ({ value: id, label })), default: eyeColor },
       [leaf(PATH.eyeShading)]: snapshot.eyeShadingEnabled,
+    } }),
+    ...(metahuman && { Cils: {
+      ...Object.fromEntries(LASH_ROWS.map(({ row, label }) => [label, {
+        Style: { type: 'select', options: EYELASH_STYLES.map(({ id, label }) => ({ value: id, label })), default: eyelashes[row].style },
+        Couleur: { type: 'select', options: [...EYELASH_COLORS, { value: 'custom', label: 'Autre couleur' }], default: eyelashColorChoice(eyelashes[row].color) },
+        ...(eyelashes[row].color !== 'native' && { Nuance: { type: 'color', default: eyelashes[row].color } }),
+        'Intensité de la couleur · %': [Math.round(eyelashes[row].colorIntensity * 100), 0, 100, 5],
+        ...Object.fromEntries(
+        (Object.keys(LASH_LABELS) as (keyof EyelashRowSettings)[]).map(key => [LASH_LABELS[key],
+          [Math.round(eyelashes[row][key] * 100), EYELASH_LIMITS[key][0] * 100, EYELASH_LIMITS[key][1] * 100, 5]])),
+        Rétablir: { type: 'action', label: row === 'upper' ? 'Proportions du haut' : 'Proportions du bas' },
+      }])),
+    } }),
+    ...(metahuman && { Sourcils: {
+      [leaf(PATH.brows)]: { type: 'select', options: BROW_STYLES.map(({ id, label }) => ({ value: id, label })), default: browStyle },
+      [leaf(PATH.browTint)]: { type: 'select', options: BROW_TINTS.map(({ id, label }) => ({ value: id, label })), default: browTint },
+    } }),
+    ...(metahuman && { Bijoux: jewelryDialConfig(jewelry, snapshot.jewelryMotionEnabled) }),
+    ...(has(PATH.faceMotion) && { 'Visage vivant': { _collapsed: true,
+      [leaf(PATH.faceMotion)]: snapshot.faceMotionEnabled,
+      [leaf(PATH.faceIntensity)]: [Math.round(face.intensity * 100), FACE_MOTION_INTENSITY.min * 100, FACE_MOTION_INTENSITY.max * 100, FACE_MOTION_INTENSITY.step * 100],
+      [leaf(PATH.faceEyes)]: face.eyeSteps,
+      [leaf(PATH.faceLips)]: face.lipFinish,
+      [leaf(PATH.faceLipsPlay)]: { type: 'action', label: 'Faire la moue' },
     } }),
     Pigments: { [leaf(PATH.pigmentModel)]: { type: 'select', options: PIGMENT_MODELS.slice().reverse().map(model => ({ value: model, label: PIGMENT_MODEL_LABELS[model].label })), default: pigmentModel } },
   };
@@ -88,7 +198,25 @@ export function RenderDials({ ready, options, snapshot, patchOptions }: Props) {
     patchOptions({ lighting: next.preset, kelvin: next.kelvin, exposureEV: next.exposureEV, toneMapping: next.toneMapping, ambientOcclusion: next.ambientOcclusion });
   };
   const dial = useDialKitController('Réglages de rendu', config, {
-    onAction: path => { if (path === PATH.reset) updateLighting({ kelvin: preset.kelvin, exposureEV: 0 }); },
+    onAction: path => {
+      if (path === PATH.reset) updateLighting({ kelvin: preset.kelvin, exposureEV: 0 });
+      if (path === PATH.guide) setGuideOpen(true);
+      if (ready && LASH_RESETS.has(path)) {
+        const row = LASH_RESETS.get(path)!;
+        const next = { ...eyelashes, [row]: { ...eyelashes[row], ...DEFAULT_EYELASH_ROW } }; rememberEyelashes(next); patchOptions({ eyelashes: next });
+      }
+      if (path === PATH.faceLipsPlay) playLips?.();
+      if (ready && path === JEWELRY_PATH.reset) {
+        const next = jewelrySettings({ ...jewelry, slots: {} }); rememberJewelry(next); patchOptions({ jewelry: next });
+      }
+      if (ready && path === PATH.hairReset) {
+        const defaults = hairAppearance(); rememberHairAppearance(defaults.density, defaults.roughness);
+        rememberHairFibres(1); rememberHairFibreMode('full'); patchOptions({ hairDensity: defaults.density, hairRoughness: defaults.roughness, hairFibres: 1, hairFibreMode: 'full' });
+      }
+      if (!ready || (path !== PATH.freckleShuffle && path !== PATH.freckleReset)) return;
+      const next = path === PATH.freckleReset ? { ...DEFAULT_FRECKLES } : { ...freckles, seed: (freckles.seed + 1) % (FRECKLES.maxSeed + 1) };
+      rememberFreckles(next); patchOptions({ freckles: next });
+    },
   });
 
   // DialKit keeps its own values: reconcile them with the studio in both directions.
@@ -98,6 +226,9 @@ export function RenderDials({ ready, options, snapshot, patchOptions }: Props) {
   useEffect(() => {
     const previous = synced.current, toPanel: Record<string, Value> = {};
     const lighting: Partial<LightingSettings> = {}, patch: Partial<StudioOptions> = {};
+    const frecklePatch: Partial<FreckleSettings> = {};
+    const lashPatch: Partial<EyelashSettings> = {};
+    const facePatch: Partial<FaceMotionSettings> = {};
     for (const [path, value] of Object.entries(current)) {
       const shown = read(dial.values, path);
       if (value !== previous[path]) {
@@ -113,8 +244,17 @@ export function RenderDials({ ready, options, snapshot, patchOptions }: Props) {
       if (!ready && GUARDED.has(path)) { toPanel[path] = value; continue; }
       pending.current.set(path, edited);
       if (path === PATH.hairMotion) { rememberHairMotion(edited === true); patch.hairMotion = edited === true; }
+      else if (path === JEWELRY_PATH.motion) { rememberJewelryMotion(edited === true); patch.jewelryMotion = edited === true; }
+      else if (path === PATH.faceMotion) facePatch.enabled = edited === true;
+      else if (path === PATH.faceIntensity && typeof edited === 'number' && Number.isFinite(edited)) facePatch.intensity = edited / 100;
+      else if (path === PATH.faceEyes) facePatch.eyeSteps = edited === true;
+      else if (path === PATH.faceLips) facePatch.lipFinish = edited === true;
       else if (path === PATH.hairShading && isHairShadingModel(edited)) { rememberHairShading(edited); patch.hairShading = edited; }
       else if (path === PATH.hairTint && isHairTint(edited)) { rememberHairTint(edited); patch.hairTint = edited; }
+      else if (path === PATH.hairDensity) patch.hairDensity = hairAppearance(Number(edited) / 100).density;
+      else if (path === PATH.hairFibres) { patch.hairFibres = fibreAmount(Number(edited) / 100); rememberHairFibres(patch.hairFibres); }
+      else if (path === PATH.hairFibreMode && isHairFibreMode(edited)) { patch.hairFibreMode = edited; rememberHairFibreMode(edited); }
+      else if (path === PATH.hairRoughness) patch.hairRoughness = hairAppearance(undefined, Number(edited) / 100).roughness;
       else if (path === PATH.preset && isLightingPreset(edited)) Object.assign(lighting, { preset: edited, kelvin: lightingPreset(edited).kelvin, exposureEV: 0 });
       // A new ambiance resets its own temperature and exposure.
       else if (path === PATH.kelvin && !('preset' in lighting)) lighting.kelvin = Number(edited);
@@ -123,13 +263,47 @@ export function RenderDials({ ready, options, snapshot, patchOptions }: Props) {
       else if (path === PATH.ambientOcclusion) lighting.ambientOcclusion = edited === true;
       else if (path === PATH.skinDetails) patch.skinDetails = edited === true;
       else if (path === PATH.skinShading) { rememberSkinShading(edited === true); patch.skinShading = edited === true; }
+      else if (path === PATH.freckles) frecklePatch.enabled = edited === true;
+      else if (path === PATH.freckleTint && isFreckleTint(edited)) frecklePatch.tint = edited;
+      else if (FRECKLE_FIELDS.has(path) && typeof edited === 'number' && Number.isFinite(edited)) frecklePatch[FRECKLE_FIELDS.get(path)!] = edited / 100;
       else if (path === PATH.eyeColor && isEyeColor(edited)) { rememberEyeColor(edited); patch.eyeColor = edited; }
       else if (path === PATH.eyeShading) { rememberEyeShading(edited === true); patch.eyeShading = edited === true; }
+      else if (LASH_STYLES.has(path) && isEyelashStyle(edited)) {
+        const row = LASH_STYLES.get(path)!;
+        lashPatch[row] = { ...eyelashes[row], ...lashPatch[row], style: edited };
+      }
+      else if ((LASH_COLORS.has(path) && (edited === 'custom' || EYELASH_COLORS.some(entry => entry.value === edited))) || (LASH_SHADES.has(path) && eyelashPickerColor(edited))) {
+        const row = (LASH_COLORS.get(path) ?? LASH_SHADES.get(path))!;
+        lashPatch[row] = { ...eyelashes[row], ...lashPatch[row], color: edited === 'custom' ? '#6b4fa8' : eyelashPickerColor(edited)! };
+      }
+      else if (LASH_INTENSITIES.has(path) && typeof edited === 'number' && Number.isFinite(edited)) {
+        const row = LASH_INTENSITIES.get(path)!;
+        lashPatch[row] = { ...eyelashes[row], ...lashPatch[row], colorIntensity: edited / 100 };
+      }
+      else if (LASH_FIELDS.has(path) && typeof edited === 'number' && Number.isFinite(edited)) {
+        const { row, key } = LASH_FIELDS.get(path)!;
+        lashPatch[row] = { ...eyelashes[row], ...lashPatch[row], [key]: edited / 100 };
+      }
+      else if (path === PATH.brows && isBrowStyle(edited)) { rememberBrows(edited); patch.brows = edited; }
+      else if (path === PATH.browTint && isBrowTint(edited)) { rememberBrowTint(edited); patch.browTint = edited; }
+      else if (JEWELRY_PATHS.includes(path)) {
+        const next = editJewelryDial(patch.jewelry ?? jewelry, path, edited);
+        if (next) patch.jewelry = next;
+        else { pending.current.delete(path); toPanel[path] = value; }
+      }
       else if (path === PATH.pigmentModel && isPigmentModel(edited)) { rememberPigmentModel(edited); patch.pigmentModel = edited; }
       else { pending.current.delete(path); toPanel[path] = value; }
     }
     synced.current = current;
+    if (Object.keys(lashPatch).length) {
+      patch.eyelashes = eyelashSettings({ ...eyelashes, ...lashPatch }); rememberEyelashes(patch.eyelashes);
+    }
+    if (patch.jewelry) rememberJewelry(patch.jewelry);
+    if (Object.keys(facePatch).length) { patch.faceMotion = faceMotionSettings({ ...face, ...facePatch }); rememberFaceMotion(patch.faceMotion); }
+    if (Object.keys(frecklePatch).length) { patch.freckles = freckleSettings({ ...freckles, ...frecklePatch }); rememberFreckles(patch.freckles); }
     if (Object.keys(lighting).length) updateLighting(lighting);
+    if (patch.hairDensity !== undefined || patch.hairRoughness !== undefined)
+      rememberHairAppearance(patch.hairDensity ?? hair.density, patch.hairRoughness ?? hair.roughness);
     if (Object.keys(patch).length) patchOptions(patch);
     if (Object.keys(toPanel).length) for (const [path, value] of Object.entries(toPanel)) dial.setValue(path, value);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -140,7 +314,21 @@ export function RenderDials({ ready, options, snapshot, patchOptions }: Props) {
       onChange={style => patchOptions({ hairStyle: style })} />}
     {/* Like the former native inputs, keys typed in a control never reach the studio shortcuts. */}
     <div className="render-dials" aria-busy={!ready} onKeyDown={event => event.stopPropagation()}><DialRoot mode="inline" theme="light" productionEnabled /></div>
+    <LightingPreview preset={settings.preset} onOpen={() => setGuideOpen(true)} />
+    {guideOpen && <LightingGuide current={settings.preset} capturePreviews={captureLightingPreviews} onClose={() => setGuideOpen(false)}
+      onChoose={id => updateLighting({ preset: id, kelvin: lightingPreset(id).kelvin, exposureEV: 0 })} />}
     <p className="microcopy" id="lighting-hint">Éclairage : {preset.hint.charAt(0).toLocaleLowerCase('fr-FR') + preset.hint.slice(1)}.</p>
+    {metahuman && freckles.enabled && <p className="microcopy">Taches ajoutées à la peau, sous le maquillage. L’étendue les prolonge vers le front et le bas des joues. Le choix est mémorisé sur cet appareil.</p>}
+    {metahuman && <p className="microcopy">Les choix du haut et du bas sont indépendants. Intensité de la couleur : 0 % pour le natif, 100 % pour la teinte choisie. Les proportions à 100 % suivent le style ; courbure de 0 % (droits) à 200 %. Choix mémorisés sur cet appareil.</p>}
+    {has(PATH.faceMotion) && <p className="microcopy">Visage vivant : clignements, regard et respiration, suspendus quand le pinceau approche. Les yeux se ferment pour les fards, la base paupières et l’eyeliner. La moue est visuelle et ne déplace pas le maquillage.</p>}
+    {snapshot.browLoading && <p className="microcopy" role="status">Chargement des sourcils…</p>}
+    {snapshot.browError && <p className="microcopy" role="status">Sourcils indisponibles : {snapshot.browError}</p>}
+    {snapshot.jewelryError && <p className="microcopy" role="status">Bijoux : {snapshot.jewelryError}</p>}
+    {snapshot.jewelryCount > 0 && <p className="microcopy">Bijoux mémorisés sur cet appareil. Gauche et droite sont celles du personnage.</p>}
+    {Object.values(jewelry.slots).includes('grab3d-drop') && <p className="microcopy">Perle et pierre : <a href="https://grab3d.com/models/props/earrings/" target="_blank" rel="noreferrer">Grab3D</a>, CC0. Géométrie adaptée au visage.</p>}
+    {Object.values(jewelry.slots).some(style => style.startsWith('atelier-')) && <p className="microcopy">Bijoux d’atelier : créations Blender de Makeup Lab 3D, d’après des références photo. Le métal et la taille se règlent séparément pour chaque bijou.</p>}
     <p className="microcopy" id="pigment-model-hint">Pigments : {PIGMENT_MODEL_LABELS[pigmentModel].hint}</p>
+    {has(PATH.hairDensity) && <p className="microcopy">Cheveux : 100 % retrouve la densité de la coupe. Une douceur élevée élargit les reflets.</p>}
+    {has(PATH.hairFibres) && <p className="microcopy">Fibres en volume : leur nombre s’adapte au zoom pour préserver la fluidité. À 0 %, seules les cartes restent visibles.</p>}
   </>;
 }

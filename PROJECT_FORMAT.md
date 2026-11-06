@@ -12,7 +12,7 @@ ZIP avec quatre entrées obligatoires et aucun chemin supplémentaire :
 | Entrée | Contenu |
 | --- | --- |
 | `manifest.json` | `format: makeup-project-v1` ou `makeup-project-v2`, tailles et SHA-256 des trois autres fichiers ; profil de forme en v2 |
-| `look.json` | MakeupLook v0.1 à v0.5, validé par le parseur du domaine |
+| `look.json` | MakeupLook v0.1 à v0.13, validé par le parseur du domaine |
 | `paint.json` | `format: paint-f32-v1` ou `paint-f32-v2`, disposition, horloge, gestes, hash du masque, canaux, encodage et réserve si présente |
 | `paint.bin` | Champs Float32 sans perte, little endian |
 
@@ -50,11 +50,21 @@ Les anciennes versions gardent `paint-f32-v1`. Le lecteur refuse une réserve
 dans ce format historique ou un état v0.5 sans sa réserve v2. La version du
 checkpoint ne détermine pas celle du conteneur ZIP.
 
+Les gestes de coiffage v0.11/v0.12 conservent leur marqueur dans `look.json`.
+La géométrie des poils est reconstruite depuis ce journal et, pour la tenue
+individuelle v0.12, depuis les champs matière au temps sauvegardé. Aucun buffer
+de sommets n'est archivé. Voir `STRAND_GROOM_MODEL.md`. La v0.13 ajoute les contacts
+entre brins et les petits paquets de mascara ; leurs groupes et résultats de worker
+sont également reconstruits, sans nouveau buffer dans l'archive. Voir `FIBER_CONTACT_MODEL.md`.
+
 ## Forme du visage
 
 Le manifeste `makeup-project-v2` possède exactement `format`, `files` et
-`faceProfile`. Celui-ci contient `model: local-face-shape-v1` et les onze
-paramètres bornés de `FACE_SHAPE_MODEL.md`. Il reste séparé de `look.json`.
+`faceProfile`. Celui-ci contient `model: local-face-shape-v1` (onze paramètres),
+`local-face-shape-v2` (seize) ou `local-face-shape-v3` (vingt-six), avec l’ensemble
+exact des paramètres bornés de sa version décrit dans `FACE_SHAPE_MODEL.md`.
+Les modèles historiques sont lus sans migration implicite. Un préréglage conserve
+ses valeurs, sans identifiant de portrait. Le profil reste séparé de `look.json`.
 Les quatre entrées ZIP et leurs hashes restent identiques ; le manifeste est
 borné à 64 Kio. La validation du profil précède toute mutation du Studio.
 Les hashes détectent une corruption, sans authentifier les choix de forme.
@@ -105,6 +115,13 @@ Les futures évolutions de canaux, de disposition ou d’équations doivent port
 un nouveau nom de format ou de modèle.
 
 ## Stockage du navigateur
+
+Depuis le 4 novembre, les nouvelles trousses peuvent contenir les produits
+`skin-application-v1` de MakeupLook v0.14. Leurs régions et paramètres sont
+conservés dans le look ; aucune migration des produits enregistrés n'est faite.
+Le conteneur `.makeup` v2 et les buffers `paint-f32-v2` restent identiques.
+Voir `SKIN_APPLICATION_MODEL.md`. Les présentoirs et applicateurs 3D ne sont
+pas archivés ; les faux cils restent une préférence de rendu existante.
 
 Enregistrer écrit l’archive dans IndexedDB `makeup-lab-projects`, store `studies`,
 clé `current`. La promesse se termine après le commit de transaction. Une

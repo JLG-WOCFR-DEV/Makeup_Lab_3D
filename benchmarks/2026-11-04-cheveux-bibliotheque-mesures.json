@@ -1,0 +1,1851 @@
+{
+  "coverage": [
+    {
+      "style": "pixie",
+      "view": "underside",
+      "backend": "WebGPU",
+      "results": [
+        {
+          "variant": "v8",
+          "holes": 0.023507685502598696,
+          "mean": 0.045946159497073195,
+          "maskPixels": 452150,
+          "fibres": 4800
+        },
+        {
+          "variant": "v9",
+          "holes": 0.02210549596372885,
+          "mean": 0.03900236904086917,
+          "maskPixels": 452150,
+          "fibres": 4800
+        }
+      ],
+      "fieldsUnchanged": true,
+      "errors": [],
+      "checkedAt": "2026-11-03T23:29:11.542Z"
+    },
+    {
+      "style": "pixie",
+      "view": "under-left",
+      "backend": "WebGPU",
+      "results": [
+        {
+          "variant": "v8",
+          "holes": 0.03051515661434169,
+          "mean": 0.060142614344295,
+          "maskPixels": 415990,
+          "fibres": 4800
+        },
+        {
+          "variant": "v9",
+          "holes": 0.02888050193514267,
+          "mean": 0.05060531996909798,
+          "maskPixels": 415990,
+          "fibres": 4800
+        }
+      ],
+      "fieldsUnchanged": true,
+      "errors": [],
+      "checkedAt": "2026-11-03T23:29:12.578Z"
+    },
+    {
+      "style": "pixie",
+      "view": "under-right",
+      "backend": "WebGPU",
+      "results": [
+        {
+          "variant": "v8",
+          "holes": 0.03005465859825678,
+          "mean": 0.054827598187031076,
+          "maskPixels": 396278,
+          "fibres": 4800
+        },
+        {
+          "variant": "v9",
+          "holes": 0.02773810304886973,
+          "mean": 0.046888674636169116,
+          "maskPixels": 396278,
+          "fibres": 4800
+        }
+      ],
+      "fieldsUnchanged": true,
+      "errors": [],
+      "checkedAt": "2026-11-03T23:29:13.556Z"
+    },
+    {
+      "style": "bob",
+      "view": "underside",
+      "backend": "WebGPU",
+      "results": [
+        {
+          "variant": "v8",
+          "holes": 0.038672758033040926,
+          "mean": 0.08288497110820227,
+          "maskPixels": 485277,
+          "fibres": 4800
+        },
+        {
+          "variant": "v9",
+          "holes": 0.03537773271760252,
+          "mean": 0.0759028100791964,
+          "maskPixels": 485277,
+          "fibres": 4800
+        }
+      ],
+      "fieldsUnchanged": true,
+      "errors": [],
+      "checkedAt": "2026-11-03T23:29:14.556Z"
+    },
+    {
+      "style": "bob",
+      "view": "under-left",
+      "backend": "WebGPU",
+      "results": [
+        {
+          "variant": "v8",
+          "holes": 0.04337108399725509,
+          "mean": 0.08125142333137421,
+          "maskPixels": 410942,
+          "fibres": 4800
+        },
+        {
+          "variant": "v9",
+          "holes": 0.040124883803553786,
+          "mean": 0.0748064395555092,
+          "maskPixels": 410942,
+          "fibres": 4800
+        }
+      ],
+      "fieldsUnchanged": true,
+      "errors": [],
+      "checkedAt": "2026-11-03T23:29:15.509Z"
+    },
+    {
+      "style": "bob",
+      "view": "under-right",
+      "backend": "WebGPU",
+      "results": [
+        {
+          "variant": "v8",
+          "holes": 0.046563958979743386,
+          "mean": 0.08527234356810187,
+          "maskPixels": 445731,
+          "fibres": 4800
+        },
+        {
+          "variant": "v9",
+          "holes": 0.04444384617628121,
+          "mean": 0.0755133455024516,
+          "maskPixels": 445731,
+          "fibres": 4800
+        }
+      ],
+      "fieldsUnchanged": true,
+      "errors": [],
+      "checkedAt": "2026-11-03T23:29:16.493Z"
+    },
+    {
+      "style": "coils",
+      "view": "underside",
+      "backend": "WebGPU",
+      "results": [
+        {
+          "variant": "v8",
+          "holes": 0.03993581266196179,
+          "mean": 0.09249782643466642,
+          "maskPixels": 485454,
+          "fibres": 4800
+        },
+        {
+          "variant": "v9",
+          "holes": 0.03756071636035546,
+          "mean": 0.08381998477293467,
+          "maskPixels": 485454,
+          "fibres": 4800
+        }
+      ],
+      "fieldsUnchanged": true,
+      "errors": [],
+      "checkedAt": "2026-11-03T23:29:18.872Z"
+    },
+    {
+      "style": "coils",
+      "view": "under-left",
+      "backend": "WebGPU",
+      "results": [
+        {
+          "variant": "v8",
+          "holes": 0.041988130919841715,
+          "mean": 0.10312953780450647,
+          "maskPixels": 416713,
+          "fibres": 4800
+        },
+        {
+          "variant": "v9",
+          "holes": 0.038189353343908154,
+          "mean": 0.09086886301728261,
+          "maskPixels": 416713,
+          "fibres": 4800
+        }
+      ],
+      "fieldsUnchanged": true,
+      "errors": [],
+      "checkedAt": "2026-11-03T23:29:19.741Z"
+    },
+    {
+      "style": "coils",
+      "view": "under-right",
+      "backend": "WebGPU",
+      "results": [
+        {
+          "variant": "v8",
+          "holes": 0.035039774879593054,
+          "mean": 0.09612951004625525,
+          "maskPixels": 406538,
+          "fibres": 4800
+        },
+        {
+          "variant": "v9",
+          "holes": 0.03256276166065657,
+          "mean": 0.08318774444976058,
+          "maskPixels": 406538,
+          "fibres": 4800
+        }
+      ],
+      "fieldsUnchanged": true,
+      "errors": [],
+      "checkedAt": "2026-11-03T23:29:20.625Z"
+    },
+    {
+      "style": "cornrows",
+      "view": "underside",
+      "backend": "WebGPU",
+      "results": [
+        {
+          "variant": "v8",
+          "holes": 0.07602947550931946,
+          "mean": 0.36517032183047304,
+          "maskPixels": 334515,
+          "fibres": 4800
+        },
+        {
+          "variant": "v9",
+          "holes": 0.06678026396424674,
+          "mean": 0.31007043516138083,
+          "maskPixels": 334515,
+          "fibres": 4800
+        }
+      ],
+      "fieldsUnchanged": true,
+      "errors": [],
+      "checkedAt": "2026-11-03T23:29:22.693Z"
+    },
+    {
+      "style": "cornrows",
+      "view": "under-left",
+      "backend": "WebGPU",
+      "results": [
+        {
+          "variant": "v8",
+          "holes": 0.10917658746157742,
+          "mean": 0.4208811422575146,
+          "maskPixels": 310039,
+          "fibres": 4800
+        },
+        {
+          "variant": "v9",
+          "holes": 0.09781027548147168,
+          "mean": 0.374432468333035,
+          "maskPixels": 310039,
+          "fibres": 4800
+        }
+      ],
+      "fieldsUnchanged": true,
+      "errors": [],
+      "checkedAt": "2026-11-03T23:29:23.571Z"
+    },
+    {
+      "style": "cornrows",
+      "view": "under-right",
+      "backend": "WebGPU",
+      "results": [
+        {
+          "variant": "v8",
+          "holes": 0.11103010839020473,
+          "mean": 0.4377757203932029,
+          "maskPixels": 311375,
+          "fibres": 4800
+        },
+        {
+          "variant": "v9",
+          "holes": 0.09904134885588117,
+          "mean": 0.3906951331838346,
+          "maskPixels": 311375,
+          "fibres": 4800
+        }
+      ],
+      "fieldsUnchanged": true,
+      "errors": [],
+      "checkedAt": "2026-11-03T23:29:24.422Z"
+    },
+    {
+      "style": "bob-bangs",
+      "view": "underside",
+      "backend": "WebGPU",
+      "results": [
+        {
+          "variant": "v8",
+          "holes": 0.03598184075778976,
+          "mean": 0.06157125337230096,
+          "maskPixels": 409929,
+          "fibres": 4800
+        },
+        {
+          "variant": "v9",
+          "holes": 0.03528171951728226,
+          "mean": 0.059280440720795136,
+          "maskPixels": 409929,
+          "fibres": 4800
+        }
+      ],
+      "fieldsUnchanged": true,
+      "errors": [],
+      "checkedAt": "2026-11-03T23:29:26.530Z"
+    },
+    {
+      "style": "bob-bangs",
+      "view": "under-left",
+      "backend": "WebGPU",
+      "results": [
+        {
+          "variant": "v8",
+          "holes": 0.02500580713818828,
+          "mean": 0.049378158216288985,
+          "maskPixels": 370234,
+          "fibres": 4800
+        },
+        {
+          "variant": "v9",
+          "holes": 0.024133385912693053,
+          "mean": 0.0469961948703304,
+          "maskPixels": 370234,
+          "fibres": 4800
+        }
+      ],
+      "fieldsUnchanged": true,
+      "errors": [],
+      "checkedAt": "2026-11-03T23:29:27.414Z"
+    },
+    {
+      "style": "bob-bangs",
+      "view": "under-right",
+      "backend": "WebGPU",
+      "results": [
+        {
+          "variant": "v8",
+          "holes": 0.018511234573971188,
+          "mean": 0.03269343729366479,
+          "maskPixels": 366102,
+          "fibres": 4800
+        },
+        {
+          "variant": "v9",
+          "holes": 0.018167068194109837,
+          "mean": 0.03062714694549391,
+          "maskPixels": 366102,
+          "fibres": 4800
+        }
+      ],
+      "fieldsUnchanged": true,
+      "errors": [],
+      "checkedAt": "2026-11-03T23:29:28.283Z"
+    },
+    {
+      "style": "bob-curly",
+      "view": "underside",
+      "backend": "WebGPU",
+      "results": [
+        {
+          "variant": "v8",
+          "holes": 0.02776707042215198,
+          "mean": 0.06098171722660749,
+          "maskPixels": 441026,
+          "fibres": 4762
+        },
+        {
+          "variant": "v9",
+          "holes": 0.02624335073215638,
+          "mean": 0.055791208327826566,
+          "maskPixels": 441026,
+          "fibres": 4762
+        }
+      ],
+      "fieldsUnchanged": true,
+      "errors": [],
+      "checkedAt": "2026-11-03T23:29:30.699Z"
+    },
+    {
+      "style": "bob-curly",
+      "view": "under-left",
+      "backend": "WebGPU",
+      "results": [
+        {
+          "variant": "v8",
+          "holes": 0.038135071358546525,
+          "mean": 0.0785248384062142,
+          "maskPixels": 405978,
+          "fibres": 4762
+        },
+        {
+          "variant": "v9",
+          "holes": 0.036881308839395235,
+          "mean": 0.07245256978850535,
+          "maskPixels": 405978,
+          "fibres": 4762
+        }
+      ],
+      "fieldsUnchanged": true,
+      "errors": [],
+      "checkedAt": "2026-11-03T23:29:31.669Z"
+    },
+    {
+      "style": "bob-curly",
+      "view": "under-right",
+      "backend": "WebGPU",
+      "results": [
+        {
+          "variant": "v8",
+          "holes": 0.04214511669614168,
+          "mean": 0.07094581975555976,
+          "maskPixels": 401470,
+          "fibres": 4762
+        },
+        {
+          "variant": "v9",
+          "holes": 0.0394799113258774,
+          "mean": 0.0658273583171137,
+          "maskPixels": 401470,
+          "fibres": 4762
+        }
+      ],
+      "fieldsUnchanged": true,
+      "errors": [],
+      "checkedAt": "2026-11-03T23:29:32.617Z"
+    },
+    {
+      "style": "waves",
+      "view": "underside",
+      "backend": "WebGPU",
+      "results": [
+        {
+          "variant": "v8",
+          "holes": 0.022768432338922576,
+          "mean": 0.17045779762522545,
+          "maskPixels": 443948,
+          "fibres": 4800
+        },
+        {
+          "variant": "v9",
+          "holes": 0.021579103859010514,
+          "mean": 0.14232176905917396,
+          "maskPixels": 443948,
+          "fibres": 4800
+        }
+      ],
+      "fieldsUnchanged": true,
+      "errors": [],
+      "checkedAt": "2026-11-03T23:29:34.916Z"
+    },
+    {
+      "style": "waves",
+      "view": "under-left",
+      "backend": "WebGPU",
+      "results": [
+        {
+          "variant": "v8",
+          "holes": 0.01506696572937929,
+          "mean": 0.21391774547315173,
+          "maskPixels": 386541,
+          "fibres": 4800
+        },
+        {
+          "variant": "v9",
+          "holes": 0.013217226633138528,
+          "mean": 0.17708454131542695,
+          "maskPixels": 386541,
+          "fibres": 4800
+        }
+      ],
+      "fieldsUnchanged": true,
+      "errors": [],
+      "checkedAt": "2026-11-03T23:29:35.838Z"
+    },
+    {
+      "style": "waves",
+      "view": "under-right",
+      "backend": "WebGPU",
+      "results": [
+        {
+          "variant": "v8",
+          "holes": 0.03776752531077791,
+          "mean": 0.21184621512162538,
+          "maskPixels": 390150,
+          "fibres": 4800
+        },
+        {
+          "variant": "v9",
+          "holes": 0.03607586825579905,
+          "mean": 0.18055301636818252,
+          "maskPixels": 390150,
+          "fibres": 4800
+        }
+      ],
+      "fieldsUnchanged": true,
+      "errors": [],
+      "checkedAt": "2026-11-03T23:29:36.777Z"
+    },
+    {
+      "style": "side-fringe",
+      "view": "underside",
+      "backend": "WebGPU",
+      "results": [
+        {
+          "variant": "v8",
+          "holes": 0.050168399364502785,
+          "mean": 0.07948709705643162,
+          "maskPixels": 540679,
+          "fibres": 4800
+        },
+        {
+          "variant": "v9",
+          "holes": 0.04914746087789613,
+          "mean": 0.07318936042913914,
+          "maskPixels": 540679,
+          "fibres": 4800
+        }
+      ],
+      "fieldsUnchanged": true,
+      "errors": [],
+      "checkedAt": "2026-11-03T23:29:38.857Z"
+    },
+    {
+      "style": "side-fringe",
+      "view": "under-left",
+      "backend": "WebGPU",
+      "results": [
+        {
+          "variant": "v8",
+          "holes": 0.04851564875146874,
+          "mean": 0.09288143406590654,
+          "maskPixels": 486812,
+          "fibres": 4800
+        },
+        {
+          "variant": "v9",
+          "holes": 0.04628480809840349,
+          "mean": 0.08085408451149384,
+          "maskPixels": 486812,
+          "fibres": 4800
+        }
+      ],
+      "fieldsUnchanged": true,
+      "errors": [],
+      "checkedAt": "2026-11-03T23:29:39.889Z"
+    },
+    {
+      "style": "side-fringe",
+      "view": "under-right",
+      "backend": "WebGPU",
+      "results": [
+        {
+          "variant": "v8",
+          "holes": 0.0653493828837462,
+          "mean": 0.09608512344064388,
+          "maskPixels": 537419,
+          "fibres": 4800
+        },
+        {
+          "variant": "v9",
+          "holes": 0.06428503644270113,
+          "mean": 0.08969686749048407,
+          "maskPixels": 537419,
+          "fibres": 4800
+        }
+      ],
+      "fieldsUnchanged": true,
+      "errors": [],
+      "checkedAt": "2026-11-03T23:29:40.969Z"
+    },
+    {
+      "style": "long-straight",
+      "view": "underside",
+      "backend": "WebGPU",
+      "results": [
+        {
+          "variant": "v8",
+          "holes": 0.033345371934525546,
+          "mean": 0.07771184074822247,
+          "maskPixels": 429175,
+          "fibres": 4108
+        },
+        {
+          "variant": "v9",
+          "holes": 0.031653754296033086,
+          "mean": 0.07126422957103085,
+          "maskPixels": 429175,
+          "fibres": 4108
+        }
+      ],
+      "fieldsUnchanged": true,
+      "errors": [],
+      "checkedAt": "2026-11-03T23:29:44.214Z"
+    },
+    {
+      "style": "long-straight",
+      "view": "under-left",
+      "backend": "WebGPU",
+      "results": [
+        {
+          "variant": "v8",
+          "holes": 0.04107195465119823,
+          "mean": 0.08296757152468624,
+          "maskPixels": 393748,
+          "fibres": 4108
+        },
+        {
+          "variant": "v9",
+          "holes": 0.03931194571147028,
+          "mean": 0.07584079620907473,
+          "maskPixels": 393748,
+          "fibres": 4108
+        }
+      ],
+      "fieldsUnchanged": true,
+      "errors": [],
+      "checkedAt": "2026-11-03T23:29:45.212Z"
+    },
+    {
+      "style": "long-straight",
+      "view": "under-right",
+      "backend": "WebGPU",
+      "results": [
+        {
+          "variant": "v8",
+          "holes": 0.04832687675866961,
+          "mean": 0.08810943966558472,
+          "maskPixels": 384879,
+          "fibres": 4108
+        },
+        {
+          "variant": "v9",
+          "holes": 0.04681471319557575,
+          "mean": 0.08201580711270559,
+          "maskPixels": 384879,
+          "fibres": 4108
+        }
+      ],
+      "fieldsUnchanged": true,
+      "errors": [],
+      "checkedAt": "2026-11-03T23:29:46.125Z"
+    },
+    {
+      "style": "long-side-waves",
+      "view": "underside",
+      "backend": "WebGPU",
+      "results": [
+        {
+          "variant": "v8",
+          "holes": 0.042741850754145785,
+          "mean": 0.08430011743074786,
+          "maskPixels": 409271,
+          "fibres": 1750
+        },
+        {
+          "variant": "v9",
+          "holes": 0.0405257152351376,
+          "mean": 0.07647515274883518,
+          "maskPixels": 409271,
+          "fibres": 1750
+        }
+      ],
+      "fieldsUnchanged": true,
+      "errors": [],
+      "checkedAt": "2026-11-03T23:29:48.032Z"
+    },
+    {
+      "style": "long-side-waves",
+      "view": "under-left",
+      "backend": "WebGPU",
+      "results": [
+        {
+          "variant": "v8",
+          "holes": 0.03268451755111626,
+          "mean": 0.06567452427169232,
+          "maskPixels": 374734,
+          "fibres": 1750
+        },
+        {
+          "variant": "v9",
+          "holes": 0.03121947834997625,
+          "mean": 0.05845306990318371,
+          "maskPixels": 374734,
+          "fibres": 1750
+        }
+      ],
+      "fieldsUnchanged": true,
+      "errors": [],
+      "checkedAt": "2026-11-03T23:29:49.012Z"
+    },
+    {
+      "style": "long-side-waves",
+      "view": "under-right",
+      "backend": "WebGPU",
+      "results": [
+        {
+          "variant": "v8",
+          "holes": 0.05472115923213435,
+          "mean": 0.08453955806369869,
+          "maskPixels": 382046,
+          "fibres": 1750
+        },
+        {
+          "variant": "v9",
+          "holes": 0.05271093009742282,
+          "mean": 0.07699964569451719,
+          "maskPixels": 382046,
+          "fibres": 1750
+        }
+      ],
+      "fieldsUnchanged": true,
+      "errors": [],
+      "checkedAt": "2026-11-03T23:29:50.026Z"
+    },
+    {
+      "style": "long-bangs",
+      "view": "underside",
+      "backend": "WebGPU",
+      "results": [
+        {
+          "variant": "v8",
+          "holes": 0.023465587854789253,
+          "mean": 0.12364501844884447,
+          "maskPixels": 419721,
+          "fibres": 3595
+        },
+        {
+          "variant": "v9",
+          "holes": 0.022569754670364362,
+          "mean": 0.1172625826792541,
+          "maskPixels": 419721,
+          "fibres": 3595
+        }
+      ],
+      "fieldsUnchanged": true,
+      "errors": [],
+      "checkedAt": "2026-11-03T23:29:54.286Z"
+    },
+    {
+      "style": "long-bangs",
+      "view": "under-left",
+      "backend": "WebGPU",
+      "results": [
+        {
+          "variant": "v8",
+          "holes": 0.019870691304181492,
+          "mean": 0.11083974561575119,
+          "maskPixels": 392085,
+          "fibres": 3595
+        },
+        {
+          "variant": "v9",
+          "holes": 0.018554650139638088,
+          "mean": 0.10137055872751485,
+          "maskPixels": 392085,
+          "fibres": 3595
+        }
+      ],
+      "fieldsUnchanged": true,
+      "errors": [],
+      "checkedAt": "2026-11-03T23:29:55.365Z"
+    },
+    {
+      "style": "long-bangs",
+      "view": "under-right",
+      "backend": "WebGPU",
+      "results": [
+        {
+          "variant": "v8",
+          "holes": 0.022161387378778683,
+          "mean": 0.11903093566451138,
+          "maskPixels": 387205,
+          "fibres": 3595
+        },
+        {
+          "variant": "v9",
+          "holes": 0.021159334202812463,
+          "mean": 0.10901926622654795,
+          "maskPixels": 387205,
+          "fibres": 3595
+        }
+      ],
+      "fieldsUnchanged": true,
+      "errors": [],
+      "checkedAt": "2026-11-03T23:29:56.436Z"
+    },
+    {
+      "style": "long-messy",
+      "view": "underside",
+      "backend": "WebGPU",
+      "results": [
+        {
+          "variant": "v8",
+          "holes": 0.028843664665258166,
+          "mean": 0.2051583673853048,
+          "maskPixels": 478996,
+          "fibres": 4799
+        },
+        {
+          "variant": "v9",
+          "holes": 0.025699588305539086,
+          "mean": 0.15022085095057316,
+          "maskPixels": 478996,
+          "fibres": 4799
+        }
+      ],
+      "fieldsUnchanged": true,
+      "errors": [],
+      "checkedAt": "2026-11-03T23:29:59.695Z"
+    },
+    {
+      "style": "long-messy",
+      "view": "under-left",
+      "backend": "WebGPU",
+      "results": [
+        {
+          "variant": "v8",
+          "holes": 0.0327134028169148,
+          "mean": 0.21986560539967867,
+          "maskPixels": 420531,
+          "fibres": 4799
+        },
+        {
+          "variant": "v9",
+          "holes": 0.02952933315260944,
+          "mean": 0.16414670008528168,
+          "maskPixels": 420531,
+          "fibres": 4799
+        }
+      ],
+      "fieldsUnchanged": true,
+      "errors": [],
+      "checkedAt": "2026-11-03T23:30:00.889Z"
+    },
+    {
+      "style": "long-messy",
+      "view": "under-right",
+      "backend": "WebGPU",
+      "results": [
+        {
+          "variant": "v8",
+          "holes": 0.03824459970997571,
+          "mean": 0.25569332091485647,
+          "maskPixels": 424792,
+          "fibres": 4799
+        },
+        {
+          "variant": "v9",
+          "holes": 0.03444273903463342,
+          "mean": 0.19624476795400905,
+          "maskPixels": 424792,
+          "fibres": 4799
+        }
+      ],
+      "fieldsUnchanged": true,
+      "errors": [],
+      "checkedAt": "2026-11-03T23:30:01.948Z"
+    },
+    {
+      "style": "long-afro",
+      "view": "underside",
+      "backend": "WebGPU",
+      "results": [
+        {
+          "variant": "v8",
+          "holes": 0.003840588511768651,
+          "mean": 0.015656593058582247,
+          "maskPixels": 757436,
+          "fibres": 4800
+        },
+        {
+          "variant": "v9",
+          "holes": 0.0029428228919671103,
+          "mean": 0.011633022076512697,
+          "maskPixels": 757436,
+          "fibres": 4800
+        }
+      ],
+      "fieldsUnchanged": true,
+      "errors": [],
+      "checkedAt": "2026-11-03T23:30:04.570Z"
+    },
+    {
+      "style": "long-afro",
+      "view": "under-left",
+      "backend": "WebGPU",
+      "results": [
+        {
+          "variant": "v8",
+          "holes": 0.01965158307866528,
+          "mean": 0.035238516636296284,
+          "maskPixels": 644630,
+          "fibres": 4800
+        },
+        {
+          "variant": "v9",
+          "holes": 0.018601368226734714,
+          "mean": 0.03068959175848433,
+          "maskPixels": 644630,
+          "fibres": 4800
+        }
+      ],
+      "fieldsUnchanged": true,
+      "errors": [],
+      "checkedAt": "2026-11-03T23:30:05.546Z"
+    },
+    {
+      "style": "long-afro",
+      "view": "under-right",
+      "backend": "WebGPU",
+      "results": [
+        {
+          "variant": "v8",
+          "holes": 0.022267160585629497,
+          "mean": 0.03805359299317784,
+          "maskPixels": 661647,
+          "fibres": 4800
+        },
+        {
+          "variant": "v9",
+          "holes": 0.020965862461403136,
+          "mean": 0.033361517119922045,
+          "maskPixels": 661647,
+          "fibres": 4800
+        }
+      ],
+      "fieldsUnchanged": true,
+      "errors": [],
+      "checkedAt": "2026-11-03T23:30:06.526Z"
+    },
+    {
+      "style": "bun",
+      "view": "underside",
+      "backend": "WebGPU",
+      "results": [
+        {
+          "variant": "v8",
+          "holes": 0.022166075168242674,
+          "mean": 0.10122599245314222,
+          "maskPixels": 545789,
+          "fibres": 4799
+        },
+        {
+          "variant": "v9",
+          "holes": 0.019205223996819284,
+          "mean": 0.08776700439210275,
+          "maskPixels": 545789,
+          "fibres": 4799
+        }
+      ],
+      "fieldsUnchanged": true,
+      "errors": [],
+      "checkedAt": "2026-11-03T23:30:08.865Z"
+    },
+    {
+      "style": "bun",
+      "view": "under-left",
+      "backend": "WebGPU",
+      "results": [
+        {
+          "variant": "v8",
+          "holes": 0.038569092889700424,
+          "mean": 0.1299214381478978,
+          "maskPixels": 513157,
+          "fibres": 4799
+        },
+        {
+          "variant": "v9",
+          "holes": 0.0360318576965724,
+          "mean": 0.11178787445254598,
+          "maskPixels": 513157,
+          "fibres": 4799
+        }
+      ],
+      "fieldsUnchanged": true,
+      "errors": [],
+      "checkedAt": "2026-11-03T23:30:10.021Z"
+    },
+    {
+      "style": "bun",
+      "view": "under-right",
+      "backend": "WebGPU",
+      "results": [
+        {
+          "variant": "v8",
+          "holes": 0.026855618247823995,
+          "mean": 0.11107127157773165,
+          "maskPixels": 502986,
+          "fibres": 4799
+        },
+        {
+          "variant": "v9",
+          "holes": 0.023127880298855236,
+          "mean": 0.0954084365843445,
+          "maskPixels": 502986,
+          "fibres": 4799
+        }
+      ],
+      "fieldsUnchanged": true,
+      "errors": [],
+      "checkedAt": "2026-11-03T23:30:11.034Z"
+    },
+    {
+      "style": "ponytail",
+      "view": "underside",
+      "backend": "WebGPU",
+      "results": [
+        {
+          "variant": "v8",
+          "holes": 0.03906554489094906,
+          "mean": 0.07910880788751694,
+          "maskPixels": 384866,
+          "fibres": 4800
+        },
+        {
+          "variant": "v9",
+          "holes": 0.038402976620434126,
+          "mean": 0.07176177695560733,
+          "maskPixels": 384866,
+          "fibres": 4800
+        }
+      ],
+      "fieldsUnchanged": true,
+      "errors": [],
+      "checkedAt": "2026-11-03T23:30:13.433Z"
+    },
+    {
+      "style": "ponytail",
+      "view": "under-left",
+      "backend": "WebGPU",
+      "results": [
+        {
+          "variant": "v8",
+          "holes": 0.028323467612570888,
+          "mean": 0.05742791416177311,
+          "maskPixels": 354088,
+          "fibres": 4800
+        },
+        {
+          "variant": "v9",
+          "holes": 0.026905740945753598,
+          "mean": 0.05148293539052368,
+          "maskPixels": 354088,
+          "fibres": 4800
+        }
+      ],
+      "fieldsUnchanged": true,
+      "errors": [],
+      "checkedAt": "2026-11-03T23:30:14.320Z"
+    },
+    {
+      "style": "ponytail",
+      "view": "under-right",
+      "backend": "WebGPU",
+      "results": [
+        {
+          "variant": "v8",
+          "holes": 0.03748520127731705,
+          "mean": 0.09831972520670983,
+          "maskPixels": 340401,
+          "fibres": 4800
+        },
+        {
+          "variant": "v9",
+          "holes": 0.03571669883460977,
+          "mean": 0.08605792380018859,
+          "maskPixels": 340401,
+          "fibres": 4800
+        }
+      ],
+      "fieldsUnchanged": true,
+      "errors": [],
+      "checkedAt": "2026-11-03T23:30:15.222Z"
+    },
+    {
+      "style": "updo-braids",
+      "view": "underside",
+      "backend": "WebGPU",
+      "results": [
+        {
+          "variant": "v8",
+          "holes": 0.058180141956939886,
+          "mean": 0.09402774369205964,
+          "maskPixels": 414351,
+          "fibres": 4799
+        },
+        {
+          "variant": "v9",
+          "holes": 0.056418350625435924,
+          "mean": 0.08782573349146193,
+          "maskPixels": 414351,
+          "fibres": 4799
+        }
+      ],
+      "fieldsUnchanged": true,
+      "errors": [],
+      "checkedAt": "2026-11-03T23:30:18.439Z"
+    },
+    {
+      "style": "updo-braids",
+      "view": "under-left",
+      "backend": "WebGPU",
+      "results": [
+        {
+          "variant": "v8",
+          "holes": 0.047650327277223514,
+          "mean": 0.089298201908589,
+          "maskPixels": 388203,
+          "fibres": 4799
+        },
+        {
+          "variant": "v9",
+          "holes": 0.04544787134566194,
+          "mean": 0.08049605265449666,
+          "maskPixels": 388203,
+          "fibres": 4799
+        }
+      ],
+      "fieldsUnchanged": true,
+      "errors": [],
+      "checkedAt": "2026-11-03T23:30:19.670Z"
+    },
+    {
+      "style": "updo-braids",
+      "view": "under-right",
+      "backend": "WebGPU",
+      "results": [
+        {
+          "variant": "v8",
+          "holes": 0.034904087066480606,
+          "mean": 0.07522395809328158,
+          "maskPixels": 381961,
+          "fibres": 4799
+        },
+        {
+          "variant": "v9",
+          "holes": 0.03326517628763146,
+          "mean": 0.06422372573699717,
+          "maskPixels": 381961,
+          "fibres": 4799
+        }
+      ],
+      "fieldsUnchanged": true,
+      "errors": [],
+      "checkedAt": "2026-11-03T23:30:20.576Z"
+    }
+  ],
+  "motion": [
+    {
+      "hairAnimated": true,
+      "initialModel": "hair-shading-v6",
+      "movement": "orbit",
+      "view": "lengths",
+      "sequenceFrames": 40,
+      "backend": "WebGPU",
+      "adapter": "apple · metal-3",
+      "style": "long-afro",
+      "results": [
+        {
+          "variant": "v8",
+          "jitterRms": 6.8172753059449205,
+          "mean": 106.67162608644973,
+          "medianMs": 22.899999976158142,
+          "p95Ms": 26.30000001192093,
+          "draws": [
+            25,
+            25,
+            25,
+            25,
+            25,
+            25,
+            25,
+            25,
+            25,
+            25,
+            25,
+            25,
+            25,
+            25,
+            25,
+            25,
+            25,
+            25,
+            25,
+            25,
+            25,
+            25,
+            25,
+            25,
+            25,
+            25,
+            25,
+            25,
+            25,
+            25
+          ],
+          "fibres": 4800,
+          "pauseChanges": 0,
+          "viewResetChanges": 0,
+          "faceTemporalChanges": null,
+          "shadowReferenceMae": null
+        },
+        {
+          "variant": "v9",
+          "jitterRms": 6.570736463536056,
+          "mean": 106.45184380225737,
+          "medianMs": 15.699999988079071,
+          "p95Ms": 31.299999952316284,
+          "draws": [
+            25,
+            25,
+            25,
+            25,
+            25,
+            25,
+            25,
+            25,
+            25,
+            25,
+            25,
+            25,
+            25,
+            25,
+            25,
+            25,
+            25,
+            25,
+            25,
+            25,
+            25,
+            25,
+            25,
+            25,
+            25,
+            25,
+            25,
+            25,
+            25,
+            25
+          ],
+          "fibres": 4800,
+          "pauseChanges": 0,
+          "viewResetChanges": 0,
+          "faceTemporalChanges": null,
+          "shadowReferenceMae": null
+        }
+      ],
+      "fieldsUnchanged": true,
+      "errors": [],
+      "checkedAt": "2026-11-03T23:34:21.317Z"
+    },
+    {
+      "hairAnimated": true,
+      "initialModel": "hair-shading-v6",
+      "movement": "orbit",
+      "view": "lengths",
+      "sequenceFrames": 40,
+      "backend": "WebGPU",
+      "adapter": "apple · metal-3",
+      "style": "long-bangs",
+      "results": [
+        {
+          "variant": "v8",
+          "jitterRms": 7.404830551009745,
+          "mean": 81.84319369014783,
+          "medianMs": null,
+          "p95Ms": null,
+          "draws": [],
+          "fibres": 3595,
+          "pauseChanges": 0,
+          "viewResetChanges": 0,
+          "faceTemporalChanges": null,
+          "shadowReferenceMae": null
+        },
+        {
+          "variant": "v9",
+          "jitterRms": 6.7570543240663214,
+          "mean": 81.67336324779625,
+          "medianMs": null,
+          "p95Ms": null,
+          "draws": [],
+          "fibres": 3595,
+          "pauseChanges": 0,
+          "viewResetChanges": 0,
+          "faceTemporalChanges": null,
+          "shadowReferenceMae": null
+        }
+      ],
+      "fieldsUnchanged": true,
+      "errors": [],
+      "checkedAt": "2026-11-03T23:31:30.791Z"
+    },
+    {
+      "hairAnimated": true,
+      "initialModel": "hair-shading-v6",
+      "movement": "orbit",
+      "view": "lengths",
+      "sequenceFrames": 40,
+      "backend": "WebGPU",
+      "adapter": "apple · metal-3",
+      "style": "long-messy",
+      "results": [
+        {
+          "variant": "v8",
+          "jitterRms": 22.624428360974044,
+          "mean": 98.0051369473731,
+          "medianMs": null,
+          "p95Ms": null,
+          "draws": [],
+          "fibres": 4799,
+          "pauseChanges": 0,
+          "viewResetChanges": 0,
+          "faceTemporalChanges": null,
+          "shadowReferenceMae": null
+        },
+        {
+          "variant": "v9",
+          "jitterRms": 18.12775481244954,
+          "mean": 95.77836192436406,
+          "medianMs": null,
+          "p95Ms": null,
+          "draws": [],
+          "fibres": 4799,
+          "pauseChanges": 0,
+          "viewResetChanges": 0,
+          "faceTemporalChanges": null,
+          "shadowReferenceMae": null
+        }
+      ],
+      "fieldsUnchanged": true,
+      "errors": [],
+      "checkedAt": "2026-11-03T23:31:53.226Z"
+    },
+    {
+      "hairAnimated": true,
+      "initialModel": "hair-shading-v6",
+      "movement": "orbit",
+      "view": "lengths",
+      "sequenceFrames": 40,
+      "backend": "WebGPU",
+      "adapter": "apple · metal-3",
+      "style": "long-side-waves",
+      "results": [
+        {
+          "variant": "v8",
+          "jitterRms": 4.595391759457765,
+          "mean": 80.69567268756666,
+          "medianMs": null,
+          "p95Ms": null,
+          "draws": [],
+          "fibres": 1750,
+          "pauseChanges": 0,
+          "viewResetChanges": 0,
+          "faceTemporalChanges": null,
+          "shadowReferenceMae": null
+        },
+        {
+          "variant": "v9",
+          "jitterRms": 4.000988818624113,
+          "mean": 80.52787307040275,
+          "medianMs": null,
+          "p95Ms": null,
+          "draws": [],
+          "fibres": 1750,
+          "pauseChanges": 0,
+          "viewResetChanges": 0,
+          "faceTemporalChanges": null,
+          "shadowReferenceMae": null
+        }
+      ],
+      "fieldsUnchanged": true,
+      "errors": [],
+      "checkedAt": "2026-11-03T23:31:07.424Z"
+    },
+    {
+      "hairAnimated": true,
+      "initialModel": "hair-shading-v6",
+      "movement": "orbit",
+      "view": "lengths",
+      "sequenceFrames": 40,
+      "backend": "WebGPU",
+      "adapter": "apple · metal-3",
+      "style": "long-straight",
+      "results": [
+        {
+          "variant": "v8",
+          "jitterRms": 9.372043929569113,
+          "mean": 76.54736964775707,
+          "medianMs": null,
+          "p95Ms": null,
+          "draws": [],
+          "fibres": 4108,
+          "pauseChanges": 0,
+          "viewResetChanges": 0,
+          "faceTemporalChanges": 0,
+          "shadowReferenceMae": 0
+        },
+        {
+          "variant": "v9",
+          "jitterRms": 7.9371574826900755,
+          "mean": 76.23504683581118,
+          "medianMs": null,
+          "p95Ms": null,
+          "draws": [],
+          "fibres": 4108,
+          "pauseChanges": 0,
+          "viewResetChanges": 0,
+          "faceTemporalChanges": 0,
+          "shadowReferenceMae": 0
+        }
+      ],
+      "fieldsUnchanged": true,
+      "errors": [],
+      "checkedAt": "2026-11-03T23:30:47.216Z"
+    },
+    {
+      "hairAnimated": true,
+      "initialModel": "hair-shading-v6",
+      "movement": "zoom",
+      "view": "lengths",
+      "sequenceFrames": 40,
+      "backend": "WebGPU",
+      "adapter": "apple · metal-3",
+      "style": "long-afro",
+      "results": [
+        {
+          "variant": "v8",
+          "jitterRms": 7.069157249540631,
+          "mean": 106.19588403398475,
+          "medianMs": null,
+          "p95Ms": null,
+          "draws": [],
+          "fibres": 4800,
+          "pauseChanges": 0,
+          "viewResetChanges": 0,
+          "faceTemporalChanges": null,
+          "shadowReferenceMae": null
+        },
+        {
+          "variant": "v9",
+          "jitterRms": 6.8805387055124,
+          "mean": 105.96547929663231,
+          "medianMs": null,
+          "p95Ms": null,
+          "draws": [],
+          "fibres": 4800,
+          "pauseChanges": 0,
+          "viewResetChanges": 0,
+          "faceTemporalChanges": null,
+          "shadowReferenceMae": null
+        }
+      ],
+      "fieldsUnchanged": true,
+      "errors": [],
+      "checkedAt": "2026-11-03T23:33:36.125Z"
+    },
+    {
+      "hairAnimated": true,
+      "initialModel": "hair-shading-v6",
+      "movement": "zoom",
+      "view": "lengths",
+      "sequenceFrames": 40,
+      "backend": "WebGPU",
+      "adapter": "apple · metal-3",
+      "style": "long-bangs",
+      "results": [
+        {
+          "variant": "v8",
+          "jitterRms": 7.50284240589828,
+          "mean": 80.26775515118305,
+          "medianMs": null,
+          "p95Ms": null,
+          "draws": [],
+          "fibres": 3595,
+          "pauseChanges": 0,
+          "viewResetChanges": 0,
+          "faceTemporalChanges": null,
+          "shadowReferenceMae": null
+        },
+        {
+          "variant": "v9",
+          "jitterRms": 7.040116686837336,
+          "mean": 80.20258483763145,
+          "medianMs": null,
+          "p95Ms": null,
+          "draws": [],
+          "fibres": 3595,
+          "pauseChanges": 0,
+          "viewResetChanges": 0,
+          "faceTemporalChanges": null,
+          "shadowReferenceMae": null
+        }
+      ],
+      "fieldsUnchanged": true,
+      "errors": [],
+      "checkedAt": "2026-11-03T23:31:41.024Z"
+    },
+    {
+      "hairAnimated": true,
+      "initialModel": "hair-shading-v6",
+      "movement": "zoom",
+      "view": "lengths",
+      "sequenceFrames": 40,
+      "backend": "WebGPU",
+      "adapter": "apple · metal-3",
+      "style": "long-messy",
+      "results": [
+        {
+          "variant": "v8",
+          "jitterRms": 18.13962591955233,
+          "mean": 95.1556572503397,
+          "medianMs": null,
+          "p95Ms": null,
+          "draws": [],
+          "fibres": 4799,
+          "pauseChanges": 0,
+          "viewResetChanges": 0,
+          "faceTemporalChanges": null,
+          "shadowReferenceMae": null
+        },
+        {
+          "variant": "v9",
+          "jitterRms": 14.58722529903011,
+          "mean": 93.40720014030282,
+          "medianMs": null,
+          "p95Ms": null,
+          "draws": [],
+          "fibres": 4799,
+          "pauseChanges": 0,
+          "viewResetChanges": 0,
+          "faceTemporalChanges": null,
+          "shadowReferenceMae": null
+        }
+      ],
+      "fieldsUnchanged": true,
+      "errors": [],
+      "checkedAt": "2026-11-03T23:33:03.913Z"
+    },
+    {
+      "hairAnimated": true,
+      "initialModel": "hair-shading-v6",
+      "movement": "zoom",
+      "view": "lengths",
+      "sequenceFrames": 40,
+      "backend": "WebGPU",
+      "adapter": "apple · metal-3",
+      "style": "long-side-waves",
+      "results": [
+        {
+          "variant": "v8",
+          "jitterRms": 7.212762282908015,
+          "mean": 79.33592573593177,
+          "medianMs": null,
+          "p95Ms": null,
+          "draws": [],
+          "fibres": 1750,
+          "pauseChanges": 0,
+          "viewResetChanges": 0,
+          "faceTemporalChanges": null,
+          "shadowReferenceMae": null
+        },
+        {
+          "variant": "v9",
+          "jitterRms": 6.807297883006772,
+          "mean": 79.32054860832952,
+          "medianMs": null,
+          "p95Ms": null,
+          "draws": [],
+          "fibres": 1750,
+          "pauseChanges": 0,
+          "viewResetChanges": 0,
+          "faceTemporalChanges": null,
+          "shadowReferenceMae": null
+        }
+      ],
+      "fieldsUnchanged": true,
+      "errors": [],
+      "checkedAt": "2026-11-03T23:31:18.083Z"
+    },
+    {
+      "hairAnimated": true,
+      "initialModel": "hair-shading-v6",
+      "movement": "zoom",
+      "view": "lengths",
+      "sequenceFrames": 40,
+      "backend": "WebGPU",
+      "adapter": "apple · metal-3",
+      "style": "long-straight",
+      "results": [
+        {
+          "variant": "v8",
+          "jitterRms": 7.82394524263945,
+          "mean": 74.82791966750968,
+          "medianMs": null,
+          "p95Ms": null,
+          "draws": [],
+          "fibres": 4108,
+          "pauseChanges": 0,
+          "viewResetChanges": 0,
+          "faceTemporalChanges": 0,
+          "shadowReferenceMae": 0
+        },
+        {
+          "variant": "v9",
+          "jitterRms": 6.82884022537597,
+          "mean": 74.7897147982215,
+          "medianMs": null,
+          "p95Ms": null,
+          "draws": [],
+          "fibres": 4108,
+          "pauseChanges": 0,
+          "viewResetChanges": 0,
+          "faceTemporalChanges": 0,
+          "shadowReferenceMae": 0
+        }
+      ],
+      "fieldsUnchanged": true,
+      "errors": [],
+      "checkedAt": "2026-11-03T23:30:55.902Z"
+    }
+  ],
+  "timing": {
+    "kind": "interleaved-1080p",
+    "movement": "orbit",
+    "style": "long-messy",
+    "backend": "WebGPU",
+    "blocks": [
+      {
+        "variant": "v8",
+        "medianMs": 19.599999964237213,
+        "p95Ms": 24.899999976158142,
+        "draws": [
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33
+        ]
+      },
+      {
+        "variant": "v9",
+        "medianMs": 18.30000001192093,
+        "p95Ms": 21.80000001192093,
+        "draws": [
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33
+        ]
+      },
+      {
+        "variant": "v9",
+        "medianMs": 22.19999998807907,
+        "p95Ms": 24.5,
+        "draws": [
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33
+        ]
+      },
+      {
+        "variant": "v8",
+        "medianMs": 18.600000023841858,
+        "p95Ms": 25,
+        "draws": [
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33
+        ]
+      },
+      {
+        "variant": "v8",
+        "medianMs": 22.19999998807907,
+        "p95Ms": 26.400000035762787,
+        "draws": [
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33
+        ]
+      },
+      {
+        "variant": "v9",
+        "medianMs": 18.5,
+        "p95Ms": 27,
+        "draws": [
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33
+        ]
+      },
+      {
+        "variant": "v9",
+        "medianMs": 19,
+        "p95Ms": 21.80000001192093,
+        "draws": [
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33
+        ]
+      },
+      {
+        "variant": "v8",
+        "medianMs": 19.100000023841858,
+        "p95Ms": 25.5,
+        "draws": [
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33
+        ]
+      }
+    ],
+    "fieldsUnchanged": true,
+    "errors": [],
+    "checkedAt": "2026-11-03T23:35:11.827Z"
+  },
+  "webgl": [
+    {
+      "style": "long-messy",
+      "view": "underside",
+      "backend": "WebGL2",
+      "results": [
+        {
+          "variant": "v8",
+          "holes": 0.028776332546923605,
+          "mean": 0.20533169507775642,
+          "maskPixels": 478970,
+          "fibres": 4799
+        },
+        {
+          "variant": "v9",
+          "holes": 0.025554836419817525,
+          "mean": 0.15030226080725123,
+          "maskPixels": 478970,
+          "fibres": 4799
+        }
+      ],
+      "fieldsUnchanged": true,
+      "errors": [],
+      "checkedAt": "2026-11-03T23:35:53.762Z"
+    }
+  ]
+}

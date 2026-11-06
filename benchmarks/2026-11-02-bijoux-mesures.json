@@ -1,0 +1,169 @@
+{
+  "model": "face-jewelry-v1",
+  "reports": {
+    "gpu": {
+      "model": "face-jewelry-v1",
+      "passed": true,
+      "backend": "WebGPU",
+      "painting": "WebGPU compute",
+      "checkedAt": "2026-11-02T20:32:35.598Z",
+      "rows": [
+        {
+          "face": "makeup-neutral",
+          "count": 9,
+          "triangles": 9728,
+          "geometryBytes": 301856
+        },
+        {
+          "face": "vivian",
+          "count": 9,
+          "triangles": 9728,
+          "geometryBytes": 301856
+        },
+        {
+          "face": "aoi",
+          "count": 9,
+          "triangles": 9728,
+          "geometryBytes": 301856
+        },
+        {
+          "face": "lani",
+          "count": 9,
+          "triangles": 9728,
+          "geometryBytes": 301856
+        },
+        {
+          "face": "zuri",
+          "count": 9,
+          "triangles": 9728,
+          "geometryBytes": 301856
+        }
+      ],
+      "unchangedFields": true,
+      "unchangedLook": true,
+      "failures": []
+    },
+    "gpu-cpu": {
+      "model": "face-jewelry-v1",
+      "passed": true,
+      "backend": "WebGPU",
+      "painting": "CPU reference",
+      "checkedAt": "2026-11-02T20:35:26.696Z",
+      "rows": [
+        {
+          "face": "makeup-neutral",
+          "count": 9,
+          "triangles": 9728,
+          "geometryBytes": 301856
+        },
+        {
+          "face": "vivian",
+          "count": 9,
+          "triangles": 9728,
+          "geometryBytes": 301856
+        },
+        {
+          "face": "aoi",
+          "count": 9,
+          "triangles": 9728,
+          "geometryBytes": 301856
+        },
+        {
+          "face": "lani",
+          "count": 9,
+          "triangles": 9728,
+          "geometryBytes": 301856
+        },
+        {
+          "face": "zuri",
+          "count": 9,
+          "triangles": 9728,
+          "geometryBytes": 301856
+        }
+      ],
+      "unchangedFields": true,
+      "unchangedLook": true,
+      "failures": []
+    },
+    "webgl": {
+      "model": "face-jewelry-v1",
+      "passed": true,
+      "backend": "WebGL2",
+      "painting": "CPU reference",
+      "checkedAt": "2026-11-02T20:33:56.874Z",
+      "rows": [
+        {
+          "face": "makeup-neutral",
+          "count": 9,
+          "triangles": 9728,
+          "geometryBytes": 243488
+        },
+        {
+          "face": "vivian",
+          "count": 9,
+          "triangles": 9728,
+          "geometryBytes": 243488
+        },
+        {
+          "face": "aoi",
+          "count": 9,
+          "triangles": 9728,
+          "geometryBytes": 243488
+        },
+        {
+          "face": "lani",
+          "count": 9,
+          "triangles": 9728,
+          "geometryBytes": 243488
+        },
+        {
+          "face": "zuri",
+          "count": 9,
+          "triangles": 9728,
+          "geometryBytes": 243488
+        }
+      ],
+      "unchangedFields": true,
+      "unchangedLook": true,
+      "failures": []
+    }
+  },
+  "unitTests": {
+    "passed": 71,
+    "faces": 5,
+    "controlsPerFace": 11,
+    "range": [
+      -1,
+      1
+    ]
+  },
+  "fullSuite": {
+    "passed": 493,
+    "failed": 6,
+    "filesPassed": 41,
+    "filesFailed": 2,
+    "baselineWithoutJewelry": {
+      "passed": 77,
+      "failed": 6,
+      "sameFailures": true
+    }
+  },
+  "ui": {
+    "widths": [
+      375,
+      768,
+      1280
+    ],
+    "minControlHeightPx": 44,
+    "keyboardSizeStep": 5,
+    "independentSlots": true
+  },
+  "reactDoctor": {
+    "errorCount": 0,
+    "warningCount": 9,
+    "affectedFileCount": 8,
+    "totalDiagnosticCount": 9,
+    "score": null,
+    "scoreLabel": null
+  }
+}

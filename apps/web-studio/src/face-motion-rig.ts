@@ -1,3 +1,4 @@
+import { reserveMorphBounds } from './morph-bounds';
 import * as THREE from 'three/webgpu';
 import { FACE_MOTION, FACE_MOTION_CHANNELS, type FaceMotionChannel } from './face-motion';
 import type { EyelashBinding } from './eyelash-fibres';
@@ -215,6 +216,7 @@ export class FaceMotionRig {
     const influences = target.mesh.morphTargetInfluences!;
     for (let i = 0; i < this.weights.length; i++) { const slot = target.slots[i]!; if (slot >= 0) influences[slot] = this.weights[i]!; }
     for (const lid of this.lids) { const slot = target.slots[lid.channel]!; if (slot >= 0) influences[slot] = this.weights[lid.channel]! * lid.gain; }
+    reserveMorphBounds(target.mesh.geometry, Math.max(1.5, ...influences.map(Math.abs)));
     target.picked.length = 0;
     influences.forEach((weight, slot) => { if (Math.abs(weight) * target.reach[slot]! > PICK_FLOOR) target.picked.push({ delta: target.deltas[slot]!, weight }); });
   }

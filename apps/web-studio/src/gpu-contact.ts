@@ -1,0 +1,47 @@
+import * as THREE from 'three/webgpu';
+import { If, float, max, storage, uniform, uint } from 'three/tsl';
+import { BRUSH_CONTACTS } from '../../../packages/domain/src/brush-contact';
+import { faceTarget } from '../../../packages/domain/src/face-subzones';
+import { subzoneCells } from '../../../packages/paint-engine/src/contact';
+import { tileResolution, type PaintLayout } from '../../../packages/paint-engine/src/layout';
+import type { BrushStroke, BrushSample } from '../../../packages/domain/src';
+
+/** Shared contact kernel for deposition, erasing and all pickup passes. */
+export class GPUContact {
+  private enabled = uniform(0);
+  private shape = uniform(0);
+  private profile = uniform(new THREE.Vector4(1, 1, 1, 0)); // aspect, hardness, cos, sin
+  private target = uniform(0, 'uint');
+  private attribute: THREE.StorageBufferAttribute;
+  private zones;
+  constructor(layout: PaintLayout, mask: Uint8Array) {
+    const cells = new Uint32Array(layout.count);
+    for (const tile of layout.tiles) cells.set(subzoneCells({ resolution: tileResolution(tile, layout.size), x0: tile.x, y0: tile.y, width: tile.width, height: tile.height, mask: mask.subarray(tile.offset, tile.offset + tile.width * tile.height) }), tile.offset);
+    this.attribute = new THREE.StorageBufferAttribute(cells, 1);
+    this.zones = storage(this.attribute, 'uint', cells.length).toReadOnly();
+  }
+  set(stroke: BrushStroke, stamp: BrushSample) {
+    this.enabled.value = stroke.contact ? 1 : 0;
+    if (!stroke.contact) return;
+    const p = BRUSH_CONTACTS[stroke.contact.brush]; this.shape.value = p.shape;
+    this.profile.value.set(p.aspect, p.hardness, Math.cos(stamp.angleRad), Math.sin(stamp.angleRad));
+    this.target.value = faceTarget(stroke.contact.target).bits;
+  }
+  weight(index: THREE.Node<'uint'>, dx: THREE.Node<'float'>, dy: THREE.Node<'float'>, historical: THREE.Node<'float'>) {
+    const square = (value: THREE.Node<'float'>) => value.mul(value);
+    const weight = historical.toVar();
+    If(this.enabled.greaterThan(0), () => {
+      const x = dx.mul(this.profile.z).add(dy.mul(this.profile.w)).toVar();
+      const y = dy.mul(this.profile.z).sub(dx.mul(this.profile.w)).toVar();
+      const q = x.mul(x).add(square(y.div(this.profile.x))).toVar();
+      If(this.shape.equal(1), () => { q.assign(square(x.div(.9)).add(square(y.div(this.profile.x).sub(x.mul(.35))))); });
+      If(this.shape.equal(2), () => { q.assign(square(x.div(.95)).add(square(y.sub(float(1).sub(x.mul(x)).mul(.18)).div(this.profile.x)))); });
+      If(this.shape.equal(3), () => { q.assign(square(x.abs().add(y.div(this.profile.x).abs()))); });
+      If(this.shape.equal(4), () => { q.assign(square(y.div(.95)).add(square(x.div(this.profile.x.mul(float(1).sub(y.mul(.42))))))); });
+      weight.assign(max(float(1).sub(q), 0).pow(this.profile.y));
+      If(this.target.notEqual(uint(0)).and(this.zones.element(index).bitAnd(this.target).equal(uint(0))), () => { weight.assign(0); });
+    });
+    return weight;
+  }
+  dispose() { this.attribute.dispose(); }
+}

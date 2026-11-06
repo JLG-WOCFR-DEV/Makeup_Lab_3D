@@ -2,12 +2,12 @@ import * as THREE from 'three/webgpu';
 import { float, luminance, mix, smoothstep, uniform, vec3 } from 'three/tsl';
 
 /**
- * eye-color-v1 : iris colour of the MetaHuman eyes, display only (outside the look and the project).
+ * Couleur de l’iris MetaHuman, affichage uniquement (hors look et projet).
  * The Epic texture keeps the pupil, the fibres and the limbal ring through its luminance, divided by the
  * mean luminance of that texture's iris: a preset gives the same mean colour on every face.
  * Radii measured on the five Epic textures: pupil < 0.04 UV, iris to ≈ 0.14, amber limbus to ≈ 0.155, neutral beyond 0.16.
  */
-export const EYE_COLOR = {
+export const EYE_COLOR_V1 = {
   model: 'eye-color-v1',
   /** Iris annulus where the mean luminance is measured, in UV from the pupil centre. */
   measure: { inner: .05, outer: .125 },
@@ -21,8 +21,14 @@ export const EYE_COLOR = {
   fallbackLuminance: .08,
 } as const;
 
+/** v2 : albédo bleu plus profond et moins saturé, toujours modulé par l’éclairage. */
+export const EYE_COLOR_V2 = { ...EYE_COLOR_V1, model: 'eye-color-v2' } as const;
+/** v3 : gris, vert et noisette moins clairs ; le vert et le noisette sont aussi moins saturés. */
+export const EYE_COLOR = { ...EYE_COLOR_V2, model: 'eye-color-v3' } as const;
+export type EyeColorModel = typeof EYE_COLOR_V1.model | typeof EYE_COLOR_V2.model | typeof EYE_COLOR.model;
+
 /** Mean iris colours in sRGB; `native` keeps the Epic texture. */
-export const EYE_COLORS = [
+export const EYE_COLORS_V1 = [
   { id: 'blue', label: 'Bleu', srgb: '#6a8fb3' },
   { id: 'grey', label: 'Gris', srgb: '#8b969e' },
   { id: 'green', label: 'Vert', srgb: '#6f8c5c' },
@@ -30,13 +36,26 @@ export const EYE_COLORS = [
   { id: 'brown', label: 'Marron', srgb: '#5c3b22' },
   { id: 'native', label: 'Texture Epic', srgb: null },
 ] as const;
+export const EYE_COLORS_V2 = [
+  { ...EYE_COLORS_V1[0], srgb: '#4c6576' },
+  ...EYE_COLORS_V1.slice(1),
+] as const;
+export const EYE_COLORS = [
+  EYE_COLORS_V2[0],
+  { ...EYE_COLORS_V1[1], srgb: '#60686d' },
+  { ...EYE_COLORS_V1[2], srgb: '#55634b' },
+  { ...EYE_COLORS_V1[3], srgb: '#705b3f' },
+  EYE_COLORS_V1[4],
+  EYE_COLORS_V1[5],
+] as const;
 export type EyeColorId = typeof EYE_COLORS[number]['id'];
 export function isEyeColor(value: unknown): value is EyeColorId { return EYE_COLORS.some(color => color.id === value); }
 
 const tint = uniform(new THREE.Color(EYE_COLORS[0].srgb)), amount = uniform(1);
 /** Shared by every eye material, like the hair tint. */
-export function setEyeColor(id: EyeColorId) {
-  const { srgb } = EYE_COLORS.find(color => color.id === id)!;
+export function setEyeColor(id: EyeColorId, model: EyeColorModel = EYE_COLOR.model) {
+  const palette = model === 'eye-color-v1' ? EYE_COLORS_V1 : model === 'eye-color-v2' ? EYE_COLORS_V2 : EYE_COLORS;
+  const { srgb } = palette.find(color => color.id === id)!;
   amount.value = srgb ? 1 : 0;
   if (srgb) tint.value.set(srgb);
 }

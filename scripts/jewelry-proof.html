@@ -1,0 +1,5 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><title>Bijoux — contrôle isolé</title>
+<style>body{font:15px system-ui;margin:20px;background:#e7e7e3;color:#292b26}#stage{width:800px;height:700px}#atlas{display:none}button{min-height:44px;padding:8px 16px;margin:4px}#captures{display:flex;flex-wrap:wrap;gap:12px}figure{margin:0;width:360px}img{width:100%}pre{white-space:pre-wrap}</style>
+<h1>Bijoux — contrôle isolé</h1><p>Étude synthétique ; aucun accès à l’étude enregistrée.</p><div id="controls"></div><p id="status">Initialisation…</p><div id="stage"></div><canvas id="atlas" width="1024" height="1024"></canvas><pre id="probe"></pre><div id="captures"></div><pre id="report"></pre>
+<script>window.requestAnimationFrame=cb=>setTimeout(()=>cb(performance.now()),16);window.cancelAnimationFrame=id=>clearTimeout(id)</script>
+<script type="module" src="./jewelry-proof.ts"></script></html>

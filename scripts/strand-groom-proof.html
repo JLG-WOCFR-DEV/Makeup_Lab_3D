@@ -1,0 +1,7 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><title>Makeup Lab — coiffage au goupillon</title>
+<style>body{font:14px system-ui;background:#f6f6f4;color:#292b26;margin:20px}#stage{width:600px;height:600px}#stage canvas{display:block}pre{white-space:pre-wrap}#shots{display:flex;flex-wrap:wrap;gap:20px}figure{margin:0}figure{flex:1 1 230px;max-width:300px}img{width:100%}figcaption{padding:10px}</style>
+<h1>Poils individuels et tenue</h1><p>Étude synthétique isolée, sans IndexedDB.</p><details><summary>Résultats de la qualification</summary><pre id="report">Initialisation…</pre></details><div id="stage"></div><canvas id="atlas" hidden width="1024" height="1024"></canvas><div id="shots"></div>
+<script type="module">
+window.requestAnimationFrame=callback=>setTimeout(()=>callback(performance.now()),16);window.cancelAnimationFrame=clearTimeout;
+const {run}=await import('./strand-groom-proof.ts');try{document.querySelector('#report').textContent=JSON.stringify(await run(),null,2)}catch(e){document.querySelector('#report').textContent=JSON.stringify({passed:false,error:e.message,stack:e.stack},null,2)}finally{document.querySelector('#stage').style.display='none'}
+</script></html>

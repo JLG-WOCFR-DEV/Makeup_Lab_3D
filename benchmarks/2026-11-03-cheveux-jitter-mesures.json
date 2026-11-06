@@ -1,0 +1,449 @@
+{
+  "model": "hair-shading-v6",
+  "parameters": {
+    "historyAt60Hz": 0.85,
+    "maxStepSeconds": 0.1,
+    "shadowSize": 512,
+    "shadowFibreSamples": 512,
+    "visibleFibreGenerator": "unchanged-v2",
+    "mask": "presence-in-both-frames"
+  },
+  "method": {
+    "jitter": "luminance RMS second temporal difference, fixed 60 Hz poses from t=2 s",
+    "jitterSize": [
+      960,
+      800
+    ],
+    "jitterROI": [
+      0.05,
+      0.1,
+      0.8,
+      0.9
+    ],
+    "performanceSize": [
+      1920,
+      1080
+    ],
+    "dpr": 1,
+    "warmupFrames": 10,
+    "timing": "wall time submission + GPU queue completion; hardware query probe excluded"
+  },
+  "runs": [
+    {
+      "initialModel": "hair-shading-v5",
+      "view": "lengths",
+      "sequenceFrames": 40,
+      "backend": "WebGPU",
+      "adapter": "apple · metal-3",
+      "style": "long-straight",
+      "results": [
+        {
+          "variant": "v5",
+          "jitterRms": 4.040163970127014,
+          "mean": 74.8866420821376,
+          "medianMs": 33.299999952316284,
+          "p95Ms": 38.799999952316284,
+          "draws": [
+            32,
+            32,
+            32,
+            32,
+            32,
+            32,
+            32,
+            32,
+            32,
+            32,
+            32,
+            32,
+            32,
+            32,
+            32,
+            32,
+            32,
+            32,
+            32,
+            32,
+            32,
+            32,
+            32,
+            32,
+            32,
+            32,
+            32,
+            32,
+            32,
+            32
+          ],
+          "fibres": 4108,
+          "pauseChanges": 0,
+          "viewResetChanges": 0,
+          "faceTemporalChanges": 0,
+          "shadowReferenceMae": 0
+        },
+        {
+          "variant": "v6",
+          "jitterRms": 1.506899544404605,
+          "mean": 75.22445728963007,
+          "medianMs": 26.400000035762787,
+          "p95Ms": 31.799999952316284,
+          "draws": [
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33
+          ],
+          "fibres": 4108,
+          "pauseChanges": 0,
+          "viewResetChanges": 0,
+          "faceTemporalChanges": 0,
+          "shadowReferenceMae": 0
+        }
+      ],
+      "fieldsUnchanged": true,
+      "errors": [],
+      "checkedAt": "2026-11-03T20:57:23.013Z"
+    },
+    {
+      "initialModel": "hair-shading-v5",
+      "view": "lengths",
+      "sequenceFrames": 16,
+      "backend": "WebGPU",
+      "adapter": "apple · metal-3",
+      "style": "long-afro",
+      "results": [
+        {
+          "variant": "v5",
+          "jitterRms": 1.941852682737775,
+          "mean": 106.14833662631541,
+          "medianMs": 20.69999998807907,
+          "p95Ms": 25.599999964237213,
+          "draws": [
+            24,
+            24,
+            24,
+            24,
+            24,
+            24,
+            24,
+            24,
+            24,
+            24
+          ],
+          "fibres": 4800,
+          "pauseChanges": 0,
+          "viewResetChanges": 0,
+          "faceTemporalChanges": null,
+          "shadowReferenceMae": null
+        },
+        {
+          "variant": "v6",
+          "jitterRms": 0.8219488670951464,
+          "mean": 106.22682793252086,
+          "medianMs": 20.5,
+          "p95Ms": 23.69999998807907,
+          "draws": [
+            25,
+            25,
+            25,
+            25,
+            25,
+            25,
+            25,
+            25,
+            25,
+            25
+          ],
+          "fibres": 4800,
+          "pauseChanges": 0,
+          "viewResetChanges": 0,
+          "faceTemporalChanges": null,
+          "shadowReferenceMae": null
+        }
+      ],
+      "fieldsUnchanged": true,
+      "errors": [],
+      "checkedAt": "2026-11-03T20:58:29.620Z"
+    },
+    {
+      "initialModel": "hair-shading-v5",
+      "view": "roots",
+      "sequenceFrames": 16,
+      "backend": "WebGPU",
+      "adapter": "apple · metal-3",
+      "style": "long-bangs",
+      "results": [
+        {
+          "variant": "v5",
+          "jitterRms": 3.2984338954196186,
+          "mean": 98.14617207996083,
+          "medianMs": 33.89999997615814,
+          "p95Ms": 44.19999998807907,
+          "draws": [
+            28,
+            28,
+            28,
+            28,
+            28,
+            28,
+            28,
+            28,
+            28,
+            28
+          ],
+          "fibres": 3595,
+          "pauseChanges": 0,
+          "viewResetChanges": 0,
+          "faceTemporalChanges": null,
+          "shadowReferenceMae": null
+        },
+        {
+          "variant": "v6",
+          "jitterRms": 1.3902513472109446,
+          "mean": 98.54401239884346,
+          "medianMs": 31.30000001192093,
+          "p95Ms": 37.19999998807907,
+          "draws": [
+            29,
+            29,
+            29,
+            29,
+            29,
+            29,
+            29,
+            29,
+            29,
+            29
+          ],
+          "fibres": 3595,
+          "pauseChanges": 0,
+          "viewResetChanges": 0,
+          "faceTemporalChanges": null,
+          "shadowReferenceMae": null
+        }
+      ],
+      "fieldsUnchanged": true,
+      "errors": [],
+      "checkedAt": "2026-11-03T20:59:29.066Z"
+    },
+    {
+      "initialModel": "hair-shading-v5",
+      "view": "lengths",
+      "sequenceFrames": 16,
+      "backend": "WebGPU",
+      "adapter": "apple · metal-3",
+      "style": "long-messy",
+      "results": [
+        {
+          "variant": "v5",
+          "jitterRms": 11.78113562130704,
+          "mean": 102.8491392335044,
+          "medianMs": 35.69999998807907,
+          "p95Ms": 40.59999996423721,
+          "draws": [
+            32,
+            32,
+            32,
+            32,
+            32,
+            32,
+            32,
+            32,
+            32,
+            32
+          ],
+          "fibres": 4799,
+          "pauseChanges": 0,
+          "viewResetChanges": 0,
+          "faceTemporalChanges": null,
+          "shadowReferenceMae": null
+        },
+        {
+          "variant": "v6",
+          "jitterRms": 4.240467636586748,
+          "mean": 103.1213116450209,
+          "medianMs": 32.5,
+          "p95Ms": 37.299999952316284,
+          "draws": [
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33
+          ],
+          "fibres": 4799,
+          "pauseChanges": 0,
+          "viewResetChanges": 0,
+          "faceTemporalChanges": null,
+          "shadowReferenceMae": null
+        }
+      ],
+      "fieldsUnchanged": true,
+      "errors": [],
+      "checkedAt": "2026-11-03T21:01:18.561Z"
+    },
+    {
+      "initialModel": "hair-shading-v5",
+      "view": "lengths",
+      "sequenceFrames": 16,
+      "backend": "WebGL2",
+      "adapter": "Informations non exposées",
+      "style": "long-straight",
+      "results": [
+        {
+          "variant": "v5",
+          "jitterRms": 3.4514341500772687,
+          "mean": 74.89793136771738,
+          "medianMs": 58.59999996423721,
+          "p95Ms": 67.69999998807907,
+          "draws": [
+            32,
+            32,
+            32,
+            32,
+            32,
+            32,
+            32,
+            32,
+            32,
+            32
+          ],
+          "fibres": 4108,
+          "pauseChanges": 0,
+          "viewResetChanges": 0,
+          "faceTemporalChanges": 0,
+          "shadowReferenceMae": 0
+        },
+        {
+          "variant": "v6",
+          "jitterRms": 1.3799498915242832,
+          "mean": 75.2211000828517,
+          "medianMs": 41.80000001192093,
+          "p95Ms": 44.80000001192093,
+          "draws": [
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33,
+            33
+          ],
+          "fibres": 4108,
+          "pauseChanges": 0,
+          "viewResetChanges": 0,
+          "faceTemporalChanges": 0,
+          "shadowReferenceMae": 0
+        }
+      ],
+      "fieldsUnchanged": true,
+      "errors": [],
+      "checkedAt": "2026-11-03T21:02:22.272Z"
+    }
+  ],
+  "diagnosticIsolation": {
+    "backend": "WebGPU",
+    "adapter": "apple · metal-3",
+    "style": "long-straight",
+    "results": [
+      {
+        "variant": "normal",
+        "jitterRms": 4.040163970127014,
+        "mean": 74.8866420821376,
+        "medianMs": 50.69999998807907,
+        "p95Ms": 120.30000001192093,
+        "fibres": 4108
+      },
+      {
+        "variant": "frozen-shadow",
+        "jitterRms": 4.006381348618425,
+        "mean": 74.89204190172987,
+        "medianMs": 28.899999976158142,
+        "p95Ms": 70.69999998807907,
+        "fibres": 4108
+      },
+      {
+        "variant": "no-shadow",
+        "jitterRms": 4.03587863678934,
+        "mean": 75.78405816801424,
+        "medianMs": 28.900000035762787,
+        "p95Ms": 34.30000001192093,
+        "fibres": 4108
+      },
+      {
+        "variant": "no-fibres",
+        "jitterRms": 2.932877258781281,
+        "mean": 76.37675038515285,
+        "medianMs": 40.5,
+        "p95Ms": 44.30000001192093,
+        "fibres": 0
+      }
+    ],
+    "fieldsUnchanged": true,
+    "errors": [],
+    "checkedAt": "2026-11-03T20:28:21.817Z"
+  },
+  "checks": {
+    "unitTestsPassed": 88,
+    "typecheck": true,
+    "productionBuild": true,
+    "reactDoctor": {
+      "version": "0.9.18",
+      "errors": 0,
+      "warnings": 13,
+      "remoteScore": false
+    },
+    "ui": {
+      "default": "hair-shading-v6",
+      "explicitV5SurvivesReload": true,
+      "explicitV6SurvivesReload": true,
+      "qualityHeight": 51.9375,
+      "quantityHeight": 44,
+      "consoleErrors": [],
+      "isolatedOrigin": "http://127.0.0.1:5212"
+    }
+  },
+  "sourceSha256": {
+    "apps/web-studio/src/hair-temporal.ts": "cc06b22e02cbbd47d880cecf3204c518e4b86430a389e583966c96a2715bed87",
+    "apps/web-studio/src/studio-shadow-cache.ts": "fe1f6415a3c2bab381908894b0cfd391f1907c54851fc3d91929e2fee2dccdd6",
+    "apps/web-studio/src/studio-lighting.ts": "cc08fb4b7a9c834e7c52ff2faba2a37b6164839629f23854116fc26548979d48",
+    "apps/web-studio/src/hair-shading.ts": "7b303ecc54ca5249373088aae4ee2cb23b08879306c10de2000af6e9824e58c7",
+    "apps/web-studio/src/avatar-hair.ts": "c78d6aea71cc63345128b26fb19c4ba2989697e6b44c35a1fdc29ce8064e5395",
+    "scripts/hair-jitter-proof.ts": "da77cb33a2c1ddf90c10195f9b758476ca146bb7d2c6d1696f51edb2f10d007d"
+  },
+  "checkedAt": "2026-11-03T21:05:29.513033+00:00"
+}

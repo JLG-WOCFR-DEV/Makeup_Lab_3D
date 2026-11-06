@@ -1,8 +1,22 @@
 import * as THREE from 'three/webgpu';
 import { color, mix, texture, uv, vec2 } from 'three/tsl';
 import { animateHairMotion, prepareHairMotion } from './hair-motion';
-import { HAIR_LAYER, createHairMaterial, type HairNodeMaterial, type HairShadingModel } from './hair-shading';
+import { HAIR_LAYER, createHairMaterial, isFibreModel, hasHairAppearance, hasStableHairCoverage, hasCloseupHair, hasGrazingHair, hasTemporalHair, hasVolumetricHair, type HairNodeMaterial, type HairShadingModel } from './hair-shading';
+import { prepareHairCoverage, stableHairCoverage } from './hair-antialias';
+import { HAIR_TEMPORAL } from './hair-temporal';
 import { applyFaceHairFit, type FaceHairFit } from './face-hair-fit';
+import { densityCoverage, hairAppearance } from './hair-appearance';
+import { buildHairFibres, fibreAmount, HAIR_FIBRES, HAIR_FIBRES_V2, type FibreGeometry, type HairFibreMode } from './hair-fibres';
+import { HairPicker } from './hair-picking';
+import { HAIR_GRAZING, HAIR_GRAZING_V9, grazingCoverage, grazingWeight, localHairCoverage } from './hair-grazing';
+import { fibreSources, unpackFibres } from './hair-fibres-data';
+import { buildDenseFibres } from './hair-fibres-build';
+import { fibreDetailLevel, progressiveFibreBudget, hairHeadPixels, HAIR_FIBRE_DETAIL, type FibreDetailLevel } from './hair-fibres-detail';
+import { HairJewelryContact } from './hair-jewelry-contact';
+import type { HairVolumeTextures } from './hair-volume';
+import { inheritHairLocks, prepareHairLocks } from './hair-locks';
+import type { ContactProbe } from './jewelry-collision';
+import { HairSkullBinding, HAIR_SKULL_FIT, type HairSkullSurface } from './hair-skull-fit';
 
 export const HAIR_GROUPS = [
   { id: 'short', label: 'Courts' },
@@ -23,6 +37,7 @@ export const HAIR_STYLES = [
   { id: 'waves', label: 'Mi-long souple', group: 'medium' },
   { id: 'side-fringe', label: 'Frange de côté', group: 'medium' },
   { id: 'long-straight', label: 'Long lisse', group: 'long' },
+  { id: 'long-side-waves', label: 'Longues ondulations · raie de côté', group: 'long' },
   { id: 'long-bangs', label: 'Long à frange', group: 'long' },
   { id: 'long-messy', label: 'Long flou relevé', group: 'long' },
   { id: 'long-afro', label: 'Afro', group: 'long' },
@@ -66,15 +81,47 @@ export function hairCoverageAt(mask: HairCoverage, point: THREE.Vector2): number
  * fibres; it is not Unreal's strand renderer. */
 export class AvatarHair {
   readonly root = new THREE.Group();
-  readonly triangles: number;
+  private cardTriangles = 0;
+  private strands: { mesh: THREE.Mesh; data: FibreGeometry; mode: HairFibreMode; source: THREE.Mesh }[] = [];
+  private jewelryContact = new HairJewelryContact(uv => hairCoverageAt(this.coverageMask, uv), () => { this.shadowRevision++; });
+  private contactMargins = new Map<THREE.Mesh, number>();
+  private skullMargins = new Map<THREE.Mesh, number>();
+  private skull: HairSkullBinding | null = null;
+  fitRevision = 0;
+  scalpRevision = -1;
+  volumeRevision = -1;
+  private pickers: HairPicker[] = [];
+  private strandMaterial: HairNodeMaterial;
+  /** hair-shading-v10 et v11, compilés à la première demande pour ne rien coûter aux comparaisons. */
+  private volumetric: { cards: HairNodeMaterial; strands: HairNodeMaterial } | null = null;
+  private strandAmount = HAIR_FIBRES.defaultAmount as number;
+  private fibreMode: HairFibreMode = 'full';
+  private detailLevel: FibreDetailLevel | undefined;
+  private headPixels: number | undefined;
+  private denseJob: Promise<void> | null = null;
+  private denseAbort = new AbortController();
+  /** État géométrique de la carte d'ombre, indépendant de la caméra et de la peinture. */
+  shadowRevision = 0;
+  private motionSeconds = 0;
+  denseBuildMs = 0;
   private material: THREE.MeshPhysicalNodeMaterial;
-  /** hair-shading-v1; `material` stays as the historical comparison (epic-hair-cards-v1). */
+  /** hair-shading-v1 and v2 (a shared uniform switches them); `material` stays as the historical comparison (epic-hair-cards-v1). */
   private fibreMaterial: HairNodeMaterial;
-  private shading: HairShadingModel = 'hair-shading-v1';
+  private shading: HairShadingModel = 'hair-shading-v9';
+  private density = hairAppearance().density;
   private meshes: THREE.Mesh[] = [];
   private movingMeshes: THREE.Mesh[] = [];
+  /** hair-scalp-v1 map of this style on its face, measured once when first shown (hair-scalp.ts); released with the style. */
+  scalp: THREE.Texture | null = null;
+  /** Measurement of `scalp` in progress or done; set by the avatar surface. */
+  scalpJob: Promise<void> | null = null;
+  /** hair-volume-v1 of this style on its face, measured once (hair-volume-map.ts); released with the style. */
+  volume: HairVolumeTextures | null = null;
+  volumeJob: Promise<void> | null = null;
+  /** True once disposed: a late scalp measurement is dropped. */
+  released = false;
   constructor(readonly style: CardStyle, scene: THREE.Object3D,
-    private attribute: THREE.Texture, private tangent: THREE.Texture, coverage: HairCoverage, readonly bytes = 0) {
+    private attribute: THREE.Texture, private tangent: THREE.Texture, readonly coverageMask: HairCoverage, readonly bytes = 0) {
     this.root.name = `MakeupNeutral_hair_${style}`;
     this.root.add(scene);
     this.root.updateMatrixWorld(true);
@@ -97,6 +144,7 @@ export class AvatarHair {
     // glTF flips V; negate the tangent-space bitangent coordinate once.
     this.material.anisotropyNode = vec2(fibre.r.mul(2).sub(1), fibre.g.mul(2).sub(1).negate()).normalize().mul(.72);
     this.fibreMaterial = createHairMaterial(attribute, tangent);
+    this.strandMaterial = createHairMaterial(attribute, tangent, true);
     let triangles = 0;
     scene.traverse(object => {
       const mesh = object as THREE.Mesh;
@@ -104,32 +152,187 @@ export class AvatarHair {
       if (!mesh.geometry.getAttribute('uv') || !mesh.geometry.getAttribute('tangent')) throw new Error('Coiffure sans UV ou tangentes.');
       for (const mat of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) mat.dispose();
       mesh.material = this.fibreMaterial; mesh.layers.enable(HAIR_LAYER); this.meshes.push(mesh);
+      mesh.geometry.setAttribute('hairStrand', new THREE.Float32BufferAttribute(new Float32Array(mesh.geometry.getAttribute('position').count), 1));
       mesh.castShadow = false; mesh.receiveShadow = true;
-      prepareHairMotion(mesh, style); this.movingMeshes.push(mesh);
+      prepareHairMotion(mesh, style); prepareHairCoverage(mesh.geometry); prepareHairLocks(mesh); this.movingMeshes.push(mesh);
       triangles += (mesh.geometry.index?.count ?? mesh.geometry.getAttribute('position').count) / 3;
+      const picker = new HairPicker(mesh.geometry); this.pickers.push(picker);
+      const owner = this;
+      const normalMatrix = new THREE.Matrix3(), normal = new THREE.Vector3();
       mesh.raycast = function(raycaster, hits) {
         const candidates: THREE.Intersection[] = [];
-        THREE.Mesh.prototype.raycast.call(this, raycaster, candidates);
-        for (const hit of candidates) if (hit.uv && hairCoverageAt(coverage, hit.uv) > HAIR_ALPHA_TEST) hits.push(hit);
+        picker.raycast(this, raycaster, candidates);
+        for (const hit of candidates) if (hit.uv) {
+          let coverage = hairCoverageAt(coverageMask, hit.uv);
+          if (hasGrazingHair(owner.shading) && hit.face) {
+            // La face du raycast natif suit les morph targets, comme normalFlat dans le shader.
+            normalMatrix.getNormalMatrix(this.matrixWorld);
+            const cosine = normal.copy(hit.face.normal).applyMatrix3(normalMatrix).normalize().dot(raycaster.ray.direction);
+            if (grazingWeight(cosine) > 0) coverage = grazingCoverage(coverage, localHairCoverage(coverageMask, hit.uv.x, hit.uv.y), cosine, owner.shading === 'hair-shading-v8' ? HAIR_GRAZING.depth : HAIR_GRAZING_V9.depth);
+          }
+          let alpha = hasHairAppearance(owner.shading) ? densityCoverage(coverage, owner.density) : coverage;
+          if (hasStableHairCoverage(owner.shading) && hit.face) alpha = stableHairCoverage(alpha, mesh.geometry.getAttribute('hairCoverageSeed').getX(hit.face.a));
+          if (alpha > HAIR_ALPHA_TEST) hits.push(hit);
+        }
       };
     });
-    this.triangles = triangles;
+    this.cardTriangles = triangles;
+    for (const source of this.meshes) {
+      const share = ((source.geometry.index?.count ?? source.geometry.getAttribute('position').count) / 3) / triangles;
+      const data = buildHairFibres(source, Math.floor(HAIR_FIBRES.maxPerStyle * share));
+      if (!data.count) { data.geometry.dispose(); continue; }
+      this.mountFibres(source, data, 'edges');
+    }
   }
-  animate(seconds: number) { animateHairMotion(this.movingMeshes, seconds); }
+  private mountFibres(source: THREE.Mesh, data: FibreGeometry, mode: HairFibreMode) {
+    inheritHairLocks(data.geometry, source.geometry, data.binding.indices, HAIR_FIBRES.sides);
+    const mesh = new THREE.Mesh(data.geometry, hasVolumetricHair(this.shading) ? this.volumetricMaterials.strands : this.strandMaterial);
+    mesh.name = `${source.name}_hair_fibres_${mode === 'edges' ? 'v1' : 'v2'}`; mesh.layers.enable(HAIR_LAYER); mesh.receiveShadow = true;
+    // Frère de la carte, avec la même transformation locale (pas une seconde transformation de sa géométrie).
+    mesh.matrix.copy(source.matrix); mesh.matrixAutoUpdate = false; source.parent!.add(mesh);
+    const entry = { mesh, data, mode, source };
+    this.strands.push(entry); this.movingMeshes.push(mesh);
+    this.shadowRevision++; // Une nouvelle géométrie invalide l'ombre, indépendamment du LOD caméra.
+    const picker = new HairPicker(data.geometry); this.pickers.push(picker);
+    mesh.raycast = function(raycaster, hits) { picker.raycast(this, raycaster, hits); };
+  }
+  private get volumetricMaterials() {
+    return this.volumetric ??= { cards: createHairMaterial(this.attribute, this.tangent, false, true, true), strands: createHairMaterial(this.attribute, this.tangent, true, true, true) };
+  }
+  /** Avant face-hair-fit : le worker reçoit une copie du profil neutre. Le chargement reste asynchrone. */
+  prepareDenseFibres() {
+    if (this.denseJob) return this.denseJob;
+    const started = performance.now();
+    this.denseJob = buildDenseFibres(fibreSources(this.meshes), this.denseAbort.signal).then(result => {
+      if (this.released) return;
+      result.forEach((packed, i) => {
+        const data = unpackFibres(packed);
+        if (data.count) this.mountFibres(this.meshes[i]!, data, 'full'); else data.geometry.dispose();
+      });
+      this.denseBuildMs = performance.now() - started; this.setFibres(this.strandAmount);
+    });
+    return this.denseJob;
+  }
+  get fibreCount() { return this.strands.reduce((sum, { mesh, data }) => sum + (mesh.visible ? Math.min(data.count, mesh.geometry.drawRange.count / (data.trianglesPerFibre * 3)) : 0), 0); }
+  get fibreHairlineCount() { return this.strands.reduce((sum, { mesh, data }) => sum + (mesh.visible ? data.hairline : 0), 0); }
+  get fibreInteriorCount() { return this.strands.reduce((sum, { mesh, data }) => sum + (mesh.visible ? data.interior : 0), 0); }
+  get denseCapacity() { return this.strands.reduce((sum, entry) => sum + (entry.mode === 'full' ? entry.data.count : 0), 0); }
+  get fibreBufferBytes() { return this.strands.reduce((sum, { data: { geometry: g, binding } }) => sum + binding.indices.byteLength + binding.weights.byteLength + g.index!.array.byteLength + Object.values(g.attributes).reduce((n, a) => n + a.array.byteLength, 0) + (g.morphAttributes.position ?? []).reduce((n, a) => n + a.array.byteLength, 0), 0); }
+  get fibreDetail() { return this.detailLevel ?? 1; }
+  private get fibreBudget() { return hasCloseupHair(this.shading) && this.headPixels !== undefined
+    ? progressiveFibreBudget(this.headPixels) : HAIR_FIBRE_DETAIL.budgets[this.fibreDetail]; }
+  get triangles() { return this.cardTriangles + this.strands.reduce((sum, { mesh, data }) => sum + (mesh.visible ? Math.min(data.count * data.trianglesPerFibre, mesh.geometry.drawRange.count / 3) : 0), 0); }
+  get fibreMeshes(): readonly THREE.Mesh[] { return this.strands.map(({ mesh }) => mesh); }
+  setFibres(amount?: number, mode: HairFibreMode = this.fibreMode) {
+    const stableShadow = hasCloseupHair(this.shading);
+    if (stableShadow && (fibreAmount(amount) !== this.strandAmount || mode !== this.fibreMode)) this.shadowRevision++;
+    this.strandAmount = fibreAmount(amount);
+    this.fibreMode = mode;
+    const capacity = this.denseCapacity, shown = mode === 'full' && capacity ? 'full' : 'edges';
+    const fraction = shown === 'full' ? Math.min(1, this.fibreBudget / capacity) : 1;
+    for (const { mesh, data, mode: kind } of this.strands) {
+      const visible = hasHairAppearance(this.shading) && this.strandAmount > 0 && kind === shown;
+      const count = Math.floor(data.count * this.strandAmount * fraction) * data.trianglesPerFibre * 3;
+      if (visible !== mesh.visible || (visible && !stableShadow && count !== mesh.geometry.drawRange.count)) this.shadowRevision++;
+      mesh.visible = visible; mesh.geometry.setDrawRange(0, count);
+    }
+  }
+  updateDetail(camera: THREE.PerspectiveCamera, height: number) {
+    const previous = this.fibreBudget;
+    this.headPixels = hairHeadPixels(this.root, camera, height);
+    this.detailLevel = fibreDetailLevel(this.headPixels, this.detailLevel);
+    if (previous !== this.fibreBudget) this.setFibres(this.strandAmount);
+  }
+  /** Échantillon spatial stable dans les ombres seulement ; compensation de la couverture intégrée. */
+  beginShadow(full = false) {
+    const entries = this.strands.filter(entry => entry.mode === 'full' && entry.mesh.visible);
+    const stable = hasCloseupHair(this.shading);
+    // v5 représente la même chevelure dans l'ombre à tout zoom : le détail caméra n'altère plus sa masse.
+    const desired = ({ mesh, data }: Pick<typeof entries[number], 'mesh' | 'data'>) => stable ? Math.floor(data.count * this.strandAmount) : mesh.geometry.drawRange.count / (data.trianglesPerFibre * 3);
+    const total = entries.reduce((n, entry) => n + desired(entry), 0);
+    if (!total || (!stable && (full || total <= HAIR_FIBRES_V2.shadowSamples))) return { weight: 1, restore() {} };
+    const budget = full ? total : Math.min(total, hasTemporalHair(this.shading) ? HAIR_TEMPORAL.shadowSamples : HAIR_FIBRES_V2.shadowSamples);
+    let sampled = 0;
+    const saved = entries.map(({ mesh, data }) => {
+      const range = { ...mesh.geometry.drawRange }, count = desired({ mesh, data });
+      const take = Math.min(count, Math.max(1, Math.floor(count * budget / total)));
+      mesh.geometry.setDrawRange(range.start, take * data.trianglesPerFibre * 3); sampled += take;
+      return { geometry: mesh.geometry, range };
+    });
+    return { weight: total / sampled, restore() { for (const { geometry, range } of saved) geometry.setDrawRange(range.start, range.count); } };
+  }
+  get animationTime() { return this.motionSeconds; }
+  animate(seconds: number) {
+    if (seconds !== this.motionSeconds) { this.shadowRevision++; this.motionSeconds = seconds; }
+    animateHairMotion(this.movingMeshes, seconds);
+    this.jewelryContact.apply();
+  }
+  get jewelryContactStats() { return this.jewelryContact.stats; }
+  resetJewelryContact() { this.jewelryContact.restore(); }
+  setJewelryContact(root: THREE.Object3D, probes: readonly ContactProbe[], skinDistance?: (point: THREE.Vector3) => number) {
+    if (this.released) return;
+    this.jewelryContact.restore();
+    // Réserver toutes les poses du ressort, sans reconstruire le picking à chaque frame.
+    if (probes.length) for (let i=0;i<this.movingMeshes.length;i++) {
+      const mesh=this.movingMeshes[i]!, matrix=root.matrixWorld.clone().invert().multiply(mesh.matrixWorld);
+      const margin=.0031*matrix.invert().getMaxScaleOnAxis(), previous=this.contactMargins.get(mesh)??0;
+      if (margin>previous) {
+        const g=mesh.geometry;g.boundingBox!.expandByScalar(margin-previous);g.boundingSphere=g.boundingBox!.getBoundingSphere(new THREE.Sphere());
+        this.pickers[i]!.rebuild(margin + (this.skullMargins.get(mesh) ?? 0));this.contactMargins.set(mesh,margin);
+      }
+    }
+    this.jewelryContact.solve(root, this.meshes, this.strands, probes, skinDistance);
+  }
+  advanceJewelryContact(delta: number, speeds: ReadonlyMap<string, number>) { this.jewelryContact.advance(delta, speeds); }
+  /** Initialisation à la matrice de repos de la coupe ; aucune modification des morph targets. */
+  bindSkull(root: THREE.Object3D, surface: HairSkullSurface) {
+    if (this.skull) return;
+    this.jewelryContact.clear();
+    this.skull = new HairSkullBinding(root, this.meshes, this.strands, surface);
+    for (let i = 0; i < this.movingMeshes.length; i++) {
+      const mesh = this.movingMeshes[i]!, matrix = root.matrixWorld.clone().invert().multiply(mesh.matrixWorld);
+      const margin = (HAIR_SKULL_FIT.maximumPush + HAIR_SKULL_FIT.maximumResidual) * matrix.invert().getMaxScaleOnAxis();
+      this.skullMargins.set(mesh, margin);
+      const g = mesh.geometry; g.boundingBox!.expandByScalar(margin); g.boundingSphere = g.boundingBox!.getBoundingSphere(new THREE.Sphere());
+      this.pickers[i]!.rebuild(margin + (this.contactMargins.get(mesh) ?? 0));
+    }
+  }
+  fitSkull() {
+    if (!this.skull?.needsUpdate) return false;
+    this.jewelryContact.clear(); this.skull.apply(); this.fitRevision++; this.shadowRevision++; return true;
+  }
+  get skullFitStats() { return this.skull?.stats ?? null; }
   /** Places the neutral-fitted cards on a preset face (face-hair-fit-v1), once, after the bend targets. */
-  fitToFace(fit: FaceHairFit) { return applyFaceHairFit(this.root, this.meshes, fit); }
+  fitToFace(fit: FaceHairFit) {
+    this.jewelryContact.clear();
+    const pushed = applyFaceHairFit(this.root, [...this.meshes, ...this.fibreMeshes], fit);
+    for (let i=0;i<this.pickers.length;i++) this.pickers[i]!.rebuild(this.contactMargins.get(this.movingMeshes[i]!)??0);
+    this.shadowRevision++;
+    return pushed;
+  }
+  /** Card meshes, at rest positions (after the face fit). */
+  get cards(): readonly THREE.Mesh[] { return this.meshes; }
   /** Coverage atlas (Attribute R) for the deep opacity map. */
   get coverage() { return this.attribute; }
+  setDensity(value: number) { this.density = hairAppearance(value).density; }
   /** Fibre cards shadow through the deep opacity map; the historical cards cast a binary mask into the shadow map. */
   setShading(model: HairShadingModel) {
     if (model === this.shading) return;
+    if (hasCloseupHair(this.shading) || hasCloseupHair(model)) this.shadowRevision++;
     this.shading = model;
-    for (const mesh of this.meshes) { mesh.material = model === 'hair-shading-v1' ? this.fibreMaterial : this.material; mesh.castShadow = model !== 'hair-shading-v1'; }
+    this.setFibres(this.strandAmount);
+    const fibres = hasVolumetricHair(model) ? this.volumetricMaterials : { cards: this.fibreMaterial, strands: this.strandMaterial };
+    for (const mesh of this.meshes) { mesh.material = isFibreModel(model) ? fibres.cards : this.material; mesh.castShadow = !isFibreModel(model); }
+    for (const { mesh } of this.strands) mesh.material = fibres.strands;
   }
   dispose() {
+    this.jewelryContact.clear(); this.contactMargins.clear(); this.skull?.dispose(); this.skullMargins.clear();
+    this.released = true;
+    this.denseAbort.abort();
     this.root.removeFromParent();
     this.root.traverse(object => { if (object instanceof THREE.Mesh) object.geometry.dispose(); });
-    this.attribute.dispose(); this.tangent.dispose(); this.material.dispose(); this.fibreMaterial.dispose();
+    this.attribute.dispose(); this.tangent.dispose(); this.material.dispose(); this.fibreMaterial.dispose(); this.strandMaterial.dispose(); this.scalp?.dispose();
+    this.volumetric?.cards.dispose(); this.volumetric?.strands.dispose(); this.volume?.dispose();
   }
 }
 
@@ -140,7 +343,9 @@ export interface HairManifest {
   thumbnails?: Partial<Record<HairStyleId, { file: string }>>;
 }
 export async function loadHairManifest(directory = HAIR_DIRECTORY): Promise<HairManifest> {
-  const response = await fetch(directory + 'manifest.json');
+  // Le catalogue s’enrichit sans renommer ses anciens assets : relire ce petit
+  // manifeste évite qu’une nouvelle coupe soit absente après une mise à jour.
+  const response = await fetch(directory + 'manifest.json', { cache: 'no-store' });
   if (!response.ok) throw new Error('Les coiffures MetaHuman sont indisponibles.');
   const manifest = await response.json() as HairManifest;
   if (manifest.version !== 1 || manifest.model !== 'epic-hair-cards-v1' || manifest.atlasLayout !== 'compact' ||
@@ -169,7 +374,9 @@ export async function loadAvatarHair(style: CardStyle, entry: HairManifestEntry,
     const red = new Uint8Array(img.width * img.height);
     for (let i = 0; i < red.length; i++) red[i] = pixels[i * 4]!;
     const bytes = [entry.geometry, entry.attribute, entry.tangent].reduce((sum, file) => sum + entry.files[file]!.bytes, 0);
-    return new AvatarHair(style, scene, attribute, tangent, { width: img.width, height: img.height, red }, bytes);
+    const hair = new AvatarHair(style, scene, attribute, tangent, { width: img.width, height: img.height, red }, bytes);
+    try { await hair.prepareDenseFibres(); return hair; }
+    catch (error) { hair.dispose(); scene = undefined; textures.length = 0; throw error; }
   } catch (error) {
     textures.forEach(tex => tex.dispose());
     scene?.traverse(object => {

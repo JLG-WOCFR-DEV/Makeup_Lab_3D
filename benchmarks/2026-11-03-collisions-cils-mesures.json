@@ -1,0 +1,382 @@
+{
+  "date": "2026-11-03",
+  "model": "fiber-groom-v3",
+  "lookVersion": "0.13.0",
+  "harness": "scripts/build-fiber-interactions-proof.mjs",
+  "studyStorage": "aucun accès IndexedDB",
+  "validation": {
+    "newTestsPassed": 29,
+    "totalTests": 1322,
+    "passedTests": 1317,
+    "failedTests": 5,
+    "passedFiles": 66,
+    "failedFiles": 1,
+    "durationSeconds": 146.72,
+    "knownFailures": ["Aoi : tous les réglages extrêmes", "Aoi : longueur du visage extrême", "Lani : placement de paupière", "Lani : tous les réglages extrêmes", "Zuri : symétrie des lèvres"],
+    "productionBundle": true,
+    "typecheckExcludingConcurrentHairHarness": true,
+    "globalBuild": false,
+    "globalBuildBlocker": "Sept erreurs dans scripts/hair-jitter-proof.ts, chantier parallèle : cinq déclarations inutilisées et deux méthodes TSL sur le type Node.",
+    "reactDoctorErrors": 0,
+    "reactDoctorWarnings": 1
+  },
+  "browsers": {
+    "webgpu": {
+      "brows": 2337,
+      "lashes": 120,
+      "bareContacts": {
+        "brows": {
+          "candidates": 1342249,
+          "contacts": 132064,
+          "groups": 0,
+          "groupedFibers": 0,
+          "maxGroup": 0,
+          "maxCorrection": 0.0011902106097754978
+        },
+        "lashes": {
+          "candidates": 5384,
+          "contacts": 365,
+          "groups": 0,
+          "groupedFibers": 0,
+          "maxGroup": 0,
+          "maxCorrection": 0.0010986530057578929
+        }
+      },
+      "geometryMoved": true,
+      "rootError": 0,
+      "version": "0.13.0",
+      "strokes": 19,
+      "beforeExact": true,
+      "afterExact": true,
+      "replayExact": true,
+      "noDeposit": true,
+      "historyExact": true,
+      "projectExact": true,
+      "morphChangesGeometry": true,
+      "morphReturnExact": true,
+      "newStyleGroomed": true,
+      "styleReturnExact": true,
+      "initialBend": 1.426819614861281,
+      "bareAfter12": 0.5253064705414638,
+      "lightContacts": {
+        "brows": {
+          "candidates": 1516360,
+          "contacts": 169444,
+          "groups": 0,
+          "groupedFibers": 0,
+          "maxGroup": 0,
+          "maxCorrection": 0.0019088542479127597
+        },
+        "lashes": {
+          "candidates": 5736,
+          "contacts": 431,
+          "groups": 64,
+          "groupedFibers": 220,
+          "maxGroup": 4,
+          "maxCorrection": 0.001753655995056011
+        }
+      },
+      "coatedAfter12": 29.000755631701995,
+      "coatingRetains": true,
+      "loadedContacts": {
+        "brows": {
+          "candidates": 1370913,
+          "contacts": 137274,
+          "groups": 0,
+          "groupedFibers": 0,
+          "maxGroup": 0,
+          "maxCorrection": 0.0011502342263627068
+        },
+        "lashes": {
+          "candidates": 10026,
+          "contacts": 563,
+          "groups": 66,
+          "groupedFibers": 228,
+          "maxGroup": 4,
+          "maxCorrection": 0.0025288981055727393
+        }
+      },
+      "coatingCpuGpuMaxError": 0.0000050712951555897945,
+      "heldBeforeArchiveExact": true,
+      "heldProjectExact": true,
+      "heldContacts": {
+        "brows": {
+          "candidates": 1370913,
+          "contacts": 137274,
+          "groups": 0,
+          "groupedFibers": 0,
+          "maxGroup": 0,
+          "maxCorrection": 0.0011502342263627068
+        },
+        "lashes": {
+          "candidates": 10026,
+          "contacts": 563,
+          "groups": 66,
+          "groupedFibers": 228,
+          "maxGroup": 4,
+          "maxCorrection": 0.0025288981055727393
+        }
+      },
+      "heldDifferences": [
+        {
+          "mesh": "MakeupNeutral_eyelashes",
+          "p": 0,
+          "n": 0
+        },
+        {
+          "mesh": "",
+          "p": 0,
+          "n": 0
+        }
+      ],
+      "combinedDeposit": true,
+      "workerErrors": [],
+      "backend": "WebGPU compute",
+      "errors": [],
+      "pointerCpuMs": {
+        "median": 50.19999998807907,
+        "p95": 80.39999997615814,
+        "samples": 48
+      },
+      "passed": true
+    },
+    "webgpu-cpu": {
+      "brows": 2337,
+      "lashes": 120,
+      "bareContacts": {
+        "brows": {
+          "candidates": 1342249,
+          "contacts": 132064,
+          "groups": 0,
+          "groupedFibers": 0,
+          "maxGroup": 0,
+          "maxCorrection": 0.0011902106097754978
+        },
+        "lashes": {
+          "candidates": 5384,
+          "contacts": 364,
+          "groups": 0,
+          "groupedFibers": 0,
+          "maxGroup": 0,
+          "maxCorrection": 0.0010986588120285897
+        }
+      },
+      "geometryMoved": true,
+      "rootError": 0,
+      "version": "0.13.0",
+      "strokes": 19,
+      "beforeExact": true,
+      "afterExact": true,
+      "replayExact": true,
+      "noDeposit": true,
+      "historyExact": true,
+      "projectExact": true,
+      "morphChangesGeometry": true,
+      "morphReturnExact": true,
+      "newStyleGroomed": true,
+      "styleReturnExact": true,
+      "initialBend": 1.426995370610407,
+      "bareAfter12": 0.5253089397407942,
+      "lightContacts": {
+        "brows": {
+          "candidates": 1509987,
+          "contacts": 168593,
+          "groups": 0,
+          "groupedFibers": 0,
+          "maxGroup": 0,
+          "maxCorrection": 0.0011368222262771433
+        },
+        "lashes": {
+          "candidates": 6055,
+          "contacts": 444,
+          "groups": 64,
+          "groupedFibers": 220,
+          "maxGroup": 4,
+          "maxCorrection": 0.002020120416267514
+        }
+      },
+      "coatedAfter12": 29.69835165213299,
+      "coatingRetains": true,
+      "loadedContacts": {
+        "brows": {
+          "candidates": 1371350,
+          "contacts": 137530,
+          "groups": 0,
+          "groupedFibers": 0,
+          "maxGroup": 0,
+          "maxCorrection": 0.0011502309898215029
+        },
+        "lashes": {
+          "candidates": 10166,
+          "contacts": 551,
+          "groups": 66,
+          "groupedFibers": 228,
+          "maxGroup": 4,
+          "maxCorrection": 0.002527842964180178
+        }
+      },
+      "coatingCpuGpuMaxError": 0,
+      "heldBeforeArchiveExact": true,
+      "heldProjectExact": true,
+      "heldContacts": {
+        "brows": {
+          "candidates": 1371350,
+          "contacts": 137530,
+          "groups": 0,
+          "groupedFibers": 0,
+          "maxGroup": 0,
+          "maxCorrection": 0.0011502309898215029
+        },
+        "lashes": {
+          "candidates": 10166,
+          "contacts": 551,
+          "groups": 66,
+          "groupedFibers": 228,
+          "maxGroup": 4,
+          "maxCorrection": 0.002527842964180178
+        }
+      },
+      "heldDifferences": [
+        {
+          "mesh": "MakeupNeutral_eyelashes",
+          "p": 0,
+          "n": 0
+        },
+        {
+          "mesh": "",
+          "p": 0,
+          "n": 0
+        }
+      ],
+      "combinedDeposit": true,
+      "workerErrors": [],
+      "backend": "CPU reference",
+      "errors": [],
+      "pointerCpuMs": {
+        "median": 39.799999952316284,
+        "p95": 98.5,
+        "samples": 48
+      },
+      "passed": true
+    },
+    "webgl": {
+      "brows": 2337,
+      "lashes": 120,
+      "bareContacts": {
+        "brows": {
+          "candidates": 1342249,
+          "contacts": 132064,
+          "groups": 0,
+          "groupedFibers": 0,
+          "maxGroup": 0,
+          "maxCorrection": 0.0011902106097754978
+        },
+        "lashes": {
+          "candidates": 5384,
+          "contacts": 364,
+          "groups": 0,
+          "groupedFibers": 0,
+          "maxGroup": 0,
+          "maxCorrection": 0.0010986588120285897
+        }
+      },
+      "geometryMoved": true,
+      "rootError": 0,
+      "version": "0.13.0",
+      "strokes": 19,
+      "beforeExact": true,
+      "afterExact": true,
+      "replayExact": true,
+      "noDeposit": true,
+      "historyExact": true,
+      "projectExact": true,
+      "morphChangesGeometry": true,
+      "morphReturnExact": true,
+      "newStyleGroomed": true,
+      "styleReturnExact": true,
+      "initialBend": 1.426995370610407,
+      "bareAfter12": 0.5253089397407942,
+      "lightContacts": {
+        "brows": {
+          "candidates": 1509987,
+          "contacts": 168593,
+          "groups": 0,
+          "groupedFibers": 0,
+          "maxGroup": 0,
+          "maxCorrection": 0.0011368222262771433
+        },
+        "lashes": {
+          "candidates": 6055,
+          "contacts": 444,
+          "groups": 64,
+          "groupedFibers": 220,
+          "maxGroup": 4,
+          "maxCorrection": 0.002020120416267514
+        }
+      },
+      "coatedAfter12": 29.69835165213299,
+      "coatingRetains": true,
+      "loadedContacts": {
+        "brows": {
+          "candidates": 1371350,
+          "contacts": 137530,
+          "groups": 0,
+          "groupedFibers": 0,
+          "maxGroup": 0,
+          "maxCorrection": 0.0011502309898215029
+        },
+        "lashes": {
+          "candidates": 10166,
+          "contacts": 551,
+          "groups": 66,
+          "groupedFibers": 228,
+          "maxGroup": 4,
+          "maxCorrection": 0.002527842964180178
+        }
+      },
+      "coatingCpuGpuMaxError": 0,
+      "heldBeforeArchiveExact": true,
+      "heldProjectExact": true,
+      "heldContacts": {
+        "brows": {
+          "candidates": 1371350,
+          "contacts": 137530,
+          "groups": 0,
+          "groupedFibers": 0,
+          "maxGroup": 0,
+          "maxCorrection": 0.0011502309898215029
+        },
+        "lashes": {
+          "candidates": 10166,
+          "contacts": 551,
+          "groups": 66,
+          "groupedFibers": 228,
+          "maxGroup": 4,
+          "maxCorrection": 0.002527842964180178
+        }
+      },
+      "heldDifferences": [
+        {
+          "mesh": "MakeupNeutral_eyelashes",
+          "p": 0,
+          "n": 0
+        },
+        {
+          "mesh": "",
+          "p": 0,
+          "n": 0
+        }
+      ],
+      "combinedDeposit": true,
+      "workerErrors": [],
+      "backend": "CPU reference",
+      "errors": [],
+      "pointerCpuMs": {
+        "median": 27.19999998807907,
+        "p95": 68.30000001192093,
+        "samples": 48
+      },
+      "passed": true
+    }
+  }
+}
