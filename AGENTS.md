@@ -135,6 +135,7 @@
 - Depuis le 2 novembre, à la demande de l’utilisateur, aucune surbrillance colorée ne s’ajoute en mode Matières. Le curseur ne dessine que le contour de l’empreinte ; `snapshot.hover` nomme la zone réellement visée. Les restrictions de geste restent facultatives et la vue Régions anatomiques reste une consultation explicite. Ne pas réactiver `region-highlight.ts` dans la peinture courante.
 - Raccourcis dans `shortcuts.ts` (lettres par `event.key`, chiffres par `event.code`, compatibles AZERTY). Les gestionnaires clavier lisent `latest` dans `App.tsx`, mis à jour aussi pendant la répétition de touche. Le mode focus n’est pas persistant.
 - Pour tester des glissers synthétiques, neutraliser temporairement `setPointerCapture` : OrbitControls lève une erreur sur un `pointerId` synthétique. Si le panneau du navigateur intégré est replié (fenêtre 0 × 0), imposer une taille avec l’émulation de viewport.
+- Largeur des panneaux, 7 novembre : `PanelResizer.tsx` / `panel-widths.ts`, poignées étagère, produits et réglages au-dessus de 800 px (glisser, flèches, Début/Fin, double-clic ou Entrée pour revenir à l’origine). Préférence `makeup-lab.panels.v1`, hors look/projet, appliquée en variables CSS sur la racine pour ne pas redessiner App à chaque déplacement. Sans préférence, les largeurs historiques restent identiques à chaque point de rupture. Garder `panelBounds()` et les `min()` CSS alignés : ils protègent le visage quand la fenêtre rétrécit. Le `ResizeObserver` du studio marque seulement `sizeStale` ; `setSize` se fait dans `frame()` juste avant le rendu, sinon le canevas clignote. Pas de largeur animée.
 
 ## Historique courant
 
@@ -146,7 +147,7 @@
 
 ## Calques à la demande
 
-- Lire `LAYER_ALLOCATION_MODEL.md` et `benchmarks/2026-11-06-calques-demande-rapport.md`. `layer-allocation-v1` ne change ni format ni solveur : un calque vide ajouté en fin de liste ne modifie aucun bit. Réservé aux études v0.14 sur `atlas-density-v3` ; ne jamais étendre une étude antérieure.
+- Lire `LAYER_ALLOCATION_MODEL.md` et `benchmarks/2026-11-06-calques-demande-rapport.md`. `layer-allocation-v1` ne change ni format ni solveur : un calque vide ajouté en fin de liste ne modifie aucun bit. Réservé aux études v0.14 sur `atlas-density-v3` ou `v4` ; ne jamais étendre une étude antérieure.
 - `Studio.setKit()` réserve `primaryRegions()`, `addProduct()` ajoute un produit, les autres régions se réservent au premier contact et jamais au survol. `createStudyLook()` reste complet pour les harness. `REGION_CELLS` est contrôlé contre la disposition réelle.
 - Sur GPU, `extendStudy()` remplace le moteur et garde l'historique : ne pas passer par `loadProject()`, qui l'efface. `layerJob` tient un `ioLock` invisible de l'interface (`ioBusy`) et conserve les échantillons de pointeur avec leur heure d'arrivée.
 - `boundaryKeys()` n'absorbe que ce que chaque préfixe atteint ; adapter un checkpoint en cache par `adaptCheckpoint()` avant de le restaurer. Toute nouvelle entrée de solveur d'un produit ou calque doit entrer dans `reach()`.
@@ -197,6 +198,10 @@
 - MakeupLook v0.6 (`RegionsLook`, ATLAS_V2) = v0.5 sur le masque v2. Utiliser `hasFlow()` / `hasPickup()` au lieu de comparer `schemaVersion` ; `createStudyLook()` ne passe en v0.6 que si la trousse touche paupières ou teint. Ne jamais réinterpréter un look v1 avec le masque v2 sans le convertir explicitement.
 - Le studio choisit le masque par look (`maskFor`, `adoptMask`) et les grilles de régions (`gridsFor`) ; les projets portent le hash du masque 1024² de leur version.
 - `vitest.config.ts` exclut `.claude/**` : d’autres sessions y ont des worktrees git.
+
+## Joues élargies
+
+- Lire `benchmarks/2026-11-07-joues-rapport.md`. Nouvelles études libres : `p1-regions-v5` (`WIDE_CHEEKS`) et `atlas-density-v4` (joues à 768), toujours en v0.14, liés l'un à l'autre. Une étude enregistrée garde masque et densité : jamais de conversion. Coûts par `cellTable(look)` ; ne pas lire `REGION_CELLS` pour une étude v5. Un dépôt reste borné à sa région : le bord de joue subsiste, plus loin.
 
 ## Atlas adaptatif courant
 

@@ -1,5 +1,7 @@
 import { ProductCollections } from './ProductCollections';
 import { ShelfPanel, ShelfRail } from './ShelfPanel';
+import { PanelResizer } from './PanelResizer';
+import { restorePanelWidths } from './panel-widths';
 import { shelfCellOf } from './shelf-categories';
 import { useShelfAvailable } from './use-shelf-available';
 import { rememberEyelashes } from './render-preferences';
@@ -203,6 +205,7 @@ export default function App() {
     if (!error) { rememberMetaHumanFace(face); patchOptions({ metahumanFace: face }); }
     setNotice(error ? `${error} Le visage précédent et votre étude sont conservés.` : `Même étude sur ${metaHumanFaceLabel(face)}. Correspondance expérimentale.`);
   };
+  useLayoutEffect(restorePanelWidths, []);
   const ready = snapshot.interactive;
   // Synced after each commit, never during render (a render can be replayed or dropped); the radius and view
   // shortcuts also advance it themselves when key repeat outruns React.
@@ -235,7 +238,9 @@ export default function App() {
     {shelfAvailable && !focus && (shelf.open
       ? <ShelfPanel {...collectionProps} product={selectedProduct} options={options} category={shelf.category} onCategory={category => setShelf({ open: true, category })} onClose={closeShelf} onOptions={patchOptions} />
       : <ShelfRail activeCell={shelfCellOf(selectedProduct)} onOpen={category => setShelf({ open: true, category })} />)}
+    {shelfOpen && !focus && <PanelResizer panel="shelf" label="Largeur de l’étagère" target=".shelf-panel" direction={1} />}
     <main className={`studio-layout${shelfOpen ? ' is-shelf-open' : ''}`}>
+      {shelfAvailable && !shelfOpen && !focus && <><PanelResizer panel="products" label="Largeur du panneau des produits" target=".products-panel" direction={1} /><PanelResizer panel="inspector" label="Largeur du panneau des réglages" target=".inspector-panel" direction={-1} /></>}
       <aside className="products-panel" aria-label="Produits et outils">
         <div className="panel-heading"><Paintbrush size={17} /><h2>La trousse</h2></div>
         <p className="panel-intro">{products.length} produit{products.length > 1 ? 's' : ''} dans la trousse. Composez-la pour le teint, les joues, les yeux, les sourcils et les lèvres.</p>

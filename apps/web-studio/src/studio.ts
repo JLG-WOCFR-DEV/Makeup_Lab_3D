@@ -9,7 +9,7 @@ import { cursorTexture, placeBrushCursor } from './brush-cursor';
 import { setBrowTint } from './brows';
 import { fibreAmount } from './hair-fibres';
 import * as THREE from 'three/webgpu';
-import { allocationRefusal, canAllocateLayers, hasPickup, hasFlow, primaryLayersLook, primaryRegions, sourceProductId, withProductLayers, type FaceRegion } from '../../../packages/domain/src';
+import { allocationRefusal, canAllocateLayers, cellTable, hasPickup, hasFlow, primaryLayersLook, primaryRegions, sourceProductId, withProductLayers, type FaceRegion } from '../../../packages/domain/src';
 import { uniform } from 'three/tsl';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { ATLAS, createFlowLook, createStudyLook, filmLook, finiteBrushLook, pickupLook, setLookFlow, REGION_LABELS, type BrushMode, type BrushStroke, type CanonicalUV, type CosmeticProduct, type MakeupLook, type ToolCleanEvent } from '../../../packages/domain/src';
@@ -105,6 +105,7 @@ export class Studio {
   private dirty = true;
   private disposed = false;
   private observer: ResizeObserver;
+  private sizeStale = false;
   private frameStats = new FrameStats();
   private cursor = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ color: '#8b4056', depthTest: false, transparent: true, opacity: .9, depthWrite: false, side: THREE.DoubleSide, map: cursorTexture() }));
   private liveBrush = new LiveBrush();
@@ -137,7 +138,8 @@ export class Studio {
     if (this.cursorBrush !== options.brush) {
       this.liveBrush.setBrush(options.brush); this.cursorBrush = options.brush; this.cursor.material.map?.dispose(); this.cursor.material.map = cursorTexture(options.brush); this.cursor.material.needsUpdate = true;
     } this.atlasCanvas = atlasCanvas;
-    this.observer = new ResizeObserver(() => this.resize());
+    // Appliqué juste avant le rendu : redimensionner le canevas après la frame l'efface jusqu'à la suivante, donc il clignote pendant un glissement.
+    this.observer = new ResizeObserver(() => { this.sizeStale = true; });
     const onMotionPreference = () => { this.updateMotionPreferences(); this.emit(); };
     const onVisibility = () => { this.hairClock.suspend(); this.jewelryClock.suspend(); this.faceClock.suspend(); };
     this.reducedMotion.addEventListener('change', onMotionPreference);
@@ -583,6 +585,7 @@ export class Studio {
         if (ticks) { this.simulationRemainder -= ticks; this.advanceTicks(ticks); }
       }
       this.simulationFrame = time;
+      if (this.sizeStale) { this.sizeStale = false; this.resize(); }
       this.surface.animateHair(this.hairClock.step(time, !this.lightingPreviewActive && this.snapshot.hairMotionEnabled && !document.hidden && this.surface.hairTriangles > 0));
       this.surface.jewelry?.animate(this.jewelryClock.step(time, this.snapshot.jewelryMotionEnabled && !document.hidden && this.surface.jewelry.pendantCount > 0));
       this.stepFace(time);
@@ -790,14 +793,14 @@ export class Studio {
     if (!this.canMutate()) throw new Error(this.refusal());
     if (!canAllocateLayers(this.look)) throw new Error('Cette étude garde ses produits d’origine.');
     if (this.look.products.some(entry => entry.id === product.id)) return;
-    const regions = primaryRegions(product), refusal = allocationRefusal(this.look.layers, product.id, regions);
+    const regions = primaryRegions(product), refusal = allocationRefusal(this.look.layers, product.id, regions, cellTable(this.look));
     if (refusal) throw new Error(refusal);
     await this.extendStudy(product, regions);
   }
   /** Why this region cannot receive a new layer; null when it has one or can get one. An eraser finds nothing to remove. */
   private layerRefusalFor(product: CosmeticProduct, region: FaceRegion) {
     if (this.options.tool === 'erase' || !canAllocateLayers(this.look) || this.look.layers.some(layer => layer.productId === product.id && layer.region === region)) return null;
-    return this.layerFailure ?? allocationRefusal(this.look.layers, product.id, [region]);
+    return this.layerFailure ?? allocationRefusal(this.look.layers, product.id, [region], cellTable(this.look));
   }
   private reserveLayer(product: CosmeticProduct, region: FaceRegion) {
     if (this.options.tool === 'erase' || !canAllocateLayers(this.look) || !this.canMutate()) return;

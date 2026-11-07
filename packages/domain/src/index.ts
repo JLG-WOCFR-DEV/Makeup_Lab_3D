@@ -32,6 +32,8 @@ export const ATLAS_V2 = { ...ATLAS, regionMaskVersion: 'p1-regions-v2' } as cons
 /** Les sourcils sont réservés aux nouvelles études ; aucun remappage des anciens champs. */
 export const ATLAS_V3 = { ...ATLAS, regionMaskVersion: 'p1-regions-v3' } as const;
 export const ATLAS_V4 = { ...ATLAS, regionMaskVersion: 'p1-regions-v4' } as const;
+/** Joues élargies des nouvelles études libres ; une étude v0.14 sur le masque v4 le garde. */
+export const ATLAS_V5 = { ...ATLAS, regionMaskVersion: 'p1-regions-v5' } as const;
 export const EYEBROW_REGIONS: readonly FaceRegion[] = ['rightEyebrow', 'leftEyebrow'];
 /** Regions of the p0-polygons-v1 mask; any other region needs MakeupLook v0.6 and ATLAS_V2. */
 export const V1_REGIONS: readonly FaceRegion[] = ['rightCheek', 'leftCheek', 'upperLip', 'lowerLip'];
@@ -52,7 +54,7 @@ export const hasRegionsV2 = (look: MakeupLook): look is RegionsLook | DensityLoo
 /** Default kit of makeup-catalog-v1; kept as a constant for older callers and harnesses. */
 export const PRODUCTS: CosmeticProduct[] = defaultKit();
 export { CATALOG, catalogEntry, defaultKit, kitFrom, parseCatalog, BASE_LABELS, COVERAGE_LABELS, FINISH_LABELS, MAX_LOOK_LAYERS, MAX_SKIN_PRODUCTS, type CatalogEntry, type ProductCatalog } from './catalog';
-export { MAX_STUDY_CELLS, REGION_CELLS, allocationRefusal, canAllocateLayers, primaryLayersLook, primaryRegions, regionCells } from './layer-allocation';
+export { MAX_STUDY_CELLS, REGION_CELLS, WIDE_REGION_CELLS, allocationRefusal, cellTable, canAllocateLayers, primaryLayersLook, primaryRegions, regionCells } from './layer-allocation';
 export { ROUTINE, parseRoutine, routineStepOf, type MakeupRoutine, type RoutineOption, type RoutineStep } from './routine';
 
 const productLayer = (product: CosmeticProduct, region: FaceRegion, order: number): MakeupLayer => ({
@@ -144,7 +146,7 @@ export function createStudyLook(products?: CosmeticProduct[]): FlowLook | Densit
   const look = createFlowLook(products);
   if (look.products.some(product => product.application)) {
     for (const product of look.products) { validateSkinApplication(product); validateBrowProduct(product); validateSurfaceProduct(product); }
-    return { ...surfaceLook(look), schemaVersion: '0.14.0' };
+    return { ...surfaceLook(look), schemaVersion: '0.14.0', atlas: { ...ATLAS_V5 }, atlasDensity: { model: 'atlas-density-v4' } };
   }
   return needsExtendedSurfaces(look.products) ? surfaceLook(look) : look.products.some(product => product.browCosmetic || product.allowedRegions.some(region => EYEBROW_REGIONS.includes(region)))
     ? browLook(look) : needsRegionsV2(look.products) ? densityLook(look) : look;
@@ -210,11 +212,11 @@ export function parseLook(text: string): MakeupLook {
     }
   }
   if ('atlasDensity' in look && look.atlasDensity && !hasRegionsV2(look)) throw new Error('La densité adaptative exige le masque v2.');
-  const atlas = (look.schemaVersion === '0.14.0' || look.schemaVersion === '0.13.0' || look.schemaVersion === '0.12.0' || look.schemaVersion === '0.11.0') ? (look.atlasDensity.model === 'atlas-density-v3' ? ATLAS_V4 : ATLAS_V3) : look.schemaVersion === '0.10.0' ? ATLAS_V4 : look.schemaVersion === '0.9.0' ? ATLAS_V3 : hasRegionsV2(look) ? ATLAS_V2 : ATLAS;
+  const atlas = 'atlasDensity' in look && look.atlasDensity?.model === 'atlas-density-v4' ? ATLAS_V5 : (look.schemaVersion === '0.14.0' || look.schemaVersion === '0.13.0' || look.schemaVersion === '0.12.0' || look.schemaVersion === '0.11.0') ? (look.atlasDensity.model === 'atlas-density-v3' ? ATLAS_V4 : ATLAS_V3) : look.schemaVersion === '0.10.0' ? ATLAS_V4 : look.schemaVersion === '0.9.0' ? ATLAS_V3 : hasRegionsV2(look) ? ATLAS_V2 : ATLAS;
   if (Object.entries(atlas).some(([key, v]) => look.atlas[key as keyof typeof ATLAS] !== v)) throw new Error('Cet atlas ne correspond pas à la version canonique du studio.');
   if (look.checkpoints.length) throw new Error('Ce prototype rejoue les gestes ; les checkpoints binaires ne sont pas encore pris en charge.');
   for (const product of look.products) { validateSkinApplication(product); validateBrowProduct(product); validateSurfaceProduct(product); }
-  if ((look.schemaVersion === '0.14.0' || look.schemaVersion === '0.13.0' || look.schemaVersion === '0.12.0' || look.schemaVersion === '0.11.0') && look.atlas.regionMaskVersion !== ATLAS_V4.regionMaskVersion && needsExtendedSurfaces(look.products)) throw new Error('Ces produits exigent les îlots du masque v4.');
+  if ((look.schemaVersion === '0.14.0' || look.schemaVersion === '0.13.0' || look.schemaVersion === '0.12.0' || look.schemaVersion === '0.11.0') && look.atlas.regionMaskVersion !== ATLAS_V4.regionMaskVersion && look.atlas.regionMaskVersion !== ATLAS_V5.regionMaskVersion && needsExtendedSurfaces(look.products)) throw new Error('Ces produits exigent les îlots du masque v4.');
   const unique = (ids: string[]) => new Set(ids).size === ids.length;
   if (!unique(look.products.map(p => p.id)) || !unique(look.layers.map(l => l.id)) || !unique(look.strokes.map(s => s.id))) throw new Error('Identifiants de produits, calques ou gestes dupliqués.');
   if (look.schemaVersion !== '0.1.0' && (Object.keys(look.brushReserves).length !== look.products.length ||

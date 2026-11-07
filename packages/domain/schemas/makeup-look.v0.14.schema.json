@@ -177,7 +177,8 @@
         "model": {
           "enum": [
             "atlas-density-v2",
-            "atlas-density-v3"
+            "atlas-density-v3",
+            "atlas-density-v4"
           ]
         }
       }
@@ -262,7 +263,8 @@
         "regionMaskVersion": {
           "enum": [
             "p1-regions-v3",
-            "p1-regions-v4"
+            "p1-regions-v4",
+            "p1-regions-v5"
           ]
         },
         "handedness": {

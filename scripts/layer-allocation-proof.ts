@@ -34,7 +34,7 @@ export async function run() {
     /** Point visible au centre de la région, trouvé sur le masque du look. */
     const pointOf = (region: FaceRegion): CanonicalUV => {
       const candidates: CanonicalUV[] = [];
-      for (let u = .02; u < 1; u += .01) for (let v = .02; v < 1; v += .01) if (regionAt(runtime.face, { u, v }, 'p1-regions-v4') === region && studio.screenPoint({ u, v })) candidates.push({ u, v });
+      for (let u = .02; u < 1; u += .01) for (let v = .02; v < 1; v += .01) if (regionAt(runtime.face, { u, v }, 'p1-regions-v5') === region && studio.screenPoint({ u, v })) candidates.push({ u, v });
       if (!candidates.length) throw new Error(`Région introuvable : ${region}`);
       return candidates[candidates.length >> 1]!;
     };
@@ -80,7 +80,7 @@ export async function run() {
     progress('Archive');
     await studio.loadProject(await decodeProject(await encodeProject(replayed))); report.archiveExact = sameFields(replayed.checkpoint, (await studio.captureProject()).checkpoint);
     progress('Référence CPU');
-    const reference = new PaintAtlas(1024, runtime.regions.mask(replayed.look), (region, size) => regionGrid(runtime.face, 'p1-regions-v4', region, size)); reference.replay(replayed.look);
+    const reference = new PaintAtlas(1024, runtime.regions.mask(replayed.look), (region, size) => regionGrid(runtime.face, 'p1-regions-v5', region, size)); reference.replay(replayed.look);
     const cpu = reference.checkpoint(replayed.look); let fieldError = 0;
     for (let i = 0; i < cpu.material.length; i++) fieldError = Math.max(fieldError, Math.abs(cpu.material[i]! - replayed.checkpoint.material[i]!));
     report.fieldError = fieldError;

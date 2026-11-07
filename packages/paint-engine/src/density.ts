@@ -16,7 +16,9 @@ export const ATLAS_DENSITY_V2 = {
   scale: { ...ATLAS_DENSITY_V1.scale, rightEyebrow: 2, leftEyebrow: 2 } satisfies Partial<Record<FaceRegion, number>>,
 } as const;
 export const ATLAS_DENSITY_V3 = { model: 'atlas-density-v3', scale: { ...ATLAS_DENSITY_V2.scale, neck: 2, rightEyelashes: 2, leftEyelashes: 2 } satisfies Record<FaceRegion, number> } as const;
-export type AtlasDensityModel = typeof ATLAS_DENSITY_V3.model | typeof ATLAS_DENSITY_V1.model | typeof ATLAS_DENSITY_V2.model;
+/** Joues du masque v5 : six fois plus d'aire, un fard diffus n'a pas besoin de la pleine résolution. */
+export const ATLAS_DENSITY_V4 = { model: 'atlas-density-v4', scale: { ...ATLAS_DENSITY_V3.scale, rightCheek: .75, leftCheek: .75 } satisfies Record<FaceRegion, number> } as const;
+export type AtlasDensityModel = typeof ATLAS_DENSITY_V4.model | typeof ATLAS_DENSITY_V3.model | typeof ATLAS_DENSITY_V1.model | typeof ATLAS_DENSITY_V2.model;
 
 /** Grids at other resolutions than the atlas, supplied by the caller (they need the canonical face). */
 export type RegionGridSource = (region: FaceRegion, resolution: number) => RegionGrid;
@@ -30,7 +32,7 @@ export const lookDensity = (look: MakeupLook): AtlasDensityModel | null =>
 export function densityResolution(look: MakeupLook, size: number, region: FaceRegion): number {
   const model = lookDensity(look);
   if (!model) return size;
-  const scale: Partial<Record<FaceRegion, number>> = model === ATLAS_DENSITY_V3.model ? ATLAS_DENSITY_V3.scale : model === ATLAS_DENSITY_V2.model ? ATLAS_DENSITY_V2.scale : ATLAS_DENSITY_V1.scale;
+  const scale: Partial<Record<FaceRegion, number>> = model === ATLAS_DENSITY_V4.model ? ATLAS_DENSITY_V4.scale : model === ATLAS_DENSITY_V3.model ? ATLAS_DENSITY_V3.scale : model === ATLAS_DENSITY_V2.model ? ATLAS_DENSITY_V2.scale : ATLAS_DENSITY_V1.scale;
   const factor = scale[region];
   if (factor === undefined) throw new Error(`Région ${region} absente de ${model}.`);
   return Math.round(size * factor);

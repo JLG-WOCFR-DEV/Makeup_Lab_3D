@@ -51,18 +51,29 @@ export const REGION_LANDMARKS: Record<string, number[]> = {
   // MediaPipe face oval; the eye and mouth openings are holes, never skin.
   faceSkin: [10, 338, 297, 332, 284, 251, 389, 356, 454, 323, 361, 288, 397, 365, 379, 378, 400, 377, 152, 148, 176, 149, 150, 136, 172, 58, 132, 93, 234, 127, 162, 21, 54, 103, 67, 109],
 };
+/**
+ * p1-regions-v5 : joues d'un seul tenant, du sillon du nez à la tempe et du dessous de l'œil au coin de la
+ * bouche. Un dépôt reste borné à sa région : sur les anciennes joues, un blush s'arrêtait net à mi-pommette.
+ */
+export const WIDE_CHEEKS: Record<'rightCheek' | 'leftCheek', number[]> = {
+  rightCheek: [34, 143, 111, 117, 118, 119, 120, 100, 142, 36, 203, 206, 216, 212, 214, 138, 58, 132, 93, 234, 127],
+  leftCheek: [264, 372, 340, 346, 347, 348, 349, 329, 371, 266, 423, 426, 436, 432, 434, 367, 288, 361, 323, 454, 356],
+};
+const regionLandmarks = (region: FaceRegion, version: RegionMaskVersion) =>
+  version === 'p1-regions-v5' && (region === 'rightCheek' || region === 'leftCheek') ? WIDE_CHEEKS[region] : REGION_LANDMARKS[region];
 const OPENINGS = [
   [33, 7, 163, 144, 145, 153, 154, 155, 133, 173, 157, 158, 159, 160, 161, 246],
   [263, 249, 390, 373, 374, 380, 381, 382, 362, 398, 384, 385, 386, 387, 388, 466],
   [78, 191, 80, 81, 82, 13, 312, 311, 310, 415, 308, 324, 318, 402, 317, 14, 87, 178, 88, 95],
 ];
-export type RegionMaskVersion = 'p0-polygons-v1' | 'p1-regions-v2' | 'p1-regions-v3' | 'p1-regions-v4';
+export type RegionMaskVersion = 'p0-polygons-v1' | 'p1-regions-v2' | 'p1-regions-v3' | 'p1-regions-v4' | 'p1-regions-v5';
 /** Regions of each mask version, in test order (first match wins), and whether openings are holes. */
 export const MASK_VERSIONS: Record<RegionMaskVersion, { regions: FaceRegion[]; openings: boolean }> = {
   'p0-polygons-v1': { regions: ['rightCheek', 'leftCheek', 'upperLip', 'lowerLip'], openings: false },
   'p1-regions-v2': { regions: ['rightCheek', 'leftCheek', 'upperLip', 'lowerLip', 'rightEyelid', 'leftEyelid', 'faceSkin'], openings: true },
   'p1-regions-v3': { regions: ['rightCheek', 'leftCheek', 'upperLip', 'lowerLip', 'rightEyebrow', 'leftEyebrow', 'rightEyelid', 'leftEyelid', 'faceSkin'], openings: true },
   'p1-regions-v4': { regions: ['neck', 'rightEyelashes', 'leftEyelashes', 'rightCheek', 'leftCheek', 'upperLip', 'lowerLip', 'rightEyebrow', 'leftEyebrow', 'rightEyelid', 'leftEyelid', 'faceSkin'], openings: true },
+  'p1-regions-v5': { regions: ['neck', 'rightEyelashes', 'leftEyelashes', 'rightCheek', 'leftCheek', 'upperLip', 'lowerLip', 'rightEyebrow', 'leftEyebrow', 'rightEyelid', 'leftEyelid', 'faceSkin'], openings: true },
 };
 export const isMaskVersion = (value: unknown): value is RegionMaskVersion => typeof value === 'string' && Object.hasOwn(MASK_VERSIONS, value);
 
@@ -85,7 +96,7 @@ function islandPolygon(region: keyof typeof SURFACE_ISLANDS): CanonicalUV[] {
 }
 
 export function regionPolygons(face: CanonicalFace, version: RegionMaskVersion = 'p0-polygons-v1'): Map<FaceRegion, CanonicalUV[]> {
-  return new Map(MASK_VERSIONS[version].regions.map(region => [region, isSurfaceIsland(region) ? islandPolygon(region) : REGION_LANDMARKS[region]!.map(i => landmarkUV(face, i))]));
+  return new Map(MASK_VERSIONS[version].regions.map(region => [region, isSurfaceIsland(region) ? islandPolygon(region) : regionLandmarks(region, version)!.map(i => landmarkUV(face, i))]));
 }
 
 /** Point classifier of a mask version; polygons are prepared once. */
@@ -150,7 +161,7 @@ export interface RegionGrid { region: FaceRegion; resolution: number; x0: number
  * first-match rule of the whole mask; only the polygon bounds are scanned, never the full atlas.
  */
 export function regionGrid(face: CanonicalFace, version: RegionMaskVersion, region: FaceRegion, resolution: number): RegionGrid {
-  const polygon = isSurfaceIsland(region) ? islandPolygon(region) : REGION_LANDMARKS[region]?.map(i => landmarkUV(face, i));
+  const polygon = isSurfaceIsland(region) ? islandPolygon(region) : regionLandmarks(region, version)?.map(i => landmarkUV(face, i));
   if (!polygon || !MASK_VERSIONS[version].regions.includes(region)) throw new Error(`Région ${region} absente du masque ${version}.`);
   const code = regionCode(region);
   const left = Math.max(0, Math.floor(Math.min(...polygon.map(p => p.u)) * resolution) - 1), right = Math.min(resolution - 1, Math.ceil(Math.max(...polygon.map(p => p.u)) * resolution) + 1);

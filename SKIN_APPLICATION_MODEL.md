@@ -41,6 +41,8 @@ pas la peau. Ce choix reste une préférence de rendu, hors MakeupLook et
   avec des produits de lèvres supplémentaires dans les budgets existants. La
   combinaison doit aussi rester sous les 2 000 000 cellules du format de
   checkpoint ; le compositeur vérifie ce coût avant de remplacer la trousse.
+- Depuis le 7 novembre, les nouvelles études v0.14 créent `p1-regions-v5` et
+  `atlas-density-v4` (joues élargies, `benchmarks/2026-11-07-joues-rapport.md`).
 - La v0.14 reprend `p1-regions-v4`, `atlas-density-v3` et `paint-f32-v2` ; ni
   les canaux, ni les checkpoints, ni la version du conteneur projet ne changent.
 - Tous les promoteurs de version conservent la v0.14. Les anciens schémas

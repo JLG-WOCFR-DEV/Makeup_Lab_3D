@@ -14,8 +14,8 @@ import { applicationKit } from '../apps/web-studio/src/kit';
 import { sameBits } from './same-bits';
 
 const face = parseCanonicalOBJ(readFileSync('apps/web-studio/public/assets/canonical/canonical_face_model.obj', 'utf8'));
-const grid = (region: FaceRegion, size: number) => regionGrid(face, 'p1-regions-v4', region, size);
-const mask = buildMask(face, 1024, 'p1-regions-v4');
+const grid = (region: FaceRegion, size: number) => regionGrid(face, 'p1-regions-v5', region, size);
+const mask = buildMask(face, 1024, 'p1-regions-v5');
 const layoutOf = (look: MakeupLook) => buildPaintLayout(1024, mask, look.layers, atlasMasks(look, 1024, mask, grid).density);
 const replayed = (look: MakeupLook) => { const atlas = new PaintAtlas(1024, mask, grid); atlas.replay(look); return atlas; };
 const free = (id: string) => applicationKit([id])[0]!;
@@ -73,8 +73,8 @@ describe('layer-allocation-v1', () => {
     for (const id of ids.slice(2)) { const product = free(id); expect(allocationRefusal(look.layers, product.id, primaryRegions(product))).toBeNull(); look = withProductLayers(look, product, primaryRegions(product)); }
     expect(look.products).toHaveLength(8); expect(canAllocateLayers(look)).toBe(true);
     const parsed = parseLook(JSON.stringify(look)), count = layoutOf(parsed).count;
-    expect(count).toBe(1_510_521); expect(look.layers.length).toBeLessThanOrEqual(MAX_LOOK_LAYERS);
-    expect(allocationRefusal(look.layers, 'autre', ['faceSkin'])).toBeNull();
+    expect(count).toBe(1_820_580); expect(look.layers.length).toBeLessThanOrEqual(MAX_LOOK_LAYERS);
+    expect(allocationRefusal(look.layers, 'autre', ['rightCheek'])).toBeNull();
   });
   it('refuse au-delà des calques et des cellules, sans compter ce qui est déjà réservé', () => {
     const skin = free('fond-teint-clair');
@@ -120,7 +120,7 @@ describe('layer-allocation-v1', () => {
     parseLook(JSON.stringify(lazy));
     const a = replayed(full), b = replayed(lazy);
     expect(differences(a, b, used)).toEqual([]); expect(composedDifferences(a, full, b, lazy)).toEqual([]);
-    expect(layoutOf(lazy).count).toBeLessThan(layoutOf(full).count / 7);
+    expect(layoutOf(lazy).count).toBeLessThan(layoutOf(full).count / 4);
   });
   it('reprend après l’ajout au bit près, y compris à travers l’archive', async () => {
     const look = study(), source = replayed(look), product = free('fard-prune');
@@ -166,13 +166,16 @@ describe('layer-allocation-v1', () => {
     expect(boundaryKeys(changed).at(-1)).not.toBe(boundaryKeys(look).at(-1));
     expect(prefixLook(next, 1, 0).strokes).toHaveLength(1);
   });
-  it('enregistre une étude à trois produits de peau, refusée auparavant', async () => {
-    const look = setLookFlow(createStudyLook(applicationKit(['blush-rose', 'fard-prune', 'fond-teint-clair'])), false), checkpoint = replayed(look).checkpoint(look);
+  it('enregistre une étude proche de la capacité, refusée auparavant', async () => {
+    // Des trois produits, seules les zones d'usage sont réservées, comme au studio ; les cinq suivants portent l'étude au-delà de l'ancienne limite.
+    let look: MakeupLook = setLookFlow(primaryLayersLook(createStudyLook(applicationKit(['blush-rose', 'fard-prune', 'fond-teint-clair']))), false);
+    for (const id of ['poudre-libre-transparente', 'fard-taupe', 'mascara-noir', 'crayon-sourcils-brun', 'lipstick-carmin']) { const product = free(id); look = withProductLayers(look, product, primaryRegions(product)); }
+    const checkpoint = replayed(look).checkpoint(look);
     expect(checkpoint.layout.count * 20).toBeGreaterThan(32 * 2 ** 20);
     const bytes = await encodeProject({ look, checkpoint, maskSha256: await sha256(mask) });
     expect(bytes.length).toBeLessThanOrEqual(MAX_PROJECT_BYTES);
     expect(MAX_STUDY_CELLS * 20 + 5_000_000 + 2 ** 20).toBeLessThan(MAX_PROJECT_BYTES);
-    expect((await decodeProject(bytes)).look.products).toHaveLength(3);
+    expect((await decodeProject(bytes)).look.products).toHaveLength(8);
   }, 60000);
   it('garde un coût borné pour un produit sans calque', () => {
     const product: CosmeticProduct = free('fard-prune'), look = withProductLayers(primaryLayersLook(createStudyLook(applicationKit(['blush-rose']))), product, []);

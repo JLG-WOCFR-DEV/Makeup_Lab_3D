@@ -60,3 +60,10 @@ courante au moment de sa reprise. Redo et historique de forme sont conservés.
 - Au-delà de 32 calques, il faudra une nouvelle version de format : les lecteurs
   actuels refusent ces looks.
 - Les chiffres restent ceux d'un modèle normalisé, non calibré.
+
+## Joues élargies
+
+Depuis le 7 novembre, les nouvelles études utilisent `p1-regions-v5` et
+`atlas-density-v4` : `cellTable(look)` donne le coût réel de chaque région. Les
+chiffres de capacité ci-dessus décrivent les études sur `p1-regions-v4`. Voir
+`benchmarks/2026-11-07-joues-rapport.md`.

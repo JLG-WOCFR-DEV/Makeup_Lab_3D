@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
-import { CATALOG, REGION_CELLS, createStudyLook, interactiveGroomingLook, parseLook, setLookFlow, skinApplicationProduct, sourceProductId, type BrushStroke } from '../packages/domain/src';
+import { CATALOG, WIDE_REGION_CELLS, createStudyLook, interactiveGroomingLook, parseLook, setLookFlow, skinApplicationProduct, sourceProductId, type BrushStroke } from '../packages/domain/src';
 import { buildMask, parseCanonicalOBJ, regionGrid } from '../packages/face-canonical/src/model';
 import { PaintAtlas } from '../packages/paint-engine/src/atlas';
 import { applicationKit, defaultRadius } from '../apps/web-studio/src/kit';
@@ -12,7 +12,7 @@ import { buildPaintLayout } from '../packages/paint-engine/src/layout';
 import { atlasMasks } from '../packages/paint-engine/src/density';
 
 const face = parseCanonicalOBJ(readFileSync('apps/web-studio/public/assets/canonical/canonical_face_model.obj', 'utf8'));
-const grid = (region: Parameters<typeof regionGrid>[2], size: number) => regionGrid(face, 'p1-regions-v4', region, size);
+const grid = (region: Parameters<typeof regionGrid>[2], size: number) => regionGrid(face, 'p1-regions-v5', region, size);
 
 it('propose chaque produit et conserve les sources, les réglages et les régions des anciens looks', () => {
   const displayed = new Set(PRODUCT_COLLECTIONS.flatMap(group => group.items.map(item => item.product?.id)));
@@ -40,9 +40,9 @@ it('garde les lèvres exclusives au rouge et au gloss, et les cils exclusifs au 
   old.products[0]!.allowedRegions.push('faceSkin'); expect(() => parseLook(JSON.stringify(old))).toThrow();
 });
 it('borne la mémoire des nouvelles trousses sur leurs zones d’usage, sans changer les limites historiques', () => {
-  const mask = buildMask(face, 1024, 'p1-regions-v4'), look = createStudyLook(applicationKit(['mascara-noir', 'lipstick-carmin']));
+  const mask = buildMask(face, 1024, 'p1-regions-v5'), look = createStudyLook(applicationKit(['mascara-noir', 'lipstick-carmin']));
   const layout = buildPaintLayout(1024, mask, look.layers, atlasMasks(look, 1024, mask, grid).density);
-  for (const tile of layout.tiles) expect(tile.width * tile.height, tile.id).toBe(REGION_CELLS[look.layers.find(layer => layer.id === tile.id)!.region]);
+  for (const tile of layout.tiles) expect(tile.width * tile.height, tile.id).toBe(WIDE_REGION_CELLS[look.layers.find(layer => layer.id === tile.id)!.region]);
   expect(applicationKit(['blush-rose', 'blush-peche', 'mascara-noir', 'fard-prune', 'crayon-sourcils-brun'])).toHaveLength(5);
   expect(() => applicationKit(['fond-teint-clair', 'fond-teint-dore', 'fond-teint-caramel', 'fond-teint-olive'])).toThrow(/3 produits/);
   expect(applicationKit(CATALOG.defaultKit)).toHaveLength(3);
@@ -58,7 +58,7 @@ it('dépose réellement le mascara sur la peau et les cils, et archive/rejoue le
       samples: [0, 1].map(i => ({ uv: { u: u + i * .008, v }, pressure: .8, angleRad: 0, tMs: i * 100, simulationTick: 0 })) };
     look.strokes.push(stroke);
   }
-  const mask = buildMask(face, 1024, 'p1-regions-v4'), atlas = new PaintAtlas(1024, mask, grid); atlas.replay(look);
+  const mask = buildMask(face, 1024, 'p1-regions-v5'), atlas = new PaintAtlas(1024, mask, grid); atlas.replay(look);
   for (const stroke of look.strokes) expect(atlas.materialFields.get(stroke.layerId)?.some(value => value > 0), stroke.id).toBe(true);
   const composed = atlas.compose(look, undefined, undefined, true);
   const forehead = (Math.floor((1 - .82) * 1024) * 1024 + 512) * 4;

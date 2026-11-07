@@ -66,7 +66,7 @@ export interface SurfaceLook extends Omit<BrowLook, 'schemaVersion' | 'atlasDens
 /** Le coiffage conserve le masque et la densité de l’étude ouverte. */
 export interface GroomLook extends Omit<SurfaceLook, 'schemaVersion' | 'atlasDensity'> {
   schemaVersion: '0.11.0';
-  atlasDensity: { model: 'atlas-density-v2' | 'atlas-density-v3' };
+  atlasDensity: { model: 'atlas-density-v2' | 'atlas-density-v3' | 'atlas-density-v4' };
 }
 export interface IndividualGroomLook extends Omit<GroomLook, 'schemaVersion'> { schemaVersion: '0.12.0' }
 // Distribuer l'intersection pour que TypeScript discrimine chaque version dans contactLook().
