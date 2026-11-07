@@ -1,21 +1,17 @@
 import { CATALOG, catalogEntry, kitFrom, routineStepOf, type CosmeticProduct } from '../../../packages/domain/src';
-import { skinApplicationProduct, sourceProductId, MAX_LOOK_LAYERS, MAX_SKIN_PRODUCTS } from '../../../packages/domain/src';
+import { allocationRefusal, primaryRegions, skinApplicationProduct, sourceProductId } from '../../../packages/domain/src';
 
 const FAMILY_KINDS: Record<CosmeticProduct['family'], string> = { powder: 'Blush poudre', cream: 'Rouge crème', gloss: 'Gloss transparent' };
-/** Cellules des îlots immuables p1-regions-v4 / atlas-density-v3 à 1024² ; qualifiées par skin-application.test. */
-export const SKIN_APPLICATION_CELLS = { skin: 608634, lips: 86460, mascara: 684279, maximum: 2_000_000 } as const;
 /** Catalog kind when known; a product saved in an older look falls back to its family. */
 export const productKind = (product: CosmeticProduct) => catalogEntry(sourceProductId(product))?.kind ?? FAMILY_KINDS[product.family];
 
 /** Nouvelle trousse seulement : les produits archivés et le catalogue restent inchangés. */
 export function applicationKit(ids: readonly string[]) {
   const products = kitFrom(CATALOG, ids).map(skinApplicationProduct);
-  if (products.filter(product => product.allowedRegions.includes('faceSkin')).length > MAX_SKIN_PRODUCTS)
-    throw new Error(`La pose libre permet au plus ${MAX_SKIN_PRODUCTS} produits de peau par étude, en plus des lèvres.`);
-  if (products.reduce((sum, product) => sum + product.allowedRegions.length, 0) > MAX_LOOK_LAYERS)
-    throw new Error('Cette combinaison dépasse les 32 calques disponibles. Retirez un produit.');
-  if (products.reduce((sum, product) => sum + SKIN_APPLICATION_CELLS[product.application!.zone], 0) > SKIN_APPLICATION_CELLS.maximum)
-    throw new Error('Cette combinaison dépasse la capacité de l’étude. Retirez un produit de peau ou de lèvres.');
+  // Les autres zones se réservent au premier contact : seul le départ de l'étude compte ici.
+  const layers = products.flatMap(product => primaryRegions(product).map(region => ({ productId: product.id, region })));
+  const refusal = allocationRefusal(layers, '', []);
+  if (refusal) throw new Error(`Cette combinaison dépasse la capacité de l’étude. ${refusal}`);
   return products;
 }
 

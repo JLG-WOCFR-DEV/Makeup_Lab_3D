@@ -1,0 +1,10 @@
+{
+  "model": "atelier-shelf-v1",
+  "url": "/assets/shelf/atelier-shelf-v1.glb",
+  "columns": 3, "rows": 4,
+  "cellWidth": 1.7, "cellHeight": 1.32, "depth": 0.8, "board": 0.07,
+  "cells": [
+    { "column": 0, "row": 3, "span": 1 },
+    { "column": 1, "row": 3, "span": 2 }
+  ]
+}

@@ -1,6 +1,9 @@
 import { ProductCollections } from './ProductCollections';
+import { ShelfPanel, ShelfRail } from './ShelfPanel';
+import { shelfCellOf } from './shelf-categories';
+import { useShelfAvailable } from './use-shelf-available';
 import { rememberEyelashes } from './render-preferences';
-import { eyelashSettings } from './eyelash-styles';
+import { eyelashSettings, type EyelashStyleId } from './eyelash-styles';
 import { FaceTargetControl } from './FaceTargetControl';
 import { productBrushOptions } from './brush-presets';
 import { preferredBrows, preferredBrowTint } from './brows';
@@ -11,7 +14,7 @@ import { preferredFaceMotion } from './face-motion';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { CaptureLightingPreviews } from './lighting-previews';
 import { Brush, CircleHelp, Eye, Focus, Hand, Maximize2, Minimize2, Paintbrush, Redo2, RotateCcw, Sparkles, Undo2, X } from 'lucide-react';
-import { PRODUCTS } from '../../../packages/domain/src';
+import { PRODUCTS, catalogEntry, skinApplicationProduct } from '../../../packages/domain/src';
 import { INITIAL_SNAPSHOT, Studio, type StudioOptions, type StudioSnapshot, type Tool } from './studio';
 import { StudioInspector } from './StudioInspector';
 import { portraitAppearancePatch, rememberPortraitAppearance } from './portrait-appearance';
@@ -65,6 +68,8 @@ export default function App() {
   const [help, setHelp] = useState(false);
   const [products, setProducts] = useState(PRODUCTS);
   const [focus, setFocus] = useState(false);
+  const [shelf, setShelf] = useState<{ open: boolean; category: string | null }>({ open: false, category: null });
+  const shelfAvailable = useShelfAvailable();
   const [kitOpen, setKitOpen] = useState(false);
   const [collectionProduct, setCollectionProduct] = useState<string | undefined>();
   const [viewAngle, setViewAngle] = useState<ViewAngle>('front');
@@ -178,6 +183,15 @@ export default function App() {
       setNotice(`Nouvelle étude avec ${kit.length} produit${kit.length > 1 ? 's' : ''}. Touches 1 à ${kit.length} pour les choisir.`);
     } catch (error) { setNotice(`Trousse inchangée : ${error instanceof Error ? error.message : String(error)}`); }
   };
+  const addProduct = async (id: string) => {
+    const instance = studio.current, entry = catalogEntry(id); if (!instance || !entry) return;
+    const product = skinApplicationProduct(entry.product);
+    try {
+      await instance.addProduct(product); if (studio.current !== instance) return;
+      setProducts(instance.getProducts()); patchOptions({ productId: product.id, tool: 'deposit', before: false, view: 'material', radius: defaultRadius(product) });
+      setLayerVersion(v => v + 1); setNotice(`${product.label} rejoint la trousse. Votre maquillage reste tel quel.`);
+    } catch (error) { setNotice(`Produit non ajouté : ${error instanceof Error ? error.message : String(error)}`); }
+  };
   const reset = () => {
     const instance = studio.current; if (!instance) return;
     if (!instance.clear()) { setNotice(`Gestes conservés. ${instance.refusal()}`); return; }
@@ -194,6 +208,16 @@ export default function App() {
   // shortcuts also advance it themselves when key repeat outruns React.
   useLayoutEffect(() => { latest.current = { options, products, ready, viewAngle }; }, [options, products, ready, viewAngle]);
   const showView = (angle: ViewAngle) => { studio.current?.view(angle); setViewAngle(angle); };
+  const shelfOpen = shelfAvailable && shelf.open;
+  const closeShelf = () => setShelf(previous => ({ ...previous, open: false }));
+  // Le meuble se referme au clic, jamais à la fin d'une tâche : la scène ne doit pas changer de taille pendant un geste.
+  const collectionProps = {
+    products, activeId: options.productId, ready, canChangeKit: snapshot.canChangeKit, canAddProducts: snapshot.canAddProducts, eyelashes: options.eyelashes,
+    onProduct: (id: string) => { closeShelf(); patchOptions({ productId: id, tool: 'deposit', before: false, view: 'material' }); },
+    onAdd: (id: string) => { closeShelf(); return addProduct(id); },
+    onCompose: (id?: string) => { closeShelf(); setCollectionProduct(id); setKitOpen(true); },
+    onLashes: (style: EyelashStyleId) => { closeShelf(); const current = eyelashSettings(options.eyelashes), eyelashes = { ...current, upper: { ...current.upper, style } }; rememberEyelashes(eyelashes); patchOptions({ eyelashes }); setNotice('Faux cils appliqués en haut.'); },
+  };
   const toolNotice = snapshot.brushReserve === 0 && options.tool === 'deposit' ? 'Pinceau vide. Utilisez Recharger pour continuer.' : notice;
   const layers = studio.current?.getLayers() ?? [];
   void layerVersion;
@@ -207,7 +231,11 @@ export default function App() {
       }} />
     </header>
 
-    <main className="studio-layout">
+    <div className="studio-body">
+    {shelfAvailable && !focus && (shelf.open
+      ? <ShelfPanel {...collectionProps} product={selectedProduct} options={options} category={shelf.category} onCategory={category => setShelf({ open: true, category })} onClose={closeShelf} onOptions={patchOptions} />
+      : <ShelfRail activeCell={shelfCellOf(selectedProduct)} onOpen={category => setShelf({ open: true, category })} />)}
+    <main className={`studio-layout${shelfOpen ? ' is-shelf-open' : ''}`}>
       <aside className="products-panel" aria-label="Produits et outils">
         <div className="panel-heading"><Paintbrush size={17} /><h2>La trousse</h2></div>
         <p className="panel-intro">{products.length} produit{products.length > 1 ? 's' : ''} dans la trousse. Composez-la pour le teint, les joues, les yeux, les sourcils et les lèvres.</p>
@@ -265,15 +293,13 @@ export default function App() {
           <p className="microcopy">Enregistrer conserve le look sur ce navigateur ; Exporter crée un fichier portable. Gauche et droite désignent celles du sujet. La correspondance anatomique du MetaHuman reste expérimentale.</p></section>}
       </section>
 
-      <StudioInspector collections={<ProductCollections products={products} activeId={options.productId} ready={ready} canChangeKit={snapshot.canChangeKit} eyelashes={options.eyelashes}
-        onProduct={id => patchOptions({ productId: id, tool: 'deposit', before: false, view: 'material' })}
-        onCompose={id => { setCollectionProduct(id); setKitOpen(true); }}
-        onLashes={style => { const current = eyelashSettings(options.eyelashes), eyelashes = { ...current, upper: { ...current.upper, style } }; rememberEyelashes(eyelashes); patchOptions({ eyelashes }); setNotice('Faux cils appliqués en haut.'); }} />} ready={ready} options={options} layers={layers} snapshot={snapshot} atlasCanvas={atlasCanvas} patchOptions={patchOptions} captureLightingPreviews={captureLightingPreviews} playLips={() => studio.current?.playLipFinish()} onMetaHumanFaceChange={face => { void changeMetaHumanFace(face); }} reset={reset} onToggleLayer={id => { if (studio.current?.toggleLayer(id)) setLayerVersion(v => v + 1); }}
+      <StudioInspector collections={shelfOpen ? undefined : <ProductCollections {...collectionProps} />} ready={ready} options={options} layers={layers} snapshot={snapshot} atlasCanvas={atlasCanvas} patchOptions={patchOptions} captureLightingPreviews={captureLightingPreviews} playLips={() => studio.current?.playLipFinish()} onMetaHumanFaceChange={face => { void changeMetaHumanFace(face); }} reset={reset} onToggleLayer={id => { if (studio.current?.toggleLayer(id)) setLayerVersion(v => v + 1); }}
         onFaceChange={(profile, preview) => studio.current?.setFaceProfile(profile, preview)} onFaceCommit={() => studio.current?.commitFaceEdit()}
         onPortraitAppearance={choosePortraitAppearance}
         onPortraitChange={id => { void choosePortrait(id); }}
         onFaceUndo={() => studio.current?.undoFace()} onFaceRedo={() => studio.current?.redoFace()} />
     </main>
+    </div>
 
     <footer className="statusbar"><p role="status" aria-live="polite">{toolNotice}</p><div className="status-details"><span>{snapshot.strokes} geste{snapshot.strokes > 1 ? 's' : ''}</span><span className="backend-status"><i className={snapshot.backend === 'WebGPU' ? 'ok-dot' : ''} />{snapshot.backend}</span><span className="fps">{snapshot.fps ? `${Math.round(snapshot.fps)} FPS` : '— FPS'}</span><button aria-expanded={showDiagnostics} aria-controls="diagnostics" onClick={() => setShowDiagnostics(v => !v)}>Diagnostics</button></div></footer>
     {showDiagnostics && <StudioDiagnostics snapshot={snapshot} onClose={() => setShowDiagnostics(false)} onExport={() => download('makeup-lab-diagnostics.json', JSON.stringify(studio.current?.diagnostics(), null, 2))} />}

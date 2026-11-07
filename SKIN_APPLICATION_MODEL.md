@@ -31,6 +31,9 @@ pas la peau. Ce choix reste une préférence de rendu, hors MakeupLook et
 
 ## Compatibilité et budgets
 
+- Depuis `layer-allocation-v1` (`LAYER_ALLOCATION_MODEL.md`), une étude v0.14
+  peut recevoir de nouveaux produits ; le reste de cette section vaut pour le
+  remplacement de la trousse.
 - Seule une étude vide peut changer de trousse. Aucun import, chargement ou
   historique ne convertit les anciens produits vers la pose libre.
 - Les nouvelles trousses gardent six produits maximum et le plafond de

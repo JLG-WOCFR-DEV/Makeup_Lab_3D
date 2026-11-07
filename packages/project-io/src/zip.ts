@@ -1,9 +1,10 @@
 import { unzipSync } from 'fflate';
-export const MAX_PROJECT_BYTES = 32 * 1024 * 1024;
+/** Holds the whole checkpoint budget: 2 000 000 cells of 20 bytes, the tool reserves and a 5 Mo look. */
+export const MAX_PROJECT_BYTES = 48 * 1024 * 1024;
 
 /** Checked before decompression or output allocation. No arbitrary ZIP entries. */
 export function extractProjectZIP(bytes: Uint8Array) {
-  if (bytes.length > MAX_PROJECT_BYTES || bytes.length < 22) throw new Error('Taille de projet invalide (32 Mio maximum).');
+  if (bytes.length > MAX_PROJECT_BYTES || bytes.length < 22) throw new Error('Taille de projet invalide (48 Mio maximum).');
   let expanded = 0; const seen = new Set<string>();
   const files = unzipSync(bytes, { filter: file => {
     if (!['manifest.json', 'look.json', 'paint.json', 'paint.bin'].includes(file.name) || seen.has(file.name) ||

@@ -155,7 +155,7 @@ describe('Projet portable et checkpoints exacts', () => {
     const malformed = archive.slice(), view = new DataView(malformed.buffer);
     for (let at = 0; at < malformed.length - 46; at++) if (view.getUint32(at, true) === 0x02014b50) { view.setUint32(at + 24, MAX_PROJECT_BYTES + 1, true); break; }
     await expect(decodeProject(malformed)).rejects.toThrow('volumineux');
-    await expect(openProject(new Uint8Array(MAX_PROJECT_BYTES + 1))).rejects.toThrow('32 Mio');
+    await expect(openProject(new Uint8Array(MAX_PROJECT_BYTES + 1))).rejects.toThrow('48 Mio');
   });
   it('refuse une archive tronquée et une horloge de capture incohérente', async () => {
     await expect(decodeProject(archive.slice(0, -22))).rejects.toThrow();

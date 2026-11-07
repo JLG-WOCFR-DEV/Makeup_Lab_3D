@@ -17,7 +17,7 @@ import contactSchema from '../schemas/makeup-look.v0.8.schema.json';
 import browSchema from '../schemas/makeup-look.v0.9.schema.json';
 import { validateBrowProduct } from './brow-cosmetics';
 import densitySchema from '../schemas/makeup-look.v0.7.schema.json';
-import type { MakeupLook, FiniteBrushLook, LegacyLook, FilmLook, FlowLook, PickupLook, RegionsLook, DensityLook, ContactLook, BrowLook, SurfaceLook, GroomLook, IndividualGroomLook, InteractiveGroomLook, BrushStroke, CosmeticProduct, FaceRegion } from './types';
+import type { MakeupLook, MakeupLayer, FiniteBrushLook, LegacyLook, FilmLook, FlowLook, PickupLook, RegionsLook, DensityLook, ContactLook, BrowLook, SurfaceLook, GroomLook, IndividualGroomLook, InteractiveGroomLook, BrushStroke, CosmeticProduct, FaceRegion } from './types';
 import { defaultKit } from './catalog';
 export type * from '../../../02_DOSSIER_TECHNIQUE/contracts/domain';
 export type { MakeupLook, BrushStroke, BrushSample, FiniteBrushLook, FilmLook, FlowLook, FlowEvent, PickupLook, RegionsLook, DensityLook, ContactLook, BrowLook, SurfaceLook, GroomLook, IndividualGroomLook, InteractiveGroomLook, BrowCosmetic, ToolCleanEvent, FaceRegion, CosmeticProduct, MakeupLayer } from './types';
@@ -52,14 +52,25 @@ export const hasRegionsV2 = (look: MakeupLook): look is RegionsLook | DensityLoo
 /** Default kit of makeup-catalog-v1; kept as a constant for older callers and harnesses. */
 export const PRODUCTS: CosmeticProduct[] = defaultKit();
 export { CATALOG, catalogEntry, defaultKit, kitFrom, parseCatalog, BASE_LABELS, COVERAGE_LABELS, FINISH_LABELS, MAX_LOOK_LAYERS, MAX_SKIN_PRODUCTS, type CatalogEntry, type ProductCatalog } from './catalog';
+export { MAX_STUDY_CELLS, REGION_CELLS, allocationRefusal, canAllocateLayers, primaryLayersLook, primaryRegions, regionCells } from './layer-allocation';
 export { ROUTINE, parseRoutine, routineStepOf, type MakeupRoutine, type RoutineOption, type RoutineStep } from './routine';
+
+const productLayer = (product: CosmeticProduct, region: FaceRegion, order: number): MakeupLayer => ({
+  id: `${product.id}-${region}`, productId: product.id, label: `${product.label} / ${REGION_LABELS[region]}`, region, visible: true, opacity: 1, order,
+});
+/** Appends without moving anything: existing tiles keep their offsets (layer-allocation-v1). */
+export function withProductLayers<T extends MakeupLook>(look: T, product: CosmeticProduct, regions: readonly FaceRegion[], load = .65): T {
+  const known = look.products.findIndex(entry => entry.id === product.id), order = known < 0 ? look.products.length : known;
+  const missing = regions.filter(region => !look.layers.some(layer => layer.productId === product.id && layer.region === region));
+  return { ...look, products: known < 0 ? [...look.products, structuredClone(product)] : look.products,
+    layers: [...look.layers, ...missing.map(region => productLayer(product, region, order))],
+    ...(known < 0 && 'brushReserves' in look ? { brushReserves: { ...look.brushReserves, [product.id]: load } } : {}) } as T;
+}
 
 /** A new look copies its kit; layers are product × allowed region, in kit order. */
 export function createLook(products: CosmeticProduct[] = PRODUCTS): LegacyLook {
   return { schemaVersion: '0.1.0', id: crypto.randomUUID(), title: 'Étude de maquillage', createdAt: new Date().toISOString(),
-    atlas: { ...ATLAS }, products: structuredClone(products), layers: products.flatMap((p, order) => p.allowedRegions.map(region => ({
-      id: `${p.id}-${region}`, productId: p.id, label: `${p.label} / ${REGION_LABELS[region]}`, region, visible: true, opacity: 1, order,
-    }))), strokes: [], checkpoints: [], metadata: { notes: 'P0 : dépôt surfacique expérimental, champs normalisés sans calibration physique.' } };
+    atlas: { ...ATLAS }, products: structuredClone(products), layers: products.flatMap((p, order) => p.allowedRegions.map(region => productLayer(p, region, order))), strokes: [], checkpoints: [], metadata: { notes: 'P0 : dépôt surfacique expérimental, champs normalisés sans calibration physique.' } };
 }
 
 /** Old strokes retain their solver; the new format adds replayable finite transfers. */

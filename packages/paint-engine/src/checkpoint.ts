@@ -40,6 +40,30 @@ export function validateCheckpoint(value: PaintCheckpoint, look: MakeupLook, lay
   } else if (value.brush) throw new Error('Réserve absente du format historique.');
 }
 
+/**
+ * The same state on a look that gained layers or products (layer-allocation-v1): every field keeps its
+ * bits under its tile id, new tiles and reserves stay at zero.
+ */
+export function adaptCheckpoint(value: PaintCheckpoint, look: MakeupLook, layout: PaintLayout): PaintCheckpoint {
+  const productIds = look.products.map(product => product.id);
+  if (JSON.stringify(value.layout) === JSON.stringify(layout) && (!value.brush || JSON.stringify(value.brush.productIds) === JSON.stringify(productIds))) return value;
+  const scalar = new Float32Array(layout.count), material = new Float32Array(layout.count * 4);
+  for (const tile of value.layout.tiles) {
+    const target = layout.tiles.find(candidate => candidate.id === tile.id), cells = tile.width * tile.height;
+    if (!target || target.width !== tile.width || target.height !== tile.height) throw new Error('Calque absent de la nouvelle disposition.');
+    scalar.set(value.scalar.subarray(tile.offset, tile.offset + cells), target.offset);
+    material.set(value.material.subarray(tile.offset * 4, (tile.offset + cells) * 4), target.offset * 4);
+  }
+  const source = value.brush;
+  const values = source && new Float32Array(productIds.length * 8);
+  source?.productIds.forEach((id, i) => {
+    const at = productIds.indexOf(id);
+    if (at < 0) throw new Error('Produit absent de la nouvelle étude.');
+    values!.set(source.values.subarray(i * 8, i * 8 + 8), at * 8);
+  });
+  return { ...value, layout, scalar, material, ...(source ? { brush: { ...source, productIds, values: values! } } : {}) };
+}
+
 /** CPU fields live on the whole atlas grid, or on their own tile when the layout gives it a resolution. */
 export function captureCPUCheckpoint(size: number, mask: Uint8Array, look: MakeupLook,
   fields: Map<string, Float32Array>, materials: Map<string, Float32Array>, tools = new Map<string, Float32Array>(), density?: AtlasMasks['density']): PaintCheckpoint {

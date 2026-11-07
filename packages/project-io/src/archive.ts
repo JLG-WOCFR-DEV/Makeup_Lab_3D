@@ -51,15 +51,15 @@ export async function encodeProject(project: MakeupProject) {
   const manifest = jsonBytes(project.faceProfile
     ? { format: 'makeup-project-v2', files, faceProfile: parseFaceProfile(project.faceProfile) }
     : { format: 'makeup-project-v1', files });
-  if (Object.values(data).reduce((sum, bytes) => sum + bytes.length, manifest.length) > MAX_PROJECT_BYTES) throw new Error('Projet trop volumineux (32 Mio maximum).');
+  if (Object.values(data).reduce((sum, bytes) => sum + bytes.length, manifest.length) > MAX_PROJECT_BYTES) throw new Error('Projet trop volumineux (48 Mio maximum).');
   // Store fields without recompression: predictable work and no additional rounding.
   const archive = zipSync({ 'manifest.json': manifest, ...data }, { level: 0, mtime: new Date('1980-01-01T00:00:00Z') });
-  if (archive.length > MAX_PROJECT_BYTES) throw new Error('Projet trop volumineux (32 Mio maximum).');
+  if (archive.length > MAX_PROJECT_BYTES) throw new Error('Projet trop volumineux (48 Mio maximum).');
   return archive;
 }
 
 export async function decodeProject(bytes: Uint8Array): Promise<MakeupProject> {
-  if (bytes.length > MAX_PROJECT_BYTES || bytes.length < 22) throw new Error('Taille de projet invalide (32 Mio maximum).');
+  if (bytes.length > MAX_PROJECT_BYTES || bytes.length < 22) throw new Error('Taille de projet invalide (48 Mio maximum).');
   let files: Record<string, Uint8Array>;
   try {
     files = await unzipProject(bytes);
@@ -123,6 +123,6 @@ export async function decodeProject(bytes: Uint8Array): Promise<MakeupProject> {
 }
 
 export async function openProject(bytes: Uint8Array): Promise<OpenedProject> {
-  if (bytes.length > MAX_PROJECT_BYTES) throw new Error('Le fichier dépasse 32 Mio.');
+  if (bytes.length > MAX_PROJECT_BYTES) throw new Error('Le fichier dépasse 48 Mio.');
   return bytes[0] === 0x50 && bytes[1] === 0x4b ? decodeProject(bytes) : { look: parseLook(decoder.decode(bytes)) };
 }

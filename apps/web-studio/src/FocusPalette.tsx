@@ -14,7 +14,7 @@ const TOOLS = [{ id: 'deposit', label: 'Déposer', icon: Brush }, { id: 'smudge'
 export function FocusPalette({ ready, products, options, onProduct, onTool, onExit }: Props) {
   return <div className="focus-palette" role="toolbar" aria-label="Trousse compacte">
     <div className="focus-group" role="group" aria-label="Produit">
-      {products.map((product, index) => <button key={product.id} disabled={!ready} aria-pressed={product.id === options.productId} title={`${product.label} (${index + 1})`}
+      {products.map((product, index) => <button key={product.id} disabled={!ready} aria-pressed={product.id === options.productId} title={index < 9 ? `${product.label} (${index + 1})` : product.label}
         aria-label={product.label} className={`focus-swatch swatch-${product.family} ${product.id === options.productId ? 'selected' : ''}`} style={{ background: productSwatch(product) }} onClick={() => onProduct(product.id)}>
         {product.family === 'gloss' && <Sparkles size={14} />}
       </button>)}

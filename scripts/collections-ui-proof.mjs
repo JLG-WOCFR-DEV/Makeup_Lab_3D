@@ -27,12 +27,17 @@ try {
   checks.pagination = (await page.locator('.collection-pages').innerText()).includes('2 / 2');
   await page.getByRole('button', { name: 'Teintes précédentes', exact: true }).click();
   await page.screenshot({ path: resolve(out, 'collections-webgpu.png') });
-  await group.selectOption('mascara'); await use.click();
-  await page.getByRole('dialog').waitFor();
-  await page.getByRole('button', { name: 'Utiliser cette trousse', exact: true }).click();
-  await page.getByRole('dialog').waitFor({ state: 'hidden' });
-  await use.click();
-  checks.mascaraSelected = /Mascara/.test(await page.locator('.product.selected').innerText());
+  await group.selectOption('mascara'); await page.getByRole('button', { name: 'Ajouter à la trousse', exact: true }).click();
+  await page.waitForFunction(() => /Mascara/.test(document.querySelector('.product.selected')?.textContent ?? ''));
+  checks.mascaraSelected = true;
+  for (const [id, name] of [['powders', 'Poudre'], ['eyes', 'Fard'], ['complexion', 'Teint']]) {
+    await group.selectOption(id); const before = await page.locator('.product').count();
+    if ((await use.innerText()) !== 'Ajouter à la trousse') await page.getByRole('button', { name: /Teintes suivantes/ }).click().catch(() => undefined);
+    await page.getByRole('button', { name: 'Ajouter à la trousse', exact: true }).click();
+    await page.waitForFunction(count => document.querySelectorAll('.product').length === count, before + 1);
+    checks[`added${name}`] = true;
+  }
+  checks.moreThanThreeSkinProducts = await page.locator('.product').count() >= 6;
   await group.selectOption('lashes'); await use.click();
   checks.lashesApplied = (await page.locator('.statusbar').innerText()).includes('Faux cils appliqués en haut');
   checks.noStroke = (await page.locator('.status-details').innerText()).includes('0 geste');

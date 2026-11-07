@@ -1,0 +1,27 @@
+{
+  "schemaVersion": "atelier-shelf-v1",
+  "blender": "5.2.1 LTS",
+  "samples": 256,
+  "atlas": 2048,
+  "origin": "Création locale du projet, procédurale, sans mesh ni texture tiers.",
+  "triangles": {
+    "shelf-body": 8064,
+    "shelf-brass": 7248,
+    "shelf-brush-pot": 1488,
+    "shelf-kit": 3124
+  },
+  "files": {
+    "apps/web-studio/public/assets/shelf/atelier-shelf-v1.glb": {
+      "bytes": 1151168,
+      "sha256": "fc0d434710c1538fa34eb391cfd77704a77ddc72b2bec56a3a49682d163b9c59"
+    },
+    "assets-source/shelf/atelier-shelf-v1/atelier-shelf-v1.blend": {
+      "bytes": 428425,
+      "sha256": "96dfb5cc2c12affbbb92ed2428f018794ecd612a2e99b7ba01f8e51da154ed65"
+    },
+    "assets-source/shelf/atelier-shelf-v1/atelier-shelf-v1-bake.jpg": {
+      "bytes": 567112,
+      "sha256": "a6c31319a54838ad724c58ab6ea84fb7e3085fa0bf3d50d518300eda9152354e"
+    }
+  }
+}

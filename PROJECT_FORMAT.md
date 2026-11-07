@@ -19,8 +19,8 @@ ZIP avec quatre entrées obligatoires et aucun chemin supplémentaire :
 L’émetteur utilise ZIP STORE, sans compression. Le lecteur accepte aussi
 DEFLATE. Il refuse les entrées dupliquées, les chemins inconnus et les versions
 non reconnues. Les hashes détectent une corruption ; ce ne sont pas des signatures
-d’auteur. Limites : fichier et contenu décompressé à 32 Mio, descripteurs à
-64 Kio, puis validation des tailles, des nombres flottants et du bilan matériel.
+d’auteur. Limites : fichier et contenu décompressé à 48 Mio (32 Mio avant le 6 novembre
+2026, ce qui refusait des trousses autorisées), descripteurs à 64 Kio, puis validation des tailles, des nombres flottants et du bilan matériel.
 Le lecteur ZIP du navigateur s’exécute dans un worker terminé au bout de dix
 secondes si nécessaire ; une lecture refusée conserve l’étude ouverte.
 

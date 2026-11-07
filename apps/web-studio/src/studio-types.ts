@@ -82,6 +82,8 @@ export interface StudioSnapshot {
   hover: { label: string; allowed: boolean } | null;
   /** Empty study with no redo: the kit can be replaced without losing anything. */
   canChangeKit: boolean;
+  /** layer-allocation-v1 : cette étude accepte de nouveaux produits en cours de route. */
+  canAddProducts: boolean;
 }
 export const INITIAL_SNAPSHOT: StudioSnapshot = {
   ready: false, busy: false, error: null, interactive: false, backend: 'Initialisation', compute: { status: 'unavailable', detail: 'Test en attente.' }, region: 'Survolez une joue', uv: null,
@@ -102,4 +104,5 @@ export const INITIAL_SNAPSHOT: StudioSnapshot = {
   faceProfile: neutralFaceProfile(), canUndoFace: false, canRedoFace: false,
   hover: null,
   canChangeKit: true,
+  canAddProducts: false,
 };

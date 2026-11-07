@@ -99,8 +99,11 @@ describe('replay-cache-v1 : checkpoints exacts pour annuler et rétablir', () =>
     expect(cache.nearest(rewritten).entry!.tick).toBeLessThan(70);
     const grown = structuredClone(look); grown.strokes.at(-1)!.samples.push({ ...grown.strokes.at(-1)!.samples.at(-1)!, tMs: 999 });
     expect(cache.nearest(grown).entry?.boundary).toBe(look.strokes.length - 1);
+    // Le blush n'entre dans le journal qu'au troisième geste : les frontières antérieures restent exactes.
     const otherProduct = structuredClone(look); otherProduct.products[0]!.parameters.viscosity += .1;
-    expect(cache.nearest(otherProduct).entry).toBeNull();
+    expect(cache.nearest(otherProduct).entry?.boundary).toBe(2);
+    const firstProduct = structuredClone(look); firstProduct.products.find(product => product.id === 'gloss-clear')!.parameters.viscosity += .1;
+    expect(cache.nearest(firstProduct).entry).toBeNull();
   });
 
   it('borne la mémoire en évinçant le moins récemment utilisé', async () => {

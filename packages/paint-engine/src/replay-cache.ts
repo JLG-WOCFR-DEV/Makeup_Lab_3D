@@ -32,20 +32,25 @@ function fnv(state: [number, number], text: string): [number, number] {
 const hex = ([a, b]: [number, number]) => a.toString(16).padStart(8, '0') + b.toString(16).padStart(8, '0');
 
 /**
- * Key of every boundary 0…n: a hash chain over the solver inputs of the prefix
- * (schema, products, layer tiles, strokes and anchored cleans). Visibility and opacity are excluded.
+ * Key of every boundary 0…n: a hash chain over the solver inputs of the prefix (schema, atlas, the
+ * products and layers it reaches, strokes and anchored cleans). Visibility and opacity are excluded.
+ * Layers and products added later reach no prefix: an earlier state stays exact (layer-allocation-v1).
  */
 export function boundaryKeys(look: MakeupLook): string[] {
   const cleans = hasPickup(look) ? look.toolCleanEvents : [];
-  let state = fnv([2166136261, 3735928559], JSON.stringify([look.schemaVersion, look.atlas, 'atlasDensity' in look ? look.atlasDensity : null, look.products,
-    look.layers.map(layer => [layer.id, layer.productId, layer.region])]));
+  let state = fnv([2166136261, 3735928559], JSON.stringify([look.schemaVersion, look.atlas, 'atlasDensity' in look ? look.atlasDensity : null]));
   let next = 0;
+  const reached = new Set<string>();
+  const reach = (kind: string, id: string, input: unknown) => { const key = `${kind}|${id}`; if (!reached.has(key)) { reached.add(key); state = fnv(state, `${key}|${JSON.stringify(input)}`); } };
+  const product = (id: string) => reach('p', id, look.products.find(entry => entry.id === id));
   const absorb = (id: string | null) => {
-    while (cleans[next]?.afterStrokeId === id) { const clean = cleans[next++]!; state = fnv(state, `c|${clean.id}|${clean.productId}|${clean.tick}`); }
+    while (cleans[next]?.afterStrokeId === id) { const clean = cleans[next++]!; product(clean.productId); state = fnv(state, `c|${clean.id}|${clean.productId}|${clean.tick}`); }
   };
   absorb(null);
   const keys = [hex(state)];
   for (const stroke of look.strokes) {
+    const layer = look.layers.find(entry => entry.id === stroke.layerId);
+    if (layer) { product(layer.productId); reach('l', layer.id, [layer.productId, layer.region]); }
     state = fnv(state, `s|${stroke.id}|${stroke.samples.length}|${stroke.samples.at(-1)?.tMs ?? 0}`);
     if ('contact' in stroke && stroke.contact) state = fnv(state, JSON.stringify(stroke));
     absorb(stroke.id); keys.push(hex(state));

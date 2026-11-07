@@ -9,7 +9,7 @@ import { cursorTexture, placeBrushCursor } from './brush-cursor';
 import { setBrowTint } from './brows';
 import { fibreAmount } from './hair-fibres';
 import * as THREE from 'three/webgpu';
-import { hasPickup, hasFlow, sourceProductId } from '../../../packages/domain/src';
+import { allocationRefusal, canAllocateLayers, hasPickup, hasFlow, primaryLayersLook, primaryRegions, sourceProductId, withProductLayers, type FaceRegion } from '../../../packages/domain/src';
 import { uniform } from 'three/tsl';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { ATLAS, createFlowLook, createStudyLook, filmLook, finiteBrushLook, pickupLook, setLookFlow, REGION_LABELS, type BrushMode, type BrushStroke, type CanonicalUV, type CosmeticProduct, type MakeupLook, type ToolCleanEvent } from '../../../packages/domain/src';
@@ -22,7 +22,7 @@ import { flowEnabled, flowEvents } from '../../../packages/paint-engine/src/flow
 import { probeCompute } from './compute-probe';
 import { GPUPaintAtlas } from './gpu-paint';
 import { loadAvatarSurface, type AvatarId, type AvatarSurface } from './avatar-surface';
-import { validateCheckpoint } from '../../../packages/paint-engine/src/checkpoint';
+import { adaptCheckpoint, validateCheckpoint } from '../../../packages/paint-engine/src/checkpoint';
 import { buildPaintLayout } from '../../../packages/paint-engine/src/layout';
 import type { MakeupProject, OpenedProject } from '../../../packages/project-io/src/archive';
 import type { MetaHumanFaceId } from './metahuman-faces';
@@ -84,6 +84,12 @@ export class Studio {
   private simulationFrame = 0;
   private simulationRemainder = 0;
   private ioLocks = 0;
+  /** layer-allocation-v1 : le look est verrouillé par un ioLock, mais l'interface reste disponible. */
+  private layerJob: Promise<void> | null = null;
+  private layerFailure: string | null = null;
+  /** Échantillons reçus pendant la préparation d'un calque, rejoués avec leur heure d'arrivée. */
+  private heldSamples: { e: PointerEvent; hit: THREE.Intersection | null; at: number }[] = [];
+  private hoverRegion: ReturnType<typeof regionAt> = null;
   private redoStack: (BrushStroke | ToolCleanEvent)[] = [];
   private replayCache = new ReplayCheckpointCache();
   private regions!: RegionMasks;
@@ -386,7 +392,7 @@ export class Studio {
         // A second finger turns the gesture into rotation/zoom; the stroke already laid stays, and can be undone.
         if (this.touchPointers.size > 1) { this.finishStroke(); this.pointerId = null; this.cursor.visible = false; this.liveBrush.root.visible = false; return; }
       }
-      if (this.options.tool === 'orbit' || this.temporaryOrbit || e.button !== 0 || !this.snapshot.ready || this.snapshot.error || this.ioLocks) return;
+      if (this.options.tool === 'orbit' || this.temporaryOrbit || e.button !== 0 || !this.snapshot.ready || this.snapshot.error || this.ioBusy) return;
       this.pointerId = e.pointerId; this.strokeStart = performance.now(); canvas.setPointerCapture(e.pointerId); this.paintPointer(e);
     });
     listen('pointermove', e => {
@@ -403,9 +409,9 @@ export class Studio {
       if (hit && hit.face) {
         placeBrushCursor(this.cursor, hit, this.surface.id === 'canonical', this.options.radius, this.options.brushAngle ?? 0);
         this.liveBrush.place(this.cursor, this.camera);
-        this.liveBrush.root.visible &&= !!this.snapshot.hover?.allowed && !this.ioLocks && !(e.buttons & 2) && this.touchPointers.size < 2 && this.options.view === 'material' && !this.options.before;
+        this.liveBrush.root.visible &&= !!this.snapshot.hover?.allowed && !this.ioBusy && !(e.buttons & 2) && this.touchPointers.size < 2 && this.options.view === 'material' && !this.options.before;
       } else this.liveBrush.root.visible = false;
-      if (!this.ioLocks && e.pointerId === this.pointerId) this.paintPointer(e, hit ?? null);
+      if (!this.ioBusy && e.pointerId === this.pointerId) this.paintPointer(e, hit ?? null);
       this.emit();
     });
     const end = (e: PointerEvent) => { this.touchPointers.delete(e.pointerId); if (e.pointerId === this.pointerId) { this.finishStroke(); this.pointerId = null; } };
@@ -418,11 +424,17 @@ export class Studio {
     this.raycaster.setFromCamera(new THREE.Vector2((x - rect.left) / rect.width * 2 - 1, -(y - rect.top) / rect.height * 2 + 1), this.camera);
     return this.raycaster.intersectObject(this.surface.root, true)[0];
   }
-  private paintPointer(e: PointerEvent, hit: THREE.Intersection | null = this.hit(e.clientX, e.clientY) ?? null) {
+  private paintPointer(e: PointerEvent, hit: THREE.Intersection | null = this.hit(e.clientX, e.clientY) ?? null, at = performance.now()) {
+    if (this.layerJob) { if (this.heldSamples.length < 512) this.heldSamples.push({ e, hit, at }); return; }
     const uv = hit ? this.surface.paintUV(hit) : null;
     const region = uv ? regionAt(this.face, uv, this.regions.version(this.look)) : null;
     const product = this.look.products.find(p => p.id === this.options.productId);
-    const layer = this.look.layers.find(l => l.productId === product?.id && l.region === region);
+    const findLayer = () => this.look.layers.find(l => l.productId === product?.id && l.region === region);
+    let layer = findLayer();
+    if (!layer && uv && region && product && product.allowedRegions.includes(region) && subzoneAt(uv, this.options.faceTarget, region) && this.layerRefusalFor(product, region) === null) {
+      this.reserveLayer(product, region); layer = findLayer();
+      if (this.layerJob) { this.heldSamples.push({ e, hit, at }); return; }
+    }
     if (!uv || !region || !product || !layer || !product.allowedRegions.includes(region) || !subzoneAt(uv, this.options.faceTarget, region)) { this.finishStroke(); return; }
     if (this.active?.layerId !== layer.id) {
       this.finishStroke();
@@ -430,7 +442,7 @@ export class Studio {
       const grooming = (region.endsWith('Eyebrow') || region.endsWith('Eyelashes')) && this.options.tool === 'deposit' && this.options.brush === 'spoolie' && (product.browCosmetic?.kind === 'gel' || product.surfaceCosmetic?.kind === 'mascara');
       if (this.options.tool === 'deposit' && supply <= 0 && !grooming) { this.snapshot.region = 'Pinceau vide : rechargez-le pour déposer.'; this.emit(); return; }
       if (this.look.strokes.length >= 2000) { this.snapshot.region = 'Limite de 2 000 gestes atteinte. Exportez votre étude.'; return; }
-      this.redoStack = []; this.segmentStart = performance.now() - this.strokeStart;
+      this.redoStack = []; this.segmentStart = at - this.strokeStart;
       const next = grooming ? interactiveGroomingLook(this.look) : this.options.brush ? contactLook(this.look) : this.options.tool === 'smudge' ? pickupLook(this.look) : filmLook(this.look);
       if (next.schemaVersion !== this.look.schemaVersion) { this.gpu?.configureSimulation(next); this.atlas.configureSimulation(next); }
       this.look = next;
@@ -449,7 +461,7 @@ export class Studio {
     if (this.active.samples.length >= 5000) { this.finishStroke(); return; }
     const started = performance.now();
     this.active.samples.push({ uv, pressure: e.pointerType === 'pen' ? Math.max(.01, e.pressure) : this.options.pressure,
-      angleRad: this.options.brushAngle ?? 0, tMs: performance.now() - this.strokeStart - this.segmentStart,
+      angleRad: this.options.brushAngle ?? 0, tMs: at - this.strokeStart - this.segmentStart,
       simulationTick: 'simulation' in this.look ? this.look.simulation.tick : 0 });
     if (this.gpu) {
       this.activeStampCount = this.gpu.apply(this.active, product, this.activeStampCount);
@@ -587,7 +599,7 @@ export class Studio {
   setOptions(options: StudioOptions) {
     const changedEyelashes = eyelashSettingsKey(this.options.eyelashes) !== eyelashSettingsKey(options.eyelashes);
     if (changedEyelashes) this.finishStroke();
-    if (this.options.productId !== options.productId) this.faceActivity = this.faceClock.seconds + FACE_MOTION.pose.selection - FACE_MOTION.pose.away;
+    if (this.options.productId !== options.productId) { this.faceActivity = this.faceClock.seconds + FACE_MOTION.pose.selection - FACE_MOTION.pose.away; this.layerFailure = null; }
     if (this.options.tool !== options.tool || this.options.productId !== options.productId || this.options.flow !== options.flow || this.options.brush !== options.brush || this.options.brushAngle !== options.brushAngle || this.options.faceTarget !== options.faceTarget) this.finishStroke();
     const changedView = this.options.view !== options.view;
     const changedHair = this.options.hairStyle !== options.hairStyle;
@@ -644,11 +656,14 @@ export class Studio {
     this.updateControls();
   }
   private updateHover(region: ReturnType<typeof regionAt>) {
+    this.hoverRegion = region;
     const product = this.look.products.find(p => p.id === this.options.productId);
     if (!this.hovering || !product) { this.snapshot.hover = null; return; }
-    const allowed = !!region && product.allowedRegions.includes(region) && !!this.snapshot.uv && subzoneAt(this.snapshot.uv, this.options.faceTarget, region);
+    const reachable = !!region && product.allowedRegions.includes(region) && !!this.snapshot.uv && subzoneAt(this.snapshot.uv, this.options.faceTarget, region);
+    const refusal = reachable ? this.layerRefusalFor(product, region!) : null, allowed = reachable && !refusal;
     const empty = allowed && this.options.tool === 'deposit' && this.brushReserve(product.id) <= 0;
-    this.snapshot.hover = { label: region ? allowed && faceTarget(this.options.faceTarget).bits ? faceTarget(this.options.faceTarget).label : REGION_LABELS[region] : 'Hors des zones maquillables', allowed };
+    const label = region ? allowed && faceTarget(this.options.faceTarget).bits ? faceTarget(this.options.faceTarget).label : REGION_LABELS[region] : 'Hors des zones maquillables';
+    this.snapshot.hover = { label: this.layerJob ? 'Préparation de la zone…' : refusal ?? label, allowed };
     (this.cursor.material as THREE.MeshBasicMaterial).color.set(empty ? '#b7791f' : allowed ? '#8b4056' : '#8a8a86');
     (this.cursor.material as THREE.MeshBasicMaterial).opacity = allowed ? .9 : .55;
   }
@@ -764,11 +779,67 @@ export class Studio {
     if (!this.snapshot.ready || this.snapshot.error || this.ioLocks) return;
     if (!this.canChangeKit()) throw new Error('Effacez l’étude avant de changer de trousse.');
     const flow = flowEnabled(flowEvents(this.look), 'simulation' in this.look ? this.look.simulation.tick : 0);
-    const look = setLookFlow(createStudyLook(products), flow);
+    const look = primaryLayersLook(setLookFlow(createStudyLook(products), flow));
     look.title = this.look.title;
     for (const product of look.products) look.brushReserves[product.id] = this.options.brushLoad ?? .65;
     await this.load(look);
     this.emit();
+  }
+  /** layer-allocation-v1 : ajoute un produit à l'étude ouverte, sans toucher à sa matière ni à son historique. */
+  async addProduct(product: CosmeticProduct) {
+    if (!this.canMutate()) throw new Error(this.refusal());
+    if (!canAllocateLayers(this.look)) throw new Error('Cette étude garde ses produits d’origine.');
+    if (this.look.products.some(entry => entry.id === product.id)) return;
+    const regions = primaryRegions(product), refusal = allocationRefusal(this.look.layers, product.id, regions);
+    if (refusal) throw new Error(refusal);
+    await this.extendStudy(product, regions);
+  }
+  /** Why this region cannot receive a new layer; null when it has one or can get one. An eraser finds nothing to remove. */
+  private layerRefusalFor(product: CosmeticProduct, region: FaceRegion) {
+    if (this.options.tool === 'erase' || !canAllocateLayers(this.look) || this.look.layers.some(layer => layer.productId === product.id && layer.region === region)) return null;
+    return this.layerFailure ?? allocationRefusal(this.look.layers, product.id, [region]);
+  }
+  private reserveLayer(product: CosmeticProduct, region: FaceRegion) {
+    if (this.options.tool === 'erase' || !canAllocateLayers(this.look) || !this.canMutate()) return;
+    this.extendStudy(product, [region]).catch((error: unknown) => {
+      this.layerFailure = error instanceof Error ? error.message : String(error);
+      if (!this.disposed) { this.updateHover(this.hoverRegion); this.emit(); }
+    });
+  }
+  /**
+   * Appended layers change no solver input, so history, redo and the replay cache stay valid. The GPU kernels
+   * embed the tiles: a warmed replacement takes over the fields, and the old engine draws until it is ready.
+   */
+  private extendStudy(product: CosmeticProduct, regions: readonly FaceRegion[]): Promise<void> {
+    this.finishStroke();
+    const next = withProductLayers(this.look, product, regions, this.options.brushLoad ?? .65);
+    if (!this.gpu) { this.look = next; this.atlas.configureSimulation(next); this.dirty = true; this.emit(); return Promise.resolve(); }
+    this.ioLocks++;
+    this.layerJob = this.swapPaintEngine(next).then(() => this.releaseLayerJob(true), (error: unknown) => { this.releaseLayerJob(false); throw error; });
+    this.emit();
+    return this.layerJob;
+  }
+  private async swapPaintEngine(next: MakeupLook) {
+    const checkpoint = adaptCheckpoint(await this.gpu!.checkpoint(this.look), next, this.layoutOf(next));
+    const replacement = new GPUPaintAtlas(this.renderer, ATLAS.width, this.regions.mask(next), next, checkpoint, this.regions.gridsFor(next));
+    try { await replacement.warmup(); } catch (error) { replacement.dispose(); throw error; }
+    if (this.disposed) { replacement.dispose(); return; }
+    const previous = this.gpu; this.look = next; this.gpu = replacement; this.inspectedTools = new Float32Array(); this.gpuRevision++;
+    this.connectPaintMaterial(); previous?.dispose(); this.adoptMask(next); this.dirty = true;
+  }
+  private releaseLayerJob(done: boolean) {
+    this.ioLocks--; this.layerJob = null; this.simulationFrame = 0;
+    const held = this.heldSamples; this.heldSamples = [];
+    if (this.disposed) return;
+    if (done) {
+      for (const sample of held) this.paintPointer(sample.e, sample.hit, sample.at);
+      if (this.pointerId === null && !this.layerJob) this.finishStroke();
+    }
+    this.updateHover(this.hoverRegion); this.emit();
+  }
+  private layoutOf(look: MakeupLook) {
+    const mask = this.regions.mask(look);
+    return buildPaintLayout(ATLAS.width, mask, look.layers, atlasMasks(look, ATLAS.width, mask, this.regions.gridsFor(look)).density);
   }
   private yieldPhysics = () => yieldForReplay(this.replayScheduler);
   /**
@@ -781,10 +852,12 @@ export class Studio {
     let replacement: GPUPaintAtlas | null = null;
     try {
       const mask = this.regions.mask(look);
-      replacement = this.gpu ? new GPUPaintAtlas(this.renderer, ATLAS.width, mask, start.prefix ?? look, start.entry?.checkpoint, this.regions.gridsFor(look)) : null;
+      // Layers added since this boundary was cached change nothing before it (layer-allocation-v1).
+      const checkpoint = start.entry ? adaptCheckpoint(start.entry.checkpoint, start.prefix!, this.layoutOf(start.prefix!)) : undefined;
+      replacement = this.gpu ? new GPUPaintAtlas(this.renderer, ATLAS.width, mask, start.prefix ?? look, checkpoint, this.regions.gridsFor(look)) : null;
       const cpu = replacement ? null : new PaintAtlas(ATLAS.width, mask, this.regions.gridsFor(look)), target = replacement ?? cpu!;
       if (replacement) await replacement.warmup();
-      else if (start.entry) cpu!.restoreCheckpoint(start.prefix!, start.entry.checkpoint);
+      else if (checkpoint) cpu!.restoreCheckpoint(start.prefix!, checkpoint);
       const { captured, failures } = await replaySuffix(look, this.replayCache, start, target,
         prefix => replacement ? replacement.checkpoint(prefix) : cpu!.checkpoint(prefix), this.yieldPhysics, () => this.disposed);
       this.replayCaptureErrors += failures;
@@ -811,6 +884,7 @@ export class Studio {
   }
   /** Freeze only the logical state while IO runs; rendering remains responsive. */
   async withProjectIO<T>(work: () => Promise<T>): Promise<T> {
+    if (this.layerJob) await this.layerJob.catch(() => undefined);
     this.finishStroke(); this.pointerId = null; this.liveBrush.root.visible = false; this.ioLocks++; this.simulationFrame = 0; this.emit();
     try { return await work(); }
     finally { this.ioLocks--; this.simulationFrame = 0; if (!this.disposed) this.emit(); }
@@ -1030,6 +1104,8 @@ export class Studio {
     const projected = point.project(this.camera), rect = this.renderer.domElement.getBoundingClientRect();
     return { x: rect.left + (projected.x + 1) / 2 * rect.width, y: rect.top + (1 - projected.y) / 2 * rect.height };
   }
+  /** IO the interface must wait for. A layer job holds a lock too, but stays out of sight: pointers keep working. */
+  private get ioBusy() { return this.ioLocks > (this.layerJob ? 1 : 0); }
   /** The look may change: rendering works and no IO, replay or avatar change is in flight. */
   canMutate() { return this.snapshot.ready && !this.snapshot.error && !this.ioLocks && !this.disposed; }
   /** Why `canMutate()` is false, for the notices of refused actions. */
@@ -1049,8 +1125,8 @@ export class Studio {
     this.snapshot.faceMotionAvailable = !!this.surface?.faceRig;
     this.snapshot.eyeShadingAvailable = this.surface?.eyeShadingAvailable ?? false;
     this.snapshot.eyeShadingEnabled = this.snapshot.eyeShadingAvailable && (this.options.eyeShading ?? true);
-    this.snapshot.busy = this.ioLocks > 0; this.snapshot.interactive = this.canMutate();
-    this.snapshot.canChangeKit = this.canChangeKit();
+    this.snapshot.busy = this.ioBusy; this.snapshot.interactive = this.snapshot.ready && !this.snapshot.error && !this.ioBusy && !this.disposed;
+    this.snapshot.canChangeKit = this.canChangeKit(); this.snapshot.canAddProducts = canAllocateLayers(this.look);
     this.snapshot.simulationTick = 'simulation' in this.look ? this.look.simulation.tick : 0;
     this.snapshot.simulationPlaying = 'simulation' in this.look && this.simulationPlaying;
     this.snapshot.surfaceFlowEnabled = flowEnabled(flowEvents(this.look), this.snapshot.simulationTick);
