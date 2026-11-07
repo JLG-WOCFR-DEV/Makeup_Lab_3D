@@ -105,7 +105,6 @@ export class Studio {
   private dirty = true;
   private disposed = false;
   private observer: ResizeObserver;
-  private sizeStale = false;
   private frameStats = new FrameStats();
   private cursor = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ color: '#8b4056', depthTest: false, transparent: true, opacity: .9, depthWrite: false, side: THREE.DoubleSide, map: cursorTexture() }));
   private liveBrush = new LiveBrush();
@@ -138,8 +137,7 @@ export class Studio {
     if (this.cursorBrush !== options.brush) {
       this.liveBrush.setBrush(options.brush); this.cursorBrush = options.brush; this.cursor.material.map?.dispose(); this.cursor.material.map = cursorTexture(options.brush); this.cursor.material.needsUpdate = true;
     } this.atlasCanvas = atlasCanvas;
-    // Appliqué juste avant le rendu : redimensionner le canevas après la frame l'efface jusqu'à la suivante, donc il clignote pendant un glissement.
-    this.observer = new ResizeObserver(() => { this.sizeStale = true; });
+    this.observer = new ResizeObserver(() => this.resize());
     const onMotionPreference = () => { this.updateMotionPreferences(); this.emit(); };
     const onVisibility = () => { this.hairClock.suspend(); this.jewelryClock.suspend(); this.faceClock.suspend(); };
     this.reducedMotion.addEventListener('change', onMotionPreference);
@@ -585,7 +583,6 @@ export class Studio {
         if (ticks) { this.simulationRemainder -= ticks; this.advanceTicks(ticks); }
       }
       this.simulationFrame = time;
-      if (this.sizeStale) { this.sizeStale = false; this.resize(); }
       this.surface.animateHair(this.hairClock.step(time, !this.lightingPreviewActive && this.snapshot.hairMotionEnabled && !document.hidden && this.surface.hairTriangles > 0));
       this.surface.jewelry?.animate(this.jewelryClock.step(time, this.snapshot.jewelryMotionEnabled && !document.hidden && this.surface.jewelry.pendantCount > 0));
       this.stepFace(time);

@@ -153,13 +153,11 @@ for x in (-half + .22, half - .22):
         body.append(lathe('leg', [(.0, base - .1), (.1, base - .1), (.092, base - .22), (.05, base - .56), (.0, base - .56)], 24, OAK_V, center=(x, y, 0)))
         brass.append(lathe('ferrule', [(.0, base - .56), (.054, base - .56), (.05, base - .64), (.044, base - .66), (.0, base - .66)], 24, BRASS, center=(x, y, 0)))
 
-# Le nom, en laiton, sur deux lignes au centre du fronton. Centré sur sa boîte réelle : accents et jambages comptent.
-text = bpy.data.curves.new('signature', 'FONT'); text.body = 'Bénédicte\nGissinger'; text.size = .16; text.align_x = 'CENTER'; text.extrude = .008; text.bevel_depth = .002; text.resolution_u = 4
-mark = bpy.data.objects.new('signature', text); scene.collection.objects.link(mark)
-mark.rotation_euler = (math.pi / 2, 0, 0); mark.location = (0, -D / 2 - FRONT * .6 - .006, 0)
+# Le monogramme du studio, en laiton, au centre du fronton.
+text = bpy.data.curves.new('monogram', 'FONT'); text.body = 'm.'; text.size = .3; text.align_x = 'CENTER'; text.extrude = .012; text.bevel_depth = .003
+mark = bpy.data.objects.new('monogram', text); scene.collection.objects.link(mark)
+mark.rotation_euler = (math.pi / 2, 0, 0); mark.location = (0, -D / 2 - FRONT * .6 - .006, H / 2 + POST + ARCH * .32)
 bpy.context.view_layer.objects.active = mark; mark.select_set(True); bpy.ops.object.convert(target='MESH'); bpy.ops.object.transform_apply(location=True, rotation=True, scale=True); mark.select_set(False)
-heights = [vertex.co.z for vertex in mark.data.vertices]; lift = H / 2 + POST + ARCH * .26 - (min(heights) + max(heights)) / 2
-for vertex in mark.data.vertices: vertex.co.z += lift
 mark.data.materials.clear(); mark.data.materials.append(BRASS); brass.append(mark)
 
 # Pot à pinceaux, cannelé, sur le rayon Pinceaux.

@@ -14,7 +14,6 @@
 .shelf-rail .shelf-rail-open { color: var(--text-primary); margin-bottom: 6px; }
 
 .shelf-panel { flex: 1.15 1 0; min-width: 0; display: flex; flex-direction: column; padding: 0 20px 16px; overflow-y: auto; scrollbar-width: thin; background: var(--surface-panel); border-right: 1px solid var(--border); }
-.has-shelf-width .shelf-panel { flex: 0 0 min(var(--shelf-width), calc(100% - 360px)); }
 .shelf-panel:focus { outline: none; }
 .shelf-heading { position: sticky; top: 0; z-index: 1; flex-shrink: 0; min-height: 64px; display: flex; align-items: center; gap: 6px; background: var(--surface-panel); }
 .shelf-heading h2 { font-size: 15px; }

@@ -8,7 +8,7 @@ produits sont ensuite tous redessinés, à la demande de l'utilisateur.
 
 - **Forme.** Façade d'un seul tenant à fronton en arc, onze niches aux angles
   hauts arrondis, filet de laiton autour de chaque niche et sous le fronton,
-  nom « Bénédicte Gissinger » sur deux lignes, pieds fuselés à sabots de laiton. Le fond des niches est rose
+  monogramme « m. », pieds fuselés à sabots de laiton. Le fond des niches est rose
   poudré, avec une réglette cachée sous chaque plafond.
 - **Pot et trousse.** Pot à pinceaux cannelé en céramique, trousse laquée ouverte
   avec miroir. Les pinceaux et les produits de l'étude s'y posent dans le studio.
@@ -22,16 +22,12 @@ produits sont ensuite tous redessinés, à la demande de l'utilisateur.
 | Partie | Triangles |
 | --- | ---: |
 | Corps | 8 064 |
-| Laiton | 18 624 |
+| Laiton | 7 248 |
 | Pot | 1 488 |
 | Trousse | 3 124 |
-| **Total** | **31 300** |
+| **Total** | **19 924** |
 
-GLB : 1,38 Mio. Rendu à la demande, comme la maquette.
-
-Le monogramme « m. » d'origine a été remplacé par le nom le jour même, à la
-demande de l'utilisateur, avec la police par défaut de Blender : 11 376 triangles
-de laiton en plus. Le « m. » de l'en-tête du studio ne change pas.
+GLB : 1.10 Mio. Rendu à la demande, comme la maquette.
 
 ## Les emballages
 
