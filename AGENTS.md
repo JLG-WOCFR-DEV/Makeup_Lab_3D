@@ -90,6 +90,8 @@
 
 ## Visage vivant courant
 
+- Intégration du 8 novembre : lire `benchmarks/2026-11-08-integration-portrait-rapport.md`. `face-motion-v2` ajoute `broadSmile` après les seize canaux v1 (fin de `FACE_MOTION_MODEL.md`) : bake additif `--model face-motion-v2`, fichiers v1 jamais réécrits, chargeur v2 puis v1. Les seize canaux de v2 doivent rester identiques au bit près à v1. Le réalisateur ne pilote pas `broadSmile`.
+
 - Lire `FACE_MOTION_MODEL.md` et `benchmarks/2026-11-04-visage-vivant-rapport.md`. `face-motion-v1` : morphs cuits hors ligne depuis le `head.dna` local (`scripts/prepare-face-motion.mjs`, sans réseau, GLB intacts), réalisateur déterministe `face-motion.ts`, liaison `face-motion-rig.ts`. Réglage de rendu DialKit « Visage vivant », préférence `makeup-lab.face-motion.v1`, hors look et projet. Absent des options : visage immobile, pour tous les anciens harness.
 - Modifier un canal de `scripts/face-motion/channels.mjs` ou une constante de `FACE_MOTION` exige un nouveau modèle versionné et un nouveau bake des neuf visages. Après tout nouvel export de visage, relancer le bake : le hash de géométrie est vérifié.
 - La peau est à la limite de huit tampons de sommets WebGPU : ne pas ajouter d'attribut de sommet utilisé par ses shaders sans en retirer un (`lidUV` vec4 regroupe UV prolongé, validité, masque). Un dépassement fige ensuite le processus GPU du panneau.
@@ -211,6 +213,9 @@
 - Les masques et grilles se construisent par lignes (`classifyCells`), à l’identique du test point par point ; ne pas revenir au test par texel (3,4 s pour le masque v2).
 
 ## Cheveux courants
+
+- Dégradés du 8 novembre : `hair-shading-v13` / `hair-tint-gradient-v1`, lire `benchmarks/2026-11-08-integration-portrait-rapport.md`. Teintes Blond ombré et Roux cuivré ajoutées après les six historiques (`HAIR_TINTS_V1`, seules proposées aux sourcils). Dégradé le long de la mèche (canal A de l'atlas Tangent) choisi par sélection d'uniforme : les autres teintes gardent l'expression de v12, brun identique au pixel près. Préférence `makeup-lab.hair-shading.v9` ; v12 sous v8 adopte v13, anciennes clés préservées.
+- Coupes guidées du 8 novembre : `guided-cards-v1` (`scripts/hair/guided-cards.py`, Python de Blender), Longues ondulations glamour et Longues boucles, cinq exemplaires par carte. Le manifeste déclare `rendering.cardCopies` / `fibreScale` : l'ombre profonde ne dessine qu'un exemplaire, couverture multipliée, et ne se recalcule qu'une image sur deux en mouvement. Ne jamais tester le nom d'une coupe pour adapter son rendu ; lire le GLB depuis le manifeste dans les tests.
 
 - Mèches du 4 novembre : `hair-shading-v11` / `hair-locks-v1`, lire `benchmarks/2026-11-04-cheveux-meches-rapport.md`. DialKit « Fibres · mèches naturelles », préférence `makeup-lab.hair-shading.v7` ; v10 sous v6 adopte v11, comparaisons explicites respectées, anciennes clés préservées. v11 partage les matériaux de v10 (uniforme `v11`) ; v1–v9 ne lisent pas `hairLock`. Attribut Int8 ×4 normalisé, calculé une fois au repos : garder la variation par sommet, jamais de bruit par pixel, et l'héritage des fibres par `binding`. Une carte connexe est une mèche. Pour comparer deux modèles au banc `hair-camera-proof`, utiliser une séquence répétée et écarter le premier passage de chacun : il donne des valeurs fausses, jusqu'à deux fois plus hautes. Coût mesuré v9 → v11 ≈ +3 ms en 1080p. `scripts/hair-realism-drive.mjs '<url>'` pilote ces bancs dans Chrome sans écran (Playwright), indépendamment du panneau. Modifier `HAIR_LOCKS` exige un nouveau modèle versionné.
 

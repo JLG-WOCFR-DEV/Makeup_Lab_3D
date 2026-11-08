@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { expect, it } from 'vitest';
 import * as THREE from 'three/webgpu';
@@ -32,8 +33,10 @@ it('la couverture stable laisse le pinceau traverser une carte devenue invisible
   hair.dispose();
 });
 
+// Le nom du GLB vient du manifeste : une coupe dérivée ou un lot récent porte un nom haché.
+const geometry = (id: string) => (JSON.parse(readFileSync('apps/web-studio/public/assets/avatars/makeup-neutral/hair/manifest.json', 'utf8')) as { styles: Record<string, { geometry: string }> }).styles[id]!.geometry;
 it.each(HAIR_STYLES.filter(s => s.id !== 'none'))('$id : seuil constant par carte, indépendant des UV partagés, géométrie immuable', async ({ id }) => {
-  const bytes = await readFile(`apps/web-studio/public/assets/avatars/makeup-neutral/hair/${id}.glb`);
+  const bytes = await readFile(`apps/web-studio/public/assets/avatars/makeup-neutral/hair/${geometry(id)}`);
   const scene = (await new GLTFLoader().parseAsync(new Uint8Array(bytes).buffer, '')).scene;
   let mismatches = 0, seeds = 0;
   scene.traverse(object => {
