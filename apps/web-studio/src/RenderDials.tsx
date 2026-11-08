@@ -90,7 +90,7 @@ export function RenderDials({ ready, options, snapshot, patchOptions, captureLig
   const settings = lightingSettings(options), preset = lightingPreset(settings.preset);
   const metahuman = snapshot.avatar === 'metahuman', hairStyle = options.hairStyle ?? 'bob';
   const pigmentModel = options.pigmentModel ?? 'pigment-km-v1', eyeColor = options.eyeColor ?? 'blue';
-  const hairShading = options.hairShading ?? 'hair-shading-v12', hairTint = options.hairTint ?? 'brown';
+  const hairShading = options.hairShading ?? 'hair-shading-v13', hairTint = options.hairTint ?? 'brown';
   const hair = hairAppearance(options.hairDensity, options.hairRoughness);
   const freckles = freckleSettings(options.freckles);
   const eyelashes = eyelashSettings(options.eyelashes);

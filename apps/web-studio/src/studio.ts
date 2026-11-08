@@ -313,7 +313,7 @@ export class Studio {
     this.dirty = true;
   }
   private updateHairShading() {
-    const model = this.options.hairShading ?? 'hair-shading-v12', tint = this.options.hairTint ?? 'brown';
+    const model = this.options.hairShading ?? 'hair-shading-v13', tint = this.options.hairTint ?? 'brown';
     this.surface.setHairShading(model); setHairTint(tint); setHairShadingModel(model);
     const appearance = setHairAppearance(this.options.hairDensity, this.options.hairRoughness);
     this.surface.visibleHair?.setDensity(appearance.density);
@@ -338,7 +338,7 @@ export class Studio {
       this.snapshot.hairFibreCount = hair.fibreCount;
       this.snapshot.hairTriangles = hair.triangles; this.snapshot.triangles = this.surface.triangles;
     }
-    const shading = this.options.hairShading ?? 'hair-shading-v12';
+    const shading = this.options.hairShading ?? 'hair-shading-v13';
     this.lighting?.setHairTemporal(hasTemporalHair(shading) && !!hair, hair?.root.uuid ?? '', hair?.animationTime ?? 0, this.camera, hair?.root.matrixWorld, hasCameraHair(shading));
     this.hairShadow?.render(this.scene, hair && this.keyLight.castShadow && this.keyLight.shadow.intensity > 0 ? hair : null, isFibreModel(shading));
   }

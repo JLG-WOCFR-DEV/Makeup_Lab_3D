@@ -40,7 +40,7 @@ it.each(FACE_PORTRAITS.map(p => p.id))('%s : mémorise seulement les préférenc
   const entries = storage(), patch = portraitAppearancePatch(id, { hairShading: 'hair-shading-v5' })!;
   rememberPortraitAppearance(patch);
   expect({ hairStyle: preferredHair(), hairTint: preferredHairTint(), brows: preferredBrows(), browTint: preferredBrowTint(), eyeColor: preferredEyeColor() }).toEqual(patch);
-  expect(preferredHairShading()).toBe('hair-shading-v12'); expect(entries.get('legacy-look')).toBe('{"preserved":true}');
+  expect(preferredHairShading()).toBe('hair-shading-v13'); expect(entries.get('legacy-look')).toBe('{"preserved":true}');
   expect(entries.size).toBe(7);
 });
 it('fonctionne aussi quand la mémorisation est indisponible', () => {

@@ -42,10 +42,10 @@ describe('hair-shading-v1 : fibre et mélanine', () => {
     expect(luminance('chestnut')).toBeLessThan(luminance('blond'));
   });
   it('valide les identifiants de réglage', () => {
-    expect(HAIR_SHADING_MODELS).toEqual(['hair-shading-v12', 'hair-shading-v11', 'hair-shading-v10', 'hair-shading-v9', 'hair-shading-v8', 'hair-shading-v7', 'hair-shading-v6', 'hair-shading-v5', 'hair-shading-v4', 'hair-shading-v3', 'hair-shading-v2', 'hair-shading-v1', 'epic-hair-cards-v1']);
+    expect(HAIR_SHADING_MODELS).toEqual(['hair-shading-v13', 'hair-shading-v12', 'hair-shading-v11', 'hair-shading-v10', 'hair-shading-v9', 'hair-shading-v8', 'hair-shading-v7', 'hair-shading-v6', 'hair-shading-v5', 'hair-shading-v4', 'hair-shading-v3', 'hair-shading-v2', 'hair-shading-v1', 'epic-hair-cards-v1']);
     expect(isHairShadingModel('hair-shading-v1')).toBe(true); expect(isHairShadingModel('hair-shading-v2')).toBe(true);
     expect(isHairShadingModel('v2')).toBe(false);
-    expect(HAIR_SHADING_MODELS.filter(isFibreModel)).toEqual(['hair-shading-v12', 'hair-shading-v11', 'hair-shading-v10', 'hair-shading-v9', 'hair-shading-v8', 'hair-shading-v7', 'hair-shading-v6', 'hair-shading-v5', 'hair-shading-v4', 'hair-shading-v3', 'hair-shading-v2', 'hair-shading-v1']);
+    expect(HAIR_SHADING_MODELS.filter(isFibreModel)).toEqual(['hair-shading-v13', 'hair-shading-v12', 'hair-shading-v11', 'hair-shading-v10', 'hair-shading-v9', 'hair-shading-v8', 'hair-shading-v7', 'hair-shading-v6', 'hair-shading-v5', 'hair-shading-v4', 'hair-shading-v3', 'hair-shading-v2', 'hair-shading-v1']);
     expect(isHairTint('auburn')).toBe(true); expect(isHairTint('green')).toBe(false);
   });
   it('hair-shading-v2 ne change que la silhouette : constantes de v1 intactes', () => {
@@ -88,5 +88,20 @@ describe('hair-shading-v1/v2 : branchement des cartes', () => {
     expect(fibreHits[0]).toBe(0); expect(fibreHits[1]).toBeGreaterThan(0);
     expect(hair.coverage).toBeInstanceOf(THREE.Texture);
     hair.dispose();
+  });
+});
+
+describe('hair-tint-gradient-v1 (hair-shading-v13)', () => {
+  it('ajoute deux teintes à dégradé sans changer les six historiques', async () => {
+    const { HAIR_TINTS_V1, HAIR_TINTS_V10, HAIR_TINT_GRADIENTS } = await import('../apps/web-studio/src/hair-shading');
+    expect(HAIR_TINTS_V1.map(t => t.id)).toEqual(['brown', 'black', 'chestnut', 'auburn', 'blond', 'beige-blond']);
+    expect(HAIR_TINTS.slice(0, 6)).toEqual(HAIR_TINTS_V1);
+    for (const id of Object.keys(HAIR_TINT_GRADIENTS.tints)) { expect(isHairTint(id)).toBe(true); expect(HAIR_TINTS_V10[id as 'copper']).toBeDefined(); }
+    const luminance = ([r, g, b]: number[]) => .2126 * Math.exp(-r!) + .7152 * Math.exp(-g!) + .0722 * Math.exp(-b!);
+    // Le blond ombré s'éclaircit vers les pointes ; le roux garde plus de rouge que de vert aux pointes.
+    const { tip } = HAIR_TINT_GRADIENTS.tints['ombre-blond'], root = HAIR_TINTS_V10['ombre-blond'];
+    expect(luminance(melaninAbsorption(tip.eumelanin, tip.pheomelanin))).toBeGreaterThan(luminance(melaninAbsorption(root.eumelanin, root.pheomelanin)));
+    const copper = HAIR_TINT_GRADIENTS.tints.copper, [r, g] = melaninAbsorption(copper.tip.eumelanin, copper.tip.pheomelanin).map((sigma, i) => Math.exp(-(sigma + copper.extra[i]!)));
+    expect(r!).toBeGreaterThan(g! * 1.4);
   });
 });

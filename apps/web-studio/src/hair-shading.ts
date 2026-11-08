@@ -81,7 +81,20 @@ export const HAIR_SHADING_V2 = {
 export const HAIR_SHADING_V3 = { model: 'hair-shading-v3', appearance: HAIR_APPEARANCE.model, discard: 1 / 255 } as const;
 /** v12 élargit les lobes normalisés : pics moins durs, sans écrêter leur énergie. */
 export const HAIR_SOFT_HIGHLIGHTS = { model: 'hair-shading-v12', widthScale: 1.18 } as const;
-export const HAIR_SHADING_MODELS = ['hair-shading-v12', 'hair-shading-v11', 'hair-shading-v10', 'hair-shading-v9', 'hair-shading-v8', 'hair-shading-v7', 'hair-shading-v6', 'hair-shading-v5', 'hair-shading-v4', 'hair-shading-v3', 'hair-shading-v2', 'hair-shading-v1', 'epic-hair-cards-v1'] as const;
+/**
+ * v13 = v12 plus le dégradé des teintes qui en déclarent un (hair-tint-gradient-v1) : mélanine des racines vers les
+ * pointes le long de la mèche (canal A de l'atlas Tangent), variation par carte et absorption complémentaire.
+ * Les teintes sans dégradé gardent exactement l'absorption de v12.
+ */
+export const HAIR_TINT_GRADIENTS = {
+  model: 'hair-tint-gradient-v1',
+  tints: {
+    'ombre-blond': { tip: { eumelanin: .03, pheomelanin: .17 }, streak: .08, extra: [0, 0, 0] },
+    copper: { tip: { eumelanin: .007, pheomelanin: .8 }, streak: .06, extra: [0, .22, .42] },
+  },
+} as const;
+export interface HairTintGradient { tip: { eumelanin: number; pheomelanin: number }; streak: number; extra: readonly number[] }
+export const HAIR_SHADING_MODELS = ['hair-shading-v13', 'hair-shading-v12', 'hair-shading-v11', 'hair-shading-v10', 'hair-shading-v9', 'hair-shading-v8', 'hair-shading-v7', 'hair-shading-v6', 'hair-shading-v5', 'hair-shading-v4', 'hair-shading-v3', 'hair-shading-v2', 'hair-shading-v1', 'epic-hair-cards-v1'] as const;
 export type HairShadingModel = typeof HAIR_SHADING_MODELS[number];
 export function isHairShadingModel(value: unknown): value is HairShadingModel {
   return HAIR_SHADING_MODELS.includes(value as HairShadingModel);
@@ -90,7 +103,7 @@ export function isHairShadingModel(value: unknown): value is HairShadingModel {
 export function isFibreModel(model: HairShadingModel) { return model !== 'epic-hair-cards-v1'; }
 export function hasHairAppearance(model: HairShadingModel) { return model === 'hair-shading-v3' || hasStableHairCoverage(model); }
 export function hasStableHairCoverage(model: HairShadingModel) { return model === 'hair-shading-v4' || hasCloseupHair(model); }
-export function hasVolumetricHair(model: HairShadingModel) { return model === 'hair-shading-v10' || model === 'hair-shading-v11' || model === 'hair-shading-v12'; }
+export function hasVolumetricHair(model: HairShadingModel) { return model === 'hair-shading-v10' || model === 'hair-shading-v11' || model === 'hair-shading-v12' || model === 'hair-shading-v13'; }
 export function hasGrazingHair(model: HairShadingModel) { return model === 'hair-shading-v8' || model === 'hair-shading-v9' || hasVolumetricHair(model); }
 export function hasCameraHair(model: HairShadingModel) { return model === 'hair-shading-v7' || hasGrazingHair(model); }
 export function hasTemporalHair(model: HairShadingModel) { return model === 'hair-shading-v6' || hasCameraHair(model); }
@@ -103,12 +116,18 @@ export const HAIR_TINTS = [
   { id: 'auburn', label: 'Auburn', eumelanin: .3, pheomelanin: 1.4 },
   { id: 'blond', label: 'Blond', eumelanin: .12, pheomelanin: .25 },
   { id: 'beige-blond', label: 'Blond beige', eumelanin: .22, pheomelanin: .18 },
+  // Ajoutées le 8 novembre avec hair-shading-v13 : leur dégradé n'existe qu'en v13 ; v1–v12 en rendent la teinte des racines.
+  { id: 'ombre-blond', label: 'Blond ombré', eumelanin: .30, pheomelanin: .05 },
+  { id: 'copper', label: 'Roux cuivré', eumelanin: .10, pheomelanin: 1.9 },
 ] as const;
+/** Les six teintes historiques, telles qu'avant hair-shading-v13 (sourcils, comparaisons). */
+export const HAIR_TINTS_V1 = HAIR_TINTS.slice(0, 6) as unknown as readonly (typeof HAIR_TINTS)[0 | 1 | 2 | 3 | 4 | 5][];
 export type HairTint = typeof HAIR_TINTS[number]['id'];
 /** Concentrations de hair-shading-v10 : la diffusion n'est plus calée sur le brun historique. Mêmes identifiants, aucune préférence modifiée. */
 export const HAIR_TINTS_V10: Record<HairTint, { eumelanin: number; pheomelanin: number }> = {
   brown: { eumelanin: .55, pheomelanin: .38 }, black: { eumelanin: 5, pheomelanin: .2 }, chestnut: { eumelanin: .24, pheomelanin: .24 },
   auburn: { eumelanin: .08, pheomelanin: 1 }, blond: { eumelanin: .05, pheomelanin: .08 }, 'beige-blond': { eumelanin: .07, pheomelanin: .03 },
+  'ombre-blond': { eumelanin: .15, pheomelanin: .16 }, copper: { eumelanin: .012, pheomelanin: .95 },
 };
 export function isHairTint(value: unknown): value is HairTint { return HAIR_TINTS.some(tint => tint.id === value); }
 export function hairTint(id: HairTint) { return HAIR_TINTS.find(tint => tint.id === id)!; }
@@ -132,9 +151,15 @@ const vector3 = (values: readonly number[]) => vec3(values[0]!, values[1]!, valu
 /** Melanin of the current tint; shared by every hair material, changed without recompiling. */
 const eumelanin = uniform(HAIR_TINTS[0].eumelanin), pheomelanin = uniform(HAIR_TINTS[0].pheomelanin);
 const eumelaninV10 = uniform(HAIR_TINTS[0].eumelanin), pheomelaninV10 = uniform(HAIR_TINTS[0].pheomelanin);
+const tipEumelanin = uniform(0), tipPheomelanin = uniform(0), streakAmount = uniform(0), tintExtra = uniform(new THREE.Vector3()), gradientOn = uniform(0);
+let gradientTint = false, gradientModel = true;
 export function setHairTint(id: HairTint) {
   const tint = hairTint(id), v10 = HAIR_TINTS_V10[id];
   eumelanin.value = tint.eumelanin; pheomelanin.value = tint.pheomelanin; eumelaninV10.value = v10.eumelanin; pheomelaninV10.value = v10.pheomelanin;
+  const gradient = (HAIR_TINT_GRADIENTS.tints as Partial<Record<HairTint, HairTintGradient>>)[id];
+  tipEumelanin.value = gradient?.tip.eumelanin ?? 0; tipPheomelanin.value = gradient?.tip.pheomelanin ?? 0; streakAmount.value = gradient?.streak ?? 0;
+  tintExtra.value.set(...(gradient?.extra ?? [0, 0, 0]) as [number, number, number]);
+  gradientTint = !!gradient; gradientOn.value = gradientTint && gradientModel ? 1 : 0;
 }
 /** 1 for hair-shading-v2; shared by every fibre material, switched without recompiling (v1 keeps its exact nodes). */
 const v2 = uniform(1), v3 = uniform(1), v4 = uniform(1), v5 = uniform(1), v8 = uniform(1), v11 = uniform(1), v12 = uniform(0), grazingDepth = uniform(HAIR_GRAZING_V9.depth as number);
@@ -146,8 +171,9 @@ export function setHairShadingModel(model: HairShadingModel) {
   v4.value = hasStableHairCoverage(model) ? 1 : 0;
   v5.value = hasCloseupHair(model) ? 1 : 0; temporalHair = hasTemporalHair(model);
   v8.value = hasGrazingHair(model) ? 1 : 0;
-  v11.value = model === 'hair-shading-v11' || model === 'hair-shading-v12' ? 1 : 0;
-  v12.value = model === 'hair-shading-v12' ? 1 : 0;
+  v11.value = model === 'hair-shading-v11' || model === 'hair-shading-v12' || model === 'hair-shading-v13' ? 1 : 0;
+  v12.value = model === 'hair-shading-v12' || model === 'hair-shading-v13' ? 1 : 0;
+  gradientModel = model === 'hair-shading-v13'; gradientOn.value = gradientTint && gradientModel ? 1 : 0;
   grazingDepth.value = model === 'hair-shading-v8' ? HAIR_GRAZING.depth : HAIR_GRAZING_V9.depth;
 }
 export function setHairAppearance(d?: number, r?: number) {
@@ -471,7 +497,12 @@ export function createHairMaterial(attribute: THREE.Texture, tangent: THREE.Text
   // Per-fibre melanin and roughness from the strand seed; darker roots over the first part of the card.
   const seed = attrs.b.sub(.5).mul(2), { fibreVariation, root, roughness, roughnessVariation, meanChord } = HAIR_SHADING;
   const melanin = seed.mul(fibreVariation).add(1).mul(float(1).add(float(1).sub(smoothstep(0, root.extent, atlas.a)).mul(root.darken)));
-  const sigma = asVec3(vector3(HAIR_SHADING.eumelaninSigma).mul(volumetric ? eumelaninV10.mul(locks.eumelanin) : eumelanin).add(vector3(HAIR_SHADING.pheomelaninSigma).mul(volumetric ? pheomelaninV10.mul(locks.pheomelanin) : pheomelanin)).mul(melanin));
+  const base = asVec3(vector3(HAIR_SHADING.eumelaninSigma).mul(volumetric ? eumelaninV10.mul(locks.eumelanin) : eumelanin).add(vector3(HAIR_SHADING.pheomelaninSigma).mul(volumetric ? pheomelaninV10.mul(locks.pheomelanin) : pheomelanin)).mul(melanin));
+  // hair-tint-gradient-v1 (v13), seulement sur les matériaux volumétriques ; choisi par sélection, pour que les autres
+  // teintes gardent l'expression de v12. Le canal A de l'atlas Tangent va de la racine (0) à la pointe (1) de la mèche.
+  const along = asFloat(atlas.a), strand = geometric ? float(1) : float(1).add(geometryAttribute('hairCoverageSeed', 'float').sub(.5).mul(2).mul(streakAmount));
+  const sigma = volumetric ? asVec3(gradientOn.greaterThan(.5).select(asVec3(vector3(HAIR_SHADING.eumelaninSigma).mul(mix(eumelaninV10, tipEumelanin, along).mul(locks.eumelanin))
+    .add(vector3(HAIR_SHADING.pheomelaninSigma).mul(mix(pheomelaninV10, tipPheomelanin, along).mul(locks.pheomelanin))).mul(melanin).mul(strand).add(tintExtra)), base)) : base;
   material.absorptionNode = sigma;
   const baseWidth = asFloat(seed.mul(roughnessVariation).add(1).mul(mix(float(roughness), roughnessControl, v3)));
   const baseShift = asFloat(seed.mul(HAIR_SHADING.shiftVariation).add(1).mul(HAIR_SHADING.cuticleShift));

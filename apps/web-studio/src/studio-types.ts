@@ -91,7 +91,7 @@ export const INITIAL_SNAPSHOT: StudioSnapshot = {
   adapter: 'Non exposé', dpr: 1, resolution: '', textureBytes: 0, lastPaintMs: 0, lastComposeMs: 0, paintingBackend: 'CPU reference', gpuInspectionPending: false,
   avatar: 'metahuman', avatarBytes: 0, metahumanFace: 'makeup-neutral',
   hairStyle: 'bob', hairShown: 'none', hairLoading: false, hairError: null, hairTriangles: 0, hairMotionEnabled: true,
-  hairShading: 'hair-shading-v12', hairTint: 'brown', hairDensity: HAIR_APPEARANCE.density.default, hairRoughness: HAIR_APPEARANCE.roughness.default,
+  hairShading: 'hair-shading-v13', hairTint: 'brown', hairDensity: HAIR_APPEARANCE.density.default, hairRoughness: HAIR_APPEARANCE.roughness.default,
   hairFibres: 1, hairFibreCount: 0,
   skinDetailsAvailable: false, skinDetailsEnabled: false, skinShadingAvailable: false, skinShadingEnabled: false, eyeShadingAvailable: false, eyeShadingEnabled: false, eyeColor: 'blue',
   browStyle: 'none', browLoading: false, browError: null, browTriangles: 0,

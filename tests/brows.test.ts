@@ -5,9 +5,9 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { landmarkUV, parseCanonicalOBJ } from '../packages/face-canonical/src/model';
 import { METAHUMAN_FACES } from '../apps/web-studio/src/metahuman-faces';
-import { AvatarBrows, BROW_STYLES, isBrowStyle, isBrowTint, loadBrows, parseBrowFit, parseBrowManifest, preferredBrows,
+import { AvatarBrows, BROW_STYLES, BROW_TINTS, isBrowStyle, isBrowTint, loadBrows, parseBrowFit, parseBrowManifest, preferredBrows,
   preferredBrowTint, rememberBrows, rememberBrowTint, setBrowTint, verifyBrowBytes, type BrowCardStyle } from '../apps/web-studio/src/brows';
-import { createHairMaterial, HAIR_LAYER, HAIR_TINTS, HairNodeMaterial, setHairTint } from '../apps/web-studio/src/hair-shading';
+import { createHairMaterial, HAIR_LAYER, HAIR_TINTS, HAIR_TINTS_V1, HairNodeMaterial, setHairTint } from '../apps/web-studio/src/hair-shading';
 import { sameBits } from './same-bits';
 
 const root = 'apps/web-studio/public/assets/avatars/';
@@ -146,7 +146,9 @@ it('valide les préférences locales sans écrire le look', () => {
   expect(preferredBrows()).toBe('thick'); expect(preferredBrowTint()).toBe('auburn');
   values.set('makeup-lab.brows.v1', 'invalid'); values.set('makeup-lab.brow-tint.v1', 'invalid');
   expect(preferredBrows()).toBe('natural'); expect(preferredBrowTint()).toBe('hair');
-  expect(HAIR_TINTS).toHaveLength(6);
+  // hair-shading-v13 ajoute deux teintes à dégradé aux cheveux ; les sourcils gardent les six historiques.
+  expect(HAIR_TINTS).toHaveLength(8); expect(HAIR_TINTS_V1).toHaveLength(6); expect(BROW_TINTS).toHaveLength(7);
+  expect(isBrowTint('copper')).toBe(false); expect(isBrowTint('auburn')).toBe(true);
 });
 
 it('libère le GLB et la texture tardive si l’autre décodage échoue', async () => {

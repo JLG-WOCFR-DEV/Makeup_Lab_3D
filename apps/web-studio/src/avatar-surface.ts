@@ -44,7 +44,7 @@ export class AvatarSurface {
   private wantedHair: HairStyleId = 'none';
   private hairJob: Promise<void> | null = null;
   private disposed = false;
-  private hairShading: HairShadingModel = 'hair-shading-v12';
+  private hairShading: HairShadingModel = 'hair-shading-v13';
   lastScalp: { ms: number; stages?: Record<string, number>; error?: string } | null = null;
   lastHairVolume: { ms: number; error?: string } | null = null;
   onScalpChange: (() => void) | null = null;
