@@ -41,6 +41,9 @@ export const HAIR_STYLES = [
   { id: 'long-bangs', label: 'Long à frange', group: 'long' },
   { id: 'long-messy', label: 'Long flou relevé', group: 'long' },
   { id: 'long-afro', label: 'Afro', group: 'long' },
+  // guided-cards-v1 (8 novembre) : rubans Long Straight reposés sur guides, cinq exemplaires par carte.
+  { id: 'long-glam-waves', label: 'Longues ondulations glamour', group: 'long' },
+  { id: 'long-curls', label: 'Longues boucles', group: 'long' },
   { id: 'bun', label: 'Chignon', group: 'tied' },
   { id: 'ponytail', label: 'Queue de cheval', group: 'tied' },
   { id: 'updo-braids', label: 'Chignons tressés', group: 'tied' },
@@ -121,7 +124,8 @@ export class AvatarHair {
   /** True once disposed: a late scalp measurement is dropped. */
   released = false;
   constructor(readonly style: CardStyle, scene: THREE.Object3D,
-    private attribute: THREE.Texture, private tangent: THREE.Texture, readonly coverageMask: HairCoverage, readonly bytes = 0) {
+    private attribute: THREE.Texture, private tangent: THREE.Texture, readonly coverageMask: HairCoverage, readonly bytes = 0,
+    readonly rendering: HairRendering = DEFAULT_HAIR_RENDERING) {
     this.root.name = `MakeupNeutral_hair_${style}`;
     this.root.add(scene);
     this.root.updateMatrixWorld(true);
@@ -225,8 +229,9 @@ export class AvatarHair {
   get fibreMeshes(): readonly THREE.Mesh[] { return this.strands.map(({ mesh }) => mesh); }
   setFibres(amount?: number, mode: HairFibreMode = this.fibreMode) {
     const stableShadow = hasCloseupHair(this.shading);
-    if (stableShadow && (fibreAmount(amount) !== this.strandAmount || mode !== this.fibreMode)) this.shadowRevision++;
-    this.strandAmount = fibreAmount(amount);
+    const scaled = fibreAmount(amount) * this.rendering.fibreScale;
+    if (stableShadow && (scaled !== this.strandAmount || mode !== this.fibreMode)) this.shadowRevision++;
+    this.strandAmount = scaled;
     this.fibreMode = mode;
     const capacity = this.denseCapacity, shown = mode === 'full' && capacity ? 'full' : 'edges';
     const fraction = shown === 'full' ? Math.min(1, this.fibreBudget / capacity) : 1;
@@ -243,8 +248,17 @@ export class AvatarHair {
     this.detailLevel = fibreDetailLevel(this.headPixels, this.detailLevel);
     if (previous !== this.fibreBudget) this.setFibres(this.strandAmount);
   }
-  /** Échantillon spatial stable dans les ombres seulement ; compensation de la couverture intégrée. */
-  beginShadow(full = false) {
+  /** Exemplaires de carte déclarés par la coupe : l'ombre profonde n'en dessine qu'un. */
+  get shadowStride() { return this.rendering.cardCopies; }
+  /** Échantillon spatial stable dans les ombres ; une coupe à exemplaires n'y dessine que le premier, couverture multipliée. */
+  beginShadow(full = false): { weight: number; cardWeight: number; restore(): void } {
+    const fibres = this.beginFibreShadow(full), stride = this.shadowStride;
+    if (stride === 1) return { ...fibres, cardWeight: 1 };
+    const saved = this.meshes.map(mesh => ({ geometry: mesh.geometry, range: { ...mesh.geometry.drawRange } }));
+    for (const { geometry } of saved) geometry.setDrawRange(0, Math.floor((geometry.index?.count ?? 0) / stride / 3) * 3);
+    return { weight: fibres.weight, cardWeight: stride, restore() { fibres.restore(); for (const { geometry, range } of saved) geometry.setDrawRange(range.start, range.count); } };
+  }
+  private beginFibreShadow(full = false) {
     const entries = this.strands.filter(entry => entry.mode === 'full' && entry.mesh.visible);
     const stable = hasCloseupHair(this.shading);
     // v5 représente la même chevelure dans l'ombre à tout zoom : le détail caméra n'altère plus sa masse.
@@ -336,7 +350,19 @@ export class AvatarHair {
   }
 }
 
-export interface HairManifestEntry { sourceName: string; geometry: string; attribute: string; tangent: string; triangles: number; files: Record<string, { bytes: number }> }
+/**
+ * Rendu déclaré par une coupe (guided-cards-v1) : `cardCopies` exemplaires de chaque carte rangés copie après copie,
+ * dont l'ombre profonde ne dessine que le premier en multipliant sa couverture ; `fibreScale` réduit la quantité de fibres.
+ */
+export interface HairRendering { cardCopies: number; fibreScale: number }
+export const DEFAULT_HAIR_RENDERING: HairRendering = { cardCopies: 1, fibreScale: 1 };
+export function hairRendering(value: unknown): HairRendering {
+  if (value === undefined) return DEFAULT_HAIR_RENDERING;
+  const { cardCopies, fibreScale } = (value ?? {}) as Partial<HairRendering>;
+  if (!Number.isInteger(cardCopies) || cardCopies! < 1 || cardCopies! > 8 || typeof fibreScale !== 'number' || !(fibreScale > 0 && fibreScale <= 1)) throw new Error('Rendu de coiffure incompatible.');
+  return { cardCopies: cardCopies!, fibreScale };
+}
+export interface HairManifestEntry { sourceName: string; geometry: string; attribute: string; tangent: string; triangles: number; files: Record<string, { bytes: number }>; rendering?: HairRendering }
 export interface HairManifest {
   version: number; model: string; atlasLayout: string; textureColorSpace: string; uvConvention: string;
   styles: Partial<Record<CardStyle, HairManifestEntry>>;
@@ -374,7 +400,7 @@ export async function loadAvatarHair(style: CardStyle, entry: HairManifestEntry,
     const red = new Uint8Array(img.width * img.height);
     for (let i = 0; i < red.length; i++) red[i] = pixels[i * 4]!;
     const bytes = [entry.geometry, entry.attribute, entry.tangent].reduce((sum, file) => sum + entry.files[file]!.bytes, 0);
-    const hair = new AvatarHair(style, scene, attribute, tangent, { width: img.width, height: img.height, red }, bytes);
+    const hair = new AvatarHair(style, scene, attribute, tangent, { width: img.width, height: img.height, red }, bytes, hairRendering(entry.rendering));
     try { await hair.prepareDenseFibres(); return hair; }
     catch (error) { hair.dispose(); scene = undefined; textures.length = 0; throw error; }
   } catch (error) {

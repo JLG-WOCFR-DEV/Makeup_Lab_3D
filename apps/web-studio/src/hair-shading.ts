@@ -202,7 +202,7 @@ const deep = {
   front: texture(placeholder), layers: texture(placeholder), coverage: texture(placeholder),
   matrix: uniform(new THREE.Matrix4()), zPerUnit: uniform(1), zAtLight: uniform(0), texel: uniform(1 / HAIR_SHADING.deepShadow.size),
   /** 1 while the deep opacity map is rendered and hair-shading-v1 is selected. */
-  enabled: uniform(0), strandWeight: uniform(1),
+  enabled: uniform(0), strandWeight: uniform(1), cardWeight: uniform(1),
 };
 const deepCoordinates = (position: Vec3Node) => {
   const projected = deep.matrix.mul(vec4(position, 1));
@@ -275,6 +275,7 @@ export class HairDeepShadow {
   lastSubmitMs = 0;
   private cache = new HairShadowCache();
   renderedPasses = 0;
+  private skipFrame = false;
   cacheHits = 0;
   /** Qualification : même rendu en recalculant les passes à chaque image. */
   forceUpdate = false;
@@ -294,7 +295,7 @@ export class HairDeepShadow {
     (light.shadow as unknown as ShadowWithFilter).filterNode = keyShadowFilter;
 
     // Les tubes ont une vraie section : pas de lecture de l'atlas des cartes sur leurs UV racine/pointe.
-    const coverage = geometryAttribute('hairStrand', 'float').greaterThan(.5).select(deep.strandWeight, deep.coverage.r), s = deepCoordinates(asVec3(positionWorld)).z;
+    const coverage = geometryAttribute('hairStrand', 'float').greaterThan(.5).select(deep.strandWeight, deep.coverage.r.mul(deep.cardWeight)), s = deepCoordinates(asVec3(positionWorld)).z;
     this.frontMaterial.colorNode = Fn(() => { Discard(coverage.lessThan(frontCoverage)); return vec4(float(1).div(s.add(1)), 0, 0, 1); })();
     // Fragment order is fixed by the draw order, so the additive sum is reproducible frame to frame.
     const at = deepCoordinates(asVec3(positionWorld));
@@ -305,7 +306,7 @@ export class HairDeepShadow {
   }
 
   /** Hair to project, or null for none (the map then stays clear and transmits everything). */
-  render(scene: THREE.Scene, hair: { coverage: THREE.Texture; root?: THREE.Object3D; volume?: HairVolumeTextures | null; shadowRevision?: number; beginShadow?(full: boolean): { weight: number; restore(): void } } | null, enabled: boolean) {
+  render(scene: THREE.Scene, hair: { coverage: THREE.Texture; root?: THREE.Object3D; volume?: HairVolumeTextures | null; shadowRevision?: number; shadowStride?: number; beginShadow?(full: boolean): { weight: number; cardWeight?: number; restore(): void } } | null, enabled: boolean) {
     deep.enabled.value = hair && enabled && !this.bypass ? 1 : 0;
     bindHairVolume(hair?.root ? { volume: hair.volume ?? null, root: hair.root } : null);
     this.lastSubmitMs = 0;
@@ -321,6 +322,8 @@ export class HairDeepShadow {
     hair.root?.updateWorldMatrix(true, false);
     const state = [hair.shadowRevision ?? -1, hair.coverage.version, Number(this.fullFibres), ...light.shadow.matrix.elements, ...(hair.root?.matrixWorld.elements ?? [])];
     if (!this.forceUpdate && hair.shadowRevision !== undefined && this.cache.matches(hair, state)) { this.cacheHits++; return; }
+    // Coupe à exemplaires de cartes (guided-cards-v1) : en mouvement, l'ombre n'est recalculée qu'une image sur deux.
+    if ((hair.shadowStride ?? 1) > 1 && this.renderedPasses > 0 && !this.forceUpdate && (this.skipFrame = !this.skipFrame)) return;
     deep.matrix.value.copy(light.shadow.matrix);
     const e = light.shadow.matrix.elements;
     this.lightPosition.setFromMatrixPosition(light.matrixWorld);
@@ -334,14 +337,14 @@ export class HairDeepShadow {
     const target = renderer.getRenderTarget(), mrt = renderer.getMRT(), alpha = renderer.getClearAlpha(), override = scene.overrideMaterial;
     const background = scene.backgroundNode, layers = camera.layers.mask;
     renderer.getClearColor(this.clear);
-    const sample = hair.beginShadow?.(this.fullFibres); deep.strandWeight.value = sample?.weight ?? 1;
+    const sample = hair.beginShadow?.(this.fullFibres); deep.strandWeight.value = sample?.weight ?? 1; deep.cardWeight.value = sample?.cardWeight ?? 1;
     try {
       scene.backgroundNode = null; camera.layers.set(HAIR_LAYER); renderer.setClearColor(0x000000, 0); renderer.setMRT(null);
       scene.overrideMaterial = this.frontMaterial; renderer.setRenderTarget(this.front); renderer.render(scene, camera);
       scene.overrideMaterial = this.layerMaterial; renderer.setRenderTarget(this.layers); renderer.render(scene, camera);
       this.renderedPasses += 2; this.cache.remember(hair, state);
     } finally {
-      sample?.restore(); deep.strandWeight.value = 1;
+      sample?.restore(); deep.strandWeight.value = 1; deep.cardWeight.value = 1;
       scene.overrideMaterial = override; scene.backgroundNode = background; camera.layers.mask = layers;
       renderer.setRenderTarget(target); renderer.setMRT(mrt); renderer.setClearColor(this.clear, alpha);
     }
