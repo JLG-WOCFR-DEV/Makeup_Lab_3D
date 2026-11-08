@@ -186,10 +186,23 @@ async function faces() {
   report.errors = (window as unknown as { __errors: string[] }).__errors; report.error = studio.diagnostics().error;
   await save('faces.json', JSON.stringify(report)); Object.assign(window, { __report: report, __done: 'faces' });
 }
+/** face-motion-v2 : grand sourire épinglé sur chaque visage, de face et en gros plan des lèvres. */
+async function smiles() {
+  const report: Record<string, unknown> = {}, loaded: Record<string, string | undefined> = {};
+  await wait(800);
+  for (const { id } of METAHUMAN_FACES) {
+    await studio.switchAvatar('metahuman', id); await wait(1200);
+    loaded[id] = (runtime.surface.faceRig as unknown as { meta?: { model: string } } | undefined)?.meta?.model;
+    frame('face'); pose({}); await shot(`s-${id}-neutral`); pose({ broadSmile: 1, softSquint: .25 }); await shot(`s-${id}-smile`);
+    frame('lips'); await shot(`s-${id}-smile-lips`); pose({}); await frames();
+  }
+  report.models = loaded; report.errors = (window as unknown as { __errors: string[] }).__errors; report.error = studio.diagnostics().error;
+  await save('smiles.json', JSON.stringify(report)); Object.assign(window, { __report: report, __done: 'smiles' });
+}
 if (params.has('auto')) studio.init().then(async () => {
   try {
     while (!studio.diagnostics().ready && !studio.diagnostics().error) await wait(100);
-    await (params.has('qualify') ? qualify() : params.has('faces') ? faces() : params.has('performance') ? performanceRun() : gallery());
+    await (params.has('qualify') ? qualify() : params.has('smiles') ? smiles() : params.has('faces') ? faces() : params.has('performance') ? performanceRun() : gallery());
   }
-  catch (error) { await save('failure.json', JSON.stringify({ error: String(error) })); Object.assign(window, { __report: String((error as Error).stack ?? error), __done: params.has('qualify') ? 'qualify' : params.has('faces') ? 'faces' : params.has('performance') ? 'performance' : 'gallery' }); }
+  catch (error) { await save('failure.json', JSON.stringify({ error: String(error) })); Object.assign(window, { __report: String((error as Error).stack ?? error), __done: params.has('qualify') ? 'qualify' : params.has('smiles') ? 'smiles' : params.has('faces') ? 'faces' : params.has('performance') ? 'performance' : 'gallery' }); }
 });

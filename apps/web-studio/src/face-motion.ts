@@ -18,8 +18,19 @@ export const FACE_MOTION = {
   pose: { selection: 3, away: 1.4 },
 } as const;
 
-export const FACE_MOTION_CHANNELS = ['blinkLeftOpen', 'blinkLeftClosed', 'blinkRightOpen', 'blinkRightClosed', 'lookUp', 'lookDown', 'lookLeft', 'lookRight',
+/** Canaux cuits par face-motion-v1 : l'ordre est celui des fichiers déjà publiés. */
+export const FACE_MOTION_CHANNELS_V1 = ['blinkLeftOpen', 'blinkLeftClosed', 'blinkRightOpen', 'blinkRightClosed', 'lookUp', 'lookDown', 'lookLeft', 'lookRight',
   'lipsPress', 'lipsPout', 'lipsRub', 'browRaise', 'softSmile', 'breath', 'softSquint', 'jawRelax'] as const;
+/**
+ * face-motion-v2 ajoute un grand sourire dents visibles après les seize canaux v1. Le réalisateur ne le pilote pas :
+ * il sert aux poses épinglées. Les poids couvrent toujours les dix-sept canaux ; un visage cuit en v1 ignore le dernier.
+ */
+export const FACE_MOTION_CHANNELS = [...FACE_MOTION_CHANNELS_V1, 'broadSmile'] as const;
+export const FACE_MOTION_BAKES = {
+  'face-motion-v2': { meta: 'face-motion-v2.json', channels: FACE_MOTION_CHANNELS as readonly string[] },
+  'face-motion-v1': { meta: 'face-motion.json', channels: FACE_MOTION_CHANNELS_V1 as readonly string[] },
+} as const;
+export type FaceMotionBake = keyof typeof FACE_MOTION_BAKES;
 export type FaceMotionChannel = typeof FACE_MOTION_CHANNELS[number];
 const slot = Object.fromEntries(FACE_MOTION_CHANNELS.map((id, index) => [id, index])) as Record<FaceMotionChannel, number>;
 

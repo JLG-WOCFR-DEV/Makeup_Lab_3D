@@ -2,8 +2,8 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three/webgpu';
-import { FACE_MOTION, FACE_MOTION_CHANNELS, FACE_STEP_POSES, FaceMotionDirector, LIP_FINISH_STEPS, LIP_TRACKS, faceMotionEnabled, faceMotionSettings, facePoseFor, finishesLips, lidClosure, type FaceMotionChannel, type FaceMotionInput } from '../apps/web-studio/src/face-motion';
-import { FaceMotionRig, loadFaceMotion } from '../apps/web-studio/src/face-motion-rig';
+import { FACE_MOTION, FACE_MOTION_CHANNELS, FACE_MOTION_CHANNELS_V1, FACE_STEP_POSES, FaceMotionDirector, LIP_FINISH_STEPS, LIP_TRACKS, faceMotionEnabled, faceMotionSettings, facePoseFor, finishesLips, lidClosure, type FaceMotionChannel, type FaceMotionInput } from '../apps/web-studio/src/face-motion';
+import { FaceMotionRig, loadFaceMotion, type FaceMotionMeta } from '../apps/web-studio/src/face-motion-rig';
 import { StudioShadowCache } from '../apps/web-studio/src/studio-shadow-cache';
 import { surfacePaintUV } from '../apps/web-studio/src/surface-picking';
 import { buildEyelashFibres } from '../apps/web-studio/src/eyelash-fibres';
@@ -11,7 +11,7 @@ import { routineStepOf } from '../packages/domain/src';
 import { METAHUMAN_FACES } from '../apps/web-studio/src/metahuman-faces';
 import routine from '../packages/domain/catalog/makeup-routine.v1.json';
 
-const { FACE_MOTION_CHANNELS: BAKED_CHANNELS } = await import('../scripts/face-motion/channels.mjs' as string) as { FACE_MOTION_CHANNELS: { id: string }[] };
+const { FACE_MOTION_CHANNELS: BAKED_CHANNELS, FACE_MOTION_CHANNELS_V2: BAKED_CHANNELS_V2 } = await import('../scripts/face-motion/channels.mjs' as string) as { FACE_MOTION_CHANNELS: { id: string }[]; FACE_MOTION_CHANNELS_V2: { id: string }[] };
 const { readGLB } = await import('../scripts/face-motion/glb-reader.mjs' as string) as { readGLB(path: string): { json: { meshes: { primitives: { attributes: Record<string, number> }[] }[] }; acc(index: number): ArrayLike<number> } };
 const index = (id: FaceMotionChannel) => FACE_MOTION_CHANNELS.indexOf(id);
 const calm: FaceMotionInput = { live: true, intensity: 1, pose: null, holdEyes: false, holdMouth: false };
@@ -112,7 +112,7 @@ describe('morphs cuits depuis le rig Epic', () => {
     const manifest = JSON.parse(readFileSync(directory + 'manifest.json', 'utf8')), bytes = readFileSync(directory + meta.file);
     expect(meta.model).toBe(FACE_MOTION.model); expect(meta.geometrySha256).toBe(manifest.sha256);
     expect(createHash('sha256').update(bytes).digest('hex')).toBe(meta.sha256); expect(bytes.byteLength).toBe(meta.bytes);
-    expect(meta.channels).toEqual(FACE_MOTION_CHANNELS);
+    expect(meta.channels).toEqual(FACE_MOTION_CHANNELS_V1);
     expect(meta.surfaces.map((surface: { id: string }) => surface.id).sort()).toEqual(['eyeLeft', 'eyeRight', 'eyeShell', 'eyelashes', 'skin', 'tearLine', 'teeth']);
     const { json, acc } = readGLB(directory + manifest.geometry), primitive = json.meshes[0]!.primitives[0]!, positions = acc(primitive.attributes.POSITION!) as Float32Array;
     const skin = meta.surfaces.find((surface: { id: string }) => surface.id === 'skin');
@@ -137,7 +137,33 @@ describe('morphs cuits depuis le rig Epic', () => {
     expect(reach).toBeGreaterThan(.7); expect(reach).toBeLessThan(1.6); expect(gap).toBeLessThan(.3);
   });
   it('garde le contrat de canaux entre le bake et le studio', () => {
-    expect(BAKED_CHANNELS.map(channel => channel.id)).toEqual(FACE_MOTION_CHANNELS);
+    expect(BAKED_CHANNELS.map(channel => channel.id)).toEqual(FACE_MOTION_CHANNELS_V1);
+    expect(BAKED_CHANNELS_V2.map(channel => channel.id)).toEqual(FACE_MOTION_CHANNELS);
+    // v2 prolonge v1 : mêmes contrôles RigLogic pour les seize premiers canaux.
+    expect(JSON.stringify(BAKED_CHANNELS_V2.slice(0, BAKED_CHANNELS.length))).toBe(JSON.stringify(BAKED_CHANNELS));
+  });
+  it.each(faces)('%s : face-motion-v2 reprend v1 au bit près et ajoute le grand sourire', id => {
+    const directory = `apps/web-studio/public/assets/avatars/${id}/`, manifest = JSON.parse(readFileSync(directory + 'manifest.json', 'utf8'));
+    const v1 = JSON.parse(readFileSync(directory + 'face-motion.json', 'utf8')), v2 = JSON.parse(readFileSync(directory + 'face-motion-v2.json', 'utf8'));
+    const b1 = readFileSync(directory + v1.file), b2 = readFileSync(directory + v2.file);
+    expect(v2.model).toBe('face-motion-v2'); expect(v2.geometrySha256).toBe(manifest.sha256); expect(v2.channels).toEqual(FACE_MOTION_CHANNELS);
+    expect(createHash('sha256').update(b2).digest('hex')).toBe(v2.sha256); expect(b2.byteLength).toBe(v2.bytes);
+    const slice = (bytes: Buffer, entry: { indices: number; deltas: number; count: number }) => Buffer.concat([bytes.subarray(entry.indices, entry.indices + entry.count * 4), bytes.subarray(entry.deltas, entry.deltas + entry.count * 12)]);
+    let differing = 0, smileReach = 0;
+    for (const surface of v2.surfaces as FaceMotionMeta['surfaces']) {
+      const old = (v1.surfaces as FaceMotionMeta['surfaces']).find(candidate => candidate.id === surface.id)!;
+      expect(surface.vertices).toBe(old.vertices);
+      for (const entry of surface.channels) {
+        if (entry.channel === 'broadSmile') { if (surface.id === 'skin') smileReach = entry.positionScale; continue; }
+        const before = old.channels.find(candidate => candidate.channel === entry.channel)!;
+        if (!before || before.count !== entry.count || before.positionScale !== entry.positionScale || before.normalScale !== entry.normalScale || !slice(b1, before).equals(slice(b2, entry))) differing++;
+      }
+      expect(surface.channels.filter(entry => entry.channel !== 'broadSmile').length).toBe(old.channels.length);
+    }
+    expect(differing).toBe(0);
+    // Le sourire ouvre la mâchoire : les dents du bas bougent, et la peau se déplace de quelques millimètres (unité : cm).
+    expect(smileReach).toBeGreaterThan(.3); expect(smileReach).toBeLessThan(2.5);
+    expect((v2.surfaces as FaceMotionMeta['surfaces']).find(surface => surface.id === 'teeth')!.channels.some(entry => entry.channel === 'broadSmile')).toBe(true);
   });
 });
 
@@ -229,6 +255,22 @@ describe('chargement', () => {
   beforeAll(() => { vi.stubGlobal('fetch', vi.fn(async () => new Response(null, { status: 404 }))); });
   it('laisse un visage statique quand le bake est absent', async () => {
     await expect(loadFaceMotion('/nulle-part/', 'abc')).resolves.toBeNull();
+    vi.unstubAllGlobals();
+  });
+  it('lit face-motion-v2 en priorité, sinon face-motion-v1, avec des contrôles stricts', async () => {
+    const id = METAHUMAN_FACES[0]!.id, directory = `apps/web-studio/public/assets/avatars/${id}/`, manifest = JSON.parse(readFileSync(directory + 'manifest.json', 'utf8'));
+    const serve = (files: Record<string, Buffer | string>) => vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      const name = url.slice(url.lastIndexOf('/') + 1), body = files[name];
+      return body === undefined ? new Response(null, { status: 404 }) : new Response(typeof body === 'string' ? body : new Uint8Array(body));
+    }));
+    const v1 = readFileSync(directory + 'face-motion.json', 'utf8'), v2 = readFileSync(directory + 'face-motion-v2.json', 'utf8');
+    const binaries = Object.fromEntries([JSON.parse(v1).file, JSON.parse(v2).file].map(file => [file, readFileSync(directory + file)]));
+    const model = async () => ((await loadFaceMotion('/a/', manifest.sha256)) as unknown as { meta: FaceMotionMeta }).meta.model;
+    serve({ 'face-motion.json': v1, 'face-motion-v2.json': v2, ...binaries }); expect(await model()).toBe('face-motion-v2');
+    serve({ 'face-motion.json': v1, ...binaries }); expect(await model()).toBe('face-motion-v1');
+    // Un v2 qui annonce la liste v1 est refusé, sans repli silencieux.
+    serve({ 'face-motion.json': v1, 'face-motion-v2.json': JSON.stringify({ ...JSON.parse(v2), channels: FACE_MOTION_CHANNELS_V1 }), ...binaries });
+    await expect(loadFaceMotion('/a/', manifest.sha256)).rejects.toThrow('incompatible');
     vi.unstubAllGlobals();
   });
 });
