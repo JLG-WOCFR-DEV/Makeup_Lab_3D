@@ -21,7 +21,7 @@ export class HairTemporalState {
 /** Historique HDR borné aux pixels de cheveux présents dans les deux images.
  * Le voisinage courant borne la couleur passée : aucune rémanence hors de la mèche.
  * Les autres surfaces sont recopiées sans filtrage. Deux cibles échangées, aucune relecture CPU. */
-export class HairTemporalNode extends THREE.TempNode<'vec4'> {
+export class HairTemporalNode extends THREE.Node<'vec4'> {
   static get type() { return 'HairTemporalNode'; }
   private write = new THREE.RenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false });
   private history = new THREE.RenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false });

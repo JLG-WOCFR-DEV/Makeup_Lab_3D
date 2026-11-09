@@ -13,6 +13,6 @@
     "motion": "14.1.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "three": "0.186.1"
+    "three": "file:../../../../../../../Caches/three-dev/three-0.188.0-dev.20261109.8389fc1.tgz"
   }
 }

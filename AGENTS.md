@@ -132,6 +132,12 @@
 - Le rendu passe par `StudioLighting` (`RenderPipeline`). Les options `kelvin`, `exposureEV`, `toneMapping`, `ambientOcclusion` sont facultatives pour les harness. Rendre deux fois après un changement d’ambiance avant de capturer.
 - Quand le panneau du navigateur intégré est masqué, `requestAnimationFrame` est suspendu et ses captures d’écran sont figées : utiliser `studio.screenshot()` avec des attentes `setTimeout`. Les nouveaux shaders y restent non compilés (Three sonde la compilation asynchrone par `requestAnimationFrame`) : remplacer `requestAnimationFrame` par un `setTimeout` dans la page de preuve.
 
+## three r188dev (branche `claude/three-r188`)
+
+- Lire `benchmarks/2026-11-09-three-r188-rapport.md`. three `188dev` construit depuis le commit `8389fc19` de la branche `dev` par `scripts/build-three-dev.sh` (paquet local dans `/Volumes/Dev/Caches/three-dev/`, `@types/three` 0.187.0). Ce worktree a ses propres `node_modules` : ne pas les remplacer par le lien vers ceux du checkout principal, qui reste en 0.186.1. Passer à la version npm 0.188.0 dès sa publication, puis relancer suite et `three-ab-drive.mjs`.
+- `TempNode` est déprécié en r188 : étendre `Node`. `pipeline-warmup-v1` (`StudioLighting.warmup()`, `?precompile=0` pour comparer) prépare les sept passes par `PassNode.compileAsync()` une demi-seconde après chaque changement ; aucun pixel ne doit changer.
+- Pilotes `three-ab-drive.mjs` (A/B alterné, images figées, temps d'image, à-coups) et `three-init-drive.mjs` : une seule page WebGPU à la fois — sans écran, une seconde page reste bloquée au démarrage (r186 comme r188). Ne pas modifier `studio.ts` pendant une mesure : le rechargement à chaud la fausse.
+
 ## Qualité d'affichage
 
 - `render-quality-v1` (`render-quality.ts`), lire `benchmarks/2026-11-09-qualite-sourire-rapport.md`. DialKit « Affichage » en tête : Qualité Haut / Moyen / Bas (Personnalisé si aucun ne correspond) et Définition 1,5× / 1,25× / 1×. Un niveau écrit seulement des préférences existantes (cheveux, fibres, occlusion via `makeup-lab.lighting.v1`) plus `makeup-lab.pixel-ratio.v1` ; jamais le look ni le projet. Sans préférence, le studio est exactement au niveau Haut (1,5×). Le studio applique `min(devicePixelRatio, plafond)` ; les aperçus d'éclairage restaurent la densité courante. Modifier un niveau exige un nouveau modèle. Mesures : `scripts/render-quality-drive.mjs` (`QUALITY_VARIANTS` pour comparer d'autres compositions, second passage seul retenu).

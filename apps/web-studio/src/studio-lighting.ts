@@ -83,6 +83,9 @@ export class StudioLighting {
   private withoutCameraAO: THREE.Node;
   private shadowCache = new StudioShadowCache();
   private applied: LightingSettings | null = null;
+  /** Toutes les passes de scène possibles : pré-passe d'occlusion, scène, occlusion, quatre historiques de cheveux. */
+  private passes: THREE.PassNode[] = [];
+  private warming: Promise<void> | null = null; private warmAgain = false;
 
   constructor(private renderer: THREE.WebGPURenderer, private scene: THREE.Scene, camera: THREE.Camera, private keyLight: THREE.DirectionalLight) {
     this.pmrem = new THREE.PMREMGenerator(renderer);
@@ -119,6 +122,22 @@ export class StudioLighting {
     this.withHairAO = temporal(true); this.withoutHairAO = temporal(false);
     this.withCameraAO = temporal(true, true); this.withoutCameraAO = temporal(false, true);
     this.pipeline = new THREE.RenderPipeline(renderer, this.withAO);
+    this.passes = [prePass, scenePass, aoPass, ...this.hairPasses];
+  }
+
+  /**
+   * pipeline-warmup-v1 : prépare hors de l'image les pipelines des sept passes possibles (Renderer.compileAsync de three r188,
+   * création asynchrone des pipelines GPU). Changer d'occlusion, de niveau ou d'animation des cheveux ne compile alors plus
+   * pendant une image. Aucun pixel ne change ; un appel pendant une préparation la relance une fois à la fin.
+   */
+  warmup(): Promise<void> {
+    if (this.warming) { this.warmAgain = true; return this.warming; }
+    this.warming = (async () => {
+      try {
+        do { this.warmAgain = false; for (const node of this.passes) await node.compileAsync(this.renderer); } while (this.warmAgain);
+      } finally { this.warming = null; }
+    })();
+    return this.warming;
   }
 
   private environment(preset: LightingDefinition) {

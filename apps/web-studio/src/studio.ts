@@ -310,7 +310,23 @@ export class Studio {
     // materials with a disposed ShadowNode (bob → none → bob stopped the studio, three 0.186).
     this.keyLight.castShadow = this.surface.id === 'metahuman';
     this.keyLight.shadow.intensity = shown !== 'none' ? 1 : 0;
-    this.dirty = true;
+    this.dirty = true; this.scheduleWarmup();
+  }
+  /**
+   * pipeline-warmup-v1 : une demi-seconde après le dernier changement de scène, prépare en arrière-plan les pipelines
+   * des passes non affichées. `?precompile=0` le désactive pour les comparaisons.
+   */
+  private warmupTimer: ReturnType<typeof setTimeout> | null = null;
+  private readonly warmupEnabled = new URLSearchParams(location.search).get('precompile') !== '0';
+  private scheduleWarmup() {
+    if (!this.warmupEnabled || this.disposed) return;
+    if (this.warmupTimer) clearTimeout(this.warmupTimer);
+    this.warmupTimer = setTimeout(() => {
+      this.warmupTimer = null;
+      if (this.disposed || this.snapshot.error || !this.lighting) return;
+      if (this.lightingPreviewActive || this.pointerId !== null) { this.scheduleWarmup(); return; }
+      this.lighting.warmup().catch(() => { /* Préparation facultative : le rendu compile lui-même au besoin. */ });
+    }, 500);
   }
   private updateHairShading() {
     const model = this.options.hairShading ?? 'hair-shading-v13', tint = this.options.hairTint ?? 'brown';
@@ -378,7 +394,7 @@ export class Studio {
       return error instanceof Error ? error.message : String(error);
     } finally {
       this.simulationPlaying = wasPlaying; this.simulationFrame = 0;
-      if (!this.disposed) { this.snapshot.ready = true; this.emit(); }
+      if (!this.disposed) { this.snapshot.ready = true; this.emit(); this.scheduleWarmup(); }
     }
   }
   private bindEvents() {
@@ -641,7 +657,7 @@ export class Studio {
     }
     this.lighting?.apply(lightingSettings(this.options));
     if (this.gpu) { this.gpu.sync(this.look, options.before, this.pigmentModel()); this.gpuRevision++; }
-    this.dirty = true;
+    this.dirty = true; this.scheduleWarmup();
   }
   private pigmentModel(): PigmentModel { return this.options.pigmentModel ?? 'pigment-km-v1'; }
   /** Left drag paints; right drag, two fingers or a held Space key always rotate; the wheel zooms. */
@@ -1148,6 +1164,7 @@ export class Studio {
   }
   dispose() {
     this.disposed = true; this.observer.disconnect(); this.releaseListeners.forEach(fn => fn());
+    if (this.warmupTimer) { clearTimeout(this.warmupTimer); this.warmupTimer = null; }
     this.lightingPreviewFrame?.reject(new Error('Le studio a été fermé.')); this.lightingPreviewCover?.remove(); this.lightingPreviewCover = null;
     this.liveBrush.dispose();
     this.controls?.dispose(); this.renderer?.setAnimationLoop(null);
