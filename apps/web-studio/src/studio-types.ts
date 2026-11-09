@@ -37,6 +37,10 @@ export interface StudioOptions { brush?: ContactBrush; brushAngle?: number; face
   jewelryMotion?: boolean;
   /** Absent : visage immobile, comme les harness historiques. */
   faceMotion?: FaceMotionSettings;
+  /** face-smile-v1 : grand sourire maintenu, jamais mémorisé ; absent pour les harness historiques. */
+  faceSmile?: boolean;
+  /** render-quality-v1 : densité de pixels maximale du rendu (1, 1,25 ou 1,5). Absent : 1,5 historique. */
+  pixelRatio?: number;
   /** eye-shading-v1 on the MetaHuman eyes: refractive cornea, limbus, tear film. Display only. */
   eyeShading?: boolean;
   /** eye-color-v3 iris colour of the MetaHuman eyes; `native` keeps the Epic texture. Display only. */
@@ -73,6 +77,8 @@ export interface StudioSnapshot {
   browStyle: BrowStyleId; browLoading: boolean; browError: string | null; browTriangles: number;
   jewelryCount: number; jewelryError: string | null; jewelryMotionEnabled: boolean;
   faceMotionAvailable: boolean; faceMotionEnabled: boolean;
+  /** Le visage chargé est cuit en face-motion-v2 et possède le grand sourire. */
+  faceSmileAvailable: boolean;
   brushReserve: number; brushCapacity: number;
   simulationTick: number; simulationPlaying: boolean; materialTotals: MaterialTotals;
   surfaceFlowEnabled: boolean;
@@ -96,7 +102,7 @@ export const INITIAL_SNAPSHOT: StudioSnapshot = {
   skinDetailsAvailable: false, skinDetailsEnabled: false, skinShadingAvailable: false, skinShadingEnabled: false, eyeShadingAvailable: false, eyeShadingEnabled: false, eyeColor: 'blue',
   browStyle: 'none', browLoading: false, browError: null, browTriangles: 0,
   jewelryCount: 0, jewelryError: null, jewelryMotionEnabled: true,
-  faceMotionAvailable: false, faceMotionEnabled: false,
+  faceMotionAvailable: false, faceMotionEnabled: false, faceSmileAvailable: false,
   brushReserve: .65, brushCapacity: .004,
   simulationTick: 0, simulationPlaying: true, materialTotals: emptyMaterialTotals(),
   surfaceFlowEnabled: true,

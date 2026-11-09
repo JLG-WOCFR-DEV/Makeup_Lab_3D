@@ -64,6 +64,9 @@ export class FaceMotionRig {
     for (const entry of lashes?.channels ?? []) this.lashCards.set(entry.channel, this.expand(entry, lashes!.vertices).position);
   }
   get bytes() { return this.buffer.byteLength; }
+  /** Modèle cuit et ses canaux : un visage v1 n'a pas de grand sourire. */
+  get model() { return this.meta.model; }
+  hasChannel(channel: FaceMotionChannel) { return this.meta.channels.includes(channel); }
   private surface(id: FaceMotionSurface) { return this.meta.surfaces.find(surface => surface.id === id); }
   private expand(entry: ChannelEntry, vertices: number) {
     const ids = new Uint32Array(this.buffer, entry.indices, entry.count), values = new Int16Array(this.buffer, entry.deltas, entry.count * 6);

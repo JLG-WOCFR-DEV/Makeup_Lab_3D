@@ -12,7 +12,7 @@ import { rememberHairAppearance, rememberHairFibres, rememberHairFibreMode } fro
 import { fibreAmount, isHairFibreMode } from './hair-fibres';
 import { KELVIN_RANGE, LIGHTING_PRESETS, TONE_MAPPINGS, isLightingPreset, isToneMapping, lightingPreset, lightingSettings, rememberLighting, type LightingSettings } from './lighting';
 import { HAIR_SHADING_LABELS, PIGMENT_MODEL_LABELS, rememberEyeColor, rememberEyeShading, rememberHairShading, rememberHairTint, rememberPigmentModel, rememberSkinShading } from './render-preferences';
-import { HAIR_SHADING_MODELS, HAIR_TINTS, hasHairAppearance, isFibreModel, isHairShadingModel, isHairTint } from './hair-shading';
+import { HAIR_SHADING_MODELS, HAIR_TINTS, HAIR_TINT_GRADIENTS, hasHairAppearance, isFibreModel, isHairShadingModel, isHairTint } from './hair-shading';
 import { EYE_COLORS, isEyeColor } from './eye-color';
 import { PIGMENT_MODELS, isPigmentModel } from '../../../packages/paint-engine/src/optics';
 import { DEFAULT_FRECKLES, FRECKLES, FRECKLE_TINTS, freckleSettings, isFreckleTint, type FreckleSettings } from './freckles';
@@ -23,13 +23,16 @@ import { EYELASH_COLORS, eyelashColorChoice, eyelashPickerColor } from './eyelas
 import { jewelrySettings, rememberJewelry } from './jewelry';
 import { rememberJewelryMotion } from './jewelry-motion';
 import { FACE_MOTION_INTENSITY, faceMotionSettings, rememberFaceMotion, type FaceMotionSettings } from './face-motion';
+import { PIXEL_RATIOS, RENDER_QUALITIES, isRenderQuality, pixelRatioCap, renderQuality, renderQualityOf, rememberPixelRatio } from './render-quality';
 import { JEWELRY_PATH, JEWELRY_PATHS, editJewelryDial, jewelryDialConfig, jewelryDialValues } from './jewelry-dials';
 
-interface Props { ready: boolean; options: StudioOptions; snapshot: StudioSnapshot; patchOptions: (patch: Partial<StudioOptions>) => void; captureLightingPreviews: CaptureLightingPreviews; playLips?: () => void }
+interface Props { ready: boolean; options: StudioOptions; snapshot: StudioSnapshot; patchOptions: (patch: Partial<StudioOptions>) => void; captureLightingPreviews: CaptureLightingPreviews; playLips?: () => void; playSmile?: () => void }
 type Value = string | number | boolean;
 
 // DialKit labels come from the keys: no dot (path separator); a capital gets a space before it.
 const PATH = {
+  quality: 'Affichage.Qualité', pixelRatio: 'Affichage.Définition',
+  faceSmilePlay: 'Visage vivant.Sourire', faceSmile: 'Visage vivant.Garder le sourire',
   brows: 'Sourcils.Style', browTint: 'Sourcils.Couleur',
   hairMotion: 'Cheveux.Animer les mèches', hairShading: 'Cheveux.Qualité', hairTint: 'Cheveux.Teinte',
   hairDensity: 'Cheveux.Densité · %', hairRoughness: 'Cheveux.Douceur des reflets', hairReset: 'Cheveux.Rétablir',
@@ -49,7 +52,7 @@ const GUARDED = new Set<string>([PATH.hairMotion, PATH.hairShading, PATH.hairTin
 GUARDED.add(PATH.hairDensity); GUARDED.add(PATH.hairRoughness);
 GUARDED.add(PATH.hairFibres);
 GUARDED.add(PATH.hairFibreMode);
-for (const path of [PATH.faceMotion, PATH.faceIntensity, PATH.faceEyes, PATH.faceLips]) GUARDED.add(path);
+for (const path of [PATH.faceMotion, PATH.faceIntensity, PATH.faceEyes, PATH.faceLips, PATH.quality]) GUARDED.add(path);
 const FRECKLE_FIELDS = new Map<string, 'density' | 'intensity' | 'size' | 'spread'>([
   [PATH.freckleDensity, 'density'], [PATH.freckleIntensity, 'intensity'], [PATH.freckleSize, 'size'], [PATH.freckleSpread, 'spread'],
 ]);
@@ -85,7 +88,7 @@ const normalize = (path: string, value: Value) => path === PATH.kelvin ? Math.ro
  * Rendering settings in a DialKit panel. Like the former controls, they never touch the look,
  * its fields or the project; preferences are still remembered under their own keys.
  */
-export function RenderDials({ ready, options, snapshot, patchOptions, captureLightingPreviews, playLips }: Props) {
+export function RenderDials({ ready, options, snapshot, patchOptions, captureLightingPreviews, playLips, playSmile }: Props) {
   const [guideOpen, setGuideOpen] = useState(false);
   const settings = lightingSettings(options), preset = lightingPreset(settings.preset);
   const metahuman = snapshot.avatar === 'metahuman', hairStyle = options.hairStyle ?? 'bob';
@@ -98,9 +101,12 @@ export function RenderDials({ ready, options, snapshot, patchOptions, captureLig
   const jewelry = jewelrySettings(options.jewelry);
   const face = faceMotionSettings(options.faceMotion);
   const adjusted = settings.kelvin !== preset.kelvin || settings.exposureEV !== 0;
+  const pixelRatio = pixelRatioCap(options.pixelRatio);
+  const quality = renderQualityOf({ pixelRatio, hairShading, hairFibres: fibreAmount(options.hairFibres), hairFibreMode: options.hairFibreMode, ambientOcclusion: settings.ambientOcclusion });
 
   // What the studio currently renders, by control path; also the defaults of new controls.
   const current: Record<string, Value> = {
+    [PATH.quality]: quality, [PATH.pixelRatio]: String(pixelRatio),
     ...(metahuman && hairStyle !== 'none' && { [PATH.hairMotion]: snapshot.hairMotionEnabled,
       [PATH.hairShading]: hairShading, ...(isFibreModel(hairShading) && { [PATH.hairTint]: hairTint }),
       ...(hasHairAppearance(hairShading) && { [PATH.hairFibreMode]: options.hairFibreMode ?? 'full', [PATH.hairFibres]: Math.round(fibreAmount(options.hairFibres) * 100), [PATH.hairDensity]: Math.round(hair.density * 100), [PATH.hairRoughness]: Math.round(hair.roughness * 100) }) }),
@@ -119,11 +125,16 @@ export function RenderDials({ ready, options, snapshot, patchOptions, captureLig
       ...Object.fromEntries([...LASH_SHADES].filter(([, row]) => eyelashes[row].color !== 'native').map(([path, row]) => [path, eyelashes[row].color])) }),
     ...(metahuman && Object.fromEntries([...LASH_INTENSITIES].map(([path, row]) => [path, Math.round(eyelashes[row].colorIntensity * 100)]))),
     ...(metahuman && { ...jewelryDialValues(jewelry), [JEWELRY_PATH.motion]: snapshot.jewelryMotionEnabled }),
-    ...(snapshot.faceMotionAvailable && { [PATH.faceMotion]: snapshot.faceMotionEnabled, [PATH.faceIntensity]: Math.round(face.intensity * 100), [PATH.faceEyes]: face.eyeSteps, [PATH.faceLips]: face.lipFinish }),
+    ...(snapshot.faceMotionAvailable && { [PATH.faceMotion]: snapshot.faceMotionEnabled, [PATH.faceIntensity]: Math.round(face.intensity * 100), [PATH.faceEyes]: face.eyeSteps, [PATH.faceLips]: face.lipFinish,
+      ...(snapshot.faceSmileAvailable && { [PATH.faceSmile]: !!options.faceSmile }) }),
     [PATH.pigmentModel]: pigmentModel,
   };
   const has = (path: string) => path in current;
   const config: DialConfig = {
+    Affichage: {
+      [leaf(PATH.quality)]: { type: 'select', options: [...RENDER_QUALITIES.map(({ id, label }) => ({ value: id, label })), ...(quality === 'custom' ? [{ value: 'custom', label: 'Personnalisé' }] : [])], default: quality },
+      [leaf(PATH.pixelRatio)]: { type: 'select', options: PIXEL_RATIOS.map(entry => ({ ...entry })), default: String(pixelRatio) },
+    },
     ...(has(PATH.hairMotion) && { Cheveux: {
       [leaf(PATH.hairMotion)]: snapshot.hairMotionEnabled,
       ...(has(PATH.hairShading) && { [leaf(PATH.hairShading)]: { type: 'select', options: HAIR_SHADING_MODELS.map(model => ({ value: model, label: HAIR_SHADING_LABELS[model].label })), default: hairShading } }),
@@ -188,6 +199,10 @@ export function RenderDials({ ready, options, snapshot, patchOptions, captureLig
       [leaf(PATH.faceEyes)]: face.eyeSteps,
       [leaf(PATH.faceLips)]: face.lipFinish,
       [leaf(PATH.faceLipsPlay)]: { type: 'action', label: 'Faire la moue' },
+      ...(snapshot.faceSmileAvailable && {
+        [leaf(PATH.faceSmilePlay)]: { type: 'action', label: 'Sourire' },
+        [leaf(PATH.faceSmile)]: !!options.faceSmile,
+      }),
     } }),
     Pigments: { [leaf(PATH.pigmentModel)]: { type: 'select', options: PIGMENT_MODELS.slice().reverse().map(model => ({ value: model, label: PIGMENT_MODEL_LABELS[model].label })), default: pigmentModel } },
   };
@@ -206,6 +221,7 @@ export function RenderDials({ ready, options, snapshot, patchOptions, captureLig
         const next = { ...eyelashes, [row]: { ...eyelashes[row], ...DEFAULT_EYELASH_ROW } }; rememberEyelashes(next); patchOptions({ eyelashes: next });
       }
       if (path === PATH.faceLipsPlay) playLips?.();
+      if (path === PATH.faceSmilePlay) playSmile?.();
       if (ready && path === JEWELRY_PATH.reset) {
         const next = jewelrySettings({ ...jewelry, slots: {} }); rememberJewelry(next); patchOptions({ jewelry: next });
       }
@@ -249,6 +265,16 @@ export function RenderDials({ ready, options, snapshot, patchOptions, captureLig
       else if (path === PATH.faceIntensity && typeof edited === 'number' && Number.isFinite(edited)) facePatch.intensity = edited / 100;
       else if (path === PATH.faceEyes) facePatch.eyeSteps = edited === true;
       else if (path === PATH.faceLips) facePatch.lipFinish = edited === true;
+      // Sourire maintenu : choix de l'instant, jamais mémorisé.
+      else if (path === PATH.faceSmile) patch.faceSmile = edited === true;
+      else if (path === PATH.pixelRatio) { patch.pixelRatio = pixelRatioCap(edited); rememberPixelRatio(patch.pixelRatio); }
+      else if (path === PATH.quality && isRenderQuality(edited)) {
+        // Un niveau écrit les préférences qu'il regroupe ; les autres réglages restent tels quels.
+        const level = renderQuality(edited).settings;
+        Object.assign(patch, { pixelRatio: level.pixelRatio, hairShading: level.hairShading, hairFibres: level.hairFibres, hairFibreMode: level.hairFibreMode });
+        rememberPixelRatio(level.pixelRatio); rememberHairShading(level.hairShading); rememberHairFibres(level.hairFibres); rememberHairFibreMode(level.hairFibreMode);
+        lighting.ambientOcclusion = level.ambientOcclusion;
+      }
       else if (path === PATH.hairShading && isHairShadingModel(edited)) { rememberHairShading(edited); patch.hairShading = edited; }
       else if (path === PATH.hairTint && isHairTint(edited)) { rememberHairTint(edited); patch.hairTint = edited; }
       else if (path === PATH.hairDensity) patch.hairDensity = hairAppearance(Number(edited) / 100).density;
@@ -320,7 +346,9 @@ export function RenderDials({ ready, options, snapshot, patchOptions, captureLig
     <p className="microcopy" id="lighting-hint">Éclairage : {preset.hint.charAt(0).toLocaleLowerCase('fr-FR') + preset.hint.slice(1)}.</p>
     {metahuman && freckles.enabled && <p className="microcopy">Taches ajoutées à la peau, sous le maquillage. L’étendue les prolonge vers le front et le bas des joues. Le choix est mémorisé sur cet appareil.</p>}
     {metahuman && <p className="microcopy">Les choix du haut et du bas sont indépendants. Intensité de la couleur : 0 % pour le natif, 100 % pour la teinte choisie. Les proportions à 100 % suivent le style ; courbure de 0 % (droits) à 200 %. Choix mémorisés sur cet appareil.</p>}
-    {has(PATH.faceMotion) && <p className="microcopy">Visage vivant : clignements, regard et respiration, suspendus quand le pinceau approche. Les yeux se ferment pour les fards, la base paupières et l’eyeliner. La moue est visuelle et ne déplace pas le maquillage.</p>}
+    <p className="microcopy" id="render-quality-hint">Affichage : {quality === 'custom' ? 'réglages personnalisés. Choisissez un niveau pour les regrouper de nouveau.' : renderQuality(quality).hint.charAt(0).toLocaleLowerCase('fr-FR') + renderQuality(quality).hint.slice(1)} Le maquillage et le projet ne changent pas.</p>
+    {has(PATH.faceMotion) && <p className="microcopy">Visage vivant : clignements, regard et respiration, suspendus quand le pinceau approche. Les yeux se ferment pour les fards, la base paupières et l’eyeliner. La moue est visuelle et ne déplace pas le maquillage.{snapshot.faceSmileAvailable && ' Le sourire dure environ trois secondes ; gardé, il permet de peindre la bouche souriante.'}</p>}
+    {has(PATH.hairTint) && hairTint in HAIR_TINT_GRADIENTS.tints && hairShading !== 'hair-shading-v13' && <p className="microcopy">Le dégradé des racines aux pointes de cette teinte demande la qualité de cheveux « Fibres · dégradés ».</p>}
     {snapshot.browLoading && <p className="microcopy" role="status">Chargement des sourcils…</p>}
     {snapshot.browError && <p className="microcopy" role="status">Sourcils indisponibles : {snapshot.browError}</p>}
     {snapshot.jewelryError && <p className="microcopy" role="status">Bijoux : {snapshot.jewelryError}</p>}

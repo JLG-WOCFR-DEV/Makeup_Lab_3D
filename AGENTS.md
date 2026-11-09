@@ -90,7 +90,8 @@
 
 ## Visage vivant courant
 
-- Intégration du 8 novembre : lire `benchmarks/2026-11-08-integration-portrait-rapport.md`. `face-motion-v2` ajoute `broadSmile` après les seize canaux v1 (fin de `FACE_MOTION_MODEL.md`) : bake additif `--model face-motion-v2`, fichiers v1 jamais réécrits, chargeur v2 puis v1. Les seize canaux de v2 doivent rester identiques au bit près à v1. Le réalisateur ne pilote pas `broadSmile`.
+- Intégration du 8 novembre : lire `benchmarks/2026-11-08-integration-portrait-rapport.md`. `face-motion-v2` ajoute `broadSmile` après les seize canaux v1 (fin de `FACE_MOTION_MODEL.md`) : bake additif `--model face-motion-v2`, fichiers v1 jamais réécrits, chargeur v2 puis v1. Les seize canaux de v2 doivent rester identiques au bit près à v1. La micro-vie ne pilote jamais `broadSmile`.
+- Sourire à la demande du 9 novembre : `face-smile-v1` (`FACE_SMILE`), lire `benchmarks/2026-11-09-qualite-sourire-rapport.md`. DialKit « Visage vivant » : action Sourire (≈ 3 s) et « Garder le sourire » (`StudioOptions.faceSmile`, jamais mémorisé), visibles seulement si `snapshot.faceSmileAvailable` (bake v2). Le sourire efface petit sourire et moue, se fige sous le pinceau comme la bouche ; sans lui, les poids restent ceux de l'option absente. Ne pas modifier `FACE_MOTION` pour ajuster le sourire.
 
 - Lire `FACE_MOTION_MODEL.md` et `benchmarks/2026-11-04-visage-vivant-rapport.md`. `face-motion-v1` : morphs cuits hors ligne depuis le `head.dna` local (`scripts/prepare-face-motion.mjs`, sans réseau, GLB intacts), réalisateur déterministe `face-motion.ts`, liaison `face-motion-rig.ts`. Réglage de rendu DialKit « Visage vivant », préférence `makeup-lab.face-motion.v1`, hors look et projet. Absent des options : visage immobile, pour tous les anciens harness.
 - Modifier un canal de `scripts/face-motion/channels.mjs` ou une constante de `FACE_MOTION` exige un nouveau modèle versionné et un nouveau bake des neuf visages. Après tout nouvel export de visage, relancer le bake : le hash de géométrie est vérifié.
@@ -130,6 +131,10 @@
 - `studio-light-v1` : quinze ambiances IBL procédurales (les huit historiques inchangées, puis papillon, clamshell, Rembrandt, ciel couvert, plein soleil, heure dorée, gélatines ; lire `benchmarks/2026-10-30-eclairages-rapport.md`), température (locus de Planck, 6 504 K neutre, adaptation 75 %), exposition, tone mapping Neutral par défaut, GTAO sur la seule lumière indirecte. C’est un réglage de rendu, hors MakeupLook et hors projet ; mémorisé sous `makeup-lab.lighting.v1`.
 - Le rendu passe par `StudioLighting` (`RenderPipeline`). Les options `kelvin`, `exposureEV`, `toneMapping`, `ambientOcclusion` sont facultatives pour les harness. Rendre deux fois après un changement d’ambiance avant de capturer.
 - Quand le panneau du navigateur intégré est masqué, `requestAnimationFrame` est suspendu et ses captures d’écran sont figées : utiliser `studio.screenshot()` avec des attentes `setTimeout`. Les nouveaux shaders y restent non compilés (Three sonde la compilation asynchrone par `requestAnimationFrame`) : remplacer `requestAnimationFrame` par un `setTimeout` dans la page de preuve.
+
+## Qualité d'affichage
+
+- `render-quality-v1` (`render-quality.ts`), lire `benchmarks/2026-11-09-qualite-sourire-rapport.md`. DialKit « Affichage » en tête : Qualité Haut / Moyen / Bas (Personnalisé si aucun ne correspond) et Définition 1,5× / 1,25× / 1×. Un niveau écrit seulement des préférences existantes (cheveux, fibres, occlusion via `makeup-lab.lighting.v1`) plus `makeup-lab.pixel-ratio.v1` ; jamais le look ni le projet. Sans préférence, le studio est exactement au niveau Haut (1,5×). Le studio applique `min(devicePixelRatio, plafond)` ; les aperçus d'éclairage restaurent la densité courante. Modifier un niveau exige un nouveau modèle. Mesures : `scripts/render-quality-drive.mjs` (`QUALITY_VARIANTS` pour comparer d'autres compositions, second passage seul retenu).
 
 ## Ergonomie courante
 

@@ -158,7 +158,7 @@ export class Studio {
       this.atlas.configureSimulation(this.look);
       const forceWebGL = new URLSearchParams(location.search).get('backend') === 'webgl';
       this.renderer = new THREE.WebGPURenderer({ antialias: true, alpha: false, forceWebGL });
-      this.renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+      this.renderer.setPixelRatio(this.pixelRatio());
       this.renderer.setClearColor('#e7e7e3');
       this.renderer.shadowMap.enabled = true;
       this.renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -544,6 +544,10 @@ export class Studio {
   }
   /** Rejoue la fin de lèvres à la demande ; hors look, comme toute l'animation du visage. */
   playLipFinish() { this.lipFinishAt = null; this.faceDirector.playLips(); }
+  /** Grand sourire joué une fois (face-smile-v1), hors look ; sans effet sur un visage cuit en v1. */
+  playSmile() { if (this.surface?.faceRig?.hasChannel('broadSmile')) { this.lipFinishAt = null; this.faceDirector.playSmile(); } }
+  /** render-quality-v1 : la densité de l'écran, plafonnée par le réglage d'affichage. */
+  private pixelRatio() { return Math.min(devicePixelRatio, this.options.pixelRatio ?? 1.5); }
   /** Pose figée pour les harness ; `null` rend la main au réalisateur. */
   pinFaceMotion(weights: Float32Array | null) {
     this.facePinned = weights; this.faceClock.suspend();
@@ -560,7 +564,7 @@ export class Studio {
     // Hors de la toile, le regard revient vite : on voit le résultat sans chercher un bouton.
     const now = this.faceClock.seconds, recent = onFace || now - this.faceActivity < FACE_MOTION.pose.away;
     const pose = wanted && (recent || this.coarsePointer.matches) ? wanted : null;
-    const weights = this.faceDirector.step(delta, { live: this.snapshot.faceMotionEnabled, intensity: settings.intensity, pose, holdEyes: zone === 'eyes', holdMouth: zone === 'mouth' });
+    const weights = this.faceDirector.step(delta, { live: this.snapshot.faceMotionEnabled, intensity: settings.intensity, pose, holdEyes: zone === 'eyes', holdMouth: zone === 'mouth', smile: !!this.options.faceSmile && this.surface.faceRig.hasChannel('broadSmile') });
     if (this.lipFinishAt !== null && !stroking && now - this.lipFinishAt > FACE_MOTION.lips.delay && zone !== 'mouth') {
       this.lipFinishAt = null;
       if (settings.lipFinish && this.snapshot.faceMotionEnabled) this.faceDirector.playLips();
@@ -604,7 +608,10 @@ export class Studio {
     const changedView = this.options.view !== options.view;
     const changedHair = this.options.hairStyle !== options.hairStyle;
     const changedBrows = (this.options.brows ?? 'none') !== (options.brows ?? 'none');
+    const changedPixelRatio = (this.options.pixelRatio ?? 1.5) !== (options.pixelRatio ?? 1.5);
     this.options = options;
+    // Hors aperçus d'éclairage, qui restaurent eux-mêmes la densité courante à la fin.
+    if (changedPixelRatio && this.renderer && !this.lightingPreviewActive) { this.renderer.setPixelRatio(this.pixelRatio()); this.resize(); }
     if (this.cursorBrush !== options.brush) {
       this.liveBrush.setBrush(options.brush); this.cursorBrush = options.brush; this.cursor.material.map?.dispose(); this.cursor.material.map = cursorTexture(options.brush); this.cursor.material.needsUpdate = true;
     }
@@ -1066,7 +1073,7 @@ export class Studio {
           if (this.options === captureOptions) this.options = options;
           this.cursor.visible = cursorVisible; this.liveBrush.root.visible = false;
           if (!this.disposed) {
-            this.renderer.setPixelRatio(pixelRatio);
+            this.renderer.setPixelRatio(this.pixelRatio());
             this.mesh.material.wireframe = this.options.view === 'wireframe';
             if (materialView) this.connectPaintMaterial();
             if (showLook) this.dirty = true;
@@ -1123,6 +1130,7 @@ export class Studio {
     this.snapshot.skinShadingAvailable = this.surface?.skinShadingAvailable ?? false;
     this.snapshot.skinShadingEnabled = this.snapshot.skinShadingAvailable && (this.options.skinShading ?? true);
     this.snapshot.faceMotionAvailable = !!this.surface?.faceRig;
+    this.snapshot.faceSmileAvailable = !!this.surface?.faceRig?.hasChannel('broadSmile');
     this.snapshot.eyeShadingAvailable = this.surface?.eyeShadingAvailable ?? false;
     this.snapshot.eyeShadingEnabled = this.snapshot.eyeShadingAvailable && (this.options.eyeShading ?? true);
     this.snapshot.busy = this.ioBusy; this.snapshot.interactive = this.snapshot.ready && !this.snapshot.error && !this.ioBusy && !this.disposed;
