@@ -362,7 +362,7 @@ export class AvatarSurface {
         await this.waitForHairFit(hair);
         if (this.disposed || hair.released) return;
         const revision = hair.fitRevision;
-        const volume = await measureHairVolume(this.paintMesh, hair.cards, hair.coverageMask, hair.root);
+        const volume = await measureHairVolume(this.paintMesh, hair.cards, hair.coverageMask, hair.root, hair.tangentAtlas);
         if (this.disposed || hair.released) { volume.dispose(); return; }
         if (revision !== hair.fitRevision) { volume.dispose(); continue; }
         const previous = hair.volume; hair.volume = volume; hair.volumeRevision = revision; previous?.dispose();

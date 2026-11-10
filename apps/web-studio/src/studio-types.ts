@@ -11,6 +11,7 @@ import type { AvatarId } from './avatar-surface';
 import type { HairStyleId } from './avatar-hair';
 import type { MetaHumanFaceId } from './metahuman-faces';
 import type { HairShadingModel, HairTint } from './hair-shading';
+import type { HairColorSettings } from './hair-color';
 import { HAIR_APPEARANCE } from './hair-appearance';
 import type { HairFibreMode } from './hair-fibres';
 import type { EyeColorId } from './eye-color';
@@ -45,6 +46,8 @@ export interface StudioOptions { brush?: ContactBrush; brushAngle?: number; face
   hairShading?: HairShadingModel;
   /** Melanin preset of hair-shading-v1. Display only. */
   hairTint?: HairTint;
+  /** hair-color-v1, lu par hair-shading-v13 seulement ; absent : préréglage de `hairTint`. Affichage uniquement. */
+  hairColor?: HairColorSettings;
   /** hair-shading-v3 : multiplicateur de densité optique et rugosité longitudinale, affichage uniquement. */
   hairDensity?: number;
   hairRoughness?: number;

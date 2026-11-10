@@ -8,11 +8,12 @@ import { LightingGuide, LightingPreview } from './LightingGuide';
 import type { CaptureLightingPreviews } from './lighting-previews';
 import { rememberHairMotion } from './hair-motion';
 import { HAIR_APPEARANCE, hairAppearance } from './hair-appearance';
-import { rememberHairAppearance, rememberHairFibres, rememberHairFibreMode } from './render-preferences';
+import { rememberHairAppearance, rememberHairColor, rememberHairFibres, rememberHairFibreMode } from './render-preferences';
+import { hairColorForTint, hairColorSettings, type HairColorSettings } from './hair-color';
 import { fibreAmount, isHairFibreMode } from './hair-fibres';
 import { KELVIN_RANGE, LIGHTING_PRESETS, TONE_MAPPINGS, isLightingPreset, isToneMapping, lightingPreset, lightingSettings, rememberLighting, type LightingSettings } from './lighting';
 import { HAIR_SHADING_LABELS, PIGMENT_MODEL_LABELS, rememberEyeColor, rememberEyeShading, rememberHairShading, rememberHairTint, rememberPigmentModel, rememberSkinShading } from './render-preferences';
-import { HAIR_SHADING_MODELS, HAIR_TINTS, hasHairAppearance, isFibreModel, isHairShadingModel, isHairTint } from './hair-shading';
+import { HAIR_SHADING_MODELS, HAIR_TINTS, hasBlenderHairColor, hasHairAppearance, isFibreModel, isHairShadingModel, isHairTint } from './hair-shading';
 import { EYE_COLORS, isEyeColor } from './eye-color';
 import { PIGMENT_MODELS, isPigmentModel } from '../../../packages/paint-engine/src/optics';
 import { DEFAULT_FRECKLES, FRECKLES, FRECKLE_TINTS, freckleSettings, isFreckleTint, type FreckleSettings } from './freckles';
@@ -34,6 +35,8 @@ const PATH = {
   hairMotion: 'Cheveux.Animer les mèches', hairShading: 'Cheveux.Qualité', hairTint: 'Cheveux.Teinte',
   hairDensity: 'Cheveux.Densité · %', hairRoughness: 'Cheveux.Douceur des reflets', hairReset: 'Cheveux.Rétablir',
   hairFibres: 'Cheveux.Quantité de fibres · %', hairFibreMode: 'Cheveux.Répartition des fibres',
+  hairMelanin: 'Cheveux.Mélanine · %', hairRedness: 'Cheveux.Rousseur · %', hairDye: 'Cheveux.Coloration', hairDyeAmount: 'Cheveux.Intensité de coloration · %',
+  hairRandomColor: 'Cheveux.Variation de couleur · %', hairRandomRoughness: 'Cheveux.Variation des reflets · %',
   preset: 'Éclairage.Ambiance', kelvin: 'Éclairage.Température · K', exposureEV: 'Éclairage.Exposition', reset: 'Éclairage.Rétablir',
   guide: 'Éclairage.Guide illustré',
   toneMapping: 'Éclairage.Rendu des couleurs', ambientOcclusion: 'Éclairage.Ombres de contact',
@@ -49,6 +52,11 @@ const GUARDED = new Set<string>([PATH.hairMotion, PATH.hairShading, PATH.hairTin
 GUARDED.add(PATH.hairDensity); GUARDED.add(PATH.hairRoughness);
 GUARDED.add(PATH.hairFibres);
 GUARDED.add(PATH.hairFibreMode);
+/** hair-color-v1 : champs en pourcentage, la coloration à part (sélecteur de couleur). */
+const HAIR_COLOR_FIELDS = new Map<string, 'melanin' | 'redness' | 'dyeAmount' | 'randomColor' | 'randomRoughness'>([
+  [PATH.hairMelanin, 'melanin'], [PATH.hairRedness, 'redness'], [PATH.hairDyeAmount, 'dyeAmount'], [PATH.hairRandomColor, 'randomColor'], [PATH.hairRandomRoughness, 'randomRoughness'],
+]);
+for (const path of [...HAIR_COLOR_FIELDS.keys(), PATH.hairDye]) GUARDED.add(path);
 for (const path of [PATH.faceMotion, PATH.faceIntensity, PATH.faceEyes, PATH.faceLips]) GUARDED.add(path);
 const FRECKLE_FIELDS = new Map<string, 'density' | 'intensity' | 'size' | 'spread'>([
   [PATH.freckleDensity, 'density'], [PATH.freckleIntensity, 'intensity'], [PATH.freckleSize, 'size'], [PATH.freckleSpread, 'spread'],
@@ -79,7 +87,7 @@ const read = (values: Record<string, unknown>, path: string) => {
 };
 const normalize = (path: string, value: Value) => path === PATH.kelvin ? Math.round(Number(value) / 100) * 100
   : path === PATH.exposureEV ? Math.round(Number(value) * 10) / 10
-  : path === PATH.hairDensity || path === PATH.hairRoughness || path === PATH.hairFibres || LASH_FIELDS.has(path) || LASH_INTENSITIES.has(path) ? Math.round(Number(value)) : value;
+  : path === PATH.hairDensity || path === PATH.hairRoughness || path === PATH.hairFibres || HAIR_COLOR_FIELDS.has(path) || LASH_FIELDS.has(path) || LASH_INTENSITIES.has(path) ? Math.round(Number(value)) : value;
 
 /**
  * Rendering settings in a DialKit panel. Like the former controls, they never touch the look,
@@ -92,6 +100,7 @@ export function RenderDials({ ready, options, snapshot, patchOptions, captureLig
   const pigmentModel = options.pigmentModel ?? 'pigment-km-v1', eyeColor = options.eyeColor ?? 'blue';
   const hairShading = options.hairShading ?? 'hair-shading-v12', hairTint = options.hairTint ?? 'brown';
   const hair = hairAppearance(options.hairDensity, options.hairRoughness);
+  const hairColor = hairColorSettings(options.hairColor, hairTint), blenderColor = hasBlenderHairColor(hairShading);
   const freckles = freckleSettings(options.freckles);
   const eyelashes = eyelashSettings(options.eyelashes);
   const browStyle = options.brows ?? 'none', browTint = options.browTint ?? 'hair';
@@ -103,6 +112,7 @@ export function RenderDials({ ready, options, snapshot, patchOptions, captureLig
   const current: Record<string, Value> = {
     ...(metahuman && hairStyle !== 'none' && { [PATH.hairMotion]: snapshot.hairMotionEnabled,
       [PATH.hairShading]: hairShading, ...(isFibreModel(hairShading) && { [PATH.hairTint]: hairTint }),
+      ...(blenderColor && { [PATH.hairDye]: hairColor.dye, ...Object.fromEntries([...HAIR_COLOR_FIELDS].map(([path, key]) => [path, Math.round(hairColor[key] * 100)])) }),
       ...(hasHairAppearance(hairShading) && { [PATH.hairFibreMode]: options.hairFibreMode ?? 'full', [PATH.hairFibres]: Math.round(fibreAmount(options.hairFibres) * 100), [PATH.hairDensity]: Math.round(hair.density * 100), [PATH.hairRoughness]: Math.round(hair.roughness * 100) }) }),
     [PATH.preset]: settings.preset, [PATH.kelvin]: settings.kelvin, [PATH.exposureEV]: settings.exposureEV,
     [PATH.toneMapping]: settings.toneMapping, [PATH.ambientOcclusion]: settings.ambientOcclusion,
@@ -128,6 +138,14 @@ export function RenderDials({ ready, options, snapshot, patchOptions, captureLig
       [leaf(PATH.hairMotion)]: snapshot.hairMotionEnabled,
       ...(has(PATH.hairShading) && { [leaf(PATH.hairShading)]: { type: 'select', options: HAIR_SHADING_MODELS.map(model => ({ value: model, label: HAIR_SHADING_LABELS[model].label })), default: hairShading } }),
       ...(has(PATH.hairTint) && { [leaf(PATH.hairTint)]: { type: 'select', options: HAIR_TINTS.map(({ id, label }) => ({ value: id, label })), default: hairTint } }),
+      ...(has(PATH.hairMelanin) && {
+        [leaf(PATH.hairMelanin)]: [Math.round(hairColor.melanin * 100), 0, 100, 1],
+        [leaf(PATH.hairRedness)]: [Math.round(hairColor.redness * 100), 0, 100, 1],
+        [leaf(PATH.hairDye)]: { type: 'color', default: hairColor.dye },
+        [leaf(PATH.hairDyeAmount)]: [Math.round(hairColor.dyeAmount * 100), 0, 100, 5],
+        [leaf(PATH.hairRandomColor)]: [Math.round(hairColor.randomColor * 100), 0, 100, 5],
+        [leaf(PATH.hairRandomRoughness)]: [Math.round(hairColor.randomRoughness * 100), 0, 100, 5],
+      }),
       ...(has(PATH.hairDensity) && {
         [leaf(PATH.hairFibreMode)]: { type: 'select', options: [{ value: 'full', label: 'Toute la chevelure' }, { value: 'edges', label: 'Lisière · précédent' }], default: options.hairFibreMode ?? 'full' },
         [leaf(PATH.hairFibres)]: [Math.round(fibreAmount(options.hairFibres) * 100), 0, 100, 5],
@@ -138,7 +156,7 @@ export function RenderDials({ ready, options, snapshot, patchOptions, captureLig
     } }),
     Éclairage: {
       [leaf(PATH.preset)]: { type: 'select', options: LIGHTING_PRESETS.map(({ id, label }) => ({ value: id, label })), default: settings.preset },
-      [leaf(PATH.guide)]: { type: 'action', label: 'Voir les 15 éclairages' },
+      [leaf(PATH.guide)]: { type: 'action', label: `Voir les ${LIGHTING_PRESETS.length} éclairages` },
       [leaf(PATH.kelvin)]: [settings.kelvin, KELVIN_RANGE.min, KELVIN_RANGE.max, 100],
       [leaf(PATH.exposureEV)]: [settings.exposureEV, -2, 2, .1],
       ...(adjusted && { [leaf(PATH.reset)]: { type: 'action', label: 'Valeurs de l’éclairage' } }),
@@ -211,7 +229,9 @@ export function RenderDials({ ready, options, snapshot, patchOptions, captureLig
       }
       if (ready && path === PATH.hairReset) {
         const defaults = hairAppearance(); rememberHairAppearance(defaults.density, defaults.roughness);
-        rememberHairFibres(1); rememberHairFibreMode('full'); patchOptions({ hairDensity: defaults.density, hairRoughness: defaults.roughness, hairFibres: 1, hairFibreMode: 'full' });
+        // La couleur revient au préréglage de la teinte choisie, sans coloration ni variation modifiée.
+        const color = hairColorSettings(null, hairTint); rememberHairColor(color);
+        rememberHairFibres(1); rememberHairFibreMode('full'); patchOptions({ hairDensity: defaults.density, hairRoughness: defaults.roughness, hairFibres: 1, hairFibreMode: 'full', hairColor: color });
       }
       if (!ready || (path !== PATH.freckleShuffle && path !== PATH.freckleReset)) return;
       const next = path === PATH.freckleReset ? { ...DEFAULT_FRECKLES } : { ...freckles, seed: (freckles.seed + 1) % (FRECKLES.maxSeed + 1) };
@@ -229,6 +249,7 @@ export function RenderDials({ ready, options, snapshot, patchOptions, captureLig
     const frecklePatch: Partial<FreckleSettings> = {};
     const lashPatch: Partial<EyelashSettings> = {};
     const facePatch: Partial<FaceMotionSettings> = {};
+    const colorPatch: Partial<HairColorSettings> = {};
     for (const [path, value] of Object.entries(current)) {
       const shown = read(dial.values, path);
       if (value !== previous[path]) {
@@ -250,7 +271,13 @@ export function RenderDials({ ready, options, snapshot, patchOptions, captureLig
       else if (path === PATH.faceEyes) facePatch.eyeSteps = edited === true;
       else if (path === PATH.faceLips) facePatch.lipFinish = edited === true;
       else if (path === PATH.hairShading && isHairShadingModel(edited)) { rememberHairShading(edited); patch.hairShading = edited; }
-      else if (path === PATH.hairTint && isHairTint(edited)) { rememberHairTint(edited); patch.hairTint = edited; }
+      else if (path === PATH.hairTint && isHairTint(edited)) {
+        rememberHairTint(edited); patch.hairTint = edited;
+        // Un préréglage remplace mélanine et rousseur ; coloration et variations restent.
+        Object.assign(colorPatch, hairColorForTint(hairColorSettings({ ...hairColor, ...colorPatch }), edited));
+      }
+      else if (HAIR_COLOR_FIELDS.has(path) && typeof edited === 'number' && Number.isFinite(edited)) { colorPatch.tint ??= hairTint; colorPatch[HAIR_COLOR_FIELDS.get(path)!] = edited / 100; }
+      else if (path === PATH.hairDye && eyelashPickerColor(edited)) colorPatch.dye = eyelashPickerColor(edited)!;
       else if (path === PATH.hairDensity) patch.hairDensity = hairAppearance(Number(edited) / 100).density;
       else if (path === PATH.hairFibres) { patch.hairFibres = fibreAmount(Number(edited) / 100); rememberHairFibres(patch.hairFibres); }
       else if (path === PATH.hairFibreMode && isHairFibreMode(edited)) { patch.hairFibreMode = edited; rememberHairFibreMode(edited); }
@@ -299,6 +326,7 @@ export function RenderDials({ ready, options, snapshot, patchOptions, captureLig
       patch.eyelashes = eyelashSettings({ ...eyelashes, ...lashPatch }); rememberEyelashes(patch.eyelashes);
     }
     if (patch.jewelry) rememberJewelry(patch.jewelry);
+    if (Object.keys(colorPatch).length) { patch.hairColor = hairColorSettings({ ...hairColor, ...colorPatch }, patch.hairTint ?? hairTint); rememberHairColor(patch.hairColor); }
     if (Object.keys(facePatch).length) { patch.faceMotion = faceMotionSettings({ ...face, ...facePatch }); rememberFaceMotion(patch.faceMotion); }
     if (Object.keys(frecklePatch).length) { patch.freckles = freckleSettings({ ...freckles, ...frecklePatch }); rememberFreckles(patch.freckles); }
     if (Object.keys(lighting).length) updateLighting(lighting);
@@ -329,6 +357,7 @@ export function RenderDials({ ready, options, snapshot, patchOptions, captureLig
     {Object.values(jewelry.slots).some(style => style.startsWith('atelier-')) && <p className="microcopy">Bijoux d’atelier : créations Blender de Makeup Lab 3D, d’après des références photo. Le métal et la taille se règlent séparément pour chaque bijou.</p>}
     <p className="microcopy" id="pigment-model-hint">Pigments : {PIGMENT_MODEL_LABELS[pigmentModel].hint}</p>
     {has(PATH.hairDensity) && <p className="microcopy">Cheveux : 100 % retrouve la densité de la coupe. Une douceur élevée élargit les reflets.</p>}
+    {has(PATH.hairMelanin) && <p className="microcopy">Couleur des cheveux comme dans Blender : la mélanine fonce, la rousseur réchauffe, la coloration teint par-dessus et se voit peu sur des cheveux foncés, comme en réalité. Une teinte choisie remplace mélanine et rousseur.</p>}
     {has(PATH.hairFibres) && <p className="microcopy">Fibres en volume : leur nombre s’adapte au zoom pour préserver la fluidité. À 0 %, seules les cartes restent visibles.</p>}
   </>;
 }

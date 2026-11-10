@@ -64,3 +64,11 @@ it('ajoute les nouvelles ambiances après les huit historiques, avec leurs forme
     expect(normalize(main.direction)).toEqual(normalize(preset.key.direction));
   }
 });
+
+it('ajoute un contre-jour de lookdev des cheveux : clé derrière la tête, sur la bande la plus forte', () => {
+  const backlight = lightingPreset('backlight'), main = backlight.panels.reduce((a, b) => (b.intensity > a.intensity ? b : a));
+  expect(normalize(main.direction)).toEqual(normalize(backlight.key.direction));
+  expect(backlight.key.direction[2]).toBeLessThan(0);
+  expect(backlight.panels.filter(panel => panel.direction[2] < 0)).toHaveLength(2);
+  expect(backlight.key.tint).toBeUndefined();
+});

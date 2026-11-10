@@ -1,0 +1,156 @@
+{
+ "webgpu": {
+  "backend": "WebGPU",
+  "painting": "WebGPU compute",
+  "checks": [
+   {
+    "pauseDifferentBytes": 0,
+    "v9ReturnDifferentBytes": 0,
+    "v10ReturnDifferentBytes": 0,
+    "v9v10DifferentBytes": 199946
+   },
+   {
+    "grid": [
+     48,
+     64,
+     47
+    ],
+    "measureMs": 606.5
+   },
+   {
+    "base": "v13",
+    "flow": {
+     "voxels": 144384,
+     "filled": 39847,
+     "meanConfidence": 0.5333846078898592
+    }
+   }
+  ],
+  "fieldsUnchanged": true
+ },
+ "cpu": {
+  "backend": "WebGPU",
+  "painting": "CPU reference",
+  "checks": [
+   {
+    "pauseDifferentBytes": 0,
+    "v9ReturnDifferentBytes": 0,
+    "v10ReturnDifferentBytes": 0,
+    "v9v10DifferentBytes": 199946
+   },
+   {
+    "grid": [
+     48,
+     64,
+     47
+    ],
+    "measureMs": 541.1000000238419
+   },
+   {
+    "base": "v13",
+    "flow": {
+     "voxels": 144384,
+     "filled": 39847,
+     "meanConfidence": 0.5333846078898592
+    }
+   }
+  ],
+  "fieldsUnchanged": true
+ },
+ "webgl": {
+  "backend": "WebGL2",
+  "painting": "CPU reference",
+  "checks": [
+   {
+    "pauseDifferentBytes": 0,
+    "v9ReturnDifferentBytes": 0,
+    "v10ReturnDifferentBytes": 0,
+    "v9v10DifferentBytes": 202005
+   },
+   {
+    "grid": [
+     48,
+     64,
+     47
+    ],
+    "measureMs": 629.0999999046326
+   },
+   {
+    "base": "v13",
+    "flow": {
+     "voxels": 144384,
+     "filled": 39847,
+     "meanConfidence": 0.5333846078898592
+    }
+   }
+  ],
+  "fieldsUnchanged": true
+ },
+ "timing": {
+  "timing": [
+   {
+    "model": "hair-shading-v13",
+    "medianMs": 21.700000047683716,
+    "p95Ms": 25.700000047683716,
+    "draws": 33
+   },
+   {
+    "model": "hair-shading-v14",
+    "medianMs": 22.899999976158142,
+    "p95Ms": 26.199999928474426,
+    "draws": 33
+   },
+   {
+    "model": "hair-shading-v14",
+    "medianMs": 22,
+    "p95Ms": 25.699999928474426,
+    "draws": 33
+   },
+   {
+    "model": "hair-shading-v13",
+    "medianMs": 20.799999952316284,
+    "p95Ms": 24.299999952316284,
+    "draws": 33
+   },
+   {
+    "model": "hair-shading-v13",
+    "medianMs": 24.5,
+    "p95Ms": 28.799999952316284,
+    "draws": 33
+   },
+   {
+    "model": "hair-shading-v14",
+    "medianMs": 22.399999976158142,
+    "p95Ms": 24.700000047683716,
+    "draws": 33
+   },
+   {
+    "model": "hair-shading-v14",
+    "medianMs": 22.300000071525574,
+    "p95Ms": 24.600000023841858,
+    "draws": 33
+   },
+   {
+    "model": "hair-shading-v13",
+    "medianMs": 22.600000023841858,
+    "p95Ms": 26.09999990463257,
+    "draws": 33
+   }
+  ],
+  "style": "long-straight"
+ },
+ "diagnostic": {
+  "probe": "long-straight, vue ¾, Studio doux, brun",
+  "variantes": [
+   "v3",
+   "v4",
+   "v5",
+   "v9",
+   "v13",
+   "bypass (ombre profonde coupée)",
+   "dense (densité 200 %)",
+   "nofibre (0 % de fibres)"
+  ],
+  "constat": "points noirs présents en v13, dense, nofibre ; absents en v3–v9 et bypass ; halo gris absent en nofibre"
+ }
+}

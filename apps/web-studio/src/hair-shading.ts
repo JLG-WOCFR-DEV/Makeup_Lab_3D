@@ -7,7 +7,10 @@ import { HAIR_GRAZING, HAIR_GRAZING_V9 } from './hair-grazing';
 import { directMultipleScattering, environmentScattering } from './hair-dual-scattering';
 import { bindHairVolume, type HairVolumeTextures } from './hair-volume';
 import { hairLockFactors, noHairLocks } from './hair-locks';
-import { Discard, Fn, If, PCFShadowFilter, abs, attribute as geometryAttribute, cos, exp, float, int, fwidth, interleavedGradientNoise, max, mix, modelViewMatrix, normalLocal, normalFlat,
+import { hairFlowView } from './hair-volume';
+import { HAIR_FLOW } from './hair-flow-map';
+import { hairColorAbsorption, hairColorSettings, type HairColorSettings } from './hair-color';
+import { Discard, Fn, If, PCFShadowFilter, abs, attribute as geometryAttribute, cos, exp, float, int, fwidth, interleavedGradientNoise, max, mix, modelViewMatrix, normalLocal, normalFlat, sign,
   normalView, positionViewDirection, positionWorld, screenCoordinate, smoothstep, sqrt, tangentGeometry, texture, uniform, uv, vec2, vec3, vec4,
   vogelDiskSample } from 'three/tsl';
 
@@ -81,7 +84,34 @@ export const HAIR_SHADING_V2 = {
 export const HAIR_SHADING_V3 = { model: 'hair-shading-v3', appearance: HAIR_APPEARANCE.model, discard: 1 / 255 } as const;
 /** v12 élargit les lobes normalisés : pics moins durs, sans écrêter leur énergie. */
 export const HAIR_SOFT_HIGHLIGHTS = { model: 'hair-shading-v12', widthScale: 1.18 } as const;
-export const HAIR_SHADING_MODELS = ['hair-shading-v12', 'hair-shading-v11', 'hair-shading-v10', 'hair-shading-v9', 'hair-shading-v8', 'hair-shading-v7', 'hair-shading-v6', 'hair-shading-v5', 'hair-shading-v4', 'hair-shading-v3', 'hair-shading-v2', 'hair-shading-v1', 'epic-hair-cards-v1'] as const;
+/**
+ * v13 = v12 + direction de pousse lissée (hair-flow-v1) et couleur paramétrée comme Blender (hair-color-v1).
+ * Mêmes matériaux volumétriques que v10–v12, choisis par uniforme : le retour à v12 ne change aucun nœud lu.
+ */
+export const HAIR_SHADING_V13 = { model: 'hair-shading-v13', flow: HAIR_FLOW.model, color: 'hair-color-v1' } as const;
+/**
+ * v14 = v13 + trois corrections du lot R4/R5 (9 novembre) :
+ * - auto-ombrage filtré : la carte d'opacité profonde (512²) était lue une fois, au plus proche, avec une marge de 0,18 :
+ *   le front d'une mèche voisine plus proche de la lumière assombrissait des fragments isolés (acné d'ombre, points noirs
+ *   dans la masse). Quatre lectures sur un disque de Vogel fixe (sans bruit par pixel) et une marge plus large ;
+ * - frisottis moins nombreux : parmi les fibres géométriques les plus décollées (graine ≥ `liftSeed`), deux sur trois
+ *   sont retirées du rendu, de l'ombre et du picking par la même règle entière. Le halo gris régulier disparaît ;
+ * - racines moins sombres : surcroît de mélanine aux racines réduit, la lisière n'est plus soulignée d'un trait foncé.
+ */
+export const HAIR_SHADING_V14 = {
+  model: 'hair-shading-v14',
+  selfShadow: { taps: 4, radiusTexels: 1.5, offset: .45 },
+  flyaways: { liftSeed: .55, keepEvery: 3 },
+  rootDarken: .12,
+} as const;
+/** Même règle que le shader, sur la graine quantifiée (uv.y en Uint16 normalisé) : vrai si la fibre est retirée en v14. */
+export function thinnedFlyaway(seed: number) {
+  const { liftSeed, keepEvery } = HAIR_SHADING_V14.flyaways, k = Math.round(seed * 65535);
+  return k >= Math.round(liftSeed * 65535) && k % keepEvery !== 0;
+}
+/** v15 = v14 + cheveux courts de la lisière (hair-baby-hairs-v1), géométrie séparée ; mêmes nœuds de shader que v14. */
+export const HAIR_SHADING_V15 = { model: 'hair-shading-v15', babyHairs: 'hair-baby-hairs-v1' } as const;
+export const HAIR_SHADING_MODELS = ['hair-shading-v15', 'hair-shading-v14', 'hair-shading-v13', 'hair-shading-v12', 'hair-shading-v11', 'hair-shading-v10', 'hair-shading-v9', 'hair-shading-v8', 'hair-shading-v7', 'hair-shading-v6', 'hair-shading-v5', 'hair-shading-v4', 'hair-shading-v3', 'hair-shading-v2', 'hair-shading-v1', 'epic-hair-cards-v1'] as const;
 export type HairShadingModel = typeof HAIR_SHADING_MODELS[number];
 export function isHairShadingModel(value: unknown): value is HairShadingModel {
   return HAIR_SHADING_MODELS.includes(value as HairShadingModel);
@@ -90,7 +120,13 @@ export function isHairShadingModel(value: unknown): value is HairShadingModel {
 export function isFibreModel(model: HairShadingModel) { return model !== 'epic-hair-cards-v1'; }
 export function hasHairAppearance(model: HairShadingModel) { return model === 'hair-shading-v3' || hasStableHairCoverage(model); }
 export function hasStableHairCoverage(model: HairShadingModel) { return model === 'hair-shading-v4' || hasCloseupHair(model); }
-export function hasVolumetricHair(model: HairShadingModel) { return model === 'hair-shading-v10' || model === 'hair-shading-v11' || model === 'hair-shading-v12'; }
+export function hasVolumetricHair(model: HairShadingModel) { return model === 'hair-shading-v10' || model === 'hair-shading-v11' || model === 'hair-shading-v12' || model === 'hair-shading-v13' || model === 'hair-shading-v14' || model === 'hair-shading-v15'; }
+/** Modèles qui montrent les cheveux courts de la lisière. */
+export function hasBabyHairs(model: HairShadingModel) { return model === 'hair-shading-v15'; }
+/** Modèles qui lisent hair-color-v1 (curseurs de couleur façon Blender). */
+export function hasBlenderHairColor(model: HairShadingModel) { return model === 'hair-shading-v13' || model === 'hair-shading-v14' || model === 'hair-shading-v15'; }
+/** Modèles qui retirent une partie des frisottis (rendu, ombre, picking). */
+export function hasThinnedFlyaways(model: HairShadingModel) { return model === 'hair-shading-v14' || model === 'hair-shading-v15'; }
 export function hasGrazingHair(model: HairShadingModel) { return model === 'hair-shading-v8' || model === 'hair-shading-v9' || hasVolumetricHair(model); }
 export function hasCameraHair(model: HairShadingModel) { return model === 'hair-shading-v7' || hasGrazingHair(model); }
 export function hasTemporalHair(model: HairShadingModel) { return model === 'hair-shading-v6' || hasCameraHair(model); }
@@ -136,8 +172,19 @@ export function setHairTint(id: HairTint) {
   const tint = hairTint(id), v10 = HAIR_TINTS_V10[id];
   eumelanin.value = tint.eumelanin; pheomelanin.value = tint.pheomelanin; eumelaninV10.value = v10.eumelanin; pheomelaninV10.value = v10.pheomelanin;
 }
+/** hair-color-v1 : absorption par pigment, coloration et variations par mèche, lues seulement par v13. */
+const initialColor = hairColorAbsorption(hairColorSettings());
+const eumelaninV13 = uniform(new THREE.Vector3(...initialColor.eumelanin)), pheomelaninV13 = uniform(new THREE.Vector3(...initialColor.pheomelanin));
+const dyeV13 = uniform(new THREE.Vector3(...initialColor.dye));
+const randomColorV13 = uniform(hairColorSettings().randomColor), randomRoughnessV13 = uniform(hairColorSettings().randomRoughness);
+export function setHairColor(value?: Partial<HairColorSettings> | null, tint?: HairTint) {
+  const settings = hairColorSettings(value, tint), sigma = hairColorAbsorption(settings);
+  eumelaninV13.value.set(...sigma.eumelanin); pheomelaninV13.value.set(...sigma.pheomelanin); dyeV13.value.set(...sigma.dye);
+  randomColorV13.value = settings.randomColor; randomRoughnessV13.value = settings.randomRoughness;
+  return settings;
+}
 /** 1 for hair-shading-v2; shared by every fibre material, switched without recompiling (v1 keeps its exact nodes). */
-const v2 = uniform(1), v3 = uniform(1), v4 = uniform(1), v5 = uniform(1), v8 = uniform(1), v11 = uniform(1), v12 = uniform(0), grazingDepth = uniform(HAIR_GRAZING_V9.depth as number);
+const v2 = uniform(1), v3 = uniform(1), v4 = uniform(1), v5 = uniform(1), v8 = uniform(1), v11 = uniform(1), v12 = uniform(0), v13 = uniform(0), v14 = uniform(0), grazingDepth = uniform(HAIR_GRAZING_V9.depth as number);
 let temporalHair = true;
 const density = uniform(HAIR_APPEARANCE.density.default), roughnessControl = uniform(HAIR_APPEARANCE.roughness.default);
 export function setHairShadingModel(model: HairShadingModel) {
@@ -146,8 +193,9 @@ export function setHairShadingModel(model: HairShadingModel) {
   v4.value = hasStableHairCoverage(model) ? 1 : 0;
   v5.value = hasCloseupHair(model) ? 1 : 0; temporalHair = hasTemporalHair(model);
   v8.value = hasGrazingHair(model) ? 1 : 0;
-  v11.value = model === 'hair-shading-v11' || model === 'hair-shading-v12' ? 1 : 0;
-  v12.value = model === 'hair-shading-v12' ? 1 : 0;
+  // v15 ne change aucun nœud : il montre en plus la géométrie des cheveux de lisière (AvatarHair).
+  const from = (version: number) => hasVolumetricHair(model) && Number(model.slice('hair-shading-v'.length)) >= version ? 1 : 0;
+  v11.value = from(11); v12.value = from(12); v13.value = from(13); v14.value = from(14);
   grazingDepth.value = model === 'hair-shading-v8' ? HAIR_GRAZING.depth : HAIR_GRAZING_V9.depth;
 }
 export function setHairAppearance(d?: number, r?: number) {
@@ -165,6 +213,13 @@ export function hairFibreFilter(darken = 1): Vec3Node {
   const f0 = ((1 - HAIR_SHADING.ior) / (1 + HAIR_SHADING.ior)) ** 2;
   return asVec3(exp(tintAbsorption().mul(-HAIR_SHADING.meanChord * darken)).mul((1 - f0) ** 2));
 }
+
+/** 0 pour une fibre géométrique retirée en v14 (même règle entière que `thinnedFlyaway`), 1 sinon. */
+const flyawayVisible = () => {
+  const { liftSeed, keepEvery } = HAIR_SHADING_V14.flyaways, k = uv().y.mul(65535).round();
+  const kept = k.lessThan(Math.round(liftSeed * 65535)).or(k.sub(k.div(keepEvery).floor().mul(keepEvery)).lessThan(.5));
+  return asFloat(v14.greaterThan(.5).and(kept.not()).select(float(0), float(1)));
+};
 
 // ── Deep opacity map ────────────────────────────────────────────────────────────────────────────────
 // Rendered from the key light's shadow camera, so the receivers' shadow coordinates address it directly.
@@ -194,9 +249,10 @@ const layerOpacity = (layers: THREE.Node<'vec4'>, d: FloatNode) => {
  * Fibre transmittance toward the light and coverage crossed, averaged over a small rotated Vogel disk
  * (per-pixel interleaved gradient noise, deterministic: a paused frame stays pixel-identical).
  */
-const deepShadow = (coord: Vec3Node, taps: number, radiusTexels: number, offset: number) => {
+const deepShadow = (coord: Vec3Node, taps: number, radiusTexels: number, offset: number, rotate = true) => {
   const { extinction } = HAIR_SHADING.deepShadow;
-  const phi = interleavedGradientNoise(screenCoordinate.xy).mul(Math.PI * 2);
+  // v14 : disque fixe pour l'auto-ombrage des cheveux, sans bruit par pixel qui redonnerait du grain.
+  const phi = rotate ? interleavedGradientNoise(screenCoordinate.xy).mul(Math.PI * 2) : float(.7);
   let transmittance: FloatNode = float(0), opacity: FloatNode = float(0);
   for (let i = 0; i < taps; i++) {
     const at = taps === 1 ? coord.xy : coord.xy.add(vogelDiskSample(int(i), int(taps), phi).mul(deep.texel.mul(radiusTexels)));
@@ -268,7 +324,8 @@ export class HairDeepShadow {
     (light.shadow as unknown as ShadowWithFilter).filterNode = keyShadowFilter;
 
     // Les tubes ont une vraie section : pas de lecture de l'atlas des cartes sur leurs UV racine/pointe.
-    const coverage = geometryAttribute('hairStrand', 'float').greaterThan(.5).select(deep.strandWeight, deep.coverage.r), s = deepCoordinates(asVec3(positionWorld)).z;
+    // v14 : les frisottis retirés du rendu ne projettent pas non plus d'ombre.
+    const coverage = geometryAttribute('hairStrand', 'float').greaterThan(.5).select(deep.strandWeight.mul(flyawayVisible()), deep.coverage.r), s = deepCoordinates(asVec3(positionWorld)).z;
     this.frontMaterial.colorNode = Fn(() => { Discard(coverage.lessThan(frontCoverage)); return vec4(float(1).div(s.add(1)), 0, 0, 1); })();
     // Fragment order is fixed by the draw order, so the additive sum is reproducible frame to frame.
     const at = deepCoordinates(asVec3(positionWorld));
@@ -466,14 +523,26 @@ export function createHairMaterial(attribute: THREE.Texture, tangent: THREE.Text
   // hair-locks-v1 n'existe que sur les matériaux volumétriques : v1–v9 gardent leurs nœuds exacts.
   const locks = volumetric ? hairLockFactors(v11 as unknown as FloatNode, asFloat(atlas.a), asFloat(attrs.b.sub(.5).mul(2))) : noHairLocks();
   const surface = modelViewMatrix.mul(vec4(normalLocal, 0)).xyz.normalize();
-  material.fibreNode = volumetric ? asVec3(cardFibre.add(surface.mul(locks.tilt)).normalize()) : cardFibre;
+  const fibreV12 = asVec3(cardFibre.add(surface.mul(locks.tilt)).normalize());
+  if (volumetric) {
+    // v13 : axe de pousse lissé entre cartes, ramené dans le plan de la carte et orienté comme elle (le signe porte la cuticule).
+    const flow = hairFlowView(), along = flow.axis.sub(surface.mul(flow.axis.dot(surface)));
+    const aligned = along.mul(sign(along.dot(cardFibre))), weight = flow.confidence.mul(HAIR_FLOW.strength).mul(along.length().smoothstep(.2, .5));
+    const fibreV13 = asVec3(mix(cardFibre, aligned.normalize(), weight).add(surface.mul(locks.tilt.mul(HAIR_FLOW.tilt))).normalize());
+    material.fibreNode = asVec3(v13.greaterThan(.5).select(fibreV13, fibreV12));
+  } else material.fibreNode = cardFibre;
 
   // Per-fibre melanin and roughness from the strand seed; darker roots over the first part of the card.
   const seed = attrs.b.sub(.5).mul(2), { fibreVariation, root, roughness, roughnessVariation, meanChord } = HAIR_SHADING;
   const melanin = seed.mul(fibreVariation).add(1).mul(float(1).add(float(1).sub(smoothstep(0, root.extent, atlas.a)).mul(root.darken)));
-  const sigma = asVec3(vector3(HAIR_SHADING.eumelaninSigma).mul(volumetric ? eumelaninV10.mul(locks.eumelanin) : eumelanin).add(vector3(HAIR_SHADING.pheomelaninSigma).mul(volumetric ? pheomelaninV10.mul(locks.pheomelanin) : pheomelanin)).mul(melanin));
+  const sigmaV12 = asVec3(vector3(HAIR_SHADING.eumelaninSigma).mul(volumetric ? eumelaninV10.mul(locks.eumelanin) : eumelanin).add(vector3(HAIR_SHADING.pheomelaninSigma).mul(volumetric ? pheomelaninV10.mul(locks.pheomelanin) : pheomelanin)).mul(melanin));
+  // v13 : mêmes mèches et racines ; variation par mèche réglable comme Random Color ; coloration sans variation.
+  const rootDarken = v14.greaterThan(.5).select(float(HAIR_SHADING_V14.rootDarken), float(root.darken));
+  const melaninV13 = seed.mul(randomColorV13).add(1).max(0).mul(float(1).add(float(1).sub(smoothstep(0, root.extent, atlas.a)).mul(rootDarken)));
+  const sigma = volumetric ? asVec3(v13.greaterThan(.5).select(eumelaninV13.mul(locks.eumelanin).add(pheomelaninV13.mul(locks.pheomelanin)).mul(melaninV13).add(dyeV13), sigmaV12)) : sigmaV12;
   material.absorptionNode = sigma;
-  const baseWidth = asFloat(seed.mul(roughnessVariation).add(1).mul(mix(float(roughness), roughnessControl, v3)));
+  const roughnessSpread = volumetric ? v13.greaterThan(.5).select(randomRoughnessV13, float(roughnessVariation)) : float(roughnessVariation);
+  const baseWidth = asFloat(seed.mul(roughnessSpread).add(1).mul(mix(float(roughness), roughnessControl, v3)));
   const baseShift = asFloat(seed.mul(HAIR_SHADING.shiftVariation).add(1).mul(HAIR_SHADING.cuticleShift));
   material.widthNode = volumetric ? asFloat(baseWidth.mul(locks.width).mul(mix(float(1), float(HAIR_SOFT_HIGHLIGHTS.widthScale), v12))) : baseWidth;
   material.shiftNode = volumetric ? asFloat(baseShift.mul(locks.shift)) : baseShift;
@@ -484,7 +553,11 @@ export function createHairMaterial(attribute: THREE.Texture, tangent: THREE.Text
   material.backwardAlbedoNode = asVec3(forward.mul(forward).mul(HAIR_SHADING.volume.gain).add(HAIR_SHADING.volume.grey));
   material.occlusionNode = asFloat(attrs.g.mul(HAIR_SHADING.cardDepth).add(1 - HAIR_SHADING.cardDepth));
   const self = deepShadow(deepCoordinates(asVec3(positionWorld)), HAIR_SHADING.deepShadow.hairTaps, HAIR_SHADING.deepShadow.hairRadius, HAIR_SHADING.deepShadow.selfOffset);
-  material.opacityTowardLightNode = asFloat(self.opacity);
+  if (volumetric) {
+    const { taps, radiusTexels, offset } = HAIR_SHADING_V14.selfShadow;
+    const filtered = deepShadow(deepCoordinates(asVec3(positionWorld)), taps, radiusTexels, offset, false);
+    material.opacityTowardLightNode = asFloat(v14.greaterThan(.5).select(filtered.opacity, self.opacity));
+  } else material.opacityTowardLightNode = asFloat(self.opacity);
 
   // Silhouette: coverage sharpened to about one pixel when magnified, kept as partial coverage when minified,
   // then dithered per pixel and per strand so that stacked cards do not pick the same MSAA samples.
@@ -524,7 +597,7 @@ export function createHairMaterial(attribute: THREE.Texture, tangent: THREE.Text
     Discard(supported.y.lessThan(v3.greaterThan(.5).select(float(HAIR_SHADING_V3.discard), float(discard))));
     return v4.greaterThan(.5).select(stable, v2.greaterThan(.5).select(layered, sharp.add(noise.mul(abs(sharp.sub(.5)).mul(-2).add(1))).clamp()));
   })());
-  if (geometric) material.opacityNode = float(1);
+  if (geometric) material.opacityNode = volumetric ? asFloat(Fn(() => { Discard(flyawayVisible().lessThan(.5)); return float(1); })()) : float(1);
   material.colorNode = material.backwardAlbedoNode;
   // Le flou IBL suit aussi le réglage de fibre, au lieu de rester figé à 0,5.
   material.roughnessNode = asFloat(mix(float(.5), material.widthNode, v3));

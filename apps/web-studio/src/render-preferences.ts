@@ -1,6 +1,7 @@
 import { isPigmentModel, type PigmentModel } from '../../../packages/paint-engine/src/optics';
 import { isHairShadingModel, isHairTint, type HairShadingModel, type HairTint } from './hair-shading';
 import { hairAppearance } from './hair-appearance';
+import { hairColorSettings, type HairColorSettings } from './hair-color';
 import { fibreAmount, isHairFibreMode, type HairFibreMode } from './hair-fibres';
 import { isEyeColor, type EyeColorId } from './eye-color';
 import { freckleSettings, type FreckleSettings } from './freckles';
@@ -66,6 +67,9 @@ export function rememberEyeColor(color: EyeColorId) {
 
 const HAIR_SHADING_KEY = 'makeup-lab.hair-shading.v1', HAIR_TINT_KEY = 'makeup-lab.hair-tint.v1';
 export const HAIR_SHADING_LABELS: Record<HairShadingModel, { label: string; hint: string }> = {
+  'hair-shading-v15': { label: 'Fibres · lisière naturelle', hint: 'Ombres lisses et reflets continus, avec de courts cheveux fins à la lisière du front et des tempes. Approximation non calibrée.' },
+  'hair-shading-v14': { label: 'Fibres · ombres lisses', hint: 'Reflets continus et couleur réglable, sans points noirs dans la masse, frisottis plus rares et racines moins sombres. Approximation non calibrée.' },
+  'hair-shading-v13': { label: 'Fibres · reflets continus', hint: 'Reflets lissés d’une mèche à l’autre et couleur réglable par mélanine, rousseur et coloration. Approximation non calibrée.' },
   'hair-shading-v12': { label: 'Fibres · reflets doux', hint: 'Mèches naturelles et reflets plus larges, avec des points brillants atténués.' },
   'hair-shading-v11': { label: 'Fibres · mèches naturelles', hint: 'Lumière volumique, reflets interrompus par les mèches, pigmentation inégale et pointes usées. Approximation non calibrée.' },
   'hair-shading-v10': { label: 'Fibres · lumière volumique', hint: 'Lumière de l’environnement par reflets et transmission, occlusion dans la masse et double diffusion des fibres. Approximation non calibrée.' },
@@ -82,27 +86,34 @@ export const HAIR_SHADING_LABELS: Record<HairShadingModel, { label: string; hint
 };
 /** v8 adopte le renfort local ; une comparaison choisie dans la préférence v5
  * reste explicite. Les anciennes entrées sont lues sans être effacées ni réécrites. */
-const HAIR_SHADING_CURRENT_KEY = 'makeup-lab.hair-shading.v8';
+const HAIR_SHADING_CURRENT_KEY = 'makeup-lab.hair-shading.v11';
+/** v15 : un v14 mémorisé sous v10, un v13 sous v9 et un v12 sous v8 adoptent la lisière naturelle ; les autres choix explicites restent. */
 export function preferredHairShading(): HairShadingModel {
   try {
     const current = localStorage.getItem(HAIR_SHADING_CURRENT_KEY);
     if (isHairShadingModel(current)) return current;
+    const smooth = localStorage.getItem('makeup-lab.hair-shading.v10');
+    if (isHairShadingModel(smooth)) return smooth === 'hair-shading-v14' ? 'hair-shading-v15' : smooth;
+    const continuous = localStorage.getItem('makeup-lab.hair-shading.v9');
+    if (isHairShadingModel(continuous)) return continuous === 'hair-shading-v13' ? 'hair-shading-v15' : continuous;
+    const soft = localStorage.getItem('makeup-lab.hair-shading.v8');
+    if (isHairShadingModel(soft)) return soft === 'hair-shading-v12' ? 'hair-shading-v15' : soft;
     const locks = localStorage.getItem('makeup-lab.hair-shading.v7');
-    if (isHairShadingModel(locks)) return locks === 'hair-shading-v11' ? 'hair-shading-v12' : locks;
+    if (isHairShadingModel(locks)) return locks === 'hair-shading-v11' ? 'hair-shading-v15' : locks;
     const lit = localStorage.getItem('makeup-lab.hair-shading.v6');
-    if (isHairShadingModel(lit)) return lit === 'hair-shading-v10' ? 'hair-shading-v12' : lit;
+    if (isHairShadingModel(lit)) return lit === 'hair-shading-v10' ? 'hair-shading-v15' : lit;
     const reinforced = localStorage.getItem('makeup-lab.hair-shading.v5');
-    if (isHairShadingModel(reinforced)) return reinforced === 'hair-shading-v9' ? 'hair-shading-v12' : reinforced;
+    if (isHairShadingModel(reinforced)) return reinforced === 'hair-shading-v9' ? 'hair-shading-v15' : reinforced;
     const volume = localStorage.getItem('makeup-lab.hair-shading.v4');
-    if (isHairShadingModel(volume)) return volume === 'hair-shading-v8' ? 'hair-shading-v12' : volume;
+    if (isHairShadingModel(volume)) return volume === 'hair-shading-v8' ? 'hair-shading-v15' : volume;
     const camera = localStorage.getItem('makeup-lab.hair-shading.v3');
-    if (isHairShadingModel(camera)) return camera === 'hair-shading-v7' ? 'hair-shading-v12' : camera;
+    if (isHairShadingModel(camera)) return camera === 'hair-shading-v7' ? 'hair-shading-v15' : camera;
     const previous = localStorage.getItem('makeup-lab.hair-shading.v2');
-    if (isHairShadingModel(previous)) return previous === 'hair-shading-v6' ? 'hair-shading-v12' : previous;
+    if (isHairShadingModel(previous)) return previous === 'hair-shading-v6' ? 'hair-shading-v15' : previous;
     const saved = localStorage.getItem(HAIR_SHADING_KEY);
-    if (isHairShadingModel(saved)) return saved === 'hair-shading-v4' || saved === 'hair-shading-v5' ? 'hair-shading-v12' : saved;
+    if (isHairShadingModel(saved)) return saved === 'hair-shading-v4' || saved === 'hair-shading-v5' ? 'hair-shading-v15' : saved;
   } catch { /* storage unavailable */ }
-  return 'hair-shading-v12';
+  return 'hair-shading-v15';
 }
 export function rememberHairShading(model: HairShadingModel) {
   try { localStorage.setItem(HAIR_SHADING_CURRENT_KEY, model); } catch { /* storage unavailable: choice stays for this session */ }
@@ -113,6 +124,16 @@ export function preferredHairTint(): HairTint {
 }
 export function rememberHairTint(tint: HairTint) {
   try { localStorage.setItem(HAIR_TINT_KEY, tint); } catch { /* storage unavailable: choice stays for this session */ }
+}
+
+const HAIR_COLOR_KEY = 'makeup-lab.hair-color.v1';
+/** hair-color-v1, hors look et projet ; une entrée absente ou corrompue reprend le préréglage de la teinte. */
+export function preferredHairColor(tint: HairTint = preferredHairTint()): HairColorSettings {
+  try { const saved: unknown = JSON.parse(localStorage.getItem(HAIR_COLOR_KEY) ?? 'null'); if (saved && typeof saved === 'object') return hairColorSettings(saved as Partial<HairColorSettings>, tint); } catch { /* Valeurs du préréglage. */ }
+  return hairColorSettings(null, tint);
+}
+export function rememberHairColor(settings: HairColorSettings) {
+  try { localStorage.setItem(HAIR_COLOR_KEY, JSON.stringify(hairColorSettings(settings))); } catch { /* Choix actif pour la session. */ }
 }
 
 const HAIR_APPEARANCE_KEY = 'makeup-lab.hair-appearance.v1';

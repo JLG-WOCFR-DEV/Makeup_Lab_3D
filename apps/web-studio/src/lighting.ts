@@ -4,7 +4,7 @@
  * linear multiplier on the HDR image, which is exact for a single-spectrum illumination.
  */
 export type LightingPreset = 'softbox' | 'raking' | 'neutral' | 'daylight' | 'office' | 'vanity' | 'ringlight' | 'evening'
-  | 'butterfly' | 'clamshell' | 'rembrandt' | 'overcast' | 'sun' | 'golden' | 'stage';
+  | 'butterfly' | 'clamshell' | 'rembrandt' | 'overcast' | 'sun' | 'golden' | 'stage' | 'backlight';
 export type ToneMappingId = 'neutral' | 'agx' | 'aces';
 type Vec3 = [number, number, number];
 
@@ -87,6 +87,13 @@ export const LIGHTING_PRESETS: readonly LightingDefinition[] = [
     room: { walls: .025, floor: .015 }, environmentIntensity: 1,
     panels: [{ direction: [-.72, .18, .67], width: 3, height: 10, intensity: 8, tint: [1.22, .68, 1.1] }, { direction: [.74, .22, -.63], width: 2.5, height: 11, intensity: 7, tint: [.3, .95, 1.6] }],
     key: { direction: [-.72, .18, .67], intensity: 1.6, tint: [1.22, .68, 1.1] } },
+  // Lookdev des cheveux (9 novembre) : deux bandes derrière la tête, la clé sur la plus forte, un débouchage faible.
+  // Les contours, les frisottis et la transmission des mèches deviennent lisibles ; ce n'est pas une ambiance de maquillage.
+  { id: 'backlight', label: 'Contre-jour, cheveux', hint: 'Deux bandes derrière la tête et un faible débouchage : contours et transmission des cheveux', kelvin: 5600, exposureEV: .3,
+    room: { walls: .03, floor: .02 }, environmentIntensity: 1,
+    panels: [{ direction: [-.62, .42, -.66], width: 3, height: 10, intensity: 14 }, { direction: [.66, .3, -.69], width: 3, height: 10, intensity: 9 },
+      { direction: [0, .12, 1], width: 12, height: 8, intensity: 1.2 }],
+    key: { direction: [-.62, .42, -.66], intensity: 3.2 } },
 ];
 
 export const TONE_MAPPINGS: readonly { id: ToneMappingId; label: string }[] = [

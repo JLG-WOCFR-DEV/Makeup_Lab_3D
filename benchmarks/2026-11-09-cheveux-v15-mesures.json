@@ -1,0 +1,170 @@
+{
+ "webgpu": {
+  "backend": "WebGPU",
+  "painting": "WebGPU compute",
+  "checks": [
+   {
+    "pauseDifferentBytes": 0,
+    "v9ReturnDifferentBytes": 0,
+    "v10ReturnDifferentBytes": 0,
+    "v9v10DifferentBytes": 1212
+   },
+   {
+    "grid": [
+     48,
+     64,
+     47
+    ],
+    "measureMs": 316.5
+   },
+   {
+    "base": "v14",
+    "flow": {
+     "voxels": 144384,
+     "filled": 39847,
+     "meanConfidence": 0.5333846078898592
+    }
+   }
+  ],
+  "fieldsUnchanged": true
+ },
+ "cpu": {
+  "backend": "WebGPU",
+  "painting": "CPU reference",
+  "checks": [
+   {
+    "pauseDifferentBytes": 0,
+    "v9ReturnDifferentBytes": 0,
+    "v10ReturnDifferentBytes": 0,
+    "v9v10DifferentBytes": 1212
+   },
+   {
+    "grid": [
+     48,
+     64,
+     47
+    ],
+    "measureMs": 420.39999997615814
+   },
+   {
+    "base": "v14",
+    "flow": {
+     "voxels": 144384,
+     "filled": 39847,
+     "meanConfidence": 0.5333846078898592
+    }
+   }
+  ],
+  "fieldsUnchanged": true
+ },
+ "webgl": {
+  "backend": "WebGL2",
+  "painting": "CPU reference",
+  "checks": [
+   {
+    "pauseDifferentBytes": 0,
+    "v9ReturnDifferentBytes": 0,
+    "v10ReturnDifferentBytes": 0,
+    "v9v10DifferentBytes": 1308
+   },
+   {
+    "grid": [
+     48,
+     64,
+     47
+    ],
+    "measureMs": 326.40000009536743
+   },
+   {
+    "base": "v14",
+    "flow": {
+     "voxels": 144384,
+     "filled": 39847,
+     "meanConfidence": 0.5333846078898592
+    }
+   }
+  ],
+  "fieldsUnchanged": true
+ },
+ "webgpuRuns": [
+  {
+   "run": 1,
+   "passed": false,
+   "error": "Pause non identique en v15."
+  },
+  {
+   "run": 2,
+   "passed": true,
+   "pauseDifferentBytes": 0
+  },
+  {
+   "run": 3,
+   "passed": true,
+   "pauseDifferentBytes": 0
+  },
+  {
+   "run": 4,
+   "passed": true,
+   "pauseDifferentBytes": 0
+  }
+ ],
+ "timing": {
+  "timing": [
+   {
+    "model": "hair-shading-v14",
+    "medianMs": 103.5,
+    "p95Ms": 194.29999995231628,
+    "draws": 33
+   },
+   {
+    "model": "hair-shading-v15",
+    "medianMs": 16.800000071525574,
+    "p95Ms": 19.299999952316284,
+    "draws": 37
+   },
+   {
+    "model": "hair-shading-v15",
+    "medianMs": 22.40000009536743,
+    "p95Ms": 25.100000023841858,
+    "draws": 37
+   },
+   {
+    "model": "hair-shading-v14",
+    "medianMs": 21.600000023841858,
+    "p95Ms": 24.899999976158142,
+    "draws": 33
+   },
+   {
+    "model": "hair-shading-v14",
+    "medianMs": 16.699999928474426,
+    "p95Ms": 19,
+    "draws": 33
+   },
+   {
+    "model": "hair-shading-v15",
+    "medianMs": 16.299999952316284,
+    "p95Ms": 18.09999990463257,
+    "draws": 37
+   },
+   {
+    "model": "hair-shading-v15",
+    "medianMs": 17.299999952316284,
+    "p95Ms": 20.399999976158142,
+    "draws": 37
+   },
+   {
+    "model": "hair-shading-v14",
+    "medianMs": 19.899999976158142,
+    "p95Ms": 35.39999997615814,
+    "draws": 33
+   }
+  ],
+  "style": "long-straight"
+ },
+ "hairlineDiff": {
+  "long-straight": 679,
+  "ponytail": 756,
+  "bob": 1030,
+  "close": 2480
+ }
+}

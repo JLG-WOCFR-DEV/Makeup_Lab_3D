@@ -41,7 +41,7 @@ export function LightingGuide({ current, capturePreviews, onChoose, onClose }: P
 
   return <dialog ref={dialog} className="lighting-guide" data-view={view} aria-labelledby={titleId} onClose={onClose} onKeyDown={event => event.stopPropagation()}>
     <header className="lighting-guide-header">
-      <div><h2 id={titleId}>{view === 'compare' ? 'Votre look, deux éclairages' : 'Votre look sous 15 éclairages'}</h2><p>{view === 'pick' ? 'Sélectionnez deux cartes pour comparer le maquillage en grand.' : 'Comparez les ambiances, puis choisissez celle du studio.'}</p></div>
+      <div><h2 id={titleId}>{view === 'compare' ? 'Votre look, deux éclairages' : `Votre look sous ${LIGHTING_PRESETS.length} éclairages`}</h2><p>{view === 'pick' ? 'Sélectionnez deux cartes pour comparer le maquillage en grand.' : 'Comparez les ambiances, puis choisissez celle du studio.'}</p></div>
       <button className="icon-button" onClick={close} aria-label="Fermer le guide des éclairages"><X size={19} /></button>
     </header>
     {view === 'compare' ? <LightingComparison pair={pair} current={current} previews={portraits} capturePreviews={capturePreviews} onBack={() => setView('pick')} onApply={apply} /> : <>
@@ -97,7 +97,7 @@ function LightingChoices({ picking, pair, selected, current, portraits, loading,
   picking: boolean; pair: readonly LightingPreset[]; selected: LightingPreset; current: LightingPreset;
   portraits: LightingPortraits; loading: boolean; revision: number; onChoose: (id: LightingPreset) => void;
 }) {
-  return <nav className="lighting-guide-list" aria-label="Comparer les 15 éclairages sur votre look">
+  return <nav className="lighting-guide-list" aria-label={`Comparer les ${LIGHTING_PRESETS.length} éclairages sur votre look`}>
     {LIGHTING_PRESETS.map(item => <button key={item.id} type="button" aria-label={item.label}
       aria-pressed={picking ? pair.includes(item.id) : selected === item.id}
       disabled={picking && pair.length === 2 && !pair.includes(item.id)} onClick={() => onChoose(item.id)}>

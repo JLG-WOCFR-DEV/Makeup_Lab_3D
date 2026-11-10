@@ -1,7 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { color, mix, texture, uv, vec2 } from 'three/tsl';
 import { animateHairMotion, prepareHairMotion } from './hair-motion';
-import { HAIR_LAYER, createHairMaterial, isFibreModel, hasHairAppearance, hasStableHairCoverage, hasCloseupHair, hasGrazingHair, hasTemporalHair, hasVolumetricHair, type HairNodeMaterial, type HairShadingModel } from './hair-shading';
+import { HAIR_LAYER, createHairMaterial, isFibreModel, hasHairAppearance, hasStableHairCoverage, hasCloseupHair, hasGrazingHair, hasTemporalHair, hasThinnedFlyaways, hasBabyHairs, hasVolumetricHair, thinnedFlyaway, type HairNodeMaterial, type HairShadingModel } from './hair-shading';
 import { prepareHairCoverage, stableHairCoverage } from './hair-antialias';
 import { HAIR_TEMPORAL } from './hair-temporal';
 import { applyFaceHairFit, type FaceHairFit } from './face-hair-fit';
@@ -14,6 +14,10 @@ import { buildDenseFibres } from './hair-fibres-build';
 import { fibreDetailLevel, progressiveFibreBudget, hairHeadPixels, HAIR_FIBRE_DETAIL, type FibreDetailLevel } from './hair-fibres-detail';
 import { HairJewelryContact } from './hair-jewelry-contact';
 import type { HairVolumeTextures } from './hair-volume';
+import type { HairTangentAtlas } from './hair-flow-map';
+import { HAIR_BABY_HAIRS, buildBabyHairs } from './hair-baby-hairs';
+/** Fibres de lisière v1, fibres denses v2, ou cheveux courts de lisière (hair-baby-hairs-v1). */
+type StrandMode = HairFibreMode | 'baby';
 import { inheritHairLocks, prepareHairLocks } from './hair-locks';
 import type { ContactProbe } from './jewelry-collision';
 import { HairSkullBinding, HAIR_SKULL_FIT, type HairSkullSurface } from './hair-skull-fit';
@@ -82,7 +86,7 @@ export function hairCoverageAt(mask: HairCoverage, point: THREE.Vector2): number
 export class AvatarHair {
   readonly root = new THREE.Group();
   private cardTriangles = 0;
-  private strands: { mesh: THREE.Mesh; data: FibreGeometry; mode: HairFibreMode; source: THREE.Mesh }[] = [];
+  private strands: { mesh: THREE.Mesh; data: FibreGeometry; mode: StrandMode; source: THREE.Mesh }[] = [];
   private jewelryContact = new HairJewelryContact(uv => hairCoverageAt(this.coverageMask, uv), () => { this.shadowRevision++; });
   private contactMargins = new Map<THREE.Mesh, number>();
   private skullMargins = new Map<THREE.Mesh, number>();
@@ -121,7 +125,9 @@ export class AvatarHair {
   /** True once disposed: a late scalp measurement is dropped. */
   released = false;
   constructor(readonly style: CardStyle, scene: THREE.Object3D,
-    private attribute: THREE.Texture, private tangent: THREE.Texture, readonly coverageMask: HairCoverage, readonly bytes = 0) {
+    private attribute: THREE.Texture, private tangent: THREE.Texture, readonly coverageMask: HairCoverage, readonly bytes = 0,
+    /** Canaux R/G de l'atlas Tangent pour hair-flow-v1 ; null : v13 garde la direction de chaque carte. */
+    readonly tangentAtlas: HairTangentAtlas | null = null) {
     this.root.name = `MakeupNeutral_hair_${style}`;
     this.root.add(scene);
     this.root.updateMatrixWorld(true);
@@ -183,18 +189,35 @@ export class AvatarHair {
       if (!data.count) { data.geometry.dispose(); continue; }
       this.mountFibres(source, data, 'edges');
     }
+    // hair-baby-hairs-v1 : après les fibres de lisière, pour garder leur ordre ; visibles seulement en v15.
+    buildBabyHairs(this.meshes, HAIR_BABY_HAIRS.maxPerStyle).forEach((data, i) => {
+      if (data.count) this.mountFibres(this.meshes[i]!, data, 'baby'); else data.geometry.dispose();
+    });
   }
-  private mountFibres(source: THREE.Mesh, data: FibreGeometry, mode: HairFibreMode) {
+  /** Cheveux courts de lisière montés pour cette coupe (visibles ou non). */
+  get babyHairCapacity() { return this.strands.reduce((sum, entry) => sum + (entry.mode === 'baby' ? entry.data.count : 0), 0); }
+  private mountFibres(source: THREE.Mesh, data: FibreGeometry, mode: StrandMode) {
     inheritHairLocks(data.geometry, source.geometry, data.binding.indices, HAIR_FIBRES.sides);
     const mesh = new THREE.Mesh(data.geometry, hasVolumetricHair(this.shading) ? this.volumetricMaterials.strands : this.strandMaterial);
-    mesh.name = `${source.name}_hair_fibres_${mode === 'edges' ? 'v1' : 'v2'}`; mesh.layers.enable(HAIR_LAYER); mesh.receiveShadow = true;
+    mesh.name = mode === 'baby' ? `${source.name}_hair_baby_v1` : `${source.name}_hair_fibres_${mode === 'edges' ? 'v1' : 'v2'}`; mesh.layers.enable(HAIR_LAYER); mesh.receiveShadow = true;
     // Frère de la carte, avec la même transformation locale (pas une seconde transformation de sa géométrie).
     mesh.matrix.copy(source.matrix); mesh.matrixAutoUpdate = false; source.parent!.add(mesh);
+    // Les cheveux de lisière n'existent à l'écran qu'en v15 : masqués dès le montage, avant tout setFibres.
+    if (mode === 'baby') mesh.visible = hasBabyHairs(this.shading) && hasHairAppearance(this.shading) && this.strandAmount > 0;
     const entry = { mesh, data, mode, source };
     this.strands.push(entry); this.movingMeshes.push(mesh);
     this.shadowRevision++; // Une nouvelle géométrie invalide l'ombre, indépendamment du LOD caméra.
     const picker = new HairPicker(data.geometry); this.pickers.push(picker);
-    mesh.raycast = function(raycaster, hits) { picker.raycast(this, raycaster, hits); };
+    const owner = this;
+    mesh.raycast = function(raycaster, hits) {
+      // Cheveux de lisière : posés sur la peau, le maquillage passe dessous ; ils n'interceptent jamais le pinceau.
+      if (mode === 'baby') return;
+      // v14 : les frisottis retirés du rendu ne protègent plus le visage du pinceau (même règle que le shader).
+      if (!hasThinnedFlyaways(owner.shading)) { picker.raycast(this, raycaster, hits); return; }
+      const candidates: THREE.Intersection[] = [];
+      picker.raycast(this, raycaster, candidates);
+      for (const hit of candidates) if (!hit.uv || !thinnedFlyaway(hit.uv.y)) hits.push(hit);
+    };
   }
   private get volumetricMaterials() {
     return this.volumetric ??= { cards: createHairMaterial(this.attribute, this.tangent, false, true, true), strands: createHairMaterial(this.attribute, this.tangent, true, true, true) };
@@ -231,8 +254,10 @@ export class AvatarHair {
     const capacity = this.denseCapacity, shown = mode === 'full' && capacity ? 'full' : 'edges';
     const fraction = shown === 'full' ? Math.min(1, this.fibreBudget / capacity) : 1;
     for (const { mesh, data, mode: kind } of this.strands) {
-      const visible = hasHairAppearance(this.shading) && this.strandAmount > 0 && kind === shown;
-      const count = Math.floor(data.count * this.strandAmount * fraction) * data.trianglesPerFibre * 3;
+      // Les cheveux de lisière ne dépendent ni du mode ni du détail caméra : peu nombreux, ils restent tous visibles.
+      const baby = kind === 'baby';
+      const visible = hasHairAppearance(this.shading) && this.strandAmount > 0 && (baby ? hasBabyHairs(this.shading) : kind === shown);
+      const count = Math.floor(data.count * this.strandAmount * (baby ? 1 : fraction)) * data.trianglesPerFibre * 3;
       if (visible !== mesh.visible || (visible && !stableShadow && count !== mesh.geometry.drawRange.count)) this.shadowRevision++;
       mesh.visible = visible; mesh.geometry.setDrawRange(0, count);
     }
@@ -259,7 +284,10 @@ export class AvatarHair {
       mesh.geometry.setDrawRange(range.start, take * data.trianglesPerFibre * 3); sampled += take;
       return { geometry: mesh.geometry, range };
     });
-    return { weight: total / sampled, restore() { for (const { geometry, range } of saved) geometry.setDrawRange(range.start, range.count); } };
+    // Le poids d'échantillonnage des fibres denses ne doit pas multiplier l'ombre des cheveux de lisière : on les retire de ces passes.
+    const babies = this.strands.filter(entry => entry.mode === 'baby' && entry.mesh.visible).map(entry => entry.mesh);
+    babies.forEach(mesh => { mesh.visible = false; });
+    return { weight: total / sampled, restore() { for (const { geometry, range } of saved) geometry.setDrawRange(range.start, range.count); babies.forEach(mesh => { mesh.visible = true; }); } };
   }
   get animationTime() { return this.motionSeconds; }
   animate(seconds: number) {
@@ -353,6 +381,21 @@ export async function loadHairManifest(directory = HAIR_DIRECTORY): Promise<Hair
   return manifest;
 }
 
+/** R/G de l'atlas Tangent (512² chez Epic), lus une fois pour hair-flow-v1 ; null si le canevas est indisponible. */
+function readTangentAtlas(img: HTMLImageElement): HairTangentAtlas | null {
+  const canvas = document.createElement('canvas'); canvas.width = img.width; canvas.height = img.height;
+  const context = canvas.getContext('2d', { willReadFrequently: true });
+  if (!context || !img.width) return null;
+  context.drawImage(img, 0, 0);
+  const pixels = context.getImageData(0, 0, img.width, img.height).data, rg = new Uint8Array(img.width * img.height * 2);
+  // Le canevas prémultiplie : près des racines (A ≈ 0), R/G sont perdus. Ces texels deviennent neutres et sont ignorés.
+  for (let i = 0; i < img.width * img.height; i++) {
+    const kept = pixels[i * 4 + 3]! >= 26;
+    rg[i * 2] = kept ? pixels[i * 4]! : 128; rg[i * 2 + 1] = kept ? pixels[i * 4 + 1]! : 128;
+  }
+  return { width: img.width, height: img.height, rg };
+}
+
 /** One fitted style: GLB, linear atlases and the CPU coverage mask used by picking. */
 export async function loadAvatarHair(style: CardStyle, entry: HairManifestEntry, directory = HAIR_DIRECTORY): Promise<AvatarHair> {
   if (!/^[\w.-]+\.glb$/.test(entry.geometry) ||
@@ -374,7 +417,7 @@ export async function loadAvatarHair(style: CardStyle, entry: HairManifestEntry,
     const red = new Uint8Array(img.width * img.height);
     for (let i = 0; i < red.length; i++) red[i] = pixels[i * 4]!;
     const bytes = [entry.geometry, entry.attribute, entry.tangent].reduce((sum, file) => sum + entry.files[file]!.bytes, 0);
-    const hair = new AvatarHair(style, scene, attribute, tangent, { width: img.width, height: img.height, red }, bytes);
+    const hair = new AvatarHair(style, scene, attribute, tangent, { width: img.width, height: img.height, red }, bytes, readTangentAtlas(tangent.image as HTMLImageElement));
     try { await hair.prepareDenseFibres(); return hair; }
     catch (error) { hair.dispose(); scene = undefined; textures.length = 0; throw error; }
   } catch (error) {

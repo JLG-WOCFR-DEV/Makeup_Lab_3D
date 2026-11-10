@@ -7,19 +7,19 @@ export async function renderLightingGrid(portraits: LightingPortraits, signal: A
   signal.throwIfAborted();
   const sources = LIGHTING_PRESETS.map(preset => {
     const image = portraits[preset.id];
-    if (!image) throw new Error('Attendez les quinze aperçus avant d’exporter la grille.');
+    if (!image) throw new Error(`Attendez les ${LIGHTING_PRESETS.length} aperçus avant d’exporter la grille.`);
     return { label: preset.label, image };
   });
   const images = await Promise.all(sources.map(async source => {
     const image = new Image(); image.src = source.image; await image.decode(); return image;
   }));
   signal.throwIfAborted();
-  const canvas = document.createElement('canvas'); canvas.width = 2064; canvas.height = 1748;
+  const canvas = document.createElement('canvas'); canvas.width = 2064; canvas.height = 104 + Math.ceil(sources.length / 5) * 548;
   const context = canvas.getContext('2d');
   if (!context) throw new Error('Impossible de préparer la grille.');
   context.fillStyle = '#fdfdfb'; context.fillRect(0, 0, canvas.width, canvas.height);
   context.fillStyle = '#292b26'; context.font = '600 28px system-ui, sans-serif';
-  context.fillText('Makeup Lab · Votre look sous 15 éclairages', 24, 40);
+  context.fillText(`Makeup Lab · Votre look sous ${sources.length} éclairages`, 24, 40);
   context.fillStyle = '#686962'; context.font = '18px system-ui, sans-serif';
   context.fillText('Même look, même angle · Vue d’ensemble des ambiances', 24, 72);
   images.forEach((image, index) => {

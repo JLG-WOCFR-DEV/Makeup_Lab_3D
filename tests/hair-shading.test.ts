@@ -42,10 +42,10 @@ describe('hair-shading-v1 : fibre et mélanine', () => {
     expect(luminance('chestnut')).toBeLessThan(luminance('blond'));
   });
   it('valide les identifiants de réglage', () => {
-    expect(HAIR_SHADING_MODELS).toEqual(['hair-shading-v12', 'hair-shading-v11', 'hair-shading-v10', 'hair-shading-v9', 'hair-shading-v8', 'hair-shading-v7', 'hair-shading-v6', 'hair-shading-v5', 'hair-shading-v4', 'hair-shading-v3', 'hair-shading-v2', 'hair-shading-v1', 'epic-hair-cards-v1']);
+    expect(HAIR_SHADING_MODELS).toEqual(['hair-shading-v15', 'hair-shading-v14', 'hair-shading-v13', 'hair-shading-v12', 'hair-shading-v11', 'hair-shading-v10', 'hair-shading-v9', 'hair-shading-v8', 'hair-shading-v7', 'hair-shading-v6', 'hair-shading-v5', 'hair-shading-v4', 'hair-shading-v3', 'hair-shading-v2', 'hair-shading-v1', 'epic-hair-cards-v1']);
     expect(isHairShadingModel('hair-shading-v1')).toBe(true); expect(isHairShadingModel('hair-shading-v2')).toBe(true);
     expect(isHairShadingModel('v2')).toBe(false);
-    expect(HAIR_SHADING_MODELS.filter(isFibreModel)).toEqual(['hair-shading-v12', 'hair-shading-v11', 'hair-shading-v10', 'hair-shading-v9', 'hair-shading-v8', 'hair-shading-v7', 'hair-shading-v6', 'hair-shading-v5', 'hair-shading-v4', 'hair-shading-v3', 'hair-shading-v2', 'hair-shading-v1']);
+    expect(HAIR_SHADING_MODELS.filter(isFibreModel)).toEqual(['hair-shading-v15', 'hair-shading-v14', 'hair-shading-v13', 'hair-shading-v12', 'hair-shading-v11', 'hair-shading-v10', 'hair-shading-v9', 'hair-shading-v8', 'hair-shading-v7', 'hair-shading-v6', 'hair-shading-v5', 'hair-shading-v4', 'hair-shading-v3', 'hair-shading-v2', 'hair-shading-v1']);
     expect(isHairTint('auburn')).toBe(true); expect(isHairTint('green')).toBe(false);
   });
   it('hair-shading-v2 ne change que la silhouette : constantes de v1 intactes', () => {

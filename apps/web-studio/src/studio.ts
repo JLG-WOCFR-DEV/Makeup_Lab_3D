@@ -29,7 +29,7 @@ import type { MetaHumanFaceId } from './metahuman-faces';
 import { HairMotionClock, hairMotionEnabled } from './hair-motion';
 import { FACE_MOTION, FaceMotionDirector, faceMotionEnabled, facePoseFor, finishesLips, lidClosure } from './face-motion';
 import { JewelryMotionClock, jewelryMotionEnabled } from './jewelry-motion';
-import { HairDeepShadow, hasCameraHair, hasTemporalHair, isFibreModel, setHairShadingModel, setHairTint, setHairAppearance } from './hair-shading';
+import { HairDeepShadow, hasCameraHair, hasTemporalHair, isFibreModel, setHairColor, setHairShadingModel, setHairTint, setHairAppearance } from './hair-shading';
 import { setEyeColor } from './eye-color';
 import { toolAmount } from '../../../packages/paint-engine/src/pickup';
 import { neutralFaceProfile, parseFaceProfile, type FaceProfile } from '../../../packages/domain/src/face-profile';
@@ -314,7 +314,7 @@ export class Studio {
   }
   private updateHairShading() {
     const model = this.options.hairShading ?? 'hair-shading-v12', tint = this.options.hairTint ?? 'brown';
-    this.surface.setHairShading(model); setHairTint(tint); setHairShadingModel(model);
+    this.surface.setHairShading(model); setHairTint(tint); setHairColor(this.options.hairColor, tint); setHairShadingModel(model);
     const appearance = setHairAppearance(this.options.hairDensity, this.options.hairRoughness);
     this.surface.visibleHair?.setDensity(appearance.density);
     this.surface.visibleHair?.setFibres(this.options.hairFibres, this.options.hairFibreMode ?? 'full');

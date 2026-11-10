@@ -44,4 +44,7 @@ export const LIGHTING_GUIDE: Record<LightingPreset, LightingGuideEntry> = {
     effect: 'La lumière chaude arrive de côté, presque à l’horizontale. Les ombres s’allongent.' },
   stage: { sources: [{ label: 'Gélatine magenta devant à gauche', symbol: 'strip', color: '#e999c7' }, { label: 'Gélatine cyan derrière à droite', symbol: 'strip', color: '#8cd5e5' }],
     effect: 'Le magenta colore le visage, le cyan souligne son contour arrière. Les teintes du maquillage changent fortement.' },
+  backlight: { sources: [{ label: 'Bande lumineuse derrière à gauche', symbol: 'strip' }, { label: 'Bande lumineuse derrière à droite', symbol: 'strip' },
+    { label: 'Faible débouchage de face', symbol: 'softbox' }],
+    effect: 'Les contours et les mèches fines s’illuminent, la lumière traverse les cheveux. Sert à juger la coiffure ; le visage reste sombre pour le maquillage.' },
 };

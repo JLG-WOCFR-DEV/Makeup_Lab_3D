@@ -19,8 +19,8 @@ export type HairFibreMode = 'full' | 'edges';
 export const isHairFibreMode = (value: unknown): value is HairFibreMode => value === 'full' || value === 'edges';
 export const fibreAmount = (value?: number) => Number.isFinite(value) ? THREE.MathUtils.clamp(value!, 0, 1) : HAIR_FIBRES.defaultAmount;
 const random = (seed: number) => (Math.imul(seed ^ (seed >>> 16), 2654435761) >>> 0) / 4294967296;
-interface Sample { point: THREE.Vector3; normal: THREE.Vector3; bends: THREE.Vector3[]; cardIndices: number[]; cardWeights: number[] }
-interface Strip { triangles: number[][]; minU: number; maxU: number; minV: number; maxV: number; id: number }
+export interface Sample { point: THREE.Vector3; normal: THREE.Vector3; bends: THREE.Vector3[]; cardIndices: number[]; cardWeights: number[] }
+export interface Strip { triangles: number[][]; minU: number; maxU: number; minV: number; maxV: number; id: number }
 export interface HairCardBinding { indices: Uint32Array; weights: Float32Array }
 export interface FibreGeometry { geometry: THREE.BufferGeometry; count: number; hairline: number; trianglesPerFibre: number; samples: number; interior: number; binding: HairCardBinding }
 
@@ -41,7 +41,7 @@ export function fibreBounds(geometry: THREE.BufferGeometry, count: number, sampl
 }
 
 /** Connexité géométrique : deux cartes partageant le même rectangle d'atlas ne sont jamais fusionnées. */
-function strips(geometry: THREE.BufferGeometry): Strip[] {
+export function strips(geometry: THREE.BufferGeometry): Strip[] {
   const uv = geometry.getAttribute('uv'), index = geometry.index, parents = Int32Array.from({ length: uv.count }, (_, i) => i);
   const find = (n: number): number => { while (parents[n] !== n) { parents[n] = parents[parents[n]!]!; n = parents[n]!; } return n; };
   const triangles: number[][] = [];
@@ -61,7 +61,7 @@ function strips(geometry: THREE.BufferGeometry): Strip[] {
 }
 
 /** Coupe une carte en UV et interpole position, normale et flexions dans le même triangle. */
-function sample(mesh: THREE.Mesh, strip: Strip, u: number, v: number): Sample | null {
+export function sample(mesh: THREE.Mesh, strip: Strip, u: number, v: number): Sample | null {
   const g = mesh.geometry, uv = g.getAttribute('uv');
   for (const t of strip.triangles) {
     const [a, b, c] = t as [number, number, number];
