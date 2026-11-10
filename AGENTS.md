@@ -135,6 +135,7 @@
 ## three r188dev (branche `claude/three-r188`)
 
 - Lire `benchmarks/2026-11-09-three-r188-rapport.md`. three `188dev` construit depuis le commit `8389fc19` de la branche `dev` par `scripts/build-three-dev.sh` (paquet local dans `/Volumes/Dev/Caches/three-dev/`, `@types/three` 0.187.0). Ce worktree a ses propres `node_modules` : ne pas les remplacer par le lien vers ceux du checkout principal, qui reste en 0.186.1. Passer à la version npm 0.188.0 dès sa publication, puis relancer suite et `three-ab-drive.mjs`.
+- Peinture WebGPU, 10 novembre : lire `benchmarks/2026-11-10-three-r188-dispatch-rapport.md`. Depuis r187, `renderer.compute(node, taille)` lève une erreur pour un nœud `compute(count)`. Régler `kernel.count` avant `renderer.compute(kernel)` (dépôt, estompeur), ce qui garde le WGSL et sa borne ; ne pas passer à `computeKernel()`, qui retire la borne. Tout nouveau banc r188 doit peindre réellement sur WebGPU : Vitest ne lance aucun noyau.
 - `TempNode` est déprécié en r188 : étendre `Node`. `pipeline-warmup-v1` (`StudioLighting.warmup()`, `?precompile=0` pour comparer) prépare les sept passes par `PassNode.compileAsync()` une demi-seconde après chaque changement ; aucun pixel ne doit changer.
 - Pilotes `three-ab-drive.mjs` (A/B alterné, images figées, temps d'image, à-coups) et `three-init-drive.mjs` : une seule page WebGPU à la fois — sans écran, une seconde page reste bloquée au démarrage (r186 comme r188). Ne pas modifier `studio.ts` pendant une mesure : le rechargement à chaud la fausse.
 

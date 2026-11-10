@@ -458,7 +458,11 @@ export class GPUPaintAtlas {
     const profile = filmProfile(product);
     this.materialProfile.value.set(profile.pigment, profile.binder, profile.vehicle); this.smudgeMobility.value = profile.smudgeMobility;
     if (stroke.material) this.hasMaterial = true;
-    this.renderer.compute(stroke.mode === 'smudge' ? this.smudgeKernel : this.depositKernel, stroke.mode === 'smudge' ? 1 : (x1 - x0 + 1) * (y1 - y0 + 1));
+    // Depuis r187 (#34813), renderer.compute() refuse une taille de dispatch pour un nœud compute(count) :
+    // on règle `count`, dont l'uniforme de borne laisse le WGSL inchangé. Le dépôt borne déjà ses threads
+    // à l'empreinte (cropWidth × cropHeight) ; l'estompage reste à un thread.
+    if (stroke.mode !== 'smudge') this.depositKernel.count = (x1 - x0 + 1) * (y1 - y0 + 1);
+    this.renderer.compute(stroke.mode === 'smudge' ? this.smudgeKernel : this.depositKernel);
   }
   replay(look: MakeupLook) {
     this.reset();
