@@ -32,6 +32,7 @@ import { FreckleSurface } from './freckle-surface';
 import type { FreckleSettings } from './freckles';
 import { AvatarJewelry } from './avatar-jewelry';
 import type { JewelrySettings } from './jewelry';
+import { PosedPicker } from './posed-picking';
 
 export type AvatarId = 'canonical' | 'metahuman';
 
@@ -91,8 +92,13 @@ export class AvatarSurface {
   readonly skinDetailsAvailable: boolean;
   /** skin-shading-v1 needs the Epic normal and SRMF textures (fuzz in alpha). */
   readonly skinShadingAvailable: boolean;
+  /** Lancer de rayon de la peau ; diagnostics `poses` et `lastTested`. */
+  readonly skinPicker: PosedPicker;
   constructor(readonly id: AvatarId, readonly root: THREE.Object3D, readonly paintMesh: THREE.Mesh,
     private face: CanonicalFace, bytes = 0, private textures: THREE.Texture[] = [], private hairLibrary: HairLibrary | null = null, readonly faceRig: FaceMotionRig | null = null) {
+    // posed-picking-v1 : mêmes intersections que le raycast natif de la peau, sans relire chaque sommet posé à chaque rayon.
+    this.skinPicker = new PosedPicker(paintMesh);
+    if (this.skinPicker.supported) paintMesh.raycast = (raycaster, hits) => this.skinPicker.raycast(raycaster, hits);
     this.brows = new BrowController(root, async style => {
       const mapping = this.prepareBrowMapping();
       const cards = await loadBrows(faceDirectory(this.metahumanFace), this.geometrySha256, style);
@@ -444,6 +450,21 @@ export class AvatarSurface {
       }
     });
     return found;
+  }
+  /**
+   * Première intersection de l'avatar, celle de `raycaster.intersectObject(root, true)[0]`.
+   * Le rayon est d'abord borné à la peau : rien de plus lointain ne peut la précéder, et les cheveux situés derrière
+   * la tête ne sont plus testés. Les intersections à distance égale gardent leur ordre de parcours.
+   */
+  firstHit(raycaster: THREE.Raycaster): THREE.Intersection | undefined {
+    const skin = this.paintMesh, far = raycaster.far;
+    let inside = false; for (let o: THREE.Object3D | null = skin; o; o = o.parent) if (o === this.root) { inside = true; break; }
+    if (inside && skin.layers.test(raycaster.layers)) {
+      const hits: THREE.Intersection[] = []; skin.raycast(raycaster, hits);
+      let nearest = Infinity; for (const hit of hits) if (hit.distance < nearest) nearest = hit.distance;
+      if (nearest < far) raycaster.far = nearest;
+    }
+    try { return raycaster.intersectObject(this.root, true)[0]; } finally { raycaster.far = far; }
   }
   dispose() {
     this.disposed = true; this.onHairChange = null; this.onScalpChange = null;

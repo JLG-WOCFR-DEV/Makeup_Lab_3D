@@ -150,6 +150,8 @@
 - Raccourcis dans `shortcuts.ts` (lettres par `event.key`, chiffres par `event.code`, compatibles AZERTY). Les gestionnaires clavier lisent `latest` dans `App.tsx`, mis à jour aussi pendant la répétition de touche. Le mode focus n’est pas persistant.
 - Pour tester des glissers synthétiques, neutraliser temporairement `setPointerCapture` : OrbitControls lève une erreur sur un `pointerId` synthétique. Si le panneau du navigateur intégré est replié (fenêtre 0 × 0), imposer une taille avec l’émulation de viewport.
 
+- Lancer de rayon du 11 novembre : lire `benchmarks/2026-11-11-peinture-rayons-rapport.md`. `posed-picking-v1` (`posed-picking.ts`) met en cache les sommets posés de la peau, en double précision et par la fonction `getVertexPosition` du maillage, puis confie au raycast natif les seules plages de 6 triangles traversées, dans l'ordre des index. `hair-picking-v2` ajoute des sous-plages aux plages de 96 triangles et écarte les boîtes au-delà de `raycaster.far`. `AvatarSurface.firstHit()` borne le rayon à la peau avant de parcourir l'avatar ; `Studio.hit()` passe par lui. Mêmes intersections, mêmes UV, même ordre : ne jamais approcher ni réordonner. Tout changement des sommets de la peau hors version de l'attribut et poids de morph doit appeler `skinPicker.invalidate()`. Un code qui lit toutes les intersections garde `intersectObject`. Preuves : `tests/posed-picking.test.ts` et `scripts/picking-ab-drive.mjs` (serveur de dev).
+
 ## Historique courant
 
 - Lire `benchmarks/2026-10-25-historique-rapport.md`. `replay-cache-v1` (`packages/paint-engine/src/replay-cache.ts`) : checkpoints exacts aux frontières de gestes, LRU de 64 Mio en mémoire centrale ; annuler/rétablir restaure le plus proche puis rejoue le suffixe via `replaySuffix()`.

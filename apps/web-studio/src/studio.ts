@@ -438,7 +438,7 @@ export class Studio {
   private hit(x: number, y: number) {
     const rect = this.renderer.domElement.getBoundingClientRect();
     this.raycaster.setFromCamera(new THREE.Vector2((x - rect.left) / rect.width * 2 - 1, -(y - rect.top) / rect.height * 2 + 1), this.camera);
-    return this.raycaster.intersectObject(this.surface.root, true)[0];
+    return this.surface.firstHit(this.raycaster);
   }
   private paintPointer(e: PointerEvent, hit: THREE.Intersection | null = this.hit(e.clientX, e.clientY) ?? null, at = performance.now()) {
     if (this.layerJob) { if (this.heldSamples.length < 512) this.heldSamples.push({ e, hit, at }); return; }
