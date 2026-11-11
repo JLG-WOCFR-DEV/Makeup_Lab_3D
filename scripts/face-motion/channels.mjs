@@ -21,3 +21,15 @@ export const FACE_MOTION_CHANNELS = [
   { id: 'softSquint', controls: both('eyeSquintInner', .5) },
   { id: 'jawRelax', controls: { jawOpen: .08 } },
 ];
+
+/**
+ * face-motion-v2 : les seize canaux v1 inchangés, puis un grand sourire dents visibles. Valeurs qualifiées sur
+ * gros plans souriants (benchmarks/2026-11-04-portrait-etude-rapport.md, passe Dents) : la mâchoire, plutôt que
+ * la lèvre inférieure, ouvre la bouche, pour que les dents du bas restent derrière la lèvre.
+ */
+export const BROAD_SMILE = {
+  ...both('mouthCornerPull', .85), ...both('mouthUpperLipRaise', .22), ...both('mouthLowerLipDepress', .18), ...both('mouthStretch', .2),
+  ...both('eyeCheekRaise', .55), ...both('noseNasolabialDeepen', .3), jawOpen: .21,
+};
+export const FACE_MOTION_CHANNELS_V2 = [...FACE_MOTION_CHANNELS, { id: 'broadSmile', controls: BROAD_SMILE }];
+export const FACE_MOTION_BAKES = { 'face-motion-v1': { channels: FACE_MOTION_CHANNELS, prefix: 'face-motion' }, 'face-motion-v2': { channels: FACE_MOTION_CHANNELS_V2, prefix: 'face-motion-v2' } };

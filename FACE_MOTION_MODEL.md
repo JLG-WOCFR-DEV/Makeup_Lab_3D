@@ -98,3 +98,12 @@ Pas de cheveux, de mouvement de tête ni de collision œil/paupière. La moue ne
 pas le maquillage. À morphologie extrême (`lidHood` +1), un pli peut rester marqué
 sur la paupière fermée. Le modèle n'est ni calibré sur une capture ni présenté comme
 équivalent à l'animation Unreal.
+
+## face-motion-v2 (8 novembre 2026)
+
+`face-motion-v2` reprend les seize canaux v1 à l'identique et ajoute `broadSmile`, un grand sourire dents visibles. Ses contrôles RigLogic viennent de l'étude de portrait (`benchmarks/2026-11-04-portrait-etude-rapport.md`, passe Dents) : coins 0,85, lèvre supérieure 0,22, lèvre inférieure 0,18, étirement 0,2, pommettes 0,55, sillon nasogénien 0,3, mâchoire 0,21. La mâchoire, plutôt que la lèvre inférieure, ouvre la bouche : les dents du bas restent derrière la lèvre.
+
+- **Bake additif** : `node scripts/prepare-face-motion.mjs --model face-motion-v2` écrit `face-motion-v2.json` et `face-motion-v2.<hash>.bin` à côté des fichiers v1, qui ne sont jamais réécrits. Sans option, le script cuit toujours v1.
+- **Chargement** : `loadFaceMotion()` lit v2 s'il existe, sinon v1. Chaque fichier est contrôlé strictement contre la liste de canaux de son modèle ; un v2 invalide lève une erreur, sans repli silencieux.
+- **Studio** : `FACE_MOTION_CHANNELS` compte dix-sept canaux, `FACE_MOTION_CHANNELS_V1` garde les seize historiques. Les poids couvrent toujours dix-sept canaux ; un visage cuit en v1 ignore le dernier. Le réalisateur et ses constantes `FACE_MOTION` ne changent pas et ne pilotent pas `broadSmile`, qui sert aux poses épinglées (`pinFaceMotion`).
+- **Contrôle** : `tests/face-motion.test.ts` vérifie, sur les neuf visages, que les seize canaux de v2 sont identiques au bit près à ceux de v1. Le banc `face-motion-proof` a un mode `smiles` (neutre et sourire, de face et en gros plan des lèvres) ; `face-motion-drive.mjs` accepte `HARNESS_PORT` et `SINK_PORT`.

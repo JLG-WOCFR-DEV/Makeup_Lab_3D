@@ -40,6 +40,8 @@ export interface HairColorSettings {
 export const HAIR_TINTS_V13: Record<HairTint, { melanin: number; redness: number }> = {
   brown: { melanin: .72, redness: .25 }, black: { melanin: .984, redness: .023 }, chestnut: { melanin: .45, redness: .35 },
   auburn: { melanin: .72, redness: .88 }, blond: { melanin: .081, redness: .513 }, 'beige-blond': { melanin: .072, redness: .22 },
+  // Racines des teintes à dégradé (fusion R0, 11 novembre) : conversion exacte de leur HAIR_TINTS_V10, comme blond et noir.
+  'ombre-blond': { melanin: .191, redness: .413 }, copper: { melanin: .41, redness: .981 },
 };
 
 const clamp01 = (value: unknown, fallback: number) => typeof value === 'number' && Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : fallback;

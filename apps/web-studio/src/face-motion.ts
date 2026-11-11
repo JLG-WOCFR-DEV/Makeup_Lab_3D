@@ -18,8 +18,31 @@ export const FACE_MOTION = {
   pose: { selection: 3, away: 1.4 },
 } as const;
 
-export const FACE_MOTION_CHANNELS = ['blinkLeftOpen', 'blinkLeftClosed', 'blinkRightOpen', 'blinkRightClosed', 'lookUp', 'lookDown', 'lookLeft', 'lookRight',
+/**
+ * Grand sourire à la demande (canal broadSmile de face-motion-v2), hors look et hors projet. Le réalisateur v1 reste
+ * inchangé ; modifier ces constantes exige un nouveau modèle.
+ */
+export const FACE_SMILE = {
+  model: 'face-smile-v1',
+  /** Un sourire joué tient `hold` secondes ; la montée et la descente suivent une approche exponentielle. */
+  hold: 2.6, tau: .15,
+  /** Joues levées avec le sourire ; le petit sourire de micro-vie et la moue s'effacent devant lui. */
+  squint: .25,
+} as const;
+
+/** Canaux cuits par face-motion-v1 : l'ordre est celui des fichiers déjà publiés. */
+export const FACE_MOTION_CHANNELS_V1 = ['blinkLeftOpen', 'blinkLeftClosed', 'blinkRightOpen', 'blinkRightClosed', 'lookUp', 'lookDown', 'lookLeft', 'lookRight',
   'lipsPress', 'lipsPout', 'lipsRub', 'browRaise', 'softSmile', 'breath', 'softSquint', 'jawRelax'] as const;
+/**
+ * face-motion-v2 ajoute un grand sourire dents visibles après les seize canaux v1. La micro-vie ne le déclenche jamais :
+ * seuls le bouton Sourire, la case Garder le sourire (FACE_SMILE) et les poses épinglées l'utilisent. Les poids couvrent toujours les dix-sept canaux ; un visage cuit en v1 ignore le dernier.
+ */
+export const FACE_MOTION_CHANNELS = [...FACE_MOTION_CHANNELS_V1, 'broadSmile'] as const;
+export const FACE_MOTION_BAKES = {
+  'face-motion-v2': { meta: 'face-motion-v2.json', channels: FACE_MOTION_CHANNELS as readonly string[] },
+  'face-motion-v1': { meta: 'face-motion.json', channels: FACE_MOTION_CHANNELS_V1 as readonly string[] },
+} as const;
+export type FaceMotionBake = keyof typeof FACE_MOTION_BAKES;
 export type FaceMotionChannel = typeof FACE_MOTION_CHANNELS[number];
 const slot = Object.fromEntries(FACE_MOTION_CHANNELS.map((id, index) => [id, index])) as Record<FaceMotionChannel, number>;
 
@@ -57,6 +80,8 @@ export interface FaceMotionInput {
   live: boolean; intensity: number; pose: FacePose | null;
   /** Pinceau tout près : aucun nouveau mouvement sous la pointe. */
   holdEyes: boolean; holdMouth: boolean;
+  /** Sourire maintenu par l'utilisateur ; absent, aucun sourire en dehors de playSmile(). */
+  smile?: boolean;
 }
 
 const clamp = (value: number) => Math.max(0, Math.min(1, value));
@@ -100,6 +125,7 @@ export class FaceMotionDirector {
   private gaze = { x: 0, y: 0, targetX: 0, targetY: 0, next: 0 };
   private expression: { channel: 'browRaise' | 'softSmile'; age: number } | null = null; private nextExpression: number;
   private lipAge: number | null = null; private lipFade = 1;
+  private smile = 0; private smileAge: number | null = null;
   constructor(seed = 1) {
     this.random = seeded(seed);
     this.nextBlink = this.gap(FACE_MOTION.blink.minimumGap, FACE_MOTION.blink.meanGap);
@@ -108,9 +134,12 @@ export class FaceMotionDirector {
   }
   private gap(minimum: number, mean: number) { return minimum - mean * Math.log(1 - this.random() * .95); }
   get lipsPlaying() { return this.lipAge !== null; }
-  playLips() { this.lipAge = 0; this.lipFade = 1; }
+  playLips() { this.lipAge = 0; this.lipFade = 1; this.smileAge = null; }
+  get smiling() { return this.smile > .002 || this.smileAge !== null; }
+  /** Grand sourire joué une fois ; interrompt la moue. */
+  playSmile() { this.smileAge = 0; this.lipAge = null; }
   /** Rendu neutre exact pour les exports et aperçus, sans perdre le fil de l'animation. */
-  rest() { this.weights.fill(0); this.closure = 0; this.lift = 0; this.blinkAge = null; this.lipAge = null; this.gaze.x = this.gaze.y = 0; this.micro = 0; return this.weights; }
+  rest() { this.weights.fill(0); this.closure = 0; this.lift = 0; this.blinkAge = null; this.lipAge = null; this.smile = 0; this.smileAge = null; this.gaze.x = this.gaze.y = 0; this.micro = 0; return this.weights; }
   step(delta: number, input: FaceMotionInput) {
     const w = this.weights;
     if (!(delta > 0) || !Number.isFinite(delta)) return w;
@@ -129,6 +158,7 @@ export class FaceMotionDirector {
     w[slot.softSmile] = micro * (.09 + .05 * drift(this.mouthTime, .19, .29) + (expression?.channel === 'softSmile' ? shape : 0));
     w[slot.jawRelax] = micro * (.14 + .08 * drift(this.mouthTime, .17, .41));
     this.stepLips(delta, input);
+    this.stepSmile(delta, input);
     return w;
   }
   private expressionShape(age: number) {
@@ -174,6 +204,22 @@ export class FaceMotionDirector {
     if (!input.holdEyes) { this.gaze.x = approach(this.gaze.x, this.gaze.targetX, delta, saccade.tau); this.gaze.y = approach(this.gaze.y, this.gaze.targetY, delta, saccade.tau); }
     w[slot.lookLeft] = Math.max(0, this.gaze.x); w[slot.lookRight] = Math.max(0, -this.gaze.x);
     w[slot.lookUp] = Math.max(0, this.gaze.y) + this.lift; w[slot.lookDown] = Math.max(0, -this.gaze.y);
+  }
+  private stepSmile(delta: number, input: FaceMotionInput) {
+    const w = this.weights;
+    // Sous le pinceau, la bouche ne bouge plus : ni montée, ni descente, ni avance du sourire joué.
+    if (!input.holdMouth) {
+      if (this.smileAge !== null && (this.smileAge += delta) >= FACE_SMILE.hold) this.smileAge = null;
+      const target = input.smile || this.smileAge !== null ? 1 : 0;
+      this.smile = approach(this.smile, target, delta, FACE_SMILE.tau);
+      if (!target && this.smile < .002) this.smile = 0;
+    }
+    const smile = this.smile;
+    w[slot.broadSmile] = smile;
+    if (!smile) return;
+    w[slot.softSmile] = w[slot.softSmile]! * (1 - smile);
+    w[slot.softSquint] = w[slot.softSquint]! + FACE_SMILE.squint * smile;
+    for (const channel of [slot.lipsPress, slot.lipsPout, slot.lipsRub]) w[channel] = w[channel]! * (1 - smile);
   }
   private stepLips(delta: number, input: FaceMotionInput) {
     const w = this.weights;

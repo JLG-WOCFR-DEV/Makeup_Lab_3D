@@ -124,7 +124,13 @@ export class GPUPickup {
     this.profile.value.set(1 - Math.exp(-profile.pickupRate * stamp.pressure * dt), Math.min(.5, 1 - Math.exp(-profile.releaseRate * stamp.pressure * dt)), film.smudgeMobility, film.vehicle);
     this.capacity.value = brushCapacity(product); this.powder.value = product.family === 'powder' ? 1 : 0;
     const cells = (x1 - x0 + 1) * (y1 - y0 + 1), blocks = Math.ceil(cells / 64); this.blockCount.value = blocks;
-    for (let i = 0; i < this.transferKernels.length; i++) this.renderer.compute(this.transferKernels[i]!, i === 0 || i === 2 ? blocks : i === 4 ? cells : 1);
+    // Taille réglée par `count` (r187+, #34813) et non passée à renderer.compute(). Les blocs au-delà de
+    // blockCount n'écrivent que des poids et requêtes jamais relus ; le retrait borne ses cellules à l'empreinte.
+    for (let i = 0; i < this.transferKernels.length; i++) {
+      const kernel = this.transferKernels[i]!;
+      kernel.count = i === 0 || i === 2 ? blocks : i === 4 ? cells : 1;
+      this.renderer.compute(kernel);
+    }
   }
   clean(productId: string) {
     const index = this.productIds.indexOf(productId); if (index < 0) throw new Error('Produit absent de l’estompeur.');

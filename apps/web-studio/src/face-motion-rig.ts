@@ -1,12 +1,12 @@
 import { reserveMorphBounds } from './morph-bounds';
 import * as THREE from 'three/webgpu';
-import { FACE_MOTION, FACE_MOTION_CHANNELS, type FaceMotionChannel } from './face-motion';
+import { FACE_MOTION, FACE_MOTION_BAKES, FACE_MOTION_CHANNELS, type FaceMotionBake, type FaceMotionChannel } from './face-motion';
 import type { EyelashBinding } from './eyelash-fibres';
 
 export type FaceMotionSurface = 'skin' | 'teeth' | 'eyeLeft' | 'eyeRight' | 'eyeShell' | 'tearLine' | 'eyelashes';
 interface ChannelEntry { channel: FaceMotionChannel; count: number; indices: number; deltas: number; positionScale: number; normalScale: number }
 interface SurfaceEntry { id: FaceMotionSurface; vertices: number; channels: ChannelEntry[] }
-interface FaceMotionMeta {
+export interface FaceMotionMeta {
   model: string; geometrySha256: string; file: string; sha256: string; bytes: number; channels: string[]; surfaces: SurfaceEntry[];
   lidUV: { count: number; indices: number; coordinates: number; set: string };
 }
@@ -27,15 +27,27 @@ async function verified(url: string, entry: { sha256: string; bytes: number }) {
   return bytes;
 }
 
-/** L'animation est un plus : son absence laisse un visage statique et pleinement maquillable. */
+/** Contrôle strict d'un fichier cuit : modèle, géométrie, nom du binaire et liste exacte de ses canaux. */
+export function checkFaceMotionMeta(meta: FaceMotionMeta, model: FaceMotionBake, geometrySha256: string) {
+  const prefix = FACE_MOTION_BAKES[model].meta.replace(/\.json$/, '');
+  if (meta.model !== model || meta.geometrySha256 !== geometrySha256 || !new RegExp(`^${prefix}\\.[a-f0-9]{12}\\.bin$`).test(meta.file)
+    || JSON.stringify(meta.channels) !== JSON.stringify(FACE_MOTION_BAKES[model].channels)) throw new Error('Animation du visage incompatible.');
+}
+
+/**
+ * L'animation est un plus : son absence laisse un visage statique et pleinement maquillable. face-motion-v2 est lu
+ * en premier quand il a été cuit ; sinon face-motion-v1, inchangé.
+ */
 export async function loadFaceMotion(directory: string, geometrySha256: string) {
-  const response = await fetch(directory + 'face-motion.json').catch(() => null);
-  if (!response?.ok) return null;
-  const meta = await response.json().catch(() => null) as FaceMotionMeta | null;
-  if (!meta) return null;
-  if (meta.model !== FACE_MOTION.model || meta.geometrySha256 !== geometrySha256 || !/^face-motion\.[a-f0-9]{12}\.bin$/.test(meta.file)
-    || JSON.stringify(meta.channels) !== JSON.stringify(FACE_MOTION_CHANNELS)) throw new Error('Animation du visage incompatible.');
-  return new FaceMotionRig(meta, await verified(directory + meta.file, meta));
+  for (const model of Object.keys(FACE_MOTION_BAKES) as FaceMotionBake[]) {
+    const response = await fetch(directory + FACE_MOTION_BAKES[model].meta).catch(() => null);
+    if (!response?.ok) continue;
+    const meta = await response.json().catch(() => null) as FaceMotionMeta | null;
+    if (!meta) continue;
+    checkFaceMotionMeta(meta, model, geometrySha256);
+    return new FaceMotionRig(meta, await verified(directory + meta.file, meta));
+  }
+  return null;
 }
 
 /** Morphs relatifs du rig Epic : Three les applique sur GPU, dans les ombres et dans le raycast natif. */
@@ -52,6 +64,9 @@ export class FaceMotionRig {
     for (const entry of lashes?.channels ?? []) this.lashCards.set(entry.channel, this.expand(entry, lashes!.vertices).position);
   }
   get bytes() { return this.buffer.byteLength; }
+  /** Modèle cuit et ses canaux : un visage v1 n'a pas de grand sourire. */
+  get model() { return this.meta.model; }
+  hasChannel(channel: FaceMotionChannel) { return this.meta.channels.includes(channel); }
   private surface(id: FaceMotionSurface) { return this.meta.surfaces.find(surface => surface.id === id); }
   private expand(entry: ChannelEntry, vertices: number) {
     const ids = new Uint32Array(this.buffer, entry.indices, entry.count), values = new Int16Array(this.buffer, entry.deltas, entry.count * 6);

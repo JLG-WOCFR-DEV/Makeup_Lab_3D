@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { attribute as attributeNode, uniform } from 'three/tsl';
-import { HAIR_TINTS, hairTint, isHairTint, type HairTint } from './hair-shading';
+import { HAIR_TINTS, HAIR_TINTS_V1, hairTint, type HairTint } from './hair-shading';
 import { bindBrowGel, createBrowMaterial, createBrowFiberMaterial, type BrowMelanin, type BrowGelSource } from './brow-material';
 import { buildBrowFibres } from './brow-fibres';
 
@@ -26,9 +26,10 @@ export type BrowCardStyle = Exclude<BrowStyleId, 'none'>;
 export const isBrowStyle = (value: unknown): value is BrowStyleId => BROW_STYLES.some(style => style.id === value);
 
 /** Brow colour: the hair tint by default, or one of its melanin presets. Display only. */
-export const BROW_TINTS = [{ id: 'hair', label: 'Comme les cheveux' }, ...HAIR_TINTS.map(({ id, label }) => ({ id, label }))] as const;
+// Les sourcils gardent les six teintes historiques : un dégradé de cheveux n'a pas de sens sur des poils courts.
+export const BROW_TINTS = [{ id: 'hair', label: 'Comme les cheveux' }, ...HAIR_TINTS_V1.map(({ id, label }) => ({ id, label }))] as const;
 export type BrowTint = 'hair' | HairTint;
-export const isBrowTint = (value: unknown): value is BrowTint => value === 'hair' || isHairTint(value);
+export const isBrowTint = (value: unknown): value is BrowTint => value === 'hair' || HAIR_TINTS_V1.some(tint => tint.id === value);
 /** Shared by every brow material, like the hair tint: one studio renders at a time. */
 const browMelanin: BrowMelanin = { eumelanin: uniform(HAIR_TINTS[0].eumelanin), pheomelanin: uniform(HAIR_TINTS[0].pheomelanin) };
 export function setBrowTint(tint: BrowTint, hair: HairTint) {

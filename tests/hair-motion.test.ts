@@ -39,7 +39,7 @@ it.each(CARD_STYLES)('%s : racines fixes, pointes mobiles, enveloppe bornée et 
       return rest.y > 1.6 ? scalpGap(rest) : Infinity;
     });
     // Fitted offline with a 1.5 mm clearance: no root crosses the skull profile at rest.
-    expect(Math.min(...gaps)).toBeGreaterThan(0);
+    expect(gaps.reduce((low, gap) => Math.min(low, gap), Infinity)).toBeGreaterThan(0);
     const atScalp = gaps.map(gap => gap < .003);
     const base = new THREE.Vector3(), animated = new THREE.Vector3();
     let outsideBounds = 0, movedAnchors = 0, changedRest = 0;

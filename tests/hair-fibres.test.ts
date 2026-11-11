@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises';
+import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import * as THREE from 'three/webgpu';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -7,8 +8,10 @@ import { HAIR_STYLES, AvatarHair } from '../apps/web-studio/src/avatar-hair';
 import { animateHairMotion, prepareHairMotion } from '../apps/web-studio/src/hair-motion';
 import { sameBits } from './same-bits';
 
+// Le nom du GLB vient du manifeste : une coupe dérivée ou un lot récent porte un nom haché.
+const geometry = (id: string) => (JSON.parse(readFileSync('apps/web-studio/public/assets/avatars/makeup-neutral/hair/manifest.json', 'utf8')) as { styles: Record<string, { geometry: string }> }).styles[id]!.geometry;
 it.each(HAIR_STYLES.filter(s => s.id !== 'none'))('$id : fibres finies, guidées, effilées et animées dans leurs bornes', async ({ id }) => {
-  const data = await readFile(`apps/web-studio/public/assets/avatars/makeup-neutral/hair/${id}.glb`);
+  const data = await readFile(`apps/web-studio/public/assets/avatars/makeup-neutral/hair/${geometry(id)}`);
   const { scene } = await new GLTFLoader().parseAsync(new Uint8Array(data).buffer, ''); scene.updateMatrixWorld(true);
   const meshes: THREE.Mesh[] = []; scene.traverse(o => { if ((o as THREE.Mesh).isMesh) meshes.push(o as THREE.Mesh); });
   let count = 0, hairline = 0, bad = 0, escaped = 0, movement = 0, maxMove = 0, largestTipRatio = 0;

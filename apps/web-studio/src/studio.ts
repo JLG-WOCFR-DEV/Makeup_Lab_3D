@@ -158,7 +158,7 @@ export class Studio {
       this.atlas.configureSimulation(this.look);
       const forceWebGL = new URLSearchParams(location.search).get('backend') === 'webgl';
       this.renderer = new THREE.WebGPURenderer({ antialias: true, alpha: false, forceWebGL });
-      this.renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+      this.renderer.setPixelRatio(this.pixelRatio());
       this.renderer.setClearColor('#e7e7e3');
       this.renderer.shadowMap.enabled = true;
       this.renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -310,7 +310,23 @@ export class Studio {
     // materials with a disposed ShadowNode (bob → none → bob stopped the studio, three 0.186).
     this.keyLight.castShadow = this.surface.id === 'metahuman';
     this.keyLight.shadow.intensity = shown !== 'none' ? 1 : 0;
-    this.dirty = true;
+    this.dirty = true; this.scheduleWarmup();
+  }
+  /**
+   * pipeline-warmup-v1 : une demi-seconde après le dernier changement de scène, prépare en arrière-plan les pipelines
+   * des passes non affichées. `?precompile=0` le désactive pour les comparaisons.
+   */
+  private warmupTimer: ReturnType<typeof setTimeout> | null = null;
+  private readonly warmupEnabled = new URLSearchParams(location.search).get('precompile') !== '0';
+  private scheduleWarmup() {
+    if (!this.warmupEnabled || this.disposed) return;
+    if (this.warmupTimer) clearTimeout(this.warmupTimer);
+    this.warmupTimer = setTimeout(() => {
+      this.warmupTimer = null;
+      if (this.disposed || this.snapshot.error || !this.lighting) return;
+      if (this.lightingPreviewActive || this.pointerId !== null) { this.scheduleWarmup(); return; }
+      this.lighting.warmup().catch(() => { /* Préparation facultative : le rendu compile lui-même au besoin. */ });
+    }, 500);
   }
   private updateHairShading() {
     const model = this.options.hairShading ?? 'hair-shading-v12', tint = this.options.hairTint ?? 'brown';
@@ -378,7 +394,7 @@ export class Studio {
       return error instanceof Error ? error.message : String(error);
     } finally {
       this.simulationPlaying = wasPlaying; this.simulationFrame = 0;
-      if (!this.disposed) { this.snapshot.ready = true; this.emit(); }
+      if (!this.disposed) { this.snapshot.ready = true; this.emit(); this.scheduleWarmup(); }
     }
   }
   private bindEvents() {
@@ -544,6 +560,10 @@ export class Studio {
   }
   /** Rejoue la fin de lèvres à la demande ; hors look, comme toute l'animation du visage. */
   playLipFinish() { this.lipFinishAt = null; this.faceDirector.playLips(); }
+  /** Grand sourire joué une fois (face-smile-v1), hors look ; sans effet sur un visage cuit en v1. */
+  playSmile() { if (this.surface?.faceRig?.hasChannel('broadSmile')) { this.lipFinishAt = null; this.faceDirector.playSmile(); } }
+  /** render-quality-v1 : la densité de l'écran, plafonnée par le réglage d'affichage. */
+  private pixelRatio() { return Math.min(devicePixelRatio, this.options.pixelRatio ?? 1.5); }
   /** Pose figée pour les harness ; `null` rend la main au réalisateur. */
   pinFaceMotion(weights: Float32Array | null) {
     this.facePinned = weights; this.faceClock.suspend();
@@ -560,7 +580,7 @@ export class Studio {
     // Hors de la toile, le regard revient vite : on voit le résultat sans chercher un bouton.
     const now = this.faceClock.seconds, recent = onFace || now - this.faceActivity < FACE_MOTION.pose.away;
     const pose = wanted && (recent || this.coarsePointer.matches) ? wanted : null;
-    const weights = this.faceDirector.step(delta, { live: this.snapshot.faceMotionEnabled, intensity: settings.intensity, pose, holdEyes: zone === 'eyes', holdMouth: zone === 'mouth' });
+    const weights = this.faceDirector.step(delta, { live: this.snapshot.faceMotionEnabled, intensity: settings.intensity, pose, holdEyes: zone === 'eyes', holdMouth: zone === 'mouth', smile: !!this.options.faceSmile && this.surface.faceRig.hasChannel('broadSmile') });
     if (this.lipFinishAt !== null && !stroking && now - this.lipFinishAt > FACE_MOTION.lips.delay && zone !== 'mouth') {
       this.lipFinishAt = null;
       if (settings.lipFinish && this.snapshot.faceMotionEnabled) this.faceDirector.playLips();
@@ -604,7 +624,10 @@ export class Studio {
     const changedView = this.options.view !== options.view;
     const changedHair = this.options.hairStyle !== options.hairStyle;
     const changedBrows = (this.options.brows ?? 'none') !== (options.brows ?? 'none');
+    const changedPixelRatio = (this.options.pixelRatio ?? 1.5) !== (options.pixelRatio ?? 1.5);
     this.options = options;
+    // Hors aperçus d'éclairage, qui restaurent eux-mêmes la densité courante à la fin.
+    if (changedPixelRatio && this.renderer && !this.lightingPreviewActive) { this.renderer.setPixelRatio(this.pixelRatio()); this.resize(); }
     if (this.cursorBrush !== options.brush) {
       this.liveBrush.setBrush(options.brush); this.cursorBrush = options.brush; this.cursor.material.map?.dispose(); this.cursor.material.map = cursorTexture(options.brush); this.cursor.material.needsUpdate = true;
     }
@@ -634,7 +657,7 @@ export class Studio {
     }
     this.lighting?.apply(lightingSettings(this.options));
     if (this.gpu) { this.gpu.sync(this.look, options.before, this.pigmentModel()); this.gpuRevision++; }
-    this.dirty = true;
+    this.dirty = true; this.scheduleWarmup();
   }
   private pigmentModel(): PigmentModel { return this.options.pigmentModel ?? 'pigment-km-v1'; }
   /** Left drag paints; right drag, two fingers or a held Space key always rotate; the wheel zooms. */
@@ -1066,7 +1089,7 @@ export class Studio {
           if (this.options === captureOptions) this.options = options;
           this.cursor.visible = cursorVisible; this.liveBrush.root.visible = false;
           if (!this.disposed) {
-            this.renderer.setPixelRatio(pixelRatio);
+            this.renderer.setPixelRatio(this.pixelRatio());
             this.mesh.material.wireframe = this.options.view === 'wireframe';
             if (materialView) this.connectPaintMaterial();
             if (showLook) this.dirty = true;
@@ -1123,6 +1146,7 @@ export class Studio {
     this.snapshot.skinShadingAvailable = this.surface?.skinShadingAvailable ?? false;
     this.snapshot.skinShadingEnabled = this.snapshot.skinShadingAvailable && (this.options.skinShading ?? true);
     this.snapshot.faceMotionAvailable = !!this.surface?.faceRig;
+    this.snapshot.faceSmileAvailable = !!this.surface?.faceRig?.hasChannel('broadSmile');
     this.snapshot.eyeShadingAvailable = this.surface?.eyeShadingAvailable ?? false;
     this.snapshot.eyeShadingEnabled = this.snapshot.eyeShadingAvailable && (this.options.eyeShading ?? true);
     this.snapshot.busy = this.ioBusy; this.snapshot.interactive = this.snapshot.ready && !this.snapshot.error && !this.ioBusy && !this.disposed;
@@ -1140,6 +1164,7 @@ export class Studio {
   }
   dispose() {
     this.disposed = true; this.observer.disconnect(); this.releaseListeners.forEach(fn => fn());
+    if (this.warmupTimer) { clearTimeout(this.warmupTimer); this.warmupTimer = null; }
     this.lightingPreviewFrame?.reject(new Error('Le studio a été fermé.')); this.lightingPreviewCover?.remove(); this.lightingPreviewCover = null;
     this.liveBrush.dispose();
     this.controls?.dispose(); this.renderer?.setAnimationLoop(null);

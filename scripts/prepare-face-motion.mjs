@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 // face-motion-v1 : cuit les poses du rig Epic local (head.dna) en morphs creux, sommet par sommet,
 // pour les GLB web déjà publiés. Aucun accès réseau ; les GLB ne sont pas réécrits.
-// Usage : node scripts/prepare-face-motion.mjs [identifiant…]
+// Usage : node scripts/prepare-face-motion.mjs [--model face-motion-v2] [identifiant…]
+// face-motion-v2 s'ajoute à côté de v1 (face-motion-v2.json et son binaire) : les fichiers v1 ne sont jamais réécrits.
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { FACE_MOTION_CHANNELS } from './face-motion/channels.mjs';
+import { FACE_MOTION_BAKES } from './face-motion/channels.mjs';
 import { readDNA } from './face-motion/dna-reader.mjs';
 import { readGLB } from './face-motion/glb-reader.mjs';
 import { RigPose } from './face-motion/rig-pose.mjs';
@@ -15,6 +16,9 @@ const AVATARS = join(import.meta.dirname, '../apps/web-studio/public/assets/avat
 const SOURCES = join(import.meta.dirname, '../assets-source/metahuman');
 const FACES = { 'makeup-neutral': 'MakeupNeutral', vivian: 'Vivian', aoi: 'Aoi', lani: 'Lani', zuri: 'Zuri', aera: 'Aera', asha: 'Asha', ada: 'Ada', tuya: 'Tuya' };
 const NORMAL_AGREEMENT = .995, FOLD_MOVE = .02, MATCH_TOLERANCE = .002, POSITION_FLOOR = .0004, NORMAL_FLOOR = .002, LID_MOVE = .05, FILL_ITERATIONS = 400;
+const args = process.argv.slice(2), modelAt = args.indexOf('--model'), MODEL = modelAt >= 0 ? args.splice(modelAt, 2)[1] : 'face-motion-v1';
+if (!FACE_MOTION_BAKES[MODEL]) throw new Error(`Modèle inconnu : ${MODEL}`);
+const { channels: FACE_MOTION_CHANNELS, prefix: PREFIX } = FACE_MOTION_BAKES[MODEL];
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 
 function dnaPath(id) {
@@ -180,19 +184,19 @@ function bake(id) {
   const patched = fillLidUV(skin, closedMove);
   const lidIndices = push(Buffer.from(Uint32Array.from(patched.map(p => p[0])).buffer));
   const lidUV = push(Buffer.from(Float32Array.from(patched.flatMap(p => [p[1], p[2]])).buffer));
-  const bytes = Buffer.concat(chunks), sha256 = hash(bytes), file = `face-motion.${sha256.slice(0, 12)}.bin`;
-  const stale = readdirSync(directory).filter(entry => /^face-motion\.[a-f0-9]{12}\.bin$/.test(entry) && entry !== file);
+  const bytes = Buffer.concat(chunks), sha256 = hash(bytes), file = `${PREFIX}.${sha256.slice(0, 12)}.bin`;
+  const stale = readdirSync(directory).filter(entry => new RegExp(`^${PREFIX}\\.[a-f0-9]{12}\\.bin$`).test(entry) && entry !== file);
   writeFileSync(join(directory, file), bytes);
   for (const entry of stale) unlinkSync(join(directory, entry));
-  const meta = { model: 'face-motion-v1', geometrySha256: manifest.sha256, positionUnit: 'glb-centimetres', file, sha256, bytes: bytes.byteLength,
+  const meta = { model: MODEL, geometrySha256: manifest.sha256, positionUnit: 'glb-centimetres', file, sha256, bytes: bytes.byteLength,
     channels: FACE_MOTION_CHANNELS.map(channel => channel.id), surfaces: outputs,
     lidUV: { count: patched.length, indices: lidIndices, coordinates: lidUV, set: 'uv1-gltf-v' },
     source: { rig: 'local head.dna', sha256: hash(readFileSync(source)), engine: 'RigLogic LOD0, évaluation hors ligne', jointsOnly: true } };
-  writeFileSync(join(directory, 'face-motion.json'), `${JSON.stringify(meta, null, 2)}\n`);
+  writeFileSync(join(directory, `${PREFIX}.json`), `${JSON.stringify(meta, null, 2)}\n`);
   return { id, normals: Object.fromEntries(surfaces.map(surface => [surface.id, [+surface.normalAgreement.toFixed(3), surface.badNormal.reduce((sum, value) => sum + value, 0)]])), source: source.replace(SOURCES, ''), bytes: bytes.byteLength, lid: patched.length, worstMatch: Math.max(...surfaces.map(surface => surface.worstMatch)), stale, channels: report.channels };
 }
 
-const ids = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(FACES);
+const ids = args.length ? args : Object.keys(FACES);
 for (const id of ids) {
   if (!FACES[id]) throw new Error(`Visage inconnu : ${id}`);
   const started = Date.now(), result = bake(id);
