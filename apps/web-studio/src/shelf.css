@@ -54,3 +54,23 @@
 }
 
 @media (max-width: 1000px) { .shelf-panel { flex-grow: 1; } .studio-layout.is-shelf-open .view-angles button { padding: 0 5px; } }
+
+/* shelf-guide-v1 : fiche d'un rayon, au survol ou au focus de son titre. Les sélecteurs passent devant `.shelf-cell span`. */
+.has-shelf-guide { position: relative; }
+.shelf-heading h2.has-shelf-guide { cursor: help; border-radius: 4px; padding: 4px 6px; margin-left: -6px; }
+.has-shelf-guide > .shelf-guide { position: absolute; z-index: 5; top: 30px; left: 4px; width: min(280px, calc(100vw - 48px)); display: none; flex-direction: column; gap: 6px; margin: 0; padding: 10px 12px;
+  border: 1px solid var(--border); border-radius: 8px; background: var(--surface-panel); color: var(--text-primary); box-shadow: 0 8px 24px rgb(0 0 0 / .14);
+  font-size: 12px; font-weight: 400; line-height: 1.4; text-align: left; white-space: normal; pointer-events: none; }
+.has-shelf-guide > .shelf-guide.is-end { left: auto; right: 4px; }
+.has-shelf-guide > .shelf-guide.is-above { top: auto; bottom: calc(100% - 4px); }
+.shelf-heading .has-shelf-guide > .shelf-guide { top: calc(100% + 2px); left: 0; }
+.has-shelf-guide > .shelf-guide span, .has-shelf-guide > .shelf-guide strong { margin: 0; padding: 0; border-radius: 0; background: none; font-size: inherit; font-weight: 400; color: inherit; }
+.has-shelf-guide > .shelf-guide strong { font-size: 13px; font-weight: 600; }
+.has-shelf-guide > .shelf-guide .shelf-guide-facts { display: flex; flex-direction: column; gap: 4px; color: var(--text-secondary); }
+.has-shelf-guide > .shelf-guide .shelf-guide-facts b { display: inline-block; min-width: 46px; margin-right: 6px; font-weight: 600; color: var(--text-primary); }
+.has-shelf-guide:focus-visible > .shelf-guide { display: flex; }
+@media (hover: hover) { .has-shelf-guide:hover > .shelf-guide { display: flex; } }
+/* Le rayon actif colore son titre, pas sa fiche. */
+.shelf-cell[aria-current=true] > .shelf-guide, .shelf-cell[aria-current=true] > .shelf-guide strong, .shelf-cell[aria-current=true] > .shelf-guide > span { color: var(--text-primary); }
+.shelf-cell[aria-current=true] > .shelf-guide .shelf-guide-facts, .shelf-cell[aria-current=true] > .shelf-guide .shelf-guide-facts span { color: var(--text-secondary); }
+.shelf-cell[aria-current=true] > .shelf-guide .shelf-guide-facts b { color: var(--text-primary); }

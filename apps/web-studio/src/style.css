@@ -319,3 +319,13 @@ kbd { font: 500 10px/1 inherit; min-width: 20px; padding: 4px 5px; text-align: c
   .inspector-panel .layers-section { grid-row: 4; }
   .inspector-panel .reset-button { grid-row: 5; }
 }
+
+/* Modes de graphisme (render-quality-v1) dans la barre d'état : cibles de 44 px sans épaissir la barre. */
+.quality-switch { display: flex; align-items: center; gap: 2px; margin-block: -8px; }
+.quality-switch > span { margin-right: 6px; color: var(--text-secondary); }
+.status-details .quality-switch button { min-width: 44px; min-height: 44px; padding: 0 10px; border: 0; border-radius: 6px; color: var(--text-secondary); }
+.status-details .quality-switch button[aria-pressed=true] { color: var(--accent); background: var(--accent-soft); font-weight: 600; }
+.status-details .quality-switch button:disabled { opacity: .5; }
+.quality-switch .quality-custom { margin: 0 0 0 6px; }
+@media (hover: hover) { .status-details .quality-switch button:not(:disabled):hover { background: var(--surface-hover); color: var(--text-primary); } }
+@media (max-width: 800px) { .quality-switch > span { display: none; } }

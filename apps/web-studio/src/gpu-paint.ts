@@ -60,6 +60,8 @@ export class GPUPaintAtlas {
   private grainOffset = uniform(.65);
   private erase = uniform(0);
   private before = uniform(0);
+  /** paint-seam-v1 : 1 comble les points de frontière qu'aucune région ne couvre (voir PaintAtlas.seamFill), 0 rend la composition d'avant. */
+  readonly seamFill = uniform(1);
   /** 1 = pigment-km-v1, 0 = historical alpha stack; both are compiled, switching needs no rebuild. */
   private pigmentModel = uniform(0);
   private zeroKernel;
@@ -227,11 +229,35 @@ export class GPUPaintAtlas {
         const x = clamp(pixel.x.sub(tile.x), 0, tile.width - 1), y = clamp(pixel.y.sub(tile.y), 0, tile.height - 1);
         return { index: uint(y.mul(tile.width).add(x).add(tile.offset)), member: float(regionCode.equal(tile.regionCode)) };
       }
-      const localX = coordinates.x.mul(tile.resolution).sub(1e-3).floor().sub(tile.x), localY = float(1).sub(coordinates.y).mul(tile.resolution).sub(1e-3).floor().sub(tile.y);
-      const inside = localX.greaterThanEqual(0).and(localX.lessThan(tile.width)).and(localY.greaterThanEqual(0)).and(localY.lessThan(tile.height)).and(valid);
-      const index = uint(clamp(localY, 0, tile.height - 1).mul(tile.width).add(clamp(localX, 0, tile.width - 1)).add(tile.offset));
-      return { index, member: select(inside, float(this.cells.element(index).equal(tile.regionCode)), float(0)) };
+      const seam = seams.get(seamKey(tile))!;
+      const index = uint(clamp(seam.y, 0, tile.height - 1).mul(tile.width).add(clamp(seam.x, 0, tile.width - 1)).add(tile.offset));
+      return { index, member: seam.member };
     };
+    // paint-seam-v1 : une entrée par grille de région dense. Les calques d'une région partagent sa grille : l'appartenance
+    // et la cellule voisine sont lues une fois, sur la tuile du premier calque, puis chaque calque y ajoute son décalage.
+    const seamKey = (tile: LayerTile) => `${tile.regionCode}:${tile.resolution}:${tile.x}:${tile.y}:${tile.width}:${tile.height}`;
+    const dense = new Map<string, LayerTile>();
+    for (const layer of this.look.layers) { const tile = this.tiles.get(layer.id)!; if (tile.resolution !== undefined && !dense.has(seamKey(tile))) dense.set(seamKey(tile), tile); }
+    const own = [...dense].map(([key, tile]) => {
+      const x = coordinates.x.mul(tile.resolution!).sub(1e-3).floor().sub(tile.x), y = float(1).sub(coordinates.y).mul(tile.resolution!).sub(1e-3).floor().sub(tile.y);
+      const memberAt = (cx: THREE.Node<'float'>, cy: THREE.Node<'float'>) => {
+        const inside = cx.greaterThanEqual(0).and(cx.lessThan(tile.width)).and(cy.greaterThanEqual(0)).and(cy.lessThan(tile.height)).and(valid);
+        const index = uint(clamp(cy, 0, tile.height - 1).mul(tile.width).add(clamp(cx, 0, tile.width - 1)).add(tile.offset));
+        return select(inside, float(this.cells.element(index).equal(tile.regionCode)), float(0));
+      };
+      return { key, tile, x, y, memberAt, member: memberAt(x, y) };
+    });
+    let claimed: THREE.Node<'float'> = float(0);
+    for (const entry of own) claimed = claimed.add(entry.member) as THREE.Node<'float'>;
+    const seams = new Map(own.map(({ key, tile, x, y, memberAt, member }) => {
+      const left = memberAt(x.sub(1), y), right = memberAt(x.add(1), y), up = memberAt(x, y.sub(1)), down = memberAt(x, y.add(1));
+      const horizontal = left.max(right);
+      // Comblement : point qu'aucune région ne couvre, que le masque de l'atlas donne à cette région, et dont une voisine en fait partie.
+      const fill = this.seamFill.mul(float(claimed.lessThan(.5))).mul(float(regionCode.equal(tile.regionCode))).mul(horizontal.max(up).max(down));
+      const dx = select(left.greaterThan(.5), float(-1), select(right.greaterThan(.5), float(1), float(0)));
+      const dy = select(horizontal.greaterThan(.5), float(0), select(up.greaterThan(.5), float(-1), float(1)));
+      return [key, { x: x.add(dx.mul(fill)), y: y.add(dy.mul(fill)), member: member.max(fill) }] as const;
+    }));
     const colors = Fn(() => {
       const background = (nativeBase ?? select(isLip, vec3(.43, .25, .23), vec3(.52, .40, .32))).toVar();
       const color = background.toVar(), absorption = vec3(0).toVar(), scattering = vec3(0).toVar();

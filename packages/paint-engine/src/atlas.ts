@@ -42,6 +42,15 @@ export class PaintAtlas {
   private fuzz: Uint8Array;
   private uniform: LayerGrid;
   private grids = new Map<string, LayerGrid>();
+  private gridCodes = new Map<string, number>();
+  /**
+   * paint-seam-v1 (11 novembre 2026), composition seulement : chaque région dense classe ses cellules par leur centre, à
+   * sa propre résolution. Le long d'une frontière, un point peut n'appartenir à la cellule d'aucune région : il restait
+   * sans maquillage et dessinait un pointillé. Un tel point, s'il est dans une région d'après le masque de l'atlas, lit
+   * la cellule voisine de cette région (gauche, droite, haut, bas, dans cet ordre). Les champs ne changent pas ;
+   * `false` rend la composition d'avant.
+   */
+  seamFill = true;
   private density: AtlasMasks['density'];
   /** `regionGrids` supplies regions at other resolutions; required only for atlas-density-v1 looks. */
   constructor(readonly size: number, readonly mask: Uint8Array, private regionGrids?: RegionGridSource) {
@@ -165,6 +174,7 @@ export class PaintAtlas {
     this.grids = new Map(layout?.tiles.filter(tile => tile.resolution !== undefined).map(tile => [tile.id, {
       resolution: tile.resolution!, x0: tile.x, y0: tile.y, width: tile.width, height: tile.height,
       mask: this.density!.grid(look.layers.find(layer => layer.id === tile.id)!.region, tile.resolution!).mask }]));
+    this.gridCodes = new Map(layout?.tiles.map(tile => [tile.id, tile.regionCode]));
   }
   private masksFor(look: MakeupLook): AtlasMasks {
     const masks = atlasMasks(look, this.size, this.mask, (region, resolution) => {
@@ -268,8 +278,38 @@ export class PaintAtlas {
     const prepared = layers.map(layer => { const product = look.products.find(p => p.id === layer.productId)!;
       return { layer, field: this.fields.get(layer.id), material: this.materialFields.get(layer.id), product, profile: filmProfile(product), optics: kmCoefficients(product), cell: this.cellReader(layer.id) }; });
     const k = [0, 0, 0], s = [0, 0, 0], fuzzPixel = [0, 0, 0, 0];
+    // paint-seam-v1 : une entrée par grille de région dense, partagée par ses calques, visibles ou non.
+    interface Seam { grid: LayerGrid; code: number; scale: number }
+    const seams = new Map<string, Seam>(), seamOf = new Map<string, Seam>();
+    for (const layer of look.layers) {
+      const grid = this.gridOf(layer.id), code = this.gridCodes.get(layer.id);
+      if (grid === this.uniform || code === undefined) continue;
+      const key = `${code}:${grid.resolution}:${grid.x0}:${grid.y0}:${grid.width}:${grid.height}`;
+      let seam = seams.get(key); if (!seam) { seam = { grid, code, scale: grid.resolution / this.size }; seams.set(key, seam); }
+      seamOf.set(layer.id, seam);
+    }
+    const seamList = this.seamFill ? [...seams.values()] : [], layerSeams = prepared.map(({ layer }) => seamOf.get(layer.id) ?? null);
     for (let i = 0; i < this.size * this.size; i++) {
       brows[i * 4 + 3] = 255; fuzzPixel.fill(0);
+      // Zone propriétaire d'un point qu'aucune grille ne couvre, et sa cellule voisine ; -1 presque partout.
+      let fillSeam: Seam | null = null, fillIndex = -1;
+      const owner = this.mask[i]!;
+      if (seamList.length && owner) {
+        const px = i % this.size + .5, py = Math.floor(i / this.size) + .5; let claimed = false, own: Seam | null = null, ox = 0, oy = 0;
+        for (let n = 0; n < seamList.length; n++) {
+          const seam = seamList[n]!, g = seam.grid, x = Math.floor(px * seam.scale - 1e-3) - g.x0, y = Math.floor(py * seam.scale - 1e-3) - g.y0;
+          if (x >= 0 && y >= 0 && x < g.width && y < g.height && g.mask[y * g.width + x] === seam.code) { claimed = true; break; }
+          if (seam.code === owner) { own = seam; ox = x; oy = y; }
+        }
+        if (!claimed && own) {
+          const g = own.grid, w = g.width, h = g.height, m = g.mask, c = own.code, row = oy >= 0 && oy < h;
+          if (row && ox - 1 >= 0 && ox - 1 < w && m[oy * w + ox - 1] === c) fillIndex = oy * w + ox - 1;
+          else if (row && ox + 1 >= 0 && ox + 1 < w && m[oy * w + ox + 1] === c) fillIndex = oy * w + ox + 1;
+          else if (ox >= 0 && ox < w && oy - 1 >= 0 && oy - 1 < h && m[(oy - 1) * w + ox] === c) fillIndex = (oy - 1) * w + ox;
+          else if (ox >= 0 && ox < w && oy + 1 >= 0 && oy + 1 < h && m[(oy + 1) * w + ox] === c) fillIndex = (oy + 1) * w + ox;
+          if (fillIndex >= 0) fillSeam = own;
+        }
+      }
       if (!this.mask[i]) {
         for (let c = 0; c < 3; c++) color[i * 4 + c] = overlay ? 0 : Math.round(base[c]! * 255);
         color[i * 4 + 3] = overlay ? 0 : 255;
@@ -284,8 +324,9 @@ export class PaintAtlas {
       let transmittance = 1, roughnessTransmittance = 1;
       if (!overlay && (this.mask[i] === 3 || this.mask[i] === 4)) { rgb[0] = lip[0]; rgb[1] = lip[1]; rgb[2] = lip[2]; roughness = .5; }
       k.fill(0); s.fill(0); let poreFill = 0, powder = 0, uncovered = 1, browUncovered = 1;
-      for (const { layer, field, material, product, profile, optics, cell } of prepared) {
-        const j = cell(i); if (j < 0) continue;
+      for (let n = 0; n < prepared.length; n++) {
+        const { layer, field, material, product, profile, optics, cell } = prepared[n]!;
+        const j = fillSeam !== null && layerSeams[n] === fillSeam ? fillIndex : cell(i); if (j < 0) continue;
         const amount = field?.[j] ?? 0, pigment = material?.[j * 4] ?? 0, binder = material?.[j * 4 + 1] ?? 0, vehicle = material?.[j * 4 + 2] ?? 0;
         if (isFuzzCoating(product)) {
           const alpha = (1 - Math.exp(-amount * 2.3 - pigment * profile.absorption)) * layer.opacity;

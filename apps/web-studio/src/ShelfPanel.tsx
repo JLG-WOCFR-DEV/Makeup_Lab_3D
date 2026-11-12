@@ -6,6 +6,8 @@ import { BRUSH_PRESETS, brushCompatible, brushPreset, recommendedBrush, savedBru
 import { CollectionBrowser } from './ProductCollections';
 import { PRODUCT_COLLECTIONS } from './product-collections';
 import { BRUSH_CELL, KIT_CELL, SHELF_CELLS, kitCollection, shelfCellOf } from './shelf-categories';
+import { ShelfGuideCard } from './ShelfGuide';
+import { shelfGuideLine } from './shelf-guide';
 import type { StudioOptions } from './studio-types';
 import './brush-palette.css';
 import './product-collections.css';
@@ -35,7 +37,7 @@ export function ShelfPanel({ product, options, category, onCategory, onClose, on
   return <aside ref={panel} tabIndex={-1} className="shelf-panel" aria-label="Étagère de maquillage">
     <header className="shelf-heading">
       {cell && <button className="icon-button" aria-label="Revenir à l’étagère" onClick={() => onCategory(null)}><ArrowLeft size={18} /></button>}
-      <h2>{cell?.label ?? 'L’étagère'}</h2>
+      {cell ? <h2 className="has-shelf-guide" tabIndex={0} aria-label={cell.label} aria-describedby="shelf-guide-heading">{cell.label}<ShelfGuideCard id="shelf-guide-heading" cell={cell.id} label={cell.label} /></h2> : <h2>L’étagère</h2>}
       <button className="secondary-button shelf-paint" onClick={onClose}><PanelLeftClose size={16} />Peindre</button>
     </header>
     {category === BRUSH_CELL ? <ShelfBrushes key={product.id} product={product} options={options} ready={browser.ready} onOptions={onOptions} onUse={onClose} />
@@ -65,6 +67,6 @@ const ICONS: Record<string, LucideIcon> = { complexion: Droplet, powders: Sparkl
 export function ShelfRail({ activeCell, onOpen }: { activeCell?: string; onOpen: (id: string | null) => void }) {
   return <nav className="shelf-rail" aria-label="Étagère de maquillage">
     <button className="shelf-rail-open" aria-label="Ouvrir l’étagère" title="Ouvrir l’étagère" onClick={() => onOpen(null)}><PanelLeftOpen size={19} /></button>
-    {SHELF_CELLS.map(cell => { const Icon = ICONS[cell.id]!; return <button key={cell.id} aria-label={cell.label} title={cell.label} aria-current={cell.id === activeCell ? 'true' : undefined} onClick={() => onOpen(cell.id)}><Icon size={18} /></button>; })}
+    {SHELF_CELLS.map(cell => { const Icon = ICONS[cell.id]!; return <button key={cell.id} aria-label={cell.label} title={shelfGuideLine(cell.id)} aria-current={cell.id === activeCell ? 'true' : undefined} onClick={() => onOpen(cell.id)}><Icon size={18} /></button>; })}
   </nav>;
 }
