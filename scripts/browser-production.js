@@ -1,6 +1,6 @@
 async (page) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('http://127.0.0.1:5194/');
+  await page.goto('http://127.0.0.1:5194/?step=makeup');
   await page.waitForFunction(() => window.__makeupLab?.diagnostics().ready);
   const point = await page.evaluate(() => window.__makeupLab.screenPoint({ u: .74, v: .47 }));
   const errors = [];
@@ -18,7 +18,7 @@ async (page) => {
   await page.screenshot({ path: 'output/playwright/10-production.png' });
   if (errors.length) throw new Error(errors.join('; '));
   const result = { build: 'Production Vite', checks: ['Initialisation WebGPU', 'Compute vérifié', 'Peinture WebGPU active', 'Pinceau par événement souris', 'Rotation du visage', 'Hook de test absent'], errors };
-  await page.goto('http://127.0.0.1:5194/');
+  await page.goto('http://127.0.0.1:5194/?step=makeup');
   await page.waitForFunction(() => window.__makeupLab?.diagnostics().ready);
   return result;
 }

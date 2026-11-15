@@ -4,7 +4,7 @@ async (page) => {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.setViewportSize(report.viewport);
-  await page.goto('http://127.0.0.1:5194/');
+  await page.goto('http://127.0.0.1:5194/?step=makeup');
   await page.waitForFunction(() => window.__makeupLab?.diagnostics().ready);
   await page.evaluate(() => localStorage.removeItem('makeup-lab.look.v0.1'));
   const reset = page.getByRole('button', { name: 'Effacer tous les gestes', exact: true });

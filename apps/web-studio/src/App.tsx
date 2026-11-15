@@ -1,6 +1,9 @@
 import { ProductCollections } from './ProductCollections';
-import { ShelfPanel, ShelfRail } from './ShelfPanel';
-import { shelfCellOf } from './shelf-categories';
+import { ShelfPanel } from './ShelfPanel';
+import { StepRail } from './StepRail';
+import { initialWorkflowStep, makeupStepOf, paintsAt, rememberWorkflowStep, stepProducts, workflowStep, type WorkflowStepId } from './workflow-steps';
+import { PanelResizer } from './PanelResizer';
+import { restorePanelWidths } from './panel-widths';
 import { useShelfAvailable } from './use-shelf-available';
 import { rememberEyelashes } from './render-preferences';
 import { eyelashSettings, type EyelashStyleId } from './eyelash-styles';
@@ -13,7 +16,7 @@ import { preferredJewelryMotion } from './jewelry-motion';
 import { preferredFaceMotion } from './face-motion';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { CaptureLightingPreviews } from './lighting-previews';
-import { Brush, CircleHelp, Eye, Focus, Hand, Maximize2, Minimize2, Paintbrush, Redo2, RotateCcw, Sparkles, Undo2, X } from 'lucide-react';
+import { Brush, CircleHelp, Eye, Focus, Hand, Maximize2, Minimize2, Paintbrush, Redo2, RotateCcw, Sparkles, Undo2, X, LibraryBig } from 'lucide-react';
 import { PRODUCTS, catalogEntry, skinApplicationProduct } from '../../../packages/domain/src';
 import { INITIAL_SNAPSHOT, Studio, type StudioOptions, type StudioSnapshot, type Tool } from './studio';
 import { StudioInspector } from './StudioInspector';
@@ -23,6 +26,7 @@ import { FACE_PORTRAITS } from '../../../packages/domain/src/face-portraits';
 import { StudioDiagnostics } from './StudioDiagnostics';
 import { IconButton } from './controls';
 import { BrushSupply } from './BrushSupply';
+import { preferredBrushUnlimited, rememberBrushUnlimited } from './brush-preferences';
 import { BrushPalette } from './BrushPalette';
 import { BlenderSupply } from './BlenderSupply';
 import { SimulationControls } from './SimulationControls';
@@ -44,7 +48,7 @@ function lightingOptions() {
   const { preset, ...settings } = preferredLighting();
   return { lighting: preset, ...settings };
 }
-const INITIAL_OPTIONS: StudioOptions = { brush: 'powder', faceTarget: 'all', brushAngle: 0, tool: 'deposit', productId: PRODUCTS[0]!.id, radius: .045, pressure: .6, before: false, view: 'material', ...lightingOptions(), brushLoad: .65, flow: 1, hairStyle: preferredHair(), hairMotion: preferredHairMotion(), pigmentModel: preferredPigmentModel(), skinShading: preferredSkinShading(), freckles: preferredFreckles(), eyeShading: preferredEyeShading(), eyeColor: preferredEyeColor(), hairShading: preferredHairShading(), hairTint: preferredHairTint(), hairColor: preferredHairColor(), brows: preferredBrows(), browTint: preferredBrowTint(), eyelashes: preferredEyelashes(), jewelry: preferredJewelry(), jewelryMotion: preferredJewelryMotion(), faceMotion: preferredFaceMotion(), ...preferredHairAppearance(), hairFibres: preferredHairFibres(), hairFibreMode: preferredHairFibreMode(), metahumanFace: preferredMetaHumanFace() };
+const INITIAL_OPTIONS: StudioOptions = { brush: 'powder', faceTarget: 'all', brushAngle: 0, tool: 'deposit', productId: PRODUCTS[0]!.id, radius: .045, pressure: .6, before: false, view: 'material', ...lightingOptions(), brushLoad: .65, brushUnlimited: preferredBrushUnlimited(), flow: 1, hairStyle: preferredHair(), hairMotion: preferredHairMotion(), pigmentModel: preferredPigmentModel(), skinShading: preferredSkinShading(), freckles: preferredFreckles(), eyeShading: preferredEyeShading(), eyeColor: preferredEyeColor(), hairShading: preferredHairShading(), hairTint: preferredHairTint(), hairColor: preferredHairColor(), brows: preferredBrows(), browTint: preferredBrowTint(), eyelashes: preferredEyelashes(), jewelry: preferredJewelry(), jewelryMotion: preferredJewelryMotion(), faceMotion: preferredFaceMotion(), ...preferredHairAppearance(), hairFibres: preferredHairFibres(), hairFibreMode: preferredHairFibreMode(), metahumanFace: preferredMetaHumanFace() };
 
 declare global { interface Window { __makeupLab?: Studio } }
 
@@ -61,7 +65,8 @@ export default function App() {
     return studio.current.captureLightingPreviews(request);
   }, []);
   const [snapshot, setSnapshot] = useState<StudioSnapshot>(INITIAL_SNAPSHOT);
-  const [options, setOptions] = useState<StudioOptions>(INITIAL_OPTIONS);
+  // Le parcours peut s'ouvrir hors du maquillage : le clic gauche y tourne le visage.
+  const [options, setOptions] = useState<StudioOptions>(() => initialWorkflowStep() === 'makeup' ? INITIAL_OPTIONS : { ...INITIAL_OPTIONS, tool: 'orbit' });
   const [notice, setNotice] = useState('Choisissez un produit, puis peignez une joue.');
   const [showDiagnostics, setShowDiagnostics] = useState(false);
   const [layerVersion, setLayerVersion] = useState(0);
@@ -70,6 +75,9 @@ export default function App() {
   const [focus, setFocus] = useState(false);
   const [shelf, setShelf] = useState<{ open: boolean; category: string | null }>({ open: false, category: null });
   const shelfAvailable = useShelfAvailable();
+  const [step, setStep] = useState<WorkflowStepId>(initialWorkflowStep);
+  // Outil de peinture en vigueur avant de quitter le maquillage : il revient avec l'étape.
+  const paintTool = useRef<Tool>('deposit');
   const [kitOpen, setKitOpen] = useState(false);
   const [collectionProduct, setCollectionProduct] = useState<string | undefined>();
   const [viewAngle, setViewAngle] = useState<ViewAngle>('front');
@@ -81,6 +89,8 @@ export default function App() {
     let cancelled = false;
     const instance = new Studio(host.current!, atlasCanvas.current!, INITIAL_OPTIONS, setSnapshot);
     studio.current = instance;
+    // Peindre pendant la vue « avant » ramène au maquillage : le dépôt ne reste jamais invisible.
+    instance.onPaintHidden = () => setOptions(previous => previous.before ? { ...previous, before: false } : previous);
     if (import.meta.env.DEV) window.__makeupLab = instance;
     void instance.init().then(async () => {
       if (!instance.diagnostics().ready) return;
@@ -109,6 +119,20 @@ export default function App() {
     return () => { cancelled = true; delete window.__makeupLab; instance.dispose(); studio.current = null; };
   }, []);
   useEffect(() => { studio.current?.setOptions(options); }, [options]);
+  // Un produit prêt à peindre, choisi d'où que ce soit (raccourci, palette du mode focus, collection), ouvre son étape de maquillage.
+  useEffect(() => {
+    if (options.tool === 'orbit') return;
+    const product = products.find(item => item.id === options.productId); if (!product) return;
+    setStep(current => { const target = makeupStepOf(product); if (current === 'makeup' || current === target) return current; rememberWorkflowStep(target); return target; });
+  }, [options.tool, options.productId, products]);
+  // À l'inverse, une étape de maquillage qui a des produits en tient toujours un prêt : à l'ouverture du studio comme après un chargement.
+  useEffect(() => {
+    if (step === 'makeup') return;
+    const candidates = stepProducts(products, step), product = candidates[0];
+    if (!product || candidates.some(item => item.id === options.productId)) return;
+    patchOptions({ productId: product.id, tool: paintTool.current, before: false, view: 'material', radius: defaultRadius(product) });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step, products]);
   useEffect(() => {
     const isTyping = (target: EventTarget | null) => target instanceof HTMLElement && (!!target.closest('input, select, textarea') || target.isContentEditable);
     const isSpace = (event: KeyboardEvent) => event.code === 'Space' || event.key === ' ';
@@ -203,12 +227,23 @@ export default function App() {
     if (!error) { rememberMetaHumanFace(face); patchOptions({ metahumanFace: face }); }
     setNotice(error ? `${error} Le visage précédent et votre étude sont conservés.` : `Même étude sur ${metaHumanFaceLabel(face)}. Correspondance expérimentale.`);
   };
+  useLayoutEffect(restorePanelWidths, []);
   const ready = snapshot.interactive;
   // Synced after each commit, never during render (a render can be replayed or dropped); the radius and view
   // shortcuts also advance it themselves when key repeat outruns React.
   useLayoutEffect(() => { latest.current = { options, products, ready, viewAngle }; }, [options, products, ready, viewAngle]);
   const showView = (angle: ViewAngle) => { studio.current?.view(angle); setViewAngle(angle); };
   const shelfOpen = shelfAvailable && shelf.open;
+  const painting = paintsAt(step), offered = stepProducts(products, step);
+  // Sans produit prêt pour l'étape, le clic gauche tourne le visage : aucun dépôt possible par mégarde. Rien n'est effacé en changeant d'étape.
+  const chooseStep = (next: WorkflowStepId) => {
+    if (next === step) return;
+    if (options.tool !== 'orbit') paintTool.current = options.tool;
+    rememberWorkflowStep(next); setStep(next); setShelf(previous => ({ ...previous, open: false }));
+    const candidates = stepProducts(products, next), product = candidates.find(item => item.id === options.productId) ?? candidates[0];
+    if (!product) { patchOptions({ tool: 'orbit' }); return; }
+    patchOptions({ tool: paintTool.current, before: false, view: 'material', ...(product.id !== options.productId && { productId: product.id, radius: defaultRadius(product) }) });
+  };
   const closeShelf = () => setShelf(previous => ({ ...previous, open: false }));
   // Le meuble se referme au clic, jamais à la fin d'une tâche : la scène ne doit pas changer de taille pendant un geste.
   const collectionProps = {
@@ -218,7 +253,7 @@ export default function App() {
     onCompose: (id?: string) => { closeShelf(); setCollectionProduct(id); setKitOpen(true); },
     onLashes: (style: EyelashStyleId) => { closeShelf(); const current = eyelashSettings(options.eyelashes), eyelashes = { ...current, upper: { ...current.upper, style } }; rememberEyelashes(eyelashes); patchOptions({ eyelashes }); setNotice('Faux cils appliqués en haut.'); },
   };
-  const toolNotice = snapshot.brushReserve === 0 && options.tool === 'deposit' ? 'Pinceau vide. Utilisez Recharger pour continuer.' : notice;
+  const toolNotice = !painting ? `${workflowStep(step).hint} Glissez sur le visage pour le tourner.` : !offered.length ? 'Choisissez une teinte à droite pour commencer cette étape.' : snapshot.brushReserve === 0 && options.tool === 'deposit' ? 'Pinceau vide. Utilisez Recharger pour continuer.' : notice;
   const layers = studio.current?.getLayers() ?? [];
   void layerVersion;
 
@@ -232,22 +267,26 @@ export default function App() {
     </header>
 
     <div className="studio-body">
-    {shelfAvailable && !focus && (shelf.open
+    {!focus && (shelfOpen
       ? <ShelfPanel {...collectionProps} product={selectedProduct} options={options} category={shelf.category} onCategory={category => setShelf({ open: true, category })} onClose={closeShelf} onOptions={patchOptions} />
-      : <ShelfRail activeCell={shelfCellOf(selectedProduct)} onOpen={category => setShelf({ open: true, category })} />)}
-    <main className={`studio-layout${shelfOpen ? ' is-shelf-open' : ''}`}>
+      : <StepRail step={step} onStep={chooseStep} />)}
+    {shelfOpen && !focus && <PanelResizer panel="shelf" label="Largeur de l’étagère" target=".shelf-panel" direction={1} />}
+    <main className={`studio-layout${shelfOpen ? ' is-shelf-open' : ''}${painting ? '' : ' is-setup-step'}`}>
+      {shelfAvailable && !shelfOpen && !focus && <>{painting && <PanelResizer panel="products" label="Largeur du panneau des produits" target=".products-panel" direction={1} />}<PanelResizer panel="inspector" label="Largeur du panneau des réglages" target=".inspector-panel" direction={-1} /></>}
       <aside className="products-panel" aria-label="Produits et outils">
-        <div className="panel-heading"><Paintbrush size={17} /><h2>La trousse</h2></div>
-        <p className="panel-intro">{products.length} produit{products.length > 1 ? 's' : ''} dans la trousse. Composez-la pour le teint, les joues, les yeux, les sourcils et les lèvres.</p>
+        <div className="panel-heading"><Paintbrush size={17} /><h2>{step === 'makeup' ? 'La trousse' : workflowStep(step).title}</h2></div>
+        <p className="panel-intro">{offered.length ? `${offered.length} produit${offered.length > 1 ? 's' : ''} prêt${offered.length > 1 ? 's' : ''} pour cette étape. Les teintes de droite en ajoutent d’autres.` : 'Aucun produit pour cette étape encore. Choisissez une teinte dans les collections, à droite : elle rejoint l’étude aussitôt.'}</p>
         <div className="product-list" role="group" aria-label="Choisir un produit">
-          {products.map(product => <button key={product.id} disabled={!ready} className={`product ${product.id === options.productId ? 'selected' : ''}`} aria-pressed={product.id === options.productId} onClick={() => patchOptions({ productId: product.id, tool: 'deposit', before: false, view: 'material', radius: defaultRadius(product) })}>
+          {offered.map(product => <button key={product.id} disabled={!ready} className={`product ${product.id === options.productId ? 'selected' : ''}`} aria-pressed={product.id === options.productId} onClick={() => patchOptions({ productId: product.id, tool: 'deposit', before: false, view: 'material', radius: defaultRadius(product) })}>
             <span className={`product-swatch swatch-${product.family}`} style={{ background: productSwatch(product) }} aria-hidden="true">{product.family === 'gloss' && <Sparkles size={18} />}</span>
             <span><strong>{productKind(product)}</strong><small>{product.label}</small></span>
             {product.id === options.productId && <span className="selection-mark" aria-hidden="true" />}
           </button>)}
         </div>
-        <button className="text-button kit-button" onClick={() => { setCollectionProduct(undefined); setKitOpen(open => !open); }} aria-expanded={kitOpen} aria-controls="kit-editor"><Paintbrush size={15} />Composer la trousse</button>
+        {step === 'makeup' && <button className="text-button kit-button" onClick={() => { setCollectionProduct(undefined); setKitOpen(open => !open); }} aria-expanded={kitOpen} aria-controls="kit-editor"><Paintbrush size={15} />Composer la trousse</button>}
+        {shelfAvailable && <button className="text-button kit-button" onClick={() => setShelf({ open: true, category: null })}><LibraryBig size={15} />Parcourir l’étagère 3D</button>}
         {kitOpen && <KitEditor initialProductId={collectionProduct} products={products} canChange={snapshot.canChangeKit} busy={!ready} onApply={ids => { void applyKit(ids); }} onClose={() => setKitOpen(false)} />}
+        {offered.length > 0 && <>
         <FaceTargetControl product={selectedProduct} value={options.faceTarget} disabled={!ready} onChange={faceTarget => patchOptions({ faceTarget })} />
         <BrushPalette product={selectedProduct} options={options} ready={ready} onOptions={patchOptions} />
         <section className="tools-section">
@@ -263,11 +302,12 @@ export default function App() {
         </section>
         {options.tool === 'smudge'
           ? <BlenderSupply ready={ready} reserve={snapshot.blenderReserve} onClean={() => { void studio.current?.cleanBlender().then(() => setNotice('Estompeur nettoyé. La matière déjà posée est conservée.')).catch(error => setNotice(`Nettoyage impossible : ${error instanceof Error ? error.message : String(error)}`)); }} />
-          : <BrushSupply ready={ready} reserve={snapshot.brushReserve} options={options} onOptions={patchOptions} onRefill={() => { if (studio.current?.refillBrush()) setNotice('Pinceau rechargé. Le maquillage déjà posé est conservé.'); }} />}
+          : <BrushSupply ready={ready} reserve={snapshot.brushReserve} options={options} onOptions={patchOptions} onUnlimited={enabled => { rememberBrushUnlimited(enabled); patchOptions({ brushUnlimited: enabled }); }} onRefill={() => { if (studio.current?.refillBrush()) setNotice('Pinceau rechargé. Le maquillage déjà posé est conservé.'); }} />}
         <SimulationControls ready={ready} snapshot={snapshot} onToggle={() => studio.current?.toggleSimulation()}
           onAdvance={() => { void studio.current?.advanceSimulation(30).catch(error => setNotice(`Évolution interrompue : ${error instanceof Error ? error.message : String(error)}`)); }}
           onFlow={enabled => { void studio.current?.setSurfaceFlow(enabled).catch(error => setNotice(`Étalement indisponible : ${error instanceof Error ? error.message : String(error)}`)); }} />
-        <div className="material-note"><span className={`tiny-swatch swatch-${selectedProduct.family}`} style={{ background: productSwatch(selectedProduct) }} /><p>{selectedProduct.surfaceCosmetic?.kind === 'mascara' ? 'Sur la peau, le mascara dépose une couleur. Sur les cils, glissez le goupillon : les cils se courbent et se séparent au contact. Plus vous déposez de mascara, plus les pointes se regroupent en petits paquets. La tenue suit le séchage.' : selectedProduct.surfaceCosmetic?.kind === 'fuzz' ? 'Ce voile colore et matifie le duvet simulé. Activez « Peau vivante » dans Le rendu pour voir son effet.' : selectedProduct.browCosmetic?.kind === 'pencil' ? 'Tracez de petits traits entre les poils. La gomme et l’estompe permettent de reprendre le dessin.' : selectedProduct.browCosmetic?.kind === 'gel' ? 'Coiffez les poils, racines fixes : ils se repoussent au contact. Le gel freine leur retour au repos et renforce la tenue en séchant. Lancez la simulation pour voir cette évolution.' : selectedProduct.family === 'powder' ? 'Dépôt diffus et granuleux. L’estompe redistribue le pigment.' : selectedProduct.family === 'cream' ? 'Dépôt dense et plus lisse. Appliquez ensuite le gloss pour ajouter du reflet.' : 'Film transparent : le reflet se superpose à la couleur du rouge.'}</p></div>
+        <div className="material-note"><span className={`tiny-swatch swatch-${selectedProduct.family}`} style={{ background: productSwatch(selectedProduct) }} /><p>{selectedProduct.surfaceCosmetic?.kind === 'mascara' ? 'Sur la peau, le mascara dépose une couleur. Sur les cils, glissez le goupillon : les cils se courbent et se séparent au contact. Plus vous déposez de mascara, plus les pointes se regroupent en petits paquets. La tenue suit le séchage.' : selectedProduct.surfaceCosmetic?.kind === 'fuzz' ? 'Ce voile colore et matifie le duvet simulé. Activez « Peau vivante » dans Le rendu pour voir son effet.' : selectedProduct.browCosmetic?.kind === 'pencil' ? 'Tracez de petits traits entre les poils. La gomme et l’estompe permettent de reprendre le dessin.' : selectedProduct.browCosmetic?.kind === 'gel' ? 'Coiffez les poils, racines fixes : ils se repoussent au contact. Le gel freine leur retour au repos et renforce la tenue en séchant. Lancez la simulation pour voir cette évolution.' : selectedProduct.family === 'powder' ? 'Dépôt diffus et granuleux. L’estompe redistribue le pigment.' : selectedProduct.family === 'cream' ? selectedProduct.allowedRegions.some(region => region.endsWith('Lip')) ? 'Dépôt dense et plus lisse. Appliquez ensuite le gloss pour ajouter du reflet.' : 'Dépôt dense et plus lisse. Estompez les bords pour fondre la matière dans la peau.' : 'Film transparent : le reflet se superpose à la couleur du rouge.'}</p></div>
+        </>}
         <button className="text-button help-button" onClick={() => setHelp(v => !v)} aria-expanded={help} aria-controls="studio-help"><CircleHelp size={16} />Prendre en main le studio</button>
       </aside>
 
@@ -279,7 +319,8 @@ export default function App() {
         </div>}
         {focus && <FocusPalette ready={ready} products={products} options={options} onProduct={id => patchOptions({ productId: id, tool: options.tool === 'orbit' ? 'deposit' : options.tool, before: false, view: 'material' })}
           onTool={chooseTool} onExit={() => setFocus(false)} />}
-        {!ready && !snapshot.error && <div className="stage-message" role="status"><span className="loading-dot" /><strong>Préparation du visage</strong><p>Chargement du maillage et vérification du GPU…</p></div>}
+        {!snapshot.ready && !snapshot.error && <div className="stage-message" role="status"><span className="loading-dot" /><strong>Préparation du visage</strong><p>Chargement du maillage et vérification du GPU…</p></div>}
+        {snapshot.ready && snapshot.busy && !snapshot.error && <div className="stage-progress" role="status"><span className="loading-dot" />{snapshot.historyAction === 'undo' ? 'Annulation en cours…' : snapshot.historyAction === 'redo' ? 'Rétablissement en cours…' : 'Opération en cours…'}</div>}
         {snapshot.error && <div className="stage-message error" role="alert"><strong>Le rendu est interrompu</strong><p>{snapshot.error}</p><button className="secondary-button" onClick={() => location.reload()}>Recharger le studio</button></div>}
         <div className="face-context"><span className="context-line" /><span>{`MetaHuman · ${metaHumanFaceLabel(snapshot.metahumanFace)}`}<span>Correspondance expérimentale</span></span></div>
         <div className="view-toolbar">
@@ -293,7 +334,7 @@ export default function App() {
           <p className="microcopy">Enregistrer conserve le look sur ce navigateur ; Exporter crée un fichier portable. Gauche et droite désignent celles du sujet. La correspondance anatomique du MetaHuman reste expérimentale.</p></section>}
       </section>
 
-      <StudioInspector collections={shelfOpen ? undefined : <ProductCollections {...collectionProps} />} ready={ready} options={options} layers={layers} snapshot={snapshot} atlasCanvas={atlasCanvas} patchOptions={patchOptions} captureLightingPreviews={captureLightingPreviews} playLips={() => studio.current?.playLipFinish()} onMetaHumanFaceChange={face => { void changeMetaHumanFace(face); }} reset={reset} onToggleLayer={id => { if (studio.current?.toggleLayer(id)) setLayerVersion(v => v + 1); }}
+      <StudioInspector step={step} onStep={chooseStep} collections={shelfOpen ? undefined : <ProductCollections {...collectionProps} only={workflowStep(step).collections} />} ready={ready} options={options} layers={layers} snapshot={snapshot} atlasCanvas={atlasCanvas} patchOptions={patchOptions} captureLightingPreviews={captureLightingPreviews} playLips={() => studio.current?.playLipFinish()} onMetaHumanFaceChange={face => { void changeMetaHumanFace(face); }} reset={reset} onToggleLayer={id => { if (studio.current?.toggleLayer(id)) setLayerVersion(v => v + 1); }}
         onFaceChange={(profile, preview) => studio.current?.setFaceProfile(profile, preview)} onFaceCommit={() => studio.current?.commitFaceEdit()}
         onPortraitAppearance={choosePortraitAppearance}
         onPortraitChange={id => { void choosePortrait(id); }}

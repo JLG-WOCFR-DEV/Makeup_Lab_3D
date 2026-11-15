@@ -2,7 +2,7 @@ async (page) => {
   const percentile = (data, p) => { const sorted = [...data].sort((a, b) => a - b); return sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * p))]; };
   const report = { method: 'Chromium headed, événements souris Playwright réels. Les durées CPU excluent le transfert GPU et la latence écran. La cadence de peinture inclut le rythme du pilote de test.', viewport: { width: 1440, height: 900 } };
   await page.setViewportSize(report.viewport);
-  await page.goto('http://127.0.0.1:5194/'); await page.waitForFunction(() => window.__makeupLab?.diagnostics().ready);
+  await page.goto('http://127.0.0.1:5194/?step=makeup'); await page.waitForFunction(() => window.__makeupLab?.diagnostics().ready);
   await page.waitForTimeout(4200);
   report.idle = await page.evaluate(() => {
     const { frameTimesMs, ...data } = window.__makeupLab.diagnostics();

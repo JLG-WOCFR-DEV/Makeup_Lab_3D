@@ -47,9 +47,17 @@ it('garde des presets valides et des réglages par défaut compatibles avec les 
     .toEqual({ preset: 'vanity', kelvin: 3300, exposureEV: .5, toneMapping: 'agx', ambientOcclusion: false });
 });
 
-it('ajoute les nouvelles ambiances après les huit historiques, avec leurs formes de source', () => {
-  expect(LIGHTING_PRESETS.slice(0, 8).map(p => p.id)).toEqual(['softbox', 'raking', 'neutral', 'daylight', 'office', 'vanity', 'ringlight', 'evening']);
-  for (const preset of LIGHTING_PRESETS.slice(0, 8)) expect(preset.key.tint).toBeUndefined();
+it('propose la ring light par défaut, puis va du plus pratique au plus stylisé', () => {
+  expect(defaultLighting().preset).toBe('ringlight');
+  expect(LIGHTING_PRESETS.map(p => p.id)).toEqual(['ringlight', 'neutral', 'softbox', 'daylight', 'clamshell', 'vanity',
+    'overcast', 'office', 'raking', 'butterfly', 'sun', 'rembrandt', 'golden', 'evening', 'stage', 'backlight']);
+  // Le réordonnancement ne change aucune définition.
+  expect(lightingPreset('ringlight').exposureEV).toBe(.6);
+  expect(lightingPreset('softbox').kelvin).toBe(5500);
+});
+
+it('garde les huit ambiances historiques sans gélatine, avec les formes de source des nouvelles', () => {
+  for (const id of ['softbox', 'raking', 'neutral', 'daylight', 'office', 'vanity', 'ringlight', 'evening'] as const) expect(lightingPreset(id).key.tint).toBeUndefined();
   const geometries = (id: string) => {
     const types: string[] = [];
     environmentScene(LIGHTING_PRESETS.find(p => p.id === id)!).traverse(object => { const mesh = object as { isMesh?: boolean; geometry?: { type: string } }; if (mesh.isMesh) types.push(mesh.geometry!.type); });

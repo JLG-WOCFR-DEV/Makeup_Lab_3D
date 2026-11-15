@@ -6,22 +6,22 @@
   "origin": "Création locale du projet, procédurale, sans mesh ni texture tiers.",
   "triangles": {
     "shelf-body": 8064,
-    "shelf-brass": 7248,
+    "shelf-brass": 11700,
     "shelf-brush-pot": 1488,
     "shelf-kit": 3124
   },
   "files": {
     "apps/web-studio/public/assets/shelf/atelier-shelf-v1.glb": {
-      "bytes": 1151168,
-      "sha256": "fc0d434710c1538fa34eb391cfd77704a77ddc72b2bec56a3a49682d163b9c59"
+      "bytes": 1268592,
+      "sha256": "9d1f043821fb20f8d8fd9c3882b5ad644dc3dad5da6fbdc2a41306fcd9526ba5"
     },
     "assets-source/shelf/atelier-shelf-v1/atelier-shelf-v1.blend": {
-      "bytes": 428425,
-      "sha256": "96dfb5cc2c12affbbb92ed2428f018794ecd612a2e99b7ba01f8e51da154ed65"
+      "bytes": 505598,
+      "sha256": "667a92276f1a75570b766ebd90fb2a622e976be0da179cf9fd8e2754f13356ee"
     },
     "assets-source/shelf/atelier-shelf-v1/atelier-shelf-v1-bake.jpg": {
-      "bytes": 567112,
-      "sha256": "a6c31319a54838ad724c58ab6ea84fb7e3085fa0bf3d50d518300eda9152354e"
+      "bytes": 567609,
+      "sha256": "6931b4adfa43353d2ed6b5bdb600bd7f39b77c25ceb5816e24aa3c1379d53c76"
     }
   }
 }

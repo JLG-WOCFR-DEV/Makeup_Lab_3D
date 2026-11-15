@@ -22,7 +22,8 @@ export interface LightingDefinition {
   environmentIntensity: number;
 }
 
-export const LIGHTING_PRESETS: readonly LightingDefinition[] = [
+// Ordre de définition historique ; l'affichage suit LIGHTING_ORDER.
+const DEFINITIONS: readonly LightingDefinition[] = [
   { id: 'softbox', label: 'Studio doux', hint: 'Grande boîte à lumière, réflecteur opposé', kelvin: 5500, exposureEV: 0,
     room: { walls: .22, floor: .12 }, environmentIntensity: 1,
     panels: [{ direction: [-.55, .45, .7], width: 9, height: 11, intensity: 7 }, { direction: [.7, .05, .7], width: 7, height: 9, intensity: 1.8 },
@@ -95,6 +96,17 @@ export const LIGHTING_PRESETS: readonly LightingDefinition[] = [
       { direction: [0, .12, 1], width: 12, height: 8, intensity: 1.2 }],
     key: { direction: [-.62, .42, -.66], intensity: 3.2 } },
 ];
+/**
+ * Du plus pratique pour se maquiller au plus stylisé : lumière frontale et teintes fidèles,
+ * puis conditions réelles pour vérifier le résultat, puis ambiances de portrait et de soirée.
+ */
+export const LIGHTING_ORDER: readonly LightingPreset[] = [
+  'ringlight', 'neutral', 'softbox', 'daylight', 'clamshell', 'vanity',
+  'overcast', 'office', 'raking', 'butterfly', 'sun',
+  'rembrandt', 'golden', 'evening', 'stage', 'backlight',
+];
+export const LIGHTING_PRESETS: readonly LightingDefinition[] = LIGHTING_ORDER.map(id => DEFINITIONS.find(preset => preset.id === id)!);
+export const DEFAULT_LIGHTING: LightingPreset = 'ringlight';
 
 export const TONE_MAPPINGS: readonly { id: ToneMappingId; label: string }[] = [
   { id: 'neutral', label: 'Fidèle · PBR Neutral' }, { id: 'agx', label: 'Photo · AgX' }, { id: 'aces', label: 'Cinéma · ACES' },
@@ -103,7 +115,7 @@ export const KELVIN_RANGE = { min: 2000, max: 10000 } as const;
 /** Fraction of the illuminant tint compensated, as an eye or camera partially adapts. */
 export const WHITE_ADAPTATION = .75;
 
-export function lightingPreset(id: LightingPreset) { return LIGHTING_PRESETS.find(preset => preset.id === id) ?? LIGHTING_PRESETS[0]!; }
+export function lightingPreset(id: LightingPreset): LightingDefinition { return LIGHTING_PRESETS.find(preset => preset.id === id) ?? lightingPreset(DEFAULT_LIGHTING); }
 export function isLightingPreset(value: unknown): value is LightingPreset { return LIGHTING_PRESETS.some(preset => preset.id === value); }
 export function isToneMapping(value: unknown): value is ToneMappingId { return TONE_MAPPINGS.some(mode => mode.id === value); }
 
@@ -148,7 +160,7 @@ export function lightingSettings(options: LightingOptions): LightingSettings {
   return { preset: options.lighting, kelvin: options.kelvin ?? lightingPreset(options.lighting).kelvin, exposureEV: options.exposureEV ?? 0,
     toneMapping: options.toneMapping ?? 'neutral', ambientOcclusion: options.ambientOcclusion ?? true };
 }
-export function defaultLighting(preset: LightingPreset = 'softbox'): LightingSettings {
+export function defaultLighting(preset: LightingPreset = DEFAULT_LIGHTING): LightingSettings {
   return { preset, kelvin: lightingPreset(preset).kelvin, exposureEV: 0, toneMapping: 'neutral', ambientOcclusion: true };
 }
 

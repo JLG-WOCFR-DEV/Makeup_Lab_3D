@@ -4,7 +4,7 @@ import { homedir } from 'node:os';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE ?? '/Volumes/Dev/Caches/npm/_npx/31e32ef8478fbf80/node_modules/playwright');
-const out = resolve(process.env.SHELF_OUTPUT ?? 'output/shelf-ui'), url = process.env.SHELF_URL ?? 'http://127.0.0.1:5194/';
+const out = resolve(process.env.SHELF_OUTPUT ?? 'output/shelf-ui'), url = process.env.SHELF_URL ?? 'http://127.0.0.1:5194/?step=makeup';
 await mkdir(out, { recursive: true });
 const browser = await chromium.launch({ headless: true,
   executablePath: process.env.CHROME_EXECUTABLE ?? `${homedir()}/Library/Caches/ms-playwright/chromium-1248/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing`,

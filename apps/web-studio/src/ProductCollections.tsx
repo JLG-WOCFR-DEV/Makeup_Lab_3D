@@ -12,17 +12,20 @@ interface Props {
   eyelashes?: EyelashSettings;
   onProduct: (id: string) => void; onAdd: (id: string) => Promise<void>; onCompose: (id?: string) => void;
   onLashes: (id: EyelashStyleId) => void;
+  /** Collections proposées à cette étape du parcours ; toutes sans la liste. */
+  only?: readonly string[] | null;
 }
 const PAGE_SIZE = 6;
 export function ProductCollections(props: Props) {
   const [group, setGroup] = useState('blush'), [open, setOpen] = useState(true);
-  const collection = PRODUCT_COLLECTIONS.find(item => item.id === group)!;
+  const shown = props.only ? props.only.map(id => PRODUCT_COLLECTIONS.find(item => item.id === id)!).filter(Boolean) : PRODUCT_COLLECTIONS;
+  const collection = shown.find(item => item.id === group) ?? shown[0]!;
   return <section className="product-collections" aria-label="Collections de maquillage en 3D">
     <button className="collection-heading" aria-expanded={open} aria-controls="collection-content" onClick={() => setOpen(value => !value)}><PackageOpen size={18} /><h2>Les collections</h2><span>{open ? '−' : '+'}</span></button>
     {open && <div id="collection-content">
       <label className="collection-label" htmlFor="product-collection">Parcourir en 3D</label>
-      <select id="product-collection" value={group} onChange={event => setGroup(event.target.value)}>{PRODUCT_COLLECTIONS.map(collection => <option key={collection.id} value={collection.id}>{collection.label} · {collection.items.length}</option>)}</select>
-      <CollectionBrowser key={group} collection={collection} {...props} />
+      <select id="product-collection" value={collection.id} onChange={event => setGroup(event.target.value)}>{shown.map(collection => <option key={collection.id} value={collection.id}>{collection.label} · {collection.items.length}</option>)}</select>
+      <CollectionBrowser key={collection.id} collection={collection} {...props} />
     </div>}
   </section>;
 }

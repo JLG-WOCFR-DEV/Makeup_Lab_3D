@@ -19,3 +19,6 @@ pipeline/metahuman/MakeupAvatarLab/Saved/
 
 # Captures et sorties de preuves régénérables.
 output/
+
+# Caches Python des générateurs Blender.
+__pycache__/

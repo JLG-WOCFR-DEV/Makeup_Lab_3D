@@ -8,7 +8,7 @@ produits sont ensuite tous redessinés, à la demande de l'utilisateur.
 
 - **Forme.** Façade d'un seul tenant à fronton en arc, onze niches aux angles
   hauts arrondis, filet de laiton autour de chaque niche et sous le fronton,
-  monogramme « m. », pieds fuselés à sabots de laiton. Le fond des niches est rose
+  nom « Beauty by Lilith » sur deux lignes (« Bénédicte Gissinger » jusqu’au 11 novembre, remplacé à la demande de l’utilisateur), pieds fuselés à sabots de laiton. Le fond des niches est rose
   poudré, avec une réglette cachée sous chaque plafond.
 - **Pot et trousse.** Pot à pinceaux cannelé en céramique, trousse laquée ouverte
   avec miroir. Les pinceaux et les produits de l'étude s'y posent dans le studio.
@@ -22,12 +22,16 @@ produits sont ensuite tous redessinés, à la demande de l'utilisateur.
 | Partie | Triangles |
 | --- | ---: |
 | Corps | 8 064 |
-| Laiton | 7 248 |
+| Laiton | 11 700 |
 | Pot | 1 488 |
 | Trousse | 3 124 |
-| **Total** | **19 924** |
+| **Total** | **24 376** |
 
-GLB : 1.10 Mio. Rendu à la demande, comme la maquette.
+GLB : 1,21 Mio. Rendu à la demande, comme la maquette.
+
+Le monogramme « m. » d'origine a été remplacé par le nom le jour même, à la
+demande de l'utilisateur, avec la police par défaut de Blender : 11 376 triangles
+de laiton en plus. Le « m. » de l'en-tête du studio ne change pas.
 
 ## Les emballages
 
@@ -80,3 +84,6 @@ Le test `shelf-categories` vérifie la grille, le GLB et son empreinte.
   l'environnement du meuble.
 - Icônes provisoires du rail, doublon des Collections dans l'inspecteur et absence
   de transition de caméra restent ceux du rapport de maquette.
+
+Le 11 novembre, le nom devient « Beauty by Lilith » : 6 924 triangles de laiton en moins que le nom précédent,
+même police, même taille et même centrage. Le corps a été recuit par le même script.

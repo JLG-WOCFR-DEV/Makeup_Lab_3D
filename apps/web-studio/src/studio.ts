@@ -75,6 +75,13 @@ export class Studio {
   private debugTex!: THREE.DataTexture;
   private hovering = false;
   private temporaryOrbit = false;
+  /** Glisser d'OrbitControls en cours (rotation ou zoom) : aucun raycast de survol, la caméra bouge sous le pointeur. */
+  private orbiting = false;
+  /** Survol différé à la frame suivante : au plus un raycast de survol par image pour les vrais événements du pointeur. */
+  private pendingHover: { x: number; y: number; buttons: number } | null = null;
+  private lastPointer: { x: number; y: number } | null = null;
+  private frameIndex = 0;
+  private hoverFrame = -1;
   private touchPointers = new Set<number>();
   private atlasCanvas: HTMLCanvasElement;
   private atlasImage = new ImageData(ATLAS.width, ATLAS.height);
@@ -91,6 +98,16 @@ export class Studio {
   private heldSamples: { e: PointerEvent; hit: THREE.Intersection | null; at: number }[] = [];
   private hoverRegion: ReturnType<typeof regionAt> = null;
   private redoStack: (BrushStroke | ToolCleanEvent)[] = [];
+  /** Appui du pointeur de chaque geste de cette session : un glisser découpé par calque s'annule en une action. Hors look et hors projet. */
+  private pressOf = new Map<string, number>();
+  private press = 0;
+  /** Dernier appui rechargé par le pinceau illimité. */
+  private refilledPress = -1;
+  /** Pinceau illimité : part de la charge sous laquelle le pinceau se recharge en cours de glisser. Réglage du studio, hors solveur. */
+  private static readonly REDIP = .7;
+  /** L'utilisateur peint pendant la vue « avant » : l'interface revient au maquillage. */
+  onPaintHidden: (() => void) | null = null;
+  private historyAction: 'undo' | 'redo' | null = null;
   private replayCache = new ReplayCheckpointCache();
   private regions!: RegionMasks;
   private replayScheduler: ReplayScheduler = 'adaptive';
@@ -105,6 +122,7 @@ export class Studio {
   private dirty = true;
   private disposed = false;
   private observer: ResizeObserver;
+  private sizeStale = false;
   private frameStats = new FrameStats();
   private cursor = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ color: '#8b4056', depthTest: false, transparent: true, opacity: .9, depthWrite: false, side: THREE.DoubleSide, map: cursorTexture() }));
   private liveBrush = new LiveBrush();
@@ -137,7 +155,8 @@ export class Studio {
     if (this.cursorBrush !== options.brush) {
       this.liveBrush.setBrush(options.brush); this.cursorBrush = options.brush; this.cursor.material.map?.dispose(); this.cursor.material.map = cursorTexture(options.brush); this.cursor.material.needsUpdate = true;
     } this.atlasCanvas = atlasCanvas;
-    this.observer = new ResizeObserver(() => this.resize());
+    // Appliqué juste avant le rendu : redimensionner le canevas après la frame l'efface jusqu'à la suivante, donc il clignote pendant un glissement.
+    this.observer = new ResizeObserver(() => { this.sizeStale = true; });
     const onMotionPreference = () => { this.updateMotionPreferences(); this.emit(); };
     const onVisibility = () => { this.hairClock.suspend(); this.jewelryClock.suspend(); this.faceClock.suspend(); };
     this.reducedMotion.addEventListener('change', onMotionPreference);
@@ -393,31 +412,66 @@ export class Studio {
         if (this.touchPointers.size > 1) { this.finishStroke(); this.pointerId = null; this.cursor.visible = false; this.liveBrush.root.visible = false; return; }
       }
       if (this.options.tool === 'orbit' || this.temporaryOrbit || e.button !== 0 || !this.snapshot.ready || this.snapshot.error || this.ioBusy) return;
-      this.pointerId = e.pointerId; this.strokeStart = performance.now(); canvas.setPointerCapture(e.pointerId); this.paintPointer(e);
+      this.pendingHover = null;
+      this.pointerId = e.pointerId; this.press++; this.strokeStart = performance.now(); canvas.setPointerCapture(e.pointerId); this.paintPointer(e);
     });
     listen('pointermove', e => {
-      const hit = this.hit(e.clientX, e.clientY);
-      this.snapshot.uv = hit ? this.surface.paintUV(hit) : null;
-      const region = this.snapshot.uv ? regionAt(this.face, this.snapshot.uv, this.regions.version(this.look)) : null;
-      this.snapshot.region = region ? REGION_LABELS[region] : 'Hors des zones maquillables';
-      const painting = this.options.tool !== 'orbit' && !this.temporaryOrbit;
-      this.hovering = !!hit && painting;
-      this.faceZone = hit ? this.surface.brushZone(hit.point) : null;
-      if (painting) this.faceActivity = this.faceClock.seconds;
-      this.cursor.visible = !!hit && !!this.snapshot.uv && painting;
-      this.updateHover(region);
-      if (hit && hit.face) {
-        placeBrushCursor(this.cursor, hit, this.surface.id === 'canonical', this.options.radius, this.options.brushAngle ?? 0);
-        this.liveBrush.place(this.cursor, this.camera);
-        this.liveBrush.root.visible &&= !!this.snapshot.hover?.allowed && !this.ioBusy && !(e.buttons & 2) && this.touchPointers.size < 2 && this.options.view === 'material' && !this.options.before;
-      } else this.liveBrush.root.visible = false;
-      if (!this.ioBusy && e.pointerId === this.pointerId) this.paintPointer(e, hit ?? null);
-      this.emit();
+      this.lastPointer = { x: e.clientX, y: e.clientY };
+      // Pendant un geste, chaque échantillon compte : un seul raycast sert au curseur et au dépôt.
+      if (e.pointerId === this.pointerId) {
+        this.pendingHover = null;
+        const hit = this.hover(e.clientX, e.clientY, e.buttons);
+        if (!this.ioBusy) this.paintPointer(e, hit ?? null);
+        this.emit(); return;
+      }
+      if (this.orbiting || this.touchPointers.size > 1) {
+        // La pose des yeux reste celle du produit pendant qu'on tourne autour du visage.
+        if (this.options.tool !== 'orbit' && !this.temporaryOrbit) this.faceActivity = this.faceClock.seconds;
+        return;
+      }
+      // Les événements synthétiques des harness restent traités immédiatement : ils lisent le survol juste après.
+      if (e.isTrusted && this.hoverFrame === this.frameIndex) { this.pendingHover = { x: e.clientX, y: e.clientY, buttons: e.buttons }; return; }
+      this.hoverFrame = this.frameIndex; this.pendingHover = null;
+      this.hover(e.clientX, e.clientY, e.buttons); this.emit();
     });
-    const end = (e: PointerEvent) => { this.touchPointers.delete(e.pointerId); if (e.pointerId === this.pointerId) { this.finishStroke(); this.pointerId = null; } };
+    const end = (e: PointerEvent) => { this.touchPointers.delete(e.pointerId); if (e.pointerId === this.pointerId) { this.finishStroke(); this.pointerId = null; if (this.options.brushUnlimited) this.emit(); } };
     listen('pointerup', end); listen('pointercancel', end); listen('lostpointercapture', end);
-    listen('pointerleave', () => { this.cursor.visible = false; this.liveBrush.root.visible = false; this.hovering = false; this.snapshot.hover = null; this.emit(); });
+    listen('pointerleave', () => { this.lastPointer = null; this.pendingHover = null; this.cursor.visible = false; this.liveBrush.root.visible = false; this.hovering = false; this.snapshot.hover = null; this.emit(); });
     listen('contextmenu', e => e.preventDefault());
+    const orbitStart = () => this.setOrbiting(true), orbitEnd = () => this.setOrbiting(false);
+    this.controls.addEventListener('start', orbitStart); this.controls.addEventListener('end', orbitEnd);
+    this.releaseListeners.push(() => { this.controls.removeEventListener('start', orbitStart); this.controls.removeEventListener('end', orbitEnd); });
+  }
+  /** OrbitControls signale le début et la fin de chaque glisser ou cran de molette. */
+  private setOrbiting(active: boolean) {
+    if (active === this.orbiting) return;
+    this.orbiting = active; this.pendingHover = null;
+    if (active) {
+      if (this.cursor.visible || this.liveBrush.root.visible || this.snapshot.hover) { this.cursor.visible = false; this.liveBrush.root.visible = false; this.hovering = false; this.snapshot.hover = null; this.emit(); }
+      return;
+    }
+    // La caméra a bougé sous un pointeur immobile : replacer le curseur à la frame suivante.
+    const rect = this.renderer.domElement.getBoundingClientRect(), at = this.lastPointer;
+    if (at && at.x >= rect.left && at.x <= rect.right && at.y >= rect.top && at.y <= rect.bottom) this.pendingHover = { x: at.x, y: at.y, buttons: 0 };
+  }
+  /** Raycast de survol : curseur, zone visée et pinceau 3D. Ne dépose rien. */
+  private hover(x: number, y: number, buttons: number) {
+    const hit = this.hit(x, y);
+    this.snapshot.uv = hit ? this.surface.paintUV(hit) : null;
+    const region = this.snapshot.uv ? regionAt(this.face, this.snapshot.uv, this.regions.version(this.look)) : null;
+    this.snapshot.region = region ? REGION_LABELS[region] : 'Hors des zones maquillables';
+    const painting = this.options.tool !== 'orbit' && !this.temporaryOrbit;
+    this.hovering = !!hit && painting;
+    this.faceZone = hit ? this.surface.brushZone(hit.point) : null;
+    if (painting) this.faceActivity = this.faceClock.seconds;
+    this.cursor.visible = !!hit && !!this.snapshot.uv && painting;
+    this.updateHover(region);
+    if (hit && hit.face) {
+      placeBrushCursor(this.cursor, hit, this.surface.id === 'canonical', this.options.radius, this.options.brushAngle ?? 0);
+      this.liveBrush.place(this.cursor, this.camera);
+      this.liveBrush.root.visible &&= !!this.snapshot.hover?.allowed && !this.ioBusy && !(buttons & 2) && this.touchPointers.size < 2 && this.options.view === 'material' && !this.options.before;
+    } else this.liveBrush.root.visible = false;
+    return hit;
   }
   private hit(x: number, y: number) {
     const rect = this.renderer.domElement.getBoundingClientRect();
@@ -438,7 +492,11 @@ export class Studio {
     if (!uv || !region || !product || !layer || !product.allowedRegions.includes(region) || !subzoneAt(uv, this.options.faceTarget, region)) { this.finishStroke(); return; }
     if (this.active?.layerId !== layer.id) {
       this.finishStroke();
-      const supply = this.brushReserve(product.id);
+      // Pinceau illimité : équivaut à « Recharger » au début de l'appui, puis dès que la réserve passe sous REDIP ; finite-brush-v1 reste inchangé.
+      // Un changement de zone ne recharge plus à lui seul : chaque zone repartait à pleine charge et marquait un raccord.
+      const load = this.options.brushLoad ?? .65;
+      const refill = this.options.tool === 'deposit' && !!this.options.brushUnlimited && (this.refilledPress !== this.press || this.brushReserve(product.id) < Studio.REDIP * load);
+      const supply = refill ? load : this.brushReserve(product.id);
       const grooming = (region.endsWith('Eyebrow') || region.endsWith('Eyelashes')) && this.options.tool === 'deposit' && this.options.brush === 'spoolie' && (product.browCosmetic?.kind === 'gel' || product.surfaceCosmetic?.kind === 'mascara');
       if (this.options.tool === 'deposit' && supply <= 0 && !grooming) { this.snapshot.region = 'Pinceau vide : rechargez-le pour déposer.'; this.emit(); return; }
       if (this.look.strokes.length >= 2000) { this.snapshot.region = 'Limite de 2 000 gestes atteinte. Exportez votre étude.'; return; }
@@ -446,6 +504,8 @@ export class Studio {
       const next = grooming ? interactiveGroomingLook(this.look) : this.options.brush ? contactLook(this.look) : this.options.tool === 'smudge' ? pickupLook(this.look) : filmLook(this.look);
       if (next.schemaVersion !== this.look.schemaVersion) { this.gpu?.configureSimulation(next); this.atlas.configureSimulation(next); }
       this.look = next;
+      if (refill && 'brushReserves' in this.look) this.look.brushReserves[product.id] = supply;
+      if (refill) this.refilledPress = this.press;
       this.active = { id: crypto.randomUUID(), layerId: layer.id, mode: this.options.tool as BrushMode, applicator: product.family === 'powder' ? 'soft-brush' : 'precision-tip',
         radiusUV: this.options.radius, load: this.options.tool === 'deposit' ? supply : .65, seed: product.parameters.seed, samples: [],
         material: { model: 'surface-film-v1' },
@@ -454,7 +514,8 @@ export class Studio {
         ...(this.options.tool === 'smudge' ? { pickup: { model: 'brush-pickup-v1' as const } } : {}),
         ...(this.options.tool === 'deposit' ? { transfer: { model: 'finite-brush-v1' as const, flow: this.options.flow ?? 1 } } : {}) };
       this.activeStampCount = 0;
-      this.look.strokes.push(this.active);
+      this.look.strokes.push(this.active); this.pressOf.set(this.active.id, this.press);
+      if (this.options.before) this.onPaintHidden?.();
     }
     const previous = this.active.samples.at(-1);
     if (previous && Math.hypot(previous.uv.u - uv.u, previous.uv.v - uv.v) < .0004) return;
@@ -471,6 +532,8 @@ export class Studio {
     }
     if (this.active.grooming) this.surface.setGroom(this.look, this.options.before);
     this.updateBrushAfter(this.active);
+    // Recharge en cours de glisser : le geste se clôt ici et le prochain échantillon en ouvre un autre, à pleine charge, dans le même appui.
+    if (this.options.brushUnlimited && this.active.transfer && !this.active.grooming && this.brushReserve(product.id) < Studio.REDIP * this.active.load) { this.active = null; this.activeStampCount = 0; }
     this.snapshot.lastPaintMs = performance.now() - started;
     this.dirty = true;
   }
@@ -583,6 +646,10 @@ export class Studio {
         if (ticks) { this.simulationRemainder -= ticks; this.advanceTicks(ticks); }
       }
       this.simulationFrame = time;
+      if (this.sizeStale) { this.sizeStale = false; this.resize(); }
+      this.frameIndex++;
+      const queued = this.pendingHover;
+      if (queued && !this.orbiting) { this.pendingHover = null; this.hoverFrame = this.frameIndex; this.hover(queued.x, queued.y, queued.buttons); this.emit(); }
       this.surface.animateHair(this.hairClock.step(time, !this.lightingPreviewActive && this.snapshot.hairMotionEnabled && !document.hidden && this.surface.hairTriangles > 0));
       this.surface.jewelry?.animate(this.jewelryClock.step(time, this.snapshot.jewelryMotionEnabled && !document.hidden && this.surface.jewelry.pendantCount > 0));
       this.stepFace(time);
@@ -624,7 +691,7 @@ export class Studio {
     if (changedHair) { this.finishStroke(); this.updateHair(); this.cursor.visible = false; this.liveBrush.root.visible = false; }
     this.updateControls();
     if (options.before || options.view !== 'material') this.liveBrush.root.visible = false;
-    if (options.tool === 'orbit') { this.cursor.visible = false; this.liveBrush.root.visible = false; this.hovering = false; this.snapshot.hover = null; }
+    if (options.tool === 'orbit') { this.pendingHover = null; this.cursor.visible = false; this.liveBrush.root.visible = false; this.hovering = false; this.snapshot.hover = null; }
     this.mesh.material.wireframe = options.view === 'wireframe';
     if (changedView) {
       if (options.view === 'regions' || options.view === 'uv') {
@@ -652,7 +719,7 @@ export class Studio {
   setTemporaryOrbit(active: boolean) {
     if (active === this.temporaryOrbit) return;
     this.temporaryOrbit = active;
-    if (active) { this.finishStroke(); this.pointerId = null; this.cursor.visible = false; this.liveBrush.root.visible = false; this.hovering = false; this.snapshot.hover = null; this.emit(); }
+    if (active) { this.finishStroke(); this.pointerId = null; this.pendingHover = null; this.cursor.visible = false; this.liveBrush.root.visible = false; this.hovering = false; this.snapshot.hover = null; this.emit(); }
     this.updateControls();
   }
   private updateHover(region: ReturnType<typeof regionAt>) {
@@ -661,7 +728,7 @@ export class Studio {
     if (!this.hovering || !product) { this.snapshot.hover = null; return; }
     const reachable = !!region && product.allowedRegions.includes(region) && !!this.snapshot.uv && subzoneAt(this.snapshot.uv, this.options.faceTarget, region);
     const refusal = reachable ? this.layerRefusalFor(product, region!) : null, allowed = reachable && !refusal;
-    const empty = allowed && this.options.tool === 'deposit' && this.brushReserve(product.id) <= 0;
+    const empty = allowed && this.options.tool === 'deposit' && !this.options.brushUnlimited && this.brushReserve(product.id) <= 0;
     const label = region ? allowed && faceTarget(this.options.faceTarget).bits ? faceTarget(this.options.faceTarget).label : REGION_LABELS[region] : 'Hors des zones maquillables';
     this.snapshot.hover = { label: this.layerJob ? 'Préparation de la zone…' : refusal ?? label, allowed };
     (this.cursor.material as THREE.MeshBasicMaterial).color.set(empty ? '#b7791f' : allowed ? '#8b4056' : '#8a8a86');
@@ -681,12 +748,53 @@ export class Studio {
     this.camera.position.set((angle === 'left' ? 24 : angle === 'right' ? -24 : 0) * avatarScale, angle === 'lips' ? lips?.y ?? -4 : portraitY, angle === 'lips' ? (lips?.z ?? 5) + 14 : (angle === 'front' ? 39 : 30) * avatarScale);
     this.controls.target.set(0, angle === 'lips' ? lips?.y ?? -4 : portraitY, angle === 'lips' ? lips?.z ?? 5 : 2); this.controls.update();
   }
+  /** Nombre de gestes en fin de journal issus du même appui que le dernier ; un nettoyage ancré au milieu arrête le groupe. */
+  private pressTail(strokes: BrushStroke[], cleans: ToolCleanEvent[] = []) {
+    const press = this.pressOf.get(strokes.at(-1)?.id ?? '');
+    let count = strokes.length ? 1 : 0;
+    if (press === undefined) return count;
+    while (count < strokes.length) {
+      const stroke = strokes[strokes.length - 1 - count]!;
+      if (this.pressOf.get(stroke.id) !== press || cleans.some(clean => clean.afterStrokeId === stroke.id)) break;
+      count++;
+    }
+    return count;
+  }
+  /** Gestes à rétablir ensemble, dans l'ordre du journal : le sommet de la pile est le plus ancien du groupe. */
+  private redoGroup() {
+    const top = this.redoStack.at(-1);
+    if (!top || !('samples' in top)) return [];
+    const press = this.pressOf.get(top.id), group = [top];
+    if (press === undefined) return group;
+    for (let i = this.redoStack.length - 2; i >= 0; i--) {
+      const action = this.redoStack[i]!;
+      if (!('samples' in action) || this.pressOf.get(action.id) !== press) break;
+      group.push(action);
+    }
+    return group;
+  }
+  /** Retire le dernier appui du look donné et rend sa charge au pinceau ; renvoie les gestes, du plus récent au plus ancien. */
+  private popPress(look: MakeupLook) {
+    const count = this.pressTail(look.strokes, hasPickup(look) ? look.toolCleanEvents : []), removed: BrushStroke[] = [];
+    for (let i = 0; i < count; i++) {
+      const stroke = look.strokes.pop()!; removed.push(stroke);
+      if ('transfer' in stroke && stroke.transfer && look.schemaVersion !== '0.1.0') {
+        const layer = look.layers.find(layer => layer.id === stroke.layerId)!; look.brushReserves[layer.productId] = stroke.load;
+      }
+    }
+    return removed;
+  }
+  private async withHistory(action: 'undo' | 'redo', work: () => Promise<void>) {
+    this.historyAction = action;
+    try { await this.withProjectIO(work); }
+    finally { this.historyAction = null; if (!this.disposed) this.emit(); }
+  }
   async undo() {
     if (!this.canMutate()) return;
     this.simulationPlaying = false;
     if (hasFlow(this.look)) {
       if (!this.hasHistory()) return;
-      return this.withProjectIO(async () => {
+      return this.withHistory('undo', async () => {
         const next = structuredClone(this.look);
         if (hasPickup(next)) {
           const clean = next.toolCleanEvents.at(-1);
@@ -694,18 +802,11 @@ export class Studio {
             next.toolCleanEvents.pop(); await this.replaceFlowJournal(next, 'undo'); this.redoStack.push(clean); this.emit(); return;
           }
         }
-        const stroke = next.strokes.pop()!;
-        if ('transfer' in stroke && stroke.transfer && next.schemaVersion !== '0.1.0') {
-          const layer = next.layers.find(layer => layer.id === stroke.layerId)!; next.brushReserves[layer.productId] = stroke.load;
-        }
-        await this.replaceFlowJournal(next, 'undo'); this.redoStack.push(stroke); this.emit();
+        const removed = this.popPress(next);
+        await this.replaceFlowJournal(next, 'undo'); this.redoStack.push(...removed); this.emit();
       });
     }
-    this.finishStroke(); const stroke = this.look.strokes.pop(); if (stroke) this.redoStack.push(stroke);
-    if (stroke && 'transfer' in stroke && stroke.transfer && this.look.schemaVersion !== '0.1.0') {
-      const layer = this.look.layers.find(layer => layer.id === stroke.layerId)!;
-      this.look.brushReserves[layer.productId] = stroke.load;
-    }
+    this.finishStroke(); this.redoStack.push(...this.popPress(this.look));
     this.replayPaint(); this.dirty = true;
   }
   async redo() {
@@ -713,17 +814,18 @@ export class Studio {
     this.simulationPlaying = false;
     if (hasFlow(this.look)) {
       const action = this.redoStack.at(-1); if (!action) return;
-      return this.withProjectIO(async () => {
-        const next = structuredClone(this.look);
-        if ('samples' in action) next.strokes.push(action);
-        else if (hasPickup(next)) next.toolCleanEvents.push(action);
+      return this.withHistory('redo', async () => {
+        const next = structuredClone(this.look), group = this.redoGroup();
+        if (group.length) next.strokes.push(...group);
+        else if (hasPickup(next) && !('samples' in action)) next.toolCleanEvents.push(action);
         else throw new Error('Action d’historique incompatible.');
-        await this.replaceFlowJournal(next, 'redo'); this.redoStack.pop(); if ('samples' in action) this.updateBrushAfter(action); this.emit();
+        await this.replaceFlowJournal(next, 'redo'); this.redoStack.length -= Math.max(1, group.length); for (const stroke of group) this.updateBrushAfter(stroke); this.emit();
       });
     }
-    this.finishStroke(); const action = this.redoStack.pop(), stroke = action && 'samples' in action ? action : undefined; if (stroke) this.look.strokes.push(stroke);
+    this.finishStroke(); const group = this.redoGroup();
+    if (group.length) { this.redoStack.length -= group.length; this.look.strokes.push(...group); } else this.redoStack.pop();
     this.replayPaint(); this.dirty = true;
-    if (stroke) this.updateBrushAfter(stroke);
+    for (const stroke of group) this.updateBrushAfter(stroke);
   }
   private replayPaint() {
     if (this.gpu) { this.gpu.replay(this.look); this.gpuRevision++; } else this.atlas.replay(this.look);
@@ -1125,13 +1227,13 @@ export class Studio {
     this.snapshot.faceMotionAvailable = !!this.surface?.faceRig;
     this.snapshot.eyeShadingAvailable = this.surface?.eyeShadingAvailable ?? false;
     this.snapshot.eyeShadingEnabled = this.snapshot.eyeShadingAvailable && (this.options.eyeShading ?? true);
-    this.snapshot.busy = this.ioBusy; this.snapshot.interactive = this.snapshot.ready && !this.snapshot.error && !this.ioBusy && !this.disposed;
+    this.snapshot.busy = this.ioBusy; this.snapshot.historyAction = this.ioBusy ? this.historyAction : null; this.snapshot.interactive = this.snapshot.ready && !this.snapshot.error && !this.ioBusy && !this.disposed;
     this.snapshot.canChangeKit = this.canChangeKit(); this.snapshot.canAddProducts = canAllocateLayers(this.look);
     this.snapshot.simulationTick = 'simulation' in this.look ? this.look.simulation.tick : 0;
     this.snapshot.simulationPlaying = 'simulation' in this.look && this.simulationPlaying;
     this.snapshot.surfaceFlowEnabled = flowEnabled(flowEvents(this.look), this.snapshot.simulationTick);
     const product = this.look.products.find(product => product.id === this.options.productId) ?? this.look.products[0]!;
-    this.snapshot.brushReserve = this.brushReserve(product.id); this.snapshot.brushCapacity = brushCapacity(product);
+    this.snapshot.brushReserve = this.options.brushUnlimited && this.options.tool === 'deposit' && !this.active ? this.options.brushLoad ?? .65 : this.brushReserve(product.id); this.snapshot.brushCapacity = brushCapacity(product);
     const productIndex = this.look.products.indexOf(product), tool = this.gpu ? this.inspectedTools.subarray(productIndex * 8, productIndex * 8 + 8) : this.atlas?.brushFields.get(product.id);
     this.snapshot.blenderReserve = tool?.length === 8 ? Math.min(1, Math.max(0, toolAmount(tool) / brushCapacity(product))) : 0;
     this.snapshot.blenderRemoved = tool?.length === 8 ? toolAmount(tool, 4) : 0;

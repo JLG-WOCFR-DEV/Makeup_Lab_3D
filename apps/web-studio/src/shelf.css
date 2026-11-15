@@ -14,6 +14,7 @@
 .shelf-rail .shelf-rail-open { color: var(--text-primary); margin-bottom: 6px; }
 
 .shelf-panel { flex: 1.15 1 0; min-width: 0; display: flex; flex-direction: column; padding: 0 20px 16px; overflow-y: auto; scrollbar-width: thin; background: var(--surface-panel); border-right: 1px solid var(--border); }
+.has-shelf-width .shelf-panel { flex: 0 0 min(var(--shelf-width), calc(100% - 360px)); }
 .shelf-panel:focus { outline: none; }
 .shelf-heading { position: sticky; top: 0; z-index: 1; flex-shrink: 0; min-height: 64px; display: flex; align-items: center; gap: 6px; background: var(--surface-panel); }
 .shelf-heading h2 { font-size: 15px; }
@@ -54,3 +55,35 @@
 }
 
 @media (max-width: 1000px) { .shelf-panel { flex-grow: 1; } .studio-layout.is-shelf-open .view-angles button { padding: 0 5px; } }
+
+/* Parcours par étapes : le rail remplace celui de l'étagère. */
+.step-rail { flex: 0 0 76px; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; padding: 12px 0; overflow-y: auto; scrollbar-width: none; background: var(--surface-panel); border-right: 1px solid var(--border); }
+.step-list, .step-aside { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.step-list hr { width: 40px; margin: 6px 0; border: 0; border-top: 1px solid var(--border); }
+.step-aside { padding-top: 10px; border-top: 1px solid var(--border); margin: 0 10px; }
+.step-button { flex-shrink: 0; width: 64px; min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 6px 2px; border: 1px solid transparent; border-radius: 8px; color: var(--text-secondary); background: transparent; }
+.step-button[aria-current=step] { color: var(--accent); background: var(--accent-soft); border-color: var(--accent-border); }
+.step-icon { position: relative; display: grid; place-items: center; }
+.step-icon i { position: absolute; top: -6px; right: -12px; font-style: normal; font-size: 9px; line-height: 1; font-variant-numeric: tabular-nums; color: var(--text-secondary); }
+.step-button[aria-current=step] .step-icon i { color: var(--accent); }
+.step-label { font-size: 10.5px; line-height: 1.15; text-align: center; }
+.step-header { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 6px 10px; margin-bottom: 18px; padding-bottom: 14px; border-bottom: 1px solid var(--border); }
+.step-header p { font-size: 11px; color: var(--text-secondary); }
+.step-header h2 { font-size: 17px; margin-top: 2px; }
+.step-header .step-hint { grid-column: 1 / -1; font-size: 12px; line-height: 1.5; }
+.step-nav { display: flex; gap: 4px; }
+.step-nav button { width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 1px solid var(--border); border-radius: 8px; color: var(--text-primary); background: transparent; }
+.step-nav button:disabled { color: var(--text-secondary); opacity: .45; }
+/* Étapes du personnage : pas de panneau de produits, le visage prend la place. */
+.app-shell:not(.is-focus) .studio-layout.is-setup-step:not(.is-shelf-open) { grid-template-columns: minmax(0, 1fr) var(--inspector-column); }
+.studio-layout.is-setup-step .products-panel { display: none; }
+@media (hover: hover) { .step-button:hover, .step-nav button:not(:disabled):hover { background: var(--surface-hover); color: var(--text-primary); } }
+@media (max-width: 800px) {
+  .studio-body { flex-direction: column; }
+  .step-rail { flex: 0 0 auto; flex-direction: row; padding: 6px 10px; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--border); }
+  .step-list, .step-aside { flex-direction: row; }
+  .step-list hr { width: 0; height: 40px; margin: 0 6px; border-top: 0; border-left: 1px solid var(--border); }
+  .step-aside { padding: 0 0 0 10px; margin: 0; border-top: 0; border-left: 1px solid var(--border); }
+  .app-shell:not(.is-focus) .studio-layout.is-setup-step:not(.is-shelf-open) { grid-template-columns: minmax(0, 1fr); }
+  .step-header { grid-column: 1 / -1; }
+}

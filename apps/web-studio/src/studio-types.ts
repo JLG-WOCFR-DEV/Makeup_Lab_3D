@@ -25,7 +25,7 @@ export type Tool = BrushMode | 'orbit';
 export type { ReplayScheduler } from './replay-scheduler';
 /** Last asynchronous replay of the journal: where it resumed and what it had to recompute. */
 export interface ReplayReport { reason: 'undo' | 'redo' | 'load'; fromBoundary: number; strokes: number; replayedStrokes: number; ticks: number; ms: number; captured: number }
-export interface StudioOptions { brush?: ContactBrush; brushAngle?: number; faceTarget?: string; tool: Tool; productId: string; radius: number; pressure: number; before: boolean; view: ViewMode; lighting: LightingPreset; kelvin?: number; exposureEV?: number; toneMapping?: ToneMappingId; ambientOcclusion?: boolean; brushLoad?: number; flow?: number; hairStyle?: HairStyleId; hairMotion?: boolean; skinDetails?: boolean;
+export interface StudioOptions { brush?: ContactBrush; brushAngle?: number; faceTarget?: string; tool: Tool; productId: string; radius: number; pressure: number; before: boolean; view: ViewMode; lighting: LightingPreset; kelvin?: number; exposureEV?: number; toneMapping?: ToneMappingId; ambientOcclusion?: boolean; brushLoad?: number; /** Recharge le pinceau au début de chaque geste de dépôt ; absent = réserve finie, comme les anciens harness. */ brushUnlimited?: boolean; flow?: number; hairStyle?: HairStyleId; hairMotion?: boolean; skinDetails?: boolean;
   /** Optical composition only; default pigment-km-v1. Fields, gestures and projects are unchanged. */
   pigmentModel?: PigmentModel;
   /** skin-shading-v1 on the MetaHuman skin: scattering, dual lobe, pores, fuzz. Display only. */
@@ -60,7 +60,9 @@ export interface StudioOptions { brush?: ContactBrush; brushAngle?: number; face
   metahumanFace?: MetaHumanFaceId }
 export interface StudioSnapshot {
   /** `ready && !busy && !error`: the look may change. After a GPU loss only the gesture export stays available. */
-  ready: boolean; busy: boolean; error: string | null; interactive: boolean; backend: string; compute: ComputeProbe; region: string; uv: CanonicalUV | null;
+  ready: boolean; busy: boolean; error: string | null; interactive: boolean;
+  /** Annulation ou rétablissement en cours : l'interface l'annonce au lieu du message de chargement. */
+  historyAction?: 'undo' | 'redo' | null; backend: string; compute: ComputeProbe; region: string; uv: CanonicalUV | null;
   strokes: number; canUndo: boolean; canRedo: boolean; fps: number; p95FrameMs: number; mass: number; triangles: number;
   adapter: string; dpr: number; resolution: string; textureBytes: number; lastPaintMs: number;
   lastComposeMs: number;

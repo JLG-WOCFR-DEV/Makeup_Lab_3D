@@ -1,0 +1,33 @@
+import { ChevronLeft, ChevronRight, Droplet, Eye, EyeClosed, Heart, Palette, PenLine, Rainbow, ScanFace, Scissors, SlidersHorizontal, Sparkles, Wand, type LucideIcon } from 'lucide-react';
+import { Fragment } from 'react';
+import { GUIDED_STEPS, neighbourStep, paintsAt, workflowStep, type WorkflowStepId } from './workflow-steps';
+
+const ICONS: Record<WorkflowStepId, LucideIcon> = { face: ScanFace, hair: Scissors, lashes: Eye, brows: Rainbow, complexion: Droplet, sculpt: Sparkles, 'brow-makeup': PenLine, eyes: EyeClosed, mascara: Wand, lips: Heart, makeup: Palette, render: SlidersHorizontal };
+
+/** Rail du parcours : chaque étape reste accessible à tout moment, changer d'étape n'efface rien. */
+export function StepRail({ step, onStep }: { step: WorkflowStepId; onStep: (id: WorkflowStepId) => void }) {
+  const button = (id: WorkflowStepId, index?: number) => {
+    const Icon = ICONS[id], { label } = workflowStep(id);
+    return <button key={id} className="step-button" aria-current={id === step ? 'step' : undefined} onClick={() => onStep(id)}>
+      <span className="step-icon"><Icon size={19} aria-hidden="true" />{index !== undefined && <i aria-hidden="true">{index + 1}</i>}</span><span className="step-label">{label}</span>
+    </button>;
+  };
+  return <nav className="step-rail" aria-label="Étapes du studio">
+    <div className="step-list">{GUIDED_STEPS.map((entry, index) => <Fragment key={entry.id}>{index > 0 && paintsAt(entry.id) && !paintsAt(GUIDED_STEPS[index - 1]!.id) && <hr aria-hidden="true" />}{button(entry.id, index)}</Fragment>)}</div>
+    <div className="step-aside">{button('render')}</div>
+  </nav>;
+}
+
+/** En-tête du panneau de droite : où l'on est dans le parcours, et les étapes voisines. */
+export function StepHeader({ step, onStep }: { step: WorkflowStepId; onStep: (id: WorkflowStepId) => void }) {
+  const { title, hint } = workflowStep(step), index = GUIDED_STEPS.findIndex(entry => entry.id === step);
+  const previous = neighbourStep(step, -1), next = neighbourStep(step, 1);
+  return <header className="step-header">
+    <div><p>{index < 0 ? 'Hors parcours' : `Étape ${index + 1} sur ${GUIDED_STEPS.length}`}</p><h2>{title}</h2></div>
+    {index >= 0 && <div className="step-nav">
+      <button aria-label={previous ? `Étape précédente : ${workflowStep(previous).label}` : 'Étape précédente'} title={previous ? workflowStep(previous).label : undefined} disabled={!previous} onClick={() => previous && onStep(previous)}><ChevronLeft size={17} /></button>
+      <button aria-label={next ? `Étape suivante : ${workflowStep(next).label}` : 'Étape suivante'} title={next ? workflowStep(next).label : undefined} disabled={!next} onClick={() => next && onStep(next)}><ChevronRight size={17} /></button>
+    </div>}
+    <p className="step-hint">{hint}</p>
+  </header>;
+}

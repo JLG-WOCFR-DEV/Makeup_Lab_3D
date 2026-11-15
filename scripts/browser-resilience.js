@@ -2,7 +2,7 @@ async (page) => {
   const assert = (value, message) => { if (!value) throw new Error(message); };
   const report = { checks: [] };
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('http://127.0.0.1:5194/?backend=webgl');
+  await page.goto('http://127.0.0.1:5194/?backend=webgl&step=makeup');
   await page.waitForFunction(() => window.__makeupLab?.diagnostics().ready);
   report.fallback = await page.evaluate(() => { const { frameTimesMs, ...info } = window.__makeupLab.diagnostics(); return info; });
   assert(report.fallback.backend === 'WebGL2', 'Le backend forcé doit être WebGL2.');
@@ -14,7 +14,7 @@ async (page) => {
   await page.screenshot({ path: 'output/playwright/08-webgl-fallback.png' });
   report.checks.push('WebGL2 réel : rendu et dépôt CPU utilisables, compute annoncé indisponible');
 
-  await page.goto('http://127.0.0.1:5194/');
+  await page.goto('http://127.0.0.1:5194/?step=makeup');
   await page.waitForFunction(() => window.__makeupLab?.diagnostics().ready);
   report.deviceLoss = await page.evaluate(async () => {
     // Destroy only this test page's real GPU device; this exercises the renderer callback.

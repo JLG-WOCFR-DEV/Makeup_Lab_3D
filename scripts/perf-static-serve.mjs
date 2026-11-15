@@ -1,0 +1,19 @@
+// Serveur statique de preuve, lié à 127.0.0.1 : bundle figé, puis dossier public du studio.
+// Usage (via Portly) : node scripts/perf-static-serve.mjs <port> <dossier-bundle> apps/web-studio/public
+import { createServer } from 'node:http';
+import { createReadStream, statSync } from 'node:fs';
+import { extname, join, normalize } from 'node:path';
+
+const [port, ...roots] = process.argv.slice(2);
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.glb': 'model/gltf-binary', '.bin': 'application/octet-stream', '.wasm': 'application/wasm', '.ktx2': 'image/ktx2' };
+createServer((req, res) => {
+  const path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^(\.\.[/\\])+/, '');
+  for (const root of roots) {
+    const file = join(root, path === '/' ? 'index.html' : path);
+    try {
+      const st = statSync(file);
+      if (st.isFile()) { res.writeHead(200, { 'content-type': types[extname(file)] ?? 'application/octet-stream', 'content-length': st.size }); createReadStream(file).pipe(res); return; }
+    } catch { /* racine suivante */ }
+  }
+  res.writeHead(404); res.end();
+}).listen(Number(port), '127.0.0.1', () => console.log(`prêt sur ${port}`));

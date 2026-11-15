@@ -4,7 +4,7 @@ const { chromium } = createRequire(import.meta.url)('/Volumes/Dev/Caches/npm/_np
 const browser = await chromium.launch({ headless: true, executablePath: `${homedir()}/Library/Caches/ms-playwright/chromium-1248/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing`, args: ['--enable-unsafe-webgpu', '--use-angle=metal', '--ignore-gpu-blocklist', '--enable-features=WebGPU'] });
 const page = await browser.newPage({ viewport: { width: 1440, height: 950 } });
 const errors = []; page.on('pageerror', e => errors.push(String(e).slice(0, 300))); page.on('console', m => { if (m.type() === 'error') errors.push(m.text().slice(0, 300)); });
-await page.goto('http://localhost:5194/');
+await page.goto('http://localhost:5194/?step=makeup');
 await page.waitForFunction(() => window.__makeupLab?.diagnostics().ready, null, { timeout: 90000 });
 await page.waitForTimeout(2500);
 const state = () => page.evaluate(() => { const s = window.__makeupLab, d = s.diagnostics(); return { avail: d.faceMotionAvailable, enabled: d.faceMotionEnabled, closed: s.faceDirector?.weights[1], press: s.faceDirector?.weights[8], breath: s.faceDirector?.weights[13], product: s.options.productId, error: d.error }; });

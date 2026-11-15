@@ -26,7 +26,7 @@ import { rememberJewelryMotion } from './jewelry-motion';
 import { FACE_MOTION_INTENSITY, faceMotionSettings, rememberFaceMotion, type FaceMotionSettings } from './face-motion';
 import { JEWELRY_PATH, JEWELRY_PATHS, editJewelryDial, jewelryDialConfig, jewelryDialValues } from './jewelry-dials';
 
-interface Props { ready: boolean; options: StudioOptions; snapshot: StudioSnapshot; patchOptions: (patch: Partial<StudioOptions>) => void; captureLightingPreviews: CaptureLightingPreviews; playLips?: () => void }
+interface Props { ready: boolean; options: StudioOptions; snapshot: StudioSnapshot; patchOptions: (patch: Partial<StudioOptions>) => void; captureLightingPreviews: CaptureLightingPreviews; playLips?: () => void; groups?: readonly string[] }
 type Value = string | number | boolean;
 
 // DialKit labels come from the keys: no dot (path separator); a capital gets a space before it.
@@ -93,7 +93,9 @@ const normalize = (path: string, value: Value) => path === PATH.kelvin ? Math.ro
  * Rendering settings in a DialKit panel. Like the former controls, they never touch the look,
  * its fields or the project; preferences are still remembered under their own keys.
  */
-export function RenderDials({ ready, options, snapshot, patchOptions, captureLightingPreviews, playLips }: Props) {
+export function RenderDials({ ready, options, snapshot, patchOptions, captureLightingPreviews, playLips, groups }: Props) {
+  // Groupes affichés à cette étape du parcours ; sans la liste, tous (bancs et usages historiques).
+  const shows = (group: string) => !groups || groups.includes(group);
   const [guideOpen, setGuideOpen] = useState(false);
   const settings = lightingSettings(options), preset = lightingPreset(settings.preset);
   const metahuman = snapshot.avatar === 'metahuman', hairStyle = options.hairStyle ?? 'bob';
@@ -109,7 +111,7 @@ export function RenderDials({ ready, options, snapshot, patchOptions, captureLig
   const adjusted = settings.kelvin !== preset.kelvin || settings.exposureEV !== 0;
 
   // What the studio currently renders, by control path; also the defaults of new controls.
-  const current: Record<string, Value> = {
+  const everything: Record<string, Value> = {
     ...(metahuman && hairStyle !== 'none' && { [PATH.hairMotion]: snapshot.hairMotionEnabled,
       [PATH.hairShading]: hairShading, ...(isFibreModel(hairShading) && { [PATH.hairTint]: hairTint }),
       ...(blenderColor && { [PATH.hairDye]: hairColor.dye, ...Object.fromEntries([...HAIR_COLOR_FIELDS].map(([path, key]) => [path, Math.round(hairColor[key] * 100)])) }),
@@ -132,6 +134,8 @@ export function RenderDials({ ready, options, snapshot, patchOptions, captureLig
     ...(snapshot.faceMotionAvailable && { [PATH.faceMotion]: snapshot.faceMotionEnabled, [PATH.faceIntensity]: Math.round(face.intensity * 100), [PATH.faceEyes]: face.eyeSteps, [PATH.faceLips]: face.lipFinish }),
     [PATH.pigmentModel]: pigmentModel,
   };
+  // Un groupe masqué n'a ni contrôle ni synchronisation : le studio garde sa valeur.
+  const current: Record<string, Value> = Object.fromEntries(Object.entries(everything).filter(([path]) => shows(path.slice(0, path.indexOf('.')))));
   const has = (path: string) => path in current;
   const config: DialConfig = {
     ...(has(PATH.hairMotion) && { Cheveux: {
@@ -154,7 +158,7 @@ export function RenderDials({ ready, options, snapshot, patchOptions, captureLig
         [leaf(PATH.hairReset)]: { type: 'action', label: 'Valeurs des cheveux' },
       }),
     } }),
-    Éclairage: {
+    ...(shows('Éclairage') && { Éclairage: {
       [leaf(PATH.preset)]: { type: 'select', options: LIGHTING_PRESETS.map(({ id, label }) => ({ value: id, label })), default: settings.preset },
       [leaf(PATH.guide)]: { type: 'action', label: `Voir les ${LIGHTING_PRESETS.length} éclairages` },
       [leaf(PATH.kelvin)]: [settings.kelvin, KELVIN_RANGE.min, KELVIN_RANGE.max, 100],
@@ -162,12 +166,12 @@ export function RenderDials({ ready, options, snapshot, patchOptions, captureLig
       ...(adjusted && { [leaf(PATH.reset)]: { type: 'action', label: 'Valeurs de l’éclairage' } }),
       [leaf(PATH.toneMapping)]: { type: 'select', options: TONE_MAPPINGS.map(({ id, label }) => ({ value: id, label })), default: settings.toneMapping },
       [leaf(PATH.ambientOcclusion)]: settings.ambientOcclusion,
-    },
+    } }),
     ...((has(PATH.skinDetails) || has(PATH.skinShading)) && { Peau: {
       ...(has(PATH.skinDetails) && { [leaf(PATH.skinDetails)]: snapshot.skinDetailsEnabled }),
       ...(has(PATH.skinShading) && { [leaf(PATH.skinShading)]: snapshot.skinShadingEnabled }),
     } }),
-    ...(metahuman && { 'Taches de rousseur': {
+    ...(metahuman && shows('Taches de rousseur') && { 'Taches de rousseur': {
       [leaf(PATH.freckles)]: freckles.enabled,
       ...(freckles.enabled && {
         [leaf(PATH.freckleDensity)]: [Math.round(freckles.density * 100), 0, 100, 1],
@@ -183,7 +187,7 @@ export function RenderDials({ ready, options, snapshot, patchOptions, captureLig
       [leaf(PATH.eyeColor)]: { type: 'select', options: EYE_COLORS.map(({ id, label }) => ({ value: id, label })), default: eyeColor },
       [leaf(PATH.eyeShading)]: snapshot.eyeShadingEnabled,
     } }),
-    ...(metahuman && { Cils: {
+    ...(metahuman && shows('Cils') && { Cils: {
       ...Object.fromEntries(LASH_ROWS.map(({ row, label }) => [label, {
         Style: { type: 'select', options: EYELASH_STYLES.map(({ id, label }) => ({ value: id, label })), default: eyelashes[row].style },
         Couleur: { type: 'select', options: [...EYELASH_COLORS, { value: 'custom', label: 'Autre couleur' }], default: eyelashColorChoice(eyelashes[row].color) },
@@ -195,11 +199,11 @@ export function RenderDials({ ready, options, snapshot, patchOptions, captureLig
         Rétablir: { type: 'action', label: row === 'upper' ? 'Proportions du haut' : 'Proportions du bas' },
       }])),
     } }),
-    ...(metahuman && { Sourcils: {
+    ...(metahuman && shows('Sourcils') && { Sourcils: {
       [leaf(PATH.brows)]: { type: 'select', options: BROW_STYLES.map(({ id, label }) => ({ value: id, label })), default: browStyle },
       [leaf(PATH.browTint)]: { type: 'select', options: BROW_TINTS.map(({ id, label }) => ({ value: id, label })), default: browTint },
     } }),
-    ...(metahuman && { Bijoux: jewelryDialConfig(jewelry, snapshot.jewelryMotionEnabled) }),
+    ...(metahuman && shows('Bijoux') && { Bijoux: jewelryDialConfig(jewelry, snapshot.jewelryMotionEnabled) }),
     ...(has(PATH.faceMotion) && { 'Visage vivant': { _collapsed: true,
       [leaf(PATH.faceMotion)]: snapshot.faceMotionEnabled,
       [leaf(PATH.faceIntensity)]: [Math.round(face.intensity * 100), FACE_MOTION_INTENSITY.min * 100, FACE_MOTION_INTENSITY.max * 100, FACE_MOTION_INTENSITY.step * 100],
@@ -207,7 +211,7 @@ export function RenderDials({ ready, options, snapshot, patchOptions, captureLig
       [leaf(PATH.faceLips)]: face.lipFinish,
       [leaf(PATH.faceLipsPlay)]: { type: 'action', label: 'Faire la moue' },
     } }),
-    Pigments: { [leaf(PATH.pigmentModel)]: { type: 'select', options: PIGMENT_MODELS.slice().reverse().map(model => ({ value: model, label: PIGMENT_MODEL_LABELS[model].label })), default: pigmentModel } },
+    ...(shows('Pigments') && { Pigments: { [leaf(PATH.pigmentModel)]: { type: 'select', options: PIGMENT_MODELS.slice().reverse().map(model => ({ value: model, label: PIGMENT_MODEL_LABELS[model].label })), default: pigmentModel } } }),
   };
 
   const updateLighting = (patch: Partial<LightingSettings>) => {
@@ -338,24 +342,24 @@ export function RenderDials({ ready, options, snapshot, patchOptions, captureLig
   }, [dial.values, currentKey, ready]);
 
   return <>
-    {metahuman && <HairGallery ready={ready} style={hairStyle} shown={snapshot.hairShown} loading={snapshot.hairLoading} error={snapshot.hairError}
+    {metahuman && shows('Cheveux') && <HairGallery ready={ready} style={hairStyle} shown={snapshot.hairShown} loading={snapshot.hairLoading} error={snapshot.hairError}
       onChange={style => patchOptions({ hairStyle: style })} />}
     {/* Like the former native inputs, keys typed in a control never reach the studio shortcuts. */}
-    <div className="render-dials" aria-busy={!ready} onKeyDown={event => event.stopPropagation()}><DialRoot mode="inline" theme="light" productionEnabled /></div>
-    <LightingPreview preset={settings.preset} onOpen={() => setGuideOpen(true)} />
+    <div className="render-dials" hidden={!Object.keys(config).length} aria-busy={!ready} onKeyDown={event => event.stopPropagation()}><DialRoot mode="inline" theme="light" productionEnabled /></div>
+    {shows('Éclairage') && <LightingPreview preset={settings.preset} onOpen={() => setGuideOpen(true)} />}
     {guideOpen && <LightingGuide current={settings.preset} capturePreviews={captureLightingPreviews} onClose={() => setGuideOpen(false)}
       onChoose={id => updateLighting({ preset: id, kelvin: lightingPreset(id).kelvin, exposureEV: 0 })} />}
-    <p className="microcopy" id="lighting-hint">Éclairage : {preset.hint.charAt(0).toLocaleLowerCase('fr-FR') + preset.hint.slice(1)}.</p>
-    {metahuman && freckles.enabled && <p className="microcopy">Taches ajoutées à la peau, sous le maquillage. L’étendue les prolonge vers le front et le bas des joues. Le choix est mémorisé sur cet appareil.</p>}
-    {metahuman && <p className="microcopy">Les choix du haut et du bas sont indépendants. Intensité de la couleur : 0 % pour le natif, 100 % pour la teinte choisie. Les proportions à 100 % suivent le style ; courbure de 0 % (droits) à 200 %. Choix mémorisés sur cet appareil.</p>}
+    {shows('Éclairage') && <p className="microcopy" id="lighting-hint">Éclairage : {preset.hint.charAt(0).toLocaleLowerCase('fr-FR') + preset.hint.slice(1)}.</p>}
+    {metahuman && shows('Taches de rousseur') && freckles.enabled && <p className="microcopy">Taches ajoutées à la peau, sous le maquillage. L’étendue les prolonge vers le front et le bas des joues. Le choix est mémorisé sur cet appareil.</p>}
+    {metahuman && shows('Cils') && <p className="microcopy">Les choix du haut et du bas sont indépendants. Intensité de la couleur : 0 % pour le natif, 100 % pour la teinte choisie. Les proportions à 100 % suivent le style ; courbure de 0 % (droits) à 200 %. Choix mémorisés sur cet appareil.</p>}
     {has(PATH.faceMotion) && <p className="microcopy">Visage vivant : clignements, regard et respiration, suspendus quand le pinceau approche. Les yeux se ferment pour les fards, la base paupières et l’eyeliner. La moue est visuelle et ne déplace pas le maquillage.</p>}
-    {snapshot.browLoading && <p className="microcopy" role="status">Chargement des sourcils…</p>}
-    {snapshot.browError && <p className="microcopy" role="status">Sourcils indisponibles : {snapshot.browError}</p>}
-    {snapshot.jewelryError && <p className="microcopy" role="status">Bijoux : {snapshot.jewelryError}</p>}
-    {snapshot.jewelryCount > 0 && <p className="microcopy">Bijoux mémorisés sur cet appareil. Gauche et droite sont celles du personnage.</p>}
-    {Object.values(jewelry.slots).includes('grab3d-drop') && <p className="microcopy">Perle et pierre : <a href="https://grab3d.com/models/props/earrings/" target="_blank" rel="noreferrer">Grab3D</a>, CC0. Géométrie adaptée au visage.</p>}
-    {Object.values(jewelry.slots).some(style => style.startsWith('atelier-')) && <p className="microcopy">Bijoux d’atelier : créations Blender de Makeup Lab 3D, d’après des références photo. Le métal et la taille se règlent séparément pour chaque bijou.</p>}
-    <p className="microcopy" id="pigment-model-hint">Pigments : {PIGMENT_MODEL_LABELS[pigmentModel].hint}</p>
+    {shows('Sourcils') && snapshot.browLoading && <p className="microcopy" role="status">Chargement des sourcils…</p>}
+    {shows('Sourcils') && snapshot.browError && <p className="microcopy" role="status">Sourcils indisponibles : {snapshot.browError}</p>}
+    {shows('Bijoux') && snapshot.jewelryError && <p className="microcopy" role="status">Bijoux : {snapshot.jewelryError}</p>}
+    {shows('Bijoux') && snapshot.jewelryCount > 0 && <p className="microcopy">Bijoux mémorisés sur cet appareil. Gauche et droite sont celles du personnage.</p>}
+    {shows('Bijoux') && Object.values(jewelry.slots).includes('grab3d-drop') && <p className="microcopy">Perle et pierre : <a href="https://grab3d.com/models/props/earrings/" target="_blank" rel="noreferrer">Grab3D</a>, CC0. Géométrie adaptée au visage.</p>}
+    {shows('Bijoux') && Object.values(jewelry.slots).some(style => style.startsWith('atelier-')) && <p className="microcopy">Bijoux d’atelier : créations Blender de Makeup Lab 3D, d’après des références photo. Le métal et la taille se règlent séparément pour chaque bijou.</p>}
+    {shows('Pigments') && <p className="microcopy" id="pigment-model-hint">Pigments : {PIGMENT_MODEL_LABELS[pigmentModel].hint}</p>}
     {has(PATH.hairDensity) && <p className="microcopy">Cheveux : 100 % retrouve la densité de la coupe. Une douceur élevée élargit les reflets.</p>}
     {has(PATH.hairMelanin) && <p className="microcopy">Couleur des cheveux comme dans Blender : la mélanine fonce, la rousseur réchauffe, la coloration teint par-dessus et se voit peu sur des cheveux foncés, comme en réalité. Une teinte choisie remplace mélanine et rousseur.</p>}
     {has(PATH.hairFibres) && <p className="microcopy">Fibres en volume : leur nombre s’adapte au zoom pour préserver la fluidité. À 0 %, seules les cartes restent visibles.</p>}

@@ -8,9 +8,13 @@ import { RenderDials } from './RenderDials';
 import type { CaptureLightingPreviews } from './lighting-previews';
 import { FaceGallery } from './FaceGallery';
 import type { MetaHumanFaceId } from './metahuman-faces';
+import { StepHeader } from './StepRail';
+import { paintsAt, workflowStep, type WorkflowStepId } from './workflow-steps';
 
 interface Props {
   collections?: ReactNode;
+  /** Étape du parcours : le panneau ne montre que ce qui la concerne. Absente : tout, comme avant. */
+  step?: WorkflowStepId; onStep?: (id: WorkflowStepId) => void;
   ready: boolean; options: StudioOptions; layers: MakeupLayer[]; snapshot: StudioSnapshot;
   atlasCanvas: RefObject<HTMLCanvasElement | null>;
   patchOptions: (patch: Partial<StudioOptions>) => void;
@@ -23,18 +27,21 @@ interface Props {
   onPortraitAppearance: (id: string) => void;
   onPortraitChange: (id: string) => void;
 }
-export function StudioInspector({ collections, ready, options, layers, snapshot, atlasCanvas, patchOptions, captureLightingPreviews, playLips, onToggleLayer, onMetaHumanFaceChange, onFaceChange, onFaceCommit, onFaceUndo, onFaceRedo, onPortraitAppearance, onPortraitChange, reset }: Props) {
-  return <aside className="inspector-panel" aria-label="Rendu, atlas et calques">
-        {collections}
-        <div className="panel-heading"><SlidersHorizontal size={17} /><h2>Le rendu</h2></div>
+export function StudioInspector({ collections, step, onStep, ready, options, layers, snapshot, atlasCanvas, patchOptions, captureLightingPreviews, playLips, onToggleLayer, onMetaHumanFaceChange, onFaceChange, onFaceCommit, onFaceUndo, onFaceRedo, onPortraitAppearance, onPortraitChange, reset }: Props) {
+  const on = (...steps: WorkflowStepId[]) => !step || steps.includes(step), painting = !step || paintsAt(step);
+  return <aside className="inspector-panel" aria-label={step ? workflowStep(step).title : 'Rendu, atlas et calques'}>
+        {step && onStep && <StepHeader step={step} onStep={onStep} />}
+        {painting && collections}
+        {!step && <div className="panel-heading"><SlidersHorizontal size={17} /><h2>Le rendu</h2></div>}
         <div className="render-settings">
-        <FaceGallery ready={ready} face={snapshot.metahumanFace} onChange={onMetaHumanFaceChange} />
-        <label className="select-label" htmlFor="view-mode">Afficher</label><div className="select-wrap"><select id="view-mode" value={options.view} onChange={e => patchOptions({ view: e.target.value as StudioOptions['view'] })}><option value="material">Matières</option><option value="regions">Régions anatomiques</option><option value="uv">Coordonnées UV</option><option value="wireframe">Maillage</option></select><ChevronDown size={14} /></div>
-        <RenderDials ready={ready} options={options} snapshot={snapshot} patchOptions={patchOptions} captureLightingPreviews={captureLightingPreviews} playLips={playLips} />
+        {on('face') && <FaceGallery ready={ready} face={snapshot.metahumanFace} onChange={onMetaHumanFaceChange} />}
+        {on('render') && <><label className="select-label" htmlFor="view-mode">Afficher</label><div className="select-wrap"><select id="view-mode" value={options.view} onChange={e => patchOptions({ view: e.target.value as StudioOptions['view'] })}><option value="material">Matières</option><option value="regions">Régions anatomiques</option><option value="uv">Coordonnées UV</option><option value="wireframe">Maillage</option></select><ChevronDown size={14} /></div></>}
+        <RenderDials groups={step ? workflowStep(step).dials : undefined} ready={ready} options={options} snapshot={snapshot} patchOptions={patchOptions} captureLightingPreviews={captureLightingPreviews} playLips={playLips} />
         </div>
-        <FaceEditor ready={ready} profile={snapshot.faceProfile} canUndo={snapshot.canUndoFace} canRedo={snapshot.canRedoFace} onChange={onFaceChange} onCommit={onFaceCommit} onUndo={onFaceUndo} onRedo={onFaceRedo} onPortraitAppearance={onPortraitAppearance} onPortraitChange={onPortraitChange} portraitContext={snapshot} />
-        <section className="atlas-section"><div className="section-heading"><h3>Atlas du maquillage</h3><span>1 024²</span></div><div className="atlas-window"><canvas width={ATLAS.width} height={ATLAS.height} ref={atlasCanvas} aria-label="Atlas UV des couches de maquillage, aperçu mis à jour après chaque geste" /><span className="atlas-label left">D</span><span className="atlas-label right">G</span></div><p className="microcopy">La carte suit la peau, quel que soit l’angle du visage.</p></section>
-        <section className="layers-section"><div className="section-heading"><h3><Layers size={14} />Calques</h3><span>{layers.length}</span></div><ul className="layer-list">{layers.map(layer => <li key={layer.id}><button disabled={!ready} aria-label={`${layer.visible ? 'Masquer' : 'Afficher'} ${layer.label}`} aria-pressed={layer.visible} onClick={() => onToggleLayer(layer.id)}>{layer.visible ? <Eye size={14} /> : <EyeOff size={14} />}<span>{layer.label.split(' / ')[0]}<small>{REGION_LABELS[layer.region]}</small></span></button></li>)}</ul></section>
-        <button className="reset-button" onClick={reset} disabled={!ready || !snapshot.canUndo && !snapshot.canRedo}><RotateCcw size={14} />Effacer tous les gestes</button>
+        {on('face') && <FaceEditor ready={ready} profile={snapshot.faceProfile} canUndo={snapshot.canUndoFace} canRedo={snapshot.canRedoFace} onChange={onFaceChange} onCommit={onFaceCommit} onUndo={onFaceUndo} onRedo={onFaceRedo} onPortraitAppearance={onPortraitAppearance} onPortraitChange={onPortraitChange} portraitContext={snapshot} />}
+        {/* Le canevas de l'atlas appartient au studio dès son montage : il reste dans le document, masqué hors de l'étape Rendu. */}
+        <section className="atlas-section" hidden={!on('render')}><div className="section-heading"><h3>Atlas du maquillage</h3><span>1 024²</span></div><div className="atlas-window"><canvas width={ATLAS.width} height={ATLAS.height} ref={atlasCanvas} aria-label="Atlas UV des couches de maquillage, aperçu mis à jour après chaque geste" /><span className="atlas-label left">D</span><span className="atlas-label right">G</span></div><p className="microcopy">La carte suit la peau, quel que soit l’angle du visage.</p></section>
+        {painting && <section className="layers-section"><div className="section-heading"><h3><Layers size={14} />Calques</h3><span>{layers.length}</span></div><ul className="layer-list">{layers.map(layer => <li key={layer.id}><button disabled={!ready} aria-label={`${layer.visible ? 'Masquer' : 'Afficher'} ${layer.label}`} aria-pressed={layer.visible} onClick={() => onToggleLayer(layer.id)}>{layer.visible ? <Eye size={14} /> : <EyeOff size={14} />}<span>{layer.label.split(' / ')[0]}<small>{REGION_LABELS[layer.region]}</small></span></button></li>)}</ul></section>}
+        {painting && <button className="reset-button" onClick={reset} disabled={!ready || !snapshot.canUndo && !snapshot.canRedo}><RotateCcw size={14} />Effacer tous les gestes</button>}
       </aside>;
 }
