@@ -340,3 +340,18 @@ kbd { font: 500 10px/1 inherit; min-width: 20px; padding: 4px 5px; text-align: c
   .panel-resizer { width: 44px; }
   .panel-resizer.is-shelf { margin: 0 -41px 0 -3px; }
 }
+
+/* Calques : panneau et produits repliés à l'ouverture. */
+details.layers-section > summary, .layer-group > summary { list-style: none; cursor: pointer; }
+details.layers-section > summary::-webkit-details-marker, .layer-group > summary::-webkit-details-marker { display: none; }
+details.layers-section > summary { min-height: 44px; }
+details.layers-section > summary h3 { display: flex; align-items: center; gap: 6px; }
+.fold-mark { flex-shrink: 0; transition: transform .12s; }
+details[open] > summary .fold-mark { transform: rotate(90deg); }
+.layer-group { border-top: 1px solid var(--border); }
+.layer-group > summary { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 12px; }
+.layer-group > summary > span { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.layer-group > summary small { font-size: 10.5px; color: var(--text-secondary); }
+.layer-group > summary > button { flex-shrink: 0; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 8px; color: var(--text-secondary); background: transparent; }
+.layer-group > .layer-list { padding-left: 21px; }
+@media (prefers-reduced-motion: reduce) { .fold-mark { transition: none; } }

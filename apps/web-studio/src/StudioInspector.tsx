@@ -1,10 +1,11 @@
-import { ChevronDown, Eye, EyeOff, Layers, RotateCcw, SlidersHorizontal } from 'lucide-react';
-import { ATLAS, REGION_LABELS, type MakeupLayer } from '../../../packages/domain/src';
+import { ChevronDown, RotateCcw, SlidersHorizontal } from 'lucide-react';
+import { ATLAS, type MakeupLayer } from '../../../packages/domain/src';
 import type { RefObject, ReactNode } from 'react';
 import type { StudioOptions, StudioSnapshot } from './studio';
 import { FaceEditor } from './FaceEditor';
 import type { FaceProfile } from '../../../packages/domain/src/face-profile';
 import { RenderDials } from './RenderDials';
+import { LayersPanel } from './LayersPanel';
 import type { CaptureLightingPreviews } from './lighting-previews';
 import { FaceGallery } from './FaceGallery';
 import type { MetaHumanFaceId } from './metahuman-faces';
@@ -41,7 +42,7 @@ export function StudioInspector({ collections, step, onStep, ready, options, lay
         {on('face') && <FaceEditor ready={ready} profile={snapshot.faceProfile} canUndo={snapshot.canUndoFace} canRedo={snapshot.canRedoFace} onChange={onFaceChange} onCommit={onFaceCommit} onUndo={onFaceUndo} onRedo={onFaceRedo} onPortraitAppearance={onPortraitAppearance} onPortraitChange={onPortraitChange} portraitContext={snapshot} />}
         {/* Le canevas de l'atlas appartient au studio dès son montage : il reste dans le document, masqué hors de l'étape Rendu. */}
         <section className="atlas-section" hidden={!on('render')}><div className="section-heading"><h3>Atlas du maquillage</h3><span>1 024²</span></div><div className="atlas-window"><canvas width={ATLAS.width} height={ATLAS.height} ref={atlasCanvas} aria-label="Atlas UV des couches de maquillage, aperçu mis à jour après chaque geste" /><span className="atlas-label left">D</span><span className="atlas-label right">G</span></div><p className="microcopy">La carte suit la peau, quel que soit l’angle du visage.</p></section>
-        {painting && <section className="layers-section"><div className="section-heading"><h3><Layers size={14} />Calques</h3><span>{layers.length}</span></div><ul className="layer-list">{layers.map(layer => <li key={layer.id}><button disabled={!ready} aria-label={`${layer.visible ? 'Masquer' : 'Afficher'} ${layer.label}`} aria-pressed={layer.visible} onClick={() => onToggleLayer(layer.id)}>{layer.visible ? <Eye size={14} /> : <EyeOff size={14} />}<span>{layer.label.split(' / ')[0]}<small>{REGION_LABELS[layer.region]}</small></span></button></li>)}</ul></section>}
+        {painting && <LayersPanel layers={layers} ready={ready} onToggle={onToggleLayer} />}
         {painting && <button className="reset-button" onClick={reset} disabled={!ready || !snapshot.canUndo && !snapshot.canRedo}><RotateCcw size={14} />Effacer tous les gestes</button>}
       </aside>;
 }

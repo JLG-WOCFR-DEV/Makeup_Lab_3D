@@ -8,6 +8,7 @@ import { atlasMasks, type RegionGridSource } from '../../../packages/paint-engin
 import type { LayerGrid } from '../../../packages/paint-engine/src/grid';
 import { strokeStamps, type Stamp } from '../../../packages/paint-engine/src/atlas';
 import { FiniteBrushPlan, type BrushTransferReport } from '../../../packages/paint-engine/src/brush-transfer';
+import { SEAM_NEIGHBOURS } from '../../../packages/paint-engine/src/grid';
 import { filmProfile, FILM_HZ, replayFilmTimeline } from '../../../packages/paint-engine/src/film';
 import type { BrushStroke, CosmeticProduct, MakeupLook, MakeupLayer, FlowEvent } from '../../../packages/domain/src';
 import { lookTick, validateCheckpoint, type PaintCheckpoint } from '../../../packages/paint-engine/src/checkpoint';
@@ -229,8 +230,21 @@ export class GPUPaintAtlas {
       }
       const localX = coordinates.x.mul(tile.resolution).sub(1e-3).floor().sub(tile.x), localY = float(1).sub(coordinates.y).mul(tile.resolution).sub(1e-3).floor().sub(tile.y);
       const inside = localX.greaterThanEqual(0).and(localX.lessThan(tile.width)).and(localY.greaterThanEqual(0)).and(localY.lessThan(tile.height)).and(valid);
-      const index = uint(clamp(localY, 0, tile.height - 1).mul(tile.width).add(clamp(localX, 0, tile.width - 1)).add(tile.offset));
-      return { index, member: select(inside, float(this.cells.element(index).equal(tile.regionCode)), float(0)) };
+      // Frontières entre régions de résolutions différentes : le fragment suit la région du masque de l'atlas et lit
+      // la plus proche cellule de cette région, dans l'ordre de SEAM_NEIGHBOURS comme la référence CPU.
+      const cx = clamp(localX, 0, tile.width - 1), cy = clamp(localY, 0, tile.height - 1);
+      const index = uint(cy.mul(tile.width).add(cx).add(tile.offset)).toVar();
+      const owner = regionCode.equal(tile.regionCode).and(valid);
+      const member = select(inside, float(this.cells.element(index).equal(tile.regionCode)), float(0)).toVar();
+      If(owner.and(member.lessThan(.5)), () => {
+        for (const [dx, dy] of SEAM_NEIGHBOURS) {
+          const x = cx.add(dx), y = cy.add(dy);
+          const candidate = uint(clamp(y, 0, tile.height - 1).mul(tile.width).add(clamp(x, 0, tile.width - 1)).add(tile.offset));
+          const usable = x.greaterThanEqual(0).and(x.lessThan(tile.width)).and(y.greaterThanEqual(0)).and(y.lessThan(tile.height)).and(this.cells.element(candidate).equal(tile.regionCode));
+          If(member.lessThan(.5).and(usable), () => { index.assign(candidate); member.assign(1); });
+        }
+      });
+      return { index, member: member.mul(float(owner)) };
     };
     const colors = Fn(() => {
       const background = (nativeBase ?? select(isLip, vec3(.43, .25, .23), vec3(.52, .40, .32))).toVar();

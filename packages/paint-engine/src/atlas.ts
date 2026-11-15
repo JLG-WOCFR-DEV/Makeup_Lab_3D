@@ -10,7 +10,7 @@ import { filmProfile, FILM_HZ, replayFilmTimeline, emptyMaterialTotals, wetFract
 import type { Stamp } from './stamps';
 import { captureCPUCheckpoint, validateCheckpoint, type PaintCheckpoint } from './checkpoint';
 import { buildPaintLayout, type LayerTile } from './layout';
-import { uniformGrid, type LayerGrid } from './grid';
+import { uniformGrid, type LayerGrid, SEAM_NEIGHBOURS } from './grid';
 import { atlasMasks, type AtlasMasks, type RegionGridSource } from './density';
 import { flowEvents, flowIntervals, flowGrid } from './flow';
 import { pickupStamp, pickupDuration, cleanTool } from './pickup';
@@ -248,6 +248,25 @@ export class PaintAtlas {
    * Cell of a layer seen from an output pixel of the atlas. A dense layer is sampled at the pixel centre,
    * nudged by 1e-3 cell so that a centre on a cell boundary (resolution 2048) falls like on the GPU.
    */
+  /**
+   * Cellule d'un calque dense pour la peau composée : le pixel doit appartenir à la région du calque dans le masque
+   * de l'atlas, puis lit sa cellule ou, si elle n'est pas de la région, la plus proche qui l'est (`SEAM_NEIGHBOURS`).
+   */
+  private seamReader(layerId: string, region: number): (pixel: number) => number {
+    const g = this.gridOf(layerId);
+    if (g === this.uniform) return pixel => pixel;
+    const scale = g.resolution / this.size;
+    return pixel => {
+      if (this.mask[pixel] !== region) return -1;
+      const x = Math.min(g.width - 1, Math.max(0, Math.floor((pixel % this.size + .5) * scale - 1e-3) - g.x0));
+      const y = Math.min(g.height - 1, Math.max(0, Math.floor((Math.floor(pixel / this.size) + .5) * scale - 1e-3) - g.y0));
+      for (const [dx, dy] of SEAM_NEIGHBOURS) {
+        const nx = x + dx, ny = y + dy;
+        if (nx >= 0 && ny >= 0 && nx < g.width && ny < g.height && g.mask[ny * g.width + nx] === region) return ny * g.width + nx;
+      }
+      return -1;
+    };
+  }
   private cellReader(layerId: string): (pixel: number) => number {
     const g = this.gridOf(layerId);
     if (g === this.uniform) return pixel => pixel;
@@ -266,7 +285,7 @@ export class PaintAtlas {
     brows.fill(0); fuzz.fill(0);
     const layers = [...look.layers].sort((a, b) => a.order - b.order).filter(l => l.visible);
     const prepared = layers.map(layer => { const product = look.products.find(p => p.id === layer.productId)!;
-      return { layer, field: this.fields.get(layer.id), material: this.materialFields.get(layer.id), product, profile: filmProfile(product), optics: kmCoefficients(product), cell: this.cellReader(layer.id) }; });
+      return { layer, field: this.fields.get(layer.id), material: this.materialFields.get(layer.id), product, profile: filmProfile(product), optics: kmCoefficients(product), cell: this.cellReader(layer.id), seam: this.seamReader(layer.id, REGION_IDS.indexOf(layer.region) + 1) }; });
     const k = [0, 0, 0], s = [0, 0, 0], fuzzPixel = [0, 0, 0, 0];
     for (let i = 0; i < this.size * this.size; i++) {
       brows[i * 4 + 3] = 255; fuzzPixel.fill(0);
@@ -284,8 +303,9 @@ export class PaintAtlas {
       let transmittance = 1, roughnessTransmittance = 1;
       if (!overlay && (this.mask[i] === 3 || this.mask[i] === 4)) { rgb[0] = lip[0]; rgb[1] = lip[1]; rgb[2] = lip[2]; roughness = .5; }
       k.fill(0); s.fill(0); let poreFill = 0, powder = 0, uncovered = 1, browUncovered = 1;
-      for (const { layer, field, material, product, profile, optics, cell } of prepared) {
-        const j = cell(i); if (j < 0) continue;
+      for (const { layer, field, material, product, profile, optics, cell, seam } of prepared) {
+        // Duvet et gel des sourcils gardent leur lecture directe, comme leurs nœuds GPU ; la peau composée referme les frontières.
+        const j = isFuzzCoating(product) || isBrowGelLayer(product, layer.region) ? cell(i) : seam(i); if (j < 0) continue;
         const amount = field?.[j] ?? 0, pigment = material?.[j * 4] ?? 0, binder = material?.[j * 4 + 1] ?? 0, vehicle = material?.[j * 4 + 2] ?? 0;
         if (isFuzzCoating(product)) {
           const alpha = (1 - Math.exp(-amount * 2.3 - pigment * profile.absorption)) * layer.opacity;
