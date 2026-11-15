@@ -1,8 +1,8 @@
-import { ChevronLeft, ChevronRight, Droplet, Eye, EyeClosed, Heart, Palette, PenLine, Rainbow, ScanFace, Scissors, SlidersHorizontal, Sparkles, Wand, type LucideIcon } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Droplet, Gem, Eye, EyeClosed, Heart, Palette, PenLine, Rainbow, ScanFace, Scissors, SlidersHorizontal, Sparkles, Wand, type LucideIcon } from 'lucide-react';
 import { Fragment } from 'react';
 import { GUIDED_STEPS, neighbourStep, paintsAt, workflowStep, type WorkflowStepId } from './workflow-steps';
 
-const ICONS: Record<WorkflowStepId, LucideIcon> = { face: ScanFace, hair: Scissors, lashes: Eye, brows: Rainbow, complexion: Droplet, sculpt: Sparkles, 'brow-makeup': PenLine, eyes: EyeClosed, mascara: Wand, lips: Heart, makeup: Palette, render: SlidersHorizontal };
+const ICONS: Record<WorkflowStepId, LucideIcon> = { face: ScanFace, hair: Scissors, lashes: Eye, brows: Rainbow, jewelry: Gem, complexion: Droplet, sculpt: Sparkles, 'brow-makeup': PenLine, eyes: EyeClosed, mascara: Wand, lips: Heart, makeup: Palette, render: SlidersHorizontal };
 
 /** Rail du parcours : chaque étape reste accessible à tout moment, changer d'étape n'efface rien. */
 export function StepRail({ step, onStep }: { step: WorkflowStepId; onStep: (id: WorkflowStepId) => void }) {

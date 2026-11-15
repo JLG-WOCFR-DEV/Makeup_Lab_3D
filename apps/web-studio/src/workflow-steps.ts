@@ -16,6 +16,7 @@ export const WORKFLOW_STEPS = [
   { id: 'hair', label: 'Cheveux', title: 'Les cheveux', hint: 'Choisissez une coupe, puis sa couleur.', dials: ['Cheveux'] },
   { id: 'lashes', label: 'Cils', title: 'Les cils', hint: 'Style, proportions et couleur, en haut et en bas.', dials: ['Cils'] },
   { id: 'brows', label: 'Sourcils', title: 'Les sourcils', hint: 'Forme et teinte des sourcils.', dials: ['Sourcils'] },
+  { id: 'jewelry', label: 'Bijoux', title: 'Bijoux et piercings', hint: 'Oreilles, nez, arcades et lèvres : ouvrez un emplacement, puis choisissez un modèle.', dials: ['Bijoux'] },
   { id: 'complexion', label: 'Teint', title: 'Le teint', hint: 'Base, correction, fond de teint et anticernes.', dials: [], collections: ['complexion'] },
   { id: 'sculpt', label: 'Sculpter', title: 'Sculpter et colorer', hint: 'Bronzer, contouring, blush, poudres et highlighter.', dials: [], collections: ['powders', 'blush'] },
   { id: 'brow-makeup', label: 'Crayon & gel', title: 'Les sourcils maquillés', hint: 'Crayon pour dessiner, gel au goupillon pour coiffer.', dials: [], collections: ['brows'] },
@@ -24,7 +25,7 @@ export const WORKFLOW_STEPS = [
   { id: 'lips', label: 'Lèvres', title: 'Les lèvres', hint: 'Contour, rouge, encre, baume et gloss.', dials: [], collections: ['lipstick', 'gloss'] },
   // Tout le maquillage sur un seul écran, comme avant le parcours : réservé aux bancs de preuve (`?step=makeup`).
   { id: 'makeup', label: 'Maquillage', title: 'Le maquillage', hint: 'Tous les produits de l’étude.', dials: [], collections: null, hidden: true },
-  { id: 'render', label: 'Rendu', title: 'Le rendu', hint: 'Lumière, bijoux et vues techniques.', dials: ['Éclairage', 'Bijoux', 'Pigments'] },
+  { id: 'render', label: 'Rendu', title: 'Le rendu', hint: 'Lumière et vues techniques.', dials: ['Éclairage', 'Pigments'] },
 ] as const satisfies readonly WorkflowStep[];
 export type WorkflowStepId = typeof WORKFLOW_STEPS[number]['id'];
 /** Les étapes du parcours guidé ; le rendu reste accessible à part, en bas du rail. */

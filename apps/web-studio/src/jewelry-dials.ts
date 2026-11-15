@@ -13,8 +13,9 @@ export function jewelryDialValues(settings: JewelrySettings) {
     return [path, field === 'style' ? settings.slots[slot] : field === 'metal' ? appearance.metal : Math.round(appearance.size * 100)];
   }));
 }
-export function jewelryDialConfig(settings: JewelrySettings, motion = false): DialConfig {
-  return { _collapsed: true,
+export function jewelryDialConfig(settings: JewelrySettings, motion = false, collapsed = true): DialConfig {
+  // Replié parmi d'autres groupes ; ouvert quand l'étape Bijoux le montre seul.
+  return { _collapsed: collapsed,
     'Physique des bijoux': motion,
     ...Object.fromEntries(JEWELRY_SLOTS.map(({ id, label }) => {
       const appearance = jewelryAppearance(settings, id);

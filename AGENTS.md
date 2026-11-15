@@ -159,7 +159,7 @@
 
 ## Parcours par étapes (14–15 novembre)
 
-- À la demande de l'utilisateur, le rail de gauche est un parcours dans l'ordre d'une maquilleuse (`workflow-steps.ts`, `StepRail.tsx`) : Visage, Cheveux, Cils, Sourcils, puis Teint, Sculpter, Crayon & gel, Yeux, Mascara, Lèvres ; Rendu à part en bas. Étapes libres, changer d'étape n'efface rien. Préférence `makeup-lab.step.v1`, hors look et projet ; première ouverture sur Visage.
+- À la demande de l'utilisateur, le rail de gauche est un parcours dans l'ordre d'une maquilleuse (`workflow-steps.ts`, `StepRail.tsx`) : Visage, Cheveux, Cils, Sourcils, Bijoux, puis Teint, Sculpter, Crayon & gel, Yeux, Mascara, Lèvres ; Rendu à part en bas (éclairage, pigments, vues). Étapes libres, changer d'étape n'efface rien. Préférence `makeup-lab.step.v1`, hors look et projet ; première ouverture sur Visage.
 - Une étape de maquillage ne propose que ses produits (`makeupStepOf()` : collection du produit, sinon ce qu'il sait maquiller) et ses collections (`ProductCollections only`). Une teinte choisie à droite rejoint l'étude par `addProduct`. Sans produit prêt pour l'étape, et dans les étapes du personnage, l'outil passe à `orbit` : aucun dépôt possible. Choisir un produit d'où que ce soit (raccourci, mode focus) ouvre son étape.
 - `StudioInspector` reçoit `step` et `RenderDials` un `groups` qui filtre `current` : un groupe masqué n'a ni contrôle ni synchronisation, le studio garde sa valeur. Sans ces props, tout s'affiche comme avant.
 - Le canevas de l'atlas reste monté en permanence (le studio le reçoit à sa création) : le masquer par `hidden`, jamais le démonter.

@@ -203,7 +203,7 @@ export function RenderDials({ ready, options, snapshot, patchOptions, captureLig
       [leaf(PATH.brows)]: { type: 'select', options: BROW_STYLES.map(({ id, label }) => ({ value: id, label })), default: browStyle },
       [leaf(PATH.browTint)]: { type: 'select', options: BROW_TINTS.map(({ id, label }) => ({ value: id, label })), default: browTint },
     } }),
-    ...(metahuman && shows('Bijoux') && { Bijoux: jewelryDialConfig(jewelry, snapshot.jewelryMotionEnabled) }),
+    ...(metahuman && shows('Bijoux') && { Bijoux: jewelryDialConfig(jewelry, snapshot.jewelryMotionEnabled, groups?.length !== 1) }),
     ...(has(PATH.faceMotion) && { 'Visage vivant': { _collapsed: true,
       [leaf(PATH.faceMotion)]: snapshot.faceMotionEnabled,
       [leaf(PATH.faceIntensity)]: [Math.round(face.intensity * 100), FACE_MOTION_INTENSITY.min * 100, FACE_MOTION_INTENSITY.max * 100, FACE_MOTION_INTENSITY.step * 100],
