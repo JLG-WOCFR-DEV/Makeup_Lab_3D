@@ -6,6 +6,7 @@ import { fibreAmount, isHairFibreMode, type HairFibreMode } from './hair-fibres'
 import { isEyeColor, type EyeColorId } from './eye-color';
 import { freckleSettings, type FreckleSettings } from './freckles';
 import { eyelashSettings, type EyelashSettings } from './eyelash-styles';
+import { vitiligoSettings, type VitiligoSettings } from './vitiligo';
 
 const EYELASHES_KEY = 'makeup-lab.eyelashes.v1';
 export function preferredEyelashes(): EyelashSettings {
@@ -21,6 +22,14 @@ export function preferredFreckles(): FreckleSettings {
 }
 export function rememberFreckles(settings: FreckleSettings) {
   try { localStorage.setItem(FRECKLES_KEY, JSON.stringify(freckleSettings(settings))); } catch { /* Choix conservé pour cette session. */ }
+}
+
+const VITILIGO_KEY = 'makeup-lab.vitiligo.v1';
+export function preferredVitiligo(): VitiligoSettings {
+  try { return vitiligoSettings(JSON.parse(localStorage.getItem(VITILIGO_KEY) ?? 'null')); } catch { return vitiligoSettings(); }
+}
+export function rememberVitiligo(settings: VitiligoSettings) {
+  try { localStorage.setItem(VITILIGO_KEY, JSON.stringify(vitiligoSettings(settings))); } catch { /* Choix conservé pour cette session. */ }
 }
 
 const STORAGE_KEY = 'makeup-lab.pigments.v1';

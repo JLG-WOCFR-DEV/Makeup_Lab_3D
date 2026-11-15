@@ -17,6 +17,8 @@ import type { HairFibreMode } from './hair-fibres';
 import type { EyeColorId } from './eye-color';
 import type { LightingPreset, ToneMappingId } from './lighting';
 import type { FreckleSettings } from './freckles';
+import type { VitiligoSettings } from './vitiligo';
+import type { GraphicsLevel } from './graphics-quality';
 import type { JewelrySettings } from './jewelry';
 
 /** Options, snapshot and replay types shared by the studio and its UI (re-exported by studio.ts). */
@@ -32,6 +34,10 @@ export interface StudioOptions { brush?: ContactBrush; brushAngle?: number; face
   skinShading?: boolean;
   /** skin-freckles-v1, taches ajoutées à la peau avant le maquillage. Affichage uniquement. */
   freckles?: FreckleSettings;
+  /** skin-vitiligo-v1, plages dépigmentées ajoutées à la peau avant le maquillage. Affichage uniquement. */
+  vitiligo?: VitiligoSettings;
+  /** graphics-quality-v1, plafonds de rendu ; absent = « Élevé », le rendu historique. */
+  graphics?: GraphicsLevel;
   /** face-jewelry-v2 : composition de bijoux, préférence locale de rendu. */
   jewelry?: JewelrySettings;
   /** pendant-sway-v1 : choix de rendu, suit la réduction de mouvement en l'absence de choix explicite. */

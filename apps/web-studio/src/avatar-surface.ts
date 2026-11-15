@@ -30,6 +30,7 @@ import { faceDirectory, type MetaHumanFaceId } from './metahuman-faces';
 import { parseFaceHairFit } from './face-hair-fit';
 import { FreckleSurface } from './freckle-surface';
 import type { FreckleSettings } from './freckles';
+import type { VitiligoSettings } from './vitiligo';
 import { AvatarJewelry } from './avatar-jewelry';
 import type { JewelrySettings } from './jewelry';
 
@@ -300,6 +301,7 @@ export class AvatarSurface {
   get skinShadingEnabled() { return this.skinShading.value === 1; }
   setEyeShading(enabled: boolean) { this.eyeShading.value = enabled && this.eyeShadingAvailable ? 1 : 0; }
   setFreckles(settings?: FreckleSettings) { this.freckles.set(settings); }
+  setVitiligo(settings?: VitiligoSettings) { this.freckles.setVitiligo(settings); }
   setJewelry(settings?: JewelrySettings) { this.jewelry?.set(settings); }
   /** Makeup fields seen by the skin; rebuilds the skin nodes (call before the material recompiles). */
   setMakeupInfluence(makeup: MakeupSkinInfluence | null) {

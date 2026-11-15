@@ -17,7 +17,9 @@ import { HAIR_SHADING_MODELS, HAIR_TINTS, hasBlenderHairColor, hasHairAppearance
 import { EYE_COLORS, isEyeColor } from './eye-color';
 import { PIGMENT_MODELS, isPigmentModel } from '../../../packages/paint-engine/src/optics';
 import { DEFAULT_FRECKLES, FRECKLES, FRECKLE_TINTS, freckleSettings, isFreckleTint, type FreckleSettings } from './freckles';
-import { rememberFreckles } from './render-preferences';
+import { rememberFreckles, rememberVitiligo } from './render-preferences';
+import { DEFAULT_VITILIGO, VITILIGO, vitiligoSettings, type VitiligoSettings } from './vitiligo';
+import { GRAPHICS_LEVELS, isGraphicsLevel, rememberGraphics } from './graphics-quality';
 import { rememberEyelashes } from './render-preferences';
 import { DEFAULT_EYELASH_ROW, EYELASH_LIMITS, EYELASH_STYLES, eyelashSettings, isEyelashStyle, type EyelashSettings, type EyelashRow, type EyelashRowSettings } from './eyelash-styles';
 import { EYELASH_COLORS, eyelashColorChoice, eyelashPickerColor } from './eyelash-color';
@@ -46,6 +48,10 @@ const PATH = {
   freckleIntensity: 'Taches de rousseur.Intensité', freckleSize: 'Taches de rousseur.Taille',
   freckleSpread: 'Taches de rousseur.Étendue', freckleTint: 'Taches de rousseur.Teinte',
   freckleShuffle: 'Taches de rousseur.Disposition', freckleReset: 'Taches de rousseur.Rétablir',
+  vitiligo: 'Vitiligo.Activer', vitiligoCoverage: 'Vitiligo.Étendue · %', vitiligoIntensity: 'Vitiligo.Contraste · %',
+  vitiligoSoftness: 'Vitiligo.Douceur des bords · %', vitiligoSymmetry: 'Vitiligo.Symétrie · %',
+  vitiligoShuffle: 'Vitiligo.Disposition', vitiligoReset: 'Vitiligo.Rétablir',
+  graphics: 'Graphismes.Niveau',
 } as const;
 /** Controls that were disabled while the studio is busy; lighting always stays editable. */
 const GUARDED = new Set<string>([PATH.hairMotion, PATH.hairShading, PATH.hairTint, PATH.skinDetails, PATH.skinShading, PATH.eyeColor, PATH.eyeShading, PATH.pigmentModel]);
@@ -62,6 +68,10 @@ const FRECKLE_FIELDS = new Map<string, 'density' | 'intensity' | 'size' | 'sprea
   [PATH.freckleDensity, 'density'], [PATH.freckleIntensity, 'intensity'], [PATH.freckleSize, 'size'], [PATH.freckleSpread, 'spread'],
 ]);
 for (const path of [PATH.freckles, PATH.freckleTint, ...FRECKLE_FIELDS.keys()]) GUARDED.add(path);
+const VITILIGO_FIELDS = new Map<string, 'coverage' | 'intensity' | 'softness' | 'symmetry'>([
+  [PATH.vitiligoCoverage, 'coverage'], [PATH.vitiligoIntensity, 'intensity'], [PATH.vitiligoSoftness, 'softness'], [PATH.vitiligoSymmetry, 'symmetry'],
+]);
+for (const path of [PATH.vitiligo, ...VITILIGO_FIELDS.keys()]) GUARDED.add(path);
 GUARDED.add(PATH.brows); GUARDED.add(PATH.browTint);
 const LASH_ROWS = [{ row: 'upper', label: 'Cils du haut' }, { row: 'lower', label: 'Cils du bas' }] as const;
 const LASH_STYLES = new Map<string, EyelashRow>(LASH_ROWS.map(({ row, label }) => [`Cils.${label}.Style`, row]));
@@ -104,6 +114,7 @@ export function RenderDials({ ready, options, snapshot, patchOptions, captureLig
   const hair = hairAppearance(options.hairDensity, options.hairRoughness);
   const hairColor = hairColorSettings(options.hairColor, hairTint), blenderColor = hasBlenderHairColor(hairShading);
   const freckles = freckleSettings(options.freckles);
+  const vitiligo = vitiligoSettings(options.vitiligo), graphics = options.graphics ?? 'high';
   const eyelashes = eyelashSettings(options.eyelashes);
   const browStyle = options.brows ?? 'none', browTint = options.browTint ?? 'hair';
   const jewelry = jewelrySettings(options.jewelry);
@@ -124,6 +135,8 @@ export function RenderDials({ ready, options, snapshot, patchOptions, captureLig
       [PATH.freckleDensity]: Math.round(freckles.density * 100), [PATH.freckleIntensity]: Math.round(freckles.intensity * 100),
       [PATH.freckleSize]: Math.round(freckles.size * 100), [PATH.freckleSpread]: Math.round(freckles.spread * 100), [PATH.freckleTint]: freckles.tint,
     }) }),
+    ...(metahuman && { [PATH.vitiligo]: vitiligo.enabled, ...(vitiligo.enabled && Object.fromEntries([...VITILIGO_FIELDS].map(([path, key]) => [path, Math.round(vitiligo[key] * 100)]))) }),
+    [PATH.graphics]: graphics,
     ...(snapshot.eyeShadingAvailable && { [PATH.eyeColor]: eyeColor, [PATH.eyeShading]: snapshot.eyeShadingEnabled }),
     ...(metahuman && { [PATH.brows]: browStyle, [PATH.browTint]: browTint }),
     ...(metahuman && { ...Object.fromEntries([...LASH_STYLES].map(([path, row]) => [path, eyelashes[row].style])), ...Object.fromEntries([...LASH_FIELDS].map(([path, { row, key }]) => [path, Math.round(eyelashes[row][key] * 100)])) }),
@@ -183,6 +196,17 @@ export function RenderDials({ ready, options, snapshot, patchOptions, captureLig
         [leaf(PATH.freckleReset)]: { type: 'action', label: 'Réinitialiser les taches' },
       }),
     } }),
+    ...(has(PATH.vitiligo) && { Vitiligo: {
+      [leaf(PATH.vitiligo)]: vitiligo.enabled,
+      ...(vitiligo.enabled && {
+        ...Object.fromEntries([...VITILIGO_FIELDS].map(([path, key]) => [leaf(path), [Math.round(vitiligo[key] * 100), 0, 100, 1]])),
+        [leaf(PATH.vitiligoShuffle)]: { type: 'action', label: 'Nouvelle disposition' },
+        [leaf(PATH.vitiligoReset)]: { type: 'action', label: 'Réinitialiser le vitiligo' },
+      }),
+    } }),
+    ...(has(PATH.graphics) && { Graphismes: {
+      [leaf(PATH.graphics)]: { type: 'select', options: GRAPHICS_LEVELS.map(({ id, label }) => ({ value: id, label })), default: graphics },
+    } }),
     ...(has(PATH.eyeShading) && { Yeux: {
       [leaf(PATH.eyeColor)]: { type: 'select', options: EYE_COLORS.map(({ id, label }) => ({ value: id, label })), default: eyeColor },
       [leaf(PATH.eyeShading)]: snapshot.eyeShadingEnabled,
@@ -237,6 +261,10 @@ export function RenderDials({ ready, options, snapshot, patchOptions, captureLig
         const color = hairColorSettings(null, hairTint); rememberHairColor(color);
         rememberHairFibres(1); rememberHairFibreMode('full'); patchOptions({ hairDensity: defaults.density, hairRoughness: defaults.roughness, hairFibres: 1, hairFibreMode: 'full', hairColor: color });
       }
+      if (ready && (path === PATH.vitiligoShuffle || path === PATH.vitiligoReset)) {
+        const next: VitiligoSettings = path === PATH.vitiligoReset ? { ...DEFAULT_VITILIGO, enabled: true } : { ...vitiligo, seed: (vitiligo.seed + 1) % (VITILIGO.maxSeed + 1) };
+        rememberVitiligo(next); patchOptions({ vitiligo: next });
+      }
       if (!ready || (path !== PATH.freckleShuffle && path !== PATH.freckleReset)) return;
       const next = path === PATH.freckleReset ? { ...DEFAULT_FRECKLES } : { ...freckles, seed: (freckles.seed + 1) % (FRECKLES.maxSeed + 1) };
       rememberFreckles(next); patchOptions({ freckles: next });
@@ -251,6 +279,7 @@ export function RenderDials({ ready, options, snapshot, patchOptions, captureLig
     const previous = synced.current, toPanel: Record<string, Value> = {};
     const lighting: Partial<LightingSettings> = {}, patch: Partial<StudioOptions> = {};
     const frecklePatch: Partial<FreckleSettings> = {};
+    const vitiligoPatch: Partial<VitiligoSettings> = {};
     const lashPatch: Partial<EyelashSettings> = {};
     const facePatch: Partial<FaceMotionSettings> = {};
     const colorPatch: Partial<HairColorSettings> = {};
@@ -294,6 +323,9 @@ export function RenderDials({ ready, options, snapshot, patchOptions, captureLig
       else if (path === PATH.ambientOcclusion) lighting.ambientOcclusion = edited === true;
       else if (path === PATH.skinDetails) patch.skinDetails = edited === true;
       else if (path === PATH.skinShading) { rememberSkinShading(edited === true); patch.skinShading = edited === true; }
+      else if (path === PATH.vitiligo) vitiligoPatch.enabled = edited === true;
+      else if (VITILIGO_FIELDS.has(path) && typeof edited === 'number' && Number.isFinite(edited)) vitiligoPatch[VITILIGO_FIELDS.get(path)!] = edited / 100;
+      else if (path === PATH.graphics && isGraphicsLevel(edited)) { rememberGraphics(edited); patch.graphics = edited; }
       else if (path === PATH.freckles) frecklePatch.enabled = edited === true;
       else if (path === PATH.freckleTint && isFreckleTint(edited)) frecklePatch.tint = edited;
       else if (FRECKLE_FIELDS.has(path) && typeof edited === 'number' && Number.isFinite(edited)) frecklePatch[FRECKLE_FIELDS.get(path)!] = edited / 100;
@@ -333,6 +365,7 @@ export function RenderDials({ ready, options, snapshot, patchOptions, captureLig
     if (Object.keys(colorPatch).length) { patch.hairColor = hairColorSettings({ ...hairColor, ...colorPatch }, patch.hairTint ?? hairTint); rememberHairColor(patch.hairColor); }
     if (Object.keys(facePatch).length) { patch.faceMotion = faceMotionSettings({ ...face, ...facePatch }); rememberFaceMotion(patch.faceMotion); }
     if (Object.keys(frecklePatch).length) { patch.freckles = freckleSettings({ ...freckles, ...frecklePatch }); rememberFreckles(patch.freckles); }
+    if (Object.keys(vitiligoPatch).length) { patch.vitiligo = vitiligoSettings({ ...vitiligo, ...vitiligoPatch }); rememberVitiligo(patch.vitiligo); }
     if (Object.keys(lighting).length) updateLighting(lighting);
     if (patch.hairDensity !== undefined || patch.hairRoughness !== undefined)
       rememberHairAppearance(patch.hairDensity ?? hair.density, patch.hairRoughness ?? hair.roughness);
@@ -350,6 +383,8 @@ export function RenderDials({ ready, options, snapshot, patchOptions, captureLig
     {guideOpen && <LightingGuide current={settings.preset} capturePreviews={captureLightingPreviews} onClose={() => setGuideOpen(false)}
       onChoose={id => updateLighting({ preset: id, kelvin: lightingPreset(id).kelvin, exposureEV: 0 })} />}
     {shows('Éclairage') && <p className="microcopy" id="lighting-hint">Éclairage : {preset.hint.charAt(0).toLocaleLowerCase('fr-FR') + preset.hint.slice(1)}.</p>}
+    {has(PATH.graphics) && <p className="microcopy" id="graphics-hint">Graphismes : {GRAPHICS_LEVELS.find(level => level.id === graphics)!.hint}. Vos autres réglages sont conservés.</p>}
+    {has(PATH.vitiligo) && vitiligo.enabled && <p className="microcopy">Vitiligo : plages de peau dépigmentée, sous le maquillage. L’étendue les agrandit sans les déplacer ; la symétrie rapproche les deux côtés du visage. Rendu approché, mémorisé sur cet appareil.</p>}
     {metahuman && shows('Taches de rousseur') && freckles.enabled && <p className="microcopy">Taches ajoutées à la peau, sous le maquillage. L’étendue les prolonge vers le front et le bas des joues. Le choix est mémorisé sur cet appareil.</p>}
     {metahuman && shows('Cils') && <p className="microcopy">Les choix du haut et du bas sont indépendants. Intensité de la couleur : 0 % pour le natif, 100 % pour la teinte choisie. Les proportions à 100 % suivent le style ; courbure de 0 % (droits) à 200 %. Choix mémorisés sur cet appareil.</p>}
     {has(PATH.faceMotion) && <p className="microcopy">Visage vivant : clignements, regard et respiration, suspendus quand le pinceau approche. Les yeux se ferment pour les fards, la base paupières et l’eyeliner. La moue est visuelle et ne déplace pas le maquillage.</p>}

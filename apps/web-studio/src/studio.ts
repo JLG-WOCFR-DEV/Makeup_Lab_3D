@@ -8,6 +8,7 @@ import { subzoneAt, faceTarget } from '../../../packages/domain/src/face-subzone
 import { cursorTexture, placeBrushCursor } from './brush-cursor';
 import { setBrowTint } from './brows';
 import { fibreAmount } from './hair-fibres';
+import { graphicsProfile } from './graphics-quality';
 import * as THREE from 'three/webgpu';
 import { allocationRefusal, canAllocateLayers, cellTable, hasPickup, hasFlow, primaryLayersLook, primaryRegions, sourceProductId, withProductLayers, type FaceRegion } from '../../../packages/domain/src';
 import { uniform } from 'three/tsl';
@@ -177,7 +178,7 @@ export class Studio {
       this.atlas.configureSimulation(this.look);
       const forceWebGL = new URLSearchParams(location.search).get('backend') === 'webgl';
       this.renderer = new THREE.WebGPURenderer({ antialias: true, alpha: false, forceWebGL });
-      this.renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+      this.renderer.setPixelRatio(Math.min(devicePixelRatio, graphicsProfile(this.options.graphics).pixelRatio));
       this.renderer.setClearColor('#e7e7e3');
       this.renderer.shadowMap.enabled = true;
       this.renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -215,7 +216,7 @@ export class Studio {
       this.lighting = new StudioLighting(this.renderer, this.scene, this.camera, this.keyLight);
       // Installs the key light's shadow filter: before any material is compiled.
       this.hairShadow = new HairDeepShadow(this.renderer, this.keyLight);
-      this.lighting.apply(lightingSettings(this.options));
+      this.lighting.apply(this.shownLighting());
       this.cursor.visible = false; this.liveBrush.root.visible = false; this.cursor.renderOrder = 10; this.scene.add(this.cursor); this.scene.add(this.liveBrush.root); this.liveBrush.setBrush(this.options.brush);
       this.camera.position.set(0, -.6, 39); this.camera.lookAt(0, -.6, 2);
       this.controls = new OrbitControls(this.camera, this.renderer.domElement);
@@ -331,12 +332,17 @@ export class Studio {
     this.keyLight.shadow.intensity = shown !== 'none' ? 1 : 0;
     this.dirty = true;
   }
+  /** Éclairage réglé, borné par le niveau graphique : un niveau bas n'efface pas la préférence d'ombres de contact. */
+  private shownLighting() {
+    const settings = lightingSettings(this.options);
+    return { ...settings, ambientOcclusion: settings.ambientOcclusion && graphicsProfile(this.options.graphics).ambientOcclusion };
+  }
   private updateHairShading() {
     const model = this.options.hairShading ?? 'hair-shading-v12', tint = this.options.hairTint ?? 'brown';
     this.surface.setHairShading(model); setHairTint(tint); setHairColor(this.options.hairColor, tint); setHairShadingModel(model);
     const appearance = setHairAppearance(this.options.hairDensity, this.options.hairRoughness);
     this.surface.visibleHair?.setDensity(appearance.density);
-    this.surface.visibleHair?.setFibres(this.options.hairFibres, this.options.hairFibreMode ?? 'full');
+    this.surface.visibleHair?.setFibres(fibreAmount(this.options.hairFibres) * graphicsProfile(this.options.graphics).fibres, this.options.hairFibreMode ?? 'full');
     this.snapshot.hairFibres = fibreAmount(this.options.hairFibres);
     this.snapshot.hairFibreCount = this.surface.visibleHair?.fibreCount ?? 0;
     this.snapshot.hairTriangles = this.surface.hairTriangles;
@@ -371,9 +377,9 @@ export class Studio {
   private connectPaintMaterial() {
     this.surface.setEyelashes(this.options.eyelashes);
     this.surface.setLashPicking(this.look.products.find(p => p.id === this.options.productId)?.surfaceCosmetic?.kind === 'mascara');
-    this.surface.setFreckles(this.options.freckles);
+    this.surface.setFreckles(this.options.freckles); this.surface.setVitiligo(this.options.vitiligo);
     this.surface.setSkinDetails(this.options.skinDetails ?? true);
-    this.surface.setSkinShading(this.options.skinShading ?? true);
+    this.surface.setSkinShading((this.options.skinShading ?? true) && graphicsProfile(this.options.graphics).skinShading);
     this.surface.setEyeShading(this.options.eyeShading ?? true);
     this.updateEyeColor();
     this.updateHairShading();
@@ -670,20 +676,23 @@ export class Studio {
     if (this.options.tool !== options.tool || this.options.productId !== options.productId || this.options.flow !== options.flow || this.options.brush !== options.brush || this.options.brushAngle !== options.brushAngle || this.options.faceTarget !== options.faceTarget) this.finishStroke();
     const changedView = this.options.view !== options.view;
     const changedHair = this.options.hairStyle !== options.hairStyle;
+    const changedGraphics = (this.options.graphics ?? 'high') !== (options.graphics ?? 'high');
     const changedBrows = (this.options.brows ?? 'none') !== (options.brows ?? 'none');
     this.options = options;
     if (this.cursorBrush !== options.brush) {
       this.liveBrush.setBrush(options.brush); this.cursorBrush = options.brush; this.cursor.material.map?.dispose(); this.cursor.material.map = cursorTexture(options.brush); this.cursor.material.needsUpdate = true;
     }
     this.updateMotionPreferences();
+    // Le canevas reprend sa taille juste avant le prochain rendu, comme après un redimensionnement.
+    if (changedGraphics && this.renderer) { this.renderer.setPixelRatio(Math.min(devicePixelRatio, graphicsProfile(options.graphics).pixelRatio)); this.sizeStale = true; }
     if (!this.mesh) return;
     if (changedEyelashes) { this.surface.setEyelashes(options.eyelashes); this.snapshot.triangles = this.surface.triangles; }
     this.surface.setLashPicking(this.look.products.find(p => p.id === options.productId)?.surfaceCosmetic?.kind === 'mascara');
-    this.surface.setFreckles(options.freckles);
+    this.surface.setFreckles(options.freckles); this.surface.setVitiligo(options.vitiligo);
     this.surface.setJewelry(options.jewelry);
     this.snapshot.avatarBytes = this.surface.bytes;
     this.surface.setSkinDetails(options.skinDetails ?? true);
-    this.surface.setSkinShading(options.skinShading ?? true);
+    this.surface.setSkinShading((options.skinShading ?? true) && graphicsProfile(options.graphics).skinShading);
     this.surface.setEyeShading(options.eyeShading ?? true);
     this.updateEyeColor();
     this.updateHairShading();
@@ -699,7 +708,7 @@ export class Studio {
       }
       this.connectPaintMaterial();
     }
-    this.lighting?.apply(lightingSettings(this.options));
+    this.lighting?.apply(this.shownLighting());
     if (this.gpu) { this.gpu.sync(this.look, options.before, this.pigmentModel()); this.gpuRevision++; }
     this.dirty = true;
   }
@@ -1172,7 +1181,7 @@ export class Studio {
             this.mesh.material.wireframe = this.options.view === 'wireframe';
             if (materialView) this.connectPaintMaterial();
             if (showLook) this.dirty = true;
-            this.lighting!.apply(lightingSettings(this.options));
+            this.lighting!.apply(this.shownLighting());
             // The next normal frame restores all cached passes before removing the still.
           }
         }

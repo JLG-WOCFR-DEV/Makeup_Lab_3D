@@ -12,7 +12,7 @@ interface WorkflowStep {
   hidden?: boolean;
 }
 export const WORKFLOW_STEPS = [
-  { id: 'face', label: 'Visage', title: 'Le visage', hint: 'Choisissez un personnage, puis ajustez ses traits.', dials: ['Yeux', 'Peau', 'Taches de rousseur', 'Visage vivant'] },
+  { id: 'face', label: 'Visage', title: 'Le visage', hint: 'Choisissez un personnage, puis ajustez ses traits.', dials: ['Yeux', 'Peau', 'Taches de rousseur', 'Vitiligo', 'Visage vivant'] },
   { id: 'hair', label: 'Cheveux', title: 'Les cheveux', hint: 'Choisissez une coupe, puis sa couleur.', dials: ['Cheveux'] },
   { id: 'lashes', label: 'Cils', title: 'Les cils', hint: 'Style, proportions et couleur, en haut et en bas.', dials: ['Cils'] },
   { id: 'brows', label: 'Sourcils', title: 'Les sourcils', hint: 'Forme et teinte des sourcils.', dials: ['Sourcils'] },
@@ -25,7 +25,7 @@ export const WORKFLOW_STEPS = [
   { id: 'lips', label: 'Lèvres', title: 'Les lèvres', hint: 'Contour, rouge, encre, baume et gloss.', dials: [], collections: ['lipstick', 'gloss'] },
   // Tout le maquillage sur un seul écran, comme avant le parcours : réservé aux bancs de preuve (`?step=makeup`).
   { id: 'makeup', label: 'Maquillage', title: 'Le maquillage', hint: 'Tous les produits de l’étude.', dials: [], collections: null, hidden: true },
-  { id: 'render', label: 'Rendu', title: 'Le rendu', hint: 'Lumière et vues techniques.', dials: ['Éclairage', 'Pigments'] },
+  { id: 'render', label: 'Rendu', title: 'Le rendu', hint: 'Niveau graphique, lumière et vues techniques.', dials: ['Graphismes', 'Éclairage', 'Pigments'] },
 ] as const satisfies readonly WorkflowStep[];
 export type WorkflowStepId = typeof WORKFLOW_STEPS[number]['id'];
 /** Les étapes du parcours guidé ; le rendu reste accessible à part, en bas du rail. */
