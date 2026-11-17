@@ -65,6 +65,11 @@ export interface StudioOptions { brush?: ContactBrush; brushAngle?: number; face
   /** MetaHuman face loaded with the MetaHuman avatar; outside the look and the project. */
   metahumanFace?: MetaHumanFaceId }
 export interface StudioSnapshot {
+  preparingShaders?: boolean;
+  autoQuality?: number;
+  renderCostMs?: number;
+  p99FrameMs?: number;
+  maxFrameMs?: number;
   /** `ready && !busy && !error`: the look may change. After a GPU loss only the gesture export stays available. */
   ready: boolean; busy: boolean; error: string | null; interactive: boolean;
   /** Annulation ou rétablissement en cours : l'interface l'annonce au lieu du message de chargement. */

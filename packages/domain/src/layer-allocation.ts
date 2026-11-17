@@ -3,9 +3,9 @@ import { sourceProductId } from './skin-application';
 import type { CosmeticProduct, FaceRegion, MakeupLayer, MakeupLook } from './types';
 
 /**
- * layer-allocation-v1 : une étude v0.14 peut réserver ses calques par paire produit × région, à la
- * demande. Un calque vide ne contribue à aucun solveur : l'ajouter en fin de liste ne déplace aucune
- * tuile et ne change aucun bit de l'existant. Le format, les gestes et les solveurs restent inchangés.
+ * Réservation par paire produit × région. Un calque vide ajouté en fin de liste ne déplace aucune
+ * tuile et ne change aucun bit de l'existant. study-capacity-v2 étend les plafonds en v0.15 ; les
+ * gestes, les résolutions et les solveurs restent inchangés.
  */
 /** Cellules par calque sur p1-regions-v4 / atlas-density-v3 à 1024² ; qualifiées contre la disposition réelle. */
 export const REGION_CELLS: Readonly<Record<FaceRegion, number>> = {
@@ -15,11 +15,24 @@ export const REGION_CELLS: Readonly<Record<FaceRegion, number>> = {
 /** Sur p1-regions-v5 / atlas-density-v4, seules les joues et la peau qui les entoure changent. */
 export const WIDE_REGION_CELLS: Readonly<Record<FaceRegion, number>> = { ...REGION_CELLS, rightCheek: 75744, leftCheek: 75481, faceSkin: 213528 };
 export const cellTable = (look: Pick<MakeupLook, 'atlas'>) => look.atlas.regionMaskVersion === 'p1-regions-v5' ? WIDE_REGION_CELLS : REGION_CELLS;
-/** Plafond du checkpoint (`validateCheckpoint`), que l'archive `.makeup` peut contenir entièrement. */
+/** Plafond historique du checkpoint, conservé jusqu'à v0.14. */
 export const MAX_STUDY_CELLS = 2_000_000;
+/** Le format v0.14 borne les réserves de pinceau à 32 produits, même sans calque. */
+export const MAX_STUDY_PRODUCTS = 32;
+export const STUDY_CAPACITY_V1 = { layers: MAX_LOOK_LAYERS, cells: MAX_STUDY_CELLS } as const;
+/** v0.15 : 64 Mo au plus par tampon matériel Float32 (sous la limite WebGPU de 128 Mio). */
+export const STUDY_CAPACITY_V2 = { layers: 64, cells: 4_000_000 } as const;
+export const studyCapacity = (look: Pick<MakeupLook, 'schemaVersion'>) => (look.schemaVersion === '0.18.0' || look.schemaVersion === '0.17.0' || look.schemaVersion === '0.16.0' || look.schemaVersion === '0.15.0') ? STUDY_CAPACITY_V2 : STUDY_CAPACITY_V1;
+
+/** Promotion seulement après un ajout explicite qui dépasse l'ancien budget ; aucun champ ne change. */
+export function expandedStudyLook(look: MakeupLook): MakeupLook {
+  if (look.schemaVersion !== '0.14.0' || !canAllocateLayers(look)) return look;
+  return look.layers.length > STUDY_CAPACITY_V1.layers || regionCells(look.layers.map(layer => layer.region), cellTable(look)) > STUDY_CAPACITY_V1.cells
+    ? { ...look, schemaVersion: '0.15.0' } : look;
+}
 
 /** Les études antérieures gardent leur masque et leur densité : leurs zones ne s'étendent pas. */
-export const canAllocateLayers = (look: MakeupLook) => look.schemaVersion === '0.14.0' && (look.atlasDensity.model === 'atlas-density-v3' || look.atlasDensity.model === 'atlas-density-v4');
+export const canAllocateLayers = (look: MakeupLook) => (look.schemaVersion === '0.14.0' || (look.schemaVersion === '0.18.0' || look.schemaVersion === '0.17.0' || look.schemaVersion === '0.16.0' || look.schemaVersion === '0.15.0')) && (look.atlasDensity.model === 'atlas-density-v3' || look.atlasDensity.model === 'atlas-density-v4');
 
 /** Zones d'usage du produit : celles de sa source au catalogue, les autres sont réservées au premier contact. */
 export function primaryRegions(product: CosmeticProduct): FaceRegion[] {
@@ -30,17 +43,25 @@ export function primaryRegions(product: CosmeticProduct): FaceRegion[] {
 export const regionCells = (regions: readonly FaceRegion[], cells = WIDE_REGION_CELLS) => regions.reduce((sum, region) => sum + cells[region], 0);
 
 /** Raison du refus, ou null. Les zones déjà réservées ne coûtent rien. */
-export function allocationRefusal(layers: readonly Pick<MakeupLayer, 'productId' | 'region'>[], productId: string, regions: readonly FaceRegion[], cells = WIDE_REGION_CELLS) {
+export function allocationRefusal(layers: readonly Pick<MakeupLayer, 'productId' | 'region'>[], productId: string, regions: readonly FaceRegion[], cells = WIDE_REGION_CELLS, capacity: { layers: number; cells: number } = STUDY_CAPACITY_V1) {
   const missing = regions.filter(region => !layers.some(layer => layer.productId === productId && layer.region === region));
-  if (layers.length + missing.length > MAX_LOOK_LAYERS) return `Cette étude a atteint ses ${MAX_LOOK_LAYERS} calques.`;
-  if (regionCells([...layers.map(layer => layer.region), ...missing], cells) > MAX_STUDY_CELLS) return 'Cette étude a atteint sa capacité.';
+  if (layers.length + missing.length > capacity.layers) return `Cette étude a atteint ses ${capacity.layers} calques.`;
+  if (regionCells([...layers.map(layer => layer.region), ...missing], cells) > capacity.cells) return 'Cette étude a atteint sa capacité.';
   return null;
 }
 
-/** Nouvelle étude : chaque produit en pose libre ne réserve que ses zones d'usage. */
+/** Allocation v1 historique : chaque produit en pose libre réserve ses zones d'usage. */
 export function primaryLayersLook<T extends MakeupLook>(look: T): T {
   return { ...look, layers: look.layers.filter(layer => {
     const product = look.products.find(product => product.id === layer.productId);
     return !product?.application || primaryRegions(product).includes(layer.region);
   }) } as T;
+}
+
+/** Nouvelle trousse seulement : toutes les zones seront réservées au premier contact. */
+export function deferredLayersLook<T extends MakeupLook>(look: T): T {
+  if (!canAllocateLayers(look)) return look;
+  if (look.strokes.length || look.checkpoints.length || 'toolCleanEvents' in look && look.toolCleanEvents.length)
+    throw new Error('Une étude commencée conserve ses calques.');
+  return { ...look, layers: [] };
 }

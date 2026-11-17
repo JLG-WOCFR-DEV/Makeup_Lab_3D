@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { attribute, float, texture } from 'three/tsl';
+import { attribute, float, texture, mix } from 'three/tsl';
 import type { AvatarSurface } from './avatar-surface';
 import type { GPUPaintAtlas } from './gpu-paint';
 import type { ViewMode } from './studio-types';
@@ -8,6 +8,7 @@ import { eyelashBaseColor } from './eyelash-color';
 /** Textures and uniforms the paint material reads; the CPU overlay textures are absent with GPU painting. */
 export interface PaintSources {
   gpu: GPUPaintAtlas | null; view: ViewMode;
+  finishTex?: THREE.DataTexture;
   colorTex: THREE.DataTexture; surfaceTex: THREE.DataTexture; transmitTex: THREE.DataTexture; browTex: THREE.DataTexture; fuzzTex: THREE.DataTexture;
   debugTex: THREE.DataTexture;
   /** pigment-km-v1 interreflection switch (CPU overlay) (float uniform). */
@@ -27,14 +28,18 @@ export function bindPaintMaterial(material: THREE.MeshPhysicalNodeMaterial, surf
       .div(float(1).sub(texture(colorTex, coordinates).rgb.mul(surface.nativeColor).mul(sources.overlayKM))))
     : texture(colorTex, coordinates).rgb;
   material.colorNode = sources.view === 'regions' || sources.view === 'uv'
-    ? texture(sources.debugTex, coordinates).rgb : color;
+    ? texture(sources.debugTex, coordinates).rgb : nativeSkin ? mix(surface.nativeColor, color, surface.paintEdgeWeight) : color;
   material.roughnessNode = nodes?.roughness ?? (nativeSkin
     ? texture(surfaceTex, coordinates).g.add(surface.nativeRoughness.mul(texture(surfaceTex, coordinates).b))
     : texture(surfaceTex, coordinates).g);
-  material.clearcoatNode = nodes?.clearcoat ?? texture(surfaceTex, coordinates).r;
+  if (nativeSkin) material.roughnessNode = mix(surface.nativeRoughness, material.roughnessNode as THREE.Node<'float'>, surface.paintEdgeWeight);
+  // cosmetic-surface-v1 changes reflected energy, preserving native normal/roughness details.
+  const specular = nodes?.specular ?? (sources.finishTex ? texture(sources.finishTex, coordinates).r : float(1));
+  material.specularIntensityNode = nativeSkin ? mix(float(1), specular, surface.paintEdgeWeight) : specular;
+  material.clearcoatNode = (nodes?.clearcoat ?? texture(surfaceTex, coordinates).r).mul(nativeSkin ? surface.paintEdgeWeight : float(1));
   // skin-shading-v1 reads the makeup over the skin: GPU nodes, or the alpha channels of the CPU overlay.
-  if (nativeSkin) surface.setMakeupInfluence(nodes ? { poreFill: nodes.skin.x, powder: nodes.skin.y, cover: nodes.skin.z, fuzz: gpu!.fuzzNode(surface.coordinates) }
-    : { poreFill: texture(surfaceTex, coordinates).a, powder: texture(transmitTex, coordinates).a, cover: texture(colorTex, coordinates).a, fuzz: texture(sources.fuzzTex, surface.coordinates) });
+  if (nativeSkin) surface.setMakeupInfluence(nodes ? { poreFill: nodes.skin.x.mul(surface.paintEdgeWeight), powder: nodes.skin.y.mul(surface.paintEdgeWeight), cover: nodes.skin.z.mul(surface.paintEdgeWeight), fuzz: gpu!.fuzzNode(surface.coordinates) }
+    : { poreFill: texture(surfaceTex, coordinates).a.mul(surface.paintEdgeWeight), powder: texture(transmitTex, coordinates).a.mul(surface.paintEdgeWeight), cover: texture(colorTex, coordinates).a.mul(surface.paintEdgeWeight), fuzz: texture(sources.fuzzTex, surface.coordinates) });
   // Le survol ne doit pas modifier la couleur perçue du maquillage. Les régions
   // restent consultables dans la vue de diagnostic explicitement choisie.
   material.emissiveNode = null;

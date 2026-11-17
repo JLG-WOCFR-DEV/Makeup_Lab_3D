@@ -1,12 +1,12 @@
 import { zipSync } from 'fflate';
 import { densityResolution } from '../../paint-engine/src/density';
 import { MASK_VERSIONS, isMaskVersion, regionCode } from '../../face-canonical/src/model';
-import { hasPickup } from '../../domain/src';
+import { hasPickup, studyCapacity } from '../../domain/src';
 import { parseLook, type MakeupLook } from '../../domain/src';
 import { validateCheckpoint, type PaintCheckpoint } from '../../paint-engine/src/checkpoint';
 import type { PaintLayout } from '../../paint-engine/src/layout';
 import { TOOL_CHANNELS } from '../../paint-engine/src/pickup';
-import { MAX_PROJECT_BYTES, unzipProject } from './zip';
+import { MAX_PROJECT_BYTES, projectByteLimit, unzipProject } from './zip';
 import { parseFaceProfile, type FaceProfile } from '../../domain/src/face-profile';
 
 export interface MakeupProject { look: MakeupLook; checkpoint: PaintCheckpoint; maskSha256: string; faceProfile?: FaceProfile }
@@ -51,15 +51,16 @@ export async function encodeProject(project: MakeupProject) {
   const manifest = jsonBytes(project.faceProfile
     ? { format: 'makeup-project-v2', files, faceProfile: parseFaceProfile(project.faceProfile) }
     : { format: 'makeup-project-v1', files });
-  if (Object.values(data).reduce((sum, bytes) => sum + bytes.length, manifest.length) > MAX_PROJECT_BYTES) throw new Error('Projet trop volumineux (48 Mio maximum).');
+  const limit = projectByteLimit(look), tooLarge = `Projet trop volumineux (${limit / 1024 / 1024} Mio maximum).`;
+  if (Object.values(data).reduce((sum, bytes) => sum + bytes.length, manifest.length) > limit) throw new Error(tooLarge);
   // Store fields without recompression: predictable work and no additional rounding.
   const archive = zipSync({ 'manifest.json': manifest, ...data }, { level: 0, mtime: new Date('1980-01-01T00:00:00Z') });
-  if (archive.length > MAX_PROJECT_BYTES) throw new Error('Projet trop volumineux (48 Mio maximum).');
+  if (archive.length > limit) throw new Error(tooLarge);
   return archive;
 }
 
 export async function decodeProject(bytes: Uint8Array): Promise<MakeupProject> {
-  if (bytes.length > MAX_PROJECT_BYTES || bytes.length < 22) throw new Error('Taille de projet invalide (48 Mio maximum).');
+  if (bytes.length > MAX_PROJECT_BYTES || bytes.length < 22) throw new Error('Taille de projet invalide (96 Mio maximum).');
   let files: Record<string, Uint8Array>;
   try {
     files = await unzipProject(bytes);
@@ -78,6 +79,9 @@ export async function decodeProject(bytes: Uint8Array): Promise<MakeupProject> {
         reference.sha256 !== await sha256(file)) throw new Error(`Intégrité du fichier ${path} incorrecte.`);
   }
   const look = parseLook(decoder.decode(files['look.json']!));
+  const limit = projectByteLimit(look);
+  if (bytes.length > limit || Object.values(files).reduce((sum, file) => sum + file.length, 0) > limit)
+    throw new Error(`Projet trop volumineux (${limit / 1024 / 1024} Mio maximum).`);
   const descriptor = object(JSON.parse(decoder.decode(files['paint.json']!)));
   const withBrush = descriptor.format === 'paint-f32-v2';
   keys(descriptor, ['format', 'layout', 'tick', 'strokeCount', 'maskSha256', 'channels', 'encoding', ...(withBrush ? ['brush'] : [])]);
@@ -94,7 +98,7 @@ export async function decodeProject(bytes: Uint8Array): Promise<MakeupProject> {
     brush = { model: 'brush-pickup-v1', productIds: look.products.map(product => product.id), cleanCount: look.toolCleanEvents.length, values: new Float32Array(look.products.length * 8) };
   }
   const layout = object(descriptor.layout); keys(layout, ['tiles', 'count', 'size']);
-  if (!Number.isSafeInteger(layout.count) || Number(layout.count) < 1 || Number(layout.count) > 2_000_000 ||
+  if (!Number.isSafeInteger(layout.count) || Number(layout.count) < 1 || Number(layout.count) > studyCapacity(look).cells ||
       layout.size !== look.atlas.width || !Array.isArray(layout.tiles) || layout.tiles.length !== look.layers.length) throw new Error('Disposition de checkpoint invalide.');
   // Region codes are global; a mask version only uses its first codes (4 in p0-polygons-v1, 7 in p1-regions-v2).
   const maskVersion = isMaskVersion(look.atlas.regionMaskVersion) ? look.atlas.regionMaskVersion : 'p0-polygons-v1';
@@ -123,6 +127,6 @@ export async function decodeProject(bytes: Uint8Array): Promise<MakeupProject> {
 }
 
 export async function openProject(bytes: Uint8Array): Promise<OpenedProject> {
-  if (bytes.length > MAX_PROJECT_BYTES) throw new Error('Le fichier dépasse 48 Mio.');
+  if (bytes.length > MAX_PROJECT_BYTES) throw new Error('Le fichier dépasse 96 Mio.');
   return bytes[0] === 0x50 && bytes[1] === 0x4b ? decodeProject(bytes) : { look: parseLook(decoder.decode(bytes)) };
 }

@@ -2,7 +2,7 @@
 import * as THREE from 'three/webgpu';
 import { Studio, type StudioOptions, type StudioSnapshot } from '../apps/web-studio/src/studio';
 import { applicationKit } from '../apps/web-studio/src/kit';
-import type { CanonicalUV, FaceRegion } from '../packages/domain/src';
+import type { CanonicalUV, FaceRegion, CosmeticProduct } from '../packages/domain/src';
 import { regionAt, regionGrid, type CanonicalFace } from '../packages/face-canonical/src/model';
 import { PaintAtlas } from '../packages/paint-engine/src/atlas';
 import type { PaintCheckpoint } from '../packages/paint-engine/src/checkpoint';
@@ -17,16 +17,18 @@ export async function run() {
   let snapshot: StudioSnapshot;
   const options: StudioOptions = { tool: 'deposit', productId: 'blush-rose-free', brush: 'angled', radius: .03, pressure: .9, flow: 2, brushLoad: 1, before: false, view: 'material', lighting: 'softbox', hairStyle: 'none', hairMotion: false, brows: 'natural', ambientOcclusion: false };
   const studio = new Studio(document.querySelector('#stage')!, document.querySelector('#atlas')!, options, value => { snapshot = value; });
-  const runtime = studio as unknown as { face: CanonicalFace; atlas: PaintAtlas; gpu: unknown; renderer: THREE.WebGPURenderer; layerJob: Promise<void> | null; lastReplay: { fromBoundary: number } | null; regions: { mask(look: unknown): Uint8Array } };
+  const runtime = studio as unknown as { face: CanonicalFace; atlas: PaintAtlas; gpu: unknown; renderer: THREE.WebGPURenderer; layerJob: Promise<void> | null; lastReplay: { fromBoundary: number } | null; regions: { mask(look: unknown): Uint8Array }; extendStudy(product: CosmeticProduct, regions: readonly FaceRegion[]): Promise<void> };
   const report: Record<string, unknown> = {}, errors: string[] = [];
   const progress = (label: string) => { document.querySelector('#status')!.textContent = label; };
   const set = (patch: Partial<StudioOptions>) => { Object.assign(options, patch); studio.setOptions({ ...options }); };
-  const settled = async () => { while (runtime.layerJob) await runtime.layerJob.catch(() => undefined); await wait(60); };
+  const settled = async () => { while (runtime.layerJob) await runtime.layerJob.catch(() => undefined); await wait(60); while (!studio.canMutate()) { if (snapshot!.error) throw new Error(snapshot!.error); await wait(30); } };
+  const add = async (product: CosmeticProduct) => { await settled(); await studio.addProduct(product); await settled(); };
   try {
     progress('Initialisation'); await studio.init(); if (snapshot!.error) throw new Error(snapshot!.error);
     studio.configureReplay({ scheduler: 'timeout' });
     (runtime.renderer.backend as unknown as { device?: GPUDevice }).device?.addEventListener('uncapturederror', event => errors.push(event.error.message));
     await studio.setKit(applicationKit(['blush-rose', 'lipstick-carmin']));
+    await settled();
     report.startLayers = studio.getLayers().length;
     const canvas = document.querySelector<HTMLCanvasElement>('#stage canvas')!;
     canvas.setPointerCapture = () => {}; canvas.releasePointerCapture = () => {};
@@ -39,6 +41,7 @@ export async function run() {
       return candidates[candidates.length >> 1]!;
     };
     const stroke = async (region: FaceRegion, held = false) => {
+      await settled();
       const at = pointOf(region), point = studio.screenPoint(at)!;
       event('pointermove', point);
       if (!snapshot.hover?.allowed) throw new Error(`Zone refusée : ${snapshot.hover?.label}`);
@@ -56,7 +59,7 @@ export async function run() {
     report.primary = await stroke('rightCheek');
     progress('Ajout en cours d’étude');
     const before = await studio.captureProject(); let started = performance.now();
-    await studio.addProduct(free('fard-taupe')); report.addMs = Math.round(performance.now() - started);
+    await add(free('fard-taupe')); report.addMs = Math.round(performance.now() - started);
     const added = await studio.captureProject();
     report.fieldsIntact = same(added.checkpoint.scalar, before.checkpoint.scalar, before.checkpoint.scalar.length) && same(added.checkpoint.material, before.checkpoint.material, before.checkpoint.material.length);
     report.reserveIntact = same(added.checkpoint.brush!.values, before.checkpoint.brush!.values, before.checkpoint.brush!.values.length);
@@ -68,7 +71,7 @@ export async function run() {
     report.contactKept = (report.contactStroke as { added: number; samples: number; preparing: boolean; interactive: boolean });
     progress('Historique exact après ajout');
     const look = studio.exportLook(); await studio.load(look);
-    await studio.addProduct(free('fard-prune')); set({ productId: 'fard-prune-free' }); await wait(50);
+    await add(free('fard-prune')); set({ productId: 'fard-prune-free' }); await wait(50);
     await stroke('leftEyelid');
     await studio.undo(); report.undoFromBoundary = runtime.lastReplay?.fromBoundary; report.strokesBeforeAdd = look.strokes.length;
     const undone = await studio.captureProject();
@@ -87,18 +90,24 @@ export async function run() {
     progress('Capacité');
     let added8 = 0, refusal = ''; const addTimes: number[] = [];
     for (const id of ['poudre-libre-transparente', 'fond-teint-clair', 'mascara-noir', 'crayon-sourcils-brun', 'fard-bronze', 'gloss-clear', 'fond-teint-dore', 'highlighter-champagne', 'bronzer-poudre-terre']) {
-      try { started = performance.now(); await studio.addProduct(free(id)); addTimes.push(Math.round(performance.now() - started)); added8++; } catch (error) { refusal = error instanceof Error ? error.message : String(error); break; }
+      try { started = performance.now(); await add(free(id)); addTimes.push(Math.round(performance.now() - started)); added8++; } catch (error) { refusal = error instanceof Error ? error.message : String(error); break; }
     }
-    report.addedUntilFull = added8; report.capacityRefusal = refusal; report.products = studio.getProducts().length; report.layers = studio.getLayers().length; report.cells = (await studio.captureProject()).checkpoint.layout.count;
+    report.preparedProducts = added8; report.preparationRefusal = refusal;
+    for (const id of ['fond-teint-clair', 'fond-teint-dore', 'highlighter-champagne', 'fard-prune']) {
+      await settled(); const product = free(id); await runtime.extendStudy(product, product.allowedRegions);
+    }
+    await settled();
+    report.products = studio.getProducts().length; report.layers = studio.getLayers().length; report.cells = (await studio.captureProject()).checkpoint.layout.count;
+    report.schema = studio.exportLook().schemaVersion;
     report.addTimes = addTimes;
     const full = await studio.captureProject(); await studio.loadProject(await decodeProject(await encodeProject(full)));
     report.fullStudyArchived = sameFields(full.checkpoint, (await studio.captureProject()).checkpoint);
     report.backend = snapshot!.paintingBackend; report.renderBackend = snapshot!.backend; report.errors = errors;
     const contact = report.contactStroke as { added: number; samples: number; interactive: boolean }, addedStroke = report.addedStroke as { added: number };
     const gpu = !!runtime.gpu;
-    report.passed = report.startLayers === 4 && report.fieldsIntact && report.reserveIntact && addedStroke.added === 1 && contact.added === 1 && contact.samples >= 2 && contact.interactive
+    report.passed = report.startLayers === 0 && report.fieldsIntact && report.reserveIntact && addedStroke.added === 1 && contact.added === 1 && contact.samples >= 2 && contact.interactive
       && (!gpu || (report.contactStroke as { preparing: boolean }).preparing) && report.undoFromBoundary === look.strokes.length && report.undoRepeatable && report.undoMatchesFullReplay && report.redoKept && report.archiveExact
-      && fieldError < 1e-5 && added8 >= 4 && /capacité|calques/.test(refusal) && report.fullStudyArchived && !errors.length;
+      && fieldError < 1e-5 && added8 === 9 && !refusal && report.schema === '0.15.0' && Number(report.layers) > 32 && Number(report.cells) > 2_000_000 && report.fullStudyArchived && !errors.length;
     if (!report.passed) throw new Error(JSON.stringify(report));
     return report;
   } finally { studio.dispose(); }

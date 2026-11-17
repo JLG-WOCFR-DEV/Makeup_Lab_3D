@@ -68,7 +68,7 @@ describe('graphics-quality-v1', () => {
     expect(GRAPHICS.high).toEqual({ pixelRatio: 1.5, fibres: 1, ambientOcclusion: true, skinShading: true });
   });
   it('ne fait que réduire en descendant de niveau', () => {
-    const [low, medium, high] = GRAPHICS_LEVELS.map(level => GRAPHICS[level.id]);
+    const [low, medium, high] = GRAPHICS_LEVELS.filter(level => level.id !== 'auto').map(level => GRAPHICS[level.id]);
     expect(low!.pixelRatio).toBeLessThan(medium!.pixelRatio);
     expect(medium!.pixelRatio).toBeLessThan(high!.pixelRatio);
     expect(low!.fibres).toBeLessThan(medium!.fibres);

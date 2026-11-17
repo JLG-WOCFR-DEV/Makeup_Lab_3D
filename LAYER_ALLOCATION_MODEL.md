@@ -1,5 +1,30 @@
 # Calques à la demande — 6 novembre 2026
 
+## Extension du 15 novembre : capacité v2
+
+Les nouvelles trousses démarrent sans calque (`deferredLayersLook`) et
+`addProduct()` ajoute uniquement le produit et ses réserves d'outil. Toute région,
+y compris sa zone d'usage, se réserve au premier contact. Les études déjà ouvertes
+gardent leurs calques ; aucun compactage ni rééchantillonnage n'est effectué.
+`primaryLayersLook()` reste disponible pour les preuves historiques.
+
+Les limites v0.14 restent 32 calques et 2 000 000 de cellules. Quand un ajout de
+zone explicite les dépasse, `expandedStudyLook()` passe le conteneur en v0.15 :
+`study-capacity-v2` autorise 64 calques et 4 000 000 de cellules. La sélection d'un
+produit et le survol ne font pas cette promotion. Le plafond reste 32 produits,
+2 000 gestes et 50 000 échantillons. Résolutions, masques et solveurs ne changent pas.
+
+Le format v0.15 garde `paint-f32-v2` et ses canaux. Les lecteurs anciens refusent
+son numéro de version ; les formats précédents conservent leurs plafonds.
+L'archive v0.15 accepte 96 Mio ; les autres restent limitées à 48 Mio. Les contrôles
+ZIP, hashes, disposition, temps et champs restent obligatoires.
+
+La capacité ne changeant aucun solveur, les frontières du cache de rejeu
+normalisent v0.15 en v0.14 : une promotion conserve les checkpoints précédents.
+L'extension copie les champs par identifiant et garde l'historique et les réserves.
+
+Les sections suivantes décrivent l'allocation v1 historique.
+
 `layer-allocation-v1` permet à une étude v0.14 de recevoir de nouveaux produits
 et de réserver sa mémoire par paire produit × région. Aucun solveur, modèle de
 geste ni format de look ne change. Les études antérieures gardent leur masque,

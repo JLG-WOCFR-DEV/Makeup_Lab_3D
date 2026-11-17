@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { If, float, max, storage, uniform, uint } from 'three/tsl';
-import { BRUSH_CONTACTS } from '../../../packages/domain/src/brush-contact';
+import { contactProfile } from '../../../packages/domain/src/brush-contact';
 import { faceTarget } from '../../../packages/domain/src/face-subzones';
 import { subzoneCells } from '../../../packages/paint-engine/src/contact';
 import { tileResolution, type PaintLayout } from '../../../packages/paint-engine/src/layout';
@@ -23,7 +23,7 @@ export class GPUContact {
   set(stroke: BrushStroke, stamp: BrushSample) {
     this.enabled.value = stroke.contact ? 1 : 0;
     if (!stroke.contact) return;
-    const p = BRUSH_CONTACTS[stroke.contact.brush]; this.shape.value = p.shape;
+    const p = contactProfile(stroke.contact); this.shape.value = p.shape;
     this.profile.value.set(p.aspect, p.hardness, Math.cos(stamp.angleRad), Math.sin(stamp.angleRad));
     this.target.value = faceTarget(stroke.contact.target).bits;
   }

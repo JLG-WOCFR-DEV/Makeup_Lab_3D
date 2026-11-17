@@ -1,7 +1,7 @@
 import { isFuzzCoating } from '../../../packages/domain/src/surface-cosmetics';
 import { GPUContact } from './gpu-contact';
 import * as THREE from 'three/webgpu';
-import { hasPickup } from '../../../packages/domain/src';
+import { hasPickup, hasCosmeticSurface } from '../../../packages/domain/src';
 import { Fn, If, Loop, instanceIndex, storage, float, int, uint, uniform, uv, vec2, vec3, vec4, texture, select, max, clamp, mix, step } from 'three/tsl';
 import { buildPaintLayout, cellMask, tileResolution, type LayerTile } from '../../../packages/paint-engine/src/layout';
 import { atlasMasks, type RegionGridSource } from '../../../packages/paint-engine/src/density';
@@ -63,6 +63,7 @@ export class GPUPaintAtlas {
   private before = uniform(0);
   /** 1 = pigment-km-v1, 0 = historical alpha stack; both are compiled, switching needs no rebuild. */
   private pigmentModel = uniform(0);
+  private cosmeticSurface = uniform(0);
   private zeroKernel;
   private depositKernel;
   private smudgeKernel;
@@ -207,7 +208,7 @@ export class GPUPaintAtlas {
     this.previewMaterial.fragmentNode = vec4(this.nodes.color, this.nodes.alpha);
     this.previewScene.add(new THREE.Mesh(this.previewGeometry, this.previewMaterial));
     this.previewCamera.position.z = 1;
-    if (hasPickup(look)) this.pickup = new GPUPickup(this.renderer, this.size, this.cells, this.state, this.materialState, look.products, checkpoint?.brush, this.contact);
+    if (hasPickup(look)) this.pickup = new GPUPickup(this.renderer, this.size, this.cells, this.state, this.materialState, look.products, checkpoint?.brush, this.contact, this.layout.count);
     if (checkpoint) { this.tick = checkpoint.tick; this.hasMaterial = checkpoint.material.some(value => value !== 0); }
     else this.reset();
     this.configureSimulation(look);
@@ -274,7 +275,7 @@ export class GPUPaintAtlas {
       return mix(color, km, this.pigmentModel);
     })();
     const surface = Fn(() => {
-      const roughness = (nativeRoughness ?? select(isLip, float(.5), float(.58))).toVar(), gloss = float(0).toVar();
+      const roughness = (nativeRoughness ?? select(isLip, float(.5), float(.58))).toVar(), gloss = float(0).toVar(), specular = float(1).toVar();
       for (const layer of [...this.look.layers].sort((a, b) => a.order - b.order)) {
         const tile = this.tiles.get(layer.id)!, product = this.products.get(layer.productId)!;
         if (isBrowGelLayer(product, layer.region) || isFuzzCoating(product)) continue;
@@ -288,9 +289,11 @@ export class GPUPaintAtlas {
         const baseRoughness = this.layerRoughness.get(layer.id)!;
         const target = select(thickness.greaterThan(0), baseRoughness.add(float(1).sub(wet).mul(profile.dryRoughness).mul(fraction)).min(.98), baseRoughness);
         roughness.assign(mix(roughness, target, alpha));
+        specular.assign(mix(specular, float(product.parameters.specular), alpha.mul(this.cosmeticSurface)));
+        if (product.family !== 'gloss') gloss.mulAssign(float(1).sub(alpha.mul(this.cosmeticSurface)));
         if (product.family === 'gloss') gloss.assign(max(gloss, alpha.mul(float(1).sub(fraction.mul(float(1).sub(wet.mul(.65).add(.35).mul(product.parameters.specular)))))));
       }
-      return vec2(roughness, gloss);
+      return vec3(roughness, gloss, specular);
     })();
     // Makeup seen by the skin (skin-shading-v1): pores filled by creams and gloss, powder coverage, pigment coverage.
     const skin = Fn(() => {
@@ -307,7 +310,7 @@ export class GPUPaintAtlas {
       }
       return vec3(poreFill, powder, float(1).sub(uncovered));
     })();
-    return { color: colors, roughness: surface.x, clearcoat: surface.y, alpha: select(regionCode.greaterThan(0), float(1), float(.14)), skin, brows: this.browGelNode(coordinates) };
+    return { color: colors, roughness: surface.x, clearcoat: surface.y, specular: surface.z, alpha: select(regionCode.greaterThan(0), float(1), float(.14)), skin, brows: this.browGelNode(coordinates) };
   }
 
   /** fiber-coating-v1 : couleur prémultipliée du duvet, indépendante de la peau. */
@@ -359,7 +362,7 @@ export class GPUPaintAtlas {
     this.flowConfig = structuredClone(flowEvents(look));
     if (this.flowConfig.length && !this.flowScratch) this.createFlowKernels();
     if (hasPickup(look) && !this.pickup) {
-      this.pickup = new GPUPickup(this.renderer, this.size, this.cells, this.state, this.materialState, look.products, undefined, this.contact);
+      this.pickup = new GPUPickup(this.renderer, this.size, this.cells, this.state, this.materialState, look.products, undefined, this.contact, this.layout.count);
       // A first contact/deposit also enables pickup. Allocate its empty reserve before diagnostics
       // read it, even when no smudge kernel has run. This path never restores a checkpoint.
       this.pickup.reset();
@@ -408,6 +411,7 @@ export class GPUPaintAtlas {
   cleanTool(productId: string) { if (!this.pickup) throw new Error('Moteur de prélèvement absent.'); this.pickup.clean(productId); }
   readbackTools() { return this.pickup ? this.pickup.readback() : Promise.resolve(new Float32Array()); }
   sync(look: MakeupLook, before: boolean, model: PigmentModel = 'alpha') {
+    this.cosmeticSurface.value = hasCosmeticSurface(look) ? 1 : 0;
     this.before.value = before ? 1 : 0; this.pigmentModel.value = model === 'pigment-km-v1' ? 1 : 0;
     for (const layer of look.layers) {
       const product = this.products.get(layer.productId)!;
@@ -434,22 +438,25 @@ export class GPUPaintAtlas {
     return stamps.length;
   }
   applyBatch(stroke: BrushStroke, product: CosmeticProduct, layer: MakeupLayer, stamps: Stamp[], fromStamp: number, end: number) {
-    const tile = this.tiles.get(stroke.layerId);
-    if (!tile) throw new Error('Calque absent du GPU.');
+    const tiles = (stroke.surface?.layerIds ?? [stroke.layerId]).map(id => { const tile = this.tiles.get(id); if (!tile) throw new Error('Calque absent du GPU.'); return tile; });
+    const tile = this.tiles.get(stroke.layerId)!;
     if (!product.allowedRegions.includes(layer.region)) return 0;
     if (stroke.pickup) {
       if (!this.pickup) throw new Error('Moteur de prélèvement absent.');
-      for (let i = fromStamp; i < end; i++) this.pickup.apply(stamps[i]!, stroke, product, tile, pickupDuration(stamps, i));
+      for (let i = Math.max(fromStamp, stroke.surface?.continuation ? 1 : 0); i < end; i++) {
+        if (stroke.surface) this.pickup.applySurface(stamps[i]!, stroke, product, tiles, pickupDuration(stamps, i));
+        else this.pickup.apply(stamps[i]!, stroke, product, tile, pickupDuration(stamps, i));
+      }
       this.hasMaterial = true; this.lastTransfer = null; return end;
     }
     if (stroke.transfer) {
-      if (fromStamp === 0) this.brushPlan = new FiniteBrushPlan(this.size, this.mask, tile.regionCode, stroke, product, this.gridOf(tile));
+      if (fromStamp === 0) this.brushPlan = new FiniteBrushPlan(this.size, this.mask, tile.regionCode, stroke, product, this.gridOf(tile), stroke.surface ? tiles.map(entry => ({ region: entry.regionCode, grid: this.gridOf(entry)! })) : undefined);
       if (!this.brushPlan || this.brushPlan.report.strokeId !== stroke.id) throw new Error('Budget de pinceau absent pour ce geste.');
       const transfers = this.brushPlan.append(stamps, fromStamp, end);
-      for (const { stamp, scale } of transfers) if (scale > 0) this.applyStamp(stamp, stroke, product, tile, scale);
+      for (const { stamp, scale } of transfers) if (scale > 0) for (const target of tiles) this.applyStamp(stamp, stroke, product, target, scale);
       this.lastTransfer = this.brushPlan.report;
     } else {
-      for (const stamp of stamps.slice(fromStamp, end)) this.applyStamp(stamp, stroke, product, tile);
+      for (const stamp of stamps.slice(Math.max(fromStamp, stroke.surface?.continuation ? 1 : 0), end)) for (const target of tiles) this.applyStamp(stamp, stroke, product, target);
       this.lastTransfer = null;
     }
     return end;

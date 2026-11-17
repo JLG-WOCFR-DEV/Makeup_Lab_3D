@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { builtinAOContext, float, Fn, mrt, normalView, output, pass, positionView, screenUV, uniform, vec4 } from 'three/tsl';
+import { builtinAOContext, context, float, Fn, mrt, normalView, output, pass, positionView, screenUV, uniform, vec4 } from 'three/tsl';
 import { HairNodeMaterial } from './hair-shading';
 import { HairTemporalNode, HairTemporalState } from './hair-temporal';
 import { HairCameraState, HairCameraTemporalNode } from './hair-camera-temporal';
@@ -74,6 +74,7 @@ export class StudioLighting {
   private temporalState = new HairTemporalState();
   private hairResolve: HairTemporalNode[] = [];
   private hairPasses: THREE.PassNode[] = [];
+  private basePasses: THREE.PassNode[] = [];
   private withHairAO: THREE.Node;
   private withoutHairAO: THREE.Node;
   private hairTemporal: false | 'fixed' | 'camera' = false;
@@ -97,6 +98,7 @@ export class StudioLighting {
     this.aoNode.resolutionScale = .5;
     const scenePass = pass(scene, camera);
     const aoPass = pass(scene, camera);
+    this.basePasses = [prePass, scenePass, aoPass];
     aoPass.contextNode = builtinAOContext(this.aoNode.getTextureNode().sample(screenUV).r);
     const lit = (node: ReturnType<typeof pass>) => vec4(node.getTextureNode().rgb.mul(this.illuminant), 1);
     this.withoutAO = lit(scenePass); this.withAO = lit(aoPass);
@@ -179,6 +181,25 @@ export class StudioLighting {
       this.hairTemporal = mode; this.hairResolve.forEach(node => node.reset());
       this.pipeline.outputNode = this.outputFor(mode, !!this.applied?.ambientOcclusion);
       this.pipeline.needsUpdate = true;
+    }
+  }
+  /** Compile les matériaux de la configuration active avec ses MRT et son
+   * contexte AO. Le rendu de préparation qui suit chauffe aussi les quads. */
+  async prepare() {
+    const ao = !!this.applied?.ambientOcclusion;
+    const beauty = this.hairTemporal === false ? this.basePasses[ao ? 2 : 1]!
+      : this.hairPasses[(this.hairTemporal === 'camera' ? 2 : 0) + (ao ? 0 : 1)]!;
+    for (const p of [...(ao ? [this.basePasses[0]!] : []), beauty]) {
+      const target = this.renderer.getRenderTarget(), mrt = this.renderer.getMRT(), previous = this.renderer.contextNode;
+      try {
+        p.renderTarget.samples = p.options.samples === undefined ? this.renderer.samples : p.options.samples;
+        p.renderTarget.texture.type = this.renderer.getOutputBufferType();
+        // Méthode publique de Three 0.186, absente des déclarations @types.
+        const flow = (node: THREE.ContextNode<unknown>) => (node as THREE.ContextNode<unknown> & { getFlowContextData(): Record<string, unknown> }).getFlowContextData();
+        if (p.contextNode) this.renderer.contextNode = context({ ...flow(previous), ...flow(p.contextNode) });
+        await p.compileAsync(this.renderer);
+      } finally { this.renderer.contextNode = previous; this.renderer.setRenderTarget(target); this.renderer.setMRT(mrt); }
+      await new Promise(resolve => setTimeout(resolve, 0));
     }
   }
   render() {

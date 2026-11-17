@@ -1,4 +1,7 @@
+import { prepareAlarMapping, setAlarMapping } from './alar-mapping';
+import { prepareSkinBoundary, setBoundaryAccess, setSkinBoundary } from './skin-boundary';
 import { FACE_MOTION } from './face-motion';
+import { HairPicker } from './hair-picking';
 import { loadFaceMotion, type FaceMotionRig } from './face-motion-rig';
 import { GroomSystem } from './groom-system';
 import { EyelashController } from './eyelash-controller';
@@ -6,11 +9,11 @@ import type { EyelashSettings } from './eyelash-styles';
 import type { GroomCoating } from './groom-coating';
 import { loadNeckMapping } from './neck-mapping';
 import { loadEyelashes } from './eyelashes';
-import { surfacePaintUV } from './surface-picking';
+import { surfacePaintUV, surfacePaintPoint } from './surface-picking';
 import * as THREE from 'three/webgpu';
 import { HairSkullSurface } from './hair-skull-fit';
 import { HEAD_CENTRE } from './hair-motion';
-import { attribute, select, float, mix, texture, uniform, uv, vec2, vec3 } from 'three/tsl';
+import { attribute, select, float, mix, texture, uniform, uv, varying, vec2, vec3 } from 'three/tsl';
 import { type CanonicalFace } from '../../../packages/face-canonical/src/model';
 import type { CanonicalUV, MakeupLook } from '../../../packages/domain/src';
 import { HairLibrary, loadHairManifest, type AvatarHair, type HairStyleId } from './avatar-hair';
@@ -81,6 +84,7 @@ export class AvatarSurface {
   get bytes() { return this.baseBytes + (this.hairLibrary?.bytes ?? 0) + this.brows.bytes + (this.jewelry?.bytes ?? 0); }
   private baseBytes: number;
   private details = uniform(1);
+  private boundaryEnabled = uniform(0);
   private normalScale = uniform(new THREE.Vector2(1, -1));
   private skinShading = uniform(1);
   private eyeShading = uniform(1);
@@ -111,13 +115,16 @@ export class AvatarSurface {
       this.brows.onCards = meshes => faceRig.bindFollowers(meshes);
       this.brows.onRelease = meshes => faceRig.release(meshes);
     }
+    if (id === 'metahuman') { prepareAlarMapping(paintMesh.geometry); prepareSkinBoundary(paintMesh.geometry); }
+    const skinPicker = new HairPicker(paintMesh.geometry, 1.5);
+    paintMesh.raycast = (ray, hits) => skinPicker.raycast(paintMesh, ray, hits);
     this.coordinates = id === 'canonical' ? uv() : vec2(uv(1).x, uv(1).y.oneMinus());
     // face-motion-v1 prolonge l'UV de maquillage sur les plis de paupière, cachés tant que l'œil est ouvert.
     const lidUV = paintMesh.geometry.hasAttribute('lidUV') ? attribute('lidUV', 'vec4') : null;
     this.lidMask = lidUV?.w ?? null;
     const faceCoordinates = lidUV ? vec2(lidUV.x, lidUV.y.oneMinus()) : this.coordinates;
     const validFace = faceCoordinates.x.greaterThanEqual(0).and(faceCoordinates.x.lessThanEqual(1)).and(faceCoordinates.y.greaterThanEqual(0)).and(faceCoordinates.y.lessThanEqual(1));
-    this.paintCoordinates = id === 'canonical' || !paintMesh.geometry.hasAttribute('neckUV') ? faceCoordinates : select(validFace.and((lidUV ? lidUV.z : attribute('facePaintValid', 'float')).greaterThan(.99999)), faceCoordinates,
+    this.paintCoordinates = id === 'canonical' || !paintMesh.geometry.hasAttribute('neckUV') ? faceCoordinates : select(validFace.and((lidUV ? varying(select(lidUV.z.greaterThan(.99999), float(1), float(0))) : attribute('facePaintValid', 'float')).greaterThan(.99999)), faceCoordinates,
       select(attribute('neckPaintValid', 'float').greaterThan(.99999), attribute('neckUV', 'vec2'), vec2(-2)));
     this.freckles = new FreckleSurface(face);
     this.baseBytes = bytes;
@@ -392,6 +399,14 @@ export class AvatarSurface {
     return material.roughnessMap ? scalpRoughness(texture(material.roughnessMap, uv()).g) : float(.65);
   }
   setLashPicking(enabled: boolean) { this.root.traverse(object => { if (object instanceof THREE.Mesh && (object.material as THREE.Material).userData?.makeupSurface === 'eyelashes') object.userData.paintLashes = enabled; }); }
+  get paintEdgeWeight() {
+    if (this.id !== 'metahuman' || !this.paintMesh.geometry.hasAttribute('lidUV')) return float(1);
+    const lid = attribute('lidUV', 'vec4');
+    const weight = mix(float(1), lid.z.sub(1).clamp(0, 1), this.boundaryEnabled);
+    return this.paintMesh.geometry.hasAttribute('neckPaintValid') ? select(attribute('neckPaintValid', 'float').greaterThan(.99999).and(lid.z.lessThanEqual(0)), float(1), weight) : weight;
+  }
+  setBoundaryAccess(enabled: boolean) { if (this.id === 'metahuman') setBoundaryAccess(this.paintMesh.geometry, enabled); }
+  setSkinBoundary(enabled: boolean) { if (this.id === 'metahuman') { setSkinBoundary(this.paintMesh.geometry, enabled); setAlarMapping(this.paintMesh.geometry, enabled); this.boundaryEnabled.value = enabled ? 1 : 0; } }
   paintUV(hit: THREE.Intersection): CanonicalUV | null {
     if (hit.object !== this.paintMesh && (!(hit.object instanceof THREE.Mesh) || (hit.object.material as THREE.Material).userData?.makeupSurface !== 'eyelashes')) return null;
     return surfacePaintUV(hit, this.id === 'canonical');
@@ -425,25 +440,16 @@ export class AvatarSurface {
     }
     return null;
   }
-  /** Repérage sur le cou ou les cils pour cadrer et vérifier les gestes ; jamais par frame. */
-  paintWorldPoint(point: CanonicalUV): THREE.Vector3 | null {
-    const facePoint = this.worldPoint(point); if (facePoint) return facePoint;
+  /** Repérage de peinture dans la pose affichée, distinct des ancrages UV1 au repos. */
+  paintWorldPoint(point: CanonicalUV, surface: 'auto' | 'skin' | 'eyelashes' = 'auto'): THREE.Vector3 | null {
+    if (surface !== 'eyelashes') {
+      const facePoint = surfacePaintPoint(this.paintMesh, point, this.id === 'canonical');
+      if (facePoint || surface === 'skin') return facePoint;
+    }
     let found: THREE.Vector3 | null = null;
     this.root.traverse(object => {
-      if (found || !(object instanceof THREE.Mesh)) return;
-      const name = object === this.paintMesh ? 'neckUV' : (object.material as THREE.Material).userData?.makeupSurface === 'eyelashes' ? 'makeupUV' : null;
-      if (!name) return;
-      const geometry = object.geometry, uv = geometry.getAttribute(name), index = geometry.index, position = geometry.getAttribute('position');
-      if (!uv || !index) return;
-      for (let i = 0; i < index.count; i += 3) {
-        const ids = [index.getX(i), index.getX(i + 1), index.getX(i + 2)];
-        if (ids.some(id => uv.getX(id) < 0 || uv.getY(id) < 0 || name === 'neckUV' && geometry.getAttribute('neckPaintValid').getX(id) < 1)) continue;
-        const vertices = ids.map(id => new THREE.Vector3(uv.getX(id), uv.getY(id), 0));
-        const weights = THREE.Triangle.getBarycoord(new THREE.Vector3(point.u, point.v, 0), vertices[0]!, vertices[1]!, vertices[2]!, new THREE.Vector3());
-        if (!weights || Math.min(...weights.toArray()) < -1e-6) continue;
-        found = new THREE.Vector3(); ids.forEach((id, n) => found!.addScaledVector(new THREE.Vector3().fromBufferAttribute(position, id), weights.toArray()[n]!));
-        found.applyMatrix4(object.matrixWorld); break;
-      }
+      if (found || !(object instanceof THREE.Mesh) || (object.material as THREE.Material).userData?.makeupSurface !== 'eyelashes') return;
+      found = surfacePaintPoint(object, point, false);
     });
     return found;
   }

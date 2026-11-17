@@ -7,6 +7,8 @@ import { CollectionBrowser } from './ProductCollections';
 import { PRODUCT_COLLECTIONS } from './product-collections';
 import { BRUSH_CELL, KIT_CELL, SHELF_CELLS, kitCollection, shelfCellOf } from './shelf-categories';
 import type { StudioOptions } from './studio-types';
+import { HelpTooltip } from './HelpTooltip';
+import { COLLECTION_HELP } from './novice-help';
 import './brush-palette.css';
 import './product-collections.css';
 import './shelf.css';
@@ -27,7 +29,7 @@ export function ShelfPanel({ product, options, category, onCategory, onClose, on
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       // Pas pendant un geste : la scène changerait de taille sous le pinceau.
-      if (event.key !== 'Escape' || document.querySelector('dialog[open], .stage:active')) return;
+      if (event.key !== 'Escape' || document.querySelector(':popover-open, dialog[open], .stage:active')) return;
       if (category) onCategory(null); else onClose();
     };
     addEventListener('keydown', onKey); return () => removeEventListener('keydown', onKey);
@@ -35,7 +37,7 @@ export function ShelfPanel({ product, options, category, onCategory, onClose, on
   return <aside ref={panel} tabIndex={-1} className="shelf-panel" aria-label="Étagère de maquillage">
     <header className="shelf-heading">
       {cell && <button className="icon-button" aria-label="Revenir à l’étagère" onClick={() => onCategory(null)}><ArrowLeft size={18} /></button>}
-      <h2>{cell?.label ?? 'L’étagère'}</h2>
+      <h2>{cell?.label ?? 'L’étagère'}</h2>{cell && <HelpTooltip label={cell.label} text={COLLECTION_HELP[cell.id]!} />}
       <button className="secondary-button shelf-paint" onClick={onClose}><PanelLeftClose size={16} />Peindre</button>
     </header>
     {category === BRUSH_CELL ? <ShelfBrushes key={product.id} product={product} options={options} ready={browser.ready} onOptions={onOptions} onUse={onClose} />

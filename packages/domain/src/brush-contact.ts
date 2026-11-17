@@ -15,13 +15,13 @@ export const BRUSH_CONTACTS = {
   spoolie: { shape: 0, aspect: .35, hardness: 1.4, spacing: .08 },
 } as const;
 export type ContactBrush = keyof typeof BRUSH_CONTACTS;
-export interface BrushContact { model: 'brush-contact-v1'; brush: ContactBrush; target: string }
+export interface BrushContact { model: 'brush-contact-v1' | 'brush-contact-v2'; brush: ContactBrush; target: string }
 export const isContactBrush = (id: string): id is ContactBrush => Object.hasOwn(BRUSH_CONTACTS, id);
 
 /** x/y in the canonical UV plane, radius = 1. All contacts fit inside that disk. */
-export function contactWeight(brush: ContactBrush, dx: number, dy: number, angle = 0): number {
+export function contactWeight(brush: ContactBrush, dx: number, dy: number, angle = 0, model: BrushContact['model'] = 'brush-contact-v1'): number {
   if (dx * dx + dy * dy >= 1) return 0;
-  const p = BRUSH_CONTACTS[brush], c = Math.cos(angle), s = Math.sin(angle);
+  const p = contactProfile({ brush, model }), c = Math.cos(angle), s = Math.sin(angle);
   const x = c * dx + s * dy, y = -s * dx + c * dy;
   let q: number;
   if (p.shape === 1) q = (x / .9) ** 2 + (y / p.aspect - .35 * x) ** 2;
@@ -30,4 +30,11 @@ export function contactWeight(brush: ContactBrush, dx: number, dy: number, angle
   else if (p.shape === 4) q = (y / .95) ** 2 + (x / (p.aspect * (1 - .42 * y))) ** 2;
   else q = x * x + (y / p.aspect) ** 2;
   return Math.pow(Math.max(0, 1 - q), p.hardness);
+}
+
+/** v2 softens only broad cosmetic tools; precision contours retain their v1 shape. */
+export function contactProfile(contact: Pick<BrushContact, 'model' | 'brush'>) {
+  const p = BRUSH_CONTACTS[contact.brush];
+  return contact.model === 'brush-contact-v2' && !['liner', 'lip', 'brow-pencil', 'spoolie'].includes(contact.brush)
+    ? { ...p, hardness: Math.max(2.2, p.hardness) } : p;
 }

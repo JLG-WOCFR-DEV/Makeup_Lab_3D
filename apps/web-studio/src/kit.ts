@@ -1,5 +1,5 @@
 import { CATALOG, catalogEntry, kitFrom, routineStepOf, type CosmeticProduct } from '../../../packages/domain/src';
-import { allocationRefusal, primaryRegions, skinApplicationProduct, sourceProductId } from '../../../packages/domain/src';
+import { skinApplicationProduct, sourceProductId } from '../../../packages/domain/src';
 
 const FAMILY_KINDS: Record<CosmeticProduct['family'], string> = { powder: 'Blush poudre', cream: 'Rouge crème', gloss: 'Gloss transparent' };
 /** Catalog kind when known; a product saved in an older look falls back to its family. */
@@ -7,12 +7,7 @@ export const productKind = (product: CosmeticProduct) => catalogEntry(sourceProd
 
 /** Nouvelle trousse seulement : les produits archivés et le catalogue restent inchangés. */
 export function applicationKit(ids: readonly string[]) {
-  const products = kitFrom(CATALOG, ids).map(skinApplicationProduct);
-  // Les autres zones se réservent au premier contact : seul le départ de l'étude compte ici.
-  const layers = products.flatMap(product => primaryRegions(product).map(region => ({ productId: product.id, region })));
-  const refusal = allocationRefusal(layers, '', []);
-  if (refusal) throw new Error(`Cette combinaison dépasse la capacité de l’étude. ${refusal}`);
-  return products;
+  return kitFrom(CATALOG, ids).map(skinApplicationProduct);
 }
 
 /** Display swatch: the layer tint at full coverage in sRGB. Gloss is colourless and keeps its glass style. */

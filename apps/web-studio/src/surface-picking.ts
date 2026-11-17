@@ -4,9 +4,12 @@ import type { CanonicalUV } from '../../../packages/domain/src';
 /** Un triangle entier doit appartenir à un îlot ; aucune interpolation à travers une couture. */
 export function paintUVAttribute(hit: THREE.Intersection, canonical: boolean): { name: string; invertV: boolean } | null {
   if (!(hit.object instanceof THREE.Mesh) || !hit.face) return null;
-  const geometry = hit.object.geometry, ids = [hit.face.a, hit.face.b, hit.face.c];
-  const candidates = (hit.object.material as THREE.Material).userData?.makeupSurface === 'eyelashes' ? [{ name: 'makeupUV', invertV: false }]
-    : canonical ? [{ name: 'uv', invertV: false }] : [{ name: geometry.hasAttribute('lidUV') ? 'lidUV' : 'uv1', invertV: true }, { name: 'neckUV', invertV: false }];
+  return trianglePaintAttribute(hit.object, [hit.face.a, hit.face.b, hit.face.c], canonical);
+}
+function trianglePaintAttribute(mesh: THREE.Mesh, ids: number[], canonical: boolean) {
+  const geometry = mesh.geometry;
+  const candidates = (mesh.material as THREE.Material).userData?.makeupSurface === 'eyelashes' ? [{ name: 'makeupUV', invertV: false }]
+    : canonical ? [{ name: 'uv', invertV: false }] : [{ name: geometry.hasAttribute('lidUV') ? 'lidUV' : 'uv1', invertV: true }, ...(geometry.userData.boundaryAccess ? [{ name: 'boundaryUV', invertV: true }, { name: 'alarUV', invertV: true }] : []), { name: 'neckUV', invertV: false }];
   for (const candidate of candidates) {
     const uv = geometry.getAttribute(candidate.name);
     if (!uv || !ids.every(i => uv.getX(i) >= 0 && uv.getX(i) <= 1 && uv.getY(i) >= 0 && uv.getY(i) <= 1)) continue;
@@ -14,6 +17,31 @@ export function paintUVAttribute(hit: THREE.Intersection, canonical: boolean): {
     // La couture du cylindre arrière ne peut pas relier les deux bords de l’îlot.
     if (candidate.name === 'neckUV' && Math.max(...ids.map(i => uv.getX(i))) - Math.min(...ids.map(i => uv.getX(i))) > .07) continue;
     return candidate;
+  }
+  return null;
+}
+
+/** Inverse du picking : mêmes coordonnées, exclusions et sommets déformés.
+ * Repérage ponctuel pour les preuves ; ne pas appeler dans la boucle de rendu. */
+export function surfacePaintPoint(mesh: THREE.Mesh, point: CanonicalUV, canonical: boolean): THREE.Vector3 | null {
+  if (![point.u, point.v].every(value => Number.isFinite(value) && value >= 0 && value <= 1)) return null;
+  const geometry = mesh.geometry, index = geometry.index, position = geometry.getAttribute('position');
+  if (!position) return null;
+  const count = index?.count ?? position.count, sample = new THREE.Vector3(), weights = new THREE.Vector3();
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), vertex = new THREE.Vector3();
+  for (let offset = 0; offset < count; offset += 3) {
+    const ids = [0, 1, 2].map(corner => index ? index.getX(offset + corner) : offset + corner);
+    const mapping = trianglePaintAttribute(mesh, ids, canonical);
+    if (!mapping) continue;
+    const coords = geometry.getAttribute(mapping.name);
+    a.set(coords.getX(ids[0]!), coords.getY(ids[0]!), 0);
+    b.set(coords.getX(ids[1]!), coords.getY(ids[1]!), 0);
+    c.set(coords.getX(ids[2]!), coords.getY(ids[2]!), 0);
+    sample.set(point.u, mapping.invertV ? 1 - point.v : point.v, 0);
+    if (!THREE.Triangle.getBarycoord(sample, a, b, c, weights) || Math.min(weights.x, weights.y, weights.z) < -1e-6) continue;
+    const result = new THREE.Vector3();
+    for (let corner = 0; corner < 3; corner++) result.addScaledVector(mesh.getVertexPosition(ids[corner]!, vertex), weights.getComponent(corner));
+    return result.applyMatrix4(mesh.matrixWorld);
   }
   return null;
 }

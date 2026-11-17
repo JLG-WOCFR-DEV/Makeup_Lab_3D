@@ -1,6 +1,7 @@
+import { contactArea } from '../../../packages/paint-engine/src/contact';
 import type { GPUContact } from './gpu-contact';
 import * as THREE from 'three/webgpu';
-import { Fn, If, Loop, instanceIndex, storage, uniform, float, int, uint, vec2, vec3, vec4, max, min, mix } from 'three/tsl';
+import { Fn, If, Loop, instanceIndex, storage, uniform, float, int, uint, vec2, vec3, vec4, max, min, mix, select } from 'three/tsl';
 import type { CosmeticProduct, BrushStroke } from '../../../packages/domain/src';
 import { tileResolution, type LayerTile } from '../../../packages/paint-engine/src/layout';
 import type { Stamp } from '../../../packages/paint-engine/src/stamps';
@@ -20,6 +21,8 @@ export class GPUPickup {
   private brush = uniform(new THREE.Vector4());
   private profile = uniform(new THREE.Vector4());
   private capacity = uniform(0);
+  private dryMobility = uniform(.1);
+  private footprint = uniform(0);
   private region = uniform(0, 'uint');
   private toolIndex = uniform(0, 'uint');
   private powder = uniform(0);
@@ -27,16 +30,19 @@ export class GPUPickup {
   private area = uniform(0);
   private transferKernels: THREE.ComputeNode[];
   private workspace: THREE.StorageBufferAttribute[];
+  private blockOffset = uniform(0, 'uint');
+  private continuous = uniform(0);
   private blockCount = uniform(0, 'uint');
   private cleanKernel;
   private resetKernel;
   private productIds: string[];
+  private maxBlocks: number;
   constructor(private renderer: THREE.WebGPURenderer, private size: number, cells: StorageBufferNode<'float'>,
-    legacy: StorageBufferNode<'float'>, material: StorageBufferNode<'vec4'>, products: CosmeticProduct[], checkpoint?: ToolCheckpoint, private contact?: GPUContact) {
+    legacy: StorageBufferNode<'float'>, material: StorageBufferNode<'vec4'>, products: CosmeticProduct[], checkpoint?: ToolCheckpoint, private contact?: GPUContact, maxCells = size * size) {
     this.productIds = products.map(product => product.id);
     this.attribute = new THREE.StorageBufferAttribute(checkpoint ? checkpoint.values.slice() : new Float32Array(products.length * 8), 4);
     this.tools = storage(this.attribute, 'vec4', products.length * 2);
-    const maxBlocks = Math.ceil(size * size / 64);
+    const maxBlocks = Math.ceil(Math.max(size * size, maxCells) / 64) + 8; this.maxBlocks = maxBlocks;
     const weightAttribute = new THREE.StorageBufferAttribute(new Float32Array(maxBlocks), 1);
     const requestAttribute = new THREE.StorageBufferAttribute(new Float32Array(maxBlocks * 4), 4);
     const parameterAttribute = new THREE.StorageBufferAttribute(new Float32Array(4), 4);
@@ -67,11 +73,12 @@ export class GPUPickup {
     };
     const fraction = (field: THREE.Node<'vec4'>, weight: THREE.Node<'float'>) => {
           const wet = field.w.div(max(field.yzw.dot(vec3(1)).mul(this.profile.w), 1e-20)).clamp(0, 1);
-          const mobility = this.profile.z.mul(mix(wet.mul(.9).add(.1), float(1), this.powder));
+          const dry = select(this.footprint.greaterThan(0), wet.mul(float(1).sub(this.dryMobility)).add(this.dryMobility), wet.mul(.9).add(.1));
+          const mobility = this.profile.z.mul(mix(dry, float(1), this.powder));
           return vec4(this.profile.x.mul(weight), vec3(this.profile.x.mul(weight).mul(mobility)));
     };
     const gatherWeight = Fn(() => {
-      const sum = float(0).toVar(); visitBlock((_index, weight) => { sum.addAssign(weight); }); weights.element(instanceIndex).assign(sum);
+      const sum = float(0).toVar(); visitBlock((_index, weight) => { sum.addAssign(select(this.continuous.greaterThan(0), weight.div(this.area), weight)); }); weights.element(instanceIndex.add(this.blockOffset)).assign(sum);
     })().compute(maxBlocks);
     const reduceWeight = Fn(() => {
       const sum = float(0).toVar(); Loop({ start: uint(0), end: this.blockCount, type: 'uint' }, ({ i }) => { sum.addAssign(weights.element(i)); });
@@ -79,20 +86,21 @@ export class GPUPickup {
     })().compute(1);
     const releaseAndGather = Fn(() => {
       const carried = this.tools.element(this.toolIndex).toVar(), weightSum = parameters.element(uint(0)).x.toVar(), requested = vec4(0).toVar();
-      const releaseScale = carried.mul(this.profile.y).mul(this.area).div(max(weightSum, 1e-20)).toVar();
+      const releaseScale = carried.mul(this.profile.y).mul(select(this.continuous.greaterThan(0), float(1), this.area)).div(max(max(weightSum, this.footprint), 1e-20)).toVar();
       visitBlock((index, weight) => {
           const old = material.element(index).toVar(), deposited = releaseScale.mul(weight).toVar();
           const field = vec4(legacy.element(index), old.xyz).add(deposited).toVar();
           legacy.element(index).assign(field.x); material.element(index).assign(vec4(field.yzw, old.w.add(deposited.w)));
           requested.addAssign(field.mul(fraction(field, weight)).div(this.area));
       });
-      requests.element(instanceIndex).assign(requested);
+      requests.element(instanceIndex.add(this.blockOffset)).assign(requested);
     })().compute(maxBlocks);
     const budget = Fn(() => {
       If(parameters.element(uint(0)).x.greaterThan(0), () => {
         const carried = this.tools.element(this.toolIndex).toVar(), requested = vec4(0).toVar();
         Loop({ start: uint(0), end: this.blockCount, type: 'uint' }, ({ i }) => { requested.addAssign(requests.element(i)); });
-        const remaining = carried.sub(carried.mul(this.profile.y)).toVar();
+        const contactFraction = select(this.footprint.greaterThan(0), parameters.element(uint(0)).x.div(max(parameters.element(uint(0)).x, this.footprint)), float(1));
+        const remaining = carried.sub(carried.mul(this.profile.y).mul(contactFraction)).toVar();
         const room = max(this.capacity.sub(remaining.dot(vec4(1))), 0).toVar();
         const ratio = min(float(1), room.div(max(requested.dot(vec4(1)), 1e-20))).toVar();
         parameters.element(uint(0)).assign(vec4(parameters.element(uint(0)).x, ratio, 0, 0));
@@ -110,21 +118,56 @@ export class GPUPickup {
     this.transferKernels = [gatherWeight, reduceWeight, releaseAndGather, budget, withdraw];
     this.kernels = [...this.transferKernels, this.cleanKernel, this.resetKernel];
   }
-  apply(stamp: Stamp, stroke: BrushStroke, product: CosmeticProduct, tile: LayerTile, dt: number) {
+  private prepare(stamp: Stamp, stroke: BrushStroke, product: CosmeticProduct, tile: LayerTile, dt: number) {
     this.contact?.set(stroke, stamp);
     const resolution = tileResolution(tile, this.size), cx = stamp.uv.u * resolution, cy = (1 - stamp.uv.v) * resolution, radius = stroke.radiusUV * resolution;
     this.area.value = resolution * resolution;
     const x0 = Math.max(tile.x, Math.floor(cx - radius)), x1 = Math.min(tile.x + tile.width - 1, Math.ceil(cx + radius));
     const y0 = Math.max(tile.y, Math.floor(cy - radius)), y1 = Math.min(tile.y + tile.height - 1, Math.ceil(cy + radius));
-    if (x1 < x0 || y1 < y0) return;
-    const profile = pickupProfile(product), film = filmProfile(product);
+    if (x1 < x0 || y1 < y0) return { cells: 0, blocks: 0 };
+    const profile = pickupProfile(product, stroke.pickup?.model), film = filmProfile(product);
+    const modern = stroke.pickup?.model === 'brush-pickup-v2';
+    this.footprint.value = modern ? contactArea(stamp, stroke.radiusUV, stroke.contact, product.family === 'powder') : 0;
+    this.dryMobility.value = profile.dryMobility;
     this.crop.value.set(x0, y0, x1 - x0 + 1, y1 - y0 + 1); this.tile.value.set(tile.x, tile.y, tile.width, tile.offset);
     this.brush.value.set(cx, cy, radius, stamp.pressure); this.region.value = tile.regionCode;
     this.toolIndex.value = this.productIds.indexOf(product.id) * 2;
-    this.profile.value.set(1 - Math.exp(-profile.pickupRate * stamp.pressure * dt), Math.min(.5, 1 - Math.exp(-profile.releaseRate * stamp.pressure * dt)), film.smudgeMobility, film.vehicle);
+    this.profile.value.set(1 - Math.exp(-profile.pickupRate * stamp.pressure * dt), Math.min(.5, 1 - Math.exp(-profile.releaseRate * stamp.pressure * dt)), modern ? Math.max(.6, film.smudgeMobility) : film.smudgeMobility, film.vehicle);
     this.capacity.value = brushCapacity(product); this.powder.value = product.family === 'powder' ? 1 : 0;
-    const cells = (x1 - x0 + 1) * (y1 - y0 + 1), blocks = Math.ceil(cells / 64); this.blockCount.value = blocks;
+    const cells = (x1 - x0 + 1) * (y1 - y0 + 1), blocks = Math.ceil(cells / 64);
+    return { cells, blocks };
+  }
+  apply(stamp: Stamp, stroke: BrushStroke, product: CosmeticProduct, tile: LayerTile, dt: number) {
+    const { cells, blocks } = this.prepare(stamp, stroke, product, tile, dt); if (!cells) return;
+    this.continuous.value = 0; this.blockOffset.value = 0; this.blockCount.value = blocks;
     for (let i = 0; i < this.transferKernels.length; i++) this.renderer.compute(this.transferKernels[i]!, i === 0 || i === 2 ? blocks : i === 4 ? cells : 1);
+  }
+  /** All tiles gather first; the GPU owns one shared tool budget, with no face readback. */
+  applySurface(stamp: Stamp, stroke: BrushStroke, product: CosmeticProduct, tiles: LayerTile[], dt: number) {
+    this.continuous.value = 1;
+    const active: { tile: LayerTile; offset: number; cells: number; blocks: number }[] = [];
+    let blocksTotal = 0;
+    for (const tile of tiles) {
+      const { cells, blocks } = this.prepare(stamp, stroke, product, tile, dt);
+      if (cells) { active.push({ tile, cells, blocks, offset: blocksTotal }); blocksTotal += blocks; }
+    }
+    if (!blocksTotal) return;
+    if (blocksTotal > this.maxBlocks) throw new Error('Budget de prélèvement continu dépassé.');
+    this.blockCount.value = blocksTotal;
+    for (const entry of active) {
+      this.prepare(stamp, stroke, product, entry.tile, dt); this.blockOffset.value = entry.offset;
+      this.renderer.compute(this.transferKernels[0]!, entry.blocks);
+    }
+    this.renderer.compute(this.transferKernels[1]!, 1);
+    for (const entry of active) {
+      this.prepare(stamp, stroke, product, entry.tile, dt); this.blockOffset.value = entry.offset;
+      this.renderer.compute(this.transferKernels[2]!, entry.blocks);
+    }
+    this.renderer.compute(this.transferKernels[3]!, 1);
+    for (const entry of active) {
+      this.prepare(stamp, stroke, product, entry.tile, dt);
+      this.renderer.compute(this.transferKernels[4]!, entry.cells);
+    }
   }
   clean(productId: string) {
     const index = this.productIds.indexOf(productId); if (index < 0) throw new Error('Produit absent de l’estompeur.');

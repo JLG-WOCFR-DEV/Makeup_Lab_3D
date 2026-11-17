@@ -33,6 +33,17 @@ export function contactKernel(contact: BrushContact, stamp: Stamp, radiusUV: num
   const radius = radiusUV * g.resolution, cx = stamp.uv.u * g.resolution, cy = (1 - stamp.uv.v) * g.resolution;
   return (x: number, y: number) => {
     if (target && !(cells![(y - g.y0) * g.width + x - g.x0]! & target)) return 0;
-    return contactWeight(contact.brush, (x + .5 - cx) / radius, -(y + .5 - cy) / radius, stamp.angleRad);
+    return contactWeight(contact.brush, (x + .5 - cx) / radius, -(y + .5 - cy) / radius, stamp.angleRad, contact.model);
   };
+}
+
+/** Full brush footprint, including the area outside the paintable mask. Fixed UV grid, no field reads. */
+export function contactArea(stamp: Stamp, radiusUV: number, contact?: BrushContact, powder = false) {
+  const resolution=1024,radius=radiusUV*resolution,cx=stamp.uv.u*resolution,cy=(1-stamp.uv.v)*resolution;
+  let sum=0;
+  for(let y=Math.floor(cy-radius);y<=Math.ceil(cy+radius);y++)for(let x=Math.floor(cx-radius);x<=Math.ceil(cx+radius);x++){
+    const dx=(x+.5-cx)/radius,dy=-(y+.5-cy)/radius,d2=dx*dx+dy*dy;
+    if(d2<1)sum+=contact?contactWeight(contact.brush,dx,dy,stamp.angleRad,contact.model):Math.pow(1-d2,powder?2.8:.7);
+  }
+  return sum/resolution**2;
 }

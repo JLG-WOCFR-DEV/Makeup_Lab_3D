@@ -153,6 +153,7 @@ describe('layer-allocation-v1', () => {
     expect(cache.size).toBeGreaterThan(0);
     const product = free('fard-prune'), added = withProductLayers(look, product, ['rightEyelid']);
     expect(boundaryKeys(added)).toEqual(boundaryKeys(look));
+    expect(boundaryKeys({ ...added, schemaVersion: '0.15.0' } as MakeupLook)).toEqual(boundaryKeys(look));
     const next = structuredClone(added), tick = 'simulation' in next ? next.simulation.tick : 0;
     push(next, stroke(next, product.id, 'rightEyelid', .3, .62, tick + 5));
     const found = cache.nearest(next);

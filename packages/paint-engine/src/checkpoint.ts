@@ -1,6 +1,6 @@
 import type { MakeupLook } from '../../domain/src';
 import type { AtlasMasks } from './density';
-import { hasPickup } from '../../domain/src';
+import { hasPickup, studyCapacity } from '../../domain/src';
 import { buildPaintLayout, type PaintLayout } from './layout';
 import { brushCapacity } from './brush-transfer';
 import { toolAmount } from './pickup';
@@ -21,7 +21,7 @@ export const lookTick = (look: MakeupLook) => 'simulation' in look ? look.simula
 
 export function validateCheckpoint(value: PaintCheckpoint, look: MakeupLook, layout?: PaintLayout) {
   if (value.format !== (hasPickup(look) ? 'paint-f32-v2' : 'paint-f32-v1') || value.tick !== lookTick(look) || value.strokeCount !== look.strokes.length ||
-      !Number.isSafeInteger(value.layout.count) || value.layout.count < 1 || value.layout.count > 2_000_000 ||
+      !Number.isSafeInteger(value.layout.count) || value.layout.count < 1 || value.layout.count > studyCapacity(look).cells ||
       !Number.isSafeInteger(value.layout.size) || value.layout.size < 16 || value.layout.size > 1024 ||
       value.scalar.length !== value.layout.count || value.material.length !== value.layout.count * 4 ||
       layout && JSON.stringify(value.layout) !== JSON.stringify(layout)) throw new Error('Checkpoint incompatible avec l’étude ou le masque.');

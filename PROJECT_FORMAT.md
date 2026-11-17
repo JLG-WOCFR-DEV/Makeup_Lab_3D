@@ -12,15 +12,20 @@ ZIP avec quatre entrées obligatoires et aucun chemin supplémentaire :
 | Entrée | Contenu |
 | --- | --- |
 | `manifest.json` | `format: makeup-project-v1` ou `makeup-project-v2`, tailles et SHA-256 des trois autres fichiers ; profil de forme en v2 |
-| `look.json` | MakeupLook v0.1 à v0.13, validé par le parseur du domaine |
+| `look.json` | MakeupLook v0.1 à v0.16, validé par le parseur du domaine |
 | `paint.json` | `format: paint-f32-v1` ou `paint-f32-v2`, disposition, horloge, gestes, hash du masque, canaux, encodage et réserve si présente |
 | `paint.bin` | Champs Float32 sans perte, little endian |
 
 L’émetteur utilise ZIP STORE, sans compression. Le lecteur accepte aussi
 DEFLATE. Il refuse les entrées dupliquées, les chemins inconnus et les versions
 non reconnues. Les hashes détectent une corruption ; ce ne sont pas des signatures
-d’auteur. Limites : fichier et contenu décompressé à 48 Mio (32 Mio avant le 6 novembre
-2026, ce qui refusait des trousses autorisées), descripteurs à 64 Kio, puis validation des tailles, des nombres flottants et du bilan matériel.
+d’auteur. Limites : fichier et contenu décompressé à 48 Mio pour les looks jusqu'à
+v0.14, 96 Mio pour v0.15/v0.16 (depuis le 15 novembre 2026), descripteurs à 64 Kio,
+puis validation des tailles, des nombres flottants et du bilan matériel.
+La v0.15 étend seulement la capacité à 64 calques et 4 000 000 de cellules ;
+les versions précédentes restent à 32 calques et 2 000 000 de cellules.
+Le plafond ZIP global est vérifié avant décompression, puis celui de la version
+du look avant allocation des champs Float32. Voir `LAYER_ALLOCATION_MODEL.md`.
 Le lecteur ZIP du navigateur s’exécute dans un worker terminé au bout de dix
 secondes si nécessaire ; une lecture refusée conserve l’étude ouverte.
 
@@ -152,3 +157,37 @@ Il ne remplace pas l’étude `current`.
 La bibliothèque [fflate](https://github.com/101arrowz/fflate) est figée à 0.8.3.
 Voir les API officielles [ZIP](https://github.com/101arrowz/fflate/blob/master/docs/functions/zipSync.md)
 et [lecture ZIP](https://github.com/101arrowz/fflate/blob/master/docs/functions/unzipSync.md).
+
+## Gestes de surface continue (v0.16)
+
+La v0.16 conserve le conteneur et les buffers de v0.15. Chaque nouveau geste
+continu enregistre ses calques participants, le contact v2, le transfert v2
+et, si nécessaire, une continuation sans double empreinte. Ces marqueurs
+sont validés avant import ; les anciens gestes gardent leur solveur.
+Voir `CONTINUOUS_SKIN_MODEL.md`.
+
+## Finition des frontières et estompe (v0.17)
+
+La v0.17 conserve les buffers, les budgets et le checkpoint de v0.16. Les
+nouveaux gestes de peau peuvent porter `surface.boundary: skin-boundary-v1` ;
+l’estompe continue utilise `brush-pickup-v2`. Ces marqueurs sont validés et
+participent aux clés de rejeu. Le rendu et le mapping dérivé du front, des
+tempes et des poches alaires externes suivent les gestes présents : annuler,
+rétablir et charger restaurent donc leur activation. Aucun ancien geste ni
+champ n’est réécrit à la promotion du conteneur. Les anciennes études
+conservent leur rendu jusqu’à un nouveau geste compatible.
+Voir `SKIN_BOUNDARY_MODEL.md` et les rapports du 16 novembre sur le front et
+les contacts au nez. Les styles restent des recettes de gestes et ne sont
+pas des projets automatiques préenregistrés.
+
+## Réponse optique des produits (v0.18)
+
+La v0.18 ajoute `surface.response: cosmetic-surface-v1` aux nouveaux gestes
+continus compatibles. Ce marqueur active le coefficient spéculaire de chaque
+produit et la matification d’un vernis sous un film couvrant. Il est validé et
+entre dans la clé de rejeu. L’activation suit le journal ; undo, redo et les
+chargements la restaurent. Les anciens looks ne sont pas migrés à l’ouverture.
+
+Les champs Float32, plafonds, masques et checkpoints restent inchangés. La
+texture CPU `finish` est une sortie de composition régénérable, jamais un
+buffer du projet. Voir `COSMETIC_SURFACE_MODEL.md`.

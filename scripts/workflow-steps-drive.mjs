@@ -41,8 +41,9 @@ try {
   report.teint.strokesWithoutProduct = (await strokes()).length;
   await page.screenshot({ path: `${out}/2-teint-vide.png` });
   await page.locator('.collection-swatches button').first().click(); await page.waitForTimeout(300);
+  // Toucher la pastille suffit : la teinte rejoint l'étude et passe au pinceau.
+  await page.waitForTimeout(1500); await ready();
   report.teint.action = await page.locator('.collection-use').textContent();
-  await page.locator('.collection-use').click(); await page.waitForTimeout(1500); await ready();
   report.teint.afterAdd = { step: await step(), products: await listed(), toolsVisible: await page.locator('.tool-grid').isVisible() };
   await drag(-110, 60, 110, 60);
   report.teint.regionsPainted = [...new Set(await strokes())];

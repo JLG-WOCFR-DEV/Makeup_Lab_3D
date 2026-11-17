@@ -2,12 +2,16 @@ import { lazy, Suspense, useMemo, useState } from 'react';
 import { Check, ChevronLeft, ChevronRight, PackageOpen } from 'lucide-react';
 import { sourceProductId, type CosmeticProduct } from '../../../packages/domain/src';
 import { PRODUCT_COLLECTIONS, type CollectionItem, type ProductCollection } from './product-collections';
+import { HelpTooltip } from './HelpTooltip';
+import { COLLECTION_HELP, productHelp } from './novice-help';
 import { productSwatch } from './kit';
 import { eyelashSettings, type EyelashSettings, type EyelashStyleId } from './eyelash-styles';
 import './product-collections.css';
 
 const Viewer = lazy(() => import('./CollectionViewer'));
 interface Props {
+  compact?: boolean;
+  needsProduct?: boolean;
   products: CosmeticProduct[]; activeId: string; ready: boolean; canChangeKit: boolean; canAddProducts: boolean;
   eyelashes?: EyelashSettings;
   onProduct: (id: string) => void; onAdd: (id: string) => Promise<void>; onCompose: (id?: string) => void;
@@ -22,8 +26,9 @@ export function ProductCollections(props: Props) {
   const collection = shown.find(item => item.id === group) ?? shown[0]!;
   return <section className="product-collections" aria-label="Collections de maquillage en 3D">
     <button className="collection-heading" aria-expanded={open} aria-controls="collection-content" onClick={() => setOpen(value => !value)}><PackageOpen size={18} /><h2>Les collections</h2><span>{open ? '−' : '+'}</span></button>
+    {props.needsProduct && <div className="empty-kit-note" role="note"><strong>Choisissez une teinte</strong><p>{props.canAddProducts ? `Touchez une teinte ci-dessous : elle se pose aussitôt sur le pinceau${props.compact ? ', et ses outils apparaissent dans Outils' : ''}.` : 'Choisissez un produit ci-dessous, puis « Composer avec ce produit » pour préparer une nouvelle trousse.'}</p>{!open && <button className="secondary-button" onClick={() => setOpen(true)}>Voir les teintes</button>}</div>}
     {open && <div id="collection-content">
-      <label className="collection-label" htmlFor="product-collection">Parcourir en 3D</label>
+      <div className="help-heading"><label className="collection-label" htmlFor="product-collection">Parcourir en 3D</label><HelpTooltip label={collection.label} text={COLLECTION_HELP[collection.id]!} /></div>
       <select id="product-collection" value={collection.id} onChange={event => setGroup(event.target.value)}>{shown.map(collection => <option key={collection.id} value={collection.id}>{collection.label} · {collection.items.length}</option>)}</select>
       <CollectionBrowser key={collection.id} collection={collection} {...props} />
     </div>}
@@ -31,16 +36,26 @@ export function ProductCollections(props: Props) {
 }
 
 /** Présentoir, choix et teintes d'une collection, dans l'inspecteur comme sur l'étagère. */
-export function CollectionBrowser({ collection, products, activeId, ready, canChangeKit, canAddProducts, eyelashes, onProduct, onAdd, onCompose, onLashes }: Props & { collection: ProductCollection }) {
+export function CollectionBrowser({ collection, products, activeId, ready, canChangeKit, canAddProducts, eyelashes, onProduct, onAdd, onCompose, onLashes, compact = false }: Props & { collection: ProductCollection }) {
   const [page, setPage] = useState(0), [inspected, setInspected] = useState('');
+  const [preview, setPreview] = useState(false);
   const items = useMemo(() => collection.items.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE), [collection, page]);
   const item: CollectionItem = items.find(item => item.id === inspected) ?? items.find(item => products.some(product => product.id === activeId && sourceProductId(product) === item.id)) ?? items[0]!;
   const available = products.find(product => sourceProductId(product) === item.id);
   const isActive = item.lashStyle ? eyelashSettings(eyelashes).upper.style === item.lashStyle : available?.id === activeId;
   const pages = Math.ceil(collection.items.length / PAGE_SIZE);
-  const select = (id: string) => setInspected(id);
+  // Une teinte cliquée devient la teinte du pinceau : elle rejoint l'étude si besoin. Sans cela, on voyait la nouvelle
+  // teinte à droite tout en continuant à poser l'ancienne. Les faux cils et les études figées gardent leur bouton.
+  const select = (id: string) => {
+    setInspected(id);
+    const chosen = collection.items.find(entry => entry.id === id);
+    if (!ready || !chosen || chosen.lashStyle) return;
+    const owned = products.find(product => sourceProductId(product) === id);
+    if (owned) { if (owned.id !== activeId) onProduct(owned.id); } else if (canAddProducts) void onAdd(id);
+  };
   return <>
-      <Suspense fallback={<p className="collection-loading" role="status">Préparation du présentoir…</p>}><Viewer items={items} selected={item.id} onSelect={select} /></Suspense>
+      {compact && <button className="text-button" aria-expanded={preview} onClick={() => setPreview(value => !value)}>{preview ? 'Fermer l’aperçu 3D' : 'Ouvrir l’aperçu 3D'}</button>}
+      {(!compact || preview) && <Suspense fallback={<p className="collection-loading" role="status">Préparation du présentoir…</p>}><Viewer items={items} selected={item.id} onSelect={select} /></Suspense>}
       <CollectionChoice item={item} available={available} isActive={isActive} ready={ready} canChangeKit={canChangeKit} canAddProducts={canAddProducts} group={item.group ?? collection.id} onProduct={onProduct} onAdd={onAdd} onCompose={onCompose} onLashes={onLashes} />
       <div className="collection-swatches" role="group" aria-label={`Teintes : ${collection.label}`}>{items.map(candidate => <button key={candidate.id} aria-pressed={candidate.id === item.id} onClick={() => select(candidate.id)}>
         {candidate.product && <span className={`collection-swatch swatch-${candidate.product.family}`} style={{ background: productSwatch(candidate.product) }} aria-hidden="true" />}
@@ -56,13 +71,14 @@ function collectionHint(item: CollectionItem, available: CosmeticProduct | undef
   if (!available && !canChangeKit) return 'Cette étude garde ses produits d’origine. Celui-ci rejoindra une nouvelle étude.';
   if (available && !available.application) return 'Cette étude conserve ses zones historiques. La pose libre accompagne les nouvelles trousses.';
   if (group === 'lipstick' || group === 'gloss') return 'Application sur les lèvres uniquement.';
-  if (group === 'mascara') return 'Sur les cils au goupillon, ou en couleur sur la peau du visage et du cou.';
+  if (group === 'mascara') return 'Le goupillon accroche les cils proches : passez-le de la racine vers les pointes.';
   return 'Pose libre sur la peau du visage et du cou.';
 }
 function CollectionChoice({ item, available, isActive, ready, canChangeKit, canAddProducts, group, onProduct, onAdd, onCompose, onLashes }: {
   item: CollectionItem; available?: CosmeticProduct; isActive: boolean; group: string;
 } & Pick<Props, 'ready' | 'canChangeKit' | 'canAddProducts' | 'onProduct' | 'onAdd' | 'onCompose' | 'onLashes'>) {
   const [adding, setAdding] = useState(false);
+  const help = item.lashStyle ? { label: 'les faux cils', text: COLLECTION_HELP.lashes! } : productHelp(item.id);
   const add = async () => { setAdding(true); try { await onAdd(item.id); } finally { setAdding(false); } };
   let action = canAddProducts ? 'Ajouter à la trousse' : 'Composer avec ce produit';
   if (isActive) action = 'Sélectionné';
@@ -70,7 +86,7 @@ function CollectionChoice({ item, available, isActive, ready, canChangeKit, canA
   else if (available) action = 'Utiliser ce produit';
   else if (adding) action = 'Ajout en cours…';
   return <div className="collection-choice">
-    <p className="collection-product-name">{item.label}</p>
+    <div className="help-heading"><p className="collection-product-name">{item.label}</p>{help && <HelpTooltip {...help} />}</div>
     <button className="secondary-button collection-use" disabled={!ready || isActive || adding} onClick={() => {
       if (item.lashStyle) onLashes(item.lashStyle); else if (available) onProduct(available.id); else if (canAddProducts) void add(); else onCompose(item.id);
     }}>{action}</button>

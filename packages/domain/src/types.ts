@@ -16,8 +16,8 @@ export type MakeupLayer = Omit<ArchivedLayer, 'region'> & { region: FaceRegion }
 /** Tick when this input sample arrived; generated stamps use the destination sample's tick. */
 export type BrushSample = ArchivedSample & { simulationTick?: number };
 export type BrushStroke = Omit<ArchivedStroke, 'samples'> & { samples: BrushSample[];
-  transfer?: { model: 'finite-brush-v1'; flow: number }; material?: { model: 'surface-film-v1' };
-  grooming?: { model: 'fiber-groom-v1' | 'fiber-groom-v2' | 'fiber-groom-v3' }; pickup?: { model: 'brush-pickup-v1' }; contact?: BrushContact };
+  transfer?: { model: 'finite-brush-v1' | 'finite-brush-v2'; flow: number }; material?: { model: 'surface-film-v1' };
+  grooming?: { model: 'fiber-groom-v1' | 'fiber-groom-v2' | 'fiber-groom-v3' }; pickup?: { model: 'brush-pickup-v1' | 'brush-pickup-v2' }; contact?: BrushContact; surface?: { model: 'continuous-skin-v1'; layerIds: string[]; continuation?: true; boundary?: 'skin-boundary-v1'; response?: 'cosmetic-surface-v1' } };
 export type LegacyLook = Omit<ArchivedLook, 'products' | 'layers'> & { products: CosmeticProduct[]; layers: MakeupLayer[] };
 export interface FiniteBrushLook extends Omit<LegacyLook, 'schemaVersion' | 'strokes'> {
   schemaVersion: '0.2.0';
@@ -71,5 +71,9 @@ export interface GroomLook extends Omit<SurfaceLook, 'schemaVersion' | 'atlasDen
 export interface IndividualGroomLook extends Omit<GroomLook, 'schemaVersion'> { schemaVersion: '0.12.0' }
 // Distribuer l'intersection pour que TypeScript discrimine chaque version dans contactLook().
 export type InteractiveGroomLook = (Omit<IndividualGroomLook, 'schemaVersion'> & { schemaVersion: '0.13.0' })
-  | (Omit<IndividualGroomLook, 'schemaVersion'> & { schemaVersion: '0.14.0' });
+  | (Omit<IndividualGroomLook, 'schemaVersion'> & { schemaVersion: '0.14.0' })
+  | (Omit<IndividualGroomLook, 'schemaVersion'> & { schemaVersion: '0.15.0' })
+  | (Omit<IndividualGroomLook, 'schemaVersion'> & { schemaVersion: '0.16.0' })
+  | (Omit<IndividualGroomLook, 'schemaVersion'> & { schemaVersion: '0.17.0' })
+  | (Omit<IndividualGroomLook, 'schemaVersion'> & { schemaVersion: '0.18.0' });
 export type MakeupLook = LegacyLook | FiniteBrushLook | FilmLook | FlowLook | PickupLook | RegionsLook | DensityLook | ContactLook | BrowLook | SurfaceLook | GroomLook | IndividualGroomLook | InteractiveGroomLook;

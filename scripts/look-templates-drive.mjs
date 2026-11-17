@@ -1,73 +1,416 @@
-// Modèles de maquillage : applique chaque recette de scripts/look-templates.json dans le vrai studio, par gestes de pointeur,
-// puis note ce qui s'est déposé, ce qui a été refusé et une capture. Profil Chrome vierge, sans Enregistrer.
+// Applique les recettes par le pointeur dans le vrai Studio, avec un profil Chrome vierge.
 import { createRequire } from 'node:module';
 import { homedir } from 'node:os';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE ?? '/Volumes/Dev/Caches/npm/_npx/31e32ef8478fbf80/node_modules/playwright');
-const root = resolve('.'), out = resolve('output/look-templates'), url = process.env.PROOF_URL ?? 'http://127.0.0.1:5194/?step=makeup';
-const recipes = JSON.parse(await readFile(resolve('scripts/look-templates.json'), 'utf8'));
+const date = new Date().toISOString().replace(/[:.]/g, '-');
+const out = resolve(process.env.PROOF_OUT ?? `output/look-templates-${date}`);
+const url = process.env.PROOF_URL ?? 'http://127.0.0.1:5359/?step=makeup';
+const recipes = JSON.parse(await readFile(resolve(process.env.PROOF_RECIPES ?? 'apps/web-studio/src/data/look-templates.json'), 'utf8'));
 const only = process.env.TEMPLATES?.split(','), face = process.env.FACE;
+const templates = recipes.templates.filter(template => !only || only.includes(template.id));
+if (templates.length === 0 || only?.some(id => !templates.some(template => template.id === id))) throw new Error('Style inconnu.');
 await mkdir(out, { recursive: true });
-const browser = await chromium.launch({ headless: true,
+const browserOptions = {
+  headless: true,
   executablePath: `${homedir()}/Library/Caches/ms-playwright/chromium-1248/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing`,
-  args: ['--enable-unsafe-webgpu', '--use-angle=metal', '--ignore-gpu-blocklist', '--enable-features=WebGPU'] });
-const report = { face: face ?? 'makeup-neutral', templates: [] };
-try {
-  for (const template of recipes.templates.filter(t => !only || only.includes(t.id))) {
+  args: ['--enable-unsafe-webgpu', '--use-angle=metal', '--ignore-gpu-blocklist', '--enable-features=WebGPU'],
+};
+const report = { face: face ?? 'makeup-neutral', recipe: recipes.templatesVersion, templates: [] };
+const suffix = face ? `-${face}` : '';
+const writeReport = () => writeFile(`${out}/report${suffix}.json`, JSON.stringify(report, null, 2));
+
+async function paint(page, points, step) {
+  // Une paire de points est parcourue entre 4 et 14 échantillons selon sa longueur écran.
+  await page.mouse.move(points[0].x, points[0].y);
+  await page.mouse.down();
+  try {
+    for (let i = 1; i < points.length; i++) {
+      const a = points[i - 1], b = points[i];
+      const count = Math.max(4, Math.min(14, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 3)));
+      if (!step.holdMs) {
+        // Playwright interpole et transmet le même nombre de mouvements de souris au navigateur.
+        await page.mouse.move(b.x, b.y, { steps: count });
+        continue;
+      }
+      for (let sample = 1; sample <= count; sample++) {
+        const mix = sample / count;
+        await page.mouse.move(a.x + (b.x - a.x) * mix, a.y + (b.y - a.y) * mix);
+        await page.waitForTimeout(step.holdMs);
+      }
+    }
+  } finally {
+    await page.mouse.up();
+  }
+}
+
+async function run(template, entry) {
+  // Un processus par style libère la mémoire du contexte GPU après chaque recette.
+  const browser = await chromium.launch(browserOptions);
+  try {
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 });
     if (face) await context.addInitScript(id => localStorage.setItem('makeup-lab.face.v1', id), face);
-    const page = await context.newPage(); const errors = [];
-    page.on('pageerror', e => errors.push(String(e)));
+    const page = await context.newPage();
+    page.on('pageerror', error => { entry.errors.push(String(error)); console.error(String(error)); });
+    page.on('console', message => { if (message.type() === 'error') console.error(message.text()); });
     await page.goto(url);
-    const ready = () => page.waitForFunction(() => window.__makeupLab?.diagnostics().interactive, null, { timeout: 180000 });
-    await ready(); await page.waitForTimeout(2500);
+    const ready = () => page.waitForFunction(() => {
+      const lab = window.__makeupLab;
+      const error = lab?.diagnostics().error;
+      if (error) throw new Error(error);
+      return lab?.canMutate() && window.__lookTemplateModules?.inspectPoint;
+    }, null, { timeout: 180000, polling: 100 });
+    const settled = async (render, groom = false) => {
+      try {
+        await page.waitForFunction(({ render, groom }) => {
+          const s = window.__makeupLab.diagnostics();
+          return s.interactive && !window.__makeupLab.layerJob && (!render || !s.gpuInspectionPending) && (!groom || !s.fiberContactsPending);
+        }, { render, groom }, { timeout: 60_000, polling: 100 });
+      } catch (error) {
+        entry.waitState = await page.evaluate(() => {
+          const lab = window.__makeupLab, s = lab?.diagnostics();
+          return s && {
+            productId: lab.options.productId, interactive: s.interactive, error: s.error,
+            layerPending: !!lab.layerJob, layerFailure: lab.layerFailure, preparingShaders: s.preparingShaders,
+            gpuInspectionPending: s.gpuInspectionPending, fiberContactsPending: s.fiberContactsPending,
+          };
+        }).catch(() => null);
+        throw error;
+      }
+    };
+    const currentCount = () => page.evaluate(() => window.__makeupLab.exportLook().strokes.length);
+    const pin = pose => page.evaluate(pose => window.__lookTemplateModules.pinPose(window.__makeupLab, pose), pose);
+    await ready();
+    await page.evaluate(() => {
+      const lab = window.__makeupLab;
+      lab.setOptions({ ...lab.options, hairMotion: false, jewelryMotion: false });
+      if (lab.diagnostics().simulationPlaying) lab.toggleSimulation();
+    });
+    await settled(true, true);
     const box = await page.locator('.stage canvas').first().boundingBox();
-    const clip = { x: box.x + box.width / 2 - 230, y: box.y + box.height / 2 - 250, width: 460, height: 500 };
-    await page.mouse.move(box.x + 30, box.y + 300); await page.waitForTimeout(300);
-    if (template === recipes.templates[0] || only) await page.screenshot({ path: `${out}/0-nu${face ? '-' + face : ''}.png`, clip });
-    const entry = { id: template.id, label: template.label, steps: [] };
-    for (const step of template.steps) {
-      const log = { product: step.product, tool: step.tool, zones: step.zones.join(' + ') };
-      // Le produit rejoint l'étude comme par les collections, avec son pinceau recommandé.
-      const added = await page.evaluate(async ({ id, root, tool, radius }) => {
-        const lab = window.__makeupLab, catalog = await import(`/@fs${root}/packages/domain/src/catalog.ts`), application = await import(`/@fs${root}/packages/domain/src/skin-application.ts`), presets = await import('/src/brush-presets.ts');
-        const source = catalog.catalogEntry(id); if (!source) return { error: 'absent du catalogue' };
+    const width = Math.min(460, box.width), height = Math.min(500, box.height);
+    const clip = { x: box.x + (box.width - width) / 2, y: box.y + (box.height - height) / 2, width, height };
+    const park = () => page.mouse.move(box.x + 12, box.y + 12);
+    const prefix = `${template.id}${suffix}`;
+    const shots = `${out}/${prefix}-etapes`;
+    await mkdir(shots, { recursive: true });
+    const capture = async (file, framing = clip) => {
+      await park();
+      await settled(true, true);
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      await page.screenshot({ path: file, clip: framing });
+    };
+    await pin('open');
+    await capture(`${shots}/00-nu.png`);
+    if (template.steps.some(step => step.product.startsWith('fond-teint-'))) {
+      await captureSkinRegions(page, capture, `${shots}/00-nu`);
+    }
+    const details = template.proofDetails ?? detailByStyle[template.id] ?? [];
+    const primaryDetail = template.id === 'smoky' ? 'eyes' : template.id === 'douyin' ? 'lips' : null;
+    entry.details = { before: {}, after: {} };
+    for (const detail of details) {
+      entry.details.before[detail] = await captureDetail(page, capture, pin, detail, `${shots}/00-nu`);
+    }
+    if (primaryDetail) entry.detailBefore = entry.details.before[primaryDetail];
+    if (template.eyelashes) {
+      await page.evaluate(eyelashes => {
+        const lab = window.__makeupLab;
+        lab.setOptions({ ...lab.options, eyelashes });
+      }, template.eyelashes);
+      await settled(true, true);
+      entry.eyelashes = template.eyelashes;
+      await capture(`${shots}/00-faux-cils.png`);
+    }
+    entry.simulationTick = await page.evaluate(() => window.__makeupLab.exportLook().simulation?.tick ?? null);
+    console.log(`Début : ${template.label}`);
+    for (const [index, step] of template.steps.entries()) {
+      await ready();
+      const log = { product: step.product, tool: step.tool, zones: step.zones.join(' + '), paths: [] };
+      entry.steps.push(log);
+      const added = await page.evaluate(async ({ id, tool, radius, applicator, settings, emptyBrush }) => {
+        const lab = window.__makeupLab;
+        const { catalog, application, presets } = window.__lookTemplateModules;
+        const source = catalog.catalogEntry(id);
+        if (!source) return { error: 'absent du catalogue' };
         const product = application.skinApplicationProduct(source.product);
-        try { if (!lab.getProducts().some(item => item.id === product.id)) await lab.addProduct(product); } catch (error) { return { error: String(error.message ?? error) }; }
+        try {
+          if (!lab.getProducts().some(item => item.id === product.id)) await lab.addProduct(product);
+        } catch (error) {
+          return { error: String(error.message ?? error) };
+        }
         const brush = presets.productBrushOptions(product);
-        lab.setOptions({ ...lab.options, ...brush, productId: product.id, tool, radius, before: false, view: 'material', brushUnlimited: true });
-        return { id: product.id, brush: brush.brush, regions: product.allowedRegions.length };
-      }, { id: step.product, root, tool: step.tool, radius: step.radius });
-      if (added.error) { log.refused = added.error; entry.steps.push(log); continue; }
+        if (applicator) {
+          const alternate = presets.brushPreset(applicator);
+          if (!alternate || !presets.brushCompatible(alternate, product)) return { error: 'Applicateur incompatible avec le produit' };
+          Object.assign(brush, alternate.settings, { brush: alternate.id, brushAngle: 0 });
+        }
+        lab.setOptions({ ...lab.options, ...brush, radius, ...settings, productId: product.id, tool, before: false, view: 'material',
+          brushUnlimited: !emptyBrush, ...(emptyBrush ? { brushLoad: 0 } : {}) });
+        if (emptyBrush && !lab.refillBrush()) return { error: 'Réserve vide indisponible' };
+        const { brush: brushId, pressure, flow, brushLoad } = lab.options;
+        return { brush: brushId, pressure, flow, brushLoad, radius, allowedRegions: product.allowedRegions };
+      }, { id: step.product, tool: step.tool, radius: step.radius, applicator: step.brush, settings: step.settings, emptyBrush: step.emptyBrush });
+      if (added.error) {
+        log.refused = added.error;
+        console.log(JSON.stringify(log));
+        await writeReport();
+        continue;
+      }
       log.brush = added.brush;
-      const before = await page.evaluate(() => window.__makeupLab.exportLook().strokes.length);
-      const messages = new Set();
-      for (let coat = 0; coat < step.coats; coat++) for (const name of step.zones) {
-        const zone = recipes.zones[name];
-        for (const path of zone.mirror ? [...zone.paths, ...zone.paths.map(points => points.map(([u, v]) => [1 - u, v]))] : zone.paths) {
-          const points = await page.evaluate(path => path.map(([u, v]) => window.__makeupLab.screenPoint({ u, v })), path);
-          if (points.some(point => !point)) { messages.add('point hors écran'); continue; }
-          await page.mouse.move(points[0].x, points[0].y); await page.mouse.down();
-          for (let i = 1; i < points.length; i++) for (let k = 1; k <= 14; k++) { await page.mouse.move(points[i - 1].x + (points[i].x - points[i - 1].x) * k / 14, points[i - 1].y + (points[i].y - points[i - 1].y) * k / 14); await page.waitForTimeout(7); }
-          const state = await page.evaluate(() => { const s = window.__makeupLab.diagnostics(); return s.hover && !s.hover.allowed ? `refus : ${s.region}` : null; });
-          if (state) messages.add(state);
-          await page.mouse.up(); await page.waitForTimeout(120);
+      log.settings = { radius: added.radius, load: added.brushLoad, flow: added.flow, pressure: added.pressure };
+      const before = await currentCount();
+      let lastPose;
+      for (let coat = 0; coat < step.coats; coat++) {
+        for (const name of step.zones) {
+          const zone = recipes.zones[name], pose = zone.pose ?? 'open', target = zone.surface ?? 'skin';
+          const expectedRegions = zone.regions?.filter(region => added.allowedRegions.includes(region)) ?? added.allowedRegions;
+          if (pose !== lastPose) { await pin(pose); lastPose = pose; }
+          await page.evaluate(faceTarget => {
+            const lab = window.__makeupLab;
+            if (lab.options.faceTarget !== faceTarget) lab.setOptions({ ...lab.options, faceTarget });
+          }, zone.faceTarget ?? 'all');
+          const paths = zone.mirror ? [...zone.paths, ...zone.paths.map(path => path.map(([u, v]) => [1 - u, v]))] : zone.paths;
+          for (const [index, path] of paths.entries()) {
+            await settled(false, target === 'eyelashes');
+            const radius = zone.pathRadii?.[index % zone.paths.length] ?? step.radius;
+            const at = await page.evaluate(({ path, target, radius }) => {
+              const lab = window.__makeupLab;
+              if (lab.options.radius !== radius) lab.setOptions({ ...lab.options, radius });
+              return path.map(([u, v]) => {
+                const point = lab.screenPoint({ u, v }, target);
+                const hit = point && window.__lookTemplateModules.inspectPoint(lab, point);
+                return { uv: [u, v], point, hit, delta: hit?.uv ? Math.hypot(hit.uv.u - u, hit.uv.v - v) : null };
+              });
+            }, { path, target, radius });
+            for (const anchor of at) {
+              anchor.failure = !anchor.point ? 'UV sans projection' : anchor.hit?.surface !== target
+                ? 'Autre surface au premier rayon' : !expectedRegions.includes(anchor.hit.region) ? 'Région inattendue' : null;
+            }
+            const trace = { zone: name, pose, target, radius, expectedRegions, coat: coat + 1, index, at, strokes: 0, regions: [], samples: 0 };
+            log.paths.push(trace);
+            const pathStart = await currentCount();
+            const runs = [[]];
+            for (const anchor of at) {
+              if (!anchor.failure) runs.at(-1).push(anchor.point);
+              else if (runs.at(-1).length) runs.push([]);
+            }
+            for (const valid of runs.filter(run => run.length)) {
+              await paint(page, valid, step);
+            }
+            await settled(false);
+            Object.assign(trace, await strokeSummary(page, pathStart));
+          }
         }
       }
-      await ready();
-      Object.assign(log, await page.evaluate(n => { const l = window.__makeupLab.exportLook(), strokes = l.strokes.slice(n); return { strokes: strokes.length, regions: [...new Set(strokes.map(s => l.layers.find(x => x.id === s.layerId).region))], grooming: strokes.some(s => s.grooming) || undefined }; }, before));
-      if (messages.size) log.messages = [...messages];
-      entry.steps.push(log);
+      Object.assign(log, await strokeSummary(page, before));
+      log.unusableAnchors = log.paths.reduce((count, path) => count + path.at.filter(anchor => anchor.failure).length, 0);
+      if (/^mascara-/.test(step.product) && log.strokes) log.lashCoating = await measureLashCoating(page, step.product);
+      if (step.emptyBrush && log.strokes) log.browFilm = await measureBrowFilm(page, step.product);
+      const frame = String(index + 1).padStart(2, '0');
+      await capture(`${shots}/${frame}-${step.product}-${lastPose}.png`);
+      if (step.product.startsWith('fond-teint-')) await captureSkinRegions(page, capture, `${shots}/${frame}-${step.product}`);
+      if (lastPose !== 'open') {
+        await pin('open');
+        await capture(`${shots}/${frame}-${step.product}-open.png`);
+      }
+      if (step.tool === 'smudge') log.blenderReserve = await page.evaluate(() => window.__makeupLab.diagnostics().blenderReserve);
+      console.log(JSON.stringify({ ...log, paths: log.paths.length }));
+      await writeReport();
     }
-    await page.mouse.move(box.x + 30, box.y + 300); await page.waitForTimeout(1500);
-    const suffix = face ? `-${face}` : '';
-    await page.screenshot({ path: `${out}/${template.id}${suffix}.png`, clip });
+    await pin('open');
+    await capture(`${out}/${prefix}.png`);
+    for (const detail of details) {
+      entry.details.after[detail] = await captureDetail(page, capture, pin, detail, `${out}/${prefix}`);
+    }
+    if (primaryDetail) entry.detailAfter = entry.details.after[primaryDetail];
+    if (template.id === 'old-hollywood') {
+      await page.evaluate(() => window.__makeupLab.view('right'));
+      await capture(`${out}/${prefix}-trois-quarts.png`);
+    }
     const look = await page.evaluate(() => window.__makeupLab.exportLook());
-    await writeFile(`${out}/${template.id}${suffix}.look.json`, JSON.stringify(look));
-    Object.assign(entry, { totalStrokes: look.strokes.length, layers: look.layers.length, products: look.products.length, schema: look.schemaVersion, errors });
-    report.templates.push(entry);
-    await context.close();
+    await writeFile(`${out}/${prefix}.look.json`, JSON.stringify(look));
+    const diagnostics = await page.evaluate(() => {
+      const d = window.__makeupLab.diagnostics();
+      return { paintingBackend: d.paintingBackend, backend: d.backend, cells: d.gpuCells };
+    });
+    Object.assign(entry, { totalStrokes: look.strokes.length, layers: look.layers.length, products: look.products.length, schema: look.schemaVersion, ...diagnostics });
+  } finally {
+    await browser.close();
   }
-} finally { await writeFile(`${out}/report${face ? '-' + face : ''}.json`, JSON.stringify(report, null, 2)); await browser.close(); }
-for (const t of report.templates) { console.log(`\n== ${t.label} : ${t.totalStrokes} gestes, ${t.layers} calques, ${t.products} produits ${t.errors?.length ? 'ERREURS ' + t.errors.join(' | ') : ''}`); for (const s of t.steps) console.log(`  ${s.product} [${s.tool}${s.brush ? ', ' + s.brush : ''}] ${s.zones} → ${s.refused ? 'REFUSÉ : ' + s.refused : `${s.strokes} gestes sur ${s.regions.join(', ') || 'rien'}`}${s.messages ? ' · ' + s.messages.join(' ; ') : ''}`); }
+}
+
+async function captureSkinRegions(page, capture, prefix) {
+  const regions = await page.evaluate(() => {
+    const lab = window.__makeupLab;
+    return [
+      { name: 'front', v: .80, width: 290, height: 124 },
+      { name: 'nez', v: .53, width: 146, height: 118 },
+    ].map(({ name, v, width, height }) => {
+      const center = lab.screenPoint({ u: .5, v }, 'skin');
+      return center && { name, framing: { x: center.x - width / 2, y: center.y - height / 2, width, height } };
+    }).filter(Boolean);
+  });
+  for (const region of regions) await capture(`${prefix}-${region.name}.png`, region.framing);
+}
+
+const detailByStyle = {
+  'clean-girl': ['cheeks', 'brows', 'lips'],
+  smoky: ['eyes', 'lips'],
+  'old-hollywood': ['eyes', 'lips'],
+  latte: ['eyes', 'cheeks', 'lips'],
+  'soft-glam': ['eyes', 'cheeks'],
+  douyin: ['eyes', 'cheeks', 'lips'],
+};
+
+const detailTargets = {
+  eyes: {
+    center: [.5, .643], width: 275, height: 96, name: 'yeux',
+    groups: {
+      externe: [[.312, .655], [.323, .663], [.34, .662]],
+      racine: [[.306536, .643887], [.325223, .647727], [.348527, .649563]],
+      corps: [[.346, .6524], [.358, .653], [.372, .651]],
+      interne: [[.392, .65], [.406, .645]],
+    },
+  },
+  lips: {
+    center: [.5, .298], width: 161, height: 84, name: 'levres',
+    groups: {
+      centre: [[.483, .323], [.5, .319], [.517, .323], [.483, .295], [.5, .293], [.517, .295]],
+      bord: [[.435, .324], [.565, .324], [.435, .286], [.565, .286]],
+    },
+  },
+  cheeks: {
+    center: [.5, .49], width: 292, height: 113, name: 'joues',
+    groups: {
+      pommette: [[.29, .548], [.33, .545], [.36, .54]],
+      contour: [[.28, .50], [.33, .49], [.36, .49]],
+    },
+  },
+  brows: {
+    center: [.5, .733], width: 262, height: 62, name: 'sourcils',
+    groups: { fibre: [[.335, .733], [.36, .738], [.382, .733]] },
+  },
+};
+
+async function captureDetail(page, capture, pin, detail, prefix) {
+  const target = detailTargets[detail], poses = detail === 'eyes' ? ['open', 'closed'] : ['open'];
+  const measurements = {};
+  for (const pose of poses) {
+    await pin(pose);
+    const samples = await page.evaluate(({ center, width, height, groups, mirror }) => {
+      const lab = window.__makeupLab;
+      const centerScreen = lab.screenPoint({ u: center[0], v: center[1] }, 'skin');
+      if (!centerScreen) return null;
+      const framing = { x: centerScreen.x - width / 2, y: centerScreen.y - height / 2, width, height };
+      const anchors = Object.fromEntries(Object.entries(groups).map(([name, points]) => [
+        name,
+        (mirror ? [...points, ...points.map(([u, v]) => [1 - u, v])] : points)
+          .map(([u, v]) => lab.screenPoint({ u, v }, 'skin')).filter(Boolean),
+      ]));
+      return { framing, anchors };
+    }, { ...target, mirror: detail !== 'lips' });
+    if (!samples) continue;
+    const file = `${prefix}-${target.name}-${pose}.png`;
+    await capture(file, samples.framing);
+    measurements[pose] = await page.evaluate(async ({ viewport, anchors }) => {
+      const image = new Image();
+      image.src = window.__makeupLab.screenshot();
+      await image.decode();
+      const canvas = document.createElement('canvas');
+      canvas.width = image.width;
+      canvas.height = image.height;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(image, 0, 0);
+      const scaleX = image.width / viewport.width, scaleY = image.height / viewport.height;
+      return Object.fromEntries(Object.entries(anchors).map(([name, points]) => {
+        const rgb = [0, 0, 0];
+        const lumas = [];
+        for (const point of points) {
+          const x = Math.round((point.x - viewport.x) * scaleX), y = Math.round((point.y - viewport.y) * scaleY);
+          const pixels = ctx.getImageData(x - 2, y - 2, 5, 5).data;
+          for (let i = 0; i < pixels.length; i += 4) {
+            for (let c = 0; c < 3; c++) rgb[c] += pixels[i + c];
+            lumas.push(.2126 * pixels[i] + .7152 * pixels[i + 1] + .0722 * pixels[i + 2]);
+          }
+        }
+        const [r, g, b] = rgb.map(sum => sum / (25 * points.length));
+        lumas.sort((a, b) => a - b);
+        return [name, { luma: .2126 * r + .7152 * g + .0722 * b, lumaP95: lumas[Math.ceil(lumas.length * .95) - 1], rougeMoinsVert: r - g, sites: points.length }];
+      }));
+    }, { viewport: await page.locator('.stage canvas').first().boundingBox(), anchors: samples.anchors });
+  }
+  await pin('open');
+  return measurements;
+}
+
+async function strokeSummary(page, start) {
+  return page.evaluate(start => {
+    const lab = window.__makeupLab, look = lab.exportLook(), strokes = look.strokes.slice(start);
+    const regions = [...new Set(strokes.map(stroke => look.layers.find(layer => layer.id === stroke.layerId).region))];
+    const contactRegions = window.__lookTemplateModules.sampleRegions?.(lab, strokes);
+    return { strokes: strokes.length, regions, contactRegions, samples: strokes.reduce((count, stroke) => count + stroke.samples.length, 0),
+      grooming: strokes.some(stroke => stroke.grooming),
+      pickupGestures: strokes.filter(stroke => stroke.pickup).length,
+      pickupModels: [...new Set(strokes.map(stroke => stroke.pickup?.model).filter(Boolean))],
+      layerFailure: lab.layerFailure ?? undefined,
+      transferModels: [...new Set(strokes.map(stroke => stroke.transfer?.model).filter(Boolean))],
+      continuousGestures: strokes.filter(stroke => stroke.surface).length,
+      boundaryGestures: strokes.filter(stroke => stroke.surface?.boundary).length };
+  }, start);
+}
+
+function measureLashCoating(page, productId) {
+  // Lecture du checkpoint en mémoire. Aucune archive ni étude courante n'est écrite.
+  return page.evaluate(async productId => {
+    const { look, checkpoint } = await window.__makeupLab.captureProject();
+    const layers = look.layers.filter(layer => layer.productId === `${productId}-free` && layer.region.endsWith('Eyelashes'));
+    return layers.map(layer => {
+      const tile = checkpoint.layout.tiles.find(tile => tile.id === layer.id);
+      const resolution = tile.resolution ?? checkpoint.layout.size;
+      let cellsWithPigment = 0, pigment = 0;
+      for (let i = tile.offset; i < tile.offset + tile.width * tile.height; i++) {
+        const amount = checkpoint.material[i * 4];
+        if (amount > 0) cellsWithPigment++;
+        pigment += amount;
+      }
+      return { region: layer.region, cellsWithPigment, pigmentIntegralUV: pigment / (resolution * resolution) };
+    });
+  }, productId);
+}
+
+function measureBrowFilm(page, productId) {
+  return page.evaluate(async productId => {
+    const { look, checkpoint } = await window.__makeupLab.captureProject();
+    return look.layers.filter(layer => layer.productId === `${productId}-free` && layer.region.endsWith('Eyebrow')).map(layer => {
+      const tile = checkpoint.layout.tiles.find(tile => tile.id === layer.id);
+      let cellsWithFilm = 0;
+      for (let i = tile.offset; i < tile.offset + tile.width * tile.height; i++) {
+        if (checkpoint.scalar[i] || checkpoint.material[i * 4] || checkpoint.material[i * 4 + 1] ||
+          checkpoint.material[i * 4 + 2] || checkpoint.material[i * 4 + 3]) cellsWithFilm++;
+      }
+      return { region: layer.region, cellsWithFilm };
+    });
+  }, productId);
+}
+
+for (const template of templates) {
+  const entry = { id: template.id, label: template.label, steps: [], errors: [] };
+  report.templates.push(entry);
+  try {
+    await run(template, entry);
+  } catch (error) {
+    entry.errors.push(String(error));
+    console.error(error);
+    process.exitCode = 1;
+  } finally {
+    await writeReport();
+  }
+}
+
+const failed = report.templates.flatMap(template => template.steps.filter(step => step.refused || step.layerFailure || !step.strokes ||
+  (/^mascara-/.test(step.product) && (!step.grooming || !['rightEyelashes', 'leftEyelashes'].every(side => step.regions.includes(side)) ||
+    step.regions.some(region => !region.endsWith('Eyelashes')) || !['rightEyelashes', 'leftEyelashes'].every(side =>
+      step.lashCoating?.some(layer => layer.region === side && layer.pigmentIntegralUV > 0))))));
+for (const step of failed) console.error(`Dépôt ou support manquant : ${step.product} (${step.zones})`);
+if (failed.length || report.templates.some(template => template.errors.length || template.paintingBackend !== 'WebGPU compute')) process.exitCode = 1;

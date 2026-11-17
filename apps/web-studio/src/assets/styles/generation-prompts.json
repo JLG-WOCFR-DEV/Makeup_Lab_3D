@@ -1,0 +1,46 @@
+{
+  "date": "2026-11-16",
+  "tool": "image_gen — outil intégré",
+  "usage": "Illustrations de référence des styles, distinctes des rendus du Studio",
+  "images": [
+    {
+      "id": "clean-girl",
+      "prompt": "Use case: photorealistic-natural. Asset type: educational makeup style reference for a French 3D makeup studio. Create a single landscape 4:3 editorial beauty portrait of one fictitious adult woman aged 27, full face from forehead to chin filling frame, almost front view, looking at camera, hair swept back, quiet ivory background, gentle broad neutral studio light. Show CLEAN GIRL makeup clearly: sheer even dewy skin with natural pores and a few visible freckles, softly blended rose cream blush high on cheeks, very subtle warm bronzer, natural brushed-up eyebrows, lightly curled brown mascara, clear rosy lip balm. Understated, fresh, skin still looks like skin; no opaque foundation, no eyeliner wings, no dark eyeshadow. Eyes and lips sharp, makeup is the subject. No text, no captions, no watermark, no collage, no accessories, no airbrushed plastic skin.",
+      "file": "apps/web-studio/src/assets/styles/clean-girl.webp"
+    },
+    {
+      "id": "smoky",
+      "prompt": "Use case: photorealistic-natural. Asset type: educational makeup style reference. Create one landscape 4:3 editorial beauty portrait of a fictitious adult woman aged 28, full face from forehead to chin, almost front view, chin slightly lifted and eyes gently lowered so eyelids are visible, hair pulled back, neutral ivory background, broad neutral studio light. Show CLASSIC SMOKY EYES: deep matte charcoal black densely concentrated at upper and lower lash lines and outer third, seamlessly feathered through taupe into the crease and bare skin, softly diffused lower lash shadow, defined dark lashes, natural groomed brows, a clean softly satin even complexion and restrained beige-rose nude lips. The darkest area hugs lashes; no isolated black patches above crease. Fine pores and real skin texture, no metallic silver eyelids, no glossy lips, no heavy contour. No text, no watermark, no collage, no accessories.",
+      "file": "apps/web-studio/src/assets/styles/smoky.webp"
+    },
+    {
+      "id": "old-hollywood",
+      "prompt": "Use case: photorealistic-natural. Asset type: educational makeup style reference. Single landscape 4:3 editorial beauty portrait, one fictitious adult woman aged 29, full face from forehead to chin filling frame, slight three-quarter view still showing both eyes, hair swept back, quiet warm ivory background, broad soft neutral studio lighting. Show OLD HOLLYWOOD makeup: flawless but skin-textured velvety satin complexion, restrained soft contour and blush, precise black upper eyeliner with clearly visible elegant tapered wing, lightly defined neutral eyelids, separated lush black upper lashes, sculpted natural brows, sharply drawn iconic rich true red lips in satin-matte finish, not lacquer. The visual signature is a black cat-eye and precise red mouth. Preserve real skin texture. No text, no watermark, no collage, no accessories.",
+      "file": "apps/web-studio/src/assets/styles/old-hollywood.webp"
+    },
+    {
+      "id": "latte",
+      "prompt": "Use case: photorealistic-natural. Asset type: educational makeup style reference. One landscape 4:3 editorial beauty portrait of one fictitious adult woman aged 27 with medium warm skin, full face forehead to chin filling frame, almost frontal, hair pulled back, ivory background, broad neutral studio light. LATTE MAKEUP: cohesive warm caramel, amber, bronze and coffee palette; seamlessly blended caramel-brown eyeshadow deepening softly at outer corners and crease, restrained warm bronze sheen at the center of eyelids, softly diffused bronzer on temples and cheekbones, subtle warm blush, groomed brows, brown lashes and brown-nude glossy lips. Warm sun-kissed polished skin but visible fine pores. Bronze must be a soft accent, not metallic sheets. No pink/purple palette, no black smoky, no text, no watermark, no collage, no accessories.",
+      "file": "apps/web-studio/src/assets/styles/latte.webp"
+    },
+    {
+      "id": "soft-glam",
+      "prompt": "Use case: photorealistic-natural. Asset type: educational makeup style reference. Create one landscape 4:3 editorial beauty portrait of a fictitious adult woman aged 28, full face from forehead to chin, almost frontal looking at camera, hair pulled back, neutral ivory background, broad gentle studio light. SOFT GLAM makeup: smooth luminous satin complexion with fine pores preserved; neutral rosy taupe and soft brown eyeshadow blended with invisible edges, a subtle champagne satin highlight on inner lid; softened brown upper eyeliner melting into shadow; long separated eyelashes; softly sculpted cheeks, diffused muted rose blush; clean groomed brows; shaped rosy-nude satin lips. Polished wearable glamour with noticeable makeup, no harsh stripes or black cut crease, no extreme shine or glitter sheets. No text, no watermark, no collage, no accessories.",
+      "file": "apps/web-studio/src/assets/styles/soft-glam.webp"
+    },
+    {
+      "id": "douyin",
+      "prompt": "Use case: photorealistic-natural. Asset type: educational makeup style reference. Single landscape 4:3 editorial beauty portrait of one fictitious adult East Asian woman aged 26, full face forehead to chin filling frame, frontal gaze slightly downward revealing upper lids, hair pulled back, ivory background, broad soft neutral studio light. DOUYIN MAKEUP aesthetic clearly readable: luminous softly even skin retaining fine texture; airy pink blush diffused across cheeks, tip of nose and tiny touch on chin; pink-beige eyeshadow with tiny discrete sparkling points at lid center and inner corners, subtle bright lower-eye aegyo-sal with a fine soft shadow, separated spiky manga-like lash clusters, delicate extended brown eyeliner; soft gradient lips with deep rosy-berry pigment at inner center fading to blurred paler edges, glossy center. Adult editorial beauty, not doll illustration. No text, no watermark, no collage, no accessories, no giant eyes, no plastic skin.",
+      "file": "apps/web-studio/src/assets/styles/douyin.webp"
+    }
+  ],
+  "delivery": {
+    "dimensions": [
+      864,
+      648
+    ],
+    "format": "WebP",
+    "encoding": "q84, original conservé dans output/style-references-2026-11-16",
+    "totalBytes": 263358
+  }
+}

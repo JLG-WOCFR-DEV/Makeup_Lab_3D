@@ -1,0 +1,3028 @@
+{
+ "templatesVersion": "look-templates-draft-7",
+ "note": "Recettes de preuve sur MakeupNeutral. Les chemins utilisent les UV canoniques (u, v), avec un îlot distinct pour les cils de chaque œil. Une zone en miroir part du côté droit du sujet.",
+ "zones": {
+  "teint_complet": {
+   "mirror": false,
+   "paths": [
+    [
+     [
+      0.29,
+      0.84
+     ],
+     [
+      0.5,
+      0.85
+     ],
+     [
+      0.71,
+      0.84
+     ]
+    ],
+    [
+     [
+      0.24,
+      0.78
+     ],
+     [
+      0.5,
+      0.79
+     ],
+     [
+      0.76,
+      0.78
+     ]
+    ],
+    [
+     [
+      0.24,
+      0.72
+     ],
+     [
+      0.5,
+      0.73
+     ],
+     [
+      0.76,
+      0.72
+     ]
+    ],
+    [
+     [
+      0.24,
+      0.56
+     ],
+     [
+      0.5,
+      0.5700000000000001
+     ],
+     [
+      0.76,
+      0.56
+     ]
+    ],
+    [
+     [
+      0.24,
+      0.5
+     ],
+     [
+      0.5,
+      0.51
+     ],
+     [
+      0.76,
+      0.5
+     ]
+    ],
+    [
+     [
+      0.24,
+      0.44
+     ],
+     [
+      0.5,
+      0.45
+     ],
+     [
+      0.76,
+      0.44
+     ]
+    ],
+    [
+     [
+      0.24,
+      0.38
+     ],
+     [
+      0.5,
+      0.39
+     ],
+     [
+      0.76,
+      0.38
+     ]
+    ],
+    [
+     [
+      0.24,
+      0.24
+     ],
+     [
+      0.5,
+      0.25
+     ],
+     [
+      0.76,
+      0.24
+     ]
+    ],
+    [
+     [
+      0.24,
+      0.18
+     ],
+     [
+      0.5,
+      0.19
+     ],
+     [
+      0.76,
+      0.18
+     ]
+    ],
+    [
+     [
+      0.44,
+      0.66
+     ],
+     [
+      0.5,
+      0.6
+     ],
+     [
+      0.56,
+      0.66
+     ]
+    ],
+    [
+     [
+      0.18,
+      0.62
+     ],
+     [
+      0.14,
+      0.5
+     ],
+     [
+      0.2,
+      0.38
+     ]
+    ],
+    [
+     [
+      0.82,
+      0.62
+     ],
+     [
+      0.86,
+      0.5
+     ],
+     [
+      0.8,
+      0.38
+     ]
+    ]
+   ],
+   "pathRadii": [
+    0.035
+   ]
+  },
+  "cernes": {
+   "mirror": true,
+   "paths": [
+    [
+     [
+      0.305,
+      0.588
+     ],
+     [
+      0.36,
+      0.576
+     ],
+     [
+      0.415,
+      0.588
+     ]
+    ],
+    [
+     [
+      0.33,
+      0.56
+     ],
+     [
+      0.39,
+      0.55
+     ]
+    ]
+   ],
+   "pose": "up"
+  },
+  "pommette_haute": {
+   "mirror": true,
+   "paths": [
+    [
+     [
+      0.34,
+      0.515
+     ],
+     [
+      0.28,
+      0.545
+     ],
+     [
+      0.22,
+      0.58
+     ]
+    ],
+    [
+     [
+      0.33,
+      0.535
+     ],
+     [
+      0.25,
+      0.575
+     ]
+    ]
+   ]
+  },
+  "creux_joue": {
+   "mirror": true,
+   "paths": [
+    [
+     [
+      0.2,
+      0.5
+     ],
+     [
+      0.27,
+      0.455
+     ],
+     [
+      0.33,
+      0.43
+     ]
+    ]
+   ]
+  },
+  "bronzer_haut": {
+   "mirror": true,
+   "paths": [
+    [
+     [
+      0.25,
+      0.58
+     ],
+     [
+      0.19,
+      0.64
+     ],
+     [
+      0.22,
+      0.76
+     ]
+    ],
+    [
+     [
+      0.3,
+      0.83
+     ],
+     [
+      0.4,
+      0.86
+     ]
+    ]
+   ]
+  },
+  "haut_pommette": {
+   "mirror": true,
+   "paths": [
+    [
+     [
+      0.31,
+      0.575
+     ],
+     [
+      0.25,
+      0.6
+     ],
+     [
+      0.21,
+      0.63
+     ]
+    ]
+   ]
+  },
+  "arete_nez": {
+   "mirror": false,
+   "paths": [
+    [
+     [
+      0.5,
+      0.63
+     ],
+     [
+      0.498,
+      0.56
+     ],
+     [
+      0.5,
+      0.5
+     ]
+    ]
+   ]
+  },
+  "arc_cupidon": {
+   "mirror": false,
+   "paths": [
+    [
+     [
+      0.485,
+      0.362
+     ],
+     [
+      0.515,
+      0.362
+     ]
+    ]
+   ]
+  },
+  "paupiere_mobile": {
+   "mirror": true,
+   "paths": [
+    [
+     [
+      0.30141,
+      0.65484
+     ],
+     [
+      0.31878,
+      0.65966
+     ],
+     [
+      0.34336,
+      0.66264
+     ],
+     [
+      0.36596,
+      0.66203
+     ],
+     [
+      0.38866,
+      0.65572
+     ],
+     [
+      0.40877,
+      0.64411
+     ]
+    ],
+    [
+     [
+      0.30141,
+      0.66484
+     ],
+     [
+      0.31878,
+      0.66966
+     ],
+     [
+      0.34336,
+      0.67264
+     ],
+     [
+      0.36596,
+      0.67203
+     ],
+     [
+      0.38866,
+      0.66572
+     ],
+     [
+      0.40877,
+      0.65411
+     ]
+    ]
+   ],
+   "pose": "closed",
+   "regions": [
+    "rightEyelid",
+    "leftEyelid"
+   ]
+  },
+  "creux_paupiere": {
+   "mirror": true,
+   "paths": [
+    [
+     [
+      0.30141,
+      0.67584
+     ],
+     [
+      0.31878,
+      0.68066
+     ],
+     [
+      0.34336,
+      0.68364
+     ],
+     [
+      0.36596,
+      0.68303
+     ],
+     [
+      0.38866,
+      0.67672
+     ],
+     [
+      0.40877,
+      0.66511
+     ]
+    ]
+   ],
+   "pose": "closed",
+   "regions": [
+    "rightEyelid",
+    "leftEyelid"
+   ]
+  },
+  "coin_externe": {
+   "mirror": true,
+   "paths": [
+    [
+     [
+      0.3,
+      0.648
+     ],
+     [
+      0.307,
+      0.659
+     ],
+     [
+      0.322,
+      0.678
+     ]
+    ],
+    [
+     [
+      0.307,
+      0.652
+     ],
+     [
+      0.325,
+      0.661
+     ],
+     [
+      0.339,
+      0.672
+     ]
+    ]
+   ],
+   "pose": "closed",
+   "regions": [
+    "rightEyelid",
+    "leftEyelid"
+   ]
+  },
+  "coin_interne": {
+   "mirror": true,
+   "paths": [
+    [
+     [
+      0.407,
+      0.645
+     ],
+     [
+      0.411,
+      0.653
+     ]
+    ]
+   ],
+   "pose": "closed",
+   "regions": [
+    "rightEyelid",
+    "leftEyelid"
+   ]
+  },
+  "ras_cils_sup": {
+   "mirror": true,
+   "paths": [
+    [
+     [
+      0.2801,
+      0.6309
+     ],
+     [
+      0.28971,
+      0.63825
+     ],
+     [
+      0.30141,
+      0.64334
+     ],
+     [
+      0.31878,
+      0.64816
+     ],
+     [
+      0.34336,
+      0.65114
+     ],
+     [
+      0.36596,
+      0.65053
+     ],
+     [
+      0.38866,
+      0.64422
+     ],
+     [
+      0.40877,
+      0.63261
+     ],
+     [
+      0.41905,
+      0.61934
+     ]
+    ]
+   ],
+   "pose": "closed",
+   "regions": [
+    "rightEyelid",
+    "leftEyelid"
+   ]
+  },
+  "aile_liner": {
+   "mirror": true,
+   "paths": [
+    [
+     [
+      0.30142,
+      0.64334
+     ],
+     [
+      0.28971,
+      0.63825
+     ],
+     [
+      0.281,
+      0.64
+     ],
+     [
+      0.27,
+      0.649
+     ],
+     [
+      0.262,
+      0.659
+     ]
+    ]
+   ],
+   "pose": "closed"
+  },
+  "ras_cils_inf": {
+   "mirror": true,
+   "paths": [
+    [
+     [
+      0.29,
+      0.611
+     ],
+     [
+      0.30142,
+      0.60455
+     ],
+     [
+      0.31879,
+      0.59577
+     ],
+     [
+      0.34336,
+      0.5914
+     ],
+     [
+      0.36617,
+      0.59318
+     ],
+     [
+      0.39321,
+      0.59646
+     ]
+    ]
+   ],
+   "pose": "up",
+   "regions": [
+    "faceSkin"
+   ]
+  },
+  "aegyo_sal": {
+   "mirror": true,
+   "paths": [
+    [
+     [
+      0.335,
+      0.588
+     ],
+     [
+      0.36,
+      0.584
+     ],
+     [
+      0.385,
+      0.588
+     ]
+    ]
+   ],
+   "pose": "up"
+  },
+  "sourcil": {
+   "mirror": true,
+   "paths": [
+    [
+     [
+      0.415,
+      0.72
+     ],
+     [
+      0.36,
+      0.733
+     ],
+     [
+      0.29,
+      0.718
+     ]
+    ]
+   ]
+  },
+  "levres": {
+   "mirror": false,
+   "paths": [
+    [
+     [
+      0.396,
+      0.314
+     ],
+     [
+      0.421,
+      0.321
+     ],
+     [
+      0.45,
+      0.326
+     ],
+     [
+      0.475,
+      0.329
+     ],
+     [
+      0.5,
+      0.326
+     ],
+     [
+      0.525,
+      0.329
+     ],
+     [
+      0.55,
+      0.326
+     ],
+     [
+      0.579,
+      0.321
+     ],
+     [
+      0.604,
+      0.314
+     ]
+    ],
+    [
+     [
+      0.396,
+      0.299
+     ],
+     [
+      0.42,
+      0.292
+     ],
+     [
+      0.454,
+      0.289
+     ],
+     [
+      0.5,
+      0.287
+     ],
+     [
+      0.546,
+      0.289
+     ],
+     [
+      0.58,
+      0.292
+     ],
+     [
+      0.604,
+      0.299
+     ]
+    ],
+    [
+     [
+      0.417,
+      0.284
+     ],
+     [
+      0.45,
+      0.277
+     ],
+     [
+      0.476,
+      0.274
+     ],
+     [
+      0.5,
+      0.273
+     ],
+     [
+      0.524,
+      0.274
+     ],
+     [
+      0.55,
+      0.277
+     ],
+     [
+      0.583,
+      0.284
+     ]
+    ]
+   ],
+   "regions": [
+    "upperLip",
+    "lowerLip"
+   ]
+  },
+  "levres_centre": {
+   "mirror": false,
+   "paths": [
+    [
+     [
+      0.476,
+      0.323
+     ],
+     [
+      0.5,
+      0.325
+     ],
+     [
+      0.524,
+      0.323
+     ]
+    ],
+    [
+     [
+      0.467,
+      0.294
+     ],
+     [
+      0.5,
+      0.293
+     ],
+     [
+      0.533,
+      0.294
+     ]
+    ]
+   ],
+   "regions": [
+    "upperLip",
+    "lowerLip"
+   ]
+  },
+  "levre_inf_centre": {
+   "mirror": false,
+   "paths": [
+    [
+     [
+      0.485,
+      0.288
+     ],
+     [
+      0.515,
+      0.288
+     ]
+    ]
+   ]
+  },
+  "blush_sous_yeux": {
+   "mirror": true,
+   "paths": [
+    [
+     [
+      0.3,
+      0.565
+     ],
+     [
+      0.36,
+      0.555
+     ],
+     [
+      0.42,
+      0.565
+     ]
+    ]
+   ]
+  },
+  "blush_nez": {
+   "mirror": false,
+   "paths": [
+    [
+     [
+      0.47,
+      0.56
+     ],
+     [
+      0.53,
+      0.56
+     ]
+    ]
+   ]
+  },
+  "menton": {
+   "mirror": false,
+   "paths": [
+    [
+     [
+      0.47,
+      0.2
+     ],
+     [
+      0.53,
+      0.2
+     ]
+    ]
+   ]
+  },
+  "contour_levres": {
+   "mirror": false,
+   "paths": [
+    [
+     [
+      0.392,
+      0.311
+     ],
+     [
+      0.406,
+      0.325
+     ],
+     [
+      0.439,
+      0.338
+     ],
+     [
+      0.472,
+      0.345
+     ],
+     [
+      0.5,
+      0.342
+     ],
+     [
+      0.528,
+      0.345
+     ],
+     [
+      0.561,
+      0.338
+     ],
+     [
+      0.594,
+      0.325
+     ],
+     [
+      0.608,
+      0.311
+     ]
+    ],
+    [
+     [
+      0.392,
+      0.3
+     ],
+     [
+      0.409,
+      0.289
+     ],
+     [
+      0.439,
+      0.276
+     ],
+     [
+      0.472,
+      0.269
+     ],
+     [
+      0.5,
+      0.268
+     ],
+     [
+      0.528,
+      0.269
+     ],
+     [
+      0.561,
+      0.276
+     ],
+     [
+      0.591,
+      0.289
+     ],
+     [
+      0.608,
+      0.3
+     ]
+    ]
+   ],
+   "regions": [
+    "upperLip",
+    "lowerLip"
+   ]
+  },
+  "cils_droits": {
+   "mirror": false,
+   "surface": "eyelashes",
+   "regions": [
+    "rightEyelashes"
+   ],
+   "faceTarget": "rightEyelashes",
+   "paths": [
+    [
+     [
+      0.8314,
+      0.0361
+     ],
+     [
+      0.8324,
+      0.0392
+     ]
+    ],
+    [
+     [
+      0.8454,
+      0.037
+     ],
+     [
+      0.8464,
+      0.0391
+     ],
+     [
+      0.8455,
+      0.0402
+     ]
+    ],
+    [
+     [
+      0.8677,
+      0.0401
+     ],
+     [
+      0.8674,
+      0.0444
+     ],
+     [
+      0.8677,
+      0.0475
+     ]
+    ],
+    [
+     [
+      0.886,
+      0.0462
+     ],
+     [
+      0.8843,
+      0.0475
+     ],
+     [
+      0.8852,
+      0.0495
+     ]
+    ],
+    [
+     [
+      0.8927,
+      0.0496
+     ],
+     [
+      0.8942,
+      0.0504
+     ],
+     [
+      0.8939,
+      0.0515
+     ]
+    ],
+    [
+     [
+      0.9309594261044715,
+      0.04204057174716367
+     ],
+     [
+      0.9304,
+      0.0443
+     ],
+     [
+      0.9308,
+      0.0452
+     ]
+    ]
+   ]
+  },
+  "cils_gauches": {
+   "mirror": false,
+   "surface": "eyelashes",
+   "regions": [
+    "leftEyelashes"
+   ],
+   "faceTarget": "leftEyelashes",
+   "paths": [
+    [
+     [
+      0.8589,
+      0.1127
+     ],
+     [
+      0.8587,
+      0.1137
+     ],
+     [
+      0.8601,
+      0.1149
+     ]
+    ],
+    [
+     [
+      0.8682364366951084,
+      0.11181496927013623
+     ],
+     [
+      0.8684,
+      0.1128
+     ],
+     [
+      0.8685,
+      0.1138
+     ]
+    ],
+    [
+     [
+      0.8985,
+      0.1148
+     ],
+     [
+      0.8988,
+      0.1158
+     ],
+     [
+      0.8991,
+      0.1169
+     ]
+    ],
+    [
+     [
+      0.9112,
+      0.1108
+     ],
+     [
+      0.9124,
+      0.1139
+     ],
+     [
+      0.9113,
+      0.1168
+     ]
+    ],
+    [
+     [
+      0.9399,
+      0.108
+     ],
+     [
+      0.937,
+      0.1088
+     ],
+     [
+      0.9387,
+      0.1099
+     ]
+    ],
+    [
+     [
+      0.9631,
+      0.1011
+     ],
+     [
+      0.9603529988565118,
+      0.10594365492550056
+     ],
+     [
+      0.9612,
+      0.107
+     ]
+    ]
+   ]
+  },
+  "smoky_charbon": {
+   "mirror": true,
+   "paths": [
+    [
+     [
+      0.2915897,
+      0.6406165
+     ],
+     [
+      0.2962615,
+      0.6408246
+     ],
+     [
+      0.3252229,
+      0.6477268
+     ],
+     [
+      0.3485267,
+      0.6495632
+     ],
+     [
+      0.3711088,
+      0.6470638
+     ]
+    ]
+   ],
+   "regions": [
+    "rightEyelid",
+    "leftEyelid"
+   ],
+   "pose": "closed"
+  },
+  "smoky_fondu": {
+   "mirror": true,
+   "paths": [
+    [
+     [
+      0.2915897,
+      0.6406165
+     ],
+     [
+      0.2974008,
+      0.6437464
+     ],
+     [
+      0.2964384,
+      0.6541233
+     ]
+    ],
+    [
+     [
+      0.3155282,
+      0.6460254
+     ],
+     [
+      0.3245447,
+      0.6492396
+     ],
+     [
+      0.3204756,
+      0.6503535
+     ],
+     [
+      0.3314275,
+      0.653959
+     ]
+    ],
+    [
+     [
+      0.3417732,
+      0.6495631
+     ],
+     [
+      0.3467207,
+      0.6511682
+     ],
+     [
+      0.3499227,
+      0.6526308
+     ]
+    ],
+    [
+     [
+      0.325223,
+      0.647727
+     ],
+     [
+      0.343104,
+      0.652552
+     ],
+     [
+      0.369033,
+      0.659
+     ]
+    ]
+   ],
+   "regions": [
+    "rightEyelid",
+    "leftEyelid"
+   ],
+   "pose": "closed"
+  },
+  "douyin_centre_profond": {
+   "mirror": false,
+   "paths": [
+    [
+     [
+      0.466,
+      0.323
+     ],
+     [
+      0.485,
+      0.319
+     ],
+     [
+      0.5,
+      0.318
+     ],
+     [
+      0.515,
+      0.319
+     ],
+     [
+      0.534,
+      0.323
+     ]
+    ],
+    [
+     [
+      0.465,
+      0.294
+     ],
+     [
+      0.485,
+      0.296
+     ],
+     [
+      0.5,
+      0.297
+     ],
+     [
+      0.515,
+      0.296
+     ],
+     [
+      0.535,
+      0.294
+     ]
+    ]
+   ],
+   "regions": [
+    "upperLip",
+    "lowerLip"
+   ]
+  },
+  "douyin_diffusion": {
+   "mirror": false,
+   "paths": [
+    [
+     [
+      0.478,
+      0.322
+     ],
+     [
+      0.465,
+      0.326
+     ],
+     [
+      0.446,
+      0.328
+     ]
+    ],
+    [
+     [
+      0.522,
+      0.322
+     ],
+     [
+      0.535,
+      0.326
+     ],
+     [
+      0.554,
+      0.328
+     ]
+    ],
+    [
+     [
+      0.481,
+      0.294
+     ],
+     [
+      0.466,
+      0.288
+     ],
+     [
+      0.446,
+      0.282
+     ]
+    ],
+    [
+     [
+      0.519,
+      0.294
+     ],
+     [
+      0.534,
+      0.288
+     ],
+     [
+      0.554,
+      0.282
+     ]
+    ]
+   ],
+   "regions": [
+    "upperLip",
+    "lowerLip"
+   ]
+  },
+  "teint_fondu": {
+   "mirror": true,
+   "paths": [
+    [
+     [
+      0.319,
+      0.804
+     ],
+     [
+      0.285,
+      0.787
+     ],
+     [
+      0.253,
+      0.761
+     ]
+    ],
+    [
+     [
+      0.319,
+      0.541
+     ],
+     [
+      0.274,
+      0.574
+     ],
+     [
+      0.216,
+      0.607
+     ]
+    ],
+    [
+     [
+      0.425,
+      0.485
+     ],
+     [
+      0.395,
+      0.476
+     ],
+     [
+      0.351,
+      0.459
+     ]
+    ]
+   ]
+  },
+  "joue_fondu": {
+   "mirror": true,
+   "paths": [
+    [
+     [
+      0.328,
+      0.523
+     ],
+     [
+      0.309,
+      0.538
+     ],
+     [
+      0.278,
+      0.57
+     ],
+     [
+      0.247,
+      0.592
+     ]
+    ],
+    [
+     [
+      0.282,
+      0.535
+     ],
+     [
+      0.262,
+      0.559
+     ],
+     [
+      0.228,
+      0.571
+     ]
+    ]
+   ]
+  },
+  "paupiere_voile": {
+   "mirror": true,
+   "paths": [
+    [
+     [
+      0.302,
+      0.646
+     ],
+     [
+      0.322,
+      0.65
+     ],
+     [
+      0.347,
+      0.652
+     ],
+     [
+      0.372,
+      0.652
+     ],
+     [
+      0.402,
+      0.64
+     ]
+    ],
+    [
+     [
+      0.315,
+      0.661
+     ],
+     [
+      0.342,
+      0.667
+     ],
+     [
+      0.365,
+      0.667
+     ],
+     [
+      0.391,
+      0.66
+     ]
+    ]
+   ],
+   "pose": "closed",
+   "regions": [
+    "rightEyelid",
+    "leftEyelid"
+   ]
+  },
+  "paupiere_raccord": {
+   "mirror": true,
+   "paths": [
+    [
+     [
+      0.312,
+      0.651
+     ],
+     [
+      0.307,
+      0.664
+     ],
+     [
+      0.307,
+      0.676
+     ]
+    ],
+    [
+     [
+      0.338,
+      0.653
+     ],
+     [
+      0.335,
+      0.669
+     ],
+     [
+      0.337,
+      0.681
+     ]
+    ],
+    [
+     [
+      0.365,
+      0.653
+     ],
+     [
+      0.361,
+      0.665
+     ],
+     [
+      0.368,
+      0.675
+     ]
+    ]
+   ],
+   "pose": "closed",
+   "regions": [
+    "rightEyelid",
+    "leftEyelid"
+   ]
+  },
+  "centre_paupiere": {
+   "mirror": true,
+   "paths": [
+    [
+     [
+      0.351,
+      0.651
+     ],
+     [
+      0.364,
+      0.653
+     ],
+     [
+      0.376,
+      0.653
+     ]
+    ]
+   ],
+   "pose": "closed",
+   "regions": [
+    "rightEyelid",
+    "leftEyelid"
+   ]
+  },
+  "soft_glam_liner_fondu": {
+   "mirror": true,
+   "paths": [
+    [
+     [
+      0.301,
+      0.643
+     ],
+     [
+      0.312,
+      0.649
+     ],
+     [
+      0.332,
+      0.657
+     ]
+    ],
+    [
+     [
+      0.34,
+      0.649
+     ],
+     [
+      0.343,
+      0.657
+     ],
+     [
+      0.359,
+      0.661
+     ]
+    ]
+   ],
+   "pose": "closed",
+   "regions": [
+    "rightEyelid",
+    "leftEyelid"
+   ]
+  },
+  "douyin_joues": {
+   "mirror": true,
+   "paths": [
+    [
+     [
+      0.302,
+      0.542
+     ],
+     [
+      0.339,
+      0.554
+     ],
+     [
+      0.376,
+      0.554
+     ],
+     [
+      0.404,
+      0.542
+     ]
+    ],
+    [
+     [
+      0.317,
+      0.529
+     ],
+     [
+      0.349,
+      0.54
+     ],
+     [
+      0.382,
+      0.538
+     ]
+    ]
+   ]
+  },
+  "douyin_nez": {
+   "mirror": false,
+   "paths": [
+    [
+     [
+      0.48,
+      0.486
+     ],
+     [
+      0.5,
+      0.482
+     ],
+     [
+      0.52,
+      0.486
+     ]
+    ]
+   ],
+   "pathRadii": [
+    0.024
+   ]
+  },
+  "douyin_blush_fondu": {
+   "mirror": true,
+   "paths": [
+    [
+     [
+      0.333,
+      0.552
+     ],
+     [
+      0.318,
+      0.536
+     ],
+     [
+      0.298,
+      0.515
+     ]
+    ],
+    [
+     [
+      0.374,
+      0.549
+     ],
+     [
+      0.376,
+      0.531
+     ],
+     [
+      0.391,
+      0.518
+     ]
+    ]
+   ]
+  },
+  "douyin_points_lumiere": {
+   "mirror": true,
+   "paths": [
+    [
+     [
+      0.343,
+      0.591
+     ],
+     [
+      0.356,
+      0.59
+     ],
+     [
+      0.373,
+      0.592
+     ]
+    ]
+   ],
+   "pose": "up"
+  },
+  "levres_gloss_court": {
+   "mirror": false,
+   "paths": [
+    [
+     [
+      0.482,
+      0.29
+     ],
+     [
+      0.5,
+      0.287
+     ],
+     [
+      0.518,
+      0.29
+     ]
+    ]
+   ],
+   "regions": [
+    "upperLip",
+    "lowerLip"
+   ]
+  },
+  "hollywood_liner_racine": {
+   "mirror": true,
+   "paths": [
+    [
+     [
+      0.4190963,
+      0.6206339
+     ],
+     [
+      0.3877287,
+      0.6412432
+     ],
+     [
+      0.3628957,
+      0.6485176
+     ],
+     [
+      0.3417732,
+      0.6495631
+     ],
+     [
+      0.3155282,
+      0.6460254
+     ],
+     [
+      0.2962615,
+      0.6408246
+     ],
+     [
+      0.2915897,
+      0.6406165
+     ]
+    ]
+   ],
+   "pose": "closed"
+  },
+  "hollywood_liner_virgule": {
+   "mirror": true,
+   "paths": [
+    [
+     [
+      0.2962615,
+      0.6408246
+     ],
+     [
+      0.2792112,
+      0.6361057
+     ],
+     [
+      0.2588993,
+      0.6388894
+     ],
+     [
+      0.2531733,
+      0.646829
+     ]
+    ],
+    [
+     [
+      0.2588993,
+      0.6388894
+     ],
+     [
+      0.2531733,
+      0.646829
+     ],
+     [
+      0.2465418,
+      0.6576331
+     ],
+     [
+      0.2381242,
+      0.6689913
+     ]
+    ]
+   ],
+   "pose": "closed",
+   "pathRadii": [
+    0.014,
+    0.0065
+   ]
+  },
+  "smoky_poudre_externe": {
+   "mirror": true,
+   "paths": [
+    [
+     [
+      0.2915897,
+      0.6406165
+     ],
+     [
+      0.3065356,
+      0.6438873
+     ],
+     [
+      0.3342077,
+      0.6489179
+     ],
+     [
+      0.3547721,
+      0.6491452
+     ],
+     [
+      0.3711088,
+      0.6470638
+     ]
+    ],
+    [
+     [
+      0.2974008,
+      0.6437464
+     ],
+     [
+      0.3174791,
+      0.6486713
+     ],
+     [
+      0.3413755,
+      0.6515128
+     ],
+     [
+      0.3614621,
+      0.6513612
+     ]
+    ]
+   ],
+   "pose": "closed",
+   "regions": [
+    "rightEyelid",
+    "leftEyelid"
+   ]
+  },
+  "smoky_ombre_inf": {
+   "mirror": true,
+   "paths": [
+    [
+     [
+      0.29,
+      0.611
+     ],
+     [
+      0.30142,
+      0.60455
+     ],
+     [
+      0.31879,
+      0.59577
+     ],
+     [
+      0.34336,
+      0.5914
+     ],
+     [
+      0.36617,
+      0.59318
+     ],
+     [
+      0.39321,
+      0.59646
+     ]
+    ]
+   ],
+   "pose": "up",
+   "regions": [
+    "faceSkin"
+   ],
+   "pathRadii": [
+    0.012
+   ]
+  },
+  "douyin_menton": {
+   "mirror": false,
+   "paths": [
+    [
+     [
+      0.47,
+      0.2
+     ],
+     [
+      0.53,
+      0.2
+     ]
+    ]
+   ],
+   "pathRadii": [
+    0.031
+   ]
+  },
+  "douyin_aegyo_ombre": {
+   "mirror": true,
+   "pose": "up",
+   "paths": [
+    [
+     [
+      0.337,
+      0.576
+     ],
+     [
+      0.36,
+      0.574
+     ],
+     [
+      0.382,
+      0.579
+     ]
+    ]
+   ]
+  },
+  "douyin_liner_virgule": {
+   "mirror": true,
+   "paths": [
+    [
+     [
+      0.2962615,
+      0.6408246
+     ],
+     [
+      0.2915897,
+      0.6406165
+     ],
+     [
+      0.2707223,
+      0.6368822
+     ],
+     [
+      0.2531733,
+      0.646829
+     ]
+    ]
+   ],
+   "pose": "closed",
+   "pathRadii": [
+    0.007
+   ]
+  },
+  "douyin_aegyo_eclat": {
+   "mirror": true,
+   "pose": "up",
+   "paths": [
+    [
+     [
+      0.347,
+      0.587
+     ],
+     [
+      0.355,
+      0.586
+     ]
+    ],
+    [
+     [
+      0.365,
+      0.587
+     ],
+     [
+      0.371,
+      0.588
+     ]
+    ]
+   ]
+  },
+  "smoky_charbon_interieur": {
+   "mirror": true,
+   "paths": [
+    [
+     [
+      0.3547721,
+      0.6491452
+     ],
+     [
+      0.3711088,
+      0.6470638
+     ],
+     [
+      0.3877287,
+      0.6412432
+     ]
+    ]
+   ],
+   "regions": [
+    "rightEyelid",
+    "leftEyelid"
+   ],
+   "pose": "closed",
+   "pathRadii": [
+    0.012
+   ]
+  },
+  "smoky_bord_externe": {
+   "mirror": true,
+   "pose": "closed",
+   "regions": [
+    "rightEyelid",
+    "leftEyelid",
+    "faceSkin"
+   ],
+   "paths": [
+    [
+     [
+      0.3116815,
+      0.6460079
+     ],
+     [
+      0.3047726,
+      0.6447559
+     ],
+     [
+      0.2946966,
+      0.6422187
+     ],
+     [
+      0.2871169,
+      0.6409867
+     ],
+     [
+      0.2809788,
+      0.650359
+     ],
+     [
+      0.27543,
+      0.6628214
+     ]
+    ],
+    [
+     [
+      0.3027415,
+      0.6443773
+     ],
+     [
+      0.2915897,
+      0.6406165
+     ],
+     [
+      0.2792112,
+      0.6361057
+     ],
+     [
+      0.2707223,
+      0.6368822
+     ],
+     [
+      0.2588993,
+      0.6388894
+     ],
+     [
+      0.2531733,
+      0.646829
+     ]
+    ]
+   ]
+  }
+ },
+ "templates": [
+  {
+   "id": "clean-girl",
+   "label": "Clean girl",
+   "intent": "Peau fraîche et lumineuse : anticernes ciblé, bronzer et blush crème placés haut, highlighter, sourcils brossés, lèvres au naturel.",
+   "expect": [
+    "teint non masqué, grain de peau visible",
+    "blush rosé haut sur les pommettes, fondu vers les tempes",
+    "point de lumière sur pommettes et arête du nez",
+    "lèvres à peine teintées, brillantes"
+   ],
+   "steps": [
+    {
+     "product": "anticernes-moyen",
+     "zones": [
+      "cernes"
+     ],
+     "radius": 0.024,
+     "coats": 1,
+     "tool": "deposit",
+     "settings": {
+      "pressure": 0.35,
+      "flow": 0.52,
+      "brushLoad": 0.4
+     }
+    },
+    {
+     "product": "bronzer-creme-chaud",
+     "zones": [
+      "bronzer_haut"
+     ],
+     "radius": 0.035,
+     "coats": 1,
+     "tool": "deposit"
+    },
+    {
+     "product": "blush-creme-rose",
+     "zones": [
+      "pommette_haute"
+     ],
+     "radius": 0.037,
+     "coats": 1,
+     "tool": "deposit",
+     "brush": "blending",
+     "settings": {
+      "pressure": 0.44,
+      "flow": 0.64,
+      "brushLoad": 0.57
+     }
+    },
+    {
+     "product": "blush-creme-rose",
+     "zones": [
+      "joue_fondu"
+     ],
+     "radius": 0.037,
+     "coats": 1,
+     "tool": "smudge",
+     "brush": "blending",
+     "settings": {
+      "pressure": 0.4,
+      "flow": 0.53,
+      "brushLoad": 0.5
+     }
+    },
+    {
+     "product": "highlighter-champagne",
+     "zones": [
+      "haut_pommette",
+      "arete_nez",
+      "arc_cupidon"
+     ],
+     "radius": 0.016,
+     "coats": 1,
+     "tool": "deposit"
+    },
+    {
+     "product": "mascara-brun",
+     "zones": [
+      "cils_droits",
+      "cils_gauches"
+     ],
+     "radius": 0.01,
+     "coats": 1,
+     "tool": "deposit"
+    },
+    {
+     "product": "baume-teinte-rose",
+     "zones": [
+      "levres"
+     ],
+     "radius": 0.018,
+     "coats": 1,
+     "tool": "deposit"
+    },
+    {
+     "product": "gloss-clear",
+     "zones": [
+      "levres"
+     ],
+     "radius": 0.014,
+     "coats": 1,
+     "tool": "deposit"
+    }
+   ]
+  },
+  {
+   "id": "smoky",
+   "label": "Smoky classique",
+   "intent": "Œil charbonneux : base, teinte de transition dans le creux, teinte moyenne sur la paupière mobile, teinte la plus sombre en V au coin externe, ras de cils inférieur fumé, bouche neutre.",
+   "expect": [
+    "dégradé du clair (coin interne) au sombre (coin externe)",
+    "aucune ligne nette entre les fards",
+    "ras de cils inférieur assombri",
+    "lèvres nude"
+   ],
+   "steps": [
+    {
+     "product": "fard-caramel",
+     "zones": [
+      "creux_paupiere"
+     ],
+     "radius": 0.022,
+     "coats": 1,
+     "tool": "deposit",
+     "brush": "blending"
+    },
+    {
+     "product": "fard-taupe",
+     "zones": [
+      "paupiere_voile"
+     ],
+     "radius": 0.028,
+     "coats": 2,
+     "tool": "deposit",
+     "brush": "blending",
+     "settings": {
+      "pressure": 0.57,
+      "flow": 0.82,
+      "brushLoad": 0.62
+     }
+    },
+    {
+     "product": "fard-taupe",
+     "zones": [
+      "paupiere_raccord"
+     ],
+     "radius": 0.026,
+     "coats": 1,
+     "tool": "smudge",
+     "brush": "blending",
+     "settings": {
+      "pressure": 0.38,
+      "flow": 0.56,
+      "brushLoad": 0.5
+     }
+    },
+    {
+     "product": "fard-chocolat",
+     "zones": [
+      "smoky_poudre_externe",
+      "smoky_ombre_inf"
+     ],
+     "radius": 0.025,
+     "coats": 2,
+     "tool": "deposit",
+     "settings": {
+      "pressure": 0.64,
+      "flow": 0.94,
+      "brushLoad": 0.67
+     },
+     "brush": "blending"
+    },
+    {
+     "product": "fard-beige-rose",
+     "zones": [
+      "coin_interne"
+     ],
+     "radius": 0.011,
+     "coats": 1,
+     "tool": "deposit",
+     "brush": "blending",
+     "settings": {
+      "pressure": 0.28,
+      "flow": 0.52,
+      "brushLoad": 0.42
+     }
+    },
+    {
+     "product": "khol-noir",
+     "zones": [
+      "smoky_charbon",
+      "smoky_charbon_interieur"
+     ],
+     "radius": 0.02,
+     "coats": 2,
+     "tool": "deposit",
+     "brush": "shader",
+     "settings": {
+      "pressure": 0.85,
+      "flow": 1.35,
+      "brushLoad": 0.76
+     },
+     "holdMs": 8,
+     "note": "Poser le charbon sur le tiers externe et près de la racine des cils."
+    },
+    {
+     "product": "khol-noir",
+     "zones": [
+      "smoky_fondu"
+     ],
+     "radius": 0.022,
+     "coats": 1,
+     "tool": "smudge",
+     "brush": "blending",
+     "settings": {
+      "pressure": 0.56,
+      "flow": 0.6,
+      "brushLoad": 0.55
+     },
+     "holdMs": 5,
+     "note": "Estomper le bord de la zone charbon en petits gestes vers le creux."
+    },
+    {
+     "product": "khol-noir",
+     "zones": [
+      "smoky_bord_externe"
+     ],
+     "radius": 0.022,
+     "coats": 1,
+     "tool": "smudge",
+     "brush": "blending",
+     "settings": {
+      "pressure": 0.36,
+      "flow": 0.52,
+      "brushLoad": 0.45
+     }
+    },
+    {
+     "product": "khol-noir",
+     "zones": [
+      "ras_cils_inf"
+     ],
+     "radius": 0.006,
+     "coats": 1,
+     "tool": "deposit"
+    },
+    {
+     "product": "mascara-noir",
+     "zones": [
+      "cils_droits",
+      "cils_gauches"
+     ],
+     "radius": 0.01,
+     "coats": 1,
+     "tool": "deposit"
+    },
+    {
+     "product": "rouge-nude",
+     "zones": [
+      "levres"
+     ],
+     "radius": 0.018,
+     "coats": 1,
+     "tool": "deposit"
+    }
+   ]
+  },
+  {
+   "id": "old-hollywood",
+   "label": "Old Hollywood",
+   "intent": "Glamour des années 50 : teint unifié et poudré, contour léger, sourcils dessinés, trait d'eye-liner ailé court, bouche rouge dessinée au crayon.",
+   "expect": [
+    "teint uniforme et mat",
+    "aile d'eye-liner courte et montante",
+    "bouche rouge franche, contour net",
+    "peu de couleur sur les joues"
+   ],
+   "steps": [
+    {
+     "product": "fond-teint-dore",
+     "zones": [
+      "teint_complet"
+     ],
+     "radius": 0.07,
+     "coats": 1,
+     "tool": "deposit",
+     "brush": "kabuki",
+     "settings": {
+      "pressure": 0.48,
+      "flow": 0.65,
+      "brushLoad": 0.59
+     }
+    },
+    {
+     "product": "fond-teint-dore",
+     "zones": [
+      "teint_fondu"
+     ],
+     "radius": 0.043,
+     "coats": 1,
+     "tool": "smudge",
+     "brush": "blending",
+     "settings": {
+      "pressure": 0.47,
+      "flow": 0.58,
+      "brushLoad": 0.54
+     }
+    },
+    {
+     "product": "poudre-libre-transparente",
+     "zones": [
+      "teint_complet"
+     ],
+     "radius": 0.067,
+     "coats": 1,
+     "tool": "deposit",
+     "settings": {
+      "pressure": 0.42,
+      "flow": 0.7,
+      "brushLoad": 0.62
+     }
+    },
+    {
+     "product": "contour-creme-froid",
+     "zones": [
+      "creux_joue"
+     ],
+     "radius": 0.025,
+     "coats": 1,
+     "tool": "deposit"
+    },
+    {
+     "product": "crayon-sourcils-brun",
+     "zones": [
+      "sourcil"
+     ],
+     "radius": 0.006,
+     "coats": 2,
+     "tool": "deposit"
+    },
+    {
+     "product": "eyeliner-creme-noir",
+     "zones": [
+      "hollywood_liner_racine",
+      "hollywood_liner_virgule"
+     ],
+     "radius": 0.009,
+     "coats": 1,
+     "tool": "deposit",
+     "settings": {
+      "pressure": 0.81,
+      "flow": 0.88,
+      "brushLoad": 0.69
+     },
+     "holdMs": 8
+    },
+    {
+     "product": "mascara-noir",
+     "zones": [
+      "cils_droits",
+      "cils_gauches"
+     ],
+     "radius": 0.01,
+     "coats": 1,
+     "tool": "deposit"
+    },
+    {
+     "product": "crayon-levres-rouge",
+     "zones": [
+      "contour_levres"
+     ],
+     "radius": 0.007,
+     "coats": 1,
+     "tool": "deposit"
+    },
+    {
+     "product": "lipstick-carmin",
+     "zones": [
+      "levres"
+     ],
+     "radius": 0.017,
+     "coats": 1,
+     "tool": "deposit",
+     "settings": {
+      "pressure": 0.65,
+      "flow": 0.82,
+      "brushLoad": 0.65
+     },
+     "holdMs": 5
+    }
+   ]
+  },
+  {
+   "id": "latte",
+   "label": "Latte",
+   "intent": "Monochrome brun et bronze : teint hâlé, fards caramel et chocolat, joues bronzées, bouche brun nude, mascara brun.",
+   "expect": [
+    "harmonie brune sur yeux, joues et lèvres",
+    "pas de rose ni de pêche",
+    "regard défini au ras des cils en brun"
+   ],
+   "steps": [
+    {
+     "product": "bronzer-creme-chaud",
+     "zones": [
+      "bronzer_haut",
+      "creux_joue"
+     ],
+     "radius": 0.041,
+     "coats": 1,
+     "tool": "deposit",
+     "brush": "blending",
+     "settings": {
+      "pressure": 0.49,
+      "flow": 0.76,
+      "brushLoad": 0.63
+     }
+    },
+    {
+     "product": "fard-caramel",
+     "zones": [
+      "paupiere_voile",
+      "coin_interne"
+     ],
+     "radius": 0.027,
+     "coats": 1,
+     "tool": "deposit",
+     "brush": "blending",
+     "settings": {
+      "pressure": 0.54,
+      "flow": 0.77,
+      "brushLoad": 0.62
+     }
+    },
+    {
+     "product": "fard-caramel",
+     "zones": [
+      "paupiere_raccord"
+     ],
+     "radius": 0.027,
+     "coats": 1,
+     "tool": "smudge",
+     "brush": "blending",
+     "settings": {
+      "pressure": 0.39,
+      "flow": 0.55,
+      "brushLoad": 0.5
+     }
+    },
+    {
+     "product": "fard-chocolat",
+     "zones": [
+      "ras_cils_sup"
+     ],
+     "radius": 0.008,
+     "coats": 1,
+     "tool": "deposit"
+    },
+    {
+     "product": "fard-bronze",
+     "zones": [
+      "centre_paupiere"
+     ],
+     "radius": 0.014,
+     "coats": 1,
+     "tool": "deposit",
+     "brush": "shader",
+     "settings": {
+      "pressure": 0.55,
+      "flow": 0.78,
+      "brushLoad": 0.59
+     },
+     "holdMs": 5
+    },
+    {
+     "product": "bronzer-poudre-terre",
+     "zones": [
+      "pommette_haute"
+     ],
+     "radius": 0.035,
+     "coats": 1,
+     "tool": "deposit"
+    },
+    {
+     "product": "highlighter-dore",
+     "zones": [
+      "haut_pommette"
+     ],
+     "radius": 0.016,
+     "coats": 1,
+     "tool": "deposit"
+    },
+    {
+     "product": "mascara-brun",
+     "zones": [
+      "cils_droits",
+      "cils_gauches"
+     ],
+     "radius": 0.01,
+     "coats": 1,
+     "tool": "deposit"
+    },
+    {
+     "product": "crayon-levres-brun",
+     "zones": [
+      "contour_levres"
+     ],
+     "radius": 0.007,
+     "coats": 1,
+     "tool": "deposit"
+    },
+    {
+     "product": "rouge-brun-cacao",
+     "zones": [
+      "levres"
+     ],
+     "radius": 0.018,
+     "coats": 1,
+     "tool": "deposit"
+    },
+    {
+     "product": "gloss-clear",
+     "zones": [
+      "levres_gloss_court"
+     ],
+     "radius": 0.015,
+     "coats": 1,
+     "tool": "deposit",
+     "settings": {
+      "pressure": 0.43,
+      "flow": 0.52,
+      "brushLoad": 0.48
+     }
+    }
+   ]
+  },
+  {
+   "id": "soft-glam",
+   "label": "Soft glam",
+   "intent": "Entre naturel et soirée : teint travaillé, contour froid discret, blush haut, highlighter mesuré, paupière satinée, bouche nude ourlée et gloss au centre.",
+   "expect": [
+    "teint unifié mais pas masque",
+    "contour sous la pommette, estompé",
+    "paupière lumineuse rosée",
+    "bouche nude avec lumière au centre"
+   ],
+   "steps": [
+    {
+     "product": "fond-teint-dore",
+     "zones": [
+      "teint_complet"
+     ],
+     "radius": 0.07,
+     "coats": 1,
+     "tool": "deposit",
+     "brush": "kabuki",
+     "settings": {
+      "pressure": 0.43,
+      "flow": 0.62,
+      "brushLoad": 0.56
+     }
+    },
+    {
+     "product": "fond-teint-dore",
+     "zones": [
+      "teint_fondu"
+     ],
+     "radius": 0.042,
+     "coats": 1,
+     "tool": "smudge",
+     "brush": "blending",
+     "settings": {
+      "pressure": 0.44,
+      "flow": 0.56,
+      "brushLoad": 0.52
+     }
+    },
+    {
+     "product": "anticernes-moyen",
+     "zones": [
+      "cernes"
+     ],
+     "radius": 0.024,
+     "coats": 1,
+     "tool": "deposit",
+     "settings": {
+      "pressure": 0.35,
+      "flow": 0.52,
+      "brushLoad": 0.4
+     }
+    },
+    {
+     "product": "contour-creme-froid",
+     "zones": [
+      "creux_joue"
+     ],
+     "radius": 0.025,
+     "coats": 1,
+     "tool": "deposit"
+    },
+    {
+     "product": "blush-creme-baie",
+     "zones": [
+      "pommette_haute"
+     ],
+     "radius": 0.037,
+     "coats": 1,
+     "tool": "deposit",
+     "brush": "blending",
+     "settings": {
+      "pressure": 0.4,
+      "flow": 0.59,
+      "brushLoad": 0.52
+     }
+    },
+    {
+     "product": "blush-creme-baie",
+     "zones": [
+      "joue_fondu"
+     ],
+     "radius": 0.039,
+     "coats": 1,
+     "tool": "smudge",
+     "brush": "blending",
+     "settings": {
+      "pressure": 0.39,
+      "flow": 0.54,
+      "brushLoad": 0.47
+     }
+    },
+    {
+     "product": "highlighter-champagne",
+     "zones": [
+      "haut_pommette",
+      "arc_cupidon"
+     ],
+     "radius": 0.016,
+     "coats": 1,
+     "tool": "deposit"
+    },
+    {
+     "product": "fard-taupe",
+     "zones": [
+      "paupiere_voile"
+     ],
+     "radius": 0.029,
+     "coats": 1,
+     "tool": "deposit",
+     "brush": "blending",
+     "settings": {
+      "pressure": 0.46,
+      "flow": 0.67,
+      "brushLoad": 0.57
+     }
+    },
+    {
+     "product": "blush-rose",
+     "zones": [
+      "paupiere_voile"
+     ],
+     "radius": 0.026,
+     "coats": 1,
+     "tool": "deposit",
+     "brush": "blending",
+     "settings": {
+      "pressure": 0.39,
+      "flow": 0.62,
+      "brushLoad": 0.5
+     }
+    },
+    {
+     "product": "blush-rose",
+     "zones": [
+      "paupiere_raccord"
+     ],
+     "radius": 0.026,
+     "coats": 1,
+     "tool": "smudge",
+     "brush": "blending",
+     "settings": {
+      "pressure": 0.35,
+      "flow": 0.52,
+      "brushLoad": 0.48
+     }
+    },
+    {
+     "product": "fard-prune",
+     "zones": [
+      "coin_externe"
+     ],
+     "radius": 0.016,
+     "coats": 1,
+     "tool": "deposit",
+     "brush": "blending",
+     "settings": {
+      "pressure": 0.5,
+      "flow": 0.67,
+      "brushLoad": 0.55
+     }
+    },
+    {
+     "product": "eyeliner-creme-brun",
+     "zones": [
+      "ras_cils_sup"
+     ],
+     "radius": 0.006,
+     "coats": 1,
+     "tool": "deposit"
+    },
+    {
+     "product": "eyeliner-creme-brun",
+     "zones": [
+      "soft_glam_liner_fondu"
+     ],
+     "radius": 0.017,
+     "coats": 1,
+     "tool": "smudge",
+     "brush": "blending",
+     "settings": {
+      "pressure": 0.43,
+      "flow": 0.54,
+      "brushLoad": 0.5
+     }
+    },
+    {
+     "product": "mascara-noir",
+     "zones": [
+      "cils_droits",
+      "cils_gauches"
+     ],
+     "radius": 0.01,
+     "coats": 1,
+     "tool": "deposit"
+    },
+    {
+     "product": "crayon-levres-nude",
+     "zones": [
+      "contour_levres"
+     ],
+     "radius": 0.007,
+     "coats": 1,
+     "tool": "deposit"
+    },
+    {
+     "product": "rouge-nude",
+     "zones": [
+      "levres"
+     ],
+     "radius": 0.018,
+     "coats": 1,
+     "tool": "deposit"
+    },
+    {
+     "product": "gloss-clear",
+     "zones": [
+      "levre_inf_centre"
+     ],
+     "radius": 0.012,
+     "coats": 1,
+     "tool": "deposit"
+    }
+   ]
+  },
+  {
+   "id": "douyin",
+   "label": "Douyin",
+   "intent": "Douceur très travaillée : teint clair, blush saturé placé haut sous les yeux, sur le nez et le menton, renflement sous l'œil éclairci, paupière scintillante, lèvres en dégradé.",
+   "expect": [
+    "blush sous les yeux et sur l'arête du nez",
+    "clarté sous la pupille (aegyo sal)",
+    "lèvres plus intenses au centre qu'aux bords"
+   ],
+   "steps": [
+    {
+     "product": "fond-teint-clair",
+     "zones": [
+      "teint_complet"
+     ],
+     "radius": 0.07,
+     "coats": 1,
+     "tool": "deposit",
+     "brush": "kabuki",
+     "settings": {
+      "pressure": 0.4,
+      "flow": 0.58,
+      "brushLoad": 0.52
+     }
+    },
+    {
+     "product": "blush-rose",
+     "zones": [
+      "douyin_joues",
+      "douyin_nez",
+      "douyin_menton"
+     ],
+     "radius": 0.051,
+     "coats": 1,
+     "tool": "deposit",
+     "brush": "blending",
+     "settings": {
+      "pressure": 0.49,
+      "flow": 0.81,
+      "brushLoad": 0.63
+     }
+    },
+    {
+     "product": "blush-rose",
+     "zones": [
+      "douyin_blush_fondu"
+     ],
+     "radius": 0.047,
+     "coats": 1,
+     "tool": "smudge",
+     "brush": "blending",
+     "settings": {
+      "pressure": 0.38,
+      "flow": 0.54,
+      "brushLoad": 0.5
+     }
+    },
+    {
+     "product": "fard-or-rose",
+     "zones": [
+      "centre_paupiere",
+      "douyin_points_lumiere"
+     ],
+     "radius": 0.016,
+     "coats": 1,
+     "tool": "deposit",
+     "brush": "blending",
+     "settings": {
+      "pressure": 0.53,
+      "flow": 0.72,
+      "brushLoad": 0.59
+     }
+    },
+    {
+     "product": "khol-beige",
+     "zones": [
+      "douyin_aegyo_eclat"
+     ],
+     "radius": 0.006,
+     "coats": 1,
+     "tool": "deposit",
+     "settings": {
+      "pressure": 0.38,
+      "flow": 0.42,
+      "brushLoad": 0.33
+     }
+    },
+    {
+     "product": "crayon-sourcils-brun",
+     "zones": [
+      "douyin_aegyo_ombre"
+     ],
+     "radius": 0.006,
+     "coats": 1,
+     "tool": "deposit",
+     "note": "ombre sous le renflement, tracée au crayon à sourcils dans les tutoriels",
+     "settings": {
+      "pressure": 0.31,
+      "flow": 0.42,
+      "brushLoad": 0.36
+     }
+    },
+    {
+     "product": "eyeliner-creme-brun",
+     "zones": [
+      "hollywood_liner_racine",
+      "douyin_liner_virgule"
+     ],
+     "radius": 0.0065,
+     "coats": 1,
+     "tool": "deposit"
+    },
+    {
+     "product": "rouge-nude",
+     "zones": [
+      "levres"
+     ],
+     "radius": 0.018,
+     "coats": 1,
+     "tool": "deposit",
+     "settings": {
+      "pressure": 0.48,
+      "flow": 0.58,
+      "brushLoad": 0.5
+     },
+     "note": "Un voile nude discret atténue la saturation naturelle au bord."
+    },
+    {
+     "product": "encre-levres-baie",
+     "zones": [
+      "douyin_centre_profond"
+     ],
+     "radius": 0.017,
+     "coats": 2,
+     "tool": "deposit",
+     "settings": {
+      "pressure": 0.85,
+      "flow": 1.1,
+      "brushLoad": 0.79
+     },
+     "holdMs": 8,
+     "note": "Renforcer le pigment près de la ligne intérieure des lèvres."
+    },
+    {
+     "product": "encre-levres-baie",
+     "zones": [
+      "douyin_diffusion"
+     ],
+     "radius": 0.02,
+     "coats": 1,
+     "tool": "smudge",
+     "brush": "blending",
+     "settings": {
+      "pressure": 0.55,
+      "flow": 0.55,
+      "brushLoad": 0.45
+     },
+     "holdMs": 5,
+     "note": "À l’estompeur, tirer depuis le centre vers la périphérie sans dessiner le contour."
+    },
+    {
+     "product": "gloss-clear",
+     "zones": [
+      "levres_gloss_court"
+     ],
+     "radius": 0.014,
+     "coats": 1,
+     "tool": "deposit",
+     "settings": {
+      "pressure": 0.44,
+      "flow": 0.55,
+      "brushLoad": 0.46
+     }
+    }
+   ],
+   "eyelashes": {
+    "upper": {
+     "style": "wispy",
+     "density": 0.7,
+     "length": 1.05,
+     "curl": 1.15
+    }
+   }
+  }
+ ]
+}

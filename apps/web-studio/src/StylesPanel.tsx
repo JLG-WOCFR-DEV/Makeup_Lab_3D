@@ -1,0 +1,39 @@
+import { useState } from 'react';
+import { Check, CircleHelp } from 'lucide-react';
+import { sourceProductId, type CosmeticProduct } from '../../../packages/domain/src';
+import { LOOK_STYLES, styleProductLabel } from './look-styles';
+import { STYLE_REFERENCES } from './style-references';
+import { StyleReferenceDialog } from './StyleReferenceDialog';
+import { HelpTooltip } from './HelpTooltip';
+
+interface Props { products: readonly CosmeticProduct[]; ready: boolean; canAdd: boolean; onPrepare: (label: string, ids: readonly string[]) => Promise<void> }
+
+/** Styles connus : une explication derrière « ? », la liste des produits, et un bouton qui les ajoute à l'étude. */
+export function StylesPanel({ products, ready, canAdd, onPrepare }: Props) {
+  const [explained, setExplained] = useState<string | null>(null), [busy, setBusy] = useState<string | null>(null);
+  const [enlarged, setEnlarged] = useState<string | null>(null);
+  const selectedStyle = LOOK_STYLES.find(style => style.id === enlarged);
+  const owned = new Set(products.map(product => sourceProductId(product)));
+  return <section className="styles-panel" aria-label="Styles de maquillage">
+    <p className="microcopy">Un style réunit ses produits ; le maquillage se pose ensuite étape par étape. Votre maquillage en cours reste tel quel.</p>
+    <p className="microcopy">Illustrations de référence générées par IA, pour observer chaque style.</p>
+    {LOOK_STYLES.map(style => {
+      const open = explained === style.id, missing = style.products.filter(id => !owned.has(id));
+      return <article key={style.id} className="style-card">
+        <header><h3>{style.label}</h3>
+          <HelpTooltip label={style.label} text={style.summary}>{descriptionId => <button className="style-help" aria-describedby={descriptionId} aria-label={`${open ? 'Masquer' : 'Afficher'} l’explication du style ${style.label}`} aria-expanded={open} aria-controls={`style-help-${style.id}`} onClick={() => setExplained(open ? null : style.id)}><CircleHelp size={18} /></button>}</HelpTooltip>
+        </header>
+        <figure className="style-reference"><button type="button" className="style-reference-open" aria-label={`Agrandir l’illustration de référence : ${style.label}`} onClick={() => setEnlarged(style.id)}><img src={STYLE_REFERENCES[style.id]!.src} alt={STYLE_REFERENCES[style.id]!.alt} width="864" height="648" loading="lazy" /></button><figcaption>Illustration de référence · agrandir</figcaption></figure>
+        {open && <div id={`style-help-${style.id}`} className="style-explanation">
+          <p>{style.summary}</p>
+          <dl>{style.points.map(point => <div key={point.title}><dt>{point.title}</dt><dd>{point.text}</dd></div>)}</dl>
+        </div>}
+        <ul className="style-products">{style.products.map(id => <li key={id} className={owned.has(id) ? 'is-owned' : undefined}>{owned.has(id) && <Check size={12} aria-label="Dans l’étude" />}{styleProductLabel(id)}</li>)}</ul>
+        <button className="secondary-button" disabled={!ready || !canAdd || !missing.length || busy !== null} onClick={() => { setBusy(style.id); void onPrepare(style.label, missing).finally(() => setBusy(null)); }}>
+          {busy === style.id ? 'Ajout en cours…' : !missing.length ? 'Produits prêts' : `Préparer ${missing.length} produit${missing.length > 1 ? 's' : ''}`}</button>
+      </article>;
+    })}
+    {!canAdd && <p className="microcopy">Cette étude garde ses produits d’origine : les styles se préparent sur une nouvelle étude.</p>}
+    {selectedStyle && <StyleReferenceDialog style={selectedStyle} onClose={() => setEnlarged(null)} />}
+  </section>;
+}
