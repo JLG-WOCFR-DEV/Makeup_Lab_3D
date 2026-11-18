@@ -20,6 +20,24 @@ import { BROW_COSMETICS, isBrowGelLayer } from '../../../packages/paint-engine/s
 
 const scalarUniform = () => uniform(0);
 const colorUniform = () => uniform(new THREE.Color());
+/**
+ * Table des calques lue par la composition de la peau : le shader boucle sur ses lignes au lieu d'écrire chaque calque
+ * en dur. Ajouter une zone ou un produit ne change donc plus le shader de la peau, que la carte graphique mettait
+ * plusieurs secondes à recompiler. Sept vec4 par calque, dans l'ordre de composition :
+ * 0 décalage, x, y, largeur · 1 hauteur, résolution (0 = atlas entier), code de région, opacité
+ * 2 gloss, poudre, duvet, gel sourcils · 3 absorption, véhicule, rugosité sèche, spéculaire
+ * 4 teinte, rugosité · 5 absorption KM · 6 diffusion KM
+ */
+const LAYER_ROWS = 7, LAYER_SLOTS = 64;
+const readFloats = (attribute: THREE.StorageBufferAttribute, count: number) => storage(attribute, 'float', count).toReadOnly();
+const readVectors = (attribute: THREE.StorageBufferAttribute, count: number) => storage(attribute, 'vec4', count).toReadOnly();
+const countUniform = (value: number) => uniform(value, 'int');
+const maskSample = (mask: THREE.Texture, coordinates: THREE.Node<'vec2'>) => texture(mask, coordinates);
+interface SurfaceView {
+  state: ReturnType<typeof readFloats>; material: ReturnType<typeof readVectors>; cells: ReturnType<typeof readFloats>; rows: ReturnType<typeof readVectors>;
+  masks: ReturnType<typeof maskSample>[]; layers: ReturnType<typeof countUniform>; before: ReturnType<typeof scalarUniform>; pigmentModel: ReturnType<typeof scalarUniform>; cosmeticSurface: ReturnType<typeof scalarUniform>;
+  opacity: Map<string, ReturnType<typeof scalarUniform>>; tint: Map<string, ReturnType<typeof colorUniform>>; signature: string;
+}
 
 /** GPU state is authoritative. CPU readback is used for inspection, never for painting or face rendering. */
 export class GPUPaintAtlas {
@@ -28,9 +46,7 @@ export class GPUPaintAtlas {
   /** vec4(pigment, binder, vehicle, vehicle+released), separate from historical scalar state. */
   readonly materialAttribute: THREE.StorageBufferAttribute;
   private state;
-  private readState;
   private materialState;
-  private readMaterial;
   private materialMode = uniform(0);
   private materialProfile = uniform(new THREE.Vector3());
   private smudgeMobility = uniform(1);
@@ -60,18 +76,14 @@ export class GPUPaintAtlas {
   private grainAmplitude = uniform(.7);
   private grainOffset = uniform(.65);
   private erase = uniform(0);
-  private before = uniform(0);
-  /** 1 = pigment-km-v1, 0 = historical alpha stack; both are compiled, switching needs no rebuild. */
-  private pigmentModel = uniform(0);
-  private cosmeticSurface = uniform(0);
   private zeroKernel;
   private depositKernel;
   private smudgeKernel;
-  private layerOpacity = new Map<string, ReturnType<typeof scalarUniform>>();
-  private layerTint = new Map<string, ReturnType<typeof colorUniform>>();
-  private layerRoughness = new Map<string, ReturnType<typeof scalarUniform>>();
-  private layerAbsorption = new Map<string, THREE.Vector3>();
-  private layerScattering = new Map<string, THREE.Vector3>();
+  private layerTable = new Float32Array(LAYER_SLOTS * LAYER_ROWS * 4);
+  private layerAttribute = new THREE.StorageBufferAttribute(this.layerTable, 4);
+  /** Nœuds lus par les matériaux ; hérités du moteur précédent quand leur shader est le même. */
+  private view: SurfaceView;
+  private layerSlot = new Map<string, number>();
   readonly nodes;
   private previewScene = new THREE.Scene();
   private previewCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 2);
@@ -88,7 +100,7 @@ export class GPUPaintAtlas {
   private brushPlan: FiniteBrushPlan | null = null;
   lastTransfer: BrushTransferReport | null = null;
 
-  constructor(private renderer: THREE.WebGPURenderer, readonly size: number, readonly mask: Uint8Array, readonly look: MakeupLook, checkpoint?: PaintCheckpoint, regionGrids?: RegionGridSource) {
+  constructor(private renderer: THREE.WebGPURenderer, readonly size: number, readonly mask: Uint8Array, readonly look: MakeupLook, checkpoint?: PaintCheckpoint, regionGrids?: RegionGridSource, previous?: GPUPaintAtlas) {
     const masks = atlasMasks(look, size, mask, (region, resolution) => {
       if (!regionGrids) throw new Error('Grilles de régions absentes pour un atlas adaptatif.');
       return regionGrids(region, resolution);
@@ -104,10 +116,8 @@ export class GPUPaintAtlas {
     this.tiles = new Map(this.layout.tiles.map(t => [t.id, t]));
     this.attribute = new THREE.StorageBufferAttribute(checkpoint ? checkpoint.scalar.slice() : new Float32Array(this.layout.count), 1);
     this.state = storage(this.attribute, 'float', this.layout.count);
-    this.readState = storage(this.attribute, 'float', this.layout.count).toReadOnly();
     this.materialAttribute = new THREE.StorageBufferAttribute(checkpoint ? checkpoint.material.slice() : new Float32Array(this.layout.count * 4), 4);
     this.materialState = storage(this.materialAttribute, 'vec4', this.layout.count);
-    this.readMaterial = storage(this.materialAttribute, 'vec4', this.layout.count).toReadOnly();
     const pixels = new Uint8Array(size * size * 4);
     for (let i = 0; i < mask.length; i++) { pixels[i * 4] = mask[i]!; pixels[i * 4 + 3] = 255; }
     this.maskTexture = new THREE.DataTexture(pixels, size, size, THREE.RGBAFormat);
@@ -194,15 +204,35 @@ export class GPUPaintAtlas {
         });
     })().compute(1);
 
-    for (const layer of look.layers) {
-      const product = this.products.get(layer.productId)!;
-      this.layerOpacity.set(layer.id, uniform(layer.visible ? layer.opacity : 0));
-      this.layerTint.set(layer.id, uniform(new THREE.Color(...product.parameters.opticalTintLinear)));
-      this.layerRoughness.set(layer.id, uniform(product.parameters.roughness));
-      const optics = kmCoefficients(product);
-      this.layerAbsorption.set(layer.id, new THREE.Vector3(...optics.absorption)); this.layerScattering.set(layer.id, new THREE.Vector3(...optics.scattering));
-    }
+    if (look.layers.length > LAYER_SLOTS) throw new Error('Trop de calques pour la composition GPU.');
+    // Seuls le duvet et le gel des sourcils écrivent encore leurs calques en dur : tant qu'ils ne changent pas,
+    // le shader des matériaux est le même et le moteur suivant reprend ces nœuds au lieu d'en créer.
+    const direct = [...look.layers].sort((a, b) => a.order - b.order).filter(layer => isFuzzCoating(this.products.get(layer.productId)!) || isBrowGelLayer(this.products.get(layer.productId)!, layer.region));
+    const signature = JSON.stringify([size, direct.map(layer => { const tile = this.tiles.get(layer.id)!, product = this.products.get(layer.productId)!;
+      return [layer.id, isFuzzCoating(product), isBrowGelLayer(product, layer.region), tile.offset, tile.x, tile.y, tile.width, tile.height, tile.resolution ?? null, tile.regionCode, filmProfile(product).absorption]; })]);
+    this.view = previous && !previous.disposed && previous.view.signature === signature ? previous.view : {
+      state: readFloats(this.attribute, this.layout.count), material: readVectors(this.materialAttribute, this.layout.count),
+      cells: readFloats(this.cellAttribute, this.layout.count), rows: readVectors(this.layerAttribute, LAYER_SLOTS * LAYER_ROWS),
+      masks: [], layers: countUniform(look.layers.length), before: scalarUniform(), pigmentModel: scalarUniform(), cosmeticSurface: scalarUniform(),
+      opacity: new Map(direct.map(layer => [layer.id, uniform(layer.visible ? layer.opacity : 0)])),
+      tint: new Map(direct.map(layer => [layer.id, uniform(new THREE.Color(...this.products.get(layer.productId)!.parameters.opticalTintLinear))])), signature };
+    [...look.layers].sort((a, b) => a.order - b.order).forEach((layer, slot) => {
+      const product = this.products.get(layer.productId)!, tile = this.tiles.get(layer.id)!, profile = filmProfile(product), optics = kmCoefficients(product);
+      this.layerSlot.set(layer.id, slot);
+      this.layerTable.set([
+        tile.offset, tile.x, tile.y, tile.width,
+        tile.height, tile.resolution ?? 0, tile.regionCode, layer.visible ? layer.opacity : 0,
+        product.family === 'gloss' ? 1 : 0, product.family === 'powder' ? 1 : 0, isFuzzCoating(product) ? 1 : 0, isBrowGelLayer(product, layer.region) ? 1 : 0,
+        profile.absorption, profile.vehicle, profile.dryRoughness, product.parameters.specular,
+        ...product.parameters.opticalTintLinear, product.parameters.roughness,
+        ...optics.absorption, 0,
+        ...optics.scattering, 0,
+      ], slot * LAYER_ROWS * 4);
+    });
+    // L'aperçu de l'atlas appartient à ce moteur : son masque ne suit pas les matériaux.
+    const shared = this.view.masks.length;
     this.nodes = this.surfaceNodes();
+    this.view.masks.length = shared;
     this.previewSize = Math.min(size, 256);
     this.previewTarget = new THREE.RenderTarget(this.previewSize, this.previewSize, { type: THREE.UnsignedByteType, depthBuffer: false });
     this.previewMaterial.fragmentNode = vec4(this.nodes.color, this.nodes.alpha);
@@ -219,51 +249,67 @@ export class GPUPaintAtlas {
     const valid = coordinates.x.greaterThanEqual(0).and(coordinates.x.lessThanEqual(1)).and(coordinates.y.greaterThanEqual(0)).and(coordinates.y.lessThanEqual(1));
     // Region codes are small exact floats here; storage indices remain uint below.
     // Keeping this select float avoids mixed u32/f32 comparison inference in WGSL.
-    const regionCode = select(valid, texture(this.maskTexture, vec2(coordinates.x, float(1).sub(coordinates.y))).r.mul(255).round(), float(0));
+    const maskNode = maskSample(this.maskTexture, vec2(coordinates.x, float(1).sub(coordinates.y))); this.view.masks.push(maskNode);
+    const regionCode = select(valid, maskNode.r.mul(255).round(), float(0));
     const isLip = regionCode.equal(3).or(regionCode.equal(4));
-    // Storage cell of a layer under this fragment, and whether the fragment belongs to its region.
-    // Historical tiles read the atlas pixel; a dense tile reads its own grid, nudged by 1e-3 cell
-    // like the CPU reference, and checks its own mask.
-    const cellOf = (tile: LayerTile) => {
-      if (tile.resolution === undefined) {
-        const x = clamp(pixel.x.sub(tile.x), 0, tile.width - 1), y = clamp(pixel.y.sub(tile.y), 0, tile.height - 1);
-        return { index: uint(y.mul(tile.width).add(x).add(tile.offset)), member: float(regionCode.equal(tile.regionCode)) };
-      }
-      const localX = coordinates.x.mul(tile.resolution).sub(1e-3).floor().sub(tile.x), localY = float(1).sub(coordinates.y).mul(tile.resolution).sub(1e-3).floor().sub(tile.y);
-      const inside = localX.greaterThanEqual(0).and(localX.lessThan(tile.width)).and(localY.greaterThanEqual(0)).and(localY.lessThan(tile.height)).and(valid);
-      // Frontières entre régions de résolutions différentes : le fragment suit la région du masque de l'atlas et lit
-      // la plus proche cellule de cette région, dans l'ordre de SEAM_NEIGHBOURS comme la référence CPU.
-      const cx = clamp(localX, 0, tile.width - 1), cy = clamp(localY, 0, tile.height - 1);
-      const index = uint(cy.mul(tile.width).add(cx).add(tile.offset)).toVar();
-      const owner = regionCode.equal(tile.regionCode).and(valid);
-      const member = select(inside, float(this.cells.element(index).equal(tile.regionCode)), float(0)).toVar();
-      If(owner.and(member.lessThan(.5)), () => {
-        for (const [dx, dy] of SEAM_NEIGHBOURS) {
-          const x = cx.add(dx), y = cy.add(dy);
-          const candidate = uint(clamp(y, 0, tile.height - 1).mul(tile.width).add(clamp(x, 0, tile.width - 1)).add(tile.offset));
-          const usable = x.greaterThanEqual(0).and(x.lessThan(tile.width)).and(y.greaterThanEqual(0)).and(y.lessThan(tile.height)).and(this.cells.element(candidate).equal(tile.regionCode));
-          If(member.lessThan(.5).and(usable), () => { index.assign(candidate); member.assign(1); });
-        }
+    const row = (slot: THREE.Node<'int'>, line: number) => this.view.rows.element(slot.mul(LAYER_ROWS).add(line));
+    // Les calques de la région du fragment, dans l'ordre de composition. Un calque d'une autre région ne contribue pas :
+    // il est écarté avant toute lecture de ses champs.
+    // Valeurs partagées matérialisées au début de chaque fonction : une expression évaluée paresseusement dans une
+    // branche serait réutilisée à tort hors de cette branche.
+    const reader = () => {
+    const region = regionCode.toVar(), at = pixel.toVar(), point = vec2(coordinates).toVar();
+    const eachLayer = (visit: (slot: THREE.Node<'int'>, tile: THREE.Node<'vec4'>, shape: THREE.Node<'vec4'>) => void) => Loop({ start: int(0), end: this.view.layers, type: 'int' }, ({ i }) => {
+      const shape = row(i, 1).toVar();
+      If(shape.z.equal(region), () => visit(i, row(i, 0).toVar(), shape));
+    });
+    // Cellule d'un calque sous ce fragment, et appartenance du fragment à sa région. Une tuile historique lit le pixel
+    // de l'atlas ; une tuile dense lit sa propre grille, décalée de 1e-3 cellule comme la référence CPU.
+    const cellOf = (tile: THREE.Node<'vec4'>, shape: THREE.Node<'vec4'>) => {
+      const offset = tile.x, tileX = tile.y, tileY = tile.z, width = tile.w, height = shape.x, resolution = shape.y, code = shape.z;
+      const index = uint(0).toVar(), member = float(1).toVar();
+      If(resolution.lessThan(.5), () => {
+        const x = clamp(at.x.sub(tileX), 0, width.sub(1)), y = clamp(at.y.sub(tileY), 0, height.sub(1));
+        index.assign(uint(y.mul(width).add(x).add(offset)));
+      }).Else(() => {
+        const localX = point.x.mul(resolution).sub(1e-3).floor().sub(tileX), localY = float(1).sub(point.y).mul(resolution).sub(1e-3).floor().sub(tileY);
+        const inside = localX.greaterThanEqual(0).and(localX.lessThan(width)).and(localY.greaterThanEqual(0)).and(localY.lessThan(height));
+        // Frontières entre régions de résolutions différentes : le fragment suit la région du masque de l'atlas et lit
+        // la plus proche cellule de cette région, dans l'ordre de SEAM_NEIGHBOURS comme la référence CPU.
+        const cx = clamp(localX, 0, width.sub(1)).toVar(), cy = clamp(localY, 0, height.sub(1)).toVar();
+        index.assign(uint(cy.mul(width).add(cx).add(offset)));
+        member.assign(select(inside, float(this.view.cells.element(index).equal(code)), float(0)));
+        If(member.lessThan(.5), () => {
+          for (const [dx, dy] of SEAM_NEIGHBOURS) {
+            const x = cx.add(dx), y = cy.add(dy);
+            const candidate = uint(clamp(y, 0, height.sub(1)).mul(width).add(clamp(x, 0, width.sub(1))).add(offset));
+            const usable = x.greaterThanEqual(0).and(x.lessThan(width)).and(y.greaterThanEqual(0)).and(y.lessThan(height)).and(this.view.cells.element(candidate).equal(code));
+            If(member.lessThan(.5).and(usable), () => { index.assign(candidate); member.assign(1); });
+          }
+        });
       });
-      return { index, member: member.mul(float(owner)) };
+      return { index, member };
+    };
+    return { eachLayer, cellOf };
     };
     const colors = Fn(() => {
       const background = (nativeBase ?? select(isLip, vec3(.43, .25, .23), vec3(.52, .40, .32))).toVar();
       const color = background.toVar(), absorption = vec3(0).toVar(), scattering = vec3(0).toVar();
-      for (const layer of [...this.look.layers].sort((a, b) => a.order - b.order)) {
-        const tile = this.tiles.get(layer.id)!, product = this.products.get(layer.productId)!;
-        if (product.family === 'gloss' || isFuzzCoating(product)) continue;
-        const { index, member } = cellOf(tile);
-        const amount = this.readState.element(index);
-        const material = this.readMaterial.element(index), profile = filmProfile(product);
-        const visible = this.layerOpacity.get(layer.id)!.mul(float(1).sub(this.before)).mul(member);
-        const depth = amount.mul(2.3).add(material.x.mul(profile.absorption)).toVar();
-        const alpha = float(1).sub(depth.negate().exp()).mul(visible);
-        color.assign(mix(color, this.layerTint.get(layer.id)!, alpha));
-        // pigment-km-v1: the products of a texel form one mixed film; K and S add up.
-        absorption.addAssign(uniform(this.layerAbsorption.get(layer.id)!).mul(depth.mul(visible)));
-        scattering.addAssign(uniform(this.layerScattering.get(layer.id)!).mul(depth.mul(visible)));
-      }
+      const { eachLayer, cellOf } = reader();
+      eachLayer((slot, tile, shape) => {
+        const kind = row(slot, 2).toVar();
+        If(kind.x.add(kind.z).lessThan(.5), () => {
+          const { index, member } = cellOf(tile, shape);
+          const amount = this.view.state.element(index), material = this.view.material.element(index);
+          const visible = shape.w.mul(float(1).sub(this.view.before)).mul(member);
+          const depth = amount.mul(2.3).add(material.x.mul(row(slot, 3).x)).toVar();
+          const alpha = float(1).sub(depth.negate().exp()).mul(visible);
+          color.assign(mix(color, row(slot, 4).rgb, alpha));
+          // pigment-km-v1: the products of a texel form one mixed film; K and S add up.
+          absorption.addAssign(row(slot, 5).rgb.mul(depth.mul(visible)));
+          scattering.addAssign(row(slot, 6).rgb.mul(depth.mul(visible)));
+        });
+      });
       // Kubelka layer over the skin, written with sinh(q)/q so that q → 0 stays finite.
       const q = absorption.mul(absorption).add(absorption.mul(scattering).mul(2)).sqrt().min(KM_MAX_DEPTH).toVar();
       const expQ = q.exp(), expMinusQ = q.negate().exp();
@@ -272,42 +318,45 @@ export class GPUPaintAtlas {
       const denominator = scattering.add(absorption).mul(shq).add(expQ.add(expMinusQ).mul(.5)).toVar();
       const reflectance = scattering.mul(shq).div(denominator).toVar(), transmittance = float(1).div(denominator);
       const km = reflectance.add(transmittance.mul(transmittance).mul(background).div(float(1).sub(reflectance.mul(background))));
-      return mix(color, km, this.pigmentModel);
+      return mix(color, km, this.view.pigmentModel);
     })();
     const surface = Fn(() => {
       const roughness = (nativeRoughness ?? select(isLip, float(.5), float(.58))).toVar(), gloss = float(0).toVar(), specular = float(1).toVar();
-      for (const layer of [...this.look.layers].sort((a, b) => a.order - b.order)) {
-        const tile = this.tiles.get(layer.id)!, product = this.products.get(layer.productId)!;
-        if (isBrowGelLayer(product, layer.region) || isFuzzCoating(product)) continue;
-        const { index, member } = cellOf(tile);
-        const amount = this.readState.element(index);
-        const material = this.readMaterial.element(index), profile = filmProfile(product);
-        const thickness = material.xyz.dot(vec3(1)), total = amount.add(thickness);
-        const wet = material.z.div(max(thickness.mul(profile.vehicle), 1e-12)).clamp(0, 1);
-        const fraction = thickness.div(max(total, 1e-12));
-        const alpha = float(1).sub(total.mul(-2.3).exp()).mul(this.layerOpacity.get(layer.id)!).mul(float(1).sub(this.before)).mul(member);
-        const baseRoughness = this.layerRoughness.get(layer.id)!;
-        const target = select(thickness.greaterThan(0), baseRoughness.add(float(1).sub(wet).mul(profile.dryRoughness).mul(fraction)).min(.98), baseRoughness);
-        roughness.assign(mix(roughness, target, alpha));
-        specular.assign(mix(specular, float(product.parameters.specular), alpha.mul(this.cosmeticSurface)));
-        if (product.family !== 'gloss') gloss.mulAssign(float(1).sub(alpha.mul(this.cosmeticSurface)));
-        if (product.family === 'gloss') gloss.assign(max(gloss, alpha.mul(float(1).sub(fraction.mul(float(1).sub(wet.mul(.65).add(.35).mul(product.parameters.specular)))))));
-      }
+      const { eachLayer, cellOf } = reader();
+      eachLayer((slot, tile, shape) => {
+        const kind = row(slot, 2).toVar();
+        If(kind.z.add(kind.w).lessThan(.5), () => {
+          const { index, member } = cellOf(tile, shape);
+          const amount = this.view.state.element(index), material = this.view.material.element(index), profile = row(slot, 3).toVar();
+          const thickness = material.xyz.dot(vec3(1)), total = amount.add(thickness);
+          const wet = material.z.div(max(thickness.mul(profile.y), 1e-12)).clamp(0, 1);
+          const fraction = thickness.div(max(total, 1e-12));
+          const alpha = float(1).sub(total.mul(-2.3).exp()).mul(shape.w).mul(float(1).sub(this.view.before)).mul(member).toVar();
+          const baseRoughness = row(slot, 4).w;
+          const target = select(thickness.greaterThan(0), baseRoughness.add(float(1).sub(wet).mul(profile.z).mul(fraction)).min(.98), baseRoughness);
+          roughness.assign(mix(roughness, target, alpha));
+          specular.assign(mix(specular, profile.w, alpha.mul(this.view.cosmeticSurface)));
+          If(kind.x.greaterThan(.5), () => { gloss.assign(max(gloss, alpha.mul(float(1).sub(fraction.mul(float(1).sub(wet.mul(.65).add(.35).mul(profile.w))))))); })
+            .Else(() => { gloss.mulAssign(float(1).sub(alpha.mul(this.view.cosmeticSurface))); });
+        });
+      });
       return vec3(roughness, gloss, specular);
     })();
     // Makeup seen by the skin (skin-shading-v1): pores filled by creams and gloss, powder coverage, pigment coverage.
     const skin = Fn(() => {
       const poreFill = float(0).toVar(), powder = float(0).toVar(), uncovered = float(1).toVar();
-      for (const layer of this.look.layers) {
-        const tile = this.tiles.get(layer.id)!, product = this.products.get(layer.productId)!;
-        if (isBrowGelLayer(product, layer.region) || isFuzzCoating(product)) continue;
-        const { index, member } = cellOf(tile);
-        const amount = this.readState.element(index), material = this.readMaterial.element(index), profile = filmProfile(product);
-        const visible = this.layerOpacity.get(layer.id)!.mul(float(1).sub(this.before)).mul(member);
-        const coverage = float(1).sub(amount.add(material.xyz.dot(vec3(1))).mul(-2.3).exp()).mul(visible);
-        if (product.family === 'powder') powder.assign(max(powder, coverage)); else poreFill.assign(max(poreFill, coverage));
-        if (product.family !== 'gloss') uncovered.mulAssign(float(1).sub(float(1).sub(amount.mul(2.3).add(material.x.mul(profile.absorption)).negate().exp()).mul(visible)));
-      }
+      const { eachLayer, cellOf } = reader();
+      eachLayer((slot, tile, shape) => {
+        const kind = row(slot, 2).toVar();
+        If(kind.z.add(kind.w).lessThan(.5), () => {
+          const { index, member } = cellOf(tile, shape);
+          const amount = this.view.state.element(index), material = this.view.material.element(index);
+          const visible = shape.w.mul(float(1).sub(this.view.before)).mul(member);
+          const coverage = float(1).sub(amount.add(material.xyz.dot(vec3(1))).mul(-2.3).exp()).mul(visible).toVar();
+          If(kind.y.greaterThan(.5), () => { powder.assign(max(powder, coverage)); }).Else(() => { poreFill.assign(max(poreFill, coverage)); });
+          If(kind.x.lessThan(.5), () => { uncovered.mulAssign(float(1).sub(float(1).sub(amount.mul(2.3).add(material.x.mul(row(slot, 3).x)).negate().exp()).mul(visible))); });
+        });
+      });
       return vec3(poreFill, powder, float(1).sub(uncovered));
     })();
     return { color: colors, roughness: surface.x, clearcoat: surface.y, specular: surface.z, alpha: select(regionCode.greaterThan(0), float(1), float(.14)), skin, brows: this.browGelNode(coordinates) };
@@ -325,11 +374,11 @@ export class GPUPaintAtlas {
         const y = float(1).sub(coordinates.y).mul(resolution).sub(tile.resolution === undefined ? 0 : 1e-3).floor().sub(tile.y);
         const inside = x.greaterThanEqual(0).and(x.lessThan(tile.width)).and(y.greaterThanEqual(0)).and(y.lessThan(tile.height));
         const index = uint(y.clamp(0, tile.height - 1).mul(tile.width).add(x.clamp(0, tile.width - 1)).add(tile.offset));
-        const member = select(inside, float(this.cells.element(index).equal(tile.regionCode)), float(0));
-        const product = this.products.get(layer.productId)!, pigment = this.readMaterial.element(index).x;
-        const depth = this.readState.element(index).mul(2.3).add(pigment.mul(filmProfile(product).absorption));
-        const alpha = float(1).sub(depth.negate().exp()).mul(this.layerOpacity.get(layer.id)!).mul(float(1).sub(this.before)).mul(member).toVar();
-        result.assign(vec4(result.rgb.mul(float(1).sub(alpha)).add(this.layerTint.get(layer.id)!.mul(alpha)), result.a.add(float(1).sub(result.a).mul(alpha))));
+        const member = select(inside, float(this.view.cells.element(index).equal(tile.regionCode)), float(0));
+        const product = this.products.get(layer.productId)!, pigment = this.view.material.element(index).x;
+        const depth = this.view.state.element(index).mul(2.3).add(pigment.mul(filmProfile(product).absorption));
+        const alpha = float(1).sub(depth.negate().exp()).mul(this.view.opacity.get(layer.id)!).mul(float(1).sub(this.view.before)).mul(member).toVar();
+        result.assign(vec4(result.rgb.mul(float(1).sub(alpha)).add(this.view.tint.get(layer.id)!.mul(alpha)), result.a.add(float(1).sub(result.a).mul(alpha))));
       }
       return result;
     })();
@@ -348,10 +397,10 @@ export class GPUPaintAtlas {
         const x = coordinates.x.mul(resolution).sub(bias).floor().sub(tile.x), y = float(1).sub(coordinates.y).mul(resolution).sub(bias).floor().sub(tile.y);
         const inside = valid.and(x.greaterThanEqual(0)).and(x.lessThan(tile.width)).and(y.greaterThanEqual(0)).and(y.lessThan(tile.height));
         const index = uint(clamp(y, 0, tile.height - 1).mul(tile.width).add(clamp(x, 0, tile.width - 1)).add(tile.offset));
-        const member = select(inside, float(this.cells.element(index).equal(tile.regionCode)), float(0));
-        const binder = this.readState.element(index).add(this.readMaterial.element(index).y);
+        const member = select(inside, float(this.view.cells.element(index).equal(tile.regionCode)), float(0));
+        const binder = this.view.state.element(index).add(this.view.material.element(index).y);
         const alpha = float(1).sub(binder.mul(-BROW_COSMETICS.gel.binderExtinction).exp())
-          .mul(this.layerOpacity.get(layer.id)!).mul(float(1).sub(this.before)).mul(member);
+          .mul(this.view.opacity.get(layer.id)!).mul(float(1).sub(this.view.before)).mul(member);
         uncovered.mulAssign(float(1).sub(alpha));
       }
       return float(1).sub(uncovered);
@@ -406,19 +455,35 @@ export class GPUPaintAtlas {
     })().compute(this.layout.count);
     this.flowCopyKernel = Fn(() => { this.materialState.element(instanceIndex).assign(output.element(instanceIndex)); })().compute(this.layout.count);
   }
+  /**
+   * Les matériaux liés au moteur précédent lisent désormais celui-ci : mêmes nœuds, autres tampons, donc ni
+   * reconstruction ni compilation. Faux quand le shader diffère : l'appelant relie alors les matériaux.
+   */
+  takeOver(previous: GPUPaintAtlas | null) {
+    if (!previous || previous === this || this.view !== previous.view) return false;
+    const view = this.view;
+    view.state.value = this.attribute; view.material.value = this.materialAttribute; view.cells.value = this.cellAttribute; view.rows.value = this.layerAttribute;
+    for (const node of view.masks) node.value = this.maskTexture;
+    view.layers.value = this.look.layers.length;
+    return true;
+  }
   async warmup() { await this.renderer.compileComputeAsync([this.zeroKernel, this.depositKernel, this.smudgeKernel, this.dryKernel, ...(this.flowKernel && this.flowCopyKernel ? [this.flowKernel, this.flowCopyKernel] : []), ...(this.pickup?.kernels ?? [])]); }
   reset() { this.renderer.compute(this.zeroKernel); this.pickup?.reset(); this.brushPlan = null; this.lastTransfer = null; this.tick = 0; this.hasMaterial = false; }
   cleanTool(productId: string) { if (!this.pickup) throw new Error('Moteur de prélèvement absent.'); this.pickup.clean(productId); }
   readbackTools() { return this.pickup ? this.pickup.readback() : Promise.resolve(new Float32Array()); }
   sync(look: MakeupLook, before: boolean, model: PigmentModel = 'alpha') {
-    this.cosmeticSurface.value = hasCosmeticSurface(look) ? 1 : 0;
-    this.before.value = before ? 1 : 0; this.pigmentModel.value = model === 'pigment-km-v1' ? 1 : 0;
+    this.view.cosmeticSurface.value = hasCosmeticSurface(look) ? 1 : 0;
+    this.view.before.value = before ? 1 : 0; this.view.pigmentModel.value = model === 'pigment-km-v1' ? 1 : 0;
+    let changed = false;
+    const write = (at: number, value: number) => { const stored = Math.fround(value); if (this.layerTable[at] !== stored) { this.layerTable[at] = stored; changed = true; } };
     for (const layer of look.layers) {
-      const product = this.products.get(layer.productId)!;
-      this.layerOpacity.get(layer.id)!.value = layer.visible ? layer.opacity : 0;
-      this.layerRoughness.get(layer.id)!.value = product.parameters.roughness;
-      this.layerTint.get(layer.id)!.value.setRGB(...product.parameters.opticalTintLinear);
+      const product = this.products.get(layer.productId)!, base = this.layerSlot.get(layer.id)! * LAYER_ROWS * 4, opacity = layer.visible ? layer.opacity : 0;
+      write(base + 7, opacity); write(base + 19, product.parameters.roughness);
+      product.parameters.opticalTintLinear.forEach((channel, index) => write(base + 16 + index, channel));
+      const direct = this.view.opacity.get(layer.id);
+      if (direct) { direct.value = opacity; this.view.tint.get(layer.id)!.value.setRGB(...product.parameters.opticalTintLinear); }
     }
+    if (changed) this.layerAttribute.needsUpdate = true;
   }
   /** Grid of a dense tile for the CPU-planned brush budget; historical tiles keep the whole atlas. */
   private gridOf(tile: LayerTile): LayerGrid | undefined {
@@ -520,6 +585,6 @@ export class GPUPaintAtlas {
     this.zeroKernel.dispose(); this.depositKernel.dispose(); this.smudgeKernel.dispose(); this.dryKernel.dispose(); this.attribute.dispose(); this.materialAttribute.dispose();
     this.flowKernel?.dispose(); this.flowCopyKernel?.dispose(); this.flowScratch?.dispose();
     this.pickup?.dispose(); this.contact.dispose();
-    this.maskTexture.dispose(); this.cellAttribute.dispose(); this.previewMaterial.dispose(); this.previewGeometry.dispose(); this.previewTarget.dispose();
+    this.maskTexture.dispose(); this.cellAttribute.dispose(); this.layerAttribute.dispose(); this.previewMaterial.dispose(); this.previewGeometry.dispose(); this.previewTarget.dispose();
   }
 }

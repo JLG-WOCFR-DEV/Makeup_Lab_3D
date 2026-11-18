@@ -55,6 +55,6 @@ try {
   await phase('peinture', async () => { for (let s = 0; s < 3; s++) { await page.mouse.move(cx - 30, cy + 40 + s * 30); await page.mouse.down(); for (let i = 0; i < 45; i++) await page.mouse.move(cx - 30 - i * 3.2, cy + 40 + s * 30 - i * 1.2); await page.mouse.up(); } await page.waitForTimeout(400); }, true);
   report.memory = await page.evaluate(() => performance.memory && { usedMiB: Math.round(performance.memory.usedJSHeapSize / 2 ** 20), totalMiB: Math.round(performance.memory.totalJSHeapSize / 2 ** 20) });
   report.render = await page.evaluate(() => { const r = window.__makeupLab?.renderer?.info; return r && { calls: r.render?.calls, triangles: r.render?.triangles, geometries: r.memory?.geometries, textures: r.memory?.textures }; });
-  if (width > 800) await phase('etagere', async () => { await page.getByRole('button', { name: 'Ouvrir l’étagère', exact: true }).click(); await page.locator('.shelf-cells.is-placed').waitFor({ timeout: 30000 }); report.shelfOpenMs = null; await page.waitForTimeout(2500); }, true);
+  if (width > 800) await phase('etagere', async () => { await page.getByRole('button', { name: 'Parcourir l’étagère 3D' }).click(); await page.locator('.shelf-cells.is-placed').waitFor({ timeout: 30000 }); report.shelfOpenMs = null; await page.waitForTimeout(2500); }, true);
 } finally { await writeFile(resolve(out, `${width}x${height}.json`), JSON.stringify(report, null, 1)); await browser.close(); }
 console.log(JSON.stringify(report, null, 1));

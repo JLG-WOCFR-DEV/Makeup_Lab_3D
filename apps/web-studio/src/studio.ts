@@ -1122,13 +1122,15 @@ export class Studio {
   }
   private async swapPaintEngine(next: MakeupLook) {
     const checkpoint = adaptCheckpoint(await this.gpu!.checkpoint(this.look), next, this.layoutOf(next));
-    const replacement = new GPUPaintAtlas(this.renderer, ATLAS.width, this.regions.mask(next), next, checkpoint, this.regions.gridsFor(next));
+    const replacement = new GPUPaintAtlas(this.renderer, ATLAS.width, this.regions.mask(next), next, checkpoint, this.regions.gridsFor(next), this.gpu!);
     try { await replacement.warmup(); } catch (error) { replacement.dispose(); throw error; }
     if (this.disposed) { replacement.dispose(); return; }
     const previous = this.gpu; this.look = next; this.gpu = replacement; this.inspectedTools = new Float32Array(); this.gpuRevision++;
     const pending = this.needsShaderPreparation;
-    this.connectPaintMaterial(); previous?.dispose(); this.adoptMask(next); this.dirty = true;
-    // Les nouveaux calques changent les lectures de buffers du matériau de peau, qui se recompile à l'image suivante.
+    // Même shader : les matériaux gardent leurs nœuds, qui lisent les tampons du nouveau moteur. Sinon (duvet ou
+    // gel des sourcils ajouté), le matériau de peau se reconstruit à l'image suivante.
+    if (!replacement.takeOver(previous)) this.connectPaintMaterial();
+    previous?.dispose(); this.adoptMask(next); this.dirty = true;
     // Pas de préparation complète ici : elle masque le canevas, qui ne reçoit alors plus le pointeur, et un geste
     // commencé pendant ce voile était perdu. Une préparation déjà demandée ailleurs (coiffure, réglage) reste due.
     this.needsShaderPreparation = pending;
