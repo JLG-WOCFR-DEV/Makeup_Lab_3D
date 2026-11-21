@@ -373,6 +373,10 @@
         {
           "label": "Prune fumée",
           "productId": "fard-prune"
+        },
+        {
+          "label": "Noir smoky",
+          "productId": "fard-noir"
         }
       ]
     },

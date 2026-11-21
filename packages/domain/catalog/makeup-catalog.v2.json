@@ -1065,6 +1065,38 @@
     },
     {
       "product": {
+        "id": "fard-noir",
+        "label": "Fard · noir mat",
+        "family": "powder",
+        "allowedRegions": [
+          "rightEyelid",
+          "leftEyelid"
+        ],
+        "parameters": {
+          "viscosity": 0,
+          "adhesion": 0.74,
+          "grain": 0.4,
+          "pigmentStrength": 0.95,
+          "spread": 0.55,
+          "wetness": 0,
+          "roughness": 0.84,
+          "specular": 0.12,
+          "opticalTintLinear": [
+            0.014,
+            0.013,
+            0.013
+          ],
+          "seed": 81041
+        }
+      },
+      "kind": "Fard à paupières",
+      "description": "Noir profond et mat, au tiers externe du smoky : il se pose par couches et se fond vers le creux et la queue du sourcil.",
+      "base": "pressed-powder",
+      "finish": "matte",
+      "coverage": "buildable"
+    },
+    {
+      "product": {
         "id": "fard-or-rose",
         "label": "Fard · or rose lumineux",
         "family": "powder",
