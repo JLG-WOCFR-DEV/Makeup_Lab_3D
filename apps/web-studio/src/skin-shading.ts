@@ -1,6 +1,7 @@
 import * as THREE from 'three/webgpu';
+import { skinCurvatureTexture } from './skin-translucency';
 import { BRDF_GGX, BRDF_Lambert, F_Schlick, Fn, diffuseContribution, faceDirection, float, fwidth, mix, mx_noise_float, mx_worley_noise_float,
-  normalMap, normalView, normalViewGeometry, normalWorldGeometry, positionView, positionViewDirection, positionWorld, roughness, smoothstep,
+  normalMap, normalView, normalViewGeometry, positionView, positionViewDirection, roughness, smoothstep,
   specularColor, specularColorBlended, specularF90, texture, uv, vec3 } from 'three/tsl';
 
 /**
@@ -74,6 +75,17 @@ class SkinLightingModel extends THREE.PhysicalLightingModel {
  * comparison with the plain physical model is a uniform switch, without recompiling the shader.
  */
 export class SkinNodeMaterial extends THREE.MeshPhysicalNodeMaterial {
+  private curvatureTexture: THREE.DataTexture | null = null;
+  private curvatureNode: THREE.Node<'float'> = float(0);
+  /** Appelé sur le neutre, avant toute édition de morphologie. */
+  prepareTranslucency(mesh: THREE.Mesh) {
+    if (this.curvatureTexture) return;
+    mesh.updateWorldMatrix(true, false);
+    const { map, node } = skinCurvatureTexture(mesh.geometry, mesh.matrixWorld);
+    this.curvatureTexture = map; this.curvatureNode = node;
+  }
+  get skinCurvatureNode() { return this.curvatureNode; }
+  override dispose() { this.curvatureTexture?.dispose(); this.curvatureTexture = null; super.dispose(); }
   skinScatterNode: THREE.Node<'float'> = float(0);
   skinTranslucencyNode: THREE.Node<'float'> = float(0);
   skinEnabledNode: THREE.Node<'float'> = float(0);
@@ -120,8 +132,8 @@ export function applySkinShading(material: SkinNodeMaterial, normalTexture: THRE
     material.sheenRoughnessNode = mix(float(fuzzRoughness), float(.85), makeup.fuzz.a);
   }
 
-  // Thin, curved parts (ears, nostrils) transmit back light: curvature in world units per screen step.
-  const curvature = fwidth(normalWorldGeometry).length().div(fwidth(positionWorld).length().max(1e-6));
+  // Courbure au repos interpolée : les dérivées écran révélaient chaque triangle des oreilles.
+  const curvature = material.skinCurvatureNode;
   const thin = smoothstep(SKIN_SHADING.translucency.curvature[0], SKIN_SHADING.translucency.curvature[1], curvature);
   const skin = float(1).sub(cover.mul(SKIN_SHADING.coverScatter));
   material.skinScatterNode = skin.mul(enabled);

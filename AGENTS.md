@@ -191,6 +191,8 @@
 
 ## Peau vivante courante
 
+- Correction du 18 novembre : `skin-translucency-v2`, lire `benchmarks/2026-11-18-translucidite-oreilles-rapport.md`. La courbure au repos est lissée sur le maillage puis interpolée via une texture indexée par sommet (aucun attribut GPU ajouté). Préparer avant la morphologie et libérer avec le matériau ; ne pas réintroduire les dérivées écran du masque v1, qui exposaient les triangles derrière les oreilles. Les constantes `SKIN_SHADING`, les normales Epic et les données de projet sont inchangées.
+
 - Lire `benchmarks/2026-10-26-peau-rapport.md`. `skin-shading-v1` (`apps/web-studio/src/skin-shading.ts`) : diffusion approchée par canal limitée au côté éclairé, translucidité Barré-Brisebois avec la couleur de lumière sans ombre, double lobe direct, pores procéduraux (Mikkelsen non normalisé, hauteur en unités du monde), duvet `sheen` masqué par A de SRMF. Réglage de rendu `skinShading`, mémorisé sous `makeup-lab.skin-shading.v1` ; `epic-skin-detail-v1` reste inchangé.
 - Ne pas remettre la lumière enveloppée au-delà du terminateur (ligne dure avec les ombres) ni le `bumpMap` normalisé de Three pour les pores. Modifier `SKIN_SHADING` exige un nouveau modèle versionné.
 - Le maquillage influence la peau par `surfaceNodes().skin` (pores comblés, poudre, couverture) ; en CPU par les alphas de la superposition : rugosité = pores comblés, transmittance = poudre, couleur = 1 − Π(1 − α). `pigment-qualification.html` exige GPU = CPU sur ces trois valeurs.
