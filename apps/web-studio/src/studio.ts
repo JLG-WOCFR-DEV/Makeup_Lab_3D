@@ -58,6 +58,10 @@ import { INITIAL_SNAPSHOT, type ReplayReport, type ReplayScheduler, type StudioO
 // Ces réglages du pinceau ne changent aucun champ de peinture existant.
 const BRUSH_OPTIONS = new Set<keyof StudioOptions>(['productId', 'tool', 'brush', 'brushAngle', 'faceTarget', 'radius', 'pressure', 'flow', 'brushLoad', 'brushUnlimited']);
 
+type HeldPointerEvent =
+  | { kind: 'sample'; e: PointerEvent; hit: THREE.Intersection | null; at: number; press: number; strokeStart: number; options: StudioOptions }
+  | { kind: 'end'; press: number };
+
 export class Studio {
   private renderer!: THREE.WebGPURenderer;
   private scene = new THREE.Scene();
@@ -110,8 +114,14 @@ export class Studio {
   private layerJob: Promise<void> | null = null;
   private layerFailure: string | null = null;
   private strokeContinuation: { sample: BrushSample; at: number; press: number; productId: string } | null = null;
-  /** Échantillons reçus pendant la préparation d'un calque, rejoués avec leur heure d'arrivée. */
-  private heldSamples: { e: PointerEvent; hit: THREE.Intersection | null; at: number }[] = [];
+  /**
+   * Événements reçus pendant la préparation d'un calque, rejoués dans l'ordre avec leur heure d'arrivée.
+   * Chaque échantillon garde son appui, son origine temporelle et les options du moment : deux appuis
+   * rapprochés restent deux gestes, et une teinte choisie après coup ne réécrit pas les échantillons déjà
+   * reçus. La fin d'un appui est rejouée à sa place ; un appui annulé (pointercancel, second doigt) ne
+   * dépose plus rien de ce qui restait en attente.
+   */
+  private heldSamples: HeldPointerEvent[] = [];
   private hoverRegion: ReturnType<typeof regionAt> = null;
   private redoStack: (BrushStroke | ToolCleanEvent)[] = [];
   /** Appui du pointeur de chaque geste de cette session : un glisser découpé par calque s'annule en une action. Hors look et hors projet. */
@@ -449,7 +459,7 @@ export class Studio {
         this.touchPointers.add(e.pointerId);
         // Une courte attente laisse au second doigt le temps de rejoindre le
         // premier avant tout dépôt. Une peinture déjà commencée reste annulable.
-        if (this.touchPointers.size > 1) { this.flushTouch(false); this.finishStroke(); this.pointerId = null; this.cursor.visible = false; this.liveBrush.root.visible = false; return; }
+        if (this.touchPointers.size > 1) { this.holdEnd(true); this.flushTouch(false); this.finishStroke(); this.pointerId = null; this.cursor.visible = false; this.liveBrush.root.visible = false; return; }
       }
       if (this.options.tool === 'orbit' || this.temporaryOrbit || e.button !== 0 || !this.snapshot.ready || this.snapshot.error || this.ioBusy) return;
       this.pendingHover = null;
@@ -479,7 +489,7 @@ export class Studio {
       this.hoverFrame = this.frameIndex; this.pendingHover = null;
       this.hover(e.clientX, e.clientY, e.buttons); this.emit();
     });
-    const end = (e: PointerEvent) => { if (e.pointerId === this.pointerId) { this.flushTouch(e.type === 'pointerup'); this.finishStroke(!!this.layerJob); this.pointerId = null; if (this.options.brushUnlimited) this.emit(); } this.touchPointers.delete(e.pointerId); };
+    const end = (e: PointerEvent) => { if (e.pointerId === this.pointerId) { this.holdEnd(e.type === 'pointercancel'); this.flushTouch(e.type === 'pointerup'); this.finishStroke(!!this.layerJob); this.pointerId = null; if (this.options.brushUnlimited) this.emit(); } this.touchPointers.delete(e.pointerId); };
     listen('pointerup', end); listen('pointercancel', end); listen('lostpointercapture', end);
     listen('pointerleave', () => { this.lastPointer = null; this.pendingHover = null; this.cursor.visible = false; this.liveBrush.root.visible = false; this.hovering = false; this.snapshot.hover = null; this.emit(); });
     listen('contextmenu', e => e.preventDefault());
@@ -563,7 +573,7 @@ export class Studio {
     return closestSurfaceHit(this.raycaster, this.surface.root, this.surface.paintMesh);
   }
   private paintPointer(e: PointerEvent, hit: THREE.Intersection | null = this.hit(e.clientX, e.clientY) ?? null, at = performance.now()) {
-    if (this.layerJob) { if (this.heldSamples.length < 512) this.heldSamples.push({ e, hit, at }); return; }
+    if (this.layerJob) { if (this.heldSamples.length < 512) this.hold(e, hit, at); return; }
     const uv = hit ? this.surface.paintUV(hit) : null;
     const region = this.contactRegion(uv);
     const product = this.look.products.find(p => p.id === this.options.productId);
@@ -585,7 +595,7 @@ export class Studio {
         if (refusal) { this.layerFailure = refusal; this.finishStroke(); this.updateHover(region); this.emit(); return; }
         const continuation = this.captureContinuation(product.id);
         this.reserveLayers(product, missing); this.strokeContinuation = continuation; layer = findLayer();
-        if (this.layerJob) { this.heldSamples.push({ e, hit, at }); return; }
+        if (this.layerJob) { this.hold(e, hit, at); return; }
       }
     }
     if (!uv || !region || !product || !layer || !allowsPaintRegion(product, region) || !subzoneAt(uv, this.options.faceTarget, region)) { this.finishStroke(); return; }
@@ -639,6 +649,15 @@ export class Studio {
     if (this.options.brushUnlimited && this.active.transfer && !this.active.grooming && this.brushReserve(product.id) < Studio.REDIP * this.active.load) { this.strokeContinuation = this.captureContinuation(product.id); this.active = null; this.activeStampCount = 0; }
     this.snapshot.lastPaintMs = performance.now() - started;
     this.dirty = true;
+  }
+  private hold(e: PointerEvent, hit: THREE.Intersection | null, at: number) {
+    this.heldSamples.push({ kind: 'sample', e, hit, at, press: this.press, strokeStart: this.strokeStart, options: this.options });
+  }
+  /** Marque la fin de l'appui courant dans la file, s'il a des échantillons en attente. */
+  private holdEnd(cancelled: boolean) {
+    if (!this.layerJob || this.pointerId === null) return;
+    if (cancelled) this.heldSamples = this.heldSamples.filter(entry => entry.press !== this.press);
+    else if (this.heldSamples.some(entry => entry.press === this.press)) this.heldSamples.push({ kind: 'end', press: this.press });
   }
   private captureContinuation(productId: string) {
     const sample = this.active?.surface && this.active.samples.at(-1);
@@ -699,7 +718,7 @@ export class Studio {
     const gpu = this.gpu;
     if (!gpu || this.disposed || this.snapshot.error || this.inspectionPending) return;
     if (!force && (this.inspectedRevision === this.gpuRevision || performance.now() - this.lastInspection < 250)) return;
-    const revision = this.gpuRevision, coatingRevision = this.coatingRevision;
+    const revision = this.gpuRevision, coatingRevision = this.coatingRevision, look = this.look, strokes = look.strokes.length;
     // Le visage affiche déjà les champs GPU. Les totaux et la miniature peuvent attendre
     // la fin d’un dépôt Auto ; laisser réagir immédiatement les fibres et l’estompeur.
     if (this.options.graphics === 'auto' && this.pointerId !== null && this.options.tool === 'deposit'
@@ -710,7 +729,10 @@ export class Studio {
       // Tiles of atlas-density-v1 have their own resolution: integrate each at its cell area.
       const scalar = sumScalarTiles(values, gpu.layout);
       this.snapshot.materialTotals = sumMaterialTiles(materials, gpu.layout);
-      if (this.coatingRevision === coatingRevision && this.inspectedCoatingRevision !== coatingRevision) {
+      // Une simulation active avance la révision à chaque pas : une lecture achevée reste plus récente que la
+      // pellicule affichée tant que le journal n'a pas changé. L'accepter dans l'ordre, la suivante suivra.
+      const current = this.coatingRevision === coatingRevision || (this.look === look && look.strokes.length === strokes);
+      if (current && this.inspectedCoatingRevision < coatingRevision) {
         if (hasIndividualGroom(this.look)) this.surface.setGroomCoating(gpuGroomCoating(this.look, gpu.layout, values, materials));
         this.inspectedCoatingRevision = coatingRevision;
       }
@@ -1217,7 +1239,19 @@ export class Studio {
     const held = this.heldSamples; this.heldSamples = [];
     if (this.disposed) return;
     if (done) {
-      for (const sample of held) this.paintPointer(sample.e, sample.hit, sample.at);
+      const live = { press: this.press, strokeStart: this.strokeStart, options: this.options };
+      for (const [index, entry] of held.entries()) {
+        // Un échantillon rejoué peut demander un autre calque : le reste attend alors, dans l'ordre.
+        if (this.layerJob) { this.heldSamples.push(...held.slice(index)); break; }
+        const owner = this.active ? this.pressOf.get(this.active.id) : undefined;
+        if (entry.kind === 'end') { if (owner === undefined || owner === entry.press) this.finishStroke(); continue; }
+        if (owner !== undefined && owner !== entry.press) this.finishStroke();
+        this.press = entry.press; this.strokeStart = entry.strokeStart; this.options = entry.options;
+        this.paintPointer(entry.e, entry.hit, entry.at);
+      }
+      // Le dernier appui rejoué n'est pas celui en cours : son geste est clos, l'appui en cours repart de ses valeurs.
+      if (this.press !== live.press && !this.layerJob) this.finishStroke();
+      this.press = live.press; this.strokeStart = live.strokeStart; this.options = live.options;
       if (this.pointerId === null && !this.layerJob) this.finishStroke();
     } else this.strokeContinuation = null;
     this.updateHover(this.hoverRegion); this.emit();

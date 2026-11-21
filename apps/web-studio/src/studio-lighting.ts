@@ -210,7 +210,7 @@ export class StudioLighting {
   }
 
   dispose() {
-    this.hairResolve.forEach(node => node.dispose()); this.hairPasses.forEach(node => node.dispose());
+    this.hairResolve.forEach(node => node.dispose()); this.hairPasses.forEach(node => node.dispose()); this.basePasses.forEach(node => node.dispose());
     this.pipelines.forEach(pipeline => pipeline.dispose()); this.aoNode.dispose(); this.pmrem.dispose();
     for (const target of this.environments.values()) target.dispose();
     this.environments.clear(); this.scene.environment = null; this.scene.backgroundNode = null;
