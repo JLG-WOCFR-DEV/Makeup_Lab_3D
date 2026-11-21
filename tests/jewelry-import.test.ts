@@ -69,7 +69,13 @@ it.each([['atelier-pear','atelier-crossover'],['atelier-links','atelier-blossom'
   const pear=left!.children[0]!,hoop=right!.children[0]!, pose=hoop.quaternion.clone(), initial=pear.quaternion.clone();
   jewelry.animate(1);
   expect(hoop.quaternion.equals(pose)).toBe(true);
-  expect(pear.quaternion.equals(initial)).toBe(false);
+  // jewelry-pendulum-v5 : à l'équilibre contre ce plan infini, la pendante peut rester immobile. Elle reste articulée :
+  // une tête penchée la laisse pendre (orientation monde presque inchangée) alors que le corps rigide suit la tête.
+  const pearWorld=pear.getWorldQuaternion(new THREE.Quaternion()), hoopWorld=hoop.getWorldQuaternion(new THREE.Quaternion());
+  root.quaternion.setFromAxisAngle(new THREE.Vector3(0,0,1),.5); root.updateMatrixWorld(true); jewelry.update(true); jewelry.animate(2);
+  expect(pear.getWorldQuaternion(new THREE.Quaternion()).angleTo(pearWorld)).toBeLessThan(.25);
+  expect(hoop.getWorldQuaternion(new THREE.Quaternion()).angleTo(hoopWorld)).toBeGreaterThan(.49);
+  root.quaternion.identity(); root.updateMatrixWorld(true); jewelry.update(true); void initial;
   expect(JSON.stringify([left!.matrixWorld.toArray(),right!.matrixWorld.toArray()])).toBe(fixed);
   jewelry.dispose(); skin.geometry.dispose(); (skin.material as THREE.Material).dispose();
 });

@@ -4,7 +4,9 @@ import type { JewelrySlot } from './jewelry';
 /** Pendule amorti, en mètres/secondes, contraint dans l'enveloppe de contact. */
 export const JEWELRY_PHYSICS_V2 = 'jewelry-pendulum-v2';
 export const JEWELRY_PHYSICS_V3 = 'jewelry-pendulum-v3';
-export const JEWELRY_PHYSICS = 'jewelry-pendulum-v4';
+export const JEWELRY_PHYSICS_V4 = 'jewelry-pendulum-v4';
+/** v5 : la pendante repose centre de masse sous l'attache, selon la gravité du monde ; le pendule v4 oscille autour de cet équilibre. */
+export const JEWELRY_PHYSICS = 'jewelry-pendulum-v5';
 export const JEWELRY_SWING_LIMIT = .044;
 const STEP = 1 / 240, GRAVITY = 9.81, DAMPING_RATIO = .12;
 /** Corridor angulaire autour du pivot ; axe unitaire dans le plan local x/z. */
@@ -93,4 +95,27 @@ export class PendantPendulum {
     if(forces?.swing)this.restrict(forces.swing,target);
     else this.pose(target);
   }
+}
+
+/** Centre de masse surfacique d'une pendante, dans son repère (attache à l'origine). */
+export function pendantCentre(geometry: BufferGeometry) {
+  const p = geometry.getAttribute('position'), index = geometry.index;
+  const a = new Vector3(), b = new Vector3(), c = new Vector3(), cross = new Vector3(), centre = new Vector3();
+  let total = 0;
+  for (let i = 0; i < (index?.count ?? p.count); i += 3) {
+    a.fromBufferAttribute(p, index ? index.getX(i) : i);
+    b.fromBufferAttribute(p, index ? index.getX(i + 1) : i + 1);
+    c.fromBufferAttribute(p, index ? index.getX(i + 2) : i + 2);
+    const area = cross.subVectors(b, a).cross(new Vector3().subVectors(c, a)).length() * .5;
+    centre.addScaledVector(a.add(b).add(c), area / 3); total += area;
+  }
+  return total > 1e-14 ? centre.divideScalar(total) : new Vector3(0, -1, 0);
+}
+/**
+ * Équilibre v5 : la plus petite rotation qui amène le centre de masse sous l'attache. `down` est la verticale du
+ * monde exprimée dans le repère de la monture. Sans masse décentrée mesurable, la pendante garde son orientation.
+ */
+export function gravityRest(centre: Vector3, down: Vector3, target: Quaternion) {
+  if (centre.lengthSq() < 1e-14 || down.lengthSq() < 1e-14) return target.identity();
+  return target.setFromUnitVectors(centre.clone().normalize(), down.clone().normalize());
 }

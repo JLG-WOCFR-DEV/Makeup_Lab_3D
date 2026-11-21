@@ -5,14 +5,23 @@ import { JEWELRY_SWING_LIMIT, type PendantSwing } from './jewelry-physics';
 /** Enveloppes conservatrices en mètres natifs, hors du solveur de maquillage. */
 export const JEWELRY_CONTACT_V1 = 'pendant-contact-v1';
 export const JEWELRY_CONTACT_V2 = 'jewelry-contact-v2';
-export const JEWELRY_CONTACT = 'jewelry-contact-v3';
+export const JEWELRY_CONTACT_V3 = 'jewelry-contact-v3';
+/**
+ * v4 (avec jewelry-pendulum-v5) : la première pose essayée est l'équilibre de gravité, puis les plus petites inclinaisons
+ * autour de lui qui dégagent la peau, affinées entre deux paliers. Sans pose libre près de la verticale, la recherche v3
+ * reprend à l'identique.
+ */
+export const JEWELRY_CONTACT = 'jewelry-contact-v4';
 const CLEARANCE = .00035, SWAY_ANGLE = .045, CELL = .0008;
 // hair-fibres-v1/v2 : décollement maximal 1,8 mm + rayon maximal 0,07 mm.
 const FIBRE_MARGIN = .0019;
 // Favoriser quelques degrés d'écartement avant d'immobiliser le bijou.
-const POSES = [0, 3, 6, 10, 15, 22, 30, 40, 55, 70, 85]
+const POSE_DEGREES = [0, 3, 6, 10, 15, 22, 30, 40, 55, 70, 85];
+const POSES = POSE_DEGREES
   .flatMap(degrees => [1, .5, 0].map(gain => ({ degrees, gain })))
   .sort((a, b) => a.degrees + 12 * (1 - a.gain) - b.degrees - 12 * (1 - b.gain));
+// v4 : la gravité d'abord. Inclinaison croissante, puis du balancement le plus libre au plus amorti.
+const GRAVITY_POSES = [...POSES].sort((a, b) => a.degrees - b.degrees || b.gain - a.gain);
 interface Face { triangle: THREE.Triangle; box: THREE.Box3; normal: THREE.Vector3; padding: number; indices: number[]; pinned: number[];
   coverage?: { mask: HairCoverage; uv: THREE.Vector2[]; span: number } }
 interface Branch { box: THREE.Box3; children?: [Branch, Branch]; faces?: Face[] }
@@ -234,9 +243,29 @@ export class JewelryCollision {
     }
     return true;
   }
-  fit(root: THREE.Object3D, carrier: THREE.Mesh, pendant: THREE.Mesh, probes: readonly ContactProbe[], animated = true, model: typeof JEWELRY_CONTACT | typeof JEWELRY_CONTACT_V2 = JEWELRY_CONTACT): PendantFit {
+  fit(root: THREE.Object3D, carrier: THREE.Mesh, pendant: THREE.Mesh, probes: readonly ContactProbe[], animated = true, model: typeof JEWELRY_CONTACT | typeof JEWELRY_CONTACT_V3 | typeof JEWELRY_CONTACT_V2 = JEWELRY_CONTACT, gravity?: THREE.Quaternion): PendantFit {
     this.toRoot.copy(root.matrixWorld).invert().multiply(carrier.matrixWorld);
     const scale = this.toRoot.getMaxScaleOnAxis();
+    if (model === JEWELRY_CONTACT && gravity) {
+      // Au repos, la pendante ne s'écarte de la verticale que de l'inclinaison nécessaire pour dégager la peau
+      // (enveloppe statique, affinée entre deux paliers) ; son balancement garde ensuite la liberté qui passe.
+      const pose = (degrees: number, direction: number) => { const a = THREE.MathUtils.degToRad(degrees);
+        return this.rotation.copy(gravity).multiply(new THREE.Quaternion().setFromEuler(this.euler.set(-a * Math.cos(direction), 0, a * Math.sin(direction)))); };
+      for (const { degrees, gain } of GRAVITY_POSES) {
+        if (!animated && gain !== 0) continue;
+        for (const direction of degrees === 0 ? [0] : [0, Math.PI / 4, -Math.PI / 4, Math.PI / 2, -Math.PI / 2, Math.PI]) {
+          if (!this.clear(probes, this.toRoot, pendant.position, scale, pose(degrees, direction), gain)) continue;
+          let tilt = degrees;
+          if (degrees > 0) {
+            let low = POSE_DEGREES[POSE_DEGREES.indexOf(degrees) - 1]!, high = degrees;
+            for (let i = 0; i < 7; i++) { const middle = (low + high) / 2; if (this.clear(probes, this.toRoot, pendant.position, scale, pose(middle, direction), 0)) high = middle; else low = middle; }
+            tilt = high; pose(high, direction);
+          }
+          const freedom = [1, .5, 0].find(g => g <= gain && (!animated ? g === 0 : true) && this.clear(probes, this.toRoot, pendant.position, scale, this.rotation, g)) ?? 0;
+          return this.directionalSwing({ rotation: this.rotation.clone(), gain: freedom, blocked: false, tiltDegrees: tilt }, pendant, probes, scale, animated);
+        }
+      }
+    }
     for (const { degrees, gain } of POSES) {
       if (!animated && gain !== 0) continue;
       for (const direction of degrees === 0 ? [0] : [0, Math.PI / 4, -Math.PI / 4, Math.PI / 2, -Math.PI / 2, Math.PI]) {

@@ -5,7 +5,7 @@ import { LipRingFit } from './jewelry-lip-fit';
 import { JewelryAnchor } from './jewelry-anchor';
 import { extensionGeometry, extensionRotation } from './jewelry-extension';
 import { earringGeometry, pendantGeometry } from './jewelry-earrings';
-import { PendantPendulum, pendulumLength } from './jewelry-physics';
+import { PendantPendulum, gravityRest, pendantCentre, pendulumLength } from './jewelry-physics';
 import { JewelryCollision, pendantProbes, pendantSweep, type ContactHair, type ContactProbe, type PendantFit } from './jewelry-collision';
 import { importedPendant } from './jewelry-import';
 import { JEWELRY_METALS, JEWELRY_MODEL, JEWELRY_SLOTS, jewelryAppearance, jewelrySettings, type JewelryMetal, type JewelrySettings, type JewelrySlot, type JewelryStyle } from './jewelry';
@@ -53,6 +53,8 @@ function geometryFor(slot: JewelrySlot, style: Exclude<JewelryStyle, 'none'>) {
   merged.computeBoundingBox(); merged.computeBoundingSphere(); return merged;
 }
 interface Piece { mesh: THREE.Mesh; anchor: JewelryAnchor; restRotation: THREE.Quaternion; pendant?: THREE.Mesh; sway?: PendantPendulum;
+  /** jewelry-pendulum-v5 : centre de masse de la pendante et son équilibre de gravité, dans le repère de la monture. */
+  centre?: THREE.Vector3; gravity?: THREE.Quaternion;
   probes?: ContactProbe[]; fit?: PendantFit; wanted?: THREE.Quaternion; lipContact?: { blocked: boolean; tiltDegrees: number }; rest?: THREE.Vector3 }
 const meshes = (piece: Piece) => piece.pendant ? [piece.mesh, piece.pendant] : [piece.mesh];
 const releasePiece = (piece: Piece) => { piece.mesh.removeFromParent(); meshes(piece).forEach(mesh => mesh.geometry.dispose()); };
@@ -117,7 +119,7 @@ export class AvatarJewelry {
           pendant.raycast = function (raycaster, hits) { if (this.visible) THREE.Mesh.prototype.raycast.call(this, raycaster, hits); };
           pendant.castShadow = true; pendant.receiveShadow = true; pendant.position.copy(assembly.pivot);
           mesh.add(pendant); piece.pendant = pendant;
-          if (!('animated' in assembly) || assembly.animated) piece.sway = new PendantPendulum(id, pendulumLength(pendant.geometry));
+          if (!('animated' in assembly) || assembly.animated) { piece.sway = new PendantPendulum(id, pendulumLength(pendant.geometry)); piece.centre = pendantCentre(pendant.geometry); piece.gravity = new THREE.Quaternion(); }
           piece.probes = pendantProbes(pendant.geometry); piece.wanted = new THREE.Quaternion();
         }
         this.pieces.set(id, piece);
@@ -159,6 +161,11 @@ export class AvatarJewelry {
       // Attache cachée dans la base de la columelle ; ne pas faire flotter le sommet de l'anneau.
       if (id === 'septum') mesh.position.add(new THREE.Vector3(0, .001, -.0015).applyQuaternion(rotation));
       piece.rest = mesh.position.clone();
+      // Seules les pendantes articulées pendent : la verticale du monde, vue depuis la monture. Un corps rigide reste fixé au lobe.
+      if (piece.centre && piece.gravity) {
+        mesh.updateWorldMatrix(true, false);
+        gravityRest(piece.centre, new THREE.Vector3(0, -1, 0).applyQuaternion(mesh.getWorldQuaternion(new THREE.Quaternion()).invert()), piece.gravity);
+      }
       if (this.settings.slots[id] === 'hoop' && ['labret', 'leftLip', 'rightLip'].includes(id)) {
         const tilt = this.lipFit?.fit(mesh);
         mesh.visible = tilt !== null;
@@ -185,7 +192,7 @@ export class AvatarJewelry {
       this.collision.rebuild(this.avatarRoot, this.skin, this.hair, anchors); this.collisionDirty = false;
     }
     for (const piece of this.pieces.values()) if (piece.pendant) {
-      piece.fit = this.collision.fit(this.avatarRoot, piece.mesh, piece.pendant, piece.probes!, !!piece.sway);
+      piece.fit = this.collision.fit(this.avatarRoot, piece.mesh, piece.pendant, piece.probes!, !!piece.sway, undefined, piece.gravity);
       piece.sway?.pose(piece.wanted!);
       if(piece.fit.swing)piece.sway?.restrict(piece.fit.swing,piece.wanted!);
       this.applyMotion(piece);
@@ -213,7 +220,8 @@ export class AvatarJewelry {
     for (const piece of this.pieces.values()) {
       if (piece.pendant && piece.sway) { const basis = piece.mesh.quaternion.clone().multiply(piece.fit?.rotation ?? new THREE.Quaternion());
         const before=piece.pendant.quaternion.clone();
-        const gravity = new THREE.Vector3(0, -9.81, 0).applyQuaternion(basis.clone().invert());
+        // Gravité du monde, exprimée dans la racine native puis dans le repère du pendule.
+        const gravity = new THREE.Vector3(0, -9.81, 0).applyQuaternion(this.avatarRoot.getWorldQuaternion(new THREE.Quaternion()).invert()).applyQuaternion(basis.clone().invert());
         const pivot = piece.pendant.position.clone().applyMatrix4(piece.mesh.matrix);
         piece.sway.advance(delta, piece.mesh.scale.x, piece.wanted!, { gravity, pivot, basis, damping: piece.fit?.damping ?? 1, ...(piece.fit?.swing?{swing:piece.fit.swing}:{}) }); this.applyMotion(piece);
         speeds.set(piece.mesh.name,before.angleTo(piece.pendant.quaternion)/Math.min(delta,.1)); }
