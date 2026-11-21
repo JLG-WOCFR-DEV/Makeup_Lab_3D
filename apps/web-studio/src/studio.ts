@@ -554,7 +554,11 @@ export class Studio {
     // Avec la zone survolée viennent les zones d'usage du produit, si elles tiennent ; sinon la zone seule.
     const usual = [...new Set([...under, ...primaryRegions(product).filter(zone => product.allowedRegions.includes(zone) && !owned(zone))])];
     const table = cellTable(this.look), capacity = studyCapacity(this.look);
-    const wanted = [usual, under].find(zones => !allocationRefusal(this.look.layers, product.id, zones, table, capacity));
+    // Les zones d'usage ne sont préparées d'avance que si l'étude garde au moins la moitié de sa capacité :
+    // sinon, quelques produits survolés suffisaient à épuiser l'étude et les produits suivants (la bouche
+    // d'un soft glam à 14 produits) étaient refusés au contact. La zone sous le pinceau reste préparée.
+    const headroom = { layers: Math.floor(capacity.layers / 2), cells: Math.floor(capacity.cells / 2) };
+    const wanted = [usual, under].find(zones => !allocationRefusal(this.look.layers, product.id, zones, table, zones === usual ? headroom : capacity));
     if (!wanted) return;
     const key = `${product.id}|${[...wanted].sort().join(',')}`;
     if (this.prewarmed.has(key)) return;
