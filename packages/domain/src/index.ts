@@ -1,3 +1,5 @@
+import outerSkinSchema from '../schemas/makeup-look.v0.19.schema.json';
+import { allowsPaintRegion } from './outer-skin';
 import cosmeticSurfaceSchema from '../schemas/makeup-look.v0.18.schema.json';
 import boundarySchema from '../schemas/makeup-look.v0.17.schema.json';
 export { boundaryFinishLook, cosmeticSurfaceLook, hasCosmeticSurface, hasBoundaryFinish } from './continuous-skin';
@@ -49,15 +51,15 @@ export const V1_REGIONS: readonly FaceRegion[] = ['rightCheek', 'leftCheek', 'up
 export const REGION_LABELS: Record<FaceRegion, string> = {
   leftCheek: 'Joue gauche', rightCheek: 'Joue droite', upperLip: 'Lèvre supérieure',
   lowerLip: 'Lèvre inférieure', leftEyelid: 'Paupière gauche', rightEyelid: 'Paupière droite', faceSkin: 'Teint',
-  rightEyebrow: 'Sourcil droit', leftEyebrow: 'Sourcil gauche', neck: 'Cou', rightEyelashes: 'Cils droits', leftEyelashes: 'Cils gauches',
+  rightEyebrow: 'Sourcil droit', leftEyebrow: 'Sourcil gauche', neck: 'Cou', outerSkin: 'Oreilles, mâchoire et bas du cou', rightEyelashes: 'Cils droits', leftEyelashes: 'Cils gauches',
 };
 
 /** Looks with autonomous flow events (v0.4 and later). */
 export const hasFlow = (look: MakeupLook): look is FlowLook | PickupLook | RegionsLook | DensityLook | ContactLook | BrowLook | SurfaceLook | GroomLook | IndividualGroomLook | InteractiveGroomLook => look.schemaVersion === '0.4.0' || hasPickup(look);
 /** Looks with retained brush pickup and clean events (v0.5 and later). */
-export const hasPickup = (look: MakeupLook): look is PickupLook | RegionsLook | DensityLook | ContactLook | BrowLook | SurfaceLook | GroomLook | IndividualGroomLook | InteractiveGroomLook => look.schemaVersion === '0.18.0' || look.schemaVersion === '0.17.0' || look.schemaVersion === '0.16.0' || look.schemaVersion === '0.15.0' || look.schemaVersion === '0.14.0' || look.schemaVersion === '0.13.0' || look.schemaVersion === '0.12.0' || look.schemaVersion === '0.11.0' || look.schemaVersion === '0.10.0' || look.schemaVersion === '0.9.0' || look.schemaVersion === '0.8.0' || look.schemaVersion === '0.5.0' || hasRegionsV2(look);
+export const hasPickup = (look: MakeupLook): look is PickupLook | RegionsLook | DensityLook | ContactLook | BrowLook | SurfaceLook | GroomLook | IndividualGroomLook | InteractiveGroomLook => look.schemaVersion === '0.19.0' || look.schemaVersion === '0.18.0' || look.schemaVersion === '0.17.0' || look.schemaVersion === '0.16.0' || look.schemaVersion === '0.15.0' || look.schemaVersion === '0.14.0' || look.schemaVersion === '0.13.0' || look.schemaVersion === '0.12.0' || look.schemaVersion === '0.11.0' || look.schemaVersion === '0.10.0' || look.schemaVersion === '0.9.0' || look.schemaVersion === '0.8.0' || look.schemaVersion === '0.5.0' || hasRegionsV2(look);
 /** Looks avec les paupières et le teint : masque v2, ou v3 pour les sourcils. */
-export const hasRegionsV2 = (look: MakeupLook): look is RegionsLook | DensityLook | BrowLook | SurfaceLook | GroomLook | IndividualGroomLook | InteractiveGroomLook | (ContactLook & { atlas: typeof ATLAS_V2 }) => look.schemaVersion === '0.18.0' || look.schemaVersion === '0.17.0' || look.schemaVersion === '0.16.0' || look.schemaVersion === '0.15.0' || look.schemaVersion === '0.14.0' || look.schemaVersion === '0.13.0' || look.schemaVersion === '0.12.0' || look.schemaVersion === '0.11.0' || look.schemaVersion === '0.10.0' || look.schemaVersion === '0.9.0' || look.schemaVersion === '0.6.0' || look.schemaVersion === '0.7.0' || look.schemaVersion === '0.8.0' && look.atlas.regionMaskVersion === ATLAS_V2.regionMaskVersion;
+export const hasRegionsV2 = (look: MakeupLook): look is RegionsLook | DensityLook | BrowLook | SurfaceLook | GroomLook | IndividualGroomLook | InteractiveGroomLook | (ContactLook & { atlas: typeof ATLAS_V2 }) => look.schemaVersion === '0.19.0' || look.schemaVersion === '0.18.0' || look.schemaVersion === '0.17.0' || look.schemaVersion === '0.16.0' || look.schemaVersion === '0.15.0' || look.schemaVersion === '0.14.0' || look.schemaVersion === '0.13.0' || look.schemaVersion === '0.12.0' || look.schemaVersion === '0.11.0' || look.schemaVersion === '0.10.0' || look.schemaVersion === '0.9.0' || look.schemaVersion === '0.6.0' || look.schemaVersion === '0.7.0' || look.schemaVersion === '0.8.0' && look.atlas.regionMaskVersion === ATLAS_V2.regionMaskVersion;
 
 /** Default kit of makeup-catalog-v1; kept as a constant for older callers and harnesses. */
 export const PRODUCTS: CosmeticProduct[] = defaultKit();
@@ -141,7 +143,7 @@ export function densityLook(look: BrowLook): BrowLook;
 export function densityLook(look: MakeupLook): DensityLook | BrowLook | SurfaceLook | GroomLook | IndividualGroomLook | InteractiveGroomLook;
 export function densityLook(look: MakeupLook): DensityLook | BrowLook | SurfaceLook | GroomLook | IndividualGroomLook | InteractiveGroomLook {
   const prepared = regionsLook(look);
-  if (prepared.schemaVersion === '0.18.0' || prepared.schemaVersion === '0.17.0' || prepared.schemaVersion === '0.16.0' || prepared.schemaVersion === '0.15.0' || prepared.schemaVersion === '0.14.0' || prepared.schemaVersion === '0.13.0' || prepared.schemaVersion === '0.12.0' || prepared.schemaVersion === '0.11.0' || prepared.schemaVersion === '0.7.0' || prepared.schemaVersion === '0.10.0' || prepared.schemaVersion === '0.9.0') return prepared;
+  if (prepared.schemaVersion === '0.19.0' || prepared.schemaVersion === '0.18.0' || prepared.schemaVersion === '0.17.0' || prepared.schemaVersion === '0.16.0' || prepared.schemaVersion === '0.15.0' || prepared.schemaVersion === '0.14.0' || prepared.schemaVersion === '0.13.0' || prepared.schemaVersion === '0.12.0' || prepared.schemaVersion === '0.11.0' || prepared.schemaVersion === '0.7.0' || prepared.schemaVersion === '0.10.0' || prepared.schemaVersion === '0.9.0') return prepared;
   if (prepared.strokes.length || prepared.toolCleanEvents.length) throw new Error('La densité adaptative ne s’applique qu’à une étude vide.');
   return { ...prepared, schemaVersion: '0.7.0', atlasDensity: { model: 'atlas-density-v1' } };
 }
@@ -168,7 +170,7 @@ export function browLook(look: SurfaceLook): SurfaceLook;
 export function browLook(look: Exclude<MakeupLook, SurfaceLook | GroomLook | IndividualGroomLook | InteractiveGroomLook>): BrowLook;
 export function browLook(look: MakeupLook): BrowLook | SurfaceLook | GroomLook | IndividualGroomLook | InteractiveGroomLook;
 export function browLook(look: MakeupLook): BrowLook | SurfaceLook | GroomLook | IndividualGroomLook | InteractiveGroomLook {
-  if (look.schemaVersion === '0.18.0' || look.schemaVersion === '0.17.0' || look.schemaVersion === '0.16.0' || look.schemaVersion === '0.15.0' || look.schemaVersion === '0.14.0' || look.schemaVersion === '0.13.0' || look.schemaVersion === '0.12.0' || look.schemaVersion === '0.11.0' || look.schemaVersion === '0.10.0') return look;
+  if (look.schemaVersion === '0.19.0' || look.schemaVersion === '0.18.0' || look.schemaVersion === '0.17.0' || look.schemaVersion === '0.16.0' || look.schemaVersion === '0.15.0' || look.schemaVersion === '0.14.0' || look.schemaVersion === '0.13.0' || look.schemaVersion === '0.12.0' || look.schemaVersion === '0.11.0' || look.schemaVersion === '0.10.0') return look;
   if (look.schemaVersion === '0.9.0') return look;
   const prepared = pickupLook(look);
   if (prepared.strokes.length || prepared.toolCleanEvents.length) throw new Error('Les zones sourcils exigent une nouvelle étude vide.');
@@ -181,7 +183,7 @@ export function surfaceLook(look: GroomLook): GroomLook;
 export function surfaceLook(look: Exclude<MakeupLook, GroomLook>): SurfaceLook;
 export function surfaceLook(look: MakeupLook): SurfaceLook | GroomLook | IndividualGroomLook | InteractiveGroomLook;
 export function surfaceLook(look: MakeupLook): SurfaceLook | GroomLook | IndividualGroomLook | InteractiveGroomLook {
-  if (look.schemaVersion === '0.18.0' || look.schemaVersion === '0.17.0' || look.schemaVersion === '0.16.0' || look.schemaVersion === '0.15.0' || look.schemaVersion === '0.14.0' || look.schemaVersion === '0.13.0' || look.schemaVersion === '0.12.0' || look.schemaVersion === '0.11.0' || look.schemaVersion === '0.10.0') return look;
+  if (look.schemaVersion === '0.19.0' || look.schemaVersion === '0.18.0' || look.schemaVersion === '0.17.0' || look.schemaVersion === '0.16.0' || look.schemaVersion === '0.15.0' || look.schemaVersion === '0.14.0' || look.schemaVersion === '0.13.0' || look.schemaVersion === '0.12.0' || look.schemaVersion === '0.11.0' || look.schemaVersion === '0.10.0') return look;
   const prepared = pickupLook(look);
   if (prepared.strokes.length || prepared.toolCleanEvents.length) throw new Error('Les nouvelles surfaces exigent une étude vide.');
   return { ...prepared, schemaVersion: '0.10.0', atlas: { ...ATLAS_V4 }, atlasDensity: { model: 'atlas-density-v3' } };
@@ -196,6 +198,7 @@ const validateFlowSchema = ajv.compile<FlowLook>(flowSchema);
 const validatePickupSchema = ajv.compile<PickupLook>(pickupSchema);
 const validateRegionsSchema = ajv.compile<RegionsLook>(regionsSchema);
 const validateContactSchema = ajv.compile<ContactLook>(contactSchema);
+const validateOuterSkinSchema = ajv.compile<InteractiveGroomLook>(outerSkinSchema);
 const validateCosmeticSurfaceSchema = ajv.compile<InteractiveGroomLook>(cosmeticSurfaceSchema);
 const validateBoundarySchema = ajv.compile<InteractiveGroomLook>(boundarySchema);
 const validateContinuousSchema = ajv.compile<InteractiveGroomLook>(continuousSchema);
@@ -213,7 +216,7 @@ export function parseLook(text: string): MakeupLook {
   let value: unknown;
   try { value = JSON.parse(text); } catch { throw new Error('Ce fichier ne contient pas un JSON valide.'); }
   const version = typeof value === 'object' && value !== null && 'schemaVersion' in value ? value.schemaVersion : null;
-  const validate = version === '0.18.0' ? validateCosmeticSurfaceSchema : version === '0.17.0' ? validateBoundarySchema : version === '0.16.0' ? validateContinuousSchema : version === '0.15.0' ? validateCapacitySchema : version === '0.14.0' ? validateApplicationSchema : version === '0.13.0' ? validateInteractiveGroomSchema : version === '0.12.0' ? validateIndividualGroomSchema : version === '0.11.0' ? validateGroomSchema : version === '0.10.0' ? validateSurfaceSchema : version === '0.9.0' ? validateBrowSchema : version === '0.8.0' ? validateContactSchema : version === '0.7.0' ? validateDensitySchema : version === '0.6.0' ? validateRegionsSchema : version === '0.5.0' ? validatePickupSchema : version === '0.4.0' ? validateFlowSchema : version === '0.3.0' ? validateFilmSchema : version === '0.2.0' ? validateFiniteSchema : validateSchema;
+  const validate = version === '0.19.0' ? validateOuterSkinSchema : version === '0.18.0' ? validateCosmeticSurfaceSchema : version === '0.17.0' ? validateBoundarySchema : version === '0.16.0' ? validateContinuousSchema : version === '0.15.0' ? validateCapacitySchema : version === '0.14.0' ? validateApplicationSchema : version === '0.13.0' ? validateInteractiveGroomSchema : version === '0.12.0' ? validateIndividualGroomSchema : version === '0.11.0' ? validateGroomSchema : version === '0.10.0' ? validateSurfaceSchema : version === '0.9.0' ? validateBrowSchema : version === '0.8.0' ? validateContactSchema : version === '0.7.0' ? validateDensitySchema : version === '0.6.0' ? validateRegionsSchema : version === '0.5.0' ? validatePickupSchema : version === '0.4.0' ? validateFlowSchema : version === '0.3.0' ? validateFilmSchema : version === '0.2.0' ? validateFiniteSchema : validateSchema;
   if (!validate(value)) throw new Error(`Format de look invalide : ${ajv.errorsText(validate.errors, { separator: ' ; ' })}`);
   const look = value as MakeupLook;
   if (hasFlow(look)) {
@@ -224,18 +227,18 @@ export function parseLook(text: string): MakeupLook {
     }
   }
   if ('atlasDensity' in look && look.atlasDensity && !hasRegionsV2(look)) throw new Error('La densité adaptative exige le masque v2.');
-  const atlas = 'atlasDensity' in look && look.atlasDensity?.model === 'atlas-density-v4' ? ATLAS_V5 : (look.schemaVersion === '0.18.0' || look.schemaVersion === '0.17.0' || look.schemaVersion === '0.16.0' || look.schemaVersion === '0.15.0' || look.schemaVersion === '0.14.0' || look.schemaVersion === '0.13.0' || look.schemaVersion === '0.12.0' || look.schemaVersion === '0.11.0') ? (look.atlasDensity.model === 'atlas-density-v3' ? ATLAS_V4 : ATLAS_V3) : look.schemaVersion === '0.10.0' ? ATLAS_V4 : look.schemaVersion === '0.9.0' ? ATLAS_V3 : hasRegionsV2(look) ? ATLAS_V2 : ATLAS;
+  const atlas = look.schemaVersion === '0.19.0' ? { ...ATLAS_V5, regionMaskVersion: 'p1-regions-v6' } : 'atlasDensity' in look && look.atlasDensity?.model === 'atlas-density-v4' ? ATLAS_V5 : (look.schemaVersion === '0.18.0' || look.schemaVersion === '0.17.0' || look.schemaVersion === '0.16.0' || look.schemaVersion === '0.15.0' || look.schemaVersion === '0.14.0' || look.schemaVersion === '0.13.0' || look.schemaVersion === '0.12.0' || look.schemaVersion === '0.11.0') ? (look.atlasDensity.model === 'atlas-density-v3' ? ATLAS_V4 : ATLAS_V3) : look.schemaVersion === '0.10.0' ? ATLAS_V4 : look.schemaVersion === '0.9.0' ? ATLAS_V3 : hasRegionsV2(look) ? ATLAS_V2 : ATLAS;
   if (Object.entries(atlas).some(([key, v]) => look.atlas[key as keyof typeof ATLAS] !== v)) throw new Error('Cet atlas ne correspond pas à la version canonique du studio.');
   if (look.checkpoints.length) throw new Error('Ce prototype rejoue les gestes ; les checkpoints binaires ne sont pas encore pris en charge.');
   for (const product of look.products) { validateSkinApplication(product); validateBrowProduct(product); validateSurfaceProduct(product); }
-  if ((look.schemaVersion === '0.18.0' || look.schemaVersion === '0.17.0' || look.schemaVersion === '0.16.0' || look.schemaVersion === '0.15.0' || look.schemaVersion === '0.14.0' || look.schemaVersion === '0.13.0' || look.schemaVersion === '0.12.0' || look.schemaVersion === '0.11.0') && look.atlas.regionMaskVersion !== ATLAS_V4.regionMaskVersion && look.atlas.regionMaskVersion !== ATLAS_V5.regionMaskVersion && needsExtendedSurfaces(look.products)) throw new Error('Ces produits exigent les îlots du masque v4.');
+  if ((look.schemaVersion === '0.19.0' || look.schemaVersion === '0.18.0' || look.schemaVersion === '0.17.0' || look.schemaVersion === '0.16.0' || look.schemaVersion === '0.15.0' || look.schemaVersion === '0.14.0' || look.schemaVersion === '0.13.0' || look.schemaVersion === '0.12.0' || look.schemaVersion === '0.11.0') && look.atlas.regionMaskVersion !== ATLAS_V4.regionMaskVersion && look.atlas.regionMaskVersion !== ATLAS_V5.regionMaskVersion && look.atlas.regionMaskVersion !== 'p1-regions-v6' && needsExtendedSurfaces(look.products)) throw new Error('Ces produits exigent les îlots du masque v4.');
   const unique = (ids: string[]) => new Set(ids).size === ids.length;
   if (!unique(look.products.map(p => p.id)) || !unique(look.layers.map(l => l.id)) || !unique(look.strokes.map(s => s.id))) throw new Error('Identifiants de produits, calques ou gestes dupliqués.');
   if (look.schemaVersion !== '0.1.0' && (Object.keys(look.brushReserves).length !== look.products.length ||
       look.products.some(product => !Object.hasOwn(look.brushReserves, product.id)))) throw new Error('Réserves de pinceaux incompatibles avec les produits.');
   for (const layer of look.layers) {
     const product = look.products.find(p => p.id === layer.productId);
-    if (!product || !product.allowedRegions.includes(layer.region)) throw new Error('Un calque référence un produit ou une région incompatible.');
+    if (!product || !allowsPaintRegion(product, layer.region)) throw new Error('Un calque référence un produit ou une région incompatible.');
     if (!hasRegionsV2(look) && !V1_REGIONS.includes(layer.region)) throw new Error('Les paupières et le teint exigent le format v0.6 et le masque p1-regions-v2.');
   }
   let sampleCount = 0, lastTick = 0, materialStarted = false, individualGroomStarted = false, interactiveGroomStarted = false;
@@ -248,7 +251,7 @@ export function parseLook(text: string): MakeupLook {
       else if (stroke.grooming.model === 'fiber-groom-v2') individualGroomStarted = true;
       else if (individualGroomStarted) throw new Error('Le coiffage historique doit précéder les gestes de poils individuels.');
       const layer = look.layers.find(layer => layer.id === stroke.layerId), product = look.products.find(product => product.id === layer?.productId);
-      if (!['0.11.0', '0.12.0', '0.13.0', '0.14.0', '0.15.0', '0.16.0', '0.17.0', '0.18.0'].includes(look.schemaVersion) || stroke.contact?.brush !== 'spoolie' || stroke.mode !== 'deposit' ||
+      if (!['0.11.0', '0.12.0', '0.13.0', '0.14.0', '0.15.0', '0.16.0', '0.17.0', '0.18.0', '0.19.0'].includes(look.schemaVersion) || stroke.contact?.brush !== 'spoolie' || stroke.mode !== 'deposit' ||
           !product || !(product.browCosmetic?.kind === 'gel' || product.surfaceCosmetic?.kind === 'mascara')) throw new Error('Coiffage incompatible avec le geste ou le produit.');
     }
     if (stroke.contact && (!stroke.material || stroke.mode === 'smudge' && !stroke.pickup)) throw new Error('Contact sans matière ou prélèvement versionné.');
@@ -272,7 +275,7 @@ export function parseLook(text: string): MakeupLook {
     sampleCount += stroke.samples.length;
   }
   if (sampleCount > 50_000 || look.layers.length > studyCapacity(look).layers || look.strokes.length > 2000) throw new Error('Ce look dépasse les capacités de rejeu du prototype.');
-  if ((look.schemaVersion === '0.18.0' || look.schemaVersion === '0.17.0' || look.schemaVersion === '0.16.0' || look.schemaVersion === '0.15.0') && regionCells(look.layers.map(layer => layer.region), cellTable(look)) > studyCapacity(look).cells)
+  if ((look.schemaVersion === '0.19.0' || look.schemaVersion === '0.18.0' || look.schemaVersion === '0.17.0' || look.schemaVersion === '0.16.0' || look.schemaVersion === '0.15.0') && regionCells(look.layers.map(layer => layer.region), cellTable(look)) > studyCapacity(look).cells)
     throw new Error('Ce look dépasse la capacité de cellules de l’étude.');
   if (hasPickup(look)) {
     if (!unique([...look.strokes.map(stroke => stroke.id), ...look.toolCleanEvents.map(event => event.id)])) throw new Error('Identifiants d’historique dupliqués.');
@@ -292,7 +295,7 @@ export function parseLook(text: string): MakeupLook {
 /** Only subsequent strokes acquire a contact. Existing strokes, mask and density stay untouched. */
 export function contactLook(look: MakeupLook): ContactLook | BrowLook | SurfaceLook | GroomLook | IndividualGroomLook | InteractiveGroomLook {
   const prepared = pickupLook(look);
-  return prepared.schemaVersion === '0.18.0' || prepared.schemaVersion === '0.17.0' || prepared.schemaVersion === '0.16.0' || prepared.schemaVersion === '0.15.0' || prepared.schemaVersion === '0.14.0' || prepared.schemaVersion === '0.13.0' || prepared.schemaVersion === '0.12.0' || prepared.schemaVersion === '0.11.0' || prepared.schemaVersion === '0.10.0' || prepared.schemaVersion === '0.9.0' || prepared.schemaVersion === '0.8.0' ? prepared : { ...prepared, schemaVersion: '0.8.0' };
+  return prepared.schemaVersion === '0.19.0' || prepared.schemaVersion === '0.18.0' || prepared.schemaVersion === '0.17.0' || prepared.schemaVersion === '0.16.0' || prepared.schemaVersion === '0.15.0' || prepared.schemaVersion === '0.14.0' || prepared.schemaVersion === '0.13.0' || prepared.schemaVersion === '0.12.0' || prepared.schemaVersion === '0.11.0' || prepared.schemaVersion === '0.10.0' || prepared.schemaVersion === '0.9.0' || prepared.schemaVersion === '0.8.0' ? prepared : { ...prepared, schemaVersion: '0.8.0' };
 }
 
 /** Nouveau marqueur seulement ; champs, îlots et anciens gestes restent inchangés. */
@@ -301,7 +304,7 @@ export function groomingLook(look: IndividualGroomLook): IndividualGroomLook;
 export function groomingLook(look: Exclude<MakeupLook, IndividualGroomLook | InteractiveGroomLook>): GroomLook;
 export function groomingLook(look: MakeupLook): GroomLook | IndividualGroomLook | InteractiveGroomLook;
 export function groomingLook(look: MakeupLook): GroomLook | IndividualGroomLook | InteractiveGroomLook {
-  if (look.schemaVersion === '0.18.0' || look.schemaVersion === '0.17.0' || look.schemaVersion === '0.16.0' || look.schemaVersion === '0.15.0' || look.schemaVersion === '0.14.0' || look.schemaVersion === '0.13.0' || look.schemaVersion === '0.12.0' || look.schemaVersion === '0.11.0') return look;
+  if (look.schemaVersion === '0.19.0' || look.schemaVersion === '0.18.0' || look.schemaVersion === '0.17.0' || look.schemaVersion === '0.16.0' || look.schemaVersion === '0.15.0' || look.schemaVersion === '0.14.0' || look.schemaVersion === '0.13.0' || look.schemaVersion === '0.12.0' || look.schemaVersion === '0.11.0') return look;
   if (look.schemaVersion !== '0.9.0' && look.schemaVersion !== '0.10.0') throw new Error('Le coiffage exige une étude sourcils ou cils.');
   return { ...look, schemaVersion: '0.11.0' };
 }
@@ -311,11 +314,11 @@ export function individualGroomingLook(look: InteractiveGroomLook): InteractiveG
 export function individualGroomingLook(look: Exclude<MakeupLook, InteractiveGroomLook>): IndividualGroomLook;
 export function individualGroomingLook(look: MakeupLook): IndividualGroomLook | InteractiveGroomLook;
 export function individualGroomingLook(look: MakeupLook): IndividualGroomLook | InteractiveGroomLook {
-  if (look.schemaVersion === '0.18.0' || look.schemaVersion === '0.17.0' || look.schemaVersion === '0.16.0' || look.schemaVersion === '0.15.0' || look.schemaVersion === '0.14.0' || look.schemaVersion === '0.13.0') return look;
+  if (look.schemaVersion === '0.19.0' || look.schemaVersion === '0.18.0' || look.schemaVersion === '0.17.0' || look.schemaVersion === '0.16.0' || look.schemaVersion === '0.15.0' || look.schemaVersion === '0.14.0' || look.schemaVersion === '0.13.0') return look;
   return { ...groomingLook(look), schemaVersion: '0.12.0' };
 }
 
 /** Active collisions et paquets uniquement pour les nouveaux gestes. */
 export function interactiveGroomingLook(look: MakeupLook): InteractiveGroomLook {
-  return look.schemaVersion === '0.18.0' || look.schemaVersion === '0.17.0' || look.schemaVersion === '0.16.0' || look.schemaVersion === '0.15.0' || look.schemaVersion === '0.14.0' ? look : { ...groomingLook(look), schemaVersion: '0.13.0' };
+  return look.schemaVersion === '0.19.0' || look.schemaVersion === '0.18.0' || look.schemaVersion === '0.17.0' || look.schemaVersion === '0.16.0' || look.schemaVersion === '0.15.0' || look.schemaVersion === '0.14.0' ? look : { ...groomingLook(look), schemaVersion: '0.13.0' };
 }

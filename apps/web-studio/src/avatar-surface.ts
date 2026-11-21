@@ -1,3 +1,4 @@
+import { OUTER_SKIN } from '../../../packages/domain/src/outer-skin';
 import { prepareAlarMapping, setAlarMapping } from './alar-mapping';
 import { prepareSkinBoundary, setBoundaryAccess, setSkinBoundary } from './skin-boundary';
 import { FACE_MOTION } from './face-motion';
@@ -85,6 +86,8 @@ export class AvatarSurface {
   private baseBytes: number;
   private details = uniform(1);
   private boundaryEnabled = uniform(0);
+  private outerSkinEnabled = uniform(0);
+  private outerSkinFragment: THREE.Node<'bool'> | null = null;
   private normalScale = uniform(new THREE.Vector2(1, -1));
   private skinShading = uniform(1);
   private eyeShading = uniform(1);
@@ -124,8 +127,18 @@ export class AvatarSurface {
     this.lidMask = lidUV?.w ?? null;
     const faceCoordinates = lidUV ? vec2(lidUV.x, lidUV.y.oneMinus()) : this.coordinates;
     const validFace = faceCoordinates.x.greaterThanEqual(0).and(faceCoordinates.x.lessThanEqual(1)).and(faceCoordinates.y.greaterThanEqual(0)).and(faceCoordinates.y.lessThanEqual(1));
-    this.paintCoordinates = id === 'canonical' || !paintMesh.geometry.hasAttribute('neckUV') ? faceCoordinates : select(validFace.and((lidUV ? varying(select(lidUV.z.greaterThan(.99999), float(1), float(0))) : attribute('facePaintValid', 'float')).greaterThan(.99999)), faceCoordinates,
-      select(attribute('neckPaintValid', 'float').greaterThan(.99999), attribute('neckUV', 'vec2'), vec2(-2)));
+    if (id === 'metahuman' && paintMesh.geometry.hasAttribute('neckUV')) {
+      const onFace = validFace.and((lidUV ? varying(select(lidUV.z.greaterThan(.99999), float(1), float(0))) : attribute('facePaintValid', 'float')).greaterThan(.99999));
+      const onNeck = attribute('neckPaintValid', 'float').greaterThan(.99999);
+      // Le fragment réemploie UV0 déjà lu par la peau. Aucun attribut ni varying supplémentaire.
+      const native = uv(), { sideU, sideMinV, sideMaxV, jawV, lowerV, lowerWidth, u0, v0, size } = OUTER_SKIN;
+      const side = native.x.lessThan(sideU).or(native.x.greaterThan(1 - sideU)).and(native.y.greaterThan(sideMinV)).and(native.y.lessThan(sideMaxV));
+      const lower = native.y.greaterThanEqual(jawV).and(native.y.lessThan(lowerV).or(native.x.sub(.5).abs().lessThan(lowerWidth)));
+      this.outerSkinFragment = onFace.not().and(onNeck.not()).and(this.outerSkinEnabled.greaterThan(0)).and(side.or(lower))
+        .and(native.x.greaterThanEqual(0)).and(native.x.lessThanEqual(1)).and(native.y.lessThanEqual(1));
+      const fallback = select(this.outerSkinFragment, vec2(native.x.mul(size).add(u0), native.y.oneMinus().mul(size).add(v0)), vec2(-2));
+      this.paintCoordinates = select(onFace, faceCoordinates, select(onNeck, attribute('neckUV', 'vec2'), fallback));
+    } else this.paintCoordinates = faceCoordinates;
     this.freckles = new FreckleSurface(face);
     this.baseBytes = bytes;
     const skinMaterial = paintMesh.material as THREE.MeshPhysicalNodeMaterial;
@@ -139,6 +152,7 @@ export class AvatarSurface {
       this.setSkinDetails(true);
     }
     this.skinShadingAvailable = this.skinDetailsAvailable && skinMaterial instanceof SkinNodeMaterial;
+    if (skinMaterial instanceof SkinNodeMaterial) skinMaterial.prepareTranslucency(paintMesh);
     let eyes = 0;
     const surround: [THREE.Mesh, EyeSurroundSurface][] = [];
     if (id === 'metahuman') root.traverse(object => {
@@ -403,7 +417,12 @@ export class AvatarSurface {
     if (this.id !== 'metahuman' || !this.paintMesh.geometry.hasAttribute('lidUV')) return float(1);
     const lid = attribute('lidUV', 'vec4');
     const weight = mix(float(1), lid.z.sub(1).clamp(0, 1), this.boundaryEnabled);
-    return this.paintMesh.geometry.hasAttribute('neckPaintValid') ? select(attribute('neckPaintValid', 'float').greaterThan(.99999).and(lid.z.lessThanEqual(0)), float(1), weight) : weight;
+    const historical = this.paintMesh.geometry.hasAttribute('neckPaintValid') ? select(attribute('neckPaintValid', 'float').greaterThan(.99999).and(lid.z.lessThanEqual(0)), float(1), weight) : weight;
+    return this.outerSkinFragment ? select(this.outerSkinFragment, float(1), historical) : historical;
+  }
+  setOuterSkin(enabled: boolean, access: boolean) {
+    this.outerSkinEnabled.value = enabled ? 1 : 0;
+    this.paintMesh.geometry.userData.outerSkinAccess = access;
   }
   setBoundaryAccess(enabled: boolean) { if (this.id === 'metahuman') setBoundaryAccess(this.paintMesh.geometry, enabled); }
   setSkinBoundary(enabled: boolean) { if (this.id === 'metahuman') { setSkinBoundary(this.paintMesh.geometry, enabled); setAlarMapping(this.paintMesh.geometry, enabled); this.boundaryEnabled.value = enabled ? 1 : 0; } }

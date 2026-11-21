@@ -15,7 +15,7 @@ export const ATLAS_DENSITY_V2 = {
   model: 'atlas-density-v2',
   scale: { ...ATLAS_DENSITY_V1.scale, rightEyebrow: 2, leftEyebrow: 2 } satisfies Partial<Record<FaceRegion, number>>,
 } as const;
-export const ATLAS_DENSITY_V3 = { model: 'atlas-density-v3', scale: { ...ATLAS_DENSITY_V2.scale, neck: 2, rightEyelashes: 2, leftEyelashes: 2 } satisfies Record<FaceRegion, number> } as const;
+export const ATLAS_DENSITY_V3 = { model: 'atlas-density-v3', scale: { ...ATLAS_DENSITY_V2.scale, neck: 2, outerSkin: 2, rightEyelashes: 2, leftEyelashes: 2 } satisfies Record<FaceRegion, number> } as const;
 /** Joues du masque v5 : six fois plus d'aire, un fard diffus n'a pas besoin de la pleine résolution. */
 export const ATLAS_DENSITY_V4 = { model: 'atlas-density-v4', scale: { ...ATLAS_DENSITY_V3.scale, rightCheek: .75, leftCheek: .75 } satisfies Record<FaceRegion, number> } as const;
 export type AtlasDensityModel = typeof ATLAS_DENSITY_V4.model | typeof ATLAS_DENSITY_V3.model | typeof ATLAS_DENSITY_V1.model | typeof ATLAS_DENSITY_V2.model;

@@ -6,7 +6,7 @@ import type { BrushSample as ArchivedSample, BrushStroke as ArchivedStroke, Make
  * Archived regions plus `faceSkin` (mask p1-regions-v2): the rest of the face oval, for complexion
  * products. Older looks only use the archived regions; their schemas still refuse any other.
  */
-export type FaceRegion = ArchivedRegion | 'faceSkin' | 'rightEyebrow' | 'leftEyebrow' | 'neck' | 'rightEyelashes' | 'leftEyelashes';
+export type FaceRegion = ArchivedRegion | 'faceSkin' | 'rightEyebrow' | 'leftEyebrow' | 'neck' | 'rightEyelashes' | 'leftEyelashes' | 'outerSkin';
 export interface BrowCosmetic { model: 'brow-cosmetics-v1'; kind: 'pencil' | 'gel' }
 export type CosmeticProduct = Omit<ArchivedProduct, 'allowedRegions'> & { allowedRegions: FaceRegion[]; browCosmetic?: BrowCosmetic;
   application?: { model: 'skin-application-v1'; sourceProductId: string; zone: 'skin' | 'lips' | 'mascara' };
@@ -75,5 +75,6 @@ export type InteractiveGroomLook = (Omit<IndividualGroomLook, 'schemaVersion'> &
   | (Omit<IndividualGroomLook, 'schemaVersion'> & { schemaVersion: '0.15.0' })
   | (Omit<IndividualGroomLook, 'schemaVersion'> & { schemaVersion: '0.16.0' })
   | (Omit<IndividualGroomLook, 'schemaVersion'> & { schemaVersion: '0.17.0' })
-  | (Omit<IndividualGroomLook, 'schemaVersion'> & { schemaVersion: '0.18.0' });
+  | (Omit<IndividualGroomLook, 'schemaVersion'> & { schemaVersion: '0.18.0' })
+  | (Omit<IndividualGroomLook, 'schemaVersion'> & { schemaVersion: '0.19.0' });
 export type MakeupLook = LegacyLook | FiniteBrushLook | FilmLook | FlowLook | PickupLook | RegionsLook | DensityLook | ContactLook | BrowLook | SurfaceLook | GroomLook | IndividualGroomLook | InteractiveGroomLook;

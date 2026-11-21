@@ -1,3 +1,4 @@
+import { OUTER_SKIN } from '../../domain/src/outer-skin';
 import { SURFACE_ISLANDS, isSurfaceIsland } from '../../domain/src/surface-cosmetics';
 import type { CanonicalUV, FaceRegion } from '../../domain/src';
 
@@ -34,7 +35,7 @@ export function parseCanonicalOBJ(text: string): CanonicalFace {
  * Region codes are global: code = index + 1, identical in every mask version. The first four keep
  * the p0-polygons-v1 codes, so a v1 field stays valid under the v2 mask.
  */
-export const REGION_IDS: FaceRegion[] = ['rightCheek', 'leftCheek', 'upperLip', 'lowerLip', 'rightEyelid', 'leftEyelid', 'faceSkin', 'rightEyebrow', 'leftEyebrow', 'neck', 'rightEyelashes', 'leftEyelashes'];
+export const REGION_IDS: FaceRegion[] = ['rightCheek', 'leftCheek', 'upperLip', 'lowerLip', 'rightEyelid', 'leftEyelid', 'faceSkin', 'rightEyebrow', 'leftEyebrow', 'neck', 'rightEyelashes', 'leftEyelashes', 'outerSkin'];
 export const regionCode = (region: FaceRegion) => REGION_IDS.indexOf(region) + 1;
 // Anatomical left is +X in this unmirrored canonical model, on the viewer's right.
 export const REGION_LANDMARKS: Record<string, number[]> = {
@@ -60,13 +61,13 @@ export const WIDE_CHEEKS: Record<'rightCheek' | 'leftCheek', number[]> = {
   leftCheek: [264, 372, 340, 346, 347, 348, 349, 329, 371, 266, 423, 426, 436, 432, 434, 367, 288, 361, 323, 454, 356],
 };
 const regionLandmarks = (region: FaceRegion, version: RegionMaskVersion) =>
-  version === 'p1-regions-v5' && (region === 'rightCheek' || region === 'leftCheek') ? WIDE_CHEEKS[region] : REGION_LANDMARKS[region];
+  (version === 'p1-regions-v5' || version === 'p1-regions-v6') && (region === 'rightCheek' || region === 'leftCheek') ? WIDE_CHEEKS[region] : REGION_LANDMARKS[region];
 const OPENINGS = [
   [33, 7, 163, 144, 145, 153, 154, 155, 133, 173, 157, 158, 159, 160, 161, 246],
   [263, 249, 390, 373, 374, 380, 381, 382, 362, 398, 384, 385, 386, 387, 388, 466],
   [78, 191, 80, 81, 82, 13, 312, 311, 310, 415, 308, 324, 318, 402, 317, 14, 87, 178, 88, 95],
 ];
-export type RegionMaskVersion = 'p0-polygons-v1' | 'p1-regions-v2' | 'p1-regions-v3' | 'p1-regions-v4' | 'p1-regions-v5';
+export type RegionMaskVersion = 'p0-polygons-v1' | 'p1-regions-v2' | 'p1-regions-v3' | 'p1-regions-v4' | 'p1-regions-v5' | 'p1-regions-v6';
 /** Regions of each mask version, in test order (first match wins), and whether openings are holes. */
 export const MASK_VERSIONS: Record<RegionMaskVersion, { regions: FaceRegion[]; openings: boolean }> = {
   'p0-polygons-v1': { regions: ['rightCheek', 'leftCheek', 'upperLip', 'lowerLip'], openings: false },
@@ -74,6 +75,7 @@ export const MASK_VERSIONS: Record<RegionMaskVersion, { regions: FaceRegion[]; o
   'p1-regions-v3': { regions: ['rightCheek', 'leftCheek', 'upperLip', 'lowerLip', 'rightEyebrow', 'leftEyebrow', 'rightEyelid', 'leftEyelid', 'faceSkin'], openings: true },
   'p1-regions-v4': { regions: ['neck', 'rightEyelashes', 'leftEyelashes', 'rightCheek', 'leftCheek', 'upperLip', 'lowerLip', 'rightEyebrow', 'leftEyebrow', 'rightEyelid', 'leftEyelid', 'faceSkin'], openings: true },
   'p1-regions-v5': { regions: ['neck', 'rightEyelashes', 'leftEyelashes', 'rightCheek', 'leftCheek', 'upperLip', 'lowerLip', 'rightEyebrow', 'leftEyebrow', 'rightEyelid', 'leftEyelid', 'faceSkin'], openings: true },
+  'p1-regions-v6': { regions: ['outerSkin', 'neck', 'rightEyelashes', 'leftEyelashes', 'rightCheek', 'leftCheek', 'upperLip', 'lowerLip', 'rightEyebrow', 'leftEyebrow', 'rightEyelid', 'leftEyelid', 'faceSkin'], openings: true },
 };
 export const isMaskVersion = (value: unknown): value is RegionMaskVersion => typeof value === 'string' && Object.hasOwn(MASK_VERSIONS, value);
 
@@ -90,13 +92,13 @@ export function inPolygon(point: CanonicalUV, polygon: CanonicalUV[]): boolean {
   return inside;
 }
 
-function islandPolygon(region: keyof typeof SURFACE_ISLANDS): CanonicalUV[] {
-  const { u0, v0, width, height } = SURFACE_ISLANDS[region];
+function islandPolygon(region: keyof typeof SURFACE_ISLANDS | 'outerSkin'): CanonicalUV[] {
+  const { u0, v0, width, height } = region === 'outerSkin' ? { ...OUTER_SKIN, width: OUTER_SKIN.size, height: OUTER_SKIN.size } : SURFACE_ISLANDS[region];
   return [{ u: u0, v: v0 }, { u: u0 + width, v: v0 }, { u: u0 + width, v: v0 + height }, { u: u0, v: v0 + height }];
 }
 
 export function regionPolygons(face: CanonicalFace, version: RegionMaskVersion = 'p0-polygons-v1'): Map<FaceRegion, CanonicalUV[]> {
-  return new Map(MASK_VERSIONS[version].regions.map(region => [region, isSurfaceIsland(region) ? islandPolygon(region) : regionLandmarks(region, version)!.map(i => landmarkUV(face, i))]));
+  return new Map(MASK_VERSIONS[version].regions.map(region => [region, region === 'outerSkin' || isSurfaceIsland(region) ? islandPolygon(region) : regionLandmarks(region, version)!.map(i => landmarkUV(face, i))]));
 }
 
 /** Point classifier of a mask version; polygons are prepared once. */
@@ -161,7 +163,7 @@ export interface RegionGrid { region: FaceRegion; resolution: number; x0: number
  * first-match rule of the whole mask; only the polygon bounds are scanned, never the full atlas.
  */
 export function regionGrid(face: CanonicalFace, version: RegionMaskVersion, region: FaceRegion, resolution: number): RegionGrid {
-  const polygon = isSurfaceIsland(region) ? islandPolygon(region) : regionLandmarks(region, version)?.map(i => landmarkUV(face, i));
+  const polygon = region === 'outerSkin' || isSurfaceIsland(region) ? islandPolygon(region) : regionLandmarks(region, version)?.map(i => landmarkUV(face, i));
   if (!polygon || !MASK_VERSIONS[version].regions.includes(region)) throw new Error(`Région ${region} absente du masque ${version}.`);
   const code = regionCode(region);
   const left = Math.max(0, Math.floor(Math.min(...polygon.map(p => p.u)) * resolution) - 1), right = Math.min(resolution - 1, Math.ceil(Math.max(...polygon.map(p => p.u)) * resolution) + 1);

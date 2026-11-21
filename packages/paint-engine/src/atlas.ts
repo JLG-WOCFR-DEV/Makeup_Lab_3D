@@ -1,3 +1,4 @@
+import { allowsPaintRegion } from '../../domain/src/outer-skin';
 import { hasCosmeticSurface } from '../../domain/src';
 import { isFuzzCoating } from '../../domain/src/surface-cosmetics';
 import { contactKernel } from './contact';
@@ -90,7 +91,7 @@ export class PaintAtlas {
       return;
     }
     if (stroke.pickup) {
-      const region = REGION_IDS.indexOf(layer.region) + 1; if (!product.allowedRegions.includes(layer.region)) return;
+      const region = REGION_IDS.indexOf(layer.region) + 1; if (!allowsPaintRegion(product, layer.region)) return;
       const tool = this.tool(product.id);
       let legacy = this.fields.get(layer.id), material = this.materialFields.get(layer.id);
       if (tool[0]! > 0 && !legacy) legacy = this.field(layer.id);
@@ -102,7 +103,7 @@ export class PaintAtlas {
       this.lastTransfer = null; return;
     }
     const field = stroke.material ? this.fields.get(layer.id) : this.field(layer.id), regionCode = REGION_IDS.indexOf(layer.region) + 1;
-    if (regionCode === 0 || !product.allowedRegions.includes(layer.region)) return;
+    if (regionCode === 0 || !allowsPaintRegion(product, layer.region)) return;
     if (stroke.material && stroke.mode === 'deposit' && !this.materialFields.has(layer.id)) {
       this.materialFields.set(layer.id, this.film(layer.id)); this.materialProducts.set(layer.id, product);
     }
