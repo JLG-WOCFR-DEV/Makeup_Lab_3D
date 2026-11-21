@@ -77,5 +77,6 @@ export type InteractiveGroomLook = (Omit<IndividualGroomLook, 'schemaVersion'> &
   | (Omit<IndividualGroomLook, 'schemaVersion'> & { schemaVersion: '0.17.0' })
   | (Omit<IndividualGroomLook, 'schemaVersion'> & { schemaVersion: '0.18.0' })
   | (Omit<IndividualGroomLook, 'schemaVersion'> & { schemaVersion: '0.19.0' })
-  | (Omit<IndividualGroomLook, 'schemaVersion'> & { schemaVersion: '0.20.0' });
+  | (Omit<IndividualGroomLook, 'schemaVersion'> & { schemaVersion: '0.20.0' })
+  | (Omit<IndividualGroomLook, 'schemaVersion'> & { schemaVersion: '0.21.0' });
 export type MakeupLook = LegacyLook | FiniteBrushLook | FilmLook | FlowLook | PickupLook | RegionsLook | DensityLook | ContactLook | BrowLook | SurfaceLook | GroomLook | IndividualGroomLook | InteractiveGroomLook;

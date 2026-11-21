@@ -1,4 +1,4 @@
-import { allowsPaintRegion, canExtendSkin, hasOuterSkin, isOuterSkinPoint, outerSkinLook, outerSkinRadius, supportsOuterSkin } from '../../../packages/domain/src/outer-skin';
+import { allowsPaintRegion, canExtendSkin, hasOuterSkin, isOuterSkinPoint, outerSkinLook, outerSkinRadius, supportsOuterSkin, wideBrowsLook } from '../../../packages/domain/src/outer-skin';
 import type { ViewAngle } from './shortcuts';
 import { LiveBrush } from './live-brush';
 import { interactiveGroomingLook } from '../../../packages/domain/src';
@@ -1145,7 +1145,9 @@ export class Studio {
     if (!this.snapshot.ready || this.snapshot.error || this.ioLocks) return;
     if (!this.canChangeKit()) throw new Error('Effacez l’étude avant de changer de trousse.');
     const flow = flowEnabled(flowEvents(this.look), 'simulation' in this.look ? this.look.simulation.tick : 0);
-    const look = deferredLayersLook(setLookFlow(createStudyLook(products), flow));
+    // Une nouvelle étude libre part sur le masque v8 (queues de sourcils prolongées) ; une étude peinte garde le sien.
+    const created = deferredLayersLook(setLookFlow(createStudyLook(products), flow));
+    const look = wideBrowsLook(created) as typeof created;
     look.title = this.look.title;
     for (const product of look.products) look.brushReserves[product.id] = this.options.brushLoad ?? .65;
     await this.load(look);

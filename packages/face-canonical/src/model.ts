@@ -61,15 +61,15 @@ export const WIDE_CHEEKS: Record<'rightCheek' | 'leftCheek', number[]> = {
   leftCheek: [264, 372, 340, 346, 347, 348, 349, 329, 371, 266, 423, 426, 436, 432, 434, 367, 288, 361, 323, 454, 356],
 };
 const regionLandmarks = (region: FaceRegion, version: RegionMaskVersion) =>
-  (version === 'p1-regions-v5' || version === 'p1-regions-v6' || version === 'p1-regions-v7') && (region === 'rightCheek' || region === 'leftCheek') ? WIDE_CHEEKS[region] : REGION_LANDMARKS[region];
+  (version === 'p1-regions-v5' || version === 'p1-regions-v6' || version === 'p1-regions-v7' || version === 'p1-regions-v8') && (region === 'rightCheek' || region === 'leftCheek') ? WIDE_CHEEKS[region] : REGION_LANDMARKS[region];
 const OPENINGS = [
   [33, 7, 163, 144, 145, 153, 154, 155, 133, 173, 157, 158, 159, 160, 161, 246],
   [263, 249, 390, 373, 374, 380, 381, 382, 362, 398, 384, 385, 386, 387, 388, 466],
   [78, 191, 80, 81, 82, 13, 312, 311, 310, 415, 308, 324, 318, 402, 317, 14, 87, 178, 88, 95],
 ];
-export type RegionMaskVersion = 'p0-polygons-v1' | 'p1-regions-v2' | 'p1-regions-v3' | 'p1-regions-v4' | 'p1-regions-v5' | 'p1-regions-v6' | 'p1-regions-v7';
+export type RegionMaskVersion = 'p0-polygons-v1' | 'p1-regions-v2' | 'p1-regions-v3' | 'p1-regions-v4' | 'p1-regions-v5' | 'p1-regions-v6' | 'p1-regions-v7' | 'p1-regions-v8';
 /** Regions of each mask version, in test order (first match wins), and whether openings are holes. */
-export const MASK_VERSIONS: Record<RegionMaskVersion, { regions: FaceRegion[]; openings: boolean; outerSkinDomain?: true }> = {
+export const MASK_VERSIONS: Record<RegionMaskVersion, { regions: FaceRegion[]; openings: boolean; outerSkinDomain?: true; wideBrows?: true }> = {
   'p0-polygons-v1': { regions: ['rightCheek', 'leftCheek', 'upperLip', 'lowerLip'], openings: false },
   'p1-regions-v2': { regions: ['rightCheek', 'leftCheek', 'upperLip', 'lowerLip', 'rightEyelid', 'leftEyelid', 'faceSkin'], openings: true },
   'p1-regions-v3': { regions: ['rightCheek', 'leftCheek', 'upperLip', 'lowerLip', 'rightEyebrow', 'leftEyebrow', 'rightEyelid', 'leftEyelid', 'faceSkin'], openings: true },
@@ -77,6 +77,7 @@ export const MASK_VERSIONS: Record<RegionMaskVersion, { regions: FaceRegion[]; o
   'p1-regions-v5': { regions: ['neck', 'rightEyelashes', 'leftEyelashes', 'rightCheek', 'leftCheek', 'upperLip', 'lowerLip', 'rightEyebrow', 'leftEyebrow', 'rightEyelid', 'leftEyelid', 'faceSkin'], openings: true },
   'p1-regions-v6': { regions: ['outerSkin', 'neck', 'rightEyelashes', 'leftEyelashes', 'rightCheek', 'leftCheek', 'upperLip', 'lowerLip', 'rightEyebrow', 'leftEyebrow', 'rightEyelid', 'leftEyelid', 'faceSkin'], openings: true },
   'p1-regions-v7': { regions: ['outerSkin', 'neck', 'rightEyelashes', 'leftEyelashes', 'rightCheek', 'leftCheek', 'upperLip', 'lowerLip', 'rightEyebrow', 'leftEyebrow', 'rightEyelid', 'leftEyelid', 'faceSkin'], openings: true, outerSkinDomain: true },
+  'p1-regions-v8': { regions: ['outerSkin', 'neck', 'rightEyelashes', 'leftEyelashes', 'rightCheek', 'leftCheek', 'upperLip', 'lowerLip', 'rightEyebrow', 'leftEyebrow', 'rightEyelid', 'leftEyelid', 'faceSkin'], openings: true, outerSkinDomain: true, wideBrows: true },
 };
 export const isMaskVersion = (value: unknown): value is RegionMaskVersion => typeof value === 'string' && Object.hasOwn(MASK_VERSIONS, value);
 
@@ -98,8 +99,22 @@ function islandPolygon(region: keyof typeof SURFACE_ISLANDS | 'outerSkin'): Cano
   return [{ u: u0, v: v0 }, { u: u0 + width, v: v0 }, { u: u0 + width, v: v0 + height }, { u: u0, v: v0 + height }];
 }
 
+/**
+ * p1-regions-v8 : queue de sourcil prolongée vers la tempe. Les repères MediaPipe s'arrêtent au repère 70,
+ * avant la queue des sourcils Epic ; au-delà, le crayon tombait dans le teint (grille 512) et s'arrêtait net.
+ * Points UV du sourcil droit, insérés entre le repère 46 et le repère 70 ; le gauche est leur miroir.
+ */
+export const BROW_TAIL_V8: readonly CanonicalUV[] = [{ u: .2150, v: .6800 }, { u: .1930, v: .6880 }, { u: .2030, v: .6970 }];
+function regionPolygon(face: CanonicalFace, region: FaceRegion, version: RegionMaskVersion): CanonicalUV[] | undefined {
+  if (region === 'outerSkin' || isSurfaceIsland(region)) return islandPolygon(region);
+  const polygon = regionLandmarks(region, version)?.map(i => landmarkUV(face, i));
+  if (!polygon || !MASK_VERSIONS[version].wideBrows || (region !== 'rightEyebrow' && region !== 'leftEyebrow')) return polygon;
+  const tail = region === 'rightEyebrow' ? BROW_TAIL_V8 : BROW_TAIL_V8.map(({ u, v }) => ({ u: 1 - u, v }));
+  return [...polygon, ...tail];
+}
+
 export function regionPolygons(face: CanonicalFace, version: RegionMaskVersion = 'p0-polygons-v1'): Map<FaceRegion, CanonicalUV[]> {
-  return new Map(MASK_VERSIONS[version].regions.map(region => [region, region === 'outerSkin' || isSurfaceIsland(region) ? islandPolygon(region) : regionLandmarks(region, version)!.map(i => landmarkUV(face, i))]));
+  return new Map(MASK_VERSIONS[version].regions.map(region => [region, regionPolygon(face, region, version)!]));
 }
 
 /** Point classifier of a mask version; polygons are prepared once. */
@@ -168,7 +183,7 @@ export interface RegionGrid { region: FaceRegion; resolution: number; x0: number
  * first-match rule of the whole mask; only the polygon bounds are scanned, never the full atlas.
  */
 export function regionGrid(face: CanonicalFace, version: RegionMaskVersion, region: FaceRegion, resolution: number): RegionGrid {
-  const polygon = region === 'outerSkin' || isSurfaceIsland(region) ? islandPolygon(region) : regionLandmarks(region, version)?.map(i => landmarkUV(face, i));
+  const polygon = regionPolygon(face, region, version);
   if (!polygon || !MASK_VERSIONS[version].regions.includes(region)) throw new Error(`Région ${region} absente du masque ${version}.`);
   const code = regionCode(region);
   const left = Math.max(0, Math.floor(Math.min(...polygon.map(p => p.u)) * resolution) - 1), right = Math.min(resolution - 1, Math.ceil(Math.max(...polygon.map(p => p.u)) * resolution) + 1);
