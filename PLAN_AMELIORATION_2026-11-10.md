@@ -326,3 +326,7 @@ P9.
 - Branche de développement : <https://github.com/mrdoob/three.js/commits/dev>
   (commits du 30 octobre au 10 novembre 2026 relus le 10 novembre)
 - npm : `npm view three time`, `npm view @types/three dist-tags`
+
+## 6. Pistes à envisager
+
+**MetaHuman Maker — ajouté le 18 novembre 2026.** Cet outil Blender de TREE Industries pourrait servir à préparer un nouvel avatar à partir d’un maillage ou de photos. Le projet documente un export GLB statique et un export web distinct avec contrôles faciaux et coiffures. La préversion distribuée cible Windows x64, Blender 5.2 et Unreal Engine 5.8. Si la piste est retenue, commencer par comparer un visage exporté à MakeupNeutral dans le studio, en vérifiant les UV de peau et de maquillage, le placement d’une coiffure et le rendu d’un look existant jusqu’aux oreilles et au cou. [Dépôt et plateformes prises en charge](https://github.com/TREE-Ind/MetahumanMaker) · [Exports pour le Web et Three.js](https://github.com/TREE-Ind/MetahumanMaker/blob/main/docs/workflows.md#web-and-threejs)
