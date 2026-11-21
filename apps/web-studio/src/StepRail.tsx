@@ -1,5 +1,6 @@
 import { BookOpen, ChevronLeft, ChevronRight, Droplet, Gem, Eye, EyeClosed, Heart, Palette, PenLine, Rainbow, ScanFace, Scissors, SlidersHorizontal, Sparkles, Wand, type LucideIcon } from 'lucide-react';
 import { Fragment } from 'react';
+import { Toolbar, ToolbarButton } from '@ui-sdk/react/toolbar';
 import { HelpTooltip } from './HelpTooltip';
 import { STEP_HELP } from './novice-help';
 import { GUIDED_STEPS, neighbourStep, workflowStep, type WorkflowStepId } from './workflow-steps';
@@ -10,13 +11,15 @@ const ICONS: Record<WorkflowStepId, LucideIcon> = { face: ScanFace, hair: Scisso
 export function StepRail({ step, onStep }: { step: WorkflowStepId; onStep: (id: WorkflowStepId) => void }) {
   const button = (id: WorkflowStepId, index?: number) => {
     const Icon = ICONS[id], { label } = workflowStep(id);
-    return <HelpTooltip label={label} text={STEP_HELP[id]}>{descriptionId => <button aria-describedby={descriptionId} className="step-button" aria-current={id === step ? 'step' : undefined} onClick={() => onStep(id)}>
+    return <HelpTooltip label={label} text={STEP_HELP[id]}>{descriptionId => <ToolbarButton aria-describedby={descriptionId} className="step-button" aria-current={id === step ? 'step' : undefined} onClick={() => onStep(id)}>
       <span className="step-icon"><Icon size={19} aria-hidden="true" />{index !== undefined && <i aria-hidden="true">{index + 1}</i>}</span><span className="step-label">{label}</span>
-    </button>}</HelpTooltip>;
+    </ToolbarButton>}</HelpTooltip>;
   };
   return <nav className="step-rail" aria-label="Étapes du studio">
-    <div className="step-list">{GUIDED_STEPS.map((entry, index) => <Fragment key={entry.id}>{entry.id === 'styles' && <hr aria-hidden="true" />}{button(entry.id, index)}</Fragment>)}</div>
-    <div className="step-aside">{button('render')}</div>
+    <Toolbar className="step-controls" orientation="vertical" aria-label="Choisir une étape">
+      <div className="step-list">{GUIDED_STEPS.map((entry, index) => <Fragment key={entry.id}>{entry.id === 'styles' && <hr aria-hidden="true" />}{button(entry.id, index)}</Fragment>)}</div>
+      <div className="step-aside">{button('render')}</div>
+    </Toolbar>
   </nav>;
 }
 

@@ -5,13 +5,13 @@ import type { Studio } from './studio';
 import { writeLocalProject } from './project-storage';
 import { IconButton } from './controls';
 
-interface Props { studio: RefObject<Studio | null>; ready: boolean; canExportJSON: boolean; notice: (text: string) => void; onLoaded: (look: MakeupLook) => void }
+interface Props { exampleId?: string; studio: RefObject<Studio | null>; ready: boolean; canExportJSON: boolean; notice: (text: string) => void; onLoaded: (look: MakeupLook) => void }
 function downloadFile(name: string, bytes: Uint8Array, type: string) {
   const url = URL.createObjectURL(new Blob([bytes.slice().buffer], { type })), link = document.createElement('a');
   link.href = url; link.download = name; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export function ProjectFiles({ studio, ready, canExportJSON, notice, onLoaded }: Props) {
+export function ProjectFiles({ exampleId, studio, ready, canExportJSON, notice, onLoaded }: Props) {
   const input = useRef<HTMLInputElement>(null);
   const exportJSON = () => {
     const look = studio.current!.exportLook();
@@ -26,7 +26,7 @@ export function ProjectFiles({ studio, ready, canExportJSON, notice, onLoaded }:
         const { encodeProject } = await import('../../../packages/project-io/src/archive');
         const bytes = await encodeProject(await instance.captureProject());
         if (destination === 'local') { await writeLocalProject(bytes); notice('Étude et champs enregistrés sur ce navigateur. Ils seront restaurés à la prochaine ouverture.'); }
-        else { downloadFile('makeup-lab.makeup', bytes, 'application/zip'); notice('Projet .makeup exporté : visage, gestes, temps et champs conservés.'); }
+        else { downloadFile(exampleId ? `${exampleId}.makeup` : 'makeup-lab.makeup', bytes, 'application/zip'); notice('Projet .makeup exporté : visage, gestes, temps et champs conservés.'); }
       });
     } catch (error) { notice(`Enregistrement impossible : ${error instanceof Error ? error.message : String(error)} Utilisez Gestes JSON pour garder les gestes.`); }
   };
@@ -52,7 +52,7 @@ export function ProjectFiles({ studio, ready, canExportJSON, notice, onLoaded }:
       <button disabled={!ready} popoverTarget="export-options" popoverTargetAction="hide" onClick={() => { void preserve('file'); }}><strong>Projet .makeup</strong><small>Visage, gestes et champs exacts</small></button>
       <button disabled={!canExportJSON} popoverTarget="export-options" popoverTargetAction="hide" onClick={exportJSON}><strong>Gestes JSON</strong><small>Reconstruction par rejeu</small></button>
     </div>
-    <button className="primary-button" aria-label="Enregistrer" onClick={() => { void preserve('local'); }} disabled={!ready}><Save size={16} /><span>Enregistrer</span></button>
+    <button className="primary-button" aria-label={exampleId ? 'Enregistrer une copie .makeup' : 'Enregistrer'} onClick={() => { void preserve(exampleId ? 'file' : 'local'); }} disabled={!ready}><Save size={16} /><span>{exampleId ? 'Enregistrer une copie' : 'Enregistrer'}</span></button>
     <input ref={input} className="sr-only" tabIndex={-1} type="file" accept=".makeup,.json,application/zip,application/json" aria-label="Fichier de look à importer" onChange={event => { void importFile(event); }} />
   </div>;
 }

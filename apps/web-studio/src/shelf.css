@@ -39,7 +39,6 @@
 .shelf-collection .collection-viewer { margin: 0; }
 .shelf-collection .collection-canvas, .shelf-collection .collection-loading { height: clamp(220px, 44dvh, 460px); }
 .shelf-collection .collection-swatches { grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); }
-.shelf-collection .collection-swatches button { font-size: 11px; }
 
 .shelf-brushes { display: flex; flex-direction: column; gap: 12px; flex: 1; min-height: 0; }
 .shelf-brushes .brush-viewer { flex: 1; min-height: 240px; }
@@ -87,3 +86,4 @@
   .app-shell:not(.is-focus) .studio-layout.is-setup-step:not(.is-shelf-open) { grid-template-columns: minmax(0, 1fr); }
   .step-header { grid-column: 1 / -1; }
 }
+.step-controls { flex: 1; display: flex; flex-direction: inherit; justify-content: space-between; gap: inherit; }

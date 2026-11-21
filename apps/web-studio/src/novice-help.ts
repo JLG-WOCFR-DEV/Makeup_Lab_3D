@@ -7,7 +7,7 @@ export const STEP_HELP: Record<WorkflowStepId, string> = {
   lashes: 'Réglez la forme, la longueur et la couleur des cils du personnage, en haut et en bas. Pour les maquiller au goupillon, passez ensuite à Mascara.',
   brows: 'Choisissez la forme et la couleur naturelle des sourcils, qui encadrent le regard. L’étape Crayon & gel permet ensuite de les maquiller.',
   jewelry: 'Essayez des boucles d’oreilles et des piercings pour compléter le visage. Choisissez d’abord leur emplacement, puis le modèle.',
-  styles: 'Explorez six façons de maquiller le visage, illustrées par des images de référence. Préparer un style ajoute ses produits : vous les posez ensuite vous-même.',
+  styles: 'Explorez six façons de maquiller le visage, illustrées par des images de référence. Ouvrez le visage déjà maquillé pour le retoucher, ou préparez les produits dans votre étude.',
   complexion: 'Le teint sert à unifier la peau et à atténuer les différences de couleur. Posez le fond de teint sur le visage et les correcteurs seulement aux endroits à corriger.',
   sculpt: 'Jouez avec la couleur, l’ombre et la lumière pour souligner les reliefs. Blush sur les joues, contour dans les creux et highlighter sur les points saillants.',
   'brow-makeup': 'Le crayon comble les espaces et dessine les sourcils. Le gel appliqué au goupillon aide à les coiffer et à accentuer leur couleur.',

@@ -1,8 +1,9 @@
+import { readFileSync } from 'node:fs';
 import { expect, it, vi } from 'vitest';
 import * as THREE from 'three/webgpu';
 import { AvatarSurface } from '../apps/web-studio/src/avatar-surface';
 import { AvatarHair, HAIR_STYLES, HairLibrary, isHairStyle, type CardStyle, type HairManifest } from '../apps/web-studio/src/avatar-hair';
-import type { CanonicalFace } from '../packages/face-canonical/src/model';
+import { parseCanonicalOBJ } from '../packages/face-canonical/src/model';
 
 const manifest = {
   version: 1, model: 'epic-hair-cards-v1', atlasLayout: 'compact', textureColorSpace: 'linear', uvConvention: 'gltf-flipY-false',
@@ -36,8 +37,10 @@ function deferredLoader() {
 
 function metahuman(library: HairLibrary) {
   const skin = new THREE.Mesh(new THREE.PlaneGeometry(), new THREE.MeshPhysicalNodeMaterial());
+  skin.geometry.setAttribute('uv1', skin.geometry.getAttribute('uv').clone());
   const root = new THREE.Group(); root.add(skin);
-  const surface = new AvatarSurface('metahuman', root, skin, {} as CanonicalFace, 100, [], library);
+  const face = parseCanonicalOBJ(readFileSync('apps/web-studio/public/assets/canonical/canonical_face_model.obj', 'utf8'));
+  const surface = new AvatarSurface('metahuman', root, skin, face, 100, [], library);
   // Ce fichier teste le chargement : l'adaptation au crâne exige une vraie peau, couverte par avatar-surface.test.ts.
   vi.spyOn(surface as unknown as { updateHairShape(): void }, 'updateHairShape').mockImplementation(() => {});
   return surface;

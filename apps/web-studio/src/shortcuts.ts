@@ -41,7 +41,9 @@ export function stepRadius(radius: number, direction: 1 | -1) {
 }
 
 export const VIEW_CYCLE = ['front', 'right', 'left', 'eyes', 'neck', 'lips'] as const;
-export type ViewAngle = typeof VIEW_CYCLE[number];
+export const DETAIL_VIEWS = { 'left-ear': 'Oreille gauche', 'right-ear': 'Oreille droite', 'under-chin': 'Sous le menton' } as const;
+export type ViewAngle = typeof VIEW_CYCLE[number] | keyof typeof DETAIL_VIEWS;
 export function nextView(current: ViewAngle): ViewAngle {
-  return VIEW_CYCLE[(VIEW_CYCLE.indexOf(current) + 1) % VIEW_CYCLE.length]!;
+  const index = VIEW_CYCLE.findIndex(angle => angle === current);
+  return VIEW_CYCLE[(index + 1) % VIEW_CYCLE.length]!;
 }

@@ -3,6 +3,7 @@ import { mobileTabFor, useMobileLayout, type MobilePanel, type MobileTab } from 
 import { ProductCollections } from './ProductCollections';
 import { ShelfPanel } from './ShelfPanel';
 import { StepRail } from './StepRail';
+import { loadStyleExample, requestedStyleExample } from './style-examples';
 import { StylesPanel } from './StylesPanel';
 import { initialWorkflowStep, makeupStepOf, paintsAt, rememberWorkflowStep, stepProducts, workflowStep, type WorkflowStepId } from './workflow-steps';
 import { PanelResizer } from './PanelResizer';
@@ -44,7 +45,7 @@ import { preferredLighting } from './lighting';
 import { preferredGraphics } from './graphics-quality';
 import { preferredVitiligo } from './render-preferences';
 import { preferredFreckles, preferredEyeColor, preferredEyeShading, preferredHairColor, preferredHairShading, preferredHairTint, preferredPigmentModel, preferredSkinShading } from './render-preferences';
-import { SHORTCUTS, TOOL_KEYS, nextView, shortcutAction, stepRadius, type ViewAngle } from './shortcuts';
+import { DETAIL_VIEWS, SHORTCUTS, TOOL_KEYS, nextView, shortcutAction, stepRadius, type ViewAngle } from './shortcuts';
 import { FocusPalette } from './FocusPalette';
 import { KitEditor } from './KitEditor';
 import { applicationKit, defaultRadius, preferredKit, productKind, productSwatch, rememberKit } from './kit';
@@ -71,6 +72,8 @@ export default function App() {
     if (!studio.current) return Promise.reject(new Error('Le studio est encore en préparation.'));
     return studio.current.captureLightingPreviews(request);
   }, []);
+  const [example] = useState(() => requestedStyleExample(location.search));
+  const [exampleFailure, setExampleFailure] = useState('');
   const [snapshot, setSnapshot] = useState<StudioSnapshot>(INITIAL_SNAPSHOT);
   // Le parcours peut s'ouvrir hors du maquillage : le clic gauche y tourne le visage.
   const [options, setOptions] = useState<StudioOptions>(() => initialWorkflowStep() === 'makeup' ? INITIAL_OPTIONS : { ...INITIAL_OPTIONS, tool: 'orbit' });
@@ -89,9 +92,18 @@ export default function App() {
   const [mobilePanel, setMobilePanel] = useState<MobilePanel>(null);
   const [mobileLayers, setMobileLayers] = useState(false);
   const mobileTab: MobileTab = mobileLayers ? 'layers' : mobileTabFor(step);
+  const panelTrigger = useRef<HTMLButtonElement | null>(null);
+  const openMobilePanel = (panel: Exclude<MobilePanel, null>, trigger: HTMLButtonElement) => {
+    panelTrigger.current = trigger;
+    setMobilePanel(panel);
+  };
   const closeMobilePanel = useCallback(() => {
     setMobilePanel(null);
-    requestAnimationFrame(() => document.querySelector<HTMLButtonElement>('.mobile-nav button[aria-pressed="true"]')?.focus({ preventScroll: true }));
+    const trigger = panelTrigger.current;
+    requestAnimationFrame(() => {
+      const fallback = document.querySelector<HTMLButtonElement>('.mobile-nav button[aria-pressed="true"]');
+      (trigger?.isConnected && trigger.getClientRects().length ? trigger : fallback)?.focus({ preventScroll: true });
+    });
   }, []);
   // Outil de peinture en vigueur avant de quitter le maquillage : il revient avec l'étape.
   const paintTool = useRef<Tool>('deposit');
@@ -104,6 +116,7 @@ export default function App() {
 
   useEffect(() => {
     let cancelled = false;
+    const controller = new AbortController();
     const instance = new Studio(host.current!, atlasCanvas.current!, INITIAL_OPTIONS, setSnapshot);
     studio.current = instance;
     // Peindre pendant la vue « avant » ramène au maquillage : le dépôt ne reste jamais invisible.
@@ -111,6 +124,25 @@ export default function App() {
     if (import.meta.env.DEV) window.__makeupLab = instance;
     void instance.init().then(async () => {
       if (!instance.diagnostics().ready) return;
+      if (cancelled) return;
+      if (example) {
+        try {
+          await instance.withProjectIO(async () => {
+            const look = await loadStyleExample(example, controller.signal);
+            if (cancelled) return;
+            await instance.loadProject({ look });
+            if (cancelled) return;
+            const firstLayer = look.layers.find(layer => layer.id === look.strokes[0]?.layerId);
+            const product = look.products.find(item => item.id === firstLayer?.productId) ?? look.products[0]!;
+            setProducts(look.products); setStep(makeupStepOf(product));
+            setOptions(previous => ({ ...previous, ...productBrushOptions(product), ...(example.eyelashes && { eyelashes: example.eyelashes }), productId: product.id, tool: 'deposit', before: false, view: 'material' }));
+            setNotice(`${example.label} · ${look.strokes.length} gestes. Retouchez le visage ou comparez avant et après.`);
+          });
+        } catch (error) {
+          if (!cancelled) setExampleFailure(error instanceof Error ? error.message : String(error));
+        }
+        return;
+      }
       let restored = false;
       try {
         await instance.withProjectIO(async () => {
@@ -133,8 +165,8 @@ export default function App() {
         } catch { /* keep the default kit */ }
       }
     });
-    return () => { cancelled = true; delete window.__makeupLab; instance.dispose(); studio.current = null; };
-  }, []);
+    return () => { cancelled = true; controller.abort(); delete window.__makeupLab; instance.dispose(); studio.current = null; };
+  }, [example]);
   useEffect(() => { studio.current?.setOptions(options); }, [options]);
   // Un produit prêt à peindre, choisi d'où que ce soit (raccourci, palette du mode focus, collection), ouvre son étape de maquillage.
   useEffect(() => {
@@ -154,7 +186,7 @@ export default function App() {
     const isTyping = (target: EventTarget | null) => target instanceof HTMLElement && (!!target.closest('input, select, textarea') || target.isContentEditable);
     const isSpace = (event: KeyboardEvent) => event.code === 'Space' || event.key === ' ';
     const onKey = (event: KeyboardEvent) => {
-      if (isTyping(event.target)) return;
+      if (event.defaultPrevented || isTyping(event.target)) return;
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'z' && studio.current?.canMutate()) {
         event.preventDefault(); const operation = event.shiftKey ? studio.current.redo() : studio.current.undo();
         void operation.catch(error => setNotice(`Historique indisponible : ${error instanceof Error ? error.message : String(error)}`));
@@ -262,6 +294,7 @@ export default function App() {
   // Synced after each commit, never during render (a render can be replayed or dropped); the radius and view
   // shortcuts also advance it themselves when key repeat outruns React.
   useLayoutEffect(() => { latest.current = { options, products, ready, viewAngle }; }, [options, products, ready, viewAngle]);
+  const detailViewOptions = snapshot.avatar === 'metahuman' && Object.entries(DETAIL_VIEWS).map(([id, label]) => <option key={id} value={id}>{label}</option>);
   const showView = (angle: ViewAngle) => { studio.current?.view(angle); setViewAngle(angle); };
   const shelfOpen = !mobile && shelfAvailable && shelf.open;
   const painting = paintsAt(step), offered = stepProducts(products, step);
@@ -276,14 +309,17 @@ export default function App() {
   };
   const closeShelf = () => setShelf(previous => ({ ...previous, open: false }));
   // Le meuble se referme au clic, jamais à la fin d'une tâche : la scène ne doit pas changer de taille pendant un geste.
-  const chooseMobileTab = (tab: MobileTab) => {
+  const chooseMobileTab = (tab: MobileTab, trigger: HTMLButtonElement) => {
     if (tab === mobileTab && mobilePanel) { closeMobilePanel(); return; }
-    setMobileLayers(tab === 'layers'); setMobilePanel('inspector'); setFocus(false);
+    setMobileLayers(tab === 'layers'); openMobilePanel('inspector', trigger); setFocus(false);
     if (tab === 'character' && mobileTabFor(step) !== tab) chooseStep('face');
     if (tab === 'makeup' && mobileTabFor(step) !== tab) chooseStep('complexion');
     if (tab === 'render') chooseStep('render');
   };
+  const hasStepProduct = offered.length > 0;
+  const visibleMobilePanel = mobilePanel === 'tools' && !hasStepProduct ? 'inspector' : mobilePanel;
   const collectionProps = {
+    depositing: options.tool === 'deposit' && !options.before && options.view === 'material',
     compact: mobile,
     needsProduct: painting && offered.length === 0,
     products, activeId: options.productId, ready, canChangeKit: snapshot.canChangeKit, canAddProducts: snapshot.canAddProducts, eyelashes: options.eyelashes,
@@ -292,18 +328,18 @@ export default function App() {
     onCompose: (id?: string) => { closeShelf(); setCollectionProduct(id); setKitOpen(true); },
     onLashes: (style: EyelashStyleId) => { closeShelf(); const current = eyelashSettings(options.eyelashes), eyelashes = { ...current, upper: { ...current.upper, style } }; rememberEyelashes(eyelashes); patchOptions({ eyelashes }); setNotice('Faux cils appliqués en haut.'); },
   };
-  const toolNotice = step === 'styles' ? notice : !painting ? `${workflowStep(step).hint} Glissez sur le visage pour le tourner.` : !offered.length ? 'Touchez une teinte à droite pour commencer cette étape.' : snapshot.brushReserve === 0 && options.tool === 'deposit' ? 'Pinceau vide. Utilisez Recharger pour continuer.' : notice;
+  const toolNotice = step === 'styles' ? notice : !painting ? `${workflowStep(step).hint} Glissez sur le visage pour le tourner.` : !offered.length ? 'Choisissez une teinte pour commencer cette étape.' : snapshot.brushReserve === 0 && options.tool === 'deposit' ? 'Pinceau vide. Utilisez Recharger pour continuer.' : notice;
   const layers = studio.current?.getLayers() ?? [];
   // La liste de gauche garde la trousse, le produit du pinceau et les teintes essayées qui ont servi.
   const used = new Set(layers.map(layer => layer.productId));
   const listed = offered.filter(product => !tried.current.has(product.id) || used.has(product.id) || product.id === options.productId);
   void layerVersion;
 
-  return <div className={`app-shell${focus && !mobile ? ' is-focus' : ''}${mobile ? ' is-mobile' : ''}`} data-mobile-panel={mobilePanel ?? 'none'}>
+  return <div className={`app-shell${focus && !mobile ? ' is-focus' : ''}${mobile ? ' is-mobile' : ''}`} data-mobile-panel={visibleMobilePanel ?? 'none'}>
     <header className="topbar">
       <a className="brand" href="/" aria-label="Makeup Lab, accueil du studio"><span className="brand-symbol" aria-hidden="true">m.</span><span>Makeup <strong>Lab</strong><small>Studio de maquillage 3D</small></span></a>
-      <div className="project-name"><span className="project-dot" />Étude de maquillage<span className="version-label">Prototype P0</span></div>
-      <ProjectFiles studio={studio} ready={ready} canExportJSON={!!studio.current && (!!snapshot.error || snapshot.ready && !snapshot.busy)} notice={setNotice} onLoaded={look => {
+      <div className="project-name"><span className="project-dot" />{example?.label ?? 'Étude de maquillage'}<span className="version-label">Prototype P0</span></div>
+      <ProjectFiles exampleId={example?.id} studio={studio} ready={ready} canExportJSON={!!studio.current && (!!snapshot.error || snapshot.ready && !snapshot.busy)} notice={setNotice} onLoaded={look => {
         setProducts(look.products); patchOptions({ productId: look.products[0]!.id, before: false }); setLayerVersion(v => v + 1);
       }} />
     </header>
@@ -315,7 +351,7 @@ export default function App() {
     {shelfOpen && !focus && <PanelResizer panel="shelf" label="Largeur de l’étagère" target=".shelf-panel" direction={1} />}
     <main className={`studio-layout${shelfOpen ? ' is-shelf-open' : ''}${painting ? '' : ' is-setup-step'}`}>
       {shelfAvailable && !shelfOpen && !focus && <>{painting && <PanelResizer panel="products" label="Largeur du panneau des produits" target=".products-panel" direction={1} />}<PanelResizer panel="inspector" label="Largeur du panneau des réglages" target=".inspector-panel" direction={-1} /></>}
-      {mobile && <MobilePanelHeading tab={mobileTab} step={step} panel={mobilePanel} onStep={next => { chooseStep(next); setMobilePanel('inspector'); }} onPanel={setMobilePanel} onClose={closeMobilePanel} />}
+      {mobile && <MobilePanelHeading tab={mobileTab} step={step} panel={visibleMobilePanel} hasProducts={hasStepProduct} onStep={next => { chooseStep(next); setMobilePanel('inspector'); }} onPanel={setMobilePanel} onClose={closeMobilePanel} />}
       <aside id="studio-tools" className="products-panel" aria-label="Produits et outils">
         <div className="panel-heading"><Paintbrush size={17} /><h2>{step === 'makeup' ? 'La trousse' : workflowStep(step).title}</h2></div>
         <p className="panel-intro">{listed.length ? `${listed.length} produit${listed.length > 1 ? 's' : ''} pour cette étape. ${mobile ? 'Dans Teintes' : 'À droite'}, touchez une autre teinte pour la prendre au pinceau.` : `${mobile ? 'Dans Teintes' : 'Dans les collections à droite'}, touchez une teinte : elle se pose aussitôt sur le pinceau, avec ses outils et ses réglages.`}</p>
@@ -363,18 +399,21 @@ export default function App() {
         {focus && !mobile && <FocusPalette ready={ready} products={products} options={options} onProduct={id => patchOptions({ productId: id, tool: options.tool === 'orbit' ? 'deposit' : options.tool, before: false, view: 'material' })}
           onTool={chooseTool} onExit={() => setFocus(false)} />}
         {(!snapshot.ready || snapshot.preparingShaders) && !snapshot.error && <div className="stage-message" role="status"><span className="loading-dot" /><strong>{snapshot.preparingShaders ? 'Préparation du rendu' : 'Préparation du visage'}</strong><p>{snapshot.preparingShaders ? 'Les matières et les pinceaux se préparent…' : 'Chargement du maillage et vérification du GPU…'}</p></div>}
-        {snapshot.ready && snapshot.busy && !snapshot.preparingShaders && !snapshot.error && <div className="stage-progress" role="status"><span className="loading-dot" />{snapshot.historyAction === 'undo' ? 'Annulation en cours…' : snapshot.historyAction === 'redo' ? 'Rétablissement en cours…' : 'Opération en cours…'}</div>}
+        {snapshot.ready && snapshot.busy && !snapshot.preparingShaders && !snapshot.error && <div className="stage-progress" role="status"><span className="loading-dot" />{snapshot.historyAction === 'undo' ? 'Annulation en cours…' : snapshot.historyAction === 'redo' ? 'Rétablissement en cours…' : example && !snapshot.strokes ? `Ouverture de ${example.label}…` : 'Opération en cours…'}</div>}
+        {exampleFailure && <div className="stage-message error" role="alert"><strong>Exemple indisponible</strong><p>{exampleFailure}</p><button className="secondary-button" onClick={() => location.reload()}>Réessayer</button></div>}
         {snapshot.error && <div className="stage-message error" role="alert"><strong>Le rendu est interrompu</strong><p>{snapshot.error}</p><button className="secondary-button" onClick={() => location.reload()}>Recharger le studio</button></div>}
         <div className="view-toolbar">
-          {mobile && <select aria-label="Vue du visage" disabled={!ready} value={viewAngle} onChange={e => showView(e.target.value as ViewAngle)}><option value="front">Face</option><option value="right">¾ droit</option><option value="left">¾ gauche</option><option value="lips">Lèvres</option><option value="eyes">Yeux</option><option value="neck">Cou</option></select>}
+          {mobile && <select aria-label="Vue du visage" disabled={!ready} value={viewAngle} onChange={e => showView(e.target.value as ViewAngle)}><option value="front">Face</option><option value="right">¾ droit</option><option value="left">¾ gauche</option><option value="lips">Lèvres</option><option value="eyes">Yeux</option><option value="neck">Cou</option>{detailViewOptions}</select>}
           <div className="view-angles" role="group" aria-label="Vues du visage">
             <button disabled={!ready} onClick={() => showView('front')}>Face</button><button disabled={!ready} onClick={() => showView('right')}>¾ droit</button><button disabled={!ready} onClick={() => showView('left')}>¾ gauche</button><button disabled={!ready} onClick={() => showView('lips')}>Lèvres</button><button disabled={!ready} onClick={() => showView('eyes')}>Yeux</button><button disabled={!ready} onClick={() => showView('neck')}>Cou</button>
+            {!mobile && detailViewOptions && <select aria-label="Cadrages de détail" className="view-detail" disabled={!ready} value={viewAngle in DETAIL_VIEWS ? viewAngle : ''} onChange={e => showView(e.target.value as ViewAngle)}><option value="" disabled>Détails</option>{detailViewOptions}</select>}
           </div>
-          <div className="history-buttons"><GraphicsStatus level={options.graphics} autoQuality={snapshot.autoQuality} fps={snapshot.fps} ready={snapshot.ready} onOpen={() => { chooseStep('render'); setFocus(false); setMobileLayers(false); if (mobile) setMobilePanel('inspector'); }} /><IconButton label="Annuler la dernière action" onClick={() => { void studio.current?.undo().catch(error => setNotice(String(error))); }} disabled={!ready || !snapshot.canUndo}><Undo2 size={18} /></IconButton><IconButton label="Rétablir la dernière action" onClick={() => { void studio.current?.redo().catch(error => setNotice(String(error))); }} disabled={!ready || !snapshot.canRedo}><Redo2 size={18} /></IconButton></div>
+          <div className="history-buttons"><GraphicsStatus level={options.graphics} autoQuality={snapshot.autoQuality} fps={snapshot.fps} ready={snapshot.ready} onOpen={trigger => { chooseStep('render'); setFocus(false); setMobileLayers(false); if (mobile) openMobilePanel('inspector', trigger); }} /><IconButton label="Annuler la dernière action" onClick={() => { void studio.current?.undo().catch(error => setNotice(String(error))); }} disabled={!ready || !snapshot.canUndo}><Undo2 size={18} /></IconButton><IconButton label="Rétablir la dernière action" onClick={() => { void studio.current?.redo().catch(error => setNotice(String(error))); }} disabled={!ready || !snapshot.canRedo}><Redo2 size={18} /></IconButton></div>
         </div>
         {mobile && painting && <div className="mobile-brushbar" aria-label="Outil actif">
-          <select aria-label="Geste tactile" disabled={!ready} value={options.tool} onChange={e => chooseTool(e.target.value as Tool)}><option value="deposit">Peindre</option><option value="smudge">Estomper</option><option value="erase">Effacer</option><option value="orbit">Observer</option></select>
-          <button onClick={() => { setMobileLayers(false); setMobilePanel('tools'); }} aria-controls="studio-tools" aria-expanded={mobilePanel === 'tools'}><span className="tiny-swatch" style={{ background: productSwatch(selectedProduct) }} /><span>{selectedProduct.label}<small>Pinceau · {Math.round(options.radius * 2000)} UV</small></span></button>
+          {hasStepProduct ? <><select aria-label="Geste tactile" disabled={!ready} value={options.tool} onChange={e => chooseTool(e.target.value as Tool)}><option value="deposit">Peindre</option><option value="smudge">Estomper</option><option value="erase">Effacer</option><option value="orbit">Observer</option></select>
+          <button onClick={event => { setMobileLayers(false); openMobilePanel('tools', event.currentTarget); }} aria-controls="studio-tools" aria-expanded={mobilePanel === 'tools'}><span className="tiny-swatch" style={{ background: productSwatch(selectedProduct) }} /><span>{selectedProduct.label}<small>Pinceau · {Math.round(options.radius * 2000)} UV</small></span></button></>
+          : <button aria-controls="studio-inspector" onClick={event => { setMobileLayers(false); openMobilePanel('inspector', event.currentTarget); }}>Choisir une teinte</button>}
         </div>}
         {help && <section id="studio-help" className="help-popover" aria-label="Aide du studio"><button className="close-button" aria-label="Fermer l’aide" onClick={() => setHelp(false)}><X size={16} /></button><h2>Quelques gestes suffisent.</h2><p>Glissez sur une joue avec le blush, puis approchez les lèvres pour le rouge et le gloss. Le contour du pinceau indique son empreinte. Les zones peuvent limiter le geste sans colorer le visage.</p><p>Pour tourner sans changer d’outil : clic droit, Espace maintenu, ou deux doigts. La molette zoome. Les boutons Face et ¾ remettent le cadrage en place.</p>
           <dl className="shortcut-list">{SHORTCUTS.map(({ keys, label }) => <div key={label}><dt>{keys.map(key => <kbd key={key}>{key}</kbd>)}</dt><dd>{label}</dd></div>)}</dl>
@@ -389,7 +428,7 @@ export default function App() {
     </main>
     </div>
 
-    {mobile && <MobileNavigation tab={mobileTab} open={mobilePanel !== null} onSelect={chooseMobileTab} />}
+    {mobile && <MobileNavigation tab={mobileTab} panel={visibleMobilePanel} onSelect={chooseMobileTab} />}
     <footer className="statusbar"><p role="status" aria-live="polite">{toolNotice}</p><div className="status-details"><span>{snapshot.strokes} geste{snapshot.strokes > 1 ? 's' : ''}</span><span className="backend-status"><i className={snapshot.backend === 'WebGPU' ? 'ok-dot' : ''} />{snapshot.backend}</span><button aria-expanded={showDiagnostics} aria-controls="diagnostics" onClick={() => setShowDiagnostics(v => !v)}>Diagnostics</button></div></footer>
     {showDiagnostics && <StudioDiagnostics snapshot={snapshot} onClose={() => setShowDiagnostics(false)} onExport={() => download('makeup-lab-diagnostics.json', JSON.stringify(studio.current?.diagnostics(), null, 2))} />}
   </div>;

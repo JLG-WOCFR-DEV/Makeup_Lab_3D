@@ -1,4 +1,5 @@
-import { lazy, Suspense, useMemo, useState } from 'react';
+import { lazy, Suspense, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { Toolbar, ToolbarButton } from '@ui-sdk/react/toolbar';
 import { Check, ChevronLeft, ChevronRight, PackageOpen } from 'lucide-react';
 import { sourceProductId, type CosmeticProduct } from '../../../packages/domain/src';
 import { PRODUCT_COLLECTIONS, type CollectionItem, type ProductCollection } from './product-collections';
@@ -11,6 +12,7 @@ import './product-collections.css';
 const Viewer = lazy(() => import('./CollectionViewer'));
 interface Props {
   compact?: boolean;
+  depositing: boolean;
   needsProduct?: boolean;
   products: CosmeticProduct[]; activeId: string; ready: boolean; canChangeKit: boolean; canAddProducts: boolean;
   eyelashes?: EyelashSettings;
@@ -20,6 +22,17 @@ interface Props {
   only?: readonly string[] | null;
 }
 const PAGE_SIZE = 6;
+// Le nombre de colonnes varie selon la largeur de l’étagère ou de l’inspecteur.
+function moveSwatchRow(event: KeyboardEvent<HTMLDivElement>) {
+  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || (event.key !== 'ArrowUp' && event.key !== 'ArrowDown')) return;
+  const buttons = Array.from(event.currentTarget.querySelectorAll('button'));
+  const index = buttons.findIndex(button => button === event.target);
+  if (index < 0) return;
+  event.preventDefault();
+  const columns = getComputedStyle(event.currentTarget).gridTemplateColumns.split(' ').length;
+  const row = Math.floor(index / columns) + (event.key === 'ArrowUp' ? -1 : 1);
+  if (row >= 0 && row * columns < buttons.length) buttons[Math.min(row * columns + index % columns, buttons.length - 1)]?.focus();
+}
 export function ProductCollections(props: Props) {
   const [group, setGroup] = useState('blush'), [open, setOpen] = useState(true);
   const shown = props.only ? props.only.map(id => PRODUCT_COLLECTIONS.find(item => item.id === id)!).filter(Boolean) : PRODUCT_COLLECTIONS;
@@ -36,32 +49,45 @@ export function ProductCollections(props: Props) {
 }
 
 /** Présentoir, choix et teintes d'une collection, dans l'inspecteur comme sur l'étagère. */
-export function CollectionBrowser({ collection, products, activeId, ready, canChangeKit, canAddProducts, eyelashes, onProduct, onAdd, onCompose, onLashes, compact = false }: Props & { collection: ProductCollection }) {
+export function CollectionBrowser({ collection, products, activeId, depositing, ready, canChangeKit, canAddProducts, eyelashes, onProduct, onAdd, onCompose, onLashes, compact = false }: Props & { collection: ProductCollection }) {
   const [page, setPage] = useState(0), [inspected, setInspected] = useState('');
   const [preview, setPreview] = useState(false);
+  const swatches = useRef<HTMLDivElement>(null);
+  const focusNewPage = useRef(false);
+  const changePage = (next: number) => {
+    focusNewPage.current = true;
+    setPage(next);
+    setInspected('');
+  };
+  useLayoutEffect(() => {
+    if (focusNewPage.current) swatches.current?.querySelector('button')?.focus();
+    focusNewPage.current = false;
+  }, [page]);
   const items = useMemo(() => collection.items.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE), [collection, page]);
   const item: CollectionItem = items.find(item => item.id === inspected) ?? items.find(item => products.some(product => product.id === activeId && sourceProductId(product) === item.id)) ?? items[0]!;
   const available = products.find(product => sourceProductId(product) === item.id);
-  const isActive = item.lashStyle ? eyelashSettings(eyelashes).upper.style === item.lashStyle : available?.id === activeId;
+  const isActive = item.lashStyle ? eyelashSettings(eyelashes).upper.style === item.lashStyle : depositing && available?.id === activeId;
   const pages = Math.ceil(collection.items.length / PAGE_SIZE);
   // Une teinte cliquée devient la teinte du pinceau : elle rejoint l'étude si besoin. Sans cela, on voyait la nouvelle
   // teinte à droite tout en continuant à poser l'ancienne. Les faux cils et les études figées gardent leur bouton.
   const select = (id: string) => {
+    if (!ready) return;
     setInspected(id);
     const chosen = collection.items.find(entry => entry.id === id);
-    if (!ready || !chosen || chosen.lashStyle) return;
+    if (!chosen || chosen.lashStyle) return;
     const owned = products.find(product => sourceProductId(product) === id);
-    if (owned) { if (owned.id !== activeId) onProduct(owned.id); } else if (canAddProducts) void onAdd(id);
+    if (owned) onProduct(owned.id);
+    else if (canAddProducts) void onAdd(id);
   };
   return <>
       {compact && <button className="text-button" aria-expanded={preview} onClick={() => setPreview(value => !value)}>{preview ? 'Fermer l’aperçu 3D' : 'Ouvrir l’aperçu 3D'}</button>}
       {(!compact || preview) && <Suspense fallback={<p className="collection-loading" role="status">Préparation du présentoir…</p>}><Viewer items={items} selected={item.id} onSelect={select} /></Suspense>}
       <CollectionChoice item={item} available={available} isActive={isActive} ready={ready} canChangeKit={canChangeKit} canAddProducts={canAddProducts} group={item.group ?? collection.id} onProduct={onProduct} onAdd={onAdd} onCompose={onCompose} onLashes={onLashes} />
-      <div className="collection-swatches" role="group" aria-label={`Teintes : ${collection.label}`}>{items.map(candidate => <button key={candidate.id} aria-pressed={candidate.id === item.id} onClick={() => select(candidate.id)}>
+      <Toolbar ref={swatches} className="collection-swatches" aria-label={`Teintes : ${collection.label}`} onKeyDownCapture={moveSwatchRow}>{items.map(candidate => <ToolbarButton key={candidate.id} disabled={!ready} focusableWhenDisabled aria-pressed={candidate.id === item.id} onClick={() => select(candidate.id)}>
         {candidate.product && <span className={`collection-swatch swatch-${candidate.product.family}`} style={{ background: productSwatch(candidate.product) }} aria-hidden="true" />}
         <span>{candidate.label}</span>{candidate.id === item.id && <Check size={12} aria-hidden="true" />}
-      </button>)}</div>
-      {pages > 1 && <div className="collection-pages"><button aria-label="Teintes précédentes" disabled={page === 0} onClick={() => { setPage(page - 1); setInspected(''); }}><ChevronLeft size={17} /></button><span>{page + 1} / {pages}</span><button aria-label="Teintes suivantes" disabled={page + 1 >= pages} onClick={() => { setPage(page + 1); setInspected(''); }}><ChevronRight size={17} /></button></div>}
+      </ToolbarButton>)}</Toolbar>
+      {pages > 1 && <div className="collection-pages"><button aria-label="Teintes précédentes" disabled={page === 0} onClick={() => changePage(page - 1)}><ChevronLeft size={17} /></button><span aria-live="polite">{page + 1} / {pages}</span><button aria-label="Teintes suivantes" disabled={page + 1 >= pages} onClick={() => changePage(page + 1)}><ChevronRight size={17} /></button></div>}
   </>;
 }
 

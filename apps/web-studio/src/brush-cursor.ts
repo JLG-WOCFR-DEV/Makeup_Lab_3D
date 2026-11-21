@@ -1,3 +1,4 @@
+import { OUTER_SKIN, outerSkinRadius } from '../../../packages/domain/src/outer-skin';
 import { paintUVAttribute } from './surface-picking';
 import * as THREE from 'three/webgpu';
 import { contactWeight, type ContactBrush } from '../../../packages/domain/src/brush-contact';
@@ -20,11 +21,12 @@ export function placeBrushCursor(cursor: THREE.Mesh, hit: THREE.Intersection, ca
   if (!(hit.object instanceof THREE.Mesh) || !hit.face) { cursor.visible = false; return; }
   const mapping = paintUVAttribute(hit, canonical);
   if (!mapping) { cursor.visible = false; return; }
+  if (mapping.outer) radius = outerSkinRadius(radius) / OUTER_SKIN.size;
   const geometry = hit.object.geometry, uv = geometry.getAttribute(mapping.name), positions = geometry.getAttribute('position');
   if (!uv) { cursor.visible = false; return; }
   const ids = [hit.face.a, hit.face.b, hit.face.c];
   const points = ids.map(id => new THREE.Vector3().fromBufferAttribute(positions, id).applyMatrix4(hit.object.matrixWorld));
-  const us = ids.map(id => uv.getX(id)), vs = ids.map(id => mapping.invertV ? 1 - uv.getY(id) : uv.getY(id));
+  const us = ids.map(id => uv.getX(id)), vs = ids.map(id => mapping.invertV || mapping.outer ? 1 - uv.getY(id) : uv.getY(id));
   const du1 = us[1]! - us[0]!, du2 = us[2]! - us[0]!, dv1 = vs[1]! - vs[0]!, dv2 = vs[2]! - vs[0]!, det = du1 * dv2 - du2 * dv1;
   if (Math.abs(det) < 1e-10) { cursor.visible = false; return; }
   const a = points[1]!.sub(points[0]!), b = points[2]!.sub(points[0]!);

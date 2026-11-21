@@ -1,8 +1,9 @@
 import recipes from './data/look-templates.json';
+import { isEyelashStyle, type EyelashSettings } from './eyelash-styles';
 import { catalogEntry } from '../../../packages/domain/src/catalog';
 
 /** Styles de maquillage connus : explication, et produits du catalogue dans l'ordre de la recette. Guide d'interface, hors look et hors projet. */
-export interface LookStyle { id: string; label: string; summary: string; points: readonly { title: string; text: string }[]; products: readonly string[] }
+export interface LookStyle { eyelashes?: EyelashSettings; id: string; label: string; summary: string; points: readonly { title: string; text: string }[]; products: readonly string[] }
 const TEXTS: Record<string, Pick<LookStyle, 'summary' | 'points'>> = {
   'clean-girl': { summary: 'Ce style minimaliste mise sur l’effet « peau nue » et une allure soignée, inspirée des routines de soin.', points: [
     { title: 'Teint et sourcils', text: 'Une base ultra-lumineuse avec peu de couvrance, du blush crème appliqué haut sur les pommettes et des sourcils brossés vers le haut.' },
@@ -23,9 +24,13 @@ const TEXTS: Record<string, Pick<LookStyle, 'summary' | 'points'>> = {
     { title: 'Regard agrandi', text: 'Des paillettes fines déposées au centre de la paupière et sous l’œil (aegyo-sal), associées à des faux cils en touffes espacées façon manga.' },
     { title: 'Teint poupée et bouche floutée', text: 'Un blush rosé diffusé sur les joues, le bout du nez et le menton, complété par des lèvres dégradées (gradient lips) brillantes au centre.' }] },
 };
-export const LOOK_STYLES: readonly LookStyle[] = recipes.templates.map(template => ({
-  id: template.id, label: template.label, ...TEXTS[template.id]!,
-  // Un produit sert parfois à plusieurs gestes : il n'apparaît qu'une fois, à sa première étape.
-  products: [...new Set(template.steps.map(step => step.product))].filter(id => !!catalogEntry(id)),
-}));
+export const LOOK_STYLES: readonly LookStyle[] = recipes.templates.map(template => {
+  const upper = template.eyelashes?.upper;
+  return {
+    ...(upper && isEyelashStyle(upper.style) && { eyelashes: { upper: { ...upper, style: upper.style } } }),
+    id: template.id, label: template.label, ...TEXTS[template.id]!,
+    // Un produit sert parfois à plusieurs gestes : il n'apparaît qu'une fois, à sa première étape.
+    products: [...new Set(template.steps.map(step => step.product))].filter(id => !!catalogEntry(id)),
+  };
+});
 export const styleProductLabel = (id: string) => catalogEntry(id)!.product.label;

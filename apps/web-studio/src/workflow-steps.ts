@@ -17,7 +17,7 @@ export const WORKFLOW_STEPS = [
   { id: 'lashes', label: 'Cils', title: 'Les cils', hint: 'Style, proportions et couleur, en haut et en bas.', dials: ['Cils'] },
   { id: 'brows', label: 'Sourcils', title: 'Les sourcils', hint: 'Forme et teinte des sourcils.', dials: ['Sourcils'] },
   { id: 'jewelry', label: 'Bijoux', title: 'Bijoux et piercings', hint: 'Oreilles, nez, arcades et lèvres : ouvrez un emplacement, puis choisissez un modèle.', dials: ['Bijoux'] },
-  { id: 'styles', label: 'Styles', title: 'Les styles', hint: 'Choisissez un style connu : « ? » l’explique, puis préparez ses produits.', dials: [] },
+  { id: 'styles', label: 'Styles', title: 'Les styles', hint: 'Essayez un visage déjà maquillé ou composez votre trousse.', dials: [] },
   { id: 'complexion', label: 'Teint', title: 'Le teint', hint: 'Base, correction, fond de teint et anticernes.', dials: [], collections: ['complexion'] },
   { id: 'sculpt', label: 'Sculpter', title: 'Sculpter et colorer', hint: 'Bronzer, contouring, blush, poudres et highlighter.', dials: [], collections: ['powders', 'blush'] },
   { id: 'brow-makeup', label: 'Crayon & gel', title: 'Les sourcils maquillés', hint: 'Crayon pour dessiner, gel au goupillon pour coiffer.', dials: [], collections: ['brows'] },

@@ -22,6 +22,7 @@ describe('Détails natifs de peau', () => {
   it('désactive le relief sans toucher aux UV, aux normales géométriques ou aux textures', () => {
     const face = parseCanonicalOBJ(readFileSync('apps/web-studio/public/assets/canonical/canonical_face_model.obj', 'utf8'));
     const geometry = new THREE.PlaneGeometry(1, 1), normal = new THREE.DataTexture(new Uint8Array([128, 191, 238, 255]), 1, 1);
+    geometry.setAttribute('uv1', geometry.getAttribute('uv').clone());
     const srmf = new THREE.DataTexture(new Uint8Array([191, 128, 0, 255]), 1, 1);
     const material = new THREE.MeshPhysicalNodeMaterial({ normalMap: normal, roughnessMap: srmf });
     const mesh = new THREE.Mesh(geometry, material), surface = new AvatarSurface('metahuman', mesh, mesh, face, 0, [normal, srmf]);

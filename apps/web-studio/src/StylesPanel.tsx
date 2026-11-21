@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Check, CircleHelp } from 'lucide-react';
+import { Check, CircleHelp, ExternalLink } from 'lucide-react';
 import { sourceProductId, type CosmeticProduct } from '../../../packages/domain/src';
 import { LOOK_STYLES, styleProductLabel } from './look-styles';
 import { STYLE_REFERENCES } from './style-references';
@@ -15,7 +15,7 @@ export function StylesPanel({ products, ready, canAdd, onPrepare }: Props) {
   const selectedStyle = LOOK_STYLES.find(style => style.id === enlarged);
   const owned = new Set(products.map(product => sourceProductId(product)));
   return <section className="styles-panel" aria-label="Styles de maquillage">
-    <p className="microcopy">Un style réunit ses produits ; le maquillage se pose ensuite étape par étape. Votre maquillage en cours reste tel quel.</p>
+    <p className="microcopy">Ouvrez un exemple déjà maquillé dans un nouvel onglet pour le retoucher. Vous pouvez aussi ajouter les produits du style à votre trousse actuelle.</p>
     <p className="microcopy">Illustrations de référence générées par IA, pour observer chaque style.</p>
     {LOOK_STYLES.map(style => {
       const open = explained === style.id, missing = style.products.filter(id => !owned.has(id));
@@ -29,6 +29,7 @@ export function StylesPanel({ products, ready, canAdd, onPrepare }: Props) {
           <dl>{style.points.map(point => <div key={point.title}><dt>{point.title}</dt><dd>{point.text}</dd></div>)}</dl>
         </div>}
         <ul className="style-products">{style.products.map(id => <li key={id} className={owned.has(id) ? 'is-owned' : undefined}>{owned.has(id) && <Check size={12} aria-label="Dans l’étude" />}{styleProductLabel(id)}</li>)}</ul>
+        <a className="primary-button style-example-link" href={`?step=styles&example=${style.id}`} target="_blank" rel="noopener" aria-label={`Ouvrir l’exemple ${style.label} dans un nouvel onglet`}>Ouvrir le visage maquillé <ExternalLink size={15} aria-hidden="true" /></a>
         <button className="secondary-button" disabled={!ready || !canAdd || !missing.length || busy !== null} onClick={() => { setBusy(style.id); void onPrepare(style.label, missing).finally(() => setBusy(null)); }}>
           {busy === style.id ? 'Ajout en cours…' : !missing.length ? 'Produits prêts' : `Préparer ${missing.length} produit${missing.length > 1 ? 's' : ''}`}</button>
       </article>;
