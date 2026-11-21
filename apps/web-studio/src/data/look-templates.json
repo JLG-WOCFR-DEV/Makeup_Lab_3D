@@ -2391,6 +2391,141 @@
     0.014,
     0.014
    ]
+  },
+  "hollywood_trait": {
+   "mirror": true,
+   "pose": "closed",
+   "regions": [
+    "rightEyelid",
+    "leftEyelid"
+   ],
+   "paths": [
+    [
+     [
+      0.4088,
+      0.6279
+     ],
+     [
+      0.3887,
+      0.6395
+     ],
+     [
+      0.366,
+      0.6458
+     ],
+     [
+      0.3434,
+      0.6464
+     ]
+    ],
+    [
+     [
+      0.3434,
+      0.6464
+     ],
+     [
+      0.3188,
+      0.6435
+     ],
+     [
+      0.3014,
+      0.6386
+     ],
+     [
+      0.2897,
+      0.6335
+     ],
+     [
+      0.2801,
+      0.6262
+     ]
+    ]
+   ],
+   "pathRadii": [
+    0.004,
+    0.0055
+   ]
+  },
+  "hollywood_aile": {
+   "mirror": true,
+   "pose": "open",
+   "regions": [
+    "rightEyelid",
+    "leftEyelid",
+    "faceSkin"
+   ],
+   "paths": [
+    [
+     [
+      0.281,
+      0.6262
+     ],
+     [
+      0.272,
+      0.632
+     ],
+     [
+      0.262,
+      0.6385
+     ],
+     [
+      0.254,
+      0.643
+     ]
+    ],
+    [
+     [
+      0.29,
+      0.6345
+     ],
+     [
+      0.279,
+      0.636
+     ],
+     [
+      0.267,
+      0.64
+     ],
+     [
+      0.256,
+      0.6435
+     ]
+    ],
+    [
+     [
+      0.285,
+      0.63
+     ],
+     [
+      0.274,
+      0.6345
+     ],
+     [
+      0.264,
+      0.64
+     ]
+    ],
+    [
+     [
+      0.26,
+      0.6415
+     ],
+     [
+      0.254,
+      0.644
+     ],
+     [
+      0.248,
+      0.6465
+     ]
+    ]
+   ],
+   "pathRadii": [
+    0.005,
+    0.005,
+    0.006,
+    0.003
+   ]
   }
  },
  "templates": [
@@ -2761,27 +2896,28 @@
   {
    "id": "old-hollywood",
    "label": "Old Hollywood",
-   "intent": "Glamour des années 50 : teint unifié et poudré, contour léger, sourcils dessinés, trait d'eye-liner ailé court, bouche rouge dessinée au crayon.",
+   "intent": "Glamour des années 50 : teint unifié et poudré, rose léger aux pommettes, paupière mate, sourcils sombres et dessinés, trait d'eye-liner noir collé aux cils avec une aile pleine et effilée vers la queue du sourcil, bouche rouge dessinée.",
    "expect": [
     "teint uniforme et mat",
-    "aile d'eye-liner courte et montante",
-    "bouche rouge franche, contour net",
-    "peu de couleur sur les joues"
+    "trait noir net, collé à la racine des cils, sans brillance",
+    "aile pleine, montante et effilée, raccordée au trait",
+    "sourcils sombres et dessinés",
+    "bouche rouge franche, contour net"
    ],
    "steps": [
     {
      "product": "fond-teint-dore",
      "zones": [
-      "teint_complet"
+      "teint_fondu"
      ],
-     "radius": 0.07,
+     "radius": 0.043,
      "coats": 1,
-     "tool": "deposit",
-     "brush": "kabuki",
+     "tool": "smudge",
+     "brush": "blending",
      "settings": {
-      "pressure": 0.48,
-      "flow": 0.65,
-      "brushLoad": 0.59
+      "pressure": 0.47,
+      "flow": 0.58,
+      "brushLoad": 0.54
      }
     },
     {
@@ -2823,29 +2959,111 @@
      "tool": "deposit"
     },
     {
-     "product": "crayon-sourcils-brun",
+     "product": "blush-rose",
+     "zones": [
+      "pommette_haute"
+     ],
+     "radius": 0.03,
+     "coats": 1,
+     "tool": "deposit",
+     "brush": "blending",
+     "settings": {
+      "pressure": 0.32,
+      "flow": 0.5,
+      "brushLoad": 0.4
+     },
+     "note": "Rose léger sur le haut des pommettes."
+    },
+    {
+     "product": "fard-beige-rose",
+     "zones": [
+      "paupiere_voile"
+     ],
+     "radius": 0.028,
+     "coats": 1,
+     "tool": "deposit",
+     "brush": "blending",
+     "settings": {
+      "pressure": 0.45,
+      "flow": 0.65,
+      "brushLoad": 0.55
+     },
+     "note": "Paupière matifiée et neutre, sans reflet."
+    },
+    {
+     "product": "fard-taupe",
+     "zones": [
+      "creux_paupiere"
+     ],
+     "radius": 0.024,
+     "coats": 1,
+     "tool": "deposit",
+     "brush": "blending",
+     "settings": {
+      "pressure": 0.4,
+      "flow": 0.6,
+      "brushLoad": 0.5
+     },
+     "note": "Creux à peine ombré, à la mode des années 50."
+    },
+    {
+     "product": "crayon-sourcils-brun-fonce",
      "zones": [
       "sourcil"
      ],
-     "radius": 0.006,
-     "coats": 2,
-     "tool": "deposit"
+     "radius": 0.007,
+     "coats": 3,
+     "tool": "deposit",
+     "note": "Sourcils sombres et dessinés."
     },
     {
      "product": "eyeliner-creme-noir",
      "zones": [
-      "hollywood_liner_racine",
-      "hollywood_liner_virgule"
+      "hollywood_trait"
      ],
-     "radius": 0.009,
-     "coats": 1,
+     "radius": 0.006,
+     "coats": 2,
      "tool": "deposit",
      "settings": {
-      "pressure": 0.81,
-      "flow": 0.88,
-      "brushLoad": 0.69
+      "pressure": 0.85,
+      "flow": 0.95,
+      "brushLoad": 0.72
      },
-     "holdMs": 8
+     "holdMs": 8,
+     "note": "Trait collé à la racine, fin au coin interne, plus épais vers l’extérieur."
+    },
+    {
+     "product": "eyeliner-creme-noir",
+     "zones": [
+      "hollywood_aile"
+     ],
+     "radius": 0.005,
+     "coats": 2,
+     "tool": "deposit",
+     "settings": {
+      "pressure": 0.85,
+      "flow": 0.95,
+      "brushLoad": 0.72
+     },
+     "holdMs": 8,
+     "note": "Aile pleine en triangle, effilée vers la queue du sourcil."
+    },
+    {
+     "product": "fard-noir",
+     "zones": [
+      "hollywood_trait",
+      "hollywood_aile"
+     ],
+     "radius": 0.005,
+     "coats": 2,
+     "tool": "deposit",
+     "brush": "shader",
+     "settings": {
+      "pressure": 0.7,
+      "flow": 0.9,
+      "brushLoad": 0.6
+     },
+     "note": "Fixer le trait au fard noir mat : plus de noir, moins de brillance."
     },
     {
      "product": "mascara-noir",
@@ -2854,7 +3072,7 @@
       "cils_gauches"
      ],
      "radius": 0.01,
-     "coats": 1,
+     "coats": 2,
      "tool": "deposit"
     },
     {
@@ -2872,7 +3090,7 @@
       "levres"
      ],
      "radius": 0.017,
-     "coats": 1,
+     "coats": 2,
      "tool": "deposit",
      "settings": {
       "pressure": 0.65,
