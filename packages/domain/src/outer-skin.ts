@@ -5,20 +5,38 @@ import type { CosmeticProduct, FaceRegion, MakeupLook } from './types';
 export const OUTER_SKIN = { u0: 1 / 128, v0: 55 / 64, size: 1 / 8, sideU: .30, sideMinV: .29, sideMaxV: .76, jawV: .695, lowerV: .90, lowerWidth: .28 } as const;
 export const isOuterSkinPoint = ({ u, v }: CanonicalUV) =>
   u >= OUTER_SKIN.u0 && u <= OUTER_SKIN.u0 + OUTER_SKIN.size && v >= OUTER_SKIN.v0 && v <= OUTER_SKIN.v0 + OUTER_SKIN.size;
-export function outerSkinUV(u: number, v: number): CanonicalUV | null {
-  const { sideU, sideMinV, sideMaxV, jawV, lowerV, lowerWidth, u0, v0, size } = OUTER_SKIN;
+/** Domaine natif (UV0) que le fragment affiche sur l'îlot : même condition que `avatar-surface.ts`. */
+export function inOuterSkinDomain(u: number, v: number) {
+  const { sideU, sideMinV, sideMaxV, jawV, lowerV, lowerWidth } = OUTER_SKIN;
   const side = (u < sideU || u > 1 - sideU) && v > sideMinV && v < sideMaxV;
   const jawAndNeck = v >= jawV && (v < lowerV || Math.abs(u - .5) < lowerWidth);
-  return u >= 0 && u <= 1 && v <= 1 && (side || jawAndNeck) ? { u: u0 + u * size, v: v0 + (1 - v) * size } : null;
+  return u >= 0 && u <= 1 && v <= 1 && (side || jawAndNeck);
+}
+export function outerSkinUV(u: number, v: number): CanonicalUV | null {
+  const { u0, v0, size } = OUTER_SKIN;
+  return inOuterSkinDomain(u, v) ? { u: u0 + u * size, v: v0 + (1 - v) * size } : null;
+}
+/**
+ * outer-skin-v2 (masque p1-regions-v7) : une cellule de l'îlot n'appartient à la peau périphérique que si
+ * son point natif est affichable. Le masque v6 gardait tout le rectangle, dont près de la moitié d'une
+ * empreinte posée au bord recevait du pigment invisible. Budget, dépôt, estompe, étalement et rendu
+ * lisent tous ce masque : ils partagent donc ce domaine.
+ */
+export function inOuterSkinIsland({ u, v }: CanonicalUV) {
+  const { u0, v0, size } = OUTER_SKIN;
+  return inOuterSkinDomain((u - u0) / size, 1 - (v - v0) / size);
 }
 export const supportsOuterSkin = (product: CosmeticProduct) =>
   product.application?.zone === 'skin' && !product.browCosmetic && !product.surfaceCosmetic && product.allowedRegions.includes('neck');
 export const allowsPaintRegion = (product: CosmeticProduct, region: FaceRegion) =>
   region === 'outerSkin' ? supportsOuterSkin(product) : product.allowedRegions.includes(region);
-export const canExtendSkin = (look: MakeupLook) => look.atlas.regionMaskVersion === 'p1-regions-v5' || look.atlas.regionMaskVersion === 'p1-regions-v6';
-/** Le nouveau calque est créé uniquement au premier contact du pinceau sur l'îlot. */
+export const canExtendSkin = (look: MakeupLook) => look.atlas.regionMaskVersion === 'p1-regions-v5' || look.atlas.regionMaskVersion === 'p1-regions-v6' || look.atlas.regionMaskVersion === 'p1-regions-v7';
+/** v0.19 (masque v6, historique) et v0.20 (masque v7) portent l'îlot de peau périphérique. */
+export const hasOuterSkin = (look: Pick<MakeupLook, 'schemaVersion'>) => look.schemaVersion === '0.19.0' || look.schemaVersion === '0.20.0';
+/** Le nouveau calque est créé uniquement au premier contact du pinceau sur l'îlot. Une étude v0.19 garde son masque v6. */
 export function outerSkinLook(look: MakeupLook): MakeupLook {
+  if (hasOuterSkin(look)) return look;
   if (!canExtendSkin(look) || !('atlasDensity' in look) || look.atlasDensity?.model !== 'atlas-density-v4') throw new Error('Extension de peau incompatible avec cet atlas.');
-  return { ...look, schemaVersion: '0.19.0', atlas: { ...look.atlas, regionMaskVersion: 'p1-regions-v6' } } as MakeupLook;
+  return { ...look, schemaVersion: '0.20.0', atlas: { ...look.atlas, regionMaskVersion: 'p1-regions-v7' } } as MakeupLook;
 }
 export const outerSkinRadius = (radius: number) => Math.max(.002, radius * .085);

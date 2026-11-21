@@ -136,7 +136,7 @@ rapport et ligne dans `AGENTS.md`.
 - **F1 — fait le 21 novembre (`2026-11-21-file-appuis-rapport.md`) (défaut A1 du § 6)** Intégrité des gestes pendant une allocation : la file
   `layerJob` doit garder l’identité de l’appui, ses options (produit) et sa fin ou son annulation.
   Preuves : deux taps rapides, changement de produit et `pointercancel` sous allocation de région retardée.
-- **F1b (défaut A2)** Peau périphérique : partager le domaine visible `outerSkinUV` entre budget,
+- **F1b — fait le 21 novembre (`2026-11-21-peau-peripherique-domaine-rapport.md`, v0.20) (défaut A2)** Peau périphérique : partager le domaine visible `outerSkinUV` entre budget,
   dépôt, estompe, transport et rendu, dans un nouveau modèle versionné ; la v0.19 publiée garde son rejeu.
 - **F1c — fait le 21 novembre (défauts A3, A4)** Relecture des fibres acceptée en ordre monotone sous simulation active ;
   libérer `basePasses` dans `StudioLighting.dispose()`.

@@ -1,4 +1,4 @@
-import { OUTER_SKIN } from '../../domain/src/outer-skin';
+import { OUTER_SKIN, inOuterSkinIsland } from '../../domain/src/outer-skin';
 import { SURFACE_ISLANDS, isSurfaceIsland } from '../../domain/src/surface-cosmetics';
 import type { CanonicalUV, FaceRegion } from '../../domain/src';
 
@@ -61,21 +61,22 @@ export const WIDE_CHEEKS: Record<'rightCheek' | 'leftCheek', number[]> = {
   leftCheek: [264, 372, 340, 346, 347, 348, 349, 329, 371, 266, 423, 426, 436, 432, 434, 367, 288, 361, 323, 454, 356],
 };
 const regionLandmarks = (region: FaceRegion, version: RegionMaskVersion) =>
-  (version === 'p1-regions-v5' || version === 'p1-regions-v6') && (region === 'rightCheek' || region === 'leftCheek') ? WIDE_CHEEKS[region] : REGION_LANDMARKS[region];
+  (version === 'p1-regions-v5' || version === 'p1-regions-v6' || version === 'p1-regions-v7') && (region === 'rightCheek' || region === 'leftCheek') ? WIDE_CHEEKS[region] : REGION_LANDMARKS[region];
 const OPENINGS = [
   [33, 7, 163, 144, 145, 153, 154, 155, 133, 173, 157, 158, 159, 160, 161, 246],
   [263, 249, 390, 373, 374, 380, 381, 382, 362, 398, 384, 385, 386, 387, 388, 466],
   [78, 191, 80, 81, 82, 13, 312, 311, 310, 415, 308, 324, 318, 402, 317, 14, 87, 178, 88, 95],
 ];
-export type RegionMaskVersion = 'p0-polygons-v1' | 'p1-regions-v2' | 'p1-regions-v3' | 'p1-regions-v4' | 'p1-regions-v5' | 'p1-regions-v6';
+export type RegionMaskVersion = 'p0-polygons-v1' | 'p1-regions-v2' | 'p1-regions-v3' | 'p1-regions-v4' | 'p1-regions-v5' | 'p1-regions-v6' | 'p1-regions-v7';
 /** Regions of each mask version, in test order (first match wins), and whether openings are holes. */
-export const MASK_VERSIONS: Record<RegionMaskVersion, { regions: FaceRegion[]; openings: boolean }> = {
+export const MASK_VERSIONS: Record<RegionMaskVersion, { regions: FaceRegion[]; openings: boolean; outerSkinDomain?: true }> = {
   'p0-polygons-v1': { regions: ['rightCheek', 'leftCheek', 'upperLip', 'lowerLip'], openings: false },
   'p1-regions-v2': { regions: ['rightCheek', 'leftCheek', 'upperLip', 'lowerLip', 'rightEyelid', 'leftEyelid', 'faceSkin'], openings: true },
   'p1-regions-v3': { regions: ['rightCheek', 'leftCheek', 'upperLip', 'lowerLip', 'rightEyebrow', 'leftEyebrow', 'rightEyelid', 'leftEyelid', 'faceSkin'], openings: true },
   'p1-regions-v4': { regions: ['neck', 'rightEyelashes', 'leftEyelashes', 'rightCheek', 'leftCheek', 'upperLip', 'lowerLip', 'rightEyebrow', 'leftEyebrow', 'rightEyelid', 'leftEyelid', 'faceSkin'], openings: true },
   'p1-regions-v5': { regions: ['neck', 'rightEyelashes', 'leftEyelashes', 'rightCheek', 'leftCheek', 'upperLip', 'lowerLip', 'rightEyebrow', 'leftEyebrow', 'rightEyelid', 'leftEyelid', 'faceSkin'], openings: true },
   'p1-regions-v6': { regions: ['outerSkin', 'neck', 'rightEyelashes', 'leftEyelashes', 'rightCheek', 'leftCheek', 'upperLip', 'lowerLip', 'rightEyebrow', 'leftEyebrow', 'rightEyelid', 'leftEyelid', 'faceSkin'], openings: true },
+  'p1-regions-v7': { regions: ['outerSkin', 'neck', 'rightEyelashes', 'leftEyelashes', 'rightCheek', 'leftCheek', 'upperLip', 'lowerLip', 'rightEyebrow', 'leftEyebrow', 'rightEyelid', 'leftEyelid', 'faceSkin'], openings: true, outerSkinDomain: true },
 };
 export const isMaskVersion = (value: unknown): value is RegionMaskVersion => typeof value === 'string' && Object.hasOwn(MASK_VERSIONS, value);
 
@@ -105,9 +106,11 @@ export function regionPolygons(face: CanonicalFace, version: RegionMaskVersion =
 export function regionClassifier(face: CanonicalFace, version: RegionMaskVersion = 'p0-polygons-v1') {
   const polygons = [...regionPolygons(face, version)];
   const openings = MASK_VERSIONS[version].openings ? OPENINGS.map(ids => ids.map(i => landmarkUV(face, i))) : [];
+  const domain = !!MASK_VERSIONS[version].outerSkinDomain;
   return (uv: CanonicalUV): FaceRegion | null => {
     for (const [region, polygon] of polygons) {
       if (region === 'faceSkin' && openings.some(opening => inPolygon(uv, opening))) return null;
+      if (region === 'outerSkin' && domain && !inOuterSkinIsland(uv)) continue;
       if (inPolygon(uv, polygon)) return region;
     }
     return null;
@@ -124,7 +127,8 @@ export function regionAt(face: CanonicalFace, uv: CanonicalUV, version: RegionMa
  * point classifier bit for bit, in O(cells + edges) per row instead of O(cells × edges).
  */
 function classifyCells(face: CanonicalFace, version: RegionMaskVersion, resolution: number, x0: number, x1: number, y0: number, y1: number, out: (x: number, y: number, code: number) => void) {
-  const polygons = [...regionPolygons(face, version)].map(([region, polygon]) => ({ code: regionCode(region), skin: region === 'faceSkin', polygon }));
+  const domain = !!MASK_VERSIONS[version].outerSkinDomain;
+  const polygons = [...regionPolygons(face, version)].map(([region, polygon]) => ({ code: regionCode(region), skin: region === 'faceSkin', outer: domain && region === 'outerSkin', polygon }));
   const openings = MASK_VERSIONS[version].openings ? OPENINGS.map(ids => ids.map(i => landmarkUV(face, i))) : [];
   const crossings = (polygon: CanonicalUV[], v: number) => {
     const list: number[] = [];
@@ -143,6 +147,7 @@ function classifyCells(face: CanonicalFace, version: RegionMaskVersion, resoluti
       const u = (x + .5) / resolution;
       for (let p = 0; p < polygons.length; p++) {
         if (polygons[p]!.skin && holes.some(hole => inside(hole, u))) break;
+        if (polygons[p]!.outer && !inOuterSkinIsland({ u, v })) continue;
         if (inside(rows[p]!, u)) { out(x, y, polygons[p]!.code); break; }
       }
     }

@@ -47,7 +47,9 @@ it('archive et rejoue un véritable dépôt sur la peau périphérique, avec un 
   expect(() => parseLook(JSON.stringify({ ...look, atlasDensity: { model: 'atlas-density-v3' } }))).toThrow();
   expect(() => parseLook(JSON.stringify({ ...look, products: [{ ...skin, allowedRegions: ['outerSkin'] }, lip] }))).toThrow();
   const imported = parseLook(JSON.stringify(look));
-  const size = 1024, atlas = new PaintAtlas(size, buildMask(face, size, 'p1-regions-v6'), (region, res) => regionGrid(face, 'p1-regions-v6', region, res));
+  expect(look.atlas.regionMaskVersion).toBe('p1-regions-v7');
+  const version = look.atlas.regionMaskVersion as 'p1-regions-v7';
+  const size = 1024, atlas = new PaintAtlas(size, buildMask(face, size, version), (region, res) => regionGrid(face, version, region, res));
   atlas.configureSimulation(imported); atlas.applyStroke(stroke, skin!, layer);
   const checkpoint = atlas.checkpoint(imported);
   expect(checkpoint.material.some(value => value > 0)).toBe(true);

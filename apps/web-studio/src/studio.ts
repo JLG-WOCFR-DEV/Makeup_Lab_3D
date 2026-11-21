@@ -1,4 +1,4 @@
-import { allowsPaintRegion, canExtendSkin, isOuterSkinPoint, outerSkinLook, outerSkinRadius, supportsOuterSkin } from '../../../packages/domain/src/outer-skin';
+import { allowsPaintRegion, canExtendSkin, hasOuterSkin, isOuterSkinPoint, outerSkinLook, outerSkinRadius, supportsOuterSkin } from '../../../packages/domain/src/outer-skin';
 import type { ViewAngle } from './shortcuts';
 import { LiveBrush } from './live-brush';
 import { interactiveGroomingLook } from '../../../packages/domain/src';
@@ -542,7 +542,7 @@ export class Studio {
    * signale aucun refus ; la réservation au contact reste le recours. Une demande n'est faite qu'une fois par jeu de zones.
    */
   private prewarmZones(uv: CanonicalUV, region: FaceRegion) {
-    if (region === 'outerSkin' && this.look.schemaVersion !== '0.19.0') return;
+    if (region === 'outerSkin' && !hasOuterSkin(this.look)) return;
     if (this.pointerId !== null || this.layerJob || this.options.tool === 'erase' || this.options.before || !canAllocateLayers(this.look) || !this.canMutate()) return;
     const product = this.look.products.find(entry => entry.id === this.options.productId);
     if (!product || !allowsPaintRegion(product, region) || !subzoneAt(uv, this.options.faceTarget, region)) return;
@@ -566,7 +566,7 @@ export class Studio {
     this.raycaster.setFromCamera(new THREE.Vector2((x - rect.left) / rect.width * 2 - 1, -(y - rect.top) / rect.height * 2 + 1), this.camera);
     const product = this.look.products.find(entry => entry.id === this.options.productId);
     this.surface.setBoundaryAccess(!!product && this.usesBoundaryFinish(product));
-    this.surface.setOuterSkin(this.look.schemaVersion === '0.19.0' && !this.options.before, !!product && canExtendSkin(this.look) && supportsOuterSkin(product));
+    this.surface.setOuterSkin(hasOuterSkin(this.look) && !this.options.before, !!product && canExtendSkin(this.look) && supportsOuterSkin(product));
     if (this.options.brush === 'spoolie' && product?.surfaceCosmetic?.kind === 'mascara') {
       return mascaraSurfaceHit(this.raycaster, this.surface.root, this.surface.paintMesh, { camera: this.camera, viewportHeight: rect.height });
     }
@@ -1169,7 +1169,7 @@ export class Studio {
     this.surface.setSkinBoundary(!this.options.before && hasBoundaryFinish(this.look));
     const product = this.look.products.find(entry => entry.id === this.options.productId);
     this.surface.setBoundaryAccess(!!product && this.usesBoundaryFinish(product));
-    this.surface.setOuterSkin(this.look.schemaVersion === '0.19.0' && !this.options.before, !!product && canExtendSkin(this.look) && supportsOuterSkin(product));
+    this.surface.setOuterSkin(hasOuterSkin(this.look) && !this.options.before, !!product && canExtendSkin(this.look) && supportsOuterSkin(product));
   }
   /** Au bord, l'empreinte peut toucher la peau même si son centre est dans le collier prolongé. */
   private contactRegion(uv: CanonicalUV | null): FaceRegion | null {
@@ -1197,7 +1197,7 @@ export class Studio {
     this.finishStroke();
     const refusal = allocationRefusal(this.look.layers, product.id, regions, cellTable(this.look), STUDY_CAPACITY_V2);
     if (refusal) return Promise.reject(new Error(refusal));
-    const base = regions.includes('outerSkin') && this.look.schemaVersion !== '0.19.0' ? outerSkinLook(this.look) : this.look;
+    const base = regions.includes('outerSkin') && !hasOuterSkin(this.look) ? outerSkinLook(this.look) : this.look;
     const next = expandedStudyLook(withProductLayers(base, product, regions, this.options.brushLoad ?? .65));
     if (!this.gpu) {
       if (base !== this.look) {
