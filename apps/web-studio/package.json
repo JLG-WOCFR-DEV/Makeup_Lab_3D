@@ -10,11 +10,11 @@
   "dependencies": {
     "@ui-sdk/core": "0.1.0-beta.10",
     "@ui-sdk/react": "0.1.0-beta.10",
-    "dialkit": "2.0.2",
-    "lucide-react": "1.61.0",
-    "motion": "14.1.0",
+    "dialkit": "2.2.0",
+    "lucide-react": "1.70.0",
+    "motion": "14.10.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "three": "0.186.1"
+    "three": "0.187.0"
   }
 }
