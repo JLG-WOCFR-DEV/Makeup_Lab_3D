@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-// node scripts/prepare-brow-fit.mjs [face-id ...]
+// node scripts/prepare-brow-fit.mjs [--fit v2] [face-id ...]
 // epic-brow-cards-v1 fit: lays the raw Epic eyebrow cards (scripts/prepare-brow-cards.py) on every face.
 // 1. Template → MakeupNeutral: translation and lateral scale that bring the cards onto the brow landmarks
 //    of the canonical mapping (UV1), per style (the Epic templates do not share a height).
@@ -12,8 +12,16 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 // 3. Every face: the same UV0 point on its skin (same UV0 layout, located in 2D) plus the same height
 //    along its normal. Like Unreal's groom binding, but static. Writes avatars/<face>/brows/, never the manifest.
 const MODEL = 'epic-brow-cards-v1', MIN_MM = .25, MAX_MM = 2.5;
+// brow-fit-v2 (21 novembre) : la v1 bornait chaque sommet à 2,5 mm. Les gabarits flottant de 3 à 6 mm, presque
+// toute la nappe restait à 2,5 mm de la peau, racines comprises. La v2 pose la racine de chaque carte (son sommet
+// le plus bas) sur la peau, garde son relief atténué et allonge chaque poil depuis sa racine. Écrit brows.v2.json,
+// sans toucher brows.json ni les binaires v1.
+const argv = process.argv.slice(2), fitIndex = argv.indexOf('--fit');
+const FIT = fitIndex >= 0 ? argv[fitIndex + 1] : 'v1';
+if (FIT !== 'v1' && FIT !== 'v2') throw new Error('Ajustement inconnu.');
+const FIT_V2 = { model: 'brow-fit-v2', rootMm: .05, rise: .5, maxMm: 1.2, lengthScale: 1.25 };
 // A targeted batch leaves already qualified faces untouched.
-const requestedFaces = process.argv.slice(2);
+const requestedFaces = argv.filter((_, i) => i !== fitIndex && i !== fitIndex + 1);
 if (requestedFaces.some(id => !/^[a-z][a-z0-9-]*$/.test(id))) throw new Error('Identifiant de visage invalide.');
 const FACES = requestedFaces.length ? [...new Set(requestedFaces)] : ['makeup-neutral', 'vivian', 'aoi', 'lani', 'zuri'];
 // Canonical brow landmarks: upper and lower lines of both brows.
@@ -128,20 +136,42 @@ for (const [style, entry] of Object.entries(browManifest.styles)) {
   if (createHash('sha256').update(file).digest('hex') !== entry.files[entry.geometry].sha256) throw new Error(`Sourcils modifiés : ${style}`);
   const { scene } = await new GLTFLoader().parseAsync(new Uint8Array(file).buffer, '');
   scene.updateMatrixWorld(true);
-  const template = [];
+  const template = [], cards = [];
   scene.traverse(object => {
     if (!object.isMesh) return;
-    const position = object.geometry.getAttribute('position');
+    const position = object.geometry.getAttribute('position'), index = object.geometry.index, base = template.length;
     for (let i = 0; i < position.count; i++) template.push(new THREE.Vector3().fromBufferAttribute(position, i).applyMatrix4(object.matrixWorld));
+    // Cartes = composantes connexes des triangles, pour la v2.
+    const parent = Array.from({ length: position.count }, (_, i) => i), find = i => parent[i] === i ? i : (parent[i] = find(parent[i]));
+    for (let k = 0; k < index.count; k += 3) { const a = find(index.getX(k)); parent[find(index.getX(k + 1))] = a; parent[find(index.getX(k + 2))] = a; }
+    const groups = new Map();
+    for (let i = 0; i < position.count; i++) { const root = find(i); if (!groups.has(root)) groups.set(root, []); groups.get(root).push(base + i); }
+    cards.push(...groups.values());
   });
   // 1. Template → neutral: centre on the brow landmarks; lateral scale from the outer brow span.
   const box = new THREE.Box3().setFromPoints(template), centre = box.getCenter(new THREE.Vector3());
   const scaleX = neutralSpan / (box.max.x - box.min.x) * 1.08;
   const placed = template.map(p => new THREE.Vector3((p.x - centre.x) * scaleX + neutralCentre.x, p.y - centre.y + neutralCentre.y, p.z - centre.z + neutralCentre.z));
-  // 2. Binding on the neutral skin: UV0 of the closest point and clamped height.
-  const binding = placed.map(p => {
-    const hit = project(neutral, neutralRegion, p);
-    const n = faceNormal(neutral.points, hit.t), height = THREE.MathUtils.clamp(p.clone().sub(hit.q).dot(n), MIN_MM / 1000, MAX_MM / 1000);
+  const heightOf = p => { const hit = project(neutral, neutralRegion, p); return { hit, raw: p.clone().sub(hit.q).dot(faceNormal(neutral.points, hit.t)) }; };
+  let heights = null;
+  if (FIT === 'v2') {
+    // Racine = sommet le plus bas de la carte ; le poil s'allonge depuis elle, puis sa hauteur repart de la peau.
+    const raw = placed.map(p => heightOf(p).raw);
+    for (const card of cards) {
+      const root = placed[card.reduce((best, i) => raw[i] < raw[best] ? i : best, card[0])].clone();
+      for (const i of card) placed[i].sub(root).multiplyScalar(FIT_V2.lengthScale).add(root);
+    }
+    const lifted = placed.map(p => heightOf(p).raw);
+    heights = new Float64Array(placed.length);
+    for (const card of cards) {
+      const low = Math.min(...card.map(i => lifted[i]));
+      for (const i of card) heights[i] = (FIT_V2.rootMm + Math.min((lifted[i] - low) * 1000 * FIT_V2.rise, FIT_V2.maxMm - FIT_V2.rootMm)) / 1000;
+    }
+  }
+  // 2. Binding on the neutral skin: UV0 of the closest point and clamped height (v1) or card profile (v2).
+  const binding = placed.map((p, index) => {
+    const { hit, raw } = heightOf(p);
+    const height = heights ? heights[index] : THREE.MathUtils.clamp(raw, MIN_MM / 1000, MAX_MM / 1000);
     const u = hit.t.reduce((s, i, k) => s + neutral.uv0.getX(i) * hit.w[k], 0), v = hit.t.reduce((s, i, k) => s + neutral.uv0.getY(i) * hit.w[k], 0);
     return { u, v, height, drift: Math.sqrt(hit.d) };
   });
@@ -170,7 +200,7 @@ for (const [style, entry] of Object.entries(browManifest.styles)) {
 for (const { skin } of faces) {
   const styles = Object.fromEntries(Object.entries(report).map(([style, entry]) => [style, { ...entry.faces[skin.id], vertices: entry.vertices,
     geometrySha256: browManifest.styles[style].files[browManifest.styles[style].geometry].sha256 }]));
-  const metadata = { model: MODEL, geometrySha256: skin.manifest.sha256, encoding: 'float32-xyz-metres', heightMm: [MIN_MM, MAX_MM], styles, preparedAt: new Date().toISOString() };
-  await writeFile(new URL('brows/brows.json', skin.directory), JSON.stringify(metadata, null, 2) + '\n');
+  const metadata = { model: MODEL, ...(FIT === 'v2' ? { fit: FIT_V2 } : { heightMm: [MIN_MM, MAX_MM] }), geometrySha256: skin.manifest.sha256, encoding: 'float32-xyz-metres', styles, preparedAt: new Date().toISOString() };
+  await writeFile(new URL(FIT === 'v2' ? 'brows/brows.v2.json' : 'brows/brows.json', skin.directory), JSON.stringify(metadata, null, 2) + '\n');
 }
 console.log(JSON.stringify(Object.fromEntries(Object.entries(report).map(([style, { faces: _, ...rest }]) => [style, rest])), null, 1));
