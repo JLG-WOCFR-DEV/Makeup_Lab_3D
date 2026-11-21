@@ -2927,6 +2927,563 @@
      ]
     ]
    ]
+  },
+  "dy_base": {
+   "mirror": true,
+   "pose": "closed",
+   "regions": [
+    "rightEyelid",
+    "leftEyelid"
+   ],
+   "paths": [
+    [
+     [
+      0.29,
+      0.638
+     ],
+     [
+      0.315,
+      0.649
+     ],
+     [
+      0.345,
+      0.653
+     ],
+     [
+      0.375,
+      0.65
+     ],
+     [
+      0.4,
+      0.64
+     ]
+    ],
+    [
+     [
+      0.295,
+      0.655
+     ],
+     [
+      0.32,
+      0.665
+     ],
+     [
+      0.345,
+      0.669
+     ],
+     [
+      0.375,
+      0.666
+     ],
+     [
+      0.4,
+      0.656
+     ]
+    ]
+   ]
+  },
+  "dy_externe": {
+   "mirror": true,
+   "pose": "closed",
+   "regions": [
+    "rightEyelid",
+    "leftEyelid",
+    "faceSkin"
+   ],
+   "paths": [
+    [
+     [
+      0.282,
+      0.629
+     ],
+     [
+      0.283,
+      0.645
+     ],
+     [
+      0.293,
+      0.66
+     ],
+     [
+      0.305,
+      0.669
+     ]
+    ],
+    [
+     [
+      0.29,
+      0.636
+     ],
+     [
+      0.298,
+      0.65
+     ],
+     [
+      0.308,
+      0.66
+     ]
+    ],
+    [
+     [
+      0.284,
+      0.63
+     ],
+     [
+      0.275,
+      0.636
+     ],
+     [
+      0.268,
+      0.642
+     ]
+    ]
+   ]
+  },
+  "dy_milieu": {
+   "mirror": true,
+   "pose": "closed",
+   "regions": [
+    "rightEyelid",
+    "leftEyelid"
+   ],
+   "paths": [
+    [
+     [
+      0.308,
+      0.644
+     ],
+     [
+      0.315,
+      0.656
+     ],
+     [
+      0.325,
+      0.666
+     ]
+    ],
+    [
+     [
+      0.32,
+      0.647
+     ],
+     [
+      0.328,
+      0.658
+     ],
+     [
+      0.338,
+      0.668
+     ]
+    ]
+   ]
+  },
+  "dy_pli": {
+   "mirror": true,
+   "pose": "closed",
+   "regions": [
+    "rightEyelid",
+    "leftEyelid",
+    "faceSkin"
+   ],
+   "paths": [
+    [
+     [
+      0.3129,
+      0.6765
+     ],
+     [
+      0.3441,
+      0.6795
+     ],
+     [
+      0.377,
+      0.677
+     ],
+     [
+      0.405,
+      0.6672
+     ]
+    ]
+   ],
+   "pathRadii": [
+    0.01
+   ]
+  },
+  "dy_coupe": {
+   "mirror": true,
+   "pose": "closed",
+   "regions": [
+    "rightEyelid",
+    "leftEyelid"
+   ],
+   "paths": [
+    [
+     [
+      0.35,
+      0.648
+     ],
+     [
+      0.37,
+      0.647
+     ],
+     [
+      0.395,
+      0.639
+     ]
+    ],
+    [
+     [
+      0.35,
+      0.66
+     ],
+     [
+      0.375,
+      0.659
+     ],
+     [
+      0.398,
+      0.65
+     ]
+    ]
+   ],
+   "pathRadii": [
+    0.012,
+    0.012
+   ]
+  },
+  "dy_trait": {
+   "mirror": true,
+   "pose": "closed",
+   "regions": [
+    "rightEyelid",
+    "leftEyelid"
+   ],
+   "paths": [
+    [
+     [
+      0.4088,
+      0.6279
+     ],
+     [
+      0.3887,
+      0.6395
+     ],
+     [
+      0.366,
+      0.6458
+     ],
+     [
+      0.3434,
+      0.6464
+     ]
+    ],
+    [
+     [
+      0.3434,
+      0.6464
+     ],
+     [
+      0.3188,
+      0.6435
+     ],
+     [
+      0.3014,
+      0.6386
+     ],
+     [
+      0.2897,
+      0.6335
+     ],
+     [
+      0.2801,
+      0.6262
+     ]
+    ]
+   ],
+   "pathRadii": [
+    0.004,
+    0.0058
+   ]
+  },
+  "dy_aile": {
+   "mirror": true,
+   "pose": "open",
+   "regions": [
+    "rightEyelid",
+    "leftEyelid",
+    "faceSkin"
+   ],
+   "paths": [
+    [
+     [
+      0.281,
+      0.6262
+     ],
+     [
+      0.27,
+      0.633
+     ],
+     [
+      0.259,
+      0.641
+     ],
+     [
+      0.249,
+      0.648
+     ]
+    ],
+    [
+     [
+      0.29,
+      0.6345
+     ],
+     [
+      0.277,
+      0.637
+     ],
+     [
+      0.264,
+      0.642
+     ],
+     [
+      0.253,
+      0.647
+     ]
+    ],
+    [
+     [
+      0.256,
+      0.645
+     ],
+     [
+      0.248,
+      0.649
+     ],
+     [
+      0.242,
+      0.652
+     ]
+    ],
+    [
+     [
+      0.286,
+      0.63
+     ],
+     [
+      0.274,
+      0.635
+     ],
+     [
+      0.262,
+      0.6415
+     ]
+    ],
+    [
+     [
+      0.293,
+      0.637
+     ],
+     [
+      0.282,
+      0.633
+     ],
+     [
+      0.276,
+      0.629
+     ]
+    ]
+   ],
+   "pathRadii": [
+    0.0055,
+    0.005,
+    0.003,
+    0.0055,
+    0.005
+   ]
+  },
+  "dy_coin_interne": {
+   "mirror": true,
+   "pose": "open",
+   "regions": [
+    "rightEyelid",
+    "leftEyelid",
+    "faceSkin"
+   ],
+   "paths": [
+    [
+     [
+      0.4088,
+      0.6261
+     ],
+     [
+      0.4191,
+      0.6128
+     ],
+     [
+      0.423,
+      0.6075
+     ]
+    ]
+   ],
+   "pathRadii": [
+    0.0035
+   ]
+  },
+  "dy_ras_inf": {
+   "mirror": true,
+   "pose": "up",
+   "regions": [
+    "faceSkin"
+   ],
+   "paths": [
+    [
+     [
+      0.2801,
+      0.6232
+     ],
+     [
+      0.2897,
+      0.618
+     ],
+     [
+      0.3014,
+      0.6114
+     ],
+     [
+      0.3188,
+      0.6026
+     ],
+     [
+      0.3434,
+      0.5982
+     ],
+     [
+      0.3662,
+      0.6
+     ]
+    ]
+   ],
+   "pathRadii": [
+    0.007
+   ]
+  },
+  "dy_ras_inf_externe": {
+   "mirror": true,
+   "pose": "up",
+   "regions": [
+    "faceSkin"
+   ],
+   "paths": [
+    [
+     [
+      0.2801,
+      0.6232
+     ],
+     [
+      0.2897,
+      0.618
+     ],
+     [
+      0.3014,
+      0.6114
+     ]
+    ]
+   ],
+   "pathRadii": [
+    0.004
+   ]
+  },
+  "dy_bas_milieu": {
+   "mirror": true,
+   "pose": "up",
+   "regions": [
+    "faceSkin"
+   ],
+   "paths": [
+    [
+     [
+      0.275,
+      0.61
+     ],
+     [
+      0.289,
+      0.6
+     ],
+     [
+      0.3111,
+      0.5895
+     ],
+     [
+      0.3388,
+      0.586
+     ],
+     [
+      0.3659,
+      0.5895
+     ],
+     [
+      0.39,
+      0.595
+     ]
+    ]
+   ],
+   "pathRadii": [
+    0.01
+   ]
+  },
+  "dy_aegyo_ligne": {
+   "mirror": true,
+   "pose": "up",
+   "regions": [
+    "faceSkin"
+   ],
+   "paths": [
+    [
+     [
+      0.305,
+      0.57
+     ],
+     [
+      0.3334,
+      0.568
+     ],
+     [
+      0.3664,
+      0.5745
+     ]
+    ]
+   ],
+   "pathRadii": [
+    0.006
+   ]
+  },
+  "dy_os_sourcil": {
+   "mirror": true,
+   "pose": "closed",
+   "regions": [
+    "rightEyelid",
+    "leftEyelid",
+    "faceSkin"
+   ],
+   "paths": [
+    [
+     [
+      0.285,
+      0.698
+     ],
+     [
+      0.305,
+      0.706
+     ],
+     [
+      0.325,
+      0.709
+     ]
+    ]
+   ],
+   "pathRadii": [
+    0.01
+   ]
   }
  },
  "templates": [
@@ -3922,10 +4479,12 @@
   {
    "id": "douyin",
    "label": "Douyin",
-   "intent": "Douceur très travaillée : teint clair, blush saturé placé haut sous les yeux, sur le nez et le menton, renflement sous l'œil éclairci, paupière scintillante, lèvres en dégradé.",
+   "intent": "Douceur très travaillée : teint clair, blush haut sous les yeux, paupière en dégradé prune-rose avec coupe claire sur la moitié interne, liner brun relevé et coin interne ouvert, paupière inférieure rose-prune avec bourrelet éclairci, lèvres en dégradé.",
    "expect": [
+    "dégradé de paupière du foncé (coin externe) au clair, coupe claire côté interne",
+    "liner brun relevé et coin interne ouvert",
+    "ras de cils inférieur prune, bourrelet éclairci et souligné",
     "blush sous les yeux et sur l'arête du nez",
-    "clarté sous la pupille (aegyo sal)",
     "lèvres plus intenses au centre qu'aux bords"
    ],
    "steps": [
@@ -3977,59 +4536,261 @@
      }
     },
     {
-     "product": "fard-or-rose",
+     "product": "fard-beige-rose",
      "zones": [
-      "centre_paupiere",
-      "douyin_points_lumiere"
+      "dy_base"
      ],
-     "radius": 0.016,
+     "radius": 0.026,
      "coats": 1,
      "tool": "deposit",
      "brush": "blending",
      "settings": {
-      "pressure": 0.53,
-      "flow": 0.72,
-      "brushLoad": 0.59
-     }
+      "pressure": 0.45,
+      "flow": 0.65,
+      "brushLoad": 0.55
+     },
+     "note": "Base claire sur toute la paupière (浅色眼部打底)."
     },
     {
-     "product": "khol-beige",
+     "product": "fard-prune",
      "zones": [
-      "douyin_aegyo_eclat"
+      "dy_externe"
      ],
-     "radius": 0.006,
+     "radius": 0.022,
+     "coats": 3,
+     "tool": "deposit",
+     "brush": "blending",
+     "settings": {
+      "pressure": 0.7,
+      "flow": 0.95,
+      "brushLoad": 0.7
+     },
+     "note": "Couleur la plus foncée au coin externe (重色加重眼尾)."
+    },
+    {
+     "product": "fard-prune",
+     "zones": [
+      "dy_milieu"
+     ],
+     "radius": 0.022,
+     "coats": 2,
+     "tool": "deposit",
+     "brush": "blending",
+     "settings": {
+      "pressure": 0.45,
+      "flow": 0.65,
+      "brushLoad": 0.48
+     },
+     "note": "Teinte moyenne mauve au milieu (深色叠加晕染)."
+    },
+    {
+     "product": "blush-rose",
+     "zones": [
+      "dy_externe",
+      "dy_milieu"
+     ],
+     "radius": 0.022,
+     "coats": 1,
+     "tool": "deposit",
+     "brush": "blending",
+     "settings": {
+      "pressure": 0.4,
+      "flow": 0.55,
+      "brushLoad": 0.4
+     },
+     "note": "Voile rose sur le mauve, du coin externe au milieu."
+    },
+    {
+     "product": "fard-beige-rose",
+     "zones": [
+      "dy_milieu",
+      "dy_externe"
+     ],
+     "radius": 0.024,
+     "coats": 1,
+     "tool": "deposit",
+     "brush": "blending",
+     "settings": {
+      "pressure": 0.3,
+      "flow": 0.45,
+      "brushLoad": 0.32
+     },
+     "note": "Fondre le dégradé vers le clair."
+    },
+    {
+     "product": "fard-prune",
+     "zones": [
+      "dy_pli"
+     ],
+     "radius": 0.01,
+     "coats": 1,
+     "tool": "deposit",
+     "brush": "blending",
+     "settings": {
+      "pressure": 0.45,
+      "flow": 0.6,
+      "brushLoad": 0.45
+     },
+     "note": "Assombrir le bord de la coupe le long du pli (重色眼影加重截断边缘)."
+    },
+    {
+     "product": "anticernes-clair",
+     "zones": [
+      "dy_coupe"
+     ],
+     "radius": 0.012,
      "coats": 1,
      "tool": "deposit",
      "settings": {
-      "pressure": 0.38,
-      "flow": 0.42,
-      "brushLoad": 0.33
-     }
+      "pressure": 0.55,
+      "flow": 0.75,
+      "brushLoad": 0.6
+     },
+     "note": "Coupe claire sur la moitié interne de la paupière (遮瑕画眼头截断)."
     },
     {
-     "product": "crayon-sourcils-brun",
+     "product": "fard-or-rose",
      "zones": [
-      "douyin_aegyo_ombre"
+      "dy_coupe"
      ],
-     "radius": 0.006,
+     "radius": 0.012,
      "coats": 1,
      "tool": "deposit",
-     "note": "ombre sous le renflement, tracée au crayon à sourcils dans les tutoriels",
+     "brush": "shader",
      "settings": {
-      "pressure": 0.31,
-      "flow": 0.42,
-      "brushLoad": 0.36
-     }
+      "pressure": 0.5,
+      "flow": 0.7,
+      "brushLoad": 0.55
+     },
+     "note": "Éclat sur la coupe."
+    },
+    {
+     "product": "fard-or-rose",
+     "zones": [
+      "dy_os_sourcil"
+     ],
+     "radius": 0.01,
+     "coats": 1,
+     "tool": "deposit",
+     "brush": "blending",
+     "settings": {
+      "pressure": 0.35,
+      "flow": 0.5,
+      "brushLoad": 0.4
+     },
+     "note": "Illuminer l’os du sourcil (提亮眉骨)."
     },
     {
      "product": "eyeliner-creme-brun",
      "zones": [
-      "hollywood_liner_racine",
-      "douyin_liner_virgule"
+      "dy_trait"
      ],
-     "radius": 0.0065,
+     "radius": 0.005,
+     "coats": 3,
+     "tool": "deposit",
+     "settings": {
+      "pressure": 0.85,
+      "flow": 0.95,
+      "brushLoad": 0.72
+     },
+     "holdMs": 8,
+     "note": "Trait brun foncé à la racine."
+    },
+    {
+     "product": "eyeliner-creme-brun",
+     "zones": [
+      "dy_aile"
+     ],
+     "radius": 0.005,
+     "coats": 3,
+     "tool": "deposit",
+     "settings": {
+      "pressure": 0.85,
+      "flow": 0.95,
+      "brushLoad": 0.72
+     },
+     "holdMs": 8,
+     "note": "Aile relevée, tracée œil ouvert (深棕色画上扬眼线)."
+    },
+    {
+     "product": "eyeliner-creme-brun",
+     "zones": [
+      "dy_coin_interne",
+      "dy_ras_inf_externe"
+     ],
+     "radius": 0.0035,
      "coats": 1,
-     "tool": "deposit"
+     "tool": "deposit",
+     "settings": {
+      "pressure": 0.75,
+      "flow": 0.85,
+      "brushLoad": 0.65
+     },
+     "note": "Ouvrir le coin interne (深棕色开眼角) et fermer le tiers externe du bas."
+    },
+    {
+     "product": "fard-prune",
+     "zones": [
+      "dy_ras_inf"
+     ],
+     "radius": 0.006,
+     "coats": 3,
+     "tool": "deposit",
+     "brush": "shader",
+     "settings": {
+      "pressure": 0.6,
+      "flow": 0.8,
+      "brushLoad": 0.6
+     },
+     "note": "Ras de cils inférieur prune (重色画下眼睑)."
+    },
+    {
+     "product": "blush-rose",
+     "zones": [
+      "dy_bas_milieu"
+     ],
+     "radius": 0.01,
+     "coats": 1,
+     "tool": "deposit",
+     "brush": "blending",
+     "settings": {
+      "pressure": 0.45,
+      "flow": 0.65,
+      "brushLoad": 0.5
+     },
+     "note": "Teinte moyenne sous le ras de cils."
+    },
+    {
+     "product": "fard-or-rose",
+     "zones": [
+      "douyin_points_lumiere"
+     ],
+     "radius": 0.012,
+     "coats": 1,
+     "tool": "deposit",
+     "brush": "blending",
+     "settings": {
+      "pressure": 0.45,
+      "flow": 0.65,
+      "brushLoad": 0.5
+     },
+     "note": "Éclat sur le bourrelet sous l’œil."
+    },
+    {
+     "product": "fard-prune",
+     "zones": [
+      "dy_aegyo_ligne"
+     ],
+     "radius": 0.006,
+     "coats": 1,
+     "tool": "deposit",
+     "brush": "blending",
+     "settings": {
+      "pressure": 0.3,
+      "flow": 0.45,
+      "brushLoad": 0.32
+     },
+     "note": "Ombre légère sous le bourrelet (重色画卧蚕线)."
     },
     {
      "product": "rouge-nude",
