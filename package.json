@@ -13,16 +13,16 @@
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
-    "@mediapipe/tasks-vision": "1.1.1",
-    "@types/node": "26.6.5",
+    "@mediapipe/tasks-vision": "1.2.2",
+    "@types/node": "26.6.6",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
-    "@types/three": "0.186.0",
-    "@vitejs/plugin-react": "6.1.2",
+    "@types/three": "0.187.0",
+    "@vitejs/plugin-react": "6.2.1",
     "ajv": "8.20.0",
     "typescript": "7.0.2",
-    "vite": "8.3.5",
-    "vitest": "5.0.5"
+    "vite": "8.3.6",
+    "vitest": "5.1.0"
   },
   "dependencies": {
     "fflate": "0.8.3"

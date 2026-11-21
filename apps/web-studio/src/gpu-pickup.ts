@@ -142,10 +142,16 @@ export class GPUPickup {
     const cells = (x1 - x0 + 1) * (y1 - y0 + 1), blocks = Math.ceil(cells / 64);
     return { cells, blocks };
   }
+  private dispatchTransfer(index: number, count: number) {
+    const kernel = this.transferKernels[index]!;
+    // Depuis r187, count pilote le dispatch et la borne du noyau.
+    kernel.count = count;
+    this.renderer.compute(kernel);
+  }
   apply(stamp: Stamp, stroke: BrushStroke, product: CosmeticProduct, tile: LayerTile, dt: number) {
     const { cells, blocks } = this.prepare(stamp, stroke, product, tile, dt); if (!cells) return;
     this.continuous.value = 0; this.blockOffset.value = 0; this.blockCount.value = blocks;
-    for (let i = 0; i < this.transferKernels.length; i++) this.renderer.compute(this.transferKernels[i]!, i === 0 || i === 2 ? blocks : i === 4 ? cells : 1);
+    for (let i = 0; i < this.transferKernels.length; i++) this.dispatchTransfer(i, i === 0 || i === 2 ? blocks : i === 4 ? cells : 1);
   }
   /** All tiles gather first; the GPU owns one shared tool budget, with no face readback. */
   applySurface(stamp: Stamp, stroke: BrushStroke, product: CosmeticProduct, tiles: LayerTile[], dt: number) {
@@ -161,17 +167,17 @@ export class GPUPickup {
     this.blockCount.value = blocksTotal;
     for (const entry of active) {
       this.prepare(stamp, stroke, product, entry.tile, dt); this.blockOffset.value = entry.offset;
-      this.renderer.compute(this.transferKernels[0]!, entry.blocks);
+      this.dispatchTransfer(0, entry.blocks);
     }
-    this.renderer.compute(this.transferKernels[1]!, 1);
+    this.renderer.compute(this.transferKernels[1]!);
     for (const entry of active) {
       this.prepare(stamp, stroke, product, entry.tile, dt); this.blockOffset.value = entry.offset;
-      this.renderer.compute(this.transferKernels[2]!, entry.blocks);
+      this.dispatchTransfer(2, entry.blocks);
     }
-    this.renderer.compute(this.transferKernels[3]!, 1);
+    this.renderer.compute(this.transferKernels[3]!);
     for (const entry of active) {
       this.prepare(stamp, stroke, product, entry.tile, dt);
-      this.renderer.compute(this.transferKernels[4]!, entry.cells);
+      this.dispatchTransfer(4, entry.cells);
     }
   }
   clean(productId: string) {

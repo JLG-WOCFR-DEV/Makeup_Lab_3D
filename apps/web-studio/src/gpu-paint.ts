@@ -552,7 +552,9 @@ export class GPUPaintAtlas {
     const profile = filmProfile(product);
     this.materialProfile.value.set(profile.pigment, profile.binder, profile.vehicle); this.smudgeMobility.value = profile.smudgeMobility;
     if (stroke.material) this.hasMaterial = true;
-    this.renderer.compute(stroke.mode === 'smudge' ? this.smudgeKernel : this.depositKernel, stroke.mode === 'smudge' ? 1 : (x1 - x0 + 1) * (y1 - y0 + 1));
+    // Depuis r187, les noyaux créés par compute(count) prennent leur taille de dispatch via count.
+    if (stroke.mode !== 'smudge') this.depositKernel.count = (x1 - x0 + 1) * (y1 - y0 + 1);
+    this.renderer.compute(stroke.mode === 'smudge' ? this.smudgeKernel : this.depositKernel);
   }
   replay(look: MakeupLook) {
     this.reset();
