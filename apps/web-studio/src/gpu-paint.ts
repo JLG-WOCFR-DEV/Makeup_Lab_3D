@@ -1,3 +1,4 @@
+import { allowsPaintRegion } from '../../../packages/domain/src/outer-skin';
 import { isFuzzCoating } from '../../../packages/domain/src/surface-cosmetics';
 import { GPUContact } from './gpu-contact';
 import * as THREE from 'three/webgpu';
@@ -100,7 +101,7 @@ export class GPUPaintAtlas {
   private brushPlan: FiniteBrushPlan | null = null;
   lastTransfer: BrushTransferReport | null = null;
 
-  constructor(private renderer: THREE.WebGPURenderer, readonly size: number, readonly mask: Uint8Array, readonly look: MakeupLook, checkpoint?: PaintCheckpoint, regionGrids?: RegionGridSource, previous?: GPUPaintAtlas) {
+  constructor(private renderer: THREE.WebGPURenderer, readonly size: number, readonly mask: Uint8Array, public look: MakeupLook, checkpoint?: PaintCheckpoint, regionGrids?: RegionGridSource, previous?: GPUPaintAtlas) {
     const masks = atlasMasks(look, size, mask, (region, resolution) => {
       if (!regionGrids) throw new Error('Grilles de régions absentes pour un atlas adaptatif.');
       return regionGrids(region, resolution);
@@ -407,6 +408,13 @@ export class GPUPaintAtlas {
     })() as THREE.Node<'float'>;
   }
 
+  /** Le produit ajouté en fin de trousse n’a encore aucun calque ni aucun texel. */
+  appendProduct(look: MakeupLook) {
+    const product = look.products.at(-1)!;
+    this.pickup?.appendProduct(product.id);
+    this.products.set(product.id, product);
+    this.look = look;
+  }
   configureSimulation(look: MakeupLook) {
     this.flowConfig = structuredClone(flowEvents(look));
     if (this.flowConfig.length && !this.flowScratch) this.createFlowKernels();
@@ -505,7 +513,7 @@ export class GPUPaintAtlas {
   applyBatch(stroke: BrushStroke, product: CosmeticProduct, layer: MakeupLayer, stamps: Stamp[], fromStamp: number, end: number) {
     const tiles = (stroke.surface?.layerIds ?? [stroke.layerId]).map(id => { const tile = this.tiles.get(id); if (!tile) throw new Error('Calque absent du GPU.'); return tile; });
     const tile = this.tiles.get(stroke.layerId)!;
-    if (!product.allowedRegions.includes(layer.region)) return 0;
+    if (!allowsPaintRegion(product, layer.region)) return 0;
     if (stroke.pickup) {
       if (!this.pickup) throw new Error('Moteur de prélèvement absent.');
       for (let i = Math.max(fromStamp, stroke.surface?.continuation ? 1 : 0); i < end; i++) {

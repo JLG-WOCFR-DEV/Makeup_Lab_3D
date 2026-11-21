@@ -1,3 +1,5 @@
+import { allowsPaintRegion, canExtendSkin, isOuterSkinPoint, outerSkinLook, outerSkinRadius, supportsOuterSkin } from '../../../packages/domain/src/outer-skin';
+import type { ViewAngle } from './shortcuts';
 import { LiveBrush } from './live-brush';
 import { interactiveGroomingLook } from '../../../packages/domain/src';
 import { cpuGroomCoating, gpuGroomCoating } from './groom-coating';
@@ -53,6 +55,9 @@ import type { PigmentModel } from '../../../packages/paint-engine/src/optics';
 export * from './studio-types';
 import { INITIAL_SNAPSHOT, type ReplayReport, type ReplayScheduler, type StudioOptions, type StudioSnapshot } from './studio-types';
 
+// Ces réglages du pinceau ne changent aucun champ de peinture existant.
+const BRUSH_OPTIONS = new Set<keyof StudioOptions>(['productId', 'tool', 'brush', 'brushAngle', 'faceTarget', 'radius', 'pressure', 'flow', 'brushLoad', 'brushUnlimited']);
+
 export class Studio {
   private renderer!: THREE.WebGPURenderer;
   private scene = new THREE.Scene();
@@ -66,6 +71,8 @@ export class Studio {
   private gpu: GPUPaintAtlas | null = null;
   private activeStampCount = 0;
   private gpuRevision = 0;
+  private coatingRevision = 0;
+  private inspectedCoatingRevision = -1;
   private inspectedRevision = -1;
   private inspectionPending = false;
   private lastInspection = 0;
@@ -279,6 +286,7 @@ export class Studio {
     surface.setJewelry(this.options.jewelry);
     if (this.surface) { this.scene.remove(this.surface.root); this.surface.dispose(); }
     this.surface = surface;
+    if (this.gpu) this.markPaintChanged();
     this.updateControls();
     this.jewelryClock = new JewelryMotionClock();
     surface.onHairChange = () => { if (this.surface === surface) { this.syncHair(); this.needsShaderPreparation = true; this.emit(); } };
@@ -524,9 +532,10 @@ export class Studio {
    * signale aucun refus ; la réservation au contact reste le recours. Une demande n'est faite qu'une fois par jeu de zones.
    */
   private prewarmZones(uv: CanonicalUV, region: FaceRegion) {
+    if (region === 'outerSkin' && this.look.schemaVersion !== '0.19.0') return;
     if (this.pointerId !== null || this.layerJob || this.options.tool === 'erase' || this.options.before || !canAllocateLayers(this.look) || !this.canMutate()) return;
     const product = this.look.products.find(entry => entry.id === this.options.productId);
-    if (!product || !product.allowedRegions.includes(region) || !subzoneAt(uv, this.options.faceTarget, region)) return;
+    if (!product || !allowsPaintRegion(product, region) || !subzoneAt(uv, this.options.faceTarget, region)) return;
     const owned = (zone: FaceRegion) => this.look.layers.some(layer => layer.productId === product.id && layer.region === zone);
     // Avant son premier geste, une étude n'a pas encore de surface continue : la zone survolée suffit alors.
     const touched = this.usesContinuousSkin(product) ? touchedSurfaceRegions(ATLAS.width, this.atlas.mask, { uv }, this.options.radius, compatibleSurfaceRegions(product, region)) : [];
@@ -547,6 +556,7 @@ export class Studio {
     this.raycaster.setFromCamera(new THREE.Vector2((x - rect.left) / rect.width * 2 - 1, -(y - rect.top) / rect.height * 2 + 1), this.camera);
     const product = this.look.products.find(entry => entry.id === this.options.productId);
     this.surface.setBoundaryAccess(!!product && this.usesBoundaryFinish(product));
+    this.surface.setOuterSkin(this.look.schemaVersion === '0.19.0' && !this.options.before, !!product && canExtendSkin(this.look) && supportsOuterSkin(product));
     if (this.options.brush === 'spoolie' && product?.surfaceCosmetic?.kind === 'mascara') {
       return mascaraSurfaceHit(this.raycaster, this.surface.root, this.surface.paintMesh, { camera: this.camera, viewportHeight: rect.height });
     }
@@ -559,11 +569,16 @@ export class Studio {
     const product = this.look.products.find(p => p.id === this.options.productId);
     const continuous = !!product && this.usesContinuousSkin(product);
     const boundary = !!product && this.usesBoundaryFinish(product);
+    const radius = region === 'outerSkin' ? outerSkinRadius(this.options.radius) : this.options.radius;
+    const previousUV = this.active?.samples.at(-1)?.uv ?? this.strokeContinuation?.sample.uv;
+    // Deux dépliages ne se raccordent pas dans l'atlas. Fermer le geste avant de passer d'un îlot à l'autre.
+    if (uv && previousUV && (isOuterSkinPoint(previousUV) !== isOuterSkinPoint(uv) ||
+      region === 'outerSkin' && Math.hypot(uv.u - previousUV.u, uv.v - previousUV.v) > .045)) this.finishStroke();
     const findLayer = () => this.look.layers.find(l => l.productId === product?.id && l.region === region);
     let layer = findLayer();
-    if (uv && region && product && product.allowedRegions.includes(region) && subzoneAt(uv, this.options.faceTarget, region) && this.options.tool !== 'erase' && canAllocateLayers(this.look)) {
+    if (uv && region && product && allowsPaintRegion(product, region) && subzoneAt(uv, this.options.faceTarget, region) && this.options.tool !== 'erase' && canAllocateLayers(this.look)) {
       const previous = this.active?.surface ? this.active.samples.at(-1) : this.strokeContinuation?.press === this.press && this.strokeContinuation.productId === product.id ? this.strokeContinuation.sample : undefined;
-      const touched = continuous ? touchedSurfaceRegions(ATLAS.width, this.atlas.mask, { uv }, this.options.radius, compatibleSurfaceRegions(product, region), previous?.uv) : [region];
+      const touched = region === 'outerSkin' ? [region] : continuous ? touchedSurfaceRegions(ATLAS.width, this.atlas.mask, { uv }, radius, compatibleSurfaceRegions(product, region), previous?.uv) : [region];
       const missing = touched.filter(zone => !this.look.layers.some(entry => entry.productId === product.id && entry.region === zone));
       if (missing.length) {
         const refusal = allocationRefusal(this.look.layers, product.id, missing, cellTable(this.look), STUDY_CAPACITY_V2);
@@ -573,7 +588,7 @@ export class Studio {
         if (this.layerJob) { this.heldSamples.push({ e, hit, at }); return; }
       }
     }
-    if (!uv || !region || !product || !layer || !product.allowedRegions.includes(region) || !subzoneAt(uv, this.options.faceTarget, region)) { this.finishStroke(); return; }
+    if (!uv || !region || !product || !layer || !allowsPaintRegion(product, region) || !subzoneAt(uv, this.options.faceTarget, region)) { this.finishStroke(); return; }
     if (this.active?.layerId !== layer.id && !this.active?.surface?.layerIds.includes(layer.id)) {
       const continuation = this.strokeContinuation?.press === this.press && this.strokeContinuation.productId === product.id ? this.strokeContinuation : null;
       this.finishStroke();
@@ -592,7 +607,7 @@ export class Studio {
       if (refill && 'brushReserves' in this.look) this.look.brushReserves[product.id] = supply;
       if (refill) this.refilledPress = this.press;
       this.active = { id: crypto.randomUUID(), layerId: layer.id, mode: this.options.tool as BrushMode, applicator: product.family === 'powder' ? 'soft-brush' : 'precision-tip',
-        radiusUV: this.options.radius, load: this.options.tool === 'deposit' ? supply : .65, seed: product.parameters.seed, samples: continuation ? [{ ...continuation.sample, tMs: 0 }] : [],
+        radiusUV: radius, load: this.options.tool === 'deposit' ? supply : .65, seed: product.parameters.seed, samples: continuation ? [{ ...continuation.sample, tMs: 0 }] : [],
         material: { model: 'surface-film-v1' },
         ...(continuous ? { surface: { model: 'continuous-skin-v1' as const, response: 'cosmetic-surface-v1' as const, layerIds: compatibleSurfaceLayers(this.look, product, region).map(entry => entry.id), ...(boundary ? { boundary: 'skin-boundary-v1' as const } : {}), ...(continuation ? { continuation: true as const } : {}) } } : {}),
         ...(grooming ? { grooming: { model: 'fiber-groom-v3' as const } } : {}),
@@ -605,7 +620,8 @@ export class Studio {
       if (this.options.before) this.onPaintHidden?.();
     }
     const previous = this.active.samples.at(-1);
-    if (previous && Math.hypot(previous.uv.u - uv.u, previous.uv.v - uv.v) < .0004) return;
+    const minSampleDistance = region === 'outerSkin' ? .0004 * radius / this.options.radius : .0004;
+    if (previous && Math.hypot(previous.uv.u - uv.u, previous.uv.v - uv.v) < minSampleDistance) return;
     if (this.active.samples.length >= 5000) { this.finishStroke(); return; }
     const started = performance.now();
     this.active.samples.push({ uv, pressure: e.pointerType === 'pen' ? Math.max(.01, e.pressure) : this.options.pressure,
@@ -613,7 +629,7 @@ export class Studio {
       simulationTick: 'simulation' in this.look ? this.look.simulation.tick : 0 });
     if (this.gpu) {
       this.activeStampCount = this.gpu.apply(this.active, product, this.activeStampCount);
-      this.gpuRevision++;
+      this.markPaintChanged(product);
     } else {
       this.activeStampCount = this.atlas.applyStroke(this.active, product, layer, this.activeStampCount);
     }
@@ -674,19 +690,30 @@ export class Studio {
     this.snapshot.lastComposeMs = performance.now() - started;
     this.dirty = false; this.emit();
   }
+  /** Un dépôt de teint ou de rouge ne modifie pas la pellicule des cils et des sourcils. */
+  private markPaintChanged(product?: CosmeticProduct) {
+    this.gpuRevision++;
+    if (!product || product.surfaceCosmetic?.kind === 'mascara' || product.browCosmetic?.kind === 'gel') this.coatingRevision++;
+  }
   private inspectGPU(force = false) {
     const gpu = this.gpu;
     if (!gpu || this.disposed || this.snapshot.error || this.inspectionPending) return;
     if (!force && (this.inspectedRevision === this.gpuRevision || performance.now() - this.lastInspection < 250)) return;
-    const revision = this.gpuRevision;
-    const inspectedLook = this.look;
+    const revision = this.gpuRevision, coatingRevision = this.coatingRevision;
+    // Le visage affiche déjà les champs GPU. Les totaux et la miniature peuvent attendre
+    // la fin d’un dépôt Auto ; laisser réagir immédiatement les fibres et l’estompeur.
+    if (this.options.graphics === 'auto' && this.pointerId !== null && this.options.tool === 'deposit'
+        && !this.simulationPlaying && this.inspectedCoatingRevision === coatingRevision) return;
     this.inspectionPending = true; this.snapshot.gpuInspectionPending = true; this.lastInspection = performance.now();
     void Promise.all([gpu.readback(), gpu.preview(), gpu.readbackMaterial(), gpu.readbackTools()]).then(([values, pixels, materials, tools]) => {
       if (this.disposed || this.gpu !== gpu) return;
       // Tiles of atlas-density-v1 have their own resolution: integrate each at its cell area.
       const scalar = sumScalarTiles(values, gpu.layout);
       this.snapshot.materialTotals = sumMaterialTiles(materials, gpu.layout);
-      if (this.look === inspectedLook && hasIndividualGroom(this.look)) this.surface.setGroomCoating(gpuGroomCoating(this.look, gpu.layout, values, materials));
+      if (this.coatingRevision === coatingRevision && this.inspectedCoatingRevision !== coatingRevision) {
+        if (hasIndividualGroom(this.look)) this.surface.setGroomCoating(gpuGroomCoating(this.look, gpu.layout, values, materials));
+        this.inspectedCoatingRevision = coatingRevision;
+      }
       this.inspectedTools = tools;
       this.snapshot.mass = scalar + this.snapshot.materialTotals.pigment + this.snapshot.materialTotals.binder + this.snapshot.materialTotals.vehicle;
       drawGpuAtlasPreview(this.atlasCanvas, pixels, gpu.previewSize, this.face, this.regions.version(this.look)); this.inspectedRevision = revision;
@@ -748,6 +775,14 @@ export class Studio {
         this.cursor.visible = true; this.liveBrush.root.visible = true;
         for (const root of [this.cursor, this.liveBrush.root]) root.traverse(o => { culling.set(o, o.frustumCulled); o.frustumCulled = false; });
         this.renderHairShadow();
+        // Auto peut basculer les ombres de contact après un geste. Chauffer aussi
+        // cette variante avant de rendre le canevas interactif, avec les mêmes mèches.
+        if (this.options.graphics === 'auto' && lightingSettings(this.options).ambientOcclusion) {
+          const alternateAO = !this.shownLighting().ambientOcclusion;
+          await this.lighting!.prepare(alternateAO);
+          if (this.disposed) return;
+          this.lighting!.render(alternateAO);
+        }
         await this.lighting!.prepare();
         if (this.disposed) return;
         this.lighting!.render();
@@ -784,11 +819,9 @@ export class Studio {
     // signal de surcharge. Le délai volontaire de 33,3 ms n'est pas un coût.
     const cost = Math.max(performance.now() - start, this.gpuCost, gap > 40 ? gap : 0);
     this.snapshot.renderCostMs = cost; this.snapshot.autoQuality = this.autoGraphics.level + 1;
-    const ao = this.autoGraphics.profile.ambientOcclusion;
     if (this.autoGraphics.sample(time, cost, this.pointerId !== null || this.ioBusy || document.hidden)) {
       this.renderer.setPixelRatio(Math.min(devicePixelRatio, this.renderProfile().pixelRatio)); this.sizeStale = true;
       this.updateHairShading(); this.lighting!.apply(this.shownLighting());
-      this.needsShaderPreparation ||= ao !== this.autoGraphics.profile.ambientOcclusion;
       this.gpuCost = 0;
     }
   }
@@ -839,6 +872,8 @@ export class Studio {
     if (this.options.productId !== options.productId) { this.faceActivity = this.faceClock.seconds + FACE_MOTION.pose.selection - FACE_MOTION.pose.away; this.layerFailure = null; }
     if (this.options.tool !== options.tool || this.options.productId !== options.productId || this.options.radius !== options.radius || this.options.flow !== options.flow || this.options.brush !== options.brush || this.options.brushAngle !== options.brushAngle || this.options.faceTarget !== options.faceTarget) this.finishStroke();
     const changedView = this.options.view !== options.view;
+    const brushSelectionOnly = this.options.productId !== options.productId
+      && (Object.keys({ ...this.options, ...options }) as (keyof StudioOptions)[]).every(key => BRUSH_OPTIONS.has(key) || this.options[key] === options[key]);
     const changedHair = this.options.hairStyle !== options.hairStyle;
     const changedGraphics = (this.options.graphics ?? 'high') !== (options.graphics ?? 'high');
     const changedBrows = (this.options.brows ?? 'none') !== (options.brows ?? 'none');
@@ -877,8 +912,13 @@ export class Studio {
       this.connectPaintMaterial();
     }
     this.lighting?.apply(this.shownLighting());
-    if (this.gpu) { this.gpu.sync(this.look, options.before, this.pigmentModel()); this.gpuRevision++; }
-    this.dirty = true;
+    if (!brushSelectionOnly) {
+      if (this.gpu) { this.gpu.sync(this.look, options.before, this.pigmentModel()); this.markPaintChanged(); }
+      this.dirty = true;
+    } else {
+      this.syncSkinBoundary();
+      this.emit();
+    }
   }
   private pigmentModel(): PigmentModel { return this.options.pigmentModel ?? 'pigment-km-v1'; }
   /** Left drag paints; right drag, two fingers or a held Space key always rotate; the wheel zooms. */
@@ -903,7 +943,7 @@ export class Studio {
     this.hoverRegion = region;
     const product = this.look.products.find(p => p.id === this.options.productId);
     if (!this.hovering || !product) { this.snapshot.hover = null; return; }
-    const reachable = !!region && product.allowedRegions.includes(region) && !!this.snapshot.uv && subzoneAt(this.snapshot.uv, this.options.faceTarget, region);
+    const reachable = !!region && allowsPaintRegion(product, region) && !!this.snapshot.uv && subzoneAt(this.snapshot.uv, this.options.faceTarget, region);
     const refusal = reachable ? this.layerRefusalFor(product, region!) : null, allowed = reachable && !refusal;
     const empty = allowed && this.options.tool === 'deposit' && !this.options.brushUnlimited && this.brushReserve(product.id) <= 0;
     const label = region ? allowed && faceTarget(this.options.faceTarget).bits ? faceTarget(this.options.faceTarget).label : REGION_LABELS[region] : 'Hors des zones maquillables';
@@ -911,10 +951,30 @@ export class Studio {
     (this.cursor.material as THREE.MeshBasicMaterial).color.set(empty ? '#b7791f' : allowed ? '#8b4056' : '#8a8a86');
     (this.cursor.material as THREE.MeshBasicMaterial).opacity = allowed ? .9 : .55;
   }
-  view(angle: 'front' | 'left' | 'right' | 'lips' | 'neck' | 'eyes') {
+  view(angle: ViewAngle) {
     if (!this.controls) return;
     this.cursor.visible = false; this.liveBrush.root.visible = false;
     this.finishStroke();
+    if (angle === 'left-ear' || angle === 'right-ear') {
+      const anchor = this.surface.jewelry?.anchors.get(angle === 'left-ear' ? 'leftLobe1' : 'rightLobe1');
+      if (anchor) {
+        const point = this.surface.root.localToWorld(anchor.sample().position);
+        this.controls.target.copy(point);
+        this.camera.position.copy(point).add(new THREE.Vector3(Math.sign(point.x) * 24, 1, 3));
+        this.controls.update();
+        return;
+      }
+    }
+    if (angle === 'under-chin') {
+      const point = this.surface.paintWorldPoint({ u: .09, v: .08 });
+      if (point) {
+        point.add(new THREE.Vector3(0, 2, 3));
+        this.controls.target.copy(point);
+        this.camera.position.copy(point).add(new THREE.Vector3(0, -14, 25));
+        this.controls.update();
+        return;
+      }
+    }
     if (angle === 'neck' || angle === 'eyes') {
       const point = this.surface.paintWorldPoint(angle === 'neck' ? { u: .09, v: .08 } : { u: .5, v: .65 });
       if (point) { this.camera.position.copy(point).add(new THREE.Vector3(0, 0, angle === 'neck' ? 30 : 22)); this.controls.target.copy(point); this.controls.update(); return; }
@@ -1005,7 +1065,7 @@ export class Studio {
     for (const stroke of group) this.updateBrushAfter(stroke);
   }
   private replayPaint() {
-    if (this.gpu) { this.gpu.replay(this.look); this.gpuRevision++; } else this.atlas.replay(this.look);
+    if (this.gpu) { this.gpu.replay(this.look); this.markPaintChanged(); } else this.atlas.replay(this.look);
   }
   /** Erases every gesture. Refused (false) during IO or a replay, whose result would bring the gestures back, and after a failure. */
   clear() {
@@ -1020,7 +1080,7 @@ export class Studio {
     this.inspectedTools = new Float32Array();
     this.atlas.configureSimulation(this.look);
     for (const product of this.look.products) this.look.brushReserves[product.id] = this.options.brushLoad ?? .65;
-    if (this.gpu) { this.gpu.reset(); this.gpu.configureSimulation(this.look); this.gpuRevision++; } this.snapshot.mass = 0; this.dirty = true;
+    if (this.gpu) { this.gpu.reset(); this.gpu.configureSimulation(this.look); this.markPaintChanged(); } this.snapshot.mass = 0; this.dirty = true;
     return true;
   }
   /** Replaces the study. Rejected while the look may not change; IO already holding the lock uses `loadLook()`. */
@@ -1087,10 +1147,12 @@ export class Studio {
     this.surface.setSkinBoundary(!this.options.before && hasBoundaryFinish(this.look));
     const product = this.look.products.find(entry => entry.id === this.options.productId);
     this.surface.setBoundaryAccess(!!product && this.usesBoundaryFinish(product));
+    this.surface.setOuterSkin(this.look.schemaVersion === '0.19.0' && !this.options.before, !!product && canExtendSkin(this.look) && supportsOuterSkin(product));
   }
   /** Au bord, l'empreinte peut toucher la peau même si son centre est dans le collier prolongé. */
   private contactRegion(uv: CanonicalUV | null): FaceRegion | null {
     if (!uv) return null;
+    if (isOuterSkinPoint(uv) && canExtendSkin(this.look)) return 'outerSkin';
     const region = regionAt(this.face, uv, this.regions.version(this.look));
     if (region) return region;
     const product = this.look.products.find(entry => entry.id === this.options.productId);
@@ -1113,8 +1175,23 @@ export class Studio {
     this.finishStroke();
     const refusal = allocationRefusal(this.look.layers, product.id, regions, cellTable(this.look), STUDY_CAPACITY_V2);
     if (refusal) return Promise.reject(new Error(refusal));
-    const next = expandedStudyLook(withProductLayers(this.look, product, regions, this.options.brushLoad ?? .65));
-    if (!this.gpu) { this.look = next; this.atlas.configureSimulation(next); this.dirty = true; this.emit(); return Promise.resolve(); }
+    const base = regions.includes('outerSkin') && this.look.schemaVersion !== '0.19.0' ? outerSkinLook(this.look) : this.look;
+    const next = expandedStudyLook(withProductLayers(base, product, regions, this.options.brushLoad ?? .65));
+    if (!this.gpu) {
+      if (base !== this.look) {
+        const checkpoint = adaptCheckpoint(this.atlas.checkpoint(this.look), next, this.layoutOf(next));
+        const replacement = new PaintAtlas(ATLAS.width, this.regions.mask(next), this.regions.gridsFor(next));
+        replacement.restoreCheckpoint(next, checkpoint);
+        this.atlas = replacement;
+      }
+      this.look = next; this.atlas.configureSimulation(next); this.dirty = true; this.emit(); return Promise.resolve();
+    }
+    if (!regions.length) {
+      this.gpu.appendProduct(next);
+      this.look = next;
+      this.emit();
+      return Promise.resolve();
+    }
     this.ioLocks++;
     this.layerJob = this.swapPaintEngine(next).then(() => this.releaseLayerJob(true), (error: unknown) => { this.releaseLayerJob(false); throw error; });
     this.emit();
@@ -1125,7 +1202,7 @@ export class Studio {
     const replacement = new GPUPaintAtlas(this.renderer, ATLAS.width, this.regions.mask(next), next, checkpoint, this.regions.gridsFor(next), this.gpu!);
     try { await replacement.warmup(); } catch (error) { replacement.dispose(); throw error; }
     if (this.disposed) { replacement.dispose(); return; }
-    const previous = this.gpu; this.look = next; this.gpu = replacement; this.inspectedTools = new Float32Array(); this.gpuRevision++;
+    const previous = this.gpu; this.look = next; this.gpu = replacement; this.inspectedTools = new Float32Array(); this.markPaintChanged();
     const pending = this.needsShaderPreparation;
     // Même shader : les matériaux gardent leurs nœuds, qui lisent les tampons du nouveau moteur. Sinon (duvet ou
     // gel des sourcils ajouté), le matériau de peau se reconstruit à l'image suivante.
@@ -1172,7 +1249,7 @@ export class Studio {
       if (this.disposed) { replacement?.dispose(); return; }
       this.look = structuredClone(look);
       this.syncSkinBoundary();
-      if (replacement) { const previous = this.gpu; this.gpu = replacement; this.inspectedTools = new Float32Array(); this.gpuRevision++; this.connectPaintMaterial(); previous?.dispose(); this.adoptMask(look); }
+      if (replacement) { const previous = this.gpu; this.gpu = replacement; this.inspectedTools = new Float32Array(); this.markPaintChanged(); this.connectPaintMaterial(); previous?.dispose(); this.adoptMask(look); }
       else { this.atlas = cpu!; this.adoptMask(look); }
       this.lastReplay = { reason, fromBoundary: from, strokes: look.strokes.length, replayedStrokes: look.strokes.length - from,
         ticks: ('simulation' in look ? look.simulation.tick : 0) - fromTick, ms: performance.now() - started, captured };
@@ -1225,7 +1302,7 @@ export class Studio {
       }
       if (this.disposed) { replacement?.dispose(); return; }
       try { if (profile) this.applyFaceProfile(profile); } catch (error) { replacement?.dispose(); throw error; }
-      if (replacement) { const previous = this.gpu; this.gpu = replacement; this.inspectedTools = new Float32Array(); this.gpuRevision++; this.connectPaintMaterial(); previous?.dispose(); this.adoptMask(look); }
+      if (replacement) { const previous = this.gpu; this.gpu = replacement; this.inspectedTools = new Float32Array(); this.markPaintChanged(); this.connectPaintMaterial(); previous?.dispose(); this.adoptMask(look); }
       else { this.adoptMask(look); this.atlas.restoreCheckpoint(look, checkpoint); }
       this.look = structuredClone(look); this.redoStack = []; this.replayCache.clear(); this.simulationPlaying = false; this.simulationRemainder = 0;
       this.syncSkinBoundary();
@@ -1255,7 +1332,7 @@ export class Studio {
     if (!('simulation' in this.look)) return;
     this.look.simulation.tick = Math.min(108000, this.look.simulation.tick + ticks);
     if (this.look.simulation.tick === 108000) this.simulationPlaying = false;
-    if (this.gpu) { this.gpu.advanceToTick(this.look.simulation.tick); this.gpuRevision++; }
+    if (this.gpu) { this.gpu.advanceToTick(this.look.simulation.tick); this.markPaintChanged(); }
     else this.atlas.advanceToTick(this.look.simulation.tick);
     this.dirty = true;
   }
@@ -1268,7 +1345,7 @@ export class Studio {
         const target = this.gpu ?? this.atlas;
         await advanceTimelineAsync(target, Math.min(108000, target.tick + Math.round(seconds * FILM_HZ)), flowEvents(this.look), this.yieldPhysics);
         if ('simulation' in this.look) this.look.simulation.tick = target.tick;
-        if (this.gpu) this.gpuRevision++; this.dirty = true; this.emit();
+        if (this.gpu) this.markPaintChanged(); this.dirty = true; this.emit();
       });
     }
     this.advanceTicks(Math.round(seconds * FILM_HZ)); this.emit();
@@ -1289,7 +1366,7 @@ export class Studio {
       if (this.look.toolCleanEvents.length >= 2000) throw new Error('Limite de nettoyages atteinte. Exportez votre étude.');
       const product = this.look.products.find(product => product.id === this.options.productId) ?? this.look.products[0]!;
       const event: ToolCleanEvent = { id: crypto.randomUUID(), productId: product.id, afterStrokeId: this.look.strokes.at(-1)?.id ?? null, tick: this.look.simulation.tick };
-      if (this.gpu) { this.gpu.cleanTool(product.id); this.gpuRevision++; } else this.atlas.cleanTool(product.id);
+      if (this.gpu) { this.gpu.cleanTool(product.id); this.markPaintChanged(); } else this.atlas.cleanTool(product.id);
       this.look.toolCleanEvents.push(event); this.redoStack = []; this.dirty = true;
     });
   }
@@ -1300,7 +1377,7 @@ export class Studio {
   }
   getLayers() { return this.look.layers; }
   getProducts() { return structuredClone(this.look.products); }
-  toggleLayer(id: string) { if (!this.canMutate()) return false; const layer = this.look.layers.find(l => l.id === id); if (layer) layer.visible = !layer.visible; if (this.gpu) this.gpuRevision++; this.dirty = true; return true; }
+  toggleLayer(id: string) { if (!this.canMutate()) return false; const layer = this.look.layers.find(l => l.id === id); if (layer) layer.visible = !layer.visible; if (this.gpu) this.markPaintChanged(); this.dirty = true; return true; }
   screenshot() { this.renderHairShadow(); this.lighting!.render(); return this.renderer.domElement.toDataURL('image/png'); }
   /** Transient portraits of the authoritative scene, with no replay, asset copy or persistence. */
   captureLightingPreviews(request: LightingPreviewRequest): Promise<void> {

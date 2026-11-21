@@ -2,6 +2,7 @@ import { contactArea } from '../../../packages/paint-engine/src/contact';
 import type { GPUContact } from './gpu-contact';
 import * as THREE from 'three/webgpu';
 import { Fn, If, Loop, instanceIndex, storage, uniform, float, int, uint, vec2, vec3, vec4, max, min, mix, select } from 'three/tsl';
+import { MAX_STUDY_PRODUCTS } from '../../../packages/domain/src/layer-allocation';
 import type { CosmeticProduct, BrushStroke } from '../../../packages/domain/src';
 import { tileResolution, type LayerTile } from '../../../packages/paint-engine/src/layout';
 import type { Stamp } from '../../../packages/paint-engine/src/stamps';
@@ -40,15 +41,19 @@ export class GPUPickup {
   constructor(private renderer: THREE.WebGPURenderer, private size: number, cells: StorageBufferNode<'float'>,
     legacy: StorageBufferNode<'float'>, material: StorageBufferNode<'vec4'>, products: CosmeticProduct[], checkpoint?: ToolCheckpoint, private contact?: GPUContact, maxCells = size * size) {
     this.productIds = products.map(product => product.id);
-    this.attribute = new THREE.StorageBufferAttribute(checkpoint ? checkpoint.values.slice() : new Float32Array(products.length * 8), 4);
-    this.tools = storage(this.attribute, 'vec4', products.length * 2);
+    // Les deux vec4 par produit gardent une adresse stable quand la trousse s’agrandit.
+    const slots = Math.max(MAX_STUDY_PRODUCTS, products.length);
+    const values = new Float32Array(slots * 8);
+    if (checkpoint) values.set(checkpoint.values);
+    this.attribute = new THREE.StorageBufferAttribute(values, 4);
+    this.tools = storage(this.attribute, 'vec4', slots * 2);
     const maxBlocks = Math.ceil(Math.max(size * size, maxCells) / 64) + 8; this.maxBlocks = maxBlocks;
     const weightAttribute = new THREE.StorageBufferAttribute(new Float32Array(maxBlocks), 1);
     const requestAttribute = new THREE.StorageBufferAttribute(new Float32Array(maxBlocks * 4), 4);
     const parameterAttribute = new THREE.StorageBufferAttribute(new Float32Array(4), 4);
     this.workspace = [weightAttribute, requestAttribute, parameterAttribute];
     const weights = storage(weightAttribute, 'float', maxBlocks), requests = storage(requestAttribute, 'vec4', maxBlocks), parameters = storage(parameterAttribute, 'vec4', 1);
-    this.resetKernel = Fn(() => { this.tools.element(instanceIndex).assign(vec4(0)); })().compute(products.length * 2);
+    this.resetKernel = Fn(() => { this.tools.element(instanceIndex).assign(vec4(0)); })().compute(slots * 2);
     this.cleanKernel = Fn(() => {
       const carried = this.tools.element(this.toolIndex).toVar();
       this.tools.element(this.toolIndex.add(uint(1))).addAssign(carried); this.tools.element(this.toolIndex).assign(vec4(0));
@@ -174,7 +179,14 @@ export class GPUPickup {
     this.toolIndex.value = index * 2; this.renderer.compute(this.cleanKernel);
   }
   reset() { this.renderer.compute(this.resetKernel); }
-  async readback() { return new Float32Array(await this.renderer.getArrayBufferAsync(this.attribute)); }
+  appendProduct(id: string) {
+    if ((this.productIds.length + 1) * 8 > this.attribute.array.length) throw new Error('Réserve GPU de la trousse pleine.');
+    this.productIds.push(id);
+  }
+  async readback() {
+    const bytes = this.productIds.length * 8 * Float32Array.BYTES_PER_ELEMENT;
+    return new Float32Array(await this.renderer.getArrayBufferAsync(this.attribute, null, 0, bytes));
+  }
   get bytes() { return this.attribute.array.byteLength + this.workspace.reduce((sum, attribute) => sum + attribute.array.byteLength, 0); }
   dispose() { this.kernels.forEach(kernel => kernel.dispose()); this.attribute.dispose(); this.workspace.forEach(attribute => attribute.dispose()); }
 }

@@ -65,7 +65,7 @@ function disposeScene(scene: THREE.Scene) {
 export class StudioLighting {
   private pmrem: THREE.PMREMGenerator;
   private environments = new Map<LightingPreset, THREE.RenderTarget>();
-  private pipeline: THREE.RenderPipeline;
+  private pipelines: [THREE.RenderPipeline, THREE.RenderPipeline];
   private illuminant = uniform(new THREE.Vector3(1, 1, 1));
   private backdrop = uniform(new THREE.Vector3(BACKDROP.r, BACKDROP.g, BACKDROP.b));
   private withAO: THREE.Node;
@@ -120,7 +120,7 @@ export class StudioLighting {
     };
     this.withHairAO = temporal(true); this.withoutHairAO = temporal(false);
     this.withCameraAO = temporal(true, true); this.withoutCameraAO = temporal(false, true);
-    this.pipeline = new THREE.RenderPipeline(renderer, this.withAO);
+    this.pipelines = [new THREE.RenderPipeline(renderer, this.withoutAO), new THREE.RenderPipeline(renderer, this.withAO)];
   }
 
   private environment(preset: LightingDefinition) {
@@ -150,10 +150,8 @@ export class StudioLighting {
     this.renderer.toneMappingExposure = exposure;
     this.backdrop.value.set(BACKDROP.r / (r * exposure), BACKDROP.g / (g * exposure), BACKDROP.b / (b * exposure));
     if (this.renderer.toneMapping !== TONE_MAPPING[settings.toneMapping]) {
-      this.renderer.toneMapping = TONE_MAPPING[settings.toneMapping]; this.pipeline.needsUpdate = true;
+      this.renderer.toneMapping = TONE_MAPPING[settings.toneMapping];
     }
-    const output = this.outputFor(this.hairTemporal, settings.ambientOcclusion);
-    if (this.pipeline.outputNode !== output) { this.pipeline.outputNode = output; this.pipeline.needsUpdate = true; }
     this.applied = { ...settings }; this.temporalState.reset(); this.cameraState.reset(); this.hairResolve.forEach(node => node.reset());
   }
 
@@ -179,14 +177,11 @@ export class StudioLighting {
     }
     if (mode !== this.hairTemporal) {
       this.hairTemporal = mode; this.hairResolve.forEach(node => node.reset());
-      this.pipeline.outputNode = this.outputFor(mode, !!this.applied?.ambientOcclusion);
-      this.pipeline.needsUpdate = true;
     }
   }
   /** Compile les matériaux de la configuration active avec ses MRT et son
    * contexte AO. Le rendu de préparation qui suit chauffe aussi les quads. */
-  async prepare() {
-    const ao = !!this.applied?.ambientOcclusion;
+  async prepare(ao = !!this.applied?.ambientOcclusion) {
     const beauty = this.hairTemporal === false ? this.basePasses[ao ? 2 : 1]!
       : this.hairPasses[(this.hairTemporal === 'camera' ? 2 : 0) + (ao ? 0 : 1)]!;
     for (const p of [...(ao ? [this.basePasses[0]!] : []), beauty]) {
@@ -202,19 +197,21 @@ export class StudioLighting {
       await new Promise(resolve => setTimeout(resolve, 0));
     }
   }
-  render() {
+  render(ao = !!this.applied?.ambientOcclusion) {
     // Three 0.186 met les passes FRAME en cache au rythme de son Animation.
     // Un export/capture peut présenter plusieurs vues dans ce même tick. Leur
     // donner une identité distincte évite de réutiliser une image animée en pause.
     // Un seul incrément par présentation, jamais par sous-passe ou carte d'ombre.
     const nodes = (this.renderer as unknown as { _nodes: { nodeFrame: THREE.NodeFrame } })._nodes;
     nodes.nodeFrame.update();
-    this.shadowCache.update(this.scene, this.keyLight); this.pipeline.render();
+    const pipeline = this.pipelines[ao ? 1 : 0], output = this.outputFor(this.hairTemporal, ao);
+    if (pipeline.outputNode !== output) { pipeline.outputNode = output; pipeline.needsUpdate = true; }
+    this.shadowCache.update(this.scene, this.keyLight); pipeline.render();
   }
 
   dispose() {
     this.hairResolve.forEach(node => node.dispose()); this.hairPasses.forEach(node => node.dispose());
-    this.pipeline.dispose(); this.aoNode.dispose(); this.pmrem.dispose();
+    this.pipelines.forEach(pipeline => pipeline.dispose()); this.aoNode.dispose(); this.pmrem.dispose();
     for (const target of this.environments.values()) target.dispose();
     this.environments.clear(); this.scene.environment = null; this.scene.backgroundNode = null;
   }
