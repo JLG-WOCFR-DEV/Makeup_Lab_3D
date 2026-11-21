@@ -56,9 +56,11 @@ interface BrowCards { geometry: string; attribute: string; tangent: string; file
 interface BrowManifest { model: string; version: number; atlasLayout: string; textureColorSpace: string; uvConvention: string; geometry: string; styles: Partial<Record<BrowCardStyle, BrowCards>> }
 /** brow-fit-v2 : racine de chaque carte sur la peau, relief atténué, poils allongés (scripts/prepare-brow-fit.mjs --fit v2). */
 export const BROW_FIT_V2 = { model: 'brow-fit-v2', rootMm: .05, rise: .5, maxMm: 1.2, lengthScale: 1.25 } as const;
-export type BrowFitVersion = 'v1' | 'v2';
+/** brow-fit-v3 : même profil, mais la racine posée est la rangée de V natif minimal, celle que le coiffage tient fixe. */
+export const BROW_FIT_V3 = { model: 'brow-fit-v3', rootMm: .05, rise: .5, maxMm: 1.2, lengthScale: 1.25 } as const;
+export type BrowFitVersion = 'v1' | 'v2' | 'v3';
 export interface BrowFit {
-  model: string; fit?: typeof BROW_FIT_V2; geometrySha256: string; encoding: string;
+  model: string; fit?: typeof BROW_FIT_V2 | typeof BROW_FIT_V3; geometrySha256: string; encoding: string;
   styles: Partial<Record<BrowCardStyle, { file: string; sha256: string; bytes: number; vertices: number; geometrySha256: string }>>;
 }
 
@@ -86,7 +88,7 @@ export function parseBrowManifest(value: unknown): BrowManifest {
 export function parseBrowFit(value: unknown, geometrySha256: string, style: BrowCardStyle, cardsSha256: string) {
   const fit = value as Partial<BrowFit> | null;
   if (!fit || fit.model !== BROWS.model || fit.encoding !== 'float32-xyz-metres') throw new Error('Sourcils incompatibles.');
-  if (fit.fit !== undefined && JSON.stringify(fit.fit) !== JSON.stringify(BROW_FIT_V2)) throw new Error('Ajustement de sourcils inconnu.');
+  if (fit.fit !== undefined && ![BROW_FIT_V2, BROW_FIT_V3].some(known => JSON.stringify(fit.fit) === JSON.stringify(known))) throw new Error('Ajustement de sourcils inconnu.');
   if (!hash(geometrySha256) || fit.geometrySha256 !== geometrySha256) throw new Error('Sourcils ajustés pour un autre GLB.');
   const entry = fit.styles?.[style];
   if (!entry || !metadata(entry) || entry.file !== `${style}.${entry.sha256.slice(0, 12)}.bin` ||
@@ -104,10 +106,13 @@ async function fetchJSON(url: string) {
 }
 
 async function fetchBrowFit(faceDirectory: string, version: BrowFitVersion) {
-  if (version === 'v2') {
-    const response = await fetch(faceDirectory + 'brows/brows.v2.json');
-    if (response.ok) return response.json() as Promise<unknown>;
-    if (response.status !== 404) throw new Error(`Sourcils indisponibles (${response.status}).`);
+  if (version !== 'v1') {
+    // Le serveur de développement renvoie la page HTML (200) pour un fichier absent : seul un JSON compte.
+    const response = await fetch(faceDirectory + `brows/brows.${version}.json`, { headers: { Accept: 'application/json' } });
+    const json = response.headers.get('content-type')?.includes('json');
+    if (response.ok && json) return response.json() as Promise<unknown>;
+    if (response.ok || response.status === 404) return fetchJSON(faceDirectory + 'brows/brows.json');
+    throw new Error(`Sourcils indisponibles (${response.status}).`);
   }
   return fetchJSON(faceDirectory + 'brows/brows.json');
 }
@@ -191,13 +196,13 @@ export class AvatarBrows {
 }
 
 /** Loads a style fitted to the face in `faceDirectory`, after checking every file against its hash. */
-export async function loadBrows(faceDirectory: string, geometrySha256: string, style: BrowCardStyle, fitVersion: BrowFitVersion = 'v2') {
+export async function loadBrows(faceDirectory: string, geometrySha256: string, style: BrowCardStyle, fitVersion: BrowFitVersion = 'v3') {
   if (!isBrowStyle(style) || String(style) === 'none') throw new Error('Style de sourcils absent.');
   manifest ??= fetchJSON(BROWS.directory + 'manifest.json').then(parseBrowManifest).catch(error => { manifest = null; throw error; });
   const cards = (await manifest).styles[style];
   if (!cards) throw new Error('Style de sourcils absent.');
   const cardsSha256 = cards.files[cards.geometry]!.sha256;
-  // brow-fit-v2 par défaut ; un visage sans brows.v2.json garde l'ajustement v1, conservé pour comparaison.
+  // brow-fit-v3 par défaut ; un visage sans ce fichier garde l'ajustement v1, conservé pour comparaison.
   const fit = parseBrowFit(await fetchBrowFit(faceDirectory, fitVersion), geometrySha256, style, cardsSha256);
   const [geometry, positions, attributeBytes, tangentBytes] = await Promise.all([
     fetchBytes(BROWS.directory + cards.geometry, cards.files[cards.geometry]!),

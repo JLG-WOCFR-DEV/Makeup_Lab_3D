@@ -42,7 +42,7 @@ try {
     // 2. « Garder mon maquillage ».
     await button.click(); await dialog.waitFor({ state: 'visible' });
     await dialog.getByRole('button', { name: 'Garder mon maquillage' }).click(); await dialog.waitFor({ state: 'hidden' });
-    const afterKeep = await strokes();
+    const afterKeep = await strokes(), focusBack = await page.evaluate(() => document.activeElement?.getAttribute('aria-label'));
     // 3. Clic sur le fond.
     await button.click(); await dialog.waitFor({ state: 'visible' });
     await page.mouse.click(4, 4); await dialog.waitFor({ state: 'hidden' });
@@ -54,9 +54,9 @@ try {
     // L'instantané du studio se rafraîchit à l'image suivante.
     const disabledAfter = await page.waitForFunction(() => document.querySelector('[aria-label="Tout effacer…"]')?.disabled, null, { timeout: 10000 }).then(() => true, () => false);
     await page.screenshot({ path: `${out}/${profile.name}-apres.png` });
-    report[profile.name] = { painted, position, focused, afterEscape, afterKeep, afterBackdrop, cleared: await strokes(), disabledAfter, warns: /ne peut pas être annulée/.test(text), errors };
+    report[profile.name] = { painted, position, focused, focusBack, afterEscape, afterKeep, afterBackdrop, cleared: await strokes(), disabledAfter, warns: /ne peut pas être annulée/.test(text), errors };
     assert.ok(painted > 0); assert.equal(afterEscape, painted); assert.equal(afterKeep, painted); assert.equal(afterBackdrop, painted);
-    assert.equal(focused, 'Garder mon maquillage'); assert.ok(report[profile.name].warns); assert.ok(disabledAfter);
+    assert.equal(focused, 'Garder mon maquillage'); assert.equal(focusBack, 'Tout effacer…', 'focus rendu au bouton'); assert.ok(report[profile.name].warns); assert.ok(disabledAfter);
     assert.ok(box.width >= 44 && box.height >= 44, 'cible de 44 px');
     assert.ok(position.right < 80 && position.bottom < 200, 'bouton en bas à droite');
     assert.deepEqual(errors, []);

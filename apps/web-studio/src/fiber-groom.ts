@@ -2,11 +2,19 @@ import * as THREE from 'three/webgpu';
 import type { BrushStroke, CanonicalUV, FaceRegion, MakeupLook } from '../../../packages/domain/src';
 import { contactWeight } from '../../../packages/domain/src/brush-contact';
 import { subzoneAt } from '../../../packages/domain/src/face-subzones';
-import { regionAt, type CanonicalFace } from '../../../packages/face-canonical/src/model';
+import { regionClassifier, type CanonicalFace } from '../../../packages/face-canonical/src/model';
 
 /** Coefficients immuables. Courbure des cartes, sans dynamique de groom Unreal. */
 export const FIBER_GROOM = { model: 'fiber-groom-v1', gain: 3, browAngle: Math.PI * .36, lashAngle: Math.PI * .22, minTravel: 1e-7 } as const;
-type Probe = CanonicalUV & { region: FaceRegion | null };
+/** `region` : masque v4 historique ; `regionV8` : masque v8, lu pour les looks v0.21. */
+const classifiers = new WeakMap<CanonicalFace, Map<string, (uv: CanonicalUV) => FaceRegion | null>>();
+/** Un classificateur par visage et par masque, préparé une fois. */
+function classifierFor(face: CanonicalFace, version: 'p1-regions-v4' | 'p1-regions-v8') {
+  let byVersion = classifiers.get(face); if (!byVersion) classifiers.set(face, byVersion = new Map());
+  let classify = byVersion.get(version); if (!classify) byVersion.set(version, classify = regionClassifier(face, version));
+  return classify;
+}
+type Probe = CanonicalUV & { region: FaceRegion | null; regionV8: FaceRegion | null };
 interface Guide {
   ids: number[]; roots: Set<number>; amount: number[]; probes: Probe[];
   root: THREE.Vector3; direction: number; du: [number, number]; dv: [number, number]; limit: number;
@@ -32,6 +40,7 @@ export function cardComponents(geometry: THREE.BufferGeometry): number[][] {
 }
 
 function prepare(mesh: THREE.Mesh, root: THREE.Object3D, face: CanonicalFace): CardMesh | null {
+  const classifyV4 = classifierFor(face, 'p1-regions-v4'), classifyV8 = classifierFor(face, 'p1-regions-v8');
   const geometry = mesh.geometry, uv = geometry.getAttribute('makeupUV') ?? geometry.getAttribute('browCanonicalUV');
   const native = geometry.getAttribute('uv'), p = geometry.getAttribute('position'), n = geometry.getAttribute('normal'), tangent = geometry.getAttribute('tangent');
   if (!uv || !native || !n) return null;
@@ -62,7 +71,7 @@ function prepare(mesh: THREE.Mesh, root: THREE.Object3D, face: CanonicalFace): C
       const distance = Math.min(...amount.map(value => Math.abs(value - t)));
       const row = ids.filter((_, j) => Math.abs(amount[j]! - t) <= distance + .001);
       const point = { u: row.reduce((sum, i) => sum + uv.getX(i), 0) / row.length, v: row.reduce((sum, i) => sum + uv.getY(i), 0) / row.length };
-      return { ...point, region: regionAt(face, point, 'p1-regions-v4') };
+      return { ...point, region: classifyV4(point), regionV8: classifyV8(point) };
     });
     return [{ ids, roots, amount, probes, root: base, direction, du, dv, limit: lashes ? FIBER_GROOM.lashAngle : FIBER_GROOM.browAngle }];
   });
@@ -72,6 +81,7 @@ function prepare(mesh: THREE.Mesh, root: THREE.Object3D, face: CanonicalFace): C
 
 /** Le journal UV est portable ; les angles et les sommets sont un cache dérivé propre à l’avatar. */
 export class FiberGroom {
+  private wide = false;
   private cards: CardMesh[] = [];
   private journal: { stroke: BrushStroke; samples: number }[] = [];
   private layers = '';
@@ -87,7 +97,8 @@ export class FiberGroom {
   get changedGuides() { return this.cards.reduce((sum, card) => sum + card.angles.filter(angle => Math.abs(angle) > 1e-5).length, 0); }
   update(look: MakeupLook, before = false) {
     const strokes = (look.strokes as BrushStroke[]).filter(stroke => stroke.grooming?.model === FIBER_GROOM.model);
-    const layerKey = JSON.stringify([before, look.layers.map(layer => [layer.id, layer.visible, layer.opacity])]);
+    this.wide = look.atlas.regionMaskVersion === 'p1-regions-v8';
+    const layerKey = JSON.stringify([before, this.wide, look.layers.map(layer => [layer.id, layer.visible, layer.opacity])]);
     const reset = layerKey !== this.layers || this.journal.length > strokes.length || this.journal.some((entry, i) => entry.stroke !== strokes[i] || entry.samples > strokes[i]!.samples.length);
     if (reset) { for (const card of this.cards) card.angles.fill(0); this.journal = []; this.layers = layerKey; }
     let changed = reset && this.wasDeformed;
@@ -108,7 +119,7 @@ export class FiberGroom {
     for (const card of this.cards) for (const [i, guide] of card.guides.entries()) {
       let weight = 0;
       for (const point of guide.probes) {
-        if (point.region !== region || !subzoneAt(point, stroke.contact.target, region)) continue;
+        if ((this.wide ? point.regionV8 : point.region) !== region || !subzoneAt(point, stroke.contact.target, region)) continue;
         const t = Math.max(0, Math.min(1, ((point.u - a.uv.u) * dx + (point.v - a.uv.v) * dy) / length2));
         const u = point.u - a.uv.u - dx * t, v = point.v - a.uv.v - dy * t;
         weight = Math.max(weight, contactWeight('spoolie', u / radius, v / radius, b.angleRad));

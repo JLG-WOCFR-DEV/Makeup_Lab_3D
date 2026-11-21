@@ -2,7 +2,7 @@ import * as THREE from 'three/webgpu';
 import type { BrushStroke, CanonicalUV, FaceRegion, MakeupLook } from '../../../packages/domain/src';
 import { contactWeight } from '../../../packages/domain/src/brush-contact';
 import { subzoneAt } from '../../../packages/domain/src/face-subzones';
-import { regionAt, type CanonicalFace } from '../../../packages/face-canonical/src/model';
+import { regionClassifier, type CanonicalFace } from '../../../packages/face-canonical/src/model';
 import { FILM_HZ } from '../../../packages/paint-engine/src/film';
 import { cardComponents } from './fiber-groom';
 import { FiberReconstruction } from './fiber-reconstruction';
@@ -22,11 +22,14 @@ export function strandRetention(seconds: number, coating: FiberCoating) {
   const creep = (1 - coverage) * t / STRAND_GROOM.bareSeconds + coverage * (p.dryCreep * t + p.wetCreep * wetAtTouch * -Math.expm1(-p.dryingRate * t) / p.dryingRate);
   return STRAND_GROOM.bareRetention + (1 - STRAND_GROOM.bareRetention) * Math.exp(-creep);
 }
-type Ring = { section: number; ids: number[]; point: THREE.Vector3; uv: CanonicalUV; region: FaceRegion | null };
+/** `region` : masque v4 historique ; `regionV8` : masque v8 (queue des sourcils prolongée), lu pour les looks v0.21. */
+type Ring = { section: number; ids: number[]; point: THREE.Vector3; uv: CanonicalUV; region: FaceRegion | null; regionV8: FaceRegion | null };
 type Strand = { rings: Ring[]; angles: Float32Array; workAngles: Float64Array; previousAngles: Float64Array; centres: THREE.Vector3[]; ticks: Int32Array; jacobian: NonNullable<ReturnType<typeof fiberJacobian>>; limit: number; response: number };
 type MeshState = { reconstruction: FiberReconstruction; normalToRoot: THREE.Matrix3; normalToLocal: THREE.Matrix3; mesh: THREE.Mesh; strands: Strand[]; position: Float32Array; normal: Float32Array; tangent?: Float32Array; toRoot: THREE.Matrix4; toLocal: THREE.Matrix4 };
 
 export class StrandGroom {
+  /** Le look ouvert utilise le masque v8 : ses sections de la queue des sourcils sont coiffables. */
+  private wide = false;
   private meshes: MeshState[];
   private journal: { stroke: BrushStroke; samples: number }[] = [];
   private layers = '';
@@ -35,6 +38,7 @@ export class StrandGroom {
   private coatingChanged = true;
   revision = 0;
   constructor(root: THREE.Object3D, meshes: THREE.Mesh[], face: CanonicalFace, private interactive = false) {
+    const classifyV4 = regionClassifier(face, 'p1-regions-v4'), classifyV8 = regionClassifier(face, 'p1-regions-v8');
     root.updateMatrixWorld(true);
     this.meshes = meshes.flatMap(mesh => {
       const geometry = mesh.geometry, p = geometry.getAttribute('position'), n = geometry.getAttribute('normal'), tangent = geometry.getAttribute('tangent');
@@ -48,7 +52,7 @@ export class StrandGroom {
         for (const id of ids) { const key = Math.round((native.itemSize === 1 ? native.getX(id) : native.getY(id)) * 1e5), row = rows.get(key) ?? []; row.push(id); rows.set(key, row); }
         const rings = [...rows.entries()].sort((a, b) => a[0] - b[0]).map(([, ids]) => {
           const uv = { u: ids.reduce((s, i) => s + mapped.getX(i), 0) / ids.length, v: ids.reduce((s, i) => s + mapped.getY(i), 0) / ids.length };
-          return { section: 0, ids, uv, point: ids.reduce((s, i) => s.add(points[i]!), new THREE.Vector3()).divideScalar(ids.length), region: regionAt(face, uv, 'p1-regions-v4') };
+          return { section: 0, ids, uv, point: ids.reduce((s, i) => s.add(points[i]!), new THREE.Vector3()).divideScalar(ids.length), region: classifyV4(uv), regionV8: classifyV8(uv) };
         });
         const jacobian = fiberJacobian(ids.map(i => points[i]!), ids.map(i => coordinates[i]!));
         if (rings.length < 4 || !jacobian) return [];
@@ -63,7 +67,8 @@ export class StrandGroom {
   get changedGuides() { return this.meshes.reduce((sum, mesh) => sum + mesh.strands.filter(strand => strand.angles.some(angle => Math.abs(angle) > 1e-5)).length, 0); }
   setCoating(coating: GroomCoating) { this.coating = coating; this.coatingChanged = true; }
   update(look: MakeupLook, before = false) {
-    const strokes = (look.strokes as BrushStroke[]).filter(s => s.grooming?.model === STRAND_GROOM.model || this.interactive && s.grooming?.model === 'fiber-groom-v3'), key = JSON.stringify([before, look.layers.map(l => [l.id, l.visible, l.opacity])]);
+    this.wide = look.atlas.regionMaskVersion === 'p1-regions-v8';
+    const strokes = (look.strokes as BrushStroke[]).filter(s => s.grooming?.model === STRAND_GROOM.model || this.interactive && s.grooming?.model === 'fiber-groom-v3'), key = JSON.stringify([before, this.wide, look.layers.map(l => [l.id, l.visible, l.opacity])]);
     const reset = key !== this.layers || this.journal.length > strokes.length || this.journal.some((entry, i) => entry.stroke !== strokes[i] || entry.samples > strokes[i]!.samples.length);
     if (reset) { this.journal = []; this.layers = key; for (const mesh of this.meshes) for (const strand of mesh.strands) { strand.angles.fill(0); strand.ticks.fill(-1); } }
     let changed = reset;
@@ -84,7 +89,7 @@ export class StrandGroom {
       const jac = strand.jacobian, direction = Math.atan2(jac.uy * dx + jac.vy * dy, jac.ux * dx + jac.vx * dy);
       for (let j = 2; j < strand.rings.length; j++) {
         const ring = strand.rings[j]!, uv = ring.uv;
-        if (ring.region !== region || !subzoneAt(uv, stroke.contact.target, region)) continue;
+        if ((this.wide ? ring.regionV8 : ring.region) !== region || !subzoneAt(uv, stroke.contact.target, region)) continue;
         const t = THREE.MathUtils.clamp(((uv.u - a.uv.u) * dx + (uv.v - a.uv.v) * dy) / squared, 0, 1);
         const weight = contactWeight('spoolie', (uv.u - a.uv.u - t * dx) / stroke.radiusUV, (uv.v - a.uv.v - t * dy) / stroke.radiusUV, b.angleRad);
         if (weight < 1e-6) continue;
@@ -112,7 +117,7 @@ export class StrandGroom {
         const rings = strand.rings, angles = strand.workAngles;
         for (let j = 0; j < angles.length; j++) {
           const angle = strand.angles[j]!;
-          const ring = rings[j]!, coating = ring.region ? this.coating(ring.uv, ring.region) : bareCoating(ring.uv, 'faceSkin');
+          const ring = rings[j]!, ringRegion = this.wide ? ring.regionV8 : ring.region, coating = ringRegion ? this.coating(ring.uv, ringRegion) : bareCoating(ring.uv, 'faceSkin');
           angles[j] = angle * strandRetention((tick - strand.ticks[j]!) / FILM_HZ, coating) * (j / (rings.length - 1)) ** 1.3;
         }
         // Courbure continue entre articulations ; racine et première tangente ancrées.

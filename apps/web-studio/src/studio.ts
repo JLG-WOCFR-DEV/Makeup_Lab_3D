@@ -57,9 +57,12 @@ import { INITIAL_SNAPSHOT, type ReplayReport, type ReplayScheduler, type StudioO
 
 // Ces réglages du pinceau ne changent aucun champ de peinture existant.
 const BRUSH_OPTIONS = new Set<keyof StudioOptions>(['productId', 'tool', 'brush', 'brushAngle', 'faceTarget', 'radius', 'pressure', 'flow', 'brushLoad', 'brushUnlimited']);
+/** Réglages dont le changement clôt le geste en cours, en direct comme au rejeu de la file. */
+const wantedRegions = (...lists: FaceRegion[][]) => [...new Set(lists.flat())];
+const closesStroke = (a: StudioOptions, b: StudioOptions) => a !== b && (a.tool !== b.tool || a.productId !== b.productId || a.radius !== b.radius || a.flow !== b.flow || a.brush !== b.brush || a.brushAngle !== b.brushAngle || a.faceTarget !== b.faceTarget);
 
 type HeldPointerEvent =
-  | { kind: 'sample'; e: PointerEvent; hit: THREE.Intersection | null; at: number; press: number; strokeStart: number; options: StudioOptions }
+  | { kind: 'sample'; e: PointerEvent; hit: THREE.Intersection | null; uv: CanonicalUV | null; at: number; press: number; strokeStart: number; options: StudioOptions }
   | { kind: 'end'; press: number };
 
 export class Studio {
@@ -553,7 +556,7 @@ export class Studio {
     if (!under.length) return;
     // Avec la zone survolée viennent les zones d'usage du produit, si elles tiennent ; sinon la zone seule.
     const usual = [...new Set([...under, ...primaryRegions(product).filter(zone => product.allowedRegions.includes(zone) && !owned(zone))])];
-    const table = cellTable(this.look), capacity = studyCapacity(this.look);
+    const table = this.allocationTable(wantedRegions(under, usual)), capacity = studyCapacity(this.look);
     // Les zones d'usage ne sont préparées d'avance que si l'étude garde au moins la moitié de sa capacité :
     // sinon, quelques produits survolés suffisaient à épuiser l'étude et les produits suivants (la bouche
     // d'un soft glam à 14 produits) étaient refusés au contact. La zone sous le pinceau reste préparée.
@@ -576,9 +579,10 @@ export class Studio {
     }
     return closestSurfaceHit(this.raycaster, this.surface.root, this.surface.paintMesh);
   }
-  private paintPointer(e: PointerEvent, hit: THREE.Intersection | null = this.hit(e.clientX, e.clientY) ?? null, at = performance.now()) {
-    if (this.layerJob) { if (this.heldSamples.length < 512) this.hold(e, hit, at); return; }
-    const uv = hit ? this.surface.paintUV(hit) : null;
+  /** `frozenUV` : coordonnée lue à la réception d'un échantillon retenu, avec les autorisations de surface de ce moment. */
+  private paintPointer(e: PointerEvent, hit: THREE.Intersection | null = this.hit(e.clientX, e.clientY) ?? null, at = performance.now(), frozenUV?: CanonicalUV | null) {
+    if (this.layerJob) { if (this.heldSamples.length < 512) this.hold(e, hit, at, frozenUV); return; }
+    const uv = frozenUV !== undefined ? frozenUV : hit ? this.surface.paintUV(hit) : null;
     const region = this.contactRegion(uv);
     const product = this.look.products.find(p => p.id === this.options.productId);
     const continuous = !!product && this.usesContinuousSkin(product);
@@ -595,11 +599,11 @@ export class Studio {
       const touched = region === 'outerSkin' ? [region] : continuous ? touchedSurfaceRegions(ATLAS.width, this.atlas.mask, { uv }, radius, compatibleSurfaceRegions(product, region), previous?.uv) : [region];
       const missing = touched.filter(zone => !this.look.layers.some(entry => entry.productId === product.id && entry.region === zone));
       if (missing.length) {
-        const refusal = allocationRefusal(this.look.layers, product.id, missing, cellTable(this.look), STUDY_CAPACITY_V2);
+        const refusal = allocationRefusal(this.look.layers, product.id, missing, this.allocationTable(missing), STUDY_CAPACITY_V2);
         if (refusal) { this.layerFailure = refusal; this.finishStroke(); this.updateHover(region); this.emit(); return; }
         const continuation = this.captureContinuation(product.id);
         this.reserveLayers(product, missing); this.strokeContinuation = continuation; layer = findLayer();
-        if (this.layerJob) { this.hold(e, hit, at); return; }
+        if (this.layerJob) { this.hold(e, hit, at, uv); return; }
       }
     }
     if (!uv || !region || !product || !layer || !allowsPaintRegion(product, region) || !subzoneAt(uv, this.options.faceTarget, region)) { this.finishStroke(); return; }
@@ -654,8 +658,13 @@ export class Studio {
     this.snapshot.lastPaintMs = performance.now() - started;
     this.dirty = true;
   }
-  private hold(e: PointerEvent, hit: THREE.Intersection | null, at: number) {
-    this.heldSamples.push({ kind: 'sample', e, hit, at, press: this.press, strokeStart: this.strokeStart, options: this.options });
+  /** Table de cellules du masque que l'allocation produira : une première zone périphérique promeut v0.18 vers le masque v7. */
+  private allocationTable(regions: readonly FaceRegion[]) {
+    return regions.includes('outerSkin') && !hasOuterSkin(this.look) && canExtendSkin(this.look) ? cellTable(outerSkinLook(this.look)) : cellTable(this.look);
+  }
+  private hold(e: PointerEvent, hit: THREE.Intersection | null, at: number, uv?: CanonicalUV | null) {
+    // L'UV est figée maintenant : un autre produit choisi pendant l'allocation ne change pas la surface déjà touchée.
+    this.heldSamples.push({ kind: 'sample', e, hit, uv: uv !== undefined ? uv : hit ? this.surface.paintUV(hit) : null, at, press: this.press, strokeStart: this.strokeStart, options: this.options });
   }
   /** Marque la fin de l'appui courant dans la file, s'il a des échantillons en attente. */
   private holdEnd(cancelled: boolean) {
@@ -668,9 +677,10 @@ export class Studio {
     return sample ? { sample: structuredClone(sample), at: this.strokeStart + this.segmentStart + sample.tMs, press: this.press, productId }
       : this.strokeContinuation?.press === this.press && this.strokeContinuation.productId === productId ? this.strokeContinuation : null;
   }
-  private finishStroke(keepContinuation = false) {
+  /** `keepTouch` : clore le geste peint sans annuler l'arbitrage tactile d'un appui plus récent (rejeu de la file). */
+  private finishStroke(keepContinuation = false, keepTouch = false) {
     if (!keepContinuation) this.strokeContinuation = null;
-    this.flushTouch(false);
+    if (!keepTouch) this.flushTouch(false);
     const hadActive = !!this.active;
     const layer = this.active && this.look.layers.find(entry => entry.id === this.active!.layerId);
     if (this.active?.samples.length && layer && finishesLips(this.productSource(layer.productId))) this.lipFinishAt = this.faceClock.seconds;
@@ -896,7 +906,7 @@ export class Studio {
     const changedEyelashes = eyelashSettingsKey(this.options.eyelashes) !== eyelashSettingsKey(options.eyelashes);
     if (changedEyelashes) this.finishStroke();
     if (this.options.productId !== options.productId) { this.faceActivity = this.faceClock.seconds + FACE_MOTION.pose.selection - FACE_MOTION.pose.away; this.layerFailure = null; }
-    if (this.options.tool !== options.tool || this.options.productId !== options.productId || this.options.radius !== options.radius || this.options.flow !== options.flow || this.options.brush !== options.brush || this.options.brushAngle !== options.brushAngle || this.options.faceTarget !== options.faceTarget) this.finishStroke();
+    if (closesStroke(this.options, options)) this.finishStroke();
     const changedView = this.options.view !== options.view;
     const brushSelectionOnly = this.options.productId !== options.productId
       && (Object.keys({ ...this.options, ...options }) as (keyof StudioOptions)[]).every(key => BRUSH_OPTIONS.has(key) || this.options[key] === options[key]);
@@ -1165,7 +1175,7 @@ export class Studio {
   private layerRefusalFor(product: CosmeticProduct, region: FaceRegion) {
     if (this.options.tool === 'erase' || !canAllocateLayers(this.look)) return null;
     const regions = this.usesContinuousSkin(product) && this.snapshot.uv ? touchedSurfaceRegions(ATLAS.width, this.atlas.mask, { uv: this.snapshot.uv }, this.options.radius, compatibleSurfaceRegions(product, region)) : [region];
-    return this.layerFailure ?? allocationRefusal(this.look.layers, product.id, regions, cellTable(this.look), STUDY_CAPACITY_V2);
+    return this.layerFailure ?? allocationRefusal(this.look.layers, product.id, regions, this.allocationTable(regions), STUDY_CAPACITY_V2);
   }
   private usesContinuousSkin(product: CosmeticProduct) { return canAllocateLayers(this.look) && !product.browCosmetic && !product.surfaceCosmetic; }
   private usesBoundaryFinish(product: CosmeticProduct) {
@@ -1201,7 +1211,7 @@ export class Studio {
    */
   private extendStudy(product: CosmeticProduct, regions: readonly FaceRegion[]): Promise<void> {
     this.finishStroke();
-    const refusal = allocationRefusal(this.look.layers, product.id, regions, cellTable(this.look), STUDY_CAPACITY_V2);
+    const refusal = allocationRefusal(this.look.layers, product.id, regions, this.allocationTable(regions), STUDY_CAPACITY_V2);
     if (refusal) return Promise.reject(new Error(refusal));
     const base = regions.includes('outerSkin') && !hasOuterSkin(this.look) ? outerSkinLook(this.look) : this.look;
     const next = expandedStudyLook(withProductLayers(base, product, regions, this.options.brushLoad ?? .65));
@@ -1246,19 +1256,23 @@ export class Studio {
     if (this.disposed) return;
     if (done) {
       const live = { press: this.press, strokeStart: this.strokeStart, options: this.options };
+      // Les clôtures du rejeu ne touchent pas au tampon tactile de l'appui en cours (80 ms d'arbitrage).
+      const close = () => this.finishStroke(false, true);
       for (const [index, entry] of held.entries()) {
         // Un échantillon rejoué peut demander un autre calque : le reste attend alors, dans l'ordre.
         if (this.layerJob) { this.heldSamples.push(...held.slice(index)); break; }
         const owner = this.active ? this.pressOf.get(this.active.id) : undefined;
-        if (entry.kind === 'end') { if (owner === undefined || owner === entry.press) this.finishStroke(); continue; }
-        if (owner !== undefined && owner !== entry.press) this.finishStroke();
+        if (entry.kind === 'end') { if (owner === undefined || owner === entry.press) close(); continue; }
+        if (owner !== undefined && owner !== entry.press) close();
+        // Un changement d'outil ou de réglage reçu entre deux échantillons clôt le geste, comme setOptions() en direct.
+        else if (closesStroke(this.options, entry.options)) close();
         this.press = entry.press; this.strokeStart = entry.strokeStart; this.options = entry.options;
-        this.paintPointer(entry.e, entry.hit, entry.at);
+        this.paintPointer(entry.e, entry.hit, entry.at, entry.uv);
       }
-      // Le dernier appui rejoué n'est pas celui en cours : son geste est clos, l'appui en cours repart de ses valeurs.
-      if (this.press !== live.press && !this.layerJob) this.finishStroke();
+      // Le dernier appui rejoué n'est pas celui en cours, ou ses réglages ont changé depuis : son geste est clos.
+      if ((this.press !== live.press || closesStroke(this.options, live.options)) && !this.layerJob) close();
       this.press = live.press; this.strokeStart = live.strokeStart; this.options = live.options;
-      if (this.pointerId === null && !this.layerJob) this.finishStroke();
+      if (this.pointerId === null && !this.layerJob) close();
     } else this.strokeContinuation = null;
     this.updateHover(this.hoverRegion); this.emit();
   }

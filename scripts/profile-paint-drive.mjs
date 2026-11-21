@@ -83,8 +83,8 @@ try {
   const chunks = [];
   for await (const chunk of await download.createReadStream()) chunks.push(chunk);
   const buffer = Buffer.concat(chunks), look = JSON.parse(buffer.toString());
-  // Une nouvelle étude passe en v0.20 (outer-skin-v2) ; un look source v0.19 garde son format.
-  assert.equal(look.schemaVersion, process.env.EXPECTED_SCHEMA ?? (sourceLook?.schemaVersion === '0.19.0' ? '0.19.0' : '0.20.0'));
+  // Une étude neuve part en v0.21 (setKit) ; un exemple v0.18 retouché passe en v0.20, un v0.19 garde son format.
+  assert.equal(look.schemaVersion, process.env.EXPECTED_SCHEMA ?? (sourceLook ? (sourceLook.schemaVersion === '0.19.0' ? '0.19.0' : '0.20.0') : '0.21.0'));
   if (sourceLook) assert.deepEqual(look.strokes.slice(0, sourceLook.strokes.length), sourceLook.strokes);
   assert.ok(look.layers.some(layer => layer.region === 'outerSkin'));
   await page.getByLabel('Fichier de look à importer').setInputFiles({name: 'profil.json', mimeType: 'application/json', buffer});

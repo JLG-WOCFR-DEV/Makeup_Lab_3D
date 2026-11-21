@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
 import type { BrushStroke, CanonicalUV, FaceRegion, MakeupLook } from '../../../packages/domain/src';
-import { regionAt, type CanonicalFace } from '../../../packages/face-canonical/src/model';
+import { regionClassifier, type CanonicalFace } from '../../../packages/face-canonical/src/model';
 import { cardComponents } from './fiber-groom';
 import { clumpGroups, emptyContactReport, solveFiberContacts, type ContactFiber, type ContactReport } from './fiber-contact';
 import type { GroomCoating } from './groom-coating';
@@ -8,13 +8,15 @@ import { FiberReconstruction } from './fiber-reconstruction';
 import { FiberContactJob } from './fiber-contact-job';
 import { packContacts, contactPositions, type ContactResult } from './fiber-contact-data';
 
-type Section = { section: number; ids: number[]; uv: CanonicalUV; region: FaceRegion | null; radius: number };
-type Fiber = { sections: Section[]; group: string; region: FaceRegion; state: State; points: THREE.Vector3[] };
+/** `region` : masque v4 historique ; `regionV8` : masque v8, lu pour les looks v0.21. */
+type Section = { section: number; ids: number[]; uv: CanonicalUV; region: FaceRegion | null; regionV8: FaceRegion | null; radius: number };
+type Fiber = { sections: Section[]; group: string; region: FaceRegion | null; regionV8: FaceRegion | null; state: State; points: THREE.Vector3[] };
 type Frames = Map<State, Map<string, Float32Array>>;
 type State = { reconstruction: FiberReconstruction; mesh: THREE.Mesh; toRoot: THREE.Matrix4; toLocal: THREE.Matrix4; normalToRoot: THREE.Matrix3; normalToLocal: THREE.Matrix3; base: Map<string, Float32Array> };
 
 /** Projection v3 après le coiffage individuel. Ne modifie jamais son repos ni son journal. */
 export class FiberInteractions {
+  private wide = false;
   private states: State[] = [];
   private fibers: Fiber[] = [];
   private revision = -1;
@@ -31,6 +33,7 @@ export class FiberInteractions {
   private groups: number[][] = [];
   report: ContactReport = emptyContactReport();
   constructor(root: THREE.Object3D, meshes: THREE.Mesh[], face: CanonicalFace) {
+    const classifyV4 = regionClassifier(face, 'p1-regions-v4'), classifyV8 = regionClassifier(face, 'p1-regions-v8');
     root.updateMatrixWorld(true);
     for (const mesh of meshes) {
       const g = mesh.geometry, p = g.getAttribute('position'), uv = g.getAttribute('makeupUV') ?? g.getAttribute('browCanonicalUV'), t = g.getAttribute('fiberT') ?? g.getAttribute('uv');
@@ -47,12 +50,13 @@ export class FiberInteractions {
           const centre = vertices.reduce((s, p) => s.add(p), new THREE.Vector3()).divideScalar(ids.length); points.push(centre);
           const point = { u: ids.reduce((s, id) => s + uv.getX(id), 0) / ids.length, v: ids.reduce((s, id) => s + uv.getY(id), 0) / ids.length };
           const section = sectionIds.length; sectionIds.push(ids);
-          return { section, ids, uv: point, region: regionAt(face, point, 'p1-regions-v4'), radius: Math.max(...vertices.map(p => p.distanceTo(centre))) };
+          return { section, ids, uv: point, region: classifyV4(point), regionV8: classifyV8(point), radius: Math.max(...vertices.map(p => p.distanceTo(centre))) };
         });
-        const region = sections.find(s => s.region)?.region;
-        if (!region || sections.length < 4) continue;
-        const group = region.endsWith('Eyelashes') ? `${region}:${points.at(-1)!.y > points[0]!.y ? 'upper' : 'lower'}` : region;
-        collected.push({ sections, group, region, points });
+        // Une fibre de la seule queue v8 n'existe pas pour les anciens looks : son classement v4 reste nul, comme avant.
+        const region = sections.find(s => s.region)?.region ?? null, regionV8 = sections.find(s => s.regionV8)?.regionV8 ?? null, named = region ?? regionV8;
+        if (!named || sections.length < 4) continue;
+        const group = named.endsWith('Eyelashes') ? `${named}:${points.at(-1)!.y > points[0]!.y ? 'upper' : 'lower'}` : named;
+        collected.push({ sections, group, region, regionV8, points });
       }
       const state: State = { reconstruction: new FiberReconstruction(sectionIds), mesh, toRoot, toLocal, normalToRoot: new THREE.Matrix3().getNormalMatrix(toRoot), normalToLocal: new THREE.Matrix3().getNormalMatrix(toLocal), base: new Map() };
       this.states.push(state); for (const fiber of collected) this.fibers.push({ ...fiber, state });
@@ -68,9 +72,10 @@ export class FiberInteractions {
     const regions = new Set((look.strokes as BrushStroke[]).filter(s => s.grooming?.model === 'fiber-groom-v3').flatMap(s => {
       const layer = look.layers.find(l => l.id === s.layerId)!; return layer.visible && layer.opacity > 0 ? [layer.region] : [];
     }));
-    const key = [...regions].sort().join('|');
+    const wide = look.atlas.regionMaskVersion === 'p1-regions-v8';
+    const key = `${wide}|${[...regions].sort().join('|')}`;
     if (key !== this.key) {
-      this.key = key; this.input = null; this.cached = null; this.frame = null; this.offsets = null; this.selected = this.fibers.filter(f => regions.has(f.region));
+      this.wide = wide; this.key = key; this.input = null; this.cached = null; this.frame = null; this.offsets = null; this.selected = this.fibers.filter(f => { const region = wide ? f.regionV8 : f.region; return !!region && regions.has(region); });
       this.groups = clumpGroups(this.selected.map(f => ({ points: f.points, radii: [], group: f.group, mascara: [], dry: [] })));
     }
     this.report = emptyContactReport();
@@ -79,7 +84,7 @@ export class FiberInteractions {
     const contacts: ContactFiber[] = this.selected.map(fiber => {
       const p = fiber.state.base.get('position')!;
       const points = fiber.sections.map(s => s.ids.reduce((sum, id) => sum.add(vertex.fromArray(p, id * 3).applyMatrix4(fiber.state.toRoot)), new THREE.Vector3()).divideScalar(s.ids.length));
-      const fields = fiber.sections.map(s => s.region ? coating(s.uv, s.region) : { coverage: 0, dry: 0, kind: 'gel' });
+      const fields = fiber.sections.map(s => { const region = this.wide ? s.regionV8 : s.region; return region ? coating(s.uv, region) : { coverage: 0, dry: 0, kind: 'gel' }; });
       return { points, radii: fiber.sections.map(s => s.radius), group: fiber.group, mascara: fields.map(c => c.kind === 'mascara' ? c.coverage : 0), dry: fields.map(c => c.dry) };
     });
     const base = contacts.map(f => f.points.map(p => p.clone()));

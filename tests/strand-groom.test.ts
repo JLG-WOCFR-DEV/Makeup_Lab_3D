@@ -118,3 +118,30 @@ it('retrouve le gel au point UV réellement peint, avec V canonique vers le haut
   const at = stroke.samples[2]!.uv, value = cpuGroomCoating(look, atlas)(at, 'rightEyebrow'), checkpoint = atlas.checkpoint(look);
   expect(value.coverage).toBeGreaterThan(.1); expect(gpuGroomCoating(look, checkpoint.layout, checkpoint.scalar, checkpoint.material)(at, 'rightEyebrow')).toEqual(value);
 });
+
+it('brow-tail-v1 : un look v0.21 (masque v8) coiffe les brins de la queue prolongée ; le masque v4 les ignore comme avant', () => {
+  // Brins placés au-delà du repère 70 : teint pour le masque v4, sourcil droit pour le masque v8.
+  const tail = { u: .205, v: .689 }, p: number[] = [], n: number[] = [], uv: number[] = [], t: number[] = [], index: number[] = [];
+  for (const offset of [0, .004]) {
+    const base = p.length / 3;
+    for (let j = 0; j <= 12; j++) for (let k = 0; k < 4; k++) {
+      const x = Math.cos(k * Math.PI / 2) * .00003, z = Math.sin(k * Math.PI / 2) * .00003;
+      p.push(offset + x, j * .0005, (j / 12) ** 2 * .0003 + z); n.push(Math.cos(k * Math.PI / 2), 0, Math.sin(k * Math.PI / 2)); t.push(j / 12);
+      uv.push(tail.u + offset + x, tail.v + j * .0002);
+      if (j < 12) { const a = base + j * 4 + k, b = base + j * 4 + (k + 1) % 4; index.push(a, b, a + 4, b, b + 4, a + 4); }
+    }
+  }
+  const run = (mask: 'p1-regions-v4' | 'p1-regions-v8') => {
+    const geometry = new THREE.BufferGeometry(); geometry.setIndex(index);
+    for (const [name, data, size] of [['position', p, 3], ['normal', n, 3], ['browCanonicalUV', uv, 2], ['fiberT', t, 1], ['uv', t.flatMap(value => [.5, value]), 2]] as const) geometry.setAttribute(name, new THREE.Float32BufferAttribute(data, size));
+    const mesh = new THREE.Mesh(geometry), root = new THREE.Group(); root.add(mesh);
+    const look = study(); look.atlas = { ...look.atlas, regionMaskVersion: mask };
+    const gesture = strandGesture(look); gesture.samples = [-.012, -.006, 0, .006, .012].map((u, i) => ({ uv: { u: tail.u + .002 + u, v: tail.v + .001 }, tMs: i * 50, simulationTick: 0, pressure: 1, angleRad: 0 }));
+    look.strokes.push(gesture);
+    const groom = new StrandGroom(root, [mesh], face), rest = Float32Array.from(p); groom.update(look);
+    const moved = movement(rest, geometry.getAttribute('position').array);
+    geometry.dispose(); (mesh.material as THREE.Material).dispose(); return moved;
+  };
+  expect(run('p1-regions-v4')).toBe(0);
+  expect(run('p1-regions-v8')).toBeGreaterThan(0);
+});
