@@ -15,3 +15,16 @@ export function yieldForReplay(scheduler: ReplayScheduler) {
     channel.port2.postMessage(null);
   });
 }
+
+/**
+ * Ouverture d'une étude : le rejeu suit l'achèvement réel de la file GPU (au plus `depth` tranches en vol) au lieu du
+ * minuteur, borné à 4 ms par le navigateur. La borne empêche la saturation que provoquaient les tâches postées seules.
+ */
+export function pacedReplayYield(completed: () => Promise<unknown>, depth = 2) {
+  const flying: Promise<unknown>[] = [];
+  return async () => {
+    flying.push(completed().catch(() => undefined));
+    if (flying.length >= depth) await flying.shift();
+    await yieldForReplay('task');
+  };
+}

@@ -117,6 +117,8 @@ export class ReplayCheckpointCache {
 
 export interface CachedReplayTarget extends ReplayTarget {
   tick: number; lastTransfer: BrushTransferReport | null; configureSimulation(look: MakeupLook): void;
+  /** Taille d'un checkpoint de cette étude, connue sans relecture. Absente : toutes les frontières voulues sont lues. */
+  checkpointBytes?(look: MakeupLook): number;
 }
 /**
  * Replays the journal after `start`, the target being already restored at that boundary
@@ -127,9 +129,16 @@ export async function replaySuffix(look: MakeupLook, cache: ReplayCheckpointCach
   target.configureSimulation(look);
   target.lastTransfer = start.entry?.transfer ? structuredClone(start.entry.transfer) : null;
   const result = { captured: 0, failures: 0 };
+  // Une relecture coûte toute l'étude (76 Mo sur un soft glam) : ne lire que les dernières frontières que le budget gardera.
+  // Les entrées d'un même rejeu ont la même taille et l'éviction est LRU : l'état final du cache est inchangé.
+  const bytes = target.checkpointBytes?.(look) ?? 0;
+  const wanted: number[] = [];
+  for (let boundary = (start.entry?.boundary ?? 0) + 1; boundary <= look.strokes.length; boundary++) if (cache.wants(start.keys[boundary]!, boundary, look.strokes.length)) wanted.push(boundary);
+  const fitting = bytes > 0 ? Math.floor(cache.budgetBytes / bytes) : wanted.length;
+  const kept = new Set(fitting ? wanted.slice(-fitting) : []);
   await replayFilmTimelineAsync(look, target, yieldWork, { from: start.entry?.boundary ?? 0, onBoundary: async boundary => {
     const key = start.keys[boundary]!;
-    if (cancelled() || !cache.wants(key, boundary, look.strokes.length)) return;
+    if (cancelled() || !kept.has(boundary)) return;
     try {
       cache.store(look, key, boundary, await capture(prefixLook(look, boundary, target.tick)), target.lastTransfer); result.captured++;
     } catch { result.failures++; }

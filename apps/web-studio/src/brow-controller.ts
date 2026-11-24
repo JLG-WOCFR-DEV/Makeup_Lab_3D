@@ -34,7 +34,12 @@ export class BrowController {
     this.groomLook = look; this.before = before;
     this.shown?.cards.setIndividual?.((look.strokes as BrushStroke[]).some(stroke => (stroke.grooming?.model === 'fiber-groom-v2' || stroke.grooming?.model === 'fiber-groom-v3') && look.layers.find(l => l.id === stroke.layerId)?.region.endsWith('Eyebrow')));
     if (this.shown && this.groomFor && (this.shown.groom || look.strokes.some(stroke => 'grooming' in stroke))) {
-      if (!this.shown.groom) { this.shown.shape.captureNeutral(); this.shown.groom = this.groomFor(this.shown.cards.meshes, this.shown.cards.fiberMeshes); this.shown.groom.setCoating(this.coating); }
+      if (!this.shown.groom) {
+        const { shape } = this.shown; shape.captureNeutral();
+        // Champs de morphologie préparés dans les temps morts : sinon ils retardaient l'ouverture d'environ 2 s.
+        void shape.warmupIdle(() => this.disposed || this.shown?.shape !== shape);
+        this.shown.groom = this.groomFor(this.shown.cards.meshes, this.shown.cards.fiberMeshes); this.shown.groom.setCoating(this.coating);
+      }
       this.shown.groom.update(look, before);
     }
   }

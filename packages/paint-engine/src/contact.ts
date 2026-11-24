@@ -1,5 +1,5 @@
 import { REGION_IDS } from '../../face-canonical/src/model';
-import { contactWeight, type BrushContact } from '../../domain/src/brush-contact';
+import { contactProfile, profileWeight, type BrushContact } from '../../domain/src/brush-contact';
 import { APPLICATION_SUBZONES, faceTarget } from '../../domain/src/face-subzones';
 import type { LayerGrid } from './grid';
 import type { Stamp } from './stamps';
@@ -31,19 +31,21 @@ export function contactKernel(contact: BrushContact, stamp: Stamp, radiusUV: num
   let cells = target ? cache.get(g) : undefined;
   if (target && !cells) { cells = subzoneCells(g); cache.set(g, cells); }
   const radius = radiusUV * g.resolution, cx = stamp.uv.u * g.resolution, cy = (1 - stamp.uv.v) * g.resolution;
+  const profile = contactProfile(contact), c = Math.cos(stamp.angleRad), s = Math.sin(stamp.angleRad);
   return (x: number, y: number) => {
     if (target && !(cells![(y - g.y0) * g.width + x - g.x0]! & target)) return 0;
-    return contactWeight(contact.brush, (x + .5 - cx) / radius, -(y + .5 - cy) / radius, stamp.angleRad, contact.model);
+    return profileWeight(profile, (x + .5 - cx) / radius, -(y + .5 - cy) / radius, c, s);
   };
 }
 
 /** Full brush footprint, including the area outside the paintable mask. Fixed UV grid, no field reads. */
 export function contactArea(stamp: Stamp, radiusUV: number, contact?: BrushContact, powder = false) {
   const resolution=1024,radius=radiusUV*resolution,cx=stamp.uv.u*resolution,cy=(1-stamp.uv.v)*resolution;
+  const profile=contact&&contactProfile(contact),c=Math.cos(stamp.angleRad),s=Math.sin(stamp.angleRad);
   let sum=0;
   for(let y=Math.floor(cy-radius);y<=Math.ceil(cy+radius);y++)for(let x=Math.floor(cx-radius);x<=Math.ceil(cx+radius);x++){
     const dx=(x+.5-cx)/radius,dy=-(y+.5-cy)/radius,d2=dx*dx+dy*dy;
-    if(d2<1)sum+=contact?contactWeight(contact.brush,dx,dy,stamp.angleRad,contact.model):Math.pow(1-d2,powder?2.8:.7);
+    if(d2<1)sum+=profile?profileWeight(profile,dx,dy,c,s):Math.pow(1-d2,powder?2.8:.7);
   }
   return sum/resolution**2;
 }

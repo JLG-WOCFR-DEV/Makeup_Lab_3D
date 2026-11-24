@@ -596,6 +596,8 @@ export class GPUPaintAtlas {
     }
     return sums.totals();
   }
+  /** Quantité + quatre canaux matière par cellule, huit réserves par produit, en Float32. */
+  checkpointBytes(look: MakeupLook) { return this.layout.count * 20 + (hasPickup(look) ? look.products.length * 32 : 0); }
   async checkpoint(look: MakeupLook): Promise<PaintCheckpoint> {
     if (this.tick !== lookTick(look)) throw new Error('Horloge du checkpoint incohérente.');
     const [scalar, material, tools] = await Promise.all([this.readback(), this.readbackMaterial(), this.readbackTools()]);

@@ -1,5 +1,6 @@
 import { deformFaceBuffers } from './face-shape-kernel';
 import { updateMorphBounds } from './morph-bounds';
+import { yieldForReplay } from './replay-scheduler';
 import * as THREE from 'three/webgpu';
 import { ALL_FACE_CONTROLS, faceParameter, neutralFaceProfile, parseFaceProfile, type AnyFaceControl, type FaceProfile } from '../../../packages/domain/src/face-profile';
 import { HEAD_SHAPE, headMatrix } from './head-shape';
@@ -22,6 +23,7 @@ export class FaceShape {
   private bases: Basis[] = [];
   private profile: FaceProfile = neutralFaceProfile();
   private prepared = false;
+  private captured = false;
   private preparation: Generator<void> | null = null;
   readonly height: number;
   private top: THREE.Vector3;
@@ -162,7 +164,7 @@ export class FaceShape {
     return result;
   }
   /** Figer le neutre avant qu’un second déformeur touche les sommets. */
-  captureNeutral() { this.prepare(); }
+  captureNeutral() { this.capture(); }
   private prepare() {
     if (this.prepared) return;
     this.preparation ??= this.prepareChunks();
@@ -176,14 +178,29 @@ export class FaceShape {
     while (!this.prepared) {
       const start = performance.now();
       while (!this.prepared && performance.now() - start < 3) this.preparation.next();
-      if (!this.prepared) await new Promise<void>(resolve => setTimeout(resolve, 0));
+      // Tâche postée : avant la présentation, la borne de 4 ms du minuteur faisait attendre plus que travailler.
+      if (!this.prepared) await yieldForReplay('task');
     }
     this.preparation = null;
   }
-  private *prepareChunks(): Generator<void> {
-    if (this.prepared) return;
+  /** Comme `warmup()`, mais seulement pendant les temps morts : sert aux formes dont le neutre vient d'être figé. */
+  async warmupIdle(cancelled: () => boolean) {
+    const idle = typeof requestIdleCallback === 'function';
+    while (!this.prepared && !cancelled()) {
+      const deadline = await new Promise<number>(resolve => idle
+        ? requestIdleCallback(value => resolve(performance.now() + Math.min(3, value.timeRemaining())))
+        : setTimeout(() => resolve(performance.now() + 2), 50));
+      if (this.prepared || cancelled()) return;
+      this.preparation ??= this.prepareChunks();
+      while (!this.prepared && performance.now() < deadline) this.preparation.next();
+    }
+    if (this.prepared) this.preparation = null;
+  }
+  /** Le neutre seul : positions, base et attributs de repos. Les champs s'en déduisent plus tard, à l'identique. */
+  private capture() {
+    if (this.captured) return;
+    this.captured = true;
     this.root.updateMatrixWorld(true);
-    const epsilon = this.height * .0001;
     this.bases = [];
     for (const mesh of this.meshes) {
       const geometry = mesh.geometry, positions = geometry.getAttribute('position');
@@ -197,25 +214,33 @@ export class FaceShape {
         point.fromBufferAttribute(normal, i).applyMatrix3(normalMatrix).normalize().toArray(baseNormal, i * 3);
         if (tangent && baseTangent) { point.set(tangent.getX(i), tangent.getY(i), tangent.getZ(i)).transformDirection(matrix).toArray(baseTangent, i * 4); baseTangent[i * 4 + 3] = tangent.getW(i); }
       }
-      const kind = this.kind(mesh);
-      const fields: Float32Array[] = [];
+      // A separate rest copy permits an exact reset of every imported attribute.
+      const rest = { position: new Float32Array(positions.array), normal: new Float32Array(normal.array), ...(tangent ? { tangent: new Float32Array(tangent.array) } : {}) };
+      this.bases.push({ mesh, position: basePosition, normal: baseNormal, tangent: baseTangent, fields: [], rest });
+    }
+  }
+  private *prepareChunks(): Generator<void> {
+    if (this.prepared) return;
+    this.capture();
+    const epsilon = this.height * .0001;
+    for (const { mesh, position: basePosition, fields } of this.bases) {
+      const kind = this.kind(mesh), count = basePosition.length / 3;
       for (const { id } of ALL_FACE_CONTROLS) {
-        const field = new Float32Array(positions.count * 12);
-        for (let i = 0; i < positions.count; i++) {
+        const field = new Float32Array(count * 12);
+        for (let i = 0; i < count; i++) {
           if ((i & 127) === 0) yield;
           const [x, y, z] = [basePosition[i * 3]!, basePosition[i * 3 + 1]!, basePosition[i * 3 + 2]!];
-          const delta = this.displacement(id, x, y, z, kind); delta.toArray(field, i * 12);
+          const delta = this.displacement(id, x, y, z, kind), at = i * 12;
+          field[at] = delta.x; field[at + 1] = delta.y; field[at + 2] = delta.z;
           for (let axis = 0; axis < 3; axis++) {
             const a = this.displacement(id, x + (axis === 0 ? epsilon : 0), y + (axis === 1 ? epsilon : 0), z + (axis === 2 ? epsilon : 0), kind);
             const b = this.displacement(id, x - (axis === 0 ? epsilon : 0), y - (axis === 1 ? epsilon : 0), z - (axis === 2 ? epsilon : 0), kind);
-            a.sub(b).multiplyScalar(1 / (2 * epsilon)).toArray(field, i * 12 + 3 + axis * 3);
+            a.sub(b).multiplyScalar(1 / (2 * epsilon));
+            const j = at + 3 + axis * 3; field[j] = a.x; field[j + 1] = a.y; field[j + 2] = a.z;
           }
         }
         fields.push(field);
       }
-      // A separate rest copy permits an exact reset of every imported attribute.
-      const rest = { position: new Float32Array(positions.array), normal: new Float32Array(normal.array), ...(tangent ? { tangent: new Float32Array(tangent.array) } : {}) };
-      this.bases.push({ mesh, position: basePosition, normal: baseNormal, tangent: baseTangent, fields, rest });
     }
     this.prepared = true;
   }

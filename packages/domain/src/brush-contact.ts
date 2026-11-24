@@ -21,7 +21,11 @@ export const isContactBrush = (id: string): id is ContactBrush => Object.hasOwn(
 /** x/y in the canonical UV plane, radius = 1. All contacts fit inside that disk. */
 export function contactWeight(brush: ContactBrush, dx: number, dy: number, angle = 0, model: BrushContact['model'] = 'brush-contact-v1'): number {
   if (dx * dx + dy * dy >= 1) return 0;
-  const p = contactProfile({ brush, model }), c = Math.cos(angle), s = Math.sin(angle);
+  return profileWeight(contactProfile({ brush, model }), dx, dy, Math.cos(angle), Math.sin(angle));
+}
+/** Même poids, profil et angle résolus une fois par empreinte. */
+export function profileWeight(p: ReturnType<typeof contactProfile>, dx: number, dy: number, c: number, s: number): number {
+  if (dx * dx + dy * dy >= 1) return 0;
   const x = c * dx + s * dy, y = -s * dx + c * dy;
   let q: number;
   if (p.shape === 1) q = (x / .9) ** 2 + (y / p.aspect - .35 * x) ** 2;

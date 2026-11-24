@@ -46,7 +46,7 @@ import { portraitCrop, portraitPoint, previewLightingSettings, type LightingPrev
 import { StudioLighting } from './studio-lighting';
 import { FaceProfileHistory } from './face-history';
 import { bindPaintMaterial } from './paint-material';
-import { yieldForReplay } from './replay-scheduler';
+import { pacedReplayYield, yieldForReplay } from './replay-scheduler';
 import { FrameStats } from './frame-stats';
 import { RegionMasks, regionDebugPixels } from './region-masks';
 import { drawCpuAtlasPreview, drawGpuAtlasPreview } from './atlas-preview';
@@ -1440,8 +1440,10 @@ export class Studio {
       const cpu = replacement ? null : new PaintAtlas(ATLAS.width, mask, this.regions.gridsFor(look)), target = replacement ?? cpu!;
       if (replacement) await replacement.warmup();
       else if (checkpoint) cpu!.restoreCheckpoint(start.prefix!, checkpoint);
+      const device = (this.renderer.backend as unknown as { device?: GPUDevice }).device;
+      const pause = replacement && device && reason === 'load' && this.replayScheduler === 'adaptive' ? pacedReplayYield(() => device.queue.onSubmittedWorkDone()) : this.yieldPhysics;
       const { captured, failures } = await replaySuffix(look, this.replayCache, start, target,
-        prefix => replacement ? replacement.checkpoint(prefix) : cpu!.checkpoint(prefix), this.yieldPhysics, () => this.disposed);
+        prefix => replacement ? replacement.checkpoint(prefix) : cpu!.checkpoint(prefix), pause, () => this.disposed);
       this.replayCaptureErrors += failures;
       if (this.disposed) { replacement?.dispose(); return; }
       this.look = structuredClone(look);

@@ -58,3 +58,21 @@ it('prépare la morphologie en tranches sans modifier le neutre et accepte une �
   const first=geometry.getAttribute('position').array.slice();shape.apply(neutralFaceProfile());expect(sameBits(rest,geometry.getAttribute('position').array)).toBe(true);
   shape.apply(withFaceParameter(neutralFaceProfile(),'templeWidth',.7));expect(sameBits(first,geometry.getAttribute('position').array)).toBe(true);geometry.dispose();
 });
+
+it('fige le neutre sans calculer les champs : même déformation qu’une préparation immédiate', async () => {
+  const build = () => {
+    const geometry = new THREE.SphereGeometry(9, 40, 30), mesh = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial()), root = new THREE.Group();
+    mesh.material.userData.makeupSurface = 'skin'; mesh.position.set(.3, -.2, .1); root.add(mesh); root.updateMatrixWorld(true);
+    const points: Record<number, [number, number, number]> = { 10: [0, 9, 2], 152: [0, -9, 2], 33: [-4, 2, 7], 263: [4, 2, 7], 133: [-1.5, 2, 8], 362: [1.5, 2, 8] };
+    const anchor = (id: number) => new THREE.Vector3(...(points[id] ?? [(id % 7) - 3, (id % 11) - 5, 8]));
+    return { geometry, shape: new FaceShape(root, [mesh], anchor) };
+  };
+  const now = build(), later = build(), idle = build(), profile = withFaceParameter(withFaceParameter(neutralFaceProfile(), 'faceWidth', .6), 'noseTip', -.4);
+  await now.shape.warmup(); later.shape.captureNeutral(); idle.shape.captureNeutral();
+  // Un second déformeur touche les sommets après la capture : les champs tardifs ne doivent pas le voir.
+  const bent = later.geometry.getAttribute('position'); for (let i = 0; i < bent.count; i++) bent.setX(i, bent.getX(i) + 1);
+  let cancelled = false; await idle.shape.warmupIdle(() => cancelled); cancelled = true;
+  for (const entry of [now, later, idle]) entry.shape.apply(profile);
+  for (const name of ['position', 'normal']) for (const entry of [later, idle]) expect(sameBits(now.geometry.getAttribute(name).array, entry.geometry.getAttribute(name).array)).toBe(true);
+  later.shape.apply(neutralFaceProfile()); expect(sameBits(later.geometry.getAttribute('position').array, build().geometry.getAttribute('position').array)).toBe(true);
+}, 30000);

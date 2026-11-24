@@ -87,6 +87,9 @@ for (const path of JEWELRY_PATHS) GUARDED.add(path);
 GUARDED.add(JEWELRY_PATH.motion);
 
 // The stylesheet's first rule fetches a font from Google; the studio stays local, with system fonts.
+// DialKit 2.2 photographie toute la page (environ 0,5 s) pour sa galerie de versions, masquée ici, et n'offre pas d'option
+// pour l'éviter. Il s'abstient tant qu'un élément de cette classe existe.
+const NO_APPSHOT = { display: 'none' } as const;
 document.head.append(Object.assign(document.createElement('style'), { textContent: dialkitStyles.replace(/@import url\([^)]*\);?/g, '') }));
 
 const leaf = (path: string) => path.slice(path.indexOf('.') + 1);
@@ -378,7 +381,7 @@ export function RenderDials({ ready, options, snapshot, patchOptions, captureLig
     {metahuman && shows('Cheveux') && <HairGallery ready={ready} style={hairStyle} shown={snapshot.hairShown} loading={snapshot.hairLoading} error={snapshot.hairError}
       onChange={style => patchOptions({ hairStyle: style })} />}
     {/* Like the former native inputs, keys typed in a control never reach the studio shortcuts. */}
-    <div className="render-dials" hidden={!Object.keys(config).length} aria-busy={!ready} onKeyDown={event => event.stopPropagation()}><DialRoot mode="inline" theme="light" productionEnabled /></div>
+    <div className="render-dials" hidden={!Object.keys(config).length} aria-busy={!ready} onKeyDown={event => event.stopPropagation()}><DialRoot mode="inline" theme="light" productionEnabled /><span className="dialkit-appshot" style={NO_APPSHOT} aria-hidden="true" /></div>
     {shows('Éclairage') && <LightingPreview preset={settings.preset} onOpen={() => setGuideOpen(true)} />}
     {guideOpen && <LightingGuide current={settings.preset} capturePreviews={captureLightingPreviews} onClose={() => setGuideOpen(false)}
       onChoose={id => updateLighting({ preset: id, kelvin: lightingPreset(id).kelvin, exposureEV: 0 })} />}

@@ -117,4 +117,19 @@ describe('replay-cache-v1 : checkpoints exacts pour annuler et rétablir', () =>
     expect(cache.nearest({ ...look, strokes: look.strokes.slice(0, 2) } as MakeupLook).entry?.boundary).toBe(1);
     const disabled = new ReplayCheckpointCache(0); expect(disabled.wants('k', 8, 8)).toBe(false);
   });
+
+  it('ne relit que les frontières que le budget gardera, sans changer l’état final du cache', async () => {
+    const look = journal(), probe = new ReplayCheckpointCache(64 * 2 ** 20, 1); await cachedReplay(look, probe);
+    const one = probe.nearest(look).entry!.bytes;
+    const run = async (budget: number, sized: boolean) => {
+      const cache = new ReplayCheckpointCache(budget, 1), atlas = new PaintAtlas(size, mask), read: number[] = [];
+      const target = sized ? Object.assign(atlas, { checkpointBytes: () => one }) : atlas;
+      await replaySuffix(look, cache, cache.nearest(look), target, prefix => { read.push(prefix.strokes.length); return atlas.checkpoint(prefix); }, yieldWork);
+      const kept = look.strokes.map((_, i) => cache.nearest({ ...look, strokes: look.strokes.slice(0, i + 1) } as MakeupLook).entry?.boundary);
+      return { read, kept };
+    };
+    const n = look.strokes.length, wide = await run(one * 2 + 1, false), narrow = await run(one * 2 + 1, true);
+    expect(wide.read.length).toBe(n); expect(narrow.read).toEqual([n - 1, n]); expect(narrow.kept).toEqual(wide.kept);
+    const none = await run(one - 1, true); expect(none.read).toEqual([]); expect(none.kept.every(value => value === undefined)).toBe(true);
+  });
 });

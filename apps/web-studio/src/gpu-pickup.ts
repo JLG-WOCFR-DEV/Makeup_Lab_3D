@@ -123,6 +123,15 @@ export class GPUPickup {
     this.transferKernels = [gatherWeight, reduceWeight, releaseAndGather, budget, withdraw];
     this.kernels = [...this.transferKernels, this.cleanKernel, this.resetKernel];
   }
+  /** L'aire ne dépend que de l'empreinte : chaque calque et chaque passe la redemande. */
+  private area1024(stamp: Stamp, stroke: BrushStroke, product: CosmeticProduct) {
+    const powder = product.family === 'powder';
+    const key = `${stamp.uv.u}|${stamp.uv.v}|${stamp.angleRad}|${stroke.radiusUV}|${stroke.contact?.brush ?? ''}|${stroke.contact?.model ?? ''}|${powder}`;
+    if (key !== this.areaKey) { this.areaKey = key; this.areaValue = contactArea(stamp, stroke.radiusUV, stroke.contact, powder); }
+    return this.areaValue;
+  }
+  private areaKey = '';
+  private areaValue = 0;
   private prepare(stamp: Stamp, stroke: BrushStroke, product: CosmeticProduct, tile: LayerTile, dt: number) {
     this.contact?.set(stroke, stamp);
     const resolution = tileResolution(tile, this.size), cx = stamp.uv.u * resolution, cy = (1 - stamp.uv.v) * resolution, radius = stroke.radiusUV * resolution;
@@ -132,7 +141,7 @@ export class GPUPickup {
     if (x1 < x0 || y1 < y0) return { cells: 0, blocks: 0 };
     const profile = pickupProfile(product, stroke.pickup?.model), film = filmProfile(product);
     const modern = stroke.pickup?.model === 'brush-pickup-v2';
-    this.footprint.value = modern ? contactArea(stamp, stroke.radiusUV, stroke.contact, product.family === 'powder') : 0;
+    this.footprint.value = modern ? this.area1024(stamp, stroke, product) : 0;
     this.dryMobility.value = profile.dryMobility;
     this.crop.value.set(x0, y0, x1 - x0 + 1, y1 - y0 + 1); this.tile.value.set(tile.x, tile.y, tile.width, tile.offset);
     this.brush.value.set(cx, cy, radius, stamp.pressure); this.region.value = tile.regionCode;
