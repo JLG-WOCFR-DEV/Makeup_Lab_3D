@@ -1,0 +1,246 @@
+{
+  "version": "makeup-rules-v1",
+  "note": "Règles de métier tirées des fiches de knowledge/maquillage (collecte web du 23 novembre 2026). « auto » désigne les règles contrôlées par tests/makeup-rules.test.ts sur la géométrie des recettes (coordonnées canoniques, masque p1-regions-v8). « rendu-auto » désigne une règle mesurée sur les captures de scripts/look-templates-drive.mjs par scripts/makeup-color-rules.mjs ; « rendu » une règle de rendu pas encore branchée. Gravité : « obligatoire » fait échouer le test, « conseil » est seulement rapporté.",
+  "effectiveRadius": {
+    "cream": 0.8,
+    "powder": 0.6,
+    "gloss": 0.8,
+    "note": "Part du rayon où le dépôt reste franc : profil (1 − d²)^0,7 en crème, ^2,8 en poudre (atlas.ts). « lip » : l'embout lèvres a un rapport d'aspect de 0,5 (brush-contact.ts) ; 0,8 laissait passer des bandes pâles visibles au rendu.",
+    "lip": 0.45
+  },
+  "rules": [
+    {
+      "id": "levres.rouge-plein",
+      "check": "auto",
+      "severity": "obligatoire",
+      "kinds": [
+        "Rouge crème",
+        "Baume à lèvres teinté"
+      ],
+      "minCoverage": 0.95,
+      "commissureRadius": 0.012,
+      "minCommissureCoverage": 0.9,
+      "statement": "Un rouge ou un baume teinté couvre toutes les lèvres, jusqu'au contour et aux commissures, sans peau nue.",
+      "source": "levres-sourcils.md L1, règle de l'utilisateur"
+    },
+    {
+      "id": "levres.gloss-centre",
+      "check": "auto",
+      "severity": "obligatoire",
+      "kinds": [
+        "Gloss transparent"
+      ],
+      "maxHalfWidth": 0.06,
+      "statement": "Le gloss reste au centre des lèvres, loin des commissures où il fait migrer la couleur.",
+      "source": "levres-sourcils.md L7"
+    },
+    {
+      "id": "levres.gloss-dernier",
+      "check": "auto",
+      "severity": "obligatoire",
+      "kinds": [
+        "Gloss transparent"
+      ],
+      "statement": "Le gloss se pose après tous les autres produits de lèvres.",
+      "source": "levres-sourcils.md L7"
+    },
+    {
+      "id": "levres.crayon-avant",
+      "check": "auto",
+      "severity": "obligatoire",
+      "kinds": [
+        "Crayon contour lèvres",
+        "Crayon lèvres"
+      ],
+      "statement": "Le crayon contour se pose avant le rouge.",
+      "source": "levres-sourcils.md L1, L2"
+    },
+    {
+      "id": "levres.symetrie",
+      "check": "auto",
+      "severity": "obligatoire",
+      "tolerance": 0.004,
+      "statement": "Les chemins de lèvres sont symétriques par rapport à l'axe du visage.",
+      "source": "levres-sourcils.md invariant 12"
+    },
+    {
+      "id": "levres.degrade-douyin",
+      "check": "auto",
+      "severity": "obligatoire",
+      "styles": [
+        "douyin"
+      ],
+      "statement": "Douyin : lèvres en dégradé (produit intense au centre, estompé vers l'extérieur), sans crayon contour.",
+      "source": "styles-carnations.md Douyin"
+    },
+    {
+      "id": "sourcils.depart",
+      "check": "auto",
+      "severity": "conseil",
+      "range": [
+        0.395,
+        0.445
+      ],
+      "statement": "Le sourcil commence à l'aplomb de l'aile du nez et du coin interne de l'œil.",
+      "source": "levres-sourcils.md S1"
+    },
+    {
+      "id": "sourcils.queue",
+      "check": "auto",
+      "severity": "conseil",
+      "tolerance": 0.02,
+      "statement": "La queue arrive sur la ligne aile du nez – coin externe de l'œil (u ≈ 0,23 sur le canonique), et n'est pas plus basse que le départ.",
+      "source": "levres-sourcils.md S1, S2"
+    },
+    {
+      "id": "yeux.aile-oeil-ouvert",
+      "check": "auto",
+      "severity": "obligatoire",
+      "kinds": [
+        "Eyeliner crème",
+        "Crayon khôl"
+      ],
+      "statement": "L'aile d'un liner se trace œil ouvert.",
+      "source": "yeux.md R10, lecons.md"
+    },
+    {
+      "id": "yeux.aile-direction",
+      "check": "auto",
+      "severity": "obligatoire",
+      "kinds": [
+        "Eyeliner crème",
+        "Crayon khôl"
+      ],
+      "toleranceDeg": 12,
+      "statement": "L'aile part vers le haut et l'extérieur, entre le prolongement du ras inférieur et la queue du sourcil.",
+      "source": "yeux.md R10"
+    },
+    {
+      "id": "yeux.mascara-dernier",
+      "check": "auto",
+      "severity": "obligatoire",
+      "kinds": [
+        "Mascara"
+      ],
+      "statement": "Le mascara vient après les fards et le liner.",
+      "source": "yeux.md R1"
+    },
+    {
+      "id": "teint.contour-joue",
+      "check": "auto",
+      "severity": "obligatoire",
+      "kinds": [
+        "Contouring crème"
+      ],
+      "statement": "Le contour des joues reste sous la pommette, au-dessus de la commissure, et ne dépasse pas l'aplomb de la pupille vers le nez.",
+      "source": "teint.md §6"
+    },
+    {
+      "id": "teint.blush-haut",
+      "check": "auto",
+      "severity": "obligatoire",
+      "kinds": [
+        "Blush crème",
+        "Blush poudre"
+      ],
+      "statement": "Sur les joues, le blush reste au-dessus de l'aile du nez.",
+      "source": "teint.md §8"
+    },
+    {
+      "id": "teint.bronzer-pas-centre-front",
+      "check": "auto",
+      "severity": "obligatoire",
+      "kinds": [
+        "Bronzer crème",
+        "Bronzer poudre"
+      ],
+      "statement": "Pas de bronzer au centre du front.",
+      "source": "teint.md §7"
+    },
+    {
+      "id": "teint.fond-avant",
+      "check": "auto",
+      "severity": "obligatoire",
+      "kinds": [
+        "Fond de teint"
+      ],
+      "statement": "Le fond de teint se pose avant le blush, le bronzer, le contour et l'enlumineur.",
+      "source": "teint.md ordre type"
+    },
+    {
+      "id": "teint.enlumineur-apres-sculpture",
+      "check": "auto",
+      "severity": "conseil",
+      "kinds": [
+        "Highlighter"
+      ],
+      "statement": "L'enlumineur vient après le contour, le bronzer et le blush.",
+      "source": "teint.md §9"
+    },
+    {
+      "id": "latte.sans-blush",
+      "check": "auto",
+      "severity": "obligatoire",
+      "styles": [
+        "latte"
+      ],
+      "statement": "Latte : aucun blush, aucun produit rose ou violet.",
+      "source": "styles-carnations.md Latte"
+    },
+    {
+      "id": "couleur.transition-plus-foncee",
+      "check": "rendu-auto",
+      "severity": "obligatoire",
+      "statement": "Sur toute carnation, la transition de fard n'est pas plus claire que la peau nue (L* ≤ L*peau + 2).",
+      "source": "styles-carnations.md, lecons.md smoky draft8"
+    },
+    {
+      "id": "couleur.anti-cendre",
+      "check": "rendu-auto",
+      "severity": "obligatoire",
+      "statement": "Sur peau foncée, aucune couche finale plus claire que la peau et peu saturée (C* < 15), hors enlumineur voulu.",
+      "source": "styles-carnations.md"
+    },
+    {
+      "id": "yeux.degrade-monotone",
+      "check": "rendu-auto",
+      "severity": "obligatoire",
+      "statement": "L'intensité du fard décroît du point le plus foncé vers le sourcil sans palier ; elle décroît aussi depuis la racine des cils, sauf pour les styles à paupière lumineuse (fard nacré au centre de la paupière).",
+      "source": "yeux.md invariant 1",
+      "luminousLid": [
+        "soft-glam",
+        "douyin",
+        "latte"
+      ]
+    },
+    {
+      "id": "yeux.coin-interne-clair",
+      "check": "rendu",
+      "severity": "conseil",
+      "statement": "Hors halo, le coin interne est plus clair que le coin externe.",
+      "source": "yeux.md invariant 2"
+    },
+    {
+      "id": "teint.sans-ligne",
+      "check": "rendu",
+      "severity": "obligatoire",
+      "statement": "Le fond de teint ne laisse aucune ligne à la mâchoire, à la racine des cheveux ni aux limites de régions.",
+      "source": "teint.md invariant 1"
+    },
+    {
+      "id": "symetrie.rendu",
+      "check": "rendu",
+      "severity": "obligatoire",
+      "statement": "Les deux côtés du visage ont la même surface et la même densité de produit, à un seuil près.",
+      "source": "teint.md invariant 10, yeux.md invariant 15"
+    },
+    {
+      "id": "teint.contour-visible",
+      "check": "rendu-auto",
+      "severity": "obligatoire",
+      "minDarkening": 3,
+      "statement": "Le contour assombrit le creux de la joue d'au moins 3 L* sur toutes les carnations, sans le griser (2 à 4 tons plus foncé selon les sources).",
+      "source": "teint.md §6, etalonnage.md"
+    }
+  ]
+}

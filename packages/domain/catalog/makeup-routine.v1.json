@@ -161,6 +161,10 @@
         {
           "label": "Contouring · marron froid",
           "productId": "contour-creme-froid"
+        },
+        {
+          "label": "Contouring · espresso chaud",
+          "productId": "contour-creme-espresso"
         }
       ]
     },

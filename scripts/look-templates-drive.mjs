@@ -10,6 +10,15 @@ const url = process.env.PROOF_URL ?? 'http://127.0.0.1:5359/?step=makeup';
 const recipes = JSON.parse(await readFile(resolve(process.env.PROOF_RECIPES ?? 'apps/web-studio/src/data/look-templates.json'), 'utf8'));
 const only = process.env.TEMPLATES?.split(','), face = process.env.FACE;
 const templates = recipes.templates.filter(template => !only || only.includes(template.id));
+// Teintes par carnation du visage (même table que le panneau Styles) ; CARNATION=recette pour les garder telles quelles.
+const carnation = process.env.CARNATION ?? recipes.carnations?.faces[face ?? 'makeup-neutral'] ?? 'moyenne';
+const substitutes = recipes.carnations?.substitutes[carnation] ?? {};
+for (const template of templates) for (const step of template.steps) step.product = step.shades?.[carnation] ?? substitutes[step.product] ?? step.product;
+for (const template of templates) for (const step of template.steps) step.coats = step.coatsBy?.[carnation] ?? step.coats;
+// Forme des yeux : EYE_SHAPE=recette garde les zones d'origine.
+const eyeShape = process.env.EYE_SHAPE ?? recipes.eyeShapes?.faces[face ?? 'makeup-neutral'] ?? 'degagee';
+const eyeAdjust = recipes.eyeShapes?.adjust[eyeShape];
+for (const [name, k] of Object.entries(eyeAdjust?.compress ?? {})) recipes.zones[name].paths = recipes.zones[name].paths.map(path => path.map(([u, v]) => [u, eyeAdjust.root + (v - eyeAdjust.root) * k]));
 if (templates.length === 0 || only?.some(id => !templates.some(template => template.id === id))) throw new Error('Style inconnu.');
 await mkdir(out, { recursive: true });
 const browserOptions = {
@@ -17,7 +26,7 @@ const browserOptions = {
   executablePath: `${homedir()}/Library/Caches/ms-playwright/chromium-1248/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing`,
   args: ['--enable-unsafe-webgpu', '--use-angle=metal', '--ignore-gpu-blocklist', '--enable-features=WebGPU'],
 };
-const report = { face: face ?? 'makeup-neutral', recipe: recipes.templatesVersion, templates: [] };
+const report = { face: face ?? 'makeup-neutral', carnation, eyeShape, recipe: recipes.templatesVersion, templates: [] };
 const suffix = face ? `-${face}` : '';
 const writeReport = () => writeFile(`${out}/report${suffix}.json`, JSON.stringify(report, null, 2));
 
@@ -257,7 +266,7 @@ async function captureSkinRegions(page, capture, prefix) {
 const detailByStyle = {
   'clean-girl': ['cheeks', 'brows', 'lips'],
   smoky: ['eyes', 'lips'],
-  'old-hollywood': ['eyes', 'lips'],
+  'old-hollywood': ['eyes', 'cheeks', 'lips'],
   latte: ['eyes', 'cheeks', 'lips'],
   'soft-glam': ['eyes', 'cheeks'],
   douyin: ['eyes', 'cheeks', 'lips'],
@@ -271,6 +280,10 @@ const detailTargets = {
       racine: [[.306536, .643887], [.325223, .647727], [.348527, .649563]],
       corps: [[.346, .6524], [.358, .653], [.372, .651]],
       interne: [[.392, .65], [.406, .645]],
+      // Profil vertical au tiers externe, de la racine des cils vers le sourcil (règles de couleur de
+      // knowledge/maquillage) : profil0 à la racine, profil3-4 = transition au-dessus du pli.
+      profil0: [[.30, .648]], profil1: [[.30, .658]], profil2: [[.30, .668]],
+      profil3: [[.30, .678]], profil4: [[.30, .688]], profil5: [[.30, .698]],
     },
   },
   lips: {
@@ -278,6 +291,13 @@ const detailTargets = {
     groups: {
       centre: [[.483, .323], [.5, .319], [.517, .323], [.483, .295], [.5, .293], [.517, .295]],
       bord: [[.435, .324], [.565, .324], [.435, .286], [.565, .286]],
+      // Règle levres.rouge-plein (knowledge/maquillage) : un rouge va jusqu'aux commissures et au contour.
+      commissures: [[.392, .308], [.608, .308], [.396, .301], [.604, .301]],
+      arc: [[.47, .345], [.5, .344], [.53, .345]],
+      // Entre les chemins : la bande pâle qu'un rayon utile supposé trop large laissait passer.
+      entreHaut: [[.45, .3305], [.5, .331], [.55, .3305]],
+      entreBas: [[.45, .2835], [.5, .2805], [.55, .2835]],
+      bas: [[.48, .267], [.5, .266], [.52, .267]],
     },
   },
   cheeks: {
@@ -285,6 +305,8 @@ const detailTargets = {
     groups: {
       pommette: [[.29, .548], [.33, .545], [.36, .54]],
       contour: [[.28, .50], [.33, .49], [.36, .49]],
+      // Sur le chemin creux_joue des recettes (sous la pommette), pour la règle teint.contour-plus-fonce.
+      creux: [[.23, .48], [.27, .455], [.31, .44]],
     },
   },
   brows: {
@@ -334,9 +356,17 @@ async function captureDetail(page, capture, pin, detail, prefix) {
             lumas.push(.2126 * pixels[i] + .7152 * pixels[i + 1] + .0722 * pixels[i + 2]);
           }
         }
+        if (!points.length) return [name, null];
         const [r, g, b] = rgb.map(sum => sum / (25 * points.length));
         lumas.sort((a, b) => a - b);
-        return [name, { luma: .2126 * r + .7152 * g + .0722 * b, lumaP95: lumas[Math.ceil(lumas.length * .95) - 1], rougeMoinsVert: r - g, sites: points.length }];
+        // CIELAB (D65) de la couleur moyenne affichée, pour les règles de couleur : L* clarté, C* saturation.
+        const lin = c => { c /= 255; return c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4; };
+        const [lr, lg, lb] = [r, g, b].map(lin);
+        const xyz = [(.4124 * lr + .3576 * lg + .1805 * lb) / .95047, .2126 * lr + .7152 * lg + .0722 * lb, (.0193 * lr + .1192 * lg + .9505 * lb) / 1.08883];
+        const f = t => t > 216 / 24389 ? Math.cbrt(t) : (24389 / 27 * t + 16) / 116;
+        const [fx, fy, fz] = xyz.map(f), L = 116 * fy - 16, A = 500 * (fx - fy), B = 200 * (fy - fz);
+        return [name, { luma: .2126 * r + .7152 * g + .0722 * b, lumaP95: lumas[Math.ceil(lumas.length * .95) - 1], rougeMoinsVert: r - g, sites: points.length,
+          lab: [L, A, B].map(value => Math.round(value * 100) / 100), chroma: Math.round(Math.hypot(A, B) * 100) / 100 }];
       }));
     }, { viewport: await page.locator('.stage canvas').first().boundingBox(), anchors: samples.anchors });
   }

@@ -1,15 +1,17 @@
 import { useState } from 'react';
 import { Check, CircleHelp, ExternalLink } from 'lucide-react';
 import { sourceProductId, type CosmeticProduct } from '../../../packages/domain/src';
-import { LOOK_STYLES, styleProductLabel } from './look-styles';
+import { CARNATION_LABELS, LOOK_STYLES, carnationOf, styleProductLabel, styleProducts } from './look-styles';
 import { STYLE_REFERENCES } from './style-references';
 import { StyleReferenceDialog } from './StyleReferenceDialog';
 import { HelpTooltip } from './HelpTooltip';
 
-interface Props { products: readonly CosmeticProduct[]; ready: boolean; canAdd: boolean; onPrepare: (label: string, ids: readonly string[]) => Promise<void> }
+interface Props { products: readonly CosmeticProduct[]; ready: boolean; canAdd: boolean; onPrepare: (label: string, ids: readonly string[]) => Promise<void>;
+  /** Visage ouvert : les teintes suivent sa carnation (fond de teint, fards, contour, blush, nude). */
+  face?: string }
 
 /** Styles connus : une explication derrière « ? », la liste des produits, et un bouton qui les ajoute à l'étude. */
-export function StylesPanel({ products, ready, canAdd, onPrepare }: Props) {
+export function StylesPanel({ products, ready, canAdd, onPrepare, face }: Props) {
   const [explained, setExplained] = useState<string | null>(null), [busy, setBusy] = useState<string | null>(null);
   const [enlarged, setEnlarged] = useState<string | null>(null);
   const selectedStyle = LOOK_STYLES.find(style => style.id === enlarged);
@@ -17,8 +19,9 @@ export function StylesPanel({ products, ready, canAdd, onPrepare }: Props) {
   return <section className="styles-panel" aria-label="Styles de maquillage">
     <p className="microcopy">Ouvrez un exemple déjà maquillé dans un nouvel onglet pour le retoucher. Vous pouvez aussi ajouter les produits du style à votre trousse actuelle.</p>
     <p className="microcopy">Illustrations de référence générées par IA, pour observer chaque style.</p>
+    <p className="microcopy">Teintes choisies pour ce visage ({CARNATION_LABELS[carnationOf(face)]}).</p>
     {LOOK_STYLES.map(style => {
-      const open = explained === style.id, missing = style.products.filter(id => !owned.has(id));
+      const open = explained === style.id, ids = styleProducts(style, face), missing = ids.filter(id => !owned.has(id));
       return <article key={style.id} className="style-card">
         <header><h3>{style.label}</h3>
           <HelpTooltip label={style.label} text={style.summary}>{descriptionId => <button className="style-help" aria-describedby={descriptionId} aria-label={`${open ? 'Masquer' : 'Afficher'} l’explication du style ${style.label}`} aria-expanded={open} aria-controls={`style-help-${style.id}`} onClick={() => setExplained(open ? null : style.id)}><CircleHelp size={18} /></button>}</HelpTooltip>
@@ -28,7 +31,7 @@ export function StylesPanel({ products, ready, canAdd, onPrepare }: Props) {
           <p>{style.summary}</p>
           <dl>{style.points.map(point => <div key={point.title}><dt>{point.title}</dt><dd>{point.text}</dd></div>)}</dl>
         </div>}
-        <ul className="style-products">{style.products.map(id => <li key={id} className={owned.has(id) ? 'is-owned' : undefined}>{owned.has(id) && <Check size={12} aria-label="Dans l’étude" />}{styleProductLabel(id)}</li>)}</ul>
+        <ul className="style-products">{ids.map(id => <li key={id} className={owned.has(id) ? 'is-owned' : undefined}>{owned.has(id) && <Check size={12} aria-label="Dans l’étude" />}{styleProductLabel(id)}</li>)}</ul>
         <a className="primary-button style-example-link" href={`?step=styles&example=${style.id}`} target="_blank" rel="noopener" aria-label={`Ouvrir l’exemple ${style.label} dans un nouvel onglet`}>Ouvrir le visage maquillé <ExternalLink size={15} aria-hidden="true" /></a>
         <button className="secondary-button" disabled={!ready || !canAdd || !missing.length || busy !== null} onClick={() => { setBusy(style.id); void onPrepare(style.label, missing).finally(() => setBusy(null)); }}>
           {busy === style.id ? 'Ajout en cours…' : !missing.length ? 'Produits prêts' : `Préparer ${missing.length} produit${missing.length > 1 ? 's' : ''}`}</button>

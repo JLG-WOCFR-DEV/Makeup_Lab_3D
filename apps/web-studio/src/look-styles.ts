@@ -3,7 +3,9 @@ import { isEyelashStyle, type EyelashSettings } from './eyelash-styles';
 import { catalogEntry } from '../../../packages/domain/src/catalog';
 
 /** Styles de maquillage connus : explication, et produits du catalogue dans l'ordre de la recette. Guide d'interface, hors look et hors projet. */
-export interface LookStyle { eyelashes?: EyelashSettings; id: string; label: string; summary: string; points: readonly { title: string; text: string }[]; products: readonly string[] }
+export interface LookStyle { eyelashes?: EyelashSettings; id: string; label: string; summary: string; points: readonly { title: string; text: string }[]; products: readonly string[];
+  /** Produit de chaque étape et, s'il y a lieu, sa teinte propre par carnation. */
+  steps: readonly { product: string; shades?: Readonly<Record<string, string>> }[] }
 const TEXTS: Record<string, Pick<LookStyle, 'summary' | 'points'>> = {
   'clean-girl': { summary: 'Ce style minimaliste mise sur l’effet « peau nue » et une allure soignée, inspirée des routines de soin.', points: [
     { title: 'Teint et sourcils', text: 'Une base ultra-lumineuse avec peu de couvrance, du blush crème appliqué haut sur les pommettes et des sourcils brossés vers le haut.' },
@@ -31,6 +33,20 @@ export const LOOK_STYLES: readonly LookStyle[] = recipes.templates.map(template 
     id: template.id, label: template.label, ...TEXTS[template.id]!,
     // Un produit sert parfois à plusieurs gestes : il n'apparaît qu'une fois, à sa première étape.
     products: [...new Set(template.steps.map(step => step.product))].filter(id => !!catalogEntry(id)),
+    steps: template.steps.map(step => ({ product: step.product, ...('shades' in step && { shades: step.shades as Record<string, string> }) })),
   };
 });
 export const styleProductLabel = (id: string) => catalogEntry(id)!.product.label;
+
+/** Carnation d'un visage, mesurée au rendu (clarté de la pommette nue) ; table dans look-templates.json. */
+export type Carnation = 'claire' | 'moyenne' | 'foncee' | 'tres-foncee';
+const CARNATIONS = recipes.carnations as { faces: Record<string, Carnation>; substitutes: Partial<Record<Carnation, Record<string, string>>> };
+export const CARNATION_LABELS: Record<Carnation, string> = { claire: 'peau claire', moyenne: 'peau moyenne', foncee: 'peau foncée', 'tres-foncee': 'peau très foncée' };
+export const carnationOf = (face: string | undefined): Carnation => CARNATIONS.faces[face ?? ''] ?? 'moyenne';
+/** Produit de la recette remplacé par sa teinte pour la carnation (fond de teint, fards, contour, blush, nude…). */
+export const carnationProduct = (id: string, carnation: Carnation) => CARNATIONS.substitutes[carnation]?.[id] ?? id;
+/** Produits d'un style pour un visage, sans doublon, dans l'ordre de la recette ; la teinte propre d'une étape passe avant la table. */
+export const styleProducts = (style: LookStyle, face: string | undefined) => {
+  const carnation = carnationOf(face);
+  return [...new Set(style.steps.map(step => step.shades?.[carnation] ?? carnationProduct(step.product, carnation)))].filter(id => !!catalogEntry(id));
+};

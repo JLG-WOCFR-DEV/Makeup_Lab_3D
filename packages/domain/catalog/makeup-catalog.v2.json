@@ -765,6 +765,39 @@
     },
     {
       "product": {
+        "id": "contour-creme-espresso",
+        "label": "Contouring crème · espresso chaud",
+        "family": "cream",
+        "allowedRegions": [
+          "rightCheek",
+          "leftCheek",
+          "faceSkin"
+        ],
+        "parameters": {
+          "viscosity": 0.5,
+          "adhesion": 0.75,
+          "grain": 0,
+          "pigmentStrength": 0.6,
+          "spread": 0.6,
+          "wetness": 0.5,
+          "roughness": 0.7,
+          "specular": 0.12,
+          "opticalTintLinear": [
+            0.04,
+            0.022,
+            0.013
+          ],
+          "seed": 230
+        }
+      },
+      "kind": "Contouring crème",
+      "description": "Brun profond chaud, pour creuser sur peau foncée à très foncée sans voile gris (knowledge/maquillage/styles-carnations.md).",
+      "base": "wax-oil",
+      "finish": "matte",
+      "coverage": "buildable"
+    },
+    {
+      "product": {
         "id": "blush-creme-rose",
         "label": "Blush crème · rose",
         "family": "cream",
