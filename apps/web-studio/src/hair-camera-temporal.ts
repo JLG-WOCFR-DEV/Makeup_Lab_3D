@@ -3,9 +3,25 @@ import { Fn, If, max, min, mix, uniform, uv, vec2, vec4 } from 'three/tsl';
 import { HairTemporalNode, HAIR_TEMPORAL } from './hair-temporal';
 
 /** Reprojection des cheveux uniquement, sans déplacement artificiel de caméra. */
-export const HAIR_CAMERA_TEMPORAL = { model: 'hair-shading-v7', depthAbsolute: .12, depthRelative: .015, maxPixels: 32, maxGap: .25 } as const;
+export const HAIR_CAMERA_TEMPORAL = { model: 'hair-shading-v7', depthAbsolute: .12, depthRelative: .015, maxPixels: 32, maxGap: .25,
+  /** Mouvement rigide de la tête entre deux images : au-delà, ou si la forme change, l'histoire repart. */
+  maxTurn: .06, maxShift: 1 } as const;
+
+/** Déplacement rigide des cheveux depuis l'image précédente, ou null si la forme a changé (échelle, saut). */
+export function hairRigidMotion(previous: readonly number[], current: THREE.Matrix4, target: THREE.Matrix4) {
+  if (previous.length !== 16) return null;
+  target.fromArray(previous).multiply(current.clone().invert());
+  const e = target.elements;
+  for (let i = 0; i < 3; i++) for (let j = i; j < 3; j++) {
+    const dot = e[i * 4]! * e[j * 4]! + e[i * 4 + 1]! * e[j * 4 + 1]! + e[i * 4 + 2]! * e[j * 4 + 2]!;
+    if (Math.abs(dot - (i === j ? 1 : 0)) > 1e-6) return null;
+  }
+  if (Math.acos(Math.min(1, (e[0]! + e[5]! + e[10]! - 1) / 2)) > HAIR_CAMERA_TEMPORAL.maxTurn) return null;
+  return Math.hypot(e[12]!, e[13]!, e[14]!) <= HAIR_CAMERA_TEMPORAL.maxShift ? target : null;
+}
 
 export class HairCameraState {
+  private motion = new THREE.Matrix4();
   moving = false;
   readonly inverseProjection = new THREE.Matrix4();
   readonly previousProjection = new THREE.Matrix4();
@@ -15,20 +31,23 @@ export class HairCameraState {
   step(key: string, seconds: number, camera: THREE.Camera, transform: THREE.Matrix4 | undefined, now: number) {
     camera.updateMatrixWorld();
     const p = this.previous, world = camera.matrixWorld, projection = camera.projectionMatrix;
-    const moved = !!p && (!world.equals(p.world) || !projection.equals(p.projection));
+    const shape = transform?.elements ?? [];
+    // La tête qui tourne déplace les cheveux comme une caméra : reprojeter depuis leur pose précédente.
+    const shifted = !!p && (shape.length !== p.transform.length || shape.some((v, i) => v !== p.transform[i]));
+    const rigid = !shifted ? this.motion.identity() : transform ? hairRigidMotion(p!.transform, transform, this.motion) : null;
+    const moved = !!p && (shifted || !world.equals(p.world) || !projection.equals(p.projection));
     this.moving = moved;
     const delta = p ? seconds - p.seconds : 0, elapsed = p ? now - p.now : 0;
-    const shape = transform?.elements ?? [];
     this.inverseProjection.copy(projection).invert();
     this.previousProjection.copy(p?.projection ?? projection);
-    this.toPreviousView.copy(p?.world ?? world).invert().multiply(world);
+    this.toPreviousView.copy(p?.world ?? world).invert().multiply(rigid ?? this.motion.identity()).multiply(world);
     // Coupure de vue : pas d'histoire après un saut, une reprise ou une nouvelle géométrie.
     const turn = p ? new THREE.Quaternion().setFromRotationMatrix(world).angleTo(new THREE.Quaternion().setFromRotationMatrix(p.world)) : 0;
     const zoom = p ? projection.elements[5]! / p.projection.elements[5]! : 1;
     const translation = p ? new THREE.Vector3().setFromMatrixPosition(world).distanceTo(new THREE.Vector3().setFromMatrixPosition(p.world)) : 0;
     const valid = p && p.key === key && delta >= 0 && delta <= HAIR_TEMPORAL.maxStep
       && elapsed >= 0 && elapsed <= HAIR_CAMERA_TEMPORAL.maxGap && (delta > 0 || moved)
-      && shape.length === p.transform.length && shape.every((v, i) => v === p.transform[i])
+      && rigid !== null
       && turn < Math.PI / 12 && zoom > .75 && zoom < 1.33 && translation < 8;
     this.previous = { key, seconds, now, world: world.clone(), projection: projection.clone(), transform: [...shape] };
     return valid ? HAIR_TEMPORAL.history ** (Math.max(1 / 120, delta || elapsed) * 60) : 0;

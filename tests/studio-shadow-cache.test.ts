@@ -30,3 +30,21 @@ it('conserve la mise à jour des projecteurs animés dans un shader', () => {
   expect(cache.update(scene, light)).toBe(true); expect(cache.update(scene, light)).toBe(true);
   mesh.material.displacementMap.dispose(); mesh.geometry.dispose(); mesh.material.dispose();
 });
+
+it('garde la carte d’ombre quand la tête tourne avec la lumière, roulis compris', () => {
+  const scene = new THREE.Scene(), head = new THREE.Group(), light = new THREE.DirectionalLight(), cache = new StudioShadowCache();
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardNodeMaterial()); mesh.castShadow = true;
+  light.position.set(8, 20, 20); head.add(light, light.target, mesh); scene.add(head);
+  expect(cache.update(scene, light)).toBe(true);
+  light.shadow.updateMatrices(light);
+  const point = new THREE.Vector3(.4, .3, .2), seen = () => point.clone().applyMatrix4(mesh.matrixWorld).applyMatrix4(light.shadow.matrix), before = seen();
+  for (const yaw of [.01, .03, .06]) {
+    head.rotation.set(0, yaw, -yaw * .55); head.position.set(yaw, -yaw, 0);
+    expect(cache.update(scene, light)).toBe(false);
+    expect(seen().distanceTo(before)).toBeLessThan(1e-9);
+  }
+  // Une pendante ne refait l'ombre qu'au-delà de sa tolérance ; tout autre objet, dès qu'il bouge.
+  mesh.userData.shadowSlack = .02; mesh.position.x = .01; expect(cache.update(scene, light)).toBe(false);
+  mesh.position.x = .03; expect(cache.update(scene, light)).toBe(true);
+  mesh.geometry.dispose(); mesh.material.dispose();
+});

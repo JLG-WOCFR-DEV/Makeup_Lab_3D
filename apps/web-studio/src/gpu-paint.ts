@@ -3,14 +3,14 @@ import { isFuzzCoating } from '../../../packages/domain/src/surface-cosmetics';
 import { GPUContact } from './gpu-contact';
 import * as THREE from 'three/webgpu';
 import { hasPickup, hasCosmeticSurface } from '../../../packages/domain/src';
-import { Fn, If, Loop, instanceIndex, storage, float, int, uint, uniform, uv, vec2, vec3, vec4, texture, select, max, clamp, mix, step } from 'three/tsl';
+import { Fn, If, Loop, instanceIndex, storage, float, int, uint, uniform, uv, vec2, vec3, vec4, mat3, texture, select, max, clamp, mix, step } from 'three/tsl';
 import { buildPaintLayout, cellMask, tileResolution, type LayerTile } from '../../../packages/paint-engine/src/layout';
 import { atlasMasks, type RegionGridSource } from '../../../packages/paint-engine/src/density';
 import type { LayerGrid } from '../../../packages/paint-engine/src/grid';
 import { strokeStamps, type Stamp } from '../../../packages/paint-engine/src/atlas';
 import { FiniteBrushPlan, type BrushTransferReport } from '../../../packages/paint-engine/src/brush-transfer';
 import { SEAM_NEIGHBOURS } from '../../../packages/paint-engine/src/grid';
-import { filmProfile, FILM_HZ, replayFilmTimeline } from '../../../packages/paint-engine/src/film';
+import { TileSums, filmProfile, FILM_HZ, replayFilmTimeline } from '../../../packages/paint-engine/src/film';
 import type { BrushStroke, CosmeticProduct, MakeupLook, MakeupLayer, FlowEvent } from '../../../packages/domain/src';
 import { lookTick, validateCheckpoint, type PaintCheckpoint } from '../../../packages/paint-engine/src/checkpoint';
 import { FLOW_NEIGHBORS, flowEvents, flowIntervals, flowProfile } from '../../../packages/paint-engine/src/flow';
@@ -291,24 +291,72 @@ export class GPUPaintAtlas {
       });
       return { index, member };
     };
-    return { eachLayer, cellOf };
+    // layer-filter-v1 : une tuile dense plus grossière que l'atlas se lit en bilinéaire sur ses quatre cellules de la
+    // même région, poids renormalisés ; sans voisine utilisable, la cellule de `cellOf` reste. Même règle que
+    // `PaintAtlas.filterReader` côté CPU. Les champs ne changent pas.
+    const read = (tile: THREE.Node<'vec4'>, shape: THREE.Node<'vec4'>) => {
+      const { index, member } = cellOf(tile, shape);
+      const amount = this.view.state.element(index).toVar(), material = this.view.material.element(index).toVar();
+      const resolution = shape.y;
+      If(resolution.greaterThan(.5).and(resolution.lessThan(this.size)).and(member.greaterThan(.5)), () => {
+        const offset = tile.x, tileX = tile.y, tileY = tile.z, width = tile.w, height = shape.x, code = shape.z;
+        const fx = point.x.mul(resolution).sub(.5).sub(tileX).toVar(), fy = float(1).sub(point.y).mul(resolution).sub(.5).sub(tileY).toVar();
+        const x0 = fx.floor().toVar(), y0 = fy.floor().toVar(), wx = fx.sub(x0).toVar(), wy = fy.sub(y0).toVar();
+        const total = float(0).toVar(), sumAmount = float(0).toVar(), sumMaterial = vec4(0).toVar();
+        for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1]] as const) {
+          const x = x0.add(dx), y = y0.add(dy);
+          const candidate = uint(clamp(y, 0, height.sub(1)).mul(width).add(clamp(x, 0, width.sub(1))).add(offset));
+          const usable = x.greaterThanEqual(0).and(x.lessThan(width)).and(y.greaterThanEqual(0)).and(y.lessThan(height)).and(this.view.cells.element(candidate).equal(code));
+          const weight = select(usable, (dx ? wx : float(1).sub(wx)).mul(dy ? wy : float(1).sub(wy)), float(0)).toVar();
+          total.addAssign(weight);
+          sumAmount.addAssign(weight.mul(this.view.state.element(candidate)));
+          sumMaterial.addAssign(this.view.material.element(candidate).mul(weight));
+        }
+        If(total.greaterThan(1e-6), () => { amount.assign(sumAmount.div(total)); material.assign(sumMaterial.div(total)); });
+      });
+      return { amount, material, member };
     };
-    const colors = Fn(() => {
+    return { eachLayer, cellOf, read };
+    };
+    // Une seule boucle pour les trois sorties (couleur, surface, influence sur la peau) : chaque champ d'un calque est lu
+    // et filtré une fois par fragment au lieu de trois. Formules et ordre de composition inchangés.
+    const composite = Fn(() => {
       const background = (nativeBase ?? select(isLip, vec3(.43, .25, .23), vec3(.52, .40, .32))).toVar();
       const color = background.toVar(), absorption = vec3(0).toVar(), scattering = vec3(0).toVar();
-      const { eachLayer, cellOf } = reader();
+      const roughness = (nativeRoughness ?? select(isLip, float(.5), float(.58))).toVar(), gloss = float(0).toVar(), specular = float(1).toVar();
+      // Makeup seen by the skin (skin-shading-v1): pores filled by creams and gloss, powder coverage, pigment coverage.
+      const poreFill = float(0).toVar(), powder = float(0).toVar(), uncovered = float(1).toVar();
+      const { eachLayer, read } = reader();
       eachLayer((slot, tile, shape) => {
         const kind = row(slot, 2).toVar();
-        If(kind.x.add(kind.z).lessThan(.5), () => {
-          const { index, member } = cellOf(tile, shape);
-          const amount = this.view.state.element(index), material = this.view.material.element(index);
-          const visible = shape.w.mul(float(1).sub(this.view.before)).mul(member);
-          const depth = amount.mul(2.3).add(material.x.mul(row(slot, 3).x)).toVar();
-          const alpha = float(1).sub(depth.negate().exp()).mul(visible);
-          color.assign(mix(color, row(slot, 4).rgb, alpha));
-          // pigment-km-v1: the products of a texel form one mixed film; K and S add up.
-          absorption.addAssign(row(slot, 5).rgb.mul(depth.mul(visible)));
-          scattering.addAssign(row(slot, 6).rgb.mul(depth.mul(visible)));
+        // Le duvet ne compose pas la peau ; un gel de sourcils n'y contribue que par sa couleur.
+        const coloured = kind.x.add(kind.z).lessThan(.5).toVar(), surfaced = kind.z.add(kind.w).lessThan(.5).toVar();
+        If(coloured.or(surfaced), () => {
+          const { amount, material, member } = read(tile, shape);
+          const profile = row(slot, 3).toVar(), tint = row(slot, 4).toVar();
+          const visible = shape.w.mul(float(1).sub(this.view.before)).mul(member).toVar();
+          const depth = amount.mul(2.3).add(material.x.mul(profile.x)).toVar();
+          If(coloured, () => {
+            const alpha = float(1).sub(depth.negate().exp()).mul(visible);
+            color.assign(mix(color, tint.rgb, alpha));
+            // pigment-km-v1: the products of a texel form one mixed film; K and S add up.
+            absorption.addAssign(row(slot, 5).rgb.mul(depth.mul(visible)));
+            scattering.addAssign(row(slot, 6).rgb.mul(depth.mul(visible)));
+          });
+          If(surfaced, () => {
+            const thickness = material.xyz.dot(vec3(1)).toVar(), total = amount.add(thickness).toVar();
+            const wet = material.z.div(max(thickness.mul(profile.y), 1e-12)).clamp(0, 1).toVar();
+            const fraction = thickness.div(max(total, 1e-12)).toVar();
+            const alpha = float(1).sub(total.mul(-2.3).exp()).mul(visible).toVar();
+            const baseRoughness = tint.w;
+            const target = select(thickness.greaterThan(0), baseRoughness.add(float(1).sub(wet).mul(profile.z).mul(fraction)).min(.98), baseRoughness);
+            roughness.assign(mix(roughness, target, alpha));
+            specular.assign(mix(specular, profile.w, alpha.mul(this.view.cosmeticSurface)));
+            If(kind.x.greaterThan(.5), () => { gloss.assign(max(gloss, alpha.mul(float(1).sub(fraction.mul(float(1).sub(wet.mul(.65).add(.35).mul(profile.w))))))); })
+              .Else(() => { gloss.mulAssign(float(1).sub(alpha.mul(this.view.cosmeticSurface))); });
+            If(kind.y.greaterThan(.5), () => { powder.assign(max(powder, alpha)); }).Else(() => { poreFill.assign(max(poreFill, alpha)); });
+            If(kind.x.lessThan(.5), () => { uncovered.mulAssign(float(1).sub(float(1).sub(depth.negate().exp()).mul(visible))); });
+          });
         });
       });
       // Kubelka layer over the skin, written with sinh(q)/q so that q → 0 stays finite.
@@ -319,47 +367,10 @@ export class GPUPaintAtlas {
       const denominator = scattering.add(absorption).mul(shq).add(expQ.add(expMinusQ).mul(.5)).toVar();
       const reflectance = scattering.mul(shq).div(denominator).toVar(), transmittance = float(1).div(denominator);
       const km = reflectance.add(transmittance.mul(transmittance).mul(background).div(float(1).sub(reflectance.mul(background))));
-      return mix(color, km, this.view.pigmentModel);
+      return mat3(mix(color, km, this.view.pigmentModel), vec3(roughness, gloss, specular), vec3(poreFill, powder, float(1).sub(uncovered)));
     })();
-    const surface = Fn(() => {
-      const roughness = (nativeRoughness ?? select(isLip, float(.5), float(.58))).toVar(), gloss = float(0).toVar(), specular = float(1).toVar();
-      const { eachLayer, cellOf } = reader();
-      eachLayer((slot, tile, shape) => {
-        const kind = row(slot, 2).toVar();
-        If(kind.z.add(kind.w).lessThan(.5), () => {
-          const { index, member } = cellOf(tile, shape);
-          const amount = this.view.state.element(index), material = this.view.material.element(index), profile = row(slot, 3).toVar();
-          const thickness = material.xyz.dot(vec3(1)), total = amount.add(thickness);
-          const wet = material.z.div(max(thickness.mul(profile.y), 1e-12)).clamp(0, 1);
-          const fraction = thickness.div(max(total, 1e-12));
-          const alpha = float(1).sub(total.mul(-2.3).exp()).mul(shape.w).mul(float(1).sub(this.view.before)).mul(member).toVar();
-          const baseRoughness = row(slot, 4).w;
-          const target = select(thickness.greaterThan(0), baseRoughness.add(float(1).sub(wet).mul(profile.z).mul(fraction)).min(.98), baseRoughness);
-          roughness.assign(mix(roughness, target, alpha));
-          specular.assign(mix(specular, profile.w, alpha.mul(this.view.cosmeticSurface)));
-          If(kind.x.greaterThan(.5), () => { gloss.assign(max(gloss, alpha.mul(float(1).sub(fraction.mul(float(1).sub(wet.mul(.65).add(.35).mul(profile.w))))))); })
-            .Else(() => { gloss.mulAssign(float(1).sub(alpha.mul(this.view.cosmeticSurface))); });
-        });
-      });
-      return vec3(roughness, gloss, specular);
-    })();
-    // Makeup seen by the skin (skin-shading-v1): pores filled by creams and gloss, powder coverage, pigment coverage.
-    const skin = Fn(() => {
-      const poreFill = float(0).toVar(), powder = float(0).toVar(), uncovered = float(1).toVar();
-      const { eachLayer, cellOf } = reader();
-      eachLayer((slot, tile, shape) => {
-        const kind = row(slot, 2).toVar();
-        If(kind.z.add(kind.w).lessThan(.5), () => {
-          const { index, member } = cellOf(tile, shape);
-          const amount = this.view.state.element(index), material = this.view.material.element(index);
-          const visible = shape.w.mul(float(1).sub(this.view.before)).mul(member);
-          const coverage = float(1).sub(amount.add(material.xyz.dot(vec3(1))).mul(-2.3).exp()).mul(visible).toVar();
-          If(kind.y.greaterThan(.5), () => { powder.assign(max(powder, coverage)); }).Else(() => { poreFill.assign(max(poreFill, coverage)); });
-          If(kind.x.lessThan(.5), () => { uncovered.mulAssign(float(1).sub(float(1).sub(amount.mul(2.3).add(material.x.mul(row(slot, 3).x)).negate().exp()).mul(visible))); });
-        });
-      });
-      return vec3(poreFill, powder, float(1).sub(uncovered));
-    })();
+    const column = (i: number) => (composite as unknown as { element(i: THREE.Node): THREE.Node<'vec3'> }).element(int(i));
+    const colors = column(0), surface = column(1), skin = column(2);
     return { color: colors, roughness: surface.x, clearcoat: surface.y, specular: surface.z, alpha: select(regionCode.greaterThan(0), float(1), float(.14)), skin, brows: this.browGelNode(coordinates) };
   }
 
@@ -572,6 +583,19 @@ export class GPUPaintAtlas {
   }
   async readback() { return new Float32Array(await this.renderer.getArrayBufferAsync(this.attribute)); }
   async readbackMaterial() { return new Float32Array(await this.renderer.getArrayBufferAsync(this.materialAttribute)); }
+  /** Totaux lus par tranches, sans bloc de plusieurs dizaines de Mio. `null` si `current()` cesse d'être vrai en route. */
+  async readTotals(current: () => boolean, pause: () => Promise<void>, cells = 1 << 17) {
+    const sums = new TileSums(this.layout);
+    for (let from = 0; from < this.layout.count; from += cells) {
+      const count = Math.min(cells, this.layout.count - from);
+      const [scalar, material] = await Promise.all([this.renderer.getArrayBufferAsync(this.attribute, null, from * 4, count * 4),
+        this.renderer.getArrayBufferAsync(this.materialAttribute, null, from * 16, count * 16)]);
+      if (!current()) return null;
+      sums.add(from, new Float32Array(scalar), new Float32Array(material));
+      await pause(); if (!current()) return null;
+    }
+    return sums.totals();
+  }
   async checkpoint(look: MakeupLook): Promise<PaintCheckpoint> {
     if (this.tick !== lookTick(look)) throw new Error('Horloge du checkpoint incohérente.');
     const [scalar, material, tools] = await Promise.all([this.readback(), this.readbackMaterial(), this.readbackTools()]);

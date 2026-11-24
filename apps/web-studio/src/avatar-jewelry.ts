@@ -5,9 +5,9 @@ import { LipRingFit } from './jewelry-lip-fit';
 import { JewelryAnchor } from './jewelry-anchor';
 import { extensionGeometry, extensionRotation } from './jewelry-extension';
 import { earringGeometry, pendantGeometry } from './jewelry-earrings';
-import { PendantPendulum, gravityRest, pendantCentre, pendulumLength } from './jewelry-physics';
+import { JEWELRY_JOINT, JEWELRY_SWING_LIMIT, PendantPendulum, gravityRest, pendantCentre, pendulumLength } from './jewelry-physics';
 import { JewelryCollision, pendantProbes, pendantSweep, type ContactHair, type ContactProbe, type PendantFit } from './jewelry-collision';
-import { importedPendant } from './jewelry-import';
+import { articulatedPearl, importedPendant } from './jewelry-import';
 import { JEWELRY_METALS, JEWELRY_MODEL, JEWELRY_SLOTS, jewelryAppearance, jewelrySettings, type JewelryMetal, type JewelrySettings, type JewelrySlot, type JewelryStyle } from './jewelry';
 
 /** Relevés UV0 glTF sur MakeupNeutral, sans inversion V (celle du look ne s'applique pas ici). */
@@ -55,8 +55,11 @@ function geometryFor(slot: JewelrySlot, style: Exclude<JewelryStyle, 'none'>) {
 interface Piece { mesh: THREE.Mesh; anchor: JewelryAnchor; restRotation: THREE.Quaternion; pendant?: THREE.Mesh; sway?: PendantPendulum;
   /** jewelry-pendulum-v5 : centre de masse de la pendante et son équilibre de gravité, dans le repère de la monture. */
   centre?: THREE.Vector3; gravity?: THREE.Quaternion;
+  /** jewelry-joint-v1 : la perle a son propre repos et son propre contact ; `support` compense l'appui qui tient chaque pièce. */
+  pearl?: { mesh: THREE.Mesh; sway: PendantPendulum; probes: ContactProbe[]; centre: THREE.Vector3; wanted: THREE.Quaternion; fit?: PendantFit & { limit: number }; limit: number; support: THREE.Quaternion };
+  links?: ContactProbe[]; support?: THREE.Quaternion;
   probes?: ContactProbe[]; fit?: PendantFit; wanted?: THREE.Quaternion; lipContact?: { blocked: boolean; tiltDegrees: number }; rest?: THREE.Vector3 }
-const meshes = (piece: Piece) => piece.pendant ? [piece.mesh, piece.pendant] : [piece.mesh];
+const meshes = (piece: Piece) => piece.pearl && piece.pendant ? [piece.mesh, piece.pendant, piece.pearl.mesh] : piece.pendant ? [piece.mesh, piece.pendant] : [piece.mesh];
 const releasePiece = (piece: Piece) => { piece.mesh.removeFromParent(); meshes(piece).forEach(mesh => mesh.geometry.dispose()); };
 export class AvatarJewelry {
   readonly root = new THREE.Group();
@@ -121,6 +124,29 @@ export class AvatarJewelry {
           mesh.add(pendant); piece.pendant = pendant;
           if (!('animated' in assembly) || assembly.animated) { piece.sway = new PendantPendulum(id, pendulumLength(pendant.geometry)); piece.centre = pendantCentre(pendant.geometry); piece.gravity = new THREE.Quaternion(); }
           piece.probes = pendantProbes(pendant.geometry); piece.wanted = new THREE.Quaternion();
+          if (style === 'atelier-pearl-chain') {
+            const { chain, pearl, pivot } = articulatedPearl();
+            // Le contact de la chaîne couvre aussi le débattement courant de la partie basse.
+            const sphere = pearl.boundingSphere!;
+            const reach = sphere.center.length() + sphere.radius;
+            const extra = 2 * reach * Math.sin(JEWELRY_SWING_LIMIT / 2);
+            for (const probe of piece.probes) {
+              if (probe.centre.distanceTo(pivot) <= reach + probe.radius) probe.radius += extra;
+            }
+            piece.links = pendantProbes(chain);
+            pendant.geometry.dispose(); pendant.geometry = chain;
+            const bead = new THREE.Mesh(pearl, material);
+            bead.name = `pearl_${id}`; bead.userData.makeupSurface = 'jewelry';
+            bead.position.copy(pivot); bead.castShadow = bead.receiveShadow = true;
+            bead.raycast = function (raycaster, hits) {
+              if (pendant.visible && mesh.visible) pendant.raycast.call(this, raycaster, hits);
+            };
+            pendant.add(bead);
+            // Balancement sous 0,6° : la carte d’ombre existante reste valable.
+            for (const part of [pendant, bead]) part.userData.shadowSlack = .8;
+            piece.pearl = { mesh: bead, sway: new PendantPendulum(id, pendulumLength(pearl), true), probes: pendantProbes(pearl), centre: pendantCentre(pearl),
+              wanted: new THREE.Quaternion(), limit: JEWELRY_JOINT.pearl, support: new THREE.Quaternion() };
+          }
         }
         this.pieces.set(id, piece);
       }
@@ -192,6 +218,7 @@ export class AvatarJewelry {
       this.collision.rebuild(this.avatarRoot, this.skin, this.hair, anchors); this.collisionDirty = false;
     }
     for (const piece of this.pieces.values()) if (piece.pendant) {
+      if (piece.pearl) { this.hangPearl(piece); continue; }
       piece.fit = this.collision.fit(this.avatarRoot, piece.mesh, piece.pendant, piece.probes!, !!piece.sway, undefined, piece.gravity);
       piece.sway?.pose(piece.wanted!);
       if(piece.fit.swing)piece.sway?.restrict(piece.fit.swing,piece.wanted!);
@@ -201,30 +228,63 @@ export class AvatarJewelry {
     const probes: ContactProbe[] = [];
     if (this.hair?.setJewelryContact) for (const piece of this.pieces.values()) if (piece.pendant) {
       const matrix=this.avatarRoot.matrixWorld.clone().invert().multiply(piece.mesh.matrixWorld), scale=matrix.getMaxScaleOnAxis();
-      for (const probe of pendantSweep(piece.probes!,piece.fit!)) probes.push({ centre: probe.centre.add(piece.pendant.position).applyMatrix4(matrix),
+      // Chaîne articulée : les mèches s'écartent de la perle là où elle pend, et d'un balancement courant.
+      const bead = piece.pearl, body = bead?.fit ? [...piece.links!, ...bead.probes.map(probe => ({ centre: probe.centre.clone().applyQuaternion(bead.fit!.rotation).add(bead.mesh.position),
+        radius: probe.radius + probe.centre.length() * Math.min(bead.limit, JEWELRY_SWING_LIMIT) }))] : piece.probes!;
+      for (const probe of pendantSweep(body,piece.fit!)) probes.push({ centre: probe.centre.add(piece.pendant.position).applyMatrix4(matrix),
         radius: scale*probe.radius+.00035, group: piece.mesh.name, ...(probe.guard?{guard:true}:{}) });
     }
     this.hair?.setJewelryContact?.(this.avatarRoot, probes, point => this.collision.distanceToSkin(point));
+  }
+  /** jewelry-joint-v1 : la chaîne puis la perle prennent chacune leur équilibre, l'une portant l'autre. */
+  private hangPearl(piece: Piece) {
+    const pendant = piece.pendant!, bead = piece.pearl!, down = new THREE.Vector3(0, -1, 0), rest = new THREE.Vector3(0, -1, 0);
+    const fit = this.collision.hangFit(this.avatarRoot, piece.mesh, pendant, piece.probes!, piece.gravity!, JEWELRY_JOINT.chain, JEWELRY_JOINT.chainLoss);
+    piece.fit = fit; piece.sway!.limit = fit.limit;
+    // L'appui (mèche, cou) porte la part de la gravité qui écarterait la pièce de son repos.
+    const supportFrom = (basis: THREE.Quaternion, target: THREE.Quaternion) => target.setFromUnitVectors(down.set(0, -1, 0).applyQuaternion(basis.invert()), rest);
+    piece.support = supportFrom(piece.mesh.getWorldQuaternion(new THREE.Quaternion()).multiply(fit.rotation), piece.support ?? new THREE.Quaternion());
+    // La perle se règle chaîne au repos, puis chacune reprend son balancement en cours.
+    pendant.quaternion.copy(fit.rotation); pendant.updateWorldMatrix(true, true);
+    const local = pendant.getWorldQuaternion(new THREE.Quaternion());
+    const hang = gravityRest(bead.centre, down.set(0, -1, 0).applyQuaternion(local.clone().invert()), new THREE.Quaternion());
+    bead.fit = this.collision.hangFit(this.avatarRoot, pendant, bead.mesh, bead.probes, hang, JEWELRY_JOINT.pearl, JEWELRY_JOINT.pearlLoss, bead.mesh.position.length() * fit.limit);
+    bead.limit = bead.sway.limit = bead.fit.limit;
+    supportFrom(local.multiply(bead.fit.rotation), bead.support);
+    piece.sway!.pose(piece.wanted!); this.applyMotion(piece);
+    bead.sway.pose(bead.wanted); bead.mesh.quaternion.copy(bead.wanted).premultiply(bead.fit.rotation);
   }
   private applyMotion(piece: Piece) {
     const { pendant, fit, wanted } = piece;
     if (!pendant || !fit || !wanted) return;
     pendant.visible = true;
-    if(fit.swing)pendant.quaternion.copy(wanted).premultiply(fit.rotation);
+    if(fit.swing||piece.pearl)pendant.quaternion.copy(wanted).premultiply(fit.rotation);
     else pendant.quaternion.identity().slerp(wanted, fit.gain).premultiply(fit.rotation);
   }
   animate(seconds: number) {
     if (this.released || !Number.isFinite(seconds) || seconds <= this.motionSeconds) return;
     const delta = seconds - this.motionSeconds; this.motionSeconds = seconds;
     const speeds = new Map<string, number>();
+    const scale = this.avatarRoot.getWorldScale(new THREE.Vector3()).x;
     for (const piece of this.pieces.values()) {
-      if (piece.pendant && piece.sway) { const basis = piece.mesh.quaternion.clone().multiply(piece.fit?.rotation ?? new THREE.Quaternion());
-        const before=piece.pendant.quaternion.clone();
-        // Gravité du monde, exprimée dans la racine native puis dans le repère du pendule.
-        const gravity = new THREE.Vector3(0, -9.81, 0).applyQuaternion(this.avatarRoot.getWorldQuaternion(new THREE.Quaternion()).invert()).applyQuaternion(basis.clone().invert());
-        const pivot = piece.pendant.position.clone().applyMatrix4(piece.mesh.matrix);
-        piece.sway.advance(delta, piece.mesh.scale.x, piece.wanted!, { gravity, pivot, basis, damping: piece.fit?.damping ?? 1, ...(piece.fit?.swing?{swing:piece.fit.swing}:{}) }); this.applyMotion(piece);
-        speeds.set(piece.mesh.name,before.angleTo(piece.pendant.quaternion)/Math.min(delta,.1)); }
+      if (!piece.pendant || !piece.sway || !piece.fit) continue;
+      const before = piece.pendant.quaternion.clone();
+      // Les deux pivots sont lus dans le monde et ramenés en mètres. Une orbite caméra ne les déplace pas.
+      const basis = piece.mesh.getWorldQuaternion(new THREE.Quaternion()).multiply(piece.fit.rotation);
+      const forcesAt = (mesh: THREE.Mesh, basis: THREE.Quaternion, damping = 1, support?: THREE.Quaternion) => {
+        const gravity = new THREE.Vector3(0, -9.81, 0).applyQuaternion(basis.clone().invert());
+        return { basis, pivot: mesh.getWorldPosition(new THREE.Vector3()).divideScalar(scale), gravity: support ? gravity.applyQuaternion(support) : gravity, damping };
+      };
+      piece.sway.advance(delta, piece.mesh.scale.x, piece.wanted!, {
+        ...forcesAt(piece.pendant, basis, piece.fit.damping, piece.support), swing: piece.fit.swing,
+      });
+      this.applyMotion(piece);
+      if (piece.pearl?.fit) {
+        const { mesh: bead, sway, wanted, fit, support } = piece.pearl;
+        sway.advance(delta, piece.mesh.scale.x, wanted, forcesAt(bead, piece.pendant.getWorldQuaternion(basis).multiply(fit.rotation), fit.damping, support));
+        bead.quaternion.copy(wanted).premultiply(fit.rotation);
+      }
+      speeds.set(piece.mesh.name, before.angleTo(piece.pendant.quaternion) / Math.min(delta, .1));
     }
     // Matrices visibles et picking natif partagent la même pose, y compris avant le prochain rendu.
     this.root.updateMatrixWorld(true);
@@ -232,7 +292,7 @@ export class AvatarJewelry {
   }
   get pendantCount() { let count = 0; for (const piece of this.pieces.values()) if (piece.pendant) count++; return count; }
   get contactStats() {
-    const pieces = [...this.pieces.values()].filter(piece => piece.fit), fits = pieces.map(piece => piece.fit!);
+    const pieces = [...this.pieces.values()].filter(piece => piece.fit), fits = pieces.flatMap(piece => piece.pearl?.fit ? [piece.fit!, piece.pearl.fit] : [piece.fit!]);
     const lips = [...this.pieces.values()].flatMap(piece => piece.lipContact ? [piece.lipContact] : []);
     return { corrected: pieces.filter(piece => piece.fit!.tiltDegrees > 0 || (piece.sway && piece.fit!.gain < 1)).length + lips.filter(fit => !fit.blocked && fit.tiltDegrees > 0).length,
       blocked: lips.filter(fit => fit.blocked).length, constrained: pieces.filter(piece => piece.fit!.blocked || (piece.sway && (piece.fit!.gain < 1 || piece.fit!.swing))).length,

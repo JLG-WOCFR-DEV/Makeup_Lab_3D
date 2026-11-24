@@ -32,3 +32,35 @@ export function importedPendant(style: JewelryStyle = 'grab3d-drop') {
   if (!source) return null;
   return { attachment: geometry(source.attachment), pendant: geometry(source.pendant), pivot: new THREE.Vector3(...source.pivot as [number, number, number]), animated: 'animated' in source ? source.animated : true };
 }
+
+/** Lots d'indices de l'export Blender atelier-pearl-chain-v1 (ordre des objets de chaque matériau).
+ * Le dernier anneau reste solidaire de la chaîne. La tige, la calotte et la perle pivotent ensemble. */
+export function articulatedPearl() {
+  const source = pearlChain.pendant;
+  const section = (metal: readonly (readonly [number, number])[], withPearl: boolean) => {
+    const part: typeof source = { position: [], normal: [], uv: [], index: [], groups: [], roles: [] };
+    const vertices = new Map<number, number>();
+    const copy = (ranges: readonly (readonly [number, number])[], role: string) => {
+      const start = part.index.length;
+      for (const [first, end] of ranges) for (let i = first; i < end; i++) {
+        const id = source.index[i]!;
+        let dest = vertices.get(id);
+        if (dest === undefined) {
+          dest = vertices.size; vertices.set(id, dest);
+          part.position.push(...source.position.slice(id * 3, id * 3 + 3));
+          part.normal.push(...source.normal.slice(id * 3, id * 3 + 3));
+          part.uv.push(...source.uv.slice(id * 2, id * 2 + 2));
+        }
+        part.index.push(dest);
+      }
+      part.groups.push({ start, count: part.index.length - start, materialIndex: part.roles.length });
+      part.roles.push(role);
+    };
+    copy(metal, 'metal');
+    if (withPearl) copy([[12396, source.index.length]], 'pearl');
+    return geometry(part);
+  };
+  const pivot = new THREE.Vector3(0, -.0234, 0);
+  const pearl = section([[3456, 4992], [12288, 12396]], true).translate(0, -pivot.y, 0);
+  return { pivot, chain: section([[0, 3456], [4992, 12288]], false), pearl };
+}

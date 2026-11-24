@@ -17,12 +17,12 @@ import { preferredBrows, preferredBrowTint } from './brows';
 import { preferredEyelashes } from './render-preferences';
 import { preferredJewelry } from './jewelry';
 import { preferredJewelryMotion } from './jewelry-motion';
-import { preferredFaceMotion } from './face-motion';
+import { faceMotionSettings, preferredFaceMotion, rememberFaceMotion, type ForcedEyes } from './face-motion';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { CaptureLightingPreviews } from './lighting-previews';
 import { Brush, CircleHelp, Eye, Focus, Hand, Maximize2, Minimize2, Paintbrush, Redo2, RotateCcw, Sparkles, Trash2, Undo2, X, LibraryBig } from 'lucide-react';
 import { ResetDialog } from './ResetDialog';
-import { PRODUCTS, catalogEntry, skinApplicationProduct } from '../../../packages/domain/src';
+import { PRODUCTS, REGION_LABELS, catalogEntry, skinApplicationProduct, type MakeupLayer } from '../../../packages/domain/src';
 import { INITIAL_SNAPSHOT, Studio, type StudioOptions, type StudioSnapshot, type Tool } from './studio';
 import { StudioInspector } from './StudioInspector';
 import { portraitAppearancePatch, rememberPortraitAppearance } from './portrait-appearance';
@@ -30,6 +30,7 @@ import { applyPortrait, rememberPortraitSelection } from './portrait-selection';
 import { FACE_PORTRAITS } from '../../../packages/domain/src/face-portraits';
 import { StudioDiagnostics } from './StudioDiagnostics';
 import { GraphicsStatus } from './GraphicsStatus';
+import { EyesToggle } from './EyesToggle';
 import { IconButton } from './controls';
 import { BrushSupply } from './BrushSupply';
 import { preferredBrushUnlimited, rememberBrushUnlimited } from './brush-preferences';
@@ -46,7 +47,8 @@ import { preferredLighting } from './lighting';
 import { preferredGraphics } from './graphics-quality';
 import { preferredVitiligo } from './render-preferences';
 import { preferredFreckles, preferredEyeColor, preferredEyeShading, preferredHairColor, preferredHairShading, preferredHairTint, preferredPigmentModel, preferredSkinShading } from './render-preferences';
-import { DETAIL_VIEWS, SHORTCUTS, TOOL_KEYS, nextView, shortcutAction, stepRadius, type ViewAngle } from './shortcuts';
+import { DETAIL_VIEWS, MOUTH_VIEWS, SHORTCUTS, TOOL_KEYS, isMouthView, nextMouthView, nextView, shortcutAction, stepRadius, type ViewAngle } from './shortcuts';
+import { ToolOverlay } from './ToolOverlay';
 import { FocusPalette } from './FocusPalette';
 import { KitEditor } from './KitEditor';
 import { applicationKit, defaultRadius, preferredKit, productKind, productSwatch, rememberKit } from './kit';
@@ -224,12 +226,25 @@ export default function App() {
     return () => { window.removeEventListener('keydown', onKey); window.removeEventListener('keyup', onKeyUp); window.removeEventListener('blur', release); };
   }, []);
 
+  /** Yeux forcés : seule `eyes` change, les autres réglages du visage vivant restent ceux du moment. */
+  const forceEyes = (eyes: ForcedEyes) => {
+    const faceMotion = faceMotionSettings({ ...faceMotionSettings(latest.current.options.faceMotion), eyes });
+    rememberFaceMotion(faceMotion);
+    setOptions(previous => ({ ...previous, faceMotion: faceMotionSettings({ ...faceMotionSettings(previous.faceMotion), eyes }) }));
+  };
   const patchOptions = (patch: Partial<StudioOptions>) => {
     const product = patch.productId ? products.find(item => item.id === patch.productId) ?? studio.current?.getProducts().find(item => item.id === patch.productId) : undefined;
     const applicator = product ? productBrushOptions(product) : {};
     setOptions(previous => ({ ...previous, ...(patch.productId !== previous.productId ? applicator : {}), ...patch }));
   };
   const chooseTool = (tool: Tool) => patchOptions({ tool, before: false, view: 'material' });
+  /** Calque touché : son produit passe au pinceau avec son applicateur ; Estomper et Effacer restent, Rotation repasse à Déposer. */
+  const selectLayer = (layer: MakeupLayer) => {
+    const product = products.find(item => item.id === layer.productId) ?? studio.current?.getProducts().find(item => item.id === layer.productId);
+    if (!product) return;
+    setOptions(previous => ({ ...previous, ...productBrushOptions(product), productId: product.id, tool: previous.tool === 'orbit' ? 'deposit' : previous.tool, before: false, view: 'material' }));
+    setNotice(`${product.label} au pinceau, pour retoucher ${REGION_LABELS[layer.region].toLowerCase()}.`);
+  };
   const choosePortraitAppearance = (id: string) => {
     if (!studio.current?.diagnostics().interactive) return;
     const patch = portraitAppearancePatch(id, latest.current.options); if (!patch) return;
@@ -396,6 +411,7 @@ export default function App() {
       <section className="viewport-section" aria-label="Atelier 3D">
         <div className="viewport-heading"><button className={`compare-button ${options.before ? 'is-before' : ''}`} disabled={!ready} aria-pressed={options.before} onClick={() => patchOptions({ before: !options.before, view: 'material' })}><Eye size={16} />{options.before ? 'Voir le maquillage' : 'Avant / après'}</button><button className={`compare-button focus-button ${focus ? 'is-before' : ''}`} aria-pressed={focus} title="Mode focus (F)" aria-keyshortcuts="F" onClick={() => setFocus(open => !open)}>{focus ? <Minimize2 size={16} /> : <Maximize2 size={16} />}{focus ? 'Quitter le focus' : 'Focus'}</button></div>
         <div className="stage" ref={host} data-testid="stage" />
+        {!mobile && painting && hasStepProduct && <ToolOverlay tool={options.tool} disabled={!ready} onChoose={chooseTool} />}
         {ready && snapshot.hover && options.tool !== 'orbit' && <div className={`zone-chip ${snapshot.hover.allowed ? 'is-allowed' : 'is-blocked'}`} aria-hidden="true">
           <span className="zone-dot" />{snapshot.hover.label}{!snapshot.hover.allowed && <small>hors zone · {selectedProduct.label}</small>}
         </div>}
@@ -406,12 +422,12 @@ export default function App() {
         {exampleFailure && <div className="stage-message error" role="alert"><strong>Exemple indisponible</strong><p>{exampleFailure}</p><button className="secondary-button" onClick={() => location.reload()}>Réessayer</button></div>}
         {snapshot.error && <div className="stage-message error" role="alert"><strong>Le rendu est interrompu</strong><p>{snapshot.error}</p><button className="secondary-button" onClick={() => location.reload()}>Recharger le studio</button></div>}
         <div className="view-toolbar">
-          {mobile && <select aria-label="Vue du visage" disabled={!ready} value={viewAngle} onChange={e => showView(e.target.value as ViewAngle)}><option value="front">Face</option><option value="right">¾ droit</option><option value="left">¾ gauche</option><option value="lips">Lèvres</option><option value="eyes">Yeux</option><option value="neck">Cou</option>{detailViewOptions}</select>}
+          {mobile && <select aria-label="Vue du visage" disabled={!ready} value={viewAngle} onChange={e => showView(e.target.value as ViewAngle)}><option value="front">Face</option><option value="right">¾ droit</option><option value="left">¾ gauche</option><option value="lips">Lèvres</option>{Object.entries(MOUTH_VIEWS).map(([id, label]) => <option key={id} value={id}>{label}</option>)}<option value="eyes">Yeux</option><option value="neck">Cou</option>{detailViewOptions}</select>}
           <div className="view-angles" role="group" aria-label="Vues du visage">
-            <button disabled={!ready} onClick={() => showView('front')}>Face</button><button disabled={!ready} onClick={() => showView('right')}>¾ droit</button><button disabled={!ready} onClick={() => showView('left')}>¾ gauche</button><button disabled={!ready} onClick={() => showView('lips')}>Lèvres</button><button disabled={!ready} onClick={() => showView('eyes')}>Yeux</button><button disabled={!ready} onClick={() => showView('neck')}>Cou</button>
+            <button disabled={!ready} onClick={() => showView('front')}>Face</button><button disabled={!ready} onClick={() => showView('right')}>¾ droit</button><button disabled={!ready} onClick={() => showView('left')}>¾ gauche</button><button disabled={!ready} onClick={() => showView('lips')}>Lèvres</button><button disabled={!ready} aria-pressed={isMouthView(viewAngle)} aria-label={isMouthView(viewAngle) ? `${MOUTH_VIEWS[viewAngle]}. Angle suivant : ${MOUTH_VIEWS[nextMouthView(viewAngle)].replace('Bouche · ', '')}` : 'Bouche : face, puis ¾ gauche et ¾ droit'} title={isMouthView(viewAngle) ? `${MOUTH_VIEWS[viewAngle]} — appuyer pour l’angle suivant` : 'Bouche : face, puis ¾ gauche et ¾ droit'} onClick={() => showView(nextMouthView(viewAngle))}>Bouche</button><button disabled={!ready} onClick={() => showView('eyes')}>Yeux</button><button disabled={!ready} onClick={() => showView('neck')}>Cou</button>
             {!mobile && detailViewOptions && <select aria-label="Cadrages de détail" className="view-detail" disabled={!ready} value={viewAngle in DETAIL_VIEWS ? viewAngle : ''} onChange={e => showView(e.target.value as ViewAngle)}><option value="" disabled>Détails</option>{detailViewOptions}</select>}
           </div>
-          <div className="history-buttons"><GraphicsStatus level={options.graphics} autoQuality={snapshot.autoQuality} fps={snapshot.fps} ready={snapshot.ready} onOpen={trigger => { chooseStep('render'); setFocus(false); setMobileLayers(false); if (mobile) openMobilePanel('inspector', trigger); }} /><IconButton label="Annuler la dernière action" onClick={() => { void studio.current?.undo().catch(error => setNotice(String(error))); }} disabled={!ready || !snapshot.canUndo}><Undo2 size={18} /></IconButton><IconButton label="Rétablir la dernière action" onClick={() => { void studio.current?.redo().catch(error => setNotice(String(error))); }} disabled={!ready || !snapshot.canRedo}><Redo2 size={18} /></IconButton><span className="history-separator" aria-hidden="true" /><IconButton label="Tout effacer…" onClick={() => setConfirmReset(true)} disabled={!ready || !snapshot.canUndo && !snapshot.canRedo}><Trash2 size={18} /></IconButton></div>
+          <div className="history-buttons"><GraphicsStatus level={options.graphics} autoQuality={snapshot.autoQuality} fps={snapshot.fps} ready={snapshot.ready} onOpen={trigger => { chooseStep('render'); setFocus(false); setMobileLayers(false); if (mobile) openMobilePanel('inspector', trigger); }} />{snapshot.faceMotionAvailable && <EyesToggle eyes={faceMotionSettings(options.faceMotion).eyes} onChange={forceEyes} />}<IconButton label="Annuler la dernière action" onClick={() => { void studio.current?.undo().catch(error => setNotice(String(error))); }} disabled={!ready || !snapshot.canUndo}><Undo2 size={18} /></IconButton><IconButton label="Rétablir la dernière action" onClick={() => { void studio.current?.redo().catch(error => setNotice(String(error))); }} disabled={!ready || !snapshot.canRedo}><Redo2 size={18} /></IconButton><span className="history-separator" aria-hidden="true" /><IconButton label="Tout effacer…" onClick={() => setConfirmReset(true)} disabled={!ready || !snapshot.canUndo && !snapshot.canRedo}><Trash2 size={18} /></IconButton></div>
           {confirmReset && <ResetDialog strokes={snapshot.strokes} onConfirm={reset} onClose={() => setConfirmReset(false)} />}
         </div>
         {mobile && painting && <div className="mobile-brushbar" aria-label="Outil actif">
@@ -424,7 +440,7 @@ export default function App() {
           <p className="microcopy">Enregistrer conserve le look sur ce navigateur ; Exporter crée un fichier portable. Gauche et droite désignent celles du sujet. La correspondance anatomique du MetaHuman reste expérimentale.</p></section>}
       </section>
 
-      <StudioInspector diagnosticsControl={mobile && <button className="secondary-button" onClick={() => setShowDiagnostics(true)}>Mesures de performance</button>} layersOnly={mobile && mobileLayers} step={step} onStep={chooseStep} styles={<StylesPanel products={products} ready={ready} canAdd={snapshot.canAddProducts} onPrepare={prepareStyle} />} collections={shelfOpen ? undefined : <ProductCollections {...collectionProps} only={workflowStep(step).collections} />} ready={ready} options={options} layers={layers} snapshot={snapshot} atlasCanvas={atlasCanvas} patchOptions={patchOptions} captureLightingPreviews={captureLightingPreviews} playLips={() => studio.current?.playLipFinish()} onMetaHumanFaceChange={face => { void changeMetaHumanFace(face); }} reset={() => setConfirmReset(true)} onToggleLayer={id => { if (studio.current?.toggleLayer(id)) setLayerVersion(v => v + 1); }}
+      <StudioInspector diagnosticsControl={mobile && <button className="secondary-button" onClick={() => setShowDiagnostics(true)}>Mesures de performance</button>} layersOnly={mobile && mobileLayers} step={step} onStep={chooseStep} styles={<StylesPanel products={products} ready={ready} canAdd={snapshot.canAddProducts} onPrepare={prepareStyle} face={options.metahumanFace} />} collections={shelfOpen ? undefined : <ProductCollections {...collectionProps} only={workflowStep(step).collections} />} ready={ready} options={options} layers={layers} snapshot={snapshot} atlasCanvas={atlasCanvas} patchOptions={patchOptions} captureLightingPreviews={captureLightingPreviews} playLips={() => studio.current?.playLipFinish()} onMetaHumanFaceChange={face => { void changeMetaHumanFace(face); }} reset={() => setConfirmReset(true)} onToggleLayer={id => { if (studio.current?.toggleLayer(id)) setLayerVersion(v => v + 1); }} onSelectLayer={selectLayer}
         onFaceChange={(profile, preview) => studio.current?.setFaceProfile(profile, preview)} onFaceCommit={() => studio.current?.commitFaceEdit()}
         onPortraitAppearance={choosePortraitAppearance}
         onPortraitChange={id => { void choosePortrait(id); }}

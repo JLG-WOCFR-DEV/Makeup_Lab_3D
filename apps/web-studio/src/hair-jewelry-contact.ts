@@ -25,6 +25,8 @@ export class HairJewelryContact {
   private groups: string[] = [];
   private springs = new Map<string, {position:number;velocity:number}>();
   private applied = false;
+  /** Recul des ressorts dans la dernière ombre : leur course entière (0,3 mm) tient sous un texel de la carte d'opacité. */
+  private shadowRecoil = new Map<string, number>();
   stats = { movedVertices: 0, maximumDisplacement: 0, before: 0, after: 0, energyBefore: 0, energyAfter: 0, solveMs: 0 };
   constructor(private coverage: (uv: THREE.Vector2) => number, private changed: () => void) {}
   private state(mesh: THREE.Mesh) {
@@ -218,6 +220,9 @@ export class HairJewelryContact {
       }
       if(dirty){p.needsUpdate=true;n.needsUpdate=true;changed=true;}
     }
-    this.applied=true;if(changed)this.changed();
+    // Le vent des mèches invalide l'ombre par son horloge ; le recul du bijou, seulement au-delà de 0,05 mm.
+    const recoiled=[...this.springs].some(([group,spring])=>Math.abs(spring.position-(this.shadowRecoil.get(group)??0))>.02);
+    if(changed&&(!this.applied||recoiled)){this.shadowRecoil=new Map([...this.springs].map(([group,spring])=>[group,spring.position]));this.changed();}
+    this.applied=true;
   }
 }

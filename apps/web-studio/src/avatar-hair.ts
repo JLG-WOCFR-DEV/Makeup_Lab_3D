@@ -199,7 +199,7 @@ export class AvatarHair {
   private mountFibres(source: THREE.Mesh, data: FibreGeometry, mode: StrandMode) {
     inheritHairLocks(data.geometry, source.geometry, data.binding.indices, HAIR_FIBRES.sides);
     const mesh = new THREE.Mesh(data.geometry, hasVolumetricHair(this.shading) ? this.volumetricMaterials.strands : this.strandMaterial);
-    mesh.name = mode === 'baby' ? `${source.name}_hair_baby_v1` : `${source.name}_hair_fibres_${mode === 'edges' ? 'v1' : 'v2'}`; mesh.layers.enable(HAIR_LAYER); mesh.receiveShadow = true;
+    mesh.name = mode === 'baby' ? `${source.name}_hair_baby_v1` : `${source.name}_hair_fibres_${mode === 'edges' ? 'v1' : 'v2'}`; mesh.layers.enable(HAIR_LAYER); mesh.receiveShadow = true; mesh.userData.skipAOPrepass = true;
     // Frère de la carte, avec la même transformation locale (pas une seconde transformation de sa géométrie).
     mesh.matrix.copy(source.matrix); mesh.matrixAutoUpdate = false; source.parent!.add(mesh);
     // Les cheveux de lisière n'existent à l'écran qu'en v15 : masqués dès le montage, avant tout setFibres.

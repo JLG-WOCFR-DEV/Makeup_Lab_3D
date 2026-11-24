@@ -8,6 +8,10 @@ export const JEWELRY_PHYSICS_V4 = 'jewelry-pendulum-v4';
 /** v5 : la pendante repose centre de masse sous l'attache, selon la gravité du monde ; le pendule v4 oscille autour de cet équilibre. */
 export const JEWELRY_PHYSICS = 'jewelry-pendulum-v5';
 export const JEWELRY_SWING_LIMIT = .044;
+/** Chaîne à perle : les cheveux, souples, ne la tiennent pas en l'air ; chaque articulation retombe sous la gravité. */
+export const JEWELRY_JOINT = { model: 'jewelry-joint-v1', chain: .07, pearl: .14, hang: 30, damping: 2.2,
+  /** Part de l'amortissement commun : la perle, au bout, finit sa course après la chaîne. */
+  chainLoss: .75, pearlLoss: .45 } as const;
 const STEP = 1 / 240, GRAVITY = 9.81, DAMPING_RATIO = .12;
 /** Corridor angulaire autour du pivot ; axe unitaire dans le plan local x/z. */
 export interface PendantSwing { axis: readonly [number, number]; min: number; max: number }
@@ -37,6 +41,8 @@ export class PendantPendulum {
   private previousPivot: Vector3 | null = null;
   private previousVelocity = new Vector3();
   private inverse = new Quaternion();
+  private previousBasis: Quaternion | null = null;
+  private axis = new Vector3();
   private deltaVelocity = new Vector3();
   private pivotVelocity = new Vector3();
   private euler = new Euler();
@@ -49,9 +55,11 @@ export class PendantPendulum {
     if((along<=swing.min&&velocity<0)||(along>=swing.max&&velocity>0))velocity=0;
     this.angle.set(x*clamped,z*clamped);this.velocity.set(x*velocity,z*velocity);
   }
-  constructor(slot: JewelrySlot, readonly length: number) {
+  /** Débattement autour du repos ; réduit par le contact. */
+  limit: number = JEWELRY_SWING_LIMIT;
+  constructor(slot: JewelrySlot, readonly length: number, private readonly followsHinge = false) {
     // Petite impulsion de pose, puis retour au repos sans animation périodique imposée.
-    this.velocity = new Vector2(.14, slot.startsWith('left') ? .36 : -.31);
+    this.velocity = followsHinge ? new Vector2() : new Vector2(.14, slot.startsWith('left') ? .36 : -.31);
   }
   /** Reconfigurer une butée en pause ne fait pas avancer le temps ni l'attache. */
   restrict(swing: PendantSwing, target: Quaternion) {
@@ -65,6 +73,15 @@ export class PendantPendulum {
     const gravity = forces?.gravity;
     if (forces) {
       this.inverse.copy(forces.basis).invert();
+      if (this.followsHinge) {
+        // Une rotation du dernier maillon change le repère local, pas instantanément la verticale de la perle.
+        if (this.previousBasis) {
+          const axis = this.axis.set(0, -1, 0).applyEuler(this.euler.set(this.angle.x, 0, this.angle.y))
+            .applyQuaternion(this.previousBasis).applyQuaternion(this.inverse);
+          this.angle.set(Math.atan2(-axis.z, -axis.y), Math.asin(MathUtils.clamp(axis.x, -1, 1))).clampLength(0, this.limit);
+        } else this.previousBasis = new Quaternion();
+        this.previousBasis.copy(forces.basis);
+      }
       if (this.previousPivot) {
         this.pivotVelocity.subVectors(forces.pivot, this.previousPivot).divideScalar(elapsed);
         this.deltaVelocity.copy(this.pivotVelocity).sub(this.previousVelocity).applyQuaternion(this.inverse);
@@ -76,7 +93,7 @@ export class PendantPendulum {
       this.previousPivot.copy(forces.pivot);
     }
     const gx = gravity?.x ?? 0, gy = gravity?.y ?? -GRAVITY, gz = gravity?.z ?? 0;
-    const damping = 2 * DAMPING_RATIO * Math.sqrt(GRAVITY / length) * MathUtils.clamp(forces?.damping ?? 1, 1, 6);
+    const damping = 2 * DAMPING_RATIO * Math.sqrt(GRAVITY / length) * MathUtils.clamp(forces?.damping ?? 1, .4, 6);
     if(forces?.swing)this.constrain(forces.swing);
     this.remainder += elapsed;
     while (this.remainder + 1e-12 >= STEP) {
@@ -84,10 +101,10 @@ export class PendantPendulum {
       this.velocity.x += STEP * ((-gz * Math.cos(this.angle.x) + gy * Math.sin(this.angle.x)) / length - damping * this.velocity.x);
       this.velocity.y += STEP * ((gx * Math.cos(this.angle.y) + gy * Math.sin(this.angle.y)) / length - damping * this.velocity.y);
       this.angle.addScaledVector(this.velocity, STEP);
-      if (this.angle.length() > JEWELRY_SWING_LIMIT) {
-        this.angle.setLength(JEWELRY_SWING_LIMIT);
+      if (this.angle.length() > this.limit) {
+        this.angle.setLength(this.limit);
         // Réaction inélastique de la butée ; supprimer seulement la vitesse vers l'obstacle.
-        const outward = Math.max(0, this.velocity.dot(this.angle) / this.angle.lengthSq());
+        const outward = Math.max(0, this.velocity.dot(this.angle) / Math.max(1e-12, this.angle.lengthSq()));
         this.velocity.addScaledVector(this.angle, -outward);
       }
       if(forces?.swing)this.constrain(forces.swing);

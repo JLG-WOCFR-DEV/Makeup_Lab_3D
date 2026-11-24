@@ -340,6 +340,18 @@ export class AvatarSurface {
     for (let i = 0; i < 2; i++) if (outer[i]!.clone().lerp(inner[i]!, .5).distanceTo(local) < outer[i]!.distanceTo(inner[i]!) * FACE_MOTION.brushRadius.eyes) return 'eyes';
     return corners[0]!.clone().lerp(corners[1]!, .5).distanceTo(local) < corners[0]!.distanceTo(corners[1]!) * FACE_MOTION.brushRadius.mouth ? 'mouth' : null;
   }
+  /** Marge écran aux coins externes : garde la pose même si la pointe frôle la silhouette. */
+  nearProjectedEye(camera: THREE.PerspectiveCamera, rect: DOMRect, x: number, y: number, radius: number) {
+    for (const [outer, inner] of [[33, 133], [263, 362]] as const) {
+      const a = this.root.localToWorld(this.shapeAnchor(outer)).project(camera);
+      const b = this.root.localToWorld(this.shapeAnchor(inner)).project(camera);
+      if (a.z < -1 || a.z > 1) continue;
+      const width = Math.hypot((a.x - b.x) * rect.width, (a.y - b.y) * rect.height) / 2;
+      const distance = Math.hypot(x - rect.left - (a.x + 1) * rect.width / 2, y - rect.top - (1 - a.y) * rect.height / 2);
+      if (distance <= 6 + width * (.45 + 4 * radius)) return true;
+    }
+    return false;
+  }
   /** Visible hair, for the deep opacity map. */
   get visibleHair() { return this.hair; }
   private prepareScalp() {

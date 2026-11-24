@@ -1,6 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { HAIR_APPEARANCE, hairAppearance } from './hair-appearance';
 import { HAIR_TEMPORAL } from './hair-temporal';
+import { lockShadowCamera } from './studio-shadow-cache';
 import { HairShadowCache } from './hair-shadow-cache';
 import { HAIR_ANTIALIAS, HAIR_ANTIALIAS_V5 } from './hair-antialias';
 import { HAIR_GRAZING, HAIR_GRAZING_V9 } from './hair-grazing';
@@ -283,6 +284,7 @@ const keyShadowFilter = Fn(({ depthTexture, shadowCoord, shadow, depthLayer }: {
 /** Custom shadow filter of three's node renderer (absent from the published typings). */
 type ShadowWithFilter = { filterNode: unknown };
 export const HAIR_LAYER = 5;
+const shadowFromHair = new THREE.Matrix4();
 /**
  * Renders the deep opacity map of the visible hair before each frame, from the key light's shadow camera.
  * Three's shadow map then holds the head only (hair-shading-v1 cards do not cast into it).
@@ -335,6 +337,16 @@ export class HairDeepShadow {
     this.layerMaterial.colorNode = vec4(below(layers[0]), below(layers[1]), below(layers[2]), 1).mul(coverage);
   }
 
+  /** La lumière suit la pose de tête : la carte reste valable tant que la chevelure n'a pas bougé par rapport à elle. */
+  private place() {
+    const { light } = this, e = light.shadow.matrix.elements;
+    deep.matrix.value.copy(light.shadow.matrix);
+    this.lightPosition.setFromMatrixPosition(light.matrixWorld);
+    this.lightDirection.setFromMatrixPosition(light.target.matrixWorld).sub(this.lightPosition).normalize();
+    const { x: dx, y: dy, z: dz } = this.lightDirection, { x: px, y: py, z: pz } = this.lightPosition;
+    deep.zPerUnit.value = e[2]! * dx + e[6]! * dy + e[10]! * dz;
+    deep.zAtLight.value = e[2]! * px + e[6]! * py + e[10]! * pz + e[14]!;
+  }
   /** Hair to project, or null for none (the map then stays clear and transmits everything). */
   render(scene: THREE.Scene, hair: { coverage: THREE.Texture; root?: THREE.Object3D; volume?: HairVolumeTextures | null; shadowRevision?: number; beginShadow?(full: boolean): { weight: number; restore(): void } } | null, enabled: boolean) {
     deep.enabled.value = hair && enabled && !this.bypass ? 1 : 0;
@@ -348,17 +360,11 @@ export class HairDeepShadow {
     this.frontMaterial.forceSinglePass = temporalHair; this.layerMaterial.forceSinglePass = temporalHair;
     const started = performance.now(), renderer = this.renderer, light = this.light, camera = light.shadow.camera;
     light.updateMatrixWorld(); light.target.updateMatrixWorld();
-    light.shadow.updateMatrices(light);
+    lockShadowCamera(light); light.shadow.updateMatrices(light);
     hair.root?.updateWorldMatrix(true, false);
-    const state = [hair.shadowRevision ?? -1, hair.coverage.version, Number(this.fullFibres), ...light.shadow.matrix.elements, ...(hair.root?.matrixWorld.elements ?? [])];
-    if (!this.forceUpdate && hair.shadowRevision !== undefined && this.cache.matches(hair, state)) { this.cacheHits++; return; }
-    deep.matrix.value.copy(light.shadow.matrix);
-    const e = light.shadow.matrix.elements;
-    this.lightPosition.setFromMatrixPosition(light.matrixWorld);
-    this.lightDirection.setFromMatrixPosition(light.target.matrixWorld).sub(this.lightPosition).normalize();
-    const { x: dx, y: dy, z: dz } = this.lightDirection, { x: px, y: py, z: pz } = this.lightPosition;
-    deep.zPerUnit.value = e[2]! * dx + e[6]! * dy + e[10]! * dz;
-    deep.zAtLight.value = e[2]! * px + e[6]! * py + e[10]! * pz + e[14]!;
+    const state = [hair.shadowRevision ?? -1, hair.coverage.version, Number(this.fullFibres), ...(hair.root ? shadowFromHair.multiplyMatrices(light.shadow.matrix, hair.root.matrixWorld) : light.shadow.matrix).elements];
+    this.place();
+    if (!this.forceUpdate && hair.shadowRevision !== undefined && this.cache.matches(hair, state, 3)) { this.cacheHits++; return; }
     deep.coverage.value = hair.coverage;
 
     // The pipeline may leave its normal MRT on the renderer: these single-target passes must not inherit it.

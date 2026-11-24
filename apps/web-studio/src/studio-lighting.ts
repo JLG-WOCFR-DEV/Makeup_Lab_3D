@@ -92,6 +92,20 @@ export class StudioLighting {
     const prePass = pass(scene, camera, { samples: 0 });
     prePass.transparent = false;
     prePass.setMRT(mrt({ output: normalView }));
+    // ao-prepass-v1 : les matériaux y omettent le détail que l'occlusion à demi-résolution ne restitue pas.
+    prePass.contextNode = context({ aoPrepass: true });
+    // Les fibres fines (plus de la moitié des triangles) n'apportent rien à une occlusion à demi-résolution : les cartes
+    // restent. La pré-passe est imbriquée dans la passe principale ; sans caméra propre, les deux partageraient leur liste
+    // de rendu et la différence d'objets l'arrêterait.
+    const preCamera = (camera as THREE.PerspectiveCamera).clone(); prePass.camera = preCamera;
+    const renderPrepass = prePass.updateBefore.bind(prePass);
+    prePass.updateBefore = frame => {
+      preCamera.copy(camera as THREE.PerspectiveCamera, false);
+      const hidden: THREE.Object3D[] = [];
+      scene.traverseVisible(object => { if (object.userData.skipAOPrepass) hidden.push(object); });
+      for (const object of hidden) object.visible = false;
+      try { return renderPrepass(frame); } finally { for (const object of hidden) object.visible = true; }
+    };
     this.aoNode = ao(prePass.getTextureNode('depth'), prePass.getTextureNode(), camera);
     // Studio units: 18 units for the face height, about 1.1 cm per unit.
     this.aoNode.radius.value = 1.8; this.aoNode.thickness.value = 1.2; this.aoNode.distanceExponent.value = 1.4;

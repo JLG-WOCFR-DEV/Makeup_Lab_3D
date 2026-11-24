@@ -38,8 +38,10 @@ export function bindPaintMaterial(material: THREE.MeshPhysicalNodeMaterial, surf
   material.specularIntensityNode = nativeSkin ? mix(float(1), specular, surface.paintEdgeWeight) : specular;
   material.clearcoatNode = (nodes?.clearcoat ?? texture(surfaceTex, coordinates).r).mul(nativeSkin ? surface.paintEdgeWeight : float(1));
   // skin-shading-v1 reads the makeup over the skin: GPU nodes, or the alpha channels of the CPU overlay.
-  if (nativeSkin) surface.setMakeupInfluence(nodes ? { poreFill: nodes.skin.x.mul(surface.paintEdgeWeight), powder: nodes.skin.y.mul(surface.paintEdgeWeight), cover: nodes.skin.z.mul(surface.paintEdgeWeight), fuzz: gpu!.fuzzNode(surface.coordinates) }
-    : { poreFill: texture(surfaceTex, coordinates).a.mul(surface.paintEdgeWeight), powder: texture(transmitTex, coordinates).a.mul(surface.paintEdgeWeight), cover: texture(colorTex, coordinates).a.mul(surface.paintEdgeWeight), fuzz: texture(sources.fuzzTex, surface.coordinates) });
+  // makeup-fuzz-tint-v1 : le duvet poudré lit la couleur finale du matériau, sur les deux chemins.
+  const film = nativeSkin && sources.view === 'material' ? material.colorNode as THREE.Node<'vec3'> : undefined;
+  if (nativeSkin) surface.setMakeupInfluence(nodes ? { poreFill: nodes.skin.x.mul(surface.paintEdgeWeight), powder: nodes.skin.y.mul(surface.paintEdgeWeight), cover: nodes.skin.z.mul(surface.paintEdgeWeight), fuzz: gpu!.fuzzNode(surface.coordinates), film }
+    : { poreFill: texture(surfaceTex, coordinates).a.mul(surface.paintEdgeWeight), powder: texture(transmitTex, coordinates).a.mul(surface.paintEdgeWeight), cover: texture(colorTex, coordinates).a.mul(surface.paintEdgeWeight), fuzz: texture(sources.fuzzTex, surface.coordinates), film });
   // Le survol ne doit pas modifier la couleur perçue du maquillage. Les régions
   // restent consultables dans la vue de diagnostic explicitement choisie.
   material.emissiveNode = null;

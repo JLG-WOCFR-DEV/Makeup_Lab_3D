@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Studio } from '../apps/web-studio/src/studio';
-import { FaceMotionDirector } from '../apps/web-studio/src/face-motion';
+import { FaceMotionDirector, lidClosure } from '../apps/web-studio/src/face-motion';
+import { HeadPoise, WORK_POSE } from '../apps/web-studio/src/head-poise';
 
 function fixture() {
   let lastPose: number[] = [];
@@ -12,8 +13,11 @@ function fixture() {
     options: { productId: 'fard-or-rose', tool: 'deposit', view: 'material', faceMotion: { eyeSteps: true, intensity: 1 } },
     look: { products: [{ id: 'fard-or-rose' }] }, snapshot: { faceMotionEnabled: true },
     surface: { faceRig: {}, animateFace(weights: Float32Array) { lastPose = [...weights]; } },
-    coarsePointer: { matches: false },
-  }) as { stepFace(time: number): void; pointerId: number | null; layerJob?: Promise<void> | null };
+    coarsePointer: { matches: false }, headPoise: new HeadPoise(), strokeReleased: -Infinity, glancePending: false, poseGate: null,
+    touchTimer: null, touchSamples: null, flushed: [] as boolean[], directPointer: false,
+    flushTouch(this: { flushed: boolean[]; poseGate: unknown }, deposit: boolean) { this.flushed.push(deposit); this.poseGate = null; },
+  }) as unknown as { stepFace(time: number): void; pointerId: number | null; layerJob?: Promise<void> | null; headPoise: HeadPoise; glancePending: boolean; hovering: boolean; directPointer: boolean;
+    poseGate: { eyes: boolean; since: number | null } | null; flushed: boolean[]; poseReady(eyes: boolean): boolean; completePose(): void; faceZone: string | null; faceActivity: number; strokeReleased: number };
   return { studio, clock, director, pose: () => lastPose };
 }
 
@@ -29,5 +33,44 @@ describe('pose immobile pendant le geste de peinture', () => {
     studio.pointerId = null; studio.layerJob = null;
     for (let i = 60; i < 120; i++) studio.stepFace(i * 1000 / 60);
     expect(pose()[0]).toBe(1); expect(pose()[1]).toBe(1);
+  });
+});
+
+describe('work-pose-v1', () => {
+  beforeEach(() => vi.stubGlobal('document', { hidden: false }));
+  afterEach(() => vi.unstubAllGlobals());
+  it('retient un appui hâtif jusqu’à la paupière close et la tête au centre, puis ne bouge plus', () => {
+    const { studio, director } = fixture();
+    for (let i = 0; i < 60; i++) studio.headPoise.followGaze(.3, 1 / 60, WORK_POSE.glanceYaw);
+    expect(studio.headPoise.centred).toBe(false); expect(studio.poseReady(true)).toBe(false);
+    studio.poseGate = { eyes: true, since: null };
+    let frames = 0;
+    while (studio.poseGate && frames < 60) studio.stepFace(++frames * 1000 / 60);
+    expect(studio.flushed).toEqual([true]); expect(frames).toBeLessThan(WORK_POSE.gate * .06);
+    expect(lidClosure(director.weights)).toBe(1); expect(studio.headPoise.centred).toBe(true);
+    const frozen = [...director.weights];
+    for (let i = 0; i < 30; i++) studio.stepFace((frames + i) * 1000 / 60);
+    expect([...director.weights]).toEqual(frozen);
+  });
+  it('atteint la pose sans délai pour un appui plus court que la transition', () => {
+    const { studio, director } = fixture();
+    studio.headPoise.followGaze(.3, .05); studio.poseGate = { eyes: true, since: 0 };
+    studio.completePose();
+    expect(lidClosure(director.weights)).toBe(1); expect(studio.headPoise.centred).toBe(true);
+  });
+  it('garde la pose entre deux contacts tactiles et la rend à la souris après son retrait', () => {
+    for (const direct of [true, false]) {
+      const { studio, director } = fixture();
+      Object.assign(studio, { pointerId: null, hovering: false, directPointer: direct, faceActivity: 0, strokeReleased: 0 });
+      for (let i = 0; i < 300; i++) studio.stepFace(i * 1000 / 60);
+      expect(lidClosure(director.weights), String(direct)).toBe(direct ? 1 : 0);
+    }
+  });
+  it('tourne la tête sans dépassement et revient exactement au repos', () => {
+    const head = new HeadPoise(); let last = 0;
+    for (let i = 0; i < 120; i++) { head.followGaze(.3, 1 / 60, 4); expect(head.rotation.y).toBeGreaterThanOrEqual(last - 1e-12); last = head.rotation.y; }
+    expect(last * 180 / Math.PI).toBeLessThanOrEqual(4 + 1e-9); expect(last * 180 / Math.PI).toBeGreaterThan(3.99);
+    for (let i = 0; i < 60; i++) head.recentre(1 / 60);
+    expect(head.centred).toBe(true); expect(head.position.length()).toBe(0);
   });
 });

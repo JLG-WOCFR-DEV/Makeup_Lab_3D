@@ -42,7 +42,13 @@ export function stepRadius(radius: number, direction: 1 | -1) {
 
 export const VIEW_CYCLE = ['front', 'right', 'left', 'eyes', 'neck', 'lips'] as const;
 export const DETAIL_VIEWS = { 'left-ear': 'Oreille gauche', 'right-ear': 'Oreille droite', 'under-chin': 'Sous le menton' } as const;
-export type ViewAngle = typeof VIEW_CYCLE[number] | keyof typeof DETAIL_VIEWS;
+/** Bouche : trois angles à hauteur des lèvres ; le bouton passe de l'un à l'autre pour atteindre chaque commissure. */
+export const MOUTH_VIEWS = { 'mouth-front': 'Bouche · face', 'mouth-left': 'Bouche · ¾ gauche', 'mouth-right': 'Bouche · ¾ droit' } as const;
+export type MouthView = keyof typeof MOUTH_VIEWS;
+const MOUTH_ORDER = Object.keys(MOUTH_VIEWS) as MouthView[];
+export const isMouthView = (angle: string): angle is MouthView => angle in MOUTH_VIEWS;
+export const nextMouthView = (current: string): MouthView => isMouthView(current) ? MOUTH_ORDER[(MOUTH_ORDER.indexOf(current) + 1) % MOUTH_ORDER.length]! : 'mouth-front';
+export type ViewAngle = typeof VIEW_CYCLE[number] | keyof typeof DETAIL_VIEWS | MouthView;
 export function nextView(current: ViewAngle): ViewAngle {
   const index = VIEW_CYCLE.findIndex(angle => angle === current);
   return VIEW_CYCLE[(index + 1) % VIEW_CYCLE.length]!;

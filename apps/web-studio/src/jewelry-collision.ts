@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { HAIR_ALPHA_TEST, hairCoverageAt, type HairCoverage } from './avatar-hair';
-import { JEWELRY_SWING_LIMIT, type PendantSwing } from './jewelry-physics';
+import { JEWELRY_JOINT, JEWELRY_SWING_LIMIT, type PendantSwing } from './jewelry-physics';
 
 /** Enveloppes conservatrices en mètres natifs, hors du solveur de maquillage. */
 export const JEWELRY_CONTACT_V1 = 'pendant-contact-v1';
@@ -31,7 +31,7 @@ export interface ContactHair { root: THREE.Object3D; cards: readonly THREE.Mesh[
 export interface ContactProbe { centre: THREE.Vector3; radius: number; group?: string; guard?: boolean }
 export interface PendantFit { rotation: THREE.Quaternion; gain: number; blocked: boolean; tiltDegrees: number;
   /** Résidu de l'enveloppe conservatrice, pas un motif de masquage. */
-  contact?: { skin: number; hair: number; hairSurface: number; root: number; rootEnergy: number; score: number }; damping?: number; swing?: PendantSwing }
+  contact?: { skin: number; hair: number; hairSurface: number; root: number; rootEnergy: number; score: number; hairEnergy: number }; damping?: number; swing?: PendantSwing }
 
 /** Sphères couvrant l'arc entier, réutilisées par la réaction des mèches. */
 export function pendantSweep(probes: readonly ContactProbe[], fit: PendantFit): ContactProbe[] {
@@ -223,16 +223,17 @@ export class JewelryCollision {
   }
   /** Coût de contact continu : peau prioritaire, cartes ensuite, réserve de flexion souple. */
   measure(probes: readonly ContactProbe[], carrier: THREE.Matrix4, pivot: THREE.Vector3, scale: number, rotation: THREE.Quaternion, gain = 0) {
-    let skin = 0, hair = 0, hairSurface = 0, root = 0, rootEnergy = 0, energy = 0;
+    let skin = 0, hair = 0, hairSurface = 0, root = 0, rootEnergy = 0, energy = 0, hairEnergy = 0;
     for (const probe of probes) {
       this.point.copy(probe.centre).applyQuaternion(rotation).add(pivot).applyMatrix4(carrier);
       const radius = scale * (probe.radius + probe.centre.length() * SWAY_ANGLE * gain) + CLEARANCE;
       const depth = Math.max(0, radius - this.skinDistance(this.point)), h = this.hairDepth(this.point, radius);
       skin = Math.max(skin, depth); hair = Math.max(hair, h.envelope); hairSurface = Math.max(hairSurface, h.surface);
       root = Math.max(root, h.root); rootEnergy += h.root * h.root;
+      hairEnergy += h.surface * h.surface;
       energy += 10000 * depth * depth + 100 * h.surface * h.surface + h.envelope * h.envelope;
     }
-    return { skin, hair, hairSurface, root, rootEnergy: rootEnergy / Math.max(1, probes.length), score: energy / Math.max(1, probes.length) + 10000 * skin * skin + 100 * hairSurface * hairSurface + hair * hair };
+    return { skin, hair, hairSurface, root, hairEnergy: hairEnergy / Math.max(1, probes.length), rootEnergy: rootEnergy / Math.max(1, probes.length), score: energy / Math.max(1, probes.length) + 10000 * skin * skin + 100 * hairSurface * hairSurface + hair * hair };
   }
   /** Vérifie toute l'enveloppe du balancement autour de la pose choisie. */
   clear(probes: readonly ContactProbe[], carrier: THREE.Matrix4, pivot: THREE.Vector3, scale: number, rotation: THREE.Quaternion, gain: number) {
@@ -279,6 +280,43 @@ export class JewelryCollision {
     }
     const previous = this.constrainedFit(pendant, probes, scale, animated);
     return model === JEWELRY_CONTACT_V2 ? previous : this.directionalSwing(this.rootFit(previous, pendant, probes, scale, animated),pendant,probes,scale,animated);
+  }
+  /**
+   * jewelry-joint-v1 : pose d'un corps suspendu par une charnière. La peau est un obstacle ferme ; les cheveux pèsent
+   * comme un appui souple, en concurrence avec la gravité : ils écartent la pièce, sans la tenir à l'horizontale.
+   */
+  hangFit(root: THREE.Object3D, carrier: THREE.Mesh, pendant: THREE.Mesh, probes: readonly ContactProbe[], gravity: THREE.Quaternion, limit: number, loss: number, reach = 0): PendantFit & { limit: number } {
+    this.toRoot.copy(root.matrixWorld).invert().multiply(carrier.matrixWorld);
+    const scale = this.toRoot.getMaxScaleOnAxis(), pivot = pendant.position;
+    // `reach` : débattement de la pièce qui porte la charnière.
+    const points = reach ? probes.map(probe => ({ centre: probe.centre, radius: probe.radius + reach })) : probes;
+    const tilt = new THREE.Quaternion(), candidate = new THREE.Quaternion();
+    const at = (degrees: number, direction: number) => { const a = THREE.MathUtils.degToRad(degrees);
+      return candidate.copy(gravity).multiply(tilt.setFromEuler(this.euler.set(-a * Math.cos(direction), 0, a * Math.sin(direction)))); };
+    const cost = (c: ReturnType<JewelryCollision['measure']>, degrees: number) => 7.5 * (1 - Math.cos(THREE.MathUtils.degToRad(degrees))) + c.hairEnergy / .0027 ** 2 + 1e10 * c.skin * c.skin;
+    let best = { degrees: 0, direction: 0, contact: this.measure(points, this.toRoot, pivot, scale, at(0, 0)), cost: 0 };
+    best.cost = cost(best.contact, 0);
+    const offer = (degrees: number, direction: number) => {
+      if (!(degrees > 0)) return;
+      const contact = this.measure(points, this.toRoot, pivot, scale, at(degrees, direction)), value = cost(contact, degrees);
+      if (value < best.cost - 1e-12) best = { degrees, direction, contact, cost: value };
+    };
+    if (best.contact.skin > 1e-7 || best.contact.hairSurface > 1e-7) {
+      for (const degrees of [4, 8, 13, 20, JEWELRY_JOINT.hang]) for (let i = 0; i < 12; i++) offer(degrees, i * Math.PI / 6);
+      // La peau seule peut exiger davantage ; les cheveux, jamais.
+      if (best.contact.skin > 1e-7) for (const degrees of [40, 55, 70]) for (let i = 0; i < 12; i++) offer(degrees, i * Math.PI / 6);
+      for (let pass = 0, turn = Math.PI / 12, slope = 3; pass < 6; pass++, turn /= 2, slope /= 2) {
+        const { degrees, direction } = best;
+        offer(degrees - slope, direction); offer(degrees + slope, direction); offer(degrees, direction - turn); offer(degrees, direction + turn);
+      }
+    }
+    const rotation = at(best.degrees, best.direction).clone(), { contact } = best;
+    const free = [1, .75, .5, .25, .1].find(part => this.measure(points, this.toRoot, pivot, scale, rotation, part * limit / SWAY_ANGLE).skin <= Math.max(1e-7, contact.skin));
+    const room = limit * (free ?? 0);
+    // `gain` reste la part d'enveloppe libre exposée aux diagnostics ; le pendule, lui, est borné par `limit`.
+    return { rotation, gain: Math.min(1, room / SWAY_ANGLE), limit: room, contact, tiltDegrees: best.degrees, blocked: contact.skin > 1e-7 || best.degrees > 0 || contact.hairSurface > .0001,
+      // Frottement des mèches, progressif avec la profondeur du contact.
+      damping: loss + JEWELRY_JOINT.damping * Math.min(1, contact.hairSurface / .0027) };
   }
   /** Préparer une direction libre, puis vérifier les arcs balayés, plutôt qu'une sphère dans toutes les directions. */
   private directionalSwing(fit:PendantFit,pendant:THREE.Mesh,probes:readonly ContactProbe[],scale:number,animated:boolean):PendantFit {

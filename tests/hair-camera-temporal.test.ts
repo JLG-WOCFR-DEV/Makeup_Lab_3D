@@ -48,3 +48,19 @@ it('rejette les coupes de caméra, la reprise en arrière-plan, les formes et st
     expect(weight, change).toBe(0);
   }
 });
+
+it('reprojette une chevelure entraînée par la tête, même caméra fixe et mèches en pause', () => {
+  const c = camera(), state = new HairCameraState(), pose = new THREE.Matrix4(), point = new THREE.Vector3(2, 14, 3);
+  state.step('long', 0, c, pose, 10);
+  const previous = point.clone().project(c);
+  const turned = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(0, .004, -.002)).setPosition(.01, 0, .02);
+  expect(state.step('long', 0, c, turned, 10 + 1 / 60)).toBeGreaterThan(.8);
+  expect(state.moving).toBe(true);
+  const moved = point.clone().applyMatrix4(turned), local = moved.clone().applyMatrix4(c.matrixWorldInverse), projected = moved.clone().project(c);
+  const ray = new THREE.Vector3(projected.x, projected.y, 1).applyMatrix4(state.inverseProjection);
+  ray.multiplyScalar(local.z / ray.z).applyMatrix4(state.toPreviousView).applyMatrix4(state.previousProjection);
+  expect(ray.distanceTo(previous)).toBeLessThan(1e-9);
+  // Tête immobile de nouveau : pause exacte. Un saut de pose repart de l'image courante.
+  expect(state.step('long', 0, c, turned, 10 + 2 / 60)).toBe(0);
+  expect(state.step('long', 0, c, new THREE.Matrix4().makeRotationY(.5), 10 + 3 / 60)).toBe(0);
+});

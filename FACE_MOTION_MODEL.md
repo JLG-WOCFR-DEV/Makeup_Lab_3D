@@ -57,7 +57,11 @@ Yeux fermés : base paupières, les quatre fards, eyeliner. Regard levé : antic
 khôl beige. Le mascara et le khôl noir gardent les yeux ouverts, sans clignement près
 du pinceau. La pose suit le produit sélectionné, tient 3 s après sa sélection et tant
 que le pinceau est sur le visage, puis les yeux se rouvrent 1,4 s après sa sortie
-(permanente au tactile). L'outil Rotation et Avant/après rouvrent les yeux.
+(permanente au doigt et au stylet, faute de survol). L'outil Rotation et Avant/après rouvrent les yeux.
+
+`work-pose-v1` (`head-poise.ts`, 24 novembre) : un appui pendant une transition attend la pose de travail (250 ms au plus)
+avant d'être projeté ; seul un dépôt yeux fermés prépare le regard de fin de trait. Lire
+`benchmarks/2026-11-24-pose-perle-cheveux-rapport.md`.
 
 Moue (`LIP_FINISH_STEPS` : rouge, encre, baume et gloss, sans le contour) : armée par un
 geste réel, jouée une fois 1,5 s après le dernier geste quand le pinceau a quitté la

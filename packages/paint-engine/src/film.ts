@@ -116,7 +116,7 @@ export function sumMaterial(data: Float32Array, size: number): MaterialTotals {
   return result;
 }
 /** True when every tile lives at the atlas resolution: the historical whole-buffer arithmetic applies. */
-const uniformLayout = (layout: PaintLayout) => layout.tiles.every(tile => tile.resolution === undefined);
+export const uniformLayout = (layout: PaintLayout) => layout.tiles.every(tile => tile.resolution === undefined);
 /**
  * Normalized UV integrals of a GPU material buffer (atlas-density-v1): cells are grouped by tile resolution and
  * each group is divided by its cell count, as `PaintAtlas.materialTotals()`. A uniform layout keeps `sumMaterial`.
@@ -153,3 +153,45 @@ export function sumScalarTiles(data: Float32Array, layout: PaintLayout): number 
   let total = 0; for (const [resolution, sum] of groups) total += sum / (resolution * resolution);
   return total;
 }
+
+/**
+ * Mêmes intégrales que `sumMaterialTiles` et `sumScalarTiles`, par tranches de cellules consécutives depuis 0 : les ajouts
+ * se font dans le même ordre, donc les totaux sont identiques au bit près. Réservé aux dispositions denses dont les
+ * tuiles se suivent (`tileSumsApply`).
+ */
+export class TileSums {
+  private next = 0;
+  private scalars = new Map<number, number>();
+  private materials = new Map<number, MaterialTotals>();
+  constructor(private layout: PaintLayout) {}
+  add(from: number, scalar: Float32Array, material: Float32Array) {
+    if (from !== this.next || material.length !== scalar.length * 4) throw new Error('Tranche de champs inattendue.');
+    const to = from + scalar.length; this.next = to;
+    for (const tile of this.layout.tiles) {
+      const start = Math.max(from, tile.offset), end = Math.min(to, tile.offset + tile.width * tile.height);
+      if (start >= end) continue;
+      const resolution = tileResolution(tile, this.layout.size);
+      const group = this.materials.get(resolution) ?? emptyMaterialTotals(); this.materials.set(resolution, group);
+      let sum = this.scalars.get(resolution) ?? 0;
+      for (let cell = start - from; cell < end - from; cell++) {
+        const value = scalar[cell]!, i = cell * 4;
+        if (!Number.isFinite(value) || value < -1e-8) throw new Error('État de peinture GPU invalide.');
+        sum += value;
+        for (let c = 0; c < 4; c++) if (!Number.isFinite(material[i + c]) || material[i + c]! < -1e-8) throw new Error('Champ matière invalide.');
+        group.pigment += material[i]!; group.binder += material[i + 1]!; group.vehicle += material[i + 2]!; group.released += material[i + 3]! - material[i + 2]!;
+      }
+      this.scalars.set(resolution, sum);
+    }
+  }
+  totals() {
+    let scalar = 0; for (const [resolution, sum] of this.scalars) scalar += sum / (resolution * resolution);
+    const material = emptyMaterialTotals();
+    for (const [resolution, group] of this.materials) for (const key of Object.keys(material) as (keyof MaterialTotals)[]) material[key] += group[key] / (resolution * resolution);
+    material.released = Math.max(0, material.released);
+    return { scalar, material };
+  }
+}
+export const tileSumsApply = (layout: PaintLayout) => {
+  let offset = 0;
+  return !uniformLayout(layout) && layout.tiles.every(tile => { const follows = tile.offset === offset; offset += tile.width * tile.height; return follows; });
+};

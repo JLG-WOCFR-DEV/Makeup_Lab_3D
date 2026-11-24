@@ -291,6 +291,30 @@ export class PaintAtlas {
       return -1;
     };
   }
+  /**
+   * layer-filter-v1 : une tuile dense plus grossière que l'atlas (teint à 512, joues à 768) se lit en bilinéaire sur
+   * ses quatre cellules voisines de la même région, poids renormalisés ; sans voisine utilisable, la lecture `seam`
+   * reste. Même règle que `GPUPaintAtlas.surfaceNodes`. Les champs et les solveurs ne changent pas.
+   */
+  private filterReader(layerId: string, region: number): ((pixel: number, taps: Int32Array, weights: Float64Array) => number) | null {
+    const g = this.gridOf(layerId);
+    if (g === this.uniform || g.resolution >= this.size) return null;
+    const scale = g.resolution / this.size;
+    return (pixel, taps, weights) => {
+      const fx = (pixel % this.size + .5) * scale - .5 - g.x0, fy = (Math.floor(pixel / this.size) + .5) * scale - .5 - g.y0;
+      const x0 = Math.floor(fx), y0 = Math.floor(fy), wx = fx - x0, wy = fy - y0;
+      let count = 0, sum = 0;
+      for (let corner = 0; corner < 4; corner++) {
+        const dx = corner & 1, dy = corner >> 1, x = x0 + dx, y = y0 + dy;
+        if (x < 0 || y < 0 || x >= g.width || y >= g.height || g.mask[y * g.width + x] !== region) continue;
+        const weight = (dx ? wx : 1 - wx) * (dy ? wy : 1 - wy);
+        taps[count] = y * g.width + x; weights[count] = weight; sum += weight; count++;
+      }
+      if (!(sum > 1e-6)) return 0;
+      for (let t = 0; t < count; t++) weights[t] = weights[t]! / sum;
+      return count;
+    };
+  }
   private cellReader(layerId: string): (pixel: number) => number {
     const g = this.gridOf(layerId);
     if (g === this.uniform) return pixel => pixel;
@@ -310,8 +334,8 @@ export class PaintAtlas {
     brows.fill(0); fuzz.fill(0);
     const layers = [...look.layers].sort((a, b) => a.order - b.order).filter(l => l.visible);
     const prepared = layers.map(layer => { const product = look.products.find(p => p.id === layer.productId)!;
-      return { layer, field: this.fields.get(layer.id), material: this.materialFields.get(layer.id), product, profile: filmProfile(product), optics: kmCoefficients(product), cell: this.cellReader(layer.id), seam: this.seamReader(layer.id, REGION_IDS.indexOf(layer.region) + 1) }; });
-    const k = [0, 0, 0], s = [0, 0, 0], fuzzPixel = [0, 0, 0, 0];
+      return { layer, field: this.fields.get(layer.id), material: this.materialFields.get(layer.id), product, profile: filmProfile(product), optics: kmCoefficients(product), cell: this.cellReader(layer.id), seam: this.seamReader(layer.id, REGION_IDS.indexOf(layer.region) + 1), filter: this.filterReader(layer.id, REGION_IDS.indexOf(layer.region) + 1) }; });
+    const k = [0, 0, 0], s = [0, 0, 0], fuzzPixel = [0, 0, 0, 0], taps = new Int32Array(4), weights = new Float64Array(4);
     for (let i = 0; i < this.size * this.size; i++) {
       brows[i * 4 + 3] = 255; fuzzPixel.fill(0);
       if (!this.mask[i]) {
@@ -328,10 +352,19 @@ export class PaintAtlas {
       let transmittance = 1, roughnessTransmittance = 1, specular = 1;
       if (!overlay && (this.mask[i] === 3 || this.mask[i] === 4)) { rgb[0] = lip[0]; rgb[1] = lip[1]; rgb[2] = lip[2]; roughness = .5; }
       k.fill(0); s.fill(0); let poreFill = 0, powder = 0, uncovered = 1, browUncovered = 1;
-      for (const { layer, field, material, product, profile, optics, cell, seam } of prepared) {
+      for (const { layer, field, material, product, profile, optics, cell, seam, filter } of prepared) {
         // Duvet et gel des sourcils gardent leur lecture directe, comme leurs nœuds GPU ; la peau composée referme les frontières.
-        const j = isFuzzCoating(product) || isBrowGelLayer(product, layer.region) ? cell(i) : seam(i); if (j < 0) continue;
-        const amount = field?.[j] ?? 0, pigment = material?.[j * 4] ?? 0, binder = material?.[j * 4 + 1] ?? 0, vehicle = material?.[j * 4 + 2] ?? 0;
+        const direct = isFuzzCoating(product) || isBrowGelLayer(product, layer.region);
+        const j = direct ? cell(i) : seam(i); if (j < 0) continue;
+        let amount = field?.[j] ?? 0, pigment = material?.[j * 4] ?? 0, binder = material?.[j * 4 + 1] ?? 0, vehicle = material?.[j * 4 + 2] ?? 0;
+        const count = !direct && filter ? filter(i, taps, weights) : 0;
+        if (count) {
+          amount = pigment = binder = vehicle = 0;
+          for (let t = 0; t < count; t++) {
+            const c = taps[t]!, w = weights[t]!;
+            amount += w * (field?.[c] ?? 0); pigment += w * (material?.[c * 4] ?? 0); binder += w * (material?.[c * 4 + 1] ?? 0); vehicle += w * (material?.[c * 4 + 2] ?? 0);
+          }
+        }
         if (isFuzzCoating(product)) {
           const alpha = (1 - Math.exp(-amount * 2.3 - pigment * profile.absorption)) * layer.opacity;
           for (let c = 0; c < 3; c++) fuzzPixel[c] = fuzzPixel[c]! * (1 - alpha) + product.parameters.opticalTintLinear[c]! * alpha;

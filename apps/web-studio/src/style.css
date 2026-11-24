@@ -86,6 +86,7 @@ h1 { font-size: clamp(20px, 2.2vw, 29px); line-height: 1.2; letter-spacing: -1px
 .view-angles .view-detail { width: 83px; min-height: 44px; padding: 0 4px; border: 0; border-left: 1px solid var(--border); background: transparent; color: var(--text-secondary); font: inherit; font-size: 11px; }
 .view-angles button:hover { background: var(--surface-hover); color: var(--text-primary); }
 .history-buttons .icon-button { width: 44px; height: 44px; }
+.eyes-toggle[aria-pressed=true] { background: var(--accent-soft); color: var(--accent); }
 .history-buttons { flex-shrink: 0; align-items: center; }
 .history-separator { width: 1px; height: 24px; margin: 0 3px; background: var(--border); }
 .danger-button { min-height: 44px; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 0 16px; border: 1px solid #8f2f22; background: #8f2f22; color: #fff; font-size: 12px; font-weight: 600; }
@@ -384,3 +385,19 @@ details[open] > summary .fold-mark { transform: rotate(90deg); }
 .style-example-link { width: 100%; min-height: 44px; margin-bottom: 8px; text-decoration: none; }
 .style-card .secondary-button { width: 100%; min-height: 44px; }
 @media (hover: hover) { .style-help:hover { background: var(--surface-hover); color: var(--text-primary); } }
+
+/* Calques : la zone reprend son produit au pinceau, l'œil reste un bouton distinct (22 novembre). */
+.layer-list li { display: flex; align-items: center; }
+.layer-list .layer-select { flex: 1; min-width: 0; padding-left: 4px; border-radius: 4px; }
+.layer-list .layer-select:hover:not(:disabled) { background: var(--surface-hover); }
+.layer-list .layer-eye { width: 44px; min-width: 44px; justify-content: center; }
+.layer-group.is-active > summary { color: var(--accent); }
+.layers-hint { margin: 4px 0 8px; }
+
+/* Barre d'outils flottante, icônes seules, à gauche de la scène. */
+.tool-overlay { position: absolute; left: 20px; top: 50%; transform: translateY(-50%); z-index: 2; display: flex; flex-direction: column; gap: 2px; padding: 3px; background: #fffdf8eb; border: 1px solid #ffffffb3; border-radius: 7px; box-shadow: 0 2px 3px #00000004, 0 5px 15px #00000008; }
+.tool-overlay button { width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 5px; background: transparent; color: var(--text-secondary); }
+.tool-overlay button:hover:not(:disabled) { background: var(--surface-hover); color: var(--text-primary); }
+.tool-overlay button[aria-pressed=true] { background: var(--accent-soft); color: var(--accent); }
+.tool-overlay button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.view-angles button[aria-pressed=true] { background: var(--accent-soft); color: var(--accent); }

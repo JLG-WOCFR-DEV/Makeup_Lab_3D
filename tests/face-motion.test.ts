@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three/webgpu';
-import { FACE_MOTION, FACE_MOTION_CHANNELS, FACE_STEP_POSES, FaceMotionDirector, LIP_FINISH_STEPS, LIP_TRACKS, faceMotionEnabled, faceMotionSettings, facePoseFor, finishesLips, lidClosure, type FaceMotionChannel, type FaceMotionInput } from '../apps/web-studio/src/face-motion';
+import { FACE_MOTION, FACE_MOTION_CHANNELS, FACE_STEP_POSES, FaceMotionDirector, LIP_FINISH_STEPS, LIP_TRACKS, faceMotionEnabled, faceMotionSettings, facePoseFor, finishesLips, forcedEyePose, lidClosure, type FaceMotionChannel, type FaceMotionInput } from '../apps/web-studio/src/face-motion';
 import { FaceMotionRig, loadFaceMotion } from '../apps/web-studio/src/face-motion-rig';
 import { StudioShadowCache } from '../apps/web-studio/src/studio-shadow-cache';
 import { surfacePaintUV } from '../apps/web-studio/src/surface-picking';
@@ -87,11 +87,30 @@ describe('réglages et étapes', () => {
   it('borne les préférences et suit la réduction de mouvement par défaut', () => {
     expect(faceMotionSettings({ intensity: 9 }).intensity).toBe(FACE_MOTION_INTENSITY_MAX());
     expect(faceMotionSettings({ intensity: Number.NaN }).intensity).toBe(1);
-    expect(faceMotionSettings(null)).toEqual({ intensity: 1, eyeSteps: true, lipFinish: true });
+    expect(faceMotionSettings(null)).toEqual({ intensity: 1, eyeSteps: true, lipFinish: true, eyes: 'auto' });
+    // Une ancienne préférence sans `eyes` ou une valeur inconnue revient à l'automatique.
+    expect(faceMotionSettings({ eyes: 'squint' as never }).eyes).toBe('auto');
+    expect(faceMotionSettings({ eyes: 'closed' }).eyes).toBe('closed');
     expect(faceMotionEnabled(undefined, false)).toBe(false);
     expect(faceMotionEnabled(faceMotionSettings(), true)).toBe(false);
     expect(faceMotionEnabled(faceMotionSettings(), false)).toBe(true);
     expect(faceMotionEnabled(faceMotionSettings({ enabled: true }), true)).toBe(true);
+  });
+  it('force les yeux au-dessus des poses d’étape, sans clignement quand ils sont ouverts', () => {
+    expect(forcedEyePose('auto', 'closed')).toBe('closed');
+    expect(forcedEyePose('auto', null)).toBe(null);
+    expect(forcedEyePose('closed', null)).toBe('closed');
+    expect(forcedEyePose('closed', 'up')).toBe('closed');
+    expect(forcedEyePose('open', 'closed')).toBe(null);
+    expect(forcedEyePose('open', 'up')).toBe('up');
+    const shut = new FaceMotionDirector(3), open = new FaceMotionDirector(3);
+    let blinked = 0;
+    for (let i = 0; i < 60 * 30; i++) {
+      shut.step(1 / 60, { ...calm, pose: forcedEyePose('closed', null) });
+      blinked = Math.max(blinked, lidClosure(open.step(1 / 60, { ...calm, pose: forcedEyePose('open', null), keepOpen: true })));
+    }
+    expect(lidClosure(shut.weights)).toBe(1);
+    expect(blinked).toBe(0);
   });
   it('rattache les poses à de vraies étapes de la routine', () => {
     const ids = new Set(routine.steps.map(step => step.id));

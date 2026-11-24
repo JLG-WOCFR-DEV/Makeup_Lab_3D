@@ -29,8 +29,18 @@ export const SKIN_SHADING = {
   coverScatter: .8,
 } as const;
 
+/**
+ * makeup-fuzz-tint-v1 : un duvet poudré renvoie la couleur de la poudre. skin-shading-v1 multipliait un éclat gris fixe
+ * par 1 + 1,6 × poudre, quelle que soit la teinte : un fard sombre posé sur peau foncée faisait apparaître un voile
+ * cendré. L'éclat passe désormais, avec la couverture poudre, de la couleur du duvet natif à l'albédo composé ×
+ * `gain` × (1 + `powderBoost`). Sans poudre, il est identique à skin-shading-v1 ; une poudre translucide sur une peau
+ * claire garde à peu près son éclat poudré (albédo 0,38 ≈ 0,6). Les constantes de `SKIN_SHADING` restent inchangées.
+ */
+export const MAKEUP_FUZZ_TINT = { model: 'makeup-fuzz-tint-v1', gain: .6 } as const;
 /** Makeup seen by the skin, per fragment: pores filled by creams/gloss, powder coverage, total pigment coverage. */
-export interface MakeupSkinInfluence { poreFill: THREE.Node<'float'>; powder: THREE.Node<'float'>; cover: THREE.Node<'float'>; fuzz?: THREE.Node<'vec4'> }
+export interface MakeupSkinInfluence { poreFill: THREE.Node<'float'>; powder: THREE.Node<'float'>; cover: THREE.Node<'float'>; fuzz?: THREE.Node<'vec4'>;
+  /** Albédo composé du maquillage sur la peau (makeup-fuzz-tint-v1) ; absent : éclat historique. */
+  film?: THREE.Node<'vec3'> }
 
 const v3 = (values: readonly number[]) => vec3(values[0]!, values[1]!, values[2]!);
 /** TSL helpers return loosely typed operator nodes; the shader graph below is in vec3 or float. */
@@ -120,11 +130,17 @@ export function applySkinShading(material: SkinNodeMaterial, normalTexture: THRE
   // Fade when a pore becomes smaller than about a pixel; creams and gloss fill the pores.
   const visibility = float(1).sub(smoothstep(fade[0], fade[1], fwidth(cells).length())).mul(float(1).sub(poreFill.mul(.9))).mul(details).mul(enabled);
   const height = pores.add(fine).mul(-depth).mul(visibility);
-  material.normalNode = perturb(asVec3(normalMap(texture(normalTexture), normalScale)), height);
+  // ao-prepass-v1 : l'occlusion lit des normales à demi-résolution, où un pore n'est plus distinct ; sa pré-passe garde la
+  // normale Epic et n'évalue ni le bruit des pores ni les calques de maquillage qui les comblent.
+  const smooth = asVec3(normalMap(texture(normalTexture), normalScale)), detailed = perturb(smooth, height);
+  material.normalNode = Fn((builder: THREE.NodeBuilder) => (builder.context as { aoPrepass?: boolean }).aoPrepass ? smooth : detailed)();
 
   const fuzzMask = texture(surfaceTexture, uv()).a;
   const { color, roughness: fuzzRoughness, powderBoost, fill } = SKIN_SHADING.fuzz;
-  material.sheenNode = v3(color).mul(fuzzMask).mul(powder.mul(powderBoost).add(1)).mul(float(1).sub(poreFill.mul(fill))).mul(enabled);
+  const kept = float(1).sub(poreFill.mul(fill));
+  material.sheenNode = makeup?.film
+    ? mix(v3(color), makeup.film.mul(MAKEUP_FUZZ_TINT.gain * (1 + powderBoost)), powder).mul(fuzzMask).mul(kept).mul(enabled)
+    : v3(color).mul(fuzzMask).mul(powder.mul(powderBoost).add(1)).mul(kept).mul(enabled);
   material.sheenRoughnessNode = float(fuzzRoughness);
   // fiber-coating-v1 : dépôt distinct sur le duvet simulé (SRMF A). Le diffuse de peau reste intact.
   if (makeup?.fuzz) {
