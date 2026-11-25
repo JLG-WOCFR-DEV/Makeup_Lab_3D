@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { HAIR_ALPHA_TEST, hairCoverageAt, type HairCoverage } from './avatar-hair';
+import { CLOSEST, boxDistance, closestOnTriangle, flatten, type ContactTree } from './contact-tree';
 import { JEWELRY_JOINT, JEWELRY_SWING_LIMIT, type PendantSwing } from './jewelry-physics';
 
 /** Enveloppes conservatrices en mètres natifs, hors du solveur de maquillage. */
@@ -12,6 +13,8 @@ export const JEWELRY_CONTACT_V3 = 'jewelry-contact-v3';
  * reprend à l'identique.
  */
 export const JEWELRY_CONTACT = 'jewelry-contact-v4';
+/** Case des candidats, en mètres natifs. */
+const GRID = .0015, CENTRE = new Float64Array(3), RADIUS_STEP = .0005;
 const CLEARANCE = .00035, SWAY_ANGLE = .045, CELL = .0008;
 // hair-fibres-v1/v2 : décollement maximal 1,8 mm + rayon maximal 0,07 mm.
 const FIBRE_MARGIN = .0019;
@@ -29,9 +32,10 @@ export interface ContactHair { root: THREE.Object3D; cards: readonly THREE.Mesh[
   resetJewelryContact?(): void; setJewelryContact?(root: THREE.Object3D, probes: readonly ContactProbe[], skinDistance?: (point: THREE.Vector3) => number): void;
   advanceJewelryContact?(delta: number, speeds: ReadonlyMap<string, number>): void }
 export interface ContactProbe { centre: THREE.Vector3; radius: number; group?: string; guard?: boolean }
+interface Contact { skin: number; hair: number; hairSurface: number; root: number; rootEnergy: number; score: number; hairEnergy: number }
 export interface PendantFit { rotation: THREE.Quaternion; gain: number; blocked: boolean; tiltDegrees: number;
   /** Résidu de l'enveloppe conservatrice, pas un motif de masquage. */
-  contact?: { skin: number; hair: number; hairSurface: number; root: number; rootEnergy: number; score: number; hairEnergy: number }; damping?: number; swing?: PendantSwing }
+  contact?: Contact; damping?: number; swing?: PendantSwing }
 
 /** Sphères couvrant l'arc entier, réutilisées par la réaction des mèches. */
 export function pendantSweep(probes: readonly ContactProbe[], fit: PendantFit): ContactProbe[] {
@@ -52,17 +56,19 @@ export function pendantSweep(probes: readonly ContactProbe[], fit: PendantFit): 
 }
 
 function tree(faces: Face[]): Branch {
-  const box = new THREE.Box3(); for (const face of faces) box.union(face.box);
-  if (faces.length <= 8) return { box, faces };
-  const size = box.getSize(new THREE.Vector3()), axis = size.x > size.y && size.x > size.z ? 'x' : size.y > size.z ? 'y' : 'z';
-  faces.sort((a, b) => a.box.min[axis] + a.box.max[axis] - b.box.min[axis] - b.box.max[axis]);
-  const half = Math.floor(faces.length / 2);
-  return { box, children: [tree(faces.slice(0, half)), tree(faces.slice(half))] };
+  const axes = ['x', 'y', 'z'] as const, low = axes.map(axis => Float64Array.from(faces, f => f.box.min[axis])), high = axes.map(axis => Float64Array.from(faces, f => f.box.max[axis]));
+  const split = (ids: Uint32Array): Branch => {
+    const box = new THREE.Box3(), min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
+    for (let j = 0; j < 3; j++) { const lo = low[j]!, hi = high[j]!; for (const i of ids) { if (lo[i]! < min[j]!) min[j] = lo[i]!; if (hi[i]! > max[j]!) max[j] = hi[i]!; } }
+    box.min.fromArray(min); box.max.fromArray(max);
+    if (ids.length <= 8) return { box, faces: Array.from(ids, i => faces[i]!) };
+    const size = box.getSize(new THREE.Vector3()), axis = size.x > size.y && size.x > size.z ? 0 : size.y > size.z ? 1 : 2, lo = low[axis]!, hi = high[axis]!;
+    ids.sort((a, b) => lo[a]! + hi[a]! - lo[b]! - hi[b]!);
+    const half = Math.floor(ids.length / 2);
+    return { box, children: [split(ids.subarray(0, half)), split(ids.subarray(half))] };
+  };
+  return split(Uint32Array.from(faces, (_, i) => i));
 }
-const boxDistanceSq = (box: THREE.Box3, p: THREE.Vector3) => {
-  const x = Math.max(box.min.x - p.x, 0, p.x - box.max.x), y = Math.max(box.min.y - p.y, 0, p.y - box.max.y), z = Math.max(box.min.z - p.z, 0, p.z - box.max.z);
-  return x * x + y * y + z * z;
-};
 function facesFor(meshes: readonly THREE.Mesh[], root: THREE.Object3D, region: THREE.Box3, hair: boolean, mask?: HairCoverage) {
   const faces: Face[] = [], inverse = root.matrixWorld.clone().invert(), delta = new THREE.Vector3();
   for (const mesh of meshes) {
@@ -118,8 +124,24 @@ export function pendantProbes(geometry: THREE.BufferGeometry): ContactProbe[] {
 }
 
 export class JewelryCollision {
-  private skinTree: Branch | null = null;
-  private hairTree: Branch | null = null;
+  private skinBranch: Branch | null = null;
+  private skinTree: ContactTree<Face> | null = null;
+  private hairTree: ContactTree<Face> | null = null;
+  /** Dernier triangle trouvé : borne de départ de la recherche suivante, jamais son résultat. */
+  private nearFace = 0;
+  /** Candidats par petite case, remplis à la demande : les essais de pose reviennent sans cesse aux mêmes endroits. */
+  private skinCells = new Map<number, { faces: Int32Array; /** Distance du centre à la peau si toute la case est dehors, sinon -∞. */ outside: number }>();
+  private hairCells = new Map<number, Int32Array>();
+  private best = 0;
+  private bestSign = 1;
+  /** Sonde qui a écarté la pose précédente, essayée en premier : l'ordre ne change pas une conjonction. */
+  private witness = 0;
+  /** Géométries lues par le dernier `rebuild`, pour ne pas refaire un arbre identique. */
+  private sources = new Map<THREE.Mesh, { matrix: THREE.Matrix4; positions: Float32Array; parts: unknown[] }>();
+  private hairKey: unknown[] = [];
+  private region = new THREE.Box3();
+  private revision = 0;
+  private fits = new WeakMap<THREE.Mesh, { key: unknown[]; fit: PendantFit }>();
   private closest = new THREE.Vector3();
   private point = new THREE.Vector3();
   private toRoot = new THREE.Matrix4();
@@ -135,7 +157,8 @@ export class JewelryCollision {
     const started = performance.now();
     root.updateWorldMatrix(true, true);
     const region = new THREE.Box3().setFromPoints([...anchors]).expandByScalar(.075);
-    if (this.skinTree && this.skinGeometry === skin.geometry) {
+    const skinSame = this.unchanged(skin, root), refittable = this.skinBranch && this.skinGeometry === skin.geometry;
+    if (refittable && !skinSame) {
       const matrix = root.matrixWorld.clone().invert().multiply(skin.matrixWorld), p = skin.geometry.getAttribute('position');
       for (const face of this.skinFaces) {
         face.triangle.a.fromBufferAttribute(p, face.indices[0]!).applyMatrix4(matrix);
@@ -149,46 +172,154 @@ export class JewelryCollision {
         if (branch.children) for (const child of branch.children) { refit(child); branch.box.union(child.box); }
         else for (const face of branch.faces!) branch.box.union(face.box);
       };
-      refit(this.skinTree);
-    } else {
-      this.skinFaces = facesFor([skin], root, region, false); this.skinGeometry = skin.geometry; this.skinTree = tree(this.skinFaces.slice());
+      refit(this.skinBranch!);
+    } else if (!refittable) {
+      this.skinFaces = facesFor([skin], root, region, false); this.skinGeometry = skin.geometry; this.skinBranch = tree(this.skinFaces.slice());
     }
+    const skinStale = !refittable || !skinSame;
+    if (skinStale) { this.skinTree = flatten(this.skinBranch!); this.nearFace = 0; this.skinCells.clear(); }
     // Enveloppe de toutes les flexions signées : pas de reconstruction à chaque frame.
     // La couverture alpha retire les trous ; la réserve de flexion reste conservatrice.
-    this.hairTree = hair ? tree(facesFor(hair.cards, root, region, true, hair.coverageMask)) : null;
+    const hairKey = hair ? [hair.coverageMask, ...hair.cards] : [];
+    let hairSame = hairKey.length === this.hairKey.length && hairKey.every((value, i) => value === this.hairKey[i]) && region.equals(this.region);
+    for (const card of hair?.cards ?? []) { card.updateWorldMatrix(true, false); if (!this.unchanged(card, root)) hairSame = false; }
+    if (!hairSame) {
+      const faces = hair ? facesFor(hair.cards, root, region, true, hair.coverageMask) : null;
+      this.hairTree = faces ? flatten(tree(faces)) : null; this.hairKey = hairKey; this.region.copy(region); this.hairCells.clear();
+    }
+    for (const mesh of this.sources.keys()) if (mesh !== skin && !hair?.cards.includes(mesh)) this.sources.delete(mesh);
+    if (skinStale || !hairSame) this.revision++;
     this.lastBuildMs = performance.now() - started;
   }
-  private skinDistance(point: THREE.Vector3) {
-    let best = Infinity, sign = 1;
-    const visit = (branch: Branch) => {
-      if (boxDistanceSq(branch.box, point) > best) return;
-      if (branch.children) {
-        const [a, b] = branch.children;
-        if (boxDistanceSq(a.box, point) < boxDistanceSq(b.box, point)) { visit(a); visit(b); } else { visit(b); visit(a); }
-      } else for (const face of branch.faces!) {
-        face.triangle.closestPointToPoint(point, this.closest);
-        const distance = point.distanceToSquared(this.closest);
-        if (distance < best) { best = distance; sign = this.closest.subVectors(point, this.closest).dot(face.normal) < 0 ? -1 : 1; }
+  /** Vrai si cette géométrie a déjà été lue, valeur par valeur (le retour au repos des mèches relève seulement la version). */
+  private unchanged(mesh: THREE.Mesh, root: THREE.Object3D) {
+    const g = mesh.geometry, matrix = root.matrixWorld.clone().invert().multiply(mesh.matrixWorld), positions = g.getAttribute('position').array as Float32Array, uv = g.getAttribute('uv');
+    const parts = [g, g.index, g.index && 'version' in g.index ? g.index.version : 0, uv, uv && 'version' in uv ? uv.version : 0,
+      ...(g.morphAttributes.position ?? []).flatMap(morph => [morph, 'version' in morph ? morph.version : 0])];
+    const old = this.sources.get(mesh);
+    if (old && old.matrix.equals(matrix) && old.positions.length === positions.length && old.parts.length === parts.length && old.parts.every((part, i) => part === parts[i])) {
+      let i = 0; while (i < positions.length && old.positions[i] === positions[i]) i++;
+      if (i === positions.length) return true;
+    }
+    this.sources.set(mesh, { matrix, positions: positions.slice(), parts });
+    return false;
+  }
+  private nearest(tree: ContactTree<Face>, n: number, x: number, y: number, z: number) {
+    if (boxDistance(tree.boxes, n * 6, x, y, z) > this.best) return;
+    const right = tree.right[n]!;
+    if (right) {
+      if (boxDistance(tree.boxes, (n + 1) * 6, x, y, z) < boxDistance(tree.boxes, right * 6, x, y, z)) { this.nearest(tree, n + 1, x, y, z); this.nearest(tree, right, x, y, z); }
+      else { this.nearest(tree, right, x, y, z); this.nearest(tree, n + 1, x, y, z); }
+      return;
+    }
+    for (let f = tree.start[n]!; f < tree.end[n]!; f++) {
+      // Petite marge : le point calculé peut sortir de sa boîte d'un arrondi.
+      if (boxDistance(tree.faceBoxes, f * 6, x, y, z) > this.best * (1 + 1e-9) + 1e-24) continue;
+      closestOnTriangle(tree.triangles, f * 15, x, y, z);
+      const dx = x - CLOSEST[0]!, dy = y - CLOSEST[1]!, dz = z - CLOSEST[2]!, distance = dx * dx + dy * dy + dz * dz;
+      if (distance < this.best) { const normal = tree.faces[f]!.normal; this.best = distance; this.nearFace = f; this.bestSign = dx * normal.x + dy * normal.y + dz * normal.z < 0 ? -1 : 1; }
+    }
+  }
+  private cellCentre(point: THREE.Vector3) {
+    const i = Math.floor(point.x / GRID), j = Math.floor(point.y / GRID), k = Math.floor(point.z / GRID);
+    CENTRE[0] = (i + .5) * GRID; CENTRE[1] = (j + .5) * GRID; CENTRE[2] = (k + .5) * GRID;
+    // ±4 m autour de l'origine native à ce pas : aucune collision de clé.
+    return ((i + 4096) * 8192 + (j + 4096)) * 8192 + (k + 4096);
+  }
+  /** Les triangles qui peuvent être les plus proches d'un point de la case : à moins de deux demi-diagonales du meilleur. */
+  private skinCell(tree: ContactTree<Face>, point: THREE.Vector3) {
+    const key = this.cellCentre(point); let cell = this.skinCells.get(key);
+    if (cell) return cell;
+    const [x, y, z] = CENTRE as unknown as [number, number, number], found: number[] = [];
+    this.searchNearest(tree, x, y, z);
+    const centre = Math.sqrt(this.best); let outside = centre;
+    const limit = (centre + GRID * 1.7321) ** 2 * (1 + 1e-6);
+    for (let n = 0; n < tree.count;) {
+      if (boxDistance(tree.boxes, n * 6, x, y, z) > limit) { n = tree.skip[n]!; continue; }
+      if (!tree.right[n]) for (let f = tree.start[n]!; f < tree.end[n]!; f++) {
+        if (boxDistance(tree.faceBoxes, f * 6, x, y, z) > limit) continue;
+        closestOnTriangle(tree.triangles, f * 15, x, y, z);
+        const dx = x - CLOSEST[0]!, dy = y - CLOSEST[1]!, dz = z - CLOSEST[2]!;
+        if (dx * dx + dy * dy + dz * dz > limit) continue;
+        found.push(f);
+        // Le signe vient du côté de la face la plus proche : certain seulement si la case entière est du bon côté de chacune.
+        const { normal, triangle: { a } } = tree.faces[f]!;
+        if ((x - a.x) * normal.x + (y - a.y) * normal.y + (z - a.z) * normal.z < GRID * .86603 + 1e-7) outside = -Infinity;
       }
-    };
-    if (this.skinTree) visit(this.skinTree);
-    return Math.sqrt(best) * sign;
+      n++;
+    }
+    if (this.skinCells.size > 60000) this.skinCells.clear();
+    this.skinCells.set(key, cell = { faces: Int32Array.from(found), outside: outside - 1e-9 });
+    return cell;
+  }
+  private searchNearest(tree: ContactTree<Face>, x: number, y: number, z: number) {
+    closestOnTriangle(tree.triangles, this.nearFace * 15, x, y, z);
+    const dx = x - CLOSEST[0]!, dy = y - CLOSEST[1]!, dz = z - CLOSEST[2]!;
+    this.best = (dx * dx + dy * dy + dz * dz) * (1 + 1e-9) + 1e-24; this.bestSign = 1;
+    this.nearest(tree, 0, x, y, z);
+  }
+  private skinDistance(point: THREE.Vector3) {
+    const tree = this.skinTree, { x, y, z } = point;
+    if (!tree?.faces.length) return Infinity;
+    const cell = this.skinCell(tree, point).faces; let best = Infinity, sign = 1, tie = false;
+    for (let i = 0; i < cell.length; i++) {
+      const f = cell[i]!;
+      if (boxDistance(tree.faceBoxes, f * 6, x, y, z) > best * (1 + 1e-9) + 1e-24) continue;
+      closestOnTriangle(tree.triangles, f * 15, x, y, z);
+      const dx = x - CLOSEST[0]!, dy = y - CLOSEST[1]!, dz = z - CLOSEST[2]!, distance = dx * dx + dy * dy + dz * dz;
+      if (distance > best) continue;
+      const normal = tree.faces[f]!.normal, side = dx * normal.x + dy * normal.y + dz * normal.z < 0 ? -1 : 1;
+      if (distance < best) { best = distance; sign = side; tie = false; } else if (side !== sign) tie = true;
+    }
+    if (!tie) return Math.sqrt(best) * sign;
+    // Arête partagée par deux faces de côtés opposés : l'ordre de visite de l'arbre décide, comme avant.
+    this.searchNearest(tree, x, y, z);
+    return Math.sqrt(this.best) * this.bestSign;
+  }
+  /** `skinDistance(point) < radius`, sans la distance exacte quand la case suffit à répondre. */
+  private skinWithin(point: THREE.Vector3, radius: number) {
+    const tree = this.skinTree; if (!tree?.faces.length) return false;
+    const { outside } = this.skinCell(tree, point), dx = point.x - CENTRE[0]!, dy = point.y - CENTRE[1]!, dz = point.z - CENTRE[2]!;
+    if (outside - Math.sqrt(dx * dx + dy * dy + dz * dz) > radius + 1e-9) return false;
+    return this.skinDistance(point) < radius;
   }
   distanceToSkin(point: THREE.Vector3) { return this.skinDistance(point); }
+  /** Mèches dont l'enveloppe peut toucher une sphère de ce rayon centrée dans la case, les plus engagées d'abord. */
+  private hairCell(tree: ContactTree<Face>, point: THREE.Vector3, radius: number) {
+    const step = Math.ceil(radius / RADIUS_STEP), key = this.cellCentre(point) * 64 + step;
+    // Rayon hors gabarit : recherche complète sans rangement.
+    let cell = step < 64 ? this.hairCells.get(key) : undefined;
+    if (cell) return cell;
+    const [x, y, z] = CENTRE as unknown as [number, number, number], reach = step * RADIUS_STEP + GRID * .86603 + 1e-9, limit = reach * reach, found: { f: number; gap: number }[] = [];
+    for (let n = 0; n < tree.count;) {
+      if (boxDistance(tree.boxes, n * 6, x, y, z) > limit) { n = tree.skip[n]!; continue; }
+      if (!tree.right[n]) for (let f = tree.start[n]!; f < tree.end[n]!; f++) {
+        if (boxDistance(tree.faceBoxes, f * 6, x, y, z) > limit) continue;
+        closestOnTriangle(tree.triangles, f * 15, x, y, z);
+        const dx = x - CLOSEST[0]!, dy = y - CLOSEST[1]!, dz = z - CLOSEST[2]!, gap = Math.sqrt(dx * dx + dy * dy + dz * dz) - tree.faces[f]!.padding;
+        if (gap <= reach) found.push({ f, gap });
+      }
+      n++;
+    }
+    cell = Int32Array.from(found.sort((a, b) => a.gap - b.gap), item => item.f);
+    if (step < 64) { if (this.hairCells.size > 60000) this.hairCells.clear(); this.hairCells.set(key, cell); }
+    return cell;
+  }
   private hairIntersects(point: THREE.Vector3, radius: number) {
-    const visit = (branch: Branch): boolean => {
-      if (boxDistanceSq(branch.box, point) > radius * radius) return false;
-      if (branch.children) return visit(branch.children[0]) || visit(branch.children[1]);
-      return branch.faces!.some(face => {
-        face.triangle.closestPointToPoint(point, this.closest);
-        return point.distanceToSquared(this.closest) < (radius + face.padding) ** 2 && this.covered(face, radius);
-      });
-    };
-    return this.hairTree ? visit(this.hairTree) : false;
+    const tree = this.hairTree; if (!tree) return false;
+    const { x, y, z } = point, limit = radius * radius;
+    for (const f of this.hairCell(tree, point, radius)) {
+      if (boxDistance(tree.faceBoxes, f * 6, x, y, z) > limit * (1 + 1e-9)) continue;
+      closestOnTriangle(tree.triangles, f * 15, x, y, z);
+      const face = tree.faces[f]!, dx = x - CLOSEST[0]!, dy = y - CLOSEST[1]!, dz = z - CLOSEST[2]!;
+      if (dx * dx + dy * dy + dz * dz < (radius + face.padding) ** 2 && this.covered(face, radius)) return true;
+    }
+    return false;
   }
   private covered(face: Face, radius: number) {
     if (!face.coverage) return true;
     const { mask, uv, span } = face.coverage;
+    this.closest.fromArray(CLOSEST);
     face.triangle.getBarycoord(this.closest, this.barycentric);
     this.coverageUV.set(0, 0);
     for (let i = 0; i < 3; i++) this.coverageUV.addScaledVector(uv[i]!, this.barycentric.getComponent(i));
@@ -202,49 +333,81 @@ export class JewelryCollision {
   }
   private hairDepth(point: THREE.Vector3, radius: number) {
     let envelope = 0, surface = 0, root = 0;
-    const visit = (branch: Branch) => {
-      if (boxDistanceSq(branch.box, point) > radius * radius) return;
-      if (branch.children) { visit(branch.children[0]); visit(branch.children[1]); }
-      else for (const face of branch.faces!) {
-        if (boxDistanceSq(face.box, point) > radius * radius) continue;
-        face.triangle.closestPointToPoint(point, this.closest);
-        const distance = point.distanceTo(this.closest);
-        if (radius + face.padding - distance <= envelope && radius - distance <= surface && radius - distance <= root) continue;
-        if (!this.covered(face, radius)) continue;
-        envelope = Math.max(envelope, radius + face.padding - distance);
-        surface = Math.max(surface, radius - distance);
-        face.triangle.getBarycoord(this.closest, this.barycentric);
-        const fixed = face.pinned.reduce((sum, pinned, i) => sum + pinned * this.barycentric.getComponent(i), 0);
-        root = Math.max(root, (radius - distance) * fixed);
-      }
-    };
-    if (this.hairTree) visit(this.hairTree);
+    const tree = this.hairTree, { x, y, z } = point, limit = radius * radius;
+    if (tree) for (const f of this.hairCell(tree, point, radius)) {
+      const face = tree.faces[f]!, near = boxDistance(tree.faceBoxes, f * 6, x, y, z);
+      if (near > limit) continue;
+      // Hors de la boîte élargie de `padding`, la carte est au moins à `padding` de plus : rien à apprendre d'elle ?
+      if (near > 0) { const least = (Math.sqrt(near) + face.padding) * (1 - 1e-9); if (radius + face.padding - least <= envelope && radius - least <= root) continue; }
+      closestOnTriangle(tree.triangles, f * 15, x, y, z);
+      const dx = x - CLOSEST[0]!, dy = y - CLOSEST[1]!, dz = z - CLOSEST[2]!, distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
+      if (radius + face.padding - distance <= envelope && radius - distance <= surface && radius - distance <= root) continue;
+      if (!this.covered(face, radius)) continue;
+      envelope = Math.max(envelope, radius + face.padding - distance);
+      surface = Math.max(surface, radius - distance);
+      this.closest.fromArray(CLOSEST); face.triangle.getBarycoord(this.closest, this.barycentric);
+      const fixed = face.pinned.reduce((sum, pinned, i) => sum + pinned * this.barycentric.getComponent(i), 0);
+      root = Math.max(root, (radius - distance) * fixed);
+    }
     return { envelope, surface, root };
   }
   /** Coût de contact continu : peau prioritaire, cartes ensuite, réserve de flexion souple. */
-  measure(probes: readonly ContactProbe[], carrier: THREE.Matrix4, pivot: THREE.Vector3, scale: number, rotation: THREE.Quaternion, gain = 0) {
+  measure(probes: readonly ContactProbe[], carrier: THREE.Matrix4, pivot: THREE.Vector3, scale: number, rotation: THREE.Quaternion, gain = 0): Contact { return this.sum(probes, carrier, pivot, scale, rotation, gain); }
+  /** Somme dans l'ordre des sondes ; `lost` interrompt un essai déjà perdant (chaque terme ne fait que croître). */
+  private attempt(probes: readonly ContactProbe[], pivot: THREE.Vector3, scale: number, rotation: THREE.Quaternion, lost: (c: Contact) => boolean) {
+    return this.sum(probes, this.toRoot, pivot, scale, rotation, 0, lost);
+  }
+  private sum(probes: readonly ContactProbe[], carrier: THREE.Matrix4, pivot: THREE.Vector3, scale: number, rotation: THREE.Quaternion, gain: number): Contact;
+  private sum(probes: readonly ContactProbe[], carrier: THREE.Matrix4, pivot: THREE.Vector3, scale: number, rotation: THREE.Quaternion, gain: number, lost: (c: Contact) => boolean): Contact | null;
+  private sum(probes: readonly ContactProbe[], carrier: THREE.Matrix4, pivot: THREE.Vector3, scale: number, rotation: THREE.Quaternion, gain: number, lost?: (c: Contact) => boolean): Contact | null {
     let skin = 0, hair = 0, hairSurface = 0, root = 0, rootEnergy = 0, energy = 0, hairEnergy = 0;
+    const total = (): Contact => ({ skin, hair, hairSurface, root, hairEnergy: hairEnergy / Math.max(1, probes.length), rootEnergy: rootEnergy / Math.max(1, probes.length), score: energy / Math.max(1, probes.length) + 10000 * skin * skin + 100 * hairSurface * hairSurface + hair * hair });
     for (const probe of probes) {
       this.point.copy(probe.centre).applyQuaternion(rotation).add(pivot).applyMatrix4(carrier);
       const radius = scale * (probe.radius + probe.centre.length() * SWAY_ANGLE * gain) + CLEARANCE;
-      const depth = Math.max(0, radius - this.skinDistance(this.point)), h = this.hairDepth(this.point, radius);
+      const depth = this.skinWithin(this.point, radius) ? radius - this.skinDistance(this.point) : 0, h = this.hairDepth(this.point, radius);
       skin = Math.max(skin, depth); hair = Math.max(hair, h.envelope); hairSurface = Math.max(hairSurface, h.surface);
       root = Math.max(root, h.root); rootEnergy += h.root * h.root;
       hairEnergy += h.surface * h.surface;
       energy += 10000 * depth * depth + 100 * h.surface * h.surface + h.envelope * h.envelope;
+      if (lost?.(total())) return null;
     }
-    return { skin, hair, hairSurface, root, hairEnergy: hairEnergy / Math.max(1, probes.length), rootEnergy: rootEnergy / Math.max(1, probes.length), score: energy / Math.max(1, probes.length) + 10000 * skin * skin + 100 * hairSurface * hairSurface + hair * hair };
+    return total();
   }
   /** Vérifie toute l'enveloppe du balancement autour de la pose choisie. */
   clear(probes: readonly ContactProbe[], carrier: THREE.Matrix4, pivot: THREE.Vector3, scale: number, rotation: THREE.Quaternion, gain: number) {
-    for (const probe of probes) {
+    for (let k = 0; k < probes.length; k++) {
+      const i = (this.witness + k) % probes.length, probe = probes[i]!;
       this.point.copy(probe.centre).applyQuaternion(rotation).add(pivot).applyMatrix4(carrier);
       const radius = scale * (probe.radius + probe.centre.length() * SWAY_ANGLE * gain) + CLEARANCE;
-      if (this.skinDistance(this.point) < radius || this.hairIntersects(this.point, radius)) return false;
+      if (this.skinWithin(this.point, radius) || this.hairIntersects(this.point, radius)) { this.witness = i; return false; }
     }
     return true;
   }
+  /** `measure(...)` passerait-il sous ces plafonds ? Chaque maximum ne fait que croître : la première sonde en trop suffit. */
+  private within(probes: readonly ContactProbe[], pivot: THREE.Vector3, scale: number, rotation: THREE.Quaternion, limit: { skin: number; root: number; hairSurface: number }) {
+    for (let k = 0; k < probes.length; k++) {
+      const i = (this.witness + k) % probes.length, probe = probes[i]!;
+      this.point.copy(probe.centre).applyQuaternion(rotation).add(pivot).applyMatrix4(this.toRoot);
+      const radius = scale * (probe.radius + probe.centre.length() * SWAY_ANGLE * 0) + CLEARANCE;
+      if (this.skinWithin(this.point, radius) && !(radius - this.skinDistance(this.point) < limit.skin)) { this.witness = i; return false; }
+      const h = this.hairDepth(this.point, radius);
+      if (!(h.root <= limit.root && h.surface <= limit.hairSurface)) { this.witness = i; return false; }
+    }
+    return true;
+  }
+  /** Même pièce, même monture, mêmes obstacles : la pose déjà trouvée reste la réponse. */
+  private remember<T extends PendantFit>(pendant: THREE.Mesh, carrier: THREE.Mesh, root: THREE.Object3D, inputs: unknown[], compute: () => T): T {
+    const toRoot = new THREE.Matrix4().copy(root.matrixWorld).invert().multiply(carrier.matrixWorld);
+    const key = [this.revision, ...toRoot.elements, ...pendant.position.toArray(), ...inputs], old = this.fits.get(pendant);
+    const fit = old && old.key.length === key.length && old.key.every((value, i) => Object.is(value, key[i])) ? old.fit as T : compute();
+    if (fit !== old?.fit) this.fits.set(pendant, { key, fit });
+    return { ...fit, rotation: fit.rotation.clone() };
+  }
   fit(root: THREE.Object3D, carrier: THREE.Mesh, pendant: THREE.Mesh, probes: readonly ContactProbe[], animated = true, model: typeof JEWELRY_CONTACT | typeof JEWELRY_CONTACT_V3 | typeof JEWELRY_CONTACT_V2 = JEWELRY_CONTACT, gravity?: THREE.Quaternion): PendantFit {
+    return this.remember(pendant, carrier, root, ['fit', probes, animated, model, ...(gravity?.toArray() ?? [])], () => this.findFit(root, carrier, pendant, probes, animated, model, gravity));
+  }
+  private findFit(root: THREE.Object3D, carrier: THREE.Mesh, pendant: THREE.Mesh, probes: readonly ContactProbe[], animated: boolean, model: typeof JEWELRY_CONTACT | typeof JEWELRY_CONTACT_V3 | typeof JEWELRY_CONTACT_V2, gravity?: THREE.Quaternion): PendantFit {
     this.toRoot.copy(root.matrixWorld).invert().multiply(carrier.matrixWorld);
     const scale = this.toRoot.getMaxScaleOnAxis();
     if (model === JEWELRY_CONTACT && gravity) {
@@ -286,6 +449,9 @@ export class JewelryCollision {
    * comme un appui souple, en concurrence avec la gravité : ils écartent la pièce, sans la tenir à l'horizontale.
    */
   hangFit(root: THREE.Object3D, carrier: THREE.Mesh, pendant: THREE.Mesh, probes: readonly ContactProbe[], gravity: THREE.Quaternion, limit: number, loss: number, reach = 0): PendantFit & { limit: number } {
+    return this.remember(pendant, carrier, root, ['hang', probes, limit, loss, reach, ...gravity.toArray()], () => this.findHang(root, carrier, pendant, probes, gravity, limit, loss, reach));
+  }
+  private findHang(root: THREE.Object3D, carrier: THREE.Mesh, pendant: THREE.Mesh, probes: readonly ContactProbe[], gravity: THREE.Quaternion, limit: number, loss: number, reach: number): PendantFit & { limit: number } {
     this.toRoot.copy(root.matrixWorld).invert().multiply(carrier.matrixWorld);
     const scale = this.toRoot.getMaxScaleOnAxis(), pivot = pendant.position;
     // `reach` : débattement de la pièce qui porte la charnière.
@@ -293,12 +459,14 @@ export class JewelryCollision {
     const tilt = new THREE.Quaternion(), candidate = new THREE.Quaternion();
     const at = (degrees: number, direction: number) => { const a = THREE.MathUtils.degToRad(degrees);
       return candidate.copy(gravity).multiply(tilt.setFromEuler(this.euler.set(-a * Math.cos(direction), 0, a * Math.sin(direction)))); };
-    const cost = (c: ReturnType<JewelryCollision['measure']>, degrees: number) => 7.5 * (1 - Math.cos(THREE.MathUtils.degToRad(degrees))) + c.hairEnergy / .0027 ** 2 + 1e10 * c.skin * c.skin;
+    const cost = (c: Contact, degrees: number) => 7.5 * (1 - Math.cos(THREE.MathUtils.degToRad(degrees))) + c.hairEnergy / .0027 ** 2 + 1e10 * c.skin * c.skin;
     let best = { degrees: 0, direction: 0, contact: this.measure(points, this.toRoot, pivot, scale, at(0, 0)), cost: 0 };
     best.cost = cost(best.contact, 0);
     const offer = (degrees: number, direction: number) => {
       if (!(degrees > 0)) return;
-      const contact = this.measure(points, this.toRoot, pivot, scale, at(degrees, direction)), value = cost(contact, degrees);
+      const contact = this.attempt(points, pivot, scale, at(degrees, direction), c => cost(c, degrees) >= best.cost);
+      if (!contact) return;
+      const value = cost(contact, degrees);
       if (value < best.cost - 1e-12) best = { degrees, direction, contact, cost: value };
     };
     if (best.contact.skin > 1e-7 || best.contact.hairSurface > 1e-7) {
@@ -324,11 +492,11 @@ export class JewelryCollision {
     const baseline=fit.contact??this.measure(probes,this.toRoot,pendant.position,scale,fit.rotation);
     if(baseline.skin>1e-7)return fit;
     const q=new THREE.Quaternion(),axis=new THREE.Vector3(),down=new THREE.Vector3(0,-1,0),moved=new THREE.Vector3();
-    const allowed=(contact:typeof baseline)=>contact.skin<1e-7&&contact.root<=baseline.root+.000005&&contact.hairSurface<=baseline.hairSurface+.00002;
+    const allowed={skin:1e-7,root:baseline.root+.000005,hairSurface:baseline.hairSurface+.00002};
     const at=(angle:number,points:readonly ContactProbe[])=>{
       q.setFromAxisAngle(axis,angle).premultiply(fit.rotation);
       if(moved.copy(down).applyQuaternion(q).dot(down)<Math.cos(THREE.MathUtils.degToRad(88)))return false;
-      return allowed(this.measure(points,this.toRoot,pendant.position,scale,q));
+      return this.within(points,pendant.position,scale,q,allowed);
     };
     // Les petits échantillons classent les axes ; seule la vérification intégrale peut les accepter.
     const coarse=probes.filter((_,i)=>i%Math.max(1,Math.ceil(probes.length/48))===0);
@@ -368,12 +536,11 @@ export class JewelryCollision {
     const baseline = previous.contact!;
     const axes = [new THREE.Vector3(1,0,0), new THREE.Vector3(0,1,0), new THREE.Vector3(0,0,1)];
     const turn = new THREE.Quaternion(), candidate = new THREE.Quaternion(), down = new THREE.Vector3(0,-1,0), moved = new THREE.Vector3();
-    const measure = (q:THREE.Quaternion) => this.measure(probes,this.toRoot,pendant.position,scale,q);
-    const cost = (c:ReturnType<typeof measure>) => c.score + 1e8*c.skin*c.skin + 10000*(c.root*c.root+c.rootEnergy);
+    const cost = (c:Contact) => c.score + 1e8*c.skin*c.skin + 10000*(c.root*c.root+c.rootEnergy);
     const legal = (q:THREE.Quaternion) => moved.copy(down).applyQuaternion(q).dot(down)>=Math.cos(THREE.MathUtils.degToRad(88));
     // Une longueur souple peut céder dans sa réserve de 2,7 mm ; une racine ne le peut pas.
     const surfaceBudget=baseline.root>1e-6?Math.max(baseline.hairSurface,.0027):baseline.hairSurface+(baseline.skin>1e-7?.00002:1e-7);
-    const admissible = (c:ReturnType<typeof measure>) => c.skin<=Math.max(1e-7,baseline.skin) && c.hairSurface<=surfaceBudget && c.root<=baseline.root+1e-7;
+    const admissible = (c:Contact) => c.skin<=Math.max(1e-7,baseline.skin) && c.hairSurface<=surfaceBudget && c.root<=baseline.root+1e-7;
     const seeds = [{rotation:previous.rotation.clone(), contact:baseline}];
     if(baseline.root>1e-6){
       const coarse=probes.filter((_,i)=>i%Math.max(1,Math.ceil(probes.length/64))===0), starts:Array<{rotation:THREE.Quaternion;value:number}>=[];
@@ -390,15 +557,15 @@ export class JewelryCollision {
       }
       starts.sort((a,b)=>a.value-b.value);
       for(const start of starts.slice(0,12)){
-        const contact=measure(start.rotation);
-        if(admissible(contact))seeds.push({rotation:start.rotation,contact});
+        const contact=this.attempt(probes,pendant.position,scale,start.rotation,c=>!admissible(c));
+        if(contact&&admissible(contact))seeds.push({rotation:start.rotation,contact});
       }
     }
     for(const axis of axes)for(const degrees of [-30,-12,12,30]){
       candidate.copy(previous.rotation).multiply(turn.setFromAxisAngle(axis,THREE.MathUtils.degToRad(degrees)));
       if(!legal(candidate))continue;
-      const contact=measure(candidate);
-      if(admissible(contact))seeds.push({rotation:candidate.clone(),contact});
+      const contact=this.attempt(probes,pendant.position,scale,candidate,c=>!admissible(c));
+      if(contact&&admissible(contact))seeds.push({rotation:candidate.clone(),contact});
     }
     seeds.sort((a,b)=>cost(a.contact)-cost(b.contact));
     let best=previous.rotation.clone(),contact=baseline;
@@ -409,8 +576,8 @@ export class JewelryCollision {
         for(const axis of axes)for(const sign of [-1,1]){
           candidate.copy(pose).multiply(turn.setFromAxisAngle(axis,THREE.MathUtils.degToRad(step*sign)));
           if(!legal(candidate))continue;
-          const next=measure(candidate);
-          if(admissible(next)&&cost(next)<cost(current)-1e-15){pose.copy(candidate);current=next;improved=true;}
+          const known=cost(current),next=this.attempt(probes,pendant.position,scale,candidate,c=>!admissible(c)||cost(c)>=known);
+          if(next&&admissible(next)&&cost(next)<cost(current)-1e-15){pose.copy(candidate);current=next;improved=true;}
         }
         if(!improved)break;
       }
@@ -431,10 +598,10 @@ export class JewelryCollision {
     // Le roulis manquait à v1 : une créole peut présenter son profil à une mèche.
     const stride = Math.max(1, Math.ceil(probes.length / 32)), coarse = probes.filter((_, i) => i % stride === 0);
     const y = new THREE.Vector3(0, 1, 0), roll = new THREE.Quaternion(), candidate = new THREE.Quaternion();
-    const score = (q: THREE.Quaternion, points: readonly ContactProbe[]) => this.measure(points, this.toRoot, pendant.position, scale, q).score;
+    const score = (q: THREE.Quaternion, points: readonly ContactProbe[], cutoff = Infinity) => this.attempt(points, pendant.position, scale, q, c => c.score >= cutoff)?.score ?? Infinity;
     const seeds: { rotation: THREE.Quaternion; score: number }[] = [];
     const offer = (q: THREE.Quaternion) => {
-      const value = score(q, coarse);
+      const value = score(q, coarse, seeds.length < 6 ? Infinity : seeds[seeds.length - 1]!.score);
       if (seeds.length < 6 || value < seeds[seeds.length - 1]!.score) {
         seeds.push({ rotation: q.clone(), score: value }); seeds.sort((a, b) => a.score - b.score); seeds.length = Math.min(seeds.length, 6);
       }
@@ -456,7 +623,7 @@ export class JewelryCollision {
           candidate.copy(pose).multiply(roll.setFromAxisAngle(axis, THREE.MathUtils.degToRad(step * sign)));
           // La pièce reste sous son attache, même si une pose retournée réduirait le coût.
           if (moved.copy(down).applyQuaternion(candidate).dot(down) < Math.cos(THREE.MathUtils.degToRad(88))) continue;
-          const next = score(candidate, probes);
+          const next = score(candidate, probes, value);
           if (next < value - 1e-15) { pose.copy(candidate); value = next; improved = true; }
         }
         if (!improved) break;
@@ -476,5 +643,5 @@ export class JewelryCollision {
     return { rotation: best, gain, blocked: contact.skin > 1e-7 || contact.hair > 1e-7, tiltDegrees, contact,
       damping: contact.hair > 1e-7 ? 3 : 1 };
   }
-  dispose() { this.skinTree = null; this.hairTree = null; this.skinFaces = []; this.skinGeometry = null; }
+  dispose() { this.skinBranch = this.skinTree = null; this.sources.clear(); this.hairKey = []; this.hairTree = null; this.skinFaces = []; this.skinGeometry = null; }
 }

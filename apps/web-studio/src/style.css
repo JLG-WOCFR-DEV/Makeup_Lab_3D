@@ -273,6 +273,8 @@ kbd { font: 500 10px/1 inherit; min-width: 20px; padding: 4px 5px; text-align: c
 }
 .render-dials .dialkit-panel-inline { background: transparent; padding: 0; }
 .render-dials .dialkit-panel-header { display: none; }
+/* Versions DialKit (anglais, sans lien avec le look ni le projet) : hors écran et hors clavier. */
+:is(.render-dials, .brush-dials) .dialkit-versions { display: none; }
 .render-dials :is(.dialkit-select-trigger, .dialkit-slider, .dialkit-labeled-control) { border: 1px solid var(--border); }
 .render-dials :is(.dialkit-select-label, .dialkit-select-value, .dialkit-slider-label, .dialkit-slider-value, .dialkit-labeled-control-label, .dialkit-segmented-button, .dialkit-select-option) { font-size: 11px; }
 .render-dials :is(.dialkit-slider-value, .dialkit-pad-value) { font-family: var(--font-ui); font-variant-numeric: tabular-nums; }
