@@ -1,3 +1,4 @@
+import { validateRanges } from '../../../packages/paint-engine/src/sparse-checkpoint';
 import { allowsPaintRegion } from '../../../packages/domain/src/outer-skin';
 import { isFuzzCoating } from '../../../packages/domain/src/surface-cosmetics';
 import { GPUContact } from './gpu-contact';
@@ -107,8 +108,9 @@ export class GPUPaintAtlas {
       return regionGrids(region, resolution);
     });
     this.layout = buildPaintLayout(size, mask, look.layers, masks.density);
-    this.cellCodes = cellMask(this.layout, masks);
-    this.contact = new GPUContact(this.layout, this.cellCodes);
+    const twin = previous && !previous.disposed && previous.mask === mask && JSON.stringify(previous.layout) === JSON.stringify(this.layout) ? previous : undefined;
+    this.cellCodes = twin ? twin.cellCodes : cellMask(this.layout, masks);
+    this.contact = new GPUContact(this.layout, this.cellCodes, twin?.contact);
     this.cellAttribute = new THREE.StorageBufferAttribute(Float32Array.from(this.cellCodes), 1);
     this.cells = storage(this.cellAttribute, 'float', this.layout.count).toReadOnly();
     if (checkpoint) validateCheckpoint(checkpoint, look, this.layout);
@@ -487,7 +489,7 @@ export class GPUPaintAtlas {
     return true;
   }
   async warmup() { await this.renderer.compileComputeAsync([this.zeroKernel, this.depositKernel, this.smudgeKernel, this.dryKernel, ...(this.flowKernel && this.flowCopyKernel ? [this.flowKernel, this.flowCopyKernel] : []), ...(this.pickup?.kernels ?? [])]); }
-  reset() { this.renderer.compute(this.zeroKernel); this.pickup?.reset(); this.brushPlan = null; this.lastTransfer = null; this.tick = 0; this.hasMaterial = false; }
+  reset() { this.renderer.compute(this.zeroKernel); this.pickup?.reset(); this.brushPlan = null; this.lastTransfer = null; this.tick = 0; this.hasMaterial = false; this.writtenAll = true; }
   cleanTool(productId: string) { if (!this.pickup) throw new Error('Moteur de prélèvement absent.'); this.pickup.clean(productId); }
   readbackTools() { return this.pickup ? this.pickup.readback() : Promise.resolve(new Float32Array()); }
   sync(look: MakeupLook, before: boolean, model: PigmentModel = 'alpha') {
@@ -528,6 +530,7 @@ export class GPUPaintAtlas {
     if (stroke.pickup) {
       if (!this.pickup) throw new Error('Moteur de prélèvement absent.');
       for (let i = Math.max(fromStamp, stroke.surface?.continuation ? 1 : 0); i < end; i++) {
+        for (const target of stroke.surface ? tiles : [tile]) this.markStamp(stroke, stamps[i]!, target);
         if (stroke.surface) this.pickup.applySurface(stamps[i]!, stroke, product, tiles, pickupDuration(stamps, i));
         else this.pickup.apply(stamps[i]!, stroke, product, tile, pickupDuration(stamps, i));
       }
@@ -546,7 +549,7 @@ export class GPUPaintAtlas {
     return end;
   }
   private applyStamp(stamp: Stamp, stroke: BrushStroke, product: CosmeticProduct, tile: LayerTile, dose = stroke.load) {
-    this.contact.set(stroke, stamp);
+    this.contact.set(stroke, stamp); this.markStamp(stroke, stamp, tile);
     const resolution = tileResolution(tile, this.size), cx = stamp.uv.u * resolution, cy = (1 - stamp.uv.v) * resolution, radius = stroke.radiusUV * resolution;
     const x0 = Math.max(tile.x, Math.floor(cx - radius)), x1 = Math.min(tile.x + tile.width - 1, Math.ceil(cx + radius));
     const y0 = Math.max(tile.y, Math.floor(cy - radius)), y1 = Math.min(tile.y + tile.height - 1, Math.ceil(cy + radius));
@@ -575,6 +578,7 @@ export class GPUPaintAtlas {
   advanceToTick(tick: number) {
     if (!Number.isSafeInteger(tick) || tick < this.tick || tick > 108000) throw new Error('Temps matière invalide ou décroissant.');
     if (!this.hasMaterial) { this.tick = tick; return; }
+    this.writtenAll = true;
     for (const interval of flowIntervals(this.tick, tick, this.flowConfig)) {
       if (interval.flow) { this.renderer.compute(this.flowKernel!); this.renderer.compute(this.flowCopyKernel!); }
       else { this.dryDuration.value = (interval.tick - this.tick) / FILM_HZ; this.renderer.compute(this.dryKernel); }
@@ -596,8 +600,41 @@ export class GPUPaintAtlas {
     }
     return sums.totals();
   }
-  /** Quantité + quatre canaux matière par cellule, huit réserves par produit, en Float32. */
-  checkpointBytes(look: MakeupLook) { return this.layout.count * 20 + (hasPickup(look) ? look.products.length * 32 : 0); }
+  /** Lignes écrites par calque depuis la dernière lecture : [première, dernière] dans la tuile ; `all` après un pas de temps. */
+  private written = new Map<string, [number, number]>();
+  private writtenAll = false;
+  private markRows(tile: LayerTile, y0: number, y1: number) {
+    const rows = this.written.get(tile.id);
+    if (rows) { rows[0] = Math.min(rows[0], y0 - tile.y); rows[1] = Math.max(rows[1], y1 - tile.y); } else this.written.set(tile.id, [y0 - tile.y, y1 - tile.y]);
+  }
+  private markStamp(stroke: BrushStroke, stamp: Stamp, tile: LayerTile) {
+    const resolution = tileResolution(tile, this.size), cy = (1 - stamp.uv.v) * resolution, radius = stroke.radiusUV * resolution;
+    const y0 = Math.max(tile.y, Math.floor(cy - radius)), y1 = Math.min(tile.y + tile.height - 1, Math.ceil(cy + radius));
+    if (y1 >= y0) this.markRows(tile, y0, y1);
+  }
+  readonly changes = {
+    pending: () => {
+      if (this.writtenAll) return this.layout.count * 20;
+      let cells = 0; for (const [id, [a, b]] of this.written) cells += (b - a + 1) * this.tiles.get(id)!.width;
+      return cells * 20;
+    },
+    restart: () => { this.written.clear(); this.writtenAll = false; },
+    read: async (look: MakeupLook) => {
+      if (this.tick !== lookTick(look)) throw new Error('Horloge du checkpoint incohérente.');
+      const spans = this.writtenAll ? this.layout.tiles.map(tile => ({ tile, from: 0, count: tile.width * tile.height }))
+        : [...this.written].map(([id, [a, b]]) => { const tile = this.tiles.get(id)!; return { tile, from: a * tile.width, count: (b - a + 1) * tile.width }; });
+      this.changes.restart();
+      const [tools, ...fields] = await Promise.all([this.readbackTools(), ...spans.map(async ({ tile, from, count }) => {
+        const at = tile.offset + from;
+        const [scalar, material] = await Promise.all([this.renderer.getArrayBufferAsync(this.attribute, null, at * 4, count * 4),
+          this.renderer.getArrayBufferAsync(this.materialAttribute, null, at * 16, count * 16)]);
+        return { tile, from, scalar: new Float32Array(scalar as ArrayBuffer), material: new Float32Array(material as ArrayBuffer) };
+      })]);
+      validateRanges(fields);
+      const brush = hasPickup(look) ? { model: 'brush-pickup-v1' as const, productIds: look.products.map(product => product.id), cleanCount: look.toolCleanEvents.length, values: tools } : undefined;
+      return { meta: { format: brush ? 'paint-f32-v2' as const : 'paint-f32-v1' as const, layout: this.layout, tick: lookTick(look), strokeCount: look.strokes.length, ...(brush ? { brush } : {}) }, ranges: fields };
+    },
+  };
   async checkpoint(look: MakeupLook): Promise<PaintCheckpoint> {
     if (this.tick !== lookTick(look)) throw new Error('Horloge du checkpoint incohérente.');
     const [scalar, material, tools] = await Promise.all([this.readback(), this.readbackMaterial(), this.readbackTools()]);

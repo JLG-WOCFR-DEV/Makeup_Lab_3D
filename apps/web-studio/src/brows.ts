@@ -1,3 +1,4 @@
+import { imageType, losslessImage } from './lossless-assets';
 import * as THREE from 'three/webgpu';
 import { attribute as attributeNode, uniform } from 'three/tsl';
 import { HAIR_TINTS, hairTint, isHairTint, type HairTint } from './hair-shading';
@@ -127,8 +128,9 @@ async function fetchBytes(url: string, expected: FileMetadata) {
   if (!response.ok) throw new Error(`Sourcils indisponibles (${response.status}).`);
   return verifyBrowBytes(await response.arrayBuffer(), expected);
 }
+const fetchImage = async (url: string, expected: FileMetadata) => await losslessImage(url, expected) ?? fetchBytes(url, expected);
 function decodeTexture(bytes: ArrayBuffer) {
-  const url = URL.createObjectURL(new Blob([bytes], { type: 'image/png' }));
+  const url = URL.createObjectURL(new Blob([bytes], { type: imageType(bytes) }));
   return new Promise<THREE.Texture>((resolve, reject) => {
     let texture: THREE.Texture | undefined;
     texture = new THREE.TextureLoader().load(url, resolve, undefined, error => { texture?.dispose(); reject(error); });
@@ -207,8 +209,8 @@ export async function loadBrows(faceDirectory: string, geometrySha256: string, s
   const [geometry, positions, attributeBytes, tangentBytes] = await Promise.all([
     fetchBytes(BROWS.directory + cards.geometry, cards.files[cards.geometry]!),
     fetchBytes(faceDirectory + 'brows/' + fit.file, fit),
-    fetchBytes(BROWS.directory + cards.attribute, cards.files[cards.attribute]!),
-    fetchBytes(BROWS.directory + cards.tangent, cards.files[cards.tangent]!)]);
+    fetchImage(BROWS.directory + cards.attribute, cards.files[cards.attribute]!),
+    fetchImage(BROWS.directory + cards.tangent, cards.files[cards.tangent]!)]);
   const fitted = new Float32Array(positions);
   if (!fitted.every(Number.isFinite)) throw new Error('Positions de sourcils invalides.');
   const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');

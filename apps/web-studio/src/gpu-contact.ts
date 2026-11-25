@@ -14,9 +14,10 @@ export class GPUContact {
   private target = uniform(0, 'uint');
   private attribute: THREE.StorageBufferAttribute;
   private zones;
-  constructor(layout: PaintLayout, mask: Uint8Array) {
-    const cells = new Uint32Array(layout.count);
-    for (const tile of layout.tiles) cells.set(subzoneCells({ resolution: tileResolution(tile, layout.size), x0: tile.x, y0: tile.y, width: tile.width, height: tile.height, mask: mask.subarray(tile.offset, tile.offset + tile.width * tile.height) }), tile.offset);
+  /** `same` : contact d'un moteur de même disposition et de même masque, dont les cellules sont reprises. */
+  constructor(layout: PaintLayout, mask: Uint8Array, same?: GPUContact) {
+    const cells = same ? (same.attribute.array as Uint32Array).slice() : new Uint32Array(layout.count);
+    if (!same) for (const tile of layout.tiles) cells.set(subzoneCells({ resolution: tileResolution(tile, layout.size), x0: tile.x, y0: tile.y, width: tile.width, height: tile.height, mask: mask.subarray(tile.offset, tile.offset + tile.width * tile.height) }), tile.offset);
     this.attribute = new THREE.StorageBufferAttribute(cells, 1);
     this.zones = storage(this.attribute, 'uint', cells.length).toReadOnly();
   }

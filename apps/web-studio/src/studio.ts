@@ -1436,7 +1436,7 @@ export class Studio {
       const mask = this.regions.mask(look);
       // Layers added since this boundary was cached change nothing before it (layer-allocation-v1).
       const checkpoint = start.entry ? adaptCheckpoint(start.entry.checkpoint, start.prefix!, this.layoutOf(start.prefix!)) : undefined;
-      replacement = this.gpu ? new GPUPaintAtlas(this.renderer, ATLAS.width, mask, start.prefix ?? look, checkpoint, this.regions.gridsFor(look)) : null;
+      replacement = this.gpu ? new GPUPaintAtlas(this.renderer, ATLAS.width, mask, start.prefix ?? look, checkpoint, this.regions.gridsFor(look), reason === 'load' ? undefined : this.gpu) : null;
       const cpu = replacement ? null : new PaintAtlas(ATLAS.width, mask, this.regions.gridsFor(look)), target = replacement ?? cpu!;
       if (replacement) await replacement.warmup();
       else if (checkpoint) cpu!.restoreCheckpoint(start.prefix!, checkpoint);
@@ -1448,7 +1448,10 @@ export class Studio {
       if (this.disposed) { replacement?.dispose(); return; }
       this.look = structuredClone(look);
       this.syncSkinBoundary();
-      if (replacement) { const previous = this.gpu; this.gpu = replacement; this.inspectedTools = new Float32Array(); this.markPaintChanged(); this.connectPaintMaterial(); previous?.dispose(); this.adoptMask(look); }
+      if (replacement) { const previous = this.gpu; this.gpu = replacement; this.inspectedTools = new Float32Array(); this.markPaintChanged();
+        // Annuler et rétablir gardent les calques : mêmes nœuds de matériau, donc ni reconstruction ni voile.
+        if (reason === 'load' || !replacement.takeOver(previous)) this.connectPaintMaterial();
+        previous?.dispose(); this.adoptMask(look); }
       else { this.atlas = cpu!; this.adoptMask(look); }
       this.lastReplay = { reason, fromBoundary: from, strokes: look.strokes.length, replayedStrokes: look.strokes.length - from,
         ticks: ('simulation' in look ? look.simulation.tick : 0) - fromTick, ms: performance.now() - started, captured };

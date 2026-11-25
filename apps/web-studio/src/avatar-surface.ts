@@ -1,3 +1,4 @@
+import { losslessBytes, losslessTexture } from './lossless-assets';
 import { OUTER_SKIN } from '../../../packages/domain/src/outer-skin';
 import { prepareAlarMapping, setAlarMapping } from './alar-mapping';
 import { prepareSkinBoundary, setBoundaryAccess, setSkinBoundary } from './skin-boundary';
@@ -515,7 +516,7 @@ export async function loadAvatarSurface(id: AvatarId, face: CanonicalFace, hairS
   const response = await fetch(directory + 'manifest.json');
   if (!response.ok) throw new Error(`Avatar MetaHuman indisponible (${response.status}).`);
   const manifest: { schemaVersion: number; geometry: string; sha256: string; bytes: number; canonicalUvSet: number; canonicalV: string; canonicalAtlas: string;
-    skinTextures?: boolean; textureBytes?: number; textures?: Record<string, { file: string; colorSpace: string; uvSet: number }>;
+    skinTextures?: boolean; textureBytes?: number; textures?: Record<string, { file: string; colorSpace: string; uvSet: number; bytes: number; sha256: string }>;
     skinDetail?: { model: string; normalScale: number[]; uvSet: number; specularChannel: string; specularF0Scale: number };
     eyeDetails?: { file: string; bytes: number; model: string } } = await response.json();
   if (manifest.schemaVersion !== 1 || !/^[\w.-]+\.glb$/.test(manifest.geometry) || manifest.canonicalUvSet !== 1 ||
@@ -523,7 +524,8 @@ export async function loadAvatarSurface(id: AvatarId, face: CanonicalFace, hairS
   if (manifest.skinDetail && (manifest.skinDetail.model !== 'epic-skin-detail-v1' || manifest.skinDetail.uvSet !== 0 ||
       JSON.stringify(manifest.skinDetail.normalScale) !== '[1,-1]' || manifest.skinDetail.specularChannel !== 'r' || manifest.skinDetail.specularF0Scale !== .08)) throw new Error('Convention de peau MetaHuman incompatible.');
   const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
-  const { scene } = await new GLTFLoader().loadAsync(directory + manifest.geometry);
+  const packed = await losslessBytes(directory + manifest.geometry, manifest);
+  const { scene } = packed ? await new GLTFLoader().parseAsync(packed, directory) : await new GLTFLoader().loadAsync(directory + manifest.geometry);
   const textures = new Map<string, THREE.Texture>();
   let skin: THREE.Mesh | null = null;
   try {
@@ -535,7 +537,7 @@ export async function loadAvatarSurface(id: AvatarId, face: CanonicalFace, hairS
         if (!entry || !/^[\w.-]+\.png$/.test(entry.file) || entry.uvSet !== 0 || entry.colorSpace !== (linear ? 'linear' : 'srgb')) {
           throw new Error('Texture MetaHuman incompatible.');
         }
-        const tex = await loader.loadAsync(directory + entry.file);
+        const tex = await losslessTexture(directory + entry.file, entry) ?? await loader.loadAsync(directory + entry.file);
         textures.set(role, tex);
         // GLB UV0 uses glTF image coordinates; these external PNGs follow the same convention.
         tex.flipY = false; tex.colorSpace = linear ? THREE.NoColorSpace : THREE.SRGBColorSpace;

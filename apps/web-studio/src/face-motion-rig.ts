@@ -1,3 +1,4 @@
+import { losslessBytes } from './lossless-assets';
 import { reserveMorphBounds } from './morph-bounds';
 import * as THREE from 'three/webgpu';
 import { FACE_MOTION, FACE_MOTION_CHANNELS, type FaceMotionChannel } from './face-motion';
@@ -19,6 +20,8 @@ const FOLLOW_REACH = .018;
 const PICK_FLOOR = .03;
 
 async function verified(url: string, entry: { sha256: string; bytes: number }) {
+  const packed = await losslessBytes(url, entry);
+  if (packed) return packed;
   const response = await fetch(url);
   if (!response.ok) throw new Error(`Animation du visage indisponible (${response.status}).`);
   const bytes = await response.arrayBuffer();

@@ -1,3 +1,4 @@
+import { losslessBytes, losslessTexture } from './lossless-assets';
 import * as THREE from 'three/webgpu';
 import { color, mix, texture, uv, vec2 } from 'three/tsl';
 import { animateHairMotion, prepareHairMotion } from './hair-motion';
@@ -364,7 +365,7 @@ export class AvatarHair {
   }
 }
 
-export interface HairManifestEntry { sourceName: string; geometry: string; attribute: string; tangent: string; triangles: number; files: Record<string, { bytes: number }> }
+export interface HairManifestEntry { sourceName: string; geometry: string; attribute: string; tangent: string; triangles: number; files: Record<string, { bytes: number; sha256: string }> }
 export interface HairManifest {
   version: number; model: string; atlasLayout: string; textureColorSpace: string; uvConvention: string;
   styles: Partial<Record<CardStyle, HairManifestEntry>>;
@@ -404,9 +405,10 @@ export async function loadAvatarHair(style: CardStyle, entry: HairManifestEntry,
   const textures: THREE.Texture[] = [];
   let scene: THREE.Object3D | undefined;
   try {
-    scene = (await new GLTFLoader().loadAsync(directory + entry.geometry)).scene;
+    const packed = await losslessBytes(directory + entry.geometry, entry.files[entry.geometry]);
+    scene = (packed ? await new GLTFLoader().parseAsync(packed, directory) : await new GLTFLoader().loadAsync(directory + entry.geometry)).scene;
     const loader = new THREE.TextureLoader();
-    for (const file of [entry.attribute, entry.tangent]) textures.push(await loader.loadAsync(directory + file));
+    for (const file of [entry.attribute, entry.tangent]) textures.push(await losslessTexture(directory + file, entry.files[file]) ?? await loader.loadAsync(directory + file));
     const [attribute, tangent] = textures as [THREE.Texture, THREE.Texture];
     const img = attribute.image as HTMLImageElement;
     const canvas = document.createElement('canvas'); canvas.width = img.width; canvas.height = img.height;

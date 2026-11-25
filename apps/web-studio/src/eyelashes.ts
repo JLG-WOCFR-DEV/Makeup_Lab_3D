@@ -1,3 +1,4 @@
+import { imageType, losslessImage } from './lossless-assets';
 import * as THREE from 'three/webgpu';
 import { attribute, float, max, texture, uv, vec2 } from 'three/tsl';
 import { SURFACE_ISLANDS } from '../../../packages/domain/src/surface-cosmetics';
@@ -33,9 +34,9 @@ export async function loadEyelashes(directory: string, geometrySha256: string, d
   if (!response.ok) throw new Error(`Cils indisponibles (${response.status}).`);
   const meta = await response.json();
   if (meta.model !== EYELASHES.model || meta.geometrySha256 !== geometrySha256 || meta.uvSet !== 0 || meta.coverage !== 'texture alpha' || meta.colorSpace !== 'srgb' || meta.uvConvention !== 'gltf-flipY-false' || !/^eyelashes\.[a-f0-9]{12}\.glb$/.test(meta.geometry?.file ?? '') || !/^eyelashes\.[a-f0-9]{12}\.png$/.test(meta.texture?.file ?? '')) throw new Error('Cils incompatibles avec le visage.');
-  const [geometry, png] = await Promise.all([verified(directory, meta.geometry), verified(directory, meta.texture)]);
+  const [geometry, png] = await Promise.all([verified(directory, meta.geometry), losslessImage(directory + meta.texture.file, meta.texture).then(twin => twin ?? verified(directory, meta.texture))]);
   const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
-  const url = URL.createObjectURL(new Blob([png], { type: 'image/png' }));
+  const url = URL.createObjectURL(new Blob([png], { type: imageType(png) }));
   const decoded = await Promise.allSettled([new GLTFLoader().parseAsync(geometry, directory), new THREE.TextureLoader().loadAsync(url)]);
   URL.revokeObjectURL(url);
   const [gltf, image] = decoded;

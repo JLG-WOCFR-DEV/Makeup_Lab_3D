@@ -30,6 +30,8 @@ for (let round = 1; round <= +(process.env.ROUNDS ?? 1); round++) for (const var
       performance.setResourceTimingBufferSize(2000);
     });
     const cdp = await page.context().newCDPSession(page);
+    if (process.env.MBPS) { await cdp.send('Network.enable'); await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 20, downloadThroughput: +process.env.MBPS * 125000, uploadThroughput: 1250000 }); }
+    let wire = 0; if (process.env.WIRE) { await cdp.send('Network.enable'); cdp.on('Network.responseReceived', e => { if (e.response.url.startsWith('http')) cdp.net?.add(e.requestId) ?? (cdp.net = new Set([e.requestId])); }); cdp.on('Network.loadingFinished', e => { if (cdp.net?.has(e.requestId)) wire += e.encodedDataLength; }); }
     if (process.env.PROFILE) { await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 500 }); await cdp.send('Profiler.start'); }
     await page.goto(variant.url + `?example=${example}&step=makeup`);
     await page.waitForFunction(() => window.__marks.interactif, null, { timeout: 240000 });
@@ -44,7 +46,7 @@ for (let round = 1; round <= +(process.env.ROUNDS ?? 1); round++) for (const var
     const m = r.marks, end = m.interactif, long = r.long.filter(l => l[0] < end);
     const gaps = r.frames.filter(t => t > m.rejeuDebut + 300 && t < m.rejeuFin).map((t, i, a) => i ? t - a[i - 1] : 0).slice(1).sort((a, b) => a - b);
     const frames = { n: gaps.length, p95: gaps[Math.floor(gaps.length * .95)]?.toFixed(0), max: gaps.at(-1)?.toFixed(0) };
-    console.log(JSON.stringify({ v: variant.name, round, load: loadavg()[0].toFixed(1), marks: m, longTotal: long.reduce((s, l) => s + l[1], 0), longMax: Math.max(...long.map(l => l[1])), shaders: r.shaders, reads: r.reads, frames, replay: r.replay, hash: r.hash, cells: r.cells, errors, error: r.error }));
+    console.log(JSON.stringify({ v: variant.name, round, load: loadavg()[0].toFixed(1), marks: m, longTotal: long.reduce((s, l) => s + l[1], 0), longMax: Math.max(...long.map(l => l[1])), shaders: r.shaders, reads: r.reads, frames, replay: r.replay, hash: r.hash, cells: r.cells, errors, error: r.error, wireMiB: +(wire / 2 ** 20).toFixed(1) }));
     if (round === 1 && process.env.DETAIL) { console.log('longues', JSON.stringify(long)); console.log('ressources', r.res.map(x => x.join(' ')).join('\n')); }
     if (profile) {
       await writeFile(`${out}/${variant.name}.cpuprofile`, JSON.stringify(profile));
