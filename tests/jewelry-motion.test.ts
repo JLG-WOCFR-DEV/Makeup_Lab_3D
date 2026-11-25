@@ -1,9 +1,12 @@
+import { loadAllJewelry } from '../apps/web-studio/src/jewelry-import';
 import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three/webgpu';
 import { JewelryMotionClock, PendantSway, jewelryMotionEnabled, preferredJewelryMotion, rememberJewelryMotion } from '../apps/web-studio/src/jewelry-motion';
 import { earringGeometry, pendantGeometry } from '../apps/web-studio/src/jewelry-earrings';
 import { AvatarJewelry } from '../apps/web-studio/src/avatar-jewelry';
 import { jewelrySettings } from '../apps/web-studio/src/jewelry';
+// Parcours synchrones : toutes les géométries sont lues d'abord.
+await loadAllJewelry();
 
 it('respecte la réduction de mouvement par défaut et mémorise uniquement le choix explicite', () => {
   const store = new Map<string, string>();

@@ -1,3 +1,4 @@
+import { loadAllJewelry } from '../apps/web-studio/src/jewelry-import';
 import { readFile } from 'node:fs/promises';
 import { beforeAll, afterAll, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three/webgpu';
@@ -12,6 +13,8 @@ import { parseCanonicalOBJ } from '../packages/face-canonical/src/model';
 import { sameBits } from './same-bits';
 import { JewelryCollision, type ContactProbe, type PendantFit } from '../apps/web-studio/src/jewelry-collision';
 import type { PendantPendulum } from '../apps/web-studio/src/jewelry-physics';
+// Parcours synchrones : toutes les géométries sont lues d'abord.
+await loadAllJewelry();
 
 // Vérifier la pose retenue et l'absence de masquage, même si l'enveloppe d'un lobe
 // haut reste contrainte. Les attaches sont vérifiées séparément.

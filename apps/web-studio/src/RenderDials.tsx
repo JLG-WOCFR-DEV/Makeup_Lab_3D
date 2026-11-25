@@ -87,8 +87,8 @@ for (const path of JEWELRY_PATHS) GUARDED.add(path);
 GUARDED.add(JEWELRY_PATH.motion);
 
 // The stylesheet's first rule fetches a font from Google; the studio stays local, with system fonts.
-// DialKit 2.2 photographie toute la page (environ 0,5 s) pour sa galerie de versions, masquée ici, et n'offre pas d'option
-// pour l'éviter. Il s'abstient tant qu'un élément de cette classe existe.
+// DialKit 2.2 photographie toute la page (environ 0,5 s) pour la vignette de sa galerie de versions, et n'offre pas d'option
+// pour l'éviter. Il s'abstient tant qu'un élément de cette classe existe ; ouvrir la galerie prend encore la photo.
 const NO_APPSHOT = { display: 'none' } as const;
 document.head.append(Object.assign(document.createElement('style'), { textContent: dialkitStyles.replace(/@import url\([^)]*\);?/g, '') }));
 

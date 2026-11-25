@@ -1,3 +1,4 @@
+import { loadAllJewelry } from '../apps/web-studio/src/jewelry-import';
 import * as THREE from 'three/webgpu';
 import { Studio, type StudioOptions } from '../apps/web-studio/src/studio';
 import type { AvatarSurface } from '../apps/web-studio/src/avatar-surface';
@@ -5,6 +6,8 @@ import { JEWELRY_MODEL, JEWELRY_EARRINGS, JEWELRY_EXTENSION, JEWELRY_SLOTS, jewe
 import { neutralFaceProfile } from '../packages/domain/src/face-profile';
 import { historyFixture } from './history-proof';
 import { METAHUMAN_FACES } from '../apps/web-studio/src/metahuman-faces';
+// Parcours synchrones : toutes les géométries sont lues d'abord.
+await loadAllJewelry();
 
 const host = document.querySelector<HTMLDivElement>('#stage')!, status = document.querySelector<HTMLElement>('#status')!;
 const options: StudioOptions = { tool: 'orbit', productId: 'blush-rose', radius: .03, pressure: .6, before: false, view: 'material', lighting: 'softbox', hairStyle: 'none', hairMotion: false, jewelryMotion: false, brows: 'none' };

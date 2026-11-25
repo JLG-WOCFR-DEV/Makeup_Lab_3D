@@ -1,3 +1,4 @@
+import { loadAllJewelry } from '../apps/web-studio/src/jewelry-import';
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import * as THREE from 'three/webgpu';
@@ -6,6 +7,8 @@ import { jewelrySettings } from '../apps/web-studio/src/jewelry';
 import { METAHUMAN_FACES } from '../apps/web-studio/src/metahuman-faces';
 import { neutralFaceProfile, withFaceParameter } from '../packages/domain/src/face-profile';
 import { loadFace, triangles } from './anatomy-metrics';
+// Parcours synchrones : toutes les géométries sont lues d'abord.
+await loadAllJewelry();
 
 const face = parseCanonicalOBJ(readFileSync('apps/web-studio/public/assets/canonical/canonical_face_model.obj', 'utf8'));
 const classify = regionClassifier(face, 'p1-regions-v2');

@@ -1,3 +1,4 @@
+import { loadAllJewelry } from '../apps/web-studio/src/jewelry-import';
 import * as THREE from 'three/webgpu';
 import { Studio, type StudioOptions } from '../apps/web-studio/src/studio';
 import type { AvatarSurface } from '../apps/web-studio/src/avatar-surface';
@@ -8,6 +9,8 @@ import type { HairStyleId } from '../apps/web-studio/src/avatar-hair';
 import { neutralFaceProfile, withFaceParameter } from '../packages/domain/src/face-profile';
 import { METAHUMAN_FACES } from '../apps/web-studio/src/metahuman-faces';
 import { historyFixture } from './history-proof';
+// Parcours synchrones : toutes les géométries sont lues d'abord.
+await loadAllJewelry();
 
 Object.defineProperty(document,'hidden',{configurable:true,get:()=>false});
 const params=new URLSearchParams(location.search),sink=params.get('sink');

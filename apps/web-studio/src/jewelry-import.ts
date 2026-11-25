@@ -1,17 +1,47 @@
 import * as THREE from 'three/webgpu';
-import data from './data/grab3d-earrings.json';
-import pear from './data/atelier-pear.json';
-import crossover from './data/atelier-crossover.json';
-import links from './data/atelier-links.json';
-import blossom from './data/atelier-blossom.json';
-import fan from './data/atelier-fan.json';
-import twist from './data/atelier-twist.json';
-import pearlChain from './data/atelier-pearl-chain.json';
-import type { JewelryStyle } from './jewelry';
+import type pearData from './data/atelier-pear.json';
+import type { JewelrySettings, JewelryStyle } from './jewelry';
 
 /** Géométrie téléchargée, préparée par scripts/jewelry/prepare-grab3d.py. CC0-1.0. */
-export const IMPORTED_JEWELRY = { id: 'grab3d-drop', label: 'Perle et pierre · Grab3D', author: data.author, source: data.source, license: data.license } as const;
-function geometry(source: typeof data.attachment) {
+export const IMPORTED_JEWELRY = { id: 'grab3d-drop', label: 'Perle et pierre · Grab3D', author: 'Grab3D', source: 'https://grab3d.com/models/props/earrings/', license: 'CC0-1.0' } as const;
+
+type Part = typeof pearData.attachment;
+interface Source { model: string; author: string; source: string; license: string; referencePhoto?: string; animated?: boolean; pivot: number[]; attachment: Part; pendant: Part }
+/** Géométries lues à la demande, un fichier par modèle : aucune n'est dans le premier téléchargement. */
+const files = {
+  'grab3d-drop': () => import('./data/grab3d-earrings.json'),
+  'atelier-pear': () => import('./data/atelier-pear.json'), 'atelier-crossover': () => import('./data/atelier-crossover.json'),
+  'atelier-links': () => import('./data/atelier-links.json'), 'atelier-blossom': () => import('./data/atelier-blossom.json'),
+  'atelier-fan': () => import('./data/atelier-fan.json'), 'atelier-twist': () => import('./data/atelier-twist.json'),
+  'atelier-pearl-chain': () => import('./data/atelier-pearl-chain.json'),
+} as const;
+type ImportedStyle = keyof typeof files;
+const isImported = (style: JewelryStyle): style is ImportedStyle => Object.hasOwn(files, style);
+const sources = new Map<ImportedStyle, Source>(), jobs = new Map<ImportedStyle, Promise<void>>();
+/** Vrai pour un modèle procédural, ou dont la géométrie est déjà en mémoire. */
+export const jewelryReady = (style: JewelryStyle) => !isImported(style) || sources.has(style);
+/** Une seule lecture par modèle ; un échec sera retenté à la prochaine demande. */
+export function loadJewelry(style: JewelryStyle): Promise<void> {
+  if (!isImported(style) || sources.has(style)) return Promise.resolve();
+  let job = jobs.get(style);
+  if (!job) {
+    job = files[style]().then(module => { sources.set(style, module.default as Source); }).finally(() => { jobs.delete(style); });
+    jobs.set(style, job);
+  }
+  return job;
+}
+/** Avant la première présentation : les bijoux mémorisés sont prêts avec le visage. Un échec laisse le studio ouvrir. */
+export async function preloadJewelry(settings?: JewelrySettings) {
+  await Promise.allSettled([...new Set(Object.values(settings?.slots ?? {}))].map(loadJewelry));
+}
+/** Bancs et tests : tous les modèles, pour leurs parcours synchrones. */
+export const loadAllJewelry = () => Promise.all((Object.keys(files) as ImportedStyle[]).map(loadJewelry));
+function sourceOf(style: ImportedStyle) {
+  const source = sources.get(style);
+  if (!source) throw new Error('Géométrie de bijou non chargée.');
+  return source;
+}
+function geometry(source: Part) {
   const result = new THREE.BufferGeometry();
   result.setAttribute('position', new THREE.Float32BufferAttribute(source.position, 3));
   result.setAttribute('normal', new THREE.Float32BufferAttribute(source.normal, 3));
@@ -21,22 +51,23 @@ function geometry(source: typeof data.attachment) {
   result.userData.jewelryRoles = source.roles;
   result.computeBoundingBox(); result.computeBoundingSphere(); return result;
 }
-const modeledSources: Partial<Record<JewelryStyle, typeof pear>> = { 'atelier-pear': pear, 'atelier-crossover': crossover, 'atelier-links': links, 'atelier-blossom': blossom, 'atelier-fan': fan, 'atelier-twist': twist, 'atelier-pearl-chain': pearlChain };
-export const MODELED_JEWELRY = Object.values(modeledSources).map(source => ({ model: source.model, author: source.author, source: source.source, referencePhoto: source.referencePhoto, license: source.license, animated: source.animated }));
+/** Provenance des modèles Blender déjà chargés. */
+export const modeledJewelry = () => (Object.keys(files) as ImportedStyle[]).filter(style => style !== 'grab3d-drop').map(sourceOf)
+  .map(source => ({ model: source.model, author: source.author, source: source.source, referencePhoto: source.referencePhoto!, license: source.license, animated: source.animated! }));
 /** Corps exportés depuis Blender ; les groupes de matériaux restent séparés. */
 interface ImportedAssembly { attachment: THREE.BufferGeometry; pendant: THREE.BufferGeometry; pivot: THREE.Vector3; animated: boolean }
 export function importedPendant(): ImportedAssembly;
 export function importedPendant(style: JewelryStyle): ImportedAssembly | null;
 export function importedPendant(style: JewelryStyle = 'grab3d-drop') {
-  const source = style === 'grab3d-drop' ? data : modeledSources[style];
-  if (!source) return null;
-  return { attachment: geometry(source.attachment), pendant: geometry(source.pendant), pivot: new THREE.Vector3(...source.pivot as [number, number, number]), animated: 'animated' in source ? source.animated : true };
+  if (!isImported(style)) return null;
+  const source = sourceOf(style);
+  return { attachment: geometry(source.attachment), pendant: geometry(source.pendant), pivot: new THREE.Vector3(...source.pivot as [number, number, number]), animated: source.animated ?? true };
 }
 
 /** Lots d'indices de l'export Blender atelier-pearl-chain-v1 (ordre des objets de chaque matériau).
  * Le dernier anneau reste solidaire de la chaîne. La tige, la calotte et la perle pivotent ensemble. */
 export function articulatedPearl() {
-  const source = pearlChain.pendant;
+  const source = sourceOf('atelier-pearl-chain').pendant;
   const section = (metal: readonly (readonly [number, number])[], withPearl: boolean) => {
     const part: typeof source = { position: [], normal: [], uv: [], index: [], groups: [], roles: [] };
     const vertices = new Map<number, number>();

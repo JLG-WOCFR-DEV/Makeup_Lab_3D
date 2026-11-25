@@ -1,7 +1,10 @@
+import { loadAllJewelry } from '../apps/web-studio/src/jewelry-import';
 import { expect, it } from 'vitest';
 import { Quaternion, Vector3 } from 'three/webgpu';
 import { PendantPendulum, JEWELRY_SWING_LIMIT, pendulumLength } from '../apps/web-studio/src/jewelry-physics';
 import { importedPendant } from '../apps/web-studio/src/jewelry-import';
+// Parcours synchrones : toutes les géométries sont lues d'abord.
+await loadAllJewelry();
 
 it('revient au repos par amortissement, sans oscillation périodique entretenue', () => {
   const pendulum = new PendantPendulum('leftLobe1', .02), pose = new Quaternion(), identity = new Quaternion();

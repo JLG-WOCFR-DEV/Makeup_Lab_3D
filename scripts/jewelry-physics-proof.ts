@@ -3,11 +3,13 @@ import { Studio, type StudioOptions } from '../apps/web-studio/src/studio';
 import type { AvatarSurface } from '../apps/web-studio/src/avatar-surface';
 import { jewelrySettings, type JewelryStyle } from '../apps/web-studio/src/jewelry';
 import { JewelryCollision, type ContactProbe, type PendantFit } from '../apps/web-studio/src/jewelry-collision';
-import { MODELED_JEWELRY } from '../apps/web-studio/src/jewelry-import';
+import { modeledJewelry, loadAllJewelry } from '../apps/web-studio/src/jewelry-import';
 import type { HairStyleId } from '../apps/web-studio/src/avatar-hair';
 import { neutralFaceProfile, withFaceParameter } from '../packages/domain/src/face-profile';
 import { METAHUMAN_FACES } from '../apps/web-studio/src/metahuman-faces';
 import { historyFixture } from './history-proof';
+// Parcours synchrones : toutes les géométries sont lues d'abord.
+await loadAllJewelry();
 
 Object.defineProperty(document,'hidden',{configurable:true,get:()=>false});
 const params=new URLSearchParams(location.search),sink=params.get('sink');
@@ -113,7 +115,7 @@ async function qualify() {
     const after=await studio.captureProject();
     const unchangedFields=sameBits(before.checkpoint.scalar,after.checkpoint.scalar)&&sameBits(before.checkpoint.material,after.checkpoint.material)&&sameBits(before.checkpoint.brush!.values,after.checkpoint.brush!.values);
     check(unchangedFields,'Champs modifiés');check(look===JSON.stringify(studio.exportLook()),'Look modifié');check(!studio.diagnostics().error,studio.diagnostics().error??'Erreur moteur');
-    const report={collection:'blender-photo-03-v1',models:MODELED_JEWELRY.filter(m=>/atelier-(twist|pearl-chain)-v1/.test(m.model)),checkedAt:new Date().toISOString(),passed:!failures.length,
+    const report={collection:'blender-photo-03-v1',models:modeledJewelry().filter(m=>/atelier-(twist|pearl-chain)-v1/.test(m.model)),checkedAt:new Date().toISOString(),passed:!failures.length,
       backend:studio.diagnostics().backend,painting:studio.diagnostics().paintingBackend,pausePixelIdentical,unchangedFields,unchangedLook:look===JSON.stringify(studio.exportLook()),rows,failures};
     document.querySelector('#report')!.textContent=JSON.stringify(report,null,2);await post('report.json',JSON.stringify(report,null,2));status.textContent=report.passed?'Contrôles réussis.':'Échec des contrôles.';
   }catch(error){status.textContent=String(error);await post('error.json',JSON.stringify({error:String(error),stack:error instanceof Error?error.stack:null}));}

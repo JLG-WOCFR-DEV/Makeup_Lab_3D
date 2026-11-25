@@ -3,11 +3,13 @@ import { Studio, type StudioOptions } from '../apps/web-studio/src/studio';
 import type { AvatarSurface } from '../apps/web-studio/src/avatar-surface';
 import { jewelrySettings } from '../apps/web-studio/src/jewelry';
 import { JEWELRY_CONTACT, JewelryCollision, type ContactProbe, type PendantFit } from '../apps/web-studio/src/jewelry-collision';
-import { IMPORTED_JEWELRY, MODELED_JEWELRY } from '../apps/web-studio/src/jewelry-import';
+import { IMPORTED_JEWELRY, modeledJewelry, loadAllJewelry } from '../apps/web-studio/src/jewelry-import';
 import type { HairStyleId } from '../apps/web-studio/src/avatar-hair';
 import { neutralFaceProfile, withFaceParameter } from '../packages/domain/src/face-profile';
 import { METAHUMAN_FACES } from '../apps/web-studio/src/metahuman-faces';
 import { historyFixture } from './history-proof';
+// Parcours synchrones : toutes les géométries sont lues d'abord.
+await loadAllJewelry();
 
 // Le navigateur intégré suspend rAF quand son panneau est replié. L'horloge de
 // visibilité du harness est explicite ; le gestionnaire réel du Studio est exercé.
@@ -119,7 +121,7 @@ async function qualify() {
       options.jewelry = jewelrySettings({...settings,individual:{leftLobe1:{metal:'black',size:.6},rightLobe1:{metal:'gold',size:1.5}}});
       studio.setOptions({...options}); focus('right'); await settle(); await shot('croisee-or-150');
     }
-    const report = { model: JEWELRY_CONTACT, imported: blender ? MODELED_JEWELRY.filter(model => Object.values(settings.slots).some(style => model.model === `${style}-v1`)) : IMPORTED_JEWELRY, checkedAt: new Date().toISOString(), passed: !failures.length,
+    const report = { model: JEWELRY_CONTACT, imported: blender ? modeledJewelry().filter(model => Object.values(settings.slots).some(style => model.model === `${style}-v1`)) : IMPORTED_JEWELRY, checkedAt: new Date().toISOString(), passed: !failures.length,
       backend: studio.diagnostics().backend, painting: studio.diagnostics().paintingBackend, pausePixelIdentical, unchangedFields, unchangedLook: look === JSON.stringify(studio.exportLook()), rows, failures };
     document.querySelector('#report')!.textContent = JSON.stringify(report, null, 2); await post('report.json', JSON.stringify(report, null, 2));
     status.textContent = report.passed ? 'Contrôles réussis.' : 'Échec des contrôles.';

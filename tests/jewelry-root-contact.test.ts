@@ -1,3 +1,4 @@
+import { loadAllJewelry } from '../apps/web-studio/src/jewelry-import';
 import { readFile, writeFile } from 'node:fs/promises';
 import { beforeAll, afterAll, describe, expect, it } from 'vitest';
 import * as THREE from 'three/webgpu';
@@ -9,6 +10,8 @@ import { AvatarHair } from '../apps/web-studio/src/avatar-hair';
 import { JewelryCollision, JEWELRY_CONTACT_V2, type ContactProbe, type PendantFit } from '../apps/web-studio/src/jewelry-collision';
 import { loadFace, decodePNG } from './anatomy-metrics';
 import { sameBits } from './same-bits';
+// Parcours synchrones : toutes les géométries sont lues d'abord.
+await loadAllJewelry();
 
 describe.each(['bob', 'waves', 'long-straight'] as const)('%s : dégagement des racines', style => {
   let loaded: Awaited<ReturnType<typeof loadFace>>, hair: AvatarHair;

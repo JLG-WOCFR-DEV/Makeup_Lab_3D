@@ -1,3 +1,4 @@
+import { loadAllJewelry } from '../apps/web-studio/src/jewelry-import';
 import { readFile } from 'node:fs/promises';
 import { expect, it } from 'vitest';
 import * as THREE from 'three/webgpu';
@@ -5,6 +6,8 @@ import { parseCanonicalOBJ } from '../packages/face-canonical/src/model';
 import { jewelrySettings } from '../apps/web-studio/src/jewelry';
 import { JEWELRY_PHYSICS, pendantCentre } from '../apps/web-studio/src/jewelry-physics';
 import { loadFace } from './anatomy-metrics';
+// Parcours synchrones : toutes les géométries sont lues d'abord.
+await loadAllJewelry();
 
 /** jewelry-pendulum-v5 : une pendante articulée libre pend centre de masse sous l'attache, quelle que soit la pose de la tête. */
 it('la chaîne de perles pend à la verticale, tête droite ou penchée, et retrouve sa pose au retour', async () => {

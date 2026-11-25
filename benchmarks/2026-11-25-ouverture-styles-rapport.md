@@ -8,7 +8,7 @@ Mesure : `scripts/perf-open-style-drive.mjs` (jalons, tâches longues, relecture
 2. `captureNeutral()` des sourcils calculait aussitôt les champs de morphologie : un gel de 2,1 s après le rejeu.
 3. Minuteurs : 4 ms d'attente imposée entre tranches de 3 ms (`FaceShape.warmup()`, 1,9 s) et entre tranches de rejeu.
 4. `contactProfile` recréé à chaque cellule, aire d'empreinte recalculée pour chaque calque et chaque passe de l'estompeur.
-5. DialKit 2.2 photographie toute la page (environ 0,5 s) pour une galerie de versions masquée dans le studio.
+5. DialKit 2.2 photographie toute la page (environ 0,5 s) pour la vignette de sa galerie de versions. (Correction : la barre « Save version » est visible, voir le rapport des bijoux du même jour.)
 
 ## Corrections
 

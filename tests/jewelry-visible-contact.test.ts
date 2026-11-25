@@ -1,3 +1,4 @@
+import { loadAllJewelry } from '../apps/web-studio/src/jewelry-import';
 import { readFile } from 'node:fs/promises';
 import { expect, it } from 'vitest';
 import * as THREE from 'three/webgpu';
@@ -7,6 +8,8 @@ import { jewelrySettings } from '../apps/web-studio/src/jewelry';
 import { prepareHairMotion } from '../apps/web-studio/src/hair-motion';
 import { loadFace, decodePNG } from './anatomy-metrics';
 import { JewelryCollision, type ContactProbe, type PendantFit } from '../apps/web-studio/src/jewelry-collision';
+// Parcours synchrones : toutes les géométries sont lues d'abord.
+await loadAllJewelry();
 
 it.each(['bob','waves','long-straight'] as const)('%s : conserve les corps des bijoux et leurs attaches au contact', async style => {
   const face = parseCanonicalOBJ(await readFile('apps/web-studio/public/assets/canonical/canonical_face_model.obj','utf8'));

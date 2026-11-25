@@ -36,6 +36,7 @@ import type { MetaHumanFaceId } from './metahuman-faces';
 import { HairMotionClock, hairMotionEnabled } from './hair-motion';
 import { HeadPoise, WORK_POSE } from './head-poise';
 import { FACE_MOTION, FaceMotionDirector, faceMotionEnabled, facePoseFor, finishesLips, forcedEyePose, lidClosure, type FacePose } from './face-motion';
+import { preloadJewelry } from './jewelry-import';
 import { JewelryMotionClock, jewelryMotionEnabled } from './jewelry-motion';
 import { HairDeepShadow, hasCameraHair, hasTemporalHair, isFibreModel, setHairColor, setHairShadingModel, setHairTint, setHairAppearance } from './hair-shading';
 import { setEyeColor } from './eye-color';
@@ -260,7 +261,9 @@ export class Studio {
       }
       this.debugTex = this.makeTexture(regionDebugPixels(this.atlas.mask, 'regions'));
       // The studio shows the MetaHuman only; the canonical surface stays for the qualification harnesses.
+      const jewelryLoad = preloadJewelry(this.options.jewelry);
       const surface = await loadAvatarSurface('metahuman', this.face, this.options.hairStyle ?? 'bob', this.options.metahumanFace, this.options.brows ?? 'none');
+      await jewelryLoad;
       if (this.disposed) { surface.dispose(); return; }
       this.adoptSurface(surface);
       // La lumière clé accompagne la pose de tête (quelques degrés) : les ombres mises en cache restent exactes pendant le mouvement.
@@ -311,6 +314,7 @@ export class Studio {
   private adoptSurface(surface: AvatarSurface) {
     try { surface.setFaceProfile(this.faceProfile); } catch (error) { surface.dispose(); throw error; }
     surface.setJewelry(this.options.jewelry);
+    if (surface.jewelry) surface.jewelry.onLoad = () => { if (this.surface === surface && !this.disposed) { this.snapshot.avatarBytes = surface.bytes; this.snapshot.triangles = surface.triangles; this.dirty = true; this.emit(); } };
     if (this.surface) { this.surface.root.removeFromParent(); this.surface.dispose(); }
     this.surface = surface;
     if (this.gpu) this.markPaintChanged();

@@ -1,3 +1,4 @@
+import { loadAllJewelry } from '../apps/web-studio/src/jewelry-import';
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { expect, it } from 'vitest';
@@ -6,6 +7,8 @@ import { importedPendant, IMPORTED_JEWELRY } from '../apps/web-studio/src/jewelr
 import { AvatarJewelry } from '../apps/web-studio/src/avatar-jewelry';
 import { jewelrySettings } from '../apps/web-studio/src/jewelry';
 import source from '../apps/web-studio/src/data/grab3d-earrings.json';
+// Parcours synchrones : toutes les géométries sont lues d'abord.
+await loadAllJewelry();
 
 it('conserve la provenance et les groupes de matériaux du fichier CC0', async () => {
   expect(IMPORTED_JEWELRY.license).toBe('CC0-1.0');

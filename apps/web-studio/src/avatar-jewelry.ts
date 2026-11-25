@@ -7,7 +7,7 @@ import { extensionGeometry, extensionRotation } from './jewelry-extension';
 import { earringGeometry, pendantGeometry } from './jewelry-earrings';
 import { JEWELRY_JOINT, JEWELRY_SWING_LIMIT, PendantPendulum, gravityRest, pendantCentre, pendulumLength } from './jewelry-physics';
 import { JewelryCollision, pendantProbes, pendantSweep, type ContactHair, type ContactProbe, type PendantFit } from './jewelry-collision';
-import { articulatedPearl, importedPendant } from './jewelry-import';
+import { articulatedPearl, importedPendant, jewelryReady, loadJewelry } from './jewelry-import';
 import { JEWELRY_METALS, JEWELRY_MODEL, JEWELRY_SLOTS, jewelryAppearance, jewelrySettings, type JewelryMetal, type JewelrySettings, type JewelrySlot, type JewelryStyle } from './jewelry';
 
 /** Relevés UV0 glTF sur MakeupNeutral, sans inversion V (celle du look ne s'applique pas ici). */
@@ -66,6 +66,11 @@ export class AvatarJewelry {
   readonly anchors = new Map<JewelrySlot, JewelryAnchor>();
   private pieces = new Map<JewelrySlot, Piece>();
   private settings = jewelrySettings();
+  /** Choix demandés ; `settings` garde ce qui est affiché tant qu'une géométrie se charge. */
+  private wanted = this.settings;
+  private loadFailed = false;
+  /** Une géométrie demandée plus tôt vient d'être montée, ou a échoué. */
+  onLoad: (() => void) | null = null;
   private materials = new Map<JewelryMetal, THREE.MeshPhysicalNodeMaterial>();
   private accents = new Map<string, THREE.MeshPhysicalNodeMaterial>();
   private released = false;
@@ -77,6 +82,7 @@ export class AvatarJewelry {
   private lipFit: LipRingFit | null;
   get error() {
     if (this.anchorError) return this.anchorError;
+    if (this.loadFailed) return 'Un bijou n’a pas pu être chargé. Choisissez-le de nouveau pour réessayer.';
     if ([...this.pieces.values()].some(p => p.lipContact?.blocked)) return 'Un anneau manque d’espace au bord de la lèvre. Réduisez sa taille ou ajustez le visage.';
     return this.contactStats.constrained ? 'Bijoux au contact : orientation ajustée et balancement amorti.' : null;
   }
@@ -92,7 +98,12 @@ export class AvatarJewelry {
   }
   set(source?: JewelrySettings) {
     if (this.released) return;
-    const next = jewelrySettings(source); this.anchorError = null;
+    const next = jewelrySettings(source); this.anchorError = null; this.loadFailed = false;
+    this.wanted = structuredClone(next);
+    // Modèle pas encore lu : l'emplacement garde son bijou affiché, puis tout le choix est repris.
+    const missing = new Set<JewelryStyle>();
+    for (const { id } of JEWELRY_SLOTS) if (!jewelryReady(next.slots[id])) { missing.add(next.slots[id]); next.slots[id] = this.settings.slots[id]; }
+    for (const style of missing) void this.load(style);
     const refit = JEWELRY_SLOTS.some(({ id }) => next.slots[id] !== this.settings.slots[id] || jewelryAppearance(next, id).size !== jewelryAppearance(this.settings, id).size);
     for (const { id } of JEWELRY_SLOTS) {
       const style = next.slots[id], old = this.pieces.get(id);
@@ -154,6 +165,13 @@ export class AvatarJewelry {
       meshes(piece).forEach(mesh => { mesh.material = this.materialsFor(mesh.geometry, material!); }); piece.mesh.scale.setScalar(appearance.size);
     }
     this.settings = next; this.update(); if (refit) this.fitPendents();
+  }
+  private async load(style: JewelryStyle) {
+    const asked = () => !this.released && Object.values(this.wanted.slots).includes(style);
+    const failed = await loadJewelry(style).then(() => false, () => true);
+    if (!asked()) return;
+    if (failed) this.loadFailed = true; else this.set(this.wanted);
+    this.onLoad?.();
   }
   private materialsFor(geometry: THREE.BufferGeometry, metal: THREE.MeshPhysicalNodeMaterial) {
     const roles = geometry.userData.jewelryRoles as string[] | undefined;
