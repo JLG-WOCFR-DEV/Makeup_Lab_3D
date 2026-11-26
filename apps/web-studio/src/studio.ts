@@ -27,6 +27,7 @@ import { touchedSurfaceRegions } from '../../../packages/paint-engine/src/surfac
 import { FILM_HZ, advanceTimelineAsync, tileSumsApply, sumMaterialTiles, sumScalarTiles } from '../../../packages/paint-engine/src/film';
 import { flowEnabled, flowEvents } from '../../../packages/paint-engine/src/flow';
 import { probeCompute } from './compute-probe';
+import { primeSkinNoise } from './skin-shading';
 import { GPUPaintAtlas } from './gpu-paint';
 import { loadAvatarSurface, type AvatarId, type AvatarSurface } from './avatar-surface';
 import { adaptCheckpoint, validateCheckpoint } from '../../../packages/paint-engine/src/checkpoint';
@@ -240,6 +241,8 @@ export class Studio {
       this.renderer.onDeviceLost = info => this.fail(`Connexion au GPU perdue : ${info.message}. Exportez vos gestes puis rechargez le studio.`);
       await this.renderer.init();
       if (this.disposed) { this.renderer.dispose(); return; }
+      // En parallèle du chargement du visage ; attendu avant la première compilation de la peau.
+      const skinNoise = primeSkinNoise(this.renderer).catch(() => {});
       const compute = await probeCompute(this.renderer);
       if (this.disposed) { this.renderer.dispose(); return; }
       if (compute.status === 'passed' && new URLSearchParams(location.search).get('paint') !== 'cpu') {
@@ -263,7 +266,7 @@ export class Studio {
       // The studio shows the MetaHuman only; the canonical surface stays for the qualification harnesses.
       const jewelryLoad = preloadJewelry(this.options.jewelry);
       const surface = await loadAvatarSurface('metahuman', this.face, this.options.hairStyle ?? 'bob', this.options.metahumanFace, this.options.brows ?? 'none');
-      await jewelryLoad;
+      await jewelryLoad; await skinNoise;
       if (this.disposed) { surface.dispose(); return; }
       this.adoptSurface(surface);
       // La lumière clé accompagne la pose de tête (quelques degrés) : les ombres mises en cache restent exactes pendant le mouvement.
@@ -1440,7 +1443,7 @@ export class Studio {
       const mask = this.regions.mask(look);
       // Layers added since this boundary was cached change nothing before it (layer-allocation-v1).
       const checkpoint = start.entry ? adaptCheckpoint(start.entry.checkpoint, start.prefix!, this.layoutOf(start.prefix!)) : undefined;
-      replacement = this.gpu ? new GPUPaintAtlas(this.renderer, ATLAS.width, mask, start.prefix ?? look, checkpoint, this.regions.gridsFor(look), reason === 'load' ? undefined : this.gpu) : null;
+      replacement = this.gpu ? new GPUPaintAtlas(this.renderer, ATLAS.width, mask, start.prefix ?? look, checkpoint, this.regions.gridsFor(look), this.gpu) : null;
       const cpu = replacement ? null : new PaintAtlas(ATLAS.width, mask, this.regions.gridsFor(look)), target = replacement ?? cpu!;
       if (replacement) await replacement.warmup();
       else if (checkpoint) cpu!.restoreCheckpoint(start.prefix!, checkpoint);
@@ -1453,8 +1456,10 @@ export class Studio {
       this.look = structuredClone(look);
       this.syncSkinBoundary();
       if (replacement) { const previous = this.gpu; this.gpu = replacement; this.inspectedTools = new Float32Array(); this.markPaintChanged();
-        // Annuler et rétablir gardent les calques : mêmes nœuds de matériau, donc ni reconstruction ni voile.
-        if (reason === 'load' || !replacement.takeOver(previous)) this.connectPaintMaterial();
+        // Même shader (la table des calques ne dépend pas de l'étude) : mêmes nœuds de matériau, donc ni reconstruction
+        // ni voile, y compris à l'ouverture d'une étude ou d'une trousse. Seul le pinceau à cils dépend des produits.
+        if (!replacement.takeOver(previous)) this.connectPaintMaterial();
+        else this.surface.setLashPicking(this.look.products.find(p => p.id === this.options.productId)?.surfaceCosmetic?.kind === 'mascara');
         previous?.dispose(); this.adoptMask(look); }
       else { this.atlas = cpu!; this.adoptMask(look); }
       this.lastReplay = { reason, fromBoundary: from, strokes: look.strokes.length, replayedStrokes: look.strokes.length - from,

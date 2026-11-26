@@ -193,27 +193,36 @@ export function surfaceLook(look: MakeupLook): SurfaceLook | GroomLook | Individ
 
 const ajv = new Ajv2020({ allErrors: true });
 ajv.addFormat('date-time', (s: string) => /^\d{4}-\d\d-\d\dT/.test(s) && Number.isFinite(Date.parse(s)));
-const validateSchema = ajv.compile<LegacyLook>(schema);
-const validateFiniteSchema = ajv.compile<FiniteBrushLook>(finiteSchema);
-const validateFilmSchema = ajv.compile<FilmLook>(filmSchema);
-const validateFlowSchema = ajv.compile<FlowLook>(flowSchema);
-const validatePickupSchema = ajv.compile<PickupLook>(pickupSchema);
-const validateRegionsSchema = ajv.compile<RegionsLook>(regionsSchema);
-const validateContactSchema = ajv.compile<ContactLook>(contactSchema);
-const validateOuterSkinSchema = ajv.compile<InteractiveGroomLook>(outerSkinSchema);
-const validateOuterSkinV2Schema = ajv.compile<InteractiveGroomLook>(outerSkinV2Schema);
-const validateBrowTailSchema = ajv.compile<InteractiveGroomLook>(browTailSchema);
-const validateCosmeticSurfaceSchema = ajv.compile<InteractiveGroomLook>(cosmeticSurfaceSchema);
-const validateBoundarySchema = ajv.compile<InteractiveGroomLook>(boundarySchema);
-const validateContinuousSchema = ajv.compile<InteractiveGroomLook>(continuousSchema);
-const validateCapacitySchema = ajv.compile<InteractiveGroomLook>(capacitySchema);
-const validateApplicationSchema = ajv.compile<InteractiveGroomLook>(applicationSchema);
-const validateInteractiveGroomSchema = ajv.compile<InteractiveGroomLook>(interactiveGroomSchema);
-const validateIndividualGroomSchema = ajv.compile<IndividualGroomLook>(individualGroomSchema);
-const validateGroomSchema = ajv.compile<GroomLook>(groomSchema);
-const validateSurfaceSchema = ajv.compile<SurfaceLook>(surfaceSchema);
-const validateBrowSchema = ajv.compile<BrowLook>(browSchema);
-const validateDensitySchema = ajv.compile<DensityLook>(densitySchema);
+/**
+ * Chaque format se compile à son premier usage : les vingt-et-un schémas compilés à l'import occupaient le fil principal
+ * environ 0,1 s avant le premier affichage, alors qu'une session n'en lit qu'un ou deux. Même validateur, mêmes erreurs.
+ */
+function lazySchema<T>(source: Parameters<typeof ajv.compile>[0]) {
+  let compiled: ReturnType<typeof ajv.compile<T>> | undefined;
+  const validate = (value: unknown): value is T => (compiled ??= ajv.compile<T>(source))(value) === true;
+  return Object.defineProperty(validate, 'errors', { get: () => compiled?.errors }) as typeof validate & { readonly errors: ReturnType<typeof ajv.compile>['errors'] };
+}
+const validateSchema = lazySchema<LegacyLook>(schema);
+const validateFiniteSchema = lazySchema<FiniteBrushLook>(finiteSchema);
+const validateFilmSchema = lazySchema<FilmLook>(filmSchema);
+const validateFlowSchema = lazySchema<FlowLook>(flowSchema);
+const validatePickupSchema = lazySchema<PickupLook>(pickupSchema);
+const validateRegionsSchema = lazySchema<RegionsLook>(regionsSchema);
+const validateContactSchema = lazySchema<ContactLook>(contactSchema);
+const validateOuterSkinSchema = lazySchema<InteractiveGroomLook>(outerSkinSchema);
+const validateOuterSkinV2Schema = lazySchema<InteractiveGroomLook>(outerSkinV2Schema);
+const validateBrowTailSchema = lazySchema<InteractiveGroomLook>(browTailSchema);
+const validateCosmeticSurfaceSchema = lazySchema<InteractiveGroomLook>(cosmeticSurfaceSchema);
+const validateBoundarySchema = lazySchema<InteractiveGroomLook>(boundarySchema);
+const validateContinuousSchema = lazySchema<InteractiveGroomLook>(continuousSchema);
+const validateCapacitySchema = lazySchema<InteractiveGroomLook>(capacitySchema);
+const validateApplicationSchema = lazySchema<InteractiveGroomLook>(applicationSchema);
+const validateInteractiveGroomSchema = lazySchema<InteractiveGroomLook>(interactiveGroomSchema);
+const validateIndividualGroomSchema = lazySchema<IndividualGroomLook>(individualGroomSchema);
+const validateGroomSchema = lazySchema<GroomLook>(groomSchema);
+const validateSurfaceSchema = lazySchema<SurfaceLook>(surfaceSchema);
+const validateBrowSchema = lazySchema<BrowLook>(browSchema);
+const validateDensitySchema = lazySchema<DensityLook>(densitySchema);
 
 export function parseLook(text: string): MakeupLook {
   if (text.length > 5_000_000) throw new Error('Le fichier dépasse la limite de 5 Mo du prototype.');

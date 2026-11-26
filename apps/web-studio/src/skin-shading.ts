@@ -2,7 +2,22 @@ import * as THREE from 'three/webgpu';
 import { skinCurvatureTexture } from './skin-translucency';
 import { BRDF_GGX, BRDF_Lambert, F_Schlick, Fn, diffuseContribution, faceDirection, float, fwidth, mix, mx_noise_float, mx_worley_noise_float,
   normalMap, normalView, normalViewGeometry, positionView, positionViewDirection, roughness, smoothstep,
-  specularColor, specularColorBlended, specularF90, texture, uv, vec3 } from 'three/tsl';
+  specularColor, specularColorBlended, specularF90, texture, uv, vec3, vec4 } from 'three/tsl';
+
+/**
+ * Three construit le code d'une fonction TSL à son premier usage, dans l'ordre du parcours qui la découvre ; les
+ * générations suivantes la retrouvent en cache et l'émettent dans un autre ordre. Premier à utiliser les bruits des
+ * pores, le shader de peau changeait donc de texte entre sa première génération et les suivantes : même code, mais un
+ * pipeline de 70 Ko à recompiler au premier changement d'ambiance. Un matériau minuscule construit ces bruits avant lui.
+ * Optimisation seule : sans cet appel, le rendu est le même.
+ */
+export async function primeSkinNoise(renderer: THREE.WebGPURenderer) {
+  const material = new THREE.NodeMaterial(), geometry = new THREE.PlaneGeometry(1, 1), scene = new THREE.Scene();
+  material.fragmentNode = vec4(vec3(mx_worley_noise_float(uv()).add(mx_noise_float(uv()))), 1);
+  scene.add(new THREE.Mesh(geometry, material));
+  try { await renderer.compileAsync(scene, new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1)); }
+  finally { geometry.dispose(); material.dispose(); }
+}
 
 /**
  * skin-shading-v1 : real-time approximations of skin, display only (no look, field or project data).
