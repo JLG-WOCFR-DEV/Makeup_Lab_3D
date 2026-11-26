@@ -17,3 +17,16 @@ describe('aides pour débuter', () => {
     expect(LOOK_STYLES.every(style => STYLE_REFERENCES[style.id]!.alt.length > 70)).toBe(true);
   });
 });
+
+import { placeTooltip } from '../apps/web-studio/src/HelpTooltip';
+describe('placement des aides', () => {
+  const size = { width: 300, height: 136 }, view = { width: 1440, height: 900 };
+  it('ne recouvre jamais le bouton d’origine', () => {
+    for (const beside of [false, true]) for (let top = 0; top <= 840; top += 20) for (const left of [0, 6, 400, 1370]) {
+      const box = { left, top, right: left + 64, bottom: top + 56 }, at = placeTooltip(box, size, view, beside);
+      expect(at.left < box.right && at.left + size.width > box.left && at.top < box.bottom && at.top + size.height > box.top, `${beside} ${left} ${top}`).toBe(false);
+      expect(at.left >= 12 && at.top >= 12 && at.left + 300 <= 1428 && at.top + 136 <= 888).toBe(true);
+    }
+  });
+  it('laisse libres les étapes voisines du rail', () => expect(placeTooltip({ left: 6, top: 830, right: 70, bottom: 886 }, size, view, true).left).toBeGreaterThanOrEqual(76));
+});

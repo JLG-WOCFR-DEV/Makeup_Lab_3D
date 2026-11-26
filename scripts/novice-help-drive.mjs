@@ -14,8 +14,21 @@ try {
     await page.evaluate(() => { window.escapedKeys = 0; window.addEventListener('keydown', event => { if (event.key === 'Escape') window.escapedKeys++; }); });
     const state = await page.locator('#proof-state').textContent();
     const help = mobile ? page.locator('.mobile-panel-heading .novice-help') : page.locator('.step-header .novice-help');
-    if (!mobile) { await page.getByRole('button', { name: 'Teint', exact: true }).hover(); await page.locator(':popover-open').waitFor(); await page.mouse.move(1400, 800); await page.waitForFunction(() => !document.querySelector(':popover-open')); }
-    await help.focus(); await page.locator(':popover-open').waitFor();
+    if (!mobile) {
+      for (const name of ['Teint', 'Rendu']) {
+        const button = page.locator('.step-rail').getByRole('button', { name, exact: true });
+        await button.hover(); assert.equal(await page.locator(':popover-open').count(), 0); await page.locator(':popover-open').waitFor();
+        const covered = await page.evaluate(() => { const t = document.querySelector(':popover-open').getBoundingClientRect(); return [...document.querySelectorAll('.step-button')].filter(b => { const r = b.getBoundingClientRect(); return t.left < r.right && t.right > r.left && t.top < r.bottom && t.bottom > r.top; }).length; });
+        assert.equal(covered, 0);
+        assert.equal(await page.evaluate(() => { const t = document.querySelector(':popover-open').getBoundingClientRect(); return !!document.elementFromPoint(t.left + t.width / 2, t.top + t.height / 2)?.closest('.novice-tooltip'); }), false);
+        await page.screenshot({ path: `${out}/rail-${name}.png` });
+        await button.click(); await page.waitForTimeout(700); assert.equal(await page.locator(':popover-open').count(), 0);
+        await page.mouse.move(1400, 800);
+      }
+      await page.locator('.step-rail').getByRole('button', { name: 'Teint', exact: true }).click(); await page.mouse.move(1400, 800); await page.locator('.step-rail').getByRole('button', { name: 'Teint', exact: true }).hover(); await page.locator(':popover-open').waitFor(); await page.mouse.move(1400, 800); await page.waitForFunction(() => !document.querySelector(':popover-open')); }
+    // Le focus posé après un clic de souris n’ouvre rien ; seul le focus au clavier montre l’aide.
+    if (!mobile) { await help.focus(); await page.waitForTimeout(600); assert.equal(await page.locator(':popover-open').count(), 0); await help.blur(); }
+    await page.keyboard.press('Shift'); await help.focus(); await page.locator(':popover-open').waitFor();
     assert.ok(await help.getAttribute('aria-describedby'));
     await page.keyboard.press('Escape'); await page.waitForFunction(() => !document.querySelector(':popover-open'));
     assert.equal(await help.evaluate(el => el === document.activeElement), true);

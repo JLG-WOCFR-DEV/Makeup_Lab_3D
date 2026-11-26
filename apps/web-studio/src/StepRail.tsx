@@ -11,7 +11,7 @@ const ICONS: Record<WorkflowStepId, LucideIcon> = { face: ScanFace, hair: Scisso
 export function StepRail({ step, onStep }: { step: WorkflowStepId; onStep: (id: WorkflowStepId) => void }) {
   const button = (id: WorkflowStepId, index?: number) => {
     const Icon = ICONS[id], { label } = workflowStep(id);
-    return <HelpTooltip label={label} text={STEP_HELP[id]}>{descriptionId => <ToolbarButton aria-describedby={descriptionId} className="step-button" aria-current={id === step ? 'step' : undefined} onClick={() => onStep(id)}>
+    return <HelpTooltip beside label={label} text={STEP_HELP[id]}>{descriptionId => <ToolbarButton aria-describedby={descriptionId} className="step-button" aria-current={id === step ? 'step' : undefined} onClick={() => onStep(id)}>
       <span className="step-icon"><Icon size={19} aria-hidden="true" />{index !== undefined && <i aria-hidden="true">{index + 1}</i>}</span><span className="step-label">{label}</span>
     </ToolbarButton>}</HelpTooltip>;
   };
