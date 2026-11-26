@@ -19,16 +19,19 @@ for (const run of runs) {
     const lab = window.__makeupLab, wait = ms => new Promise(r => setTimeout(r, ms));
     // Aucun mouvement ni tirage aléatoire : pose neutre figée, cheveux et bijoux arrêtés, filtre temporel des cheveux hors jeu.
     // React peut réappliquer ses options après la nôtre : redemander jusqu'à ce que l'état affiché soit le bon.
-    const options = { hairMotion: false, jewelryMotion: false, tool: 'orbit', hairStyle: 'none', ...extra };
+    const { hairPhase, ...requested } = extra, options = { hairMotion: false, jewelryMotion: false, tool: 'orbit', hairStyle: 'none', ...requested };
     await wait(4000);
     for (let i = 0; i < 20; i++) { lab.setOptions({ ...lab.options, ...options }); await wait(1000); if (i > 3 && lab.snapshot.hairShown === options.hairStyle && !lab.snapshot.hairLoading && lab.canMutate()) break; }
     if (lab.snapshot.hairShown !== options.hairStyle) throw new Error('Coiffure non appliquée : ' + lab.snapshot.hairShown);
-    lab.pinFaceMotion(lab.faceDirector.rest()); await wait(1500);
+    lab.pinFaceMotion(lab.faceDirector.rest());
+    // Avec une coiffure, la phase des mèches à l'arrêt dépend de l'heure de chargement : HAIR_PHASE la fixe (secondes).
+    if (extra.hairPhase !== undefined) lab.hairClock.seconds = extra.hairPhase;
+    await wait(1500);
     lab.renderer.setAnimationLoop(null); await wait(300);
     const result = {}; let time = performance.now();
     for (const view of ['front', 'eyes']) { lab.view(view); for (let i = 0; i < 20; i++) { time += 17; lab.frame(time); await lab.renderer.backend.device.queue.onSubmittedWorkDone(); } result[view] = lab.screenshot(); }
     return result;
-  }, JSON.parse(process.env.OPTIONS ?? '{}'));
+  }, { ...JSON.parse(process.env.OPTIONS ?? '{}'), ...(process.env.HAIR_PHASE !== undefined && { hairPhase: +process.env.HAIR_PHASE }) });
   for (const [view, png] of Object.entries(shots[run.name])) await writeFile(`${out}/${run.name}-${view}.png`, Buffer.from(png.split(',')[1], 'base64'));
   await page.close();
 }

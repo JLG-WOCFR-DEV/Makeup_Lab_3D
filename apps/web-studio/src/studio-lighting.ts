@@ -14,6 +14,9 @@ const ROOM_SIZE = 40, PANEL_DISTANCE = 14;
 /** Backdrop of the stage, in linear sRGB; kept stable whatever the light or exposure. */
 const BACKDROP = new THREE.Color('#e7e7e3');
 
+/** État privé de Three lu par la précompilation ; vérifié par le compteur de pipelines inutilisés du pilote de chargement. */
+const internals = (renderer: THREE.Renderer) => renderer as unknown as { _callDepth: number };
+
 function emissive(intensity: number, tint: [number, number, number] = [1, 1, 1]) {
   // Emissive-only material, as in RoomEnvironment (three.js #31348).
   return new THREE.MeshLambertMaterial({ color: 0x000000, emissive: new THREE.Color(...tint), emissiveIntensity: intensity, side: THREE.DoubleSide });
@@ -84,8 +87,16 @@ export class StudioLighting {
   private withoutCameraAO: THREE.Node;
   private shadowCache = new StudioShadowCache();
   private applied: LightingSettings | null = null;
+  /** Profondeur d'appel du rendu de la pré-passe, imbriqué dans la passe principale ; relevée à chaque rendu réel. */
+  private prepassDepth = 3;
+  /** Idem pour la passe principale, rendue depuis le quad de sortie. */
+  private beautyDepth = 1;
+  /** Vrai pendant `prepare()` : ni la pré-passe ni l'occlusion ne sont rendues par la compilation des matériaux. */
+  private compiling = false;
+  /** Contexte de nœuds du moteur hors de toute passe, relevé au début de chaque rendu et de chaque préparation. */
+  private baseContext: THREE.WebGPURenderer['contextNode'] | null = null;
 
-  constructor(private renderer: THREE.WebGPURenderer, private scene: THREE.Scene, camera: THREE.Camera, private keyLight: THREE.DirectionalLight) {
+  constructor(private renderer: THREE.WebGPURenderer, private scene: THREE.Scene, private camera: THREE.Camera, private keyLight: THREE.DirectionalLight) {
     this.pmrem = new THREE.PMREMGenerator(renderer);
     // The backdrop is divided by the output gains, so tone mapping leaves it close to the page colour.
     scene.backgroundNode = this.backdrop;
@@ -100,13 +111,26 @@ export class StudioLighting {
     const preCamera = (camera as THREE.PerspectiveCamera).clone(); prePass.camera = preCamera;
     const renderPrepass = prePass.updateBefore.bind(prePass);
     prePass.updateBefore = frame => {
+      if (this.compiling) return;
       preCamera.copy(camera as THREE.PerspectiveCamera, false);
-      const hidden: THREE.Object3D[] = [];
-      scene.traverseVisible(object => { if (object.userData.skipAOPrepass) hidden.push(object); });
-      for (const object of hidden) object.visible = false;
-      try { return renderPrepass(frame); } finally { for (const object of hidden) object.visible = true; }
+      // Profondeur d'imbrication réelle de ce rendu : `prepare()` précompile dans le même contexte de rendu.
+      this.prepassDepth = internals(renderer)._callDepth + 1;
+      // Rendue depuis la passe principale, la pré-passe héritait de son contexte : ses matériaux lisaient l'occlusion
+      // qu'elle sert à calculer (sans effet sur la normale et la profondeur écrites). Les compiler déclenchait donc ce
+      // rendu, et chaque variante de passe principale leur donnait un autre contexte. Elle garde celui du moteur.
+      const nested = renderer.contextNode; renderer.contextNode = this.baseContext ?? nested;
+      try { return this.withoutFibres(() => renderPrepass(frame)); } finally { renderer.contextNode = nested; }
     };
     this.aoNode = ao(prePass.getTextureNode('depth'), prePass.getTextureNode(), camera);
+    // GTAONode.setup() marque son matériau à reconstruire à chaque matériau de la scène qui lit l'occlusion : le même
+    // shader, à la numérotation près, et son pipeline étaient recréés une trentaine de fois par chargement.
+    const setupAO = this.aoNode.setup.bind(this.aoNode); let aoOutput: ReturnType<typeof setupAO> | undefined;
+    this.aoNode.setup = builder => aoOutput ??= setupAO(builder);
+    // Compiler un matériau qui lit l'occlusion met à jour ses nœuds : sans cette garde, la pré-passe et l'occlusion
+    // étaient rendues pour de bon au milieu de la compilation, à une autre profondeur d'appel qu'à l'image, donc avec
+    // des objets de rendu à part et une compilation synchrone de plus pour la peau.
+    const renderAO = this.aoNode.updateBefore.bind(this.aoNode);
+    this.aoNode.updateBefore = frame => { if (!this.compiling) renderAO(frame); };
     // Studio units: 18 units for the face height, about 1.1 cm per unit.
     this.aoNode.radius.value = 1.8; this.aoNode.thickness.value = 1.2; this.aoNode.distanceExponent.value = 1.4;
     this.aoNode.resolutionScale = .5;
@@ -134,6 +158,10 @@ export class StudioLighting {
     };
     this.withHairAO = temporal(true); this.withoutHairAO = temporal(false);
     this.withCameraAO = temporal(true, true); this.withoutCameraAO = temporal(false, true);
+    for (const beauty of [scenePass, aoPass, ...this.hairPasses]) {
+      const renderBeauty = beauty.updateBefore.bind(beauty);
+      beauty.updateBefore = frame => { this.beautyDepth = internals(renderer)._callDepth + 1; return renderBeauty(frame); };
+    }
     this.pipelines = [new THREE.RenderPipeline(renderer, this.withoutAO), new THREE.RenderPipeline(renderer, this.withAO)];
   }
 
@@ -193,23 +221,57 @@ export class StudioLighting {
       this.hairTemporal = mode; this.hairResolve.forEach(node => node.reset());
     }
   }
-  /** Compile les matériaux de la configuration active avec ses MRT et son
-   * contexte AO. Le rendu de préparation qui suit chauffe aussi les quads. */
+  /** La pré-passe d'occlusion ne rend pas les fibres (`userData.skipAOPrepass`). */
+  private withoutFibres<T>(run: () => T): T {
+    const hidden: THREE.Object3D[] = [];
+    this.scene.traverseVisible(object => { if (object.userData.skipAOPrepass) hidden.push(object); });
+    for (const object of hidden) object.visible = false;
+    try { return run(); } finally { for (const object of hidden) object.visible = true; }
+  }
+  /**
+   * Compile les matériaux de la configuration active avec ses MRT et son contexte AO. Le rendu de préparation qui suit
+   * chauffe aussi les quads.
+   *
+   * Un pipeline précompilé ne sert que si Three retrouve le même objet de rendu : même contexte de rendu (cible, MRT,
+   * profondeur d'appel) et même nœud de contexte. La pré-passe est rendue depuis la passe principale ; compilée hors de
+   * cette imbrication, aucun de ses pipelines ne servait, et tous étaient recompilés de façon synchrone au premier rendu.
+   * `scripts/load-shaders-drive.mjs` compte les pipelines créés puis jamais utilisés : ce nombre doit rester nul.
+   */
   async prepare(ao = !!this.applied?.ambientOcclusion) {
     const beauty = this.hairTemporal === false ? this.basePasses[ao ? 2 : 1]!
       : this.hairPasses[(this.hairTemporal === 'camera' ? 2 : 0) + (ao ? 0 : 1)]!;
-    for (const p of [...(ao ? [this.basePasses[0]!] : []), beauty]) {
-      const target = this.renderer.getRenderTarget(), mrt = this.renderer.getMRT(), previous = this.renderer.contextNode;
+    const renderer = this.renderer, state = internals(renderer);
+    const target = renderer.getRenderTarget(), mrt = renderer.getMRT(), previous = renderer.contextNode;
+    const transparent = renderer.transparent, opaque = renderer.opaque;
+    this.baseContext = previous; this.compiling = true;
+    // Three mémorise la clé d'environnement (lumières, ombres) par numéro d'appel de rendu. La carte d'opacité des
+    // cheveux vient d'être rendue sans lumières, sous ce même numéro : compilés avec sa clé, tous les objets de rendu
+    // seraient jetés au premier rendu réel, pipelines compris.
+    (renderer.info as { calls: number }).calls++;
+    // Three choisit le contexte de rendu et les objets dans la partie synchrone de l'appel : mêmes objets et même
+    // imbrication qu'au rendu. Il ajoute lui-même 1 à la profondeur d'appel : décalage relatif, rendu à la fin.
+    const compile = async (p: THREE.PassNode, depth: number, prepass: boolean) => {
+      p.renderTarget.samples = p.options.samples === undefined ? renderer.samples : p.options.samples;
+      p.renderTarget.texture.type = renderer.getOutputBufferType();
+      const shift = depth - 1 - state._callDepth;
+      let compiled: Promise<void>;
+      state._callDepth += shift;
       try {
-        p.renderTarget.samples = p.options.samples === undefined ? this.renderer.samples : p.options.samples;
-        p.renderTarget.texture.type = this.renderer.getOutputBufferType();
-        // Méthode publique de Three 0.186, absente des déclarations @types.
-        const flow = (node: THREE.ContextNode<unknown>) => (node as THREE.ContextNode<unknown> & { getFlowContextData(): Record<string, unknown> }).getFlowContextData();
-        if (p.contextNode) this.renderer.contextNode = context({ ...flow(previous), ...flow(p.contextNode) });
-        await p.compileAsync(this.renderer);
-      } finally { this.renderer.contextNode = previous; this.renderer.setRenderTarget(target); this.renderer.setMRT(mrt); }
+        if (prepass) { renderer.transparent = p.transparent; renderer.opaque = p.opaque; }
+        try { compiled = prepass ? this.withoutFibres(() => p.compileAsync(renderer)) : p.compileAsync(renderer); }
+        finally { renderer.transparent = transparent; renderer.opaque = opaque; }
+        await compiled;
+      } finally { state._callDepth -= shift; }
       await new Promise(resolve => setTimeout(resolve, 0));
-    }
+    };
+    try {
+      if (ao) {
+        const prePass = this.basePasses[0]!;
+        (prePass.camera as THREE.PerspectiveCamera).copy(this.camera as THREE.PerspectiveCamera, false);
+        await compile(prePass, this.prepassDepth, true);
+      }
+      await compile(beauty, this.beautyDepth, false);
+    } finally { this.compiling = false; renderer.contextNode = previous; renderer.setRenderTarget(target); renderer.setMRT(mrt); }
   }
   render(ao = !!this.applied?.ambientOcclusion) {
     // Three 0.186 met les passes FRAME en cache au rythme de son Animation.
@@ -217,6 +279,7 @@ export class StudioLighting {
     // donner une identité distincte évite de réutiliser une image animée en pause.
     // Un seul incrément par présentation, jamais par sous-passe ou carte d'ombre.
     const nodes = (this.renderer as unknown as { _nodes: { nodeFrame: THREE.NodeFrame } })._nodes;
+    this.baseContext = this.renderer.contextNode;
     nodes.nodeFrame.update();
     const pipeline = this.pipelines[ao ? 1 : 0], output = this.outputFor(this.hairTemporal, ao);
     if (pipeline.outputNode !== output) { pipeline.outputNode = output; pipeline.needsUpdate = true; }
