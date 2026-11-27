@@ -14,6 +14,7 @@ import { graphicsProfile } from './graphics-quality';
 import { AutoGraphics } from './auto-graphics';
 import { closestSurfaceHit } from './closest-surface-hit';
 import { mascaraSurfaceHit } from './mascara-picking';
+import { ZoneOutlines, productPaintsLashes, zoneClasses, zoneFields } from './zone-outlines';
 import * as THREE from 'three/webgpu';
 import { allocationRefusal, cosmeticSurfaceLook, canAllocateLayers, cellTable, compatibleSurfaceLayers, compatibleSurfaceRegions, deferredLayersLook, expandedStudyLook, hasBoundaryFinish, hasPickup, hasFlow, MAX_STUDY_PRODUCTS, primaryRegions, STUDY_CAPACITY_V2, studyCapacity, sourceProductId, withProductLayers, type FaceRegion } from '../../../packages/domain/src';
 import { uniform } from 'three/tsl';
@@ -100,6 +101,9 @@ export class Studio {
   private fuzzTex!: THREE.DataTexture;
   private overlayKM = uniform(1);
   private debugTex!: THREE.DataTexture;
+  /** zone-outlines-v1 : créé à la première activation ; `outlinesBound` dit si les cils lisent ses nœuds et si la surimpression est montée. */
+  private zoneOutlines: ZoneOutlines | null = null;
+  private outlinesBound = false;
   private hovering = false;
   private temporaryOrbit = false;
   /** Glisser d'OrbitControls en cours (rotation ou zoom) : aucun raycast de survol, la caméra bouge sous le pointeur. */
@@ -455,7 +459,9 @@ export class Studio {
     this.updateHairShading();
     bindPaintMaterial(this.mesh.material, this.surface, { gpu: this.gpu, view: this.options.view,
       finishTex: this.finishTex, colorTex: this.colorTex, surfaceTex: this.surfaceTex, transmitTex: this.transmitTex, browTex: this.browTex, fuzzTex: this.fuzzTex, debugTex: this.debugTex,
-      overlayKM: this.overlayKM });
+      overlayKM: this.overlayKM, outlines: this.outlinesActive() ? this.ensureZoneOutlines() : null });
+    this.outlinesBound = this.outlinesActive();
+    this.syncZoneOutlines();
   }
   /** Same look on another surface; for the MetaHuman, `metahumanFace` picks the face. */
   async switchAvatar(id: AvatarId, metahumanFace: MetaHumanFaceId = this.options.metahumanFace ?? 'makeup-neutral') {
@@ -1017,6 +1023,7 @@ export class Studio {
       if (this.options.graphics === 'auto' && !this.autoGraphics.due(time)) return;
       const renderStart = performance.now();
       if (this.sizeStale) { this.sizeStale = false; this.resize(); }
+      this.syncZoneOutlines();
       this.frameIndex++;
       const queued = this.pendingHover;
       if (queued && !this.orbiting) { this.pendingHover = null; this.hoverFrame = this.frameIndex; this.hover(queued.x, queued.y, queued.buttons); this.emit(); }
@@ -1045,6 +1052,8 @@ export class Studio {
     const changedView = this.options.view !== options.view;
     const brushSelectionOnly = this.options.productId !== options.productId
       && (Object.keys({ ...this.options, ...options }) as (keyof StudioOptions)[]).every(key => BRUSH_OPTIONS.has(key) || this.options[key] === options[key]);
+    // zone-outlines-v1 n'agit que sur l'affichage : ni synchronisation des champs ni recomposition du maquillage.
+    const outlinesOnly = this.options.zoneOutlines !== options.zoneOutlines && (Object.keys({ ...this.options, ...options }) as (keyof StudioOptions)[]).every(key => key === 'zoneOutlines' || this.options[key] === options[key]);
     const changedHair = this.options.hairStyle !== options.hairStyle;
     const changedGraphics = (this.options.graphics ?? 'high') !== (options.graphics ?? 'high');
     const changedBrows = (this.options.brows ?? 'none') !== (options.brows ?? 'none');
@@ -1083,7 +1092,8 @@ export class Studio {
       this.connectPaintMaterial();
     }
     this.lighting?.apply(this.shownLighting());
-    if (!brushSelectionOnly) {
+    if (outlinesOnly) this.emit();
+    else if (!brushSelectionOnly) {
       if (this.gpu) { this.gpu.sync(this.look, options.before, this.pigmentModel()); this.markPaintChanged(); }
       this.dirty = true;
     } else {
@@ -1330,6 +1340,32 @@ export class Studio {
   private usesContinuousSkin(product: CosmeticProduct) { return canAllocateLayers(this.look) && !product.browCosmetic && !product.surfaceCosmetic; }
   private usesBoundaryFinish(product: CosmeticProduct) {
     return this.usesContinuousSkin(product) && compatibleSurfaceRegions(product, 'faceSkin').length > 0;
+  }
+  private outlinesActive() { return (this.options.zoneOutlines ?? 'off') !== 'off'; }
+  private ensureZoneOutlines() { return this.zoneOutlines ??= new ZoneOutlines(ATLAS.width); }
+  /**
+   * zone-outlines-v1 : le mode actif ajoute une surimpression de la peau et des tirets aux cils (une compilation) ;
+   * produit, restriction de zone, masque de l'étude et visibilité ne changent ensuite que la texture et des uniformes.
+   */
+  private syncZoneOutlines() {
+    if (!this.mesh) return;
+    if (this.outlinesActive() !== this.outlinesBound) { this.connectPaintMaterial(); return; }
+    if (!this.outlinesBound || !this.zoneOutlines) { this.zoneOutlines?.detach(); return; }
+    const mode = this.options.zoneOutlines === 'all' ? 'all' : 'product', outlines = this.zoneOutlines;
+    const found = this.look.products.find(entry => entry.id === this.options.productId);
+    // Au goupillon, le mascara ne cherche que les brins (mascara-picking) : aucune zone de peau.
+    const lashOnly = !!found && this.options.brush === 'spoolie' && found.surfaceCosmetic?.kind === 'mascara';
+    const product = found && lashOnly ? { ...found, allowedRegions: found.allowedRegions.filter(region => region === 'rightEyelashes' || region === 'leftEyelashes') } : found;
+    const target = this.options.faceTarget ?? 'all', mask = this.atlas.mask, version = this.regions.version(this.look);
+    const key = mode === 'all' ? `all|${version}` : `product|${version}|${product?.id ?? ''}|${product?.allowedRegions.join(',') ?? ''}|${lashOnly}|${target}`;
+    // Le studio rend à chaque image : la texture et les uniformes suffisent, sans recomposer le maquillage (`dirty`).
+    outlines.update(key, () => zoneFields(zoneClasses(mask, ATLAS.width, mode, product, target), ATLAS.width, mode));
+    // Sans pinceau en main, le mode « produit » ne trace rien ; la comparaison avant/après montre le visage nu.
+    const visible = !this.options.before && this.options.view !== 'wireframe' && (mode === 'all' || this.options.tool !== 'orbit');
+    outlines.attach(this.mesh, this.surface.paintCoordinates);
+    outlines.show(visible);
+    const lashes = mode === 'product' && productPaintsLashes(product) ? 1 : 0, ratio = this.renderer.getPixelRatio();
+    outlines.visible.value = +visible; outlines.lashes.value = lashes; outlines.pixelRatio.value = ratio;
   }
   private syncSkinBoundary() {
     this.surface.setSkinBoundary(!this.options.before && hasBoundaryFinish(this.look));
@@ -1746,7 +1782,7 @@ export class Studio {
     if (this.surface) { this.surface.root.removeFromParent(); this.surface.dispose(); }
     this.scene.traverse(obj => { const mesh = obj as THREE.Mesh; if (mesh.isMesh) { mesh.geometry.dispose(); const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material]; materials.forEach(m => m.dispose()); } });
     this.cursor.material.map?.dispose();
-    this.colorTex?.dispose(); this.surfaceTex?.dispose(); this.finishTex?.dispose(); this.transmitTex?.dispose(); this.browTex?.dispose(); this.fuzzTex?.dispose(); this.debugTex?.dispose();
+    this.colorTex?.dispose(); this.surfaceTex?.dispose(); this.finishTex?.dispose(); this.transmitTex?.dispose(); this.browTex?.dispose(); this.fuzzTex?.dispose(); this.debugTex?.dispose(); this.zoneOutlines?.dispose();
     this.gpu?.dispose();
     this.hairShadow?.dispose(); this.lighting?.dispose(); this.keyLight.dispose();
     this.renderer?.dispose(); this.renderer?.domElement.remove();

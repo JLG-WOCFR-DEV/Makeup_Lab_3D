@@ -18,6 +18,7 @@ import type { EyeColorId } from './eye-color';
 import type { LightingPreset, ToneMappingId } from './lighting';
 import type { FreckleSettings } from './freckles';
 import type { VitiligoSettings } from './vitiligo';
+import type { ZoneOutlineMode } from './zone-outlines';
 import type { GraphicsLevel } from './graphics-quality';
 import type { JewelrySettings } from './jewelry';
 
@@ -36,6 +37,8 @@ export interface StudioOptions { brush?: ContactBrush; brushAngle?: number; face
   freckles?: FreckleSettings;
   /** skin-vitiligo-v1, plages dépigmentées ajoutées à la peau avant le maquillage. Affichage uniquement. */
   vitiligo?: VitiligoSettings;
+  /** zone-outlines-v1 : contours pointillés des zones maquillables ; absent = « off », le rendu historique. Affichage uniquement. */
+  zoneOutlines?: ZoneOutlineMode;
   /** graphics-quality-v1, plafonds de rendu ; absent = « Élevé », le rendu historique. */
   graphics?: GraphicsLevel;
   /** face-jewelry-v2 : composition de bijoux, préférence locale de rendu. */

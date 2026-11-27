@@ -50,6 +50,7 @@ import { preferredVitiligo } from './render-preferences';
 import { preferredFreckles, preferredEyeColor, preferredEyeShading, preferredHairColor, preferredHairShading, preferredHairTint, preferredPigmentModel, preferredSkinShading } from './render-preferences';
 import { DETAIL_VIEWS, MOUTH_VIEWS, SHORTCUTS, TOOL_KEYS, isMouthView, nextMouthView, nextView, shortcutAction, stepRadius, type ViewAngle } from './shortcuts';
 import { ToolOverlay } from './ToolOverlay';
+import { preferredZoneOutlines, rememberZoneOutlines } from './zone-outlines';
 import { FocusPalette } from './FocusPalette';
 import { KitEditor } from './KitEditor';
 import { applicationKit, defaultRadius, preferredKit, productKind, productSwatch, rememberKit } from './kit';
@@ -60,7 +61,7 @@ function lightingOptions() {
   const { preset, ...settings } = preferredLighting();
   return { lighting: preset, ...settings };
 }
-const INITIAL_OPTIONS: StudioOptions = { brush: 'powder', faceTarget: 'all', brushAngle: 0, tool: 'deposit', productId: PRODUCTS[0]!.id, radius: .045, pressure: .6, before: false, view: 'material', ...lightingOptions(), brushLoad: .65, brushUnlimited: preferredBrushUnlimited(), flow: 1, hairStyle: preferredHair(), hairMotion: preferredHairMotion(), pigmentModel: preferredPigmentModel(), skinShading: preferredSkinShading(), freckles: preferredFreckles(), vitiligo: preferredVitiligo(), graphics: preferredGraphics(), eyeShading: preferredEyeShading(), eyeColor: preferredEyeColor(), hairShading: preferredHairShading(), hairTint: preferredHairTint(), hairColor: preferredHairColor(), brows: preferredBrows(), browTint: preferredBrowTint(), eyelashes: preferredEyelashes(), jewelry: preferredJewelry(), jewelryMotion: preferredJewelryMotion(), faceMotion: preferredFaceMotion(), ...preferredHairAppearance(), hairFibres: preferredHairFibres(), hairFibreMode: preferredHairFibreMode(), metahumanFace: preferredMetaHumanFace() };
+const INITIAL_OPTIONS: StudioOptions = { brush: 'powder', faceTarget: 'all', brushAngle: 0, tool: 'deposit', productId: PRODUCTS[0]!.id, radius: .045, pressure: .6, before: false, view: 'material', ...lightingOptions(), brushLoad: .65, brushUnlimited: preferredBrushUnlimited(), flow: 1, hairStyle: preferredHair(), hairMotion: preferredHairMotion(), pigmentModel: preferredPigmentModel(), skinShading: preferredSkinShading(), freckles: preferredFreckles(), vitiligo: preferredVitiligo(), zoneOutlines: preferredZoneOutlines(), graphics: preferredGraphics(), eyeShading: preferredEyeShading(), eyeColor: preferredEyeColor(), hairShading: preferredHairShading(), hairTint: preferredHairTint(), hairColor: preferredHairColor(), brows: preferredBrows(), browTint: preferredBrowTint(), eyelashes: preferredEyelashes(), jewelry: preferredJewelry(), jewelryMotion: preferredJewelryMotion(), faceMotion: preferredFaceMotion(), ...preferredHairAppearance(), hairFibres: preferredHairFibres(), hairFibreMode: preferredHairFibreMode(), metahumanFace: preferredMetaHumanFace() };
 
 declare global { interface Window { __makeupLab?: Studio } }
 
@@ -414,7 +415,7 @@ export default function App() {
       <section className="viewport-section" aria-label="Atelier 3D">
         <div className="viewport-heading"><button className={`compare-button ${options.before ? 'is-before' : ''}`} disabled={!ready} aria-pressed={options.before} onClick={() => patchOptions({ before: !options.before, view: 'material' })}><Eye size={16} />{options.before ? 'Voir le maquillage' : 'Avant / après'}</button><button className={`compare-button focus-button ${focus ? 'is-before' : ''}`} aria-pressed={focus} title="Mode focus (F)" aria-keyshortcuts="F" onClick={() => setFocus(open => !open)}>{focus ? <Minimize2 size={16} /> : <Maximize2 size={16} />}{focus ? 'Quitter le focus' : 'Focus'}</button></div>
         <div className="stage" ref={host} data-testid="stage" />
-        {!mobile && painting && hasStepProduct && <ToolOverlay tool={options.tool} disabled={!ready} onChoose={chooseTool} />}
+        {!mobile && painting && hasStepProduct && <ToolOverlay tool={options.tool} disabled={!ready} onChoose={chooseTool} outlines={options.zoneOutlines} onOutlines={mode => { rememberZoneOutlines(mode); patchOptions({ zoneOutlines: mode }); }} />}
         {ready && snapshot.hover && options.tool !== 'orbit' && <div className={`zone-chip ${snapshot.hover.allowed ? 'is-allowed' : 'is-blocked'}`} aria-hidden="true">
           <span className="zone-dot" />{snapshot.hover.label}{!snapshot.hover.allowed && <small>hors zone · {selectedProduct.label}</small>}
         </div>}

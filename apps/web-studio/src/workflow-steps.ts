@@ -18,15 +18,15 @@ export const WORKFLOW_STEPS = [
   { id: 'brows', label: 'Sourcils', title: 'Les sourcils', hint: 'Forme et teinte des sourcils.', dials: ['Sourcils'] },
   { id: 'jewelry', label: 'Bijoux', title: 'Bijoux et piercings', hint: 'Oreilles, nez, arcades et lèvres : ouvrez un emplacement, puis choisissez un modèle.', dials: ['Bijoux'] },
   { id: 'styles', label: 'Styles', title: 'Les styles', hint: 'Essayez un visage déjà maquillé ou composez votre trousse.', dials: [] },
-  { id: 'complexion', label: 'Teint', title: 'Le teint', hint: 'Base, correction, fond de teint et anticernes.', dials: [], collections: ['complexion'] },
-  { id: 'sculpt', label: 'Sculpter', title: 'Sculpter et colorer', hint: 'Bronzer, contouring, blush, poudres et highlighter.', dials: [], collections: ['powders', 'blush'] },
-  { id: 'brow-makeup', label: 'Crayon & gel', title: 'Les sourcils maquillés', hint: 'Crayon pour dessiner, gel au goupillon pour coiffer.', dials: [], collections: ['brows'] },
-  { id: 'eyes', label: 'Yeux', title: 'Les yeux', hint: 'Base, fards, eyeliner et khôl.', dials: [], collections: ['eyes'] },
-  { id: 'mascara', label: 'Mascara', title: 'Mascara et faux cils', hint: 'Mascara au goupillon, ou faux cils.', dials: [], collections: ['mascara', 'lashes'] },
-  { id: 'lips', label: 'Lèvres', title: 'Les lèvres', hint: 'Contour, rouge, encre, baume et gloss.', dials: [], collections: ['lipstick', 'gloss'] },
+  { id: 'complexion', label: 'Teint', title: 'Le teint', hint: 'Base, correction, fond de teint et anticernes.', dials: ['Zones'], collections: ['complexion'] },
+  { id: 'sculpt', label: 'Sculpter', title: 'Sculpter et colorer', hint: 'Bronzer, contouring, blush, poudres et highlighter.', dials: ['Zones'], collections: ['powders', 'blush'] },
+  { id: 'brow-makeup', label: 'Crayon & gel', title: 'Les sourcils maquillés', hint: 'Crayon pour dessiner, gel au goupillon pour coiffer.', dials: ['Zones'], collections: ['brows'] },
+  { id: 'eyes', label: 'Yeux', title: 'Les yeux', hint: 'Base, fards, eyeliner et khôl.', dials: ['Zones'], collections: ['eyes'] },
+  { id: 'mascara', label: 'Mascara', title: 'Mascara et faux cils', hint: 'Mascara au goupillon, ou faux cils.', dials: ['Zones'], collections: ['mascara', 'lashes'] },
+  { id: 'lips', label: 'Lèvres', title: 'Les lèvres', hint: 'Contour, rouge, encre, baume et gloss.', dials: ['Zones'], collections: ['lipstick', 'gloss'] },
   // Tout le maquillage sur un seul écran, comme avant le parcours : réservé aux bancs de preuve (`?step=makeup`).
-  { id: 'makeup', label: 'Maquillage', title: 'Le maquillage', hint: 'Tous les produits de l’étude.', dials: [], collections: null, hidden: true },
-  { id: 'render', label: 'Rendu', title: 'Le rendu', hint: 'Niveau graphique, lumière et vues techniques.', dials: ['Graphismes', 'Éclairage', 'Pigments'] },
+  { id: 'makeup', label: 'Maquillage', title: 'Le maquillage', hint: 'Tous les produits de l’étude.', dials: ['Zones'], collections: null, hidden: true },
+  { id: 'render', label: 'Rendu', title: 'Le rendu', hint: 'Niveau graphique, lumière et vues techniques.', dials: ['Graphismes', 'Zones', 'Éclairage', 'Pigments'] },
 ] as const satisfies readonly WorkflowStep[];
 export type WorkflowStepId = typeof WORKFLOW_STEPS[number]['id'];
 /** Les étapes du parcours guidé ; le rendu reste accessible à part, en bas du rail. */

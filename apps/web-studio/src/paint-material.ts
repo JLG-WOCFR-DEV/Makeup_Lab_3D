@@ -4,6 +4,7 @@ import type { AvatarSurface } from './avatar-surface';
 import type { GPUPaintAtlas } from './gpu-paint';
 import type { ViewMode } from './studio-types';
 import { eyelashBaseColor } from './eyelash-color';
+import type { ZoneOutlines } from './zone-outlines';
 
 /** Textures and uniforms the paint material reads; the CPU overlay textures are absent with GPU painting. */
 export interface PaintSources {
@@ -13,6 +14,8 @@ export interface PaintSources {
   debugTex: THREE.DataTexture;
   /** pigment-km-v1 interreflection switch (CPU overlay) (float uniform). */
   overlayKM: THREE.Node<'float'>;
+  /** zone-outlines-v1 : tirets des cils, présent seulement quand l'option est active ; la peau n'est jamais modifiée (surimpression). */
+  outlines?: ZoneOutlines | null;
 }
 
 /** Composes the makeup over the surface: GPU nodes, or the CPU overlay; explicit debug views. */
@@ -51,7 +54,8 @@ export function bindPaintMaterial(material: THREE.MeshPhysicalNodeMaterial, surf
     const native = object.geometry.hasAttribute('lashAtlasUV') ? texture(lashes.map!, attribute('lashAtlasUV', 'vec2')).rgb : texture(lashes.map!).rgb;
     const base = eyelashBaseColor(object, native);
     const film = gpu?.surfaceNodes(coords, base, float(.45));
-    lashes.colorNode = film?.color ?? texture(colorTex, coords).rgb.add(texture(transmitTex, coords).rgb.mul(base).div(float(1).sub(texture(colorTex, coords).rgb.mul(base).mul(sources.overlayKM))));
+    const lashColor = film?.color ?? texture(colorTex, coords).rgb.add(texture(transmitTex, coords).rgb.mul(base).div(float(1).sub(texture(colorTex, coords).rgb.mul(base).mul(sources.overlayKM))));
+    lashes.colorNode = sources.outlines ? sources.outlines.outlineLashes(lashColor) : lashColor;
     lashes.roughnessNode = film?.roughness ?? texture(surfaceTex, coords).g.add(float(.45).mul(texture(surfaceTex, coords).b));
     lashes.clearcoatNode = film?.clearcoat ?? texture(surfaceTex, coords).r;
     lashes.needsUpdate = true;
