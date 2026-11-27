@@ -27,6 +27,7 @@ import { jewelrySettings, rememberJewelry } from './jewelry';
 import { rememberJewelryMotion } from './jewelry-motion';
 import { FACE_MOTION_INTENSITY, faceMotionSettings, rememberFaceMotion, type FaceMotionSettings } from './face-motion';
 import { JEWELRY_PATH, JEWELRY_PATHS, editJewelryDial, jewelryDialConfig, jewelryDialValues } from './jewelry-dials';
+import { ZONE_OUTLINE_MODES, isZoneOutlineMode, rememberZoneOutlines } from './zone-outlines';
 
 interface Props { ready: boolean; options: StudioOptions; snapshot: StudioSnapshot; patchOptions: (patch: Partial<StudioOptions>) => void; captureLightingPreviews: CaptureLightingPreviews; playLips?: () => void; groups?: readonly string[] }
 type Value = string | number | boolean;
@@ -52,6 +53,7 @@ const PATH = {
   vitiligoSoftness: 'Vitiligo.Douceur des bords · %', vitiligoSymmetry: 'Vitiligo.Symétrie · %',
   vitiligoShuffle: 'Vitiligo.Disposition', vitiligoReset: 'Vitiligo.Rétablir',
   graphics: 'Graphismes.Niveau',
+  zoneOutlines: 'Zones.Contours en pointillés',
 } as const;
 /** Controls that were disabled while the studio is busy; lighting always stays editable. */
 const GUARDED = new Set<string>([PATH.hairMotion, PATH.hairShading, PATH.hairTint, PATH.skinDetails, PATH.skinShading, PATH.eyeColor, PATH.eyeShading, PATH.pigmentModel]);
@@ -118,6 +120,7 @@ export function RenderDials({ ready, options, snapshot, patchOptions, captureLig
   const hairColor = hairColorSettings(options.hairColor, hairTint), blenderColor = hasBlenderHairColor(hairShading);
   const freckles = freckleSettings(options.freckles);
   const vitiligo = vitiligoSettings(options.vitiligo), graphics = options.graphics ?? 'high';
+  const zoneOutlines = options.zoneOutlines ?? 'off';
   const eyelashes = eyelashSettings(options.eyelashes);
   const browStyle = options.brows ?? 'none', browTint = options.browTint ?? 'hair';
   const jewelry = jewelrySettings(options.jewelry);
@@ -140,6 +143,7 @@ export function RenderDials({ ready, options, snapshot, patchOptions, captureLig
     }) }),
     ...(metahuman && { [PATH.vitiligo]: vitiligo.enabled, ...(vitiligo.enabled && Object.fromEntries([...VITILIGO_FIELDS].map(([path, key]) => [path, Math.round(vitiligo[key] * 100)]))) }),
     [PATH.graphics]: graphics,
+    [PATH.zoneOutlines]: zoneOutlines,
     ...(snapshot.eyeShadingAvailable && { [PATH.eyeColor]: eyeColor, [PATH.eyeShading]: snapshot.eyeShadingEnabled }),
     ...(metahuman && { [PATH.brows]: browStyle, [PATH.browTint]: browTint }),
     ...(metahuman && { ...Object.fromEntries([...LASH_STYLES].map(([path, row]) => [path, eyelashes[row].style])), ...Object.fromEntries([...LASH_FIELDS].map(([path, { row, key }]) => [path, Math.round(eyelashes[row][key] * 100)])) }),
@@ -206,6 +210,9 @@ export function RenderDials({ ready, options, snapshot, patchOptions, captureLig
         [leaf(PATH.vitiligoShuffle)]: { type: 'action', label: 'Nouvelle disposition' },
         [leaf(PATH.vitiligoReset)]: { type: 'action', label: 'Réinitialiser le vitiligo' },
       }),
+    } }),
+    ...(has(PATH.zoneOutlines) && { Zones: {
+      [leaf(PATH.zoneOutlines)]: { type: 'select', options: ZONE_OUTLINE_MODES.map(({ id, label }) => ({ value: id, label })), default: zoneOutlines },
     } }),
     ...(has(PATH.graphics) && { Graphismes: {
       [leaf(PATH.graphics)]: { type: 'select', options: GRAPHICS_LEVELS.map(({ id, label }) => ({ value: id, label })), default: graphics },
@@ -329,6 +336,7 @@ export function RenderDials({ ready, options, snapshot, patchOptions, captureLig
       else if (path === PATH.vitiligo) vitiligoPatch.enabled = edited === true;
       else if (VITILIGO_FIELDS.has(path) && typeof edited === 'number' && Number.isFinite(edited)) vitiligoPatch[VITILIGO_FIELDS.get(path)!] = edited / 100;
       else if (path === PATH.graphics && isGraphicsLevel(edited)) { rememberGraphics(edited); patch.graphics = edited; }
+      else if (path === PATH.zoneOutlines && isZoneOutlineMode(edited)) { rememberZoneOutlines(edited); patch.zoneOutlines = edited; }
       else if (path === PATH.freckles) frecklePatch.enabled = edited === true;
       else if (path === PATH.freckleTint && isFreckleTint(edited)) frecklePatch.tint = edited;
       else if (FRECKLE_FIELDS.has(path) && typeof edited === 'number' && Number.isFinite(edited)) frecklePatch[FRECKLE_FIELDS.get(path)!] = edited / 100;
@@ -386,6 +394,7 @@ export function RenderDials({ ready, options, snapshot, patchOptions, captureLig
     {guideOpen && <LightingGuide current={settings.preset} capturePreviews={captureLightingPreviews} onClose={() => setGuideOpen(false)}
       onChoose={id => updateLighting({ preset: id, kelvin: lightingPreset(id).kelvin, exposureEV: 0 })} />}
     {shows('Éclairage') && <p className="microcopy" id="lighting-hint">Éclairage : {preset.hint.charAt(0).toLocaleLowerCase('fr-FR') + preset.hint.slice(1)}.</p>}
+    {has(PATH.zoneOutlines) && <p className="microcopy" id="zone-outlines-hint">Zones : {ZONE_OUTLINE_MODES.find(mode => mode.id === zoneOutlines)!.hint}. Affichage seulement, mémorisé sur cet appareil.</p>}
     {has(PATH.graphics) && <p className="microcopy" id="graphics-hint">Graphismes : {GRAPHICS_LEVELS.find(level => level.id === graphics)!.hint}. Vos autres réglages sont conservés.</p>}
     {has(PATH.graphics) && graphics === 'auto' && <p className="microcopy">Détail actuel : {['minimal', 'léger', 'équilibré', 'fin', 'maximal'][(snapshot.autoQuality ?? 5) - 1]}. Cible : 30 FPS{snapshot.fps > 0 ? ` · mesuré : ${Math.round(snapshot.fps)} FPS` : ''}.</p>}
     {has(PATH.vitiligo) && vitiligo.enabled && <p className="microcopy">Vitiligo : plages de peau dépigmentée, sous le maquillage. L’étendue les agrandit sans les déplacer ; la symétrie rapproche les deux côtés du visage. Rendu approché, mémorisé sur cet appareil.</p>}
