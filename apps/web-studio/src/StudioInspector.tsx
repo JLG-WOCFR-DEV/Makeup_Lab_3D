@@ -11,6 +11,7 @@ import { FaceGallery } from './FaceGallery';
 import type { MetaHumanFaceId } from './metahuman-faces';
 import { StepHeader } from './StepRail';
 import { paintsAt, workflowStep, type WorkflowStepId } from './workflow-steps';
+import type { TutorialAction } from './step-tutorials';
 
 interface Props {
   layersOnly?: boolean;
@@ -20,6 +21,8 @@ interface Props {
   styles?: ReactNode;
   /** Étape du parcours : le panneau ne montre que ce qui la concerne. Absente : tout, comme avant. */
   step?: WorkflowStepId; onStep?: (id: WorkflowStepId) => void;
+  /** Préparation d'interface demandée par un tutoriel (cadrage, outil Rotation). */
+  onTutorialAction?: (action: TutorialAction) => void;
   ready: boolean; options: StudioOptions; layers: MakeupLayer[]; snapshot: StudioSnapshot;
   atlasCanvas: RefObject<HTMLCanvasElement | null>;
   patchOptions: (patch: Partial<StudioOptions>) => void;
@@ -34,13 +37,13 @@ interface Props {
   onPortraitAppearance: (id: string) => void;
   onPortraitChange: (id: string) => void;
 }
-export function StudioInspector({ layersOnly = false, diagnosticsControl, collections, styles, step, onStep, ready, options, layers, snapshot, atlasCanvas, patchOptions, captureLightingPreviews, playLips, onToggleLayer, onSelectLayer, onMetaHumanFaceChange, onFaceChange, onFaceCommit, onFaceUndo, onFaceRedo, onPortraitAppearance, onPortraitChange, reset }: Props) {
+export function StudioInspector({ layersOnly = false, diagnosticsControl, collections, styles, step, onStep, onTutorialAction, ready, options, layers, snapshot, atlasCanvas, patchOptions, captureLightingPreviews, playLips, onToggleLayer, onSelectLayer, onMetaHumanFaceChange, onFaceChange, onFaceCommit, onFaceUndo, onFaceRedo, onPortraitAppearance, onPortraitChange, reset }: Props) {
   const panel = useRef<HTMLElement>(null);
   // Une nouvelle étape commence par son titre ; les interactions dans l'étape gardent leur position.
   useLayoutEffect(() => { if (panel.current) panel.current.scrollTop = 0; }, [step, layersOnly]);
   const on = (...steps: WorkflowStepId[]) => !layersOnly && (!step || steps.includes(step)), painting = !layersOnly && (!step || paintsAt(step));
   return <aside ref={panel} id="studio-inspector" className="inspector-panel" aria-label={layersOnly ? 'Calques de maquillage' : step ? workflowStep(step).title : 'Rendu, atlas et calques'}>
-        {!layersOnly && step && onStep && <StepHeader step={step} onStep={onStep} />}
+        {!layersOnly && step && onStep && <StepHeader step={step} onStep={onStep} ready={ready} onTutorialAction={onTutorialAction} />}
         {painting && collections}
         {!layersOnly && step === 'styles' && styles}
         {!step && <div className="panel-heading"><SlidersHorizontal size={17} /><h2>Le rendu</h2></div>}

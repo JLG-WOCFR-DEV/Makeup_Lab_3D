@@ -3,6 +3,8 @@ import { Fragment } from 'react';
 import { Toolbar, ToolbarButton } from '@ui-sdk/react/toolbar';
 import { HelpTooltip } from './HelpTooltip';
 import { STEP_HELP } from './novice-help';
+import { TutorialButton } from './StepTutorial';
+import type { TutorialAction } from './step-tutorials';
 import { GUIDED_STEPS, neighbourStep, workflowStep, type WorkflowStepId } from './workflow-steps';
 
 const ICONS: Record<WorkflowStepId, LucideIcon> = { face: ScanFace, hair: Scissors, lashes: Eye, brows: Rainbow, jewelry: Gem, styles: BookOpen, complexion: Droplet, sculpt: Sparkles, 'brow-makeup': PenLine, eyes: EyeClosed, mascara: Wand, lips: Heart, makeup: Palette, render: SlidersHorizontal };
@@ -24,7 +26,7 @@ export function StepRail({ step, onStep }: { step: WorkflowStepId; onStep: (id: 
 }
 
 /** En-tête du panneau de droite : où l'on est dans le parcours, et les étapes voisines. */
-export function StepHeader({ step, onStep }: { step: WorkflowStepId; onStep: (id: WorkflowStepId) => void }) {
+export function StepHeader({ step, onStep, ready, onTutorialAction }: { step: WorkflowStepId; onStep: (id: WorkflowStepId) => void; ready?: boolean; /** Préparation d'interface proposée par le tutoriel. */ onTutorialAction?: (action: TutorialAction) => void }) {
   const { title, hint } = workflowStep(step), index = GUIDED_STEPS.findIndex(entry => entry.id === step);
   const previous = neighbourStep(step, -1), next = neighbourStep(step, 1);
   return <header className="step-header">
@@ -34,5 +36,6 @@ export function StepHeader({ step, onStep }: { step: WorkflowStepId; onStep: (id
       <button aria-label={next ? `Étape suivante : ${workflowStep(next).label}` : 'Étape suivante'} title={next ? workflowStep(next).label : undefined} disabled={!next} onClick={() => next && onStep(next)}><ChevronRight size={17} /></button>
     </div>}
     <p className="step-hint">{hint}</p>
+    <TutorialButton step={step} ready={ready} onAction={onTutorialAction} onStep={onStep} />
   </header>;
 }
