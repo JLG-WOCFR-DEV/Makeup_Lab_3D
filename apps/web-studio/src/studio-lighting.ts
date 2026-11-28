@@ -16,6 +16,27 @@ const BACKDROP = new THREE.Color('#e7e7e3');
 
 /** État privé de Three lu par la précompilation ; vérifié par le compteur de pipelines inutilisés du pilote de chargement. */
 const internals = (renderer: THREE.Renderer) => renderer as unknown as { _callDepth: number };
+/**
+ * Lance `run()` (un `compileAsync`) et résout `built` dès que Three a construit les nœuds et demandé les pipelines de
+ * chacun de ses éléments : il ne reste alors que des compilations de pipelines en vol, sans état de précompilation actif.
+ * Repose sur deux méthodes privées de Three 0.187 ; sans elles, `built` attend la fin de `run()` (ancien comportement).
+ */
+function trackBuilds(renderer: THREE.Renderer, run: () => Promise<void>) {
+  const r = renderer as unknown as { _createObjectPipeline?: (...a: unknown[]) => unknown; _compilationPromises: unknown[] | null; _pipelines?: { getForRender?: (...a: unknown[]) => unknown } };
+  const create = r._createObjectPipeline, pipelines = r._pipelines, getForRender = pipelines?.getForRender;
+  if (typeof create !== 'function' || !pipelines || typeof getForRender !== 'function' || Object.hasOwn(r, '_createObjectPipeline') || Object.hasOwn(pipelines, 'getForRender')) { const done = run(); return { built: done, done }; }
+  let queued = 0, requested = 0, enumerated = false, release!: () => void;
+  const built = new Promise<void>(resolve => { release = resolve; });
+  const restore = () => { delete (r as { _createObjectPipeline?: unknown })._createObjectPipeline; delete (pipelines as { getForRender?: unknown }).getForRender; release(); };
+  r._createObjectPipeline = function (this: typeof r, ...a: unknown[]) { if (this._compilationPromises !== null) queued++; return create.apply(this, a); };
+  pipelines.getForRender = function (this: unknown, ...a: unknown[]) { const out = getForRender.apply(this, a); if (enumerated && ++requested >= queued) restore(); return out; };
+  let done: Promise<void>;
+  try { done = run(); } catch (error) { restore(); throw error; }
+  // La partie synchrone a tout mis en file. Sans élément en file (ou si elle a attendu), on attend la fin.
+  enumerated = queued > 0;
+  if (!enumerated) void done.finally(restore).catch(() => {});
+  return { built: Promise.race([built, done.then(() => {}, () => {})]).finally(restore), done };
+}
 
 function emissive(intensity: number, tint: [number, number, number] = [1, 1, 1]) {
   // Emissive-only material, as in RoomEnvironment (three.js #31348).
@@ -249,29 +270,49 @@ export class StudioLighting {
     // seraient jetés au premier rendu réel, pipelines compris.
     (renderer.info as { calls: number }).calls++;
     // Three choisit le contexte de rendu et les objets dans la partie synchrone de l'appel : mêmes objets et même
-    // imbrication qu'au rendu. Il ajoute lui-même 1 à la profondeur d'appel : décalage relatif, rendu à la fin.
-    const compile = async (p: THREE.PassNode, depth: number, prepass: boolean) => {
+    // imbrication qu'au rendu. Il ajoute lui-même 1 à la profondeur d'appel : décalage relatif.
+    // `PassNode.compileAsync()` est déroulé ici (cible, MRT, contexte) pour que la passe principale puisse construire ses
+    // nœuds pendant que les pipelines de la pré-passe compilent encore (`startup-overlap-v1`) : Three ne lit le contexte
+    // de nœuds qu'en construisant, jamais en attendant ses pipelines, et sa restauration ne vient qu'à la fin des deux.
+    const size = new THREE.Vector2();
+    const start = (p: THREE.PassNode, depth: number, prepass: boolean) => {
       p.renderTarget.samples = p.options.samples === undefined ? renderer.samples : p.options.samples;
       p.renderTarget.texture.type = renderer.getOutputBufferType();
+      renderer.getDrawingBufferSize(size); p.setSize(size.width, size.height);
+      renderer.setRenderTarget(p.renderTarget); renderer.setMRT(p.getMRT());
+      renderer.contextNode = previous;
+      if (p.contextNode !== null) renderer.contextNode = (p as unknown as { _getContextNode(r: THREE.Renderer): typeof previous })._getContextNode(renderer);
       const shift = depth - 1 - state._callDepth;
-      let compiled: Promise<void>;
       state._callDepth += shift;
-      try {
-        if (prepass) { renderer.transparent = p.transparent; renderer.opaque = p.opaque; }
-        try { compiled = prepass ? this.withoutFibres(() => p.compileAsync(renderer)) : p.compileAsync(renderer); }
-        finally { renderer.transparent = transparent; renderer.opaque = opaque; }
-        await compiled;
-      } finally { state._callDepth -= shift; }
-      await new Promise(resolve => setTimeout(resolve, 0));
+      if (prepass) { renderer.transparent = p.transparent; renderer.opaque = p.opaque; }
+      let job: ReturnType<typeof trackBuilds>;
+      try { job = trackBuilds(renderer, () => prepass ? this.withoutFibres(() => renderer.compileAsync(p.scene, p.camera)) : renderer.compileAsync(p.scene, p.camera)); }
+      finally { renderer.transparent = transparent; renderer.opaque = opaque; }
+      // La profondeur reste décalée tant que cette passe construit ses nœuds, comme avant.
+      const built = job.built.finally(() => { state._callDepth -= shift; });
+      const done = Promise.all([built, job.done]).then(() => {});
+      void done.catch(() => {});
+      return { built, done };
     };
+    const pending: Promise<void>[] = [];
     try {
       if (ao) {
         const prePass = this.basePasses[0]!;
         (prePass.camera as THREE.PerspectiveCamera).copy(this.camera as THREE.PerspectiveCamera, false);
-        await compile(prePass, this.prepassDepth, true);
+        const pre = start(prePass, this.prepassDepth, true);
+        pending.push(pre.done);
+        await pre.built;
       }
-      await compile(beauty, this.beautyDepth, false);
-    } finally { this.compiling = false; renderer.contextNode = previous; renderer.setRenderTarget(target); renderer.setMRT(mrt); }
+      const main = start(beauty, this.beautyDepth, false);
+      pending.push(main.done);
+      await main.built;
+      await Promise.all(pending);
+      await new Promise(resolve => setTimeout(resolve, 0));
+    } finally {
+      // Une passe échouée ne laisse pas l'autre compiler après la restauration.
+      await Promise.allSettled(pending);
+      this.compiling = false; renderer.contextNode = previous; renderer.setRenderTarget(target); renderer.setMRT(mrt);
+    }
   }
   render(ao = !!this.applied?.ambientOcclusion) {
     // Three 0.186 met les passes FRAME en cache au rythme de son Animation.
