@@ -29,7 +29,11 @@ for (let i = 0; i < id.length; i++) {
   id[i] = weld.get(key);
 }
 const P = welded.map(i => [position[i * 3], position[i * 3 + 1], position[i * 3 + 2]]);
-let uvConflicts = 0; const UV = welded.map(i => U(i));
+// Correctif du 28 novembre (uv1-local-repair.mjs) : représentant UV pris sur une instance projetée (UV1 ≥ 0) ; la
+// première instance pouvait être non projetée et placer un sommet en (−1 ; 2), d'où des recouvrements fictifs.
+const firstMapped = new Int32Array(welded.length).fill(-1);
+for (let i = 0; i < id.length; i++) if (mapped(i) && firstMapped[id[i]] < 0) firstMapped[id[i]] = i;
+let uvConflicts = 0; const UV = welded.map((i, w) => U(firstMapped[w] >= 0 ? firstMapped[w] : i));
 for (let i = 0; i < id.length; i++) if (mapped(i) && (Math.abs(U(i)[0] - UV[id[i]][0]) > 1e-6 || Math.abs(U(i)[1] - UV[id[i]][1]) > 1e-6)) uvConflicts++;
 const F = [];
 for (let t = 0; t < index.length; t += 3) if (mapped(index[t]) && mapped(index[t + 1]) && mapped(index[t + 2])) F.push([id[index[t]], id[index[t + 1]], id[index[t + 2]]]);
