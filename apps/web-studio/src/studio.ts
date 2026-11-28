@@ -179,6 +179,8 @@ export class Studio {
   private lastGPUProbe = 0;
   private lastBudgetFrame = 0;
   private needsShaderPreparation = true;
+  /** startup-progressive-v1 : première image présentée, coiffure/sourcils/morphologie encore en préparation. */
+  private startupPending = false;
   /** Jeux de zones déjà demandés au survol, par produit : une demande refusée ou ratée ne boucle pas. */
   private prewarmed = new Set<string>();
   private shaderPreparation: Promise<void> | null = null;
@@ -248,9 +250,10 @@ export class Studio {
       this.regions = new RegionMasks(this.face);
       if (this.disposed) return;
       // Les chargements du visage et du bijou ne dépendent pas du moteur de calcul.
-      // L’avatar garde sa préparation coiffure/sourcils séquentielle et le warmup morphologique.
+      // startup-progressive-v1 : coiffure, sourcils et préchauffage morphologique viennent après la première image,
+      // séquentiels entre eux (`completeStartup`). Le visage présenté porte déjà le profil enregistré.
       stagedSurface = loadAvatarSurface('metahuman', this.face, this.options.hairStyle ?? 'bob', this.options.metahumanFace, this.options.brows ?? 'none',
-        () => this.avatarTextures);
+        () => this.avatarTextures, true);
       void stagedSurface.catch(() => {});
       const jewelryLoad = preloadJewelry(this.options.jewelry);
       void jewelryLoad.catch(() => {});
@@ -298,7 +301,8 @@ export class Studio {
       await jewelryLoad; await skinNoise;
       if (this.disposed) return;
       stagedSurface = undefined;
-      this.adoptSurface(surface);
+      this.startupPending = true;
+      this.adoptSurface(surface, true);
       // La lumière clé accompagne la pose de tête (quelques degrés) : les ombres mises en cache restent exactes pendant le mouvement.
       this.headPoise.add(this.keyLight, this.keyLight.target); this.scene.add(this.headPoise);
       this.lighting = new StudioLighting(this.renderer, this.scene, this.camera, this.keyLight);
@@ -335,17 +339,40 @@ export class Studio {
       if (this.disposed) return;
       this.snapshot.ready = true; this.autoGraphics.reset(performance.now()); this.emit();
       this.renderer.setAnimationLoop(time => this.frame(time));
+      await this.completeStartup(surface);
     } catch (error) { if (!this.disposed) this.fail(error instanceof Error ? error.message : String(error)); }
     finally { if (stagedSurface) void stagedSurface.then(surface => surface.dispose(), () => {}); }
   }
 
+  /**
+   * startup-progressive-v1 : la première image est présentée, puis coiffure, sourcils et préchauffage morphologique se
+   * préparent sous l'image conservée, sans rendu ni geste (`canMutate()` reste faux). Une seule préparation des
+   * shaders les fait ensuite apparaître, avec le même cadrage.
+   */
+  private async completeStartup(surface: AvatarSurface) {
+    this.retainStageFrame(); this.emit();
+    try {
+      await surface.completeLoading(this.options.hairStyle ?? 'bob', this.options.brows ?? 'none');
+      if (this.disposed || this.surface !== surface) return;
+      this.updateHair(); this.emit();
+    } finally {
+      this.startupPending = false;
+      if (!this.disposed && this.surface === surface) this.syncHair();
+    }
+    if (this.disposed || this.snapshot.error) return;
+    // La passe du filtre temporel était déjà active sans mèche : son histoire repart à vide, comme au premier affichage
+    // d'une coiffure dans le chargement complet.
+    this.lighting?.resetHairTemporal();
+    this.needsShaderPreparation = true;
+    await this.prepareShaders();
+  }
   private makeTexture(data: Uint8Array) {
     const tex = new THREE.DataTexture(data, ATLAS.width, ATLAS.height, THREE.RGBAFormat);
     tex.flipY = true; tex.minFilter = THREE.LinearFilter; tex.magFilter = THREE.LinearFilter;
     tex.colorSpace = THREE.NoColorSpace; tex.needsUpdate = true;
     return tex;
   }
-  private adoptSurface(surface: AvatarSurface) {
+  private adoptSurface(surface: AvatarSurface, deferred = false) {
     try { surface.setFaceProfile(this.faceProfile); } catch (error) { surface.dispose(); throw error; }
     surface.setJewelry(this.options.jewelry);
     if (surface.jewelry) surface.jewelry.onLoad = () => { if (this.surface === surface && !this.disposed) { this.snapshot.avatarBytes = surface.bytes; this.snapshot.triangles = surface.triangles; this.dirty = true; this.emit(); } };
@@ -359,7 +386,7 @@ export class Studio {
     };
     surface.onHairChange = () => { if (this.surface === surface) { this.syncHair(); this.needsShaderPreparation = true; this.emit(); } };
     surface.onScalpChange = () => { if (this.surface === surface) this.dirty = true; };
-    this.updateHair();
+    if (deferred) this.syncHair(); else this.updateHair();
     this.mesh = surface.paintMesh as THREE.Mesh<THREE.BufferGeometry, THREE.MeshPhysicalNodeMaterial>;
     this.mesh.material.side = surface.id === 'canonical' ? THREE.DoubleSide : THREE.FrontSide;
     this.mesh.receiveShadow = surface.id === 'metahuman';
@@ -423,7 +450,8 @@ export class Studio {
     this.updateHairShading();
     const shown = this.surface.hairStyle;
     this.snapshot.hairStyle = this.options.hairStyle ?? 'bob'; this.snapshot.hairShown = shown;
-    this.snapshot.hairLoading = this.surface.hairLoading; this.snapshot.hairError = this.surface.hairError;
+    // startup-progressive-v1 : la coiffure mémorisée compte comme en chargement tant que la finition n'est pas faite.
+    this.snapshot.hairLoading = this.surface.hairLoading || (this.startupPending && (this.options.hairStyle ?? 'bob') !== 'none'); this.snapshot.hairError = this.surface.hairError;
     this.snapshot.hairTriangles = this.surface.hairTriangles;
     this.snapshot.triangles = this.surface.triangles; this.snapshot.avatarBytes = this.surface.bytes;
     // Without hair, the shadow is faded out instead of switched off: toggling castShadow back on left compiled
@@ -465,7 +493,10 @@ export class Studio {
       this.snapshot.hairTriangles = hair.triangles; this.snapshot.triangles = this.surface.triangles;
     }
     const shading = this.options.hairShading ?? 'hair-shading-v12';
-    this.lighting?.setHairTemporal(hasTemporalHair(shading) && !!hair, hair?.root.uuid ?? '', hair?.animationTime ?? 0, this.camera, hair?.root.matrixWorld, hasCameraHair(shading));
+    // startup-progressive-v1 : la coiffure attendue fixe déjà la passe principale (MRT du filtre temporel), sinon la
+    // scène entière se recompilerait à son arrivée. Sans mèche affichée, le masque est nul et l'histoire inutilisée.
+    const awaitedHair = this.startupPending && (this.options.hairStyle ?? 'bob') !== 'none';
+    this.lighting?.setHairTemporal(hasTemporalHair(shading) && (!!hair || awaitedHair), hair?.root.uuid ?? '', hair?.animationTime ?? 0, this.camera, hair?.root.matrixWorld, hasCameraHair(shading));
     this.hairShadow?.render(this.scene, hair && this.keyLight.castShadow && this.keyLight.shadow.intensity > 0 ? hair : null, isFibreModel(shading));
   }
   private updateMotionPreferences() {
@@ -1124,7 +1155,7 @@ export class Studio {
   private frame(time: number) {
     if (this.disposed || this.snapshot.error) return;
     if (document.hidden) { this.simulationFrame = 0; this.frameStats.record(time, true); this.autoGraphics.reset(time); return; }
-    if (this.shaderPreparation) return;
+    if (this.shaderPreparation || this.startupPending) return;
     if (this.needsShaderPreparation && this.pointerId === null && !this.ioBusy && !this.lightingPreviewActive) {
       void this.prepareShaders().catch(error => this.fail(String(error))); return;
     }
@@ -1962,18 +1993,19 @@ export class Studio {
     return { x: rect.left + (projected.x + 1) / 2 * rect.width, y: rect.top + (1 - projected.y) / 2 * rect.height };
   }
   /** IO the interface must wait for. A layer job holds a lock too, but stays out of sight: pointers keep working. */
-  private get ioBusy() { return !!this.snapshot.preparingShaders || this.ioLocks > (this.layerJob ? 1 : 0); }
+  private get ioBusy() { return !!this.snapshot.preparingShaders || this.startupPending || this.ioLocks > (this.layerJob ? 1 : 0); }
   /** The look may change: rendering works and no IO, replay or avatar change is in flight. */
-  canMutate() { return this.snapshot.ready && !this.snapshot.error && !this.snapshot.preparingShaders && !this.ioLocks && !this.disposed; }
+  canMutate() { return this.snapshot.ready && !this.snapshot.error && !this.snapshot.preparingShaders && !this.startupPending && !this.ioLocks && !this.disposed; }
   /** Why `canMutate()` is false, for the notices of refused actions. */
   refusal() {
     if (this.snapshot.error) return 'Le rendu est interrompu : exportez les gestes JSON puis rechargez le studio.';
+    if (this.startupPending) return 'Le personnage termine sa préparation ; réessayez dans un instant.';
     return this.ioLocks ? 'Une opération est en cours ; réessayez lorsqu’elle sera terminée.' : 'Le studio n’est pas prêt.';
   }
   private fail(error: string) { this.snapshot.error = error; this.simulationPlaying = false; this.releaseStageFrame(); this.lightingPreviewFrame?.reject(new Error(error)); this.renderer?.setAnimationLoop(null); this.emit(); }
   private emit() {
-    this.snapshot.retainingFrame = !!this.retainedStageFrame;
-    this.snapshot.browStyle = this.surface?.browStyle ?? 'none'; this.snapshot.browLoading = this.surface?.browLoading ?? false;
+    this.snapshot.retainingFrame = !!this.retainedStageFrame; this.snapshot.completingStartup = this.startupPending;
+    this.snapshot.browStyle = this.surface?.browStyle ?? 'none'; this.snapshot.browLoading = (this.surface?.browLoading ?? false) || (this.startupPending && (this.options.brows ?? 'none') !== 'none');
     this.snapshot.browError = this.surface?.browError ?? null; this.snapshot.browTriangles = this.surface?.browTriangles ?? 0;
     this.snapshot.jewelryCount = this.surface?.jewelry?.count ?? 0; this.snapshot.jewelryError = this.surface?.jewelry?.error ?? null;
     this.snapshot.skinDetailsAvailable = this.surface?.skinDetailsAvailable ?? false;

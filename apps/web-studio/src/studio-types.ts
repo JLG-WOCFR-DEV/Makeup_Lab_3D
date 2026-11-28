@@ -71,6 +71,8 @@ export interface StudioOptions { brush?: ContactBrush; brushAngle?: number; face
 export interface StudioSnapshot {
   preparingShaders?: boolean;
   retainingFrame?: boolean;
+  /** startup-progressive-v1 : visage présenté, coiffure, sourcils et morphologie encore en préparation. */
+  completingStartup?: boolean;
   autoQuality?: number;
   renderCostMs?: number;
   p99FrameMs?: number;

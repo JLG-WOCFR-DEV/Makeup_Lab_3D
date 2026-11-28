@@ -223,6 +223,8 @@ export class StudioLighting {
     if (mode === 'fixed') return ao ? this.withHairAO : this.withoutHairAO;
     return ao ? this.withAO : this.withoutAO;
   }
+  /** Repart d'une histoire vide, comme à l'activation du filtre : sert quand la coiffure attendue arrive enfin. */
+  resetHairTemporal() { this.temporalState.reset(); this.cameraState.reset(); this.hairResolve.forEach(node => node.reset()); }
   setHairTemporal(enabled: boolean, key: string, seconds: number, camera: THREE.Camera, hairTransform?: THREE.Matrix4, reproject = false, frameSeconds = performance.now() / 1000) {
     camera.updateMatrixWorld();
     const mode = enabled ? (reproject ? 'camera' : 'fixed') : false;

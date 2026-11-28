@@ -54,7 +54,11 @@ export function scalpInputs(skinMesh: THREE.Mesh, cardMeshes: readonly THREE.Mes
 
 // ── Skin nodes ──────────────────────────────────────────────────────────────────────────────────────
 // Shared like the deep opacity map: one studio renders at a time, and the visible style sets the map.
-const placeholder = new THREE.DataTexture(new Uint8Array(4), 1, 1); placeholder.needsUpdate = true;
+// Même filtrage que `scalpTexture()` : Three choisit textureSample ou textureLoad selon le filtre vu à la compilation,
+// et une peau compilée avant l'arrivée d'une coiffure (démarrage progressif, style « aucun ») garderait sinon une
+// lecture au plus proche. Sans carte, le résultat est multiplié par `enabled = 0`.
+const placeholder = new THREE.DataTexture(new Uint8Array(4), 1, 1);
+placeholder.magFilter = THREE.LinearFilter; placeholder.minFilter = THREE.LinearFilter; placeholder.generateMipmaps = false; placeholder.needsUpdate = true;
 const map = texture(placeholder), enabled = uniform(0);
 /** Shows `scalp` under the skin (null: none); `on` is false outside hair-shading-v2. */
 export function setScalp(scalp: THREE.Texture | null, on: boolean) {

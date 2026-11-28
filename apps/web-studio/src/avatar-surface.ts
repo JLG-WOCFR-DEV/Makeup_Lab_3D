@@ -223,6 +223,16 @@ export class AvatarSurface {
     }
     this.hairLibrary!.trim(hair?.style ?? null);
   }
+  /** Coiffure mémorisée, sourcils puis préchauffage morphologique, dans cet ordre. */
+  async completeLoading(hairStyle: HairStyleId, browStyle: BrowStyleId) {
+    if (this.id !== 'metahuman') return;
+    // A failed preload leaves the avatar usable; the error is shown by the hair selector.
+    await this.setHair(this.hairLibrary?.has(hairStyle) ? hairStyle : 'none');
+    if (this.disposed) return;
+    await this.setBrows(browStyle);
+    if (this.disposed) return;
+    await this.warmupMorphology();
+  }
   async warmupMorphology() {
     this.prepareShape();
     await this.shape!.warmup();
@@ -505,9 +515,13 @@ export class AvatarSurface {
   }
 }
 
-/** `hairStyle` is preloaded with the MetaHuman avatar (the remembered choice); other styles load on demand. */
+/**
+ * `hairStyle` is preloaded with the MetaHuman avatar (the remembered choice); other styles load on demand.
+ * startup-progressive-v1 : avec `deferred`, la coiffure, les sourcils et le préchauffage morphologique sont laissés à
+ * `completeLoading()`, appelé après la première image. Ils restent séquentiels entre eux.
+ */
 export async function loadAvatarSurface(id: AvatarId, face: CanonicalFace, hairStyle: HairStyleId = 'none', metahumanFace: MetaHumanFaceId = 'makeup-neutral',
-  browStyle: BrowStyleId = 'none', colorTextures?: () => AvatarKtx2 | null) {
+  browStyle: BrowStyleId = 'none', colorTextures?: () => AvatarKtx2 | null, deferred = false) {
   if (id === 'canonical') {
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.BufferAttribute(face.positions.slice(), 3));
@@ -633,10 +647,7 @@ export async function loadAvatarSurface(id: AvatarId, face: CanonicalFace, hairS
     const hairLibrary = new HairLibrary(await loadHairManifest(), undefined, undefined, fit);
     const surface = new AvatarSurface(id, scene, paintMesh, face, manifest.bytes + (manifest.textureBytes ?? 0) + eyeDetailBytes + neckBytes + lashes.bytes + (faceRig?.bytes ?? 0), [...textures.values()], hairLibrary, faceRig);
     surface.metahumanFace = metahumanFace; surface.geometrySha256 = manifest.sha256;
-    // A failed preload leaves the avatar usable; the error is shown by the hair selector.
-    await surface.setHair(hairLibrary.has(hairStyle) ? hairStyle : 'none');
-    await surface.setBrows(browStyle);
-    await surface.warmupMorphology();
+    if (!deferred) await surface.completeLoading(hairStyle, browStyle);
     return surface;
   } catch (error) {
     for (const tex of textures.values()) tex.dispose();
