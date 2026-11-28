@@ -1635,6 +1635,22 @@ export class Studio {
       return { look, checkpoint, maskSha256: await sha256(this.atlas.mask), faceProfile: structuredClone(this.faceProfile) };
     });
   }
+  /**
+   * Maquillage composé en calque (`compose(…, overlay)`), pour l'essayage photo (lot 5.3) : teinte linéaire et
+   * transmittance par texel UV1. Les champs viennent du checkpoint du moteur autoritaire, restaurés dans un atlas CPU
+   * jetable : ni rejeu, ni mutation de l'étude.
+   */
+  async composeOverlay() {
+    return this.withProjectIO(async () => {
+      if (!this.snapshot.ready || this.snapshot.error) throw new Error(this.refusal());
+      const look = this.exportLook();
+      const checkpoint = this.gpu ? await this.gpu.checkpoint(look) : this.atlas.checkpoint(look);
+      const atlas = new PaintAtlas(ATLAS.width, this.regions.mask(look), this.regions.gridsFor(look));
+      atlas.configureSimulation(look); atlas.restoreCheckpoint(look, checkpoint);
+      const model = this.options.pigmentModel ?? 'alpha', { color, transmit } = atlas.compose(look, undefined, undefined, true, model);
+      return { size: ATLAS.width, color: color.slice(), transmit: transmit.slice(), model };
+    });
+  }
   async captureLibraryProject() {
     if (!this.canMutate()) throw new Error(this.refusal());
     return this.withProjectIO(async () => {

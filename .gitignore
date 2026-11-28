@@ -22,3 +22,6 @@ output/
 
 # Caches Python des générateurs Blender.
 __pycache__/
+
+# Essayage photo : copies locales du modèle MediaPipe et du wasm (scripts/prepare-photo-tryon.mjs).
+apps/web-studio/public/assets/photo-tryon/
