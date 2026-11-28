@@ -57,6 +57,14 @@ try {
     await page.mouse.up(); await page.waitForTimeout(1500);
     report.coach.gestes = await strokes(page);
     report.coach.statut = await page.locator('.coach-status').textContent();
+    // coach-goals-v2 : second objectif de l'étape (estomper), validé par un geste à l'estompeur.
+    await page.keyboard.press('s'); await page.waitForTimeout(600);
+    await page.mouse.move(x - 40, y + 20); await page.waitForTimeout(300); await page.mouse.down();
+    for (let i = 1; i <= 16; i++) { await page.mouse.move(x - 40 + i * 2, y + 20 - i); await page.waitForTimeout(20); }
+    await page.mouse.up(); await page.waitForTimeout(1500);
+    report.coach.gestesEstompe = await strokes(page);
+    report.coach.objectifs = await page.locator('.coach-objectives li').evaluateAll(items => items.map(item => `${item.className || 'à faire'} : ${item.textContent}`));
+    report.coach.statutFinal = await page.locator('.coach-status').textContent();
     await page.screenshot({ path: `${out}/coaching.png` });
     await page.getByRole('button', { name: 'Fermer', exact: true }).click(); await page.waitForTimeout(500);
     report.coach.pointillesApres = await page.evaluate(() => window.__makeupLab.options.zoneOutlines ?? 'off');
