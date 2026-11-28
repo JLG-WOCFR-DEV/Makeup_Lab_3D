@@ -11,11 +11,12 @@ import type { LayerGrid } from '../../../packages/paint-engine/src/grid';
 import { strokeStamps, type Stamp } from '../../../packages/paint-engine/src/atlas';
 import { FiniteBrushPlan, type BrushTransferReport } from '../../../packages/paint-engine/src/brush-transfer';
 import { SEAM_NEIGHBOURS } from '../../../packages/paint-engine/src/grid';
-import { TileSums, filmProfile, FILM_HZ, replayFilmTimeline } from '../../../packages/paint-engine/src/film';
+import { emptyMaterialTotals, TileSums, filmProfile, FILM_HZ, replayFilmTimeline } from '../../../packages/paint-engine/src/film';
 import type { BrushStroke, CosmeticProduct, MakeupLook, MakeupLayer, FlowEvent } from '../../../packages/domain/src';
 import { lookTick, validateCheckpoint, type PaintCheckpoint } from '../../../packages/paint-engine/src/checkpoint';
 import { FLOW_NEIGHBORS, flowEvents, flowIntervals, flowProfile } from '../../../packages/paint-engine/src/flow';
 import { GPUPickup } from './gpu-pickup';
+import { GPUMaterialTotals } from './gpu-material-totals';
 import { pickupDuration } from '../../../packages/paint-engine/src/pickup';
 import { KM_MAX_DEPTH, kmCoefficients, type PigmentModel } from '../../../packages/paint-engine/src/optics';
 import { BROW_COSMETICS, isBrowGelLayer } from '../../../packages/paint-engine/src/brow-cosmetics';
@@ -59,6 +60,7 @@ export class GPUPaintAtlas {
   private flowCopyKernel: THREE.ComputeNode | null = null;
   private flowConfig: FlowEvent[] = [];
   private pickup: GPUPickup | null = null;
+  private materialTotals: GPUMaterialTotals | null = null;
   tick = 0;
   hasMaterial = false;
   private maskTexture: THREE.DataTexture;
@@ -488,7 +490,16 @@ export class GPUPaintAtlas {
     view.layers.value = this.look.layers.length;
     return true;
   }
-  async warmup() { await this.renderer.compileComputeAsync([this.zeroKernel, this.depositKernel, this.smudgeKernel, this.dryKernel, ...(this.flowKernel && this.flowCopyKernel ? [this.flowKernel, this.flowCopyKernel] : []), ...(this.pickup?.kernels ?? [])]); }
+  async warmup() {
+    // Pour une trousse vide, préparer les tampons du checkpoint. Le premier calque
+    // construit un moteur de remplacement et prépare ses noyaux de peinture.
+    if (!this.layout.tiles.length) {
+      await this.renderer.compileComputeAsync([this.zeroKernel, ...(this.pickup?.reserveKernels ?? [])]);
+      return;
+    }
+    await this.renderer.compileComputeAsync([this.zeroKernel, this.depositKernel, this.smudgeKernel, this.dryKernel,
+      ...(this.flowKernel && this.flowCopyKernel ? [this.flowKernel, this.flowCopyKernel] : []), ...(this.pickup?.kernels ?? [])]);
+  }
   /** Un effacement ciblé conserve les champs et les réserves autoritaires des autres produits. */
   keepUneditedProducts(previous: GPUPaintAtlas, edited: ReadonlySet<string>) {
     // Le rejeu d'un effacement garde la disposition. Les attributs de stockage WebGPU
@@ -610,6 +621,12 @@ export class GPUPaintAtlas {
   }
   async readback() { return new Float32Array(await this.renderer.getArrayBufferAsync(this.attribute)); }
   async readbackMaterial() { return new Float32Array(await this.renderer.getArrayBufferAsync(this.materialAttribute)); }
+  readReducedTotals() {
+    if (!this.layout.tiles.length) return Promise.resolve({ scalar: 0, material: emptyMaterialTotals() });
+    this.materialTotals ??= new GPUMaterialTotals(this.renderer, this.layout, this.attribute, this.materialAttribute);
+    return this.materialTotals.read();
+  }
+  get totalsReadbackBytes() { return this.materialTotals?.readbackBytes ?? 0; }
   /** Totaux lus par tranches, sans bloc de plusieurs dizaines de Mio. `null` si `current()` cesse d'être vrai en route. */
   async readTotals(current: () => boolean, pause: () => Promise<void>, cells = 1 << 17) {
     const sums = new TileSums(this.layout);
@@ -675,12 +692,13 @@ export class GPUPaintAtlas {
     const pixels = await this.renderer.readRenderTargetPixelsAsync(this.previewTarget, 0, 0, this.previewSize, this.previewSize);
     return new Uint8Array(pixels.buffer, pixels.byteOffset, pixels.byteLength);
   }
-  get bytes() { return this.layout.count * (24 + (this.flowScratch ? 16 : 0)) + this.size * this.size * 4 + this.previewSize * this.previewSize * 4 + (this.pickup?.bytes ?? 0); }
+  get bytes() { return this.layout.count * (24 + (this.flowScratch ? 16 : 0)) + this.size * this.size * 4 + this.previewSize * this.previewSize * 4
+    + (this.pickup?.bytes ?? 0) + (this.materialTotals?.bytes ?? 0); }
   dispose() {
     if (this.disposed) return; this.disposed = true;
     this.zeroKernel.dispose(); this.depositKernel.dispose(); this.smudgeKernel.dispose(); this.dryKernel.dispose(); this.attribute.dispose(); this.materialAttribute.dispose();
     this.flowKernel?.dispose(); this.flowCopyKernel?.dispose(); this.flowScratch?.dispose();
-    this.pickup?.dispose(); this.contact.dispose();
+    this.pickup?.dispose(); this.materialTotals?.dispose(); this.contact.dispose();
     this.maskTexture.dispose(); this.cellAttribute.dispose(); this.layerAttribute.dispose(); this.previewMaterial.dispose(); this.previewGeometry.dispose(); this.previewTarget.dispose();
   }
 }

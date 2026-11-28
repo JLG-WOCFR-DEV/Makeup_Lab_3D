@@ -19,6 +19,7 @@ import { attribute, select, float, mix, texture, uniform, uv, varying, vec2, vec
 import { type CanonicalFace } from '../../../packages/face-canonical/src/model';
 import type { CanonicalUV, MakeupLook } from '../../../packages/domain/src';
 import { HairLibrary, loadHairManifest, type AvatarHair, type HairStyleId } from './avatar-hair';
+import type { AvatarKtx2 } from './avatar-ktx2';
 import { BrowController } from './brow-controller';
 import { loadBrows, type BrowStyleId } from './brows';
 import { BrowMapping } from './brow-mapping';
@@ -505,7 +506,8 @@ export class AvatarSurface {
 }
 
 /** `hairStyle` is preloaded with the MetaHuman avatar (the remembered choice); other styles load on demand. */
-export async function loadAvatarSurface(id: AvatarId, face: CanonicalFace, hairStyle: HairStyleId = 'none', metahumanFace: MetaHumanFaceId = 'makeup-neutral', browStyle: BrowStyleId = 'none') {
+export async function loadAvatarSurface(id: AvatarId, face: CanonicalFace, hairStyle: HairStyleId = 'none', metahumanFace: MetaHumanFaceId = 'makeup-neutral',
+  browStyle: BrowStyleId = 'none', colorTextures?: () => AvatarKtx2 | null) {
   if (id === 'canonical') {
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.BufferAttribute(face.positions.slice(), 3));
@@ -525,13 +527,14 @@ export async function loadAvatarSurface(id: AvatarId, face: CanonicalFace, hairS
       manifest.canonicalV !== 'one-minus-gltf-v' || manifest.canonicalAtlas !== 'mediapipe-canonical-468') throw new Error('Manifest MetaHuman incompatible.');
   if (manifest.skinDetail && (manifest.skinDetail.model !== 'epic-skin-detail-v1' || manifest.skinDetail.uvSet !== 0 ||
       JSON.stringify(manifest.skinDetail.normalScale) !== '[1,-1]' || manifest.skinDetail.specularChannel !== 'r' || manifest.skinDetail.specularF0Scale !== .08)) throw new Error('Convention de peau MetaHuman incompatible.');
-  const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
-  const packed = await losslessBytes(directory + manifest.geometry, manifest);
-  const { scene } = packed ? await new GLTFLoader().parseAsync(packed, directory) : await new GLTFLoader().loadAsync(directory + manifest.geometry);
+  const gltfLoader = import('three/addons/loaders/GLTFLoader.js').then(({ GLTFLoader }) => new GLTFLoader());
+  const geometry = Promise.all([gltfLoader, losslessBytes(directory + manifest.geometry, manifest)])
+    .then(([loader, packed]) => packed ? loader.parseAsync(packed, directory) : loader.loadAsync(directory + manifest.geometry));
   const textures = new Map<string, THREE.Texture>();
-  let skin: THREE.Mesh | null = null;
+  let skin: THREE.Mesh | null = null, scene: THREE.Group | undefined;
   try {
-    if (manifest.skinTextures) {
+    const maps = async () => {
+      if (!manifest.skinTextures) return;
       const loader = new THREE.TextureLoader();
       const jobs = await Promise.allSettled(['skinColor', 'skinSurface', 'eyeColor', 'teethColor', ...(manifest.skinDetail ? ['skinNormal'] : [])].map(async role => {
         const entry = manifest.textures?.[role];
@@ -539,7 +542,8 @@ export async function loadAvatarSurface(id: AvatarId, face: CanonicalFace, hairS
         if (!entry || !/^[\w.-]+\.png$/.test(entry.file) || entry.uvSet !== 0 || entry.colorSpace !== (linear ? 'linear' : 'srgb')) {
           throw new Error('Texture MetaHuman incompatible.');
         }
-        const tex = await losslessTexture(directory + entry.file, entry) ?? await loader.loadAsync(directory + entry.file);
+        const compressed = role === 'skinColor' || role === 'eyeColor' ? await colorTextures?.()?.load(directory, entry) : null;
+        const tex = compressed ?? await losslessTexture(directory + entry.file, entry) ?? await loader.loadAsync(directory + entry.file);
         textures.set(role, tex);
         // GLB UV0 uses glTF image coordinates; these external PNGs follow the same convention.
         tex.flipY = false; tex.colorSpace = linear ? THREE.NoColorSpace : THREE.SRGBColorSpace;
@@ -547,7 +551,11 @@ export async function loadAvatarSurface(id: AvatarId, face: CanonicalFace, hairS
       }));
       const failure = jobs.find(job => job.status === 'rejected');
       if (failure?.status === 'rejected') throw failure.reason;
-    }
+    };
+    const [loaded, painted] = await Promise.allSettled([geometry, maps()]);
+    if (loaded.status === 'rejected') throw loaded.reason;
+    scene = loaded.value.scene;
+    if (painted.status === 'rejected') throw painted.reason;
     scene.traverse(object => {
       const mesh = object as THREE.Mesh;
       if (!mesh.isMesh) return;
@@ -577,7 +585,7 @@ export async function loadAvatarSurface(id: AvatarId, face: CanonicalFace, hairS
     let eyeDetailBytes = 0;
     if (manifest.eyeDetails) {
       if (manifest.eyeDetails.model !== 'eye-surround-v1' || !/^[\w.-]+\.glb$/.test(manifest.eyeDetails.file)) throw new Error('Détails des yeux incompatibles.');
-      const details = (await new GLTFLoader().loadAsync(directory + manifest.eyeDetails.file)).scene;
+      const details = (await (await gltfLoader).loadAsync(directory + manifest.eyeDetails.file)).scene;
       const parts: THREE.Mesh[] = [];
       details.traverse(object => { if ((object as THREE.Mesh).isMesh) parts.push(object as THREE.Mesh); });
       const kinds = parts.map(mesh => (mesh.material as THREE.Material).userData?.makeupSurface).sort().join();
@@ -632,7 +640,7 @@ export async function loadAvatarSurface(id: AvatarId, face: CanonicalFace, hairS
     return surface;
   } catch (error) {
     for (const tex of textures.values()) tex.dispose();
-    scene.traverse(object => {
+    scene?.traverse(object => {
       const mesh = object as THREE.Mesh;
       if (mesh.isMesh) { mesh.geometry.dispose(); for (const material of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) material.dispose(); }
     });

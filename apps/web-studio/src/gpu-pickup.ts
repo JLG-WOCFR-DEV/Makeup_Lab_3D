@@ -16,6 +16,7 @@ import type StorageBufferNode from 'three/src/nodes/accessors/StorageBufferNode.
 export class GPUPickup {
   readonly attribute: THREE.StorageBufferAttribute;
   readonly kernels: THREE.ComputeNode[];
+  readonly reserveKernels: THREE.ComputeNode[];
   private tools;
   private crop = uniform(new THREE.Vector4());
   private tile = uniform(new THREE.Vector4());
@@ -121,7 +122,8 @@ export class GPUPickup {
       });
     })().compute(size * size);
     this.transferKernels = [gatherWeight, reduceWeight, releaseAndGather, budget, withdraw];
-    this.kernels = [...this.transferKernels, this.cleanKernel, this.resetKernel];
+    this.reserveKernels = [this.cleanKernel, this.resetKernel];
+    this.kernels = [...this.transferKernels, ...this.reserveKernels];
   }
   /** L'aire ne dépend que de l'empreinte : chaque calque et chaque passe la redemande. */
   private area1024(stamp: Stamp, stroke: BrushStroke, product: CosmeticProduct) {

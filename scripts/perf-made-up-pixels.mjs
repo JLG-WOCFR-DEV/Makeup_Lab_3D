@@ -13,7 +13,9 @@ const shots = {};
 for (const run of runs) {
   const page = await (await browser.newContext({ viewport: { width: 1200, height: 900 }, deviceScaleFactor: 1 })).newPage();
   page.on('console', m => { if (m.type() === 'error') console.error(run.name, m.text().slice(0, 300)); });
-  await page.goto(`${run.url}?example=${example}&step=makeup`);
+  const address = new URL(run.url);
+  address.searchParams.set('example', example); address.searchParams.set('step', 'makeup');
+  await page.goto(address.href);
   await page.waitForFunction(() => window.__makeupLab?.snapshot?.interactive && window.__makeupLab.exportLook().strokes.length > 10, null, { timeout: 240000 });
   shots[run.name] = await page.evaluate(async extra => {
     const lab = window.__makeupLab, wait = ms => new Promise(r => setTimeout(r, ms));

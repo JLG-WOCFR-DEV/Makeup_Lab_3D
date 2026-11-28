@@ -18,6 +18,10 @@ try {
   await page.mouse.move(x, y + 20); await page.mouse.down(); for (let i = 0; i < 60; i++) { await page.mouse.move(x - i / 3, y + 20); await page.waitForTimeout(12); }
   await page.mouse.up(); await page.waitForTimeout(3500); out.calm = await state();
   // Même état relu en entier : les totaux par tranches doivent être identiques au bit près.
-  out.exact = await page.evaluate(async () => { const l = window.__makeupLab, g = l.gpu, a = await g.readTotals(() => true, () => Promise.resolve(), 1 << 22), b = await g.readTotals(() => true, () => Promise.resolve(), 99991); return JSON.stringify(a) === JSON.stringify(b) && a.material.pigment === l.snapshot.materialTotals.pigment; });
+  out.exact = await page.evaluate(async () => { const g = window.__makeupLab.gpu, a = await g.readTotals(() => true, () => Promise.resolve(), 1 << 22), b = await g.readTotals(() => true, () => Promise.resolve(), 99991); return JSON.stringify(a) === JSON.stringify(b); });
+  out.reduced = await page.evaluate(async () => {
+    const lab = window.__makeupLab, { material } = await lab.gpu.readReducedTotals();
+    return Object.keys(material).every(key => Math.abs(material[key] - lab.snapshot.materialTotals[key]) <= 1e-10 + Math.abs(material[key]) * 5e-7);
+  });
   out.errors = errors; console.log(JSON.stringify(out, null, 1));
 } finally { await b.close(); }

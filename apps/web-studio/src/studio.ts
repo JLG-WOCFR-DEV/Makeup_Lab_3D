@@ -26,12 +26,13 @@ import { atlasMasks } from '../../../packages/paint-engine/src/density';
 import { PaintAtlas } from '../../../packages/paint-engine/src/atlas';
 import { brushCapacity } from '../../../packages/paint-engine/src/brush-transfer';
 import { touchedSurfaceRegions } from '../../../packages/paint-engine/src/surface-contact';
-import { FILM_HZ, advanceTimelineAsync, tileSumsApply, sumMaterialTiles, sumScalarTiles } from '../../../packages/paint-engine/src/film';
+import { FILM_HZ, advanceTimelineAsync, sumMaterialTiles, sumScalarTiles } from '../../../packages/paint-engine/src/film';
 import { flowEnabled, flowEvents } from '../../../packages/paint-engine/src/flow';
 import { probeCompute } from './compute-probe';
 import { primeSkinNoise } from './skin-shading';
 import { GPUPaintAtlas } from './gpu-paint';
 import { loadAvatarSurface, type AvatarId, type AvatarSurface } from './avatar-surface';
+import { AvatarKtx2 } from './avatar-ktx2';
 import { adaptCheckpoint, validateCheckpoint } from '../../../packages/paint-engine/src/checkpoint';
 import { buildPaintLayout } from '../../../packages/paint-engine/src/layout';
 import type { MakeupProject, OpenedProject } from '../../../packages/project-io/src/archive';
@@ -74,6 +75,7 @@ type HeldPointerEvent =
 
 export class Studio {
   private renderer!: THREE.WebGPURenderer;
+  private avatarTextures: AvatarKtx2 | null = null;
   private scene = new THREE.Scene();
   private camera = new THREE.PerspectiveCamera(35, 1, .1, 150);
   private controls!: OrbitControls;
@@ -246,7 +248,8 @@ export class Studio {
       if (this.disposed) return;
       // Les chargements du visage et du bijou ne dépendent pas du moteur de calcul.
       // L’avatar garde sa préparation coiffure/sourcils séquentielle et le warmup morphologique.
-      stagedSurface = loadAvatarSurface('metahuman', this.face, this.options.hairStyle ?? 'bob', this.options.metahumanFace, this.options.brows ?? 'none');
+      stagedSurface = loadAvatarSurface('metahuman', this.face, this.options.hairStyle ?? 'bob', this.options.metahumanFace, this.options.brows ?? 'none',
+        () => this.avatarTextures);
       void stagedSurface.catch(() => {});
       const jewelryLoad = preloadJewelry(this.options.jewelry);
       void jewelryLoad.catch(() => {});
@@ -263,7 +266,9 @@ export class Studio {
       this.keyLight.shadow.mapSize.set(2048, 2048);
       this.keyLight.shadow.bias = -.0001; this.keyLight.shadow.normalBias = .03; this.keyLight.shadow.radius = 3;
       this.renderer.onDeviceLost = info => this.fail(`Connexion au GPU perdue : ${info.message}. Exportez vos gestes puis rechargez le studio.`);
-      await this.renderer.init();
+      const rendererReady = this.renderer.init();
+      if (new URLSearchParams(location.search).get('textures') === 'ktx2') this.avatarTextures = new AvatarKtx2(this.renderer, rendererReady);
+      await rendererReady;
       if (this.disposed) { this.renderer.dispose(); return; }
       // En parallèle du chargement du visage ; attendu avant la première compilation de la peau.
       const skinNoise = primeSkinNoise(this.renderer).catch(() => {});
@@ -496,7 +501,7 @@ export class Studio {
     this.retainStageFrame();
     this.snapshot.ready = false; this.emit();
     try {
-      const surface = await loadAvatarSurface(id, this.face, this.options.hairStyle ?? 'bob', metahumanFace, this.options.brows ?? 'none');
+      const surface = await loadAvatarSurface(id, this.face, this.options.hairStyle ?? 'bob', metahumanFace, this.options.brows ?? 'none', () => this.avatarTextures);
       if (this.disposed) { surface.dispose(); return null; }
       this.adoptSurface(surface); this.view('front'); this.dirty = true;
       return null;
@@ -891,18 +896,14 @@ export class Studio {
         && !this.simulationPlaying && this.inspectedCoatingRevision === coatingRevision) return;
     this.inspectionPending = true; this.snapshot.gpuInspectionPending = true; this.lastInspection = now;
     if (!light) this.lastFieldInspection = now;
-    // Champs entiers pour les fibres, ou tant que le séchage change l'état à chaque pas ; sinon des tranches, abandonnées
-    // dès qu'un geste reprend.
-    const whole = fibres || this.simulationPlaying || !tileSumsApply(gpu.layout);
-    const fields = light || !whole ? null : Promise.all([gpu.readback(), gpu.readbackMaterial()]);
-    const sliced = light || whole ? null : gpu.readTotals(() => !this.disposed && this.gpu === gpu && this.gpuRevision === revision,
-      () => new Promise(resolve => setTimeout(resolve, 12)));
-    void Promise.all([fields, gpu.preview(), gpu.readbackTools()]).then(async ([read, pixels, tools]) => {
+    // Les fibres consomment encore les champs. L'inspection numérique seule ne relit que des sous-totaux.
+    const fields = fibres ? Promise.all([gpu.readback(), gpu.readbackMaterial()]) : null;
+    const reduced = light || fibres ? null : gpu.readReducedTotals();
+    void Promise.all([fields, reduced, gpu.preview(), gpu.readbackTools()]).then(([read, totals, pixels, tools]) => {
       if (this.disposed || this.gpu !== gpu) return;
       this.inspectedTools = tools; this.lightRevision = revision;
       drawGpuAtlasPreview(this.atlasCanvas, pixels, gpu.previewSize, this.face, this.regions.version(this.look));
-      const totals = sliced ? await sliced : null;
-      if (totals && !this.disposed && this.gpu === gpu) {
+      if (totals) {
         this.snapshot.materialTotals = totals.material;
         this.snapshot.mass = totals.scalar + totals.material.pigment + totals.material.binder + totals.material.vehicle;
         // Sans fibres à coiffer, la pellicule lue est celle de cette révision.
@@ -2029,6 +2030,7 @@ export class Studio {
     this.colorTex?.dispose(); this.surfaceTex?.dispose(); this.finishTex?.dispose(); this.transmitTex?.dispose(); this.browTex?.dispose(); this.fuzzTex?.dispose(); this.debugTex?.dispose(); this.zoneOutlines?.dispose();
     this.gpu?.dispose();
     this.hairShadow?.dispose(); this.lighting?.dispose(); this.keyLight.dispose();
+    this.avatarTextures?.dispose();
     this.renderer?.dispose(); this.renderer?.domElement.remove();
   }
 }

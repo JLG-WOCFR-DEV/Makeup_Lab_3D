@@ -126,7 +126,9 @@ async function run(variant, round, profileDir, counted) {
     if (process.env.MBPS) await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 20, downloadThroughput: +process.env.MBPS * 125000, uploadThroughput: 1250000 });
     const windows = [], began = Date.now();
     if (process.env.PROFILE) { await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 500 }); await cdp.send('Profiler.start'); }
-    await page.goto(variant.url + query, { waitUntil: 'commit' });
+    const address = new URL(variant.url);
+    for (const [key, value] of new URLSearchParams(query)) if (!address.searchParams.has(key)) address.searchParams.append(key, value);
+    await page.goto(address.href, { waitUntil: 'commit' });
     await page.waitForFunction(() => window.__makeupLab?.snapshot.ready || window.__makeupLab?.snapshot.error, null, { timeout: 240000, polling: 50 });
     await quiet(page);
     if (process.env.PROFILE) {
@@ -183,7 +185,7 @@ async function run(variant, round, profileDir, counted) {
     });
     const states = r.ev.filter(e => e.k === 'state'), first = f => Math.round(states.find(f)?.t ?? -1);
     const loadEnd = windows[0]?.from ?? r.ev.at(-1).t, interactive = Math.round(states.find((s, i) => s.interactive && !s.veil && !states.slice(i + 1).some(n => n.t - s.t < 1000 && n.veil))?.t ?? -1), firstInteractive = first(s => s.interactive && !s.veil);
-    const kinds = {}; for (const e of r.res) { const k = /\.js$/.test(e.name) ? 'code' : /\.(glb|bin)$/.test(e.name) ? 'géométrie' : /\.(png|webp|jpg)$/.test(e.name) ? 'textures' : 'autre'; if (e.at < interactive) kinds[k] = (kinds[k] ?? 0) + e.ko; }
+    const kinds = {}; for (const e of r.res) { const k = /\.(js|wasm)$/.test(e.name) ? 'code' : /\.(glb|bin)$/.test(e.name) ? 'géométrie' : /\.(png|webp|jpg|ktx2)$/.test(e.name) ? 'textures' : 'autre'; if (e.at < interactive) kinds[k] = (kinds[k] ?? 0) + e.ko; }
     const load = { v: variant.name, round, cache, charge: +loadavg()[0].toFixed(1), backend: `${r.backend} / ${r.paintBackend}`,
       jalons: { html: r.nav.html, fcp: r.paint['first-contentful-paint'], studio: Math.round(r.ev.find(e => e.k === 'module')?.t ?? -1), prêt: first(s => s.ready), visage: first(s => s.canvas), premièreMain: firstInteractive, interactif: interactive },
       réseauKo: kinds, réseauFin: Math.max(0, ...r.res.filter(e => e.at < interactive).map(e => e.end)), transfertMio: +(wire / 2 ** 20).toFixed(1),

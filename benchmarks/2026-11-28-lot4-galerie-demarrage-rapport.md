@@ -30,4 +30,4 @@ Les parcours couvrent Chromium bureau, Chromium mobile émulé et WebKit sur Mac
 
 ## Périmètre restant
 
-La compression KTX2/Basis et la réduction GPU des totaux matière restent à réaliser. Aucun iPhone ni Android physique n’a été détecté sur la machine de recette. La cadence, la mémoire, la chauffe sur dix minutes et la latence tactile sur appareil réel restent à qualifier.
+Le suivi de la compression KTX2/Basis, de la réduction GPU et du banc mobile figure dans le [rapport de finition](2026-11-28-lot4-finition-rapport.md).
