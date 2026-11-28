@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { parseCanonicalOBJ } from '../packages/face-canonical/src/model';
-import { applyMakeupToPhoto, type MakeupOverlay } from '../apps/web-studio/src/photo-tryon';
+import { applyMakeupToPhoto, PHOTO_LIGHT, type MakeupOverlay } from '../apps/web-studio/src/photo-tryon';
 
 const face = parseCanonicalOBJ(readFileSync('apps/web-studio/public/assets/canonical/canonical_face_model.obj', 'utf8'));
 const size = 64;
@@ -33,5 +33,36 @@ describe('essayage photo (photo-tryon-v1)', () => {
   });
   it('refuse un visage incomplet', () => {
     expect(() => applyMakeupToPhoto(image(10, 10), frontal.slice(0, 100), face, overlay(0, 255))).toThrow();
+  });
+});
+
+describe('essayage photo, lumière estimée (photo-tryon-v2)', () => {
+  const kmOverlay = (tint: number, transmit: number): MakeupOverlay => ({ ...overlay(tint, transmit), model: 'pigment-km-v1' });
+  it('photo uniforme et sclérotique grise : v2 rend exactement v1, et sans film la photo ne change pas', () => {
+    for (const make of [overlay, kmOverlay]) for (const [tint, transmit] of [[128, 0], [60, 140], [0, 255]] as const) {
+      const a = image(200, 200, 97), b = image(200, 200, 97);
+      applyMakeupToPhoto(a, frontal, face, make(tint, transmit)); const stats = applyMakeupToPhoto(b, frontal, face, make(tint, transmit), 'photo-tryon-v2');
+      expect(b.data).toEqual(a.data); expect(stats.light?.white).toEqual([1, 1, 1]); expect(stats.light?.scleraPixels).toBeGreaterThanOrEqual(PHOTO_LIGHT.minSclera);
+    }
+    const photo = image(200, 200, 97); for (let i = 0; i < photo.data.length; i += 4) photo.data[i] = (i / 4) % 200 < 100 ? 210 : 40;
+    const before = photo.data.slice(); applyMakeupToPhoto(photo, frontal, face, overlay(0, 255), 'photo-tryon-v2');
+    expect(photo.data).toEqual(before);
+  });
+  it('un fard couvrant s’assombrit du côté de la photo dans l’ombre, pas en v1', () => {
+    const shade = (photo: ImageData) => { for (let p = 0; p < photo.width * photo.height; p++) if (p % photo.width >= photo.width * .62) photo.data.fill(45, p * 4, p * 4 + 3); return photo; };
+    const v1 = shade(image(200, 200, 150)), v2 = shade(image(200, 200, 150));
+    applyMakeupToPhoto(v1, frontal, face, overlay(128, 0)); applyMakeupToPhoto(v2, frontal, face, overlay(128, 0), 'photo-tryon-v2');
+    // Joues symétriques : (0,25 ; 0,45) à gauche de l'image (éclairée), (0,75 ; 0,45) à droite (ombre).
+    const at = (photo: ImageData, x: number) => photo.data[(Math.round(.55 * 200) * 200 + Math.round(x * 200)) * 4]!;
+    expect(at(v1, .25)).toBe(188); expect(at(v1, .75)).toBe(188);
+    expect(Math.abs(at(v2, .25) - 188)).toBeLessThanOrEqual(1); expect(at(v2, .75)).toBeLessThan(130);
+  });
+  it('une sclérotique chaude réchauffe la teinte posée', () => {
+    const photo = image(200, 200, 150);
+    for (let p = 0; p < 200 * 200; p++) { const y = Math.floor(p / 200) / 200; if (y > .3 && y < .42) { photo.data[p * 4] = 250; photo.data[p * 4 + 1] = 230; photo.data[p * 4 + 2] = 190; } }
+    const stats = applyMakeupToPhoto(photo, frontal, face, overlay(128, 0), 'photo-tryon-v2');
+    expect(stats.light!.white[0]).toBeGreaterThan(1); expect(stats.light!.white[2]).toBeLessThan(1);
+    const i = (Math.round(.62 * 200) * 200 + 50) * 4;
+    expect(photo.data[i]!).toBeGreaterThan(photo.data[i + 2]!);
   });
 });
