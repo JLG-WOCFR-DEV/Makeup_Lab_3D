@@ -19,6 +19,9 @@ for (const template of templates) for (const step of template.steps) step.coats 
 const eyeShape = process.env.EYE_SHAPE ?? recipes.eyeShapes?.faces[face ?? 'makeup-neutral'] ?? 'degagee';
 const eyeAdjust = recipes.eyeShapes?.adjust[eyeShape];
 for (const [name, k] of Object.entries(eyeAdjust?.compress ?? {})) recipes.zones[name].paths = recipes.zones[name].paths.map(path => path.map(([u, v]) => [u, eyeAdjust.root + (v - eyeAdjust.root) * k]));
+// eye-shape-adapt-v1 : les zones de pli et de transition remontent vers le plafond sans le dépasser (même formule que tests/makeup-rules.test.ts).
+const lift = eyeAdjust?.lift;
+for (const name of lift?.zones ?? []) recipes.zones[name].paths = recipes.zones[name].paths.map(path => path.map(([u, v]) => [u, v < lift.ceiling ? v + (lift.ceiling - v) * lift.amount : v]));
 if (templates.length === 0 || only?.some(id => !templates.some(template => template.id === id))) throw new Error('Style inconnu.');
 await mkdir(out, { recursive: true });
 const browserOptions = {

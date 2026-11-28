@@ -26,6 +26,8 @@ Ce carnet est à relire avant de toucher une recette (`apps/web-studio/src/data/
 
 - **Smoky : fondre, pas saturer** (23 novembre, draft14). Le chocolat aussi chargé que le noir fait une plaque. Garder le noir au tiers externe, l'estomper, puis recharger la racine. Pour raccourcir un chemin, retirer des points : les rabattre sur une limite empile les dépôts en tache. Les règles de couleur ne voient pas les bords durs : regarder l'image.
 
+- **Pli couvert : remonter le creux, pas le smoky** (28 novembre, `benchmarks/2026-11-28-lot5-forme-yeux-rapport.md`). Sur Aoi, remonter le creux du soft glam vers un plafond fixe (`eye-shape-adapt-v1`) garde toutes les règles. Remonter aussi le creux et le contour du smoky dilue le brun et éclaircit le regard (ΔE99 37,8 → 33,1) : le smoky garde ses zones. Une adaptation ne s'étend à un style qu'après son rendu sur un pli couvert.
+
 ## Mascara et sourcils
 
 - **Le mascara se pose en zigzag à la racine puis en tirant vers les pointes, en couches fines** (17 novembre). Depuis le 28 novembre (`benchmarks/2026-11-28-mascara-v2-rapport.md`), les zones `cils_*` déclarent un zigzag (quatre allers-retours de 6 px sur les premiers 30 % du tracé) que le pilote trace **à l'écran**, puis le tiré vers la pointe, dans le même geste. Ne pas inscrire le zigzag dans les UV des cils : l'îlot est une projection frontale et un décalage latéral tombe entre deux brins (60 points sur 168 perdus au premier essai). Garder le nombre de couches : le zigzag concentre déjà la matière à la racine (×6,5 sur clean girl). Règle `yeux.mascara-zigzag`. Au studio, le goupillon large `mascara-contact-v2` (14 px) garde le contact pendant le zigzag.

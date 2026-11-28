@@ -1,5 +1,5 @@
 {
- "templatesVersion": "look-templates-draft-15",
+ "templatesVersion": "look-templates-draft-16",
  "note": "Recettes de preuve sur MakeupNeutral. Les chemins utilisent les UV canoniques (u, v), avec un îlot distinct pour les cils de chaque œil. Une zone en miroir part du côté droit du sujet.",
  "zones": {
   "teint_complet": {
@@ -5082,13 +5082,26 @@
   }
  },
  "eyeShapes": {
-  "note": "Forme des yeux mesurée œil ouvert (scripts/eye-shape-drive.mjs) : part de paupière visible au tiers externe, seuil 1,3. Classement seulement : abaisser le smoky de 28 % a été essayé et retiré (pas mieux, bord plus dur).",
+  "note": "Forme des yeux mesurée œil ouvert (scripts/eye-shape-drive.mjs) : part de paupière visible au tiers externe, seuil 1,3. Abaisser le smoky de 28 % a été essayé et retiré le 23 novembre (pas mieux, bord plus dur). eye-shape-adapt-v1 (28 novembre, yeux.md R15 et § 8, benchmarks/2026-11-28-lot5-forme-yeux-rapport.md) : sur un pli couvert, le creux du soft glam remonte vers un plafond fixe sans le dépasser, pour que la transition dépasse le repli œil ouvert. Remonter aussi le creux et le contour du smoky l'éclaircissait (ΔE99 37,8 → 33,1 sur Aoi) : retiré. Latte, Douyin et Old Hollywood ne sont pas adaptés tant qu'ils n'ont pas été rendus sur un pli couvert.",
   "faces": {
    "aoi": "pli-couvert",
    "aera": "pli-couvert",
    "tuya": "pli-couvert",
    "lani": "pli-couvert"
   },
-  "adjust": {}
+  "adjust": {
+   "pli-couvert": {
+    "model": "eye-shape-adapt-v1",
+    "lift": {
+     "ceiling": 0.7,
+     "amount": 0.25,
+     "zones": [
+      "sg_creux",
+      "sg_creux_haut",
+      "sg_creux_bas"
+     ]
+    }
+   }
+  }
  }
 }

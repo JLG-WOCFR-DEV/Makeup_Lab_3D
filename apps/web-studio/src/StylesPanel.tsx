@@ -5,6 +5,7 @@ import { CARNATION_LABELS, LOOK_STYLES, carnationOf, styleProductLabel, stylePro
 import { STYLE_REFERENCES } from './style-references';
 import { HelpTooltip } from './HelpTooltip';
 import { CARNATION_NAMES, faceCarnation, kitAdvice } from './carnation-advice';
+import { eyeShapeAdvice } from './eye-shape-advice';
 import { catalogEntry } from '../../../packages/domain/src/catalog';
 import './guidance.css';
 
@@ -24,6 +25,7 @@ export function StylesPanel({ products, ready, canAdd, onPrepare, face }: Props)
     <p className="microcopy">Ouvrez un exemple déjà maquillé dans un nouvel onglet pour le retoucher. Vous pouvez aussi ajouter les produits du style à votre trousse actuelle.</p>
     <p className="microcopy">Illustrations de référence générées par IA, pour observer chaque style.</p>
     <p className="microcopy">Teintes choisies pour ce visage ({CARNATION_LABELS[carnationOf(face)]}).</p>
+    {eyeShapeAdvice(face) && <p className="microcopy" data-eye-shape="pli-couvert">{eyeShapeAdvice(face)}</p>}
     <KitReview open={review} onToggle={() => setReview(value => !value)} products={products} face={face} />
     {LOOK_STYLES.map(style => {
       const open = explained === style.id, ids = styleProducts(style, face), missing = ids.filter(id => !owned.has(id));
