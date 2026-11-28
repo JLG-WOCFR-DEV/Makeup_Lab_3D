@@ -18,7 +18,8 @@ import { HAIR_SHADING_MODELS, HAIR_TINTS, hasBlenderHairColor, hasHairAppearance
 import { EYE_COLORS, isEyeColor } from './eye-color';
 import { PIGMENT_MODELS, isPigmentModel } from '../../../packages/paint-engine/src/optics';
 import { DEFAULT_FRECKLES, FRECKLES, FRECKLE_TINTS, freckleSettings, isFreckleTint, type FreckleSettings } from './freckles';
-import { rememberFreckles, rememberVitiligo } from './render-preferences';
+import { rememberFreckles, rememberSparkle, rememberVitiligo } from './render-preferences';
+import { MAKEUP_SPARKLE } from '../../../packages/paint-engine/src/sparkle';
 import { DEFAULT_VITILIGO, VITILIGO, vitiligoSettings, type VitiligoSettings } from './vitiligo';
 import { GRAPHICS_LEVELS, isGraphicsLevel, rememberGraphics } from './graphics-quality';
 import { rememberEyelashes } from './render-preferences';
@@ -45,7 +46,7 @@ const PATH = {
   guide: 'Éclairage.Guide illustré',
   toneMapping: 'Éclairage.Rendu des couleurs', ambientOcclusion: 'Éclairage.Ombres de contact',
   faceMotion: 'Visage vivant.Animer le visage', faceIntensity: 'Visage vivant.Intensité · %', faceEyes: 'Visage vivant.Fermer les yeux aux étapes', faceLips: 'Visage vivant.Moue après les lèvres', faceLipsPlay: 'Visage vivant.Faire la moue',
-  skinDetails: 'Peau.Détails de peau', skinShading: 'Peau.Peau vivante', eyeColor: 'Yeux.Couleur', eyeShading: 'Yeux.Cornée et larmes', pigmentModel: 'Pigments.Composition',
+  skinDetails: 'Peau.Détails de peau', skinShading: 'Peau.Peau vivante', eyeColor: 'Yeux.Couleur', eyeShading: 'Yeux.Cornée et larmes', pigmentModel: 'Pigments.Composition', sparkle: 'Pigments.Paillettes et nacres',
   freckles: 'Taches de rousseur.Activer', freckleDensity: 'Taches de rousseur.Densité',
   freckleIntensity: 'Taches de rousseur.Intensité', freckleSize: 'Taches de rousseur.Taille',
   freckleSpread: 'Taches de rousseur.Étendue', freckleTint: 'Taches de rousseur.Teinte',
@@ -57,7 +58,7 @@ const PATH = {
   zoneOutlines: 'Zones.Contours en pointillés',
 } as const;
 /** Controls that were disabled while the studio is busy; lighting always stays editable. */
-const GUARDED = new Set<string>([PATH.hairMotion, PATH.hairShading, PATH.hairTint, PATH.skinDetails, PATH.skinShading, PATH.eyeColor, PATH.eyeShading, PATH.pigmentModel]);
+const GUARDED = new Set<string>([PATH.sparkle, PATH.hairMotion, PATH.hairShading, PATH.hairTint, PATH.skinDetails, PATH.skinShading, PATH.eyeColor, PATH.eyeShading, PATH.pigmentModel]);
 GUARDED.add(PATH.hairDensity); GUARDED.add(PATH.hairRoughness);
 GUARDED.add(PATH.hairFibres);
 GUARDED.add(PATH.hairFibreMode);
@@ -154,6 +155,7 @@ export function RenderDials({ ready, options, snapshot, patchOptions, captureLig
     ...(metahuman && { ...jewelryDialValues(jewelry), [JEWELRY_PATH.motion]: snapshot.jewelryMotionEnabled }),
     ...(snapshot.faceMotionAvailable && { [PATH.faceMotion]: snapshot.faceMotionEnabled, [PATH.faceIntensity]: Math.round(face.intensity * 100), [PATH.faceEyes]: face.eyeSteps, [PATH.faceLips]: face.lipFinish }),
     [PATH.pigmentModel]: pigmentModel,
+    ...(metahuman && { [PATH.sparkle]: (options.sparkle ?? 'off') !== 'off' }),
   };
   // Un groupe masqué n'a ni contrôle ni synchronisation : le studio garde sa valeur.
   const current: Record<string, Value> = Object.fromEntries(Object.entries(everything).filter(([path]) => shows(path.slice(0, path.indexOf('.')))));
@@ -246,7 +248,7 @@ export function RenderDials({ ready, options, snapshot, patchOptions, captureLig
       [leaf(PATH.faceLips)]: face.lipFinish,
       [leaf(PATH.faceLipsPlay)]: { type: 'action', label: 'Faire la moue' },
     } }),
-    ...(shows('Pigments') && { Pigments: { [leaf(PATH.pigmentModel)]: { type: 'select', options: PIGMENT_MODELS.slice().reverse().map(model => ({ value: model, label: PIGMENT_MODEL_LABELS[model].label })), default: pigmentModel } } }),
+    ...(shows('Pigments') && { Pigments: { [leaf(PATH.pigmentModel)]: { type: 'select', options: PIGMENT_MODELS.slice().reverse().map(model => ({ value: model, label: PIGMENT_MODEL_LABELS[model].label })), default: pigmentModel }, ...(has(PATH.sparkle) && { [leaf(PATH.sparkle)]: (options.sparkle ?? 'off') !== 'off' }) } }),
   };
 
   const updateLighting = (patch: Partial<LightingSettings>) => {
@@ -367,6 +369,7 @@ export function RenderDials({ ready, options, snapshot, patchOptions, captureLig
         else { pending.current.delete(path); toPanel[path] = value; }
       }
       else if (path === PATH.pigmentModel && isPigmentModel(edited)) { rememberPigmentModel(edited); patch.pigmentModel = edited; }
+      else if (path === PATH.sparkle && typeof edited === 'boolean') { const model = edited ? MAKEUP_SPARKLE.model : 'off'; rememberSparkle(model); patch.sparkle = model; }
       else { pending.current.delete(path); toPanel[path] = value; }
     }
     synced.current = current;
@@ -409,6 +412,7 @@ export function RenderDials({ ready, options, snapshot, patchOptions, captureLig
     {shows('Bijoux') && Object.values(jewelry.slots).includes('grab3d-drop') && <p className="microcopy">Perle et pierre : <a href="https://grab3d.com/models/props/earrings/" target="_blank" rel="noreferrer">Grab3D</a>, CC0. Géométrie adaptée au visage.</p>}
     {shows('Bijoux') && Object.values(jewelry.slots).some(style => style.startsWith('atelier-')) && <p className="microcopy">Bijoux d’atelier : créations Blender de Makeup Lab 3D, d’après des références photo. Le métal et la taille se règlent séparément pour chaque bijou.</p>}
     {shows('Pigments') && <p className="microcopy" id="pigment-model-hint">Pigments : {PIGMENT_MODEL_LABELS[pigmentModel].hint}</p>}
+    {has(PATH.sparkle) && (options.sparkle ?? 'off') !== 'off' && <p className="microcopy">Paillettes et nacres : reflets ponctuels des fards cuivre, or rose, bronze et ivoire, et nacre fine des highlighters. Ils scintillent quand la lumière ou la caméra bougent. Rendu approché, mémorisé sur cet appareil.</p>}
     {has(PATH.hairDensity) && <p className="microcopy">Cheveux : 100 % retrouve la densité de la coupe. Une douceur élevée élargit les reflets.</p>}
     {has(PATH.hairMelanin) && <p className="microcopy">Couleur des cheveux comme dans Blender : la mélanine fonce, la rousseur réchauffe, la coloration teint par-dessus et se voit peu sur des cheveux foncés, comme en réalité. Une teinte choisie remplace mélanine et rousseur.</p>}
     {has(PATH.hairFibres) && <p className="microcopy">Fibres en volume : leur nombre s’adapte au zoom pour préserver la fluidité. À 0 %, seules les cartes restent visibles.</p>}

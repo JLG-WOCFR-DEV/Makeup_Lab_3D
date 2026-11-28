@@ -48,7 +48,15 @@ export async function qualifyPigments(host: HTMLElement) {
     }
     if (skinError > 2) throw new Error(`Influence du maquillage sur la peau différente du CPU (${skinError}/255).`);
     results.skin = { maxColorError: skinError, differingBytes: 0 };
-    return { passed: true, atlas: `${size}²`, layers: look.layers.length, strokes: look.strokes.length, results, images,
+    // makeup-sparkle-v1 : poids des paillettes (G) et de la micro-nacre (B) du tableau `finish`, mêmes valeurs sur GPU.
+    const sparklePixels = await gpu.preview('sparkle'), finish = cpu.compose(look, undefined, undefined, true, 'pigment-km-v1').finish;
+    let sparkleError = 0, sparklePeak = 0;
+    for (let i = 0; i < size * size; i++) for (let c = 0; c < 2; c++) {
+      sparkleError = Math.max(sparkleError, Math.abs(sparklePixels[i * 4 + c]! - finish[i * 4 + 1 + c]!)); sparklePeak = Math.max(sparklePeak, finish[i * 4 + 1 + c]!);
+    }
+    if (sparkleError > 2) throw new Error(`Poids des particules différents du CPU (${sparkleError}/255).`);
+    const sparkle = { maxError: sparkleError, peak: sparklePeak };
+    return { passed: true, atlas: `${size}²`, layers: look.layers.length, strokes: look.strokes.length, results, sparkle, images,
       input: 'Gestes synthétiques superposés, aucune étude personnelle.', limitations: 'Comparaison 8 bits de la composition, pas de mesure colorimétrique réelle.' };
   } finally { gpu.dispose(); renderer.dispose(); }
 }

@@ -48,9 +48,17 @@ export async function qualifyDensity(host: HTMLElement) {
     let skinError = 0;
     for (let i = 0; i < size * size; i++) if (mask[i]) skinError = Math.max(skinError, Math.abs(skin[i * 4]! - overlay.surface[i * 4 + 3]!), Math.abs(skin[i * 4 + 1]! - overlay.transmit[i * 4 + 3]!), Math.abs(skin[i * 4 + 2]! - overlay.color[i * 4 + 3]!));
     if (skinError > 2) throw new Error(`Influence sur la peau différente du CPU (${skinError}/255).`);
+    // makeup-sparkle-v1 : poids des paillettes (G) et de la micro-nacre (B) du tableau `finish`, mêmes valeurs sur GPU.
+    const sparklePixels = await gpu.preview('sparkle'), finish = cpu.compose(look, undefined, undefined, true, 'pigment-km-v1').finish;
+    let sparkleError = 0, sparklePeak = 0;
+    for (let i = 0; i < size * size; i++) for (let c = 0; c < 2; c++) {
+      sparkleError = Math.max(sparkleError, Math.abs(sparklePixels[i * 4 + c]! - finish[i * 4 + 1 + c]!)); sparklePeak = Math.max(sparklePeak, finish[i * 4 + 1 + c]!);
+    }
+    if (sparkleError > 2) throw new Error(`Poids des particules différents du CPU (${sparkleError}/255).`);
+    const sparkle = { maxError: sparkleError, peak: sparklePeak };
     const resolutions = Object.fromEntries(actual.layout.tiles.map(tile => [tile.id, tile.resolution ?? size]));
     return { passed: true, atlas: `${size}²`, cells: actual.layout.count, layers: look.layers.length, strokes: look.strokes.length, resolutions,
-      fieldError, fieldPeak: peak, toolError, compositionError: results, skinError, cpuTotals: cpu.materialTotals(),
+      fieldError, fieldPeak: peak, toolError, compositionError: results, skinError, sparkle, cpuTotals: cpu.materialTotals(),
       input: 'Gestes synthétiques v0.7, aucune étude personnelle.', limitations: 'Comparaison à 128² ; champs float32 GPU contre CPU, composition 8 bits.' };
   } finally { gpu.dispose(); renderer.dispose(); }
 }

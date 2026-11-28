@@ -18,6 +18,7 @@ import { flowEvents, flowIntervals, flowGrid } from './flow';
 import { pickupStamp, pickupSurfaceStamp, pickupDuration, cleanTool } from './pickup';
 import { kmCoefficients, kmLayer, kmOver, type PigmentModel } from './optics';
 import { browGelCoverage, isBrowGelLayer } from './brow-cosmetics';
+import { sparkleProfile } from './sparkle';
 
 /**
  * Experimental CPU reference; not a GPU solver or calibrated material model.
@@ -355,7 +356,7 @@ export class PaintAtlas {
     brows.fill(0); fuzz.fill(0);
     const layers = [...look.layers].sort((a, b) => a.order - b.order).filter(l => l.visible);
     const prepared = layers.map(layer => { const product = look.products.find(p => p.id === layer.productId)!;
-      return { layer, field: this.fields.get(layer.id), material: this.materialFields.get(layer.id), product, profile: filmProfile(product), optics: kmCoefficients(product), cell: this.cellReader(layer.id), seam: this.seamReader(layer.id, REGION_IDS.indexOf(layer.region) + 1), filter: this.filterReader(layer.id, REGION_IDS.indexOf(layer.region) + 1) }; });
+      return { layer, field: this.fields.get(layer.id), material: this.materialFields.get(layer.id), product, sparkle: sparkleProfile(product), profile: filmProfile(product), optics: kmCoefficients(product), cell: this.cellReader(layer.id), seam: this.seamReader(layer.id, REGION_IDS.indexOf(layer.region) + 1), filter: this.filterReader(layer.id, REGION_IDS.indexOf(layer.region) + 1) }; });
     const k = [0, 0, 0], s = [0, 0, 0], fuzzPixel = [0, 0, 0, 0], taps = new Int32Array(4), weights = new Float64Array(4);
     for (let i = 0; i < this.size * this.size; i++) {
       brows[i * 4 + 3] = 255; fuzzPixel.fill(0);
@@ -365,15 +366,16 @@ export class PaintAtlas {
         surface[i * 4] = 0; surface[i * 4 + 1] = overlay ? 0 : 148;
         surface[i * 4 + 2] = overlay ? 255 : 0; surface[i * 4 + 3] = 0;
         transmit.fill(255, i * 4, i * 4 + 3); transmit[i * 4 + 3] = 0;
+        finish[i * 4 + 1] = finish[i * 4 + 2] = 0;
         continue;
       }
       // Overlay encodes affine composition: tint + nativeColor * transmittance,
       // roughnessOffset + nativeRoughness * roughnessTransmittance. UV0 stays on GPU.
       const rgb = overlay ? [0, 0, 0] : [...base]; let roughness = overlay ? 0 : .58, gloss = 0;
-      let transmittance = 1, roughnessTransmittance = 1, specular = 1;
+      let transmittance = 1, roughnessTransmittance = 1, specular = 1, glitter = 0, pearl = 0;
       if (!overlay && (this.mask[i] === 3 || this.mask[i] === 4)) { rgb[0] = lip[0]; rgb[1] = lip[1]; rgb[2] = lip[2]; roughness = .5; }
       k.fill(0); s.fill(0); let poreFill = 0, powder = 0, uncovered = 1, browUncovered = 1;
-      for (const { layer, field, material, product, profile, optics, cell, seam, filter } of prepared) {
+      for (const { layer, field, material, product, sparkle, profile, optics, cell, seam, filter } of prepared) {
         // Duvet et gel des sourcils gardent leur lecture directe, comme leurs nœuds GPU ; la peau composée referme les frontières.
         const direct = isFuzzCoating(product) || isBrowGelLayer(product, layer.region);
         const j = direct ? cell(i) : seam(i); if (j < 0) continue;
@@ -402,6 +404,8 @@ export class PaintAtlas {
         const coverage = (1 - Math.exp(-total * 2.3)) * layer.opacity;
         const wet = wetFraction(vehicle, thickness, profile.vehicle), fraction = thickness / Math.max(total, 1e-12);
         const targetRoughness = thickness > 0 ? Math.min(.98, product.parameters.roughness + profile.dryRoughness * (1 - wet) * fraction) : product.parameters.roughness;
+        // makeup-sparkle-v1 : poids des particules, recouverts comme le facteur spéculaire (G paillettes, B micro-nacre).
+        glitter += (sparkle.glitter - glitter) * coverage; pearl += (sparkle.pearl - pearl) * coverage;
         roughnessTransmittance *= 1 - coverage;
         roughness += (targetRoughness - roughness) * coverage;
         if (cosmetic) {
@@ -431,6 +435,7 @@ export class PaintAtlas {
       // Pigment coverage 1 − Π(1 − α): the historical alpha-overlay transmittance, now kept for both models.
       color[i * 4 + 3] = overlay ? Math.round((1 - uncovered) * 255) : 255;
       finish[i * 4] = Math.round(specular * 255);
+      finish[i * 4 + 1] = Math.round(glitter * 255); finish[i * 4 + 2] = Math.round(pearl * 255);
       surface.set([Math.round(gloss * 255), Math.round(roughness * 255), overlay ? Math.round(roughnessTransmittance * 255) : 0, Math.round(poreFill * 255)], i * 4);
       brows[i * 4] = Math.round((1 - browUncovered) * 255);
     }

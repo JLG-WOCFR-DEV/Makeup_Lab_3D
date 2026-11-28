@@ -5,6 +5,7 @@ import type { GPUPaintAtlas } from './gpu-paint';
 import type { ViewMode } from './studio-types';
 import { eyelashBaseColor } from './eyelash-color';
 import type { ZoneOutlines } from './zone-outlines';
+import { sparkleGlints, type SparkleLight } from './makeup-sparkle';
 
 /** Textures and uniforms the paint material reads; the CPU overlay textures are absent with GPU painting. */
 export interface PaintSources {
@@ -16,6 +17,8 @@ export interface PaintSources {
   overlayKM: THREE.Node<'float'>;
   /** zone-outlines-v1 : tirets des cils, présent seulement quand l'option est active ; la peau n'est jamais modifiée (surimpression). */
   outlines?: ZoneOutlines | null;
+  /** makeup-sparkle-v1 : présent seulement quand l'option est active ; sinon l'émission reste nulle comme avant. */
+  sparkle?: SparkleLight | null;
 }
 
 /** Composes the makeup over the surface: GPU nodes, or the CPU overlay; explicit debug views. */
@@ -48,6 +51,10 @@ export function bindPaintMaterial(material: THREE.MeshPhysicalNodeMaterial, surf
   // Le survol ne doit pas modifier la couleur perçue du maquillage. Les régions
   // restent consultables dans la vue de diagnostic explicitement choisie.
   material.emissiveNode = null;
+  if (sources.sparkle && nativeSkin && sources.view === 'material') {
+    const weights = nodes ? nodes.sparkle() : texture(sources.finishTex!, coordinates).gb;
+    material.emissiveNode = sparkleGlints(weights, coordinates, material.colorNode as THREE.Node<'vec3'>, sources.sparkle).mul(surface.paintEdgeWeight);
+  }
   surface.root.traverse(object => {
     if (!(object instanceof THREE.Mesh) || (object.material as THREE.Material).userData?.makeupSurface !== 'eyelashes') return;
     const lashes = object.material as THREE.MeshPhysicalNodeMaterial, coords = attribute('makeupUV', 'vec2');

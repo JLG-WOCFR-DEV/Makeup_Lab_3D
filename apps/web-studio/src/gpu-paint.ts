@@ -19,6 +19,7 @@ import { GPUPickup } from './gpu-pickup';
 import { GPUMaterialTotals } from './gpu-material-totals';
 import { pickupDuration } from '../../../packages/paint-engine/src/pickup';
 import { KM_MAX_DEPTH, kmCoefficients, type PigmentModel } from '../../../packages/paint-engine/src/optics';
+import { sparkleProfile } from '../../../packages/paint-engine/src/sparkle';
 import { BROW_COSMETICS, isBrowGelLayer } from '../../../packages/paint-engine/src/brow-cosmetics';
 
 const scalarUniform = () => uniform(0);
@@ -96,7 +97,7 @@ export class GPUPaintAtlas {
   private previewGeometry = new THREE.PlaneGeometry(2, 2);
   readonly previewSize: number;
   private disposed = false;
-  private previewMode: 'color' | 'surface' | 'skin' | 'brows' = 'color';
+  private previewMode: 'color' | 'surface' | 'skin' | 'brows' | 'sparkle' = 'color';
   private products: Map<string, CosmeticProduct>;
   private layers: Map<string, MakeupLayer>;
   private tiles: Map<string, LayerTile>;
@@ -230,8 +231,9 @@ export class GPUPaintAtlas {
         product.family === 'gloss' ? 1 : 0, product.family === 'powder' ? 1 : 0, isFuzzCoating(product) ? 1 : 0, isBrowGelLayer(product, layer.region) ? 1 : 0,
         profile.absorption, profile.vehicle, profile.dryRoughness, product.parameters.specular,
         ...product.parameters.opticalTintLinear, product.parameters.roughness,
-        ...optics.absorption, 0,
-        ...optics.scattering, 0,
+        // makeup-sparkle-v1 : w des lignes 5 et 6 (paillettes, micro-nacre), lus seulement par `sparkleNode()`.
+        ...optics.absorption, sparkleProfile(product).glitter,
+        ...optics.scattering, sparkleProfile(product).pearl,
       ], slot * LAYER_ROWS * 4);
     });
     // L'aperçu de l'atlas appartient à ce moteur : son masque ne suit pas les matériaux.
@@ -373,9 +375,27 @@ export class GPUPaintAtlas {
       const km = reflectance.add(transmittance.mul(transmittance).mul(background).div(float(1).sub(reflectance.mul(background))));
       return mat3(mix(color, km, this.view.pigmentModel), vec3(roughness, gloss, specular), vec3(poreFill, powder, float(1).sub(uncovered)));
     })();
+    // makeup-sparkle-v1 : boucle distincte, construite seulement si le matériau la demande ; sans elle le shader reste
+    // celui d'avant. Même couverture que le facteur spéculaire, même lecture des champs que la composition et que le CPU.
+    const sparkle = () => Fn(() => {
+      const glitter = float(0).toVar(), pearl = float(0).toVar();
+      const { eachLayer, read } = reader();
+      eachLayer((slot, tile, shape) => {
+        const kind = row(slot, 2).toVar();
+        If(kind.z.add(kind.w).lessThan(.5), () => {
+          const { amount, material, member } = read(tile, shape);
+          const visible = shape.w.mul(float(1).sub(this.view.before)).mul(member).toVar();
+          const total = amount.add(material.xyz.dot(vec3(1))).toVar();
+          const alpha = float(1).sub(total.mul(-2.3).exp()).mul(visible).toVar();
+          glitter.assign(mix(glitter, row(slot, 5).w, alpha));
+          pearl.assign(mix(pearl, row(slot, 6).w, alpha));
+        });
+      });
+      return vec2(glitter, pearl);
+    })();
     const column = (i: number) => (composite as unknown as { element(i: THREE.Node): THREE.Node<'vec3'> }).element(int(i));
     const colors = column(0), surface = column(1), skin = column(2);
-    return { color: colors, roughness: surface.x, clearcoat: surface.y, specular: surface.z, alpha: select(regionCode.greaterThan(0), float(1), float(.14)), skin, brows: this.browGelNode(coordinates) };
+    return { color: colors, roughness: surface.x, clearcoat: surface.y, specular: surface.z, alpha: select(regionCode.greaterThan(0), float(1), float(.14)), skin, brows: this.browGelNode(coordinates), sparkle };
   }
 
   /** fiber-coating-v1 : couleur prémultipliée du duvet, indépendante de la peau. */
@@ -534,6 +554,7 @@ export class GPUPaintAtlas {
     for (const layer of look.layers) {
       const product = this.products.get(layer.productId)!, base = this.layerSlot.get(layer.id)! * LAYER_ROWS * 4, opacity = layer.visible ? layer.opacity : 0;
       write(base + 7, opacity); write(base + 19, product.parameters.roughness);
+      write(base + 23, sparkleProfile(product).glitter); write(base + 27, sparkleProfile(product).pearl);
       product.parameters.opticalTintLinear.forEach((channel, index) => write(base + 16 + index, channel));
       const direct = this.view.opacity.get(layer.id);
       if (direct) { direct.value = opacity; this.view.tint.get(layer.id)!.value.setRGB(...product.parameters.opticalTintLinear); }
@@ -682,10 +703,10 @@ export class GPUPaintAtlas {
     const value: PaintCheckpoint = { format: brush ? 'paint-f32-v2' : 'paint-f32-v1', layout: structuredClone(this.layout), tick: lookTick(look), strokeCount: look.strokes.length, scalar, material, ...(brush ? { brush } : {}) };
     validateCheckpoint(value, look, this.layout); return value;
   }
-  async preview(mode: 'color' | 'surface' | 'skin' | 'brows' = 'color') {
+  async preview(mode: 'color' | 'surface' | 'skin' | 'brows' | 'sparkle' = 'color') {
     if (mode !== this.previewMode) {
       this.previewMode = mode;
-      this.previewMaterial.fragmentNode = mode === 'color' ? vec4(this.nodes.color, this.nodes.alpha) : mode === 'skin' ? vec4(this.nodes.skin, 1) : mode === 'brows' ? vec4(this.nodes.brows, 0, 0, 1) : vec4(this.nodes.clearcoat, this.nodes.roughness, 0, 1);
+      this.previewMaterial.fragmentNode = mode === 'sparkle' ? vec4(this.nodes.sparkle(), 0, 1) : mode === 'color' ? vec4(this.nodes.color, this.nodes.alpha) : mode === 'skin' ? vec4(this.nodes.skin, 1) : mode === 'brows' ? vec4(this.nodes.brows, 0, 0, 1) : vec4(this.nodes.clearcoat, this.nodes.roughness, 0, 1);
       this.previewMaterial.needsUpdate = true;
     }
     this.renderer.setRenderTarget(this.previewTarget); this.renderer.render(this.previewScene, this.previewCamera); this.renderer.setRenderTarget(null);

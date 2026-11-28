@@ -1,3 +1,4 @@
+import { MAKEUP_SPARKLE, type SparkleModel } from '../../../packages/paint-engine/src/sparkle';
 import { isPigmentModel, type PigmentModel } from '../../../packages/paint-engine/src/optics';
 import { isHairShadingModel, isHairTint, type HairShadingModel, type HairTint } from './hair-shading';
 import { hairAppearance } from './hair-appearance';
@@ -44,6 +45,15 @@ export function preferredPigmentModel(): PigmentModel {
 }
 export function rememberPigmentModel(model: PigmentModel) {
   try { localStorage.setItem(STORAGE_KEY, model); } catch { /* storage unavailable: choice stays for this session */ }
+}
+
+const SPARKLE_KEY = 'makeup-lab.sparkle.v1';
+/** makeup-sparkle-v1 désactivé par défaut : sans préférence, le rendu reste l'historique. Hors look et projet. */
+export function preferredSparkle(): SparkleModel {
+  try { return localStorage.getItem(SPARKLE_KEY) === MAKEUP_SPARKLE.model ? MAKEUP_SPARKLE.model : 'off'; } catch { return 'off'; }
+}
+export function rememberSparkle(model: SparkleModel) {
+  try { localStorage.setItem(SPARKLE_KEY, model); } catch { /* Choix conservé pour cette session. */ }
 }
 
 const SKIN_KEY = 'makeup-lab.skin-shading.v1';

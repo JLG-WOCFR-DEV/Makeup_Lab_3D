@@ -64,6 +64,7 @@ export * from './studio-types';
 import { cameraPlacement } from './camera-views';
 import { popPress, redoGroup } from './press-history';
 import { stageFrameCover } from './stage-frame';
+import { SparkleLight } from './makeup-sparkle';
 import { INITIAL_SNAPSHOT, type ReplayReport, type ReplayScheduler, type StudioOptions, type StudioSnapshot } from './studio-types';
 
 // Ces réglages du pinceau ne changent aucun champ de peinture existant.
@@ -192,6 +193,7 @@ export class Studio {
   private liveBrush = new LiveBrush();
   private cursorBrush: string | undefined;
   private keyLight = new THREE.DirectionalLight('#fff4e8', 3);
+  private sparkleLight = new SparkleLight();
   private lighting: StudioLighting | null = null;
   private lightingPreviewActive = false;
   private lightingPreviewQueue: Promise<void> = Promise.resolve();
@@ -522,7 +524,7 @@ export class Studio {
     this.updateHairShading();
     bindPaintMaterial(this.mesh.material, this.surface, { gpu: this.gpu, view: this.options.view,
       finishTex: this.finishTex, colorTex: this.colorTex, surfaceTex: this.surfaceTex, transmitTex: this.transmitTex, browTex: this.browTex, fuzzTex: this.fuzzTex, debugTex: this.debugTex,
-      overlayKM: this.overlayKM, outlines: this.outlinesActive() ? this.ensureZoneOutlines() : null });
+      overlayKM: this.overlayKM, outlines: this.outlinesActive() ? this.ensureZoneOutlines() : null, sparkle: this.sparkleActive() ? this.sparkleLight : null });
     this.outlinesBound = this.outlinesActive();
     this.syncZoneOutlines();
   }
@@ -1182,7 +1184,8 @@ export class Studio {
       this.stepFace(time);
       this.surface.jewelry?.animate(this.jewelryClock.step(time, this.snapshot.jewelryMotionEnabled && !document.hidden && this.surface.jewelry.pendantCount > 0));
       if (this.dirty) this.refresh();
-      this.controls.update(); this.renderHairShadow(); this.lighting!.render();
+      this.controls.update(); if (this.sparkleActive()) this.sparkleLight.update(this.keyLight);
+      this.renderHairShadow(); this.lighting!.render();
       this.lightingPreviewCover?.remove(); this.lightingPreviewCover = null;
       // A change made during the readback throttle window must still be inspected later.
       // In particular, undo/redo can change the GPU without generating another pointer event.
@@ -1201,6 +1204,7 @@ export class Studio {
     if (this.options.productId !== options.productId || this.options.tool !== options.tool || this.options.view !== options.view || this.options.before !== options.before
       || !options.faceMotion || (this.options.faceMotion?.eyes ?? 'auto') !== (options.faceMotion.eyes ?? 'auto')) this.glancePending = false;
     const changedView = this.options.view !== options.view;
+    const changedSparkle = (this.options.sparkle ?? 'off') !== (options.sparkle ?? 'off');
     const brushSelectionOnly = this.options.productId !== options.productId
       && (Object.keys({ ...this.options, ...options }) as (keyof StudioOptions)[]).every(key => BRUSH_OPTIONS.has(key) || this.options[key] === options[key]);
     // zone-outlines-v1, symétrie et stabilisateur n'agissent pas sur les champs déjà posés.
@@ -1212,7 +1216,7 @@ export class Studio {
     // Le pinceau n'est pas dans cette liste : chaque produit a le sien, et une préparation complète masque le canevas
     // une à plusieurs secondes. Choisir une teinte figeait donc le studio, et un geste commencé à ce moment était ignoré.
     // Un applicateur jamais affiché se compile à sa première image.
-    if ((['view', 'hairShading', 'skinShading', 'eyeShading', 'ambientOcclusion', 'toneMapping'] as const).some(key => this.options[key] !== options[key]) || changedGraphics || changedEyelashes || changedBrows) {
+    if ((['view', 'hairShading', 'skinShading', 'eyeShading', 'ambientOcclusion', 'toneMapping', 'sparkle'] as const).some(key => this.options[key] !== options[key]) || changedGraphics || changedEyelashes || changedBrows) {
       this.retainStageFrame(); this.needsShaderPreparation = true;
     }
     this.options = options;
@@ -1241,8 +1245,8 @@ export class Studio {
     if (options.tool === 'orbit') { this.pendingHover = null; this.cursor.visible = false; this.mirrorCursor.visible = false; this.liveBrush.root.visible = false; this.hovering = false; this.snapshot.hover = null; }
     if (!options.brushSymmetry) this.mirrorCursor.visible = false;
     this.mesh.material.wireframe = options.view === 'wireframe';
-    if (changedView) {
-      if (options.view === 'regions' || options.view === 'uv') {
+    if (changedView || changedSparkle) {
+      if (changedView && (options.view === 'regions' || options.view === 'uv')) {
         (this.debugTex.image.data as Uint8Array).set(regionDebugPixels(this.atlas.mask, options.view)); this.debugTex.needsUpdate = true;
       }
       this.connectPaintMaterial();
@@ -1431,6 +1435,7 @@ export class Studio {
   private usesBoundaryFinish(product: CosmeticProduct) {
     return this.usesContinuousSkin(product) && compatibleSurfaceRegions(product, 'faceSkin').length > 0;
   }
+  private sparkleActive() { return (this.options.sparkle ?? 'off') !== 'off'; }
   private outlinesActive() { return (this.options.zoneOutlines ?? 'off') !== 'off'; }
   private ensureZoneOutlines() { return this.zoneOutlines ??= new ZoneOutlines(ATLAS.width); }
   /**
