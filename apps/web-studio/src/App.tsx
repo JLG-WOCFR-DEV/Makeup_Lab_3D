@@ -18,7 +18,7 @@ import { preferredJewelryMotion } from './jewelry-motion';
 import { faceMotionSettings, preferredFaceMotion, rememberFaceMotion, type ForcedEyes } from './face-motion';
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { CaptureLightingPreviews } from './lighting-previews';
-import { Brush, CircleHelp, Eye, Focus, Hand, Maximize2, Minimize2, Paintbrush, Redo2, RotateCcw, Sparkles, Trash2, Undo2, X, LibraryBig } from 'lucide-react';
+import { Brush, CircleHelp, Eye, FlipHorizontal2, Focus, Hand, Maximize2, Minimize2, Paintbrush, Redo2, RotateCcw, Sparkles, SquareDashed, Trash2, Undo2, X, LibraryBig } from 'lucide-react';
 import { ResetDialog } from './ResetDialog';
 import type { TutorialAction } from './step-tutorials';
 import { PRODUCTS, REGION_LABELS, catalogEntry, skinApplicationProduct, type MakeupLayer } from '../../../packages/domain/src';
@@ -28,10 +28,11 @@ import { portraitAppearancePatch, rememberPortraitAppearance } from './portrait-
 import { applyPortrait, rememberPortraitSelection } from './portrait-selection';
 import { FACE_PORTRAITS } from '../../../packages/domain/src/face-portraits';
 import { GraphicsStatus } from './GraphicsStatus';
-import { EyesToggle } from './EyesToggle';
+import { EyesToggle, FORCED_EYES_LABEL, NEXT_FORCED_EYES } from './EyesToggle';
 import { IconButton } from './controls';
 import { BrushSupply } from './BrushSupply';
 import { preferredBrushUnlimited, rememberBrushUnlimited } from './brush-preferences';
+import { STROKE_STABILIZATION_MODES, formatBrushDiameter, preferredBrushStabilization, preferredBrushSymmetry, rememberBrushStabilization, rememberBrushSymmetry, type StrokeStabilization } from './brush-assist';
 import { BrushPalette } from './BrushPalette';
 import { BlenderSupply } from './BlenderSupply';
 import { SimulationControls } from './SimulationControls';
@@ -62,7 +63,7 @@ function lightingOptions() {
   const { preset, ...settings } = preferredLighting();
   return { lighting: preset, ...settings };
 }
-const INITIAL_OPTIONS: StudioOptions = { brush: 'powder', faceTarget: 'all', brushAngle: 0, tool: 'deposit', productId: PRODUCTS[0]!.id, radius: .045, pressure: .6, before: false, view: 'material', ...lightingOptions(), brushLoad: .65, brushUnlimited: preferredBrushUnlimited(), flow: 1, hairStyle: preferredHair(), hairMotion: preferredHairMotion(), pigmentModel: preferredPigmentModel(), skinShading: preferredSkinShading(), freckles: preferredFreckles(), vitiligo: preferredVitiligo(), zoneOutlines: preferredZoneOutlines(), graphics: preferredGraphics(), eyeShading: preferredEyeShading(), eyeColor: preferredEyeColor(), hairShading: preferredHairShading(), hairTint: preferredHairTint(), hairColor: preferredHairColor(), brows: preferredBrows(), browTint: preferredBrowTint(), eyelashes: preferredEyelashes(), jewelry: preferredJewelry(), jewelryMotion: preferredJewelryMotion(), faceMotion: preferredFaceMotion(), ...preferredHairAppearance(), hairFibres: preferredHairFibres(), hairFibreMode: preferredHairFibreMode(), metahumanFace: preferredMetaHumanFace() };
+const INITIAL_OPTIONS: StudioOptions = { brush: 'powder', faceTarget: 'all', brushAngle: 0, tool: 'deposit', productId: PRODUCTS[0]!.id, radius: .045, pressure: .6, before: false, view: 'material', ...lightingOptions(), brushLoad: .65, brushUnlimited: preferredBrushUnlimited(), brushSymmetry: preferredBrushSymmetry(), brushStabilization: preferredBrushStabilization(), flow: 1, hairStyle: preferredHair(), hairMotion: preferredHairMotion(), pigmentModel: preferredPigmentModel(), skinShading: preferredSkinShading(), freckles: preferredFreckles(), vitiligo: preferredVitiligo(), zoneOutlines: preferredZoneOutlines(), graphics: preferredGraphics(), eyeShading: preferredEyeShading(), eyeColor: preferredEyeColor(), hairShading: preferredHairShading(), hairTint: preferredHairTint(), hairColor: preferredHairColor(), brows: preferredBrows(), browTint: preferredBrowTint(), eyelashes: preferredEyelashes(), jewelry: preferredJewelry(), jewelryMotion: preferredJewelryMotion(), faceMotion: preferredFaceMotion(), ...preferredHairAppearance(), hairFibres: preferredHairFibres(), hairFibreMode: preferredHairFibreMode(), metahumanFace: preferredMetaHumanFace() };
 
 declare global { interface Window { __makeupLab?: Studio } }
 
@@ -127,6 +128,11 @@ export default function App() {
     studio.current = instance;
     // Peindre pendant la vue « avant » ramène au maquillage : le dépôt ne reste jamais invisible.
     instance.onPaintHidden = () => setOptions(previous => previous.before ? { ...previous, before: false } : previous);
+    instance.onProductPicked = (picked, area) => {
+      if (!picked) { setNotice(`Pipette : aucun produit posé à cet endroit (${area.toLowerCase()}).`); return; }
+      setOptions(previous => ({ ...previous, ...productBrushOptions(picked), productId: picked.id, tool: previous.tool === 'orbit' ? 'deposit' : previous.tool, before: false, view: 'material' }));
+      setNotice(`Pipette : ${picked.label} repris au pinceau (${area.toLowerCase()}).`);
+    };
     if (import.meta.env.DEV) window.__makeupLab = instance;
     void instance.init().then(async () => {
       if (!instance.diagnostics().ready) return;
@@ -218,8 +224,22 @@ export default function App() {
         // Key repeat can outrun React renders: advance the shared copy immediately.
         const radius = stepRadius(current.radius, action.direction);
         latest.current.options = { ...current, radius };
-        setOptions(previous => ({ ...previous, radius })); setNotice(`Diamètre : ${Math.round(radius * 2000)} UV.`);
+        setOptions(previous => ({ ...previous, radius })); setNotice(`Diamètre : ${formatBrushDiameter(radius)}.`);
       } else if (action.type === 'compare') setOptions(previous => ({ ...previous, before: !previous.before, view: 'material' }));
+      else if (action.type === 'symmetry') {
+        const next = !current.brushSymmetry;
+        rememberBrushSymmetry(next); latest.current.options = { ...current, brushSymmetry: next };
+        setOptions(previous => ({ ...previous, brushSymmetry: next }));
+        setNotice(next ? 'Symétrie miroir activée (gauche ↔ droite).' : 'Symétrie miroir désactivée.');
+      }
+      else if (action.type === 'eyes') {
+        const currentEyes = faceMotionSettings(current.faceMotion).eyes ?? 'auto';
+        const nextEyes = NEXT_FORCED_EYES[currentEyes];
+        const faceMotion = faceMotionSettings({ ...faceMotionSettings(current.faceMotion), eyes: nextEyes });
+        rememberFaceMotion(faceMotion); latest.current.options = { ...current, faceMotion };
+        setOptions(previous => ({ ...previous, faceMotion: faceMotionSettings({ ...faceMotionSettings(previous.faceMotion), eyes: nextEyes }) }));
+        setNotice(`Yeux : ${FORCED_EYES_LABEL[nextEyes]}.`);
+      }
       else if (action.type === 'outlines') {
         const next = (current.zoneOutlines ?? 'off') === 'off' ? 'product' : 'off';
         rememberZoneOutlines(next); latest.current.options = { ...current, zoneOutlines: next };
@@ -402,11 +422,16 @@ export default function App() {
           <div className="tool-grid" role="group" aria-label="Mode du pinceau">
             {([{ id: 'deposit', label: 'Déposer', icon: Brush }, { id: 'smudge', label: 'Estomper', icon: Hand }, { id: 'erase', label: 'Effacer', icon: RotateCcw }, { id: 'orbit', label: 'Rotation', icon: Focus }] as const).map(({ id, label, icon: Icon }) => <button key={id} disabled={!ready} aria-pressed={options.tool === id} title={`${label} (${TOOL_KEYS[id]})`} aria-keyshortcuts={TOOL_KEYS[id]} className={`tool ${options.tool === id ? 'active' : ''}`} onClick={() => chooseTool(id)}><Icon size={19} /><span>{label}</span></button>)}
           </div>
-          <label className="range-label" htmlFor="brush-size"><span>Diamètre</span><output>{Math.round(options.radius * 2000)} <small>UV</small></output></label>
+          <label className="range-label" htmlFor="brush-size"><span>Diamètre</span><output>{formatBrushDiameter(options.radius)}</output></label>
           <input id="brush-size" aria-label="Diamètre du pinceau" type="range" min=".006" max=".09" step=".001" value={options.radius} onChange={e => patchOptions({ radius: Number(e.target.value) })} disabled={!ready || options.tool === 'orbit'} />
           <label className="range-label" htmlFor="brush-pressure"><span>Pression souris</span><output>{Math.round(options.pressure * 100)} <small>%</small></output></label>
           <input id="brush-pressure" type="range" min=".05" max="1" step=".05" value={options.pressure} onChange={e => patchOptions({ pressure: Number(e.target.value) })} disabled={!ready || options.tool === 'orbit'} />
-          <p className="microcopy">Au stylet, la pression vient directement du geste.</p>
+          <p className="microcopy">Au stylet, la pression vient directement du geste. Alt + clic reprend une teinte posée.</p>
+          <label className="flow-toggle symmetry-toggle"><input type="checkbox" checked={!!options.brushSymmetry} disabled={!ready} onChange={e => { const next = e.target.checked; rememberBrushSymmetry(next); patchOptions({ brushSymmetry: next }); setNotice(next ? 'Symétrie miroir activée (gauche ↔ droite).' : 'Symétrie miroir désactivée.'); }} /><span>Symétrie miroir (gauche ↔ droite)</span></label>
+          <label className="range-label" htmlFor="brush-stabilization"><span>Stabilisateur</span><output>{STROKE_STABILIZATION_MODES.find(mode => mode.id === (options.brushStabilization ?? 'off'))?.label}</output></label>
+          <select id="brush-stabilization" className="stabilization-select" aria-label="Stabilisateur de tracé" disabled={!ready || options.tool === 'orbit'} value={options.brushStabilization ?? 'off'} onChange={e => { const mode = e.target.value as StrokeStabilization; rememberBrushStabilization(mode); patchOptions({ brushStabilization: mode }); }}>
+            {STROKE_STABILIZATION_MODES.map(mode => <option key={mode.id} value={mode.id}>{mode.label} — {mode.hint}</option>)}
+          </select>
         </section>
         {options.tool === 'smudge'
           ? <BlenderSupply ready={ready} reserve={snapshot.blenderReserve} productLabel={selectedProduct.label} onClean={() => { void studio.current?.cleanBlender().then(() => setNotice('Estompeur nettoyé. La matière déjà posée est conservée.')).catch(error => setNotice(`Nettoyage impossible : ${error instanceof Error ? error.message : String(error)}`)); }} />
@@ -422,7 +447,7 @@ export default function App() {
       <section className="viewport-section" aria-label="Atelier 3D">
         <div className="viewport-heading"><button className={`compare-button ${options.before ? 'is-before' : ''}`} disabled={!ready} aria-pressed={options.before} onClick={() => patchOptions({ before: !options.before, view: 'material' })}><Eye size={16} />{options.before ? 'Voir le maquillage' : 'Avant / après'}</button><button className={`compare-button focus-button ${focus ? 'is-before' : ''}`} aria-pressed={focus} title="Mode focus (F)" aria-keyshortcuts="F" onClick={() => setFocus(open => !open)}>{focus ? <Minimize2 size={16} /> : <Maximize2 size={16} />}{focus ? 'Quitter le focus' : 'Focus'}</button></div>
         <div className="stage" ref={host} data-testid="stage" />
-        {!mobile && painting && hasStepProduct && <ToolOverlay tool={options.tool} disabled={!ready} onChoose={chooseTool} outlines={options.zoneOutlines} onOutlines={mode => { rememberZoneOutlines(mode); patchOptions({ zoneOutlines: mode }); }} />}
+        {!mobile && painting && hasStepProduct && <ToolOverlay tool={options.tool} disabled={!ready} onChoose={chooseTool} symmetry={options.brushSymmetry} onSymmetry={enabled => { rememberBrushSymmetry(enabled); patchOptions({ brushSymmetry: enabled }); setNotice(enabled ? 'Symétrie miroir activée (gauche ↔ droite).' : 'Symétrie miroir désactivée.'); }} outlines={options.zoneOutlines} onOutlines={mode => { rememberZoneOutlines(mode); patchOptions({ zoneOutlines: mode }); }} />}
         {ready && snapshot.hover && options.tool !== 'orbit' && <div className={`zone-chip ${snapshot.hover.allowed ? 'is-allowed' : 'is-blocked'}`} aria-hidden="true">
           <span className="zone-dot" />{snapshot.hover.label}{!snapshot.hover.allowed && <small>hors zone · {selectedProduct.label}</small>}
         </div>}
@@ -443,7 +468,9 @@ export default function App() {
         </div>
         {mobile && painting && <div className="mobile-brushbar" aria-label="Outil actif">
           {hasStepProduct ? <><select aria-label="Geste tactile" disabled={!ready} value={options.tool} onChange={e => chooseTool(e.target.value as Tool)}><option value="deposit">Peindre</option><option value="smudge">Estomper</option><option value="erase">Effacer</option><option value="orbit">Observer</option></select>
-          <button onClick={event => { setMobileLayers(false); openMobilePanel('tools', event.currentTarget); }} aria-controls="studio-tools" aria-expanded={mobilePanel === 'tools'}><span className="tiny-swatch" style={{ background: productSwatch(selectedProduct) }} /><span>{selectedProduct.label}<small>Pinceau · {Math.round(options.radius * 2000)} UV</small></span></button></>
+          <button onClick={event => { setMobileLayers(false); openMobilePanel('tools', event.currentTarget); }} aria-controls="studio-tools" aria-expanded={mobilePanel === 'tools'}><span className="tiny-swatch" style={{ background: productSwatch(selectedProduct) }} /><span>{selectedProduct.label}<small>Pinceau · {formatBrushDiameter(options.radius)}</small></span></button>
+          <button type="button" className="mobile-brush-toggle" disabled={!ready} aria-pressed={!!options.brushSymmetry} aria-label="Symétrie miroir" onClick={() => { const next = !options.brushSymmetry; rememberBrushSymmetry(next); patchOptions({ brushSymmetry: next }); }}><FlipHorizontal2 size={18} aria-hidden="true" /></button>
+          <button type="button" className="mobile-brush-toggle" disabled={!ready} aria-pressed={(options.zoneOutlines ?? 'off') !== 'off'} aria-label="Zones en pointillés" onClick={() => { const next = (options.zoneOutlines ?? 'off') === 'off' ? 'product' : 'off'; rememberZoneOutlines(next); patchOptions({ zoneOutlines: next }); }}><SquareDashed size={18} aria-hidden="true" /></button></>
           : <button aria-controls="studio-inspector" onClick={event => { setMobileLayers(false); openMobilePanel('inspector', event.currentTarget); }}>Choisir une teinte</button>}
         </div>}
         {help && <section id="studio-help" className="help-popover" aria-label="Aide du studio"><button className="close-button" aria-label="Fermer l’aide" onClick={() => setHelp(false)}><X size={16} /></button><h2>Quelques gestes suffisent.</h2><p>Glissez sur une joue avec le blush, puis approchez les lèvres pour le rouge et le gloss. Le contour du pinceau indique son empreinte. Les zones peuvent limiter le geste sans colorer le visage.</p><p>Pour tourner sans changer d’outil : clic droit, Espace maintenu, ou deux doigts. La molette zoome. Les boutons Face et ¾ remettent le cadrage en place.</p>

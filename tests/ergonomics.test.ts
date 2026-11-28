@@ -19,8 +19,11 @@ it('associe les raccourcis aux outils, produits et réglages en AZERTY comme en 
   expect(key(']', 'BracketRight')).toEqual({ type: 'radius', direction: 1 });
   expect(key('f')).toEqual({ type: 'focus' });
   expect(key('a')).toEqual({ type: 'compare' });
+  expect(key('m')).toEqual({ type: 'symmetry' });
+  expect(key('M')).toEqual({ type: 'symmetry' });
   expect(key('z')).toEqual({ type: 'outlines' });
   expect(key('Z')).toEqual({ type: 'outlines' });
+  expect(key('o')).toEqual({ type: 'eyes' });
   expect(key('v')).toEqual({ type: 'cycleView' });
   expect(key('?')).toEqual({ type: 'help' });
   expect(key('z', 'KeyZ', { metaKey: true })).toBeNull();

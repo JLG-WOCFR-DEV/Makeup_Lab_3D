@@ -2,16 +2,18 @@ import type { Tool } from './studio';
 
 export type ShortcutAction =
   | { type: 'tool'; tool: Tool } | { type: 'product'; index: number } | { type: 'radius'; direction: 1 | -1 }
-  | { type: 'focus' } | { type: 'compare' } | { type: 'outlines' } | { type: 'help' } | { type: 'cycleView' };
+  | { type: 'focus' } | { type: 'compare' } | { type: 'outlines' } | { type: 'symmetry' } | { type: 'eyes' } | { type: 'help' } | { type: 'cycleView' };
 
 export const TOOL_KEYS: Record<Tool, string> = { deposit: 'B', smudge: 'S', erase: 'E', orbit: 'R' };
 
 /** Help listing, in display order. Letters follow `event.key`, digits `event.code`: both work in AZERTY and QWERTY. */
 export const SHORTCUTS: readonly { keys: string[]; label: string }[] = [
   { keys: ['B'], label: 'Déposer' }, { keys: ['S'], label: 'Estomper' }, { keys: ['E'], label: 'Effacer' }, { keys: ['R'], label: 'Outil Rotation' },
-  { keys: ['Espace'], label: 'Maintenir pour tourner' }, { keys: ['1', '2', '3'], label: 'Choisir un produit' },
+  { keys: ['Espace'], label: 'Maintenir pour tourner' }, { keys: ['Alt', 'clic'], label: 'Pipette sur le visage' },
+  { keys: ['1', '2', '3'], label: 'Choisir un produit' },
   { keys: ['−', '+'], label: 'Diamètre (ou [ et ])' }, { keys: ['V'], label: 'Vue suivante' },
-  { keys: ['A'], label: 'Avant / après' }, { keys: ['Z'], label: 'Contours des zones' }, { keys: ['F'], label: 'Mode focus' }, { keys: ['?'], label: 'Aide' },
+  { keys: ['A'], label: 'Avant / après' }, { keys: ['M'], label: 'Symétrie miroir' }, { keys: ['Z'], label: 'Contours des zones' }, { keys: ['O'], label: 'Yeux ouverts / fermés' },
+  { keys: ['F'], label: 'Mode focus' }, { keys: ['?'], label: 'Aide' },
   { keys: ['⌘Z'], label: 'Annuler' }, { keys: ['⇧⌘Z'], label: 'Rétablir' },
 ];
 
@@ -28,7 +30,9 @@ export function shortcutAction(event: KeyLike): ShortcutAction | null {
   if (tool) return { type: 'tool', tool };
   if (key === 'f') return { type: 'focus' };
   if (key === 'a') return { type: 'compare' };
+  if (key === 'm') return { type: 'symmetry' };
   if (key === 'z') return { type: 'outlines' };
+  if (key === 'o') return { type: 'eyes' };
   if (key === 'v') return { type: 'cycleView' };
   const digit = /^(?:Digit|Numpad)([1-9])$/.exec(event.code);
   if (digit) return { type: 'product', index: Number(digit[1]) - 1 };

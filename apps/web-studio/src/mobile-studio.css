@@ -39,6 +39,8 @@
 .mobile-brushbar { position: absolute; display: flex; z-index: 3; left: 10px; right: 10px; bottom: 60px; gap: 6px; }
 .mobile-brushbar > select { width: 120px; padding: 0 8px; }
 .mobile-brushbar > button { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; text-align: left; padding: 4px 10px; font-size: 12px; }
+.mobile-brushbar > button.mobile-brush-toggle { flex: 0 0 48px; justify-content: center; padding: 0; color: var(--text-secondary); }
+.mobile-brushbar > button.mobile-brush-toggle[aria-pressed=true] { color: var(--accent); background: var(--accent-soft); border-color: var(--accent); }
 .mobile-brushbar > button > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mobile-brushbar small { display: block; color: var(--text-secondary); }
 .mobile-brushbar > * { min-height: 48px; background: var(--surface-panel); border: 1px solid var(--border); border-radius: 6px; color: var(--text-primary); }

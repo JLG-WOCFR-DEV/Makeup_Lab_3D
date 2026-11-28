@@ -19,6 +19,7 @@ import type { LightingPreset, ToneMappingId } from './lighting';
 import type { FreckleSettings } from './freckles';
 import type { VitiligoSettings } from './vitiligo';
 import type { ZoneOutlineMode } from './zone-outlines';
+import type { StrokeStabilization } from './brush-assist';
 import type { GraphicsLevel } from './graphics-quality';
 import type { JewelrySettings } from './jewelry';
 
@@ -28,7 +29,7 @@ export type Tool = BrushMode | 'orbit';
 export type { ReplayScheduler } from './replay-scheduler';
 /** Last asynchronous replay of the journal: where it resumed and what it had to recompute. */
 export interface ReplayReport { reason: 'undo' | 'redo' | 'load'; fromBoundary: number; strokes: number; replayedStrokes: number; ticks: number; ms: number; captured: number }
-export interface StudioOptions { brush?: ContactBrush; brushAngle?: number; faceTarget?: string; tool: Tool; productId: string; radius: number; pressure: number; before: boolean; view: ViewMode; lighting: LightingPreset; kelvin?: number; exposureEV?: number; toneMapping?: ToneMappingId; ambientOcclusion?: boolean; brushLoad?: number; /** Recharge le pinceau au début de chaque geste de dépôt ; absent = réserve finie, comme les anciens harness. */ brushUnlimited?: boolean; flow?: number; hairStyle?: HairStyleId; hairMotion?: boolean; skinDetails?: boolean;
+export interface StudioOptions { brush?: ContactBrush; brushAngle?: number; faceTarget?: string; tool: Tool; productId: string; radius: number; pressure: number; before: boolean; view: ViewMode; lighting: LightingPreset; kelvin?: number; exposureEV?: number; toneMapping?: ToneMappingId; ambientOcclusion?: boolean; brushLoad?: number; /** Recharge le pinceau au début de chaque geste de dépôt ; absent = réserve finie, comme les anciens harness. */ brushUnlimited?: boolean; /** Symétrie miroir gauche ↔ droite : absent = désactivée, comme les anciens harness. */ brushSymmetry?: boolean; /** Stabilisateur de tracé (« lazy mouse ») : absent = direct, comme les anciens harness. */ brushStabilization?: StrokeStabilization; flow?: number; hairStyle?: HairStyleId; hairMotion?: boolean; skinDetails?: boolean;
   /** Optical composition only; default pigment-km-v1. Fields, gestures and projects are unchanged. */
   pigmentModel?: PigmentModel;
   /** skin-shading-v1 on the MetaHuman skin: scattering, dual lobe, pores, fuzz. Display only. */

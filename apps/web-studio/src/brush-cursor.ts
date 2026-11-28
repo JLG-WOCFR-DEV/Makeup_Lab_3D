@@ -38,3 +38,18 @@ export function placeBrushCursor(cursor: THREE.Mesh, hit: THREE.Intersection, ca
   cursor.matrix.makeBasis(u.clone().multiplyScalar(c).addScaledVector(v, s), v.clone().multiplyScalar(c).addScaledVector(u, -s), normal);
   cursor.matrix.setPosition(hit.point.clone().addScaledVector(normal, .035)); cursor.matrixWorldNeedsUpdate = true;
 }
+
+const MIRROR_X = new THREE.Matrix4().makeScale(-1, 1, 1);
+const mirrorInvRoot = new THREE.Matrix4();
+const mirrorTemp = new THREE.Matrix4();
+
+/** Place le second curseur en miroir sagittal (axe X local du visage) en O(1), sans raycast supplémentaire. */
+export function placeMirrorCursor(mirror: THREE.Mesh, cursor: THREE.Mesh, root: THREE.Object3D) {
+  root.updateMatrixWorld(false);
+  mirrorInvRoot.copy(root.matrixWorld).invert();
+  mirror.matrixAutoUpdate = false;
+  // Réflexion X dans le repère local du visage : conserve la taille, la tangente et la normale côté opposé.
+  mirrorTemp.copy(mirrorInvRoot).multiply(cursor.matrix);
+  mirror.matrix.copy(root.matrixWorld).multiply(MIRROR_X).multiply(mirrorTemp);
+  mirror.matrixWorldNeedsUpdate = true;
+}

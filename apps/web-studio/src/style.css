@@ -128,6 +128,7 @@ h1 { font-size: clamp(20px, 2.2vw, 29px); line-height: 1.2; letter-spacing: -1px
 .simulation-actions button { flex: 1; padding: 0 8px; min-height: 44px; justify-content: center; font-size: 11px; }
 .flow-toggle { display: flex; align-items: center; gap: 8px; min-height: 44px; margin-top: 8px; font-size: 11px; cursor: pointer; }
 .flow-toggle input { accent-color: var(--accent); margin: 0; width: 16px; height: 16px; }
+.stabilization-select { width: 100%; min-height: 36px; padding: 0 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface-panel); color: var(--text-primary); font-size: 11px; }
 .atlas-window canvas { width: 100%; height: 100%; object-fit: contain; display: block; }
 .atlas-label { position: absolute; bottom: 8px; font-size: 9px; color: var(--text-secondary); }
 .atlas-label.left { left: 10px; }.atlas-label.right { right: 10px; }

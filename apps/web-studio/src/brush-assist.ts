@@ -1,0 +1,201 @@
+import { compatibleSurfaceLayers, compatibleSurfaceRegions, type BrushSample, type BrushStroke, type CanonicalUV, type CosmeticProduct, type FaceRegion, type MakeupLayer, type MakeupLook } from '../../../packages/domain/src';
+import { allowsPaintRegion, isOuterSkinPoint } from '../../../packages/domain/src/outer-skin';
+import { subzoneAt } from '../../../packages/domain/src/face-subzones';
+
+/**
+ * Outils d'aide au tracé : symétrie miroir, stabilisateur (« lazy mouse »), diamètre lisible et pipette.
+ * Préférences locales d'interface, hors MakeupLook et hors projet `.makeup` : aucun format ni solveur ne change.
+ */
+
+export type StrokeStabilization = 'off' | 'soft' | 'steady';
+export const STROKE_STABILIZATION_MODES: readonly { id: StrokeStabilization; label: string; hint: string; alpha: number; pullRadius: number }[] = [
+  { id: 'off', label: 'Direct', hint: 'suit exactement le pointeur, sans lissage', alpha: 1, pullRadius: 0 },
+  { id: 'soft', label: 'Doux', hint: 'lisse les micro-tremblements tout en restant réactif', alpha: .45, pullRadius: 0 },
+  { id: 'steady', label: 'Précis', hint: 'stabilisateur à corde pour l’eyeliner et le contour des lèvres', alpha: .24, pullRadius: .0035 },
+];
+export const isStrokeStabilization = (value: unknown): value is StrokeStabilization =>
+  STROKE_STABILIZATION_MODES.some(mode => mode.id === value);
+
+const SYMMETRY_KEY = 'makeup-lab.brush-symmetry.v1';
+const STABILIZATION_KEY = 'makeup-lab.brush-stabilization.v1';
+
+/** Symétrie miroir gauche ↔ droite : désactivée par défaut (préserve les harness historiques). */
+export function preferredBrushSymmetry(): boolean {
+  try { return localStorage.getItem(SYMMETRY_KEY) === 'true'; } catch { return false; }
+}
+export function rememberBrushSymmetry(enabled: boolean) {
+  try { localStorage.setItem(SYMMETRY_KEY, String(enabled)); } catch { /* Choix conservé pour cette session. */ }
+}
+
+/** Stabilisateur de tracé : désactivé par défaut (préserve les harness historiques). */
+export function preferredBrushStabilization(): StrokeStabilization {
+  try {
+    const value = localStorage.getItem(STABILIZATION_KEY);
+    return isStrokeStabilization(value) ? value : 'off';
+  } catch { return 'off'; }
+}
+export function rememberBrushStabilization(mode: StrokeStabilization) {
+  try { localStorage.setItem(STABILIZATION_KEY, mode); } catch { /* Choix conservé pour cette session. */ }
+}
+
+/**
+ * Symétrie sagittale en coordonnées UV canoniques MediaPipe 468 (axe u = 0,5).
+ * Les îlots périphériques (oreilles, bas du cou) ne sont pas symétriques autour de u = 0,5 : renvoie null.
+ */
+export function mirrorCanonicalUV(uv: CanonicalUV): CanonicalUV | null {
+  if (isOuterSkinPoint(uv)) return null;
+  const u = 1 - uv.u;
+  if (u < 0 || u > 1 || uv.v < 0 || uv.v > 1) return null;
+  return { u, v: uv.v };
+}
+
+/** Miroir horizontal de l'angle d'un applicateur elliptique ou biseauté. */
+export const mirrorBrushAngle = (angleRad: number) => (angleRad === 0 ? 0 : -angleRad);
+
+/**
+ * Lissage exponentiel / « lazy mouse » en UV canoniques, réinitialisé à chaque nouvel appui
+ * ou franchissement d'îlot pour ne jamais tirer un segment à travers une couture d'atlas.
+ */
+export class StrokeStabilizer {
+  private current: CanonicalUV | null = null;
+  reset() { this.current = null; }
+  step(uv: CanonicalUV, mode: StrokeStabilization): CanonicalUV | null {
+    if (mode === 'off') { this.current = { u: uv.u, v: uv.v }; return uv; }
+    const spec = STROKE_STABILIZATION_MODES.find(entry => entry.id === mode) ?? STROKE_STABILIZATION_MODES[0]!;
+    if (!this.current || isOuterSkinPoint(this.current) !== isOuterSkinPoint(uv)) {
+      this.current = { u: uv.u, v: uv.v };
+      return this.current;
+    }
+    const dx = uv.u - this.current.u, dy = uv.v - this.current.v, dist = Math.hypot(dx, dy);
+    // Saut d'îlot ou téléportation : repartir du point courant sans traîner un trait fantôme.
+    if (dist > .045) {
+      this.current = { u: uv.u, v: uv.v };
+      return this.current;
+    }
+    if (spec.pullRadius > 0 && dist <= spec.pullRadius) return null;
+    // En mode corde, la cible recule de `pullRadius` sur le segment vers le pointeur.
+    const ratio = spec.pullRadius > 0 && dist > 1e-9 ? (dist - spec.pullRadius) / dist : 1;
+    const targetU = this.current.u + dx * ratio, targetV = this.current.v + dy * ratio;
+    const u = this.current.u + (targetU - this.current.u) * spec.alpha;
+    const v = this.current.v + (targetV - this.current.v) * spec.alpha;
+    this.current = { u, v };
+    return this.current;
+  }
+}
+
+/**
+ * Estimation lisible du diamètre du pinceau sur le visage canonique (~160 mm de large sur ~0,75 UV, soit ~210 mm / UV).
+ * Remplace l'affichage brut en « UV » dans l'interface ; reste purement indicatif.
+ */
+export function formatBrushDiameter(radiusUV: number): string {
+  const mm = radiusUV * 2 * 210;
+  return mm < 5 ? `~${mm.toFixed(1).replace('.', ',')} mm` : `~${Math.round(mm)} mm`;
+}
+
+/**
+ * Pipette sans relecture GPU : retrouve le dernier produit déposé (calque visible) couvrant le point UV donné.
+ * Parcourt les gestes du plus récent au plus ancien ; ne modifie ni le look ni les buffers.
+ */
+export function pickPaintedProduct(look: MakeupLook, uv: CanonicalUV, region: FaceRegion | null): CosmeticProduct | null {
+  const layersById = new Map(look.layers.map(layer => [layer.id, layer]));
+  const productsById = new Map(look.products.map(product => [product.id, product]));
+  for (let i = look.strokes.length - 1; i >= 0; i--) {
+    const stroke = look.strokes[i]! as BrushStroke;
+    if (stroke.mode !== 'deposit' || !stroke.samples.length) continue;
+    const layer = layersById.get(stroke.layerId);
+    if (!layer || !layer.visible) continue;
+    const product = productsById.get(layer.productId);
+    if (!product) continue;
+    // Vérifie que la zone pointée correspond au calque ou à sa surface continue.
+    if (region) {
+      const layerIds = stroke.surface?.layerIds ?? [layer.id];
+      const matchesRegion = layerIds.some(id => layersById.get(id)?.region === region)
+        || (stroke.surface && compatibleSurfaceRegions(product, layer.region).includes(region));
+      if (!matchesRegion) continue;
+    }
+    const reach = Math.max(stroke.radiusUV * 1.15, .008), reachSq = reach * reach;
+    for (let j = stroke.samples.length - 1; j >= 0; j--) {
+      const sample = stroke.samples[j]!;
+      const du = sample.uv.u - uv.u, dv = sample.uv.v - uv.v;
+      if (du * du + dv * dv <= reachSq) return product;
+    }
+  }
+  return null;
+}
+
+export type MirrorStrokePlan =
+  | { kind: 'ready'; stroke: BrushStroke; layer: MakeupLayer }
+  | { kind: 'missing'; regions: FaceRegion[] }
+  | { kind: 'skip' };
+
+/**
+ * Construit le geste miroir d'un segment clos, strictement compatible avec `MakeupLook` et `parseLook()` :
+ * - `simulationTick` calé au tick courant (>= dernier tick du geste source) ;
+ * - `tMs` réinitialisé à 0 et monotone ;
+ * - couches compatibles recalculées côté opposé (ou demande d'allocation si une couche manque).
+ */
+export function buildMirrorStroke(
+  source: BrushStroke,
+  look: MakeupLook,
+  product: CosmeticProduct,
+  regionOf: (uv: CanonicalUV) => FaceRegion | null,
+  faceTargetId: string | undefined,
+  tick: number,
+  supply: number,
+  touchedFor?: (uv: CanonicalUV, region: FaceRegion, previous?: CanonicalUV) => FaceRegion[],
+): MirrorStrokePlan {
+  if (!source.samples.length) return { kind: 'skip' };
+  const mapped: { sample: BrushSample; region: FaceRegion }[] = [];
+  for (const sample of source.samples) {
+    const uv = mirrorCanonicalUV(sample.uv);
+    if (!uv) continue;
+    const region = regionOf(uv);
+    if (!region || !allowsPaintRegion(product, region) || !subzoneAt(uv, faceTargetId, region)) continue;
+    mapped.push({ sample: { ...sample, uv, angleRad: mirrorBrushAngle(sample.angleRad) }, region });
+  }
+  if (!mapped.length) return { kind: 'skip' };
+  const firstRegion = mapped[0]!.region;
+  const needed = new Set<FaceRegion>([firstRegion]);
+  if (source.surface && touchedFor) {
+    let previous: CanonicalUV | undefined;
+    for (const { sample, region } of mapped) {
+      for (const zone of touchedFor(sample.uv, region, previous)) needed.add(zone);
+      previous = sample.uv;
+    }
+  } else {
+    for (const { region } of mapped) needed.add(region);
+  }
+  const missing = [...needed].filter(zone => !look.layers.some(layer => layer.productId === product.id && layer.region === zone));
+  if (missing.length) return { kind: 'missing', regions: missing };
+  const layer = look.layers.find(entry => entry.productId === product.id && entry.region === firstRegion);
+  if (!layer) return { kind: 'skip' };
+  const baseT = mapped[0]!.sample.tMs;
+  let lastT = 0;
+  const samples: BrushSample[] = mapped.map(({ sample }) => {
+    const tMs = Math.max(lastT, sample.tMs - baseT);
+    lastT = tMs;
+    return {
+      uv: sample.uv,
+      pressure: sample.pressure,
+      angleRad: sample.angleRad,
+      tMs,
+      ...(source.material ? { simulationTick: tick } : {}),
+    };
+  });
+  const stroke: BrushStroke = {
+    ...source,
+    id: crypto.randomUUID(),
+    layerId: layer.id,
+    load: source.mode === 'deposit' ? supply : source.load,
+    samples,
+    ...(source.surface ? {
+      surface: {
+        ...source.surface,
+        layerIds: compatibleSurfaceLayers(look, product, firstRegion).map(entry => entry.id),
+        continuation: undefined,
+      },
+    } : {}),
+  };
+  if (stroke.surface && stroke.surface.continuation === undefined) delete stroke.surface.continuation;
+  return { kind: 'ready', stroke, layer };
+}
