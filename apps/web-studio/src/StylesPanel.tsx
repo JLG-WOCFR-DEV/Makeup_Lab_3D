@@ -4,6 +4,9 @@ import { sourceProductId, type CosmeticProduct } from '../../../packages/domain/
 import { CARNATION_LABELS, LOOK_STYLES, carnationOf, styleProductLabel, styleProducts } from './look-styles';
 import { STYLE_REFERENCES } from './style-references';
 import { HelpTooltip } from './HelpTooltip';
+import { CARNATION_NAMES, faceCarnation, kitAdvice } from './carnation-advice';
+import { catalogEntry } from '../../../packages/domain/src/catalog';
+import './guidance.css';
 
 const StyleReferenceDialog = lazy(() => import('./StyleReferenceDialog'));
 
@@ -14,13 +17,14 @@ interface Props { products: readonly CosmeticProduct[]; ready: boolean; canAdd: 
 /** Styles connus : une explication derrière « ? », la liste des produits, et un bouton qui les ajoute à l'étude. */
 export function StylesPanel({ products, ready, canAdd, onPrepare, face }: Props) {
   const [explained, setExplained] = useState<string | null>(null), [busy, setBusy] = useState<string | null>(null);
-  const [enlarged, setEnlarged] = useState<string | null>(null);
+  const [enlarged, setEnlarged] = useState<string | null>(null), [review, setReview] = useState(false);
   const selectedStyle = LOOK_STYLES.find(style => style.id === enlarged);
   const owned = new Set(products.map(product => sourceProductId(product)));
   return <section className="styles-panel" aria-label="Styles de maquillage">
     <p className="microcopy">Ouvrez un exemple déjà maquillé dans un nouvel onglet pour le retoucher. Vous pouvez aussi ajouter les produits du style à votre trousse actuelle.</p>
     <p className="microcopy">Illustrations de référence générées par IA, pour observer chaque style.</p>
     <p className="microcopy">Teintes choisies pour ce visage ({CARNATION_LABELS[carnationOf(face)]}).</p>
+    <KitReview open={review} onToggle={() => setReview(value => !value)} products={products} face={face} />
     {LOOK_STYLES.map(style => {
       const open = explained === style.id, ids = styleProducts(style, face), missing = ids.filter(id => !owned.has(id));
       return <article key={style.id} className="style-card">
@@ -41,5 +45,18 @@ export function StylesPanel({ products, ready, canAdd, onPrepare, face }: Props)
     {!canAdd && <p className="microcopy">Cette étude garde ses produits d’origine : les styles se préparent sur une nouvelle étude.</p>}
     {selectedStyle && <Suspense fallback={null}><StyleReferenceDialog style={selectedStyle} onClose={() => setEnlarged(null)} /></Suspense>}
   </section>;
+}
+/** Bilan optionnel des teintes de l'étude pour ce visage, d'après la table des carnations (`carnation-advice-v1`). */
+function KitReview({ open, onToggle, products, face }: { open: boolean; onToggle: () => void; products: readonly CosmeticProduct[]; face?: string }) {
+  const carnation = faceCarnation(face), advice = open ? kitAdvice(products, carnation) : [];
+  return <div className="kit-advice">
+    <button type="button" className="secondary-button" aria-expanded={open} aria-controls="kit-advice" onClick={onToggle}>{open ? 'Masquer le bilan des teintes' : 'Bilan des teintes de ma trousse'}</button>
+    {open && <div id="kit-advice" role="status">{advice.length
+      ? <><p className="microcopy">Ces teintes sont prévues pour une autre carnation que ce visage ({CARNATION_NAMES[carnation]}) :</p>
+        <ul>{advice.map(entry => <li key={entry.productId}>{entry.label}{entry.suggestion ? ` → préférez ${catalogEntry(entry.suggestion)?.product.label ?? entry.suggestion}` : ''}</li>)}</ul></>
+      : <p className="microcopy">Aucune teinte de votre trousse n’est signalée pour ce visage ({CARNATION_NAMES[carnation]}).</p>}
+      <p className="microcopy">Repère tiré de l’étalonnage du studio (clarté de la pommette au rendu), pas d’une mesure de votre peau.</p>
+    </div>}
+  </div>;
 }
 export default StylesPanel;

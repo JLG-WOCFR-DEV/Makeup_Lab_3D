@@ -7,6 +7,8 @@ import { HelpTooltip } from './HelpTooltip';
 import { COLLECTION_HELP, productHelp } from './novice-help';
 import { productSwatch } from './kit';
 import { eyelashSettings, type EyelashSettings, type EyelashStyleId } from './eyelash-styles';
+import { CARNATION_NAMES, shadeFit, suggestedShade, type Carnation } from './carnation-advice';
+import { catalogEntry } from '../../../packages/domain/src/catalog';
 import './product-collections.css';
 
 const Viewer = lazy(() => import('./CollectionViewer'));
@@ -20,6 +22,8 @@ interface Props {
   onLashes: (id: EyelashStyleId) => void;
   /** Collections proposées à cette étape du parcours ; toutes sans la liste. */
   only?: readonly string[] | null;
+  /** Carnation du visage ouvert : badges « adapté » / « autre carnation » sur les teintes (`carnation-advice-v1`). */
+  carnation?: Carnation;
 }
 const PAGE_SIZE = 6;
 // Le nombre de colonnes varie selon la largeur de l’étagère ou de l’inspecteur.
@@ -49,7 +53,7 @@ export function ProductCollections(props: Props) {
 }
 
 /** Présentoir, choix et teintes d'une collection, dans l'inspecteur comme sur l'étagère. */
-export function CollectionBrowser({ collection, products, activeId, depositing, ready, canChangeKit, canAddProducts, eyelashes, onProduct, onAdd, onCompose, onLashes, compact = false }: Props & { collection: ProductCollection }) {
+export function CollectionBrowser({ collection, products, activeId, depositing, ready, canChangeKit, canAddProducts, eyelashes, onProduct, onAdd, onCompose, onLashes, compact = false, carnation }: Props & { collection: ProductCollection }) {
   const [page, setPage] = useState(0), [inspected, setInspected] = useState('');
   const [preview, setPreview] = useState(false);
   const swatches = useRef<HTMLDivElement>(null);
@@ -82,10 +86,10 @@ export function CollectionBrowser({ collection, products, activeId, depositing, 
   return <>
       {compact && <button className="text-button" aria-expanded={preview} onClick={() => setPreview(value => !value)}>{preview ? 'Fermer l’aperçu 3D' : 'Ouvrir l’aperçu 3D'}</button>}
       {(!compact || preview) && <Suspense fallback={<p className="collection-loading" role="status">Préparation du présentoir…</p>}><Viewer items={items} selected={item.id} onSelect={select} /></Suspense>}
-      <CollectionChoice item={item} available={available} isActive={isActive} ready={ready} canChangeKit={canChangeKit} canAddProducts={canAddProducts} group={item.group ?? collection.id} onProduct={onProduct} onAdd={onAdd} onCompose={onCompose} onLashes={onLashes} />
+      <CollectionChoice carnation={carnation} item={item} available={available} isActive={isActive} ready={ready} canChangeKit={canChangeKit} canAddProducts={canAddProducts} group={item.group ?? collection.id} onProduct={onProduct} onAdd={onAdd} onCompose={onCompose} onLashes={onLashes} />
       <Toolbar ref={swatches} className="collection-swatches" aria-label={`Teintes : ${collection.label}`} onKeyDownCapture={moveSwatchRow}>{items.map(candidate => <ToolbarButton key={candidate.id} disabled={!ready} focusableWhenDisabled aria-pressed={candidate.id === item.id} onClick={() => select(candidate.id)}>
         {candidate.product && <span className={`collection-swatch swatch-${candidate.product.family}`} style={{ background: productSwatch(candidate.product) }} aria-hidden="true" />}
-        <span>{candidate.label}</span>{candidate.id === item.id && <Check size={12} aria-hidden="true" />}
+        <span className="swatch-text"><span>{candidate.label}</span><ShadeBadge id={candidate.id} carnation={carnation} /></span>{candidate.id === item.id && <Check size={12} aria-hidden="true" />}
       </ToolbarButton>)}</Toolbar>
       {pages > 1 && <div className="collection-pages"><button aria-label="Teintes précédentes" disabled={page === 0} onClick={() => changePage(page - 1)}><ChevronLeft size={17} /></button><span aria-live="polite">{page + 1} / {pages}</span><button aria-label="Teintes suivantes" disabled={page + 1 >= pages} onClick={() => changePage(page + 1)}><ChevronRight size={17} /></button></div>}
   </>;
@@ -100,9 +104,23 @@ function collectionHint(item: CollectionItem, available: CosmeticProduct | undef
   if (group === 'mascara') return 'Le goupillon accroche les cils proches : passez-le de la racine vers les pointes.';
   return 'Pose libre sur la peau du visage et du cou.';
 }
-function CollectionChoice({ item, available, isActive, ready, canChangeKit, canAddProducts, group, onProduct, onAdd, onCompose, onLashes }: {
-  item: CollectionItem; available?: CosmeticProduct; isActive: boolean; group: string;
+function ShadeBadge({ id, carnation }: { id: string; carnation?: Carnation }) {
+  const fit = carnation ? shadeFit(id, carnation) : null;
+  if (!fit || !carnation) return null;
+  return fit === 'adapte' ? <span className="shade-fit is-fit" title={`Adapté à cette carnation (${CARNATION_NAMES[carnation]})`}>adapté<span className="sr-only"> à cette carnation</span></span>
+    : <span className="shade-fit is-other" title="Prévu pour une autre carnation">autre peau<span className="sr-only"> : prévu pour une autre carnation</span></span>;
+}
+function shadeAdvice(id: string, carnation: Carnation | undefined) {
+  const fit = carnation ? shadeFit(id, carnation) : null;
+  if (!carnation || !fit) return null;
+  if (fit === 'adapte') return `Adapté à ce visage (${CARNATION_NAMES[carnation]}).`;
+  const other = suggestedShade(id, carnation), label = other ? catalogEntry(other)?.product.label : undefined;
+  return `Prévu pour une autre carnation que ce visage (${CARNATION_NAMES[carnation]})${label ? ` : préférez ${label}` : ''}.`;
+}
+function CollectionChoice({ item, available, isActive, ready, canChangeKit, canAddProducts, group, onProduct, onAdd, onCompose, onLashes, carnation }: {
+  item: CollectionItem; available?: CosmeticProduct; isActive: boolean; group: string; carnation?: Carnation;
 } & Pick<Props, 'ready' | 'canChangeKit' | 'canAddProducts' | 'onProduct' | 'onAdd' | 'onCompose' | 'onLashes'>) {
+  const advice = item.lashStyle ? null : shadeAdvice(item.id, carnation);
   const [adding, setAdding] = useState(false);
   const help = item.lashStyle ? { label: 'les faux cils', text: COLLECTION_HELP.lashes! } : productHelp(item.id);
   const add = async () => { setAdding(true); try { await onAdd(item.id); } finally { setAdding(false); } };
@@ -117,5 +135,6 @@ function CollectionChoice({ item, available, isActive, ready, canChangeKit, canA
       if (item.lashStyle) onLashes(item.lashStyle); else if (available) onProduct(available.id); else if (canAddProducts) void add(); else onCompose(item.id);
     }}>{action}</button>
     <p className="microcopy">{collectionHint(item, available, canChangeKit, canAddProducts, group)}</p>
+    {advice && <p className="microcopy shade-advice">{advice}</p>}
   </div>;
 }

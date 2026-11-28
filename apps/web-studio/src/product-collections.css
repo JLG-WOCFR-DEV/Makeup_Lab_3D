@@ -26,3 +26,8 @@
 .product-collections .collection-use { width: 100%; min-height: 44px; }
 @media (hover: hover) { .collection-view-actions button:hover, .collection-pages button:hover, .collection-swatches button:hover { background: var(--surface-hover); } }
 @media (prefers-reduced-motion: reduce) { .product-collections button { transition: none; } }
+/* Conseiller carnation (carnation-advice-v1) : badge discret dans chaque teinte, les cibles restent à 44 px. */
+.collection-swatches .swatch-text { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; }
+.shade-fit { font-size: 10px; line-height: 1.2; padding: 1px 4px; border-radius: 4px; white-space: nowrap; overflow-wrap: normal; }
+.shade-fit.is-fit { background: #e3f0e4; color: #2f5e36; }
+.shade-fit.is-other { background: #f3ebe0; color: #7a5a2a; }

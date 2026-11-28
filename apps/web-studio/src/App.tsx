@@ -3,6 +3,8 @@ import { mobileTabFor, useMobileLayout, type MobilePanel, type MobileTab } from 
 import { ProductCollections } from './ProductCollections';
 import { StepRail } from './StepRail';
 import { loadStyleExample, requestedStyleExample } from './style-examples';
+import { faceCarnation } from './carnation-advice';
+import { coachGoal } from './coach-goals';
 import { initialWorkflowStep, makeupStepOf, paintsAt, rememberWorkflowStep, stepProducts, workflowStep, type WorkflowStepId } from './workflow-steps';
 import { PanelResizer } from './PanelResizer';
 import { restorePanelWidths } from './panel-widths';
@@ -21,7 +23,7 @@ import type { CaptureLightingPreviews } from './lighting-previews';
 import { Brush, CircleHelp, Columns2, Eye, FlipHorizontal2, Focus, Hand, Maximize2, Minimize2, Paintbrush, Redo2, RotateCcw, Sparkles, SquareDashed, Trash2, Undo2, X, LibraryBig } from 'lucide-react';
 import { ResetDialog } from './ResetDialog';
 import type { TutorialAction } from './step-tutorials';
-import { PRODUCTS, REGION_LABELS, catalogEntry, skinApplicationProduct, type MakeupLayer } from '../../../packages/domain/src';
+import { PRODUCTS, REGION_LABELS, catalogEntry, skinApplicationProduct, type MakeupLayer, type MakeupLook } from '../../../packages/domain/src';
 import { INITIAL_SNAPSHOT, Studio, type StudioOptions, type StudioSnapshot, type Tool } from './studio';
 import { StudioInspector } from './StudioInspector';
 import { portraitAppearancePatch, rememberPortraitAppearance } from './portrait-appearance';
@@ -62,6 +64,8 @@ const StylesPanel = lazy(() => import('./StylesPanel'));
 const StudioDiagnostics = lazy(() => import('./StudioDiagnostics'));
 const KitEditor = lazy(() => import('./KitEditor'));
 const LookLibrary = lazy(() => import('./LookLibrary'));
+const StyleReplay = lazy(() => import('./StyleReplay'));
+const CoachCard = lazy(() => import('./CoachCard'));
 
 function lightingOptions() {
   const { preset, ...settings } = preferredLighting();
@@ -89,6 +93,10 @@ export default function App() {
   }, []);
   const [example] = useState(() => requestedStyleExample(location.search));
   const [exampleFailure, setExampleFailure] = useState('');
+  // Journal complet de l'exemple ouvert : le lecteur pas à pas en rejoue des préfixes.
+  const [exampleLook, setExampleLook] = useState<MakeupLook | null>(null);
+  // Pointillés affichés le temps du coaching : la préférence enregistrée n'est pas réécrite.
+  const coachOutlines = useRef<StudioOptions['zoneOutlines'] | null>(null);
   const [snapshot, setSnapshot] = useState<StudioSnapshot>(INITIAL_SNAPSHOT);
   // Le parcours peut s'ouvrir hors du maquillage : le clic gauche y tourne le visage.
   const [options, setOptions] = useState<StudioOptions>(() => initialWorkflowStep() === 'makeup' ? INITIAL_OPTIONS : { ...INITIAL_OPTIONS, tool: 'orbit' });
@@ -165,6 +173,7 @@ export default function App() {
             setProducts(look.products); setStep(makeupStepOf(product));
             setOptions(previous => ({ ...previous, ...productBrushOptions(product), ...(example.eyelashes && { eyelashes: example.eyelashes }), productId: product.id, tool: 'deposit', before: false, view: 'material' }));
             setNotice(`${example.label} · ${look.strokes.length} gestes. Retouchez le visage ou comparez avant et après.`);
+            setExampleLook(look);
           });
         } catch (error) {
           if (!cancelled) setExampleFailure(error instanceof Error ? error.message : String(error));
@@ -410,6 +419,7 @@ export default function App() {
     depositing: options.tool === 'deposit' && !options.before && options.view === 'material',
     compact: mobile,
     needsProduct: painting && offered.length === 0,
+    carnation: faceCarnation(options.metahumanFace),
     products, activeId: options.productId, ready, canChangeKit: snapshot.canChangeKit, canAddProducts: snapshot.canAddProducts, eyelashes: options.eyelashes,
     onProduct: (id: string) => { closeShelf(); patchOptions({ productId: id, tool: 'deposit', before: false, view: 'material' }); },
     onAdd: (id: string) => { closeShelf(); return addProduct(id); },
@@ -499,6 +509,14 @@ export default function App() {
         {(!snapshot.ready || snapshot.preparingShaders) && !snapshot.retainingFrame && !snapshot.error && <div className="stage-message" role="status"><span className="loading-dot" /><strong>{snapshot.preparingShaders ? 'Préparation du rendu' : 'Préparation du visage'}</strong><p>{snapshot.preparingShaders ? 'Les matières et les pinceaux se préparent…' : 'Chargement du maillage et vérification du GPU…'}</p></div>}
         {snapshot.retainingFrame && !snapshot.error && <div className="stage-progress" role="status"><span className="loading-dot" />Mise à jour du rendu…</div>}
         {snapshot.ready && snapshot.busy && !snapshot.preparingShaders && !snapshot.retainingFrame && !snapshot.error && <div className="stage-progress" role="status"><span className="loading-dot" />{snapshot.historyAction === 'undo' ? 'Annulation en cours…' : snapshot.historyAction === 'redo' ? 'Rétablissement en cours…' : example && !snapshot.strokes ? `Ouverture de ${example.label}…` : 'Opération en cours…'}</div>}
+        {example && exampleLook && <Suspense fallback={null}><StyleReplay look={exampleLook} label={example.label} ready={ready}
+          onShow={async look => { const instance = studio.current; if (!instance) return; await instance.withProjectIO(() => instance.loadProject({ look })); }}
+          onStep={next => { if (next !== step && paintsAt(next)) { rememberWorkflowStep(next); setStep(next); } }} /></Suspense>}
+        {!example && painting && hasStepProduct && coachGoal(step) && <Suspense fallback={null}><CoachCard step={step} strokes={snapshot.strokes} readLook={() => studio.current?.exportLook()}
+          onView={showView} onOutlines={show => {
+            if (show) { if ((options.zoneOutlines ?? 'off') === 'off') { coachOutlines.current = options.zoneOutlines ?? 'off'; patchOptions({ zoneOutlines: 'product' }); } }
+            else if (coachOutlines.current !== null) { const previous = coachOutlines.current; coachOutlines.current = null; setOptions(current => ({ ...current, zoneOutlines: previous })); }
+          }} /></Suspense>}
         {exampleFailure && <div className="stage-message error" role="alert"><strong>Exemple indisponible</strong><p>{exampleFailure}</p><button className="secondary-button" onClick={() => location.reload()}>Réessayer</button></div>}
         {snapshot.error && <div className="stage-message error" role="alert"><strong>Le rendu est interrompu</strong><p>{snapshot.error}</p><button className="secondary-button" onClick={() => location.reload()}>Recharger le studio</button></div>}
         <div className="view-toolbar">

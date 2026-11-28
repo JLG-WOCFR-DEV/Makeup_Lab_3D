@@ -1,0 +1,21 @@
+/* Lecteur de styles et coaching : cartes non modales posées sur la scène. */
+.guidance-card { position: absolute; left: 16px; top: 64px; z-index: 6; width: min(340px, calc(100% - 32px)); max-height: calc(100% - 140px); overflow: auto;
+  background: var(--surface-panel); color: var(--text-primary); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; box-shadow: 0 8px 24px rgb(0 0 0 / .12); }
+.guidance-card header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.guidance-card h2 { font-size: 15px; margin: 0; }
+.guidance-card p { margin: 8px 0 0; font-size: 13px; line-height: 1.45; }
+.guidance-card .is-error { color: #a1261b; }
+.guidance-card .text-button { min-height: 44px; min-width: 44px; }
+.replay-chapters { display: flex; flex-wrap: wrap; gap: 4px; list-style: none; margin: 10px 0 0; padding: 0; font-size: 12px; }
+.replay-chapters li { padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border); }
+.replay-chapters li.is-done { background: var(--surface-canvas); }
+.replay-chapters li[aria-current] { border-color: var(--accent); font-weight: 600; }
+.replay-controls { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.replay-controls button { min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
+.guidance-reopen { position: absolute; left: 16px; top: 64px; z-index: 6; min-height: 44px; display: inline-flex; align-items: center; gap: 6px; padding: 0 14px;
+  border-radius: 999px; border: 1px solid var(--border); background: var(--surface-panel); color: var(--text-primary); }
+.coach-open, .coach-card { top: auto; bottom: 72px; }
+.coach-status { display: flex; align-items: center; gap: 6px; }
+.coach-status.is-done { color: #2f6b3a; font-weight: 600; }
+.kit-advice { margin-top: 12px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; }
+.kit-advice ul { margin: 6px 0 0; padding-left: 18px; font-size: 13px; }
