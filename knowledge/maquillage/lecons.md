@@ -35,3 +35,8 @@ Ce carnet est à relire avant de toucher une recette (`apps/web-studio/src/data/
 
 - **Un rouge couvre toutes les lèvres** (règle de l'utilisateur, 23 novembre, `benchmarks/2026-11-23-base-maquillage-rapport.md`). Il va jusqu'au contour et aux commissures, sans peau nue ni débord. Les anciens chemins s'arrêtaient au milieu de chaque lèvre : l'arc de Cupidon restait nu au rendu. Il faut des chemins assez serrés (sept en tout) : l'embout lèvres couvre environ 0,45 de son rayon, et quatre chemins laissaient des bandes pâles. Regarder le rendu, pas seulement le pourcentage. Le dépôt reste borné aux lèvres, donc un bord généreux ne déborde pas. Le contrôleur `tests/makeup-rules.test.ts` mesure la couverture géométrique des chemins.
 - **Le gloss reste au centre.** Couvrant ou non, un film non-gloss posé par-dessus atténue le vernis (`COSMETIC_SURFACE_MODEL.md`).
+
+## Mesures automatiques
+
+- **Les bords durs se mesurent maintenant** (28 novembre, `benchmarks/2026-11-28-lot5-realisme-rapport.md`). `makeup-edges-v1` compare la peau nue et le visage maquillé au même cadrage (ΔE76) et compte les transitions qui passent de 25 % à 75 % de l'intensité en moins de 2 pixels. Règle `nettete.bords-fondus` : au plus 8 % pour un maquillage fondu. Sur les séries existantes, les yeux fondus restent sous 6 %, le liner graphique de l'Old Hollywood est à 10–12 % (exclu, voulu) et les contours de joue sont à 0 %. Le seuil est un conseil, calibré sur ces seules captures : continuer à regarder l'image.
+- **Le blush du soft glam est à la limite du perceptible** (même rapport). ΔE99 de 3,1 à 4,5 sur Neutre et de 3,4 sur Asha, pour un seuil de 3. Une recette qui l'allège encore passerait sous le seuil.

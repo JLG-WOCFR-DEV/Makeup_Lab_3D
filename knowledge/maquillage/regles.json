@@ -241,6 +241,34 @@
       "minDarkening": 3,
       "statement": "Le contour assombrit le creux de la joue d'au moins 3 L* sur toutes les carnations, sans le griser (2 à 4 tons plus foncé selon les sources).",
       "source": "teint.md §6, etalonnage.md"
+    },
+    {
+      "id": "nettete.bords-fondus",
+      "check": "rendu-auto",
+      "severity": "conseil",
+      "maxHard": 0.08,
+      "hardPx": 2,
+      "graphic": [
+        "old-hollywood"
+      ],
+      "statement": "Un maquillage fondu (fards, blush, contour) n'a pas de bord dur : au plus 8 % de ses transitions passent de 25 % à 75 % de son intensité en moins de 2 pixels de capture. Les styles graphiques (liner d'Old Hollywood) et les lèvres en sont exclus.",
+      "source": "lecons.md (smoky draft14, contour draft12), yeux.md invariant 1 ; mesure makeup-edges-v1, benchmarks/2026-11-28-lot5-realisme-rapport.md"
+    },
+    {
+      "id": "joues.blush-perceptible",
+      "check": "rendu-auto",
+      "severity": "conseil",
+      "minDeltaE": 3,
+      "statement": "Un blush posé se voit : ΔE76 d'au moins 3 (99e centile du cadrage des joues) entre la peau nue et le visage maquillé.",
+      "source": "styles-carnations.md (blush une à deux nuances plus intense que la joue nue) ; mesure makeup-edges-v1"
+    },
+    {
+      "id": "levres.couleur-perceptible",
+      "check": "rendu-auto",
+      "severity": "conseil",
+      "minDeltaE": 5,
+      "statement": "Un rouge à lèvres change nettement la couleur des lèvres : ΔE76 d'au moins 5 (99e centile du cadrage des lèvres).",
+      "source": "levres-sourcils.md ; mesure makeup-edges-v1"
     }
   ]
 }

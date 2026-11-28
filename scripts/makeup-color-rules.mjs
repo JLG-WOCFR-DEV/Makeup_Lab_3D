@@ -3,6 +3,9 @@
 // look-templates-drive.mjs écrit dans report.json : peau nue avant le style, puis après, aux mêmes sites.
 // Usage : node scripts/makeup-color-rules.mjs <report.json>... [--json sortie.json]
 import { readFile, writeFile } from 'node:fs/promises';
+import { existsSync, readdirSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { edgeSharpness } from './makeup-edges.mjs';
 
 const args = process.argv.slice(2), jsonAt = args.indexOf('--json');
 const output = jsonAt >= 0 ? args.splice(jsonAt, 2)[1] : null;
@@ -37,6 +40,14 @@ if (calibration) {
 const rules = JSON.parse(await readFile(new URL('../knowledge/maquillage/regles.json', import.meta.url), 'utf8')).rules;
 const MIN_CONTOUR = rules.find(rule => rule.id === 'teint.contour-visible').minDarkening;
 const LUMINOUS_LID = new Set(rules.find(rule => rule.id === 'yeux.degrade-monotone').luminousLid);
+const EDGES = rules.find(rule => rule.id === 'nettete.bords-fondus'), BLUSH = rules.find(rule => rule.id === 'joues.blush-perceptible'), LIPS = rules.find(rule => rule.id === 'levres.couleur-perceptible');
+const FRENCH = { eyes: 'yeux', cheeks: 'joues', lips: 'levres' };
+/** Captures du pilote au même cadrage : `<style>…-<détail>-<pose>.png` et sa peau nue `<style>…-etapes/00-nu-<détail>-<pose>.png`. */
+function captures(dir, style, detail, pose) {
+  const suffix = `-${FRENCH[detail]}-${pose}.png`;
+  const after = readdirSync(dir).find(name => name.startsWith(style) && name.endsWith(suffix) && !name.slice(style.length, -suffix.length).includes('/') && (name === style + suffix || name.startsWith(style + '-')) && existsSync(join(dir, name.slice(0, -suffix.length) + '-etapes', `00-nu${suffix}`)));
+  return after ? { after: join(dir, after), before: join(dir, after.slice(0, -suffix.length) + '-etapes', `00-nu${suffix}`) } : null;
+}
 const results = [];
 const add = (face, style, rule, ok, detail, severity = 'obligatoire') => results.push({ face, style, rule, severity, ok, detail });
 const f1 = value => value.toFixed(1);
@@ -81,6 +92,16 @@ for (const file of args) {
         }
       }
     }
+    // makeup-edges-v1 : netteté des transitions et intensité perçue, mesurées sur les captures (pas sur les sites).
+    const steps = entry.steps ?? [];
+    for (const detail of Object.keys(FRENCH)) for (const pose of ['open', 'closed']) {
+      const files = captures(dirname(file), style, detail, pose); if (!files) continue;
+      const edge = edgeSharpness(files.before, files.after, { hardPx: EDGES.hardPx });
+      const text = `${detail}/${pose} : ΔE99 ${f1(edge.amplitude)}, transition médiane ${edge.widthPx ?? '–'} px, bords durs ${(edge.hard * 100).toFixed(1)} %`;
+      if (detail !== 'lips' && !EDGES.graphic.includes(style) && edge.band) add(face, style, EDGES.id, edge.hard <= EDGES.maxHard, text, EDGES.severity);
+      if (detail === 'cheeks' && pose === 'open' && steps.some(step => /^blush-/.test(step.product))) add(face, style, BLUSH.id, edge.amplitude >= BLUSH.minDeltaE, text, BLUSH.severity);
+      if (detail === 'lips' && pose === 'open' && steps.some(step => /^(rouge|lipstick)-/.test(step.product))) add(face, style, LIPS.id, edge.amplitude >= LIPS.minDeltaE, text, LIPS.severity);
+    }
     const site = after.cheeks?.open?.creux ? 'creux' : 'contour', contour = after.cheeks?.open?.[site], bareContour = before.cheeks?.open?.[site];
     if (contour?.lab && bareContour?.lab && (entry.steps ?? []).some(step => /^(contour|bronzer)-/.test(step.product) && /creux_joue/.test(String(step.zones)))) {
       const detail = `creux de joue L* ${f1(bareContour.lab[0])} → ${f1(contour.lab[0])}, C* ${f1(bareContour.chroma)} → ${f1(contour.chroma)}`;
@@ -92,6 +113,6 @@ for (const file of args) {
 }
 
 const failures = results.filter(item => !item.ok);
-for (const item of results) if (!item.ok || /transition|degrade|contour/.test(item.rule)) console.log(`${item.ok ? 'ok ' : 'NON'} ${item.face} · ${item.style} · ${item.rule} · ${item.detail}`);
+for (const item of results) if (!item.ok || /transition|degrade|contour|nettete|perceptible/.test(item.rule)) console.log(`${item.ok ? 'ok ' : 'NON'} ${item.face} · ${item.style} · ${item.rule} · ${item.detail}`);
 console.log(`${results.length} contrôles, ${failures.length} écarts (${failures.filter(item => item.severity === 'obligatoire').length} obligatoires)`);
 if (output) await writeFile(output, JSON.stringify({ thresholds: T, results }, null, 1) + '\n');
