@@ -201,6 +201,27 @@ export class PaintAtlas {
     if (this.tick !== ('simulation' in look ? look.simulation.tick : 0)) throw new Error('Horloge du checkpoint incohérente.');
     return captureCPUCheckpoint(this.size, this.mask, look, this.fields, this.materialFields, this.brushFields, this.masksFor(look).density);
   }
+  /** Transfère les champs des produits indépendants depuis le moteur que le rejeu remplace. */
+  keepUneditedProducts(previous: PaintAtlas, look: MakeupLook, edited: ReadonlySet<string>) {
+    for (const layer of look.layers) {
+      if (edited.has(layer.productId)) continue;
+      const id = layer.id;
+      const scalar = previous.fields.get(id), material = previous.materialFields.get(id);
+      if (scalar) this.fields.set(id, scalar); else this.fields.delete(id);
+      if (material) {
+        this.materialFields.set(id, material);
+        this.materialProducts.set(id, previous.materialProducts.get(id)!);
+      } else {
+        this.materialFields.delete(id);
+        this.materialProducts.delete(id);
+      }
+    }
+    for (const product of look.products) {
+      if (edited.has(product.id)) continue;
+      const reserve = previous.brushFields.get(product.id);
+      if (reserve) this.brushFields.set(product.id, reserve); else this.brushFields.delete(product.id);
+    }
+  }
   restoreCheckpoint(look: MakeupLook, value: PaintCheckpoint) {
     validateCheckpoint(value, look, buildPaintLayout(this.size, this.mask, look.layers, this.masksFor(look).density));
     this.reset();

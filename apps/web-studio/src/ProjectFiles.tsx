@@ -4,10 +4,11 @@ import type { MakeupLook } from '../../../packages/domain/src';
 import type { Studio } from './studio';
 import { writeLocalProject } from './project-storage';
 import { IconButton } from './controls';
+import { drawLookSheet, encodeLookPNG } from './look-images';
 
 interface Props { exampleId?: string; studio: RefObject<Studio | null>; ready: boolean; canExportJSON: boolean; notice: (text: string) => void; onLoaded: (look: MakeupLook) => void }
-function downloadFile(name: string, bytes: Uint8Array, type: string) {
-  const url = URL.createObjectURL(new Blob([bytes.slice().buffer], { type })), link = document.createElement('a');
+function downloadFile(name: string, blob: Blob) {
+  const url = URL.createObjectURL(blob), link = document.createElement('a');
   link.href = url; link.download = name; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
@@ -15,7 +16,7 @@ export function ProjectFiles({ exampleId, studio, ready, canExportJSON, notice, 
   const input = useRef<HTMLInputElement>(null);
   const exportJSON = () => {
     const look = studio.current!.exportLook();
-    downloadFile('makeup-lab.look.json', new TextEncoder().encode(JSON.stringify(look, null, 2)), 'application/json');
+    downloadFile('makeup-lab.look.json', new Blob([JSON.stringify(look, null, 2)], { type: 'application/json' }));
     notice('Gestes JSON exportés. Pour conserver la forme du visage et les champs exacts, utilisez Projet .makeup.');
   };
   const preserve = async (destination: 'local' | 'file') => {
@@ -26,9 +27,24 @@ export function ProjectFiles({ exampleId, studio, ready, canExportJSON, notice, 
         const { encodeProject } = await import('../../../packages/project-io/src/archive');
         const bytes = await encodeProject(await instance.captureProject());
         if (destination === 'local') { await writeLocalProject(bytes); notice('Étude et champs enregistrés sur ce navigateur. Ils seront restaurés à la prochaine ouverture.'); }
-        else { downloadFile(exampleId ? `${exampleId}.makeup` : 'makeup-lab.makeup', bytes, 'application/zip'); notice('Projet .makeup exporté : visage, gestes, temps et champs conservés.'); }
+        else { downloadFile(exampleId ? `${exampleId}.makeup` : 'makeup-lab.makeup', new Blob([bytes.slice().buffer], { type: 'application/zip' })); notice('Projet .makeup exporté : visage, gestes, temps et champs conservés.'); }
       });
     } catch (error) { notice(`Enregistrement impossible : ${error instanceof Error ? error.message : String(error)} Utilisez Gestes JSON pour garder les gestes.`); }
+  };
+  const exportImage = async (mode: 'photo' | 'sheet') => {
+    const instance = studio.current;
+    if (!instance) return;
+    notice('Préparation de l’image PNG…');
+    try {
+      let canvas: HTMLCanvasElement;
+      if (mode === 'photo') canvas = await instance.captureLookImages('photo');
+      else {
+        const sheet = await instance.captureLookImages('sheet');
+        canvas = drawLookSheet(sheet, sheet.title, sheet.products);
+      }
+      downloadFile(mode === 'photo' ? 'makeup-lab-photo.png' : 'makeup-lab-fiche-look.png', await encodeLookPNG(canvas));
+      notice(mode === 'photo' ? 'Photo PNG exportée.' : 'Fiche look PNG exportée.');
+    } catch (error) { notice(`Image indisponible. ${error instanceof Error ? error.message : String(error)}`); }
   };
   const importFile = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]; event.target.value = ''; if (!file || !studio.current) return;
@@ -51,6 +67,9 @@ export function ProjectFiles({ exampleId, studio, ready, canExportJSON, notice, 
       <p>Conserver l’étude</p>
       <button disabled={!ready} popoverTarget="export-options" popoverTargetAction="hide" onClick={() => { void preserve('file'); }}><strong>Projet .makeup</strong><small>Visage, gestes et champs exacts</small></button>
       <button disabled={!canExportJSON} popoverTarget="export-options" popoverTargetAction="hide" onClick={exportJSON}><strong>Gestes JSON</strong><small>Reconstruction par rejeu</small></button>
+      <p>Partager une image</p>
+      <button disabled={!ready} popoverTarget="export-options" popoverTargetAction="hide" onClick={() => { void exportImage('photo'); }}><strong>Photo PNG</strong><small>Vue actuelle · jusqu’à 1 920 px</small></button>
+      <button disabled={!ready} popoverTarget="export-options" popoverTargetAction="hide" onClick={() => { void exportImage('sheet'); }}><strong>Fiche look PNG</strong><small>Avant, après et produits visibles</small></button>
     </div>
     <button className="primary-button" aria-label={exampleId ? 'Enregistrer une copie .makeup' : 'Enregistrer'} onClick={() => { void preserve(exampleId ? 'file' : 'local'); }} disabled={!ready}><Save size={16} /><span>{exampleId ? 'Enregistrer une copie' : 'Enregistrer'}</span></button>
     <input ref={input} className="sr-only" tabIndex={-1} type="file" accept=".makeup,.json,application/zip,application/json" aria-label="Fichier de look à importer" onChange={event => { void importFile(event); }} />

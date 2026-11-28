@@ -1,0 +1,34 @@
+import { hasPickup, type BrushStroke, type MakeupLook } from '../../../packages/domain/src';
+
+export function paintedLayerIds(look: MakeupLook): Set<string> {
+  const ids = new Set<string>();
+  for (const saved of look.strokes) {
+    if (saved.mode === 'erase') continue;
+    const stroke: BrushStroke = saved;
+    for (const id of stroke.surface?.layerIds ?? [stroke.layerId]) ids.add(id);
+  }
+  return ids;
+}
+
+/** Retire les calques ciblés du journal, sans retirer leurs emplacements de la trousse. */
+export function withoutLayerPaint(look: MakeupLook, ids: ReadonlySet<string>): MakeupLook | null {
+  const strokes: BrushStroke[] = [], anchors = new Map<string, string | null>();
+  let changed = false;
+  for (const saved of look.strokes) {
+    const stroke: BrushStroke = saved;
+    const participants = stroke.surface?.layerIds ?? [stroke.layerId];
+    const remaining = participants.filter(id => !ids.has(id));
+    changed ||= remaining.length !== participants.length;
+    if (remaining.length === participants.length) strokes.push(stroke);
+    else if (remaining.length && stroke.surface) {
+      strokes.push({ ...stroke, layerId: ids.has(stroke.layerId) ? remaining[0]! : stroke.layerId,
+        surface: { ...stroke.surface, layerIds: remaining } });
+    }
+    anchors.set(stroke.id, strokes.at(-1)?.id ?? null);
+  }
+  if (!changed) return null;
+  if (!hasPickup(look)) return { ...look, strokes };
+  return { ...look, strokes, toolCleanEvents: look.toolCleanEvents.map(clean => ({
+    ...clean, afterStrokeId: clean.afterStrokeId === null ? null : anchors.get(clean.afterStrokeId) ?? null,
+  })) };
+}

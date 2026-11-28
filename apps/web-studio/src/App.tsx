@@ -16,9 +16,9 @@ import { preferredEyelashes } from './render-preferences';
 import { preferredJewelry } from './jewelry';
 import { preferredJewelryMotion } from './jewelry-motion';
 import { faceMotionSettings, preferredFaceMotion, rememberFaceMotion, type ForcedEyes } from './face-motion';
-import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { CaptureLightingPreviews } from './lighting-previews';
-import { Brush, CircleHelp, Eye, FlipHorizontal2, Focus, Hand, Maximize2, Minimize2, Paintbrush, Redo2, RotateCcw, Sparkles, SquareDashed, Trash2, Undo2, X, LibraryBig } from 'lucide-react';
+import { Brush, CircleHelp, Columns2, Eye, FlipHorizontal2, Focus, Hand, Maximize2, Minimize2, Paintbrush, Redo2, RotateCcw, Sparkles, SquareDashed, Trash2, Undo2, X, LibraryBig } from 'lucide-react';
 import { ResetDialog } from './ResetDialog';
 import type { TutorialAction } from './step-tutorials';
 import { PRODUCTS, REGION_LABELS, catalogEntry, skinApplicationProduct, type MakeupLayer } from '../../../packages/domain/src';
@@ -37,6 +37,8 @@ import { BrushPalette } from './BrushPalette';
 import { BlenderSupply } from './BlenderSupply';
 import { SimulationControls } from './SimulationControls';
 import { ProjectFiles } from './ProjectFiles';
+import { LookComparison, type ComparisonState } from './LookComparison';
+import type { LayerClearTarget } from './LayersPanel';
 import { restoreLocalProject } from './project-storage';
 import { preferredHair } from './avatar-hair';
 import { metaHumanFaceLabel, preferredMetaHumanFace, rememberMetaHumanFace, type MetaHumanFaceId } from './metahuman-faces';
@@ -84,7 +86,10 @@ export default function App() {
   const [snapshot, setSnapshot] = useState<StudioSnapshot>(INITIAL_SNAPSHOT);
   // Le parcours peut s'ouvrir hors du maquillage : le clic gauche y tourne le visage.
   const [options, setOptions] = useState<StudioOptions>(() => initialWorkflowStep() === 'makeup' ? INITIAL_OPTIONS : { ...INITIAL_OPTIONS, tool: 'orbit' });
-  const [notice, setNotice] = useState('Choisissez un produit, puis peignez une joue.');
+  const [{ message: notice, priority: priorityNotice }, updateNotice] = useState({ message: 'Choisissez un produit, puis peignez une joue.', priority: false });
+  const setNotice = useCallback((message: string, priority = false) => updateNotice({ message, priority }), []);
+  const [comparison, setComparison] = useState<ComparisonState | null>(null);
+  const compareRequest = useRef(0);
   const [showDiagnostics, setShowDiagnostics] = useState(false);
   const [layerVersion, setLayerVersion] = useState(0);
   const [help, setHelp] = useState(false);
@@ -324,11 +329,37 @@ export default function App() {
     setNotice(refusal ? `${label} : ${added} produit${added > 1 ? 's' : ''} sur ${ids.length} ajouté${added > 1 ? 's' : ''}. ${refusal}` : `${label} : ${added} produit${added > 1 ? 's' : ''} prêt${added > 1 ? 's' : ''}. Passez à l’étape Teint.`);
   };
   const [confirmReset, setConfirmReset] = useState(false);
+  const [layerClear, setLayerClear] = useState<LayerClearTarget | null>(null);
   const reset = () => {
     setConfirmReset(false);
     const instance = studio.current; if (!instance) return;
     if (!instance.clear()) { setNotice(`Gestes conservés. ${instance.refusal()}`); return; }
     patchOptions({ before: false }); setNotice('Tous les gestes ont été effacés. Le fichier enregistré reste disponible.');
+  };
+  const eraseLayerPaint = async (target: LayerClearTarget) => {
+    const instance = studio.current;
+    if (!instance) return;
+    try {
+      const changed = await instance.clearLayerPaint(target.ids);
+      if (!changed) { setNotice('Aucun geste à effacer sur cette sélection.', true); return; }
+      setLayerVersion(v => v + 1);
+      patchOptions({ before: false });
+      setNotice(`Maquillage effacé · ${target.label}`, true);
+    } catch (error) { setNotice(`Effacement impossible. ${error instanceof Error ? error.message : String(error)}`, true); }
+  };
+  const openComparison = async () => {
+    const instance = studio.current;
+    if (!instance) return;
+    const request = ++compareRequest.current;
+    setComparison({ phase: 'loading' });
+    await new Promise<void>(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
+    if (request !== compareRequest.current || instance !== studio.current) return;
+    try {
+      const images = await instance.captureLookImages('comparison');
+      if (request === compareRequest.current) setComparison({ phase: 'ready', images });
+    } catch (error) {
+      if (request === compareRequest.current) setComparison({ phase: 'error', message: error instanceof Error ? error.message : String(error) });
+    }
   };
   const changeMetaHumanFace = async (face: MetaHumanFaceId) => {
     setNotice(`Préparation de ${metaHumanFaceLabel(face)}. Votre maquillage est conservé.`);
@@ -377,18 +408,19 @@ export default function App() {
     onCompose: (id?: string) => { closeShelf(); setCollectionProduct(id); setKitOpen(true); },
     onLashes: (style: EyelashStyleId) => { closeShelf(); const current = eyelashSettings(options.eyelashes), eyelashes = { ...current, upper: { ...current.upper, style } }; rememberEyelashes(eyelashes); patchOptions({ eyelashes }); setNotice('Faux cils appliqués en haut.'); },
   };
-  const toolNotice = step === 'styles' ? notice : !painting ? `${workflowStep(step).hint} Glissez sur le visage pour le tourner.` : !offered.length ? 'Choisissez une teinte pour commencer cette étape.' : snapshot.brushReserve === 0 && options.tool === 'deposit' ? 'Pinceau vide. Utilisez Recharger pour continuer.' : notice;
-  const layers = studio.current?.getLayers() ?? [];
+  const toolNotice = priorityNotice || step === 'styles' ? notice : !painting ? `${workflowStep(step).hint} Glissez sur le visage pour le tourner.` : !offered.length ? 'Choisissez une teinte pour commencer cette étape.' : snapshot.brushReserve === 0 && options.tool === 'deposit' ? 'Pinceau vide. Utilisez Recharger pour continuer.' : notice;
+  const instance = studio.current;
+  const layers = instance?.getLayers() ?? [];
+  const paintedLayers = useMemo(() => instance?.getPaintedLayerIds(), [instance, snapshot.strokes, layerVersion]);
   // La liste de gauche garde la trousse, le produit du pinceau et les teintes essayées qui ont servi.
   const used = new Set(layers.map(layer => layer.productId));
   const listed = offered.filter(product => !tried.current.has(product.id) || used.has(product.id) || product.id === options.productId);
-  void layerVersion;
 
   return <div className={`app-shell${focus && !mobile ? ' is-focus' : ''}${mobile ? ' is-mobile' : ''}`} data-mobile-panel={visibleMobilePanel ?? 'none'}>
     <header className="topbar">
       <a className="brand" href="/" aria-label="Makeup Lab, accueil du studio"><span className="brand-symbol" aria-hidden="true">m.</span><span>Makeup <strong>Lab</strong><small>Studio de maquillage 3D</small></span></a>
       <div className="project-name"><span className="project-dot" />{example?.label ?? 'Étude de maquillage'}<span className="version-label">Prototype P0</span></div>
-      <ProjectFiles exampleId={example?.id} studio={studio} ready={ready} canExportJSON={!!studio.current && (!!snapshot.error || snapshot.ready && !snapshot.busy)} notice={setNotice} onLoaded={look => {
+      <ProjectFiles exampleId={example?.id} studio={studio} ready={ready} canExportJSON={!!studio.current && (!!snapshot.error || snapshot.ready && !snapshot.busy)} notice={message => setNotice(message, true)} onLoaded={look => {
         setProducts(look.products); patchOptions({ productId: look.products[0]!.id, before: false }); setLayerVersion(v => v + 1);
       }} />
     </header>
@@ -445,7 +477,9 @@ export default function App() {
       </aside>
 
       <section className="viewport-section" aria-label="Atelier 3D">
-        <div className="viewport-heading"><button className={`compare-button ${options.before ? 'is-before' : ''}`} disabled={!ready} aria-pressed={options.before} onClick={() => patchOptions({ before: !options.before, view: 'material' })}><Eye size={16} />{options.before ? 'Voir le maquillage' : 'Avant / après'}</button><button className={`compare-button focus-button ${focus ? 'is-before' : ''}`} aria-pressed={focus} title="Mode focus (F)" aria-keyshortcuts="F" onClick={() => setFocus(open => !open)}>{focus ? <Minimize2 size={16} /> : <Maximize2 size={16} />}{focus ? 'Quitter le focus' : 'Focus'}</button></div>
+        <div className="viewport-heading"><button className={`compare-button ${options.before ? 'is-before' : ''}`} disabled={!ready} aria-pressed={options.before} onClick={() => patchOptions({ before: !options.before, view: 'material' })}><Eye size={16} />{options.before ? 'Voir le maquillage' : 'Avant / après'}</button>
+          <button className="compare-button compare-curtain-button" type="button" disabled={!ready} aria-label="Comparer avec le rideau" aria-haspopup="dialog" onClick={() => { void openComparison(); }}><Columns2 size={16} aria-hidden="true" /><span>Comparer</span></button>
+          <button className={`compare-button focus-button ${focus ? 'is-before' : ''}`} aria-pressed={focus} title="Mode focus (F)" aria-keyshortcuts="F" onClick={() => setFocus(open => !open)}>{focus ? <Minimize2 size={16} /> : <Maximize2 size={16} />}{focus ? 'Quitter le focus' : 'Focus'}</button></div>
         <div className="stage" ref={host} data-testid="stage" />
         {!mobile && painting && hasStepProduct && <ToolOverlay tool={options.tool} disabled={!ready} onChoose={chooseTool} symmetry={options.brushSymmetry} onSymmetry={enabled => { rememberBrushSymmetry(enabled); patchOptions({ brushSymmetry: enabled }); setNotice(enabled ? 'Symétrie miroir activée (gauche ↔ droite).' : 'Symétrie miroir désactivée.'); }} outlines={options.zoneOutlines} onOutlines={mode => { rememberZoneOutlines(mode); patchOptions({ zoneOutlines: mode }); }} />}
         {ready && snapshot.hover && options.tool !== 'orbit' && <div className={`zone-chip ${snapshot.hover.allowed ? 'is-allowed' : 'is-blocked'}`} aria-hidden="true">
@@ -480,6 +514,7 @@ export default function App() {
 
       <StudioInspector diagnosticsControl={mobile && <button className="secondary-button" onClick={() => setShowDiagnostics(true)}>Mesures de performance</button>} layersOnly={mobile && mobileLayers} step={step} onStep={chooseStep} onTutorialAction={tutorialAction} styles={<Suspense fallback={<p className="collection-loading" role="status">Chargement des styles…</p>}><StylesPanel products={products} ready={ready} canAdd={snapshot.canAddProducts} onPrepare={prepareStyle} face={options.metahumanFace} /></Suspense>} collections={shelfOpen ? undefined : <ProductCollections {...collectionProps} only={workflowStep(step).collections} />} ready={ready} options={options} products={products} layers={layers} snapshot={snapshot} atlasCanvas={atlasCanvas} patchOptions={patchOptions} captureLightingPreviews={captureLightingPreviews} playLips={() => studio.current?.playLipFinish()} onMetaHumanFaceChange={face => { void changeMetaHumanFace(face); }} reset={() => setConfirmReset(true)} onToggleLayer={id => { if (studio.current?.toggleLayer(id)) setLayerVersion(v => v + 1); }} onSelectLayer={selectLayer}
         onFaceChange={(profile, preview) => studio.current?.setFaceProfile(profile, preview)} onFaceCommit={() => studio.current?.commitFaceEdit()}
+        layerControls={{ painted: paintedLayers, onClear: setLayerClear, onOpacity: (id, value) => { if (studio.current?.setLayerOpacity(id, value)) setLayerVersion(v => v + 1); } }}
         onPortraitAppearance={choosePortraitAppearance}
         onPortraitChange={id => { void choosePortrait(id); }}
         onFaceUndo={() => studio.current?.undoFace()} onFaceRedo={() => studio.current?.redoFace()} />
@@ -487,6 +522,8 @@ export default function App() {
     </div>
 
     {mobile && <MobileNavigation tab={mobileTab} panel={visibleMobilePanel} onSelect={chooseMobileTab} />}
+    {comparison && <LookComparison state={comparison} onClose={() => { compareRequest.current++; setComparison(null); }} />}
+    {layerClear && <ResetDialog strokes={snapshot.strokes} target={layerClear} onConfirm={() => { void eraseLayerPaint(layerClear); }} onClose={() => setLayerClear(null)} />}
     <footer className="statusbar"><p role="status" aria-live="polite">{toolNotice}</p><div className="status-details"><span>{snapshot.strokes} geste{snapshot.strokes > 1 ? 's' : ''}</span><span className="backend-status"><i className={snapshot.backend === 'WebGPU' ? 'ok-dot' : ''} />{snapshot.backend}</span><button aria-expanded={showDiagnostics} aria-controls="diagnostics" onClick={() => setShowDiagnostics(v => !v)}>Diagnostics</button></div></footer>
     {showDiagnostics && <Suspense fallback={null}><StudioDiagnostics snapshot={snapshot} onClose={() => setShowDiagnostics(false)} onExport={() => download('makeup-lab-diagnostics.json', JSON.stringify(studio.current?.diagnostics(), null, 2))} /></Suspense>}
   </div>;

@@ -48,6 +48,8 @@ import { neutralFaceProfile, parseFaceProfile, type FaceProfile } from '../../..
 import { LIGHTING_PRESETS, lightingSettings } from './lighting';
 import { portraitCrop, portraitPoint, previewLightingSettings, type LightingPreviewRequest, type LightingFraming } from './lighting-previews';
 import { StudioLighting } from './studio-lighting';
+import { paintedLayerIds, withoutLayerPaint } from './layer-edits';
+import { copyLookImage, imagePixelRatio, lookSheetProducts, type LookImageMode, type LookImagePair } from './look-images';
 import { FaceProfileHistory } from './face-history';
 import { bindPaintMaterial } from './paint-material';
 import { pacedReplayYield, yieldForReplay } from './replay-scheduler';
@@ -817,19 +819,28 @@ export class Studio {
   private refresh() {
     if (!this.atlas || !this.mesh) return;
     const started = performance.now();
-    this.syncSkinBoundary();
-    this.surface.setGroom(this.look, this.options.before);
-    if (!this.gpu && hasIndividualGroom(this.look)) this.surface.setGroomCoating(cpuGroomCoating(this.look, this.atlas));
+    this.composePaintDisplay(this.options.before, true);
+    this.snapshot.strokes = this.look.strokes.length; this.snapshot.canUndo = this.hasHistory(); this.snapshot.canRedo = !!this.redoStack.length;
     if (this.gpu) {
-      this.gpu.sync(this.look, this.options.before, this.pigmentModel());
-      this.snapshot.strokes = this.look.strokes.length; this.snapshot.canUndo = this.hasHistory(); this.snapshot.canRedo = !!this.redoStack.length;
       this.snapshot.textureBytes = this.gpu.bytes;
-      this.snapshot.lastComposeMs = performance.now() - started;
-      this.dirty = false; this.emit(); this.inspectGPU();
+    } else {
+      this.snapshot.mass = this.atlas.mass(); this.snapshot.materialTotals = this.atlas.materialTotals();
+      this.snapshot.textureBytes = ATLAS.width * ATLAS.height * (20 + this.atlas.fields.size * 4 + this.atlas.materialFields.size * 16) + this.atlas.workspaceBytes + this.atlas.brushFields.size * 32;
+    }
+    this.snapshot.lastComposeMs = performance.now() - started;
+    this.dirty = false; this.emit();
+    if (this.gpu) this.inspectGPU();
+  }
+  private composePaintDisplay(before: boolean, preview = false) {
+    this.syncSkinBoundary(before);
+    this.surface.setGroom(this.look, before);
+    if (this.gpu) {
+      this.gpu.sync(this.look, before, this.pigmentModel());
       return;
     }
+    if (hasIndividualGroom(this.look)) this.surface.setGroomCoating(cpuGroomCoating(this.look, this.atlas));
     const overlay = this.surface.id === 'metahuman';
-    const composed = this.atlas.compose(this.options.before ? { ...this.look, layers: [] } : this.look, undefined, undefined, overlay, this.pigmentModel());
+    const composed = this.atlas.compose(before ? { ...this.look, layers: [] } : this.look, undefined, undefined, overlay, this.pigmentModel());
     (this.colorTex.image.data as Uint8Array).set(composed.color); this.colorTex.needsUpdate = true;
     (this.transmitTex.image.data as Uint8Array).set(composed.transmit); this.transmitTex.needsUpdate = true;
     this.overlayKM.value = this.pigmentModel() === 'pigment-km-v1' ? 1 : 0;
@@ -837,12 +848,7 @@ export class Studio {
     (this.surfaceTex.image.data as Uint8Array).set(composed.surface); this.surfaceTex.needsUpdate = true;
     (this.browTex.image.data as Uint8Array).set(composed.brows); this.browTex.needsUpdate = true;
     (this.fuzzTex.image.data as Uint8Array).set(composed.fuzz); this.fuzzTex.needsUpdate = true;
-    drawCpuAtlasPreview(this.atlasCanvas, this.atlasImage, composed, this.atlas.mask, overlay, this.face, this.regions.version(this.look));
-    this.snapshot.strokes = this.look.strokes.length; this.snapshot.canUndo = this.hasHistory(); this.snapshot.canRedo = !!this.redoStack.length;
-    this.snapshot.mass = this.atlas.mass(); this.snapshot.materialTotals = this.atlas.materialTotals();
-    this.snapshot.textureBytes = ATLAS.width * ATLAS.height * (20 + this.atlas.fields.size * 4 + this.atlas.materialFields.size * 16) + this.atlas.workspaceBytes + this.atlas.brushFields.size * 32;
-    this.snapshot.lastComposeMs = performance.now() - started;
-    this.dirty = false; this.emit();
+    if (preview) drawCpuAtlasPreview(this.atlasCanvas, this.atlasImage, composed, this.atlas.mask, overlay, this.face, this.regions.version(this.look));
   }
   /** Un dépôt de teint ou de rouge ne modifie pas la pellicule des cils et des sourcils. */
   private markPaintChanged(product?: CosmeticProduct) {
@@ -1449,11 +1455,11 @@ export class Studio {
     const lashes = mode === 'product' && productPaintsLashes(product) ? 1 : 0, ratio = this.renderer.getPixelRatio();
     outlines.visible.value = +visible; outlines.lashes.value = lashes; outlines.pixelRatio.value = ratio;
   }
-  private syncSkinBoundary() {
-    this.surface.setSkinBoundary(!this.options.before && hasBoundaryFinish(this.look));
+  private syncSkinBoundary(before = this.options.before) {
+    this.surface.setSkinBoundary(!before && hasBoundaryFinish(this.look));
     const product = this.look.products.find(entry => entry.id === this.options.productId);
     this.surface.setBoundaryAccess(!!product && this.usesBoundaryFinish(product));
-    this.surface.setOuterSkin(hasOuterSkin(this.look) && !this.options.before, !!product && canExtendSkin(this.look) && supportsOuterSkin(product));
+    this.surface.setOuterSkin(hasOuterSkin(this.look) && !before, !!product && canExtendSkin(this.look) && supportsOuterSkin(product));
   }
   /** Au bord, l'empreinte peut toucher la peau même si son centre est dans le collier prolongé. */
   private contactRegion(uv: CanonicalUV | null): FaceRegion | null {
@@ -1553,7 +1559,7 @@ export class Studio {
    * Rebuilds the fields of a v0.4/v0.5 journal in a replacement engine. Resumes from the furthest
    * exact boundary checkpoint, then replays only the suffix; the result has the bits of a full replay.
    */
-  private async replaceFlowJournal(look: MakeupLook, reason: ReplayReport['reason']): Promise<void> {
+  private async replaceFlowJournal(look: MakeupLook, reason: ReplayReport['reason'], editedProducts?: ReadonlySet<string>): Promise<void> {
     const started = performance.now(), start = this.replayCache.nearest(look), from = start.entry?.boundary ?? 0;
     const fromTick = start.entry?.tick ?? 0;
     let replacement: GPUPaintAtlas | null = null;
@@ -1571,6 +1577,11 @@ export class Studio {
         prefix => replacement ? replacement.checkpoint(prefix) : cpu!.checkpoint(prefix), pause, () => this.disposed);
       this.replayCaptureErrors += failures;
       if (this.disposed) { replacement?.dispose(); return; }
+      if (this.snapshot.error) throw new Error(this.refusal());
+      if (editedProducts) {
+        if (replacement) replacement.keepUneditedProducts(this.gpu!, editedProducts);
+        else cpu!.keepUneditedProducts(this.atlas, look, editedProducts);
+      }
       this.look = structuredClone(look);
       this.syncSkinBoundary();
       if (replacement) { const previous = this.gpu; this.gpu = replacement; this.inspectedTools = new Float32Array(); this.markPaintChanged();
@@ -1586,7 +1597,7 @@ export class Studio {
     } catch (error) {
       replacement?.dispose();
       // A cached start is an optimization only: drop the cache and fall back to the full replay once.
-      if (start.entry && !this.disposed) { this.replayCache.clear(); this.replayCaptureErrors++; return this.replaceFlowJournal(look, reason); }
+      if (start.entry && !this.disposed && !this.snapshot.error) { this.replayCache.clear(); this.replayCaptureErrors++; return this.replaceFlowJournal(look, reason, editedProducts); }
       throw error;
     }
   }
@@ -1705,9 +1716,84 @@ export class Studio {
     this.look = filmLook(this.look); this.simulationPlaying = !this.simulationPlaying; this.simulationFrame = 0; this.emit();
   }
   getLayers() { return this.look.layers; }
+  getPaintedLayerIds() { return paintedLayerIds(this.look); }
   getProducts() { return structuredClone(this.look.products); }
   toggleLayer(id: string) { if (!this.canMutate()) return false; const layer = this.look.layers.find(l => l.id === id); if (layer) layer.visible = !layer.visible; if (this.gpu) this.markPaintChanged(); this.dirty = true; return true; }
+  setLayerOpacity(id: string, opacity: number) {
+    if (!this.canMutate() || !Number.isFinite(opacity)) return false;
+    const layer = this.look.layers.find(entry => entry.id === id);
+    if (!layer) return false;
+    const value = THREE.MathUtils.clamp(opacity, 0, 1);
+    if (layer.opacity === value) return true;
+    layer.opacity = value;
+    if (this.gpu) this.markPaintChanged(this.look.products.find(product => product.id === layer.productId));
+    this.dirty = true;
+    return true;
+  }
+  async clearLayerPaint(ids: readonly string[]) {
+    if (!this.canMutate()) throw new Error(this.refusal());
+    return this.withProjectIO(async () => {
+      const selected = new Set(ids), next = withoutLayerPaint(this.look, selected);
+      if (!next) return false;
+      const editedProducts = new Set(next.layers.filter(layer => selected.has(layer.id)).map(layer => layer.productId));
+      await this.replaceFlowJournal(next, 'layer-clear', editedProducts);
+      if (this.disposed || this.snapshot.error) throw new Error(this.refusal());
+      this.redoStack = [];
+      this.simulationPlaying = false;
+      return true;
+    });
+  }
   screenshot() { this.renderHairShadow(); this.lighting!.render(); return this.renderer.domElement.toDataURL('image/png'); }
+
+  async captureLookImages(mode: 'photo'): Promise<HTMLCanvasElement>;
+  async captureLookImages(mode: 'comparison'): Promise<LookImagePair>;
+  async captureLookImages(mode: 'sheet'): Promise<LookImagePair & { title: string; products: string[] }>;
+  async captureLookImages(mode: LookImageMode) {
+    if (!this.canMutate()) throw new Error(this.refusal());
+    return this.withProjectIO(async () => {
+      if (this.surface.hairLoading || this.surface.browLoading) throw new Error('Attendez la fin du chargement du personnage.');
+      if (this.sizeStale) { this.sizeStale = false; this.resize(); }
+      if (this.dirty) this.refresh();
+      const options = this.options, pixelRatio = this.renderer.getPixelRatio(), size = this.renderer.getSize(new THREE.Vector2());
+      const displayMaterial = mode !== 'photo' && options.view !== 'material';
+      const originalCursors = [this.cursor.visible, this.mirrorCursor.visible] as const;
+      const ratio = imagePixelRatio(size.x, size.y, pixelRatio, mode), restorePreparation = this.needsShaderPreparation;
+      let shownBefore = options.before;
+      const render = () => { this.renderHairShadow(); this.lighting!.render(); };
+      const capture = (before: boolean) => {
+        if (shownBefore !== before) { shownBefore = before; this.composePaintDisplay(before); }
+        render();
+        return copyLookImage(this.renderer.domElement);
+      };
+      try {
+        // Ces rendus se suivent dans la même tâche : ni la caméra, ni les morphs, ni la matière n'avancent.
+        if (ratio !== pixelRatio) this.renderer.setPixelRatio(ratio);
+        this.cursor.visible = this.mirrorCursor.visible = this.liveBrush.root.visible = false;
+        if (displayMaterial) {
+          this.options = { ...options, view: 'material' };
+          this.mesh.material.wireframe = false;
+          this.connectPaintMaterial();
+        }
+        this.zoneOutlines?.show(false);
+        if (this.zoneOutlines) this.zoneOutlines.visible.value = 0;
+        if (mode === 'photo') return capture(options.before);
+        const pair = { before: capture(true), after: capture(false) };
+        return mode === 'sheet' ? { ...pair, title: this.look.title, products: lookSheetProducts(this.look) } : pair;
+      } finally {
+        this.options = options;
+        if (ratio !== pixelRatio) this.renderer.setPixelRatio(pixelRatio);
+        if (displayMaterial) {
+          this.mesh.material.wireframe = options.view === 'wireframe';
+          this.connectPaintMaterial();
+          this.needsShaderPreparation = restorePreparation;
+        }
+        if (shownBefore !== options.before) this.composePaintDisplay(options.before);
+        this.syncZoneOutlines();
+        [this.cursor.visible, this.mirrorCursor.visible] = originalCursors;
+        if (!this.snapshot.error) render();
+      }
+    });
+  }
   /** Transient portraits of the authoritative scene, with no replay, asset copy or persistence. */
   captureLightingPreviews(request: LightingPreviewRequest): Promise<void> {
     const job = this.lightingPreviewQueue.then(async () => {

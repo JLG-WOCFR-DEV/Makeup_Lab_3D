@@ -489,6 +489,29 @@ export class GPUPaintAtlas {
     return true;
   }
   async warmup() { await this.renderer.compileComputeAsync([this.zeroKernel, this.depositKernel, this.smudgeKernel, this.dryKernel, ...(this.flowKernel && this.flowCopyKernel ? [this.flowKernel, this.flowCopyKernel] : []), ...(this.pickup?.kernels ?? [])]); }
+  /** Un effacement ciblé conserve les champs et les réserves autoritaires des autres produits. */
+  keepUneditedProducts(previous: GPUPaintAtlas, edited: ReadonlySet<string>) {
+    // Le rejeu d'un effacement garde la disposition. Les attributs de stockage WebGPU
+    // de Three sont alloués au préchauffage avec COPY_SRC et COPY_DST.
+    if (JSON.stringify(previous.layout) !== JSON.stringify(this.layout)) throw new Error('Disposition des calques modifiée pendant l’effacement.');
+    const backend = this.renderer.backend as unknown as { device: GPUDevice; get(attribute: THREE.StorageBufferAttribute): { buffer: GPUBuffer } };
+    const encoder = backend.device.createCommandEncoder();
+    const copy = (from: THREE.StorageBufferAttribute, to: THREE.StorageBufferAttribute, offset: number, bytes: number) => {
+      encoder.copyBufferToBuffer(backend.get(from).buffer, offset, backend.get(to).buffer, offset, bytes);
+    };
+    for (const tile of this.layout.tiles) {
+      if (edited.has(this.layers.get(tile.id)!.productId)) continue;
+      copy(previous.attribute, this.attribute, tile.offset * 4, tile.width * tile.height * 4);
+      copy(previous.materialAttribute, this.materialAttribute, tile.offset * 16, tile.width * tile.height * 16);
+    }
+    const source = previous.pickup, target = this.pickup;
+    if (source && target) this.look.products.forEach((product, index) => {
+      if (!edited.has(product.id)) copy(source.attribute, target.attribute, index * 32, 32);
+    });
+    backend.device.queue.submit([encoder.finish()]);
+    this.hasMaterial ||= previous.hasMaterial;
+    this.writtenAll = true;
+  }
   reset() { this.renderer.compute(this.zeroKernel); this.pickup?.reset(); this.brushPlan = null; this.lastTransfer = null; this.tick = 0; this.hasMaterial = false; this.writtenAll = true; }
   cleanTool(productId: string) { if (!this.pickup) throw new Error('Moteur de prélèvement absent.'); this.pickup.clean(productId); }
   readbackTools() { return this.pickup ? this.pickup.readback() : Promise.resolve(new Float32Array()); }

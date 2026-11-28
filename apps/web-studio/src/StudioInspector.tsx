@@ -5,7 +5,7 @@ import type { StudioOptions, StudioSnapshot } from './studio';
 import { FaceEditor } from './FaceEditor';
 import type { FaceProfile } from '../../../packages/domain/src/face-profile';
 import { RenderDials } from './RenderDials';
-import { LayersPanel } from './LayersPanel';
+import { LayersPanel, type LayerControls } from './LayersPanel';
 import type { CaptureLightingPreviews } from './lighting-previews';
 import { FaceGallery } from './FaceGallery';
 import type { MetaHumanFaceId } from './metahuman-faces';
@@ -29,6 +29,7 @@ interface Props {
   captureLightingPreviews: CaptureLightingPreviews;
   playLips: () => void;
   onToggleLayer: (id: string) => void; reset: () => void;
+  layerControls?: LayerControls;
   /** Clic sur une zone de calque : son produit au pinceau. */
   onSelectLayer?: (layer: MakeupLayer) => void;
   onMetaHumanFaceChange: (face: MetaHumanFaceId) => void;
@@ -37,7 +38,7 @@ interface Props {
   onPortraitAppearance: (id: string) => void;
   onPortraitChange: (id: string) => void;
 }
-export function StudioInspector({ layersOnly = false, diagnosticsControl, collections, styles, step, onStep, onTutorialAction, ready, options, products, layers, snapshot, atlasCanvas, patchOptions, captureLightingPreviews, playLips, onToggleLayer, onSelectLayer, onMetaHumanFaceChange, onFaceChange, onFaceCommit, onFaceUndo, onFaceRedo, onPortraitAppearance, onPortraitChange, reset }: Props) {
+export function StudioInspector({ layersOnly = false, diagnosticsControl, collections, styles, step, onStep, onTutorialAction, ready, options, products, layers, snapshot, atlasCanvas, patchOptions, captureLightingPreviews, playLips, onToggleLayer, onSelectLayer, layerControls, onMetaHumanFaceChange, onFaceChange, onFaceCommit, onFaceUndo, onFaceRedo, onPortraitAppearance, onPortraitChange, reset }: Props) {
   const panel = useRef<HTMLElement>(null);
   // Une nouvelle étape commence par son titre ; les interactions dans l'étape gardent leur position.
   useLayoutEffect(() => { if (panel.current) panel.current.scrollTop = 0; }, [step, layersOnly]);
@@ -56,7 +57,7 @@ export function StudioInspector({ layersOnly = false, diagnosticsControl, collec
         {on('face') && <FaceEditor ready={ready} profile={snapshot.faceProfile} canUndo={snapshot.canUndoFace} canRedo={snapshot.canRedoFace} onChange={onFaceChange} onCommit={onFaceCommit} onUndo={onFaceUndo} onRedo={onFaceRedo} onPortraitAppearance={onPortraitAppearance} onPortraitChange={onPortraitChange} portraitContext={snapshot} />}
         {/* Le canevas de l'atlas appartient au studio dès son montage : il reste dans le document, masqué hors de l'étape Rendu. */}
         <section className="atlas-section" hidden={!on('render')}><div className="section-heading"><h3>Atlas du maquillage</h3><span>1 024²</span></div><div className="atlas-window"><canvas width={ATLAS.width} height={ATLAS.height} ref={atlasCanvas} aria-label="Atlas UV des couches de maquillage, aperçu mis à jour après chaque geste" /><span className="atlas-label left">D</span><span className="atlas-label right">G</span></div><p className="microcopy">La carte suit la peau, quel que soit l’angle du visage.</p></section>
-        {(painting || layersOnly) && <LayersPanel layers={layers} products={products} ready={ready} onToggle={onToggleLayer} activeProductId={options.productId} onSelect={onSelectLayer} />}
+        {(painting || layersOnly) && <LayersPanel layers={layers} products={products} ready={ready} onToggle={onToggleLayer} activeProductId={options.productId} onSelect={onSelectLayer} controls={layerControls} />}
         {(painting || layersOnly) && <button className="reset-button" onClick={reset} disabled={!ready || !snapshot.canUndo && !snapshot.canRedo}><RotateCcw size={14} />Effacer tous les gestes</button>}
       </aside>;
 }
