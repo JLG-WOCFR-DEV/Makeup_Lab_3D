@@ -1,3 +1,4 @@
+import type { MascaraContactModel } from './mascara-picking';
 import type { FaceMotionSettings } from './face-motion';
 import type { ContactBrush } from '../../../packages/domain/src/brush-contact';
 import type { BrowStyleId, BrowTint } from './brows';
@@ -67,7 +68,9 @@ export interface StudioOptions { brush?: ContactBrush; brushAngle?: number; face
   brows?: BrowStyleId; browTint?: BrowTint;
   eyelashes?: EyelashSettings;
   /** MetaHuman face loaded with the MetaHuman avatar; outside the look and the project. */
-  metahumanFace?: MetaHumanFaceId }
+  metahumanFace?: MetaHumanFaceId;
+  /** Portée du goupillon de mascara. Absente : `mascara-contact-v1`, celle des anciens harness. */
+  mascaraContact?: MascaraContactModel }
 export interface StudioSnapshot {
   preparingShaders?: boolean;
   retainingFrame?: boolean;

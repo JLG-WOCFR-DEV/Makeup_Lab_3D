@@ -1,5 +1,5 @@
 {
- "templatesVersion": "look-templates-draft-14",
+ "templatesVersion": "look-templates-draft-15",
  "note": "Recettes de preuve sur MakeupNeutral. Les chemins utilisent les UV canoniques (u, v), avec un îlot distinct pour les cils de chaque œil. Une zone en miroir part du côté droit du sujet.",
  "zones": {
   "teint_complet": {
@@ -1201,7 +1201,14 @@
       0.0452
      ]
     ]
-   ]
+   ],
+   "zigzag": {
+    "model": "mascara-v2",
+    "turns": 4,
+    "amplitudePx": 6,
+    "reach": 0.3,
+    "note": "Zigzag de la brosse à l'écran, perpendiculaire à l'axe racine → pointe, sur les premiers 30 % du tracé, puis tiré jusqu'à la pointe. Le goupillon large mascara-contact-v2 garde le contact."
+   }
   },
   "cils_gauches": {
    "mirror": false,
@@ -1273,10 +1280,6 @@
       0.108
      ],
      [
-      0.937,
-      0.1088
-     ],
-     [
       0.9387,
       0.1099
      ]
@@ -1295,7 +1298,14 @@
       0.107
      ]
     ]
-   ]
+   ],
+   "zigzag": {
+    "model": "mascara-v2",
+    "turns": 4,
+    "amplitudePx": 6,
+    "reach": 0.3,
+    "note": "Zigzag de la brosse à l'écran, perpendiculaire à l'axe racine → pointe, sur les premiers 30 % du tracé, puis tiré jusqu'à la pointe. Le goupillon large mascara-contact-v2 garde le contact."
+   }
   },
   "smoky_charbon": {
    "mirror": true,

@@ -697,7 +697,7 @@ export class Studio {
     this.surface.setBoundaryAccess(!!product && this.usesBoundaryFinish(product));
     this.surface.setOuterSkin(hasOuterSkin(this.look) && !this.options.before, !!product && canExtendSkin(this.look) && supportsOuterSkin(product));
     if (this.options.brush === 'spoolie' && product?.surfaceCosmetic?.kind === 'mascara') {
-      return mascaraSurfaceHit(this.raycaster, this.surface.root, this.surface.paintMesh, { camera: this.camera, viewportHeight: rect.height });
+      return mascaraSurfaceHit(this.raycaster, this.surface.root, this.surface.paintMesh, { camera: this.camera, viewportHeight: rect.height, model: this.options.mascaraContact });
     }
     return closestSurfaceHit(this.raycaster, this.surface.root, this.surface.paintMesh);
   }

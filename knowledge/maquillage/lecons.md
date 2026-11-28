@@ -28,7 +28,7 @@ Ce carnet est à relire avant de toucher une recette (`apps/web-studio/src/data/
 
 ## Mascara et sourcils
 
-- **Le mascara se pose en zigzag à la racine puis en tirant vers les pointes, en couches fines** (17 novembre). Le goupillon actuel vise les fibres à 6 px ; il est encore à reconcevoir.
+- **Le mascara se pose en zigzag à la racine puis en tirant vers les pointes, en couches fines** (17 novembre). Depuis le 28 novembre (`benchmarks/2026-11-28-mascara-v2-rapport.md`), les zones `cils_*` déclarent un zigzag (quatre allers-retours de 6 px sur les premiers 30 % du tracé) que le pilote trace **à l'écran**, puis le tiré vers la pointe, dans le même geste. Ne pas inscrire le zigzag dans les UV des cils : l'îlot est une projection frontale et un décalage latéral tombe entre deux brins (60 points sur 168 perdus au premier essai). Garder le nombre de couches : le zigzag concentre déjà la matière à la racine (×6,5 sur clean girl). Règle `yeux.mascara-zigzag`. Au studio, le goupillon large `mascara-contact-v2` (14 px) garde le contact pendant le zigzag.
 - **Clean girl garde ses sourcils natifs** (draft7). Même à matière nulle, le coiffage les rendait trop denses.
 
 ## Lèvres

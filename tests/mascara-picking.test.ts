@@ -83,3 +83,32 @@ it('suit les vrais sommets après coiffage puis fermeture partielle', () => {
   expect(visible).toBeGreaterThan(10); expect(accepted / visible).toBeGreaterThan(.9);
   rig.apply(new Float32Array(16)); groom.update(study, true);
 });
+
+it('mascara-contact-v2 : le goupillon large garde le contact au ras des brins, jamais sur la peau éloignée', () => {
+  const pick = (point: THREE.Vector3, model?: 'mascara-contact-v2') => {
+    const projected = point.clone().project(camera), ray = new THREE.Raycaster(); ray.setFromCamera(new THREE.Vector2(projected.x, projected.y), camera);
+    return mascaraSurfaceHit(ray, loaded.root, loaded.skin, { camera, viewportHeight, model })?.object === lashes;
+  };
+  for (const uv of [{ u: .27, v: .48 }, { u: .5, v: .8 }]) expect(!!pick(loaded.surface.worldPoint(uv)!, 'mascara-contact-v2')).toBe(false);
+  // Axes des brins, projetés dans le plan de l'image (la caméra regarde selon -z).
+  const centres: THREE.Vector3[] = [];
+  for (let ring = 0; ring < lashes.geometry.getAttribute('position').count / EYELASH_FIBRES.sides; ring++) {
+    const centre = new THREE.Vector3();
+    for (let s = 0; s < EYELASH_FIBRES.sides; s++) centre.add(lashes.getVertexPosition(ring * EYELASH_FIBRES.sides + s, new THREE.Vector3()));
+    centres.push(centre.multiplyScalar(1 / EYELASH_FIBRES.sides).applyMatrix4(lashes.matrixWorld));
+  }
+  // Distance à l'écran, en pixels CSS : c'est la portée du goupillon.
+  const screen = (p: THREE.Vector3) => { const n = p.clone().project(camera); return [n.x * viewportHeight * camera.aspect / 2, n.y * viewportHeight / 2] as const; };
+  const projected = centres.map(screen);
+  const nearest = (p: THREE.Vector3) => { const [px, py] = screen(p); let d = Infinity; for (const [cx, cy] of projected) d = Math.min(d, Math.hypot(cx - px, cy - py)); return d; };
+  const box = new THREE.Box3().setFromPoints(centres), tally = { band: 0, wide: 0, narrow: 0, far: 0, farWide: 0 };
+  for (let x = box.min.x - .004; x <= box.max.x + .004; x += .0009) for (let y = box.min.y - .004; y <= box.max.y + .004; y += .0009) {
+    const point = new THREE.Vector3(x, y, box.max.z), d = nearest(point);
+    if (d > 8 && d < 12 && tally.band < 60) { tally.band++; if (pick(point, 'mascara-contact-v2')) tally.wide++; if (pick(point)) tally.narrow++; }
+    else if (d > 22 && tally.far < 40) { tally.far++; if (pick(point, 'mascara-contact-v2')) tally.farWide++; }
+  }
+  expect(tally.band).toBeGreaterThan(20);
+  expect(tally.narrow).toBe(0);
+  expect(tally.wide / tally.band).toBeGreaterThan(.5);
+  expect(tally.farWide).toBe(0);
+});

@@ -121,6 +121,18 @@ for (const template of recipes.templates) {
     const after = template.steps.slice(i + 1).filter(step => ['Fard à paupières', 'Eyeliner crème', 'Crayon khôl'].includes(kindOf(step)));
     record('yeux.mascara-dernier', style, after.length === 0, after.length ? `après : ${after.map(step => step.product).join(', ')}` : 'après les yeux');
   }
+  // mascara-v2 : zigzag déclaré au ras des racines (tracé à l'écran par le pilote), puis tiré vers les pointes.
+  for (const step of template.steps.filter(step => rule('yeux.mascara-zigzag').kinds!.includes(kindOf(step)))) {
+    for (const name of step.zones) {
+      const zone = recipes.zones[name]! as Zone & { zigzag?: { turns?: number; amplitudePx?: number; reach?: number } }, zigzag = zone.zigzag;
+      const declared = !!zigzag && (zigzag.turns ?? 0) >= 3 && (zigzag.amplitudePx ?? 0) > 0 && (zigzag.reach ?? 0) > 0 && zigzag.reach! <= .5;
+      for (const path of zone.paths) {
+        const along = (p: UV) => Math.hypot(p[0] - path[0]![0], p[1] - path[0]![1]);
+        const pulled = path.length > 1 && path.slice(0, -1).every(point => along(point) < along(path.at(-1)!));
+        record('yeux.mascara-zigzag', style, declared && pulled, `${name} : zigzag ${declared ? `${zigzag!.turns} allers-retours sur ${Math.round(zigzag!.reach! * 100)} %` : 'absent'}, tiré ${pulled ? 'vers les pointes' : 'absent'}`);
+      }
+    }
+  }
   // Contour des joues.
   for (const step of template.steps.filter(step => rule('teint.contour-joue').kinds!.includes(kindOf(step)))) {
     const right = stepSamples(step).filter(([u]) => u < .5);

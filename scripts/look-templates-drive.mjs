@@ -30,6 +30,23 @@ const report = { face: face ?? 'makeup-neutral', carnation, eyeShape, recipe: re
 const suffix = face ? `-${face}` : '';
 const writeReport = () => writeFile(`${out}/report${suffix}.json`, JSON.stringify(report, null, 2));
 
+/**
+ * mascara-v2 : la brosse zigzague à l'écran, perpendiculairement à l'axe racine → pointe, sur la première part
+ * (`reach`) du tracé, puis tire jusqu'à la pointe. Les points du chemin au-delà de cette part sont gardés.
+ */
+function zigzagScreen(points, { turns = 4, amplitudePx = 6, reach = .3 }) {
+  const a = points[0], b = points.at(-1), length = Math.hypot(b.x - a.x, b.y - a.y);
+  if (points.length < 2 || !(length > 1)) return points;
+  const t = { x: (b.x - a.x) / length, y: (b.y - a.y) / length }, n = { x: -t.y, y: t.x };
+  const zig = [a];
+  for (let k = 1; k <= turns; k++) {
+    const along = length * reach * k / turns, side = (k % 2 ? 1 : -1) * amplitudePx;
+    zig.push({ x: a.x + t.x * along + n.x * side, y: a.y + t.y * along + n.y * side });
+  }
+  const along = point => (point.x - a.x) * t.x + (point.y - a.y) * t.y;
+  return [...zig, ...points.slice(1, -1).filter(point => along(point) > length * reach), b];
+}
+
 async function paint(page, points, step) {
   // Une paire de points est parcourue entre 4 et 14 échantillons selon sa longueur écran.
   await page.mouse.move(points[0].x, points[0].y);
@@ -205,7 +222,7 @@ async function run(template, entry) {
               else if (runs.at(-1).length) runs.push([]);
             }
             for (const valid of runs.filter(run => run.length)) {
-              await paint(page, valid, step);
+              await paint(page, zone.zigzag ? zigzagScreen(valid, zone.zigzag) : valid, step);
             }
             await settled(false);
             Object.assign(trace, await strokeSummary(page, pathStart));

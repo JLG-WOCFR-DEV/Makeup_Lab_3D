@@ -2,7 +2,17 @@ import * as THREE from 'three/webgpu';
 import { closestSurfaceHit } from './closest-surface-hit';
 import type { EyelashBinding } from './eyelash-fibres';
 
-export interface MascaraPickOptions { camera: THREE.Camera; viewportHeight: number; radiusPixels?: number }
+export type MascaraContactModel = 'mascara-contact-v1' | 'mascara-contact-v2';
+/**
+ * Portée du goupillon autour d'un brin visible. v1 : pointe fine (6 px CSS, 1,2 mm). v2 : goupillon large, qui garde le
+ * contact pendant le zigzag à la racine puis le tiré vers les pointes (14 px CSS, 2,5 mm). Le modèle ne change que la
+ * recherche du contact : les gestes enregistrés portent leurs UV et ne sont jamais réinterprétés.
+ */
+export const MASCARA_CONTACT: Record<MascaraContactModel, { radiusPixels: number; maxPixels: number; worldLimitM: number }> = {
+  'mascara-contact-v1': { radiusPixels: 6, maxPixels: 8, worldLimitM: .0012 },
+  'mascara-contact-v2': { radiusPixels: 14, maxPixels: 16, worldLimitM: .0025 },
+};
+export interface MascaraPickOptions { camera: THREE.Camera; viewportHeight: number; radiusPixels?: number; model?: MascaraContactModel }
 
 /** Contact du goupillon : réservé aux cils, sans modifier leur atlas ni le journal. */
 export function mascaraSurfaceHit(ray: THREE.Raycaster, root: THREE.Object3D, skin: THREE.Mesh, options: MascaraPickOptions): THREE.Intersection | undefined {
@@ -12,10 +22,11 @@ export function mascaraSurfaceHit(ray: THREE.Raycaster, root: THREE.Object3D, sk
   const camera = options.camera, cameraDirection = camera.getWorldDirection(new THREE.Vector3()), cameraPosition = camera.getWorldPosition(new THREE.Vector3());
   const perspective = camera instanceof THREE.PerspectiveCamera ? Math.tan(THREE.MathUtils.degToRad(camera.getEffectiveFOV()) / 2) * 2 / options.viewportHeight : 0;
   const orthographic = camera instanceof THREE.OrthographicCamera ? (camera.top - camera.bottom) / camera.zoom / options.viewportHeight : 0;
-  const pixels = Math.min(8, Math.max(0, options.radiusPixels ?? 6));
+  const contact = MASCARA_CONTACT[options.model ?? 'mascara-contact-v1'];
+  const pixels = Math.min(contact.maxPixels, Math.max(0, options.radiusPixels ?? contact.radiusPixels));
   // Le GLB est en mètres avant la normalisation du groupe avatar par le Studio.
   // Ce plafond empêche de saisir des cils distants en dézoomant.
-  const worldLimit = .0012 * root.getWorldScale(new THREE.Vector3()).length() / Math.sqrt(3);
+  const worldLimit = contact.worldLimitM * root.getWorldScale(new THREE.Vector3()).length() / Math.sqrt(3);
   const far = Math.min(ray.far, direct?.distance ?? Infinity);
   const from = new THREE.Vector3(), to = new THREE.Vector3(), vertex = new THREE.Vector3(), onRay = new THREE.Vector3(), onSegment = new THREE.Vector3();
   const candidates: { mesh: THREE.Mesh; ring: number; sides: number; t: number; gap: number; distance: number }[] = [];

@@ -126,6 +126,16 @@
       "source": "yeux.md R1"
     },
     {
+      "id": "yeux.mascara-zigzag",
+      "check": "auto",
+      "severity": "obligatoire",
+      "kinds": [
+        "Mascara"
+      ],
+      "statement": "Chaque zone de mascara déclare un zigzag au ras des racines (au moins trois allers-retours, sur au plus la moitié du tracé), tracé à l'écran par le pilote, puis tire vers les pointes : le dernier point de chaque chemin est le plus éloigné du départ.",
+      "source": "lecons.md, Mascara et sourcils (17 novembre)"
+    },
+    {
       "id": "teint.contour-joue",
       "check": "auto",
       "severity": "obligatoire",
