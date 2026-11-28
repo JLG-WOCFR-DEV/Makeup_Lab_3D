@@ -1,0 +1,81 @@
+import { readFileSync } from 'node:fs';
+import { expect, it } from 'vitest';
+import { createStudyLook, deferredLayersLook, parseLook, withProductLayers, MASCARA_PROFILE, mascaraProfileLook, mascaraProfileWeight, type BrushStroke, type MakeupLook } from '../packages/domain/src';
+import { wideBrowsLook } from '../packages/domain/src/outer-skin';
+import { applicationKit } from '../apps/web-studio/src/kit';
+import { buildMask, parseCanonicalOBJ, regionGrid } from '../packages/face-canonical/src/model';
+import { PaintAtlas } from '../packages/paint-engine/src/atlas';
+import { FiniteBrushPlan } from '../packages/paint-engine/src/brush-transfer';
+import { boundaryKeys } from '../packages/paint-engine/src/replay-cache';
+import { strokeStamps } from '../packages/paint-engine/src/stamps';
+import { regionCode } from '../packages/face-canonical/src/model';
+
+/** mascara-profile-v1 (MakeupLook v0.22) : dépôt décroissant des racines vers les pointes, transfert historique sinon. */
+const face = parseCanonicalOBJ(readFileSync('apps/web-studio/public/assets/canonical/canonical_face_model.obj', 'utf8'));
+const [mascara, blush] = applicationKit(['mascara-brun', 'blush-rose']);
+// Tiré racine → pointe d'un chemin de la recette clean girl (cils_droits, troisième chemin), ralenti à 60 Hz.
+const path = [[.8677, .0401], [.8674, .0444], [.8677, .0475]];
+function study(profile: boolean) {
+  const look = withProductLayers(wideBrowsLook(deferredLayersLook(createStudyLook([mascara!, blush!]))), mascara!, ['rightEyelashes']);
+  const promoted = profile ? mascaraProfileLook(look) : look, layer = promoted.layers[0]!;
+  const samples = Array.from({ length: 24 }, (_, i) => {
+    const t = i / 23, k = Math.min(1, t * 2) , [a, b, c] = path as [number[], number[], number[]];
+    const [u, v] = t < .5 ? [a[0]! + (b[0]! - a[0]!) * k, a[1]! + (b[1]! - a[1]!) * k] : [b[0]! + (c[0]! - b[0]!) * (t * 2 - 1), b[1]! + (c[1]! - b[1]!) * (t * 2 - 1)];
+    return { uv: { u, v }, pressure: .6, angleRad: 0, tMs: i * 16, simulationTick: 0 };
+  });
+  const stroke = { id: 'mascara', mode: 'deposit', layerId: layer.id, applicator: 'precision-tip', radiusUV: .004, load: .65, seed: 3, samples,
+    transfer: { model: 'finite-brush-v1', flow: 1, ...(profile ? { profile: MASCARA_PROFILE.profile } : {}) }, material: { model: 'surface-film-v1' } } as BrushStroke;
+  promoted.strokes.push(stroke);
+  return { look: promoted, stroke, layer };
+}
+
+it('le poids vaut 1 au ras des racines et descend sans à-coup jusqu’à la pointe', () => {
+  expect(mascaraProfileWeight(0)).toBe(1); expect(mascaraProfileWeight(MASCARA_PROFILE.hold)).toBe(1);
+  expect(mascaraProfileWeight(MASCARA_PROFILE.reach)).toBeCloseTo(MASCARA_PROFILE.tip, 12); expect(mascaraProfileWeight(1)).toBeCloseTo(MASCARA_PROFILE.tip, 12);
+  let previous = 1;
+  for (let d = 0; d <= .008; d += .0001) { const w = mascaraProfileWeight(d); expect(w).toBeLessThanOrEqual(previous + 1e-12); previous = w; }
+});
+
+it('seule une étude v0.21 passe en v0.22, et le profil est refusé ailleurs', () => {
+  const { look } = study(true);
+  expect(look.schemaVersion).toBe('0.22.0'); expect(parseLook(JSON.stringify(look)).schemaVersion).toBe('0.22.0');
+  const old = createStudyLook([mascara!]);
+  expect(mascaraProfileLook(old)).toBe(old);
+  expect(() => parseLook(JSON.stringify({ ...look, schemaVersion: '0.21.0' }))).toThrow();
+  const onBlush = withProductLayers(look, blush!, ['rightCheek']) as MakeupLook;
+  onBlush.strokes = [{ ...look.strokes[0]!, layerId: onBlush.layers.find(layer => layer.productId === blush!.id)!.id } as BrushStroke];
+  expect(() => parseLook(JSON.stringify(onBlush))).toThrow(/Profil de mascara/);
+  // Le même geste sans profil reste lisible en v0.21 et en v0.22.
+  expect(parseLook(JSON.stringify(study(false).look)).schemaVersion).toBe('0.21.0');
+});
+
+it('le budget racine est intact, la pointe reçoit moins et la réserve garde la différence', () => {
+  const plain = study(false), profiled = study(true);
+  const mask = buildMask(face, 1024, 'p1-regions-v8'), grids = (region: Parameters<typeof regionGrid>[2], res: number) => regionGrid(face, 'p1-regions-v8', region, res);
+  const stamps = strokeStamps(plain.stroke.samples, plain.stroke.radiusUV), grid = grids('rightEyelashes', 2048);
+  const a = new FiniteBrushPlan(1024, mask, regionCode('rightEyelashes'), plain.stroke, mascara!, grid);
+  const b = new FiniteBrushPlan(1024, mask, regionCode('rightEyelashes'), profiled.stroke, mascara!, grid);
+  const pa = a.append(stamps), pb = b.append(stamps);
+  expect(pb[0]!.scale).toBe(pa[0]!.scale); expect(a.report.transferred).toBeGreaterThan(0);
+  expect(b.report.transferred).toBeLessThan(a.report.transferred); expect(b.report.remaining).toBeGreaterThan(a.report.remaining);
+  expect(b.report.transferred + b.report.remaining * b.capacity).toBeCloseTo(a.report.transferred + a.report.remaining * a.capacity, 12);
+  const fields = (entry: ReturnType<typeof study>) => {
+    const atlas = new PaintAtlas(1024, mask, grids);
+    atlas.configureSimulation(parseLook(JSON.stringify(entry.look))); atlas.applyStroke(entry.stroke, mascara!, entry.layer);
+    const grid = atlas.gridOf(entry.layer.id), film = atlas.materialFields.get(entry.layer.id)!;
+    let root = 0, tip = 0;
+    for (let i = 0; i < grid.width * grid.height; i++) {
+      const v = 1 - (grid.y0 + Math.floor(i / grid.width) + .5) / grid.resolution;
+      if (v < .0425) root += film[i * 4]!; else if (v > .0455) tip += film[i * 4]!;
+    }
+    return { root, tip };
+  };
+  const p = fields(plain), q = fields(profiled);
+  expect(p.root).toBeGreaterThan(0); expect(p.tip).toBeGreaterThan(0);
+  expect(q.tip / q.root).toBeLessThan(.8 * p.tip / p.root);
+});
+
+it('le profil entre dans la clé des checkpoints', () => {
+  const a = boundaryKeys(study(false).look), b = boundaryKeys(study(true).look);
+  expect(a[0]).toBe(b[0]); expect(a.at(-1)).not.toBe(b.at(-1));
+});

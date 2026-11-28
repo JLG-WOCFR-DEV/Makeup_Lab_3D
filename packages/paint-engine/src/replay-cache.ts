@@ -43,7 +43,7 @@ const hex = ([a, b]: [number, number]) => a.toString(16).padStart(8, '0') + b.to
 export function boundaryKeys(look: MakeupLook): string[] {
   const cleans = hasPickup(look) ? look.toolCleanEvents : [];
   // v0.15/v0.16 ajoutent capacité et gestes opt-in : les préfixes historiques gardent leurs checkpoints v0.14.
-  const solverVersion = (look.schemaVersion === '0.21.0' || look.schemaVersion === '0.20.0' || look.schemaVersion === '0.19.0' || look.schemaVersion === '0.18.0' || look.schemaVersion === '0.17.0' || look.schemaVersion === '0.16.0' || look.schemaVersion === '0.15.0') ? '0.14.0' : look.schemaVersion;
+  const solverVersion = (look.schemaVersion === '0.22.0' || look.schemaVersion === '0.21.0' || look.schemaVersion === '0.20.0' || look.schemaVersion === '0.19.0' || look.schemaVersion === '0.18.0' || look.schemaVersion === '0.17.0' || look.schemaVersion === '0.16.0' || look.schemaVersion === '0.15.0') ? '0.14.0' : look.schemaVersion;
   let state = fnv([2166136261, 3735928559], JSON.stringify([solverVersion, look.atlas, 'atlasDensity' in look ? look.atlasDensity : null]));
   let next = 0;
   const reached = new Set<string>();
@@ -60,7 +60,7 @@ export function boundaryKeys(look: MakeupLook): string[] {
       if (layer) { product(layer.productId); reach('l', layer.id, [layer.productId, layer.region]); }
     }
     state = fnv(state, `s|${stroke.id}|${stroke.samples.length}|${stroke.samples.at(-1)?.tMs ?? 0}`);
-    if ('contact' in stroke && stroke.contact || 'surface' in stroke && stroke.surface || 'transfer' in stroke && stroke.transfer?.model === 'finite-brush-v2') state = fnv(state, JSON.stringify(stroke));
+    if ('contact' in stroke && stroke.contact || 'surface' in stroke && stroke.surface || 'transfer' in stroke && (stroke.transfer?.model === 'finite-brush-v2' || stroke.transfer?.profile)) state = fnv(state, JSON.stringify(stroke));
     absorb(stroke.id); keys.push(hex(state));
   }
   return keys;

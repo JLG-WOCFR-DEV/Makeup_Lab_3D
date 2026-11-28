@@ -79,7 +79,9 @@ export interface StudioOptions { brush?: ContactBrush; brushAngle?: number; face
   /** MetaHuman face loaded with the MetaHuman avatar; outside the look and the project. */
   metahumanFace?: MetaHumanFaceId;
   /** Portée du goupillon de mascara. Absente : `mascara-contact-v1`, celle des anciens harness. */
-  mascaraContact?: MascaraContactModel }
+  mascaraContact?: MascaraContactModel;
+  /** mascara-profile-v1 : dépôt racine → pointe des nouveaux gestes de mascara (étude v0.21 → v0.22). Absent : transfert historique. */
+  mascaraProfile?: 'mascara-profile-v1' }
 export interface StudioSnapshot {
   preparingShaders?: boolean;
   retainingFrame?: boolean;

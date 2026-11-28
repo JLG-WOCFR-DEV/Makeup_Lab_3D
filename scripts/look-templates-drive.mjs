@@ -111,11 +111,11 @@ async function run(template, entry) {
     const currentCount = () => page.evaluate(() => window.__makeupLab.exportLook().strokes.length);
     const pin = pose => page.evaluate(pose => window.__lookTemplateModules.pinPose(window.__makeupLab, pose), pose);
     await ready();
-    await page.evaluate(() => {
+    await page.evaluate(profile => {
       const lab = window.__makeupLab;
-      lab.setOptions({ ...lab.options, hairMotion: false, jewelryMotion: false });
+      lab.setOptions({ ...lab.options, hairMotion: false, jewelryMotion: false, ...(profile === 'off' ? { mascaraProfile: undefined } : {}) });
       if (lab.diagnostics().simulationPlaying) lab.toggleSimulation();
-    });
+    }, process.env.MASCARA_PROFILE);
     await settled(true, true);
     const box = await page.locator('.stage canvas').first().boundingBox();
     const width = Math.min(460, box.width), height = Math.min(500, box.height);
@@ -253,6 +253,12 @@ async function run(template, entry) {
       entry.details.after[detail] = await captureDetail(page, capture, pin, detail, `${out}/${prefix}`);
     }
     if (primaryDetail) entry.detailAfter = entry.details.after[primaryDetail];
+    // CLOSEUP=1 : gros plan des yeux (cadrage Yeux du studio), œil ouvert puis regard levé, pour juger cils et mascara.
+    if (process.env.CLOSEUP === '1') {
+      await page.evaluate(() => window.__makeupLab.view('eyes'));
+      for (const pose of ['open', 'up']) { await pin(pose); await capture(`${out}/${prefix}-gros-plan-yeux-${pose}.png`, box); }
+      await page.evaluate(() => window.__makeupLab.view('front')); await pin('open');
+    }
     if (template.id === 'old-hollywood') {
       await page.evaluate(() => window.__makeupLab.view('right'));
       await capture(`${out}/${prefix}-trois-quarts.png`);

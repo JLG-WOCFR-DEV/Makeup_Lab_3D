@@ -1,7 +1,7 @@
 import { allowsPaintRegion, canExtendSkin, hasOuterSkin, isOuterSkinPoint, outerSkinLook, outerSkinRadius, supportsOuterSkin, wideBrowsLook } from '../../../packages/domain/src/outer-skin';
 import type { ViewAngle } from './shortcuts';
 import { LiveBrush } from './live-brush';
-import { interactiveGroomingLook } from '../../../packages/domain/src';
+import { interactiveGroomingLook, MASCARA_PROFILE, mascaraProfileLook } from '../../../packages/domain/src';
 import { cpuGroomCoating, gpuGroomCoating } from './groom-coating';
 import { hasIndividualGroom } from './groom-system';
 import { eyelashSettingsKey } from './eyelash-styles';
@@ -751,7 +751,10 @@ export class Studio {
       if (this.options.tool === 'deposit' && supply <= 0 && !grooming) { this.snapshot.region = 'Pinceau vide : rechargez-le pour déposer.'; this.emit(); return; }
       if (this.look.strokes.length >= 2000) { this.snapshot.region = 'Limite de 2 000 gestes atteinte. Exportez votre étude.'; return; }
       this.redoStack = []; this.segmentStart = (continuation?.at ?? at) - this.strokeStart;
-      const next = continuous ? cosmeticSurfaceLook(this.look) : grooming ? interactiveGroomingLook(this.look) : this.options.brush ? contactLook(this.look) : this.options.tool === 'smudge' ? pickupLook(this.look) : filmLook(this.look);
+      const base = continuous ? cosmeticSurfaceLook(this.look) : grooming ? interactiveGroomingLook(this.look) : this.options.brush ? contactLook(this.look) : this.options.tool === 'smudge' ? pickupLook(this.look) : filmLook(this.look);
+      // mascara-profile-v1 : seulement sur demande explicite, pour un nouveau dépôt de mascara d'une étude v0.21 ou v0.22.
+      const profiled = !continuous && this.options.tool === 'deposit' && this.options.mascaraProfile === 'mascara-profile-v1' && product.surfaceCosmetic?.kind === 'mascara' && (base.schemaVersion === '0.21.0' || base.schemaVersion === '0.22.0');
+      const next = profiled ? mascaraProfileLook(base) : base;
       if (next.schemaVersion !== this.look.schemaVersion) { this.gpu?.configureSimulation(next); this.atlas.configureSimulation(next); }
       this.look = next;
       if (refill && 'brushReserves' in this.look) this.look.brushReserves[product.id] = supply;
@@ -763,7 +766,7 @@ export class Studio {
         ...(grooming ? { grooming: { model: 'fiber-groom-v3' as const } } : {}),
         ...(this.options.brush ? { contact: { model: continuous ? 'brush-contact-v2' as const : 'brush-contact-v1' as const, brush: this.options.brush, target: this.options.faceTarget ?? 'all' } } : {}),
         ...(this.options.tool === 'smudge' ? { pickup: { model: continuous ? 'brush-pickup-v2' as const : 'brush-pickup-v1' as const } } : {}),
-        ...(this.options.tool === 'deposit' ? { transfer: { model: continuous ? 'finite-brush-v2' as const : 'finite-brush-v1' as const, flow: this.options.flow ?? 1 } } : {}) };
+        ...(this.options.tool === 'deposit' ? { transfer: { model: continuous ? 'finite-brush-v2' as const : 'finite-brush-v1' as const, flow: this.options.flow ?? 1, ...(profiled ? { profile: MASCARA_PROFILE.profile } : {}) } } : {}) };
       this.activeStampCount = 0;
       this.look.strokes.push(this.active); this.pressOf.set(this.active.id, this.press);
       this.syncSkinBoundary();

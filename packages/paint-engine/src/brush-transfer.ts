@@ -1,6 +1,7 @@
 import type { SurfaceGrid } from './surface-contact';
 import { contactKernel } from './contact';
 import type { BrushStroke, CosmeticProduct } from '../../domain/src';
+import { mascaraProfileWeight } from '../../domain/src/mascara-profile';
 import { uniformGrid, type LayerGrid } from './grid';
 import { grainNoise, type Stamp } from './stamps';
 
@@ -57,7 +58,9 @@ export class FiniteBrushPlan {
         kernelMass += gridMass / (resolution * resolution);
       }
       const progressive = this.stroke.transfer!.model === 'finite-brush-v2' && this.product.family !== 'gloss' && !['liner', 'lip', 'brow-pencil', 'spoolie'].includes(this.stroke.contact?.brush ?? '') ? .35 : 1;
-      let scale = progressive * this.stroke.transfer!.flow * dt * 60 * this.product.parameters.adhesion * (this.remainingMass / this.capacity);
+      // mascara-profile-v1 : part déposée selon la distance au départ du geste (racines), dans l'îlot des cils.
+      const profile = this.stroke.transfer!.profile ? mascaraProfileWeight(Math.hypot(stamp.uv.u - stamps[0]!.uv.u, stamp.uv.v - stamps[0]!.uv.v)) : 1;
+      let scale = profile * progressive * this.stroke.transfer!.flow * dt * 60 * this.product.parameters.adhesion * (this.remainingMass / this.capacity);
       const unitMass = kernelMass * .18 * stamp.pressure;
       const requested = unitMass * scale;
       if (unitMass > 0 && this.remainingMass > 0) {
