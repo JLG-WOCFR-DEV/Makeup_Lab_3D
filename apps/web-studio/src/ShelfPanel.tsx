@@ -70,3 +70,4 @@ export function ShelfRail({ activeCell, onOpen }: { activeCell?: string; onOpen:
     {SHELF_CELLS.map(cell => { const Icon = ICONS[cell.id]!; return <button key={cell.id} aria-label={cell.label} title={cell.label} aria-current={cell.id === activeCell ? 'true' : undefined} onClick={() => onOpen(cell.id)}><Icon size={18} /></button>; })}
   </nav>;
 }
+export default ShelfPanel;

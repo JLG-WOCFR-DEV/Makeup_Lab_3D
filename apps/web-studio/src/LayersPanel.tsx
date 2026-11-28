@@ -1,8 +1,11 @@
 import { ChevronRight, Eye, EyeOff, Layers } from 'lucide-react';
-import { REGION_LABELS, type MakeupLayer } from '../../../packages/domain/src';
+import { REGION_LABELS, type CosmeticProduct, type MakeupLayer } from '../../../packages/domain/src';
+import { productSwatch } from './kit';
 
 interface Props {
   layers: MakeupLayer[]; ready: boolean; onToggle: (id: string) => void;
+  /** Produits de l'étude : permet d'afficher la pastille de couleur à côté de chaque groupe. */
+  products?: readonly CosmeticProduct[];
   /** Produit tenu par le pinceau : son groupe est signalé. */
   activeProductId?: string;
   /** Prendre le produit d'un calque au pinceau, avec son applicateur (pinceau, rouge, crayon…). */
@@ -13,20 +16,21 @@ interface Props {
  * Calques regroupés par produit ; le panneau et chaque produit sont repliés à l'ouverture pour laisser la place aux
  * réglages. Cliquer une zone prend son produit au pinceau ; l'œil à côté affiche ou masque la zone.
  */
-export function LayersPanel({ layers, ready, onToggle, activeProductId, onSelect }: Props) {
+export function LayersPanel({ layers, products, ready, onToggle, activeProductId, onSelect }: Props) {
   const groups = new Map<string, MakeupLayer[]>();
   for (const layer of layers) groups.set(layer.productId, [...groups.get(layer.productId) ?? [], layer]);
+  const byId = new Map((products ?? []).map(product => [product.id, product]));
   const shown = layers.filter(layer => layer.visible).length;
   return <details className="layers-section">
     <summary className="section-heading"><h3><ChevronRight size={14} className="fold-mark" aria-hidden="true" /><Layers size={14} />Calques</h3><span>{shown === layers.length ? layers.length : `${shown} / ${layers.length}`}</span></summary>
     {onSelect && layers.length > 0 && <p className="microcopy layers-hint">Touchez une zone pour reprendre son produit au pinceau.</p>}
     {[...groups].map(([productId, entries]) => {
       const name = entries[0]!.label.split(' / ')[0]!, visible = entries.filter(layer => layer.visible).length, all = visible === entries.length;
-      const active = productId === activeProductId;
+      const active = productId === activeProductId, product = byId.get(productId);
       // Le bouton du produit aligne toutes ses zones : tout afficher, ou tout masquer s'il l'est déjà.
       const toggleAll = () => { for (const layer of entries) if (layer.visible === all) onToggle(layer.id); };
       return <details key={productId} className={`layer-group ${active ? 'is-active' : ''}`}>
-        <summary><ChevronRight size={13} className="fold-mark" aria-hidden="true" /><span>{name}<small>{active ? 'Au pinceau · ' : ''}{entries.length} zone{entries.length > 1 ? 's' : ''}{visible < entries.length ? ` · ${visible} visible${visible > 1 ? 's' : ''}` : ''}</small></span>
+        <summary><ChevronRight size={13} className="fold-mark" aria-hidden="true" />{product && <i className={`layer-swatch swatch-${product.family}`} style={{ background: productSwatch(product) }} aria-hidden="true" />}<span>{name}<small>{active ? 'Au pinceau · ' : ''}{entries.length} zone{entries.length > 1 ? 's' : ''}{visible < entries.length ? ` · ${visible} visible${visible > 1 ? 's' : ''}` : ''}</small></span>
           <button disabled={!ready} aria-label={`${all ? 'Masquer' : 'Afficher'} ${name} sur toutes ses zones`} aria-pressed={all} onClick={event => { event.preventDefault(); toggleAll(); }}>{visible ? <Eye size={14} /> : <EyeOff size={14} />}</button>
         </summary>
         <ul className="layer-list">{entries.map(layer => <li key={layer.id}>

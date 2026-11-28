@@ -70,3 +70,4 @@ function Step({ step, selected, skinProducts, onToggle }: StepProps) {
     })}</div>}
   </fieldset>;
 }
+export default KitEditor;

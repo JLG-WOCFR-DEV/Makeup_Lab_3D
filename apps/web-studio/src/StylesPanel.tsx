@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { Check, CircleHelp, ExternalLink } from 'lucide-react';
 import { sourceProductId, type CosmeticProduct } from '../../../packages/domain/src';
 import { CARNATION_LABELS, LOOK_STYLES, carnationOf, styleProductLabel, styleProducts } from './look-styles';
 import { STYLE_REFERENCES } from './style-references';
-import { StyleReferenceDialog } from './StyleReferenceDialog';
 import { HelpTooltip } from './HelpTooltip';
+
+const StyleReferenceDialog = lazy(() => import('./StyleReferenceDialog'));
 
 interface Props { products: readonly CosmeticProduct[]; ready: boolean; canAdd: boolean; onPrepare: (label: string, ids: readonly string[]) => Promise<void>;
   /** Visage ouvert : les teintes suivent sa carnation (fond de teint, fards, contour, blush, nude). */
@@ -38,6 +39,7 @@ export function StylesPanel({ products, ready, canAdd, onPrepare, face }: Props)
       </article>;
     })}
     {!canAdd && <p className="microcopy">Cette étude garde ses produits d’origine : les styles se préparent sur une nouvelle étude.</p>}
-    {selectedStyle && <StyleReferenceDialog style={selectedStyle} onClose={() => setEnlarged(null)} />}
+    {selectedStyle && <Suspense fallback={null}><StyleReferenceDialog style={selectedStyle} onClose={() => setEnlarged(null)} /></Suspense>}
   </section>;
 }
+export default StylesPanel;

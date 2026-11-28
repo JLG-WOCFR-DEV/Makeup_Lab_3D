@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { buildMask, parseCanonicalOBJ, REGION_IDS, type RegionMaskVersion } from '../packages/face-canonical/src/model';
 import { catalogEntry, skinApplicationProduct } from '../packages/domain/src';
-import { ZONE_OUTLINES, isZoneOutlineMode, preferredZoneOutlines, productPaintsLashes, signedZoneField, zoneClasses, zoneFields } from '../apps/web-studio/src/zone-outlines';
+import { ZONE_OUTLINES, ZoneOutlines, isZoneOutlineMode, preferredZoneOutlines, productPaintsLashes, signedZoneField, zoneClasses, zoneFields } from '../apps/web-studio/src/zone-outlines';
+import { STYLE_EXAMPLES } from '../apps/web-studio/src/style-examples';
+import { LOOK_STYLES } from '../apps/web-studio/src/look-styles';
+import { sameBits } from './same-bits';
 
 const face = parseCanonicalOBJ(readFileSync('apps/web-studio/public/assets/canonical/canonical_face_model.obj', 'utf8'));
 const size = 256;
@@ -113,5 +116,87 @@ describe('zone-outlines-v1', () => {
     expect(elapsed).toBeLessThan(5000);
     expect(field.length).toBe(1024 * 1024);
     expect(field.some(value => Number.isNaN(value))).toBe(false);
+  });
+
+  it('reste identique au bit près à la dilatation de référence sur les masques p0 et v8', () => {
+    const reference = (classes: Int8Array, n: number, reach = ZONE_OUTLINES.reach) => {
+      const best = new Float32Array(classes.length).fill(Infinity), sign = new Int8Array(classes.length).fill(1);
+      const r = Math.ceil(reach);
+      const splat = (mx: number, my: number, a: number, b: number) => {
+        const x0 = Math.max(0, Math.ceil(mx - r)), x1 = Math.min(n - 1, Math.floor(mx + r));
+        const y0 = Math.max(0, Math.ceil(my - r)), y1 = Math.min(n - 1, Math.floor(my + r));
+        for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+          const i = y * n + x, c = classes[i]!;
+          if (c !== a && c !== b) continue;
+          const dx = x - mx, dy = y - my, d = dx * dx + dy * dy;
+          if (d < best[i]!) { best[i] = d; sign[i] = c > (c === a ? b : a) ? 1 : -1; }
+        }
+      };
+      for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+        const i = y * n + x, c = classes[i]!;
+        if (c < 0) continue;
+        if (x + 1 < n) { const nb = classes[i + 1]!; if (nb >= 0 && nb !== c) splat(x + .5, y, c, nb); }
+        if (y + 1 < n) { const nb = classes[i + n]!; if (nb >= 0 && nb !== c) splat(x, y + .5, c, nb); }
+      }
+      const field = new Float32Array(classes.length);
+      for (let i = 0; i < field.length; i++) field[i] = classes[i]! < 0 ? NaN : sign[i]! * Math.min(reach, Math.sqrt(best[i]!));
+      let frontier: number[] = [];
+      for (let i = 0; i < field.length; i++) if (Number.isNaN(field[i]!)) frontier.push(i);
+      for (let pass = 0; pass < r && frontier.length; pass++) {
+        const next: number[] = [], filled: [number, number][] = [];
+        for (const i of frontier) {
+          const x = i % n, y = (i - x) / n;
+          const v = [x > 0 ? field[i - 1]! : NaN, x + 1 < n ? field[i + 1]! : NaN, y > 0 ? field[i - n]! : NaN, y + 1 < n ? field[i + n]! : NaN].find(val => !Number.isNaN(val));
+          if (v === undefined) next.push(i); else filled.push([i, v]);
+        }
+        for (const [i, v] of filled) field[i] = v;
+        frontier = next;
+      }
+      for (const i of frontier) field[i] = reach;
+      return field;
+    };
+    for (const version of ['p0-polygons-v1', 'p1-regions-v8'] as RegionMaskVersion[]) {
+      const m = mask(version);
+      const all = zoneClasses(m, size, 'all');
+      expect(sameBits(signedZoneField(all, size), reference(all, size)), `${version} all`).toBe(true);
+      for (const productId of ['fard-prune', 'blush-rose']) {
+        const prod = zoneClasses(m, size, 'product', productFor(productId));
+        const lim = prod.map(c => c < 0 ? -1 : c > 0 ? 1 : 0);
+        const usu = prod.map(c => c < 0 ? -1 : c === 2 ? 1 : 0);
+        const got = zoneFields(prod, size, 'product');
+        expect(sameBits(got.limit, reference(lim, size)), `${version} ${productId} limit`).toBe(true);
+        if (got.usual) expect(sameBits(got.usual, reference(usu, size)), `${version} ${productId} usual`).toBe(true);
+        else expect(usu.includes(1), `${version} ${productId} sans zone d'usage`).toBe(false);
+      }
+    }
+  });
+
+  it('met en cache LRU les tampons half-float de ZoneOutlines à bits identiques', () => {
+    const outlines = new ZoneOutlines(size, 2);
+    const m = mask('p1-regions-v8');
+    let calls = 0;
+    const compute = (id: string) => () => { calls++; return zoneFields(zoneClasses(m, size, 'product', productFor(id)), size, 'product'); };
+    expect(outlines.update('a', compute('fard-prune'))).toBe(true);
+    const bitsA = (outlines.texture.image.data as Uint16Array).slice();
+    expect(outlines.update('a', compute('fard-prune'))).toBe(false);
+    expect(outlines.update('b', compute('blush-rose'))).toBe(true);
+    expect(calls).toBe(2);
+    // Retour à 'a' : servi depuis le cache LRU sans recalcul, bits strictement identiques.
+    expect(outlines.update('a', compute('fard-prune'))).toBe(true);
+    expect(calls).toBe(2);
+    expect(sameBits(outlines.texture.image.data as Uint16Array, bitsA)).toBe(true);
+    // Une troisième entrée évince 'b' (le moins récemment utilisé), 'a' reste en cache.
+    expect(outlines.update('c', compute('lipstick-carmin'))).toBe(true);
+    expect(calls).toBe(3);
+    expect(outlines.update('a', compute('fard-prune'))).toBe(true);
+    expect(calls).toBe(3);
+    expect(outlines.update('b', compute('blush-rose'))).toBe(true);
+    expect(calls).toBe(4);
+    outlines.dispose();
+  });
+
+  it('conserve les métadonnées légères des exemples synchronisées avec LOOK_STYLES', () => {
+    expect(STYLE_EXAMPLES.map(({ id, label, eyelashes }) => ({ id, label, eyelashes })))
+      .toEqual(LOOK_STYLES.map(({ id, label, eyelashes }) => ({ id, label, eyelashes })));
   });
 });

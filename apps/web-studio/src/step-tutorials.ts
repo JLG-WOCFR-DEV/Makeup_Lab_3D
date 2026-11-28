@@ -135,13 +135,4 @@ export function nextTutorialStep(id: WorkflowStepId): WorkflowStepId | null {
   return neighbourStep(id, 1) ?? 'render';
 }
 
-const KEY = 'makeup-lab.tutorials.v1';
-/** Étapes dont le tutoriel a déjà été ouvert sur cet appareil. Préférence d'interface, hors look et projet. */
-export function seenTutorials(): Set<WorkflowStepId> {
-  try { const value: unknown = JSON.parse(globalThis.localStorage?.getItem(KEY) ?? '[]'); return new Set(Array.isArray(value) ? value.filter((v): v is WorkflowStepId => typeof v === 'string' && v in TUTORIALS) : []); }
-  catch { return new Set(); }
-}
-export function rememberTutorial(id: WorkflowStepId) {
-  const seen = seenTutorials(); if (seen.has(id)) return; seen.add(id);
-  try { globalThis.localStorage?.setItem(KEY, JSON.stringify([...seen])); } catch { /* préférence indisponible */ }
-}
+export { rememberTutorial, seenTutorials } from './tutorial-preferences';

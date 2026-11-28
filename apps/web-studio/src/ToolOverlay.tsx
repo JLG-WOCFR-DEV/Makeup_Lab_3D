@@ -21,8 +21,8 @@ export function ToolOverlay({ tool, disabled, onChoose, outlines, onOutlines }: 
     {TOOL_CHOICES.map(({ id, label, icon: Icon }) => <button key={id} type="button" disabled={disabled} aria-pressed={tool === id}
       aria-label={label} title={`${label} (${TOOL_KEYS[id]})`} aria-keyshortcuts={TOOL_KEYS[id]} onClick={() => onChoose(id)}><Icon size={19} aria-hidden="true" /></button>)}
     {onOutlines && <><span className="tool-overlay-separator" aria-hidden="true" />
-      <button type="button" className="tool-overlay-outlines" aria-pressed={shown} aria-label="Zones du produit en pointillés"
-        title={shown ? 'Masquer les contours des zones' : 'Montrer en pointillés où ce produit peut se déposer'}
+      <button type="button" className="tool-overlay-outlines" aria-pressed={shown} aria-label="Zones du produit en pointillés" aria-keyshortcuts="Z"
+        title={shown ? 'Masquer les contours des zones (Z)' : 'Montrer en pointillés où ce produit peut se déposer (Z)'}
         onClick={() => onOutlines(shown ? 'off' : 'product')}><SquareDashed size={19} aria-hidden="true" /></button></>}
   </div>;
 }

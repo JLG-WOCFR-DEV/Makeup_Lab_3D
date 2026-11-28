@@ -474,3 +474,8 @@
 - Un calque d'une autre région que le fragment est écarté avant lecture. Duvet et gel des sourcils gardent leur lecture directe par calque. Les noyaux de calcul écrivent encore les tuiles en dur.
 - Qualifié GPU = CPU à 0/255 (`density-qualification`, `pigment-qualification`). Pour mesurer la pause, tirer l'ordre des calques au hasard (`scripts/zone-pause-drive.mjs`) : une combinaison déjà compilée par le système ne coûte que 0,3 s et masque le défaut.
 - `layer-allocation-proof` attend encore le format 0.15.0 et se déclare en échec sur cette seule condition depuis le passage en 0.18.0.
+
+## Lot 1 — découpage du bundle, contours pointillés et conforts (28 novembre 2026)
+
+- Lire `ROADMAP_2026-11-28.md` et `benchmarks/2026-11-28-lot1-bundle-outlines-rapport.md`. `LightingGuide`, `StylesPanel`, `StyleReferenceDialog`, `ShelfPanel`, `KitEditor`, `StudioDiagnostics` et `TutorialDialog` (`step-tutorials.ts`) sont chargés en `React.lazy`, avec `LightingPreview.tsx`, `tutorial-preferences.ts` et `STYLE_EXAMPLES` gardés légers au démarrage (synchronisation `STYLE_EXAMPLES` ↔ `LOOK_STYLES` vérifiée par test).
+- `zone-outlines.ts` accélère `signedZoneField()` par BFS exact par vagues et `zoneFields()` par boucles typées (identique au bit près sur `p0` et `v8`, 1024² ×3,4 à ×3,9 plus rapide) et ajoute un cache LRU borné (`ZONE_OUTLINES_CACHE_LIMIT = 12`, libéré dans `dispose()`, 0,11 ms au retour sur un produit déjà vu). Raccourci `Z` sans modificateur pour basculer les contours pointillés (`⌘Z` / `Ctrl+Z` inchangés) et pastille `.layer-swatch` dans `LayersPanel.tsx`. Aucun modèle, shader, masque ni format modifié.

@@ -365,6 +365,7 @@ details.layers-section > summary h3 { display: flex; align-items: center; gap: 6
 details[open] > summary .fold-mark { transform: rotate(90deg); }
 .layer-group { border-top: 1px solid var(--border); }
 .layer-group > summary { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 12px; }
+.layer-swatch { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; border: 1px solid #0000001a; }
 .layer-group > summary > span { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .layer-group > summary small { font-size: 10.5px; color: var(--text-secondary); }
 .layer-group > summary > button { flex-shrink: 0; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 8px; color: var(--text-secondary); background: transparent; }

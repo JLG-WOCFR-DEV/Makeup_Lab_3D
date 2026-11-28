@@ -1,10 +1,8 @@
 import { MobileNavigation, MobilePanelHeading } from './MobileStudio';
 import { mobileTabFor, useMobileLayout, type MobilePanel, type MobileTab } from './mobile-layout';
 import { ProductCollections } from './ProductCollections';
-import { ShelfPanel } from './ShelfPanel';
 import { StepRail } from './StepRail';
 import { loadStyleExample, requestedStyleExample } from './style-examples';
-import { StylesPanel } from './StylesPanel';
 import { initialWorkflowStep, makeupStepOf, paintsAt, rememberWorkflowStep, stepProducts, workflowStep, type WorkflowStepId } from './workflow-steps';
 import { PanelResizer } from './PanelResizer';
 import { restorePanelWidths } from './panel-widths';
@@ -18,7 +16,7 @@ import { preferredEyelashes } from './render-preferences';
 import { preferredJewelry } from './jewelry';
 import { preferredJewelryMotion } from './jewelry-motion';
 import { faceMotionSettings, preferredFaceMotion, rememberFaceMotion, type ForcedEyes } from './face-motion';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { CaptureLightingPreviews } from './lighting-previews';
 import { Brush, CircleHelp, Eye, Focus, Hand, Maximize2, Minimize2, Paintbrush, Redo2, RotateCcw, Sparkles, Trash2, Undo2, X, LibraryBig } from 'lucide-react';
 import { ResetDialog } from './ResetDialog';
@@ -29,7 +27,6 @@ import { StudioInspector } from './StudioInspector';
 import { portraitAppearancePatch, rememberPortraitAppearance } from './portrait-appearance';
 import { applyPortrait, rememberPortraitSelection } from './portrait-selection';
 import { FACE_PORTRAITS } from '../../../packages/domain/src/face-portraits';
-import { StudioDiagnostics } from './StudioDiagnostics';
 import { GraphicsStatus } from './GraphicsStatus';
 import { EyesToggle } from './EyesToggle';
 import { IconButton } from './controls';
@@ -52,10 +49,14 @@ import { DETAIL_VIEWS, MOUTH_VIEWS, SHORTCUTS, TOOL_KEYS, isMouthView, nextMouth
 import { ToolOverlay } from './ToolOverlay';
 import { preferredZoneOutlines, rememberZoneOutlines } from './zone-outlines';
 import { FocusPalette } from './FocusPalette';
-import { KitEditor } from './KitEditor';
 import { applicationKit, defaultRadius, preferredKit, productKind, productSwatch, rememberKit } from './kit';
 import './style.css';
 import './mobile-studio.css';
+
+const ShelfPanel = lazy(() => import('./ShelfPanel'));
+const StylesPanel = lazy(() => import('./StylesPanel'));
+const StudioDiagnostics = lazy(() => import('./StudioDiagnostics'));
+const KitEditor = lazy(() => import('./KitEditor'));
 
 function lightingOptions() {
   const { preset, ...settings } = preferredLighting();
@@ -219,6 +220,12 @@ export default function App() {
         latest.current.options = { ...current, radius };
         setOptions(previous => ({ ...previous, radius })); setNotice(`Diamètre : ${Math.round(radius * 2000)} UV.`);
       } else if (action.type === 'compare') setOptions(previous => ({ ...previous, before: !previous.before, view: 'material' }));
+      else if (action.type === 'outlines') {
+        const next = (current.zoneOutlines ?? 'off') === 'off' ? 'product' : 'off';
+        rememberZoneOutlines(next); latest.current.options = { ...current, zoneOutlines: next };
+        setOptions(previous => ({ ...previous, zoneOutlines: next }));
+        setNotice(next === 'off' ? 'Contours des zones masqués.' : 'Contours des zones du produit affichés en pointillés.');
+      }
       else { const next = nextView(angle); latest.current.viewAngle = next; studio.current?.view(next); setViewAngle(next); }
       event.preventDefault();
     };
@@ -368,7 +375,7 @@ export default function App() {
 
     <div className="studio-body">
     {!focus && !mobile && (shelfOpen
-      ? <ShelfPanel {...collectionProps} product={selectedProduct} options={options} category={shelf.category} onCategory={category => setShelf({ open: true, category })} onClose={closeShelf} onOptions={patchOptions} />
+      ? <Suspense fallback={<aside className="shelf-panel" aria-label="Étagère de maquillage"><p className="collection-loading" role="status">Chargement de l’étagère…</p></aside>}><ShelfPanel {...collectionProps} product={selectedProduct} options={options} category={shelf.category} onCategory={category => setShelf({ open: true, category })} onClose={closeShelf} onOptions={patchOptions} /></Suspense>
       : <StepRail step={step} onStep={chooseStep} />)}
     {shelfOpen && !focus && <PanelResizer panel="shelf" label="Largeur de l’étagère" target=".shelf-panel" direction={1} />}
     <main className={`studio-layout${shelfOpen ? ' is-shelf-open' : ''}${painting ? '' : ' is-setup-step'}`}>
@@ -386,7 +393,7 @@ export default function App() {
         </div>
         {step === 'makeup' && <button className="text-button kit-button" onClick={() => { setCollectionProduct(undefined); setKitOpen(open => !open); }} aria-expanded={kitOpen} aria-controls="kit-editor"><Paintbrush size={15} />Composer la trousse</button>}
         {shelfAvailable && !mobile && <button className="text-button kit-button" onClick={() => setShelf({ open: true, category: null })}><LibraryBig size={15} />Parcourir l’étagère 3D</button>}
-        {kitOpen && <KitEditor initialProductId={collectionProduct} products={products} canChange={snapshot.canChangeKit} busy={!ready} onApply={ids => { void applyKit(ids); }} onClose={() => setKitOpen(false)} />}
+        {kitOpen && <Suspense fallback={null}><KitEditor initialProductId={collectionProduct} products={products} canChange={snapshot.canChangeKit} busy={!ready} onApply={ids => { void applyKit(ids); }} onClose={() => setKitOpen(false)} /></Suspense>}
         {offered.length > 0 && <>
         <FaceTargetControl product={selectedProduct} value={options.faceTarget} disabled={!ready} onChange={faceTarget => patchOptions({ faceTarget })} />
         <BrushPalette product={selectedProduct} options={options} ready={ready} onOptions={patchOptions} />
@@ -444,7 +451,7 @@ export default function App() {
           <p className="microcopy">Enregistrer conserve le look sur ce navigateur ; Exporter crée un fichier portable. Gauche et droite désignent celles du sujet. La correspondance anatomique du MetaHuman reste expérimentale.</p></section>}
       </section>
 
-      <StudioInspector diagnosticsControl={mobile && <button className="secondary-button" onClick={() => setShowDiagnostics(true)}>Mesures de performance</button>} layersOnly={mobile && mobileLayers} step={step} onStep={chooseStep} onTutorialAction={tutorialAction} styles={<StylesPanel products={products} ready={ready} canAdd={snapshot.canAddProducts} onPrepare={prepareStyle} face={options.metahumanFace} />} collections={shelfOpen ? undefined : <ProductCollections {...collectionProps} only={workflowStep(step).collections} />} ready={ready} options={options} layers={layers} snapshot={snapshot} atlasCanvas={atlasCanvas} patchOptions={patchOptions} captureLightingPreviews={captureLightingPreviews} playLips={() => studio.current?.playLipFinish()} onMetaHumanFaceChange={face => { void changeMetaHumanFace(face); }} reset={() => setConfirmReset(true)} onToggleLayer={id => { if (studio.current?.toggleLayer(id)) setLayerVersion(v => v + 1); }} onSelectLayer={selectLayer}
+      <StudioInspector diagnosticsControl={mobile && <button className="secondary-button" onClick={() => setShowDiagnostics(true)}>Mesures de performance</button>} layersOnly={mobile && mobileLayers} step={step} onStep={chooseStep} onTutorialAction={tutorialAction} styles={<Suspense fallback={<p className="collection-loading" role="status">Chargement des styles…</p>}><StylesPanel products={products} ready={ready} canAdd={snapshot.canAddProducts} onPrepare={prepareStyle} face={options.metahumanFace} /></Suspense>} collections={shelfOpen ? undefined : <ProductCollections {...collectionProps} only={workflowStep(step).collections} />} ready={ready} options={options} products={products} layers={layers} snapshot={snapshot} atlasCanvas={atlasCanvas} patchOptions={patchOptions} captureLightingPreviews={captureLightingPreviews} playLips={() => studio.current?.playLipFinish()} onMetaHumanFaceChange={face => { void changeMetaHumanFace(face); }} reset={() => setConfirmReset(true)} onToggleLayer={id => { if (studio.current?.toggleLayer(id)) setLayerVersion(v => v + 1); }} onSelectLayer={selectLayer}
         onFaceChange={(profile, preview) => studio.current?.setFaceProfile(profile, preview)} onFaceCommit={() => studio.current?.commitFaceEdit()}
         onPortraitAppearance={choosePortraitAppearance}
         onPortraitChange={id => { void choosePortrait(id); }}
@@ -454,6 +461,6 @@ export default function App() {
 
     {mobile && <MobileNavigation tab={mobileTab} panel={visibleMobilePanel} onSelect={chooseMobileTab} />}
     <footer className="statusbar"><p role="status" aria-live="polite">{toolNotice}</p><div className="status-details"><span>{snapshot.strokes} geste{snapshot.strokes > 1 ? 's' : ''}</span><span className="backend-status"><i className={snapshot.backend === 'WebGPU' ? 'ok-dot' : ''} />{snapshot.backend}</span><button aria-expanded={showDiagnostics} aria-controls="diagnostics" onClick={() => setShowDiagnostics(v => !v)}>Diagnostics</button></div></footer>
-    {showDiagnostics && <StudioDiagnostics snapshot={snapshot} onClose={() => setShowDiagnostics(false)} onExport={() => download('makeup-lab-diagnostics.json', JSON.stringify(studio.current?.diagnostics(), null, 2))} />}
+    {showDiagnostics && <Suspense fallback={null}><StudioDiagnostics snapshot={snapshot} onClose={() => setShowDiagnostics(false)} onExport={() => download('makeup-lab-diagnostics.json', JSON.stringify(studio.current?.diagnostics(), null, 2))} /></Suspense>}
   </div>;
 }

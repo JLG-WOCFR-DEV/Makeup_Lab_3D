@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { BROW_STYLES, BROW_TINTS, isBrowStyle, isBrowTint, rememberBrows, rememberBrowTint } from './brows';
 import { DialRoot, useDialKitController, type DialConfig } from 'dialkit';
 import dialkitStyles from 'dialkit/styles.css?raw';
 import type { StudioOptions, StudioSnapshot } from './studio';
 import { HairGallery } from './HairGallery';
-import { LightingGuide, LightingPreview } from './LightingGuide';
+import { LightingPreview } from './LightingPreview';
+const LightingGuide = lazy(() => import('./LightingGuide'));
 import type { CaptureLightingPreviews } from './lighting-previews';
 import { rememberHairMotion } from './hair-motion';
 import { HAIR_APPEARANCE, hairAppearance } from './hair-appearance';
@@ -391,8 +392,8 @@ export function RenderDials({ ready, options, snapshot, patchOptions, captureLig
     {/* Like the former native inputs, keys typed in a control never reach the studio shortcuts. */}
     <div className="render-dials" hidden={!Object.keys(config).length} aria-busy={!ready} onKeyDown={event => event.stopPropagation()}><DialRoot mode="inline" theme="light" productionEnabled /><span className="dialkit-appshot" style={NO_APPSHOT} aria-hidden="true" /></div>
     {shows('Éclairage') && <LightingPreview preset={settings.preset} onOpen={() => setGuideOpen(true)} />}
-    {guideOpen && <LightingGuide current={settings.preset} capturePreviews={captureLightingPreviews} onClose={() => setGuideOpen(false)}
-      onChoose={id => updateLighting({ preset: id, kelvin: lightingPreset(id).kelvin, exposureEV: 0 })} />}
+    {guideOpen && <Suspense fallback={null}><LightingGuide current={settings.preset} capturePreviews={captureLightingPreviews} onClose={() => setGuideOpen(false)}
+      onChoose={id => updateLighting({ preset: id, kelvin: lightingPreset(id).kelvin, exposureEV: 0 })} /></Suspense>}
     {shows('Éclairage') && <p className="microcopy" id="lighting-hint">Éclairage : {preset.hint.charAt(0).toLocaleLowerCase('fr-FR') + preset.hint.slice(1)}.</p>}
     {has(PATH.zoneOutlines) && <p className="microcopy" id="zone-outlines-hint">Zones : {ZONE_OUTLINE_MODES.find(mode => mode.id === zoneOutlines)!.hint}. Affichage seulement, mémorisé sur cet appareil.</p>}
     {has(PATH.graphics) && <p className="microcopy" id="graphics-hint">Graphismes : {GRAPHICS_LEVELS.find(level => level.id === graphics)!.hint}. Vos autres réglages sont conservés.</p>}

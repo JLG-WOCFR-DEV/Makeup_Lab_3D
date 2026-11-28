@@ -30,3 +30,4 @@ export function StyleReferenceDialog({ style, onClose }: { style: LookStyle; onC
     </div>
   </dialog>;
 }
+export default StyleReferenceDialog;
