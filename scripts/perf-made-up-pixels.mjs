@@ -31,7 +31,7 @@ for (const run of runs) {
     await wait(1500);
     lab.renderer.setAnimationLoop(null); await wait(300);
     const result = {}; let time = performance.now();
-    for (const view of ['front', 'eyes']) { lab.view(view); for (let i = 0; i < 20; i++) { time += 17; lab.frame(time); await lab.renderer.backend.device.queue.onSubmittedWorkDone(); } result[view] = lab.screenshot(); }
+    for (const view of ['front', 'eyes']) { lab.view(view); for (let i = 0; i < 20; i++) { time += 17; lab.frame(time); await (lab.renderer.backend.device?.queue.onSubmittedWorkDone() ?? wait(40)); } result[view] = lab.screenshot(); }
     return result;
   }, { ...JSON.parse(process.env.OPTIONS ?? '{}'), ...(process.env.HAIR_PHASE !== undefined && { hairPhase: +process.env.HAIR_PHASE }) });
   for (const [view, png] of Object.entries(shots[run.name])) await writeFile(`${out}/${run.name}-${view}.png`, Buffer.from(png.split(',')[1], 'base64'));
