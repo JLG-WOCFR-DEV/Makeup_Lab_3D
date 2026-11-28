@@ -10,29 +10,30 @@ import { isEyeColor, type EyeColorId } from './eye-color';
 import { freckleSettings, type FreckleSettings } from './freckles';
 import { eyelashSettings, type EyelashSettings } from './eyelash-styles';
 import { vitiligoSettings, type VitiligoSettings } from './vitiligo';
+import { readChoice, readJSONPreference, readPreference, writeJSONPreference, writePreference } from './preference-store';
 
 const EYELASHES_KEY = 'makeup-lab.eyelashes.v1';
 export function preferredEyelashes(): EyelashSettings {
-  try { return eyelashSettings(JSON.parse(localStorage.getItem(EYELASHES_KEY) ?? 'null')); } catch { return eyelashSettings(); }
+  return readJSONPreference(EYELASHES_KEY, saved => eyelashSettings(saved as Parameters<typeof eyelashSettings>[0]), () => eyelashSettings());
 }
 export function rememberEyelashes(settings: EyelashSettings) {
-  try { localStorage.setItem(EYELASHES_KEY, JSON.stringify(eyelashSettings(settings))); } catch { /* Choix actif en session. */ }
+  writeJSONPreference(EYELASHES_KEY, eyelashSettings(settings));
 }
 
 const FRECKLES_KEY = 'makeup-lab.freckles.v1';
 export function preferredFreckles(): FreckleSettings {
-  try { return freckleSettings(JSON.parse(localStorage.getItem(FRECKLES_KEY) ?? 'null')); } catch { return freckleSettings(); }
+  return readJSONPreference(FRECKLES_KEY, saved => freckleSettings(saved as Parameters<typeof freckleSettings>[0]), () => freckleSettings());
 }
 export function rememberFreckles(settings: FreckleSettings) {
-  try { localStorage.setItem(FRECKLES_KEY, JSON.stringify(freckleSettings(settings))); } catch { /* Choix conservé pour cette session. */ }
+  writeJSONPreference(FRECKLES_KEY, freckleSettings(settings));
 }
 
 const VITILIGO_KEY = 'makeup-lab.vitiligo.v1';
 export function preferredVitiligo(): VitiligoSettings {
-  try { return vitiligoSettings(JSON.parse(localStorage.getItem(VITILIGO_KEY) ?? 'null')); } catch { return vitiligoSettings(); }
+  return readJSONPreference(VITILIGO_KEY, saved => vitiligoSettings(saved as Parameters<typeof vitiligoSettings>[0]), () => vitiligoSettings());
 }
 export function rememberVitiligo(settings: VitiligoSettings) {
-  try { localStorage.setItem(VITILIGO_KEY, JSON.stringify(vitiligoSettings(settings))); } catch { /* Choix conservé pour cette session. */ }
+  writeJSONPreference(VITILIGO_KEY, vitiligoSettings(settings));
 }
 
 const STORAGE_KEY = 'makeup-lab.pigments.v1';
@@ -42,64 +43,62 @@ export const PIGMENT_MODEL_LABELS: Record<PigmentModel, { label: string; hint: s
 };
 /** Rendering choice per viewer, like the lighting: never part of a look or a project. */
 export function preferredPigmentModel(): PigmentModel {
-  try { const saved = localStorage.getItem(STORAGE_KEY); if (isPigmentModel(saved)) return saved; } catch { /* storage unavailable */ }
-  return 'pigment-km-v1';
+  return readChoice(STORAGE_KEY, isPigmentModel, 'pigment-km-v1');
 }
 export function rememberPigmentModel(model: PigmentModel) {
-  try { localStorage.setItem(STORAGE_KEY, model); } catch { /* storage unavailable: choice stays for this session */ }
+  writePreference(STORAGE_KEY, model);
 }
 
 const SPARKLE_KEY = 'makeup-lab.sparkle.v1';
 /** makeup-sparkle-v1 désactivé par défaut : sans préférence, le rendu reste l'historique. Hors look et projet. */
 export function preferredSparkle(): SparkleModel {
-  try { return localStorage.getItem(SPARKLE_KEY) === MAKEUP_SPARKLE.model ? MAKEUP_SPARKLE.model : 'off'; } catch { return 'off'; }
+  return readPreference(SPARKLE_KEY) === MAKEUP_SPARKLE.model ? MAKEUP_SPARKLE.model : 'off';
 }
 export function rememberSparkle(model: SparkleModel) {
-  try { localStorage.setItem(SPARKLE_KEY, model); } catch { /* Choix conservé pour cette session. */ }
+  writePreference(SPARKLE_KEY, model);
 }
 
 const SSS_KEY = 'makeup-lab.skin-sss.v1', TEAR_KEY = 'makeup-lab.tear-meniscus.v1';
 /** skin-sss-v2 désactivé par défaut : sans préférence, la diffusion reste celle de skin-shading-v1. Hors look et projet. */
 export function preferredSkinSubsurface(): SkinSubsurfaceModel {
-  try { return localStorage.getItem(SSS_KEY) === SKIN_SSS_V2.model ? SKIN_SSS_V2.model : 'skin-sss-v1'; } catch { return 'skin-sss-v1'; }
+  return readPreference(SSS_KEY) === SKIN_SSS_V2.model ? SKIN_SSS_V2.model : 'skin-sss-v1';
 }
 export function rememberSkinSubsurface(model: SkinSubsurfaceModel) {
-  try { localStorage.setItem(SSS_KEY, model); } catch { /* Choix conservé pour cette session. */ }
+  writePreference(SSS_KEY, model);
 }
 /** tear-meniscus-v1 désactivé par défaut : sans préférence, la bande humide reste celle d'eye-surround-v1. */
 export function preferredTearModel(): TearModel {
-  try { return localStorage.getItem(TEAR_KEY) === TEAR_MENISCUS.model ? TEAR_MENISCUS.model : 'tear-line-v1'; } catch { return 'tear-line-v1'; }
+  return readPreference(TEAR_KEY) === TEAR_MENISCUS.model ? TEAR_MENISCUS.model : 'tear-line-v1';
 }
 export function rememberTearModel(model: TearModel) {
-  try { localStorage.setItem(TEAR_KEY, model); } catch { /* Choix conservé pour cette session. */ }
+  writePreference(TEAR_KEY, model);
 }
 
 const SKIN_KEY = 'makeup-lab.skin-shading.v1';
 /** skin-shading-v1 on by default; remembered per viewer like the other rendering choices. */
 export function preferredSkinShading(): boolean {
-  try { return localStorage.getItem(SKIN_KEY) !== 'off'; } catch { return true; }
+  return readPreference(SKIN_KEY) !== 'off';
 }
 export function rememberSkinShading(enabled: boolean) {
-  try { localStorage.setItem(SKIN_KEY, enabled ? 'on' : 'off'); } catch { /* storage unavailable: choice stays for this session */ }
+  writePreference(SKIN_KEY, enabled ? 'on' : 'off');
 }
 
 const EYE_KEY = 'makeup-lab.eye-shading.v1';
 /** eye-shading-v1 on by default; remembered per viewer like the other rendering choices. */
 export function preferredEyeShading(): boolean {
-  try { return localStorage.getItem(EYE_KEY) !== 'off'; } catch { return true; }
+  return readPreference(EYE_KEY) !== 'off';
 }
 export function rememberEyeShading(enabled: boolean) {
-  try { localStorage.setItem(EYE_KEY, enabled ? 'on' : 'off'); } catch { /* storage unavailable: choice stays for this session */ }
+  writePreference(EYE_KEY, enabled ? 'on' : 'off');
 }
 
 const EYE_COLOR_KEY = 'makeup-lab.eye-color.v1';
 /** eye-color-v3, blue by default; the stored colour ID keeps the v1 preference format. */
 export function preferredEyeColor(): EyeColorId {
-  try { const saved = localStorage.getItem(EYE_COLOR_KEY); if (isEyeColor(saved)) return saved; } catch { /* storage unavailable */ }
-  return 'blue';
+  return readChoice(EYE_COLOR_KEY, isEyeColor, 'blue');
 }
 export function rememberEyeColor(color: EyeColorId) {
-  try { localStorage.setItem(EYE_COLOR_KEY, color); } catch { /* storage unavailable: choice stays for this session */ }
+  writePreference(EYE_COLOR_KEY, color);
 }
 
 const HAIR_SHADING_KEY = 'makeup-lab.hair-shading.v1', HAIR_TINT_KEY = 'makeup-lab.hair-tint.v1';
@@ -126,80 +125,76 @@ export const HAIR_SHADING_LABELS: Record<HairShadingModel, { label: string; hint
 const HAIR_SHADING_CURRENT_KEY = 'makeup-lab.hair-shading.v11';
 /** v15 : un v14 mémorisé sous v10, un v13 sous v9 et un v12 sous v8 adoptent la lisière naturelle ; les autres choix explicites restent. */
 export function preferredHairShading(): HairShadingModel {
-  try {
-    const current = localStorage.getItem(HAIR_SHADING_CURRENT_KEY);
+  {
+    const current = readPreference(HAIR_SHADING_CURRENT_KEY);
     if (isHairShadingModel(current)) return current;
-    const smooth = localStorage.getItem('makeup-lab.hair-shading.v10');
+    const smooth = readPreference('makeup-lab.hair-shading.v10');
     if (isHairShadingModel(smooth)) return smooth === 'hair-shading-v14' ? 'hair-shading-v15' : smooth;
-    const continuous = localStorage.getItem('makeup-lab.hair-shading.v9');
+    const continuous = readPreference('makeup-lab.hair-shading.v9');
     if (isHairShadingModel(continuous)) return continuous === 'hair-shading-v13' ? 'hair-shading-v15' : continuous;
-    const soft = localStorage.getItem('makeup-lab.hair-shading.v8');
+    const soft = readPreference('makeup-lab.hair-shading.v8');
     if (isHairShadingModel(soft)) return soft === 'hair-shading-v12' ? 'hair-shading-v15' : soft;
-    const locks = localStorage.getItem('makeup-lab.hair-shading.v7');
+    const locks = readPreference('makeup-lab.hair-shading.v7');
     if (isHairShadingModel(locks)) return locks === 'hair-shading-v11' ? 'hair-shading-v15' : locks;
-    const lit = localStorage.getItem('makeup-lab.hair-shading.v6');
+    const lit = readPreference('makeup-lab.hair-shading.v6');
     if (isHairShadingModel(lit)) return lit === 'hair-shading-v10' ? 'hair-shading-v15' : lit;
-    const reinforced = localStorage.getItem('makeup-lab.hair-shading.v5');
+    const reinforced = readPreference('makeup-lab.hair-shading.v5');
     if (isHairShadingModel(reinforced)) return reinforced === 'hair-shading-v9' ? 'hair-shading-v15' : reinforced;
-    const volume = localStorage.getItem('makeup-lab.hair-shading.v4');
+    const volume = readPreference('makeup-lab.hair-shading.v4');
     if (isHairShadingModel(volume)) return volume === 'hair-shading-v8' ? 'hair-shading-v15' : volume;
-    const camera = localStorage.getItem('makeup-lab.hair-shading.v3');
+    const camera = readPreference('makeup-lab.hair-shading.v3');
     if (isHairShadingModel(camera)) return camera === 'hair-shading-v7' ? 'hair-shading-v15' : camera;
-    const previous = localStorage.getItem('makeup-lab.hair-shading.v2');
+    const previous = readPreference('makeup-lab.hair-shading.v2');
     if (isHairShadingModel(previous)) return previous === 'hair-shading-v6' ? 'hair-shading-v15' : previous;
-    const saved = localStorage.getItem(HAIR_SHADING_KEY);
+    const saved = readPreference(HAIR_SHADING_KEY);
     if (isHairShadingModel(saved)) return saved === 'hair-shading-v4' || saved === 'hair-shading-v5' ? 'hair-shading-v15' : saved;
-  } catch { /* storage unavailable */ }
+  }
   return 'hair-shading-v15';
 }
 export function rememberHairShading(model: HairShadingModel) {
-  try { localStorage.setItem(HAIR_SHADING_CURRENT_KEY, model); } catch { /* storage unavailable: choice stays for this session */ }
+  writePreference(HAIR_SHADING_CURRENT_KEY, model);
 }
 export function preferredHairTint(): HairTint {
-  try { const saved = localStorage.getItem(HAIR_TINT_KEY); if (isHairTint(saved)) return saved; } catch { /* storage unavailable */ }
-  return 'brown';
+  return readChoice(HAIR_TINT_KEY, isHairTint, 'brown');
 }
 export function rememberHairTint(tint: HairTint) {
-  try { localStorage.setItem(HAIR_TINT_KEY, tint); } catch { /* storage unavailable: choice stays for this session */ }
+  writePreference(HAIR_TINT_KEY, tint);
 }
 
 const HAIR_COLOR_KEY = 'makeup-lab.hair-color.v1';
 /** hair-color-v1, hors look et projet ; une entrée absente ou corrompue reprend le préréglage de la teinte. */
 export function preferredHairColor(tint: HairTint = preferredHairTint()): HairColorSettings {
-  try { const saved: unknown = JSON.parse(localStorage.getItem(HAIR_COLOR_KEY) ?? 'null'); if (saved && typeof saved === 'object') return hairColorSettings(saved as Partial<HairColorSettings>, tint); } catch { /* Valeurs du préréglage. */ }
-  return hairColorSettings(null, tint);
+  // Entrée absente ou corrompue : valeurs du préréglage.
+  return readJSONPreference(HAIR_COLOR_KEY, saved => hairColorSettings(saved && typeof saved === 'object' ? saved as Partial<HairColorSettings> : null, tint), () => hairColorSettings(null, tint));
 }
 export function rememberHairColor(settings: HairColorSettings) {
-  try { localStorage.setItem(HAIR_COLOR_KEY, JSON.stringify(hairColorSettings(settings))); } catch { /* Choix actif pour la session. */ }
+  writePreference(HAIR_COLOR_KEY, JSON.stringify(hairColorSettings(settings)));
 }
 
 const HAIR_APPEARANCE_KEY = 'makeup-lab.hair-appearance.v1';
 const HAIR_FIBRES_KEY = 'makeup-lab.hair-fibres.v1';
 const HAIR_FIBRE_MODE_KEY = 'makeup-lab.hair-fibres.v2';
 export function preferredHairFibreMode(): HairFibreMode {
-  try { const saved = localStorage.getItem(HAIR_FIBRE_MODE_KEY); return isHairFibreMode(saved) ? saved : 'full'; } catch { return 'full'; }
+  return readChoice(HAIR_FIBRE_MODE_KEY, isHairFibreMode, 'full');
 }
 export function rememberHairFibreMode(mode: HairFibreMode) {
-  try { localStorage.setItem(HAIR_FIBRE_MODE_KEY, mode); } catch { /* Choix conservé en session. */ }
+  writePreference(HAIR_FIBRE_MODE_KEY, mode);
 }
 export function preferredHairFibres(): number {
-  try { const saved = localStorage.getItem(HAIR_FIBRES_KEY); return saved === null ? fibreAmount() : fibreAmount(Number(saved)); } catch { return fibreAmount(); }
+  const saved = readPreference(HAIR_FIBRES_KEY); return saved === null ? fibreAmount() : fibreAmount(Number(saved));
 }
 export function rememberHairFibres(amount: number) {
-  try { localStorage.setItem(HAIR_FIBRES_KEY, String(fibreAmount(amount))); } catch { /* Choix actif pour cette session. */ }
+  writePreference(HAIR_FIBRES_KEY, String(fibreAmount(amount)));
 }
 export function preferredHairAppearance(): { hairDensity: number; hairRoughness: number } {
-  let settings = hairAppearance();
-  try {
-    const saved: unknown = JSON.parse(localStorage.getItem(HAIR_APPEARANCE_KEY) ?? 'null');
-    if (saved && typeof saved === 'object') {
-      const values = saved as Record<string, unknown>;
-      settings = hairAppearance(typeof values.density === 'number' ? values.density : undefined,
-        typeof values.roughness === 'number' ? values.roughness : undefined);
-    }
-  } catch { /* Préférence absente ou corrompue : valeurs par défaut. */ }
+  // Préférence absente ou corrompue : valeurs par défaut.
+  const settings = readJSONPreference(HAIR_APPEARANCE_KEY, saved => {
+    if (!saved || typeof saved !== 'object') return hairAppearance();
+    const values = saved as Record<string, unknown>;
+    return hairAppearance(typeof values.density === 'number' ? values.density : undefined, typeof values.roughness === 'number' ? values.roughness : undefined);
+  }, () => hairAppearance());
   return { hairDensity: settings.density, hairRoughness: settings.roughness };
 }
 export function rememberHairAppearance(density: number, roughness: number) {
-  try { localStorage.setItem(HAIR_APPEARANCE_KEY, JSON.stringify(hairAppearance(density, roughness))); } catch { /* Choix actif pour la session. */ }
+  writePreference(HAIR_APPEARANCE_KEY, JSON.stringify(hairAppearance(density, roughness)));
 }

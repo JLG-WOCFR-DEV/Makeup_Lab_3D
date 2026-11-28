@@ -53,3 +53,44 @@ export function drawPreviewPortrait(context: CanvasRenderingContext2D, portrait:
   context.fillStyle = '#e7e7e3'; context.fillRect(0, 0, portrait.width, height);
   context.drawImage(source, crop.x, 0, crop.width, crop.height, (portrait.width - width) / 2, 0, width, height);
 }
+
+/**
+ * Attend la fin du chargement de la coiffure ou des sourcils avant les aperçus (sorti de `Studio`, lot 5.4 suite).
+ * `check` lève si le studio n'accepte plus de mutation ; au-delà de `timeoutMs`, le message demande de réessayer.
+ */
+export async function waitWhileLoading(loading: () => boolean, signal: AbortSignal, check: () => void, timeoutMs = 15_000) {
+  const deadline = performance.now() + timeoutMs;
+  while (loading()) {
+    await new Promise(resolve => setTimeout(resolve, 50));
+    signal.throwIfAborted();
+    check();
+    if (performance.now() > deadline) throw new Error('Le personnage est encore en chargement. Réessayez dans un instant.');
+  }
+}
+
+/** Position des yeux et des lèvres dans le portrait enregistré ; `project` renvoie le point en coordonnées NDC ou null. */
+export function previewFraming(project: (uv: { u: number; v: number }) => { x: number; y: number; z: number } | null | undefined, sourceWidth: number, sourceHeight: number): LightingFraming {
+  const framing: LightingFraming = {};
+  for (const [key, uv] of [['eyes', { u: .5, v: .65 }], ['lips', { u: .5, v: .30 }]] as const) {
+    const point = project(uv);
+    if (point && point.z >= -1 && point.z <= 1) framing[key] = portraitPoint({ x: (point.x + 1) / 2, y: (1 - point.y) / 2 }, sourceWidth, sourceHeight);
+  }
+  return framing;
+}
+
+export interface PreviewFrameSlot { run: () => void; reject: (error: Error) => void }
+/**
+ * Réserve l'image suivante de la boucle du studio pour `render` : `assign` pose le créneau que `frame()` exécutera, puis
+ * le remet à null. Un abandon du signal ou un rejet (`slot.reject`) termine la promesse sans rendu.
+ */
+export function nextPreviewFrame(signal: AbortSignal, render: () => void, assign: (slot: PreviewFrameSlot | null) => void): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const done = (error?: unknown) => {
+      signal.removeEventListener('abort', abort); assign(null);
+      if (error) reject(error); else resolve();
+    };
+    const abort = () => done(signal.reason);
+    signal.addEventListener('abort', abort, { once: true });
+    assign({ run: () => { try { render(); done(); } catch (error) { done(error); } }, reject: done });
+  });
+}

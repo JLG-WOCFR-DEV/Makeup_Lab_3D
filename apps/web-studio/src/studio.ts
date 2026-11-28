@@ -47,7 +47,7 @@ import { setEyeColor } from './eye-color';
 import { toolAmount } from '../../../packages/paint-engine/src/pickup';
 import { neutralFaceProfile, parseFaceProfile, type FaceProfile } from '../../../packages/domain/src/face-profile';
 import { lightingSettings } from './lighting';
-import { drawPreviewPortrait, portraitPoint, previewLightingSettings, previewPresetOrder, previewStillCover, type LightingPreviewRequest, type LightingFraming } from './lighting-previews';
+import { drawPreviewPortrait, nextPreviewFrame, previewFraming, previewLightingSettings, previewPresetOrder, previewStillCover, waitWhileLoading, type LightingPreviewRequest, type PreviewFrameSlot } from './lighting-previews';
 import { StudioLighting } from './studio-lighting';
 import { paintedLayerIds, withoutLayerPaint } from './layer-edits';
 import { copyLookImage, imagePixelRatio, lookSheetProducts, type LookImageMode, type LookImagePair } from './look-images';
@@ -197,7 +197,7 @@ export class Studio {
   private lighting: StudioLighting | null = null;
   private lightingPreviewActive = false;
   private lightingPreviewQueue: Promise<void> = Promise.resolve();
-  private lightingPreviewFrame: { run: () => void; reject: (error: Error) => void } | null = null;
+  private lightingPreviewFrame: PreviewFrameSlot | null = null;
   private lightingPreviewCover: HTMLCanvasElement | null = null;
   private retainedStageFrame: HTMLCanvasElement | null = null;
   private hairShadow: HairDeepShadow | null = null;
@@ -1857,13 +1857,7 @@ export class Studio {
       signal.throwIfAborted();
       if (!this.canMutate()) throw new Error(this.refusal());
       // A just-selected hairstyle or brow set must finish loading before the comparison starts.
-      const deadline = performance.now() + 15_000;
-      while (this.surface.hairLoading || this.surface.browLoading) {
-        await new Promise(resolve => setTimeout(resolve, 50));
-        signal.throwIfAborted();
-        if (!this.canMutate()) throw new Error(this.refusal());
-        if (performance.now() > deadline) throw new Error('Le personnage est encore en chargement. Réessayez dans un instant.');
-      }
+      await waitWhileLoading(() => this.surface.hairLoading || this.surface.browLoading, signal, () => { if (!this.canMutate()) throw new Error(this.refusal()); });
       await this.withProjectIO(async () => {
         this.lightingPreviewActive = true; this.hairClock.suspend();
         const options = this.options, cursorVisible = this.cursor.visible, pixelRatio = this.renderer.getPixelRatio();
@@ -1891,12 +1885,8 @@ export class Studio {
             this.dirty = true;
           }
           if (request.onFraming) {
-            const framing: LightingFraming = {}, source = this.renderer.domElement;
-            for (const [key, uv] of [['eyes', { u: .5, v: .65 }], ['lips', { u: .5, v: .30 }]] as const) {
-              const point = this.surface.worldPoint(uv)?.project(this.camera);
-              if (point && point.z >= -1 && point.z <= 1) framing[key] = portraitPoint({ x: (point.x + 1) / 2, y: (1 - point.y) / 2 }, source.width, source.height);
-            }
-            request.onFraming(framing);
+            const source = this.renderer.domElement;
+            request.onFraming(previewFraming(uv => this.surface.worldPoint(uv)?.project(this.camera), source.width, source.height));
           }
           for (const preset of presets) {
             await this.nextLightingPreviewFrame(signal, () => {
@@ -1933,15 +1923,7 @@ export class Studio {
   private nextLightingPreviewFrame(signal: AbortSignal, render: () => void): Promise<void> {
     signal.throwIfAborted();
     if (this.disposed || this.snapshot.error) return Promise.reject(new Error(this.refusal()));
-    return new Promise((resolve, reject) => {
-      const done = (error?: unknown) => {
-        signal.removeEventListener('abort', abort); this.lightingPreviewFrame = null;
-        if (error) reject(error); else resolve();
-      };
-      const abort = () => done(signal.reason);
-      signal.addEventListener('abort', abort, { once: true });
-      this.lightingPreviewFrame = { run: () => { try { render(); done(); } catch (error) { done(error); } }, reject: done };
-    });
+    return nextPreviewFrame(signal, render, slot => { this.lightingPreviewFrame = slot; });
   }
   diagnostics() { return { ...this.snapshot, interactive: this.canMutate(), gpuInspectionPending: !!this.gpu && (this.inspectionPending || this.inspectedRevision !== this.gpuRevision),
     paintRevision: this.gpu ? this.gpuRevision : null, inspectedPaintRevision: this.gpu ? this.inspectedRevision : null,
