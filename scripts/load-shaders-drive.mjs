@@ -10,6 +10,7 @@
 //   CACHE=warm  second passage du même profil jetable : caches HTTP, Dawn et Metal chauds. Le premier passage n'est pas compté.
 //   SCENARIOS=load,hover,press,…  (défaut : tous) ; DUMP=dossier écrit le WGSL ; DETAIL=1 liste tâches, pipelines et ressources ;
 //   PROFILE=1 profil CPU du chargement ; MOBILE=1 mise en page tactile (niveau Auto) ; MBPS=20 débit simulé.
+//   MAX_UNUSED_STARTUP_PIPELINES=19 fait échouer le contrôle si la compilation initiale dépasse ce budget.
 import { createRequire } from 'node:module';
 import { homedir, loadavg } from 'node:os';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
@@ -19,6 +20,8 @@ const executablePath = `${homedir()}/Library/Caches/ms-playwright/chromium-1248/
 const args = ['--enable-unsafe-webgpu', '--use-angle=metal', '--ignore-gpu-blocklist', '--enable-features=WebGPU'];
 const cache = process.env.CACHE ?? 'fresh', rounds = +(process.env.ROUNDS ?? 1), query = process.env.QUERY ?? '?step=makeup';
 const wanted = (process.env.SCENARIOS ?? 'load,hover,press,zone,tool,product,lighting,undo,redo,hair,face').split(',');
+const unusedBudget = process.env.MAX_UNUSED_STARTUP_PIPELINES === undefined ? null : Number(process.env.MAX_UNUSED_STARTUP_PIPELINES);
+if (unusedBudget !== null && (!Number.isInteger(unusedBudget) || unusedBudget < 0)) throw new Error('Budget de pipelines invalide.');
 const variants = process.argv.slice(2).map(t => { const i = t.indexOf('='); return { name: t.slice(0, i), url: t.slice(i + 1) }; });
 if (!variants.length) { console.error('Usage : node scripts/load-shaders-drive.mjs nom=url …'); process.exit(2); }
 
@@ -72,7 +75,10 @@ function instrument(salt) {
   setInterval(() => {
     const lab = window.__makeupLab, s = lab?.snapshot; if (!s) return;
     const canvas = document.querySelector('.stage canvas');
-    const state = { ready: !!s.ready, veil: !!s.preparingShaders, busy: !!s.busy, canvas: !!canvas && canvas.style.visibility !== 'hidden' && !!s.ready, hair: !!s.hairLoading, brows: !!s.browLoading, interactive: !!lab.canMutate?.(), error: s.error ?? null };
+    const retained = !!document.querySelector('.stage-retained');
+    const state = { ready: !!s.ready, veil: !!s.preparingShaders && !retained, retained, busy: !!s.busy,
+      canvas: retained || !!canvas && canvas.style.visibility !== 'hidden' && !!s.ready,
+      hair: !!s.hairLoading, brows: !!s.browLoading, interactive: !!lab.canMutate?.(), error: s.error ?? null };
     const key = JSON.stringify(state); if (key !== last) { last = key; log('state', state); }
   }, 8);
 }
@@ -94,11 +100,11 @@ async function quiet(page, settle = 1200, timeout = 240000) {
 function summarize(ev, frames, from, to) {
   const w = ev.filter(e => e.t >= from && e.t < to), sum = (a, f = x => x.ms) => Math.round(a.reduce((s, x) => s + f(x), 0));
   const of = k => w.filter(e => e.k === k), pipes = of('pipeline'), mods = of('module'), long = of('long'), up = of('upload'), dec = of('decode'), wait = of('gpuWait');
-  const states = ev.filter(e => e.k === 'state'); let veil = 0, hidden = 0;
-  states.forEach((s, i) => { const a = Math.max(s.t, from), b = Math.min(states[i + 1]?.t ?? to, to); if (b > a) { if (s.veil) veil += b - a; if (s.ready && !s.canvas) hidden += b - a; } });
+  const states = ev.filter(e => e.k === 'state'); let veil = 0, hidden = 0, retained = 0;
+  states.forEach((s, i) => { const a = Math.max(s.t, from), b = Math.min(states[i + 1]?.t ?? to, to); if (b > a) { if (s.veil) veil += b - a; if (s.ready && !s.canvas) hidden += b - a; if (s.retained) retained += b - a; } });
   const gaps = frames.filter(t => t >= from && t < to).map((t, i, a) => i ? t - a[i - 1] : 0);
   const pick = (kind, mode) => { const p = pipes.filter(x => x.kind === kind && x.mode === mode); return p.length ? `${p.length}/${sum(p)}/${Math.round(Math.max(...p.map(x => x.ms)))}` : '0'; };
-  return { ms: Math.round(to - from), voile: Math.round(veil), masqué: Math.round(hidden), modules: mods.length, wgslKo: Math.round(sum(mods, x => x.bytes) / 1024),
+  return { ms: Math.round(to - from), voile: Math.round(veil), masqué: Math.round(hidden), imageConservée: Math.round(retained), modules: mods.length, wgslKo: Math.round(sum(mods, x => x.bytes) / 1024),
     // nombre / somme ms / max ms. Synchrone : durée de l'appel seulement, la compilation se lit dans attenteGPU.
     renduSync: pick('Render', 'sync'), renduAsync: pick('Render', 'async'), calculSync: pick('Compute', 'sync'), calculAsync: pick('Compute', 'async'),
     longues: sum(long), longueMax: Math.round(Math.max(0, ...long.map(x => x.ms))), trouMax: Math.round(Math.max(0, ...gaps)), attenteGPU: Math.round(Math.max(0, ...wait.map(x => x.ms))),
@@ -189,9 +195,14 @@ async function run(variant, round, profileDir, counted) {
       console.log(JSON.stringify({ v: variant.name, round, wgsl: { modules: r.wgsl.length, distincts: unique.size, ko: Math.round(r.wgsl.reduce((s, m) => s + m.code.length, 0) / 1024), max: Math.max(...r.wgsl.map(m => m.code.length)) }, gestes: r.strokes, calques: r.layers, durée: Math.round((Date.now() - began) / 1000) }));
       // Pipelines créés avant l'interactivité : jamais utilisés par un rendu, ou doublons d'un pipeline déjà créé (même graphe, même état).
       const seen = new Map(), early = r.pipes.filter(p => p.t < interactive);
+      const unused = early.filter(p => p.used === null);
+      if (unusedBudget !== null && (unused.length > unusedBudget || !early.length || interactive < 0 || r.error || errors.length)) {
+        process.exitCode = 1;
+        console.error(`Budget de pipelines ${variant.name} : ${unused.length} inutilisés sur ${early.length} créés (maximum ${unusedBudget}).`);
+      }
       for (const p of r.pipes) { p.dup = seen.has(p.key); if (!p.dup) seen.set(p.key, p); }
       const tally = a => `${a.length} (${a.reduce((s, p) => s + p.ko, 0)} Ko)`;
-      console.log(JSON.stringify({ v: variant.name, round, pipelinesChargement: { créés: tally(early), jamaisUtilisés: tally(early.filter(p => p.used === null)), doublons: tally(early.filter(p => p.dup)), utilesDistincts: tally(early.filter(p => p.used !== null && !p.dup)) },
+      console.log(JSON.stringify({ v: variant.name, round, pipelinesChargement: { créés: tally(early), jamaisUtilisés: tally(unused), doublons: tally(early.filter(p => p.dup)), utilesDistincts: tally(early.filter(p => p.used !== null && !p.dup)) },
         pipelinesSession: { créés: tally(r.pipes), jamaisUtilisés: tally(r.pipes.filter(p => p.used === null)), doublons: tally(r.pipes.filter(p => p.dup)) } }));
       if (process.env.DETAIL) {
         console.log('pipelines (création→prêt, premier usage, Ko, libellé)\n' + r.pipes.map(p => `${Math.round(p.t)}→${Math.round(p.done ?? -1)} ${p.used === null ? 'JAMAIS' : 'usage ' + Math.round(p.used)} ${p.kind[0]}${p.mode[0]} ${p.ko} Ko ${p.dup ? 'DOUBLON ' : ''}${p.label} wgsl ${p.mods} ${p.key.split('|').slice(0, 3).join(' ')}`).join('\n'));
@@ -206,7 +217,7 @@ async function run(variant, round, profileDir, counted) {
         await Promise.all(r.wgsl.map((m, i) => writeFile(join(dir, `${String(i).padStart(3, '0')}-${Math.round(m.t)}-${m.stage}.wgsl`), m.code)));
       }
     }
-  } catch (e) { console.log(JSON.stringify({ v: variant.name, round, échec: String(e).slice(0, 500) })); }
+  } catch (e) { if (unusedBudget !== null) process.exitCode = 1; console.log(JSON.stringify({ v: variant.name, round, échec: String(e).slice(0, 500) })); }
   finally { await context.close(); await browser?.close(); }
 }
 

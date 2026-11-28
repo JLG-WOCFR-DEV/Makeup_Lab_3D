@@ -18,9 +18,10 @@ small { font-size: 11px; }
 .brand strong { font-weight: 600; }
 .brand small { display: block; letter-spacing: .15px; color: var(--text-secondary); font-weight: 400; font-size: 10px; padding-top: 2px; }
 .brand-symbol { font-size: 25px; width: 38px; height: 40px; display: grid; place-items: center; border: 1px solid var(--text-primary); border-radius: 50% 50% 40% 40%; font-weight: 500; padding-bottom: 3px; }
-.project-name { color: var(--text-secondary); display: flex; align-items: center; gap: 10px; font-size: 12px; }
-.project-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--text-secondary); }
-.version-label { padding-left: 12px; margin-left: 2px; border-left: 1px solid var(--border); font-size: 11px; }
+.project-name { min-width: 0; color: var(--text-secondary); display: flex; align-items: center; gap: 10px; font-size: 12px; }
+.project-study-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.project-dot { flex: 0 0 5px; height: 5px; border-radius: 50%; background: var(--text-secondary); }
+.version-label { padding-left: 12px; margin-left: 2px; border-left: 1px solid var(--border); font-size: 11px; white-space: nowrap; }
 .top-actions { display: flex; gap: 8px; align-items: center; }
 .skin-details-toggle { display: flex; align-items: center; gap: 10px; min-height: 44px; margin-top: 14px; cursor: pointer; }
 .skin-details-toggle input { accent-color: var(--accent); width: 16px; height: 16px; margin: 0; }
@@ -76,6 +77,7 @@ input[type=range] { width: 100%; accent-color: var(--accent); margin: 2px 0; hei
 .viewport-section { position: relative; background: var(--surface-stage); overflow: hidden; min-height: 440px; }
 .stage { position: absolute; inset: 0; }
 .stage canvas { display: block; touch-action: none; width: 100%; height: 100%; }
+.stage .stage-retained { position: absolute; inset: 0; pointer-events: none; object-fit: contain; background: var(--surface-stage); }
 .viewport-heading { position: absolute; z-index: 1; top: 28px; left: 28px; right: 28px; display: flex; justify-content: flex-end; align-items: flex-start; gap: 12px; pointer-events: none; }
 h1 { font-size: clamp(20px, 2.2vw, 29px); line-height: 1.2; letter-spacing: -1px; font-weight: 450; text-wrap: balance; }
 .compare-button { background: #ffffff8c; color: var(--text-secondary); border: 1px solid #ffffffa3; border-radius: 6px; min-height: 44px; display: flex; align-items: center; gap: 7px; padding: 0 11px; font-size: 10px; flex-shrink: 0; pointer-events: auto; }

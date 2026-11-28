@@ -70,6 +70,7 @@ export interface StudioOptions { brush?: ContactBrush; brushAngle?: number; face
   metahumanFace?: MetaHumanFaceId }
 export interface StudioSnapshot {
   preparingShaders?: boolean;
+  retainingFrame?: boolean;
   autoQuality?: number;
   renderCostMs?: number;
   p99FrameMs?: number;

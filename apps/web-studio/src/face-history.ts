@@ -10,6 +10,7 @@ export class FaceProfileHistory {
   private editStart: FaceProfile | null = null;
   get canUndo() { return this.undoStack.length > 0 || this.editStart !== null; }
   get canRedo() { return this.redoStack.length > 0; }
+  get editing() { return this.editStart !== null; }
   preview(previous: FaceProfile) { this.editStart ??= previous; }
   record(previous: FaceProfile) {
     this.undoStack.push(previous); this.undoStack = this.undoStack.slice(-100); this.redoStack = [];

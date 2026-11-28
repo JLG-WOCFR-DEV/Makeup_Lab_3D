@@ -40,6 +40,7 @@ import { ProjectFiles } from './ProjectFiles';
 import { LookComparison, type ComparisonState } from './LookComparison';
 import type { LayerClearTarget } from './LayersPanel';
 import { restoreLocalProject } from './project-storage';
+import { useStudyRecovery } from './use-study-recovery';
 import { preferredHair } from './avatar-hair';
 import { metaHumanFaceLabel, preferredMetaHumanFace, rememberMetaHumanFace, type MetaHumanFaceId } from './metahuman-faces';
 import { preferredHairMotion } from './hair-motion';
@@ -60,10 +61,15 @@ const ShelfPanel = lazy(() => import('./ShelfPanel'));
 const StylesPanel = lazy(() => import('./StylesPanel'));
 const StudioDiagnostics = lazy(() => import('./StudioDiagnostics'));
 const KitEditor = lazy(() => import('./KitEditor'));
+const LookLibrary = lazy(() => import('./LookLibrary'));
 
 function lightingOptions() {
   const { preset, ...settings } = preferredLighting();
   return { lighting: preset, ...settings };
+}
+function startupKit() {
+  try { return applicationKit(preferredKit()); }
+  catch { return applicationKit(PRODUCTS.map(product => product.id)); }
 }
 const INITIAL_OPTIONS: StudioOptions = { brush: 'powder', faceTarget: 'all', brushAngle: 0, tool: 'deposit', productId: PRODUCTS[0]!.id, radius: .045, pressure: .6, before: false, view: 'material', ...lightingOptions(), brushLoad: .65, brushUnlimited: preferredBrushUnlimited(), brushSymmetry: preferredBrushSymmetry(), brushStabilization: preferredBrushStabilization(), flow: 1, hairStyle: preferredHair(), hairMotion: preferredHairMotion(), pigmentModel: preferredPigmentModel(), skinShading: preferredSkinShading(), freckles: preferredFreckles(), vitiligo: preferredVitiligo(), zoneOutlines: preferredZoneOutlines(), graphics: preferredGraphics(), eyeShading: preferredEyeShading(), eyeColor: preferredEyeColor(), hairShading: preferredHairShading(), hairTint: preferredHairTint(), hairColor: preferredHairColor(), brows: preferredBrows(), browTint: preferredBrowTint(), eyelashes: preferredEyelashes(), jewelry: preferredJewelry(), jewelryMotion: preferredJewelryMotion(), faceMotion: preferredFaceMotion(), ...preferredHairAppearance(), hairFibres: preferredHairFibres(), hairFibreMode: preferredHairFibreMode(), metahumanFace: preferredMetaHumanFace() };
 
@@ -89,6 +95,10 @@ export default function App() {
   const [{ message: notice, priority: priorityNotice }, updateNotice] = useState({ message: 'Choisissez un produit, puis peignez une joue.', priority: false });
   const setNotice = useCallback((message: string, priority = false) => updateNotice({ message, priority }), []);
   const [comparison, setComparison] = useState<ComparisonState | null>(null);
+  const [libraryOpen, setLibraryOpen] = useState(false);
+  const [studyTitle, setStudyTitle] = useState<string>();
+  const [recoveryBaseline, setRecoveryBaseline] = useState<string | null>(null);
+  useStudyRecovery(studio, recoveryBaseline);
   const compareRequest = useRef(0);
   const [showDiagnostics, setShowDiagnostics] = useState(false);
   const [layerVersion, setLayerVersion] = useState(0);
@@ -129,7 +139,8 @@ export default function App() {
   useEffect(() => {
     let cancelled = false;
     const controller = new AbortController();
-    const instance = new Studio(host.current!, atlasCanvas.current!, INITIAL_OPTIONS, setSnapshot);
+    const kit = example ? undefined : startupKit();
+    const instance = new Studio(host.current!, atlasCanvas.current!, INITIAL_OPTIONS, setSnapshot, kit);
     studio.current = instance;
     // Peindre pendant la vue « avant » ramène au maquillage : le dépôt ne reste jamais invisible.
     instance.onPaintHidden = () => setOptions(previous => previous.before ? { ...previous, before: false } : previous);
@@ -164,23 +175,20 @@ export default function App() {
       try {
         await instance.withProjectIO(async () => {
           const saved = await restoreLocalProject(); if (!saved || cancelled) return;
-          restored = true;
           await instance.loadProject(saved.project); if (cancelled) return;
+          restored = true;
+          setStudyTitle(saved.project.look.title);
           setProducts(saved.project.look.products);
           setOptions(previous => ({ ...previous, ...productBrushOptions(saved.project.look.products[0]!), productId: saved.project.look.products[0]!.id }));
           setNotice(saved.legacy ? 'Votre ancien look JSON a été restauré. Enregistrer conservera aussi ses champs.' : 'Votre étude et ses champs enregistrés ont été restaurés.');
         });
       } catch { if (!cancelled) setNotice('Le brouillon local ne peut pas être restauré. Vous pouvez importer un autre look.'); }
-      // A restored study keeps its own products; otherwise a new study starts with the remembered kit.
-      const kit = preferredKit();
-      if (!restored && !cancelled && instance.canChangeKit()) {
-        try {
-          let kitProducts;
-          try { kitProducts = applicationKit(kit); } catch { kitProducts = applicationKit(PRODUCTS.map(product => product.id)); }
-          await instance.setKit(kitProducts); if (cancelled) return;
-          setProducts(instance.getProducts()); setOptions(previous => ({ ...previous, ...productBrushOptions(kitProducts[0]!), productId: kitProducts[0]!.id }));
-        } catch { /* keep the default kit */ }
+      // Une archive restaurée garde ses produits. La trousse locale est déjà installée au premier rendu.
+      if (!restored && !cancelled && kit) {
+        setProducts(kit);
+        setOptions(previous => ({ ...previous, ...productBrushOptions(kit[0]!), productId: kit[0]!.id }));
       }
+      if (!cancelled) setRecoveryBaseline(instance.recoveryKey(false));
     });
     return () => { cancelled = true; controller.abort(); delete window.__makeupLab; instance.dispose(); studio.current = null; };
   }, [example]);
@@ -419,8 +427,9 @@ export default function App() {
   return <div className={`app-shell${focus && !mobile ? ' is-focus' : ''}${mobile ? ' is-mobile' : ''}`} data-mobile-panel={visibleMobilePanel ?? 'none'}>
     <header className="topbar">
       <a className="brand" href="/" aria-label="Makeup Lab, accueil du studio"><span className="brand-symbol" aria-hidden="true">m.</span><span>Makeup <strong>Lab</strong><small>Studio de maquillage 3D</small></span></a>
-      <div className="project-name"><span className="project-dot" />{example?.label ?? 'Étude de maquillage'}<span className="version-label">Prototype P0</span></div>
-      <ProjectFiles exampleId={example?.id} studio={studio} ready={ready} canExportJSON={!!studio.current && (!!snapshot.error || snapshot.ready && !snapshot.busy)} notice={message => setNotice(message, true)} onLoaded={look => {
+      <div className="project-name"><span className="project-dot" /><span className="project-study-title">{studyTitle ?? example?.label ?? 'Étude de maquillage'}</span><span className="version-label">Prototype P0</span></div>
+      <ProjectFiles exampleId={example?.id} studio={studio} ready={ready} canExportJSON={!!studio.current && (!!snapshot.error || snapshot.ready && !snapshot.busy)} notice={message => setNotice(message, true)} onLibrary={() => setLibraryOpen(true)} onLoaded={look => {
+        setStudyTitle(look.title);
         setProducts(look.products); patchOptions({ productId: look.products[0]!.id, before: false }); setLayerVersion(v => v + 1);
       }} />
     </header>
@@ -487,8 +496,9 @@ export default function App() {
         </div>}
         {focus && !mobile && <FocusPalette ready={ready} products={products} options={options} onProduct={id => patchOptions({ productId: id, tool: options.tool === 'orbit' ? 'deposit' : options.tool, before: false, view: 'material' })}
           onTool={chooseTool} onExit={() => setFocus(false)} />}
-        {(!snapshot.ready || snapshot.preparingShaders) && !snapshot.error && <div className="stage-message" role="status"><span className="loading-dot" /><strong>{snapshot.preparingShaders ? 'Préparation du rendu' : 'Préparation du visage'}</strong><p>{snapshot.preparingShaders ? 'Les matières et les pinceaux se préparent…' : 'Chargement du maillage et vérification du GPU…'}</p></div>}
-        {snapshot.ready && snapshot.busy && !snapshot.preparingShaders && !snapshot.error && <div className="stage-progress" role="status"><span className="loading-dot" />{snapshot.historyAction === 'undo' ? 'Annulation en cours…' : snapshot.historyAction === 'redo' ? 'Rétablissement en cours…' : example && !snapshot.strokes ? `Ouverture de ${example.label}…` : 'Opération en cours…'}</div>}
+        {(!snapshot.ready || snapshot.preparingShaders) && !snapshot.retainingFrame && !snapshot.error && <div className="stage-message" role="status"><span className="loading-dot" /><strong>{snapshot.preparingShaders ? 'Préparation du rendu' : 'Préparation du visage'}</strong><p>{snapshot.preparingShaders ? 'Les matières et les pinceaux se préparent…' : 'Chargement du maillage et vérification du GPU…'}</p></div>}
+        {snapshot.retainingFrame && !snapshot.error && <div className="stage-progress" role="status"><span className="loading-dot" />Mise à jour du rendu…</div>}
+        {snapshot.ready && snapshot.busy && !snapshot.preparingShaders && !snapshot.retainingFrame && !snapshot.error && <div className="stage-progress" role="status"><span className="loading-dot" />{snapshot.historyAction === 'undo' ? 'Annulation en cours…' : snapshot.historyAction === 'redo' ? 'Rétablissement en cours…' : example && !snapshot.strokes ? `Ouverture de ${example.label}…` : 'Opération en cours…'}</div>}
         {exampleFailure && <div className="stage-message error" role="alert"><strong>Exemple indisponible</strong><p>{exampleFailure}</p><button className="secondary-button" onClick={() => location.reload()}>Réessayer</button></div>}
         {snapshot.error && <div className="stage-message error" role="alert"><strong>Le rendu est interrompu</strong><p>{snapshot.error}</p><button className="secondary-button" onClick={() => location.reload()}>Recharger le studio</button></div>}
         <div className="view-toolbar">
@@ -523,6 +533,12 @@ export default function App() {
 
     {mobile && <MobileNavigation tab={mobileTab} panel={visibleMobilePanel} onSelect={chooseMobileTab} />}
     {comparison && <LookComparison state={comparison} onClose={() => { compareRequest.current++; setComparison(null); }} />}
+    {libraryOpen && <Suspense fallback={null}><LookLibrary studio={studio} ready={ready} onClose={() => setLibraryOpen(false)} onOpened={look => {
+      setStudyTitle(look.title); setProducts(look.products); setLayerVersion(v => v + 1);
+      patchOptions({ ...productBrushOptions(look.products[0]!), productId: look.products[0]!.id, before: false });
+      if (!example) setRecoveryBaseline(studio.current?.recoveryKey(false) ?? null);
+      setNotice(`« ${look.title} » ouvert depuis Mes looks.`, true);
+    }} /></Suspense>}
     {layerClear && <ResetDialog strokes={snapshot.strokes} target={layerClear} onConfirm={() => { void eraseLayerPaint(layerClear); }} onClose={() => setLayerClear(null)} />}
     <footer className="statusbar"><p role="status" aria-live="polite">{toolNotice}</p><div className="status-details"><span>{snapshot.strokes} geste{snapshot.strokes > 1 ? 's' : ''}</span><span className="backend-status"><i className={snapshot.backend === 'WebGPU' ? 'ok-dot' : ''} />{snapshot.backend}</span><button aria-expanded={showDiagnostics} aria-controls="diagnostics" onClick={() => setShowDiagnostics(v => !v)}>Diagnostics</button></div></footer>
     {showDiagnostics && <Suspense fallback={null}><StudioDiagnostics snapshot={snapshot} onClose={() => setShowDiagnostics(false)} onExport={() => download('makeup-lab-diagnostics.json', JSON.stringify(studio.current?.diagnostics(), null, 2))} /></Suspense>}

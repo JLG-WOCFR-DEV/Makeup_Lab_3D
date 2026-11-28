@@ -131,16 +131,29 @@ pas archivés ; les faux cils restent une préférence de rendu existante.
 Enregistrer écrit l’archive dans IndexedDB `makeup-lab-projects`, store `studies`,
 clé `current`. La promesse se termine après le commit de transaction. Une
 écriture refusée ne remplace pas la sauvegarde précédente. Un autre onglet du
-même navigateur et de la même origine utilise la même étude enregistrée :
-il n’y a pas encore de bibliothèque de projets ni de résolution de conflits.
+même navigateur et de la même origine utilise la même étude enregistrée.
 
 La restauration lit d’abord cette archive. En son absence, l’ancien JSON
 `makeup-lab.look.v0.1` peut être restauré. Son entrée reste intacte ; une nouvelle
-capture IndexedDB n’est écrite que sur action Enregistrer. Si une archive
+capture est écrite dans `current` sur action Enregistrer. Si une archive
 présente est corrompue, elle est signalée sans restaurer silencieusement un
 ancien look à sa place. L’effacement de tous les gestes ne supprime pas le
 fichier enregistré. L’export .makeup permet de conserver une copie indépendante
 des données du navigateur, qui peuvent être supprimées ou évincées.
+
+**Mes looks** utilise une base IndexedDB distincte, `makeup-lab-look-library`.
+`entries` contient les titres, dates et vignettes. `archives` contient les
+archives `.makeup`. Les opérations sur une copie écrivent les deux stores
+dans la même transaction. Renommer change le titre de la galerie et le titre
+rétabli à l’ouverture. Les vignettes restent dans IndexedDB.
+
+Le brouillon automatique utilise la clé `recovery` de cette base. Après
+au moins deux secondes sans modification de l’étude et hors geste actif,
+le studio capture les champs exacts et encode l’archive dans un worker.
+Pendant le séchage en lecture, le temps seul déclenche au plus un brouillon
+par tranche de trente secondes. La capture la plus récente est prioritaire
+entre onglets. À la réouverture, **Mes looks → Reprendre** permet de restaurer
+le brouillon après confirmation. Enregistrer continue de gérer `current`.
 
 ## Vérifier
 

@@ -172,7 +172,9 @@ Les diagnostics exposent les quantités des nouveaux dépôts et la matière lib
 
 Le format .makeup actuel est décrit dans `PROJECT_FORMAT.md`. Il conserve les champs Float32, le budget du pinceau et le temps ; sa reprise ne rejoue pas les gestes. L’export JSON reste disponible dans le menu Exporter. Les fichiers sont bornés à 32 Mio, leur intégrité et leur masque sont vérifiés. Aucun portrait ni avatar n’est ajouté par défaut.
 
-Enregistrer écrit une seule étude courante par origine de navigateur. Après rechargement, elle revient en pause. L’ancien JSON local reste préservé et lisible. La capture bloque brièvement les modifications pendant la copie de l’état ; le rendu continue. Lire `benchmarks/2026-10-24-project-rapport.md` pour les 55 tests, les trois parcours et les limites. Le cache de checkpoints de l’historique est fait ; la bibliothèque de projets reste à faire.
+Enregistrer écrit une seule étude courante par origine de navigateur. Après rechargement, elle revient en pause. L’ancien JSON local reste préservé et lisible. La capture bloque brièvement les modifications pendant la copie de l’état. Le rendu continue.
+
+**Mes looks** conserve des copies nommées avec vignettes. Le bouton **Ajouter le look ouvert** crée une copie. Chaque entrée peut être ouverte, renommée, dupliquée ou supprimée. Après une pause d’édition, un **Brouillon automatique** est accessible dans ce même panneau. Le bouton **Reprendre** l’ouvre après confirmation. Lire [PROJECT_FORMAT.md](PROJECT_FORMAT.md) pour le stockage.
 
 ## Relief et reflets natifs
 

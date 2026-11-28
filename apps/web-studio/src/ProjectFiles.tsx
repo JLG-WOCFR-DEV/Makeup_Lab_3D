@@ -1,18 +1,18 @@
 import { useRef, type ChangeEvent, type RefObject } from 'react';
-import { ArrowDownToLine, ArrowUpFromLine, Save } from 'lucide-react';
+import { ArrowDownToLine, ArrowUpFromLine, Folders, Save } from 'lucide-react';
 import type { MakeupLook } from '../../../packages/domain/src';
 import type { Studio } from './studio';
 import { writeLocalProject } from './project-storage';
 import { IconButton } from './controls';
 import { drawLookSheet, encodeLookPNG } from './look-images';
 
-interface Props { exampleId?: string; studio: RefObject<Studio | null>; ready: boolean; canExportJSON: boolean; notice: (text: string) => void; onLoaded: (look: MakeupLook) => void }
+interface Props { exampleId?: string; studio: RefObject<Studio | null>; ready: boolean; canExportJSON: boolean; notice: (text: string) => void; onLoaded: (look: MakeupLook) => void; onLibrary: () => void }
 function downloadFile(name: string, blob: Blob) {
   const url = URL.createObjectURL(blob), link = document.createElement('a');
   link.href = url; link.download = name; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export function ProjectFiles({ exampleId, studio, ready, canExportJSON, notice, onLoaded }: Props) {
+export function ProjectFiles({ exampleId, studio, ready, canExportJSON, notice, onLoaded, onLibrary }: Props) {
   const input = useRef<HTMLInputElement>(null);
   const exportJSON = () => {
     const look = studio.current!.exportLook();
@@ -61,6 +61,7 @@ export function ProjectFiles({ exampleId, studio, ready, canExportJSON, notice, 
     } catch (error) { notice(`Import impossible : ${error instanceof Error ? error.message : String(error)}`); }
   };
   return <div className="top-actions">
+    <button type="button" className="secondary-button" aria-label="Mes looks" aria-haspopup="dialog" onClick={onLibrary}><Folders size={16} aria-hidden="true" /><span>Mes looks</span></button>
     <IconButton label="Importer un look" onClick={() => input.current?.click()} disabled={!ready}><ArrowUpFromLine size={17} /></IconButton>
     <button className="secondary-button" aria-label="Exporter" popoverTarget="export-options" disabled={!canExportJSON}><ArrowDownToLine size={16} /><span>Exporter</span></button>
     <div id="export-options" popover="auto" className="export-options" aria-label="Formats d’export">

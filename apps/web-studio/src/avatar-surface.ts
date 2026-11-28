@@ -60,6 +60,7 @@ export class AvatarSurface {
   hairError: string | null = null;
   /** Called when an asynchronous hair load ends, shown or failed. */
   onHairChange: (() => void) | null = null;
+  onBeforeHairChange: (() => void) | null = null;
   private shape: FaceShape | null = null;
   private hairRest = new WeakMap<AvatarHair, { matrix: THREE.Matrix4; auto: boolean }>();
   private lashes: EyelashController;
@@ -211,6 +212,7 @@ export class AvatarSurface {
   }
   private showHair(hair: AvatarHair | null) {
     if (this.hair !== hair) {
+      this.onBeforeHairChange?.();
       this.hair?.root.removeFromParent(); this.hair = hair; hair?.setShading(this.hairShading);
       if (hair) { this.root.add(hair.root); this.updateHairShape(this.profile); this.root.updateMatrixWorld(true); }
       this.prepareScalp();
@@ -486,7 +488,7 @@ export class AvatarSurface {
     return found;
   }
   dispose() {
-    this.disposed = true; this.onHairChange = null; this.onScalpChange = null;
+    this.disposed = true; this.onHairChange = null; this.onBeforeHairChange = null; this.onScalpChange = null;
     if (this.hair?.scalp) releaseScalp(this.hair.scalp);
     this.freckles.dispose();
     this.jewelry?.dispose();
