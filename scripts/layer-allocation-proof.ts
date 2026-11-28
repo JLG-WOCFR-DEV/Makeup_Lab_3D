@@ -2,8 +2,8 @@
 import * as THREE from 'three/webgpu';
 import { Studio, type StudioOptions, type StudioSnapshot } from '../apps/web-studio/src/studio';
 import { applicationKit } from '../apps/web-studio/src/kit';
-import type { CanonicalUV, FaceRegion, CosmeticProduct } from '../packages/domain/src';
-import { regionAt, regionGrid, type CanonicalFace } from '../packages/face-canonical/src/model';
+import { STUDY_CAPACITY_V2, studyCapacity, type CanonicalUV, type FaceRegion, type CosmeticProduct } from '../packages/domain/src';
+import { regionAt, type CanonicalFace } from '../packages/face-canonical/src/model';
 import { PaintAtlas } from '../packages/paint-engine/src/atlas';
 import type { PaintCheckpoint } from '../packages/paint-engine/src/checkpoint';
 import { decodeProject, encodeProject } from '../packages/project-io/src/archive';
@@ -17,7 +17,7 @@ export async function run() {
   let snapshot: StudioSnapshot;
   const options: StudioOptions = { tool: 'deposit', productId: 'blush-rose-free', brush: 'angled', radius: .03, pressure: .9, flow: 2, brushLoad: 1, before: false, view: 'material', lighting: 'softbox', hairStyle: 'none', hairMotion: false, brows: 'natural', ambientOcclusion: false };
   const studio = new Studio(document.querySelector('#stage')!, document.querySelector('#atlas')!, options, value => { snapshot = value; });
-  const runtime = studio as unknown as { face: CanonicalFace; atlas: PaintAtlas; gpu: unknown; renderer: THREE.WebGPURenderer; layerJob: Promise<void> | null; lastReplay: { fromBoundary: number } | null; regions: { mask(look: unknown): Uint8Array }; extendStudy(product: CosmeticProduct, regions: readonly FaceRegion[]): Promise<void> };
+  const runtime = studio as unknown as { face: CanonicalFace; atlas: PaintAtlas; gpu: unknown; renderer: THREE.WebGPURenderer; layerJob: Promise<void> | null; lastReplay: { fromBoundary: number } | null; regions: { mask(look: unknown): Uint8Array; gridsFor(look: unknown): ConstructorParameters<typeof PaintAtlas>[2] }; extendStudy(product: CosmeticProduct, regions: readonly FaceRegion[]): Promise<void> };
   const report: Record<string, unknown> = {}, errors: string[] = [];
   const progress = (label: string) => { document.querySelector('#status')!.textContent = label; };
   const set = (patch: Partial<StudioOptions>) => { Object.assign(options, patch); studio.setOptions({ ...options }); };
@@ -83,7 +83,8 @@ export async function run() {
     progress('Archive');
     await studio.loadProject(await decodeProject(await encodeProject(replayed))); report.archiveExact = sameFields(replayed.checkpoint, (await studio.captureProject()).checkpoint);
     progress('Référence CPU');
-    const reference = new PaintAtlas(1024, runtime.regions.mask(replayed.look), (region, size) => regionGrid(runtime.face, 'p1-regions-v5', region, size)); reference.replay(replayed.look);
+    // Mêmes masque et grilles que le studio pour ce look (v5 à la création du banc, v8 depuis la queue des sourcils).
+    const reference = new PaintAtlas(1024, runtime.regions.mask(replayed.look), runtime.regions.gridsFor(replayed.look)); reference.replay(replayed.look);
     const cpu = reference.checkpoint(replayed.look); let fieldError = 0;
     for (let i = 0; i < cpu.material.length; i++) fieldError = Math.max(fieldError, Math.abs(cpu.material[i]! - replayed.checkpoint.material[i]!));
     report.fieldError = fieldError;
@@ -107,7 +108,7 @@ export async function run() {
     const gpu = !!runtime.gpu;
     report.passed = report.startLayers === 0 && report.fieldsIntact && report.reserveIntact && addedStroke.added === 1 && contact.added === 1 && contact.samples >= 2 && contact.interactive
       && (!gpu || (report.contactStroke as { preparing: boolean }).preparing) && report.undoFromBoundary === look.strokes.length && report.undoRepeatable && report.undoMatchesFullReplay && report.redoKept && report.archiveExact
-      && fieldError < 1e-5 && added8 === 9 && !refusal && report.schema === '0.15.0' && Number(report.layers) > 32 && Number(report.cells) > 2_000_000 && report.fullStudyArchived && !errors.length;
+      && fieldError < 1e-5 && added8 === 9 && !refusal && studyCapacity({ schemaVersion: String(report.schema) } as Parameters<typeof studyCapacity>[0]) === STUDY_CAPACITY_V2 && Number(report.layers) > 32 && Number(report.cells) > 2_000_000 && report.fullStudyArchived && !errors.length;
     if (!report.passed) throw new Error(JSON.stringify(report));
     return report;
   } finally { studio.dispose(); }

@@ -61,6 +61,7 @@ import { ReplayCheckpointCache, replaySuffix } from '../../../packages/paint-eng
 import type { PigmentModel } from '../../../packages/paint-engine/src/optics';
 
 export * from './studio-types';
+import { cameraPlacement } from './camera-views';
 import { INITIAL_SNAPSHOT, type ReplayReport, type ReplayScheduler, type StudioOptions, type StudioSnapshot } from './studio-types';
 
 // Ces réglages du pinceau ne changent aucun champ de peinture existant.
@@ -1266,46 +1267,8 @@ export class Studio {
     if (!this.controls) return;
     this.cursor.visible = false; this.mirrorCursor.visible = false; this.liveBrush.root.visible = false;
     this.finishStroke();
-    if (angle === 'left-ear' || angle === 'right-ear') {
-      const anchor = this.surface.jewelry?.anchors.get(angle === 'left-ear' ? 'leftLobe1' : 'rightLobe1');
-      if (anchor) {
-        const point = this.surface.root.localToWorld(anchor.sample().position);
-        this.controls.target.copy(point);
-        this.camera.position.copy(point).add(new THREE.Vector3(Math.sign(point.x) * 24, 1, 3));
-        this.controls.update();
-        return;
-      }
-    }
-    if (angle === 'under-chin') {
-      const point = this.surface.paintWorldPoint({ u: .09, v: .08 });
-      if (point) {
-        point.add(new THREE.Vector3(0, 2, 3));
-        this.controls.target.copy(point);
-        this.camera.position.copy(point).add(new THREE.Vector3(0, -14, 25));
-        this.controls.update();
-        return;
-      }
-    }
-    if (angle === 'mouth-front' || angle === 'mouth-left' || angle === 'mouth-right') {
-      // À hauteur des lèvres, à 15 unités : de face, ou à 40° pour dégager une commissure (gauche comme « ¾ gauche »).
-      const point = this.surface.paintWorldPoint({ u: .5, v: .30 });
-      if (point) {
-        const side = angle === 'mouth-left' ? 1 : angle === 'mouth-right' ? -1 : 0, turn = side * THREE.MathUtils.degToRad(40);
-        this.controls.target.copy(point);
-        this.camera.position.copy(point).add(new THREE.Vector3(Math.sin(turn) * 15, .8, Math.cos(turn) * 15));
-        this.controls.update();
-        return;
-      }
-    }
-    if (angle === 'neck' || angle === 'eyes') {
-      const point = this.surface.paintWorldPoint(angle === 'neck' ? { u: .09, v: .08 } : { u: .5, v: .65 });
-      if (point) { this.camera.position.copy(point).add(new THREE.Vector3(0, 0, angle === 'neck' ? 30 : 22)); this.controls.target.copy(point); this.controls.update(); return; }
-    }
-    const lips = this.surface.worldPoint({ u: .5, v: .30 });
-    const avatarScale = this.surface.id === 'metahuman' ? 1.6 : 1;
-    const portraitY = this.surface.id === 'metahuman' ? 2 : -.6;
-    this.camera.position.set((angle === 'left' ? 24 : angle === 'right' ? -24 : 0) * avatarScale, angle === 'lips' ? lips?.y ?? -4 : portraitY, angle === 'lips' ? (lips?.z ?? 5) + 14 : (angle === 'front' ? 39 : 30) * avatarScale);
-    this.controls.target.set(0, angle === 'lips' ? lips?.y ?? -4 : portraitY, angle === 'lips' ? lips?.z ?? 5 : 2); this.controls.update();
+    const placement = cameraPlacement(angle, this.surface);
+    this.camera.position.copy(placement.position); this.controls.target.copy(placement.target); this.controls.update();
   }
   /** Nombre de gestes en fin de journal issus du même appui que le dernier ; un nettoyage ancré au milieu arrête le groupe. */
   private pressTail(strokes: BrushStroke[], cleans: ToolCleanEvent[] = []) {

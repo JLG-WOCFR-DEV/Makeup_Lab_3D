@@ -1,0 +1,63 @@
+/**
+ * Registre unique des clés de stockage local du studio (lot 5.4). Chaque module garde sa lecture et son écriture
+ * tolérantes (try/catch), mais toute nouvelle clé s'inscrit ici : `tests/storage-keys.test.ts` compare ce registre aux
+ * littéraux `makeup-lab…` des sources, dans les deux sens. Les valeurs ne changent jamais : renommer une clé ferait
+ * perdre la préférence de l'utilisateur. Les anciennes clés restent listées tant qu'un module les lit.
+ *
+ * - `preference` : réglage d'interface ou de rendu dans `localStorage`, hors MakeupLook et hors projet ;
+ * - `legacy` : clé d'une version antérieure, conservée pour la lecture et les migrations (son module décide s'il l'écrit encore) ;
+ * - `database` : base IndexedDB.
+ */
+export type StorageKind = 'preference' | 'legacy' | 'database';
+export interface StorageKey { owner: string; kind: StorageKind }
+export const STORAGE_KEYS = {
+  'makeup-lab.brow-tint.v1': { owner: 'brows.ts', kind: 'preference' },
+  'makeup-lab.brows.v1': { owner: 'brows.ts', kind: 'preference' },
+  'makeup-lab.brush-orientation.v1': { owner: 'brush-presets.ts', kind: 'preference' },
+  'makeup-lab.brush-palette.v1': { owner: 'brush-presets.ts', kind: 'preference' },
+  'makeup-lab.brush-stabilization.v1': { owner: 'brush-assist.ts', kind: 'preference' },
+  'makeup-lab.brush-symmetry.v1': { owner: 'brush-assist.ts', kind: 'preference' },
+  'makeup-lab.brush-unlimited.v1': { owner: 'brush-preferences.ts', kind: 'preference' },
+  'makeup-lab.eye-color.v1': { owner: 'render-preferences.ts', kind: 'preference' },
+  'makeup-lab.eye-shading.v1': { owner: 'render-preferences.ts', kind: 'preference' },
+  'makeup-lab.eyelashes.v1': { owner: 'render-preferences.ts', kind: 'preference' },
+  'makeup-lab.face-motion.v1': { owner: 'face-motion.ts', kind: 'preference' },
+  'makeup-lab.face.v1': { owner: 'metahuman-faces.ts', kind: 'preference' },
+  'makeup-lab.freckles.v1': { owner: 'render-preferences.ts', kind: 'preference' },
+  'makeup-lab.graphics.v1': { owner: 'graphics-quality.ts', kind: 'preference' },
+  'makeup-lab.hair-appearance.v1': { owner: 'render-preferences.ts', kind: 'preference' },
+  'makeup-lab.hair-color.v1': { owner: 'render-preferences.ts', kind: 'preference' },
+  'makeup-lab.hair-fibres.v1': { owner: 'render-preferences.ts', kind: 'preference' },
+  'makeup-lab.hair-fibres.v2': { owner: 'render-preferences.ts', kind: 'preference' },
+  'makeup-lab.hair-shading.v1': { owner: 'render-preferences.ts', kind: 'legacy' },
+  'makeup-lab.hair-shading.v2': { owner: 'render-preferences.ts', kind: 'legacy' },
+  'makeup-lab.hair-shading.v3': { owner: 'render-preferences.ts', kind: 'legacy' },
+  'makeup-lab.hair-shading.v4': { owner: 'render-preferences.ts', kind: 'legacy' },
+  'makeup-lab.hair-shading.v5': { owner: 'render-preferences.ts', kind: 'legacy' },
+  'makeup-lab.hair-shading.v6': { owner: 'render-preferences.ts', kind: 'legacy' },
+  'makeup-lab.hair-shading.v7': { owner: 'render-preferences.ts', kind: 'legacy' },
+  'makeup-lab.hair-shading.v8': { owner: 'render-preferences.ts', kind: 'legacy' },
+  'makeup-lab.hair-shading.v9': { owner: 'render-preferences.ts', kind: 'legacy' },
+  'makeup-lab.hair-shading.v10': { owner: 'render-preferences.ts', kind: 'legacy' },
+  'makeup-lab.hair-shading.v11': { owner: 'render-preferences.ts', kind: 'preference' },
+  'makeup-lab.hair-tint.v1': { owner: 'render-preferences.ts', kind: 'preference' },
+  'makeup-lab.jewelry-motion.v1': { owner: 'jewelry-motion.ts', kind: 'preference' },
+  'makeup-lab.jewelry.v1': { owner: 'jewelry.ts', kind: 'legacy' },
+  'makeup-lab.jewelry.v2': { owner: 'jewelry.ts', kind: 'preference' },
+  'makeup-lab.kit.v1': { owner: 'kit.ts', kind: 'preference' },
+  'makeup-lab.lighting.v1': { owner: 'lighting.ts', kind: 'preference' },
+  'makeup-lab.look.v0.1': { owner: 'project-storage.ts', kind: 'legacy' },
+  'makeup-lab.panels.v1': { owner: 'panel-widths.ts', kind: 'preference' },
+  'makeup-lab.pigments.v1': { owner: 'render-preferences.ts', kind: 'preference' },
+  'makeup-lab.skin-shading.v1': { owner: 'render-preferences.ts', kind: 'preference' },
+  'makeup-lab.step.v1': { owner: 'workflow-steps.ts', kind: 'preference' },
+  'makeup-lab.tutorials.v1': { owner: 'tutorial-preferences.ts', kind: 'preference' },
+  'makeup-lab.vitiligo.v1': { owner: 'render-preferences.ts', kind: 'preference' },
+  'makeup-lab.zone-outlines.v1': { owner: 'zone-outlines.ts', kind: 'preference' },
+  // Deux clés antérieures à la convention « makeup-lab.<nom>.v<n> », conservées telles quelles.
+  'makeup-lab-hair-motion-v1': { owner: 'hair-motion.ts', kind: 'preference' },
+  'makeup-lab-hair-v1': { owner: 'avatar-hair.ts', kind: 'preference' },
+  'makeup-lab-look-library': { owner: 'look-library-storage.ts', kind: 'database' },
+  'makeup-lab-projects': { owner: 'project-storage.ts', kind: 'database' },
+} as const satisfies Record<string, StorageKey>;
+export type StorageKeyName = keyof typeof STORAGE_KEYS;
