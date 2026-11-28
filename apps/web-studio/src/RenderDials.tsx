@@ -18,7 +18,9 @@ import { HAIR_SHADING_MODELS, HAIR_TINTS, hasBlenderHairColor, hasHairAppearance
 import { EYE_COLORS, isEyeColor } from './eye-color';
 import { PIGMENT_MODELS, isPigmentModel } from '../../../packages/paint-engine/src/optics';
 import { DEFAULT_FRECKLES, FRECKLES, FRECKLE_TINTS, freckleSettings, isFreckleTint, type FreckleSettings } from './freckles';
-import { rememberFreckles, rememberSparkle, rememberVitiligo } from './render-preferences';
+import { rememberFreckles, rememberSkinSubsurface, rememberSparkle, rememberTearModel, rememberVitiligo } from './render-preferences';
+import { SKIN_SSS_V2 } from './skin-shading';
+import { TEAR_MENISCUS } from './eye-surround';
 import { MAKEUP_SPARKLE } from '../../../packages/paint-engine/src/sparkle';
 import { DEFAULT_VITILIGO, VITILIGO, vitiligoSettings, type VitiligoSettings } from './vitiligo';
 import { GRAPHICS_LEVELS, isGraphicsLevel, rememberGraphics } from './graphics-quality';
@@ -46,7 +48,7 @@ const PATH = {
   guide: 'Éclairage.Guide illustré',
   toneMapping: 'Éclairage.Rendu des couleurs', ambientOcclusion: 'Éclairage.Ombres de contact',
   faceMotion: 'Visage vivant.Animer le visage', faceIntensity: 'Visage vivant.Intensité · %', faceEyes: 'Visage vivant.Fermer les yeux aux étapes', faceLips: 'Visage vivant.Moue après les lèvres', faceLipsPlay: 'Visage vivant.Faire la moue',
-  skinDetails: 'Peau.Détails de peau', skinShading: 'Peau.Peau vivante', eyeColor: 'Yeux.Couleur', eyeShading: 'Yeux.Cornée et larmes', pigmentModel: 'Pigments.Composition', sparkle: 'Pigments.Paillettes et nacres',
+  skinDetails: 'Peau.Détails de peau', skinShading: 'Peau.Peau vivante', skinSubsurface: 'Peau.Diffusion selon la courbure', tearModel: 'Yeux.Ménisque lacrymal', eyeColor: 'Yeux.Couleur', eyeShading: 'Yeux.Cornée et larmes', pigmentModel: 'Pigments.Composition', sparkle: 'Pigments.Paillettes et nacres',
   freckles: 'Taches de rousseur.Activer', freckleDensity: 'Taches de rousseur.Densité',
   freckleIntensity: 'Taches de rousseur.Intensité', freckleSize: 'Taches de rousseur.Taille',
   freckleSpread: 'Taches de rousseur.Étendue', freckleTint: 'Taches de rousseur.Teinte',
@@ -58,7 +60,7 @@ const PATH = {
   zoneOutlines: 'Zones.Contours en pointillés',
 } as const;
 /** Controls that were disabled while the studio is busy; lighting always stays editable. */
-const GUARDED = new Set<string>([PATH.sparkle, PATH.hairMotion, PATH.hairShading, PATH.hairTint, PATH.skinDetails, PATH.skinShading, PATH.eyeColor, PATH.eyeShading, PATH.pigmentModel]);
+const GUARDED = new Set<string>([PATH.sparkle, PATH.skinSubsurface, PATH.tearModel, PATH.hairMotion, PATH.hairShading, PATH.hairTint, PATH.skinDetails, PATH.skinShading, PATH.eyeColor, PATH.eyeShading, PATH.pigmentModel]);
 GUARDED.add(PATH.hairDensity); GUARDED.add(PATH.hairRoughness);
 GUARDED.add(PATH.hairFibres);
 GUARDED.add(PATH.hairFibreMode);
@@ -138,7 +140,7 @@ export function RenderDials({ ready, options, snapshot, patchOptions, captureLig
     [PATH.preset]: settings.preset, [PATH.kelvin]: settings.kelvin, [PATH.exposureEV]: settings.exposureEV,
     [PATH.toneMapping]: settings.toneMapping, [PATH.ambientOcclusion]: settings.ambientOcclusion,
     ...(snapshot.skinDetailsAvailable && { [PATH.skinDetails]: snapshot.skinDetailsEnabled }),
-    ...(snapshot.skinShadingAvailable && { [PATH.skinShading]: snapshot.skinShadingEnabled }),
+    ...(snapshot.skinShadingAvailable && { [PATH.skinShading]: snapshot.skinShadingEnabled, [PATH.skinSubsurface]: (options.skinSubsurface ?? 'skin-sss-v1') !== 'skin-sss-v1' }),
     ...(metahuman && { [PATH.freckles]: freckles.enabled, ...(freckles.enabled && {
       [PATH.freckleDensity]: Math.round(freckles.density * 100), [PATH.freckleIntensity]: Math.round(freckles.intensity * 100),
       [PATH.freckleSize]: Math.round(freckles.size * 100), [PATH.freckleSpread]: Math.round(freckles.spread * 100), [PATH.freckleTint]: freckles.tint,
@@ -146,7 +148,7 @@ export function RenderDials({ ready, options, snapshot, patchOptions, captureLig
     ...(metahuman && { [PATH.vitiligo]: vitiligo.enabled, ...(vitiligo.enabled && Object.fromEntries([...VITILIGO_FIELDS].map(([path, key]) => [path, Math.round(vitiligo[key] * 100)]))) }),
     [PATH.graphics]: graphics,
     [PATH.zoneOutlines]: zoneOutlines,
-    ...(snapshot.eyeShadingAvailable && { [PATH.eyeColor]: eyeColor, [PATH.eyeShading]: snapshot.eyeShadingEnabled }),
+    ...(snapshot.eyeShadingAvailable && { [PATH.eyeColor]: eyeColor, [PATH.eyeShading]: snapshot.eyeShadingEnabled, [PATH.tearModel]: (options.tearModel ?? 'tear-line-v1') !== 'tear-line-v1' }),
     ...(metahuman && { [PATH.brows]: browStyle, [PATH.browTint]: browTint }),
     ...(metahuman && { ...Object.fromEntries([...LASH_STYLES].map(([path, row]) => [path, eyelashes[row].style])), ...Object.fromEntries([...LASH_FIELDS].map(([path, { row, key }]) => [path, Math.round(eyelashes[row][key] * 100)])) }),
     ...(metahuman && { ...Object.fromEntries([...LASH_COLORS].map(([path, row]) => [path, eyelashColorChoice(eyelashes[row].color)])),
@@ -193,6 +195,7 @@ export function RenderDials({ ready, options, snapshot, patchOptions, captureLig
     ...((has(PATH.skinDetails) || has(PATH.skinShading)) && { Peau: {
       ...(has(PATH.skinDetails) && { [leaf(PATH.skinDetails)]: snapshot.skinDetailsEnabled }),
       ...(has(PATH.skinShading) && { [leaf(PATH.skinShading)]: snapshot.skinShadingEnabled }),
+      ...(has(PATH.skinSubsurface) && { [leaf(PATH.skinSubsurface)]: current[PATH.skinSubsurface] as boolean }),
     } }),
     ...(metahuman && shows('Taches de rousseur') && { 'Taches de rousseur': {
       [leaf(PATH.freckles)]: freckles.enabled,
@@ -223,6 +226,7 @@ export function RenderDials({ ready, options, snapshot, patchOptions, captureLig
     ...(has(PATH.eyeShading) && { Yeux: {
       [leaf(PATH.eyeColor)]: { type: 'select', options: EYE_COLORS.map(({ id, label }) => ({ value: id, label })), default: eyeColor },
       [leaf(PATH.eyeShading)]: snapshot.eyeShadingEnabled,
+      ...(has(PATH.tearModel) && { [leaf(PATH.tearModel)]: current[PATH.tearModel] as boolean }),
     } }),
     ...(metahuman && shows('Cils') && { Cils: {
       ...Object.fromEntries(LASH_ROWS.map(({ row, label }) => [label, {
@@ -345,6 +349,8 @@ export function RenderDials({ ready, options, snapshot, patchOptions, captureLig
       else if (FRECKLE_FIELDS.has(path) && typeof edited === 'number' && Number.isFinite(edited)) frecklePatch[FRECKLE_FIELDS.get(path)!] = edited / 100;
       else if (path === PATH.eyeColor && isEyeColor(edited)) { rememberEyeColor(edited); patch.eyeColor = edited; }
       else if (path === PATH.eyeShading) { rememberEyeShading(edited === true); patch.eyeShading = edited === true; }
+      else if (path === PATH.skinSubsurface && typeof edited === 'boolean') { const model = edited ? SKIN_SSS_V2.model : 'skin-sss-v1'; rememberSkinSubsurface(model); patch.skinSubsurface = model; }
+      else if (path === PATH.tearModel && typeof edited === 'boolean') { const model = edited ? TEAR_MENISCUS.model : 'tear-line-v1'; rememberTearModel(model); patch.tearModel = model; }
       else if (LASH_STYLES.has(path) && isEyelashStyle(edited)) {
         const row = LASH_STYLES.get(path)!;
         lashPatch[row] = { ...eyelashes[row], ...lashPatch[row], style: edited };

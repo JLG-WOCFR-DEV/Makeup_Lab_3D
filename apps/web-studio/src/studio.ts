@@ -520,6 +520,7 @@ export class Studio {
     this.surface.setSkinDetails(this.options.skinDetails ?? true);
     this.surface.setSkinShading((this.options.skinShading ?? true) && this.renderProfile().skinShading);
     this.surface.setEyeShading(this.options.eyeShading ?? true);
+    this.surface.setSkinSubsurface(this.options.skinSubsurface ?? 'skin-sss-v1'); this.surface.setTearModel(this.options.tearModel ?? 'tear-line-v1');
     this.updateEyeColor();
     this.updateHairShading();
     bindPaintMaterial(this.mesh.material, this.surface, { gpu: this.gpu, view: this.options.view,
@@ -1216,7 +1217,7 @@ export class Studio {
     // Le pinceau n'est pas dans cette liste : chaque produit a le sien, et une préparation complète masque le canevas
     // une à plusieurs secondes. Choisir une teinte figeait donc le studio, et un geste commencé à ce moment était ignoré.
     // Un applicateur jamais affiché se compile à sa première image.
-    if ((['view', 'hairShading', 'skinShading', 'eyeShading', 'ambientOcclusion', 'toneMapping', 'sparkle'] as const).some(key => this.options[key] !== options[key]) || changedGraphics || changedEyelashes || changedBrows) {
+    if ((['view', 'hairShading', 'skinShading', 'eyeShading', 'ambientOcclusion', 'toneMapping', 'sparkle', 'skinSubsurface', 'tearModel'] as const).some(key => this.options[key] !== options[key]) || changedGraphics || changedEyelashes || changedBrows) {
       this.retainStageFrame(); this.needsShaderPreparation = true;
     }
     this.options = options;
@@ -1236,6 +1237,7 @@ export class Studio {
     this.surface.setSkinDetails(options.skinDetails ?? true);
     this.surface.setSkinShading((options.skinShading ?? true) && this.renderProfile().skinShading);
     this.surface.setEyeShading(options.eyeShading ?? true);
+    this.surface.setSkinSubsurface(options.skinSubsurface ?? 'skin-sss-v1'); this.surface.setTearModel(options.tearModel ?? 'tear-line-v1');
     this.updateEyeColor();
     this.updateHairShading();
     if (changedBrows) this.updateBrows();

@@ -45,6 +45,28 @@ export const SKIN_SHADING = {
 } as const;
 
 /**
+ * skin-sss-v2 (28 novembre 2026) : la diffusion de skin-shading-v1 a une largeur fixe ; or la lumière diffusée sous la
+ * peau parcourt quelques millimètres, ce qui compte davantage là où la surface tourne vite (ailes du nez, lèvres,
+ * paupières, menton, oreilles) que sur une joue plate. C'est l'idée de la diffusion pré-intégrée de Penner, ici sans
+ * table : la courbure au repos de skin-translucency-v2 élargit, par canal, l'enveloppe et l'adoucissement des normales,
+ * le rouge le plus. La lumière reste du côté éclairé du terminateur géométrique, comme en v1 (pas de ligne dure avec les
+ * ombres). Aucune texture ni attribut ajouté : la texture de courbure existe déjà. Sans l'option, le code de v1 est
+ * construit tel quel.
+ */
+export const SKIN_SSS_V2 = {
+  model: 'skin-sss-v2',
+  /** Plage de courbure (mêmes unités que la translucidité) qui passe de la peau plate à la peau courbée. */
+  curvature: [.25, 2.2],
+  /** Facteur d'élargissement de l'enveloppe par canal à courbure maximale. */
+  wrapGain: [1.6, 1.1, .7],
+  /** Part supplémentaire d'adoucissement des normales vers la géométrie lisse, par canal. */
+  softeningGain: [.35, .25, .12],
+  /** Sur une surface plate, l'enveloppe est un peu réduite : la v1 la surestimait sur les joues. */
+  flatWrap: .8,
+} as const;
+export type SkinSubsurfaceModel = 'skin-sss-v1' | typeof SKIN_SSS_V2.model;
+
+/**
  * makeup-fuzz-tint-v1 : un duvet poudré renvoie la couleur de la poudre. skin-shading-v1 multipliait un éclat gris fixe
  * par 1 + 1,6 × poudre, quelle que soit la teinte : un fard sombre posé sur peau foncée faisait apparaître un voile
  * cendré. L'éclat passe désormais, avec la couverture poudre, de la couleur du duvet natif à l'albédo composé ×
@@ -72,11 +94,21 @@ class SkinLightingModel extends THREE.PhysicalLightingModel {
     const material = builder.material as SkinNodeMaterial, scatter = material.skinScatterNode;
     const [softR, softG, softB] = SKIN_SHADING.normalSoftening, wrap = v3(SKIN_SHADING.wrap);
     const lambert = normalView.dot(lightDirection).clamp();
-    const channel = (softening: number) => mix(normalView, normalViewGeometry, softening).normalize().dot(lightDirection);
     // Scattering stays on the lit side of the geometric terminator: beyond it, a shadow map
     // would cut the wrapped light along a hard line.
     const lit = smoothstep(-.02, .2, normalViewGeometry.dot(lightDirection));
-    const soft = mix(vec3(lambert), vec3(channel(softR), channel(softG), channel(softB)).add(wrap).div(wrap.add(1)).clamp(0, 1), lit);
+    let soft: Vec3Node;
+    const curved = material.skinSubsurfaceNode;
+    if (!curved) {
+      const channel = (softening: number) => mix(normalView, normalViewGeometry, softening).normalize().dot(lightDirection);
+      soft = mix(vec3(lambert), vec3(channel(softR), channel(softG), channel(softB)).add(wrap).div(wrap.add(1)).clamp(0, 1), lit);
+    } else {
+      // skin-sss-v2 : largeurs par canal selon la courbure au repos (0 plat, 1 très courbé).
+      const { wrapGain, softeningGain, flatWrap } = SKIN_SSS_V2;
+      const widths = v3(SKIN_SHADING.wrap).mul(mix(vec3(flatWrap), v3(wrapGain), curved)).toVar();
+      const channel = (softening: number, gain: number) => mix(normalView, normalViewGeometry, curved.mul(gain).add(softening).min(1)).normalize().dot(lightDirection);
+      soft = mix(vec3(lambert), vec3(channel(softR, softeningGain[0]), channel(softG, softeningGain[1]), channel(softB, softeningGain[2])).add(widths).div(widths.add(1)).clamp(0, 1), lit);
+    }
     const halfDir = lightDirection.add(positionViewDirection).normalize();
     const F = asVec3(F_Schlick({ f0: specularColor, f90: specularF90, dotVH: positionViewDirection.dot(halfDir).clamp() }));
     const diffuse = asVec3(BRDF_Lambert({ diffuseColor: diffuseContribution })).mul(F.oneMinus());
@@ -114,6 +146,16 @@ export class SkinNodeMaterial extends THREE.MeshPhysicalNodeMaterial {
   skinScatterNode: THREE.Node<'float'> = float(0);
   skinTranslucencyNode: THREE.Node<'float'> = float(0);
   skinEnabledNode: THREE.Node<'float'> = float(0);
+  /** skin-sss-v2 : poids de courbure 0–1 ; `null` = diffusion de skin-shading-v1, code inchangé. */
+  skinSubsurfaceNode: THREE.Node<'float'> | null = null;
+  /** Choisit le modèle de diffusion ; renvoie vrai si le shader doit être reconstruit. */
+  setSubsurface(model: SkinSubsurfaceModel) {
+    const wanted = model === SKIN_SSS_V2.model;
+    if (wanted === !!this.skinSubsurfaceNode) return false;
+    this.skinSubsurfaceNode = wanted ? smoothstep(SKIN_SSS_V2.curvature[0], SKIN_SSS_V2.curvature[1], this.curvatureNode) : null;
+    this.needsUpdate = true;
+    return true;
+  }
   setupLightingModel(): THREE.PhysicalLightingModel {
     return new SkinLightingModel(this.useClearcoat, this.useSheen, this.useIridescence, this.useAnisotropy, this.useTransmission, this.useDispersion);
   }

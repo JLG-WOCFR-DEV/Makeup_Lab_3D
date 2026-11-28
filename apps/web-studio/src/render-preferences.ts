@@ -1,3 +1,5 @@
+import { SKIN_SSS_V2, type SkinSubsurfaceModel } from './skin-shading';
+import { TEAR_MENISCUS, type TearModel } from './eye-surround';
 import { MAKEUP_SPARKLE, type SparkleModel } from '../../../packages/paint-engine/src/sparkle';
 import { isPigmentModel, type PigmentModel } from '../../../packages/paint-engine/src/optics';
 import { isHairShadingModel, isHairTint, type HairShadingModel, type HairTint } from './hair-shading';
@@ -54,6 +56,22 @@ export function preferredSparkle(): SparkleModel {
 }
 export function rememberSparkle(model: SparkleModel) {
   try { localStorage.setItem(SPARKLE_KEY, model); } catch { /* Choix conservé pour cette session. */ }
+}
+
+const SSS_KEY = 'makeup-lab.skin-sss.v1', TEAR_KEY = 'makeup-lab.tear-meniscus.v1';
+/** skin-sss-v2 désactivé par défaut : sans préférence, la diffusion reste celle de skin-shading-v1. Hors look et projet. */
+export function preferredSkinSubsurface(): SkinSubsurfaceModel {
+  try { return localStorage.getItem(SSS_KEY) === SKIN_SSS_V2.model ? SKIN_SSS_V2.model : 'skin-sss-v1'; } catch { return 'skin-sss-v1'; }
+}
+export function rememberSkinSubsurface(model: SkinSubsurfaceModel) {
+  try { localStorage.setItem(SSS_KEY, model); } catch { /* Choix conservé pour cette session. */ }
+}
+/** tear-meniscus-v1 désactivé par défaut : sans préférence, la bande humide reste celle d'eye-surround-v1. */
+export function preferredTearModel(): TearModel {
+  try { return localStorage.getItem(TEAR_KEY) === TEAR_MENISCUS.model ? TEAR_MENISCUS.model : 'tear-line-v1'; } catch { return 'tear-line-v1'; }
+}
+export function rememberTearModel(model: TearModel) {
+  try { localStorage.setItem(TEAR_KEY, model); } catch { /* Choix conservé pour cette session. */ }
 }
 
 const SKIN_KEY = 'makeup-lab.skin-shading.v1';

@@ -26,9 +26,9 @@ import { BrowMapping } from './brow-mapping';
 import type { BrowGelSource } from './brow-material';
 import { FaceShape } from './face-shape';
 import { faceParameter, neutralFaceProfile, parseFaceProfile, type FaceProfile } from '../../../packages/domain/src/face-profile';
-import { SkinNodeMaterial, applySkinShading, type MakeupSkinInfluence } from './skin-shading';
+import { SkinNodeMaterial, applySkinShading, type MakeupSkinInfluence, type SkinSubsurfaceModel } from './skin-shading';
 import { EyeNodeMaterial, applyEyeShading, eyeFrame } from './eye-shading';
-import { EYE_SURROUND_SURFACES, applyEyeSurround, type EyeSurroundSurface } from './eye-surround';
+import { EYE_SURROUND_SURFACES, applyEyeSurround, disposeTearLine, setTearModel, type EyeSurroundSurface, type TearModel } from './eye-surround';
 import { hasHairAppearance, hasVolumetricHair, type HairShadingModel } from './hair-shading';
 import { measureHairVolume } from './hair-volume-measure';
 import { measureScalp, releaseScalp, scalpColor, scalpInputs, scalpOcclusion, scalpRoughness, scalpTexture, setScalp } from './hair-scalp';
@@ -335,6 +335,17 @@ export class AvatarSurface {
   setSkinShading(enabled: boolean) { this.skinShading.value = enabled && this.skinShadingAvailable ? 1 : 0; }
   get skinShadingEnabled() { return this.skinShading.value === 1; }
   setEyeShading(enabled: boolean) { this.eyeShading.value = enabled && this.eyeShadingAvailable ? 1 : 0; }
+  /** skin-sss-v2 ou diffusion de skin-shading-v1 ; renvoie vrai si le shader de peau doit être reconstruit. */
+  setSkinSubsurface(model: SkinSubsurfaceModel) {
+    const material = this.paintMesh.material;
+    return this.skinShadingAvailable && material instanceof SkinNodeMaterial ? material.setSubsurface(model) : false;
+  }
+  /** tear-meniscus-v1 ou bande humide eye-surround-v1 ; renvoie vrai si un matériau a changé. */
+  setTearModel(model: TearModel) {
+    let changed = false;
+    this.root.traverse(object => { const mesh = object as THREE.Mesh; if (mesh.isMesh && mesh.userData.tearLine) changed = setTearModel(mesh, model) || changed; });
+    return changed;
+  }
   setFreckles(settings?: FreckleSettings) { this.freckles.set(settings); }
   setVitiligo(settings?: VitiligoSettings) { this.freckles.setVitiligo(settings); }
   setJewelry(settings?: JewelrySettings) { this.jewelry?.set(settings); }
@@ -510,6 +521,7 @@ export class AvatarSurface {
       const mesh = object as THREE.Mesh;
       if (!mesh.isMesh) return;
       mesh.geometry.dispose();
+      disposeTearLine(mesh);
       for (const material of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) material.dispose();
     });
   }

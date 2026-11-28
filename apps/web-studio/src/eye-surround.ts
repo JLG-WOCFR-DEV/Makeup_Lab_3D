@@ -17,6 +17,40 @@ export const EYE_SURROUND = {
   /** Water film: only its reflection is added (black diffuse, additive), scaled by `reflection`. */
   tearLine: { reflection: .45, roughness: .08, clearcoatRoughness: .05, ior: 1.336 },
 } as const;
+/**
+ * tear-meniscus-v1 (28 novembre 2026) : le film lacrymal n'est pas uniforme. Il forme un ménisque concave sur le bord de
+ * la paupière inférieure (environ 0,2 à 0,3 mm de haut) et un petit lac au coin interne ; il est beaucoup plus fin sous
+ * la paupière supérieure. Le reflet de la bande humide suit donc un poids par sommet : bas > haut, renforcé près du coin
+ * interne, avec un film plus lisse. Matériau distinct : sans l'option, le matériau eye-surround-v1 reste celui affiché.
+ * Constantes choisies à l'œil, non mesurées.
+ */
+export const TEAR_MENISCUS = {
+  model: 'tear-meniscus-v1',
+  /** Poids du reflet sous la paupière inférieure, sous la supérieure, et gain au coin interne. */
+  lower: 1.55, upper: .45, innerCorner: .5,
+  /** Part de la largeur de l'œil (depuis le coin interne) sur laquelle le lac lacrymal décroît. */
+  innerWidth: .22,
+  roughness: .035, clearcoatRoughness: .02,
+} as const;
+export type TearModel = 'tear-line-v1' | typeof TEAR_MENISCUS.model;
+
+/** Poids du ménisque par sommet de la bande humide, dans le repère de l'avatar (mètres, x signé par œil). */
+export function meniscusWeights(positions: ArrayLike<number>, matrix: THREE.Matrix4) {
+  const count = positions.length / 3, point = new THREE.Vector3();
+  const world = Array.from({ length: count }, (_, i) => point.set(positions[i * 3]!, positions[i * 3 + 1]!, positions[i * 3 + 2]!).applyMatrix4(matrix).clone());
+  const side = (p: THREE.Vector3) => p.x >= 0 ? 1 : 0;
+  const bounds = [[Infinity, -Infinity, Infinity, -Infinity], [Infinity, -Infinity, Infinity, -Infinity]];
+  for (const p of world) { const b = bounds[side(p)]!; b[0] = Math.min(b[0]!, p.y); b[1] = Math.max(b[1]!, p.y); b[2] = Math.min(b[2]!, Math.abs(p.x)); b[3] = Math.max(b[3]!, Math.abs(p.x)); }
+  const { lower, upper, innerCorner, innerWidth } = TEAR_MENISCUS;
+  return Float32Array.from(world, p => {
+    const [low, high, near, far] = bounds[side(p)]!;
+    const up = THREE.MathUtils.smoothstep(p.y, low!, high!);
+    // Le coin interne est le bord le plus proche du plan médian.
+    const inner = 1 - THREE.MathUtils.smoothstep((Math.abs(p.x) - near!) / Math.max(far! - near!, 1e-6), 0, innerWidth);
+    return THREE.MathUtils.lerp(lower, upper, up) * (1 + innerCorner * inner);
+  });
+}
+
 export type EyeSurroundSurface = 'eyeShell' | 'tearLine';
 export const EYE_SURROUND_SURFACES: readonly EyeSurroundSurface[] = ['eyeShell', 'tearLine'];
 
@@ -77,10 +111,46 @@ export function applyEyeSurround(mesh: THREE.Mesh, surface: EyeSurroundSurface, 
       polygonOffset: true, polygonOffsetFactor: -1 });
     material.opacityNode = float(reflection).mul(enabled);
     mesh.material = material; mesh.renderOrder = 3;
+    mesh.updateWorldMatrix(true, false);
+    const local = new THREE.Matrix4().copy(space.matrixWorld).invert().multiply(mesh.matrixWorld);
+    mesh.userData.tearLine = { historical: material, meniscus: null, local, enabled } satisfies TearLineState;
   }
   (mesh.material as THREE.Material).userData.makeupSurface = surface;
   previous.dispose();
   mesh.castShadow = false; mesh.receiveShadow = surface === 'tearLine';
   // Thin shells over the eye and the lid margin: never intercept the brush.
   mesh.raycast = () => {};
+}
+
+interface TearLineState { historical: THREE.Material; meniscus: THREE.Material | null; local: THREE.Matrix4; enabled: THREE.Node<'float'> }
+
+/**
+ * Choisit le modèle de la bande humide. Le matériau du ménisque est construit au premier usage ; l'attribut
+ * `tearMeniscus` n'appartient qu'à cette bande, jamais à la peau. Les deux matériaux sont libérés par `disposeTearLine`.
+ */
+export function setTearModel(mesh: THREE.Mesh, model: TearModel) {
+  const state = mesh.userData.tearLine as TearLineState | undefined;
+  if (!state) return false;
+  let next = state.historical;
+  if (model === TEAR_MENISCUS.model) {
+    if (!state.meniscus) {
+      const geometry = mesh.geometry;
+      if (!geometry.hasAttribute('tearMeniscus')) geometry.setAttribute('tearMeniscus', new THREE.BufferAttribute(meniscusWeights(geometry.getAttribute('position').array, state.local), 1));
+      const material = new THREE.MeshPhysicalNodeMaterial({ color: 0x000000, roughness: TEAR_MENISCUS.roughness, metalness: 0, ior: EYE_SURROUND.tearLine.ior, specularIntensity: 1,
+        clearcoat: 1, clearcoatRoughness: TEAR_MENISCUS.clearcoatRoughness, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
+        polygonOffset: true, polygonOffsetFactor: -1 });
+      material.opacityNode = attribute<'float'>('tearMeniscus').mul(EYE_SURROUND.tearLine.reflection).clamp(0, 1).mul(state.enabled);
+      material.userData.makeupSurface = 'tearLine';
+      state.meniscus = material;
+    }
+    next = state.meniscus;
+  }
+  if (mesh.material === next) return false;
+  mesh.material = next;
+  return true;
+}
+export function disposeTearLine(mesh: THREE.Mesh) {
+  const state = mesh.userData.tearLine as TearLineState | undefined;
+  if (!state) return;
+  for (const material of [state.historical, state.meniscus]) if (material && material !== mesh.material) material.dispose();
 }
