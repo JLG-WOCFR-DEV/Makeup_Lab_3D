@@ -46,8 +46,8 @@ import { HairDeepShadow, hasCameraHair, hasTemporalHair, isFibreModel, setHairCo
 import { setEyeColor } from './eye-color';
 import { toolAmount } from '../../../packages/paint-engine/src/pickup';
 import { neutralFaceProfile, parseFaceProfile, type FaceProfile } from '../../../packages/domain/src/face-profile';
-import { LIGHTING_PRESETS, lightingSettings } from './lighting';
-import { portraitCrop, portraitPoint, previewLightingSettings, type LightingPreviewRequest, type LightingFraming } from './lighting-previews';
+import { lightingSettings } from './lighting';
+import { drawPreviewPortrait, portraitPoint, previewLightingSettings, previewPresetOrder, previewStillCover, type LightingPreviewRequest, type LightingFraming } from './lighting-previews';
 import { StudioLighting } from './studio-lighting';
 import { paintedLayerIds, withoutLayerPaint } from './layer-edits';
 import { copyLookImage, imagePixelRatio, lookSheetProducts, type LookImageMode, type LookImagePair } from './look-images';
@@ -62,6 +62,8 @@ import type { PigmentModel } from '../../../packages/paint-engine/src/optics';
 
 export * from './studio-types';
 import { cameraPlacement } from './camera-views';
+import { popPress, redoGroup } from './press-history';
+import { stageFrameCover } from './stage-frame';
 import { INITIAL_SNAPSHOT, type ReplayReport, type ReplayScheduler, type StudioOptions, type StudioSnapshot } from './studio-types';
 
 // Ces réglages du pinceau ne changent aucun champ de peinture existant.
@@ -1068,13 +1070,8 @@ export class Studio {
     try {
       this.cursor.visible = this.mirrorCursor.visible = this.liveBrush.root.visible = false;
       this.renderHairShadow(); this.lighting.render();
-      const source = this.renderer.domElement, cover = document.createElement('canvas');
-      const scale = Math.min(1, 1280 / Math.max(source.width, source.height));
-      cover.width = Math.max(1, Math.round(source.width * scale)); cover.height = Math.max(1, Math.round(source.height * scale));
-      const context = cover.getContext('2d');
-      if (!context) return;
-      context.drawImage(source, 0, 0, cover.width, cover.height);
-      cover.className = 'stage-retained'; cover.setAttribute('aria-hidden', 'true');
+      const cover = stageFrameCover(this.renderer.domElement);
+      if (!cover) return;
       this.host.append(cover); this.retainedStageFrame = cover;
     } catch { /* Le message de préparation prend le relais si la capture est indisponible. */ }
     finally { [this.cursor.visible, this.mirrorCursor.visible, this.liveBrush.root.visible] = visible; }
@@ -1301,42 +1298,6 @@ export class Studio {
     const placement = cameraPlacement(angle, this.surface);
     this.camera.position.copy(placement.position); this.controls.target.copy(placement.target); this.controls.update();
   }
-  /** Nombre de gestes en fin de journal issus du même appui que le dernier ; un nettoyage ancré au milieu arrête le groupe. */
-  private pressTail(strokes: BrushStroke[], cleans: ToolCleanEvent[] = []) {
-    const press = this.pressOf.get(strokes.at(-1)?.id ?? '');
-    let count = strokes.length ? 1 : 0;
-    if (press === undefined) return count;
-    while (count < strokes.length) {
-      const stroke = strokes[strokes.length - 1 - count]!;
-      if (this.pressOf.get(stroke.id) !== press || cleans.some(clean => clean.afterStrokeId === stroke.id)) break;
-      count++;
-    }
-    return count;
-  }
-  /** Gestes à rétablir ensemble, dans l'ordre du journal : le sommet de la pile est le plus ancien du groupe. */
-  private redoGroup() {
-    const top = this.redoStack.at(-1);
-    if (!top || !('samples' in top)) return [];
-    const press = this.pressOf.get(top.id), group = [top];
-    if (press === undefined) return group;
-    for (let i = this.redoStack.length - 2; i >= 0; i--) {
-      const action = this.redoStack[i]!;
-      if (!('samples' in action) || this.pressOf.get(action.id) !== press) break;
-      group.push(action);
-    }
-    return group;
-  }
-  /** Retire le dernier appui du look donné et rend sa charge au pinceau ; renvoie les gestes, du plus récent au plus ancien. */
-  private popPress(look: MakeupLook) {
-    const count = this.pressTail(look.strokes, hasPickup(look) ? look.toolCleanEvents : []), removed: BrushStroke[] = [];
-    for (let i = 0; i < count; i++) {
-      const stroke = look.strokes.pop()!; removed.push(stroke);
-      if ('transfer' in stroke && stroke.transfer && look.schemaVersion !== '0.1.0') {
-        const layer = look.layers.find(layer => layer.id === stroke.layerId)!; look.brushReserves[layer.productId] = stroke.load;
-      }
-    }
-    return removed;
-  }
   private async withHistory(action: 'undo' | 'redo', work: () => Promise<void>) {
     this.historyAction = action;
     try { await this.withProjectIO(work); }
@@ -1356,11 +1317,11 @@ export class Studio {
             next.toolCleanEvents.pop(); await this.replaceFlowJournal(next, 'undo'); this.redoStack.push(clean); this.emit(); return;
           }
         }
-        const removed = this.popPress(next);
+        const removed = popPress(this.pressOf, next);
         await this.replaceFlowJournal(next, 'undo'); this.redoStack.push(...removed); this.emit();
       });
     }
-    this.finishStroke(); this.redoStack.push(...this.popPress(this.look));
+    this.finishStroke(); this.redoStack.push(...popPress(this.pressOf, this.look));
     this.replayPaint(); this.dirty = true;
   }
   async redo() {
@@ -1370,14 +1331,14 @@ export class Studio {
     if (hasFlow(this.look)) {
       const action = this.redoStack.at(-1); if (!action) return;
       return this.withHistory('redo', async () => {
-        const next = structuredClone(this.look), group = this.redoGroup();
+        const next = structuredClone(this.look), group = redoGroup(this.pressOf, this.redoStack);
         if (group.length) next.strokes.push(...group);
         else if (hasPickup(next) && !('samples' in action)) next.toolCleanEvents.push(action);
         else throw new Error('Action d’historique incompatible.');
         await this.replaceFlowJournal(next, 'redo'); this.redoStack.length -= Math.max(1, group.length); for (const stroke of group) this.updateBrushAfter(stroke); this.emit();
       });
     }
-    this.finishStroke(); const group = this.redoGroup();
+    this.finishStroke(); const group = redoGroup(this.pressOf, this.redoStack);
     if (group.length) { this.redoStack.length -= group.length; this.look.strokes.push(...group); } else this.redoStack.pop();
     this.replayPaint(); this.dirty = true;
     for (const stroke of group) this.updateBrushAfter(stroke);
@@ -1899,8 +1860,7 @@ export class Studio {
         const settings = lightingSettings(options), materialView = options.view !== 'material';
         const showLook = materialView || options.before;
         const captureOptions = showLook ? { ...options, before: false, view: 'material' as const } : options;
-        const presets = LIGHTING_PRESETS.filter(preset => !request.presets || request.presets.includes(preset.id))
-          .sort((a, b) => Number(b.id === settings.preset) - Number(a.id === settings.preset));
+        const presets = previewPresetOrder(settings.preset, request.presets);
         const portrait = document.createElement('canvas'); portrait.width = portraitHeight * .8; portrait.height = portraitHeight;
         const context = portrait.getContext('2d');
         try {
@@ -1908,11 +1868,7 @@ export class Studio {
           // Keep a still of the stage while the same renderer visits the fifteen lights.
           // No second renderer or avatar is allocated; only this small-lived canvas is added.
           if (!this.lightingPreviewCover) {
-            const source = this.renderer.domElement, cover = document.createElement('canvas');
-            cover.width = source.width; cover.height = source.height;
-            this.lighting!.render(); cover.getContext('2d')!.drawImage(source, 0, 0);
-            Object.assign(cover.style, { position: 'absolute', inset: '0', width: '100%', height: '100%', pointerEvents: 'none', zIndex: '1' });
-            cover.setAttribute('aria-hidden', 'true');
+            const cover = previewStillCover(this.renderer.domElement, () => this.lighting!.render());
             this.host.append(cover); this.lightingPreviewCover = cover;
           }
           // Keep camera/CSS framing, with a larger target for the two-light comparison.
@@ -1940,10 +1896,7 @@ export class Studio {
             });
             await this.nextLightingPreviewFrame(signal, () => {
               this.renderHairShadow(); this.lighting!.render();
-              const source = this.renderer.domElement, crop = portraitCrop(source.width, source.height);
-              const height = portrait.height, width = height * crop.width / crop.height;
-              context.fillStyle = '#e7e7e3'; context.fillRect(0, 0, portrait.width, height);
-              context.drawImage(source, crop.x, 0, crop.width, crop.height, (portrait.width - width) / 2, 0, width, height);
+              drawPreviewPortrait(context, portrait, this.renderer.domElement);
             });
             signal.throwIfAborted();
             onPreview(preset.id, portrait.toDataURL('image/webp', .9));
