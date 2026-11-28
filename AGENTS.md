@@ -174,7 +174,7 @@
 - Une étape de maquillage ne propose que ses produits (`makeupStepOf()` : collection du produit, sinon ce qu'il sait maquiller) et ses collections (`ProductCollections only`). Une teinte choisie à droite rejoint l'étude par `addProduct`. Sans produit prêt pour l'étape, et dans les étapes du personnage, l'outil passe à `orbit` : aucun dépôt possible. Choisir un produit d'où que ce soit (raccourci, mode focus) ouvre son étape.
 - `StudioInspector` reçoit `step` et `RenderDials` un `groups` qui filtre `current` : un groupe masqué n'a ni contrôle ni synchronisation, le studio garde sa valeur. Sans ces props, tout s'affiche comme avant.
 - Le canevas de l'atlas reste monté en permanence (le studio le reçoit à sa création) : le masquer par `hidden`, jamais le démonter.
-- L'étape cachée `makeup` (`?step=makeup`) garde tout le maquillage et « Composer la trousse » sur un écran : les bancs qui pilotent le studio principal l'utilisent. Preuve du parcours : `scripts/workflow-steps-drive.mjs`. L'étagère 3D n'a plus de rail : bouton « Parcourir l'étagère 3D » ; `scripts/shelf-ui-proof.mjs` vise encore l'ancien rail et reste à adapter.
+- L'étape cachée `makeup` (`?step=makeup`) garde tout le maquillage et « Composer la trousse » sur un écran : les bancs qui pilotent le studio principal l'utilisent. Preuve du parcours : `scripts/workflow-steps-drive.mjs`. L'étagère 3D n'a plus de rail : bouton « Parcourir l'étagère 3D » ; `scripts/shelf-ui-proof.mjs` suit ce parcours depuis le 28 novembre (`benchmarks/2026-11-28-lot5-etagere-banc-rapport.md`, bilan `passed` dans `report.json`).
 
 ## Étagère (maquette)
 

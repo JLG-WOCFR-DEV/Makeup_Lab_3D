@@ -1,4 +1,6 @@
-// Maquette de l'étagère dans l'interface réelle : profil Chrome vierge, aucune action Enregistrer.
+// Étagère dans l'interface réelle : profil Chrome vierge, aucune action Enregistrer.
+// Depuis le parcours par étapes (14 novembre), l'étagère n'a plus de rail : elle s'ouvre par « Parcourir l'étagère 3D »
+// depuis le panneau des produits et se referme par « Peindre », Échap ou le choix d'un produit ; le rail d'étapes reprend sa place.
 import { createRequire } from 'node:module';
 import { homedir } from 'node:os';
 import { mkdir, writeFile } from 'node:fs/promises';
@@ -11,10 +13,11 @@ const browser = await chromium.launch({ headless: true,
   args: ['--enable-unsafe-webgpu', '--use-angle=metal', '--ignore-gpu-blocklist', '--enable-features=WebGPU'] });
 const measure = page => page.evaluate(() => {
   const box = selector => { const rect = document.querySelector(selector)?.getBoundingClientRect(); return rect && { w: Math.round(rect.width), h: Math.round(rect.height), x: Math.round(rect.x) }; };
-  const small = [...document.querySelectorAll('.shelf-rail button, .shelf-cell, .shelf-panel button')].filter(item => { const rect = item.getBoundingClientRect(); return rect.width && (rect.width < 44 || rect.height < 44); }).map(item => item.getAttribute('aria-label') ?? item.textContent);
-  return { stage: box('.stage'), panel: box('.shelf-panel'), rail: box('.shelf-rail'), overflow: document.documentElement.scrollWidth - innerWidth, small };
+  const small = [...document.querySelectorAll('.step-rail .step-button, .shelf-cell, .shelf-panel button')].filter(item => { const rect = item.getBoundingClientRect(); return rect.width && (rect.width < 44 || rect.height < 44); }).map(item => item.getAttribute('aria-label') ?? item.textContent);
+  return { stage: box('.stage'), panel: box('.shelf-panel'), rail: box('.step-rail'), overflow: document.documentElement.scrollWidth - innerWidth, small };
 });
 const report = { url, sizes: {} }, errors = [];
+const OPEN = 'Parcourir l’étagère 3D', shelfClosed = async page => await page.locator('.shelf-panel').count() === 0 && await page.locator('.step-rail').count() === 1;
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   page.on('pageerror', error => errors.push(String(error)));
@@ -24,12 +27,13 @@ try {
   for (const [width, height] of [[1440, 900], [1100, 760], [900, 700], [390, 844]]) {
     await page.setViewportSize({ width, height }); await page.waitForTimeout(500);
     await page.waitForTimeout(2500);
-    const size = report.sizes[`${width}x${height}`] = { rail: await measure(page), fpsRail: await page.locator('.fps').innerText() };
+    const size = report.sizes[`${width}x${height}`] = { rail: await measure(page), graphicsRail: await page.locator('.graphics-status').first().getAttribute('aria-label').catch(() => null) };
     await page.screenshot({ path: resolve(out, `${width}-rail.png`) });
-    if (width <= 800) { size.listKept = await page.locator('#product-collection').count() === 1; size.noShelf = await page.locator('.shelf-rail, .shelf-panel').count() === 0; continue; }
-    await page.getByRole('button', { name: 'Ouvrir l’étagère', exact: true }).click();
+    if (width <= 800) { size.listKept = await page.locator('#product-collection').count() === 1; size.noShelf = await page.locator('.shelf-panel').count() === 0 && await page.getByRole('button', { name: OPEN, exact: true }).count() === 0; continue; }
+    await page.getByRole('button', { name: OPEN, exact: true }).click();
     await page.locator('.shelf-cells.is-placed').waitFor({ timeout: 30000 }); await page.waitForTimeout(800);
-    size.fpsOpen = []; for (let i = 0; i < 6; i++) { await page.waitForTimeout(1500); size.fpsOpen.push(await page.locator('.fps').innerText()); }
+    size.railHidden = await page.locator('.step-rail').count() === 0;
+    size.fpsOpen = await page.evaluate(async () => { const times = []; let last = performance.now(); for (let i = 0; i < 90; i++) { await new Promise(r => requestAnimationFrame(r)); const now = performance.now(); times.push(now - last); last = now; } times.sort((a, b) => a - b); return Math.round(1000 / times[times.length >> 1]); });
     size.toolbarRows = await page.evaluate(() => new Set([...document.querySelectorAll('.view-angles button')].map(item => Math.round(item.getBoundingClientRect().top))).size);
     size.open = await measure(page); size.inspectorViewerClosed = await page.locator('#product-collection').count() === 0;
     await page.screenshot({ path: resolve(out, `${width}-etagere.png`) });
@@ -59,16 +63,20 @@ try {
       size.kitShown = products > 0;
       await page.locator('.collection-swatches button').nth(1).click();
       await page.locator('.collection-use').click();
-      size.closedOnChoice = await page.locator('.shelf-panel').count() === 0 && await page.locator('.shelf-rail').count() === 1;
+      size.closedOnChoice = await shelfClosed(page);
       size.afterChoice = await measure(page);
+      await page.getByRole('button', { name: OPEN, exact: true }).click();
       await page.getByRole('button', { name: 'Blush', exact: true }).click();
-      await page.keyboard.press('Escape'); await page.keyboard.press('Escape');
-      size.escape = await page.locator('.shelf-rail').count() === 1;
-      await page.getByRole('button', { name: 'Ouvrir l’étagère', exact: true }).click();
+      await page.locator('.shelf-collection').waitFor();
+      await page.keyboard.press('Escape'); await page.keyboard.press('Escape'); await page.waitForTimeout(200);
+      size.escape = await shelfClosed(page);
+      await page.getByRole('button', { name: OPEN, exact: true }).click();
+      await page.locator('.shelf-panel').waitFor();
       await page.keyboard.press('f'); await page.waitForTimeout(200);
-      size.focusHidesShelf = await page.locator('.shelf-panel, .shelf-rail').count() === 0;
-      await page.keyboard.press('f');
+      size.focusHidesShelf = await page.locator('.shelf-panel, .step-rail').count() === 0;
+      await page.keyboard.press('f'); await page.waitForTimeout(200);
       await page.getByRole('button', { name: 'Peindre', exact: true }).click();
+      size.paintCloses = await shelfClosed(page);
     } else await page.getByRole('button', { name: 'Peindre', exact: true }).click();
   }
   await page.setViewportSize({ width: 1440, height: 900 }); await page.waitForTimeout(300);
@@ -79,8 +87,15 @@ try {
   await group.selectOption('eyes');
   report.inspectorPageReset = (await page.locator('.collection-pages').innerText()).startsWith('1 /');
   report.strokes = await page.locator('.status-details').innerText();
+  // Bilan : chaque contrôle booléen doit être vrai ; aucune cible de moins de 44 px ; aucune erreur de page.
+  const checks = Object.entries(report.sizes).flatMap(([size, value]) => Object.entries(value).filter(([, v]) => typeof v === 'boolean').map(([key, v]) => [`${size}.${key}`, v]));
+  const small = Object.entries(report.sizes).flatMap(([size, value]) => Object.values(value).flatMap(m => typeof m === 'object' && Array.isArray(m?.small) ? m.small : []).map(label => `${size}: ${label}`));
+  report.failed = [...checks.filter(([, v]) => !v).map(([key]) => key), ...(report.inspectorPageReset ? [] : ['inspectorPageReset'])];
+  report.smallTargets = [...new Set(small)];
+  report.passed = !report.failed.length && !report.smallTargets.length;
 } finally {
   report.errors = errors;
+  if ('passed' in report) report.passed = report.passed && !errors.length;
   await writeFile(resolve(out, 'report.json'), JSON.stringify(report, null, 2));
   await browser.close();
 }
