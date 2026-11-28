@@ -56,6 +56,9 @@ import { ToolOverlay } from './ToolOverlay';
 import { preferredZoneOutlines, rememberZoneOutlines } from './zone-outlines';
 import { FocusPalette } from './FocusPalette';
 import { applicationKit, defaultRadius, preferredKit, productKind, productSwatch, rememberKit } from './kit';
+// Mise en page du rail d'étapes, de l'en-tête d'étape et du corps du studio : doit rester chargée au démarrage,
+// même si l'étagère (ShelfPanel) est chargée à la demande. Avant style.css, comme lorsque ShelfPanel était importé directement.
+import './shelf.css';
 import './style.css';
 import './mobile-studio.css';
 
