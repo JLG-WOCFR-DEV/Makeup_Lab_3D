@@ -118,10 +118,25 @@ export function signedZoneField(classes: Int8Array, size: number, reach: number 
   // 0 = neutre, 1 = en attente, 2 = valeur disponible pour la vague suivante.
   const state = new Uint8Array(n);
   let wave: number[] = [];
+  const source = new DataView(classes.buffer, classes.byteOffset, classes.byteLength);
+  const availability = new DataView(state.buffer);
+  const classSignBits = 0x80808080;
   for (let y = 0; y < size; y++) {
     const yOff = y * size, hasNextRow = y + 1 < size;
     for (let x = 0; x < size; x++) {
       const i = yOff + x, c = classes[i]!;
+      // Deux lectures décalées égales garantissent cinq classes consécutives identiques.
+      // Si le dessous est identique aussi, ces quatre cellules ne portent aucune frontière.
+      // Pour du neutre, vérifier en plus la gauche et le signe des quatre voisins du dessus.
+      if (x > 0 && x + 4 < size && y > 0 && hasNextRow) {
+        const block = source.getUint32(i, true);
+        if (block === source.getUint32(i + 1, true) && block === source.getUint32(i + size, true) &&
+          (c >= 0 || (classes[i - 1]! < 0 && ((block ^ source.getUint32(i - size, true)) & classSignBits) === 0))) {
+          if (c >= 0) availability.setUint32(i, 0x02020202, true);
+          x += 3;
+          continue;
+        }
+      }
       if (c < 0) {
         if (r > 0 && ((x > 0 && classes[i - 1]! >= 0) || (x + 1 < size && classes[i + 1]! >= 0) ||
           (y > 0 && classes[i - size]! >= 0) || (hasNextRow && classes[i + size]! >= 0))) {

@@ -119,7 +119,7 @@ describe('zone-outlines-v1', () => {
   });
 
   it('reste identique au bit près à la dilatation de référence sur les quatre générations de masques', () => {
-    const reference = (classes: Int8Array, n: number, reach = ZONE_OUTLINES.reach) => {
+    const reference = (classes: Int8Array, n: number, reach: number = ZONE_OUTLINES.reach) => {
       const best = new Float32Array(classes.length).fill(Infinity), sign = new Int8Array(classes.length).fill(1);
       const r = Math.ceil(reach);
       const splat = (mx: number, my: number, a: number, b: number) => {
@@ -155,6 +155,17 @@ describe('zone-outlines-v1', () => {
       for (const i of frontier) field[i] = reach;
       return field;
     };
+    // Une sous-vue décalée, des largeurs impaires et des îlots d’un seul texel
+    // exercent aussi les bords du parcours groupé et la priorité des voisins.
+    for (const n of [5, 7, 12, 17]) {
+      const grid = new Int8Array(n * n + 3).subarray(3);
+      for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+        grid[y * n + x] = y < 2 || y === n - 1 ? 3 : y === 2 && x === 4 ? 1 : x < 2 || x >= n - 2 ? 0 : -1;
+      }
+      for (const reach of [0, 1, 2.5, 8]) {
+        expect(sameBits(signedZoneField(grid, n, reach), reference(grid, n, reach))).toBe(true);
+      }
+    }
     for (const version of ['p0-polygons-v1', 'p1-regions-v2', 'p1-regions-v4', 'p1-regions-v8'] as RegionMaskVersion[]) {
       const m = mask(version);
       const all = zoneClasses(m, size, 'all');

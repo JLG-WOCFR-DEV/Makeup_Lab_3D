@@ -21,3 +21,19 @@ Le premier calcul v8 prend environ 29 à 30 % de temps en moins qu’en v34. Le 
 ## Publication
 
 La version 35 est en ligne sur le [studio public](https://makeup-lab-3d.jewoc.chatgpt.site). Les 709 routes antérieures répondent. Les 260 fichiers embarqués ont été comparés par empreinte, les 449 objets R2 par leurs en-têtes, et deux objets R2 ont aussi été téléchargés et comparés par empreinte. Le tutoriel, le chargement d’un look de 156 gestes, les trois options de rendu et l’essayage photo avec correction de lumière réversible passent dans Chromium WebGPU. Aucune erreur applicative relevée.
+
+## Confirmation du seuil ×4 en v37
+
+Le balayage lit quatre classes contiguës en une seule opération. Si le bloc reste identique en le décalant d’un texel à droite, ses cinq classes sont égales. Si les quatre voisins inférieurs portent aussi cette valeur, aucune frontière droite ou inférieure ne passe dans le bloc. Pour les texels neutres, le calcul vérifie également la gauche et le signe des quatre voisins supérieurs avant de sauter le bloc. Les bords et les jonctions suivent le parcours texel par texel. Les lectures DataView acceptent les sous-tableaux décalés.
+
+Même protocole de trente tours avec six tours d’échauffement, masques de 1 024 × 1 024. Les temps ci-dessous sont les médianes en millisecondes des calculs complets sans cache de résultat.
+
+| Masque | Référence historique | v36 | v37 | Gain sur la référence |
+| --- | ---: | ---: | ---: | ---: |
+| p0 | 79,89 | 4,00 | 1,50 | ×53,4 |
+| v2 | 29,66 | 6,11 | 3,86 | ×7,68 |
+| v4 | 27,67 | 6,76 | 4,58 | ×6,04 |
+| v8 | 28,51 | 7,77 | 5,53 | ×5,15 |
+| v8, répétition | 28,75 | 7,75 | 5,54 | ×5,19 |
+
+Dans Chromium sans écran, le module réel du studio chargé par Vite calcule le champ v8 en **5,3 ms** contre **22,3 ms** pour la référence historique, soit **×4,21**. Chaque essai Node et navigateur compare tous les bits du résultat à la référence. Les onze tests du module passent aussi avec les cas supplémentaires de grilles décalées, largeurs impaires, îlots isolés et portées 0, 1, 2,5 et 8. TypeScript et le build de production passent. Les pilotes locaux et leurs données sont dans `output/2026-11-29-contours/`.
