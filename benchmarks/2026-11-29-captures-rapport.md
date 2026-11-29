@@ -17,3 +17,5 @@ Chromium sans écran, profils isolés, même checkpoint de douze gestes. Le banc
 Sur les trois parcours, le journal reste intact après export. L’effacement de la zone puis du produit le ramène de douze à huit puis à quatre gestes et préserve les champs des produits indépendants. Résultats locaux dans `output/2026-11-29-captures/qualification/rapport.json`.
 
 Le premier parcours CPU sur WebGPU a produit un rideau sans différence visible. La cause reste indéterminée. Une relance instrumentée, la recette complète ci-dessus et trois relances supplémentaires du pilote d’origine ont réussi. Chacune des trois dernières a donné 2 913 pixels différents.
+
+La v36 est publiée. Sur le Site public, les 727 routes antérieures répondent. Les tests de tutoriel, galerie, réglages de rendu et essayage photo réversible aboutissent sans erreur applicative.
