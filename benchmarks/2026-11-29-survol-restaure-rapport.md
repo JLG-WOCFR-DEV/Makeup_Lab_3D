@@ -13,3 +13,14 @@ Sur la v40, les deux restaurations donnent les mêmes cinq régions dans les tro
 Le build et les 23 tests ciblés passent. Les tests de capacité vérifient notamment le cas où il reste une seule place. Le survol d’une paire en miroir est refusé et celui d’une zone seule reste possible. Avec deux places, la paire est réservée. Journaux `tmp_45d4bb1c` et `tmp_4d328024`.
 
 Le Site v40 sert les 799 routes de la v39 hors document d’entrée. Le parcours sur l’URL publique charge le style de 156 gestes, le tutoriel, la bibliothèque et l’essayage photo avec adaptation réversible de la lumière. Journal `tmp_8640a9ee`.
+
+## Démarrage à froid sur Mac M4
+
+Les deux passages ont démarré sous le seuil de charge fixé à 4. Chaque passage utilise un profil Chrome vierge et un sel WGSL distinct sur le bundle v40 servi en boucle locale.
+
+| Passage | Charge au départ | Premier visage | Peinture disponible | Charge à la fin |
+| --- | ---: | ---: | ---: | ---: |
+| 1 | 3,86 | 4,809 s | 10,237 s | 5,3 |
+| 2 | 3,93 | 3,600 s | 7,582 s | 5,1 |
+
+Le contrôle du premier visage sous 4 s échoue sur le premier passage. Les deux créent 46 pipelines, dont quatre inutilisés et aucun doublon. Le pilote ne relève aucune erreur de page ou de GPU. Journal Portly `tmp_bde7050a`.
