@@ -36,23 +36,35 @@ start.addEventListener('click', () => {
   const sinceStart = () => Math.round(performance.now() - started);
   const listeners = new AbortController();
   const report = {
-    version: 1, date: new Date().toISOString(), browser: navigator.userAgent, secureContext: child.isSecureContext,
+    version: 2, date: new Date().toISOString(), browser: navigator.userAgent, secureContext: child.isSecureContext,
     screen: { width: screen.width, height: screen.height, dpr: devicePixelRatio },
     look: 'soft-glam', initialStrokes: initial.strokes, seconds, shortRun: seconds < 600,
     backend: initial.backend, paintingBackend: initial.paintingBackend, adapter: initial.adapter,
     options: example.search, samples: [], touch: [], hidden: [],
   };
   start.disabled = true;
-  status.textContent = 'Mesure en cours.';
+  let visibilityRevision = 0;
+  let foregroundBefore = 0;
+  let visibleSince = document.hidden ? null : started;
+  const foregroundAt = now => foregroundBefore + (visibleSince === null ? 0 : now - visibleSince);
+  const showActivity = () => { status.textContent = document.hidden ? 'Mesure suspendue en arrière-plan.' : 'Mesure en cours.'; };
+  showActivity();
+  if (document.hidden) report.hidden.push({ ms: 0, state: document.visibilityState });
   document.addEventListener('visibilitychange', () => {
+    visibilityRevision++;
+    const now = performance.now();
+    foregroundBefore = foregroundAt(now);
+    visibleSince = document.hidden ? null : now;
     report.hidden.push({ ms: sinceStart(), state: document.visibilityState });
+    showActivity();
   }, { signal: listeners.signal });
   child.document.addEventListener('pointerdown', event => {
     if (!event.isTrusted || event.pointerType !== 'touch' || !event.isPrimary || !event.target.closest?.('.stage canvas')) return;
+    if (document.hidden) return;
     const at = sinceStart();
-    const begin = performance.now();
+    const begin = performance.now(), revision = visibilityRevision;
     child.requestAnimationFrame(() => child.requestAnimationFrame(() => {
-      if (!listeners.signal.aborted) report.touch.push({ ms: at, twoAnimationFramesMs: performance.now() - begin });
+      if (!listeners.signal.aborted && revision === visibilityRevision) report.touch.push({ ms: at, twoAnimationFramesMs: performance.now() - begin });
     }));
   }, { capture: true, passive: true, signal: listeners.signal });
 
@@ -64,14 +76,16 @@ start.addEventListener('click', () => {
     const current = lab()?.diagnostics();
     const ms = sinceStart();
     const error = current?.error || (!current && 'Le studio a été fermé.');
-    elapsed.value = Math.min(seconds, ms / 1000);
-    if (current) report.samples.push({ ms, fps: current.fps, p95FrameMs: current.p95FrameMs, strokes: current.strokes,
+    const foregroundMs = Math.round(foregroundAt(performance.now()));
+    elapsed.value = Math.min(seconds, foregroundMs / 1000);
+    if (current && !document.hidden) report.samples.push({ ms, foregroundMs, fps: current.fps, p95FrameMs: current.p95FrameMs, strokes: current.strokes,
       dpr: current.dpr, resolution: current.resolution, atlasBytes: current.textureBytes,
       heapUsedBytes: child.performance.memory?.usedJSHeapSize ?? null });
-    if (!error && ms < seconds * 1000) return;
+    if (!error && foregroundMs < seconds * 1000) return;
     clearInterval(timer);
     listeners.abort();
-    report.completed = !error && ms >= seconds * 1000;
+    report.completed = !error && foregroundMs >= seconds * 1000;
+    report.foregroundMs = foregroundMs;
     report.endedMs = ms;
     report.error = error || null;
     report.summary = {

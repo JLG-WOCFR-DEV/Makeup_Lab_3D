@@ -53,3 +53,11 @@ Un essai de huit secondes a vérifié la mesure, un geste de peinture et l’exp
 ## Vérifications de code
 
 Le build de production et les pilotes WebGPU, KTX2 et démarrage passent. Sur les 146 tests ciblés, 145 ont passé la série initiale. Le test de rejeu CPU à travers l’archive a dépassé sa limite de cinq secondes pendant les mesures. Il a passé ensuite en isolation sur `04febe5` et sur la version finale avec la limite habituelle.
+
+## Décompte du temps mobile au premier plan (29 novembre)
+
+Le relevé JSON v2 distingue `endedMs` (durée écoulée) et `foregroundMs` (durée au premier plan). Le compteur de dix minutes se suspend dès que la page est masquée et reprend à son retour. Le relevé exclut les échantillons masqués et les mesures tactiles qui chevauchent un changement de visibilité. La liste `hidden` conserve les interruptions pour distinguer une session continue d’une session reprise.
+
+Le contrôle `scripts/mobile-lot4-clock-proof.mjs` charge la page réelle du banc avec une horloge contrôlée et des diagnostics simulés. Il vérifie l’export après 120 s visibles, 600 s masquées puis 480 s visibles. Après la période masquée, la progression reste à 120 s et l’export reste indisponible. Chromium et WebKit exportent ensuite 600 s de premier plan sur 1 200 s écoulées. Pour reproduire, lancer `node scripts/mobile-lot4-clock-proof.mjs` avec Playwright et ses deux navigateurs installés, ou utiliser `PLAYWRIGHT_MODULE` pour désigner une installation existante.
+
+Sur le bundle instrumenté v38 et son vrai rendu Soft glam, le parcours court ajoute un geste de peinture et enregistre un contact tactile dans chaque moteur. Le JSON Chromium/WebGPU compute contient 8 001 ms de premier plan et celui de WebKit/WebGL2 sur CPU contient 8 159 ms. Les profils sont jetables et les deux fenêtres émulées mesurent 390 × 844. Journaux Portly `tmp_7387b362` (horloge contrôlée) et `tmp_41f8689e` (studio réel).
