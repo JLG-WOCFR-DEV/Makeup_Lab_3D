@@ -118,7 +118,7 @@ describe('zone-outlines-v1', () => {
     expect(field.some(value => Number.isNaN(value))).toBe(false);
   });
 
-  it('reste identique au bit près à la dilatation de référence sur les masques p0 et v8', () => {
+  it('reste identique au bit près à la dilatation de référence sur les quatre générations de masques', () => {
     const reference = (classes: Int8Array, n: number, reach = ZONE_OUTLINES.reach) => {
       const best = new Float32Array(classes.length).fill(Infinity), sign = new Int8Array(classes.length).fill(1);
       const r = Math.ceil(reach);
@@ -155,7 +155,7 @@ describe('zone-outlines-v1', () => {
       for (const i of frontier) field[i] = reach;
       return field;
     };
-    for (const version of ['p0-polygons-v1', 'p1-regions-v8'] as RegionMaskVersion[]) {
+    for (const version of ['p0-polygons-v1', 'p1-regions-v2', 'p1-regions-v4', 'p1-regions-v8'] as RegionMaskVersion[]) {
       const m = mask(version);
       const all = zoneClasses(m, size, 'all');
       expect(sameBits(signedZoneField(all, size), reference(all, size)), `${version} all`).toBe(true);

@@ -96,7 +96,9 @@ export function zoneFields(classes: Int8Array, size: number, mode: Exclude<ZoneO
  */
 export function signedZoneField(classes: Int8Array, size: number, reach: number = ZONE_OUTLINES.reach): Float32Array {
   // Carré de la distance, racine prise une seule fois à la fin.
-  const n = classes.length, best = new Float32Array(n).fill(Infinity), sign = new Int8Array(n).fill(1);
+  const n = classes.length, best = new Float32Array(n);
+  // Une frontière est à demi-texel : zéro peut donc indiquer une cellule encore intacte.
+  const touched: number[] = [];
   const r = Math.ceil(reach);
   const splat = (mx: number, my: number, a: number, b: number) => {
     const x0 = Math.max(0, Math.ceil(mx - r)), x1 = Math.min(size - 1, Math.floor(mx + r));
@@ -107,65 +109,67 @@ export function signedZoneField(classes: Int8Array, size: number, reach: number 
         const i = yOff + x, c = classes[i]!;
         if (c !== a && c !== b) continue;
         const dx = x - mx, d = dx * dx + dy2;
-        if (d < best[i]!) { best[i] = d; sign[i] = c > (c === a ? b : a) ? 1 : -1; }
+        const old = best[i]!;
+        if (old === 0) touched.push(i);
+        if (old === 0 || d < Math.abs(old)) best[i] = c > (c === a ? b : a) ? d : -d;
       }
     }
   };
+  // 0 = neutre, 1 = en attente, 2 = valeur disponible pour la vague suivante.
+  const state = new Uint8Array(n);
+  let wave: number[] = [];
   for (let y = 0; y < size; y++) {
     const yOff = y * size, hasNextRow = y + 1 < size;
     for (let x = 0; x < size; x++) {
       const i = yOff + x, c = classes[i]!;
-      if (c < 0) continue;
+      if (c < 0) {
+        if (r > 0 && ((x > 0 && classes[i - 1]! >= 0) || (x + 1 < size && classes[i + 1]! >= 0) ||
+          (y > 0 && classes[i - size]! >= 0) || (hasNextRow && classes[i + size]! >= 0))) {
+          wave.push(i);
+          state[i] = 1;
+        }
+        continue;
+      }
+      state[i] = 2;
       if (x + 1 < size) { const nb = classes[i + 1]!; if (nb >= 0 && nb !== c) splat(x + .5, y, c, nb); }
       if (hasNextRow) { const nb = classes[i + size]!; if (nb >= 0 && nb !== c) splat(x, y + .5, c, nb); }
     }
   }
-  const field = new Float32Array(n);
-  for (let i = 0; i < n; i++) {
-    if (classes[i]! < 0) field[i] = NaN;
-    else { const b = best[i]!; field[i] = sign[i]! * (b < reach * reach ? Math.sqrt(b) : reach); }
+  const field = new Float32Array(n).fill(reach);
+  for (const i of touched) {
+    const squared = best[i]!;
+    const distance = Math.min(reach, Math.sqrt(Math.abs(squared)));
+    field[i] = squared < 0 ? -distance : distance;
   }
-  // Dilatation exacte des texels neutres sur `r` vagues (ordre gauche, droite, haut, bas identique au balayage complet) :
-  // seuls les texels neutres adjacents à la vague précédente sont examinés, sans allocations par texel.
-  if (r > 0) {
-    const queued = new Uint8Array(n);
-    let wave: number[] = [];
-    for (let y = 0; y < size; y++) {
-      const yOff = y * size;
-      for (let x = 0; x < size; x++) {
-        const i = yOff + x;
-        if (classes[i]! >= 0) continue;
-        if ((x > 0 && classes[i - 1]! >= 0) || (x + 1 < size && classes[i + 1]! >= 0) || (y > 0 && classes[i - size]! >= 0) || (y + 1 < size && classes[i + size]! >= 0)) {
-          queued[i] = 1; wave.push(i);
-        }
-      }
-    }
-    const filledIndices = new Int32Array(n), filledValues = new Float32Array(n);
+  if (wave.length) {
     for (let pass = 0; pass < r && wave.length; pass++) {
-      let count = 0;
+      const values = new Float32Array(wave.length);
       for (let k = 0; k < wave.length; k++) {
         const i = wave[k]!, x = i % size, y = (i - x) / size;
         let value = NaN;
-        if (x > 0 && !Number.isNaN(field[i - 1]!)) value = field[i - 1]!;
-        else if (x + 1 < size && !Number.isNaN(field[i + 1]!)) value = field[i + 1]!;
-        else if (y > 0 && !Number.isNaN(field[i - size]!)) value = field[i - size]!;
-        else if (y + 1 < size && !Number.isNaN(field[i + size]!)) value = field[i + size]!;
-        if (!Number.isNaN(value)) { filledIndices[count] = i; filledValues[count] = value; count++; }
+        if (x > 0 && state[i - 1] === 2) value = field[i - 1]!;
+        else if (x + 1 < size && state[i + 1] === 2) value = field[i + 1]!;
+        else if (y > 0 && state[i - size] === 2) value = field[i - size]!;
+        else if (y + 1 < size && state[i + size] === 2) value = field[i + size]!;
+        values[k] = value;
       }
-      for (let k = 0; k < count; k++) field[filledIndices[k]!] = filledValues[k]!;
+      for (let k = 0; k < wave.length; k++) {
+        const i = wave[k]!;
+        field[i] = values[k]!;
+        state[i] = 2;
+      }
       if (pass + 1 >= r) break;
       const next: number[] = [];
-      for (let k = 0; k < count; k++) {
-        const i = filledIndices[k]!, x = i % size, y = (i - x) / size;
-        if (x > 0) { const j = i - 1; if (!queued[j] && Number.isNaN(field[j]!)) { queued[j] = 1; next.push(j); } }
-        if (x + 1 < size) { const j = i + 1; if (!queued[j] && Number.isNaN(field[j]!)) { queued[j] = 1; next.push(j); } }
-        if (y > 0) { const j = i - size; if (!queued[j] && Number.isNaN(field[j]!)) { queued[j] = 1; next.push(j); } }
-        if (y + 1 < size) { const j = i + size; if (!queued[j] && Number.isNaN(field[j]!)) { queued[j] = 1; next.push(j); } }
+      for (let k = 0; k < wave.length; k++) {
+        const i = wave[k]!, x = i % size, y = (i - x) / size;
+        if (x > 0) { const j = i - 1; if (state[j] === 0) { state[j] = 1; next.push(j); } }
+        if (x + 1 < size) { const j = i + 1; if (state[j] === 0) { state[j] = 1; next.push(j); } }
+        if (y > 0) { const j = i - size; if (state[j] === 0) { state[j] = 1; next.push(j); } }
+        if (y + 1 < size) { const j = i + size; if (state[j] === 0) { state[j] = 1; next.push(j); } }
       }
       wave = next;
     }
   }
-  for (let i = 0; i < n; i++) if (Number.isNaN(field[i]!)) field[i] = reach;
   return field;
 }
 
