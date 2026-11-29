@@ -22,3 +22,17 @@ Le gain sur le premier visage est de 488 et 330 ms dans les deux paires. Le pinc
 Le build TypeScript et Vite passe (`tmp_85309222`). Le parcours public de la v41 avait validé les 817 routes de la v40, la galerie, le style de 156 gestes, le tutoriel et l’adaptation réversible de lumière à la photo (`tmp_abc24aef`).
 
 La v42 publique sert les 835 routes de la v41 hors entrée, dont 386 ressources incorporées dont le SHA-256 a été contrôlé et 449 objets R2 accessibles. Chrome a reçu les 121 992 octets de la carte de Ring light et transféré exactement ses six niveaux dans le GPU. Le tutoriel, les 156 gestes de l’exemple, la galerie et l’essayage photo avec adaptation de lumière réversible ont également passé leur recette sur l’URL publique. Journal `tmp_527f8055`.
+
+Le bundle final de la v42 a passé trois ouvertures à froid supplémentaires en appliquant la limite stricte de 4 000 ms. Premier visage en 3,106 / 3,186 / 3,081 s, pinceau disponible en 7,091 / 7,164 / 7,035 s. Charge en fin de passage de 4,4 / 4,8 / 4,5. Chaque passage a créé les mêmes 39 pipelines. Ces trois passages ont démarré sans condition de charge initiale (`tmp_e43aca27`). Deux fenêtres distinctes avec la condition de départ inférieure à 4 ont différé la recette. La charge était encore à 4,11 et 5,18 à leur échéance (`tmp_d23e94e1`, `tmp_76577913`).
+
+## Qualification du premier visage sous 4 s
+
+Trois nouveaux profils vierges ont chacun démarré après vérification de la charge du Mac, avec un sel WGSL distinct et le plafond strict de 4 000 ms. Journal Portly `tmp_46cbe1a9`.
+
+| Passage | Charge initiale | Premier visage | Peinture disponible |
+| --- | ---: | ---: | ---: |
+| 1 | 3,66 | 2,889 s | 6,831 s |
+| 2 | 3,95 | 3,443 s | 8,093 s |
+| 3 | 3,68 | 3,101 s | 7,062 s |
+
+La recette passe trois fois sur le Mac M4, Ring light par défaut, WebGPU compute et serveur local. Le maximum du premier visage est de 3,443 s. Le banc a compté 39 pipelines par ouverture et aucune erreur de page ou de GPU. Cette série mesure le démarrage local sur Mac. La cadence soutenue, la chauffe et la latence tactile sur iPhone et Android restent à mesurer.
