@@ -1,6 +1,7 @@
 import { allowsPaintRegion, canExtendSkin, hasOuterSkin, isOuterSkinPoint, outerSkinLook, outerSkinRadius, supportsOuterSkin, wideBrowsLook } from '../../../packages/domain/src/outer-skin';
 import type { ViewAngle } from './shortcuts';
 import { LiveBrush } from './live-brush';
+import { allocationTable, HoverReservations } from './hover-reservations';
 import { createPointerStroke } from './pointer-stroke';
 import { cpuGroomCoating, gpuGroomCoating, hasMascaraFilm } from './groom-coating';
 import { hasIndividualGroom } from './groom-system';
@@ -18,7 +19,7 @@ import { TouchHistory, type TouchHistoryAction } from './touch-history';
 import { mascaraSurfaceHit } from './mascara-picking';
 import { ZoneOutlines, productPaintsLashes, zoneClasses, zoneFields } from './zone-outlines';
 import * as THREE from 'three/webgpu';
-import { allocationRefusal, canAllocateLayers, cellTable, compatibleSurfaceRegions, deferredLayersLook, expandedStudyLook, hasBoundaryFinish, hasPickup, hasFlow, MAX_STUDY_PRODUCTS, primaryRegions, STUDY_CAPACITY_V2, studyCapacity, sourceProductId, withProductLayers, type FaceRegion } from '../../../packages/domain/src';
+import { allocationRefusal, canAllocateLayers, compatibleSurfaceRegions, deferredLayersLook, expandedStudyLook, hasBoundaryFinish, hasPickup, hasFlow, MAX_STUDY_PRODUCTS, STUDY_CAPACITY_V2, sourceProductId, withProductLayers, type FaceRegion } from '../../../packages/domain/src';
 import { uniform } from 'three/tsl';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { ATLAS, createFlowLook, createStudyLook, filmLook, finiteBrushLook, setLookFlow, REGION_LABELS, type BrushSample, type BrushStroke, type CanonicalUV, type CosmeticProduct, type MakeupLook, type ToolCleanEvent } from '../../../packages/domain/src';
@@ -73,7 +74,6 @@ import { INITIAL_SNAPSHOT, type ReplayReport, type ReplayScheduler, type StudioO
 // Ces réglages du pinceau ne changent aucun champ de peinture existant.
 const BRUSH_OPTIONS = new Set<keyof StudioOptions>(['productId', 'tool', 'brush', 'brushAngle', 'faceTarget', 'radius', 'pressure', 'flow', 'brushLoad', 'brushUnlimited', 'brushSymmetry', 'brushStabilization']);
 /** Réglages dont le changement clôt le geste en cours, en direct comme au rejeu de la file. */
-const wantedRegions = (...lists: FaceRegion[][]) => [...new Set(lists.flat())];
 const closesStroke = (a: StudioOptions, b: StudioOptions) => a !== b && (a.tool !== b.tool || a.productId !== b.productId || a.radius !== b.radius || a.flow !== b.flow || a.brush !== b.brush || a.brushAngle !== b.brushAngle || a.faceTarget !== b.faceTarget || a.brushSymmetry !== b.brushSymmetry || a.brushStabilization !== b.brushStabilization);
 
 type HeldPointerEvent =
@@ -188,7 +188,7 @@ export class Studio {
   /** startup-progressive-v1 : première image présentée, coiffure/sourcils/morphologie encore en préparation. */
   private startupPending = false;
   /** Jeux de zones déjà demandés au survol, par produit : une demande refusée ou ratée ne boucle pas. */
-  private prewarmed = new Set<string>();
+  private hoverReservations = new HoverReservations();
   private shaderPreparation: Promise<void> | null = null;
   private cursor = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ color: '#8b4056', depthTest: false, transparent: true, opacity: .9, depthWrite: false, side: THREE.DoubleSide, map: cursorTexture() }));
   private mirrorCursor = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ color: '#8b4056', depthTest: false, transparent: true, opacity: .55, depthWrite: false, side: THREE.DoubleSide }));
@@ -683,28 +683,10 @@ export class Studio {
     if (this.pointerId !== null || this.layerJob || this.options.tool === 'erase' || this.options.before || !canAllocateLayers(this.look) || !this.canMutate()) return;
     const product = this.look.products.find(entry => entry.id === this.options.productId);
     if (!product || !allowsPaintRegion(product, region) || !subzoneAt(uv, this.options.faceTarget, region)) return;
-    const owned = (zone: FaceRegion) => this.look.layers.some(layer => layer.productId === product.id && layer.region === zone);
-    // Avant son premier geste, une étude n'a pas encore de surface continue : la zone survolée suffit alors.
     const touched = this.usesContinuousSkin(product) ? touchedSurfaceRegions(ATLAS.width, this.atlas.mask, { uv }, this.options.radius, compatibleSurfaceRegions(product, region)) : [];
-    const baseZones = touched.length ? touched : [region];
-    if (this.options.brushSymmetry) {
-      const muv = mirrorCanonicalUV(uv), mRegion = muv ? this.contactRegion(muv) : null;
-      if (mRegion && allowsPaintRegion(product, mRegion) && !baseZones.includes(mRegion)) baseZones.push(mRegion);
-    }
-    const under = baseZones.filter(zone => !owned(zone));
-    if (!under.length) return;
-    // Avec la zone survolée viennent les zones d'usage du produit, si elles tiennent ; sinon la zone seule.
-    const usual = [...new Set([...under, ...primaryRegions(product).filter(zone => product.allowedRegions.includes(zone) && !owned(zone))])];
-    const table = this.allocationTable(wantedRegions(under, usual)), capacity = studyCapacity(this.look);
-    // Les zones d'usage ne sont préparées d'avance que si l'étude garde au moins la moitié de sa capacité :
-    // sinon, quelques produits survolés suffisaient à épuiser l'étude et les produits suivants (la bouche
-    // d'un soft glam à 14 produits) étaient refusés au contact. La zone sous le pinceau reste préparée.
-    const headroom = { layers: Math.floor(capacity.layers / 2), cells: Math.floor(capacity.cells / 2) };
-    const wanted = [usual, under].find(zones => !allocationRefusal(this.look.layers, product.id, zones, table, zones === usual ? headroom : capacity));
+    const mirror = this.options.brushSymmetry ? mirrorCanonicalUV(uv) : null;
+    const wanted = this.hoverReservations.take(this.look, product, touched.length ? touched : [region], mirror && this.contactRegion(mirror));
     if (!wanted) return;
-    const key = `${product.id}|${[...wanted].sort().join(',')}`;
-    if (this.prewarmed.has(key)) return;
-    this.prewarmed.add(key);
     this.extendStudy(product, wanted).catch(() => { /* Le contact du pinceau réessaiera et dira pourquoi. */ });
   }
   private hit(x: number, y: number) {
@@ -743,7 +725,7 @@ export class Studio {
       const touched = region === 'outerSkin' ? [region] : continuous ? touchedSurfaceRegions(ATLAS.width, this.atlas.mask, { uv }, radius, compatibleSurfaceRegions(product, region), previous?.uv) : [region];
       const missing = touched.filter(zone => !this.look.layers.some(entry => entry.productId === product.id && entry.region === zone));
       if (missing.length) {
-        const refusal = allocationRefusal(this.look.layers, product.id, missing, this.allocationTable(missing), STUDY_CAPACITY_V2);
+        const refusal = allocationRefusal(this.look.layers, product.id, missing, allocationTable(this.look, missing), STUDY_CAPACITY_V2);
         if (refusal) { this.layerFailure = refusal; this.finishStroke(); this.updateHover(region); this.emit(); return; }
         const continuation = this.captureContinuation(product.id);
         this.reserveLayers(product, missing); this.strokeContinuation = continuation; layer = findLayer();
@@ -804,10 +786,6 @@ export class Studio {
     this.snapshot.lastPaintMs = performance.now() - started;
     this.dirty = true;
   }
-  /** Table de cellules du masque que l'allocation produira : une première zone périphérique promeut v0.18 vers le masque v7. */
-  private allocationTable(regions: readonly FaceRegion[]) {
-    return regions.includes('outerSkin') && !hasOuterSkin(this.look) && canExtendSkin(this.look) ? cellTable(outerSkinLook(this.look)) : cellTable(this.look);
-  }
   private hold(e: PointerEvent, hit: THREE.Intersection | null, at: number, uv?: CanonicalUV | null) {
     // L'UV est figée maintenant : un autre produit choisi pendant l'allocation ne change pas la surface déjà touchée.
     this.heldSamples.push({ kind: 'sample', e, hit, uv: uv !== undefined ? uv : hit ? this.surface.paintUV(hit) : null, at, press: this.press, strokeStart: this.strokeStart, options: this.options });
@@ -856,7 +834,7 @@ export class Studio {
     if (plan.kind === 'skip') return;
     if (plan.kind === 'missing') {
       if (source.mode === 'erase' || !canAllocateLayers(this.look) || this.layerJob || !this.canMutate()) return;
-      const refusal = allocationRefusal(this.look.layers, product.id, plan.regions, this.allocationTable(plan.regions), STUDY_CAPACITY_V2);
+      const refusal = allocationRefusal(this.look.layers, product.id, plan.regions, allocationTable(this.look, plan.regions), STUDY_CAPACITY_V2);
       if (refusal) { this.layerFailure = refusal; this.emit(); return; }
       this.extendStudy(product, plan.regions).then(() => {
         if (!this.disposed && this.look.strokes.some(entry => entry.id === source.id)) this.applyMirrorStroke(source, press);
@@ -1420,7 +1398,7 @@ export class Studio {
   private layerRefusalFor(product: CosmeticProduct, region: FaceRegion) {
     if (this.options.tool === 'erase' || !canAllocateLayers(this.look)) return null;
     const regions = this.usesContinuousSkin(product) && this.snapshot.uv ? touchedSurfaceRegions(ATLAS.width, this.atlas.mask, { uv: this.snapshot.uv }, this.options.radius, compatibleSurfaceRegions(product, region)) : [region];
-    return this.layerFailure ?? allocationRefusal(this.look.layers, product.id, regions, this.allocationTable(regions), STUDY_CAPACITY_V2);
+    return this.layerFailure ?? allocationRefusal(this.look.layers, product.id, regions, allocationTable(this.look, regions), STUDY_CAPACITY_V2);
   }
   private usesContinuousSkin(product: CosmeticProduct) { return canAllocateLayers(this.look) && !product.browCosmetic && !product.surfaceCosmetic; }
   private usesBoundaryFinish(product: CosmeticProduct) {
@@ -1483,7 +1461,7 @@ export class Studio {
    */
   private extendStudy(product: CosmeticProduct, regions: readonly FaceRegion[]): Promise<void> {
     this.finishStroke();
-    const refusal = allocationRefusal(this.look.layers, product.id, regions, this.allocationTable(regions), STUDY_CAPACITY_V2);
+    const refusal = allocationRefusal(this.look.layers, product.id, regions, allocationTable(this.look, regions), STUDY_CAPACITY_V2);
     if (refusal) return Promise.reject(new Error(refusal));
     const base = regions.includes('outerSkin') && !hasOuterSkin(this.look) ? outerSkinLook(this.look) : this.look;
     const next = expandedStudyLook(withProductLayers(base, product, regions, this.options.brushLoad ?? .65));

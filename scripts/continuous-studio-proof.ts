@@ -47,6 +47,7 @@ export async function run() {
     studio.configureReplay({ scheduler: 'timeout' });
     (runtime.renderer.backend as unknown as { device?: GPUDevice }).device?.addEventListener('uncapturederror', event => errors.push(event.error.message));
     await studio.setKit(applicationKit(['fond-teint-dore', 'lipstick-carmin'])); await settled();
+    const emptyLook = studio.exportLook();
     studio.pinFaceMotion(new Float32Array(16)); studio.view('front'); await wait(200);
     const canvas = runtime.renderer.domElement;
     canvas.setPointerCapture = () => {}; canvas.releasePointerCapture = () => {};
@@ -112,6 +113,19 @@ export async function run() {
     for (let i = 0; i < reference.brush!.values.length; i++) brushError = Math.max(brushError, Math.abs(reference.brush!.values[i]! - replayed.checkpoint.brush!.values[i]!));
     report.fieldError = fieldError; report.brushError = brushError;
     require(fieldError < 1e-5 && brushError < 1e-5, 'Écart CPU/GPU trop grand.');
+    progress('Survol après réouverture de la même étude vide');
+    set({ tool: 'deposit', brush: 'kabuki', radius: .045, brushSymmetry: true });
+    const hoverAfterRestore = async () => {
+      await studio.load(emptyLook); await settled();
+      const cheek = studio.screenPoint(path[0]!)!;
+      event('pointermove', cheek); await settled();
+      return studio.exportLook().layers.map(layer => layer.region);
+    };
+    const firstHover = await hoverAfterRestore(), secondHover = await hoverAfterRestore();
+    require(firstHover.includes('rightCheek') && firstHover.includes('leftCheek'), 'Les deux joues doivent être préparées au survol miroir.');
+    require(JSON.stringify(secondHover) === JSON.stringify(firstHover), 'Le même survol après restauration doit préparer les mêmes calques.');
+    report.restoredHover = secondHover;
+    await studio.loadProject(replayed); await settled();
     report.backend = snapshot!.paintingBackend; report.renderBackend = snapshot!.backend; report.errors = errors;
     require(!errors.length, 'Erreur GPU.');
     report.passed = true;

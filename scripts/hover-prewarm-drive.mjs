@@ -30,7 +30,7 @@ try {
   await page.mouse.move(box.x + 20, box.y + 300); await page.waitForTimeout(300);
   await page.mouse.move(cx - 100, cy + 50); await page.waitForTimeout(200); await page.mouse.move(cx - 96, cy + 52);
   const started = Date.now(); await page.waitForTimeout(150);
-  report.hoverState = await page.evaluate(() => { const l = window.__makeupLab; return { label: l.snapshot.hover?.label, region: l.snapshot.region, tool: l.options.tool, product: l.options.productId, inStudy: l.look.products.some(p => p.id === l.options.productId), job: !!l.layerJob, mutable: l.canMutate(), locks: l.ioLocks, shaders: !!l.snapshot.preparingShaders, asked: [...l.prewarmed] }; });
+  report.hoverState = await page.evaluate(() => { const l = window.__makeupLab; return { label: l.snapshot.hover?.label, region: l.snapshot.region, tool: l.options.tool, product: l.options.productId, inStudy: l.look.products.some(p => p.id === l.options.productId), job: !!l.layerJob, mutable: l.canMutate(), locks: l.ioLocks, shaders: !!l.snapshot.preparingShaders, reserved: l.look.layers.filter(layer => layer.productId === l.options.productId).map(layer => layer.region) }; });
   await idle(); report.prewarmMs = Date.now() - started;
   report.afterHover = await study();
   // 3. Premier glisser d'une joue à l'autre : attentes affichées pendant le geste.
