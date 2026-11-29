@@ -150,7 +150,9 @@ export class FiberInteractions {
     if (!this.renderVolume) return;
     const centre = new THREE.Vector3(), vertex = new THREE.Vector3();
     for (const [i, fiber] of this.selected.entries()) {
-      const positions = fiber.state.mesh.geometry.getAttribute('position'), contact = contacts[i]!;
+      const geometry = fiber.state.mesh.geometry, positions = geometry.getAttribute('position'), contact = contacts[i]!;
+      const box = geometry.boundingBox!, sphere = geometry.boundingSphere!;
+      let radiusSq = sphere.radius * sphere.radius;
       for (let j = 2; j < fiber.sections.length; j++) {
         const section = fiber.sections[j]!, radius = contact.radii[j]!;
         if (radius <= section.radius || section.radius === 0) continue;
@@ -159,8 +161,13 @@ export class FiberInteractions {
         for (const id of section.ids) {
           vertex.fromBufferAttribute(positions, id).sub(centre).multiplyScalar(scale).add(centre);
           positions.setXYZ(id, vertex.x, vertex.y, vertex.z);
+          // Les bornes de reconstruction précèdent le film. Inclure la position Float32 réellement rendue.
+          vertex.fromBufferAttribute(positions, id);
+          box.expandByPoint(vertex);
+          radiusSq = Math.max(radiusSq, vertex.distanceToSquared(sphere.center));
         }
       }
+      if (radiusSq > sphere.radius * sphere.radius) sphere.radius = Math.sqrt(radiusSq) * (1 + Number.EPSILON);
     }
   }
 }

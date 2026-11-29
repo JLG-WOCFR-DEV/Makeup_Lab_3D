@@ -1,3 +1,5 @@
+import * as THREE from 'three/webgpu';
+import { FiberInteractions } from '../apps/web-studio/src/fiber-interactions';
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { createStudyLook, deferredLayersLook, parseLook, withProductLayers, MASCARA_PROFILE, mascaraProfileLook, mascaraProfileWeight, type BrushStroke, type MakeupLook } from '../packages/domain/src';
@@ -88,4 +90,32 @@ it('le budget racine est intact, la pointe reçoit moins et la réserve garde la
 it('le profil entre dans la clé des checkpoints', () => {
   const a = boundaryKeys(study(false).look), b = boundaryKeys(study(true).look);
   expect(a[0]).toBe(b[0]); expect(a.at(-1)).not.toBe(b.at(-1));
+});
+
+
+it('les bornes de sélection contiennent aussi la pointe épaissie après rejeu', () => {
+  const geometry = new THREE.PlaneGeometry(.002, .006, 1, 3);
+  const positions = geometry.getAttribute('position'), uv = geometry.getAttribute('uv');
+  geometry.setAttribute('makeupUV', new THREE.Float32BufferAttribute(Array.from({ length: uv.count }, () => [.8677, .0401]).flat(), 2));
+  const mesh = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial()), root = new THREE.Group();
+  root.add(mesh);
+  const interactions = new FiberInteractions(root, [mesh], face);
+  const { look } = study(true), rest = Float32Array.from(positions.array);
+  try {
+    for (const revision of [1, 2]) {
+      positions.array.set(rest);
+      interactions.update(look, false, () => ({ kind: 'mascara', coverage: 1, dry: 0, mascaraVolume: 1 }), revision);
+      expect(geometry.boundingBox!.max.x).toBeGreaterThan(.002);
+      const point = new THREE.Vector3();
+      for (let i = 0; i < positions.count; i++) {
+        point.fromBufferAttribute(positions, i);
+        expect(geometry.boundingBox!.containsPoint(point)).toBe(true);
+        expect(geometry.boundingSphere!.containsPoint(point)).toBe(true);
+      }
+    }
+  } finally {
+    interactions.dispose();
+    geometry.dispose();
+    mesh.material.dispose();
+  }
 });
