@@ -17,3 +17,7 @@ Médianes en millisecondes sur le même Mac, dans le même processus Node. Pour 
 | v8, répétition | 34,52 | 13,02 | 9,09 | ×3,80 |
 
 Le premier calcul v8 prend environ 29 à 30 % de temps en moins qu’en v34. Le seuil demandé de ×4 sur ce masque reste ouvert. Les chiffres concernent le champ simple avant la conversion RG16F. Ce banc ne mesure ni le cache de produits ni la latence d’un changement de produit dans le navigateur.
+
+## Publication
+
+La version 35 est en ligne sur le [studio public](https://makeup-lab-3d.jewoc.chatgpt.site). Les 709 routes antérieures répondent. Les 260 fichiers embarqués ont été comparés par empreinte, les 449 objets R2 par leurs en-têtes, et deux objets R2 ont aussi été téléchargés et comparés par empreinte. Le tutoriel, le chargement d’un look de 156 gestes, les trois options de rendu et l’essayage photo avec correction de lumière réversible passent dans Chromium WebGPU. Aucune erreur applicative relevée.
