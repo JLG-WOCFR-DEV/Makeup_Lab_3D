@@ -1,0 +1,58 @@
+import {
+  compatibleSurfaceLayers, contactLook, cosmeticSurfaceLook, filmLook, interactiveGroomingLook,
+  MASCARA_PROFILE, mascaraProfileLook, pickupLook, type BrushMode, type BrushSample, type BrushStroke,
+  type CosmeticProduct, type MakeupLayer, type MakeupLook,
+} from '../../../packages/domain/src';
+import type { StudioOptions } from './studio-types';
+
+interface PointerContact {
+  product: CosmeticProduct;
+  layer: MakeupLayer;
+  radius: number;
+  supply: number;
+  continuous: boolean;
+  boundary: boolean;
+  grooming: boolean;
+  previous?: BrushSample;
+}
+
+/** Choisit le format du look et les modèles inscrits dans un nouveau geste au premier contact. */
+export function createPointerStroke(look: MakeupLook, options: StudioOptions, contact: PointerContact) {
+  const { product, layer, continuous, grooming, previous } = contact;
+  let next: MakeupLook;
+  if (continuous) next = cosmeticSurfaceLook(look);
+  else if (grooming) next = interactiveGroomingLook(look);
+  else if (options.brush) next = contactLook(look);
+  else if (options.tool === 'smudge') next = pickupLook(look);
+  else next = filmLook(look);
+
+  const deposit = options.tool === 'deposit';
+  const profiled = !continuous && deposit && options.mascaraProfile === 'mascara-profile-v1'
+    && product.surfaceCosmetic?.kind === 'mascara' && (next.schemaVersion === '0.21.0' || next.schemaVersion === '0.22.0');
+  if (profiled) next = mascaraProfileLook(next);
+
+  const stroke: BrushStroke = {
+    id: crypto.randomUUID(), layerId: layer.id, mode: options.tool as BrushMode,
+    applicator: product.family === 'powder' ? 'soft-brush' : 'precision-tip',
+    radiusUV: contact.radius, load: deposit ? contact.supply : .65, seed: product.parameters.seed,
+    samples: previous ? [{ ...previous, tMs: 0 }] : [], material: { model: 'surface-film-v1' },
+  };
+  if (continuous) {
+    stroke.surface = {
+      model: 'continuous-skin-v1', response: 'cosmetic-surface-v1',
+      layerIds: compatibleSurfaceLayers(next, product, layer.region).map(entry => entry.id),
+    };
+    if (contact.boundary) stroke.surface.boundary = 'skin-boundary-v1';
+    if (previous) stroke.surface.continuation = true;
+  }
+  if (grooming) stroke.grooming = { model: 'fiber-groom-v3' };
+  if (options.brush) stroke.contact = {
+    model: continuous ? 'brush-contact-v2' : 'brush-contact-v1', brush: options.brush, target: options.faceTarget ?? 'all',
+  };
+  if (options.tool === 'smudge') stroke.pickup = { model: continuous ? 'brush-pickup-v2' : 'brush-pickup-v1' };
+  if (deposit) {
+    stroke.transfer = { model: continuous ? 'finite-brush-v2' : 'finite-brush-v1', flow: options.flow ?? 1 };
+    if (profiled) stroke.transfer.profile = MASCARA_PROFILE.profile;
+  }
+  return { look: next, stroke };
+}

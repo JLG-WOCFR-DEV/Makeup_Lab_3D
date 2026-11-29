@@ -30,7 +30,7 @@ function difference(a: Float32Array, b: Float32Array) {
 export async function run() {
   let snapshot: StudioSnapshot;
   const options: StudioOptions = { tool: 'deposit', productId: 'fond-teint-dore-free', brush: 'kabuki', radius: .045,
-    pressure: .65, flow: .8, brushLoad: .7, brushUnlimited: true, before: false, view: 'material', lighting: 'ring',
+    pressure: .65, flow: .8, brushLoad: .7, brushUnlimited: true, before: false, view: 'material', lighting: 'ringlight',
     hairStyle: 'none', hairMotion: false, brows: 'none', ambientOcclusion: false };
   const studio = new Studio(document.querySelector('#stage')!, document.querySelector('#atlas')!, options, value => { snapshot = value; });
   const runtime = studio as unknown as { face: CanonicalFace; atlas: PaintAtlas; gpu: unknown; renderer: THREE.WebGPURenderer; layerJob: Promise<void> | null; regions: RegionMasks; pressOf: Map<string, number>; lastReplay: unknown };
@@ -71,7 +71,7 @@ export async function run() {
     report.continuations = deposited.filter(stroke => stroke.surface?.continuation).length;
     const participating = [...new Set(deposited.flatMap(stroke => stroke.surface?.layerIds ?? []))];
     report.regions = look.layers.filter(layer => participating.includes(layer.id)).map(layer => layer.region);
-    require(look.schemaVersion === '0.17.0' && deposited.every(stroke => stroke.surface?.boundary === 'skin-boundary-v1' && stroke.transfer?.model === 'finite-brush-v2'), 'Le geste doit utiliser la surface continue avec finition des bords.');
+    require(look.schemaVersion === '0.21.0' && deposited.length > 0 && deposited.every(stroke => stroke.surface?.response === 'cosmetic-surface-v1' && stroke.surface.boundary === 'skin-boundary-v1' && stroke.transfer?.model === 'finite-brush-v2'), 'Le geste doit utiliser la surface continue avec finition des bords.');
     require((report.regions as string[]).includes('faceSkin') && (report.regions as string[]).some(region => region.endsWith('Cheek')), 'Le dépôt doit traverser peau et joue.');
     const beforeBlend = await studio.captureProject();
     const positive = beforeBlend.checkpoint.layout.tiles.filter(tile => beforeBlend.checkpoint.material.subarray(tile.offset * 4, (tile.offset + tile.width * tile.height) * 4).some(value => value > 0));
@@ -79,7 +79,7 @@ export async function run() {
     progress('Estompe dans les deux sens');
     set({ tool: 'smudge', brush: 'blending', radius: .055, pressure: .7 });
     const blended = await gesture([...path].reverse(), 8);
-    require(blended.some(stroke => (stroke.surface?.layerIds.length ?? 0) >= 2 && stroke.pickup), 'Estompe non partagée.');
+    require(blended.some(stroke => (stroke.surface?.layerIds.length ?? 0) >= 2 && stroke.pickup?.model === 'brush-pickup-v2'), 'Estompe non partagée.');
     const afterBlend = await studio.captureProject();
     report.blendChanged = !sameFields(beforeBlend.checkpoint, afterBlend.checkpoint); require(report.blendChanged, 'L’estompe doit déplacer la matière.');
     progress('Rejeu et annulation/rétablissement exacts');

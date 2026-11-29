@@ -1,11 +1,10 @@
 import { allowsPaintRegion, canExtendSkin, hasOuterSkin, isOuterSkinPoint, outerSkinLook, outerSkinRadius, supportsOuterSkin, wideBrowsLook } from '../../../packages/domain/src/outer-skin';
 import type { ViewAngle } from './shortcuts';
 import { LiveBrush } from './live-brush';
-import { interactiveGroomingLook, MASCARA_PROFILE, mascaraProfileLook } from '../../../packages/domain/src';
+import { createPointerStroke } from './pointer-stroke';
 import { cpuGroomCoating, gpuGroomCoating, hasMascaraFilm } from './groom-coating';
 import { hasIndividualGroom } from './groom-system';
 import { eyelashSettingsKey } from './eyelash-styles';
-import { contactLook } from '../../../packages/domain/src';
 import { subzoneAt, faceTarget } from '../../../packages/domain/src/face-subzones';
 import { cursorTexture, placeBrushCursor, placeMirrorCursor } from './brush-cursor';
 import { StrokeStabilizer, buildMirrorStroke, mirrorCanonicalUV, pickPaintedProduct } from './brush-assist';
@@ -19,10 +18,10 @@ import { TouchHistory, type TouchHistoryAction } from './touch-history';
 import { mascaraSurfaceHit } from './mascara-picking';
 import { ZoneOutlines, productPaintsLashes, zoneClasses, zoneFields } from './zone-outlines';
 import * as THREE from 'three/webgpu';
-import { allocationRefusal, cosmeticSurfaceLook, canAllocateLayers, cellTable, compatibleSurfaceLayers, compatibleSurfaceRegions, deferredLayersLook, expandedStudyLook, hasBoundaryFinish, hasPickup, hasFlow, MAX_STUDY_PRODUCTS, primaryRegions, STUDY_CAPACITY_V2, studyCapacity, sourceProductId, withProductLayers, type FaceRegion } from '../../../packages/domain/src';
+import { allocationRefusal, canAllocateLayers, cellTable, compatibleSurfaceRegions, deferredLayersLook, expandedStudyLook, hasBoundaryFinish, hasPickup, hasFlow, MAX_STUDY_PRODUCTS, primaryRegions, STUDY_CAPACITY_V2, studyCapacity, sourceProductId, withProductLayers, type FaceRegion } from '../../../packages/domain/src';
 import { uniform } from 'three/tsl';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { ATLAS, createFlowLook, createStudyLook, filmLook, finiteBrushLook, pickupLook, setLookFlow, REGION_LABELS, type BrushMode, type BrushSample, type BrushStroke, type CanonicalUV, type CosmeticProduct, type MakeupLook, type ToolCleanEvent } from '../../../packages/domain/src';
+import { ATLAS, createFlowLook, createStudyLook, filmLook, finiteBrushLook, setLookFlow, REGION_LABELS, type BrushSample, type BrushStroke, type CanonicalUV, type CosmeticProduct, type MakeupLook, type ToolCleanEvent } from '../../../packages/domain/src';
 import { parseCanonicalOBJ, regionAt, type CanonicalFace } from '../../../packages/face-canonical/src/model';
 import { atlasMasks } from '../../../packages/paint-engine/src/density';
 import { PaintAtlas } from '../../../packages/paint-engine/src/atlas';
@@ -764,22 +763,14 @@ export class Studio {
       if (this.options.tool === 'deposit' && supply <= 0 && !grooming) { this.snapshot.region = 'Pinceau vide : rechargez-le pour déposer.'; this.emit(); return; }
       if (this.look.strokes.length >= 2000) { this.snapshot.region = 'Limite de 2 000 gestes atteinte. Exportez votre étude.'; return; }
       this.redoStack = []; this.segmentStart = (continuation?.at ?? at) - this.strokeStart;
-      const base = continuous ? cosmeticSurfaceLook(this.look) : grooming ? interactiveGroomingLook(this.look) : this.options.brush ? contactLook(this.look) : this.options.tool === 'smudge' ? pickupLook(this.look) : filmLook(this.look);
-      // mascara-profile-v1 : seulement sur demande explicite, pour un nouveau dépôt de mascara d'une étude v0.21 ou v0.22.
-      const profiled = !continuous && this.options.tool === 'deposit' && this.options.mascaraProfile === 'mascara-profile-v1' && product.surfaceCosmetic?.kind === 'mascara' && (base.schemaVersion === '0.21.0' || base.schemaVersion === '0.22.0');
-      const next = profiled ? mascaraProfileLook(base) : base;
+      const { look: next, stroke } = createPointerStroke(this.look, this.options, {
+        product, layer, radius, supply, continuous, boundary, grooming, previous: continuation?.sample,
+      });
       if (next.schemaVersion !== this.look.schemaVersion) { this.gpu?.configureSimulation(next); this.atlas.configureSimulation(next); }
       this.look = next;
       if (refill && 'brushReserves' in this.look) this.look.brushReserves[product.id] = supply;
       if (refill) this.refilledPress = this.press;
-      this.active = { id: crypto.randomUUID(), layerId: layer.id, mode: this.options.tool as BrushMode, applicator: product.family === 'powder' ? 'soft-brush' : 'precision-tip',
-        radiusUV: radius, load: this.options.tool === 'deposit' ? supply : .65, seed: product.parameters.seed, samples: continuation ? [{ ...continuation.sample, tMs: 0 }] : [],
-        material: { model: 'surface-film-v1' },
-        ...(continuous ? { surface: { model: 'continuous-skin-v1' as const, response: 'cosmetic-surface-v1' as const, layerIds: compatibleSurfaceLayers(this.look, product, region).map(entry => entry.id), ...(boundary ? { boundary: 'skin-boundary-v1' as const } : {}), ...(continuation ? { continuation: true as const } : {}) } } : {}),
-        ...(grooming ? { grooming: { model: 'fiber-groom-v3' as const } } : {}),
-        ...(this.options.brush ? { contact: { model: continuous ? 'brush-contact-v2' as const : 'brush-contact-v1' as const, brush: this.options.brush, target: this.options.faceTarget ?? 'all' } } : {}),
-        ...(this.options.tool === 'smudge' ? { pickup: { model: continuous ? 'brush-pickup-v2' as const : 'brush-pickup-v1' as const } } : {}),
-        ...(this.options.tool === 'deposit' ? { transfer: { model: continuous ? 'finite-brush-v2' as const : 'finite-brush-v1' as const, flow: this.options.flow ?? 1, ...(profiled ? { profile: MASCARA_PROFILE.profile } : {}) } } : {}) };
+      this.active = stroke;
       this.activeStampCount = 0;
       this.look.strokes.push(this.active); this.pressOf.set(this.active.id, this.press);
       this.syncSkinBoundary();
