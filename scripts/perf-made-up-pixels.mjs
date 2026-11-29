@@ -3,12 +3,14 @@
 // Usage : EXAMPLE=soft-glam node scripts/perf-made-up-pixels.mjs reference=url variante=url …
 import { createRequire } from 'node:module';
 import { homedir } from 'node:os';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE ?? '/Volumes/Dev/Caches/npm/_npx/31e32ef8478fbf80/node_modules/playwright');
 const out = process.env.OUT ?? 'output/perf-made-up/pixels', example = process.env.EXAMPLE ?? 'soft-glam'; await mkdir(out, { recursive: true });
 const list = process.argv.slice(2).map(t => { const i = t.indexOf('='); return { name: t.slice(0, i), url: t.slice(i + 1) }; });
 const runs = [list[0], { ...list[0], name: list[0].name + '-bis' }, ...list.slice(1)];
 const browser = await chromium.launch({ headless: true, executablePath: `${homedir()}/Library/Caches/ms-playwright/chromium-1248/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing`, args: ['--enable-unsafe-webgpu', '--use-angle=metal', '--ignore-gpu-blocklist', '--enable-features=WebGPU'] });
+// Un journal figé permet de comparer deux rendus du même geste sans rejouer le pointeur à l'horloge réelle.
+const look = process.env.LOOK_FILE ? JSON.parse(await readFile(process.env.LOOK_FILE, 'utf8')) : null;
 const shots = {};
 for (const run of runs) {
   const page = await (await browser.newContext({ viewport: { width: 1200, height: 900 }, deviceScaleFactor: 1 })).newPage();
@@ -17,6 +19,13 @@ for (const run of runs) {
   address.searchParams.set('example', example); address.searchParams.set('step', 'makeup');
   await page.goto(address.href);
   await page.waitForFunction(() => window.__makeupLab?.snapshot?.interactive && window.__makeupLab.exportLook().strokes.length > 10, null, { timeout: 240000 });
+  if (look) {
+    await page.evaluate(async saved => { await window.__makeupLab.load(saved); }, look);
+    await page.waitForFunction(() => {
+      const studio = window.__makeupLab, status = studio.diagnostics();
+      return studio.canMutate() && !status.gpuInspectionPending && !status.fiberContactsPending;
+    }, null, { timeout: 240000 });
+  }
   shots[run.name] = await page.evaluate(async extra => {
     const lab = window.__makeupLab, wait = ms => new Promise(r => setTimeout(r, ms));
     // Aucun mouvement ni tirage aléatoire : pose neutre figée, cheveux et bijoux arrêtés, filtre temporel des cheveux hors jeu.

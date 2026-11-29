@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { createStudyLook, deferredLayersLook, parseLook, withProductLayers, MASCARA_PROFILE, mascaraProfileLook, mascaraProfileWeight, type BrushStroke, type MakeupLook } from '../packages/domain/src';
 import { wideBrowsLook } from '../packages/domain/src/outer-skin';
+import { cpuGroomCoating, gpuGroomCoating } from '../apps/web-studio/src/groom-coating';
 import { applicationKit } from '../apps/web-studio/src/kit';
 import { buildMask, parseCanonicalOBJ, regionGrid } from '../packages/face-canonical/src/model';
 import { PaintAtlas } from '../packages/paint-engine/src/atlas';
@@ -68,6 +69,15 @@ it('le budget racine est intact, la pointe reçoit moins et la réserve garde la
       const v = 1 - (grid.y0 + Math.floor(i / grid.width) + .5) / grid.resolution;
       if (v < .0425) root += film[i * 4]!; else if (v > .0455) tip += film[i * 4]!;
     }
+    const uv = entry.stroke.samples[0]!.uv;
+    const coat = cpuGroomCoating(entry.look, atlas)(uv, entry.layer.region);
+    const state = atlas.checkpoint(entry.look);
+    expect(gpuGroomCoating(entry.look, state.layout, state.scalar, state.material)(uv, entry.layer.region)).toEqual(coat);
+    if (entry.stroke.transfer?.profile) {
+      expect(coat.mascaraVolume).toBeGreaterThan(0);
+      entry.layer.visible = false;
+      expect(cpuGroomCoating(entry.look, atlas)(uv, entry.layer.region).mascaraVolume).toBeUndefined();
+    } else expect(coat.mascaraVolume).toBeUndefined();
     return { root, tip };
   };
   const p = fields(plain), q = fields(profiled);

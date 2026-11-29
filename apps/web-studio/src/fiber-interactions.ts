@@ -1,9 +1,9 @@
 import * as THREE from 'three/webgpu';
-import type { BrushStroke, CanonicalUV, FaceRegion, MakeupLook } from '../../../packages/domain/src';
+import { hasMascaraProfile, type BrushStroke, type CanonicalUV, type FaceRegion, type MakeupLook } from '../../../packages/domain/src';
 import { regionClassifier, type CanonicalFace } from '../../../packages/face-canonical/src/model';
 import { cardComponents } from './fiber-groom';
 import { clumpGroups, emptyContactReport, solveFiberContacts, type ContactFiber, type ContactReport } from './fiber-contact';
-import type { GroomCoating } from './groom-coating';
+import { bareCoating, hasMascaraFilm, MASCARA_FILM_VOLUME, type GroomCoating } from './groom-coating';
 import { FiberReconstruction } from './fiber-reconstruction';
 import { FiberContactJob } from './fiber-contact-job';
 import { packContacts, contactPositions, type ContactResult } from './fiber-contact-data';
@@ -17,6 +17,7 @@ type State = { reconstruction: FiberReconstruction; mesh: THREE.Mesh; toRoot: TH
 /** Projection v3 après le coiffage individuel. Ne modifie jamais son repos ni son journal. */
 export class FiberInteractions {
   private wide = false;
+  private renderVolume = false;
   private states: State[] = [];
   private fibers: Fiber[] = [];
   private revision = -1;
@@ -65,11 +66,12 @@ export class FiberInteractions {
   update(look: MakeupLook, before: boolean, coating: GroomCoating, revision: number) {
     if (revision === this.revision) return;
     this.revision = revision;
+    this.renderVolume = hasMascaraProfile(look);
     // La révision garantit que StrandGroom vient de restaurer/écrire sa pose, sans la projection précédente.
     for (const state of this.states) for (const name of ['position', 'normal', 'tangent']) {
       const attribute = state.mesh.geometry.getAttribute(name); if (attribute) state.base.set(name, Float32Array.from(attribute.array));
     }
-    const regions = new Set((look.strokes as BrushStroke[]).filter(s => s.grooming?.model === 'fiber-groom-v3').flatMap(s => {
+    const regions = new Set((look.strokes as BrushStroke[]).filter(s => s.grooming?.model === 'fiber-groom-v3' || hasMascaraFilm(s)).flatMap(s => {
       const layer = look.layers.find(l => l.id === s.layerId)!; return layer.visible && layer.opacity > 0 ? [layer.region] : [];
     }));
     const wide = look.atlas.regionMaskVersion === 'p1-regions-v8';
@@ -84,8 +86,12 @@ export class FiberInteractions {
     const contacts: ContactFiber[] = this.selected.map(fiber => {
       const p = fiber.state.base.get('position')!;
       const points = fiber.sections.map(s => s.ids.reduce((sum, id) => sum.add(vertex.fromArray(p, id * 3).applyMatrix4(fiber.state.toRoot)), new THREE.Vector3()).divideScalar(s.ids.length));
-      const fields = fiber.sections.map(s => { const region = this.wide ? s.regionV8 : s.region; return region ? coating(s.uv, region) : { coverage: 0, dry: 0, kind: 'gel' }; });
-      return { points, radii: fiber.sections.map(s => s.radius), group: fiber.group, mascara: fields.map(c => c.kind === 'mascara' ? c.coverage : 0), dry: fields.map(c => c.dry) };
+      const fields = fiber.sections.map(s => { const region = this.wide ? s.regionV8 : s.region; return region ? coating(s.uv, region) : bareCoating(s.uv, 'faceSkin'); });
+      return { points, radii: fiber.sections.map((section, j) => {
+        // Les deux premières sections sont ancrées à la paupière par le solveur.
+        const gain = j < 2 ? 0 : (fields[j]!.mascaraVolume ?? 0) * MASCARA_FILM_VOLUME.maxRadiusGain;
+        return section.radius * (1 + gain);
+      }), group: fiber.group, mascara: fields.map(c => c.kind === 'mascara' ? c.coverage : 0), dry: fields.map(c => c.dry) };
     });
     const base = contacts.map(f => f.points.map(p => p.clone()));
     const packet = packContacts(contacts, this.groups), values = packet.values;
@@ -138,7 +144,23 @@ export class FiberInteractions {
       const mesh = state.mesh, source = frames?.get(state) ?? state.base, geometry = mesh.geometry;
       state.reconstruction.apply({ position: source.get('position')!, normal: source.get('normal')!, tangent: source.get('tangent') }, { position: geometry.getAttribute('position').array as Float32Array, normal: geometry.getAttribute('normal').array as Float32Array, tangent: geometry.getAttribute('tangent')?.array as Float32Array | undefined }, state, 'auto', geometry);
       for (const name of ['position', 'normal', 'tangent']) { const a = mesh.geometry.getAttribute(name); if (a) a.needsUpdate = true; }
-
+    }
+    // Le solveur utilise déjà le rayon enrobé. Restituer la même section autour de son axe après
+    // reconstruction, depuis la pose de base restaurée à chaque appel (aperçu, worker, rejeu).
+    if (!this.renderVolume) return;
+    const centre = new THREE.Vector3(), vertex = new THREE.Vector3();
+    for (const [i, fiber] of this.selected.entries()) {
+      const positions = fiber.state.mesh.geometry.getAttribute('position'), contact = contacts[i]!;
+      for (let j = 2; j < fiber.sections.length; j++) {
+        const section = fiber.sections[j]!, radius = contact.radii[j]!;
+        if (radius <= section.radius || section.radius === 0) continue;
+        centre.copy(contact.points[j]!).applyMatrix4(fiber.state.toLocal);
+        const scale = radius / section.radius;
+        for (const id of section.ids) {
+          vertex.fromBufferAttribute(positions, id).sub(centre).multiplyScalar(scale).add(centre);
+          positions.setXYZ(id, vertex.x, vertex.y, vertex.z);
+        }
+      }
     }
   }
 }

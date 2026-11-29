@@ -6,7 +6,7 @@ import type { FaceShape } from './face-shape';
 import { buildEyelashFibres, eyelashSource } from './eyelash-fibres';
 import { eyelashSettings, eyelashSettingsKey, eyelashGeometryKey, type EyelashSettings } from './eyelash-styles';
 import { setEyelashColors } from './eyelash-color';
-import { bareCoating, type GroomCoating } from './groom-coating';
+import { bareCoating, hasMascaraFilm, type GroomCoating } from './groom-coating';
 import { GroomSystem } from './groom-system';
 
 /** Géométrie de rendu remplaçable ; matériau, journal de maquillage et sources restent indépendants. */
@@ -71,7 +71,7 @@ export class EyelashController {
   setGroom(look: MakeupLook, before: boolean) {
     this.look = look; this.before = before;
     if (!this.meshes.length) return;
-    if (!this.groom && look.strokes.some(stroke => 'grooming' in stroke)) {
+    if (!this.groom && look.strokes.some(stroke => 'grooming' in stroke || hasMascaraFilm(stroke))) {
       this.shape?.captureNeutral();
       this.groom = new GroomSystem(this.root, this.meshes, this.face); this.groom.setCoating(this.coating);
     }

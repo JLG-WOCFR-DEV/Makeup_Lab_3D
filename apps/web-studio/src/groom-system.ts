@@ -3,11 +3,11 @@ import type { BrushStroke, MakeupLook } from '../../../packages/domain/src';
 import type { CanonicalFace } from '../../../packages/face-canonical/src/model';
 import { FiberGroom } from './fiber-groom';
 import { StrandGroom } from './strand-groom';
-import { bareCoating, type GroomCoating } from './groom-coating';
+import { bareCoating, hasMascaraFilm, type GroomCoating } from './groom-coating';
 import { FiberInteractions } from './fiber-interactions';
 
-export const hasIndividualGroom = (look: MakeupLook) => (look.strokes as BrushStroke[]).some(stroke => stroke.grooming?.model === 'fiber-groom-v2' || stroke.grooming?.model === 'fiber-groom-v3');
-const hasInteractions = (look: MakeupLook) => (look.strokes as BrushStroke[]).some(stroke => stroke.grooming?.model === 'fiber-groom-v3');
+export const hasIndividualGroom = (look: MakeupLook) => (look.strokes as BrushStroke[]).some(stroke => stroke.grooming?.model === 'fiber-groom-v2' || stroke.grooming?.model === 'fiber-groom-v3' || hasMascaraFilm(stroke));
+const hasInteractions = (look: MakeupLook) => (look.strokes as BrushStroke[]).some(stroke => stroke.grooming?.model === 'fiber-groom-v3' || hasMascaraFilm(stroke));
 
 /** Préserve le solveur v1 ; la déformation individuelle se construit sur son résultat. */
 export class GroomSystem {

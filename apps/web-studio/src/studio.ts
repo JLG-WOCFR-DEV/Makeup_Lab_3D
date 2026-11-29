@@ -2,7 +2,7 @@ import { allowsPaintRegion, canExtendSkin, hasOuterSkin, isOuterSkinPoint, outer
 import type { ViewAngle } from './shortcuts';
 import { LiveBrush } from './live-brush';
 import { interactiveGroomingLook, MASCARA_PROFILE, mascaraProfileLook } from '../../../packages/domain/src';
-import { cpuGroomCoating, gpuGroomCoating } from './groom-coating';
+import { cpuGroomCoating, gpuGroomCoating, hasMascaraFilm } from './groom-coating';
 import { hasIndividualGroom } from './groom-system';
 import { eyelashSettingsKey } from './eyelash-styles';
 import { contactLook } from '../../../packages/domain/src';
@@ -789,7 +789,7 @@ export class Studio {
     } else {
       this.activeStampCount = this.atlas.applyStroke(this.active, product, layer, this.activeStampCount);
     }
-    if (this.active.grooming) this.surface.setGroom(this.look, this.options.before);
+    if (this.active.grooming || hasMascaraFilm(this.active)) this.surface.setGroom(this.look, this.options.before);
     this.updateBrushAfter(this.active);
     // Recharge en cours de glisser : le geste se clôt ici et le prochain échantillon en ouvre un autre, à pleine charge, dans le même appui.
     if (this.options.brushUnlimited && this.active.transfer && !this.active.grooming && this.brushReserve(product.id) < Studio.REDIP * this.active.load) {
@@ -868,7 +868,7 @@ export class Studio {
     } else {
       this.atlas.applyStroke(plan.stroke, product, plan.layer, 0);
     }
-    if (plan.stroke.grooming) this.surface.setGroom(this.look, this.options.before);
+    if (plan.stroke.grooming || hasMascaraFilm(plan.stroke)) this.surface.setGroom(this.look, this.options.before);
     this.updateBrushAfter(plan.stroke);
     this.dirty = true;
   }
