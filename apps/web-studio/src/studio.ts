@@ -14,6 +14,7 @@ import { fibreAmount } from './hair-fibres';
 import { graphicsProfile } from './graphics-quality';
 import { AutoGraphics } from './auto-graphics';
 import { closestSurfaceHit } from './closest-surface-hit';
+import { TouchHistory, TOUCH_PAINT_DELAY_MS, type TouchHistoryAction } from './touch-history';
 import { mascaraSurfaceHit } from './mascara-picking';
 import { ZoneOutlines, productPaintsLashes, zoneClasses, zoneFields } from './zone-outlines';
 import * as THREE from 'three/webgpu';
@@ -122,7 +123,7 @@ export class Studio {
   private lastPointer: { x: number; y: number } | null = null;
   private frameIndex = 0;
   private hoverFrame = -1;
-  private touchPointers = new Set<number>();
+  private touchPointers = new TouchHistory();
   private touchSamples: { event: PointerEvent; at: number }[] | null = null;
   private touchTimer: ReturnType<typeof setTimeout> | null = null;
   private atlasCanvas: HTMLCanvasElement;
@@ -157,6 +158,7 @@ export class Studio {
   /** L'utilisateur peint pendant la vue « avant » : l'interface revient au maquillage. */
   onPaintHidden: (() => void) | null = null;
   /** Pipette (Alt + clic) : renvoie le dernier produit posé sous le pointeur, sans modifier le look. */
+  onHistoryTap: ((action: TouchHistoryAction) => void) | null = null;
   onProductPicked: ((product: CosmeticProduct | null, regionLabel: string) => void) | null = null;
   private historyAction: 'undo' | 'redo' | null = null;
   private replayCache = new ReplayCheckpointCache();
@@ -557,7 +559,7 @@ export class Studio {
     };
     listen('pointerdown', e => {
       if (e.pointerType === 'touch') {
-        this.touchPointers.add(e.pointerId);
+        this.touchPointers.down(e, this.canMutate() && this.pointerId === null);
         // Une courte attente laisse au second doigt le temps de rejoindre le
         // premier avant tout dépôt. Une peinture déjà commencée reste annulable.
         if (this.touchPointers.size > 1) { this.glancePending = false; this.holdEnd(true); this.flushTouch(false); this.finishStroke(); this.pointerId = null; this.cursor.visible = false; this.liveBrush.root.visible = false; return; }
@@ -579,11 +581,12 @@ export class Studio {
       if (e.pointerType === 'touch') {
         this.touchSamples = [{ event: e, at: this.strokeStart }];
         // La fin de l'arbitrage laisse la main à la pose si elle n'est pas prête.
-        this.touchTimer = setTimeout(() => { this.touchTimer = null; if (!this.poseGate) this.flushTouch(true); }, 80);
+        this.touchTimer = setTimeout(() => { this.touchTimer = null; this.touchPointers.invalidate(); if (!this.poseGate) this.flushTouch(true); }, TOUCH_PAINT_DELAY_MS);
       } else if (this.poseGate) this.touchSamples = [{ event: e, at: this.strokeStart }];
       else this.paintPointer(e);
     });
     listen('pointermove', e => {
+      if (e.pointerType === 'touch') this.touchPointers.move(e);
       this.lastPointer = { x: e.clientX, y: e.clientY };
       if (e.pointerType === 'mouse' && this.pointerId === null) this.directPointer = false;
       // Pendant un geste, chaque échantillon compte : un seul raycast sert au curseur et au dépôt.
@@ -604,7 +607,21 @@ export class Studio {
       this.hoverFrame = this.frameIndex; this.pendingHover = null;
       this.hover(e.clientX, e.clientY, e.buttons); this.emit();
     });
-    const end = (e: PointerEvent) => { if (e.pointerId === this.pointerId) { if (e.type === 'pointercancel') this.glancePending = false; this.holdEnd(e.type === 'pointercancel'); this.flushTouch(e.type === 'pointerup'); this.finishStroke(!!this.layerJob); this.pointerId = null; if (this.options.brushUnlimited) this.emit(); } this.touchPointers.delete(e.pointerId); };
+    const end = (e: PointerEvent) => {
+      if (e.pointerId === this.pointerId) {
+        const cancelled = e.type === 'pointercancel';
+        if (cancelled) this.glancePending = false;
+        this.holdEnd(cancelled);
+        this.flushTouch(e.type === 'pointerup');
+        this.finishStroke(!!this.layerJob);
+        this.pointerId = null;
+        if (this.options.brushUnlimited) this.emit();
+      }
+      if (e.pointerType === 'touch') {
+        const action = this.touchPointers.end(e, e.type === 'pointerup');
+        if (action && this.canMutate()) this.onHistoryTap?.(action);
+      }
+    };
     listen('pointerup', end); listen('pointercancel', end); listen('lostpointercapture', end);
     listen('pointerleave', () => { this.eyeApproach = false; this.lastPointer = null; this.pendingHover = null; this.cursor.visible = false; this.mirrorCursor.visible = false; this.liveBrush.root.visible = false; this.hovering = false; this.snapshot.hover = null; this.emit(); });
     listen('contextmenu', e => e.preventDefault());

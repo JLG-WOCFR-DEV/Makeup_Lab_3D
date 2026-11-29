@@ -157,6 +157,9 @@ export default function App() {
     studio.current = instance;
     // Peindre pendant la vue « avant » ramène au maquillage : le dépôt ne reste jamais invisible.
     instance.onPaintHidden = () => setOptions(previous => previous.before ? { ...previous, before: false } : previous);
+    instance.onHistoryTap = action => {
+      void instance[action]().catch(error => setNotice(`Historique indisponible : ${error instanceof Error ? error.message : String(error)}`));
+    };
     instance.onProductPicked = (picked, area) => {
       if (!picked) { setNotice(`Pipette : aucun produit posé à cet endroit (${area.toLowerCase()}).`); return; }
       setOptions(previous => ({ ...previous, ...productBrushOptions(picked), productId: picked.id, tool: previous.tool === 'orbit' ? 'deposit' : previous.tool, before: false, view: 'material' }));
@@ -543,7 +546,7 @@ export default function App() {
           <button type="button" className="mobile-brush-toggle" disabled={!ready} aria-pressed={(options.zoneOutlines ?? 'off') !== 'off'} aria-label="Zones en pointillés" onClick={() => { const next = (options.zoneOutlines ?? 'off') === 'off' ? 'product' : 'off'; rememberZoneOutlines(next); patchOptions({ zoneOutlines: next }); }}><SquareDashed size={18} aria-hidden="true" /></button></>
           : <button aria-controls="studio-inspector" onClick={event => { setMobileLayers(false); openMobilePanel('inspector', event.currentTarget); }}>Choisir une teinte</button>}
         </div>}
-        {help && <section id="studio-help" className="help-popover" aria-label="Aide du studio"><button className="close-button" aria-label="Fermer l’aide" onClick={() => setHelp(false)}><X size={16} /></button><h2>Quelques gestes suffisent.</h2><p>Glissez sur une joue avec le blush, puis approchez les lèvres pour le rouge et le gloss. Le contour du pinceau indique son empreinte. Les zones peuvent limiter le geste sans colorer le visage.</p><p>Pour tourner sans changer d’outil : clic droit, Espace maintenu, ou deux doigts. La molette zoome. Les boutons Face et ¾ remettent le cadrage en place.</p>
+        {help && <section id="studio-help" className="help-popover" aria-label="Aide du studio"><button className="close-button" aria-label="Fermer l’aide" onClick={() => setHelp(false)}><X size={16} /></button><h2>Quelques gestes suffisent.</h2><p>Glissez sur une joue avec le blush, puis approchez les lèvres pour le rouge et le gloss. Le contour du pinceau indique son empreinte. Les zones peuvent limiter le geste sans colorer le visage.</p><p>Pour tourner sans changer d’outil : clic droit, Espace maintenu, ou deux doigts. Touchez brièvement le visage avec deux doigts pour annuler, ou trois pour rétablir. La molette zoome. Les boutons Face et ¾ remettent le cadrage en place.</p>
           <dl className="shortcut-list">{SHORTCUTS.map(({ keys, label }) => <div key={label}><dt>{keys.map(key => <kbd key={key}>{key}</kbd>)}</dt><dd>{label}</dd></div>)}</dl>
           <p className="microcopy">Enregistrer conserve le look sur ce navigateur ; Exporter crée un fichier portable. Gauche et droite désignent celles du sujet. La correspondance anatomique du MetaHuman reste expérimentale.</p></section>}
       </section>
