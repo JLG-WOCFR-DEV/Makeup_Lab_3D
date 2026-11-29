@@ -118,7 +118,7 @@ try {
       clientX: points[0][0], clientY: points[0][1], button: 0, buttons: type === 'pointerdown' ? 1 : 0, bubbles: true }));
     touch('pointerdown');
     // work-pose-v1 : l'appui reçu pendant la transition attend la pose ; la peau ne bouge plus ensuite.
-    await until('pose de travail', () => !s.poseGate && !s.touchSamples);
+    await until('pose de travail', () => !s.poseGate && !(s.pendingStroke?.buffering ?? s.touchSamples));
     const touchOrigin = mark();
     let touchDrift = 0;
     for (let i = 0; i < 8; i++) {

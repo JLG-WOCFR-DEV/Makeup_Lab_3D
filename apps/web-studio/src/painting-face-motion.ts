@@ -1,0 +1,66 @@
+import { FACE_MOTION, forcedEyePose, lidClosure, type FaceMotionDirector, type FaceMotionSettings, type FacePose } from './face-motion';
+import { WORK_POSE, type HeadPoise } from './head-poise';
+
+interface PaintingFrame {
+  now: number;
+  delta: number;
+  settings: FaceMotionSettings;
+  live: boolean;
+  painting: boolean;
+  wanted: FacePose | null;
+  stroking: boolean;
+  hovering: boolean;
+  zone: 'eyes' | 'mouth' | null;
+  eyeApproach: boolean;
+  orbiting: boolean;
+  keepsPose: boolean;
+}
+
+/** Les échéances suivent l’horloge du visage, suspendue pendant le dépôt et les allocations. */
+export class PaintingFaceMotion {
+  strokeReleased = -Infinity;
+  glancePending = false;
+  private headFollowsAt = -Infinity;
+  faceActivity = -Infinity;
+  lipFinishAt: number | null = null;
+
+  resetContact() {
+    this.glancePending = false;
+    this.strokeReleased = this.headFollowsAt = -Infinity;
+  }
+
+  step(director: FaceMotionDirector, head: HeadPoise, frame: PaintingFrame) {
+    const { now, delta, settings, live, painting, wanted } = frame;
+    if (now - this.strokeReleased < WORK_POSE.release) return;
+    const onFace = frame.stroking || frame.hovering, zone = onFace && painting ? frame.zone : null;
+    // Hors de la toile, le regard revient vite : on voit le résultat sans chercher un bouton.
+    const approaching = painting && !frame.orbiting && (onFace || frame.eyeApproach);
+    if (approaching) this.faceActivity = now;
+    const recent = onFace || now - Math.max(this.faceActivity, this.strokeReleased) < FACE_MOTION.pose.away;
+    const stepPose = wanted && (recent || frame.keepsPose) ? wanted : null;
+    // Yeux forcés : la même pose sur toutes les étapes, pinceau ou non, jusqu'au retour en automatique.
+    const pose = forcedEyePose(settings.eyes ?? 'auto', stepPose);
+    if (this.glancePending && painting && !frame.orbiting && !approaching && !recent && pose !== 'closed' && lidClosure(director.weights) < .01) {
+      this.glancePending = false;
+      if (live) {
+        director.glanceAfterStroke(settings.intensity);
+        this.headFollowsAt = now + WORK_POSE.headDelay;
+      }
+    }
+    const weights = director.step(delta, {
+      live, intensity: settings.intensity, pose, keepOpen: settings.eyes === 'open',
+      holdEyes: zone === 'eyes' || (painting && (frame.eyeApproach || (!!pose && frame.keepsPose))),
+      holdMouth: zone === 'mouth',
+    });
+    if (this.lipFinishAt !== null && !frame.stroking && now - this.lipFinishAt > FACE_MOTION.lips.delay && zone !== 'mouth') {
+      this.lipFinishAt = null;
+      if (settings.lipFinish && live) director.playLips();
+    }
+    if (!live) head.rest();
+    else if (painting && (pose || frame.keepsPose)) head.recentre(delta);
+    else if (approaching || frame.orbiting) head.hold();
+    else if (now >= this.headFollowsAt)
+      head.followGaze(director.horizontalGaze, delta, director.glancing ? WORK_POSE.glanceYaw : WORK_POSE.idleYaw);
+    return weights;
+  }
+}

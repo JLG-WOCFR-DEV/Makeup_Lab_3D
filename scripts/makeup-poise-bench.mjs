@@ -43,7 +43,7 @@ async function open(size, options = {}) {
     window.T = performance.now();
     window.step = async (n = 1) => { for (let i = 0; i < n; i++) { T += 1000 / 60; s.frame(T); await new Promise(r => setTimeout(r, 0)); if (s.shaderPreparation) await s.shaderPreparation; } };
     window.settle = async () => { await until('repos', () => { if (!s.shaderPreparation && !s.layerJob) s.frame(T += 1000 / 60); return !s.layerJob && !s.shaderPreparation && !s.needsShaderPreparation && s.diagnostics().interactive; }); };
-    window.screen = v => { const r = s.renderer.domElement.getBoundingClientRect(), p = v.clone().project(s.camera); return [r.left + (p.x + 1) * r.width / 2, r.top + (1 - p.y) * r.height / 2]; };
+    window.projectPoint = v => { const r = s.renderer.domElement.getBoundingClientRect(), p = v.clone().project(s.camera); return [r.left + (p.x + 1) * r.width / 2, r.top + (1 - p.y) * r.height / 2]; };
     window.world = o => { o.updateWorldMatrix(true, false); return o.getWorldPosition(s.camera.position.clone()); };
     if (s.simulationPlaying) s.toggleSimulation();
     const c = s.renderer.domElement; c.setPointerCapture = c.releasePointerCapture = () => {};
@@ -67,14 +67,14 @@ if (wanted.includes('resume')) {
     pickLiner(); await settle();
     const eye = s.surface.root.localToWorld(s.surface.shapeAnchor(33).lerp(s.surface.shapeAnchor(133), .5));
     s.controls.target.copy(eye); s.camera.position.copy(eye); s.camera.position.z += s.controls.minDistance; s.controls.update();
-    const centre = screen(eye);
+    const centre = projectPoint(eye);
     send('pointermove', centre); await step(60); await settle();
     const region = p => { const h = s.hit(...p); return h && s.contactRegion(s.surface.paintUV(h)); };
     let line = null;
     for (let dy = 0; dy >= -60 && !line; dy -= 2) { const l = Array.from({ length: 11 }, (_, i) => [centre[0] - 15 + i * 3, centre[1] + dy]); if (l.every(p => /Eyelid$/.test(region(p)))) line = l; }
     send('pointermove', line[0]); await step(30); await settle();
     const hit = s.hit(...line[0]), mesh = hit.object, vertex = hit.face.a;
-    const mark = () => screen(mesh.localToWorld(mesh.getVertexPosition(vertex, mesh.position.clone())));
+    const mark = () => projectPoint(mesh.localToWorld(mesh.getVertexPosition(vertex, mesh.position.clone())));
     const reference = mark(), rows = [];
     const away = async frames => { send('pointerleave', [0, 0]); await step(frames); };
     async function touch(label, type = 'mouse', hold = true) {
@@ -108,16 +108,17 @@ if (wanted.includes('glance')) {
   report.glance = await page.evaluate(async () => {
     pickLiner(); await settle();
     const liner = s.options.productId, out = {};
+    const motion = s.paintingFace ?? s;
     const eye = s.surface.root.localToWorld(s.surface.shapeAnchor(33).lerp(s.surface.shapeAnchor(133), .5));
     s.controls.target.copy(eye); s.camera.position.copy(eye); s.camera.position.z += s.controls.minDistance; s.controls.update();
-    const centre = screen(eye); send('pointermove', centre); await step(60); await settle();
+    const centre = projectPoint(eye); send('pointermove', centre); await step(60); await settle();
     const region = p => { const h = s.hit(...p); return h && s.contactRegion(s.surface.paintUV(h)); };
     let line = null; for (let dy = 0; dy >= -60 && !line; dy -= 2) { const l = [0, 4, 8].map(x => [centre[0] - 4 + x, centre[1] + dy]); if (l.every(p => /Eyelid$/.test(region(p)))) line = l; }
     send('pointermove', line[0]); await step(30); await settle();
     const stroke = async (type = 'mouse') => { send('pointermove', line[0], { pointerType: type }); await step(40); await settle(); send('pointerdown', line[0], { pointerType: type }); await step(8); send('pointermove', line[1], { pointerType: type, buttons: 1 }); await step(2); send('pointermove', line[2], { pointerType: type, buttons: 1 }); await step(2); };
     const end = (type = 'mouse') => send('pointerup', line[2], { pointerType: type });
     const calls = { n: 0 }, real = s.faceDirector.glanceAfterStroke; s.faceDirector.glanceAfterStroke = function (i) { calls.n++; return real.call(this, i); };
-    const run = async (name, during) => { calls.n = 0; await during(); send('pointerleave', [0, 0]); await settle(); await step(240); out[name] = { glances: calls.n, pending: s.glancePending, closure: lid() }; s.setOptions({ ...s.options, tool: 'deposit', productId: liner }); await settle(); };
+    const run = async (name, during) => { calls.n = 0; await during(); send('pointerleave', [0, 0]); await settle(); await step(240); out[name] = { glances: calls.n, pending: motion.glancePending, closure: lid() }; s.setOptions({ ...s.options, tool: 'deposit', productId: liner }); await settle(); };
     const strokes = () => s.look.strokes.length;
     await run('dépôt', async () => { await stroke(); end(); });
     await run('estompe', async () => { s.setOptions({ ...s.options, tool: 'smudge' }); await stroke(); end(); });
@@ -126,13 +127,13 @@ if (wanted.includes('glance')) {
     await run('annulation', async () => { await stroke(); end(); await settle(); await s.undo(); });
     await run('geste interrompu', async () => { await stroke(); send('pointercancel', line[2]); });
     await run('changement d’outil', async () => { await stroke(); end(); await settle(); s.setOptions({ ...s.options, tool: 'orbit' }); });
-    await run('pointe près de l’œil', async () => { await stroke(); end(); await step(180); out['pendant la présence'] = { glances: calls.n, closure: lid() }; s.glancePending = false; });
+    await run('pointe près de l’œil', async () => { await stroke(); end(); await step(180); out['pendant la présence'] = { glances: calls.n, closure: lid() }; motion.glancePending = false; });
     await run('second doigt', async () => { await stroke('touch'); s.renderer.domElement.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 21, pointerType: 'touch', clientX: 100, clientY: 100, bubbles: true })); for (const id of [7, 21]) s.renderer.domElement.dispatchEvent(new PointerEvent('pointerup', { pointerId: id, pointerType: 'touch', bubbles: true })); });
     send('pointermove', [5, 5]); await step(120);
     await stroke('touch'); end('touch'); send('pointerleave', line[2], { pointerType: 'touch' }); calls.n = 0; await step(300);
-    out['tactile, étape conservée'] = { glances: calls.n, closure: lid(), pending: s.glancePending };
+    out['tactile, étape conservée'] = { glances: calls.n, closure: lid(), pending: motion.glancePending };
     s.setOptions({ ...s.options, productId: s.getProducts().find(p => p.id !== liner)?.id ?? 'autre' }); await settle(); await step(240);
-    out['tactile, sortie de l’étape'] = { glances: calls.n, closure: lid(), pending: s.glancePending };
+    out['tactile, sortie de l’étape'] = { glances: calls.n, closure: lid(), pending: motion.glancePending };
     return { out, strokes: strokes(), error: s.diagnostics().error };
   });
   report.glance.errors = errors; await page.close();
@@ -155,7 +156,7 @@ if (wanted.includes('pearl')) {
       // Geste réel : dépôt sur la paupière depuis la vue de face, puis retrait du pinceau.
       const camera = s.camera.position.clone(), target = s.controls.target.clone();
       s.view('front'); s.controls.update();
-      const p = screen(eye); send('pointermove', p); await step(60); await settle();
+      const p = projectPoint(eye); send('pointermove', p); await step(60); await settle();
       let y = p[1]; for (let d = 0; d < 40; d += 1) { const h = s.hit(p[0], p[1] - d); if (h && /Eyelid$/.test(s.contactRegion(s.surface.paintUV(h)))) { y = p[1] - d; break; } }
       send('pointermove', [p[0], y]); await step(20); await settle();
       send('pointerdown', [p[0], y]); await step(4); send('pointermove', [p[0] + 3, y], { buttons: 1 }); await step(4); send('pointerup', [p[0] + 3, y]);
@@ -167,7 +168,7 @@ if (wanted.includes('pearl')) {
       let seen = 0;
       const limit = piece.pearl.limit ?? .044;
       for (let i = 0; i < 330; i++) {
-        T += 1000 / 60; s.frame(T); if (i >= 80 && i < 300) shots.push(s.renderer.domElement.toDataURL('image/jpeg', .9)); await wait(0); if (s.shaderPreparation) await s.shaderPreparation; const a = screen(world(piece.mesh)), tip = bead.localToWorld(sphere.center.clone()), b = screen(tip), c = screen(world(bead));
+        T += 1000 / 60; s.frame(T); if (i >= 80 && i < 300) shots.push(s.renderer.domElement.toDataURL('image/jpeg', .9)); await wait(0); if (s.shaderPreparation) await s.shaderPreparation; const a = projectPoint(world(piece.mesh)), tip = bead.localToWorld(sphere.center.clone()), b = projectPoint(tip), c = projectPoint(world(bead));
         rows.push({ t: i / 60, lobe: a, pearl: [b[0] - a[0], b[1] - a[1]], joint: [b[0] - c[0], b[1] - c[1]], yaw: s.headPoise.rotation.y, angle: bead.quaternion.angleTo(piece.pearl.fit?.rotation ?? bead.quaternion.clone().identity()) });
       }
       const span = k => { const x = rows.slice(80).map(r => r[k][0]), y = rows.slice(80).map(r => r[k][1]); return [Math.max(...x) - Math.min(...x), Math.max(...y) - Math.min(...y)]; };
@@ -176,7 +177,7 @@ if (wanted.includes('pearl')) {
       // Course après l'arrêt de la tête (moins de 0,06° par seconde) : dernier instant où le bijou est encore à plus de 4 % de son amplitude.
       const stopped = rows.reduce((last, r, i) => i && Math.abs(r.yaw - rows[i - 1].yaw) > 2e-5 ? i : last, 0);
       const tail = k => { const end = rows.at(-1)[k], amount = Math.max(...rows.slice(80).map(r => Math.hypot(r[k][0] - end[0], r[k][1] - end[1]))); return rows.reduce((last, r, i) => Math.hypot(r[k][0] - end[0], r[k][1] - end[1]) > .04 * amount ? i : last, 0) / 60; };
-      return { strokes, headStop: stopped / 60, chainStop: tail('pearl'), jointStop: tail('joint'), pixelsPerMillimetre: Math.hypot(...screen(lobe.clone().add(eye.clone().set(scale * .001, 0, 0))).map((v, i) => v - screen(lobe)[i])),
+      return { strokes, headStop: stopped / 60, chainStop: tail('pearl'), jointStop: tail('joint'), pixelsPerMillimetre: Math.hypot(...projectPoint(lobe.clone().add(eye.clone().set(scale * .001, 0, 0))).map((v, i) => v - projectPoint(lobe)[i])),
         lobeSpan: span('lobe'), pearlVersusLobe: span('pearl'), pearlVersusChain: span('joint'), headStart: first / 60, yawPeak: Math.max(...rows.map(r => Math.abs(r.yaw))) * 180 / Math.PI,
         atLimit: rows.slice(80).filter(r => r.angle > limit * .98).length / 250, jointDegrees: Math.max(...rows.map(r => r.angle)) * 180 / Math.PI, rows: rows.filter((_, i) => i % 3 === 0) };
     }, [framing, head]);

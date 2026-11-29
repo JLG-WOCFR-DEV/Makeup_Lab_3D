@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { PendingPointerStroke } from '../apps/web-studio/src/pending-pointer-stroke';
+import { PaintingFaceMotion } from '../apps/web-studio/src/painting-face-motion';
 import { Studio } from '../apps/web-studio/src/studio';
 import { FaceMotionDirector, lidClosure } from '../apps/web-studio/src/face-motion';
 import { HeadPoise, WORK_POSE } from '../apps/web-studio/src/head-poise';
@@ -8,16 +10,16 @@ function fixture() {
   const clock = { seconds: 0, step() { return this.seconds += 1 / 60; }, suspend() {} };
   const director = new FaceMotionDirector(7);
   const studio = Object.assign(Object.create(Studio.prototype), {
-    pointerId: 1, facePinned: null, faceClock: clock, faceDirector: director, faceActivity: 0,
-    faceZone: 'eyes', hovering: true, temporaryOrbit: false, lipFinishAt: null,
+    pointerId: 1, facePinned: null, faceClock: clock, faceDirector: director, paintingFace: new PaintingFaceMotion(),
+    faceZone: 'eyes', hovering: true, temporaryOrbit: false,
     options: { productId: 'fard-or-rose', tool: 'deposit', view: 'material', faceMotion: { eyeSteps: true, intensity: 1 } },
     look: { products: [{ id: 'fard-or-rose' }] }, snapshot: { faceMotionEnabled: true },
     surface: { faceRig: {}, animateFace(weights: Float32Array) { lastPose = [...weights]; } },
-    coarsePointer: { matches: false }, headPoise: new HeadPoise(), strokeReleased: -Infinity, glancePending: false, poseGate: null,
-    touchTimer: null, touchSamples: null, flushed: [] as boolean[], directPointer: false,
+    coarsePointer: { matches: false }, headPoise: new HeadPoise(), poseGate: null,
+    pendingStroke: new PendingPointerStroke(), flushed: [] as boolean[], directPointer: false,
     flushTouch(this: { flushed: boolean[]; poseGate: unknown }, deposit: boolean) { this.flushed.push(deposit); this.poseGate = null; },
-  }) as unknown as { stepFace(time: number): void; pointerId: number | null; layerJob?: Promise<void> | null; headPoise: HeadPoise; glancePending: boolean; hovering: boolean; directPointer: boolean;
-    poseGate: { eyes: boolean; since: number | null } | null; flushed: boolean[]; poseReady(eyes: boolean): boolean; completePose(): void; faceZone: string | null; faceActivity: number; strokeReleased: number };
+  }) as unknown as { stepFace(time: number): void; pointerId: number | null; layerJob?: Promise<void> | null; headPoise: HeadPoise; paintingFace: PaintingFaceMotion; hovering: boolean; directPointer: boolean;
+    poseGate: { eyes: boolean; since: number | null } | null; flushed: boolean[]; poseReady(eyes: boolean): boolean; completePose(): void; faceZone: string | null; };
   return { studio, clock, director, pose: () => lastPose };
 }
 
@@ -61,7 +63,8 @@ describe('work-pose-v1', () => {
   it('garde la pose entre deux contacts tactiles et la rend à la souris après son retrait', () => {
     for (const direct of [true, false]) {
       const { studio, director } = fixture();
-      Object.assign(studio, { pointerId: null, hovering: false, directPointer: direct, faceActivity: 0, strokeReleased: 0 });
+      Object.assign(studio, { pointerId: null, hovering: false, directPointer: direct });
+      studio.paintingFace.strokeReleased = 0;
       for (let i = 0; i < 300; i++) studio.stepFace(i * 1000 / 60);
       expect(lidClosure(director.weights), String(direct)).toBe(direct ? 1 : 0);
     }
