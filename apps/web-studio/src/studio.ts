@@ -1,3 +1,4 @@
+import { bindCanvasPointer } from './canvas-pointer';
 import { allowsPaintRegion, canExtendSkin, hasOuterSkin, isOuterSkinPoint, outerSkinLook, outerSkinRadius, supportsOuterSkin, wideBrowsLook } from '../../../packages/domain/src/outer-skin';
 import type { ViewAngle } from './shortcuts';
 import { LiveBrush } from './live-brush';
@@ -13,10 +14,9 @@ import { setBrowTint } from './brows';
 import { fibreAmount } from './hair-fibres';
 import { graphicsProfile } from './graphics-quality';
 import { AutoGraphics } from './auto-graphics';
-import { closestSurfaceHit } from './closest-surface-hit';
+import { brushContact } from './brush-contact';
 import { PendingPointerStroke } from './pending-pointer-stroke';
 import { TouchHistory, type TouchHistoryAction } from './touch-history';
-import { mascaraSurfaceHit } from './mascara-picking';
 import { ZoneOutlines, productPaintsLashes, zoneClasses, zoneFields } from './zone-outlines';
 import * as THREE from 'three/webgpu';
 import { allocationRefusal, canAllocateLayers, compatibleSurfaceRegions, deferredLayersLook, expandedStudyLook, hasBoundaryFinish, hasPickup, hasFlow, MAX_STUDY_PRODUCTS, STUDY_CAPACITY_V2, sourceProductId, withProductLayers, type FaceRegion } from '../../../packages/domain/src';
@@ -41,8 +41,9 @@ import type { MakeupProject, OpenedProject } from '../../../packages/project-io/
 import type { MetaHumanFaceId } from './metahuman-faces';
 import { HairMotionClock, hairMotionEnabled } from './hair-motion';
 import { PaintingFaceMotion } from './painting-face-motion';
-import { HeadPoise, WORK_POSE } from './head-poise';
-import { FACE_MOTION, FaceMotionDirector, faceMotionEnabled, facePoseFor, finishesLips, forcedEyePose, lidClosure, type FacePose } from './face-motion';
+import { WorkPoseGate } from './work-pose-gate';
+import { HeadPoise } from './head-poise';
+import { FACE_MOTION, FaceMotionDirector, faceMotionEnabled, facePoseFor, finishesLips, forcedEyePose, lidClosure } from './face-motion';
 import { preloadJewelry } from './jewelry-import';
 import { JewelryMotionClock, jewelryMotionEnabled } from './jewelry-motion';
 import { HairDeepShadow, hasCameraHair, hasTemporalHair, isFibreModel, setHairColor, setHairShadingModel, setHairTint, setHairAppearance } from './hair-shading';
@@ -213,7 +214,7 @@ export class Studio {
   /** Le dernier contact venait d'un doigt ou d'un stylet : aucun survol n'annonce le suivant. */
   private directPointer = false;
   /** Un appui reçu pendant une transition attend la pose de travail ; `pendingStroke` garde ses échantillons et leur heure. */
-  private poseGate: { eyes: boolean; since: number | null } | null = null;
+  private poseGate: WorkPoseGate | null = null;
   private faceClock = new HairMotionClock();
   private faceDirector = new FaceMotionDirector(0x5eed);
   private faceZone: 'eyes' | 'mouth' | null = null;
@@ -550,81 +551,84 @@ export class Studio {
   }
   private bindEvents() {
     const canvas = this.renderer.domElement;
-    const listen = <K extends keyof HTMLElementEventMap>(name: K, fn: (event: HTMLElementEventMap[K]) => void) => {
-      canvas.addEventListener(name, fn); this.releaseListeners.push(() => canvas.removeEventListener(name, fn));
-    };
-    listen('pointerdown', e => {
-      if (e.pointerType === 'touch') {
-        this.touchPointers.down(e, this.canMutate() && this.pointerId === null);
-        // Une courte attente laisse au second doigt le temps de rejoindre le
-        // premier avant tout dépôt. Une peinture déjà commencée reste annulable.
-        if (this.touchPointers.size > 1) { this.paintingFace.glancePending = false; this.holdEnd(true); this.flushTouch(false); this.finishStroke(); this.pointerId = null; this.cursor.visible = false; this.liveBrush.root.visible = false; return; }
-      }
-      if (e.altKey && e.button === 0 && this.snapshot.ready && !this.snapshot.error && !this.ioBusy) {
-        e.preventDefault();
-        const hit = this.hit(e.clientX, e.clientY);
-        const uv = hit ? this.surface.paintUV(hit) : null;
-        const region = this.contactRegion(uv);
-        const picked = uv ? pickPaintedProduct(this.look, uv, region) : null;
-        this.onProductPicked?.(picked, region ? REGION_LABELS[region] : 'hors du visage');
-        return;
-      }
-      if (this.options.tool === 'orbit' || this.temporaryOrbit || e.button !== 0 || !this.snapshot.ready || this.snapshot.error || this.ioBusy) return;
-      this.pendingHover = null; this.stabilizer.reset();
-      this.directPointer = e.pointerType !== 'mouse';
-      this.pointerId = e.pointerId; this.press++; this.strokeStart = performance.now(); canvas.setPointerCapture(e.pointerId);
-      this.openPoseGate(e.clientX, e.clientY);
-      if (e.pointerType === 'touch') {
-        this.pendingStroke.begin(e, this.strokeStart, () => {
-          this.touchPointers.invalidate();
-          if (!this.poseGate) this.flushTouch(true);
-        });
-      } else if (this.poseGate) this.pendingStroke.begin(e, this.strokeStart);
-      else this.paintPointer(e);
-    });
-    listen('pointermove', e => {
-      if (e.pointerType === 'touch') this.touchPointers.move(e);
-      this.lastPointer = { x: e.clientX, y: e.clientY };
-      if (e.pointerType === 'mouse' && this.pointerId === null) this.directPointer = false;
-      // Pendant un geste, chaque échantillon compte : un seul raycast sert au curseur et au dépôt.
-      if (e.pointerId === this.pointerId) {
-        this.pendingHover = null;
-        if (this.pendingStroke.append(e)) return;
-        const hit = this.hover(e.clientX, e.clientY, e.buttons);
-        if (!this.ioBusy || this.layerJob) this.paintPointer(e, hit ?? null);
-        this.emit(); return;
-      }
-      if (this.orbiting || this.touchPointers.size > 1) {
-        // La pose des yeux reste celle du produit pendant qu'on tourne autour du visage.
-        if (this.options.tool !== 'orbit' && !this.temporaryOrbit) this.paintingFace.faceActivity = this.faceClock.seconds;
-        return;
-      }
-      // Les événements synthétiques des harness restent traités immédiatement : ils lisent le survol juste après.
-      if (e.isTrusted && this.hoverFrame === this.frameIndex) { this.pendingHover = { x: e.clientX, y: e.clientY, buttons: e.buttons }; return; }
-      this.hoverFrame = this.frameIndex; this.pendingHover = null;
-      this.hover(e.clientX, e.clientY, e.buttons); this.emit();
-    });
-    const end = (e: PointerEvent) => {
-      if (e.pointerId === this.pointerId) {
-        const cancelled = e.type === 'pointercancel';
-        if (cancelled) this.paintingFace.glancePending = false;
-        this.holdEnd(cancelled);
-        this.flushTouch(e.type === 'pointerup');
-        this.finishStroke(!!this.layerJob);
-        this.pointerId = null;
-        if (this.options.brushUnlimited) this.emit();
-      }
-      if (e.pointerType === 'touch') {
-        const action = this.touchPointers.end(e, e.type === 'pointerup');
-        if (action && this.canMutate()) this.onHistoryTap?.(action);
-      }
-    };
-    listen('pointerup', end); listen('pointercancel', end); listen('lostpointercapture', end);
-    listen('pointerleave', () => { this.eyeApproach = false; this.lastPointer = null; this.pendingHover = null; this.cursor.visible = false; this.mirrorCursor.visible = false; this.liveBrush.root.visible = false; this.hovering = false; this.snapshot.hover = null; this.emit(); });
-    listen('contextmenu', e => e.preventDefault());
-    const orbitStart = () => this.setOrbiting(true), orbitEnd = () => this.setOrbiting(false);
-    this.controls.addEventListener('start', orbitStart); this.controls.addEventListener('end', orbitEnd);
-    this.releaseListeners.push(() => { this.controls.removeEventListener('start', orbitStart); this.controls.removeEventListener('end', orbitEnd); });
+    this.releaseListeners.push(bindCanvasPointer(canvas, this.controls, {
+      down: e => this.pointerDown(e),
+      move: e => this.pointerMove(e),
+      end: e => this.pointerEnd(e),
+      leave: () => this.pointerLeave(),
+      orbit: active => this.setOrbiting(active),
+    }));
+  }
+  private pointerDown(e: PointerEvent) {
+    if (e.pointerType === 'touch') {
+      this.touchPointers.down(e, this.canMutate() && this.pointerId === null);
+      // Une courte attente laisse au second doigt le temps de rejoindre le
+      // premier avant tout dépôt. Une peinture déjà commencée reste annulable.
+      if (this.touchPointers.size > 1) { this.paintingFace.glancePending = false; this.holdEnd(true); this.flushTouch(false); this.finishStroke(); this.pointerId = null; this.cursor.visible = false; this.liveBrush.root.visible = false; return; }
+    }
+    if (e.altKey && e.button === 0 && this.snapshot.ready && !this.snapshot.error && !this.ioBusy) {
+      e.preventDefault();
+      const hit = this.hit(e.clientX, e.clientY);
+      const uv = hit ? this.surface.paintUV(hit) : null;
+      const region = this.contactRegion(uv);
+      const picked = uv ? pickPaintedProduct(this.look, uv, region) : null;
+      this.onProductPicked?.(picked, region ? REGION_LABELS[region] : 'hors du visage');
+      return;
+    }
+    if (this.options.tool === 'orbit' || this.temporaryOrbit || e.button !== 0 || !this.snapshot.ready || this.snapshot.error || this.ioBusy) return;
+    this.pendingHover = null; this.stabilizer.reset();
+    this.directPointer = e.pointerType !== 'mouse';
+    this.pointerId = e.pointerId; this.press++; this.strokeStart = performance.now(); this.renderer.domElement.setPointerCapture(e.pointerId);
+    this.openPoseGate(e.clientX, e.clientY);
+    if (e.pointerType === 'touch') {
+      this.pendingStroke.begin(e, this.strokeStart, () => {
+        this.touchPointers.invalidate();
+        if (!this.poseGate) this.flushTouch(true);
+      });
+    } else if (this.poseGate) this.pendingStroke.begin(e, this.strokeStart);
+    else this.paintPointer(e);
+  }
+  private pointerMove(e: PointerEvent) {
+    if (e.pointerType === 'touch') this.touchPointers.move(e);
+    this.lastPointer = { x: e.clientX, y: e.clientY };
+    if (e.pointerType === 'mouse' && this.pointerId === null) this.directPointer = false;
+    // Pendant un geste, chaque échantillon compte : un seul raycast sert au curseur et au dépôt.
+    if (e.pointerId === this.pointerId) {
+      this.pendingHover = null;
+      if (this.pendingStroke.append(e)) return;
+      const hit = this.hover(e.clientX, e.clientY, e.buttons);
+      if (!this.ioBusy || this.layerJob) this.paintPointer(e, hit ?? null);
+      this.emit(); return;
+    }
+    if (this.orbiting || this.touchPointers.size > 1) {
+      // La pose des yeux reste celle du produit pendant qu'on tourne autour du visage.
+      if (this.options.tool !== 'orbit' && !this.temporaryOrbit) this.paintingFace.faceActivity = this.faceClock.seconds;
+      return;
+    }
+    // Les événements synthétiques des harness restent traités immédiatement : ils lisent le survol juste après.
+    if (e.isTrusted && this.hoverFrame === this.frameIndex) { this.pendingHover = { x: e.clientX, y: e.clientY, buttons: e.buttons }; return; }
+    this.hoverFrame = this.frameIndex; this.pendingHover = null;
+    this.hover(e.clientX, e.clientY, e.buttons); this.emit();
+  }
+  private pointerEnd(e: PointerEvent) {
+    if (e.pointerId === this.pointerId) {
+      const cancelled = e.type === 'pointercancel';
+      if (cancelled) this.paintingFace.glancePending = false;
+      this.holdEnd(cancelled);
+      this.flushTouch(e.type === 'pointerup');
+      this.finishStroke(!!this.layerJob);
+      this.pointerId = null;
+      if (this.options.brushUnlimited) this.emit();
+    }
+    if (e.pointerType === 'touch') {
+      const action = this.touchPointers.end(e, e.type === 'pointerup');
+      if (action && this.canMutate()) this.onHistoryTap?.(action);
+    }
+  }
+  private pointerLeave() {
+    this.eyeApproach = false; this.lastPointer = null; this.pendingHover = null;
+    this.cursor.visible = false; this.mirrorCursor.visible = false; this.liveBrush.root.visible = false;
+    this.hovering = false; this.snapshot.hover = null; this.emit();
   }
   private flushTouch(deposit: boolean) {
     const samples = this.pendingStroke.take();
@@ -691,14 +695,11 @@ export class Studio {
   }
   private hit(x: number, y: number) {
     const rect = this.renderer.domElement.getBoundingClientRect();
-    this.raycaster.setFromCamera(new THREE.Vector2((x - rect.left) / rect.width * 2 - 1, -(y - rect.top) / rect.height * 2 + 1), this.camera);
     const product = this.look.products.find(entry => entry.id === this.options.productId);
     this.surface.setBoundaryAccess(!!product && this.usesBoundaryFinish(product));
     this.surface.setOuterSkin(hasOuterSkin(this.look) && !this.options.before, !!product && canExtendSkin(this.look) && supportsOuterSkin(product));
-    if (this.options.brush === 'spoolie' && product?.surfaceCosmetic?.kind === 'mascara') {
-      return mascaraSurfaceHit(this.raycaster, this.surface.root, this.surface.paintMesh, { camera: this.camera, viewportHeight: rect.height, model: this.options.mascaraContact });
-    }
-    return closestSurfaceHit(this.raycaster, this.surface.root, this.surface.paintMesh);
+    const spoolie = this.options.brush === 'spoolie' && product?.surfaceCosmetic?.kind === 'mascara';
+    return brushContact(this.raycaster, this.camera, rect, x, y, this.surface, spoolie, this.options.mascaraContact);
   }
   /** `frozenUV` : coordonnée lue à la réception d'un échantillon retenu, avec les autorisations de surface de ce moment. */
   private paintPointer(e: PointerEvent, hit: THREE.Intersection | null = this.hit(e.clientX, e.clientY) ?? null, at = performance.now(), frozenUV?: CanonicalUV | null) {
@@ -974,28 +975,25 @@ export class Studio {
   /** Doigt ou stylet : la pose reste en place entre deux contacts, faute de survol pour l'annoncer. */
   private get keepsPose() { return this.directPointer || this.coarsePointer.matches; }
   /** Les appuis partent toujours de la même pose : paupière arrivée et, pour ces produits ou au tactile, tête au centre. */
-  private poseReady(eyes: boolean) {
-    const { wanted } = this.stepPose, pose = forcedEyePose(this.options.faceMotion!.eyes ?? 'auto', wanted);
-    return (!eyes || this.faceDirector.settled(pose)) && (!(eyes && pose || this.keepsPose) || this.headPoise.centred);
-  }
   private openPoseGate(x: number, y: number) {
     this.poseGate = null;
     if (this.facePinned || !this.surface.faceRig || !this.options.faceMotion || this.options.before || this.options.view !== 'material') return;
     const hit = this.hit(x, y);
     const eyes = hit ? this.surface.brushZone(hit.point) === 'eyes'
       : this.surface.nearProjectedEye(this.camera, this.renderer.domElement.getBoundingClientRect(), x, y, this.options.radius);
-    if (!this.poseReady(eyes)) this.poseGate = { eyes, since: null };
+    const gate = new WorkPoseGate(eyes, this.faceDirector, this.headPoise);
+    if (!gate.ready(this.workPoseInput(), this.keepsPose)) this.poseGate = gate;
   }
-  private faceInput(pose: FacePose | null, holdEyes: boolean, holdMouth: boolean) {
+  private workPoseInput() {
     const settings = this.options.faceMotion!;
-    return { live: this.snapshot.faceMotionEnabled, intensity: settings.intensity, pose, holdEyes, holdMouth, keepOpen: (settings.eyes ?? 'auto') === 'open' };
+    const pose = forcedEyePose(settings.eyes ?? 'auto', this.stepPose.wanted);
+    return { live: this.snapshot.faceMotionEnabled, intensity: settings.intensity, pose, holdEyes: true, holdMouth: false, keepOpen: (settings.eyes ?? 'auto') === 'open' };
   }
   private showFace(weights: Float32Array) { this.surface.animateFace(weights, lidClosure(weights)); }
   private completePose() {
     const gate = this.poseGate; if (!gate || !this.options.faceMotion) return;
-    const pose = forcedEyePose(this.options.faceMotion.eyes ?? 'auto', this.stepPose.wanted);
-    if (gate.eyes) this.showFace(this.faceDirector.settle(1e-4, this.faceInput(pose, true, false)));
-    if (gate.eyes && pose || this.keepsPose) this.headPoise.rest();
+    const weights = gate.finish(this.workPoseInput(), this.keepsPose);
+    if (weights) this.showFace(weights);
   }
   private stepFace(time: number) {
     if (this.facePinned || !this.surface.faceRig) return;
@@ -1006,21 +1004,17 @@ export class Studio {
     // La pose peut se préparer au survol, mais aucun mouvement ne déplace la
     // surface sous un dépôt. L'horloge reprend sans rattrapage au relâchement.
     const gate = this.poseGate;
-    if (gate) {
-      gate.since ??= time;
-      if (time - gate.since > WORK_POSE.gate) { this.flushTouch(true); return; }
-    }
+    if (gate?.expired(time)) { this.flushTouch(true); return; }
     if ((this.pointerId !== null && !gate) || this.layerJob) { this.faceClock.suspend(); return; }
     const previous = this.faceClock.seconds, delta = this.faceClock.step(time, !document.hidden) - previous;
     if (!(delta > 0)) return;
     const settings = this.options.faceMotion, { painting, wanted } = this.stepPose, now = this.faceClock.seconds;
-    const eyes = settings.eyes ?? 'auto';
     if (gate) {
-      const pose = forcedEyePose(eyes, wanted);
-      if (gate.eyes) this.showFace(this.faceDirector.step(delta, this.faceInput(pose, true, false), WORK_POSE.haste));
-      if (gate.eyes && pose || this.keepsPose) this.headPoise.recentre(delta, WORK_POSE.haste);
+      const input = this.workPoseInput();
+      const weights = gate.advance(input, this.keepsPose, delta);
+      if (weights) this.showFace(weights);
       // Pose atteinte : le tracé en attente se projette sur la peau telle qu'elle restera.
-      if (this.poseReady(gate.eyes)) { this.poseGate = null; if (!this.pendingStroke.waitingForTouch) this.flushTouch(true); }
+      if (gate.ready(input, this.keepsPose)) { this.poseGate = null; if (!this.pendingStroke.waitingForTouch) this.flushTouch(true); }
       return;
     }
     const weights = this.paintingFace.step(this.faceDirector, this.headPoise, {

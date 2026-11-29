@@ -3,6 +3,7 @@ import { PendingPointerStroke } from '../apps/web-studio/src/pending-pointer-str
 import { PaintingFaceMotion } from '../apps/web-studio/src/painting-face-motion';
 import { Studio } from '../apps/web-studio/src/studio';
 import { FaceMotionDirector, lidClosure } from '../apps/web-studio/src/face-motion';
+import { WorkPoseGate } from '../apps/web-studio/src/work-pose-gate';
 import { HeadPoise, WORK_POSE } from '../apps/web-studio/src/head-poise';
 
 function fixture() {
@@ -19,7 +20,7 @@ function fixture() {
     pendingStroke: new PendingPointerStroke(), flushed: [] as boolean[], directPointer: false,
     flushTouch(this: { flushed: boolean[]; poseGate: unknown }, deposit: boolean) { this.flushed.push(deposit); this.poseGate = null; },
   }) as unknown as { stepFace(time: number): void; pointerId: number | null; layerJob?: Promise<void> | null; headPoise: HeadPoise; paintingFace: PaintingFaceMotion; hovering: boolean; directPointer: boolean;
-    poseGate: { eyes: boolean; since: number | null } | null; flushed: boolean[]; poseReady(eyes: boolean): boolean; completePose(): void; faceZone: string | null; };
+    poseGate: WorkPoseGate | null; flushed: boolean[]; workPoseInput(): Parameters<WorkPoseGate['ready']>[0]; completePose(): void; faceZone: string | null; };
   return { studio, clock, director, pose: () => lastPose };
 }
 
@@ -44,8 +45,9 @@ describe('work-pose-v1', () => {
   it('retient un appui hâtif jusqu’à la paupière close et la tête au centre, puis ne bouge plus', () => {
     const { studio, director } = fixture();
     for (let i = 0; i < 60; i++) studio.headPoise.followGaze(.3, 1 / 60, WORK_POSE.glanceYaw);
-    expect(studio.headPoise.centred).toBe(false); expect(studio.poseReady(true)).toBe(false);
-    studio.poseGate = { eyes: true, since: null };
+    expect(studio.headPoise.centred).toBe(false);
+    studio.poseGate = new WorkPoseGate(true, director, studio.headPoise);
+    expect(studio.poseGate.ready(studio.workPoseInput(), false)).toBe(false);
     let frames = 0;
     while (studio.poseGate && frames < 60) studio.stepFace(++frames * 1000 / 60);
     expect(studio.flushed).toEqual([true]); expect(frames).toBeLessThan(WORK_POSE.gate * .06);
@@ -56,7 +58,7 @@ describe('work-pose-v1', () => {
   });
   it('atteint la pose sans délai pour un appui plus court que la transition', () => {
     const { studio, director } = fixture();
-    studio.headPoise.followGaze(.3, .05); studio.poseGate = { eyes: true, since: 0 };
+    studio.headPoise.followGaze(.3, .05); studio.poseGate = new WorkPoseGate(true, director, studio.headPoise);
     studio.completePose();
     expect(lidClosure(director.weights)).toBe(1); expect(studio.headPoise.centred).toBe(true);
   });
