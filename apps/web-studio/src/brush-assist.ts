@@ -1,3 +1,4 @@
+import { readChoice, readPreference, writePreference } from './preference-store';
 import { compatibleSurfaceLayers, compatibleSurfaceRegions, type BrushSample, type BrushStroke, type CanonicalUV, type CosmeticProduct, type FaceRegion, type MakeupLayer, type MakeupLook } from '../../../packages/domain/src';
 import { allowsPaintRegion, isOuterSkinPoint } from '../../../packages/domain/src/outer-skin';
 import { subzoneAt } from '../../../packages/domain/src/face-subzones';
@@ -21,21 +22,18 @@ const STABILIZATION_KEY = 'makeup-lab.brush-stabilization.v1';
 
 /** Symétrie miroir gauche ↔ droite : désactivée par défaut (préserve les harness historiques). */
 export function preferredBrushSymmetry(): boolean {
-  try { return localStorage.getItem(SYMMETRY_KEY) === 'true'; } catch { return false; }
+  return readPreference(SYMMETRY_KEY) === 'true';
 }
 export function rememberBrushSymmetry(enabled: boolean) {
-  try { localStorage.setItem(SYMMETRY_KEY, String(enabled)); } catch { /* Choix conservé pour cette session. */ }
+  writePreference(SYMMETRY_KEY, String(enabled));
 }
 
 /** Stabilisateur de tracé : désactivé par défaut (préserve les harness historiques). */
 export function preferredBrushStabilization(): StrokeStabilization {
-  try {
-    const value = localStorage.getItem(STABILIZATION_KEY);
-    return isStrokeStabilization(value) ? value : 'off';
-  } catch { return 'off'; }
+  return readChoice(STABILIZATION_KEY, isStrokeStabilization, 'off');
 }
 export function rememberBrushStabilization(mode: StrokeStabilization) {
-  try { localStorage.setItem(STABILIZATION_KEY, mode); } catch { /* Choix conservé pour cette session. */ }
+  writePreference(STABILIZATION_KEY, mode);
 }
 
 /**

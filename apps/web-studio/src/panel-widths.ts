@@ -1,3 +1,4 @@
+import { readJSONPreference, writeJSONPreference } from './preference-store';
 // Largeurs choisies par l'utilisateur pour les panneaux du studio : préférence d'interface, hors look et hors projet.
 export const PANEL_WIDTHS_KEY = 'makeup-lab.panels.v1';
 export type PanelId = 'shelf' | 'products' | 'inspector';
@@ -25,7 +26,7 @@ export function parsePanelWidths(value: unknown): PanelWidths {
 }
 
 function saved(): PanelWidths {
-  try { return parsePanelWidths(JSON.parse(localStorage.getItem(PANEL_WIDTHS_KEY) ?? 'null')); } catch { return {}; }
+  return readJSONPreference(PANEL_WIDTHS_KEY, parsePanelWidths, () => ({}));
 }
 // Des variables sur la racine : un glissement ne redessine pas tout le composant App à chaque déplacement.
 export function applyPanelWidth(panel: PanelId, width?: number) {
@@ -37,5 +38,5 @@ export const restorePanelWidths = () => { const widths = saved(); for (const pan
 export function rememberPanelWidth(panel: PanelId, width?: number) {
   const widths = saved();
   if (width === undefined) delete widths[panel]; else widths[panel] = width;
-  try { localStorage.setItem(PANEL_WIDTHS_KEY, JSON.stringify(widths)); } catch { /* Choix conservé pour cette session. */ }
+  writeJSONPreference(PANEL_WIDTHS_KEY, widths);
 }

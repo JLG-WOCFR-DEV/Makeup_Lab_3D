@@ -1,3 +1,4 @@
+import { readJSONPreference, writeJSONPreference } from './preference-store';
 import { routineStepOf } from '../../../packages/domain/src';
 
 /** Micro-vie et poses du visage, hors look et hors projet. Modifier ces constantes exige un nouveau modèle. */
@@ -49,10 +50,10 @@ export function faceMotionSettings(input?: Partial<FaceMotionSettings> | null): 
 }
 const KEY = 'makeup-lab.face-motion.v1';
 export function preferredFaceMotion(): FaceMotionSettings {
-  try { return faceMotionSettings(JSON.parse(localStorage.getItem(KEY) ?? 'null')); } catch { return faceMotionSettings(); }
+  return readJSONPreference(KEY, value => faceMotionSettings(value as Partial<FaceMotionSettings> | null), faceMotionSettings);
 }
 export function rememberFaceMotion(settings: FaceMotionSettings) {
-  try { localStorage.setItem(KEY, JSON.stringify(faceMotionSettings(settings))); } catch { /* Choix conservé pour cette session. */ }
+  writeJSONPreference(KEY, faceMotionSettings(settings));
 }
 export const faceMotionEnabled = (settings: FaceMotionSettings | undefined, reducedMotion: boolean) => !!settings && (settings.enabled ?? !reducedMotion);
 

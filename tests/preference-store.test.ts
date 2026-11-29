@@ -30,6 +30,17 @@ describe('preference-store', () => {
     expect(preferredEyelashes()).toEqual(eyelashSettings());
     expect(preferredHairAppearance()).toEqual(preferredHairAppearance());
   });
+  it('consulte la clé historique seulement quand la clé courante est absente', () => {
+    const storage = memoryStorage({ ancienne: '"v1"' });
+    vi.stubGlobal('localStorage', storage);
+    const read = () => readJSONPreference('courante', value => value, () => 'défaut', 'ancienne');
+    expect(read()).toBe('v1');
+    writeJSONPreference('courante', 'v2');
+    expect(read()).toBe('v2');
+    writePreference('courante', '{');
+    expect(read()).toBe('défaut');
+    expect(storage.getItem('ancienne')).toBe('"v1"');
+  });
   it('les anciennes entrées de préférence gardent leur lecture', () => {
     vi.stubGlobal('localStorage', memoryStorage({ 'makeup-lab.hair-shading.v9': 'hair-shading-v13', 'makeup-lab.skin-shading.v1': 'off', 'makeup-lab.hair-color.v1': '"texte"' }));
     expect(preferredHairShading()).toBe('hair-shading-v15'); expect(preferredSkinShading()).toBe(false);

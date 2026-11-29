@@ -1,3 +1,4 @@
+import { readPreference, writePreference } from './preference-store';
 import type { CosmeticProduct } from '../../../packages/domain/src';
 import { shelfCellOf } from './shelf-categories';
 
@@ -56,12 +57,12 @@ const KEY = 'makeup-lab.step.v1';
 export function initialWorkflowStep(search = globalThis.location?.search ?? ''): WorkflowStepId {
   const asked = new URLSearchParams(search).get('step');
   if (isWorkflowStep(asked)) return asked;
-  try { const saved = globalThis.localStorage?.getItem(KEY); if (isWorkflowStep(saved) && !workflowStep(saved).hidden) return saved; } catch { /* préférence indisponible */ }
-  return 'face';
+  const saved = readPreference(KEY);
+  return isWorkflowStep(saved) && !workflowStep(saved).hidden ? saved : 'face';
 }
 export function rememberWorkflowStep(id: WorkflowStepId) {
   if (workflowStep(id).hidden) return;
-  try { globalThis.localStorage?.setItem(KEY, id); } catch { /* préférence indisponible */ }
+  writePreference(KEY, id);
 }
 /** Étape voisine du parcours guidé ; null au bout. */
 export function neighbourStep(id: WorkflowStepId, offset: -1 | 1): WorkflowStepId | null {

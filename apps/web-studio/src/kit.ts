@@ -1,3 +1,4 @@
+import { readJSONPreference, writeJSONPreference } from './preference-store';
 import { CATALOG, catalogEntry, kitFrom, routineStepOf, type CosmeticProduct } from '../../../packages/domain/src';
 import { skinApplicationProduct, sourceProductId } from '../../../packages/domain/src';
 
@@ -20,14 +21,13 @@ export function productSwatch(product: CosmeticProduct): string | undefined {
 const STORAGE_KEY = 'makeup-lab.kit.v1';
 /** Per-viewer convenience for new studies; a saved look always keeps its own products. */
 export function preferredKit(): string[] {
-  try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null') as unknown;
+  return readJSONPreference(STORAGE_KEY, saved => {
     if (Array.isArray(saved) && saved.every(id => typeof id === 'string')) { kitFrom(CATALOG, saved); return saved; }
-  } catch { /* unreadable or outdated preference: default kit */ }
-  return [...CATALOG.defaultKit];
+    return [...CATALOG.defaultKit];
+  }, () => [...CATALOG.defaultKit]);
 }
 export function rememberKit(ids: readonly string[]) {
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(ids)); } catch { /* storage unavailable: kit stays for this session */ }
+  writeJSONPreference(STORAGE_KEY, ids);
 }
 export const isDefaultKit = (ids: readonly string[]) => ids.join() === CATALOG.defaultKit.join();
 

@@ -1,3 +1,4 @@
+import { readChoice, writePreference } from './preference-store';
 import { losslessBytes, losslessTexture } from './lossless-assets';
 import * as THREE from 'three/webgpu';
 import { color, mix, texture, uv, vec2 } from 'three/tsl';
@@ -62,11 +63,10 @@ export function isHairStyle(value: unknown): value is HairStyleId {
 }
 export function hairStyleLabel(style: HairStyleId) { return HAIR_STYLES.find(entry => entry.id === style)!.label; }
 export function preferredHair(): HairStyleId {
-  try { const saved = localStorage.getItem(PREFERENCE_KEY); return isHairStyle(saved) ? saved : 'bob'; }
-  catch { return 'bob'; }
+  return readChoice(PREFERENCE_KEY, isHairStyle, 'bob');
 }
 export function rememberHair(style: HairStyleId) {
-  try { localStorage.setItem(PREFERENCE_KEY, style); } catch { /* Session preference still works. */ }
+  writePreference(PREFERENCE_KEY, style);
 }
 
 export interface HairCoverage { width: number; height: number; red: Uint8Array }

@@ -1,3 +1,4 @@
+import { readChoice, writePreference } from './preference-store';
 /**
  * MetaHuman faces offered by the studio. MakeupNeutral is the qualified reference; the
  * others are Epic presets sharing its topology, UV0 and transferred UV1, so one look lands
@@ -23,9 +24,8 @@ export function isMetaHumanFace(value: unknown): value is MetaHumanFaceId {
 export function metaHumanFaceLabel(id: MetaHumanFaceId) { return METAHUMAN_FACES.find(face => face.id === id)!.label; }
 export function faceDirectory(id: MetaHumanFaceId) { return `/assets/avatars/${id}/`; }
 export function preferredMetaHumanFace(): MetaHumanFaceId {
-  try { const saved = localStorage.getItem(PREFERENCE_KEY); return isMetaHumanFace(saved) ? saved : 'makeup-neutral'; }
-  catch { return 'makeup-neutral'; }
+  return readChoice(PREFERENCE_KEY, isMetaHumanFace, 'makeup-neutral');
 }
 export function rememberMetaHumanFace(id: MetaHumanFaceId) {
-  try { localStorage.setItem(PREFERENCE_KEY, id); } catch { /* Session preference still works. */ }
+  writePreference(PREFERENCE_KEY, id);
 }

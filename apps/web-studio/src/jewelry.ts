@@ -1,3 +1,4 @@
+import { readJSONPreference, writeJSONPreference } from './preference-store';
 /** Bijoux de rendu : emplacements anatomiques, indépendants du look et de ses champs. */
 export const JEWELRY_MODEL_V1 = 'face-jewelry-v1';
 export const JEWELRY_MODEL = 'face-jewelry-v2';
@@ -85,5 +86,5 @@ export function jewelrySettings(source?: unknown): JewelrySettings {
   };
 }
 const KEY = 'makeup-lab.jewelry.v2', LEGACY_KEY = 'makeup-lab.jewelry.v1';
-export function preferredJewelry() { try { return jewelrySettings(JSON.parse(localStorage.getItem(KEY) ?? localStorage.getItem(LEGACY_KEY) ?? 'null')); } catch { return jewelrySettings(); } }
-export function rememberJewelry(value: JewelrySettings) { try { localStorage.setItem(KEY, JSON.stringify(jewelrySettings(value))); } catch { /* Choix actif pour cette session. */ } }
+export function preferredJewelry() { return readJSONPreference(KEY, jewelrySettings, jewelrySettings, LEGACY_KEY); }
+export function rememberJewelry(value: JewelrySettings) { writeJSONPreference(KEY, jewelrySettings(value)); }

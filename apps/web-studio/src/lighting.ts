@@ -1,3 +1,4 @@
+import { readJSONPreference, writeJSONPreference } from './preference-store';
 /**
  * studio-light-v1 : rendering settings only, independent of the MakeupLook and its fields.
  * Every preset is lit in relative white; its colour temperature is applied afterwards as a
@@ -167,8 +168,8 @@ export function defaultLighting(preset: LightingPreset = DEFAULT_LIGHTING): Ligh
 const STORAGE_KEY = 'makeup-lab.lighting.v1';
 /** Per-viewer convenience only; never part of a project. */
 export function preferredLighting(): LightingSettings {
-  try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null') as Partial<LightingSettings> | null;
+  return readJSONPreference(STORAGE_KEY, value => {
+    const saved = value as Partial<LightingSettings> | null;
     if (!saved || !isLightingPreset(saved.preset)) return defaultLighting();
     const base = defaultLighting(saved.preset);
     return {
@@ -178,8 +179,8 @@ export function preferredLighting(): LightingSettings {
       toneMapping: isToneMapping(saved.toneMapping) ? saved.toneMapping : base.toneMapping,
       ambientOcclusion: typeof saved.ambientOcclusion === 'boolean' ? saved.ambientOcclusion : true,
     };
-  } catch { return defaultLighting(); }
+  }, defaultLighting);
 }
 export function rememberLighting(settings: LightingSettings) {
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(settings)); } catch { /* storage unavailable: setting stays for this session */ }
+  writeJSONPreference(STORAGE_KEY, settings);
 }

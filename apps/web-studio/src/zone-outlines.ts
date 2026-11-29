@@ -1,3 +1,4 @@
+import { readChoice, writePreference } from './preference-store';
 import * as THREE from 'three/webgpu';
 import { abs, dFdx, dFdy, float, fract, fwidth, length, max, mix, screenCoordinate, select, smoothstep, texture, uniform, vec2, vec3 } from 'three/tsl';
 import { DataUtils } from 'three';
@@ -49,10 +50,10 @@ export const isZoneOutlineMode = (value: unknown): value is ZoneOutlineMode => Z
 const KEY = 'makeup-lab.zone-outlines.v1';
 /** Préférence locale, hors MakeupLook et hors projet ; désactivée par défaut. */
 export function preferredZoneOutlines(): ZoneOutlineMode {
-  try { const value = localStorage.getItem(KEY); return isZoneOutlineMode(value) ? value : 'off'; } catch { return 'off'; }
+  return readChoice(KEY, isZoneOutlineMode, 'off');
 }
 export function rememberZoneOutlines(mode: ZoneOutlineMode) {
-  try { localStorage.setItem(KEY, mode); } catch { /* Choix conservé pour cette session. */ }
+  writePreference(KEY, mode);
 }
 
 /**

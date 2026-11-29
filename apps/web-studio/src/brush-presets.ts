@@ -1,3 +1,4 @@
+import { readJSONPreference, writeJSONPreference } from './preference-store';
 import { catalogEntry, sourceProductId, type CosmeticProduct } from '../../../packages/domain/src';
 import { isContactBrush } from '../../../packages/domain/src/brush-contact';
 
@@ -73,26 +74,24 @@ export function validBrushSettings(value: unknown): value is BrushSettings {
 }
 const STORAGE_KEY = 'makeup-lab.brush-palette.v1';
 export function savedBrushSettings(): Record<string, BrushSettings> {
-  try {
-    const value: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}');
+  return readJSONPreference(STORAGE_KEY, value => {
     if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
     return Object.fromEntries(Object.entries(value).filter(([id, settings]) => brushPreset(id) && validBrushSettings(settings)));
-  } catch { return {}; }
+  }, () => ({}));
 }
 export function rememberBrushSettings(id: string, settings: BrushSettings) {
   if (!brushPreset(id) || !validBrushSettings(settings)) return;
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...savedBrushSettings(), [id]: settings })); } catch { /* choix utilisable pour cette session */ }
+  writeJSONPreference(STORAGE_KEY, { ...savedBrushSettings(), [id]: settings });
 }
 
 const ANGLE_KEY = 'makeup-lab.brush-orientation.v1';
 export function savedBrushAngles(): Record<string, number> {
-  try {
-    const value: unknown = JSON.parse(localStorage.getItem(ANGLE_KEY) ?? '{}');
+  return readJSONPreference(ANGLE_KEY, value => {
     if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
     return Object.fromEntries(Object.entries(value).filter(([id, angle]) => brushPreset(id) && typeof angle === 'number' && Number.isFinite(angle) && Math.abs(angle) <= Math.PI));
-  } catch { return {}; }
+  }, () => ({}));
 }
 export function rememberBrushAngle(id: string, angle: number) {
   if (!brushPreset(id) || !Number.isFinite(angle) || Math.abs(angle) > Math.PI) return;
-  try { localStorage.setItem(ANGLE_KEY, JSON.stringify({ ...savedBrushAngles(), [id]: angle })); } catch { /* session courante */ }
+  writeJSONPreference(ANGLE_KEY, { ...savedBrushAngles(), [id]: angle });
 }

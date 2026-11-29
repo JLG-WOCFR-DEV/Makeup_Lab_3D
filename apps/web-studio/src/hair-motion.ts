@@ -1,3 +1,4 @@
+import { readPreference, writePreference } from './preference-store';
 import * as THREE from 'three/webgpu';
 import type { CardStyle } from './avatar-hair';
 import profile from './hair-profile.json';
@@ -61,13 +62,11 @@ const MODES = 4;
 const PREFERENCE_KEY = 'makeup-lab-hair-motion-v1';
 
 export function preferredHairMotion(): boolean | undefined {
-  try {
-    const value = localStorage.getItem(PREFERENCE_KEY);
-    return value === 'on' ? true : value === 'off' ? false : undefined;
-  } catch { return undefined; }
+  const value = readPreference(PREFERENCE_KEY);
+  return value === 'on' ? true : value === 'off' ? false : undefined;
 }
 export function rememberHairMotion(enabled: boolean) {
-  try { localStorage.setItem(PREFERENCE_KEY, enabled ? 'on' : 'off'); } catch { /* Session preference still works. */ }
+  writePreference(PREFERENCE_KEY, enabled ? 'on' : 'off');
 }
 
 /** Presentation time only: never advances MakeupLook or catches up a hidden tab. */

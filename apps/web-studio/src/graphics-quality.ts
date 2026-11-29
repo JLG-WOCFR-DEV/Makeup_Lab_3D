@@ -1,3 +1,4 @@
+import { readChoice, writePreference } from './preference-store';
 /**
  * graphics-quality-v1 : plafonds de rendu par niveau. Réglage d'affichage, hors look et hors projet.
  * Un niveau ne modifie aucune préférence : il borne ce que le studio affiche, et « Élevé » rend tout ce qui est réglé.
@@ -24,8 +25,8 @@ export const MOBILE_LAYOUT = '(max-width: 800px), (pointer: coarse) and (max-wid
 const KEY = 'makeup-lab.graphics.v1';
 export function preferredGraphics(): GraphicsLevel {
   const fallback = typeof matchMedia !== 'undefined' && matchMedia(MOBILE_LAYOUT).matches ? 'auto' : 'high';
-  try { const saved = localStorage.getItem(KEY); return isGraphicsLevel(saved) ? saved : fallback; } catch { return fallback; }
+  return readChoice(KEY, isGraphicsLevel, fallback);
 }
 export function rememberGraphics(level: GraphicsLevel) {
-  try { localStorage.setItem(KEY, level); } catch { /* Choix conservé pour cette session. */ }
+  writePreference(KEY, level);
 }

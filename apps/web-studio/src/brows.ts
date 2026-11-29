@@ -1,3 +1,4 @@
+import { readChoice, writePreference } from './preference-store';
 import { imageType, losslessImage } from './lossless-assets';
 import * as THREE from 'three/webgpu';
 import { attribute as attributeNode, uniform } from 'three/tsl';
@@ -38,18 +39,18 @@ export function setBrowTint(tint: BrowTint, hair: HairTint) {
 }
 const TINT_KEY = 'makeup-lab.brow-tint.v1';
 export function preferredBrowTint(): BrowTint {
-  try { const saved = localStorage.getItem(TINT_KEY); return isBrowTint(saved) ? saved : 'hair'; } catch { return 'hair'; }
+  return readChoice(TINT_KEY, isBrowTint, 'hair');
 }
 export function rememberBrowTint(tint: BrowTint) {
-  try { localStorage.setItem(TINT_KEY, tint); } catch { /* storage unavailable: choice stays for this session */ }
+  writePreference(TINT_KEY, tint);
 }
 
 const PREFERENCE_KEY = 'makeup-lab.brows.v1';
 export function preferredBrows(): BrowStyleId {
-  try { const saved = localStorage.getItem(PREFERENCE_KEY); return isBrowStyle(saved) ? saved : 'natural'; } catch { return 'natural'; }
+  return readChoice(PREFERENCE_KEY, isBrowStyle, 'natural');
 }
 export function rememberBrows(style: BrowStyleId) {
-  try { localStorage.setItem(PREFERENCE_KEY, style); } catch { /* storage unavailable: choice stays for this session */ }
+  writePreference(PREFERENCE_KEY, style);
 }
 
 interface FileMetadata { bytes: number; sha256: string }
