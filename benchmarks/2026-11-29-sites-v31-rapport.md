@@ -25,3 +25,7 @@ Les 633 routes historiques de la v29 répondent. Les 184 ressources embarquées 
 ## Limites
 
 Le profil mascara module la quantité de matière ; son volume visuel sur les brins reste à qualifier. La réparation UV1 demeure un prototype hors ligne. La charge à une minute du Mac a atteint 6,84 avant le lancement de la recette et dépassait le seuil de 4 fixé pour le banc à froid. L’objectif de quatre secondes reste à démontrer.
+
+## Suite du dépôt
+
+Sur les 1 910 tests du dépôt, 1 890 réussissent au premier passage et 20 dépassent le délai de 5 s. Les 20 cas concernés réussissent en relance ciblée avec un délai de diagnostic de 20 ou 30 s. La configuration Vitest est inchangée. Le fichier d’essai local non suivi `tests/zz-probe-lips.test.ts` est exclu de ce décompte. La charge à une minute a dépassé 100 pendant la campagne. Un bundle de référence pour la prochaine mesure est disponible dans `output/2026-11-29-cold/dist`.
