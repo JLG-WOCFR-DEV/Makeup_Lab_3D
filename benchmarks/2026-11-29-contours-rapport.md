@@ -37,3 +37,5 @@ Même protocole de trente tours avec six tours d’échauffement, masques de 1 0
 | v8, répétition | 28,75 | 7,75 | 5,54 | ×5,19 |
 
 Dans Chromium sans écran, le module réel du studio chargé par Vite calcule le champ v8 en **5,3 ms** contre **22,3 ms** pour la référence historique, soit **×4,21**. Chaque essai Node et navigateur compare tous les bits du résultat à la référence. Les onze tests du module passent aussi avec les cas supplémentaires de grilles décalées, largeurs impaires, îlots isolés et portées 0, 1, 2,5 et 8. TypeScript et le build de production passent. Les pilotes locaux et leurs données sont dans `output/2026-11-29-contours/`.
+
+En production, la v37 préserve les 745 routes antérieures. Les 296 fichiers embarqués ont été contrôlés par empreinte, les 449 objets R2 par leurs en-têtes avec deux téléchargements de contrôle supplémentaires. Le tutoriel, le chargement du look de 156 gestes, les options de rendu et la correction de lumière réversible sur photo passent.
