@@ -22,7 +22,7 @@ export function PhotoTryOn({ getOverlay, onClose }: { getOverlay: () => Promise<
   const [state, setState] = useState<'idle' | 'working' | 'done' | 'error'>('idle'), [message, setMessage] = useState('');
   const [showBefore, setShowBefore] = useState(false), [stats, setStats] = useState<TryOnStats | null>(null);
   useEffect(() => { const element = dialog.current; if (element && !element.open) { opener.current = document.activeElement; element.showModal(); } input.current?.focus(); }, []);
-  useEffect(() => { const pair = images.current, context = canvas.current?.getContext('2d'); if (pair && context) context.putImageData(showBefore ? pair.before : pair.after, 0, 0); }, [showBefore, state]);
+  useEffect(() => { const pair = images.current, context = canvas.current?.getContext('2d'); if (pair && context) context.putImageData(showBefore ? pair.before : pair.after, 0, 0); }, [showBefore, state, adapt]);
   const finish = () => { images.current = null; inputs.current = null; (opener.current as HTMLElement | null)?.focus?.(); onClose(); };
   const close = () => { const element = dialog.current; if (element?.open) element.close(); else finish(); };
 

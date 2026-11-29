@@ -66,10 +66,18 @@ try {
       changed = { v2: compare(before, v2.after, v2.width) };
       const adapt = tryon.getByLabel('Adapter à la lumière de la photo');
       if (await adapt.count()) {
+        // Revenir à la vue maquillée avant de changer de modèle : « Avant » force déjà un rafraîchissement.
+        await tryon.getByRole('button', { name: 'Voir le maquillage' }).click();
         await adapt.uncheck();
         await tryon.waitForTimeout(500);
         await tryon.locator('.photo-tryon-canvas').screenshot({ path: `${out}/essayage-${face}-v1.png` });
-        const v1 = await halves(); changed.v1 = compare(before, v1.after, v1.width);
+        const v1 = await halves();
+        if (!compare(v2.after, v1.after, v1.width).pixels) throw new Error('Le canevas ne reflète pas le changement de modèle.');
+        await adapt.check();
+        await tryon.getByText(/^Lumière estimée simplement/).waitFor();
+        const restored = await halves();
+        if (compare(v2.after, restored.after, v2.width).pixels) throw new Error('La réactivation ne restaure pas le rendu initial.');
+        changed.v1 = compare(before, v1.after, v1.width);
       }
     }
     report[face] = { status, durationMs: Date.now() - started, size: diff && `${diff.width}×${diff.height}`, changed, strokes: await tryon.evaluate(() => window.__makeupLab.exportLook().strokes.length), note: await tryon.locator('.photo-tryon p.microcopy').last().textContent() };
