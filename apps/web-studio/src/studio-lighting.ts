@@ -1,3 +1,4 @@
+import { ringEnvironmentTarget } from './ring-environment';
 import * as THREE from 'three/webgpu';
 import { builtinAOContext, context, float, Fn, mrt, normalView, output, pass, positionView, screenUV, uniform, vec4 } from 'three/tsl';
 import { HairNodeMaterial } from './hair-shading';
@@ -184,6 +185,11 @@ export class StudioLighting {
       beauty.updateBefore = frame => { this.beautyDepth = internals(renderer)._callDepth + 1; return renderBeauty(frame); };
     }
     this.pipelines = [new THREE.RenderPipeline(renderer, this.withoutAO), new THREE.RenderPipeline(renderer, this.withAO)];
+  }
+
+  installRingEnvironment(bytes: ArrayBuffer) {
+    const target = ringEnvironmentTarget(this.renderer, bytes);
+    if (target) this.environments.set('ringlight', target);
   }
 
   private environment(preset: LightingDefinition) {

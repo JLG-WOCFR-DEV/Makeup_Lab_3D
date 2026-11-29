@@ -1,3 +1,4 @@
+import { loadRingEnvironment } from './ring-environment';
 import { bindCanvasPointer } from './canvas-pointer';
 import { allowsPaintRegion, canExtendSkin, hasOuterSkin, isOuterSkinPoint, outerSkinLook, outerSkinRadius, supportsOuterSkin, wideBrowsLook } from '../../../packages/domain/src/outer-skin';
 import type { ViewAngle } from './shortcuts';
@@ -278,6 +279,7 @@ export class Studio {
       await rendererReady;
       if (this.disposed) { this.renderer.dispose(); return; }
       // En parallèle du chargement du visage ; attendu avant la première compilation de la peau.
+      const ringEnvironment = loadRingEnvironment(this.renderer, this.options.lighting);
       const skinNoise = primeSkinNoise(this.renderer).catch(() => {});
       const compute = await probeCompute(this.renderer);
       if (this.disposed) { this.renderer.dispose(); return; }
@@ -302,6 +304,7 @@ export class Studio {
       // The studio shows the MetaHuman only; the canonical surface stays for the qualification harnesses.
       const surface = await stagedSurface;
       await jewelryLoad; await skinNoise;
+      const ring = await ringEnvironment;
       if (this.disposed) return;
       stagedSurface = undefined;
       this.startupPending = true;
@@ -311,6 +314,7 @@ export class Studio {
       this.lighting = new StudioLighting(this.renderer, this.scene, this.camera, this.keyLight);
       // Installs the key light's shadow filter: before any material is compiled.
       this.hairShadow = new HairDeepShadow(this.renderer, this.keyLight);
+      if (ring) this.lighting.installRingEnvironment(ring);
       this.lighting.apply(this.shownLighting());
       this.cursor.visible = false; this.mirrorCursor.visible = false; this.liveBrush.root.visible = false; this.cursor.renderOrder = 10; this.mirrorCursor.renderOrder = 10; this.scene.add(this.cursor); this.scene.add(this.mirrorCursor); this.scene.add(this.liveBrush.root); this.liveBrush.setBrush(this.options.brush);
       this.camera.position.set(0, -.6, 39); this.camera.lookAt(0, -.6, 2);
