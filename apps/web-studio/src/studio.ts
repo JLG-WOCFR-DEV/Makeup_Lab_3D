@@ -51,7 +51,8 @@ import { lightingSettings } from './lighting';
 import { drawPreviewPortrait, nextPreviewFrame, previewFraming, previewLightingSettings, previewPresetOrder, previewStillCover, waitWhileLoading, type LightingPreviewRequest, type PreviewFrameSlot } from './lighting-previews';
 import { StudioLighting } from './studio-lighting';
 import { paintedLayerIds, withoutLayerPaint } from './layer-edits';
-import { copyLookImage, imagePixelRatio, lookSheetProducts, type LookImageMode, type LookImagePair } from './look-images';
+import { captureLookScene } from './look-capture';
+import type { LookImageMode, LookImagePair } from './look-images';
 import { FaceProfileHistory } from './face-history';
 import { bindPaintMaterial } from './paint-material';
 import { pacedReplayYield, yieldForReplay } from './replay-scheduler';
@@ -1827,45 +1828,32 @@ export class Studio {
   private renderLookImages(mode: LookImageMode) {
     if (this.sizeStale) { this.sizeStale = false; this.resize(); }
     if (this.dirty) this.refresh();
-    const options = this.options, pixelRatio = this.renderer.getPixelRatio(), size = this.renderer.getSize(new THREE.Vector2());
+    const options = this.options, restorePreparation = this.needsShaderPreparation;
     const displayMaterial = mode !== 'photo' && options.view !== 'material';
-    const originalCursors = [this.cursor.visible, this.mirrorCursor.visible] as const;
-    const ratio = imagePixelRatio(size.x, size.y, pixelRatio, mode), restorePreparation = this.needsShaderPreparation;
-    let shownBefore = options.before;
-    const render = () => { this.renderHairShadow(); this.lighting!.render(); };
-    const capture = (before: boolean) => {
-      if (shownBefore !== before) { shownBefore = before; this.composePaintDisplay(before); }
-      render();
-      return copyLookImage(this.renderer.domElement);
-    };
-    try {
-      // Ces rendus se suivent dans la même tâche : ni la caméra, ni les morphs, ni la matière n'avancent.
-      if (ratio !== pixelRatio) this.renderer.setPixelRatio(ratio);
-      this.cursor.visible = this.mirrorCursor.visible = this.liveBrush.root.visible = false;
-      if (displayMaterial) {
-        this.options = { ...options, view: 'material' };
-        this.mesh.material.wireframe = false;
-        this.connectPaintMaterial();
-      }
-      this.zoneOutlines?.show(false);
-      if (this.zoneOutlines) this.zoneOutlines.visible.value = 0;
-      if (mode === 'photo') return capture(options.before);
-      if (mode === 'thumbnail') return capture(false);
-      const pair = { before: capture(true), after: capture(false) };
-      return mode === 'sheet' ? { ...pair, title: this.look.title, products: lookSheetProducts(this.look) } : pair;
-    } finally {
-      this.options = options;
-      if (ratio !== pixelRatio) this.renderer.setPixelRatio(pixelRatio);
-      if (displayMaterial) {
+    return captureLookScene(mode, {
+      renderer: this.renderer, look: this.look, before: options.before,
+      indicators: [this.cursor, this.mirrorCursor, this.liveBrush.root],
+      prepareView: () => {
+        if (displayMaterial) {
+          this.options = { ...options, view: 'material' };
+          this.mesh.material.wireframe = false;
+          this.connectPaintMaterial();
+        }
+        this.zoneOutlines?.show(false);
+        if (this.zoneOutlines) this.zoneOutlines.visible.value = 0;
+      },
+      restoreView: () => {
+        if (!displayMaterial) return;
+        this.options = options;
         this.mesh.material.wireframe = options.view === 'wireframe';
         this.connectPaintMaterial();
         this.needsShaderPreparation = restorePreparation;
-      }
-      if (shownBefore !== options.before) this.composePaintDisplay(options.before);
-      this.syncZoneOutlines();
-      [this.cursor.visible, this.mirrorCursor.visible] = originalCursors;
-      if (!this.snapshot.error) render();
-    }
+      },
+      compose: before => this.composePaintDisplay(before),
+      syncOutlines: () => this.syncZoneOutlines(),
+      render: () => { this.renderHairShadow(); this.lighting!.render(); },
+      canRender: () => !this.snapshot.error,
+    });
   }
   /** Transient portraits of the authoritative scene, with no replay, asset copy or persistence. */
   captureLightingPreviews(request: LightingPreviewRequest): Promise<void> {
