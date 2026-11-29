@@ -10,6 +10,8 @@
 //   CACHE=warm  second passage du même profil jetable : caches HTTP, Dawn et Metal chauds. Le premier passage n'est pas compté.
 //   SCENARIOS=load,hover,press,…  (défaut : tous) ; DUMP=dossier écrit le WGSL ; DETAIL=1 liste tâches, pipelines et ressources ;
 //   PROFILE=1 profil CPU du chargement ; MOBILE=1 mise en page tactile (niveau Auto) ; MBPS=20 débit simulé.
+//   MAX_START_LOAD=4 attend jusqu’à quatre minutes avant chaque passage mesuré (charge moyenne sur une minute).
+//   FIRST_FACE_BEFORE_MS=4000 vérifie le délai strict du premier visage, distinct de l’interactivité.
 //   MAX_UNUSED_STARTUP_PIPELINES=19 fait échouer le contrôle si la compilation initiale dépasse ce budget.
 import { createRequire } from 'node:module';
 import { homedir, loadavg } from 'node:os';
@@ -22,6 +24,28 @@ const cache = process.env.CACHE ?? 'fresh', rounds = +(process.env.ROUNDS ?? 1),
 const wanted = (process.env.SCENARIOS ?? 'load,hover,press,zone,tool,product,lighting,undo,redo,hair,face').split(',');
 const unusedBudget = process.env.MAX_UNUSED_STARTUP_PIPELINES === undefined ? null : Number(process.env.MAX_UNUSED_STARTUP_PIPELINES);
 if (unusedBudget !== null && (!Number.isInteger(unusedBudget) || unusedBudget < 0)) throw new Error('Budget de pipelines invalide.');
+function positiveThreshold(name) {
+  if (process.env[name] === undefined) return null;
+  const value = Number(process.env[name]);
+  if (!Number.isFinite(value) || value <= 0) throw Error(name + ' doit être un nombre positif.');
+  return value;
+}
+const maxStartLoad = positiveThreshold('MAX_START_LOAD');
+const firstFaceDeadline = positiveThreshold('FIRST_FACE_BEFORE_MS');
+
+async function waitForStartLoad() {
+  if (maxStartLoad === null) return;
+  const start = performance.now();
+  for (;;) {
+    const charge = loadavg()[0];
+    if (charge < maxStartLoad) {
+      console.log(JSON.stringify({ chargeAuDépart: charge, attenteMs: Math.round(performance.now() - start) }));
+      return;
+    }
+    if (performance.now() - start >= 240000) throw Error(`Mesure différée : charge ${charge.toFixed(2)} (seuil ${maxStartLoad}).`);
+    await new Promise(resolve => setTimeout(resolve, 10000));
+  }
+}
 const variants = process.argv.slice(2).map(t => { const i = t.indexOf('='); return { name: t.slice(0, i), url: t.slice(i + 1) }; });
 if (!variants.length) { console.error('Usage : node scripts/load-shaders-drive.mjs nom=url …'); process.exit(2); }
 
@@ -192,6 +216,10 @@ async function run(variant, round, profileDir, counted) {
       ...summarize(r.ev, r.frames, 0, interactive), erreurs: errors, erreur: r.error };
     if (counted) {
       console.log(JSON.stringify(load));
+      if (firstFaceDeadline !== null && (load.jalons.visage < 0 || load.jalons.visage >= firstFaceDeadline || interactive < 0 || r.error || errors.length)) {
+        process.exitCode = 1;
+        console.error(`Premier visage ${variant.name} : ${load.jalons.visage} ms (strictement sous ${firstFaceDeadline} ms, studio fonctionnel requis).`);
+      }
       for (const w of windows) console.log(JSON.stringify({ v: variant.name, round, cache, action: w.name, ...summarize(r.ev, r.frames, w.from, w.to + 1), note: w.note }));
       const unique = new Map(); for (const m of r.wgsl) { const k = m.code.replace(/lsSalt[^\n]*\n/g, ''); unique.set(k, (unique.get(k) ?? 0) + 1); }
       console.log(JSON.stringify({ v: variant.name, round, wgsl: { modules: r.wgsl.length, distincts: unique.size, ko: Math.round(r.wgsl.reduce((s, m) => s + m.code.length, 0) / 1024), max: Math.max(...r.wgsl.map(m => m.code.length)) }, gestes: r.strokes, calques: r.layers, durée: Math.round((Date.now() - began) / 1000) }));
@@ -219,12 +247,12 @@ async function run(variant, round, profileDir, counted) {
         await Promise.all(r.wgsl.map((m, i) => writeFile(join(dir, `${String(i).padStart(3, '0')}-${Math.round(m.t)}-${m.stage}.wgsl`), m.code)));
       }
     }
-  } catch (e) { if (unusedBudget !== null) process.exitCode = 1; console.log(JSON.stringify({ v: variant.name, round, échec: String(e).slice(0, 500) })); }
+  } catch (e) { if (unusedBudget !== null || firstFaceDeadline !== null) process.exitCode = 1; console.log(JSON.stringify({ v: variant.name, round, échec: String(e).slice(0, 500) })); }
   finally { await context.close(); await browser?.close(); }
 }
 
 for (let round = 1; round <= rounds; round++) for (const variant of round % 2 ? variants : [...variants].reverse()) {
-  if (cache !== 'warm') { await run(variant, round, null, true); continue; }
+  if (cache !== 'warm') { await waitForStartLoad(); await run(variant, round, null, true); continue; }
   await mkdir('output/load-shaders/profils', { recursive: true }); const dir = await mkdtemp('output/load-shaders/profils/p-');
-  try { await run(variant, round, dir, false); await run(variant, round, dir, true); } finally { await rm(dir, { recursive: true, force: true }); }
+  try { await run(variant, round, dir, false); await waitForStartLoad(); await run(variant, round, dir, true); } finally { await rm(dir, { recursive: true, force: true }); }
 }

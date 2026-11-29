@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { PendingPointerStroke } from '../apps/web-studio/src/pending-pointer-stroke';
 import { Studio } from '../apps/web-studio/src/studio';
 import { CATALOG, catalogEntry, createStudyLook, primaryLayersLook, skinApplicationProduct, deferredLayersLook, expandedStudyLook, withProductLayers, parseLook, studyCapacity, allocationRefusal, STUDY_CAPACITY_V2, contactLook, filmLook, pickupLook, setLookFlow, interactiveGroomingLook, type MakeupLook, type FaceRegion } from '../packages/domain/src';
 import { PaintAtlas } from '../packages/paint-engine/src/atlas';
@@ -16,6 +17,7 @@ const face = parseCanonicalOBJ(readFileSync('apps/web-studio/public/assets/canon
 it.each(recipes.templates)('prépare tous les produits de $label sans réserver de surface inutilisée', async recipe => {
   const look = primaryLayersLook(createStudyLook(applicationKit(CATALOG.defaultKit)));
   const studio = Object.assign(Object.create(Studio.prototype), {
+    pendingStroke: new PendingPointerStroke(),
     look, snapshot: { ready: true }, ioLocks: 0, disposed: false, options: {}, gpu: null,
     atlas: new PaintAtlas(16, buildMask(face, 16, 'p1-regions-v5'), (region, size) => regionGrid(face, 'p1-regions-v5', region, size)), emit() {},
   }) as Studio;
@@ -62,6 +64,7 @@ it('conserve des plafonds explicites aux cellules, calques et produits', async (
   expect(studyCapacity(look).cells).toBe(2_000_000);
   expect(expandedStudyLook(look)).toBe(look);
   const studio = Object.assign(Object.create(Studio.prototype), {
+    pendingStroke: new PendingPointerStroke(),
     look: { ...look, products: Array(32).fill(look.products[0]) }, snapshot: { ready: true }, ioLocks: 0, disposed: false,
   }) as Studio;
   await expect(studio.addProduct(skinApplicationProduct(catalogEntry('fard-taupe')!.product))).rejects.toThrow('32 produits');
@@ -76,6 +79,7 @@ it('conserve des plafonds explicites aux cellules, calques et produits', async (
 it.each(recipes.templates)('peut réserver les régions traversées de $label', async recipe => {
   const look = deferredLayersLook(createStudyLook(applicationKit(CATALOG.defaultKit)));
   const studio = Object.assign(Object.create(Studio.prototype), {
+    pendingStroke: new PendingPointerStroke(),
     look, snapshot: { ready: true }, ioLocks: 0, disposed: false, options: { tool: 'deposit' }, gpu: null,
     atlas: new PaintAtlas(16, buildMask(face, 16, 'p1-regions-v5'), (region, size) => regionGrid(face, 'p1-regions-v5', region, size)), emit() {},
   }) as Studio;
