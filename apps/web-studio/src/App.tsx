@@ -20,7 +20,8 @@ import { preferredJewelryMotion } from './jewelry-motion';
 import { faceMotionSettings, preferredFaceMotion, rememberFaceMotion, type ForcedEyes } from './face-motion';
 import { lazy, Suspense, useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { CaptureLightingPreviews } from './lighting-previews';
-import { Brush, Palette, ChevronDown, CircleHelp, Columns2, Eye, FlipHorizontal2, ImageUp, Maximize2, Minimize2, Paintbrush, Redo2, Sparkles, SquareDashed, Trash2, Undo2, X, LibraryBig } from 'lucide-react';
+import { Brush, Palette, ChevronDown, CircleHelp, Columns2, Eye, FlipHorizontal2, House, ImageUp, Maximize2, Minimize2, Paintbrush, Redo2, Sparkles, SquareDashed, Trash2, Undo2, X, LibraryBig } from 'lucide-react';
+import { rememberWelcome, shouldWelcome, type WelcomeChoice } from './welcome-preferences';
 import { ResetDialog } from './ResetDialog';
 import type { TutorialAction } from './step-tutorials';
 import { PRODUCTS, REGION_LABELS, catalogEntry, skinApplicationProduct, sourceProductId, type MakeupLayer, type MakeupLook } from '../../../packages/domain/src';
@@ -71,6 +72,7 @@ const LookLibrary = lazy(() => import('./LookLibrary'));
 const StyleReplay = lazy(() => import('./StyleReplay'));
 const CoachCard = lazy(() => import('./CoachCard'));
 const PhotoTryOn = lazy(() => import('./PhotoTryOn'));
+const WelcomeCard = lazy(() => import('./WelcomeCard'));
 
 function lightingOptions() {
   const { preset, ...settings } = preferredLighting();
@@ -114,6 +116,9 @@ export default function App() {
   const [comparison, setComparison] = useState<ComparisonState | null>(null);
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [studyTitle, setStudyTitle] = useState<string>();
+  // welcome-v1 : accueil de la première ouverture, jamais modal ; rouvert par le bouton Accueil.
+  const [welcome, setWelcome] = useState(() => !example && shouldWelcome());
+  const [restoredStudy, setRestoredStudy] = useState(false);
   const [recoveryBaseline, setRecoveryBaseline] = useState<string | null>(null);
   useStudyRecovery(studio, recoveryBaseline);
   const compareRequest = useRef(0);
@@ -225,7 +230,7 @@ export default function App() {
         await instance.withProjectIO(async () => {
           const saved = await restoreLocalProject(); if (!saved || cancelled) return;
           await instance.loadProject(saved.project); if (cancelled) return;
-          restored = true;
+          restored = true; setRestoredStudy(saved.project.look.strokes.length > 0);
           setStudyTitle(saved.project.look.title);
           restoreProducts(saved.project.look.products);
           setNotice(saved.legacy ? 'Votre ancien look JSON a été restauré. Enregistrer conservera aussi ses champs.' : 'Votre étude et ses champs enregistrés ont été restaurés.');
@@ -473,6 +478,17 @@ export default function App() {
     patchOptions({ tool: paintTool.current, before: false, view: 'material', ...(product.id !== options.productId && { productId: product.id, radius: defaultRadius(product) }) });
   };
   const closeShelf = () => setShelf(previous => ({ ...previous, open: false }));
+  /** Un choix de l'accueil est mémorisé : l'accueil ne revient plus seul. Il ne touche ni au look ni à l'étude. */
+  const chooseWelcome = (choice: WelcomeChoice, library: boolean) => {
+    rememberWelcome(choice); setWelcome(false);
+    if (choice === 'style' || choice === 'free') {
+      chooseStep(choice === 'style' ? 'styles' : 'complexion');
+      if (mobile) { setMobileLayers(false); setMobilePanel('inspector'); }
+    } else if (choice === 'resume') {
+      if (library) setLibraryOpen(true);
+      else setNotice('Votre étude enregistrée est déjà ouverte : reprenez où vous en étiez.', true);
+    }
+  };
   // Le meuble se referme au clic, jamais à la fin d'une tâche : la scène ne doit pas changer de taille pendant un geste.
   const chooseMobileTab = (tab: MobileTab, trigger: HTMLButtonElement) => {
     if (tab === mobileTab && mobilePanel) { closeMobilePanel(); return; }
@@ -513,7 +529,7 @@ export default function App() {
     <header className="topbar">
       <a className="brand" href="/" aria-label="Makeup Lab, accueil du studio"><span className="brand-symbol" aria-hidden="true">m.</span><span>Makeup <strong>Lab</strong><small>Studio de maquillage 3D</small></span></a>
       <div className="project-name"><span className="project-dot" /><span className="project-study-title">{studyTitle ?? example?.label ?? 'Étude de maquillage'}</span><span className="version-label">Prototype P0</span></div>
-      <ProjectFiles exampleId={example?.id} studio={studio} ready={ready} canExportJSON={!!studio.current && (!!snapshot.error || snapshot.ready && !snapshot.busy)} notice={message => setNotice(message, true)} onLibrary={() => setLibraryOpen(true)} onLoaded={look => {
+      <ProjectFiles leading={!example && <button type="button" className="icon-button welcome-reopen" aria-label="Revoir l’accueil" title="Revoir l’accueil" aria-expanded={welcome} onClick={() => setWelcome(open => !open)}><House size={18} aria-hidden="true" /></button>} exampleId={example?.id} studio={studio} ready={ready} canExportJSON={!!studio.current && (!!snapshot.error || snapshot.ready && !snapshot.busy)} notice={message => setNotice(message, true)} onLibrary={() => setLibraryOpen(true)} onLoaded={look => {
         setStudyTitle(look.title);
         setProducts(look.products); patchOptions({ productId: look.products[0]!.id, before: false }); setLayerVersion(v => v + 1);
       }} />
@@ -605,6 +621,7 @@ export default function App() {
             if (show) { if ((options.zoneOutlines ?? 'off') === 'off') { coachOutlines.current = options.zoneOutlines ?? 'off'; patchOptions({ zoneOutlines: 'product' }); } }
             else if (coachOutlines.current !== null) { const previous = coachOutlines.current; coachOutlines.current = null; setOptions(current => ({ ...current, zoneOutlines: previous })); }
           }} /></Suspense>}
+        {welcome && <Suspense fallback={null}><WelcomeCard restoredStudy={restoredStudy} onChoose={chooseWelcome} /></Suspense>}
         {photoOpen && <Suspense fallback={null}><PhotoTryOn onClose={() => setPhotoOpen(false)} getOverlay={() => { const instance = studio.current; if (!instance) return Promise.reject(new Error('Le studio est encore en préparation.')); return instance.composeOverlay(); }} /></Suspense>}
         {exampleFailure && <div className="stage-message error" role="alert"><strong>Exemple indisponible</strong><p>{exampleFailure}</p><button className="secondary-button" onClick={() => location.reload()}>Réessayer</button></div>}
         {snapshot.error && <div className="stage-message error" role="alert"><strong>Le rendu est interrompu</strong><p>{snapshot.error}</p><button className="secondary-button" onClick={() => location.reload()}>Recharger le studio</button></div>}
