@@ -41,6 +41,7 @@ const rules = JSON.parse(await readFile(new URL('../knowledge/maquillage/regles.
 const MIN_CONTOUR = rules.find(rule => rule.id === 'teint.contour-visible').minDarkening;
 const LUMINOUS_LID = new Set(rules.find(rule => rule.id === 'yeux.degrade-monotone').luminousLid);
 const EDGES = rules.find(rule => rule.id === 'nettete.bords-fondus'), BLUSH = rules.find(rule => rule.id === 'joues.blush-perceptible'), LIPS = rules.find(rule => rule.id === 'levres.couleur-perceptible');
+const HIGHLIGHT = rules.find(rule => rule.id === 'joues.enlumineur-localise');
 const FRENCH = { eyes: 'yeux', cheeks: 'joues', lips: 'levres' };
 /** Captures du pilote au même cadrage : `<style>…-<détail>-<pose>.png` et sa peau nue `<style>…-etapes/00-nu-<détail>-<pose>.png`. */
 function captures(dir, style, detail, pose) {
@@ -94,6 +95,22 @@ for (const file of args) {
     }
     // makeup-edges-v1 : netteté des transitions et intensité perçue, mesurées sur les captures (pas sur les sites).
     const steps = entry.steps ?? [];
+    for (const step of steps.filter(step => /^highlighter-/.test(step.product) && step.tool === 'deposit' && String(step.zones).includes('haut_pommette'))) {
+      const sample = step.highlighter;
+      const delta = group => {
+        const a = sample?.before?.[group], b = sample?.after?.[group];
+        if (!a?.sites || a.sites !== b?.sites) return null;
+        if (!Array.isArray(a.visibleSites) || !Array.isArray(b.visibleSites)) return null;
+        if (a.visibleSites.length !== a.sites || b.visibleSites.length !== b.sites) return null;
+        if (a.visibleSites.some((site, i) => site !== b.visibleSites[i])) return null;
+        if (!Number.isFinite(a.lab?.[0]) || !Number.isFinite(b.lab?.[0])) return null;
+        return b.lab[0] - a.lab[0];
+      };
+      const relief = delta('relief'), creux = delta('creux');
+      const measured = relief !== null && creux !== null;
+      add(face, style, HIGHLIGHT.id, measured && relief >= HIGHLIGHT.minLightening && relief > creux,
+        measured ? `${step.product} : haut de pommette ΔL* ${f1(relief)}, creux ΔL* ${f1(creux)}` : `${step.product} : mesure avant/après dépôt absente ou non comparable`, HIGHLIGHT.severity);
+    }
     for (const detail of Object.keys(FRENCH)) for (const pose of ['open', 'closed']) {
       const files = captures(dirname(file), style, detail, pose); if (!files) continue;
       const edge = edgeSharpness(files.before, files.after, { hardPx: EDGES.hardPx });
@@ -113,6 +130,6 @@ for (const file of args) {
 }
 
 const failures = results.filter(item => !item.ok);
-for (const item of results) if (!item.ok || /transition|degrade|contour|nettete|perceptible/.test(item.rule)) console.log(`${item.ok ? 'ok ' : 'NON'} ${item.face} · ${item.style} · ${item.rule} · ${item.detail}`);
+for (const item of results) if (!item.ok || /transition|degrade|contour|nettete|perceptible|enlumineur/.test(item.rule)) console.log(`${item.ok ? 'ok ' : 'NON'} ${item.face} · ${item.style} · ${item.rule} · ${item.detail}`);
 console.log(`${results.length} contrôles, ${failures.length} écarts (${failures.filter(item => item.severity === 'obligatoire').length} obligatoires)`);
 if (output) await writeFile(output, JSON.stringify({ thresholds: T, results }, null, 1) + '\n');

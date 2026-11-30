@@ -400,7 +400,7 @@ function readTangentAtlas(img: HTMLImageElement): HairTangentAtlas | null {
 /** One fitted style: GLB, linear atlases and the CPU coverage mask used by picking. */
 export async function loadAvatarHair(style: CardStyle, entry: HairManifestEntry, directory = HAIR_DIRECTORY): Promise<AvatarHair> {
   if (!/^[\w.-]+\.glb$/.test(entry.geometry) ||
-    ![entry.attribute, entry.tangent].every(file => /^[\w.-]+\.png$/.test(file))) throw new Error('Asset de coiffure incompatible.');
+    !/^[\w.-]+\.(?:png|webp)$/.test(entry.attribute) || !/^[\w.-]+\.png$/.test(entry.tangent)) throw new Error('Asset de coiffure incompatible.');
   const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
   const textures: THREE.Texture[] = [];
   let scene: THREE.Object3D | undefined;

@@ -18,19 +18,25 @@ const measure = page => page.evaluate(() => {
 });
 const report = { url, sizes: {} }, errors = [];
 const OPEN = 'Parcourir l’étagère 3D', shelfClosed = async page => await page.locator('.shelf-panel').count() === 0 && await page.locator('.step-rail').count() === 1;
+const openShelf = async page => {
+  await page.getByRole('button', { name: 'Produits et pinceau', exact: true }).click();
+  await page.getByRole('button', { name: OPEN, exact: true }).click();
+};
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   page.on('pageerror', error => errors.push(String(error)));
   page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
   await page.goto(url);
   await page.waitForFunction(() => document.querySelector('.backend-status')?.textContent?.includes('Web') && document.querySelector('.product:not(:disabled)'), null, { timeout: 180000 });
-  for (const [width, height] of [[1440, 900], [1100, 760], [900, 700], [390, 844]]) {
+  const sizes = [[1440, 900], [1100, 760], [900, 700]];
+  if (!process.argv.includes('--desktop')) sizes.push([390, 844]);
+  for (const [width, height] of sizes) {
     await page.setViewportSize({ width, height }); await page.waitForTimeout(500);
     await page.waitForTimeout(2500);
     const size = report.sizes[`${width}x${height}`] = { rail: await measure(page), graphicsRail: await page.locator('.graphics-status').first().getAttribute('aria-label').catch(() => null) };
     await page.screenshot({ path: resolve(out, `${width}-rail.png`) });
     if (width <= 800) { size.listKept = await page.locator('#product-collection').count() === 1; size.noShelf = await page.locator('.shelf-panel').count() === 0 && await page.getByRole('button', { name: OPEN, exact: true }).count() === 0; continue; }
-    await page.getByRole('button', { name: OPEN, exact: true }).click();
+    await openShelf(page);
     await page.locator('.shelf-cells.is-placed').waitFor({ timeout: 30000 }); await page.waitForTimeout(800);
     size.railHidden = await page.locator('.step-rail').count() === 0;
     size.fpsOpen = await page.evaluate(async () => { const times = []; let last = performance.now(); for (let i = 0; i < 90; i++) { await new Promise(r => requestAnimationFrame(r)); const now = performance.now(); times.push(now - last); last = now; } times.sort((a, b) => a - b); return Math.round(1000 / times[times.length >> 1]); });
@@ -62,15 +68,23 @@ try {
       const products = await page.locator('.collection-swatches button').count();
       size.kitShown = products > 0;
       await page.locator('.collection-swatches button').nth(1).click();
-      await page.locator('.collection-use').click();
+      await page.locator('.canvas-kit-button').waitFor();
       size.closedOnChoice = await shelfClosed(page);
       size.afterChoice = await measure(page);
-      await page.getByRole('button', { name: OPEN, exact: true }).click();
+      await openShelf(page);
       await page.getByRole('button', { name: 'Blush', exact: true }).click();
       await page.locator('.shelf-collection').waitFor();
-      await page.keyboard.press('Escape'); await page.keyboard.press('Escape'); await page.waitForTimeout(200);
+      await page.keyboard.press('Escape');
+      const blush = page.locator('.shelf-cell').filter({ hasText: 'Blush' });
+      await page.waitForFunction(() => document.activeElement?.matches('.shelf-cell') && document.activeElement.textContent === 'Blush');
+      await page.keyboard.press('Tab');
+      size.nextCell = await page.evaluate(() => document.activeElement?.textContent === 'Fards & liners');
+      await page.keyboard.press('Shift+Tab');
+      size.previousCell = await blush.evaluate(button => button === document.activeElement);
+      await page.keyboard.press('Escape');
+      await page.waitForFunction(() => document.activeElement?.matches('.canvas-kit-button'));
       size.escape = await shelfClosed(page);
-      await page.getByRole('button', { name: OPEN, exact: true }).click();
+      await openShelf(page);
       await page.locator('.shelf-panel').waitFor();
       await page.keyboard.press('f'); await page.waitForTimeout(200);
       size.focusHidesShelf = await page.locator('.shelf-panel, .step-rail').count() === 0;
@@ -80,6 +94,7 @@ try {
     } else await page.getByRole('button', { name: 'Peindre', exact: true }).click();
   }
   await page.setViewportSize({ width: 1440, height: 900 }); await page.waitForTimeout(300);
+  await page.locator('.inspector-toggle').click();
   const group = page.getByLabel('Parcourir en 3D');
   await group.selectOption('lipstick');
   await page.getByRole('button', { name: 'Teintes suivantes', exact: true }).click();
@@ -92,6 +107,8 @@ try {
   const small = Object.entries(report.sizes).flatMap(([size, value]) => Object.values(value).flatMap(m => typeof m === 'object' && Array.isArray(m?.small) ? m.small : []).map(label => `${size}: ${label}`));
   report.failed = [...checks.filter(([, v]) => !v).map(([key]) => key), ...(report.inspectorPageReset ? [] : ['inspectorPageReset'])];
   report.smallTargets = [...new Set(small)];
+  const overflow = Object.values(report.sizes).some(size => [size.rail, size.open, size.category].some(item => item?.overflow > 0));
+  if (overflow) report.failed.push('débordement horizontal');
   report.passed = !report.failed.length && !report.smallTargets.length;
 } finally {
   report.errors = errors;
@@ -99,4 +116,5 @@ try {
   await writeFile(resolve(out, 'report.json'), JSON.stringify(report, null, 2));
   await browser.close();
 }
-console.log(JSON.stringify(report, null, 1));
+console.log(JSON.stringify({ passed: report.passed, failed: report.failed, smallTargets: report.smallTargets, errors }, null, 1));
+if (!report.passed) process.exitCode = 1;

@@ -188,6 +188,9 @@ async function run(template, entry) {
       }
       log.brush = added.brush;
       log.settings = { radius: added.radius, load: added.brushLoad, flow: added.flow, pressure: added.pressure };
+      const highlight = step.tool === 'deposit' && step.product.startsWith('highlighter-') && step.zones.includes('haut_pommette');
+      const frame = String(index + 1).padStart(2, '0');
+      if (highlight) log.highlighter = { before: (await captureDetail(page, capture, pin, 'highlighter', `${shots}/${frame}-avant`)).open };
       const before = await currentCount();
       let lastPose;
       for (let coat = 0; coat < step.coats; coat++) {
@@ -236,7 +239,10 @@ async function run(template, entry) {
       log.unusableAnchors = log.paths.reduce((count, path) => count + path.at.filter(anchor => anchor.failure).length, 0);
       if (/^mascara-/.test(step.product) && log.strokes) log.lashCoating = await measureLashCoating(page, step.product);
       if (step.emptyBrush && log.strokes) log.browFilm = await measureBrowFilm(page, step.product);
-      const frame = String(index + 1).padStart(2, '0');
+      if (highlight) {
+        log.highlighter.after = (await captureDetail(page, capture, pin, 'highlighter', `${shots}/${frame}-apres`)).open;
+        if (lastPose && lastPose !== 'open') await pin(lastPose);
+      }
       await capture(`${shots}/${frame}-${step.product}-${lastPose}.png`);
       if (step.product.startsWith('fond-teint-')) await captureSkinRegions(page, capture, `${shots}/${frame}-${step.product}`);
       if (lastPose !== 'open') {
@@ -326,6 +332,13 @@ const detailTargets = {
       bas: [[.48, .267], [.5, .266], [.52, .267]],
     },
   },
+  highlighter: {
+    center: [.5, .54], width: 292, height: 140, name: 'enlumineur',
+    groups: {
+      relief: [[.302, .578], [.28, .5875], [.26, .596]],
+      creux: [[.23, .48], [.27, .455], [.31, .44]],
+    },
+  },
   cheeks: {
     center: [.5, .49], width: 292, height: 113, name: 'joues',
     groups: {
@@ -346,7 +359,7 @@ async function captureDetail(page, capture, pin, detail, prefix) {
   const measurements = {};
   for (const pose of poses) {
     await pin(pose);
-    const samples = await page.evaluate(({ center, width, height, groups, mirror }) => {
+    const samples = await page.evaluate(({ center, width, height, groups, mirror, verifySkin }) => {
       const lab = window.__makeupLab;
       const centerScreen = lab.screenPoint({ u: center[0], v: center[1] }, 'skin');
       if (!centerScreen) return null;
@@ -354,10 +367,16 @@ async function captureDetail(page, capture, pin, detail, prefix) {
       const anchors = Object.fromEntries(Object.entries(groups).map(([name, points]) => [
         name,
         (mirror ? [...points, ...points.map(([u, v]) => [1 - u, v])] : points)
-          .map(([u, v]) => lab.screenPoint({ u, v }, 'skin')).filter(Boolean),
+          .map(([u, v]) => {
+            const at = lab.screenPoint({ u, v }, 'skin');
+            if (!at || !verifySkin) return at;
+            const hit = window.__lookTemplateModules.inspectPoint(lab, at);
+            return hit.surface === 'skin' && hit.uv && Math.hypot(hit.uv.u - u, hit.uv.v - v) <= .012
+              ? { ...at, site: [u, v].join('/') } : null;
+          }).filter(Boolean),
       ]));
       return { framing, anchors };
-    }, { ...target, mirror: detail !== 'lips' });
+    }, { ...target, mirror: detail !== 'lips', verifySkin: detail === 'highlighter' });
     if (!samples) continue;
     const file = `${prefix}-${target.name}-${pose}.png`;
     await capture(file, samples.framing);
@@ -391,7 +410,7 @@ async function captureDetail(page, capture, pin, detail, prefix) {
         const xyz = [(.4124 * lr + .3576 * lg + .1805 * lb) / .95047, .2126 * lr + .7152 * lg + .0722 * lb, (.0193 * lr + .1192 * lg + .9505 * lb) / 1.08883];
         const f = t => t > 216 / 24389 ? Math.cbrt(t) : (24389 / 27 * t + 16) / 116;
         const [fx, fy, fz] = xyz.map(f), L = 116 * fy - 16, A = 500 * (fx - fy), B = 200 * (fy - fz);
-        return [name, { luma: .2126 * r + .7152 * g + .0722 * b, lumaP95: lumas[Math.ceil(lumas.length * .95) - 1], rougeMoinsVert: r - g, sites: points.length,
+        return [name, { luma: .2126 * r + .7152 * g + .0722 * b, lumaP95: lumas[Math.ceil(lumas.length * .95) - 1], rougeMoinsVert: r - g, sites: points.length, ...(points[0]?.site && { visibleSites: points.map(point => point.site) }),
           lab: [L, A, B].map(value => Math.round(value * 100) / 100), chroma: Math.round(Math.hypot(A, B) * 100) / 100 }];
       }));
     }, { viewport: await page.locator('.stage canvas').first().boundingBox(), anchors: samples.anchors });

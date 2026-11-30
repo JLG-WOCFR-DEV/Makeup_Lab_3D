@@ -2,11 +2,12 @@ import type { MakeupLook } from '../../../packages/domain/src';
 import { paintedLayerIds } from './layer-edits';
 
 export interface LookImagePair { before: HTMLCanvasElement; after: HTMLCanvasElement }
-export type LookImageMode = 'photo' | 'comparison' | 'sheet' | 'thumbnail';
+export type LookImageMode = 'photo' | 'comparison' | 'sheet' | 'thumbnail' | 'video';
 
 export function imagePixelRatio(width: number, height: number, ratio: number, mode: LookImageMode) {
   const longest = Math.max(1, width, height);
   if (mode === 'thumbnail') return Math.min(ratio, 360 / longest);
+  if (mode === 'video') return 720 / longest;
   return mode === 'comparison' ? Math.min(ratio, 1280 / longest) : 1920 / longest;
 }
 

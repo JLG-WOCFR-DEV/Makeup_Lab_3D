@@ -273,6 +273,14 @@
       "source": "styles-carnations.md (blush une à deux nuances plus intense que la joue nue) ; mesure makeup-edges-v1"
     },
     {
+      "id": "joues.enlumineur-localise",
+      "check": "rendu-auto",
+      "severity": "conseil",
+      "minLightening": 1,
+      "statement": "Le dépôt d’enlumineur éclaircit le haut de la pommette d’au moins 1 L* et davantage que le creux de la joue, sous le même éclairage.",
+      "source": "teint.md §9 et invariant 11. Seuil de clarté propre au studio."
+    },
+    {
       "id": "levres.couleur-perceptible",
       "check": "rendu-auto",
       "severity": "conseil",

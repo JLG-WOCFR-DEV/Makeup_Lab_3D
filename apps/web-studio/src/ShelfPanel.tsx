@@ -24,12 +24,15 @@ export function ShelfPanel({ product, options, category, onCategory, onClose, on
   const cell = SHELF_CELLS.find(cell => cell.id === category);
   const collection = category === KIT_CELL ? kitCollection(browser.products) : PRODUCT_COLLECTIONS.find(collection => collection.id === category);
   const panel = useRef<HTMLElement>(null);
+  const [returnTo, setReturnTo] = useState<string | null>(null);
+  const openCategory = (id: string) => { setReturnTo(id); onCategory(id); };
   // Le bouton du rail ou du rayon disparaît au clic : le clavier repart du panneau, et Échap fonctionne de partout.
   useEffect(() => { panel.current?.focus({ preventScroll: true }); }, [category]);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       // Pas pendant un geste : la scène changerait de taille sous le pinceau.
-      if (event.key !== 'Escape' || document.querySelector(':popover-open, dialog[open], .stage:active')) return;
+      if (event.key !== 'Escape' || event.defaultPrevented || document.querySelector(':popover-open, dialog[open], .stage:active')) return;
+      event.preventDefault();
       if (category) onCategory(null); else onClose();
     };
     addEventListener('keydown', onKey); return () => removeEventListener('keydown', onKey);
@@ -42,7 +45,7 @@ export function ShelfPanel({ product, options, category, onCategory, onClose, on
     </header>
     {category === BRUSH_CELL ? <ShelfBrushes key={product.id} product={product} options={options} ready={browser.ready} onOptions={onOptions} onUse={onClose} />
       : collection ? <div className="product-collections shelf-collection"><CollectionBrowser key={collection.id} collection={collection} {...browser} /></div>
-      : <Suspense fallback={<p className="collection-loading" role="status">Préparation de l’étagère…</p>}><View products={browser.products} activeCell={shelfCellOf(browser.products.find(item => item.id === browser.activeId))} onOpen={onCategory} /></Suspense>}
+      : <Suspense fallback={<p className="collection-loading" role="status">Préparation de l’étagère…</p>}><View products={browser.products} activeCell={shelfCellOf(browser.products.find(item => item.id === browser.activeId))} returnTo={returnTo} onOpen={openCategory} /></Suspense>}
   </aside>;
 }
 

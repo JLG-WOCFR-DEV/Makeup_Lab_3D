@@ -1,3 +1,4 @@
+import { followsDepositEdge } from './coach-edge';
 import type { FaceRegion, MakeupLook } from '../../../packages/domain/src';
 import type { ViewAngle } from './shortcuts';
 import { makeupStepOf, type WorkflowStepId } from './workflow-steps';
@@ -40,19 +41,19 @@ export const coachGoal = (step: WorkflowStepId) => COACH_GOALS.find(goal => goal
  */
 export type CoachMotion = 'outward' | 'upward' | 'zigzag';
 export interface CoachObjective { title: string; instruction: string; regions: readonly FaceRegion[]; mode?: 'deposit' | 'smudge';
-  motion?: CoachMotion; /** Chaque région doit recevoir au moins un geste depuis le début de l'objectif. */ everyRegion?: boolean }
+  alongEdge?: boolean; motion?: CoachMotion; /** Chaque région doit recevoir au moins un geste depuis le début de l'objectif. */ everyRegion?: boolean }
 export interface CoachPlan { step: WorkflowStepId; title: string; tip: string; view: ViewAngle; objectives: readonly CoachObjective[] }
 const LIDS: FaceRegion[] = ['leftEyelid', 'rightEyelid'], LASHES: FaceRegion[] = ['leftEyelashes', 'rightEyelashes'], LIPS: FaceRegion[] = ['upperLip', 'lowerLip'];
 export const COACH_PLANS: readonly CoachPlan[] = [
   { step: 'complexion', title: 'Unifier le teint', view: 'front', tip: 'Une couche fine suffit : le fond de teint couvre dès le premier passage.', objectives: [
     { title: 'Du centre vers l’extérieur', regions: ['faceSkin', ...CHEEKS], mode: 'deposit', motion: 'outward',
       instruction: 'Posez le fond de teint près du nez, puis glissez vers la tempe ou la mâchoire.' },
-    { title: 'Fondre les bords', regions: ['faceSkin', ...CHEEKS], mode: 'smudge',
+    { title: 'Fondre les bords', alongEdge: true, regions: ['faceSkin', ...CHEEKS], mode: 'smudge',
       instruction: 'À l’estompeur, passez sur la limite du teint pour qu’aucune démarcation ne reste.' }] },
   { step: 'sculpt', title: 'Poser le blush', view: 'right', tip: 'Un dépôt s’arrête à la limite de sa zone : estompez avec le même produit.', objectives: [
     { title: 'Remonter sur la pommette', regions: CHEEKS, mode: 'deposit', motion: 'upward',
       instruction: 'Posez le blush sur le haut de la pommette, en remontant vers la tempe.' },
-    { title: 'Estomper le bord', regions: CHEEKS, mode: 'smudge',
+    { title: 'Estomper le bord', alongEdge: true, regions: CHEEKS, mode: 'smudge',
       instruction: 'Estompez le contour du blush, sans repasser sur son cœur.' }] },
   { step: 'brow-makeup', title: 'Dessiner le sourcil', view: 'eyes', tip: 'La queue finit au niveau du départ, ou plus haut.', objectives: [
     { title: 'Traits vers la queue', regions: ['leftEyebrow', 'rightEyebrow'], mode: 'deposit', motion: 'outward',
@@ -93,19 +94,49 @@ export function strokeMotion(look: MakeupLook, index: number, motion: CoachMotio
   return turns >= 3;
 }
 
-/** Gestes [from, to[ : l'objectif est-il atteint ? `everyRegion` additionne les gestes, les autres en demandent un seul. */
+function matchingRegion(look: MakeupLook, index: number, objective: CoachObjective, step: WorkflowStepId, existing?: ReadonlySet<string>) {
+  const stroke = look.strokes[index]!;
+  if (stroke.mode === 'erase' || (objective.mode && stroke.mode !== objective.mode)) return null;
+  const layer = look.layers.find(entry => entry.id === stroke.layerId);
+  if (!layer || !objective.regions.includes(layer.region)) return null;
+  const product = look.products.find(entry => entry.id === layer.productId);
+  if (!product || makeupStepOf(product) !== step || (objective.motion && !strokeMotion(look, index, objective.motion))) return null;
+  if (objective.alongEdge && !followsDepositEdge(look, index, existing)) return null;
+  return layer.region;
+}
+
+/** Gestes [from, to[ : l'objectif est-il atteint ? */
 export function objectiveMet(look: MakeupLook, from: number, to: number, objective: CoachObjective, step: WorkflowStepId) {
   const reached = new Set<FaceRegion>();
   for (let index = from; index < Math.min(to, look.strokes.length); index++) {
-    const stroke = look.strokes[index]!; if (stroke.mode === 'erase') continue;
-    if (objective.mode && stroke.mode !== objective.mode) continue;
-    const layer = look.layers.find(entry => entry.id === stroke.layerId), product = look.products.find(entry => entry.id === layer?.productId);
-    if (!layer || !product || !objective.regions.includes(layer.region) || makeupStepOf(product) !== step) continue;
-    if (objective.motion && !strokeMotion(look, index, objective.motion)) continue;
+    const region = matchingRegion(look, index, objective, step);
+    if (!region) continue;
     if (!objective.everyRegion) return true;
-    reached.add(layer.region);
+    reached.add(region);
   }
   return !!objective.everyRegion && objective.regions.every(region => reached.has(region));
+}
+
+/** Recalcule le parcours sur les gestes encore présents depuis l'ouverture de l'exercice. */
+export function coachProgress(look: MakeupLook, plan: CoachPlan, existing: ReadonlySet<string>, end = look.strokes.length) {
+  let completed = 0;
+  const sides = new Set<FaceRegion>();
+  for (let index = 0; index < end; index++) {
+    const stroke = look.strokes[index]!;
+    if (existing.has(stroke.id)) continue;
+    const objective = plan.objectives[completed];
+    if (!objective) break;
+    const region = matchingRegion(look, index, objective, plan.step, existing);
+    if (!region) continue;
+    sides.add(region);
+    if (objective.everyRegion && !objective.regions.every(side => sides.has(side))) continue;
+    completed++;
+    sides.clear();
+    // Le trait qui valide la technique compte aussi comme premier côté de la paire suivante.
+    const next = plan.objectives[completed];
+    if (next?.everyRegion && matchingRegion(look, index, next, plan.step)) sides.add(region);
+  }
+  return completed;
 }
 
 /** Le geste `index` de l'étude remplit-il l'objectif ? */

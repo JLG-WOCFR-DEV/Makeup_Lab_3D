@@ -32,3 +32,6 @@
 .coach-objectives li.is-current { color: inherit; font-weight: 600; }
 .coach-objectives li.is-done { color: #2f6b3a; }
 .coach-objectives li svg { margin-right: 4px; vertical-align: -2px; }
+
+.replay-chapters li:has(button) { padding: 0; }
+.replay-chapters button { min-height: 44px; min-width: 44px; padding: 0 8px; border: 0; border-radius: inherit; background: transparent; color: inherit; font: inherit; }

@@ -3,15 +3,9 @@ import { cardComponents } from './fiber-groom';
 import { curlFiberGuide, fiberGuideRows } from './fiber-guides';
 import { SURFACE_ISLANDS } from '../../../packages/domain/src/surface-cosmetics';
 import { DEFAULT_EYELASHES, EYELASH_STYLES, EYELASH_STYLE_MODEL, eyelashSettings, eyelashGeometryKey, type EyelashSettings } from './eyelash-styles';
+import { EYELASH_FIBRES_V2, EYELASH_FIBRES_V3 } from './legacy/eyelash-fibres-v2-v3';
 
-/** Brins guidés par les cartes Epic, pas les courbes du groom Unreal. Unités : mètres. */
-export const EYELASH_FIBRES_V2 = {
-  model: 'eyelash-fibres-v2', sections: 18, sides: 3,
-  upperRadius: .000043, lowerRadius: .000028,
-  doubleWidth: .0005, maxFibresPerCard: 2, taperStart: 0, taperPower: .65,
-} as const;
-/** Après comparaison photographique : corps plus plein, effilement réservé à la pointe. */
-export const EYELASH_FIBRES_V3 = { ...EYELASH_FIBRES_V2, model: 'eyelash-fibres-v3', upperRadius: .000065, lowerRadius: .00004, taperStart: .45, taperPower: .9 } as const;
+export { EYELASH_FIBRES_V2, EYELASH_FIBRES_V3 };
 export const EYELASH_FIBRES = { ...EYELASH_FIBRES_V3, model: 'eyelash-fibres-v4' } as const;
 type LashModel = typeof EYELASH_FIBRES_V2 | typeof EYELASH_FIBRES_V3 | typeof EYELASH_FIBRES;
 /** Origine de chaque section dans la carte source, pour rejouer les morphs du rig sur les brins. */

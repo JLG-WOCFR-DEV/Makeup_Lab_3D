@@ -398,8 +398,19 @@ export function RenderDials({ ready, options, snapshot, patchOptions, captureLig
   return <>
     {metahuman && shows('Cheveux') && <HairGallery ready={ready} style={hairStyle} shown={snapshot.hairShown} loading={snapshot.hairLoading} error={snapshot.hairError}
       onChange={style => patchOptions({ hairStyle: style })} />}
-    {/* Like the former native inputs, keys typed in a control never reach the studio shortcuts. */}
-    <div className="render-dials" hidden={!Object.keys(config).length} aria-busy={!ready} onKeyDown={event => event.stopPropagation()}><DialRoot mode="inline" theme="light" productionEnabled /><span className="dialkit-appshot" style={NO_APPSHOT} aria-hidden="true" /></div>
+    {/* Le menu parent reçoit Échap depuis un bouton. DialKit garde les touches de saisie et de navigation. */}
+    <div className="render-dials" hidden={!Object.keys(config).length} aria-busy={!ready} onKeyDown={event => {
+      const escape = event.key === 'Escape' && !event.defaultPrevented && !event.nativeEvent.isComposing &&
+        !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey;
+      if (escape && event.target instanceof HTMLButtonElement && event.target === document.activeElement &&
+          event.currentTarget.closest('.canvas-tools-layout.inspector-open')) {
+        if (!event.target.matches('.dialkit-select-trigger[aria-expanded="true"]')) return;
+        // Le focus peut être encore sur le bouton pendant l’ouverture de la liste.
+        event.preventDefault();
+        event.target.click();
+      }
+      event.stopPropagation();
+    }}><DialRoot mode="inline" theme="light" productionEnabled /><span className="dialkit-appshot" style={NO_APPSHOT} aria-hidden="true" /></div>
     {shows('Éclairage') && <LightingPreview preset={settings.preset} onOpen={() => setGuideOpen(true)} />}
     {guideOpen && <Suspense fallback={null}><LightingGuide current={settings.preset} capturePreviews={captureLightingPreviews} onClose={() => setGuideOpen(false)}
       onChoose={id => updateLighting({ preset: id, kelvin: lightingPreset(id).kelvin, exposureEV: 0 })} /></Suspense>}

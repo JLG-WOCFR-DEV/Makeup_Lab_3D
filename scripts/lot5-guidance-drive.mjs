@@ -1,6 +1,7 @@
 // Lot 5.1 : rejeu pas à pas d'un exemple, badges de carnation du nuancier, bilan de trousse et coaching guidé.
 // Bundle figé (perf-qualification.vite.config.mjs) servi par perf-static-serve.mjs via Portly ; Chrome for Testing
 // sans écran, profil jetable, aucune étude de l'utilisateur. Usage : node scripts/lot5-guidance-drive.mjs http://127.0.0.1:5252/
+import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { homedir } from 'node:os';
 import { mkdir } from 'node:fs/promises';
@@ -13,7 +14,9 @@ const open = async (query, face) => {
   // Visage choisi comme par la galerie : la préférence locale du profil jetable.
   if (face) await page.addInitScript(face => localStorage.setItem('makeup-lab.face.v1', face), face);
   page.on('pageerror', e => errors.push(String(e).slice(0, 300))); page.on('console', m => { if (m.type() === 'error') errors.push(m.text().slice(0, 300)); });
-  await page.goto(new URL(query, base).href);
+  const url = new URL(base);
+  for (const [key, value] of new URLSearchParams(query)) url.searchParams.set(key, value);
+  await page.goto(url.href);
   await page.waitForFunction(() => window.__makeupLab?.snapshot?.interactive, null, { timeout: 240000 });
   return page;
 };
@@ -37,45 +40,95 @@ try {
   await page.getByRole('button', { name: 'Précédente', exact: true }).click(); await page.waitForTimeout(300); await idle(page);
   await page.waitForFunction(() => !document.querySelector('.replay-status')?.textContent?.includes('cours'), null, { timeout: 120000 });
   report.precedente = await strokes(page);
+  const cached = await page.evaluate(() => window.__makeupLab.diagnostics().replay.last);
+  assert.ok(cached.fromBoundary > 0, 'Le chapitre déjà visité doit reprendre un checkpoint');
+  report.reprise = await page.evaluate(async cached => {
+    const studio = window.__makeupLab;
+    const digest = async () => {
+      const { checkpoint } = await studio.captureProject();
+      return Promise.all([checkpoint.scalar, checkpoint.material, checkpoint.brush?.values].filter(Boolean).map(async field =>
+        Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', field))).join('.')));
+    };
+    const warm = await digest(), look = studio.exportLook();
+    await studio.loadProject({ look });
+    const full = studio.diagnostics().replay.last;
+    return { identique: JSON.stringify(warm) === JSON.stringify(await digest()), gestesRejoues: [full.replayedStrokes, cached.replayedStrokes], ms: [full.ms, cached.ms] };
+  }, cached);
+  assert.equal(report.reprise.identique, true);
+  await page.getByRole('button', { name: /^Aller au chapitre 1 ·/ }).click(); await idle(page);
+  await page.waitForFunction(() => document.querySelector('.replay-status')?.textContent.includes('Étape 1 sur'));
   await page.context().close();
   // 2. Badges, coaching, bilan (visage foncé : Asha).
   page = await open('?step=complexion', 'asha'); await idle(page);
+  await page.locator('.inspector-toggle').click();
   report.badges = { adapte: await page.locator('.collection-swatches .shade-fit.is-fit').count(), autre: await page.locator('.collection-swatches .shade-fit.is-other').count() };
   // Une teinte au pinceau, pour que le coaching de l'étape apparaisse.
   await page.locator('.collection-swatches button').first().click(); await page.waitForTimeout(1500); await idle(page);
   report.conseil = await page.locator('.shade-advice').first().textContent().catch(() => null);
+  await page.keyboard.press('Escape');
   const coach = page.locator('.coach-open');
   report.coachVisible = await coach.count();
   if (report.coachVisible) {
     const before = await page.evaluate(() => window.__makeupLab.options.zoneOutlines ?? 'off');
     await coach.click(); await page.waitForTimeout(800);
     report.coach = { pointillesAvant: before, pointillesPendant: await page.evaluate(() => window.__makeupLab.options.zoneOutlines) };
-    const box = await page.locator('.stage canvas').first().boundingBox();
-    const x = box.x + box.width * .4, y = box.y + box.height * .55;
-    await page.mouse.move(x, y); await page.waitForTimeout(400); await page.mouse.down();
-    for (let i = 1; i <= 16; i++) { await page.mouse.move(x - i * 3, y + i * 1.5); await page.waitForTimeout(20); }
-    await page.mouse.up(); await page.waitForTimeout(1500);
+    const dragUV = async (start, end) => {
+      const [a, b] = await page.evaluate(points => points.map(([u,v]) => window.__makeupLab.screenPoint({u,v}, 'skin')), [start, end]);
+      assert.ok(a && b);
+      await page.mouse.move(a.x, a.y); await page.waitForTimeout(250); await page.mouse.down();
+      for (let i=1; i<=14; i++) { await page.mouse.move(a.x + (b.x-a.x)*i/14, a.y + (b.y-a.y)*i/14); await page.waitForTimeout(20); }
+      await page.mouse.up(); await page.waitForTimeout(550); await idle(page);
+    };
+    await dragUV([.36,.545], [.305,.545]);
     report.coach.gestes = await strokes(page);
     report.coach.statut = await page.locator('.coach-status').textContent();
     // coach-goals-v2 : second objectif de l'étape (estomper), validé par un geste à l'estompeur.
     await page.keyboard.press('s'); await page.waitForTimeout(600);
-    await page.mouse.move(x - 40, y + 20); await page.waitForTimeout(300); await page.mouse.down();
-    for (let i = 1; i <= 16; i++) { await page.mouse.move(x - 40 + i * 2, y + 20 - i); await page.waitForTimeout(20); }
-    await page.mouse.up(); await page.waitForTimeout(1500);
+    await dragUV([.35,.545], [.32,.545]);
+    assert.match(await page.locator('.coach-status').textContent(), /Objectif 2 sur 2/);
+    const radius = await page.evaluate(() => window.__makeupLab.exportLook().strokes.find(s => s.mode === 'deposit').radiusUV);
+    await dragUV([.35,.545 + radius*.72], [.32,.545 + radius*.72]);
     report.coach.gestesEstompe = await strokes(page);
     report.coach.objectifs = await page.locator('.coach-objectives li').evaluateAll(items => items.map(item => `${item.className || 'à faire'} : ${item.textContent}`));
     report.coach.statutFinal = await page.locator('.coach-status').textContent();
+    if (!report.coach.statutFinal.includes('Étape réussie')) {
+      report.coach.journal = await page.evaluate(() => {
+        const look = window.__makeupLab.exportLook();
+        return look.strokes.map(s => ({ mode: s.mode, region: look.layers.find(l => l.id === s.layerId)?.region, points: s.samples.length }));
+      });
+    }
+    assert.match(report.coach.statutFinal, /Étape réussie/);
+    const undo = page.getByRole('button', { name: 'Annuler la dernière action' });
+    await undo.click(); await idle(page);
+    await page.waitForFunction(() => document.querySelector('.coach-status')?.textContent?.includes('Objectif 2 sur 2'));
+    await page.getByRole('button', { name: 'Rétablir la dernière action' }).click(); await idle(page);
+    await page.waitForFunction(() => document.querySelector('.coach-status')?.textContent?.includes('Étape réussie'));
+    report.coach.historique = true;
     await page.screenshot({ path: `${out}/coaching.png` });
     await page.getByRole('button', { name: 'Fermer', exact: true }).click(); await page.waitForTimeout(500);
     report.coach.pointillesApres = await page.evaluate(() => window.__makeupLab.options.zoneOutlines ?? 'off');
   }
+  await page.getByRole('button', {name:'Styles', exact:true}).click();
+  await page.getByRole('button', {name:'Bilan des teintes de ma trousse'}).click();
+  await page.getByRole('button', {name:'Mesurer la couleur des pommettes'}).click();
+  const measurement = page.getByRole('region', {name:'Couleur des pommettes'});
+  await measurement.getByText(/Joue droite/).waitFor();
+  report.couleur = await measurement.innerText();
+  assert.match(report.couleur, /Joue droite[^\n]*ΔE (?!0 ·)\d/);
+  assert.match(report.couleur, /Joue gauche[^\n]*ΔE 0 · ΔL\* 0/);
   report.zoneSurvolee = await page.evaluate(() => window.__makeupLab.snapshot.hover?.label ?? null);
   await page.context().close();
   page = await open('?step=styles', 'zuri'); await idle(page);
   await page.getByRole('button', { name: 'Bilan des teintes de ma trousse' }).click();
   report.bilan = await page.locator('#kit-advice').textContent();
+  await page.getByRole('button', {name:'Mesurer la couleur des pommettes'}).click();
+  const bare = page.getByRole('region', {name:'Couleur des pommettes'});
+  await bare.getByText(/Joue droite/).waitFor();
+  const bareText = await bare.innerText();
+  assert.equal([...bareText.matchAll(/ΔE 0 · ΔL\* 0/g)].length, 2);
   await page.screenshot({ path: `${out}/bilan.png` });
 } catch (e) { report.échec = String(e).slice(0, 400); }
 report.erreurs = errors;
 console.log(JSON.stringify(report, null, 1));
 await browser.close();
+if (report.échec || errors.length || !report.coach?.historique) process.exitCode = 1;

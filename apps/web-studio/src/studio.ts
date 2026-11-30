@@ -165,6 +165,7 @@ export class Studio {
   onProductPicked: ((product: CosmeticProduct | null, regionLabel: string) => void) | null = null;
   private historyAction: 'undo' | 'redo' | null = null;
   private replayCache = new ReplayCheckpointCache();
+  private exampleReplay?: { source: MakeupLook; cache: ReplayCheckpointCache };
   private regions!: RegionMasks;
   private replayScheduler: ReplayScheduler = 'adaptive';
   private lastReplay: ReplayReport | null = null;
@@ -1339,10 +1340,22 @@ export class Studio {
     if (!this.canMutate()) throw new Error(this.refusal());
     await this.loadLook(look);
   }
-  private loadLook(look: MakeupLook) {
+  async showStyleChapter(source: MakeupLook, count: number) {
+    const { lookPrefix, replayChapters } = await import('./style-replay');
+    if (this.disposed || !this.snapshot.ready || this.snapshot.error) throw new Error(this.refusal());
+    if (this.exampleReplay?.source !== source) {
+      const ends = new Set(replayChapters(source).map(chapter => chapter.to));
+      // Seuls les états issus du rejeu de cette recette entrent dans ce cache.
+      this.exampleReplay = { source, cache: new ReplayCheckpointCache(undefined, undefined, ends) };
+    }
+    const prefix = lookPrefix(source, count);
+    const { cache } = this.exampleReplay;
+    await this.withProjectIO(async () => this.loadLook(prefix, cache));
+  }
+  private loadLook(look: MakeupLook, chapterCache?: ReplayCheckpointCache) {
     this.paintingFace.glancePending = false;
     if (hasFlow(look)) return this.withProjectIO(async () => {
-      this.replayCache.clear(); await this.replaceFlowJournal(look, 'load'); this.redoStack = []; this.simulationPlaying = false; this.simulationRemainder = 0;
+      this.replayCache.clear(); await this.replaceFlowJournal(look, 'load', undefined, chapterCache); this.redoStack = []; this.simulationPlaying = false; this.simulationRemainder = 0;
       this.archiveSerial++;
     });
     this.finishStroke(); this.replayCache.clear(); this.look = structuredClone(look); this.redoStack = []; this.inspectedTools = new Float32Array(); this.simulationPlaying = false; this.simulationRemainder = 0;
@@ -1533,8 +1546,8 @@ export class Studio {
    * Rebuilds the fields of a v0.4/v0.5 journal in a replacement engine. Resumes from the furthest
    * exact boundary checkpoint, then replays only the suffix; the result has the bits of a full replay.
    */
-  private async replaceFlowJournal(look: MakeupLook, reason: ReplayReport['reason'], editedProducts?: ReadonlySet<string>): Promise<void> {
-    const started = performance.now(), start = this.replayCache.nearest(look), from = start.entry?.boundary ?? 0;
+  private async replaceFlowJournal(look: MakeupLook, reason: ReplayReport['reason'], editedProducts?: ReadonlySet<string>, cache = this.replayCache): Promise<void> {
+    const started = performance.now(), start = cache.nearest(look), from = start.entry?.boundary ?? 0;
     const fromTick = start.entry?.tick ?? 0;
     let replacement: GPUPaintAtlas | null = null;
     try {
@@ -1547,7 +1560,7 @@ export class Studio {
       else if (checkpoint) cpu!.restoreCheckpoint(start.prefix!, checkpoint);
       const device = (this.renderer.backend as unknown as { device?: GPUDevice }).device;
       const pause = replacement && device && reason === 'load' && this.replayScheduler === 'adaptive' ? pacedReplayYield(() => device.queue.onSubmittedWorkDone()) : this.yieldPhysics;
-      const { captured, failures } = await replaySuffix(look, this.replayCache, start, target,
+      const { captured, failures } = await replaySuffix(look, cache, start, target,
         prefix => replacement ? replacement.checkpoint(prefix) : cpu!.checkpoint(prefix), pause, () => this.disposed);
       this.replayCaptureErrors += failures;
       if (this.disposed) { replacement?.dispose(); return; }
@@ -1571,7 +1584,7 @@ export class Studio {
     } catch (error) {
       replacement?.dispose();
       // A cached start is an optimization only: drop the cache and fall back to the full replay once.
-      if (start.entry && !this.disposed && !this.snapshot.error) { this.replayCache.clear(); this.replayCaptureErrors++; return this.replaceFlowJournal(look, reason, editedProducts); }
+      if (start.entry && !this.disposed && !this.snapshot.error) { cache.clear(); this.replayCaptureErrors++; return this.replaceFlowJournal(look, reason, editedProducts, cache); }
       throw error;
     }
   }
@@ -1661,6 +1674,13 @@ export class Studio {
     });
   }
   exportLook() { return structuredClone(this.look); }
+  async captureTimelapseSource() {
+    if (!this.canMutate()) throw new Error(this.refusal());
+    const options = structuredClone(this.options), avatar = this.surface.id;
+    if (this.surface.metahumanFace) options.metahumanFace = this.surface.metahumanFace;
+    const project = await this.captureProject();
+    return { project, options, avatar };
+  }
   projectTitle() { return this.look.title; }
   private brushReserve(productId: string) {
     return this.look.schemaVersion !== '0.1.0' ? this.look.brushReserves[productId] ?? .65 : .65;
@@ -1757,7 +1777,25 @@ export class Studio {
   }
   screenshot() { this.renderHairShadow(); this.lighting!.render(); return this.renderer.domElement.toDataURL('image/png'); }
 
-  async captureLookImages(mode: 'photo'): Promise<HTMLCanvasElement>;
+  async measureCheeks() {
+    const { cheekReadings } = await import('./cheek-color');
+    if (!this.canMutate()) throw new Error(this.refusal());
+    return this.withProjectIO(async () => {
+      if (this.sizeStale) { this.resize(); this.sizeStale = false; }
+      const rect = this.renderer.domElement.getBoundingClientRect();
+      const pair = this.renderLookImages('comparison');
+      const readings = cheekReadings(pair, uv => {
+        const point = this.screenPoint(uv, 'skin');
+        if (!point) return null;
+        const hit = this.hit(point.x, point.y), contact = hit && this.surface.paintUV(hit);
+        if (!contact || Math.hypot(contact.u - uv.u, contact.v - uv.v) > .012) return null;
+        return { x: (point.x - rect.left) / rect.width, y: (point.y - rect.top) / rect.height };
+      });
+      if (!readings.length) throw new Error('Cadrez le visage de face ou de trois quarts pour rendre une pommette visible.');
+      return readings;
+    });
+  }
+  async captureLookImages(mode: 'photo' | 'video'): Promise<HTMLCanvasElement>;
   async captureLookImages(mode: 'comparison'): Promise<LookImagePair>;
   async captureLookImages(mode: 'sheet'): Promise<LookImagePair & { title: string; products: string[] }>;
   async captureLookImages(mode: Exclude<LookImageMode, 'thumbnail'>) {
@@ -1767,6 +1805,7 @@ export class Studio {
       return this.renderLookImages(mode);
     });
   }
+  private renderLookImages(mode: 'comparison'): LookImagePair;
   private renderLookImages(mode: 'thumbnail'): HTMLCanvasElement;
   private renderLookImages(mode: LookImageMode): HTMLCanvasElement | LookImagePair | (LookImagePair & { title: string; products: string[] });
   private renderLookImages(mode: LookImageMode) {
@@ -1898,6 +1937,9 @@ export class Studio {
   }
   private fail(error: string) { this.snapshot.error = error; this.simulationPlaying = false; this.releaseStageFrame(); this.lightingPreviewFrame?.reject(new Error(error)); this.renderer?.setAnimationLoop(null); this.emit(); }
   private emit() {
+    // La manière du geste (sens, zigzag) ne peut être jugée qu'après son dernier échantillon.
+    const tail = this.look.strokes.at(-1);
+    this.snapshot.lastClosedStrokeId = (tail && tail === this.active ? this.look.strokes.at(-2) : tail)?.id;
     this.snapshot.retainingFrame = !!this.retainedStageFrame; this.snapshot.completingStartup = this.startupPending;
     this.snapshot.browStyle = this.surface?.browStyle ?? 'none'; this.snapshot.browLoading = (this.surface?.browLoading ?? false) || (this.startupPending && (this.options.brows ?? 'none') !== 'none');
     this.snapshot.browError = this.surface?.browError ?? null; this.snapshot.browTriangles = this.surface?.browTriangles ?? 0;
@@ -1923,6 +1965,7 @@ export class Studio {
     this.onChange({ ...this.snapshot });
   }
   dispose() {
+    this.exampleReplay = undefined;
     this.flushTouch(false);
     this.disposed = true; this.observer.disconnect(); this.releaseListeners.forEach(fn => fn());
     this.lightingPreviewFrame?.reject(new Error('Le studio a été fermé.')); this.lightingPreviewCover?.remove(); this.lightingPreviewCover = null;

@@ -43,7 +43,7 @@ export function StudioInspector({ layersOnly = false, diagnosticsControl, collec
   // Une nouvelle étape commence par son titre ; les interactions dans l'étape gardent leur position.
   useLayoutEffect(() => { if (panel.current) panel.current.scrollTop = 0; }, [step, layersOnly]);
   const on = (...steps: WorkflowStepId[]) => !layersOnly && (!step || steps.includes(step)), painting = !layersOnly && (!step || paintsAt(step));
-  return <aside ref={panel} id="studio-inspector" className="inspector-panel" aria-label={layersOnly ? 'Calques de maquillage' : step ? workflowStep(step).title : 'Rendu, atlas et calques'}>
+  return <aside ref={panel} id="studio-inspector" tabIndex={-1} className="inspector-panel" aria-label={layersOnly ? 'Calques de maquillage' : step ? workflowStep(step).title : 'Rendu, atlas et calques'}>
         {!layersOnly && step && onStep && <StepHeader step={step} onStep={onStep} ready={ready} onTutorialAction={onTutorialAction} />}
         {painting && collections}
         {!layersOnly && step === 'styles' && styles}

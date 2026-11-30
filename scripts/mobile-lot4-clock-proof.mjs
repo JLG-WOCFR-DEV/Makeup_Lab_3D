@@ -13,7 +13,7 @@ for (const engine of [chromium, webkit]) {
     page.on('pageerror', error => errors.push(error.message));
     await page.route('https://mobile.test/**', async route => {
       const path = new URL(route.request().url()).pathname;
-      if (path === '/') return route.fulfill({ contentType: 'text/html', body: '<script>window.__makeupLab = { diagnostics: () => ({ interactive: true, strokes: 20, fps: 60 }) }</script>' });
+      if (path === '/') return route.fulfill({ contentType: 'text/html', body: '<script>window.readMobileMetrics = () => ({ interactive: true, strokes: 20, fps: 60 })</script>' });
       assert.ok(['/mobile-lot4.html', '/mobile-lot4.js'].includes(path));
       await route.fulfill({ contentType: path.endsWith('.js') ? 'text/javascript' : 'text/html', body: await readFile(new URL(path.slice(1), root)) });
     });
@@ -34,6 +34,9 @@ for (const engine of [chromium, webkit]) {
     assert.equal(await page.locator('progress').evaluate(element => element.value), 120);
     await visibility(false);
     await page.clock.fastForward(480_000);
+    await page.locator('#observations summary').click();
+    await page.locator('#appareil').fill('Appareil de test');
+    await page.locator('#chauffe').selectOption({ label: 'Plus tiède' });
     const download = page.waitForEvent('download');
     await page.locator('#save').click();
     const report = JSON.parse(await readFile(await (await download).path(), 'utf8'));
@@ -41,6 +44,7 @@ for (const engine of [chromium, webkit]) {
     assert.ok(report.samples.every(row => row.ms <= 120_000 || row.ms > 720_000));
     assert.equal(report.samples.at(-1).foregroundMs, 600_000);
     assert.equal(report.version, 2);
+    assert.deepEqual(report.observations, { appareil: 'Appareil de test', chauffeRessentie: 'Plus tiède', retardRessenti: null });
     assert.equal(report.completed, true);
     assert.equal(report.shortRun, false);
     assert.equal(report.endedMs, 1_200_000);

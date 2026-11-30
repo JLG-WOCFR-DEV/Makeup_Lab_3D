@@ -1,3 +1,4 @@
+import type { CheekReading } from './cheek-color';
 import { lazy, Suspense, useState } from 'react';
 import { Check, CircleHelp, ExternalLink } from 'lucide-react';
 import { sourceProductId, type CosmeticProduct } from '../../../packages/domain/src';
@@ -13,10 +14,10 @@ const StyleReferenceDialog = lazy(() => import('./StyleReferenceDialog'));
 
 interface Props { products: readonly CosmeticProduct[]; ready: boolean; canAdd: boolean; onPrepare: (label: string, ids: readonly string[]) => Promise<void>;
   /** Visage ouvert : les teintes suivent sa carnation (fond de teint, fards, contour, blush, nude). */
-  face?: string }
+  face?: string; onMeasure: () => Promise<CheekReading[]> }
 
 /** Styles connus : une explication derrière « ? », la liste des produits, et un bouton qui les ajoute à l'étude. */
-export function StylesPanel({ products, ready, canAdd, onPrepare, face }: Props) {
+export function StylesPanel({ products, ready, canAdd, onPrepare, face, onMeasure }: Props) {
   const [explained, setExplained] = useState<string | null>(null), [busy, setBusy] = useState<string | null>(null);
   const [enlarged, setEnlarged] = useState<string | null>(null), [review, setReview] = useState(false);
   const selectedStyle = LOOK_STYLES.find(style => style.id === enlarged);
@@ -27,6 +28,7 @@ export function StylesPanel({ products, ready, canAdd, onPrepare, face }: Props)
     <p className="microcopy">Teintes choisies pour ce visage ({CARNATION_LABELS[carnationOf(face)]}).</p>
     {eyeShapeAdvice(face) && <p className="microcopy" data-eye-shape="pli-couvert">{eyeShapeAdvice(face)}</p>}
     <KitReview open={review} onToggle={() => setReview(value => !value)} products={products} face={face} />
+    {review && <CheekMeasurement key={face} ready={ready} onMeasure={onMeasure} />}
     {LOOK_STYLES.map(style => {
       const open = explained === style.id, ids = styleProducts(style, face), missing = ids.filter(id => !owned.has(id));
       return <article key={style.id} className="style-card">
@@ -60,5 +62,22 @@ function KitReview({ open, onToggle, products, face }: { open: boolean; onToggle
       <p className="microcopy">Repère tiré de l’étalonnage du studio (clarté de la pommette au rendu), pas d’une mesure de votre peau.</p>
     </div>}
   </div>;
+}
+function CheekMeasurement({ ready, onMeasure }: Pick<Props, 'ready' | 'onMeasure'>) {
+  const [readings, setReadings] = useState<CheekReading[]>([]), [error, setError] = useState(''), [busy, setBusy] = useState(false);
+  const measure = async () => {
+    setBusy(true); setError('');
+    try { setReadings(await onMeasure()); }
+    catch (cause) { setReadings([]); setError(cause instanceof Error ? cause.message : String(cause)); }
+    finally { setBusy(false); }
+  };
+  const format = (n: number) => n.toLocaleString('fr-FR', { maximumFractionDigits: 1 });
+  return <section aria-label="Couleur des pommettes">
+    <button className="secondary-button" disabled={!ready || busy} onClick={() => void measure()}>{busy ? 'Mesure en cours…' : 'Mesurer la couleur des pommettes'}</button>
+    <div role="status">{error && <p>{error}</p>}{readings.length > 0 && <>
+      <p className="microcopy">Dernière mesure sous l’éclairage courant, de la peau nue au maquillage. ΔE mesure l’écart de couleur et ΔL* la variation de clarté.</p>
+      {readings.map(r => <p key={r.side} className="microcopy">{r.side} · {r.before} → {r.after} · ΔE {format(r.deltaE)} · ΔL* {format(r.lightness)}</p>)}
+    </>}</div>
+  </section>;
 }
 export default StylesPanel;

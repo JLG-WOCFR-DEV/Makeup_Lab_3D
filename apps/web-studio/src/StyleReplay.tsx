@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight, RotateCcw, Sparkles } from 'lucide-react';
 import type { MakeupLook } from '../../../packages/domain/src';
-import { lookPrefix, replayChapters } from './style-replay';
+import { replayChapters } from './style-replay';
 import { stepTutorial } from './step-tutorials';
 import type { WorkflowStepId } from './workflow-steps';
 import './guidance.css';
@@ -13,7 +13,7 @@ import './guidance.css';
  */
 export function StyleReplay({ look, label, ready, onShow, onStep }: {
   look: MakeupLook; label: string; ready: boolean;
-  onShow: (look: MakeupLook) => Promise<void>; onStep: (step: WorkflowStepId) => void;
+  onShow: (count: number) => Promise<void>; onStep: (step: WorkflowStepId) => void;
 }) {
   const chapters = useMemo(() => replayChapters(look), [look]);
   const [position, setPosition] = useState(chapters.length), [busy, setBusy] = useState(false), [open, setOpen] = useState(true);
@@ -22,7 +22,7 @@ export function StyleReplay({ look, label, ready, onShow, onStep }: {
     if (busy || !ready || next < 0 || next > chapters.length) return;
     setBusy(true); setFailure('');
     try {
-      await onShow(lookPrefix(look, next ? chapters[next - 1]!.to : 0));
+      await onShow(next ? chapters[next - 1]!.to : 0);
       setPosition(next);
       const chapter = chapters[Math.max(0, next - 1)];
       if (chapter) onStep(chapter.step);
@@ -35,7 +35,7 @@ export function StyleReplay({ look, label, ready, onShow, onStep }: {
   return <aside className="guidance-card style-replay" aria-label={`Rejeu pas à pas : ${label}`}>
     <header><h2>Rejouer {label}</h2><button type="button" className="text-button" onClick={() => setOpen(false)}>Masquer</button></header>
     <ol className="replay-chapters" aria-label="Étapes du style">{chapters.map((chapter, index) =>
-      <li key={chapter.from} aria-current={index === position - 1 ? 'step' : undefined} className={index < position ? 'is-done' : undefined}>{chapter.label}</li>)}</ol>
+      <li key={chapter.from} aria-current={index === position - 1 ? 'step' : undefined} className={index < position ? 'is-done' : undefined}><button type="button" aria-label={`Aller au chapitre ${index + 1} · ${chapter.label}`} disabled={!ready || busy || index === position - 1} onClick={() => { void go(index + 1); }}>{chapter.label}</button></li>)}</ol>
     <p className="replay-status" aria-live="polite">{busy ? 'Rejeu en cours…' : shown
       ? `Étape ${position} sur ${chapters.length} · ${shown.label} : ${shown.to - shown.from} geste${shown.to - shown.from > 1 ? 's' : ''}.`
       : `Visage nu. Première étape : ${upcoming?.label ?? '—'}.`}</p>

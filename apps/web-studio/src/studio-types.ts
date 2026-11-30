@@ -95,7 +95,7 @@ export interface StudioSnapshot {
   ready: boolean; busy: boolean; error: string | null; interactive: boolean;
   /** Annulation ou rétablissement en cours : l'interface l'annonce au lieu du message de chargement. */
   historyAction?: 'undo' | 'redo' | null; backend: string; compute: ComputeProbe; region: string; uv: CanonicalUV | null;
-  strokes: number; canUndo: boolean; canRedo: boolean; fps: number; p95FrameMs: number; mass: number; triangles: number;
+  strokes: number; lastClosedStrokeId?: string; canUndo: boolean; canRedo: boolean; fps: number; p95FrameMs: number; mass: number; triangles: number;
   adapter: string; dpr: number; resolution: string; textureBytes: number; lastPaintMs: number;
   lastComposeMs: number;
   paintingBackend: 'CPU reference' | 'WebGPU compute';

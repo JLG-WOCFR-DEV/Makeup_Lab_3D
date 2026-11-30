@@ -23,6 +23,7 @@ try {
   const go = async label => { await page.locator('.step-button', { hasText: label }).first().click(); await page.waitForTimeout(700); };
   const stage = async () => { const box = await page.locator('.stage canvas').first().boundingBox(); return { cx: box.x + box.width / 2, cy: box.y + box.height / 2 }; };
   const drag = async (dx0, dy0, dx1, dy1) => {
+    if (await page.locator('.inspector-toggle[aria-expanded=true]').count()) await page.keyboard.press('Escape');
     const { cx, cy } = await stage();
     await page.mouse.move(cx + dx0, cy + dy0); await page.mouse.down();
     for (let i = 1; i <= 30; i++) { await page.mouse.move(cx + dx0 + (dx1 - dx0) * i / 30, cy + dy0 + (dy1 - dy0) * i / 30); await page.waitForTimeout(8); }
@@ -36,15 +37,16 @@ try {
   await page.screenshot({ path: `${out}/1-visage.png` });
 
   await go('Teint');
-  report.teint = { step: await step(), products: await listed(), collections: await page.locator('#product-collection option').allTextContents(), toolsVisible: await page.locator('.tool-grid').isVisible() };
+  report.teint = { step: await step(), products: await listed(), collections: await page.locator('#product-collection option').allTextContents(), toolsVisible: await page.getByRole('toolbar', { name: 'Outils', exact: true }).getByRole('button', { name: 'Déposer' }).isVisible() };
   await drag(-70, 40, -100, 20);
   report.teint.strokesWithoutProduct = (await strokes()).length;
   await page.screenshot({ path: `${out}/2-teint-vide.png` });
+  await page.locator('.inspector-toggle').click();
   await page.locator('.collection-swatches button').first().click(); await page.waitForTimeout(300);
   // Toucher la pastille suffit : la teinte rejoint l'étude et passe au pinceau.
   await page.waitForTimeout(1500); await ready();
   report.teint.action = await page.locator('.collection-use').textContent();
-  report.teint.afterAdd = { step: await step(), products: await listed(), toolsVisible: await page.locator('.tool-grid').isVisible() };
+  report.teint.afterAdd = { step: await step(), products: await listed(), toolsVisible: await page.getByRole('toolbar', { name: 'Outils', exact: true }).getByRole('button', { name: 'Déposer' }).isVisible() };
   await drag(-110, 60, 110, 60);
   report.teint.regionsPainted = [...new Set(await strokes())];
   const afterTeint = (await strokes()).length;
@@ -60,7 +62,7 @@ try {
   await go('Sculpter');
   report.sculpter = { products: await listed(), collections: await page.locator('#product-collection option').allTextContents() };
   await go('Yeux');
-  report.yeux = { products: await listed(), collections: await page.locator('#product-collection option').allTextContents(), toolsVisible: await page.locator('.tool-grid').isVisible() };
+  report.yeux = { products: await listed(), collections: await page.locator('#product-collection option').allTextContents(), toolsVisible: await page.getByRole('toolbar', { name: 'Outils', exact: true }).getByRole('button', { name: 'Déposer' }).isVisible() };
   await go('Cheveux');
   report.backToHair = { step: await step(), strokesKept: (await strokes()).length === total, panelHidden: !(await page.locator('.products-panel').isVisible()) };
   await page.locator('.step-nav button').first().click(); await page.waitForTimeout(500);

@@ -37,7 +37,7 @@ export function captureLookScene(mode: LookImageMode, scene: CaptureScene) {
     for (const indicator of indicators) indicator.visible = false;
     scene.prepareView();
     if (mode === 'photo') return capture(before);
-    if (mode === 'thumbnail') return capture(false);
+    if (mode === 'thumbnail' || mode === 'video') return capture(false);
     const pair = { before: capture(true), after: capture(false) };
     return mode === 'sheet' ? { ...pair, title: scene.look.title, products: lookSheetProducts(scene.look) } : pair;
   } finally {

@@ -1,15 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { CATALOG, kitFrom, type MakeupLook } from '../packages/domain/src';
-import { COACH_PLANS, objectiveMet, strokeMotion } from '../apps/web-studio/src/coach-goals';
+import { COACH_PLANS, coachProgress, objectiveMet, strokeMotion } from '../apps/web-studio/src/coach-goals';
 import { makeupStepOf } from '../apps/web-studio/src/workflow-steps';
 
 // coach-goals-v2 : objectifs ordonnés, sens du geste, zigzag et couverture de plusieurs régions.
-const [blush, mascara] = kitFrom(CATALOG, ['blush-rose', 'mascara-brun']);
-const layers = [['l-cheek', 'rightCheek', blush!.id], ['l-lash-r', 'rightEyelashes', mascara!.id], ['l-lash-l', 'leftEyelashes', mascara!.id]]
+const [blush, mascara, pencil] = kitFrom(CATALOG, ['blush-rose', 'mascara-brun', 'crayon-sourcils-brun']);
+const layers = [['l-cheek', 'rightCheek', blush!.id], ['l-lash-r', 'rightEyelashes', mascara!.id], ['l-lash-l', 'leftEyelashes', mascara!.id],
+  ['brow-left', 'leftEyebrow', pencil!.id], ['brow-right', 'rightEyebrow', pencil!.id]]
   .map(([id, region, productId]) => ({ id, region, productId }));
-const stroke = (layerId: string, mode: string, points: [number, number][]) => ({ id: `s-${Math.random()}`, layerId, mode,
+const stroke = (layerId: string, mode: string, points: [number, number][]) => ({ id: `s-${Math.random()}`, layerId, mode, radiusUV: .02,
   samples: points.map(([u, v], i) => ({ uv: { u, v }, pressure: 1, angleRad: 0, tMs: i * 16 })) });
-const look = (...strokes: ReturnType<typeof stroke>[]) => ({ products: [blush, mascara], layers, strokes }) as unknown as MakeupLook;
+const look = (...strokes: ReturnType<typeof stroke>[]) => ({ products: [blush, mascara, pencil], layers, strokes }) as unknown as MakeupLook;
 const plan = (step: string) => COACH_PLANS.find(item => item.step === step)!;
 
 describe('coach-goals-v2', () => {
@@ -23,7 +24,39 @@ describe('coach-goals-v2', () => {
     expect(objectiveMet(down, 0, 1, pose!, 'sculpt')).toBe(false);
     expect(objectiveMet(up, 0, 1, pose!, 'sculpt')).toBe(true);
     expect(objectiveMet(up, 0, 1, blend!, 'sculpt')).toBe(false);
-    expect(objectiveMet(look(stroke('l-cheek', 'smudge', [[.3, .47], [.28, .5]])), 0, 1, blend!, 'sculpt')).toBe(true);
+    expect(objectiveMet(look(stroke('l-cheek', 'smudge', [[.3, .47], [.28, .5]])), 0, 1, blend!, 'sculpt')).toBe(false);
+  });
+  it('accepte le bord du blush et refuse le centre, la peau nue et un bord recouvert', () => {
+    const deposit = stroke('l-cheek', 'deposit', [[.3, .46], [.3, .54]]);
+    const blend = (u: number) => stroke('l-cheek', 'smudge', [[u, .48], [u, .52]]);
+    const planSculpt = plan('sculpt'), fresh = new Set<string>();
+    expect(coachProgress(look(deposit, blend(.316)), planSculpt, fresh)).toBe(2);
+    expect(coachProgress(look(deposit, blend(.3)), planSculpt, fresh)).toBe(1);
+    expect(coachProgress(look(deposit, blend(.34)), planSculpt, fresh)).toBe(1);
+    const overlay = stroke('l-cheek', 'deposit', [[.316, .46], [.316, .54]]);
+    expect(coachProgress(look(deposit, overlay, blend(.316)), planSculpt, fresh)).toBe(1);
+    expect(coachProgress(look(deposit, blend(.316)), planSculpt, new Set([deposit.id]))).toBe(0);
+  });
+  it('compte le premier œil du zigzag, conserve l’ordre et suit annuler/rétablir', () => {
+    const first = stroke('l-lash-r', 'deposit', [[.83, .036], [.832, .0362], [.828, .0364], [.832, .0366], [.828, .0368], [.831, .039]]);
+    const other = stroke('l-lash-l', 'deposit', [[.86, .11], [.86, .114]]);
+    const earlier = new Set([other.id]);
+    const progress = (...strokes: ReturnType<typeof stroke>[]) => coachProgress(look(...strokes), plan('mascara'), earlier);
+    const finish = { ...other, id: 'nouveau-trait' };
+    expect(progress(other, first)).toBe(1);
+    expect(progress(other, finish, first)).toBe(1);
+    expect(progress(first, { ...finish, layerId: first.layerId })).toBe(1);
+    expect(progress(other, first, finish)).toBe(2);
+    expect(progress(first)).toBe(1);
+    expect(progress(other)).toBe(0);
+    expect(progress(first, finish)).toBe(2);
+  });
+  it('valide les deux sourcils après le relâchement du deuxième trait', () => {
+    const study = look(stroke('brow-left', 'deposit', [[.6, .5], [.64, .5]]), stroke('brow-right', 'deposit', [[.4, .5], [.36, .5]]));
+    const exercise = plan('brow-makeup'), existing = new Set<string>();
+    expect(coachProgress(study, exercise, existing, 0)).toBe(0);
+    expect(coachProgress(study, exercise, existing, 1)).toBe(1);
+    expect(coachProgress(study, exercise, existing, 2)).toBe(2);
   });
   it('mascara : un zigzag à la racine, puis les deux yeux', () => {
     const [zigzag, both] = plan('mascara').objectives;

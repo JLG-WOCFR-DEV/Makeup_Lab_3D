@@ -1,13 +1,10 @@
 import * as THREE from 'three/webgpu';
+import { legacyFiberGuideRows } from './legacy/eyelash-fibres-v2-v3';
 
 /** Deux bords presque au même V forment une seule section, même de part et d'autre d'un arrondi. */
 export function fiberGuideRows(geometry: THREE.BufferGeometry, ids: number[], legacy = false) {
+  if (legacy) return legacyFiberGuideRows(geometry, ids);
   const uv = geometry.getAttribute('uv');
-  if (legacy) {
-    const rows = new Map<number, number[]>();
-    for (const id of ids) { const key = Math.round(uv.getY(id) * 1e5), row = rows.get(key) ?? []; row.push(id); rows.set(key, row); }
-    return [...rows.entries()].sort((a, b) => a[0] - b[0]).map(([, row]) => row.sort((a, b) => uv.getX(a) - uv.getX(b)));
-  }
   const rows: number[][] = [];
   for (const id of [...ids].sort((a, b) => uv.getY(a) - uv.getY(b))) {
     const row = rows.at(-1);

@@ -1,0 +1,108 @@
+/* Les surfaces flottantes gardent un fond lisible même sans filtre de composition. */
+.app-shell {
+  --overlay-paper: #faf7f4;
+  --overlay-list: #fcfaf8;
+  --overlay-ink: #292529;
+  --overlay-edge: rgb(67 48 52 / 22%);
+  --overlay-shadow: 0 6px 22px rgb(37 25 29 / 14%), inset 0 1px rgb(255 255 255 / 54%);
+  --overlay-filter: none;
+}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .app-shell {
+    --overlay-paper: rgb(253 249 246 / 78%);
+    --overlay-list: rgb(253 249 246 / 92%);
+    --overlay-ink: rgb(35 30 35 / 74%);
+    --overlay-filter: blur(14px);
+  }
+  .app-shell.is-mobile { --overlay-filter: blur(9px); }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  .app-shell, .app-shell.is-mobile {
+    --overlay-paper: #fff;
+    --overlay-list: #fff;
+    --overlay-ink: #201d20;
+    --overlay-filter: none;
+  }
+}
+
+.app-shell :is(.tool-overlay, .focus-palette, .help-popover, .guidance-card, .guidance-reopen),
+.canvas-tools-layout .products-panel.canvas-menu-open,
+.canvas-tools-layout.inspector-open > .inspector-panel,
+.is-mobile :is(.products-panel, .inspector-panel, .mobile-panel-heading),
+.is-mobile .mobile-brushbar.has-product {
+  --text-secondary: #504a4b;
+  --accent: #79334b;
+  background: var(--overlay-paper);
+  border-color: var(--overlay-edge);
+  box-shadow: var(--overlay-shadow);
+  -webkit-backdrop-filter: var(--overlay-filter);
+  backdrop-filter: var(--overlay-filter);
+}
+.app-shell .canvas-menu-heading { background: var(--overlay-list); }
+.app-shell :is(.render-dials, .brush-dials) .dialkit-select-dropdown { background-color: var(--overlay-list); }
+
+/* La barre sombre détache les icônes aussi bien de la peau que des cheveux. */
+.app-shell .tool-overlay, .is-mobile .mobile-brushbar.has-product {
+  --text-primary: #fffaf8;
+  --text-secondary: #fff7f4;
+  --surface-hover: #51454d;
+  --accent: #59283b;
+  --accent-soft: #f1d7e0;
+  background: var(--overlay-ink);
+  color: var(--text-primary);
+  border-color: rgb(255 255 255 / 38%);
+  box-shadow: 0 4px 14px rgb(31 22 28 / 20%), inset 0 1px rgb(255 255 255 / 12%);
+}
+.app-shell .tool-overlay-separator { background: rgb(255 255 255 / 27%); }
+.app-shell .tool-overlay button:focus-visible,
+.is-mobile .mobile-brushbar.has-product :is(button:focus-visible, .mobile-tool-picker:focus-within) {
+  outline: 2px solid currentColor;
+  outline-offset: -3px;
+}
+.is-mobile .mobile-tool-picker { color: var(--text-primary); }
+.is-mobile .mobile-tool-picker select { color-scheme: light; color: #292529; }
+
+.is-mobile {
+  --overlay-gap: clamp(4px, 1.65vw, 10px);
+}
+.is-mobile :is(.products-panel, .inspector-panel, .mobile-panel-heading) {
+  left: var(--overlay-gap);
+  right: var(--overlay-gap);
+  width: auto;
+  border: 1px solid var(--overlay-edge);
+}
+.is-mobile :is(.products-panel, .inspector-panel) {
+  bottom: var(--overlay-gap);
+  border-top: 0;
+  border-radius: 0 0 12px 12px;
+}
+.is-mobile .mobile-panel-heading {
+  bottom: calc(var(--mobile-sheet) + var(--overlay-gap));
+  border-radius: 12px 12px 0 0;
+}
+@media (orientation: landscape) and (max-height: 600px) {
+  .is-mobile :is(.products-panel, .inspector-panel, .mobile-panel-heading) {
+    left: auto;
+    width: var(--mobile-sheet-width);
+  }
+  .is-mobile .mobile-panel-heading { top: var(--overlay-gap); bottom: auto; }
+  .is-mobile :is(.products-panel, .inspector-panel) { top: calc(var(--mobile-heading) + var(--overlay-gap)); }
+}
+
+.canvas-tools-layout:not(.is-shelf-open) > .inspector-panel { display: none; }
+.canvas-tools-layout.inspector-open:not(.is-shelf-open) > .inspector-panel {
+  display: block;
+  position: absolute;
+  z-index: 6;
+  top: 80px;
+  right: clamp(18px, 2vw, 28px);
+  width: min(340px, calc(100% - 96px));
+  max-height: calc(100% - 96px);
+  overscroll-behavior: contain;
+  padding: 16px;
+  border: 1px solid var(--overlay-edge);
+  border-radius: 12px;
+}
+.canvas-tools-layout .viewport-heading:has(.inspector-toggle) { z-index: 4; }
+.inspector-toggle[aria-expanded=true] { background: var(--surface-panel); color: var(--accent); }
+.inspector-toggle[aria-expanded=true] svg:last-child { transform: rotate(180deg); }

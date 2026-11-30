@@ -6,7 +6,7 @@ import { productSwatch } from './kit';
 
 interface Props {
   ready: boolean; products: CosmeticProduct[]; options: StudioOptions;
-  onProduct: (id: string) => void; onTool: (tool: Tool) => void; onExit: () => void;
+  onProduct: (id: string) => void; onTool?: (tool: Tool) => void; onExit: () => void;
 }
 const TOOLS = [{ id: 'deposit', label: 'Déposer', icon: Brush }, { id: 'smudge', label: 'Estomper', icon: Hand }, { id: 'erase', label: 'Effacer', icon: RotateCcw }, { id: 'orbit', label: 'Rotation', icon: Focus }] as const;
 
@@ -19,11 +19,11 @@ export function FocusPalette({ ready, products, options, onProduct, onTool, onEx
         {product.family === 'gloss' && <Sparkles size={14} />}
       </button>)}
     </div>
-    <span className="focus-separator" aria-hidden="true" />
+    {onTool && <><span className="focus-separator" aria-hidden="true" />
     <div className="focus-group" role="group" aria-label="Geste">
       {TOOLS.map(({ id, label, icon: Icon }) => <button key={id} disabled={!ready} aria-pressed={options.tool === id} title={`${label} (${TOOL_KEYS[id]})`} aria-label={label}
         className={`focus-tool ${options.tool === id ? 'active' : ''}`} onClick={() => onTool(id)}><Icon size={17} /></button>)}
-    </div>
+    </div></>}
     <span className="focus-separator" aria-hidden="true" />
     <button className="focus-tool" title="Quitter le focus (Échap)" aria-label="Quitter le mode focus" onClick={onExit}><Minimize2 size={17} /></button>
   </div>;

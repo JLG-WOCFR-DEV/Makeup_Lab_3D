@@ -85,7 +85,7 @@ export class ReplayCheckpointCache {
   private shared = new Map<SparseBlock, number>();
   bytes = 0;
   evictions = 0;
-  constructor(readonly budgetBytes: number = REPLAY_CACHE_DEFAULTS.budgetBytes, readonly spacing: number = REPLAY_CACHE_DEFAULTS.spacing) {}
+  constructor(readonly budgetBytes: number = REPLAY_CACHE_DEFAULTS.budgetBytes, readonly spacing: number = REPLAY_CACHE_DEFAULTS.spacing, readonly chapterEnds?: ReadonlySet<number>) {}
   get size() { return this.entries.size; }
 
   /** Furthest cached boundary whose prefix and earlier flow events match the look exactly. */
@@ -102,7 +102,7 @@ export class ReplayCheckpointCache {
 
   /** Every `spacing`-th boundary, plus the last `spacing` ones where successive undos land. */
   wants(key: string, boundary: number, strokes: number) {
-    return this.budgetBytes > 0 && boundary > 0 && !this.entries.has(key) && (boundary % this.spacing === 0 || boundary > strokes - this.spacing);
+    return this.budgetBytes > 0 && boundary > 0 && !this.entries.has(key) && (this.chapterEnds ? this.chapterEnds.has(boundary) : boundary % this.spacing === 0 || boundary > strokes - this.spacing);
   }
 
   store(look: MakeupLook, key: string, boundary: number, value: PaintCheckpoint | SparseCheckpoint, transfer: BrushTransferReport | null) {
@@ -158,7 +158,7 @@ export async function replaySuffix(look: MakeupLook, cache: ReplayCheckpointCach
   await replayFilmTimelineAsync(look, target, yieldWork, { from: start.entry?.boundary ?? 0, onBoundary: async boundary => {
     const key = start.keys[boundary]!;
     if (cancelled() || !cache.wants(key, boundary, look.strokes.length) || broken) return;
-    if (changes && changes.pending() > HEAVY_READ && boundary <= look.strokes.length - HEAVY_KEPT) return;
+    if (!cache.chapterEnds && changes && changes.pending() > HEAVY_READ && boundary <= look.strokes.length - HEAVY_KEPT) return;
     try {
       const prefix = prefixLook(look, boundary, target.tick);
       if (changes) { broken = true; const { meta, ranges } = await changes.read(prefix); last = sparseAfter(last, meta, ranges); broken = false; }
