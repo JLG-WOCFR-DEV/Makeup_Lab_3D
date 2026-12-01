@@ -35,3 +35,10 @@
 
 .replay-chapters li:has(button) { padding: 0; }
 .replay-chapters button { min-height: 44px; min-width: 44px; padding: 0 8px; border: 0; border-radius: inherit; background: transparent; color: inherit; font: inherit; }
+/* Rejeu sur le layout mobile : barre compacte en bas de la scène, hors du visage ; détails repliés par défaut. */
+.style-replay.is-compact { padding: 6px 8px; }
+.replay-compact-row { display: flex; align-items: center; gap: 4px; }
+.replay-compact-row .replay-status { flex: 1; min-width: 0; margin: 0; font-size: 12px; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.replay-compact-row button { flex-shrink: 0; min-width: 44px; min-height: 44px; padding: 0 8px; display: inline-flex; align-items: center; justify-content: center; }
+.is-mobile .style-replay.is-compact { top: auto; bottom: 120px; left: 10px; right: 10px; width: auto; max-height: calc(100% - 176px); }
+.is-mobile .style-replay-reopen { top: auto; bottom: 120px; left: 10px; }

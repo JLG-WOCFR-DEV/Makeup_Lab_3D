@@ -14,8 +14,8 @@ export const TOOL_CHOICES: readonly { id: Tool; label: string; icon: LucideIcon 
  * Barre d'outils posée sur la scène, icônes seules : le nom et le raccourci restent dans le libellé accessible et
  * l'infobulle. Cibles de 44 px.
  */
-export function ToolOverlay({ menuRef, menuOpen, onMenu, swatch, hasProduct, tool, disabled, onChoose, outlines, onOutlines, symmetry, onSymmetry }: { menuRef: RefObject<HTMLButtonElement | null>; menuOpen: boolean; onMenu?: () => void;
-  swatch?: string; hasProduct: boolean; tool: Tool; disabled: boolean; onChoose: (tool: Tool) => void;
+export function ToolOverlay({ menuRef, menuOpen, onMenu, swatch, productLabel, hasProduct, tool, disabled, onChoose, outlines, onOutlines, symmetry, onSymmetry }: { menuRef: RefObject<HTMLButtonElement | null>; menuOpen: boolean; onMenu?: () => void;
+  swatch?: string; /** Nom de la teinte au pinceau : la pastille seule ne nomme pas la couleur. */ productLabel?: string; hasProduct: boolean; tool: Tool; disabled: boolean; onChoose: (tool: Tool) => void;
   /** zone-outlines-v1 : bouton rapide, même préférence que le réglage « Zones » ; absent sans `onOutlines`. */
   outlines?: ZoneOutlineMode; onOutlines?: (mode: ZoneOutlineMode) => void;
   /** Symétrie miroir gauche ↔ droite ; absent sans `onSymmetry`. */
@@ -23,7 +23,7 @@ export function ToolOverlay({ menuRef, menuOpen, onMenu, swatch, hasProduct, too
   const shown = (outlines ?? 'off') !== 'off';
   return <div className="tool-overlay" role="toolbar" aria-label="Outils" aria-orientation="vertical">
     {onMenu && <button type="button" className="canvas-kit-button" ref={menuRef} aria-expanded={menuOpen} aria-controls="studio-tools"
-      aria-label="Produits et pinceau" title="Produits et pinceau" onClick={onMenu}><Palette size={20} aria-hidden="true" />
+      aria-label={productLabel ? `Produits et pinceau · ${productLabel}` : 'Produits et pinceau'} title={productLabel ? `Produits et pinceau · ${productLabel}` : 'Produits et pinceau'} onClick={onMenu}><Palette size={20} aria-hidden="true" />
       {swatch && <span style={{ background: swatch }} aria-hidden="true" />}</button>}
     {hasProduct && <>{onMenu && <span className="tool-overlay-separator" aria-hidden="true" />}
     {TOOL_CHOICES.map(({ id, label, icon: Icon }) => <button key={id} type="button" disabled={disabled} aria-pressed={tool === id}

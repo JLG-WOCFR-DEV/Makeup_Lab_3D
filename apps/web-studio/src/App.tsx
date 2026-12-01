@@ -13,14 +13,16 @@ import { rememberEyelashes } from './render-preferences';
 import { eyelashSettings, type EyelashStyleId } from './eyelash-styles';
 import { FaceTargetControl } from './FaceTargetControl';
 import { productBrushOptions } from './brush-presets';
-import { preferredBrows, preferredBrowTint } from './brows';
+import { BROW_STYLES, preferredBrows, preferredBrowTint } from './brows';
 import { preferredEyelashes } from './render-preferences';
 import { preferredJewelry } from './jewelry';
 import { preferredJewelryMotion } from './jewelry-motion';
 import { faceMotionSettings, preferredFaceMotion, rememberFaceMotion, type ForcedEyes } from './face-motion';
 import { lazy, Suspense, useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { CaptureLightingPreviews } from './lighting-previews';
-import { Brush, Palette, ChevronDown, CircleHelp, Columns2, Eye, FlipHorizontal2, ImageUp, Maximize2, Minimize2, Paintbrush, Redo2, Sparkles, SquareDashed, Trash2, Undo2, X, LibraryBig } from 'lucide-react';
+import { Brush, Palette, ChevronDown, CircleHelp, Columns2, Eye, FlipHorizontal2, House, ImageUp, Maximize2, Minimize2, Paintbrush, Redo2, Sparkles, SquareDashed, Trash2, Undo2, X, LibraryBig } from 'lucide-react';
+import { rememberWelcome, shouldWelcome, type WelcomeChoice } from './welcome-preferences';
+import { preferredRenderDetail, rememberRenderDetail, type RenderDetail } from './render-detail';
 import { ResetDialog } from './ResetDialog';
 import type { TutorialAction } from './step-tutorials';
 import { PRODUCTS, REGION_LABELS, catalogEntry, skinApplicationProduct, sourceProductId, type MakeupLayer, type MakeupLook } from '../../../packages/domain/src';
@@ -43,7 +45,9 @@ import { LookComparison, type ComparisonState } from './LookComparison';
 import type { LayerClearTarget } from './LayersPanel';
 import { restoreLocalProject } from './project-storage';
 import { useStudyRecovery } from './use-study-recovery';
-import { preferredHair } from './avatar-hair';
+import { HAIR_STYLES, preferredHair } from './avatar-hair';
+import { StartupProgress, startupSteps } from './StartupProgress';
+import { StudioAnnouncer } from './StudioAnnouncer';
 import { metaHumanFaceLabel, preferredMetaHumanFace, rememberMetaHumanFace, type MetaHumanFaceId } from './metahuman-faces';
 import { preferredHairMotion } from './hair-motion';
 import { preferredHairAppearance, preferredHairFibres, preferredHairFibreMode } from './render-preferences';
@@ -71,6 +75,7 @@ const LookLibrary = lazy(() => import('./LookLibrary'));
 const StyleReplay = lazy(() => import('./StyleReplay'));
 const CoachCard = lazy(() => import('./CoachCard'));
 const PhotoTryOn = lazy(() => import('./PhotoTryOn'));
+const WelcomeCard = lazy(() => import('./WelcomeCard'));
 
 function lightingOptions() {
   const { preset, ...settings } = preferredLighting();
@@ -114,6 +119,11 @@ export default function App() {
   const [comparison, setComparison] = useState<ComparisonState | null>(null);
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [studyTitle, setStudyTitle] = useState<string>();
+  // welcome-v1 : accueil de la première ouverture, jamais modal ; rouvert par le bouton Accueil.
+  const [welcome, setWelcome] = useState(() => !example && shouldWelcome());
+  const [restoredStudy, setRestoredStudy] = useState(false);
+  const [renderDetail, setRenderDetail] = useState<RenderDetail>(preferredRenderDetail);
+  const chooseRenderDetail = (detail: RenderDetail) => { rememberRenderDetail(detail); setRenderDetail(detail); };
   const [recoveryBaseline, setRecoveryBaseline] = useState<string | null>(null);
   useStudyRecovery(studio, recoveryBaseline);
   const compareRequest = useRef(0);
@@ -225,7 +235,7 @@ export default function App() {
         await instance.withProjectIO(async () => {
           const saved = await restoreLocalProject(); if (!saved || cancelled) return;
           await instance.loadProject(saved.project); if (cancelled) return;
-          restored = true;
+          restored = true; setRestoredStudy(saved.project.look.strokes.length > 0);
           setStudyTitle(saved.project.look.title);
           restoreProducts(saved.project.look.products);
           setNotice(saved.legacy ? 'Votre ancien look JSON a été restauré. Enregistrer conservera aussi ses champs.' : 'Votre étude et ses champs enregistrés ont été restaurés.');
@@ -359,9 +369,21 @@ export default function App() {
       setNotice(`Nouvelle étude avec ${kit.length} produit${kit.length > 1 ? 's' : ''}. Touches 1 à ${kit.length} pour les choisir.`);
     } catch (error) { setNotice(`Trousse inchangée : ${error instanceof Error ? error.message : String(error)}`); }
   };
-  const addProduct = async (id: string) => {
+  // Teinte choisie pendant la préparation du pinceau, ajoutée dès que possible.
+  const pendingShade = useRef<{ id: string; resolve: () => void } | null>(null);
+  const addProduct = async (id: string): Promise<void> => {
     const instance = studio.current, entry = catalogEntry(id); if (!instance || !entry) return;
     const product = skinApplicationProduct(entry.product);
+    // startup-progress-v1 : visage affiché mais pinceau pas encore prêt (fin du démarrage, ouverture d'une étude) :
+    // la teinte attend son tour au lieu d'être refusée. La dernière choisie l'emporte.
+    const { ready: shown, error } = instance.diagnostics();
+    if (shown && !error && !instance.canMutate()) {
+      pendingShade.current?.resolve();
+      return new Promise<void>(resolve => {
+        pendingShade.current = { id, resolve };
+        setNotice(`${product.label} retenu : il rejoindra la trousse dès que le pinceau sera prêt.`, true);
+      });
+    }
     try {
       await instance.addProduct(product); if (studio.current !== instance) return;
       tried.current.add(product.id);
@@ -422,6 +444,24 @@ export default function App() {
   };
   useLayoutEffect(restorePanelWidths, []);
   const ready = snapshot.interactive;
+  // Le visage est à l'écran : étapes, produits de la trousse et teintes se choisissent déjà, sans geste ni ajout immédiat.
+  const selectable = snapshot.ready && !snapshot.error;
+  const [startupDone, setStartupDone] = useState(false);
+  useEffect(() => {
+    if (startupDone || !snapshot.ready) return;
+    if (snapshot.interactive || (!snapshot.completingStartup && !snapshot.preparingShaders && !snapshot.retainingFrame) || snapshot.error) setStartupDone(true);
+  }, [startupDone, snapshot.ready, snapshot.interactive, snapshot.completingStartup, snapshot.preparingShaders, snapshot.retainingFrame, snapshot.error]);
+  // La teinte retenue rejoint la trousse dès que le studio accepte les mutations.
+  useEffect(() => {
+    const pending = pendingShade.current;
+    if (!ready || !pending || !studio.current?.canMutate()) return;
+    pendingShade.current = null;
+    void addProduct(pending.id).finally(pending.resolve);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready]);
+  const startup = snapshot.ready && !startupDone && !snapshot.error;
+  const hairLabel = (options.hairStyle ?? 'bob') === 'none' ? null : HAIR_STYLES.find(style => style.id === options.hairStyle)?.label.toLocaleLowerCase('fr-FR') ?? 'choisie';
+  const browLabel = (options.brows ?? 'none') === 'none' ? null : BROW_STYLES.find(style => style.id === options.brows)?.label.toLocaleLowerCase('fr-FR') ?? 'choisis';
   // Synced after each commit, never during render (a render can be replayed or dropped); the radius and view
   // shortcuts also advance it themselves when key repeat outruns React.
   useLayoutEffect(() => { latest.current = { options, products, ready, viewAngle }; }, [options, products, ready, viewAngle]);
@@ -473,6 +513,17 @@ export default function App() {
     patchOptions({ tool: paintTool.current, before: false, view: 'material', ...(product.id !== options.productId && { productId: product.id, radius: defaultRadius(product) }) });
   };
   const closeShelf = () => setShelf(previous => ({ ...previous, open: false }));
+  /** Un choix de l'accueil est mémorisé : l'accueil ne revient plus seul. Il ne touche ni au look ni à l'étude. */
+  const chooseWelcome = (choice: WelcomeChoice, library: boolean) => {
+    rememberWelcome(choice); setWelcome(false);
+    if (choice === 'style' || choice === 'free') {
+      chooseStep(choice === 'style' ? 'styles' : 'complexion');
+      if (mobile) { setMobileLayers(false); setMobilePanel('inspector'); }
+    } else if (choice === 'resume') {
+      if (library) setLibraryOpen(true);
+      else setNotice('Votre étude enregistrée est déjà ouverte : reprenez où vous en étiez.', true);
+    }
+  };
   // Le meuble se referme au clic, jamais à la fin d'une tâche : la scène ne doit pas changer de taille pendant un geste.
   const chooseMobileTab = (tab: MobileTab, trigger: HTMLButtonElement) => {
     if (tab === mobileTab && mobilePanel) { closeMobilePanel(); return; }
@@ -490,7 +541,7 @@ export default function App() {
     compact: mobile,
     needsProduct: painting && offered.length === 0,
     carnation: faceCarnation(options.metahumanFace),
-    products, activeId: options.productId, ready, canChangeKit: snapshot.canChangeKit, canAddProducts: snapshot.canAddProducts, eyelashes: options.eyelashes,
+    products, activeId: options.productId, ready: selectable, canChangeKit: snapshot.canChangeKit, canAddProducts: snapshot.canAddProducts, eyelashes: options.eyelashes,
     onProduct: (id: string) => { closeShelf(); patchOptions({ productId: id, tool: 'deposit', before: false, view: 'material' }); },
     onAdd: (id: string) => { closeShelf(); return addProduct(id); },
     onCompose: (id?: string) => {
@@ -513,7 +564,7 @@ export default function App() {
     <header className="topbar">
       <a className="brand" href="/" aria-label="Makeup Lab, accueil du studio"><span className="brand-symbol" aria-hidden="true">m.</span><span>Makeup <strong>Lab</strong><small>Studio de maquillage 3D</small></span></a>
       <div className="project-name"><span className="project-dot" /><span className="project-study-title">{studyTitle ?? example?.label ?? 'Étude de maquillage'}</span><span className="version-label">Prototype P0</span></div>
-      <ProjectFiles exampleId={example?.id} studio={studio} ready={ready} canExportJSON={!!studio.current && (!!snapshot.error || snapshot.ready && !snapshot.busy)} notice={message => setNotice(message, true)} onLibrary={() => setLibraryOpen(true)} onLoaded={look => {
+      <ProjectFiles leading={!example && <button type="button" className="icon-button welcome-reopen" aria-label="Revoir l’accueil" title="Revoir l’accueil" aria-expanded={welcome} onClick={() => setWelcome(open => !open)}><House size={18} aria-hidden="true" /></button>} exampleId={example?.id} studio={studio} ready={ready} canExportJSON={!!studio.current && (!!snapshot.error || snapshot.ready && !snapshot.busy)} notice={message => setNotice(message, true)} onLibrary={() => setLibraryOpen(true)} onLoaded={look => {
         setStudyTitle(look.title);
         setProducts(look.products); patchOptions({ productId: look.products[0]!.id, before: false }); setLayerVersion(v => v + 1);
       }} />
@@ -540,7 +591,7 @@ export default function App() {
         {canvasTools ? <button className="text-button" aria-controls="studio-inspector" onClick={() => setCanvasMenu('inspector')}>Voir les teintes de cette étape</button>
           : <p className="panel-intro">{listed.length ? `${listed.length} produit${listed.length > 1 ? 's' : ''} pour cette étape. ${mobile ? 'Dans Teintes' : 'À droite'}, touchez une autre teinte pour la prendre au pinceau.` : `${mobile ? 'Dans Teintes' : 'Dans les collections à droite'}, touchez une teinte : elle se pose aussitôt sur le pinceau, avec ses outils et ses réglages.`}</p>}
         <div className="product-list" role="group" aria-label="Choisir un produit">
-          {listed.map(product => <button key={product.id} disabled={!ready} className={`product ${product.id === options.productId ? 'selected' : ''}`} aria-pressed={product.id === options.productId} onClick={() => { if (menuOpen) closeCanvasMenu(); patchOptions({ productId: product.id, tool: 'deposit', before: false, view: 'material', radius: defaultRadius(product) }); }}>
+          {listed.map(product => <button key={product.id} disabled={!selectable} className={`product ${product.id === options.productId ? 'selected' : ''}`} aria-pressed={product.id === options.productId} onClick={() => { if (menuOpen) closeCanvasMenu(); patchOptions({ productId: product.id, tool: 'deposit', before: false, view: 'material', radius: defaultRadius(product) }); }}>
             <span className={`product-swatch swatch-${product.family}`} style={{ background: productSwatch(product) }} aria-hidden="true">{product.family === 'gloss' && <Sparkles size={18} />}</span>
             <span><strong>{productKind(product)}</strong><small>{product.label}</small></span>
             {product.id === options.productId && <span className="selection-mark" aria-hidden="true" />}
@@ -587,17 +638,17 @@ export default function App() {
           {canvasTools && <button ref={inspectorButton} className="compare-button inspector-toggle" type="button" aria-controls="studio-inspector" aria-expanded={inspectorOpen} onClick={() => setCanvasMenu(inspectorOpen ? null : 'inspector')}><Palette size={16} aria-hidden="true" />{hasStepProduct ? 'Teintes et calques' : 'Choisir une teinte'}<ChevronDown size={14} aria-hidden="true" /></button>}</div>
         <div className="stage" ref={host} data-testid="stage" />
         {overlay && <div className="canvas-menu-dismiss" aria-hidden="true" onPointerDown={event => { event.preventDefault(); closeCanvasMenu(); }} />}
-        {!mobile && painting && (canvasTools || hasStepProduct) && <ToolOverlay menuRef={menuButton} menuOpen={menuOpen} swatch={hasStepProduct ? productSwatch(selectedProduct) : undefined} onMenu={canvasTools ? () => setCanvasMenu(menuOpen ? null : 'products') : undefined} hasProduct={hasStepProduct} tool={options.tool} disabled={!ready} onChoose={chooseTool} symmetry={options.brushSymmetry} onSymmetry={enabled => { rememberBrushSymmetry(enabled); patchOptions({ brushSymmetry: enabled }); setNotice(enabled ? 'Symétrie miroir activée (gauche ↔ droite).' : 'Symétrie miroir désactivée.'); }} outlines={options.zoneOutlines} onOutlines={mode => { rememberZoneOutlines(mode); patchOptions({ zoneOutlines: mode }); }} />}
+        {!mobile && painting && (canvasTools || hasStepProduct) && <ToolOverlay menuRef={menuButton} menuOpen={menuOpen} swatch={hasStepProduct ? productSwatch(selectedProduct) : undefined} productLabel={hasStepProduct ? selectedProduct.label : undefined} onMenu={canvasTools ? () => setCanvasMenu(menuOpen ? null : 'products') : undefined} hasProduct={hasStepProduct} tool={options.tool} disabled={!ready} onChoose={chooseTool} symmetry={options.brushSymmetry} onSymmetry={enabled => { rememberBrushSymmetry(enabled); patchOptions({ brushSymmetry: enabled }); setNotice(enabled ? 'Symétrie miroir activée (gauche ↔ droite).' : 'Symétrie miroir désactivée.'); }} outlines={options.zoneOutlines} onOutlines={mode => { rememberZoneOutlines(mode); patchOptions({ zoneOutlines: mode }); }} />}
         {ready && snapshot.hover && options.tool !== 'orbit' && <div className={`zone-chip ${snapshot.hover.allowed ? 'is-allowed' : 'is-blocked'}`} aria-hidden="true">
           <span className="zone-dot" />{snapshot.hover.label}{!snapshot.hover.allowed && <small>hors zone · {selectedProduct.label}</small>}
         </div>}
         {focus && !mobile && <FocusPalette ready={ready} products={products} options={options} onProduct={id => patchOptions({ productId: id, tool: options.tool === 'orbit' ? 'deposit' : options.tool, before: false, view: 'material' })}
           onTool={painting && hasStepProduct ? undefined : chooseTool} onExit={() => setFocus(false)} />}
-        {(!snapshot.ready || snapshot.preparingShaders) && !snapshot.retainingFrame && !snapshot.error && <div className="stage-message" role="status"><span className="loading-dot" /><strong>{snapshot.preparingShaders ? 'Préparation du rendu' : 'Préparation du visage'}</strong><p>{snapshot.preparingShaders ? 'Les matières et les pinceaux se préparent…' : 'Chargement du maillage et vérification du GPU…'}</p></div>}
-        {snapshot.retainingFrame && !snapshot.error && <div className="stage-progress" role="status"><span className="loading-dot" />Mise à jour du rendu…</div>}
-        {snapshot.ready && snapshot.completingStartup && !snapshot.error && <div className="stage-progress" role="status"><span className="loading-dot" />Coiffure et sourcils en préparation…</div>}
-        {snapshot.ready && snapshot.busy && !snapshot.preparingShaders && !snapshot.retainingFrame && !snapshot.error && <div className="stage-progress" role="status"><span className="loading-dot" />{snapshot.historyAction === 'undo' ? 'Annulation en cours…' : snapshot.historyAction === 'redo' ? 'Rétablissement en cours…' : example && !snapshot.strokes ? `Ouverture de ${example.label}…` : 'Opération en cours…'}</div>}
-        {example && exampleLook && !mobileRecipe && <Suspense fallback={null}><StyleReplay look={exampleLook} label={example.label} ready={ready}
+        {(!snapshot.ready || snapshot.preparingShaders) && !snapshot.retainingFrame && !startup && !snapshot.error && <div className="stage-message"><span className="loading-dot" aria-hidden="true" /><strong>{snapshot.preparingShaders ? 'Préparation du rendu' : 'Préparation du visage'}</strong><p>{snapshot.preparingShaders ? 'Les matières et les pinceaux se préparent…' : 'Chargement du maillage et vérification du GPU…'}</p></div>}
+        {startup && <StartupProgress steps={startupSteps(snapshot, hairLabel, browLabel)} canChoose={!example} />}
+        {snapshot.retainingFrame && !startup && !snapshot.error && <div className="stage-progress"><span className="loading-dot" aria-hidden="true" />Mise à jour du rendu…</div>}
+        {snapshot.ready && snapshot.busy && !startup && !snapshot.preparingShaders && !snapshot.retainingFrame && !snapshot.error && <div className="stage-progress" role="status"><span className="loading-dot" />{snapshot.historyAction === 'undo' ? 'Annulation en cours…' : snapshot.historyAction === 'redo' ? 'Rétablissement en cours…' : example && !snapshot.strokes ? `Ouverture de ${example.label}…` : 'Opération en cours…'}</div>}
+        {example && exampleLook && !mobileRecipe && <Suspense fallback={null}><StyleReplay compact={mobile} look={exampleLook} label={example.label} ready={ready}
           onShow={async count => { const instance = studio.current; if (instance) await instance.showStyleChapter(exampleLook, count); }}
           onStep={next => { if (next !== step && paintsAt(next)) { rememberWorkflowStep(next); setStep(next); } }} /></Suspense>}
         {!example && painting && hasStepProduct && coachGoal(step) && <Suspense fallback={null}><CoachCard key={step} step={step} lastClosedStrokeId={snapshot.lastClosedStrokeId} readLook={readCoachLook}
@@ -605,9 +656,10 @@ export default function App() {
             if (show) { if ((options.zoneOutlines ?? 'off') === 'off') { coachOutlines.current = options.zoneOutlines ?? 'off'; patchOptions({ zoneOutlines: 'product' }); } }
             else if (coachOutlines.current !== null) { const previous = coachOutlines.current; coachOutlines.current = null; setOptions(current => ({ ...current, zoneOutlines: previous })); }
           }} /></Suspense>}
+        {welcome && <Suspense fallback={null}><WelcomeCard restoredStudy={restoredStudy} onChoose={chooseWelcome} /></Suspense>}
         {photoOpen && <Suspense fallback={null}><PhotoTryOn onClose={() => setPhotoOpen(false)} getOverlay={() => { const instance = studio.current; if (!instance) return Promise.reject(new Error('Le studio est encore en préparation.')); return instance.composeOverlay(); }} /></Suspense>}
         {exampleFailure && <div className="stage-message error" role="alert"><strong>Exemple indisponible</strong><p>{exampleFailure}</p><button className="secondary-button" onClick={() => location.reload()}>Réessayer</button></div>}
-        {snapshot.error && <div className="stage-message error" role="alert"><strong>Le rendu est interrompu</strong><p>{snapshot.error}</p><button className="secondary-button" onClick={() => location.reload()}>Recharger le studio</button></div>}
+        {snapshot.error && <div className="stage-message error"><strong>Le rendu est interrompu</strong><p>{snapshot.error}</p><button className="secondary-button" onClick={() => location.reload()}>Recharger le studio</button></div>}
         <div className="view-toolbar">
           {mobile && <select aria-label="Vue du visage" disabled={!ready} value={viewAngle} onChange={e => showView(e.target.value as ViewAngle)}><option value="front">Face</option><option value="right">¾ droit</option><option value="left">¾ gauche</option><option value="lips">Lèvres</option>{Object.entries(MOUTH_VIEWS).map(([id, label]) => <option key={id} value={id}>{label}</option>)}<option value="eyes">Yeux</option><option value="neck">Cou</option>{detailViewOptions}</select>}
           <div className="view-angles" role="group" aria-label="Vues du visage">
@@ -632,7 +684,7 @@ export default function App() {
           <p className="microcopy">Enregistrer conserve le look sur ce navigateur ; Exporter crée un fichier portable. Gauche et droite désignent celles du sujet. La correspondance anatomique du MetaHuman reste expérimentale.</p></section>}
       </section>
 
-      <StudioInspector diagnosticsControl={mobile && <button className="secondary-button" onClick={() => setShowDiagnostics(true)}>Mesures de performance</button>} layersOnly={mobile && mobileLayers} step={step} onStep={chooseStep} onTutorialAction={tutorialAction} styles={<Suspense fallback={<p className="collection-loading" role="status">Chargement des styles…</p>}><StylesPanel onMeasure={() => studio.current!.measureCheeks()} products={products} ready={ready} canAdd={snapshot.canAddProducts} onPrepare={prepareStyle} face={options.metahumanFace} /></Suspense>} collections={shelfOpen ? undefined : <ProductCollections {...collectionProps} only={workflowStep(step).collections} />} ready={ready} options={options} products={products} layers={layers} snapshot={snapshot} atlasCanvas={atlasCanvas} patchOptions={patchOptions} captureLightingPreviews={captureLightingPreviews} playLips={() => studio.current?.playLipFinish()} onMetaHumanFaceChange={face => { void changeMetaHumanFace(face); }} reset={() => setConfirmReset(true)} onToggleLayer={id => { if (studio.current?.toggleLayer(id)) setLayerVersion(v => v + 1); }} onSelectLayer={selectLayer}
+      <StudioInspector renderDetail={renderDetail} onRenderDetail={chooseRenderDetail} diagnosticsControl={mobile && <button className="secondary-button" onClick={() => setShowDiagnostics(true)}>Mesures de performance</button>} layersOnly={mobile && mobileLayers} step={step} onStep={chooseStep} onTutorialAction={tutorialAction} styles={<Suspense fallback={<p className="collection-loading" role="status">Chargement des styles…</p>}><StylesPanel onMeasure={() => studio.current!.measureCheeks()} products={products} ready={ready} canAdd={snapshot.canAddProducts} onPrepare={prepareStyle} face={options.metahumanFace} /></Suspense>} collections={shelfOpen ? undefined : <ProductCollections {...collectionProps} only={workflowStep(step).collections} />} ready={ready} options={options} products={products} layers={layers} snapshot={snapshot} atlasCanvas={atlasCanvas} patchOptions={patchOptions} captureLightingPreviews={captureLightingPreviews} playLips={() => studio.current?.playLipFinish()} onMetaHumanFaceChange={face => { void changeMetaHumanFace(face); }} reset={() => setConfirmReset(true)} onToggleLayer={id => { if (studio.current?.toggleLayer(id)) setLayerVersion(v => v + 1); }} onSelectLayer={selectLayer}
         onFaceChange={(profile, preview) => studio.current?.setFaceProfile(profile, preview)} onFaceCommit={() => studio.current?.commitFaceEdit()}
         layerControls={{ painted: paintedLayers, onClear: setLayerClear, onOpacity: (id, value) => { if (studio.current?.setLayerOpacity(id, value)) setLayerVersion(v => v + 1); } }}
         onPortraitAppearance={choosePortraitAppearance}
@@ -650,6 +702,7 @@ export default function App() {
       setNotice(`« ${look.title} » ouvert depuis Mes looks.`, true);
     }} /></Suspense>}
     {layerClear && <ResetDialog strokes={snapshot.strokes} target={layerClear} onConfirm={() => { void eraseLayerPaint(layerClear); }} onClose={() => setLayerClear(null)} />}
+    <StudioAnnouncer snapshot={snapshot} startupDone={startupDone} />
     <footer className="statusbar"><p role="status" aria-live="polite">{toolNotice}</p><div className="status-details"><span>{snapshot.strokes} geste{snapshot.strokes > 1 ? 's' : ''}</span><span className="backend-status"><i className={snapshot.backend === 'WebGPU' ? 'ok-dot' : ''} />{snapshot.backend}</span><button aria-expanded={showDiagnostics} aria-controls="diagnostics" onClick={() => setShowDiagnostics(v => !v)}>Diagnostics</button></div></footer>
     {showDiagnostics && <Suspense fallback={null}><StudioDiagnostics snapshot={snapshot} onClose={() => setShowDiagnostics(false)} onExport={() => download('makeup-lab-diagnostics.json', JSON.stringify(studio.current?.diagnostics(), null, 2))} /></Suspense>}
   </div>;

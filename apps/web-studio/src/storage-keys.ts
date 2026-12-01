@@ -49,6 +49,8 @@ export const STORAGE_KEYS = {
   'makeup-lab.look.v0.1': { owner: 'project-storage.ts', kind: 'legacy' },
   'makeup-lab.panels.v1': { owner: 'panel-widths.ts', kind: 'preference' },
   'makeup-lab.pigments.v1': { owner: 'render-preferences.ts', kind: 'preference' },
+  'makeup-lab.render-detail.v1': { owner: 'render-detail.ts', kind: 'preference' },
+  'makeup-lab.shades.v1': { owner: 'shade-preferences.ts', kind: 'preference' },
   'makeup-lab.sparkle.v1': { owner: 'render-preferences.ts', kind: 'preference' },
   'makeup-lab.skin-sss.v1': { owner: 'render-preferences.ts', kind: 'preference' },
   'makeup-lab.tear-meniscus.v1': { owner: 'render-preferences.ts', kind: 'preference' },
@@ -56,6 +58,7 @@ export const STORAGE_KEYS = {
   'makeup-lab.step.v1': { owner: 'workflow-steps.ts', kind: 'preference' },
   'makeup-lab.tutorials.v1': { owner: 'tutorial-preferences.ts', kind: 'preference' },
   'makeup-lab.vitiligo.v1': { owner: 'render-preferences.ts', kind: 'preference' },
+  'makeup-lab.welcome.v1': { owner: 'welcome-preferences.ts', kind: 'preference' },
   'makeup-lab.zone-outlines.v1': { owner: 'zone-outlines.ts', kind: 'preference' },
   // Deux clés antérieures à la convention « makeup-lab.<nom>.v<n> », conservées telles quelles.
   'makeup-lab-hair-motion-v1': { owner: 'hair-motion.ts', kind: 'preference' },

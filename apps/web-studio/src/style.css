@@ -7,6 +7,8 @@ button, a, select, input { -webkit-tap-highlight-color: transparent; }
 button:disabled { opacity: .38; cursor: default; }
 button { transition: background-color 140ms, color 140ms, border-color 140ms; }
 button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+/* Lot 6 : tout autre élément atteignable au clavier, sans priorité sur les anneaux propres aux composants. */
+:where(textarea, summary, [tabindex]:not([tabindex="-1"]), [role=slider], [contenteditable=true]):focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 button:active:not(:disabled) { transform: translateY(1px); }
 button svg { flex-shrink: 0; stroke-width: 1.6; }
 h1, h2, h3, p { margin: 0; }
@@ -14,7 +16,7 @@ h2, h3 { font-size: 13px; font-weight: 600; }
 small { font-size: 11px; }
 .app-shell { height: 100dvh; min-height: 680px; display: flex; flex-direction: column; }
 .topbar { height: 76px; padding: 0 24px; display: flex; align-items: center; justify-content: space-between; gap: 20px; border-bottom: 1px solid var(--border); background: var(--surface-panel); flex-shrink: 0; }
-.brand { display: flex; gap: 10px; align-items: center; text-decoration: none; color: inherit; font-size: 18px; letter-spacing: -.6px; min-width: 210px; }
+.brand { display: flex; gap: 10px; align-items: center; min-height: 44px; text-decoration: none; color: inherit; font-size: 18px; letter-spacing: -.6px; min-width: 210px; }
 .brand strong { font-weight: 600; }
 .brand small { display: block; letter-spacing: .15px; color: var(--text-secondary); font-weight: 400; font-size: 10px; padding-top: 2px; }
 .brand-symbol { font-size: 25px; width: 38px; height: 40px; display: grid; place-items: center; border: 1px solid var(--text-primary); border-radius: 50% 50% 40% 40%; font-weight: 500; padding-bottom: 3px; }
@@ -161,10 +163,10 @@ h1 { font-size: clamp(20px, 2.2vw, 29px); line-height: 1.2; letter-spacing: -1px
 .layer-list button small { display: block; font-size: 9px; color: var(--text-secondary); margin-top: 2px; }
 .layer-list button[aria-pressed=false] { opacity: .5; }
 .reset-button { color: var(--text-secondary); background: transparent; border: 0; padding: 14px 0 0; min-height: 44px; display: flex; align-items: center; gap: 7px; font-size: 10px; }
-.statusbar { min-height: 43px; padding: 8px 20px; background: var(--surface-panel); border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; gap: 16px; font-size: 10px; color: var(--text-secondary); flex-shrink: 0; }
+.statusbar { min-height: 44px; padding: 0 20px; background: var(--surface-panel); border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; gap: 16px; font-size: 10px; color: var(--text-secondary); flex-shrink: 0; }
 .statusbar p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .status-details { display: flex; align-items: center; gap: 20px; white-space: nowrap; }
-.status-details button { font-size: inherit; border: 0; background: transparent; color: inherit; min-height: 28px; border-left: 1px solid var(--border); padding-left: 16px; }
+.status-details button { font-size: inherit; border: 0; background: transparent; color: inherit; min-height: 44px; border-left: 1px solid var(--border); padding-left: 16px; }
 .backend-status { display: flex; align-items: center; gap: 5px; }
 .backend-status i { width: 5px; height: 5px; border-radius: 50%; background: #9b917e; }
 .backend-status .ok-dot { background: #5a7863; }
@@ -174,6 +176,26 @@ h1 { font-size: clamp(20px, 2.2vw, 29px); line-height: 1.2; letter-spacing: -1px
 .stage-progress { position: absolute; top: 76px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; padding: 8px 14px; font-size: 12px; color: var(--text-secondary); background: #fdfcf8f5; border-radius: 999px; z-index: 2; pointer-events: none; animation: stage-progress-in .15s .25s both; }
 .stage-progress .loading-dot { width: 8px; height: 8px; margin: 0; }
 @keyframes stage-progress-in { from { opacity: 0; } to { opacity: 1; } }
+/* startup-progress-v1 : étapes réelles du démarrage, sans prendre les gestes. */
+.startup-progress { position: absolute; top: 76px; left: 50%; transform: translateX(-50%); z-index: 3; width: min(380px, calc(100% - 32px)); padding: 10px 14px 12px; border-radius: 12px; background: #fdfcf8f5; box-shadow: 0 4px 16px rgb(0 0 0 / .08); pointer-events: none; font-size: 12px; color: var(--text-primary); animation: stage-progress-in .15s both; }
+.startup-progress-title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.startup-progress-title .loading-dot { width: 8px; height: 8px; margin: 0; animation: startup-pulse 1.2s ease-in-out infinite; }
+.startup-progress-title span:last-child { color: var(--text-secondary); }
+.startup-progress progress { display: block; width: 100%; height: 4px; margin-top: 8px; border: 0; border-radius: 2px; overflow: hidden; appearance: none; background: var(--border); }
+.startup-progress progress::-webkit-progress-bar { background: var(--border); }
+.startup-progress progress::-webkit-progress-value { background: var(--accent); transition: width .3s; }
+.startup-progress progress::-moz-progress-bar { background: var(--accent); }
+.startup-progress ol { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 8px 0 0; padding: 0; list-style: none; color: var(--text-secondary); }
+.startup-progress li { display: flex; align-items: center; gap: 5px; }
+.startup-progress li[data-stage=done] { color: var(--text-primary); }
+.startup-progress li[data-stage=done] svg { color: #2f6b3a; }
+.startup-progress li[data-stage=active] { color: var(--text-primary); font-weight: 600; }
+.startup-step-dot { width: 7px; height: 7px; border-radius: 50%; border: 1.5px solid currentColor; }
+.startup-progress li[data-stage=active] .startup-step-dot { background: var(--accent); border-color: var(--accent); }
+.startup-progress-hint { margin-top: 8px; color: var(--text-secondary); }
+@keyframes startup-pulse { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .startup-progress, .startup-progress-title .loading-dot { animation: none; } }
+.is-mobile .startup-progress { top: 60px; }
 .loading-dot { display: block; width: 12px; height: 12px; margin: 0 auto 16px; background: var(--accent); border-radius: 50%; }
 .help-popover, .diagnostics-panel { position: absolute; background: var(--surface-panel); border: 1px solid var(--border); box-shadow: 0 4px 8px #00000005, 0 16px 48px #00000014; border-radius: 10px; z-index: 5; padding: 24px; }
 .help-popover { bottom: 80px; left: 28px; width: min(370px, calc(100% - 56px)); }
@@ -283,6 +305,13 @@ kbd { font: 500 10px/1 inherit; min-width: 20px; padding: 4px 5px; text-align: c
 @media (max-width: 640px) { .kit-options { grid-template-columns: 1fr; margin-left: 0; } .kit-hint, .kit-pending-options, .kit-pending-note { margin-left: 0; } .kit-editor { padding: 16px 14px; } }
 @media (max-width: 520px) { .product-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
+/* render-detail-v1 : bascule Simple / Avancé au-dessus des réglages, cibles de 44 px. */
+.render-detail { margin-top: 18px; }
+.render-detail-choices { display: grid; grid-template-columns: 1fr 1fr; padding: 2px; gap: 2px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-canvas); }
+.render-detail-choices button { min-height: 44px; border: 0; border-radius: 6px; background: transparent; color: var(--text-secondary); font-size: 13px; }
+.render-detail-choices button:hover { color: var(--text-primary); background: var(--surface-hover); }
+.render-detail-choices button[aria-pressed=true] { background: var(--surface-panel); color: var(--text-primary); font-weight: 600; box-shadow: 0 1px 2px rgb(0 0 0 / .08); }
+.render-detail .microcopy { margin-top: 6px; }
 /* Réglages de rendu DialKit : jetons du studio, cibles de 44 px, sans barre de versions. */
 .render-dials { margin-top: 18px; }
 .render-dials .dialkit-root {

@@ -19,7 +19,8 @@ const measure = page => page.evaluate(() => {
 const report = { url, sizes: {} }, errors = [];
 const OPEN = 'Parcourir l’étagère 3D', shelfClosed = async page => await page.locator('.shelf-panel').count() === 0 && await page.locator('.step-rail').count() === 1;
 const openShelf = async page => {
-  await page.getByRole('button', { name: 'Produits et pinceau', exact: true }).click();
+  // Le nom porte aussi la teinte au pinceau (lot 6) : « Produits et pinceau · <teinte> ».
+  await page.getByRole('button', { name: /^Produits et pinceau/ }).click();
   await page.getByRole('button', { name: OPEN, exact: true }).click();
 };
 try {
