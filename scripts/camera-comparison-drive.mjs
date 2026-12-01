@@ -64,7 +64,7 @@ try {
   const saveComparison = dialog.getByRole('button', { name: 'Enregistrer la comparaison' });
   const savePair = dialog.getByRole('button', { name: 'Enregistrer côte à côte' });
   const intensity = dialog.getByRole('slider', { name: 'Intensité du maquillage' });
-  assert.equal(await intensity.count(), 0);
+  assert.equal(await intensity.inputValue(), '100');
   assert.equal(await saveComparison.count(), 0);
   assert.equal(await savePair.count(), 0);
   await page.waitForFunction(
@@ -82,27 +82,72 @@ try {
   await slider.click({ position: { x: bounds.width / 4, y: bounds.height / 2 } });
   const split = await slider.inputValue();
   assert.ok(Number(split) > 0 && Number(split) < 50);
+  const verifyPortraitPng = async mirror => {
+    const save = dialog.getByRole('button', { name: 'Enregistrer le maquillage' });
+    await save.evaluate((button, mirror) => {
+      button.addEventListener(
+        'click',
+        () => {
+          const c = document.querySelector('.camera-tryon-canvas'),
+            expected = document.createElement('canvas');
+          expected.width = c.width;
+          expected.height = c.height;
+          const ctx = expected.getContext('2d');
+          if (mirror) ctx.setTransform(-1, 0, 0, 1, c.width, 0);
+          ctx.drawImage(c, 0, 0);
+          window.expectedPng = expected.toDataURL('image/png').split(',')[1];
+        },
+        { capture: true, once: true },
+      );
+    }, mirror);
+    const [download] = await Promise.all([page.waitForEvent('download'), save.click()]);
+    assert.equal(download.suggestedFilename(), 'makeup-lab-camera.png');
+    assert.deepEqual(
+      await readFile(await download.path()),
+      Buffer.from(await page.evaluate(() => window.expectedPng), 'base64'),
+    );
+  };
   await dialog.getByLabel('Adapter à la lumière de la pièce').uncheck();
-  await page.evaluate(() => {
-    window.cameraTrack = document.querySelector('.camera-tryon-video').srcObject.getVideoTracks()[0];
-  });
-  await dialog.getByRole('button', { name: 'Figer l’image' }).click();
-  assert.equal(await page.evaluate(() => window.cameraTrack.readyState), 'ended');
+  const freeze = dialog.getByRole('button', { name: 'Figer l’image' });
   const frozenPixels = () => dialog.locator('.camera-tryon-canvas').evaluate(c => c.toDataURL());
-  const full = await frozenPixels();
   const bare = () => dialog.locator('.comparison-before canvas').evaluate(c => c.toDataURL());
-  assert.equal(await intensity.inputValue(), '100');
   const intensityBounds = await intensity.boundingBox();
   assert.ok(intensityBounds.height >= 44);
   await intensity.press('Home');
+  await page.waitForFunction(() => {
+    const host = document.querySelector('.camera-tryon');
+    return (
+      host.querySelector('.camera-tryon-canvas').toDataURL() ===
+      host.querySelector('.comparison-before canvas').toDataURL()
+    );
+  });
   assert.equal(await intensity.getAttribute('aria-valuetext'), '0 %');
-  assert.equal(await frozenPixels(), await bare());
-  await intensity.press('End');
-  assert.equal(await frozenPixels(), full);
   await intensity.click({ position: { x: intensityBounds.width / 2, y: intensityBounds.height / 2 } });
   assert.equal(await intensity.inputValue(), '50');
   assert.equal(await slider.inputValue(), split);
+  await verifyPortraitPng(true);
+  await freeze.evaluate(button => {
+    window.cameraTrack = document.querySelector('.camera-tryon-video').srcObject.getVideoTracks()[0];
+    button.addEventListener(
+      'click',
+      () => {
+        window.frameBeforeFreeze = document.querySelector('.camera-tryon-canvas').toDataURL();
+      },
+      { capture: true, once: true },
+    );
+  });
+  await freeze.click();
+  const frozen = await frozenPixels();
+  assert.equal(frozen, await page.evaluate(() => window.frameBeforeFreeze));
   assert.equal(await page.evaluate(() => window.cameraTrack.readyState), 'ended');
+  assert.equal(await intensity.inputValue(), '50');
+  await intensity.press('End');
+  const full = await frozenPixels();
+  assert.notEqual(frozen, full);
+  await intensity.press('Home');
+  assert.equal(await frozenPixels(), await bare());
+  await intensity.click({ position: { x: intensityBounds.width / 2, y: intensityBounds.height / 2 } });
+  assert.equal(await frozenPixels(), frozen);
   const midpoint = await dialog.evaluate(async (host, png) => {
     const raw = host.querySelector('.comparison-before canvas');
     const frame = host.querySelector('.camera-tryon-canvas');
@@ -119,8 +164,6 @@ try {
     return actual.every((value, i) => value === expected[i]);
   }, full);
   assert.ok(midpoint, 'Le dosage à 50 % doit mélanger les deux images figées');
-  const frozen = await frozenPixels();
-  assert.notEqual(frozen, full);
   assert.notEqual(frozen, await bare());
   await slider.press('ArrowRight');
   await slider.press('ArrowLeft');
@@ -149,29 +192,7 @@ try {
       );
     }, mirror);
     assert.ok(match, 'Les deux vues doivent correspondre à la même trame dans la même orientation');
-    const save = dialog.getByRole('button', { name: 'Enregistrer le maquillage' });
-    await save.evaluate((button, mirror) => {
-      button.addEventListener(
-        'click',
-        () => {
-          const c = document.querySelector('.camera-tryon-canvas'),
-            expected = document.createElement('canvas');
-          expected.width = c.width;
-          expected.height = c.height;
-          const ctx = expected.getContext('2d');
-          if (mirror) ctx.setTransform(-1, 0, 0, 1, c.width, 0);
-          ctx.drawImage(c, 0, 0);
-          window.expectedPng = expected.toDataURL('image/png').split(',')[1];
-        },
-        { capture: true, once: true },
-      );
-    }, mirror);
-    const [download] = await Promise.all([page.waitForEvent('download'), save.click()]);
-    assert.equal(download.suggestedFilename(), 'makeup-lab-camera.png');
-    assert.deepEqual(
-      await readFile(await download.path()),
-      Buffer.from(await page.evaluate(() => window.expectedPng), 'base64'),
-    );
+    await verifyPortraitPng(mirror);
   }
   assert.equal(await frozenPixels(), frozen);
   for (const [key, mirror, pair] of [
@@ -237,6 +258,7 @@ try {
   await dialog.getByRole('button', { name: 'Reprendre le direct' }).click();
   assert.equal(await intensity.count(), 0);
   await dialog.getByRole('button', { name: 'Avant', exact: true }).click();
+  assert.equal(await intensity.inputValue(), '50');
   assert.equal(await saveComparison.count(), 0);
   assert.equal(await savePair.count(), 0);
   await slider.waitFor({ state: 'detached' });
@@ -258,7 +280,9 @@ try {
   await dialog.waitFor({ state: 'detached' });
   assert.equal(await page.evaluate(() => window.cameraTrack.readyState), 'ended');
   assert.deepEqual(errors, []);
-  console.log('Caméra synthétique · Intensités 0, 50 et 100 % et sept PNG conformes. Reprise et fermeture vérifiées.');
+  console.log(
+    'Caméra synthétique · Dosage continu entre direct et image figée, huit PNG conformes. Reprise et fermeture vérifiées.',
+  );
 } finally {
   await browser.close();
 }

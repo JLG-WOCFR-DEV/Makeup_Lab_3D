@@ -1,5 +1,14 @@
 export type TryOnFrames = { before: ImageData; after: ImageData };
 
+/** Mélange les deux rendus, qui partagent le même canal alpha. `output` peut être `before`. */
+export function mixTryOnIntensity({ before, after }: TryOnFrames, intensity: number, output: ImageData) {
+  const amount = intensity / 100;
+  const raw = before.data;
+  const painted = after.data;
+  const mixed = output.data;
+  for (let i = 0; i < mixed.length; i++) mixed[i] = raw[i]! + (painted[i]! - raw[i]!) * amount;
+}
+
 /** Mélange les couleurs affichées et réutilise le tampon tant que la taille du portrait reste la même. */
 export function drawTryOnIntensity(
   canvas: HTMLCanvasElement,
@@ -14,10 +23,7 @@ export function drawTryOnIntensity(
     return preview;
   }
   const mixed = preview ?? new ImageData(before.width, before.height);
-  const amount = intensity / 100;
-  // Les deux rendus ont le même alpha. Le mélange n’altère que la couleur affichée.
-  for (let i = 0; i < mixed.data.length; i++)
-    mixed.data[i] = before.data[i]! + (after.data[i]! - before.data[i]!) * amount;
+  mixTryOnIntensity({ before, after }, intensity, mixed);
   context.putImageData(mixed, 0, 0);
   return mixed;
 }

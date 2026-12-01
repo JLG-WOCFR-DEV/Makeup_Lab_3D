@@ -6,7 +6,7 @@ import type { Landmark, MakeupOverlay } from './photo-tryon';
 import { ComparisonCurtain } from './ComparisonCurtain';
 import { saveTryOnPng } from './try-on-export';
 import { TryOnIntensity } from './TryOnIntensity';
-import { drawTryOnIntensity, type TryOnFrames } from './try-on-intensity';
+import { drawTryOnIntensity, mixTryOnIntensity, type TryOnFrames } from './try-on-intensity';
 import './guidance.css';
 
 const BASE = '/assets/photo-tryon';
@@ -15,6 +15,7 @@ type Detector = {
   close(): void;
 };
 type CameraView = 'before' | 'after' | 'compare';
+type DisplayedFrame = { view: CameraView; intensity: number };
 type CameraExport = 'portrait' | 'curtain' | 'pair';
 const CAMERA_EXPORT_NAMES: Record<CameraExport, string> = {
   portrait: 'makeup-lab-camera.png',
@@ -48,7 +49,8 @@ export function CameraTryOn({
     original = useRef<HTMLCanvasElement>(null),
     slider = useRef<HTMLInputElement>(null);
   const frozenFrames = useRef<TryOnFrames | null>(null),
-    frozenPreview = useRef<ImageData | null>(null);
+    frozenPreview = useRef<ImageData | null>(null),
+    liveFullFrame = useRef<ImageData | null>(null);
   const stream = useRef<MediaStream | null>(null),
     detector = useRef<Detector | null>(null),
     composer = useRef<CameraFrameComposer | null>(null);
@@ -56,19 +58,19 @@ export function CameraTryOn({
     loop = useRef<{ frame: number; video: boolean } | null>(null);
   const session = useRef<symbol | null>(null),
     lastTimestamp = useRef(0);
-  const settings = useRef<{ adapt: boolean; view: CameraView }>({ adapt: true, view: 'after' });
+  const settings = useRef<DisplayedFrame & { adapt: boolean }>({ adapt: true, view: 'after', intensity: 100 });
   const [phase, setPhase] = useState<Phase>('idle'),
     [message, setMessage] = useState('');
   const [adapt, setAdapt] = useState(true),
     [view, setView] = useState<CameraView>('after'),
-    [displayedView, setDisplayedView] = useState<CameraView | null>(null),
+    [displayedFrame, setDisplayedFrame] = useState<DisplayedFrame | null>(null),
     [mirror, setMirror] = useState(true);
   const [intensity, setIntensity] = useState(100);
   const [faceFound, setFaceFound] = useState(true),
     [fps, setFps] = useState(0);
   useLayoutEffect(() => {
-    settings.current = { adapt, view };
-  }, [adapt, view]);
+    settings.current = { adapt, view, intensity };
+  }, [adapt, view, intensity]);
   useLayoutEffect(() => {
     const target = canvas.current;
     if (phase !== 'frozen' || !target || !frozenFrames.current) return;
@@ -100,15 +102,15 @@ export function CameraTryOn({
       video.current.srcObject = null;
     }
     composer.current?.reset();
+    liveFullFrame.current = null;
     setFps(0);
   };
   const stopCamera = (next?: string) => {
     releaseCamera();
     frozenFrames.current = frozenPreview.current = null;
-    setIntensity(100);
     if (canvas.current) canvas.current.width = 1;
     setView('after');
-    setDisplayedView(null);
+    setDisplayedFrame(null);
     setPhase(current => (current === 'error' ? current : 'idle'));
     if (next !== undefined) setMessage(next);
   };
@@ -238,7 +240,8 @@ export function CameraTryOn({
       context = target.getContext('2d', { willReadFrequently: true })!;
     const host = dialog.current!,
       recent: { time: number; detect: number; compose: number }[] = [];
-    let lastView: CameraView | null = null;
+    let lastFrame: DisplayedFrame | null = null;
+    let preview: ImageData | null = null;
     let found = true,
       shown = 0,
       frames = 0,
@@ -273,7 +276,7 @@ export function CameraTryOn({
         target.height = height;
       }
       context.drawImage(element, 0, 0, width, height);
-      const { view: frameView, adapt: adaptLight } = settings.current;
+      const { view: frameView, adapt: adaptLight, intensity: amount } = settings.current;
       // Copier cette trame avant la pose pour que les deux côtés suivent exactement le même mouvement.
       const raw = original.current;
       if (frameView === 'compare' && raw) {
@@ -290,19 +293,35 @@ export function CameraTryOn({
       const detected = performance.now();
       changed = 0;
       pixels = 0;
+      liveFullFrame.current = null;
       if (landmarks && frameView !== 'before') {
         const image = context.getImageData(0, 0, width, height);
+        if (amount > 0 && amount < 100) {
+          if (!preview || preview.width !== width || preview.height !== height)
+            preview = context.createImageData(image);
+          preview.data.set(image.data);
+        }
         ({ changed, pixels } = composer.current.process(image, landmarks, now / 1000, adaptLight));
-        context.putImageData(image, 0, 0);
+        if (amount === 100) {
+          context.putImageData(image, 0, 0);
+        } else {
+          // Figer doit pouvoir retrouver l’effet complet de cette trame, quel que soit le dosage affiché.
+          if (frameView === 'compare') liveFullFrame.current = image;
+          if (amount === 0) changed = 0;
+          else if (preview) {
+            mixTryOnIntensity({ before: preview, after: image }, amount, preview);
+            context.putImageData(preview, 0, 0);
+          }
+        }
       }
       const done = performance.now();
       if (!frames) {
         setPhase('live');
         setMessage('Caméra active. Le maquillage suit votre visage.');
       }
-      if (frameView !== lastView) {
-        lastView = frameView;
-        setDisplayedView(frameView);
+      if (lastFrame?.view !== frameView || lastFrame.intensity !== amount) {
+        lastFrame = { view: frameView, intensity: amount };
+        setDisplayedFrame(lastFrame);
       }
       frames++;
       if (landmarks) faceFrames++;
@@ -344,7 +363,7 @@ export function CameraTryOn({
     const { width, height } = target;
     frozenFrames.current = {
       before: before.getImageData(0, 0, width, height),
-      after: after.getImageData(0, 0, width, height),
+      after: liveFullFrame.current ?? after.getImageData(0, 0, width, height),
     };
     releaseCamera();
     setPhase('frozen');
@@ -372,6 +391,7 @@ export function CameraTryOn({
   const live = phase === 'live';
   const frozen = phase === 'frozen';
   const comparing = view === 'compare';
+  const currentFrame = displayedFrame?.view === view && displayedFrame.intensity === intensity;
   return (
     <dialog
       ref={dialog}
@@ -432,19 +452,14 @@ export function CameraTryOn({
               Comparer
             </button>
             {comparing && (
-              <button
-                type="button"
-                className="secondary-button"
-                disabled={displayedView !== 'compare'}
-                onClick={freeze}
-              >
+              <button type="button" className="secondary-button" disabled={!currentFrame} onClick={freeze}>
                 Figer l’image
               </button>
             )}
           </>
         )}
         {(live || frozen) && (
-          <button type="button" className="secondary-button" disabled={view !== displayedView} onClick={() => save()}>
+          <button type="button" className="secondary-button" disabled={live && !currentFrame} onClick={() => save()}>
             <Download size={16} aria-hidden="true" />
             {comparing ? 'Enregistrer le maquillage' : 'Enregistrer l’image'}
           </button>
@@ -473,9 +488,7 @@ export function CameraTryOn({
           hidden={!live && !frozen}
           role="img"
           aria-label={
-            view === 'before' || (frozen && intensity === 0)
-              ? 'Image de la caméra sans maquillage'
-              : 'Image de la caméra maquillée'
+            view === 'before' || intensity === 0 ? 'Image de la caméra sans maquillage' : 'Image de la caméra maquillée'
           }
         />
         {comparing && (
@@ -486,7 +499,15 @@ export function CameraTryOn({
           </ComparisonCurtain>
         )}
       </div>
-      {frozen && <TryOnIntensity value={intensity} onChange={setIntensity} />}
+      {(live || frozen) && (
+        <TryOnIntensity
+          value={intensity}
+          onChange={value => {
+            setIntensity(value);
+            if (view === 'before') setView('after');
+          }}
+        />
+      )}
       <div className="camera-tryon-options">
         <label className="photo-tryon-adapt">
           <input type="checkbox" disabled={frozen} checked={adapt} onChange={event => setAdapt(event.target.checked)} />
