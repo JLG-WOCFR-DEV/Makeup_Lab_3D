@@ -50,6 +50,11 @@ it('seule une étude v0.21 passe en v0.22, et le profil est refusé ailleurs', (
   expect(() => parseLook(JSON.stringify(onBlush))).toThrow(/Profil de mascara/);
   // Le même geste sans profil reste lisible en v0.21 et en v0.22.
   expect(parseLook(JSON.stringify(study(false).look)).schemaVersion).toBe('0.21.0');
+  // v0.23 (shade-swap-v1) et v0.24 (= v0.23 + paintMapping) gardent le profil sans changer de version.
+  for (const [version, extra] of [['0.23.0', { shadeSwaps: [] }], ['0.24.0', { shadeSwaps: [], paintMapping: { model: 'skin-uv1-repair-v1' } }]] as const) {
+    const later = parseLook(JSON.stringify({ ...look, schemaVersion: version, ...extra }));
+    expect(later.schemaVersion).toBe(version); expect(mascaraProfileLook(later)).toBe(later);
+  }
 });
 
 it('le budget racine est intact, la pointe reçoit moins et la réserve garde la différence', () => {

@@ -72,7 +72,7 @@ try {
     const t = flag => run.log.find(entry => entry.entry.split('|')[flag] === 'true')?.t;
     run.faceMs = t(0); run.brushMs = t(3);
     assert.ok(run.brushMs - run.faceMs >= DELAY * .8, 'fenêtre de préparation observée');
-    assert.ok(run.log.some(entry => /Coiffure/.test(entry.entry)) && run.log.some(entry => /Rendu et pinceau/.test(entry.entry)), 'étapes nommées');
+    assert.ok(run.log.some(entry => /coiffure/i.test(entry.entry)) && run.log.some(entry => /Rendu et pinceau/.test(entry.entry)), 'étapes nommées');
     await page.screenshot({ path: `${out}/${mobile ? 'mobile' : 'bureau'}-pret.png` });
     report.runs.push(run); console.log(JSON.stringify({ mobile, faceMs: run.faceMs, brushMs: run.brushMs, queued: run.queued, steps: run.log.length }));
     await context.close();
