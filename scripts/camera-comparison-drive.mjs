@@ -64,8 +64,10 @@ try {
   const saveComparison = dialog.getByRole('button', { name: 'Enregistrer la comparaison' });
   const savePair = dialog.getByRole('button', { name: 'Enregistrer côte à côte' });
   const intensity = dialog.getByRole('slider', { name: 'Intensité du maquillage' });
+  const exportMenu = dialog.getByRole('button', { name: 'Exporter', exact: true });
   await compare.waitFor();
   assert.equal(await intensity.inputValue(), '100');
+  assert.equal(await exportMenu.count(), 0);
   assert.equal(await saveComparison.count(), 0);
   assert.equal(await savePair.count(), 0);
   await compare.click();
@@ -86,6 +88,7 @@ try {
   assert.ok(Number(split) > 0 && Number(split) < 50);
   const verifyPortraitPng = async mirror => {
     const save = dialog.getByRole('button', { name: 'Enregistrer le maquillage' });
+    await exportMenu.click();
     await save.evaluate((button, mirror) => {
       button.addEventListener(
         'click',
@@ -104,6 +107,8 @@ try {
     }, mirror);
     const [download] = await Promise.all([page.waitForEvent('download'), save.click()]);
     assert.equal(download.suggestedFilename(), 'makeup-lab-camera.png');
+    await dialog.getByRole('group', { name: 'Formats PNG' }).waitFor({ state: 'hidden' });
+    assert.ok(await exportMenu.evaluate(button => button === document.activeElement));
     assert.deepEqual(
       await readFile(await download.path()),
       Buffer.from(await page.evaluate(() => window.expectedPng), 'base64'),
@@ -114,6 +119,7 @@ try {
     else await slider.press(key);
     await dialog.getByLabel('Effet miroir').setChecked(mirror);
     const save = pair ? savePair : saveComparison;
+    await exportMenu.click();
     await save.evaluate((button, pair) => {
       button.addEventListener(
         'click',
@@ -295,6 +301,7 @@ try {
   assert.equal(await intensity.inputValue(), '50');
   assert.equal(await saveComparison.count(), 0);
   assert.equal(await savePair.count(), 0);
+  assert.equal(await exportMenu.count(), 0);
   await slider.waitFor({ state: 'detached' });
   await page.waitForFunction(() => document.querySelector('.camera-tryon')?.dataset.changed === '0');
   await dialog.getByRole('button', { name: 'Comparer', exact: true }).click();
@@ -315,7 +322,7 @@ try {
   assert.equal(await page.evaluate(() => window.cameraTrack.readyState), 'ended');
   assert.deepEqual(errors, []);
   console.log(
-    'Caméra synthétique · Dosage continu entre direct et image figée, dix PNG conformes, dont trois en direct. Reprise et fermeture vérifiées.',
+    'Caméra synthétique · Dosage continu entre direct et image figée, dix PNG conformes, dont trois en direct. Menu, reprise et fermeture vérifiés.',
   );
 } finally {
   await browser.close();

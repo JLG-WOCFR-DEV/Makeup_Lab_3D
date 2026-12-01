@@ -1,3 +1,5 @@
+export type TryOnExportFormat = 'portrait' | 'curtain' | 'pair';
+
 type Comparison = { before: HTMLCanvasElement; curtain?: HTMLInputElement };
 
 /** Exporte les pixels déjà affichés, au format de travail de l’essayage. */

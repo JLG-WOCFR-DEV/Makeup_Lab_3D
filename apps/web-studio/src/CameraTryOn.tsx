@@ -4,7 +4,8 @@ import { parseCanonicalOBJ, type CanonicalFace } from '../../../packages/face-ca
 import { CameraFrameComposer, cameraErrorMessage, processingSize } from './camera-tryon';
 import type { Landmark, MakeupOverlay } from './photo-tryon';
 import { ComparisonCurtain } from './ComparisonCurtain';
-import { saveTryOnPng } from './try-on-export';
+import { saveTryOnPng, type TryOnExportFormat } from './try-on-export';
+import { TryOnExportMenu } from './TryOnExportMenu';
 import { TryOnIntensity } from './TryOnIntensity';
 import { drawTryOnIntensity, mixTryOnIntensity, type TryOnFrames } from './try-on-intensity';
 import './guidance.css';
@@ -16,8 +17,7 @@ type Detector = {
 };
 type CameraView = 'before' | 'after' | 'compare';
 type DisplayedFrame = { view: CameraView; intensity: number };
-type CameraExport = 'portrait' | 'curtain' | 'pair';
-const CAMERA_EXPORT_NAMES: Record<CameraExport, string> = {
+const CAMERA_EXPORT_NAMES: Record<TryOnExportFormat, string> = {
   portrait: 'makeup-lab-camera.png',
   curtain: 'makeup-lab-camera-comparaison.png',
   pair: 'makeup-lab-camera-avant-apres.png',
@@ -371,7 +371,7 @@ export function CameraTryOn({
     slider.current?.focus({ preventScroll: true });
   };
 
-  const save = (format: CameraExport = 'portrait') => {
+  const save = (format: TryOnExportFormat) => {
     const source = canvas.current;
     if (!source || !canExport) return;
     const filename = CAMERA_EXPORT_NAMES[format];
@@ -459,24 +459,15 @@ export function CameraTryOn({
             )}
           </>
         )}
-        {(live || frozen) && (
-          <button type="button" className="secondary-button" disabled={!canExport} onClick={() => save()}>
-            <Download size={16} aria-hidden="true" />
-            {comparing ? 'Enregistrer le maquillage' : 'Enregistrer l’image'}
-          </button>
-        )}
-        {comparing && (live || frozen) && (
-          <>
-            <button type="button" className="secondary-button" disabled={!canExport} onClick={() => save('curtain')}>
+        {(live || frozen) &&
+          (comparing ? (
+            <TryOnExportMenu disabled={!canExport} save={save} />
+          ) : (
+            <button type="button" className="secondary-button" disabled={!canExport} onClick={() => save('portrait')}>
               <Download size={16} aria-hidden="true" />
-              Enregistrer la comparaison
+              Enregistrer l’image
             </button>
-            <button type="button" className="secondary-button" disabled={!canExport} onClick={() => save('pair')}>
-              <Download size={16} aria-hidden="true" />
-              Enregistrer côte à côte
-            </button>
-          </>
-        )}
+          ))}
       </div>
       <p className="microcopy" role="status">
         {live && !faceFound ? 'Visage non détecté : placez-vous de face, bien éclairé.' : message}

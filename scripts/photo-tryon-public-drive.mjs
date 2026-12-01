@@ -120,12 +120,39 @@ try {
   assert.notDeepEqual(await pixels(), half);
   await light.check();
   assert.deepEqual(await pixels(), half);
+  const exportMenu = dialog.getByRole('button', { name: 'Exporter', exact: true });
+  const formats = dialog.getByRole('group', { name: 'Formats PNG' });
+  assert.equal(await formats.count(), 0);
+  const toolbar = exportMenu.locator('..');
+  const toolbarSize = await toolbar.boundingBox();
+  await exportMenu.press('Enter');
+  await formats.waitFor();
+  assert.deepEqual(await toolbar.boundingBox(), toolbarSize);
+  assert.equal(await formats.getByRole('button').count(), 3);
+  assert.ok((await formats.getByRole('button').first().boundingBox()).height >= 44);
+  await page.keyboard.press('Tab');
+  assert.ok(
+    await formats
+      .getByRole('button')
+      .first()
+      .evaluate(button => button === document.activeElement),
+  );
+  await page.keyboard.press('Escape');
+  await formats.waitFor({ state: 'hidden' });
+  assert.ok(await dialog.isVisible());
+  assert.ok(await exportMenu.evaluate(button => button === document.activeElement));
+  await exportMenu.click();
+  await dialog.getByRole('heading', { name: 'Essayer sur une photo' }).click();
+  await formats.waitFor({ state: 'hidden' });
   const downloadPng = async (label, filename) => {
+    await exportMenu.click();
     const [download] = await Promise.all([
       page.waitForEvent('download'),
-      dialog.getByRole('button', { name: label, exact: true }).click(),
+      formats.getByRole('button', { name: label, exact: true }).click(),
     ]);
     assert.equal(download.suggestedFilename(), filename);
+    await formats.waitFor({ state: 'hidden' });
+    assert.ok(await exportMenu.evaluate(button => button === document.activeElement));
     const png = join(out, filename);
     await download.saveAs(png);
     return (await readFile(png)).toString('base64');
@@ -199,6 +226,7 @@ try {
   assert.equal(await downloadPng('Enregistrer côte à côte', 'makeup-lab-essayage-avant-apres.png'), pairPng);
   await intensity.press('End');
   await compare.click();
+  assert.equal(await exportMenu.count(), 0);
   assert.equal(await dialog.getByRole('button', { name: 'Enregistrer la comparaison', exact: true }).count(), 0);
   assert.equal(await dialog.getByRole('button', { name: 'Enregistrer côte à côte', exact: true }).count(), 0);
   // Un fichier illisible après un portrait valide doit rester en erreur quand on change la lumière.
@@ -253,6 +281,7 @@ try {
       comparaison: size,
       coteACote: pair.size,
       intensitesVerifiees: [0, 50, 100],
+      menu: 'clavier, focus, fermeture extérieure',
       externalWrites,
       blockedConnections: await page.evaluate(() => window.blockedConnections),
       erreurs: errors,

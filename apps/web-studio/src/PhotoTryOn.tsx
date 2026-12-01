@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Columns2, Download, ImageUp, X } from 'lucide-react';
 import { ComparisonCurtain } from './ComparisonCurtain';
-import { saveTryOnPng } from './try-on-export';
+import { saveTryOnPng, type TryOnExportFormat } from './try-on-export';
+import { TryOnExportMenu } from './TryOnExportMenu';
 import { TryOnIntensity } from './TryOnIntensity';
 import { drawTryOnIntensity, type TryOnFrames } from './try-on-intensity';
 import { parseCanonicalOBJ, type CanonicalFace } from '../../../packages/face-canonical/src/model';
@@ -164,7 +165,7 @@ export function PhotoTryOn({ getOverlay, onClose }: { getOverlay: () => Promise<
     setAdapt(value);
     if (images) compose(images.before, value ? 'photo-tryon-v2' : 'photo-tryon-v1');
   };
-  const save = (format: keyof typeof PHOTO_EXPORT_NAMES) => {
+  const save = (format: TryOnExportFormat) => {
     const frame = canvas.current;
     if (state !== 'done' || !frame) return;
     if (format === 'portrait') {
@@ -250,21 +251,13 @@ export function PhotoTryOn({ getOverlay, onClose }: { getOverlay: () => Promise<
             <Columns2 size={16} aria-hidden="true" />
             Comparer
           </button>
-          <button type="button" className="secondary-button" onClick={() => save('portrait')}>
-            <Download size={16} aria-hidden="true" />
-            {view === 'compare' ? 'Enregistrer le maquillage' : 'Enregistrer l’image'}
-          </button>
-          {view === 'compare' && (
-            <>
-              <button type="button" className="secondary-button" onClick={() => save('curtain')}>
-                <Download size={16} aria-hidden="true" />
-                Enregistrer la comparaison
-              </button>
-              <button type="button" className="secondary-button" onClick={() => save('pair')}>
-                <Download size={16} aria-hidden="true" />
-                Enregistrer côte à côte
-              </button>
-            </>
+          {view === 'compare' ? (
+            <TryOnExportMenu save={save} />
+          ) : (
+            <button type="button" className="secondary-button" onClick={() => save('portrait')}>
+              <Download size={16} aria-hidden="true" />
+              Enregistrer l’image
+            </button>
           )}
         </div>
       )}
