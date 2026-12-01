@@ -1,6 +1,15 @@
 import { loadRingEnvironment } from './ring-environment';
 import { bindCanvasPointer } from './canvas-pointer';
-import { allowsPaintRegion, canExtendSkin, hasOuterSkin, isOuterSkinPoint, outerSkinLook, outerSkinRadius, supportsOuterSkin, wideBrowsLook } from '../../../packages/domain/src/outer-skin';
+import {
+  allowsPaintRegion,
+  canExtendSkin,
+  hasOuterSkin,
+  isOuterSkinPoint,
+  outerSkinLook,
+  outerSkinRadius,
+  supportsOuterSkin,
+  wideBrowsLook,
+} from '../../../packages/domain/src/outer-skin';
 import { hasPaintMapping, paintMappingLook } from '../../../packages/domain/src/paint-mapping';
 import type { ViewAngle } from './shortcuts';
 import { LiveBrush } from './live-brush';
@@ -21,16 +30,49 @@ import { PendingPointerStroke } from './pending-pointer-stroke';
 import { TouchHistory, type TouchHistoryAction } from './touch-history';
 import { ZoneOutlines, productPaintsLashes, zoneClasses, zoneFields } from './zone-outlines';
 import * as THREE from 'three/webgpu';
-import { allocationRefusal, canAllocateLayers, compatibleSurfaceRegions, deferredLayersLook, expandedStudyLook, hasBoundaryFinish, hasPickup, hasFlow, MAX_STUDY_PRODUCTS, STUDY_CAPACITY_V2, sourceProductId, withProductLayers, type FaceRegion } from '../../../packages/domain/src';
+import {
+  allocationRefusal,
+  canAllocateLayers,
+  compatibleSurfaceRegions,
+  deferredLayersLook,
+  expandedStudyLook,
+  hasBoundaryFinish,
+  hasPickup,
+  hasFlow,
+  MAX_STUDY_PRODUCTS,
+  STUDY_CAPACITY_V2,
+  sourceProductId,
+  withProductLayers,
+  type FaceRegion,
+} from '../../../packages/domain/src';
 import { uniform } from 'three/tsl';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { ATLAS, createFlowLook, createStudyLook, filmLook, finiteBrushLook, setLookFlow, REGION_LABELS, type BrushSample, type BrushStroke, type CanonicalUV, type CosmeticProduct, type MakeupLook, type ToolCleanEvent } from '../../../packages/domain/src';
+import {
+  ATLAS,
+  createFlowLook,
+  createStudyLook,
+  filmLook,
+  finiteBrushLook,
+  setLookFlow,
+  REGION_LABELS,
+  type BrushSample,
+  type BrushStroke,
+  type CanonicalUV,
+  type CosmeticProduct,
+  type MakeupLook,
+  type ToolCleanEvent,
+} from '../../../packages/domain/src';
 import { parseCanonicalOBJ, regionAt, type CanonicalFace } from '../../../packages/face-canonical/src/model';
 import { atlasMasks } from '../../../packages/paint-engine/src/density';
 import { PaintAtlas } from '../../../packages/paint-engine/src/atlas';
 import { brushCapacity } from '../../../packages/paint-engine/src/brush-transfer';
 import { touchedSurfaceRegions } from '../../../packages/paint-engine/src/surface-contact';
-import { FILM_HZ, advanceTimelineAsync, sumMaterialTiles, sumScalarTiles } from '../../../packages/paint-engine/src/film';
+import {
+  FILM_HZ,
+  advanceTimelineAsync,
+  sumMaterialTiles,
+  sumScalarTiles,
+} from '../../../packages/paint-engine/src/film';
 import { flowEnabled, flowEvents } from '../../../packages/paint-engine/src/flow';
 import { probeCompute } from './compute-probe';
 import { primeSkinNoise } from './skin-shading';
@@ -45,19 +87,55 @@ import { HairMotionClock, hairMotionEnabled } from './hair-motion';
 import { PaintingFaceMotion } from './painting-face-motion';
 import { WorkPoseGate } from './work-pose-gate';
 import { HeadPoise } from './head-poise';
-import { FACE_MOTION, FaceMotionDirector, faceMotionEnabled, facePoseFor, finishesLips, forcedEyePose, lidClosure } from './face-motion';
+import {
+  FACE_MOTION,
+  FaceMotionDirector,
+  faceMotionEnabled,
+  facePoseFor,
+  finishesLips,
+  forcedEyePose,
+  lidClosure,
+} from './face-motion';
 import { preloadJewelry } from './jewelry-import';
 import { JewelryMotionClock, jewelryMotionEnabled } from './jewelry-motion';
-import { HairDeepShadow, hasCameraHair, hasTemporalHair, isFibreModel, setHairColor, setHairShadingModel, setHairTint, setHairAppearance } from './hair-shading';
+import {
+  HairDeepShadow,
+  hasCameraHair,
+  hasTemporalHair,
+  isFibreModel,
+  setHairColor,
+  setHairShadingModel,
+  setHairTint,
+  setHairAppearance,
+} from './hair-shading';
 import { setEyeColor } from './eye-color';
 import { toolAmount } from '../../../packages/paint-engine/src/pickup';
 import { neutralFaceProfile, parseFaceProfile, type FaceProfile } from '../../../packages/domain/src/face-profile';
 import { lightingSettings } from './lighting';
-import { drawPreviewPortrait, nextPreviewFrame, previewFraming, previewLightingSettings, previewPresetOrder, previewStillCover, waitWhileLoading, type LightingPreviewRequest, type PreviewFrameSlot } from './lighting-previews';
+import {
+  drawPreviewPortrait,
+  nextPreviewFrame,
+  previewFraming,
+  previewLightingSettings,
+  previewPresetOrder,
+  previewStillCover,
+  waitWhileLoading,
+  type LightingPreviewRequest,
+  type PreviewFrameSlot,
+} from './lighting-previews';
 import { StudioLighting } from './studio-lighting';
 import { paintedLayerIds, withoutLayerPaint } from './layer-edits';
 import { replayGroup, rewindJournal, type HistoryAction } from './history-rewind';
-import { applyShadeSwap, canSwapShade, hasShadeSwaps, lastActionIsShadeSwap, revertShadeSwap, shadeSwapEvent, shadeSwapRefusal, skinApplicationProduct } from '../../../packages/domain/src';
+import {
+  applyShadeSwap,
+  canSwapShade,
+  hasShadeSwaps,
+  lastActionIsShadeSwap,
+  revertShadeSwap,
+  shadeSwapEvent,
+  shadeSwapRefusal,
+  skinApplicationProduct,
+} from '../../../packages/domain/src';
 import type { ShadeSwapEvent } from '../../../packages/domain/src';
 import { captureLookScene } from './look-capture';
 import type { LookImageMode, LookImagePair } from './look-images';
@@ -75,22 +153,60 @@ import { cameraPlacement } from './camera-views';
 import { popPress, redoGroup } from './press-history';
 import { stageFrameCover } from './stage-frame';
 import { SparkleLight } from './makeup-sparkle';
-import { INITIAL_SNAPSHOT, type ReplayReport, type ReplayScheduler, type StudioOptions, type StudioSnapshot } from './studio-types';
+import {
+  INITIAL_SNAPSHOT,
+  type ReplayReport,
+  type ReplayScheduler,
+  type StudioOptions,
+  type StudioSnapshot,
+} from './studio-types';
 
 // Ces réglages du pinceau ne changent aucun champ de peinture existant.
-const BRUSH_OPTIONS = new Set<keyof StudioOptions>(['productId', 'tool', 'brush', 'brushAngle', 'faceTarget', 'radius', 'pressure', 'flow', 'brushLoad', 'brushUnlimited', 'brushSymmetry', 'brushStabilization']);
+const BRUSH_OPTIONS = new Set<keyof StudioOptions>([
+  'productId',
+  'tool',
+  'brush',
+  'brushAngle',
+  'faceTarget',
+  'radius',
+  'pressure',
+  'flow',
+  'brushLoad',
+  'brushUnlimited',
+  'brushSymmetry',
+  'brushStabilization',
+]);
 /** Réglages dont le changement clôt le geste en cours, en direct comme au rejeu de la file. */
-const closesStroke = (a: StudioOptions, b: StudioOptions) => a !== b && (a.tool !== b.tool || a.productId !== b.productId || a.radius !== b.radius || a.flow !== b.flow || a.brush !== b.brush || a.brushAngle !== b.brushAngle || a.faceTarget !== b.faceTarget || a.brushSymmetry !== b.brushSymmetry || a.brushStabilization !== b.brushStabilization);
+const closesStroke = (a: StudioOptions, b: StudioOptions) =>
+  a !== b &&
+  (a.tool !== b.tool ||
+    a.productId !== b.productId ||
+    a.radius !== b.radius ||
+    a.flow !== b.flow ||
+    a.brush !== b.brush ||
+    a.brushAngle !== b.brushAngle ||
+    a.faceTarget !== b.faceTarget ||
+    a.brushSymmetry !== b.brushSymmetry ||
+    a.brushStabilization !== b.brushStabilization);
 
 type HeldPointerEvent =
-  | { kind: 'sample'; e: PointerEvent; hit: THREE.Intersection | null; uv: CanonicalUV | null; at: number; press: number; strokeStart: number; options: StudioOptions }
+  | {
+      kind: 'sample';
+      e: PointerEvent;
+      hit: THREE.Intersection | null;
+      uv: CanonicalUV | null;
+      at: number;
+      press: number;
+      strokeStart: number;
+      options: StudioOptions;
+    }
   | { kind: 'end'; press: number };
 
 export class Studio {
   private renderer!: THREE.WebGPURenderer;
   private avatarTextures: AvatarKtx2 | null = null;
   private scene = new THREE.Scene();
-  private camera = new THREE.PerspectiveCamera(35, 1, .1, 150);
+  private camera = new THREE.PerspectiveCamera(35, 1, 0.1, 150);
   private controls!: OrbitControls;
   private mesh!: THREE.Mesh<THREE.BufferGeometry, THREE.MeshPhysicalNodeMaterial>;
   private surface!: AvatarSurface;
@@ -163,7 +279,7 @@ export class Studio {
   /** Dernier appui rechargé par le pinceau illimité. */
   private refilledPress = -1;
   /** Pinceau illimité : part de la charge sous laquelle le pinceau se recharge en cours de glisser. Réglage du studio, hors solveur. */
-  private static readonly REDIP = .7;
+  private static readonly REDIP = 0.7;
   /** L'utilisateur peint pendant la vue « avant » : l'interface revient au maquillage. */
   onPaintHidden: (() => void) | null = null;
   /** Pipette (Alt + clic) : renvoie le dernier produit posé sous le pointeur, sans modifier le look. */
@@ -201,8 +317,29 @@ export class Studio {
   /** Jeux de zones déjà demandés au survol, par produit : une demande refusée ou ratée ne boucle pas. */
   private hoverReservations = new HoverReservations();
   private shaderPreparation: Promise<void> | null = null;
-  private cursor = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ color: '#8b4056', depthTest: false, transparent: true, opacity: .9, depthWrite: false, side: THREE.DoubleSide, map: cursorTexture() }));
-  private mirrorCursor = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ color: '#8b4056', depthTest: false, transparent: true, opacity: .55, depthWrite: false, side: THREE.DoubleSide }));
+  private cursor = new THREE.Mesh(
+    new THREE.PlaneGeometry(2, 2),
+    new THREE.MeshBasicMaterial({
+      color: '#8b4056',
+      depthTest: false,
+      transparent: true,
+      opacity: 0.9,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      map: cursorTexture(),
+    }),
+  );
+  private mirrorCursor = new THREE.Mesh(
+    new THREE.PlaneGeometry(2, 2),
+    new THREE.MeshBasicMaterial({
+      color: '#8b4056',
+      depthTest: false,
+      transparent: true,
+      opacity: 0.55,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    }),
+  );
   private stabilizer = new StrokeStabilizer();
   private liveBrush = new LiveBrush();
   private cursorBrush: string | undefined;
@@ -234,23 +371,47 @@ export class Studio {
   private faceProfile: FaceProfile = neutralFaceProfile();
   private faceHistory = new FaceProfileHistory();
 
-  constructor(private host: HTMLDivElement, atlasCanvas: HTMLCanvasElement, options: StudioOptions, private onChange: (snapshot: StudioSnapshot) => void,
-    initialKit?: CosmeticProduct[]) {
+  constructor(
+    private host: HTMLDivElement,
+    atlasCanvas: HTMLCanvasElement,
+    options: StudioOptions,
+    private onChange: (snapshot: StudioSnapshot) => void,
+    initialKit?: CosmeticProduct[],
+  ) {
     this.options = options;
-    if (initialKit) { this.look = this.emptyStudy(initialKit); this.simulationPlaying = false; }
-    if (this.cursorBrush !== options.brush) {
-      this.liveBrush.setBrush(options.brush); this.cursorBrush = options.brush; this.cursor.material.map?.dispose(); this.cursor.material.map = cursorTexture(options.brush); this.cursor.material.needsUpdate = true;
+    if (initialKit) {
+      this.look = this.emptyStudy(initialKit);
+      this.simulationPlaying = false;
     }
-    this.mirrorCursor.material.map = this.cursor.material.map; this.mirrorCursor.material.needsUpdate = true;
+    if (this.cursorBrush !== options.brush) {
+      this.liveBrush.setBrush(options.brush);
+      this.cursorBrush = options.brush;
+      this.cursor.material.map?.dispose();
+      this.cursor.material.map = cursorTexture(options.brush);
+      this.cursor.material.needsUpdate = true;
+    }
+    this.mirrorCursor.material.map = this.cursor.material.map;
+    this.mirrorCursor.material.needsUpdate = true;
     this.atlasCanvas = atlasCanvas;
     // Appliqué juste avant le rendu : redimensionner le canevas après la frame l'efface jusqu'à la suivante, donc il clignote pendant un glissement.
-    this.observer = new ResizeObserver(() => { this.sizeStale = true; });
-    const onMotionPreference = () => { this.updateMotionPreferences(); this.emit(); };
-    const onVisibility = () => { this.hairClock.suspend(); this.jewelryClock.suspend(); this.faceClock.suspend(); };
+    this.observer = new ResizeObserver(() => {
+      this.sizeStale = true;
+    });
+    const onMotionPreference = () => {
+      this.updateMotionPreferences();
+      this.emit();
+    };
+    const onVisibility = () => {
+      this.hairClock.suspend();
+      this.jewelryClock.suspend();
+      this.faceClock.suspend();
+    };
     this.reducedMotion.addEventListener('change', onMotionPreference);
     document.addEventListener('visibilitychange', onVisibility);
-    this.releaseListeners.push(() => this.reducedMotion.removeEventListener('change', onMotionPreference),
-      () => document.removeEventListener('visibilitychange', onVisibility));
+    this.releaseListeners.push(
+      () => this.reducedMotion.removeEventListener('change', onMotionPreference),
+      () => document.removeEventListener('visibilitychange', onVisibility),
+    );
     this.updateMotionPreferences();
   }
 
@@ -265,8 +426,15 @@ export class Studio {
       // Les chargements du visage et du bijou ne dépendent pas du moteur de calcul.
       // startup-progressive-v1 : coiffure, sourcils et préchauffage morphologique viennent après la première image,
       // séquentiels entre eux (`completeStartup`). Le visage présenté porte déjà le profil enregistré.
-      stagedSurface = loadAvatarSurface('metahuman', this.face, this.options.hairStyle ?? 'bob', this.options.metahumanFace, this.options.brows ?? 'none',
-        () => this.avatarTextures, true);
+      stagedSurface = loadAvatarSurface(
+        'metahuman',
+        this.face,
+        this.options.hairStyle ?? 'bob',
+        this.options.metahumanFace,
+        this.options.brows ?? 'none',
+        () => this.avatarTextures,
+        true,
+      );
       void stagedSurface.catch(() => {});
       const jewelryLoad = preloadJewelry(this.options.jewelry);
       void jewelryLoad.catch(() => {});
@@ -279,27 +447,51 @@ export class Studio {
       this.renderer.shadowMap.enabled = true;
       this.renderer.shadowMap.type = THREE.PCFShadowMap;
       // Head and hair fit in ±16 units from every key direction; a tighter frustum keeps macro views sharp.
-      Object.assign(this.keyLight.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, near: .1, far: 80 });
+      Object.assign(this.keyLight.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, near: 0.1, far: 80 });
       this.keyLight.shadow.mapSize.set(2048, 2048);
-      this.keyLight.shadow.bias = -.0001; this.keyLight.shadow.normalBias = .03; this.keyLight.shadow.radius = 3;
-      this.renderer.onDeviceLost = info => this.fail(`Connexion au GPU perdue : ${info.message}. Exportez vos gestes puis rechargez le studio.`);
+      this.keyLight.shadow.bias = -0.0001;
+      this.keyLight.shadow.normalBias = 0.03;
+      this.keyLight.shadow.radius = 3;
+      this.renderer.onDeviceLost = info =>
+        this.fail(`Connexion au GPU perdue : ${info.message}. Exportez vos gestes puis rechargez le studio.`);
       const rendererReady = this.renderer.init();
-      if (new URLSearchParams(location.search).get('textures') === 'ktx2') this.avatarTextures = new AvatarKtx2(this.renderer, rendererReady);
+      if (new URLSearchParams(location.search).get('textures') === 'ktx2')
+        this.avatarTextures = new AvatarKtx2(this.renderer, rendererReady);
       await rendererReady;
-      if (this.disposed) { this.renderer.dispose(); return; }
+      if (this.disposed) {
+        this.renderer.dispose();
+        return;
+      }
       // En parallèle du chargement du visage ; attendu avant la première compilation de la peau.
       const ringEnvironment = loadRingEnvironment(this.renderer, this.options.lighting);
       const skinNoise = primeSkinNoise(this.renderer).catch(() => {});
       const compute = await probeCompute(this.renderer);
-      if (this.disposed) { this.renderer.dispose(); return; }
+      if (this.disposed) {
+        this.renderer.dispose();
+        return;
+      }
       if (compute.status === 'passed' && new URLSearchParams(location.search).get('paint') !== 'cpu') {
-        this.gpu = new GPUPaintAtlas(this.renderer, ATLAS.width, this.atlas.mask, this.look, undefined, this.regions.gridsFor(this.look));
+        this.gpu = new GPUPaintAtlas(
+          this.renderer,
+          ATLAS.width,
+          this.atlas.mask,
+          this.look,
+          undefined,
+          this.regions.gridsFor(this.look),
+        );
         await this.gpu.warmup();
-        if (this.disposed) { this.gpu.dispose(); this.renderer.dispose(); return; }
+        if (this.disposed) {
+          this.gpu.dispose();
+          this.renderer.dispose();
+          return;
+        }
         this.snapshot.paintingBackend = 'WebGPU compute';
       }
       this.host.appendChild(this.renderer.domElement);
-      this.renderer.domElement.setAttribute('aria-label', 'Visage 3D. Peignez les zones du produit choisi. Pour tourner, maintenez Espace ou utilisez le clic droit.');
+      this.renderer.domElement.setAttribute(
+        'aria-label',
+        'Visage 3D. Peignez les zones du produit choisi. Pour tourner, maintenez Espace ou utilisez le clic droit.',
+      );
       this.renderer.domElement.setAttribute('role', 'img');
       if (!this.gpu) {
         this.colorTex = this.makeTexture(new Uint8Array(ATLAS.width * ATLAS.height * 4));
@@ -312,52 +504,86 @@ export class Studio {
       this.debugTex = this.makeTexture(regionDebugPixels(this.atlas.mask, 'regions'));
       // The studio shows the MetaHuman only; the canonical surface stays for the qualification harnesses.
       const surface = await stagedSurface;
-      await jewelryLoad; await skinNoise;
+      await jewelryLoad;
+      await skinNoise;
       const ring = await ringEnvironment;
       if (this.disposed) return;
       stagedSurface = undefined;
       this.startupPending = true;
       this.adoptSurface(surface, true);
       // La lumière clé accompagne la pose de tête (quelques degrés) : les ombres mises en cache restent exactes pendant le mouvement.
-      this.headPoise.add(this.keyLight, this.keyLight.target); this.scene.add(this.headPoise);
+      this.headPoise.add(this.keyLight, this.keyLight.target);
+      this.scene.add(this.headPoise);
       this.lighting = new StudioLighting(this.renderer, this.scene, this.camera, this.keyLight);
       // Installs the key light's shadow filter: before any material is compiled.
       this.hairShadow = new HairDeepShadow(this.renderer, this.keyLight);
       if (ring) this.lighting.installRingEnvironment(ring);
       this.lighting.apply(this.shownLighting());
-      this.cursor.visible = false; this.mirrorCursor.visible = false; this.liveBrush.root.visible = false; this.cursor.renderOrder = 10; this.mirrorCursor.renderOrder = 10; this.scene.add(this.cursor); this.scene.add(this.mirrorCursor); this.scene.add(this.liveBrush.root); this.liveBrush.setBrush(this.options.brush);
-      this.camera.position.set(0, -.6, 39); this.camera.lookAt(0, -.6, 2);
+      this.cursor.visible = false;
+      this.mirrorCursor.visible = false;
+      this.liveBrush.root.visible = false;
+      this.cursor.renderOrder = 10;
+      this.mirrorCursor.renderOrder = 10;
+      this.scene.add(this.cursor);
+      this.scene.add(this.mirrorCursor);
+      this.scene.add(this.liveBrush.root);
+      this.liveBrush.setBrush(this.options.brush);
+      this.camera.position.set(0, -0.6, 39);
+      this.camera.lookAt(0, -0.6, 2);
       this.controls = new OrbitControls(this.camera, this.renderer.domElement);
-      this.controls.target.set(0, -.6, 2); this.controls.minDistance = 14; this.controls.maxDistance = 65;
-      this.controls.minPolarAngle = Math.PI * .2; this.controls.maxPolarAngle = Math.PI * .8;
-      this.controls.enablePan = false; this.controls.enableDamping = false;
+      this.controls.target.set(0, -0.6, 2);
+      this.controls.minDistance = 14;
+      this.controls.maxDistance = 65;
+      this.controls.minPolarAngle = Math.PI * 0.2;
+      this.controls.maxPolarAngle = Math.PI * 0.8;
+      this.controls.enablePan = false;
+      this.controls.enableDamping = false;
       this.updateControls();
       this.view('front');
-      this.bindEvents(); this.observer.observe(this.host); this.resize();
+      this.bindEvents();
+      this.observer.observe(this.host);
+      this.resize();
       const gpuBackend = 'isWebGPUBackend' in this.renderer.backend;
       let adapter = 'Informations non exposées';
       if (gpuBackend && 'device' in this.renderer.backend) {
         const device = this.renderer.backend.device as GPUDevice;
         const onGPUError = (event: GPUUncapturedErrorEvent) => {
-          if (!this.disposed) this.fail(`Le GPU a refusé un programme de rendu : ${event.error.message}. Exportez vos gestes puis rechargez le studio.`);
+          if (!this.disposed)
+            this.fail(
+              `Le GPU a refusé un programme de rendu : ${event.error.message}. Exportez vos gestes puis rechargez le studio.`,
+            );
         };
         device.addEventListener('uncapturederror', onGPUError);
         this.releaseListeners.push(() => device.removeEventListener('uncapturederror', onGPUError));
         void device.lost.then(info => {
-          if (!this.disposed) this.fail(`Connexion au GPU perdue : ${info.message || info.reason}. Exportez vos gestes puis rechargez le studio.`);
+          if (!this.disposed)
+            this.fail(
+              `Connexion au GPU perdue : ${info.message || info.reason}. Exportez vos gestes puis rechargez le studio.`,
+            );
         });
         const info = device.adapterInfo;
-        adapter = [info?.vendor, info?.architecture, info?.device, info?.description].filter(Boolean).join(' · ') || 'Adaptateur WebGPU';
+        adapter =
+          [info?.vendor, info?.architecture, info?.device, info?.description].filter(Boolean).join(' · ') ||
+          'Adaptateur WebGPU';
       }
       this.snapshot = { ...this.snapshot, backend: gpuBackend ? 'WebGPU' : 'WebGL2', compute, adapter };
       this.refresh();
       await this.prepareShaders('first-face');
       if (this.disposed) return;
-      this.snapshot.ready = true; this.autoGraphics.reset(performance.now()); this.emit();
+      this.snapshot.ready = true;
+      this.autoGraphics.reset(performance.now());
+      this.emit();
       this.renderer.setAnimationLoop(time => this.frame(time));
       await this.completeStartup(surface);
-    } catch (error) { if (!this.disposed) this.fail(error instanceof Error ? error.message : String(error)); }
-    finally { if (stagedSurface) void stagedSurface.then(surface => surface.dispose(), () => {}); }
+    } catch (error) {
+      if (!this.disposed) this.fail(error instanceof Error ? error.message : String(error));
+    } finally {
+      if (stagedSurface)
+        void stagedSurface.then(
+          surface => surface.dispose(),
+          () => {},
+        );
+    }
   }
 
   /**
@@ -366,11 +592,13 @@ export class Studio {
    * shaders les fait ensuite apparaître, avec le même cadrage.
    */
   private async completeStartup(surface: AvatarSurface) {
-    this.retainStageFrame(); this.emit();
+    this.retainStageFrame();
+    this.emit();
     try {
       await surface.completeLoading(this.options.hairStyle ?? 'bob', this.options.brows ?? 'none');
       if (this.disposed || this.surface !== surface) return;
-      this.updateHair(); this.emit();
+      this.updateHair();
+      this.emit();
     } finally {
       this.startupPending = false;
       if (!this.disposed && this.surface === surface) this.syncHair();
@@ -384,47 +612,88 @@ export class Studio {
   }
   private makeTexture(data: Uint8Array) {
     const tex = new THREE.DataTexture(data, ATLAS.width, ATLAS.height, THREE.RGBAFormat);
-    tex.flipY = true; tex.minFilter = THREE.LinearFilter; tex.magFilter = THREE.LinearFilter;
-    tex.colorSpace = THREE.NoColorSpace; tex.needsUpdate = true;
+    tex.flipY = true;
+    tex.minFilter = THREE.LinearFilter;
+    tex.magFilter = THREE.LinearFilter;
+    tex.colorSpace = THREE.NoColorSpace;
+    tex.needsUpdate = true;
     return tex;
   }
   private adoptSurface(surface: AvatarSurface, deferred = false) {
-    try { surface.setFaceProfile(this.faceProfile); } catch (error) { surface.dispose(); throw error; }
+    try {
+      surface.setFaceProfile(this.faceProfile);
+    } catch (error) {
+      surface.dispose();
+      throw error;
+    }
     surface.setJewelry(this.options.jewelry);
-    if (surface.jewelry) surface.jewelry.onLoad = () => { if (this.surface === surface && !this.disposed) { this.snapshot.avatarBytes = surface.bytes; this.snapshot.triangles = surface.triangles; this.dirty = true; this.emit(); } };
-    if (this.surface) { this.surface.root.removeFromParent(); this.surface.dispose(); }
+    if (surface.jewelry)
+      surface.jewelry.onLoad = () => {
+        if (this.surface === surface && !this.disposed) {
+          this.snapshot.avatarBytes = surface.bytes;
+          this.snapshot.triangles = surface.triangles;
+          this.dirty = true;
+          this.emit();
+        }
+      };
+    if (this.surface) {
+      this.surface.root.removeFromParent();
+      this.surface.dispose();
+    }
     this.surface = surface;
     if (this.gpu) this.markPaintChanged();
     this.updateControls();
     this.jewelryClock = new JewelryMotionClock();
     surface.onBeforeHairChange = () => {
-      if (this.surface === surface && this.snapshot.ready) { this.retainStageFrame(); this.needsShaderPreparation = true; }
+      if (this.surface === surface && this.snapshot.ready) {
+        this.retainStageFrame();
+        this.needsShaderPreparation = true;
+      }
     };
-    surface.onHairChange = () => { if (this.surface === surface) { this.syncHair(); this.needsShaderPreparation = true; this.emit(); } };
-    surface.onScalpChange = () => { if (this.surface === surface) this.dirty = true; };
-    if (deferred) this.syncHair(); else this.updateHair();
+    surface.onHairChange = () => {
+      if (this.surface === surface) {
+        this.syncHair();
+        this.needsShaderPreparation = true;
+        this.emit();
+      }
+    };
+    surface.onScalpChange = () => {
+      if (this.surface === surface) this.dirty = true;
+    };
+    if (deferred) this.syncHair();
+    else this.updateHair();
     this.mesh = surface.paintMesh as THREE.Mesh<THREE.BufferGeometry, THREE.MeshPhysicalNodeMaterial>;
     this.mesh.material.side = surface.id === 'canonical' ? THREE.DoubleSide : THREE.FrontSide;
     this.mesh.receiveShadow = surface.id === 'metahuman';
-    this.mesh.material.clearcoatRoughness = .08;
+    this.mesh.material.clearcoatRoughness = 0.08;
     this.connectPaintMaterial();
     this.headPoise.rest();
-    this.eyeApproach = false; this.paintingFace.resetContact(); this.poseGate = null;
-    this.scene.add(this.headPoise); this.headPoise.add(surface.root); surface.root.updateWorldMatrix(true, true);
-    this.snapshot.avatar = surface.id; this.snapshot.avatarBytes = surface.bytes; this.snapshot.triangles = surface.triangles;
+    this.eyeApproach = false;
+    this.paintingFace.resetContact();
+    this.poseGate = null;
+    this.scene.add(this.headPoise);
+    this.headPoise.add(surface.root);
+    surface.root.updateWorldMatrix(true, true);
+    this.snapshot.avatar = surface.id;
+    this.snapshot.avatarBytes = surface.bytes;
+    this.snapshot.triangles = surface.triangles;
     this.snapshot.metahumanFace = surface.metahumanFace;
     this.needsShaderPreparation = true;
   }
   private applyFaceProfile(profile: FaceProfile) {
-    this.surface.setFaceProfile(profile); this.faceProfile = structuredClone(profile);
+    this.surface.setFaceProfile(profile);
+    this.faceProfile = structuredClone(profile);
     this.snapshot.faceProfile = structuredClone(profile);
-    this.cursor.visible = false; this.liveBrush.root.visible = false; this.dirty = true;
+    this.cursor.visible = false;
+    this.liveBrush.root.visible = false;
+    this.dirty = true;
   }
   setFaceProfile(source: FaceProfile, preview = false) {
     if (!this.snapshot.ready || this.ioLocks || this.snapshot.error) return;
     const profile = parseFaceProfile(source);
     if (JSON.stringify(profile) === JSON.stringify(this.faceProfile)) return;
-    this.finishStroke(); this.pointerId = null;
+    this.finishStroke();
+    this.pointerId = null;
     if (!preview) this.commitFaceEdit();
     const previous = structuredClone(this.faceProfile);
     this.applyFaceProfile(profile);
@@ -433,19 +702,28 @@ export class Studio {
     this.emitFaceHistory();
   }
   commitFaceEdit() {
-    this.faceHistory.commit(this.faceProfile); this.emitFaceHistory();
+    this.faceHistory.commit(this.faceProfile);
+    this.emitFaceHistory();
   }
   undoFace() {
     if (!this.canMutate()) return;
-    this.finishStroke(); this.pointerId = null;
-    this.commitFaceEdit(); const previous = this.faceHistory.undo(this.faceProfile); if (!previous) return;
-    this.applyFaceProfile(previous); this.emitFaceHistory();
+    this.finishStroke();
+    this.pointerId = null;
+    this.commitFaceEdit();
+    const previous = this.faceHistory.undo(this.faceProfile);
+    if (!previous) return;
+    this.applyFaceProfile(previous);
+    this.emitFaceHistory();
   }
   redoFace() {
     if (!this.canMutate()) return;
-    this.finishStroke(); this.pointerId = null;
-    this.commitFaceEdit(); const next = this.faceHistory.redo(this.faceProfile); if (!next) return;
-    this.applyFaceProfile(next); this.emitFaceHistory();
+    this.finishStroke();
+    this.pointerId = null;
+    this.commitFaceEdit();
+    const next = this.faceHistory.redo(this.faceProfile);
+    if (!next) return;
+    this.applyFaceProfile(next);
+    this.emitFaceHistory();
   }
   private emitFaceHistory() {
     this.snapshot.canUndoFace = this.faceHistory.canUndo;
@@ -455,7 +733,10 @@ export class Studio {
   private updateBrows() {
     const surface = this.surface;
     void surface.setBrows(this.options.brows ?? 'none').then(() => {
-      if (this.surface === surface && !this.disposed) { this.syncHair(); this.emit(); }
+      if (this.surface === surface && !this.disposed) {
+        this.syncHair();
+        this.emit();
+      }
     });
   }
   private updateHair() {
@@ -465,11 +746,15 @@ export class Studio {
   private syncHair() {
     this.updateHairShading();
     const shown = this.surface.hairStyle;
-    this.snapshot.hairStyle = this.options.hairStyle ?? 'bob'; this.snapshot.hairShown = shown;
+    this.snapshot.hairStyle = this.options.hairStyle ?? 'bob';
+    this.snapshot.hairShown = shown;
     // startup-progressive-v1 : la coiffure mémorisée compte comme en chargement tant que la finition n'est pas faite.
-    this.snapshot.hairLoading = this.surface.hairLoading || (this.startupPending && (this.options.hairStyle ?? 'bob') !== 'none'); this.snapshot.hairError = this.surface.hairError;
+    this.snapshot.hairLoading =
+      this.surface.hairLoading || (this.startupPending && (this.options.hairStyle ?? 'bob') !== 'none');
+    this.snapshot.hairError = this.surface.hairError;
     this.snapshot.hairTriangles = this.surface.hairTriangles;
-    this.snapshot.triangles = this.surface.triangles; this.snapshot.avatarBytes = this.surface.bytes;
+    this.snapshot.triangles = this.surface.triangles;
+    this.snapshot.avatarBytes = this.surface.bytes;
     // Without hair, the shadow is faded out instead of switched off: toggling castShadow back on left compiled
     // materials with a disposed ShadowNode (bob → none → bob stopped the studio, three 0.186).
     this.keyLight.castShadow = this.surface.id === 'metahuman';
@@ -477,28 +762,40 @@ export class Studio {
     this.dirty = true;
   }
   /** Éclairage réglé, borné par le niveau graphique : un niveau bas n'efface pas la préférence d'ombres de contact. */
-  private renderProfile() { return this.options.graphics === 'auto' ? this.autoGraphics.profile : graphicsProfile(this.options.graphics); }
+  private renderProfile() {
+    return this.options.graphics === 'auto' ? this.autoGraphics.profile : graphicsProfile(this.options.graphics);
+  }
   private shownLighting() {
     const settings = lightingSettings(this.options);
     return { ...settings, ambientOcclusion: settings.ambientOcclusion && this.renderProfile().ambientOcclusion };
   }
   private updateHairShading() {
-    const model = this.options.hairShading ?? 'hair-shading-v12', tint = this.options.hairTint ?? 'brown';
-    this.surface.setHairShading(model); setHairTint(tint); setHairColor(this.options.hairColor, tint); setHairShadingModel(model);
+    const model = this.options.hairShading ?? 'hair-shading-v12',
+      tint = this.options.hairTint ?? 'brown';
+    this.surface.setHairShading(model);
+    setHairTint(tint);
+    setHairColor(this.options.hairColor, tint);
+    setHairShadingModel(model);
     const appearance = setHairAppearance(this.options.hairDensity, this.options.hairRoughness);
     this.surface.visibleHair?.setDensity(appearance.density);
-    this.surface.visibleHair?.setFibres(fibreAmount(this.options.hairFibres) * this.renderProfile().fibres, this.options.hairFibreMode ?? 'full');
+    this.surface.visibleHair?.setFibres(
+      fibreAmount(this.options.hairFibres) * this.renderProfile().fibres,
+      this.options.hairFibreMode ?? 'full',
+    );
     this.snapshot.hairFibres = fibreAmount(this.options.hairFibres);
     this.snapshot.hairFibreCount = this.surface.visibleHair?.fibreCount ?? 0;
     this.snapshot.hairTriangles = this.surface.hairTriangles;
     this.snapshot.triangles = this.surface.triangles;
-    this.snapshot.hairDensity = appearance.density; this.snapshot.hairRoughness = appearance.roughness;
+    this.snapshot.hairDensity = appearance.density;
+    this.snapshot.hairRoughness = appearance.roughness;
     setBrowTint(this.options.browTint ?? 'hair', tint);
-    this.snapshot.hairShading = model; this.snapshot.hairTint = tint;
+    this.snapshot.hairShading = model;
+    this.snapshot.hairTint = tint;
   }
   private updateEyeColor() {
     const color = this.options.eyeColor ?? 'blue';
-    setEyeColor(color); this.snapshot.eyeColor = color;
+    setEyeColor(color);
+    this.snapshot.eyeColor = color;
   }
   /** Deep opacity map of the visible hair, from the key light, before the frame that uses it. */
   private renderHairShadow() {
@@ -506,14 +803,26 @@ export class Studio {
     if (hair) {
       hair.updateDetail(this.camera, this.host.clientHeight || 800);
       this.snapshot.hairFibreCount = hair.fibreCount;
-      this.snapshot.hairTriangles = hair.triangles; this.snapshot.triangles = this.surface.triangles;
+      this.snapshot.hairTriangles = hair.triangles;
+      this.snapshot.triangles = this.surface.triangles;
     }
     const shading = this.options.hairShading ?? 'hair-shading-v12';
     // startup-progressive-v1 : la coiffure attendue fixe déjà la passe principale (MRT du filtre temporel), sinon la
     // scène entière se recompilerait à son arrivée. Sans mèche affichée, le masque est nul et l'histoire inutilisée.
     const awaitedHair = this.startupPending && (this.options.hairStyle ?? 'bob') !== 'none';
-    this.lighting?.setHairTemporal(hasTemporalHair(shading) && (!!hair || awaitedHair), hair?.root.uuid ?? '', hair?.animationTime ?? 0, this.camera, hair?.root.matrixWorld, hasCameraHair(shading));
-    this.hairShadow?.render(this.scene, hair && this.keyLight.castShadow && this.keyLight.shadow.intensity > 0 ? hair : null, isFibreModel(shading));
+    this.lighting?.setHairTemporal(
+      hasTemporalHair(shading) && (!!hair || awaitedHair),
+      hair?.root.uuid ?? '',
+      hair?.animationTime ?? 0,
+      this.camera,
+      hair?.root.matrixWorld,
+      hasCameraHair(shading),
+    );
+    this.hairShadow?.render(
+      this.scene,
+      hair && this.keyLight.castShadow && this.keyLight.shadow.intensity > 0 ? hair : null,
+      isFibreModel(shading),
+    );
   }
   private updateMotionPreferences() {
     this.snapshot.hairMotionEnabled = hairMotionEnabled(this.options.hairMotion, this.reducedMotion.matches);
@@ -527,17 +836,32 @@ export class Studio {
     this.needsShaderPreparation = true;
     this.syncSkinBoundary();
     this.surface.setEyelashes(this.options.eyelashes);
-    this.surface.setLashPicking(this.look.products.find(p => p.id === this.options.productId)?.surfaceCosmetic?.kind === 'mascara');
-    this.surface.setFreckles(this.options.freckles); this.surface.setVitiligo(this.options.vitiligo);
+    this.surface.setLashPicking(
+      this.look.products.find(p => p.id === this.options.productId)?.surfaceCosmetic?.kind === 'mascara',
+    );
+    this.surface.setFreckles(this.options.freckles);
+    this.surface.setVitiligo(this.options.vitiligo);
     this.surface.setSkinDetails(this.options.skinDetails ?? true);
     this.surface.setSkinShading((this.options.skinShading ?? true) && this.renderProfile().skinShading);
     this.surface.setEyeShading(this.options.eyeShading ?? true);
-    this.surface.setSkinSubsurface(this.options.skinSubsurface ?? 'skin-sss-v1'); this.surface.setTearModel(this.options.tearModel ?? 'tear-line-v1');
+    this.surface.setSkinSubsurface(this.options.skinSubsurface ?? 'skin-sss-v1');
+    this.surface.setTearModel(this.options.tearModel ?? 'tear-line-v1');
     this.updateEyeColor();
     this.updateHairShading();
-    bindPaintMaterial(this.mesh.material, this.surface, { gpu: this.gpu, view: this.options.view,
-      finishTex: this.finishTex, colorTex: this.colorTex, surfaceTex: this.surfaceTex, transmitTex: this.transmitTex, browTex: this.browTex, fuzzTex: this.fuzzTex, debugTex: this.debugTex,
-      overlayKM: this.overlayKM, outlines: this.outlinesActive() ? this.ensureZoneOutlines() : null, sparkle: this.sparkleActive() ? this.sparkleLight : null });
+    bindPaintMaterial(this.mesh.material, this.surface, {
+      gpu: this.gpu,
+      view: this.options.view,
+      finishTex: this.finishTex,
+      colorTex: this.colorTex,
+      surfaceTex: this.surfaceTex,
+      transmitTex: this.transmitTex,
+      browTex: this.browTex,
+      fuzzTex: this.fuzzTex,
+      debugTex: this.debugTex,
+      overlayKM: this.overlayKM,
+      outlines: this.outlinesActive() ? this.ensureZoneOutlines() : null,
+      sparkle: this.sparkleActive() ? this.sparkleLight : null,
+    });
     this.outlinesBound = this.outlinesActive();
     this.syncZoneOutlines();
   }
@@ -545,39 +869,71 @@ export class Studio {
   async switchAvatar(id: AvatarId, metahumanFace: MetaHumanFaceId = this.options.metahumanFace ?? 'makeup-neutral') {
     if (!this.canMutate()) return this.refusal();
     if (id === this.surface.id && (id === 'canonical' || metahumanFace === this.surface.metahumanFace)) return null;
-    const wasPlaying = this.simulationPlaying; this.simulationPlaying = false;
-    this.finishStroke(); this.pointerId = null; this.cursor.visible = false; this.liveBrush.root.visible = false;
+    const wasPlaying = this.simulationPlaying;
+    this.simulationPlaying = false;
+    this.finishStroke();
+    this.pointerId = null;
+    this.cursor.visible = false;
+    this.liveBrush.root.visible = false;
     this.retainStageFrame();
-    this.snapshot.ready = false; this.emit();
+    this.snapshot.ready = false;
+    this.emit();
     try {
-      const surface = await loadAvatarSurface(id, this.face, this.options.hairStyle ?? 'bob', metahumanFace, this.options.brows ?? 'none', () => this.avatarTextures);
-      if (this.disposed) { surface.dispose(); return null; }
-      this.adoptSurface(surface); this.view('front'); this.dirty = true;
+      const surface = await loadAvatarSurface(
+        id,
+        this.face,
+        this.options.hairStyle ?? 'bob',
+        metahumanFace,
+        this.options.brows ?? 'none',
+        () => this.avatarTextures,
+      );
+      if (this.disposed) {
+        surface.dispose();
+        return null;
+      }
+      this.adoptSurface(surface);
+      this.view('front');
+      this.dirty = true;
       return null;
     } catch (error) {
       this.releaseStageFrame();
       return error instanceof Error ? error.message : String(error);
     } finally {
-      this.simulationPlaying = wasPlaying; this.simulationFrame = 0;
-      if (!this.disposed) { this.snapshot.ready = true; this.emit(); }
+      this.simulationPlaying = wasPlaying;
+      this.simulationFrame = 0;
+      if (!this.disposed) {
+        this.snapshot.ready = true;
+        this.emit();
+      }
     }
   }
   private bindEvents() {
     const canvas = this.renderer.domElement;
-    this.releaseListeners.push(bindCanvasPointer(canvas, this.controls, {
-      down: e => this.pointerDown(e),
-      move: e => this.pointerMove(e),
-      end: e => this.pointerEnd(e),
-      leave: () => this.pointerLeave(),
-      orbit: active => this.setOrbiting(active),
-    }));
+    this.releaseListeners.push(
+      bindCanvasPointer(canvas, this.controls, {
+        down: e => this.pointerDown(e),
+        move: e => this.pointerMove(e),
+        end: e => this.pointerEnd(e),
+        leave: () => this.pointerLeave(),
+        orbit: active => this.setOrbiting(active),
+      }),
+    );
   }
   private pointerDown(e: PointerEvent) {
     if (e.pointerType === 'touch') {
       this.touchPointers.down(e, this.canMutate() && this.pointerId === null);
       // Une courte attente laisse au second doigt le temps de rejoindre le
       // premier avant tout dépôt. Une peinture déjà commencée reste annulable.
-      if (this.touchPointers.size > 1) { this.paintingFace.glancePending = false; this.holdEnd(true); this.flushTouch(false); this.finishStroke(); this.pointerId = null; this.cursor.visible = false; this.liveBrush.root.visible = false; return; }
+      if (this.touchPointers.size > 1) {
+        this.paintingFace.glancePending = false;
+        this.holdEnd(true);
+        this.flushTouch(false);
+        this.finishStroke();
+        this.pointerId = null;
+        this.cursor.visible = false;
+        this.liveBrush.root.visible = false;
+        return;
+      }
     }
     if (e.altKey && e.button === 0 && this.snapshot.ready && !this.snapshot.error && !this.ioBusy) {
       e.preventDefault();
@@ -588,10 +944,22 @@ export class Studio {
       this.onProductPicked?.(picked, region ? REGION_LABELS[region] : 'hors du visage');
       return;
     }
-    if (this.options.tool === 'orbit' || this.temporaryOrbit || e.button !== 0 || !this.snapshot.ready || this.snapshot.error || this.ioBusy) return;
-    this.pendingHover = null; this.stabilizer.reset();
+    if (
+      this.options.tool === 'orbit' ||
+      this.temporaryOrbit ||
+      e.button !== 0 ||
+      !this.snapshot.ready ||
+      this.snapshot.error ||
+      this.ioBusy
+    )
+      return;
+    this.pendingHover = null;
+    this.stabilizer.reset();
     this.directPointer = e.pointerType !== 'mouse';
-    this.pointerId = e.pointerId; this.press++; this.strokeStart = performance.now(); this.renderer.domElement.setPointerCapture(e.pointerId);
+    this.pointerId = e.pointerId;
+    this.press++;
+    this.strokeStart = performance.now();
+    this.renderer.domElement.setPointerCapture(e.pointerId);
     this.openPoseGate(e.clientX, e.clientY);
     if (e.pointerType === 'touch') {
       this.pendingStroke.begin(e, this.strokeStart, () => {
@@ -611,17 +979,24 @@ export class Studio {
       if (this.pendingStroke.append(e)) return;
       const hit = this.hover(e.clientX, e.clientY, e.buttons);
       if (!this.ioBusy || this.layerJob) this.paintPointer(e, hit ?? null);
-      this.emit(); return;
+      this.emit();
+      return;
     }
     if (this.orbiting || this.touchPointers.size > 1) {
       // La pose des yeux reste celle du produit pendant qu'on tourne autour du visage.
-      if (this.options.tool !== 'orbit' && !this.temporaryOrbit) this.paintingFace.faceActivity = this.faceClock.seconds;
+      if (this.options.tool !== 'orbit' && !this.temporaryOrbit)
+        this.paintingFace.faceActivity = this.faceClock.seconds;
       return;
     }
     // Les événements synthétiques des harness restent traités immédiatement : ils lisent le survol juste après.
-    if (e.isTrusted && this.hoverFrame === this.frameIndex) { this.pendingHover = { x: e.clientX, y: e.clientY, buttons: e.buttons }; return; }
-    this.hoverFrame = this.frameIndex; this.pendingHover = null;
-    this.hover(e.clientX, e.clientY, e.buttons); this.emit();
+    if (e.isTrusted && this.hoverFrame === this.frameIndex) {
+      this.pendingHover = { x: e.clientX, y: e.clientY, buttons: e.buttons };
+      return;
+    }
+    this.hoverFrame = this.frameIndex;
+    this.pendingHover = null;
+    this.hover(e.clientX, e.clientY, e.buttons);
+    this.emit();
   }
   private pointerEnd(e: PointerEvent) {
     if (e.pointerId === this.pointerId) {
@@ -639,9 +1014,15 @@ export class Studio {
     }
   }
   private pointerLeave() {
-    this.eyeApproach = false; this.lastPointer = null; this.pendingHover = null;
-    this.cursor.visible = false; this.mirrorCursor.visible = false; this.liveBrush.root.visible = false;
-    this.hovering = false; this.snapshot.hover = null; this.emit();
+    this.eyeApproach = false;
+    this.lastPointer = null;
+    this.pendingHover = null;
+    this.cursor.visible = false;
+    this.mirrorCursor.visible = false;
+    this.liveBrush.root.visible = false;
+    this.hovering = false;
+    this.snapshot.hover = null;
+    this.emit();
   }
   private flushTouch(deposit: boolean) {
     const samples = this.pendingStroke.take();
@@ -651,19 +1032,31 @@ export class Studio {
       this.poseGate = null;
     }
     if (!deposit || this.disposed || this.ioBusy || this.touchPointers.size > 1) return;
-    for (const { event, at } of samples ?? []) if (event.pointerId === this.pointerId) this.paintPointer(event, this.hit(event.clientX, event.clientY) ?? null, at);
+    for (const { event, at } of samples ?? [])
+      if (event.pointerId === this.pointerId)
+        this.paintPointer(event, this.hit(event.clientX, event.clientY) ?? null, at);
   }
   /** OrbitControls signale le début et la fin de chaque glisser ou cran de molette. */
   private setOrbiting(active: boolean) {
     if (active === this.orbiting) return;
-    this.orbiting = active; this.pendingHover = null;
+    this.orbiting = active;
+    this.pendingHover = null;
     if (active) {
-      if (this.cursor.visible || this.mirrorCursor.visible || this.liveBrush.root.visible || this.snapshot.hover) { this.cursor.visible = false; this.mirrorCursor.visible = false; this.liveBrush.root.visible = false; this.hovering = false; this.snapshot.hover = null; this.emit(); }
+      if (this.cursor.visible || this.mirrorCursor.visible || this.liveBrush.root.visible || this.snapshot.hover) {
+        this.cursor.visible = false;
+        this.mirrorCursor.visible = false;
+        this.liveBrush.root.visible = false;
+        this.hovering = false;
+        this.snapshot.hover = null;
+        this.emit();
+      }
       return;
     }
     // La caméra a bougé sous un pointeur immobile : replacer le curseur à la frame suivante.
-    const rect = this.renderer.domElement.getBoundingClientRect(), at = this.lastPointer;
-    if (at && at.x >= rect.left && at.x <= rect.right && at.y >= rect.top && at.y <= rect.bottom) this.pendingHover = { x: at.x, y: at.y, buttons: 0 };
+    const rect = this.renderer.domElement.getBoundingClientRect(),
+      at = this.lastPointer;
+    if (at && at.x >= rect.left && at.x <= rect.right && at.y >= rect.top && at.y <= rect.bottom)
+      this.pendingHover = { x: at.x, y: at.y, buttons: 0 };
   }
   /** Raycast de survol : curseur, zone visée et pinceau 3D. Ne dépose rien. */
   private hover(x: number, y: number, buttons: number) {
@@ -674,20 +1067,48 @@ export class Studio {
     const painting = this.options.tool !== 'orbit' && !this.temporaryOrbit;
     this.hovering = !!hit && painting;
     this.faceZone = hit ? this.surface.brushZone(hit.point) : null;
-    this.eyeApproach = painting && !hit && !!this.options.faceMotion && this.surface.id === 'metahuman'
-      && this.surface.nearProjectedEye(this.camera, this.renderer.domElement.getBoundingClientRect(), x, y, this.options.radius);
+    this.eyeApproach =
+      painting &&
+      !hit &&
+      !!this.options.faceMotion &&
+      this.surface.id === 'metahuman' &&
+      this.surface.nearProjectedEye(
+        this.camera,
+        this.renderer.domElement.getBoundingClientRect(),
+        x,
+        y,
+        this.options.radius,
+      );
     if (this.hovering || this.eyeApproach) this.paintingFace.faceActivity = this.faceClock.seconds;
     this.cursor.visible = !!hit && !!this.snapshot.uv && painting;
     this.updateHover(region);
     if (painting && this.snapshot.uv && region) this.prewarmZones(this.snapshot.uv, region);
     if (hit && hit.face) {
-      placeBrushCursor(this.cursor, hit, this.surface.id === 'canonical', this.options.radius, this.options.brushAngle ?? 0);
-      const mirrorUV = this.options.brushSymmetry && this.cursor.visible && this.snapshot.uv ? mirrorCanonicalUV(this.snapshot.uv) : null;
+      placeBrushCursor(
+        this.cursor,
+        hit,
+        this.surface.id === 'canonical',
+        this.options.radius,
+        this.options.brushAngle ?? 0,
+      );
+      const mirrorUV =
+        this.options.brushSymmetry && this.cursor.visible && this.snapshot.uv
+          ? mirrorCanonicalUV(this.snapshot.uv)
+          : null;
       this.mirrorCursor.visible = !!mirrorUV;
       if (mirrorUV) placeMirrorCursor(this.mirrorCursor, this.cursor, this.surface.root);
       this.liveBrush.place(this.cursor, this.camera);
-      this.liveBrush.root.visible &&= !!this.snapshot.hover?.allowed && !this.ioBusy && !(buttons & 2) && this.touchPointers.size < 2 && this.options.view === 'material' && !this.options.before;
-    } else { this.mirrorCursor.visible = false; this.liveBrush.root.visible = false; }
+      this.liveBrush.root.visible &&=
+        !!this.snapshot.hover?.allowed &&
+        !this.ioBusy &&
+        !(buttons & 2) &&
+        this.touchPointers.size < 2 &&
+        this.options.view === 'material' &&
+        !this.options.before;
+    } else {
+      this.mirrorCursor.visible = false;
+      this.liveBrush.root.visible = false;
+    }
     return hit;
   }
   /**
@@ -697,26 +1118,60 @@ export class Studio {
    */
   private prewarmZones(uv: CanonicalUV, region: FaceRegion) {
     if (region === 'outerSkin' && !hasOuterSkin(this.look)) return;
-    if (this.pointerId !== null || this.layerJob || this.options.tool === 'erase' || this.options.before || !canAllocateLayers(this.look) || !this.canMutate()) return;
+    if (
+      this.pointerId !== null ||
+      this.layerJob ||
+      this.options.tool === 'erase' ||
+      this.options.before ||
+      !canAllocateLayers(this.look) ||
+      !this.canMutate()
+    )
+      return;
     const product = this.look.products.find(entry => entry.id === this.options.productId);
     if (!product || !allowsPaintRegion(product, region) || !subzoneAt(uv, this.options.faceTarget, region)) return;
-    const touched = this.usesContinuousSkin(product) ? touchedSurfaceRegions(ATLAS.width, this.atlas.mask, { uv }, this.options.radius, compatibleSurfaceRegions(product, region)) : [];
+    const touched = this.usesContinuousSkin(product)
+      ? touchedSurfaceRegions(
+          ATLAS.width,
+          this.atlas.mask,
+          { uv },
+          this.options.radius,
+          compatibleSurfaceRegions(product, region),
+        )
+      : [];
     const mirror = this.options.brushSymmetry ? mirrorCanonicalUV(uv) : null;
-    const wanted = this.hoverReservations.take(this.look, product, touched.length ? touched : [region], mirror && this.contactRegion(mirror));
+    const wanted = this.hoverReservations.take(
+      this.look,
+      product,
+      touched.length ? touched : [region],
+      mirror && this.contactRegion(mirror),
+    );
     if (!wanted) return;
-    this.extendStudy(product, wanted).catch(() => { /* Le contact du pinceau réessaiera et dira pourquoi. */ });
+    this.extendStudy(product, wanted).catch(() => {
+      /* Le contact du pinceau réessaiera et dira pourquoi. */
+    });
   }
   private hit(x: number, y: number) {
     const rect = this.renderer.domElement.getBoundingClientRect();
     const product = this.look.products.find(entry => entry.id === this.options.productId);
     this.surface.setBoundaryAccess(!!product && this.usesBoundaryFinish(product));
-    this.surface.setOuterSkin(hasOuterSkin(this.look) && !this.options.before, !!product && canExtendSkin(this.look) && supportsOuterSkin(product));
+    this.surface.setOuterSkin(
+      hasOuterSkin(this.look) && !this.options.before,
+      !!product && canExtendSkin(this.look) && supportsOuterSkin(product),
+    );
     const spoolie = this.options.brush === 'spoolie' && product?.surfaceCosmetic?.kind === 'mascara';
     return brushContact(this.raycaster, this.camera, rect, x, y, this.surface, spoolie, this.options.mascaraContact);
   }
   /** `frozenUV` : coordonnée lue à la réception d'un échantillon retenu, avec les autorisations de surface de ce moment. */
-  private paintPointer(e: PointerEvent, hit: THREE.Intersection | null = this.hit(e.clientX, e.clientY) ?? null, at = performance.now(), frozenUV?: CanonicalUV | null) {
-    if (this.layerJob) { if (this.heldSamples.length < 512) this.hold(e, hit, at, frozenUV); return; }
+  private paintPointer(
+    e: PointerEvent,
+    hit: THREE.Intersection | null = this.hit(e.clientX, e.clientY) ?? null,
+    at = performance.now(),
+    frozenUV?: CanonicalUV | null,
+  ) {
+    if (this.layerJob) {
+      if (this.heldSamples.length < 512) this.hold(e, hit, at, frozenUV);
+      return;
+    }
     const rawUV = frozenUV !== undefined ? frozenUV : hit ? this.surface.paintUV(hit) : null;
     let uv = rawUV;
     if (uv && frozenUV === undefined && (this.options.brushStabilization ?? 'off') !== 'off') {
@@ -730,59 +1185,154 @@ export class Studio {
     const radius = region === 'outerSkin' ? outerSkinRadius(this.options.radius) : this.options.radius;
     const previousUV = this.active?.samples.at(-1)?.uv ?? this.strokeContinuation?.sample.uv;
     // Deux dépliages ne se raccordent pas dans l'atlas. Fermer le geste avant de passer d'un îlot à l'autre.
-    if (uv && previousUV && (isOuterSkinPoint(previousUV) !== isOuterSkinPoint(uv) ||
-      region === 'outerSkin' && Math.hypot(uv.u - previousUV.u, uv.v - previousUV.v) > .045)) this.finishStroke();
+    if (
+      uv &&
+      previousUV &&
+      (isOuterSkinPoint(previousUV) !== isOuterSkinPoint(uv) ||
+        (region === 'outerSkin' && Math.hypot(uv.u - previousUV.u, uv.v - previousUV.v) > 0.045))
+    )
+      this.finishStroke();
     const findLayer = () => this.look.layers.find(l => l.productId === product?.id && l.region === region);
     let layer = findLayer();
-    if (uv && region && product && allowsPaintRegion(product, region) && subzoneAt(uv, this.options.faceTarget, region) && this.options.tool !== 'erase' && canAllocateLayers(this.look)) {
-      const previous = this.active?.surface ? this.active.samples.at(-1) : this.strokeContinuation?.press === this.press && this.strokeContinuation.productId === product.id ? this.strokeContinuation.sample : undefined;
-      const touched = region === 'outerSkin' ? [region] : continuous ? touchedSurfaceRegions(ATLAS.width, this.atlas.mask, { uv }, radius, compatibleSurfaceRegions(product, region), previous?.uv) : [region];
-      const missing = touched.filter(zone => !this.look.layers.some(entry => entry.productId === product.id && entry.region === zone));
+    if (
+      uv &&
+      region &&
+      product &&
+      allowsPaintRegion(product, region) &&
+      subzoneAt(uv, this.options.faceTarget, region) &&
+      this.options.tool !== 'erase' &&
+      canAllocateLayers(this.look)
+    ) {
+      const previous = this.active?.surface
+        ? this.active.samples.at(-1)
+        : this.strokeContinuation?.press === this.press && this.strokeContinuation.productId === product.id
+          ? this.strokeContinuation.sample
+          : undefined;
+      const touched =
+        region === 'outerSkin'
+          ? [region]
+          : continuous
+            ? touchedSurfaceRegions(
+                ATLAS.width,
+                this.atlas.mask,
+                { uv },
+                radius,
+                compatibleSurfaceRegions(product, region),
+                previous?.uv,
+              )
+            : [region];
+      const missing = touched.filter(
+        zone => !this.look.layers.some(entry => entry.productId === product.id && entry.region === zone),
+      );
       if (missing.length) {
-        const refusal = allocationRefusal(this.look.layers, product.id, missing, allocationTable(this.look, missing), STUDY_CAPACITY_V2);
-        if (refusal) { this.layerFailure = refusal; this.finishStroke(); this.updateHover(region); this.emit(); return; }
+        const refusal = allocationRefusal(
+          this.look.layers,
+          product.id,
+          missing,
+          allocationTable(this.look, missing),
+          STUDY_CAPACITY_V2,
+        );
+        if (refusal) {
+          this.layerFailure = refusal;
+          this.finishStroke();
+          this.updateHover(region);
+          this.emit();
+          return;
+        }
         const continuation = this.captureContinuation(product.id);
-        this.reserveLayers(product, missing); this.strokeContinuation = continuation; layer = findLayer();
-        if (this.layerJob) { this.hold(e, hit, at, uv); return; }
+        this.reserveLayers(product, missing);
+        this.strokeContinuation = continuation;
+        layer = findLayer();
+        if (this.layerJob) {
+          this.hold(e, hit, at, uv);
+          return;
+        }
       }
     }
-    if (!uv || !region || !product || !layer || !allowsPaintRegion(product, region) || !subzoneAt(uv, this.options.faceTarget, region)) { this.finishStroke(); return; }
+    if (
+      !uv ||
+      !region ||
+      !product ||
+      !layer ||
+      !allowsPaintRegion(product, region) ||
+      !subzoneAt(uv, this.options.faceTarget, region)
+    ) {
+      this.finishStroke();
+      return;
+    }
     if (this.active?.layerId !== layer.id && !this.active?.surface?.layerIds.includes(layer.id)) {
-      const continuation = this.strokeContinuation?.press === this.press && this.strokeContinuation.productId === product.id ? this.strokeContinuation : null;
+      const continuation =
+        this.strokeContinuation?.press === this.press && this.strokeContinuation.productId === product.id
+          ? this.strokeContinuation
+          : null;
       this.finishStroke();
       // Pinceau illimité : équivaut à « Recharger » au début de l'appui, puis dès que la réserve passe sous REDIP ; finite-brush-v1 reste inchangé.
       // Un changement de zone ne recharge plus à lui seul : chaque zone repartait à pleine charge et marquait un raccord.
-      const load = this.options.brushLoad ?? .65;
-      const refill = this.options.tool === 'deposit' && !!this.options.brushUnlimited && (this.refilledPress !== this.press || this.brushReserve(product.id) < Studio.REDIP * load);
+      const load = this.options.brushLoad ?? 0.65;
+      const refill =
+        this.options.tool === 'deposit' &&
+        !!this.options.brushUnlimited &&
+        (this.refilledPress !== this.press || this.brushReserve(product.id) < Studio.REDIP * load);
       const supply = refill ? load : this.brushReserve(product.id);
-      const grooming = (region.endsWith('Eyebrow') || region.endsWith('Eyelashes')) && this.options.tool === 'deposit' && this.options.brush === 'spoolie' && (product.browCosmetic?.kind === 'gel' || product.surfaceCosmetic?.kind === 'mascara');
-      if (this.options.tool === 'deposit' && supply <= 0 && !grooming) { this.snapshot.region = 'Pinceau vide : rechargez-le pour déposer.'; this.emit(); return; }
-      if (this.look.strokes.length >= 2000) { this.snapshot.region = 'Limite de 2 000 gestes atteinte. Exportez votre étude.'; return; }
-      this.redoStack = []; this.segmentStart = (continuation?.at ?? at) - this.strokeStart;
+      const grooming =
+        (region.endsWith('Eyebrow') || region.endsWith('Eyelashes')) &&
+        this.options.tool === 'deposit' &&
+        this.options.brush === 'spoolie' &&
+        (product.browCosmetic?.kind === 'gel' || product.surfaceCosmetic?.kind === 'mascara');
+      if (this.options.tool === 'deposit' && supply <= 0 && !grooming) {
+        this.snapshot.region = 'Pinceau vide : rechargez-le pour déposer.';
+        this.emit();
+        return;
+      }
+      if (this.look.strokes.length >= 2000) {
+        this.snapshot.region = 'Limite de 2 000 gestes atteinte. Exportez votre étude.';
+        return;
+      }
+      this.redoStack = [];
+      this.segmentStart = (continuation?.at ?? at) - this.strokeStart;
       const { look: next, stroke } = createPointerStroke(this.look, this.options, {
-        product, layer, radius, supply, continuous, boundary, grooming, previous: continuation?.sample,
+        product,
+        layer,
+        radius,
+        supply,
+        continuous,
+        boundary,
+        grooming,
+        previous: continuation?.sample,
       });
-      if (next.schemaVersion !== this.look.schemaVersion) { this.gpu?.configureSimulation(next); this.atlas.configureSimulation(next); }
+      if (next.schemaVersion !== this.look.schemaVersion) {
+        this.gpu?.configureSimulation(next);
+        this.atlas.configureSimulation(next);
+      }
       this.look = next;
       if (refill && 'brushReserves' in this.look) this.look.brushReserves[product.id] = supply;
       if (refill) this.refilledPress = this.press;
       this.active = stroke;
       this.activeStampCount = 0;
-      this.look.strokes.push(this.active); this.pressOf.set(this.active.id, this.press);
+      this.look.strokes.push(this.active);
+      this.pressOf.set(this.active.id, this.press);
       this.syncSkinBoundary();
       if (this.options.before) this.onPaintHidden?.();
     }
     const previous = this.active.samples.at(-1);
-    const minSampleDistance = region === 'outerSkin' ? .0004 * radius / this.options.radius : .0004;
+    const minSampleDistance = region === 'outerSkin' ? (0.0004 * radius) / this.options.radius : 0.0004;
     if (previous && Math.hypot(previous.uv.u - uv.u, previous.uv.v - uv.v) < minSampleDistance) return;
-    if (this.active.samples.length >= 5000) { this.finishStroke(); return; }
+    if (this.active.samples.length >= 5000) {
+      this.finishStroke();
+      return;
+    }
     const started = performance.now();
-    this.active.samples.push({ uv, pressure: e.pointerType === 'pen' ? Math.max(.01, e.pressure) : this.options.pressure,
-      angleRad: this.options.brushAngle ?? 0, tMs: at - this.strokeStart - this.segmentStart,
-      simulationTick: 'simulation' in this.look ? this.look.simulation.tick : 0 });
+    this.active.samples.push({
+      uv,
+      pressure: e.pointerType === 'pen' ? Math.max(0.01, e.pressure) : this.options.pressure,
+      angleRad: this.options.brushAngle ?? 0,
+      tMs: at - this.strokeStart - this.segmentStart,
+      simulationTick: 'simulation' in this.look ? this.look.simulation.tick : 0,
+    });
     this.paintingFace.strokeReleased = this.faceClock.seconds;
     // Seul un dépôt qui ferme les yeux appelle un regard vers le résultat ; estomper ou effacer poursuit le travail.
-    this.paintingFace.glancePending = this.active.mode === 'deposit' && facePoseFor(sourceProductId(product)) === 'closed';
+    this.paintingFace.glancePending =
+      this.active.mode === 'deposit' && facePoseFor(sourceProductId(product)) === 'closed';
     if (this.gpu) {
       this.activeStampCount = this.gpu.apply(this.active, product, this.activeStampCount);
       this.markPaintChanged(product);
@@ -792,9 +1342,17 @@ export class Studio {
     if (this.active.grooming || hasMascaraFilm(this.active)) this.surface.setGroom(this.look, this.options.before);
     this.updateBrushAfter(this.active);
     // Recharge en cours de glisser : le geste se clôt ici et le prochain échantillon en ouvre un autre, à pleine charge, dans le même appui.
-    if (this.options.brushUnlimited && this.active.transfer && !this.active.grooming && this.brushReserve(product.id) < Studio.REDIP * this.active.load) {
-      const closed = this.active, closedPress = this.pressOf.get(closed.id);
-      this.strokeContinuation = this.captureContinuation(product.id); this.active = null; this.activeStampCount = 0;
+    if (
+      this.options.brushUnlimited &&
+      this.active.transfer &&
+      !this.active.grooming &&
+      this.brushReserve(product.id) < Studio.REDIP * this.active.load
+    ) {
+      const closed = this.active,
+        closedPress = this.pressOf.get(closed.id);
+      this.strokeContinuation = this.captureContinuation(product.id);
+      this.active = null;
+      this.activeStampCount = 0;
       if (this.options.brushSymmetry) this.applyMirrorStroke(closed, closedPress);
     }
     this.snapshot.lastPaintMs = performance.now() - started;
@@ -802,28 +1360,52 @@ export class Studio {
   }
   private hold(e: PointerEvent, hit: THREE.Intersection | null, at: number, uv?: CanonicalUV | null) {
     // L'UV est figée maintenant : un autre produit choisi pendant l'allocation ne change pas la surface déjà touchée.
-    this.heldSamples.push({ kind: 'sample', e, hit, uv: uv !== undefined ? uv : hit ? this.surface.paintUV(hit) : null, at, press: this.press, strokeStart: this.strokeStart, options: this.options });
+    this.heldSamples.push({
+      kind: 'sample',
+      e,
+      hit,
+      uv: uv !== undefined ? uv : hit ? this.surface.paintUV(hit) : null,
+      at,
+      press: this.press,
+      strokeStart: this.strokeStart,
+      options: this.options,
+    });
   }
   /** Marque la fin de l'appui courant dans la file, s'il a des échantillons en attente. */
   private holdEnd(cancelled: boolean) {
     if (!this.layerJob || this.pointerId === null) return;
     if (cancelled) this.heldSamples = this.heldSamples.filter(entry => entry.press !== this.press);
-    else if (this.heldSamples.some(entry => entry.press === this.press)) this.heldSamples.push({ kind: 'end', press: this.press });
+    else if (this.heldSamples.some(entry => entry.press === this.press))
+      this.heldSamples.push({ kind: 'end', press: this.press });
   }
   private captureContinuation(productId: string) {
     const sample = this.active?.surface && this.active.samples.at(-1);
-    return sample ? { sample: structuredClone(sample), at: this.strokeStart + this.segmentStart + sample.tMs, press: this.press, productId }
-      : this.strokeContinuation?.press === this.press && this.strokeContinuation.productId === productId ? this.strokeContinuation : null;
+    return sample
+      ? {
+          sample: structuredClone(sample),
+          at: this.strokeStart + this.segmentStart + sample.tMs,
+          press: this.press,
+          productId,
+        }
+      : this.strokeContinuation?.press === this.press && this.strokeContinuation.productId === productId
+        ? this.strokeContinuation
+        : null;
   }
   /** `keepTouch` : clore le geste peint sans annuler l'arbitrage tactile d'un appui plus récent (rejeu de la file). */
   private finishStroke(keepContinuation = false, keepTouch = false) {
-    if (!keepContinuation) { this.strokeContinuation = null; this.stabilizer?.reset(); }
+    if (!keepContinuation) {
+      this.strokeContinuation = null;
+      this.stabilizer?.reset();
+    }
     if (!keepTouch) this.flushTouch(false);
-    const closed = this.active, closedPress = closed ? this.pressOf?.get(closed.id) : undefined;
+    const closed = this.active,
+      closedPress = closed ? this.pressOf?.get(closed.id) : undefined;
     const hadActive = !!closed;
     const layer = closed && this.look.layers.find(entry => entry.id === closed.layerId);
-    if (closed?.samples.length && layer && finishesLips(this.productSource(layer.productId))) this.paintingFace.lipFinishAt = this.faceClock.seconds;
-    this.active = null; this.activeStampCount = 0;
+    if (closed?.samples.length && layer && finishesLips(this.productSource(layer.productId)))
+      this.paintingFace.lipFinishAt = this.faceClock.seconds;
+    this.active = null;
+    this.activeStampCount = 0;
     if (this.options?.brushSymmetry && closed?.samples.length) this.applyMirrorStroke(closed, closedPress);
     if (hadActive) this.inspectGPU(true);
   }
@@ -833,26 +1415,55 @@ export class Studio {
     const sourceLayer = this.look.layers.find(entry => entry.id === source.layerId);
     const product = sourceLayer && this.look.products.find(entry => entry.id === sourceLayer.productId);
     if (!product) return;
-    const load = this.options.brushLoad ?? .65;
+    const load = this.options.brushLoad ?? 0.65;
     const unlimitedDeposit = source.mode === 'deposit' && !!this.options.brushUnlimited;
     const supply = unlimitedDeposit ? load : this.brushReserve(product.id);
     if (source.mode === 'deposit' && supply <= 0 && !source.grooming) return;
     const tick = 'simulation' in this.look ? this.look.simulation.tick : 0;
     const continuous = this.usesContinuousSkin(product);
     const plan = buildMirrorStroke(
-      source, this.look, product,
+      source,
+      this.look,
+      product,
       uv => this.contactRegion(uv),
-      this.options.faceTarget, tick, supply,
-      continuous ? (uv, region, prev) => touchedSurfaceRegions(ATLAS.width, this.atlas.mask, { uv }, source.radiusUV, compatibleSurfaceRegions(product, region), prev) : undefined,
+      this.options.faceTarget,
+      tick,
+      supply,
+      continuous
+        ? (uv, region, prev) =>
+            touchedSurfaceRegions(
+              ATLAS.width,
+              this.atlas.mask,
+              { uv },
+              source.radiusUV,
+              compatibleSurfaceRegions(product, region),
+              prev,
+            )
+        : undefined,
     );
     if (plan.kind === 'skip') return;
     if (plan.kind === 'missing') {
       if (source.mode === 'erase' || !canAllocateLayers(this.look) || this.layerJob || !this.canMutate()) return;
-      const refusal = allocationRefusal(this.look.layers, product.id, plan.regions, allocationTable(this.look, plan.regions), STUDY_CAPACITY_V2);
-      if (refusal) { this.layerFailure = refusal; this.emit(); return; }
-      this.extendStudy(product, plan.regions).then(() => {
-        if (!this.disposed && this.look.strokes.some(entry => entry.id === source.id)) this.applyMirrorStroke(source, press);
-      }).catch(() => { /* refus déjà enregistré si l'allocation échoue */ });
+      const refusal = allocationRefusal(
+        this.look.layers,
+        product.id,
+        plan.regions,
+        allocationTable(this.look, plan.regions),
+        STUDY_CAPACITY_V2,
+      );
+      if (refusal) {
+        this.layerFailure = refusal;
+        this.emit();
+        return;
+      }
+      this.extendStudy(product, plan.regions)
+        .then(() => {
+          if (!this.disposed && this.look.strokes.some(entry => entry.id === source.id))
+            this.applyMirrorStroke(source, press);
+        })
+        .catch(() => {
+          /* refus déjà enregistré si l'allocation échoue */
+        });
       return;
     }
     if (unlimitedDeposit && 'brushReserves' in this.look) this.look.brushReserves[product.id] = supply;
@@ -870,23 +1481,34 @@ export class Studio {
   }
   private resize() {
     if (!this.renderer || this.disposed) return;
-    const { width, height } = this.host.getBoundingClientRect(); if (!width || !height) return;
-    this.renderer.setSize(width, height); this.camera.aspect = width / height; this.camera.updateProjectionMatrix();
-    this.snapshot.dpr = this.renderer.getPixelRatio(); this.snapshot.resolution = `${this.renderer.domElement.width} × ${this.renderer.domElement.height}`;
+    const { width, height } = this.host.getBoundingClientRect();
+    if (!width || !height) return;
+    this.renderer.setSize(width, height);
+    this.camera.aspect = width / height;
+    this.camera.updateProjectionMatrix();
+    this.snapshot.dpr = this.renderer.getPixelRatio();
+    this.snapshot.resolution = `${this.renderer.domElement.width} × ${this.renderer.domElement.height}`;
   }
   private refresh() {
     if (!this.atlas || !this.mesh) return;
     const started = performance.now();
     this.composePaintDisplay(this.options.before, true);
-    this.snapshot.strokes = this.look.strokes.length; this.snapshot.canUndo = this.hasHistory(); this.snapshot.canRedo = !!this.redoStack.length;
+    this.snapshot.strokes = this.look.strokes.length;
+    this.snapshot.canUndo = this.hasHistory();
+    this.snapshot.canRedo = !!this.redoStack.length;
     if (this.gpu) {
       this.snapshot.textureBytes = this.gpu.bytes;
     } else {
-      this.snapshot.mass = this.atlas.mass(); this.snapshot.materialTotals = this.atlas.materialTotals();
-      this.snapshot.textureBytes = ATLAS.width * ATLAS.height * (20 + this.atlas.fields.size * 4 + this.atlas.materialFields.size * 16) + this.atlas.workspaceBytes + this.atlas.brushFields.size * 32;
+      this.snapshot.mass = this.atlas.mass();
+      this.snapshot.materialTotals = this.atlas.materialTotals();
+      this.snapshot.textureBytes =
+        ATLAS.width * ATLAS.height * (20 + this.atlas.fields.size * 4 + this.atlas.materialFields.size * 16) +
+        this.atlas.workspaceBytes +
+        this.atlas.brushFields.size * 32;
     }
     this.snapshot.lastComposeMs = performance.now() - started;
-    this.dirty = false; this.emit();
+    this.dirty = false;
+    this.emit();
     if (this.gpu) this.inspectGPU();
   }
   private composePaintDisplay(before: boolean, preview = false) {
@@ -898,20 +1520,42 @@ export class Studio {
     }
     if (hasIndividualGroom(this.look)) this.surface.setGroomCoating(cpuGroomCoating(this.look, this.atlas));
     const overlay = this.surface.id === 'metahuman';
-    const composed = this.atlas.compose(before ? { ...this.look, layers: [] } : this.look, undefined, undefined, overlay, this.pigmentModel());
-    (this.colorTex.image.data as Uint8Array).set(composed.color); this.colorTex.needsUpdate = true;
-    (this.transmitTex.image.data as Uint8Array).set(composed.transmit); this.transmitTex.needsUpdate = true;
+    const composed = this.atlas.compose(
+      before ? { ...this.look, layers: [] } : this.look,
+      undefined,
+      undefined,
+      overlay,
+      this.pigmentModel(),
+    );
+    (this.colorTex.image.data as Uint8Array).set(composed.color);
+    this.colorTex.needsUpdate = true;
+    (this.transmitTex.image.data as Uint8Array).set(composed.transmit);
+    this.transmitTex.needsUpdate = true;
     this.overlayKM.value = this.pigmentModel() === 'pigment-km-v1' ? 1 : 0;
-    (this.finishTex.image.data as Uint8Array).set(composed.finish); this.finishTex.needsUpdate = true;
-    (this.surfaceTex.image.data as Uint8Array).set(composed.surface); this.surfaceTex.needsUpdate = true;
-    (this.browTex.image.data as Uint8Array).set(composed.brows); this.browTex.needsUpdate = true;
-    (this.fuzzTex.image.data as Uint8Array).set(composed.fuzz); this.fuzzTex.needsUpdate = true;
-    if (preview) drawCpuAtlasPreview(this.atlasCanvas, this.atlasImage, composed, this.atlas.mask, overlay, this.face, this.regions.version(this.look));
+    (this.finishTex.image.data as Uint8Array).set(composed.finish);
+    this.finishTex.needsUpdate = true;
+    (this.surfaceTex.image.data as Uint8Array).set(composed.surface);
+    this.surfaceTex.needsUpdate = true;
+    (this.browTex.image.data as Uint8Array).set(composed.brows);
+    this.browTex.needsUpdate = true;
+    (this.fuzzTex.image.data as Uint8Array).set(composed.fuzz);
+    this.fuzzTex.needsUpdate = true;
+    if (preview)
+      drawCpuAtlasPreview(
+        this.atlasCanvas,
+        this.atlasImage,
+        composed,
+        this.atlas.mask,
+        overlay,
+        this.face,
+        this.regions.version(this.look),
+      );
   }
   /** Un dépôt de teint ou de rouge ne modifie pas la pellicule des cils et des sourcils. */
   private markPaintChanged(product?: CosmeticProduct) {
     this.gpuRevision++;
-    if (!product || product.surfaceCosmetic?.kind === 'mascara' || product.browCosmetic?.kind === 'gel') this.coatingRevision++;
+    if (!product || product.surfaceCosmetic?.kind === 'mascara' || product.browCosmetic?.kind === 'gel')
+      this.coatingRevision++;
   }
   private inspectGPU(force = false) {
     const gpu = this.gpu;
@@ -923,88 +1567,153 @@ export class Studio {
     // les totaux attendent le calme. Un mascara ou un gel qui agit sur les fibres garde sa lecture immédiate.
     if (this.pointerId !== null) this.lastPointerPaint = now;
     const fibres = hasIndividualGroom(this.look) && this.inspectedCoatingRevision < this.coatingRevision;
-    const light = !fibres && (now - this.lastPointerPaint < 400 || this.simulationPlaying && now - this.lastFieldInspection < 2000);
+    const light =
+      !fibres &&
+      (now - this.lastPointerPaint < 400 || (this.simulationPlaying && now - this.lastFieldInspection < 2000));
     if (light && this.lightRevision === this.gpuRevision) return;
-    const revision = this.gpuRevision, coatingRevision = this.coatingRevision, look = this.look, strokes = look.strokes.length;
+    const revision = this.gpuRevision,
+      coatingRevision = this.coatingRevision,
+      look = this.look,
+      strokes = look.strokes.length;
     // Le visage affiche déjà les champs GPU. Les totaux et la miniature peuvent attendre
     // la fin d’un dépôt Auto ; laisser réagir immédiatement les fibres et l’estompeur.
-    if (this.options.graphics === 'auto' && this.pointerId !== null && this.options.tool === 'deposit'
-        && !this.simulationPlaying && this.inspectedCoatingRevision === coatingRevision) return;
-    this.inspectionPending = true; this.snapshot.gpuInspectionPending = true; this.lastInspection = now;
+    if (
+      this.options.graphics === 'auto' &&
+      this.pointerId !== null &&
+      this.options.tool === 'deposit' &&
+      !this.simulationPlaying &&
+      this.inspectedCoatingRevision === coatingRevision
+    )
+      return;
+    this.inspectionPending = true;
+    this.snapshot.gpuInspectionPending = true;
+    this.lastInspection = now;
     if (!light) this.lastFieldInspection = now;
     // Les fibres consomment encore les champs. L'inspection numérique seule ne relit que des sous-totaux.
     const fields = fibres ? Promise.all([gpu.readback(), gpu.readbackMaterial()]) : null;
     const reduced = light || fibres ? null : gpu.readReducedTotals();
-    void Promise.all([fields, reduced, gpu.preview(), gpu.readbackTools()]).then(([read, totals, pixels, tools]) => {
-      if (this.disposed || this.gpu !== gpu) return;
-      this.inspectedTools = tools; this.lightRevision = revision;
-      drawGpuAtlasPreview(this.atlasCanvas, pixels, gpu.previewSize, this.face, this.regions.version(this.look));
-      if (totals) {
-        this.snapshot.materialTotals = totals.material;
-        this.snapshot.mass = totals.scalar + totals.material.pigment + totals.material.binder + totals.material.vehicle;
-        // Sans fibres à coiffer, la pellicule lue est celle de cette révision.
-        this.inspectedCoatingRevision = Math.max(this.inspectedCoatingRevision, coatingRevision);
+    void Promise.all([fields, reduced, gpu.preview(), gpu.readbackTools()])
+      .then(([read, totals, pixels, tools]) => {
+        if (this.disposed || this.gpu !== gpu) return;
+        this.inspectedTools = tools;
+        this.lightRevision = revision;
+        drawGpuAtlasPreview(this.atlasCanvas, pixels, gpu.previewSize, this.face, this.regions.version(this.look));
+        if (totals) {
+          this.snapshot.materialTotals = totals.material;
+          this.snapshot.mass =
+            totals.scalar + totals.material.pigment + totals.material.binder + totals.material.vehicle;
+          // Sans fibres à coiffer, la pellicule lue est celle de cette révision.
+          this.inspectedCoatingRevision = Math.max(this.inspectedCoatingRevision, coatingRevision);
+          this.inspectedRevision = revision;
+        }
+        if (!read) return;
+        const [values, materials] = read;
+        // Tiles of atlas-density-v1 have their own resolution: integrate each at its cell area.
+        const scalar = sumScalarTiles(values, gpu.layout);
+        this.snapshot.materialTotals = sumMaterialTiles(materials, gpu.layout);
+        // Une simulation active avance la révision à chaque pas : une lecture achevée reste plus récente que la
+        // pellicule affichée tant que le journal n'a pas changé. L'accepter dans l'ordre, la suivante suivra.
+        const current =
+          this.coatingRevision === coatingRevision || (this.look === look && look.strokes.length === strokes);
+        if (current && this.inspectedCoatingRevision < coatingRevision) {
+          if (hasIndividualGroom(this.look))
+            this.surface.setGroomCoating(gpuGroomCoating(this.look, gpu.layout, values, materials));
+          this.inspectedCoatingRevision = coatingRevision;
+        }
+        this.snapshot.mass =
+          scalar +
+          this.snapshot.materialTotals.pigment +
+          this.snapshot.materialTotals.binder +
+          this.snapshot.materialTotals.vehicle;
         this.inspectedRevision = revision;
-      }
-      if (!read) return;
-      const [values, materials] = read;
-      // Tiles of atlas-density-v1 have their own resolution: integrate each at its cell area.
-      const scalar = sumScalarTiles(values, gpu.layout);
-      this.snapshot.materialTotals = sumMaterialTiles(materials, gpu.layout);
-      // Une simulation active avance la révision à chaque pas : une lecture achevée reste plus récente que la
-      // pellicule affichée tant que le journal n'a pas changé. L'accepter dans l'ordre, la suivante suivra.
-      const current = this.coatingRevision === coatingRevision || (this.look === look && look.strokes.length === strokes);
-      if (current && this.inspectedCoatingRevision < coatingRevision) {
-        if (hasIndividualGroom(this.look)) this.surface.setGroomCoating(gpuGroomCoating(this.look, gpu.layout, values, materials));
-        this.inspectedCoatingRevision = coatingRevision;
-      }
-      this.snapshot.mass = scalar + this.snapshot.materialTotals.pigment + this.snapshot.materialTotals.binder + this.snapshot.materialTotals.vehicle;
-      this.inspectedRevision = revision;
-    }).catch(error => {
-      if (!this.disposed && this.gpu === gpu && !this.snapshot.error) this.fail(error instanceof Error ? error.message : String(error));
-    }).finally(() => {
-      this.inspectionPending = false; this.snapshot.gpuInspectionPending = false;
-      if (!this.disposed) { this.emit(); if (this.inspectedRevision !== this.gpuRevision) this.inspectGPU(); }
-    });
+      })
+      .catch(error => {
+        if (!this.disposed && this.gpu === gpu && !this.snapshot.error)
+          this.fail(error instanceof Error ? error.message : String(error));
+      })
+      .finally(() => {
+        this.inspectionPending = false;
+        this.snapshot.gpuInspectionPending = false;
+        if (!this.disposed) {
+          this.emit();
+          if (this.inspectedRevision !== this.gpuRevision) this.inspectGPU();
+        }
+      });
   }
   private productSource(id: string) {
     const product = this.look.products.find(entry => entry.id === id);
     return product ? sourceProductId(product) : '';
   }
   /** Rejoue la fin de lèvres à la demande ; hors look, comme toute l'animation du visage. */
-  playLipFinish() { this.paintingFace.lipFinishAt = null; this.faceDirector.playLips(); }
+  playLipFinish() {
+    this.paintingFace.lipFinishAt = null;
+    this.faceDirector.playLips();
+  }
   /** Pose figée pour les harness ; `null` rend la main au réalisateur. */
   pinFaceMotion(weights: Float32Array | null) {
     this.headPoise.rest();
-    this.facePinned = weights; this.faceClock.suspend();
+    this.facePinned = weights;
+    this.faceClock.suspend();
     this.surface?.animateFace(weights ?? this.faceDirector.rest(), lidClosure(weights ?? this.faceDirector.weights));
   }
   /** Pose des yeux du produit tenu, avant toute question de présence du pinceau. */
   private get stepPose() {
     const settings = this.options.faceMotion;
     const painting = this.options.tool !== 'orbit' && !this.temporaryOrbit && this.options.view === 'material';
-    return { painting, wanted: settings?.eyeSteps && painting && !this.options.before ? facePoseFor(this.productSource(this.options.productId)) : null };
+    return {
+      painting,
+      wanted:
+        settings?.eyeSteps && painting && !this.options.before
+          ? facePoseFor(this.productSource(this.options.productId))
+          : null,
+    };
   }
   /** Doigt ou stylet : la pose reste en place entre deux contacts, faute de survol pour l'annoncer. */
-  private get keepsPose() { return this.directPointer || this.coarsePointer.matches; }
+  private get keepsPose() {
+    return this.directPointer || this.coarsePointer.matches;
+  }
   /** Les appuis partent toujours de la même pose : paupière arrivée et, pour ces produits ou au tactile, tête au centre. */
   private openPoseGate(x: number, y: number) {
     this.poseGate = null;
-    if (this.facePinned || !this.surface.faceRig || !this.options.faceMotion || this.options.before || this.options.view !== 'material') return;
+    if (
+      this.facePinned ||
+      !this.surface.faceRig ||
+      !this.options.faceMotion ||
+      this.options.before ||
+      this.options.view !== 'material'
+    )
+      return;
     const hit = this.hit(x, y);
-    const eyes = hit ? this.surface.brushZone(hit.point) === 'eyes'
-      : this.surface.nearProjectedEye(this.camera, this.renderer.domElement.getBoundingClientRect(), x, y, this.options.radius);
+    const eyes = hit
+      ? this.surface.brushZone(hit.point) === 'eyes'
+      : this.surface.nearProjectedEye(
+          this.camera,
+          this.renderer.domElement.getBoundingClientRect(),
+          x,
+          y,
+          this.options.radius,
+        );
     const gate = new WorkPoseGate(eyes, this.faceDirector, this.headPoise);
     if (!gate.ready(this.workPoseInput(), this.keepsPose)) this.poseGate = gate;
   }
   private workPoseInput() {
     const settings = this.options.faceMotion!;
     const pose = forcedEyePose(settings.eyes ?? 'auto', this.stepPose.wanted);
-    return { live: this.snapshot.faceMotionEnabled, intensity: settings.intensity, pose, holdEyes: true, holdMouth: false, keepOpen: (settings.eyes ?? 'auto') === 'open' };
+    return {
+      live: this.snapshot.faceMotionEnabled,
+      intensity: settings.intensity,
+      pose,
+      holdEyes: true,
+      holdMouth: false,
+      keepOpen: (settings.eyes ?? 'auto') === 'open',
+    };
   }
-  private showFace(weights: Float32Array) { this.surface.animateFace(weights, lidClosure(weights)); }
+  private showFace(weights: Float32Array) {
+    this.surface.animateFace(weights, lidClosure(weights));
+  }
   private completePose() {
-    const gate = this.poseGate; if (!gate || !this.options.faceMotion) return;
+    const gate = this.poseGate;
+    if (!gate || !this.options.faceMotion) return;
     const weights = gate.finish(this.workPoseInput(), this.keepsPose);
     if (weights) this.showFace(weights);
   }
@@ -1017,38 +1726,71 @@ export class Studio {
     // La pose peut se préparer au survol, mais aucun mouvement ne déplace la
     // surface sous un dépôt. L'horloge reprend sans rattrapage au relâchement.
     const gate = this.poseGate;
-    if (gate?.expired(time)) { this.flushTouch(true); return; }
-    if ((this.pointerId !== null && !gate) || this.layerJob) { this.faceClock.suspend(); return; }
-    const previous = this.faceClock.seconds, delta = this.faceClock.step(time, !document.hidden) - previous;
+    if (gate?.expired(time)) {
+      this.flushTouch(true);
+      return;
+    }
+    if ((this.pointerId !== null && !gate) || this.layerJob) {
+      this.faceClock.suspend();
+      return;
+    }
+    const previous = this.faceClock.seconds,
+      delta = this.faceClock.step(time, !document.hidden) - previous;
     if (!(delta > 0)) return;
-    const settings = this.options.faceMotion, { painting, wanted } = this.stepPose, now = this.faceClock.seconds;
+    const settings = this.options.faceMotion,
+      { painting, wanted } = this.stepPose,
+      now = this.faceClock.seconds;
     if (gate) {
       const input = this.workPoseInput();
       const weights = gate.advance(input, this.keepsPose, delta);
       if (weights) this.showFace(weights);
       // Pose atteinte : le tracé en attente se projette sur la peau telle qu'elle restera.
-      if (gate.ready(input, this.keepsPose)) { this.poseGate = null; if (!this.pendingStroke.waitingForTouch) this.flushTouch(true); }
+      if (gate.ready(input, this.keepsPose)) {
+        this.poseGate = null;
+        if (!this.pendingStroke.waitingForTouch) this.flushTouch(true);
+      }
       return;
     }
     const weights = this.paintingFace.step(this.faceDirector, this.headPoise, {
-      now, delta, settings, painting, wanted, live: this.snapshot.faceMotionEnabled,
-      stroking: this.pointerId !== null, hovering: this.hovering, zone: this.faceZone,
-      eyeApproach: this.eyeApproach, orbiting: this.orbiting, keepsPose: this.keepsPose,
+      now,
+      delta,
+      settings,
+      painting,
+      wanted,
+      live: this.snapshot.faceMotionEnabled,
+      stroking: this.pointerId !== null,
+      hovering: this.hovering,
+      zone: this.faceZone,
+      eyeApproach: this.eyeApproach,
+      orbiting: this.orbiting,
+      keepsPose: this.keepsPose,
     });
     if (weights) this.showFace(weights);
   }
   /** Capture l'image affichée juste avant qu’un réglage ne change les shaders. */
   private retainStageFrame() {
-    if (!this.snapshot.ready || !this.lighting || this.retainedStageFrame || this.snapshot.error || this.lightingPreviewActive) return;
+    if (
+      !this.snapshot.ready ||
+      !this.lighting ||
+      this.retainedStageFrame ||
+      this.snapshot.error ||
+      this.lightingPreviewActive
+    )
+      return;
     const visible = [this.cursor.visible, this.mirrorCursor.visible, this.liveBrush.root.visible] as const;
     try {
       this.cursor.visible = this.mirrorCursor.visible = this.liveBrush.root.visible = false;
-      this.renderHairShadow(); this.lighting.render();
+      this.renderHairShadow();
+      this.lighting.render();
       const cover = stageFrameCover(this.renderer.domElement);
       if (!cover) return;
-      this.host.append(cover); this.retainedStageFrame = cover;
-    } catch { /* Le message de préparation prend le relais si la capture est indisponible. */ }
-    finally { [this.cursor.visible, this.mirrorCursor.visible, this.liveBrush.root.visible] = visible; }
+      this.host.append(cover);
+      this.retainedStageFrame = cover;
+    } catch {
+      /* Le message de préparation prend le relais si la capture est indisponible. */
+    } finally {
+      [this.cursor.visible, this.mirrorCursor.visible, this.liveBrush.root.visible] = visible;
+    }
   }
   private releaseStageFrame() {
     this.retainedStageFrame?.remove();
@@ -1059,10 +1801,16 @@ export class Studio {
     if (this.shaderPreparation) return this.shaderPreparation;
     this.needsShaderPreparation = false;
     this.shaderPreparation = (async () => {
-      this.simulationFrame = 0; this.hairClock.suspend(); this.jewelryClock.suspend(); this.faceClock.suspend();
-      this.snapshot.preparingShaders = true; this.emit();
-      const canvas = this.renderer.domElement, visibility = canvas.style.visibility;
-      const cursorVisible = this.cursor.visible, brushVisible = this.liveBrush.root.visible;
+      this.simulationFrame = 0;
+      this.hairClock.suspend();
+      this.jewelryClock.suspend();
+      this.faceClock.suspend();
+      this.snapshot.preparingShaders = true;
+      this.emit();
+      const canvas = this.renderer.domElement,
+        visibility = canvas.style.visibility;
+      const cursorVisible = this.cursor.visible,
+        brushVisible = this.liveBrush.root.visible;
       const culling = new Map<THREE.Object3D, boolean>();
       canvas.style.visibility = 'hidden';
       try {
@@ -1071,13 +1819,22 @@ export class Studio {
         if (this.disposed) return;
         // Le pinceau et ses variantes attendent la préparation interactive après la première image.
         if (stage === 'interactive') {
-          this.cursor.visible = true; this.liveBrush.root.visible = true;
-          for (const root of [this.cursor, this.liveBrush.root]) root.traverse(o => { culling.set(o, o.frustumCulled); o.frustumCulled = false; });
+          this.cursor.visible = true;
+          this.liveBrush.root.visible = true;
+          for (const root of [this.cursor, this.liveBrush.root])
+            root.traverse(o => {
+              culling.set(o, o.frustumCulled);
+              o.frustumCulled = false;
+            });
         }
         this.renderHairShadow();
         // Auto peut basculer les ombres de contact après un geste. Chauffer aussi
         // cette variante avant de rendre le canevas interactif, avec les mêmes mèches.
-        if (stage === 'interactive' && this.options.graphics === 'auto' && lightingSettings(this.options).ambientOcclusion) {
+        if (
+          stage === 'interactive' &&
+          this.options.graphics === 'auto' &&
+          lightingSettings(this.options).ambientOcclusion
+        ) {
           const alternateAO = !this.shownLighting().ambientOcclusion;
           await this.lighting!.prepare(alternateAO);
           if (this.disposed) return;
@@ -1091,17 +1848,35 @@ export class Studio {
         if (stage === 'interactive' && !this.disposed) {
           const rect = canvas.getBoundingClientRect();
           // Prépare aussi les bornes et les caches CPU de la pose courante.
-          for (const [u, v] of [[.5, .5], [.35, .55], [.65, .55], [.5, .3], [.5, .7]]) this.hit(rect.left + rect.width * u!, rect.top + rect.height * v!);
+          for (const [u, v] of [
+            [0.5, 0.5],
+            [0.35, 0.55],
+            [0.65, 0.55],
+            [0.5, 0.3],
+            [0.5, 0.7],
+          ])
+            this.hit(rect.left + rect.width * u!, rect.top + rect.height * v!);
         }
       } finally {
-        this.cursor.visible = cursorVisible; this.liveBrush.root.visible = brushVisible;
-        culling.forEach((value, object) => { object.frustumCulled = value; });
-        try { if (stage === 'interactive' && !this.disposed && !this.snapshot.error) { this.renderHairShadow(); this.lighting!.render(); } }
-        finally {
+        this.cursor.visible = cursorVisible;
+        this.liveBrush.root.visible = brushVisible;
+        culling.forEach((value, object) => {
+          object.frustumCulled = value;
+        });
+        try {
+          if (stage === 'interactive' && !this.disposed && !this.snapshot.error) {
+            this.renderHairShadow();
+            this.lighting!.render();
+          }
+        } finally {
           canvas.style.visibility = visibility;
           this.releaseStageFrame();
-          this.snapshot.preparingShaders = false; this.shaderPreparation = null;
-          this.autoGraphics.reset(performance.now()); this.gpuCost = 0; this.lastBudgetFrame = 0; this.frameStats = new FrameStats();
+          this.snapshot.preparingShaders = false;
+          this.shaderPreparation = null;
+          this.autoGraphics.reset(performance.now());
+          this.gpuCost = 0;
+          this.lastBudgetFrame = 0;
+          this.frameStats = new FrameStats();
           if (!this.disposed) this.emit();
         }
       }
@@ -1112,176 +1887,349 @@ export class Studio {
     if (this.options.graphics !== 'auto') return;
     const device = (this.renderer.backend as unknown as { device?: GPUDevice }).device;
     if (device && !this.gpuProbePending && time - this.lastGPUProbe > 150) {
-      this.gpuProbePending = true; this.lastGPUProbe = time;
-      void device.queue.onSubmittedWorkDone().then(() => { this.gpuCost = performance.now() - start; }).catch(() => {}).finally(() => { this.gpuProbePending = false; });
+      this.gpuProbePending = true;
+      this.lastGPUProbe = time;
+      void device.queue
+        .onSubmittedWorkDone()
+        .then(() => {
+          this.gpuCost = performance.now() - start;
+        })
+        .catch(() => {})
+        .finally(() => {
+          this.gpuProbePending = false;
+        });
     }
-    const gap = this.lastBudgetFrame ? time - this.lastBudgetFrame : 0; this.lastBudgetFrame = time;
+    const gap = this.lastBudgetFrame ? time - this.lastBudgetFrame : 0;
+    this.lastBudgetFrame = time;
     // WebGL2 n'expose pas la file WebGPU : les échéances manquées restent un
     // signal de surcharge. Le délai volontaire de 33,3 ms n'est pas un coût.
     const cost = Math.max(performance.now() - start, this.gpuCost, gap > 40 ? gap : 0);
-    this.snapshot.renderCostMs = cost; this.snapshot.autoQuality = this.autoGraphics.level + 1;
+    this.snapshot.renderCostMs = cost;
+    this.snapshot.autoQuality = this.autoGraphics.level + 1;
     if (this.autoGraphics.sample(time, cost, this.pointerId !== null || this.ioBusy || document.hidden)) {
-      this.renderer.setPixelRatio(Math.min(devicePixelRatio, this.renderProfile().pixelRatio)); this.sizeStale = true;
-      this.updateHairShading(); this.lighting!.apply(this.shownLighting());
+      this.renderer.setPixelRatio(Math.min(devicePixelRatio, this.renderProfile().pixelRatio));
+      this.sizeStale = true;
+      this.updateHairShading();
+      this.lighting!.apply(this.shownLighting());
       this.gpuCost = 0;
     }
   }
   private frame(time: number) {
     if (this.disposed || this.snapshot.error) return;
-    if (document.hidden) { this.simulationFrame = 0; this.frameStats.record(time, true); this.autoGraphics.reset(time); return; }
+    if (document.hidden) {
+      this.simulationFrame = 0;
+      this.frameStats.record(time, true);
+      this.autoGraphics.reset(time);
+      return;
+    }
     if (this.shaderPreparation || this.startupPending) return;
     if (this.needsShaderPreparation && this.pointerId === null && !this.ioBusy && !this.lightingPreviewActive) {
-      void this.prepareShaders().catch(error => this.fail(String(error))); return;
+      void this.prepareShaders().catch(error => this.fail(String(error)));
+      return;
     }
     if (this.lightingPreviewActive) {
       // Three's passes and shadows update once per animation frame, not once per render() call.
-      this.simulationFrame = 0; this.hairClock.suspend(); this.jewelryClock.suspend(); this.faceClock.suspend();
+      this.simulationFrame = 0;
+      this.hairClock.suspend();
+      this.jewelryClock.suspend();
+      this.faceClock.suspend();
       this.headPoise.rest();
       if (!this.facePinned && this.surface.faceRig?.active) this.surface.animateFace(this.faceDirector.rest(), 0);
-      const pending = this.lightingPreviewFrame; this.lightingPreviewFrame = null;
-      pending?.run(); return;
+      const pending = this.lightingPreviewFrame;
+      this.lightingPreviewFrame = null;
+      pending?.run();
+      return;
     }
     try {
-      if (!this.ioLocks && this.simulationFrame && this.simulationPlaying && !document.hidden && 'simulation' in this.look && this.look.strokes.some(stroke => 'material' in stroke && stroke.material)) {
-        this.simulationRemainder += Math.min(.1, Math.max(0, (time - this.simulationFrame) / 1000)) * FILM_HZ;
+      if (
+        !this.ioLocks &&
+        this.simulationFrame &&
+        this.simulationPlaying &&
+        !document.hidden &&
+        'simulation' in this.look &&
+        this.look.strokes.some(stroke => 'material' in stroke && stroke.material)
+      ) {
+        this.simulationRemainder += Math.min(0.1, Math.max(0, (time - this.simulationFrame) / 1000)) * FILM_HZ;
         const ticks = Math.floor(this.simulationRemainder);
-        if (ticks) { this.simulationRemainder -= ticks; this.advanceTicks(ticks); }
+        if (ticks) {
+          this.simulationRemainder -= ticks;
+          this.advanceTicks(ticks);
+        }
       }
       this.simulationFrame = time;
       if (this.options.graphics === 'auto' && !this.autoGraphics.due(time)) return;
       const renderStart = performance.now();
-      if (this.sizeStale) { this.sizeStale = false; this.resize(); }
+      if (this.sizeStale) {
+        this.sizeStale = false;
+        this.resize();
+      }
       this.syncZoneOutlines();
       this.frameIndex++;
       const queued = this.pendingHover;
-      if (queued && !this.orbiting) { this.pendingHover = null; this.hoverFrame = this.frameIndex; this.hover(queued.x, queued.y, queued.buttons); this.emit(); }
-      this.surface.animateHair(this.hairClock.step(time, !this.lightingPreviewActive && this.snapshot.hairMotionEnabled && !document.hidden && this.surface.hairTriangles > 0));
+      if (queued && !this.orbiting) {
+        this.pendingHover = null;
+        this.hoverFrame = this.frameIndex;
+        this.hover(queued.x, queued.y, queued.buttons);
+        this.emit();
+      }
+      this.surface.animateHair(
+        this.hairClock.step(
+          time,
+          !this.lightingPreviewActive &&
+            this.snapshot.hairMotionEnabled &&
+            !document.hidden &&
+            this.surface.hairTriangles > 0,
+        ),
+      );
       this.stepFace(time);
-      this.surface.jewelry?.animate(this.jewelryClock.step(time, this.snapshot.jewelryMotionEnabled && !document.hidden && this.surface.jewelry.pendantCount > 0));
+      this.surface.jewelry?.animate(
+        this.jewelryClock.step(
+          time,
+          this.snapshot.jewelryMotionEnabled && !document.hidden && this.surface.jewelry.pendantCount > 0,
+        ),
+      );
       if (this.dirty) this.refresh();
-      this.controls.update(); if (this.sparkleActive()) this.sparkleLight.update(this.keyLight);
-      this.renderHairShadow(); this.lighting!.render();
-      this.lightingPreviewCover?.remove(); this.lightingPreviewCover = null;
+      this.controls.update();
+      if (this.sparkleActive()) this.sparkleLight.update(this.keyLight);
+      this.renderHairShadow();
+      this.lighting!.render();
+      this.lightingPreviewCover?.remove();
+      this.lightingPreviewCover = null;
       // A change made during the readback throttle window must still be inspected later.
       // In particular, undo/redo can change the GPU without generating another pointer event.
       this.inspectGPU();
       this.budgetFrame(renderStart, time);
       const report = this.frameStats.record(time, document.hidden);
-      if (report) { Object.assign(this.snapshot, report); this.emit(); }
-    } catch (error) { this.fail(error instanceof Error ? error.message : String(error)); }
+      if (report) {
+        Object.assign(this.snapshot, report);
+        this.emit();
+      }
+    } catch (error) {
+      this.fail(error instanceof Error ? error.message : String(error));
+    }
   }
   setOptions(options: StudioOptions) {
     const changedEyelashes = eyelashSettingsKey(this.options.eyelashes) !== eyelashSettingsKey(options.eyelashes);
     if (changedEyelashes) this.finishStroke();
-    if (this.options.productId !== options.productId) { this.paintingFace.faceActivity = this.faceClock.seconds + FACE_MOTION.pose.selection - FACE_MOTION.pose.away; this.layerFailure = null; }
+    if (this.options.productId !== options.productId) {
+      this.paintingFace.faceActivity = this.faceClock.seconds + FACE_MOTION.pose.selection - FACE_MOTION.pose.away;
+      this.layerFailure = null;
+    }
     if (closesStroke(this.options, options)) this.finishStroke();
     // Sortie de l'étape, changement d'outil ou comparaison : un regard encore en attente ne partira pas plus tard.
-    if (this.options.productId !== options.productId || this.options.tool !== options.tool || this.options.view !== options.view || this.options.before !== options.before
-      || !options.faceMotion || (this.options.faceMotion?.eyes ?? 'auto') !== (options.faceMotion.eyes ?? 'auto')) this.paintingFace.glancePending = false;
+    if (
+      this.options.productId !== options.productId ||
+      this.options.tool !== options.tool ||
+      this.options.view !== options.view ||
+      this.options.before !== options.before ||
+      !options.faceMotion ||
+      (this.options.faceMotion?.eyes ?? 'auto') !== (options.faceMotion.eyes ?? 'auto')
+    )
+      this.paintingFace.glancePending = false;
     const changedView = this.options.view !== options.view;
     const changedSparkle = (this.options.sparkle ?? 'off') !== (options.sparkle ?? 'off');
-    const brushSelectionOnly = this.options.productId !== options.productId
-      && (Object.keys({ ...this.options, ...options }) as (keyof StudioOptions)[]).every(key => BRUSH_OPTIONS.has(key) || this.options[key] === options[key]);
+    const brushSelectionOnly =
+      this.options.productId !== options.productId &&
+      (Object.keys({ ...this.options, ...options }) as (keyof StudioOptions)[]).every(
+        key => BRUSH_OPTIONS.has(key) || this.options[key] === options[key],
+      );
     // zone-outlines-v1, symétrie et stabilisateur n'agissent pas sur les champs déjà posés.
-    const uiOnly = (Object.keys({ ...this.options, ...options }) as (keyof StudioOptions)[]).every(key => key === 'zoneOutlines' || key === 'brushSymmetry' || key === 'brushStabilization' || this.options[key] === options[key])
-      && (this.options.zoneOutlines !== options.zoneOutlines || this.options.brushSymmetry !== options.brushSymmetry || this.options.brushStabilization !== options.brushStabilization);
+    const uiOnly =
+      (Object.keys({ ...this.options, ...options }) as (keyof StudioOptions)[]).every(
+        key =>
+          key === 'zoneOutlines' ||
+          key === 'brushSymmetry' ||
+          key === 'brushStabilization' ||
+          this.options[key] === options[key],
+      ) &&
+      (this.options.zoneOutlines !== options.zoneOutlines ||
+        this.options.brushSymmetry !== options.brushSymmetry ||
+        this.options.brushStabilization !== options.brushStabilization);
     const changedHair = this.options.hairStyle !== options.hairStyle;
     const changedGraphics = (this.options.graphics ?? 'high') !== (options.graphics ?? 'high');
     const changedBrows = (this.options.brows ?? 'none') !== (options.brows ?? 'none');
     // Le pinceau n'est pas dans cette liste : chaque produit a le sien, et une préparation complète masque le canevas
     // une à plusieurs secondes. Choisir une teinte figeait donc le studio, et un geste commencé à ce moment était ignoré.
     // Un applicateur jamais affiché se compile à sa première image.
-    if ((['view', 'hairShading', 'skinShading', 'eyeShading', 'ambientOcclusion', 'toneMapping', 'sparkle', 'skinSubsurface', 'tearModel'] as const).some(key => this.options[key] !== options[key]) || changedGraphics || changedEyelashes || changedBrows) {
-      this.retainStageFrame(); this.needsShaderPreparation = true;
+    if (
+      (
+        [
+          'view',
+          'hairShading',
+          'skinShading',
+          'eyeShading',
+          'ambientOcclusion',
+          'toneMapping',
+          'sparkle',
+          'skinSubsurface',
+          'tearModel',
+        ] as const
+      ).some(key => this.options[key] !== options[key]) ||
+      changedGraphics ||
+      changedEyelashes ||
+      changedBrows
+    ) {
+      this.retainStageFrame();
+      this.needsShaderPreparation = true;
     }
     this.options = options;
     if (this.cursorBrush !== options.brush) {
-      this.liveBrush.setBrush(options.brush); this.cursorBrush = options.brush; this.cursor.material.map?.dispose(); this.cursor.material.map = cursorTexture(options.brush); this.cursor.material.needsUpdate = true;
-      this.mirrorCursor.material.map = this.cursor.material.map; this.mirrorCursor.material.needsUpdate = true;
+      this.liveBrush.setBrush(options.brush);
+      this.cursorBrush = options.brush;
+      this.cursor.material.map?.dispose();
+      this.cursor.material.map = cursorTexture(options.brush);
+      this.cursor.material.needsUpdate = true;
+      this.mirrorCursor.material.map = this.cursor.material.map;
+      this.mirrorCursor.material.needsUpdate = true;
     }
     this.updateMotionPreferences();
     // Le canevas reprend sa taille juste avant le prochain rendu, comme après un redimensionnement.
-    if (changedGraphics && this.renderer) { this.autoGraphics.reset(performance.now()); this.renderer.setPixelRatio(Math.min(devicePixelRatio, this.renderProfile().pixelRatio)); this.sizeStale = true; }
+    if (changedGraphics && this.renderer) {
+      this.autoGraphics.reset(performance.now());
+      this.renderer.setPixelRatio(Math.min(devicePixelRatio, this.renderProfile().pixelRatio));
+      this.sizeStale = true;
+    }
     if (!this.mesh) return;
-    if (changedEyelashes) { this.surface.setEyelashes(options.eyelashes); this.snapshot.triangles = this.surface.triangles; }
-    this.surface.setLashPicking(this.look.products.find(p => p.id === options.productId)?.surfaceCosmetic?.kind === 'mascara');
-    this.surface.setFreckles(options.freckles); this.surface.setVitiligo(options.vitiligo);
+    if (changedEyelashes) {
+      this.surface.setEyelashes(options.eyelashes);
+      this.snapshot.triangles = this.surface.triangles;
+    }
+    this.surface.setLashPicking(
+      this.look.products.find(p => p.id === options.productId)?.surfaceCosmetic?.kind === 'mascara',
+    );
+    this.surface.setFreckles(options.freckles);
+    this.surface.setVitiligo(options.vitiligo);
     this.surface.setJewelry(options.jewelry);
     this.snapshot.avatarBytes = this.surface.bytes;
     this.surface.setSkinDetails(options.skinDetails ?? true);
     this.surface.setSkinShading((options.skinShading ?? true) && this.renderProfile().skinShading);
     this.surface.setEyeShading(options.eyeShading ?? true);
-    this.surface.setSkinSubsurface(options.skinSubsurface ?? 'skin-sss-v1'); this.surface.setTearModel(options.tearModel ?? 'tear-line-v1');
+    this.surface.setSkinSubsurface(options.skinSubsurface ?? 'skin-sss-v1');
+    this.surface.setTearModel(options.tearModel ?? 'tear-line-v1');
     this.updateEyeColor();
     this.updateHairShading();
     if (changedBrows) this.updateBrows();
-    if (changedHair) { this.finishStroke(); this.updateHair(); this.cursor.visible = false; this.mirrorCursor.visible = false; this.liveBrush.root.visible = false; }
+    if (changedHair) {
+      this.finishStroke();
+      this.updateHair();
+      this.cursor.visible = false;
+      this.mirrorCursor.visible = false;
+      this.liveBrush.root.visible = false;
+    }
     this.updateControls();
     if (options.before || options.view !== 'material') this.liveBrush.root.visible = false;
-    if (options.tool === 'orbit') { this.pendingHover = null; this.cursor.visible = false; this.mirrorCursor.visible = false; this.liveBrush.root.visible = false; this.hovering = false; this.snapshot.hover = null; }
+    if (options.tool === 'orbit') {
+      this.pendingHover = null;
+      this.cursor.visible = false;
+      this.mirrorCursor.visible = false;
+      this.liveBrush.root.visible = false;
+      this.hovering = false;
+      this.snapshot.hover = null;
+    }
     if (!options.brushSymmetry) this.mirrorCursor.visible = false;
     this.mesh.material.wireframe = options.view === 'wireframe';
     if (changedView || changedSparkle) {
       if (changedView && (options.view === 'regions' || options.view === 'uv')) {
-        (this.debugTex.image.data as Uint8Array).set(regionDebugPixels(this.atlas.mask, options.view)); this.debugTex.needsUpdate = true;
+        (this.debugTex.image.data as Uint8Array).set(regionDebugPixels(this.atlas.mask, options.view));
+        this.debugTex.needsUpdate = true;
       }
       this.connectPaintMaterial();
     }
     this.lighting?.apply(this.shownLighting());
     if (uiOnly) this.emit();
     else if (!brushSelectionOnly) {
-      if (this.gpu) { this.gpu.sync(this.look, options.before, this.pigmentModel()); this.markPaintChanged(); }
+      if (this.gpu) {
+        this.gpu.sync(this.look, options.before, this.pigmentModel());
+        this.markPaintChanged();
+      }
       this.dirty = true;
     } else {
       this.syncSkinBoundary();
       this.emit();
     }
   }
-  private pigmentModel(): PigmentModel { return this.options.pigmentModel ?? 'pigment-km-v1'; }
+  private pigmentModel(): PigmentModel {
+    return this.options.pigmentModel ?? 'pigment-km-v1';
+  }
   /** Left drag paints; right drag, two fingers or a held Space key always rotate; the wheel zooms. */
   private updateControls() {
     if (!this.controls) return;
     // Inspecter aussi l’arrière de la tête ; le canonique reste une surface frontale.
-    this.controls.minAzimuthAngle = this.surface.id === 'metahuman' ? -Infinity : -Math.PI * .49;
-    this.controls.maxAzimuthAngle = this.surface.id === 'metahuman' ? Infinity : Math.PI * .49;
+    this.controls.minAzimuthAngle = this.surface.id === 'metahuman' ? -Infinity : -Math.PI * 0.49;
+    this.controls.maxAzimuthAngle = this.surface.id === 'metahuman' ? Infinity : Math.PI * 0.49;
     const orbit = this.options.tool === 'orbit' || this.temporaryOrbit;
     this.controls.enableRotate = true;
-    this.controls.mouseButtons = { LEFT: orbit ? THREE.MOUSE.ROTATE : null, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.ROTATE };
+    this.controls.mouseButtons = {
+      LEFT: orbit ? THREE.MOUSE.ROTATE : null,
+      MIDDLE: THREE.MOUSE.DOLLY,
+      RIGHT: THREE.MOUSE.ROTATE,
+    };
     this.controls.touches = { ONE: orbit ? THREE.TOUCH.ROTATE : null, TWO: THREE.TOUCH.DOLLY_ROTATE };
     this.renderer.domElement.style.cursor = this.temporaryOrbit ? 'grab' : '';
   }
   setTemporaryOrbit(active: boolean) {
     if (active === this.temporaryOrbit) return;
     this.temporaryOrbit = active;
-    if (active) { this.finishStroke(); this.pointerId = null; this.pendingHover = null; this.cursor.visible = false; this.mirrorCursor.visible = false; this.liveBrush.root.visible = false; this.hovering = false; this.snapshot.hover = null; this.emit(); }
+    if (active) {
+      this.finishStroke();
+      this.pointerId = null;
+      this.pendingHover = null;
+      this.cursor.visible = false;
+      this.mirrorCursor.visible = false;
+      this.liveBrush.root.visible = false;
+      this.hovering = false;
+      this.snapshot.hover = null;
+      this.emit();
+    }
     this.updateControls();
   }
   private updateHover(region: ReturnType<typeof regionAt>) {
     this.hoverRegion = region;
     const product = this.look.products.find(p => p.id === this.options.productId);
-    if (!this.hovering || !product) { this.snapshot.hover = null; return; }
-    const reachable = !!region && allowsPaintRegion(product, region) && !!this.snapshot.uv && subzoneAt(this.snapshot.uv, this.options.faceTarget, region);
-    const refusal = reachable ? this.layerRefusalFor(product, region!) : null, allowed = reachable && !refusal;
-    const empty = allowed && this.options.tool === 'deposit' && !this.options.brushUnlimited && this.brushReserve(product.id) <= 0;
-    const label = region ? allowed && faceTarget(this.options.faceTarget).bits ? faceTarget(this.options.faceTarget).label : REGION_LABELS[region] : 'Hors des zones maquillables';
-    this.snapshot.hover = { label: this.layerJob ? 'Préparation de la zone…' : refusal ?? label, allowed };
+    if (!this.hovering || !product) {
+      this.snapshot.hover = null;
+      return;
+    }
+    const reachable =
+      !!region &&
+      allowsPaintRegion(product, region) &&
+      !!this.snapshot.uv &&
+      subzoneAt(this.snapshot.uv, this.options.faceTarget, region);
+    const refusal = reachable ? this.layerRefusalFor(product, region!) : null,
+      allowed = reachable && !refusal;
+    const empty =
+      allowed && this.options.tool === 'deposit' && !this.options.brushUnlimited && this.brushReserve(product.id) <= 0;
+    const label = region
+      ? allowed && faceTarget(this.options.faceTarget).bits
+        ? faceTarget(this.options.faceTarget).label
+        : REGION_LABELS[region]
+      : 'Hors des zones maquillables';
+    this.snapshot.hover = { label: this.layerJob ? 'Préparation de la zone…' : (refusal ?? label), allowed };
     const color = empty ? '#b7791f' : allowed ? '#8b4056' : '#8a8a86';
     (this.cursor.material as THREE.MeshBasicMaterial).color.set(color);
-    (this.cursor.material as THREE.MeshBasicMaterial).opacity = allowed ? .9 : .55;
+    (this.cursor.material as THREE.MeshBasicMaterial).opacity = allowed ? 0.9 : 0.55;
     (this.mirrorCursor.material as THREE.MeshBasicMaterial).color.set(color);
-    (this.mirrorCursor.material as THREE.MeshBasicMaterial).opacity = allowed ? .55 : .3;
+    (this.mirrorCursor.material as THREE.MeshBasicMaterial).opacity = allowed ? 0.55 : 0.3;
   }
   view(angle: ViewAngle) {
     if (!this.controls) return;
-    this.cursor.visible = false; this.mirrorCursor.visible = false; this.liveBrush.root.visible = false;
+    this.cursor.visible = false;
+    this.mirrorCursor.visible = false;
+    this.liveBrush.root.visible = false;
     this.finishStroke();
     const placement = cameraPlacement(angle, this.surface);
-    this.camera.position.copy(placement.position); this.controls.target.copy(placement.target); this.controls.update();
+    this.camera.position.copy(placement.position);
+    this.controls.target.copy(placement.target);
+    this.controls.update();
   }
   private async withHistory(action: 'undo' | 'redo', work: () => Promise<void>) {
     this.historyAction = action;
-    try { await this.withProjectIO(work); }
-    finally { this.historyAction = null; if (!this.disposed) this.emit(); }
+    try {
+      await this.withProjectIO(work);
+    } finally {
+      this.historyAction = null;
+      if (!this.disposed) this.emit();
+    }
   }
   async undo() {
     if (!this.canMutate()) return;
@@ -1294,62 +2242,102 @@ export class Studio {
         if (lastActionIsShadeSwap(next) && hasShadeSwaps(next)) {
           // shade-swap-v1 : seul le produit remplacé est rejoué, les autres gardent leurs champs au bit près.
           const { look: reverted, event } = revertShadeSwap(next);
-          await this.replaceFlowJournal(reverted, 'undo', new Set([event.from.id])); this.redoStack.push(event); this.productRenamed(event.to.id, event.from.id); this.emit(); return;
+          await this.replaceFlowJournal(reverted, 'undo', new Set([event.from.id]));
+          this.redoStack.push(event);
+          this.productRenamed(event.to.id, event.from.id);
+          this.emit();
+          return;
         }
         if (hasPickup(next)) {
           const clean = next.toolCleanEvents.at(-1);
           if (clean && clean.afterStrokeId === (next.strokes.at(-1)?.id ?? null)) {
-            next.toolCleanEvents.pop(); await this.replaceFlowJournal(next, 'undo'); this.redoStack.push(clean); this.emit(); return;
+            next.toolCleanEvents.pop();
+            await this.replaceFlowJournal(next, 'undo');
+            this.redoStack.push(clean);
+            this.emit();
+            return;
           }
         }
         const removed = popPress(this.pressOf, next);
-        await this.replaceFlowJournal(next, 'undo'); this.redoStack.push(...removed); this.emit();
+        await this.replaceFlowJournal(next, 'undo');
+        this.redoStack.push(...removed);
+        this.emit();
       });
     }
-    this.finishStroke(); this.redoStack.push(...popPress(this.pressOf, this.look));
-    this.replayPaint(); this.dirty = true;
+    this.finishStroke();
+    this.redoStack.push(...popPress(this.pressOf, this.look));
+    this.replayPaint();
+    this.dirty = true;
   }
   async redo() {
     if (!this.canMutate()) return;
     this.paintingFace.glancePending = false;
     this.simulationPlaying = false;
     if (hasFlow(this.look)) {
-      const action = this.redoStack.at(-1); if (!action) return;
+      const action = this.redoStack.at(-1);
+      if (!action) return;
       return this.withHistory('redo', async () => {
         const rewound = this.rewindGroups.get(action);
         if (rewound && this.redoStack.length >= rewound.size) {
           // Historique visuel : un seul Rétablir rend tout le groupe retiré, réserves comprises.
           const group = this.redoStack.slice(-rewound.size).reverse() as HistoryAction[];
           const restored = replayGroup(this.look, group, rewound.reserves);
-          const swaps = group.filter((entry): entry is ShadeSwapEvent => 'model' in entry && entry.model === 'shade-swap-v1');
-          await this.replaceFlowJournal(restored, 'redo'); this.redoStack.length -= rewound.size;
+          const swaps = group.filter(
+            (entry): entry is ShadeSwapEvent => 'model' in entry && entry.model === 'shade-swap-v1',
+          );
+          await this.replaceFlowJournal(restored, 'redo');
+          this.redoStack.length -= rewound.size;
           for (const swap of swaps) this.productRenamed(swap.from.id, swap.to.id);
-          this.emit(); return;
+          this.emit();
+          return;
         }
         if ('model' in action && action.model === 'shade-swap-v1') {
-          await this.replaceFlowJournal(applyShadeSwap(this.look, action), 'redo', new Set([action.to.id])); this.redoStack.pop(); this.productRenamed(action.from.id, action.to.id); this.emit(); return;
+          await this.replaceFlowJournal(applyShadeSwap(this.look, action), 'redo', new Set([action.to.id]));
+          this.redoStack.pop();
+          this.productRenamed(action.from.id, action.to.id);
+          this.emit();
+          return;
         }
-        const next = structuredClone(this.look), group = redoGroup(this.pressOf, this.redoStack);
+        const next = structuredClone(this.look),
+          group = redoGroup(this.pressOf, this.redoStack);
         if (group.length) next.strokes.push(...group);
         else if (hasPickup(next) && !('samples' in action) && !('model' in action)) next.toolCleanEvents.push(action);
         else throw new Error('Action d’historique incompatible.');
-        await this.replaceFlowJournal(next, 'redo'); this.redoStack.length -= Math.max(1, group.length); for (const stroke of group) this.updateBrushAfter(stroke); this.emit();
+        await this.replaceFlowJournal(next, 'redo');
+        this.redoStack.length -= Math.max(1, group.length);
+        for (const stroke of group) this.updateBrushAfter(stroke);
+        this.emit();
       });
     }
-    this.finishStroke(); const group = redoGroup(this.pressOf, this.redoStack);
-    if (group.length) { this.redoStack.length -= group.length; this.look.strokes.push(...group); } else this.redoStack.pop();
-    this.replayPaint(); this.dirty = true;
+    this.finishStroke();
+    const group = redoGroup(this.pressOf, this.redoStack);
+    if (group.length) {
+      this.redoStack.length -= group.length;
+      this.look.strokes.push(...group);
+    } else this.redoStack.pop();
+    this.replayPaint();
+    this.dirty = true;
     for (const stroke of group) this.updateBrushAfter(stroke);
   }
   private replayPaint() {
-    if (this.gpu) { this.gpu.replay(this.look); this.markPaintChanged(); } else this.atlas.replay(this.look);
+    if (this.gpu) {
+      this.gpu.replay(this.look);
+      this.markPaintChanged();
+    } else this.atlas.replay(this.look);
   }
   /** Erases every gesture. Refused (false) during IO or a replay, whose result would bring the gestures back, and after a failure. */
   clear() {
     if (!this.canMutate()) return false;
-    const wasFlowEnabled = flowEnabled(flowEvents(this.look), 'simulation' in this.look ? this.look.simulation.tick : 0);
+    const wasFlowEnabled = flowEnabled(
+      flowEvents(this.look),
+      'simulation' in this.look ? this.look.simulation.tick : 0,
+    );
     this.paintingFace.glancePending = false;
-    this.finishStroke(); this.look.strokes = []; this.redoStack = []; this.replayCache.clear(); this.atlas.reset();
+    this.finishStroke();
+    this.look.strokes = [];
+    this.redoStack = [];
+    this.replayCache.clear();
+    this.atlas.reset();
     this.syncSkinBoundary();
     this.look = finiteBrushLook(this.look);
     if ('simulation' in this.look) this.look.simulation.tick = 0;
@@ -1359,8 +2347,14 @@ export class Studio {
     if (hasShadeSwaps(this.look)) this.look.shadeSwaps = [];
     this.inspectedTools = new Float32Array();
     this.atlas.configureSimulation(this.look);
-    for (const product of this.look.products) this.look.brushReserves[product.id] = this.options.brushLoad ?? .65;
-    if (this.gpu) { this.gpu.reset(); this.gpu.configureSimulation(this.look); this.markPaintChanged(); } this.snapshot.mass = 0; this.dirty = true;
+    for (const product of this.look.products) this.look.brushReserves[product.id] = this.options.brushLoad ?? 0.65;
+    if (this.gpu) {
+      this.gpu.reset();
+      this.gpu.configureSimulation(this.look);
+      this.markPaintChanged();
+    }
+    this.snapshot.mass = 0;
+    this.dirty = true;
     return true;
   }
   /** Replaces the study. Rejected while the look may not change; IO already holding the lock uses `loadLook()`. */
@@ -1382,18 +2376,38 @@ export class Studio {
   }
   private loadLook(look: MakeupLook, chapterCache?: ReplayCheckpointCache) {
     this.paintingFace.glancePending = false;
-    if (hasFlow(look)) return this.withProjectIO(async () => {
-      this.replayCache.clear(); await this.replaceFlowJournal(look, 'load', undefined, chapterCache); this.redoStack = []; this.simulationPlaying = false; this.simulationRemainder = 0;
-      this.archiveSerial++;
-    });
-    this.finishStroke(); this.replayCache.clear(); this.look = structuredClone(look); this.redoStack = []; this.inspectedTools = new Float32Array(); this.simulationPlaying = false; this.simulationRemainder = 0;
+    if (hasFlow(look))
+      return this.withProjectIO(async () => {
+        this.replayCache.clear();
+        await this.replaceFlowJournal(look, 'load', undefined, chapterCache);
+        this.redoStack = [];
+        this.simulationPlaying = false;
+        this.simulationRemainder = 0;
+        this.archiveSerial++;
+      });
+    this.finishStroke();
+    this.replayCache.clear();
+    this.look = structuredClone(look);
+    this.redoStack = [];
+    this.inspectedTools = new Float32Array();
+    this.simulationPlaying = false;
+    this.simulationRemainder = 0;
     this.adoptMask(this.look);
     if (this.gpu) {
       const previous = this.gpu;
-      this.gpu = new GPUPaintAtlas(this.renderer, ATLAS.width, this.atlas.mask, this.look, undefined, this.regions.gridsFor(this.look)); previous.dispose();
+      this.gpu = new GPUPaintAtlas(
+        this.renderer,
+        ATLAS.width,
+        this.atlas.mask,
+        this.look,
+        undefined,
+        this.regions.gridsFor(this.look),
+      );
+      previous.dispose();
       this.connectPaintMaterial();
     }
-    this.replayPaint(); this.dirty = true;
+    this.replayPaint();
+    this.dirty = true;
     this.archiveSerial++;
   }
   /** Moves the CPU atlas, the region view to the mask of the shown look. */
@@ -1402,12 +2416,18 @@ export class Studio {
     if (this.atlas.mask !== mask) this.atlas = new PaintAtlas(ATLAS.width, mask, this.regions.gridsFor(look));
     this.atlas.configureSimulation(look);
     if (this.debugTex && (this.options.view === 'regions' || this.options.view === 'uv')) {
-      (this.debugTex.image.data as Uint8Array).set(regionDebugPixels(this.atlas.mask, this.options.view)); this.debugTex.needsUpdate = true;
+      (this.debugTex.image.data as Uint8Array).set(regionDebugPixels(this.atlas.mask, this.options.view));
+      this.debugTex.needsUpdate = true;
     }
   }
   /** True when nothing would be lost by replacing the look: no gesture, clean or redo action. */
   canChangeKit() {
-    return this.look.strokes.length === 0 && !this.redoStack.length && !(hasPickup(this.look) && this.look.toolCleanEvents.length) && !(hasShadeSwaps(this.look) && this.look.shadeSwaps.length);
+    return (
+      this.look.strokes.length === 0 &&
+      !this.redoStack.length &&
+      !(hasPickup(this.look) && this.look.toolCleanEvents.length) &&
+      !(hasShadeSwaps(this.look) && this.look.shadeSwaps.length)
+    );
   }
   /** Starts a fresh study with another kit. Only on an empty study: saved products are never rewritten. */
   async setKit(products: CosmeticProduct[]) {
@@ -1424,7 +2444,7 @@ export class Studio {
     // skin-uv1-repair-v1 : seulement sur demande explicite, et seulement pour cette étude vide.
     const look = (this.options.paintMapping === 'skin-uv1-repair-v1' ? paintMappingLook(wide) : wide) as typeof created;
     look.title = this.look.title;
-    for (const product of look.products) look.brushReserves[product.id] = this.options.brushLoad ?? .65;
+    for (const product of look.products) look.brushReserves[product.id] = this.options.brushLoad ?? 0.65;
     return look;
   }
   /** Ajoute le produit et ses réserves ; ses zones attendent le premier contact. */
@@ -1432,54 +2452,106 @@ export class Studio {
     if (!this.canMutate()) throw new Error(this.refusal());
     if (!canAllocateLayers(this.look)) throw new Error('Cette étude garde ses produits d’origine.');
     if (this.look.products.some(entry => entry.id === product.id)) return;
-    if (this.look.products.length >= MAX_STUDY_PRODUCTS) throw new Error(`Cette étude a atteint ses ${MAX_STUDY_PRODUCTS} produits.`);
+    if (this.look.products.length >= MAX_STUDY_PRODUCTS)
+      throw new Error(`Cette étude a atteint ses ${MAX_STUDY_PRODUCTS} produits.`);
     await this.extendStudy(product, []);
   }
   /** Why this region cannot receive a new layer; null when it has one or can get one. An eraser finds nothing to remove. */
   private layerRefusalFor(product: CosmeticProduct, region: FaceRegion) {
     if (this.options.tool === 'erase' || !canAllocateLayers(this.look)) return null;
-    const regions = this.usesContinuousSkin(product) && this.snapshot.uv ? touchedSurfaceRegions(ATLAS.width, this.atlas.mask, { uv: this.snapshot.uv }, this.options.radius, compatibleSurfaceRegions(product, region)) : [region];
-    return this.layerFailure ?? allocationRefusal(this.look.layers, product.id, regions, allocationTable(this.look, regions), STUDY_CAPACITY_V2);
+    const regions =
+      this.usesContinuousSkin(product) && this.snapshot.uv
+        ? touchedSurfaceRegions(
+            ATLAS.width,
+            this.atlas.mask,
+            { uv: this.snapshot.uv },
+            this.options.radius,
+            compatibleSurfaceRegions(product, region),
+          )
+        : [region];
+    return (
+      this.layerFailure ??
+      allocationRefusal(this.look.layers, product.id, regions, allocationTable(this.look, regions), STUDY_CAPACITY_V2)
+    );
   }
-  private usesContinuousSkin(product: CosmeticProduct) { return canAllocateLayers(this.look) && !product.browCosmetic && !product.surfaceCosmetic; }
+  private usesContinuousSkin(product: CosmeticProduct) {
+    return canAllocateLayers(this.look) && !product.browCosmetic && !product.surfaceCosmetic;
+  }
   private usesBoundaryFinish(product: CosmeticProduct) {
     return this.usesContinuousSkin(product) && compatibleSurfaceRegions(product, 'faceSkin').length > 0;
   }
-  private sparkleActive() { return (this.options.sparkle ?? 'off') !== 'off'; }
-  private outlinesActive() { return (this.options.zoneOutlines ?? 'off') !== 'off'; }
-  private ensureZoneOutlines() { return this.zoneOutlines ??= new ZoneOutlines(ATLAS.width); }
+  private sparkleActive() {
+    return (this.options.sparkle ?? 'off') !== 'off';
+  }
+  private outlinesActive() {
+    return (this.options.zoneOutlines ?? 'off') !== 'off';
+  }
+  private ensureZoneOutlines() {
+    return (this.zoneOutlines ??= new ZoneOutlines(ATLAS.width));
+  }
   /**
    * zone-outlines-v1 : le mode actif ajoute une surimpression de la peau et des tirets aux cils (une compilation) ;
    * produit, restriction de zone, masque de l'étude et visibilité ne changent ensuite que la texture et des uniformes.
    */
   private syncZoneOutlines() {
     if (!this.mesh) return;
-    if (this.outlinesActive() !== this.outlinesBound) { this.connectPaintMaterial(); return; }
-    if (!this.outlinesBound || !this.zoneOutlines) { this.zoneOutlines?.detach(); return; }
-    const mode = this.options.zoneOutlines === 'all' ? 'all' : 'product', outlines = this.zoneOutlines;
+    if (this.outlinesActive() !== this.outlinesBound) {
+      this.connectPaintMaterial();
+      return;
+    }
+    if (!this.outlinesBound || !this.zoneOutlines) {
+      this.zoneOutlines?.detach();
+      return;
+    }
+    const mode = this.options.zoneOutlines === 'all' ? 'all' : 'product',
+      outlines = this.zoneOutlines;
     const found = this.look.products.find(entry => entry.id === this.options.productId);
     // Au goupillon, le mascara ne cherche que les brins (mascara-picking) : aucune zone de peau.
     const lashOnly = !!found && this.options.brush === 'spoolie' && found.surfaceCosmetic?.kind === 'mascara';
-    const product = found && lashOnly ? { ...found, allowedRegions: found.allowedRegions.filter(region => region === 'rightEyelashes' || region === 'leftEyelashes') } : found;
-    const target = this.options.faceTarget ?? 'all', mask = this.atlas.mask, version = this.regions.version(this.look);
-    const key = mode === 'all' ? `all|${version}` : `product|${version}|${product?.id ?? ''}|${product?.allowedRegions.join(',') ?? ''}|${lashOnly}|${target}`;
+    const product =
+      found && lashOnly
+        ? {
+            ...found,
+            allowedRegions: found.allowedRegions.filter(
+              region => region === 'rightEyelashes' || region === 'leftEyelashes',
+            ),
+          }
+        : found;
+    const target = this.options.faceTarget ?? 'all',
+      mask = this.atlas.mask,
+      version = this.regions.version(this.look);
+    const key =
+      mode === 'all'
+        ? `all|${version}`
+        : `product|${version}|${product?.id ?? ''}|${product?.allowedRegions.join(',') ?? ''}|${lashOnly}|${target}`;
     // Le studio rend à chaque image : la texture et les uniformes suffisent, sans recomposer le maquillage (`dirty`).
     outlines.update(key, () => zoneFields(zoneClasses(mask, ATLAS.width, mode, product, target), ATLAS.width, mode));
     // Sans pinceau en main, le mode « produit » ne trace rien ; la comparaison avant/après montre le visage nu.
-    const visible = !this.options.before && this.options.view !== 'wireframe' && (mode === 'all' || this.options.tool !== 'orbit');
+    const visible =
+      !this.options.before && this.options.view !== 'wireframe' && (mode === 'all' || this.options.tool !== 'orbit');
     outlines.attach(this.mesh, this.surface.paintCoordinates);
     outlines.show(visible);
-    const lashes = mode === 'product' && productPaintsLashes(product) ? 1 : 0, ratio = this.renderer.getPixelRatio();
-    outlines.visible.value = +visible; outlines.lashes.value = lashes; outlines.pixelRatio.value = ratio;
+    const lashes = mode === 'product' && productPaintsLashes(product) ? 1 : 0,
+      ratio = this.renderer.getPixelRatio();
+    outlines.visible.value = +visible;
+    outlines.lashes.value = lashes;
+    outlines.pixelRatio.value = ratio;
   }
   private syncSkinBoundary(before = this.options.before) {
     // Le repère de peinture suit l'étude ouverte, y compris en comparaison avant/après : ce n'est pas un rendu du maquillage.
     const mapped = hasPaintMapping(this.look);
-    this.snapshot.paintMapping = !mapped ? (this.surface.setPaintUVRepair(false), 'off') : this.surface.setPaintUVRepair(true) ? 'applied' : 'fallback';
+    this.snapshot.paintMapping = !mapped
+      ? (this.surface.setPaintUVRepair(false), 'off')
+      : this.surface.setPaintUVRepair(true)
+        ? 'applied'
+        : 'fallback';
     this.surface.setSkinBoundary(!before && hasBoundaryFinish(this.look));
     const product = this.look.products.find(entry => entry.id === this.options.productId);
     this.surface.setBoundaryAccess(!!product && this.usesBoundaryFinish(product));
-    this.surface.setOuterSkin(hasOuterSkin(this.look) && !before, !!product && canExtendSkin(this.look) && supportsOuterSkin(product));
+    this.surface.setOuterSkin(
+      hasOuterSkin(this.look) && !before,
+      !!product && canExtendSkin(this.look) && supportsOuterSkin(product),
+    );
   }
   /** Au bord, l'empreinte peut toucher la peau même si son centre est dans le collier prolongé. */
   private contactRegion(uv: CanonicalUV | null): FaceRegion | null {
@@ -1489,14 +2561,27 @@ export class Studio {
     if (region) return region;
     const product = this.look.products.find(entry => entry.id === this.options.productId);
     if (!product || !this.usesBoundaryFinish(product)) return null;
-    const touched = touchedSurfaceRegions(ATLAS.width, this.atlas.mask, { uv }, this.options.radius, compatibleSurfaceRegions(product, 'faceSkin'));
-    return touched.find(zone => this.look.layers.some(layer => layer.productId === product.id && layer.region === zone)) ?? touched[0] ?? null;
+    const touched = touchedSurfaceRegions(
+      ATLAS.width,
+      this.atlas.mask,
+      { uv },
+      this.options.radius,
+      compatibleSurfaceRegions(product, 'faceSkin'),
+    );
+    return (
+      touched.find(zone => this.look.layers.some(layer => layer.productId === product.id && layer.region === zone)) ??
+      touched[0] ??
+      null
+    );
   }
   private reserveLayers(product: CosmeticProduct, regions: FaceRegion[]) {
     if (this.options.tool === 'erase' || !canAllocateLayers(this.look) || !this.canMutate()) return;
     this.extendStudy(product, regions).catch((error: unknown) => {
       this.layerFailure = error instanceof Error ? error.message : String(error);
-      if (!this.disposed) { this.updateHover(this.hoverRegion); this.emit(); }
+      if (!this.disposed) {
+        this.updateHover(this.hoverRegion);
+        this.emit();
+      }
     });
   }
   /**
@@ -1505,10 +2590,16 @@ export class Studio {
    */
   private extendStudy(product: CosmeticProduct, regions: readonly FaceRegion[]): Promise<void> {
     this.finishStroke();
-    const refusal = allocationRefusal(this.look.layers, product.id, regions, allocationTable(this.look, regions), STUDY_CAPACITY_V2);
+    const refusal = allocationRefusal(
+      this.look.layers,
+      product.id,
+      regions,
+      allocationTable(this.look, regions),
+      STUDY_CAPACITY_V2,
+    );
     if (refusal) return Promise.reject(new Error(refusal));
     const base = regions.includes('outerSkin') && !hasOuterSkin(this.look) ? outerSkinLook(this.look) : this.look;
-    const next = expandedStudyLook(withProductLayers(base, product, regions, this.options.brushLoad ?? .65));
+    const next = expandedStudyLook(withProductLayers(base, product, regions, this.options.brushLoad ?? 0.65));
     if (!this.gpu) {
       if (base !== this.look) {
         const checkpoint = adaptCheckpoint(this.atlas.checkpoint(this.look), next, this.layoutOf(next));
@@ -1516,7 +2607,11 @@ export class Studio {
         replacement.restoreCheckpoint(next, checkpoint);
         this.atlas = replacement;
       }
-      this.look = next; this.atlas.configureSimulation(next); this.dirty = true; this.emit(); return Promise.resolve();
+      this.look = next;
+      this.atlas.configureSimulation(next);
+      this.dirty = true;
+      this.emit();
+      return Promise.resolve();
     }
     if (!regions.length) {
       this.gpu.appendProduct(next);
@@ -1525,28 +2620,59 @@ export class Studio {
       return Promise.resolve();
     }
     this.ioLocks++;
-    this.layerJob = this.swapPaintEngine(next).then(() => this.releaseLayerJob(true), (error: unknown) => { this.releaseLayerJob(false); throw error; });
+    this.layerJob = this.swapPaintEngine(next).then(
+      () => this.releaseLayerJob(true),
+      (error: unknown) => {
+        this.releaseLayerJob(false);
+        throw error;
+      },
+    );
     this.emit();
     return this.layerJob;
   }
   private async swapPaintEngine(next: MakeupLook) {
     const checkpoint = adaptCheckpoint(await this.gpu!.checkpoint(this.look), next, this.layoutOf(next));
-    const replacement = new GPUPaintAtlas(this.renderer, ATLAS.width, this.regions.mask(next), next, checkpoint, this.regions.gridsFor(next), this.gpu!);
-    try { await replacement.warmup(); } catch (error) { replacement.dispose(); throw error; }
-    if (this.disposed) { replacement.dispose(); return; }
-    const previous = this.gpu; this.look = next; this.gpu = replacement; this.inspectedTools = new Float32Array(); this.markPaintChanged();
+    const replacement = new GPUPaintAtlas(
+      this.renderer,
+      ATLAS.width,
+      this.regions.mask(next),
+      next,
+      checkpoint,
+      this.regions.gridsFor(next),
+      this.gpu!,
+    );
+    try {
+      await replacement.warmup();
+    } catch (error) {
+      replacement.dispose();
+      throw error;
+    }
+    if (this.disposed) {
+      replacement.dispose();
+      return;
+    }
+    const previous = this.gpu;
+    this.look = next;
+    this.gpu = replacement;
+    this.inspectedTools = new Float32Array();
+    this.markPaintChanged();
     const pending = this.needsShaderPreparation;
     // Même shader : les matériaux gardent leurs nœuds, qui lisent les tampons du nouveau moteur. Sinon (duvet ou
     // gel des sourcils ajouté), le matériau de peau se reconstruit à l'image suivante.
     if (!replacement.takeOver(previous)) this.connectPaintMaterial();
-    previous?.dispose(); this.adoptMask(next); this.dirty = true;
+    previous?.dispose();
+    this.adoptMask(next);
+    this.dirty = true;
     // Pas de préparation complète ici : elle masque le canevas, qui ne reçoit alors plus le pointeur, et un geste
     // commencé pendant ce voile était perdu. Une préparation déjà demandée ailleurs (coiffure, réglage) reste due.
     this.needsShaderPreparation = pending;
   }
   private releaseLayerJob(done: boolean) {
-    this.ioLocks--; this.layerJob = null; this.simulationFrame = 0;
-    const held = this.heldSamples; this.heldSamples = [];
+    this.ioLocks--;
+    this.layerJob = null;
+    this.simulationFrame = 0;
+    const held = this.heldSamples;
+    this.heldSamples = [];
     if (this.disposed) return;
     if (done) {
       const live = { press: this.press, strokeStart: this.strokeStart, options: this.options };
@@ -1554,49 +2680,98 @@ export class Studio {
       const close = () => this.finishStroke(false, true);
       for (const [index, entry] of held.entries()) {
         // Un échantillon rejoué peut demander un autre calque : le reste attend alors, dans l'ordre.
-        if (this.layerJob) { this.heldSamples.push(...held.slice(index)); break; }
+        if (this.layerJob) {
+          this.heldSamples.push(...held.slice(index));
+          break;
+        }
         const owner = this.active ? this.pressOf.get(this.active.id) : undefined;
-        if (entry.kind === 'end') { if (owner === undefined || owner === entry.press) close(); continue; }
+        if (entry.kind === 'end') {
+          if (owner === undefined || owner === entry.press) close();
+          continue;
+        }
         if (owner !== undefined && owner !== entry.press) close();
         // Un changement d'outil ou de réglage reçu entre deux échantillons clôt le geste, comme setOptions() en direct.
         else if (closesStroke(this.options, entry.options)) close();
-        this.press = entry.press; this.strokeStart = entry.strokeStart; this.options = entry.options;
+        this.press = entry.press;
+        this.strokeStart = entry.strokeStart;
+        this.options = entry.options;
         this.paintPointer(entry.e, entry.hit, entry.at, entry.uv);
       }
       // Le dernier appui rejoué n'est pas celui en cours, ou ses réglages ont changé depuis : son geste est clos.
       if ((this.press !== live.press || closesStroke(this.options, live.options)) && !this.layerJob) close();
-      this.press = live.press; this.strokeStart = live.strokeStart; this.options = live.options;
+      this.press = live.press;
+      this.strokeStart = live.strokeStart;
+      this.options = live.options;
       if (this.pointerId === null && !this.layerJob) close();
     } else this.strokeContinuation = null;
-    this.updateHover(this.hoverRegion); this.emit();
+    this.updateHover(this.hoverRegion);
+    this.emit();
   }
   private layoutOf(look: MakeupLook) {
     const mask = this.regions.mask(look);
-    return buildPaintLayout(ATLAS.width, mask, look.layers, atlasMasks(look, ATLAS.width, mask, this.regions.gridsFor(look)).density);
+    return buildPaintLayout(
+      ATLAS.width,
+      mask,
+      look.layers,
+      atlasMasks(look, ATLAS.width, mask, this.regions.gridsFor(look)).density,
+    );
   }
   private yieldPhysics = () => yieldForReplay(this.replayScheduler);
   /**
    * Rebuilds the fields of a v0.4/v0.5 journal in a replacement engine. Resumes from the furthest
    * exact boundary checkpoint, then replays only the suffix; the result has the bits of a full replay.
    */
-  private async replaceFlowJournal(look: MakeupLook, reason: ReplayReport['reason'], editedProducts?: ReadonlySet<string>, cache = this.replayCache): Promise<void> {
-    const started = performance.now(), start = cache.nearest(look), from = start.entry?.boundary ?? 0;
+  private async replaceFlowJournal(
+    look: MakeupLook,
+    reason: ReplayReport['reason'],
+    editedProducts?: ReadonlySet<string>,
+    cache = this.replayCache,
+  ): Promise<void> {
+    const started = performance.now(),
+      start = cache.nearest(look),
+      from = start.entry?.boundary ?? 0;
     const fromTick = start.entry?.tick ?? 0;
     let replacement: GPUPaintAtlas | null = null;
     try {
       const mask = this.regions.mask(look);
       // Layers added since this boundary was cached change nothing before it (layer-allocation-v1).
-      const checkpoint = start.entry ? adaptCheckpoint(start.entry.checkpoint, start.prefix!, this.layoutOf(start.prefix!)) : undefined;
-      replacement = this.gpu ? new GPUPaintAtlas(this.renderer, ATLAS.width, mask, start.prefix ?? look, checkpoint, this.regions.gridsFor(look), this.gpu) : null;
-      const cpu = replacement ? null : new PaintAtlas(ATLAS.width, mask, this.regions.gridsFor(look)), target = replacement ?? cpu!;
+      const checkpoint = start.entry
+        ? adaptCheckpoint(start.entry.checkpoint, start.prefix!, this.layoutOf(start.prefix!))
+        : undefined;
+      replacement = this.gpu
+        ? new GPUPaintAtlas(
+            this.renderer,
+            ATLAS.width,
+            mask,
+            start.prefix ?? look,
+            checkpoint,
+            this.regions.gridsFor(look),
+            this.gpu,
+          )
+        : null;
+      const cpu = replacement ? null : new PaintAtlas(ATLAS.width, mask, this.regions.gridsFor(look)),
+        target = replacement ?? cpu!;
       if (replacement) await replacement.warmup();
       else if (checkpoint) cpu!.restoreCheckpoint(start.prefix!, checkpoint);
       const device = (this.renderer.backend as unknown as { device?: GPUDevice }).device;
-      const pause = replacement && device && reason === 'load' && this.replayScheduler === 'adaptive' ? pacedReplayYield(() => device.queue.onSubmittedWorkDone()) : this.yieldPhysics;
-      const { captured, failures } = await replaySuffix(look, cache, start, target,
-        prefix => replacement ? replacement.checkpoint(prefix) : cpu!.checkpoint(prefix), pause, () => this.disposed);
+      const pause =
+        replacement && device && reason === 'load' && this.replayScheduler === 'adaptive'
+          ? pacedReplayYield(() => device.queue.onSubmittedWorkDone())
+          : this.yieldPhysics;
+      const { captured, failures } = await replaySuffix(
+        look,
+        cache,
+        start,
+        target,
+        prefix => (replacement ? replacement.checkpoint(prefix) : cpu!.checkpoint(prefix)),
+        pause,
+        () => this.disposed,
+      );
       this.replayCaptureErrors += failures;
-      if (this.disposed) { replacement?.dispose(); return; }
+      if (this.disposed) {
+        replacement?.dispose();
+        return;
+      }
       if (this.snapshot.error) throw new Error(this.refusal());
       if (editedProducts) {
         if (replacement) replacement.keepUneditedProducts(this.gpu!, editedProducts);
@@ -1604,20 +2779,42 @@ export class Studio {
       }
       this.look = structuredClone(look);
       this.syncSkinBoundary();
-      if (replacement) { const previous = this.gpu; this.gpu = replacement; this.inspectedTools = new Float32Array(); this.markPaintChanged();
+      if (replacement) {
+        const previous = this.gpu;
+        this.gpu = replacement;
+        this.inspectedTools = new Float32Array();
+        this.markPaintChanged();
         // Même shader (la table des calques ne dépend pas de l'étude) : mêmes nœuds de matériau, donc ni reconstruction
         // ni voile, y compris à l'ouverture d'une étude ou d'une trousse. Seul le pinceau à cils dépend des produits.
         if (!replacement.takeOver(previous)) this.connectPaintMaterial();
-        else this.surface.setLashPicking(this.look.products.find(p => p.id === this.options.productId)?.surfaceCosmetic?.kind === 'mascara');
-        previous?.dispose(); this.adoptMask(look); }
-      else { this.atlas = cpu!; this.adoptMask(look); }
-      this.lastReplay = { reason, fromBoundary: from, strokes: look.strokes.length, replayedStrokes: look.strokes.length - from,
-        ticks: ('simulation' in look ? look.simulation.tick : 0) - fromTick, ms: performance.now() - started, captured };
+        else
+          this.surface.setLashPicking(
+            this.look.products.find(p => p.id === this.options.productId)?.surfaceCosmetic?.kind === 'mascara',
+          );
+        previous?.dispose();
+        this.adoptMask(look);
+      } else {
+        this.atlas = cpu!;
+        this.adoptMask(look);
+      }
+      this.lastReplay = {
+        reason,
+        fromBoundary: from,
+        strokes: look.strokes.length,
+        replayedStrokes: look.strokes.length - from,
+        ticks: ('simulation' in look ? look.simulation.tick : 0) - fromTick,
+        ms: performance.now() - started,
+        captured,
+      };
       this.dirty = true;
     } catch (error) {
       replacement?.dispose();
       // A cached start is an optimization only: drop the cache and fall back to the full replay once.
-      if (start.entry && !this.disposed && !this.snapshot.error) { cache.clear(); this.replayCaptureErrors++; return this.replaceFlowJournal(look, reason, editedProducts, cache); }
+      if (start.entry && !this.disposed && !this.snapshot.error) {
+        cache.clear();
+        this.replayCaptureErrors++;
+        return this.replaceFlowJournal(look, reason, editedProducts, cache);
+      }
       throw error;
     }
   }
@@ -1631,18 +2828,34 @@ export class Studio {
   /** Freeze only the logical state while IO runs; rendering remains responsive. */
   async withProjectIO<T>(work: () => Promise<T>): Promise<T> {
     if (this.layerJob) await this.layerJob.catch(() => undefined);
-    this.finishStroke(); this.pointerId = null; this.liveBrush.root.visible = false; this.ioLocks++; this.simulationFrame = 0; this.emit();
-    try { return await work(); }
-    finally { this.ioLocks--; this.simulationFrame = 0; if (!this.disposed) this.emit(); }
+    this.finishStroke();
+    this.pointerId = null;
+    this.liveBrush.root.visible = false;
+    this.ioLocks++;
+    this.simulationFrame = 0;
+    this.emit();
+    try {
+      return await work();
+    } finally {
+      this.ioLocks--;
+      this.simulationFrame = 0;
+      if (!this.disposed) this.emit();
+    }
   }
   async captureProject(): Promise<MakeupProject> {
     this.commitFaceEdit();
     return this.withProjectIO(async () => {
-      if (!this.snapshot.ready || this.snapshot.error) throw new Error('Le rendu doit être disponible pour enregistrer ses champs. Exportez les gestes JSON.');
+      if (!this.snapshot.ready || this.snapshot.error)
+        throw new Error('Le rendu doit être disponible pour enregistrer ses champs. Exportez les gestes JSON.');
       const look = this.exportLook();
       const checkpoint = this.gpu ? await this.gpu.checkpoint(look) : this.atlas.checkpoint(look);
       const { sha256 } = await import('../../../packages/project-io/src/archive');
-      return { look, checkpoint, maskSha256: await sha256(this.atlas.mask), faceProfile: structuredClone(this.faceProfile) };
+      return {
+        look,
+        checkpoint,
+        maskSha256: await sha256(this.atlas.mask),
+        faceProfile: structuredClone(this.faceProfile),
+      };
     });
   }
   /**
@@ -1656,8 +2869,10 @@ export class Studio {
       const look = this.exportLook();
       const checkpoint = this.gpu ? await this.gpu.checkpoint(look) : this.atlas.checkpoint(look);
       const atlas = new PaintAtlas(ATLAS.width, this.regions.mask(look), this.regions.gridsFor(look));
-      atlas.configureSimulation(look); atlas.restoreCheckpoint(look, checkpoint);
-      const model = this.options.pigmentModel ?? 'alpha', { color, transmit } = atlas.compose(look, undefined, undefined, true, model);
+      atlas.configureSimulation(look);
+      atlas.restoreCheckpoint(look, checkpoint);
+      const model = this.options.pigmentModel ?? 'alpha',
+        { color, transmit } = atlas.compose(look, undefined, undefined, true, model);
       return { size: ATLAS.width, color: color.slice(), transmit: transmit.slice(), model };
     });
   }
@@ -1665,58 +2880,135 @@ export class Studio {
     if (!this.canMutate()) throw new Error(this.refusal());
     return this.withProjectIO(async () => {
       const project = await this.captureProject();
-      const thumbnail = this.surface.hairLoading || this.surface.browLoading ? undefined : this.renderLookImages('thumbnail');
+      const thumbnail =
+        this.surface.hairLoading || this.surface.browLoading ? undefined : this.renderLookImages('thumbnail');
       return { project, thumbnail };
     });
   }
   recoveryKey(onlyIdle = true) {
-    if (onlyIdle && (!this.canMutate() || this.pointerId !== null || this.orbiting || this.faceHistory.editing)) return null;
-    const look = this.look, last = look.strokes.at(-1);
+    if (onlyIdle && (!this.canMutate() || this.pointerId !== null || this.orbiting || this.faceHistory.editing))
+      return null;
+    const look = this.look,
+      last = look.strokes.at(-1);
     const cleans = hasPickup(look) ? look.toolCleanEvents : [];
     // En lecture, un point de reprise par tranche de 30 secondes. En pause le tick exact compte.
-    const tick = 'simulation' in look ? this.simulationPlaying ? 900 * Math.floor(look.simulation.tick / 900) : look.simulation.tick : 0;
-    return JSON.stringify([this.archiveSerial, look.id, look.title, look.schemaVersion, look.strokes.length, last?.id, last?.samples.length,
-      cleans.length, cleans.at(-1)?.id, tick, flowEvents(look), look.products.map(product => product.id),
-      look.layers.filter(layer => !layer.visible || layer.opacity !== 1).map(layer => [layer.id, layer.visible, layer.opacity]),
-      'brushReserves' in look ? look.brushReserves : null, this.faceProfile]);
+    const tick =
+      'simulation' in look
+        ? this.simulationPlaying
+          ? 900 * Math.floor(look.simulation.tick / 900)
+          : look.simulation.tick
+        : 0;
+    return JSON.stringify([
+      this.archiveSerial,
+      look.id,
+      look.title,
+      look.schemaVersion,
+      look.strokes.length,
+      last?.id,
+      last?.samples.length,
+      cleans.length,
+      cleans.at(-1)?.id,
+      tick,
+      flowEvents(look),
+      look.products.map(product => product.id),
+      look.layers
+        .filter(layer => !layer.visible || layer.opacity !== 1)
+        .map(layer => [layer.id, layer.visible, layer.opacity]),
+      'brushReserves' in look ? look.brushReserves : null,
+      this.faceProfile,
+    ]);
   }
   async loadProject(project: OpenedProject) {
-    const profile = project.faceProfile ? parseFaceProfile(project.faceProfile) : project.checkpoint ? neutralFaceProfile() : null;
+    const profile = project.faceProfile
+      ? parseFaceProfile(project.faceProfile)
+      : project.checkpoint
+        ? neutralFaceProfile()
+        : null;
     return this.withProjectIO(async () => {
       if (!this.snapshot.ready || this.snapshot.error) throw new Error(this.refusal());
       const { checkpoint, look } = project;
-      if (!checkpoint) { await this.loadLook(look); if (profile) this.applyFaceProfile(profile); return; }
+      if (!checkpoint) {
+        await this.loadLook(look);
+        if (profile) this.applyFaceProfile(profile);
+        return;
+      }
       const { sha256 } = await import('../../../packages/project-io/src/archive');
       const mask = this.regions.mask(look);
-      if (project.maskSha256 !== await sha256(mask)) throw new Error('Ce checkpoint utilise un autre masque anatomique.');
-      validateCheckpoint(checkpoint, look, buildPaintLayout(ATLAS.width, mask, look.layers, atlasMasks(look, ATLAS.width, mask, this.regions.gridsFor(look)).density));
+      if (project.maskSha256 !== (await sha256(mask)))
+        throw new Error('Ce checkpoint utilise un autre masque anatomique.');
+      validateCheckpoint(
+        checkpoint,
+        look,
+        buildPaintLayout(
+          ATLAS.width,
+          mask,
+          look.layers,
+          atlasMasks(look, ATLAS.width, mask, this.regions.gridsFor(look)).density,
+        ),
+      );
       // Build and warm the replacement before releasing the current resources.
-      const replacement = this.gpu ? new GPUPaintAtlas(this.renderer, ATLAS.width, mask, look, checkpoint, this.regions.gridsFor(look)) : null;
+      const replacement = this.gpu
+        ? new GPUPaintAtlas(this.renderer, ATLAS.width, mask, look, checkpoint, this.regions.gridsFor(look))
+        : null;
       if (replacement) {
-        try { await replacement.warmup(); } catch (error) { replacement.dispose(); throw error; }
+        try {
+          await replacement.warmup();
+        } catch (error) {
+          replacement.dispose();
+          throw error;
+        }
       }
-      if (this.disposed) { replacement?.dispose(); return; }
-      try { if (profile) this.applyFaceProfile(profile); } catch (error) { replacement?.dispose(); throw error; }
-      if (replacement) { const previous = this.gpu; this.gpu = replacement; this.inspectedTools = new Float32Array(); this.markPaintChanged(); this.connectPaintMaterial(); previous?.dispose(); this.adoptMask(look); }
-      else { this.adoptMask(look); this.atlas.restoreCheckpoint(look, checkpoint); }
-      this.look = structuredClone(look); this.redoStack = []; this.replayCache.clear(); this.simulationPlaying = false; this.simulationRemainder = 0;
+      if (this.disposed) {
+        replacement?.dispose();
+        return;
+      }
+      try {
+        if (profile) this.applyFaceProfile(profile);
+      } catch (error) {
+        replacement?.dispose();
+        throw error;
+      }
+      if (replacement) {
+        const previous = this.gpu;
+        this.gpu = replacement;
+        this.inspectedTools = new Float32Array();
+        this.markPaintChanged();
+        this.connectPaintMaterial();
+        previous?.dispose();
+        this.adoptMask(look);
+      } else {
+        this.adoptMask(look);
+        this.atlas.restoreCheckpoint(look, checkpoint);
+      }
+      this.look = structuredClone(look);
+      this.redoStack = [];
+      this.replayCache.clear();
+      this.simulationPlaying = false;
+      this.simulationRemainder = 0;
       this.archiveSerial++;
       this.syncSkinBoundary();
-      this.faceHistory.reset(); this.emitFaceHistory();
-      this.dirty = true; this.emit();
+      this.faceHistory.reset();
+      this.emitFaceHistory();
+      this.dirty = true;
+      this.emit();
     });
   }
-  exportLook() { return structuredClone(this.look); }
+  exportLook() {
+    return structuredClone(this.look);
+  }
   async captureTimelapseSource() {
     if (!this.canMutate()) throw new Error(this.refusal());
-    const options = structuredClone(this.options), avatar = this.surface.id;
+    const options = structuredClone(this.options),
+      avatar = this.surface.id;
     if (this.surface.metahumanFace) options.metahumanFace = this.surface.metahumanFace;
     const project = await this.captureProject();
     return { project, options, avatar };
   }
-  projectTitle() { return this.look.title; }
+  projectTitle() {
+    return this.look.title;
+  }
   private brushReserve(productId: string) {
-    return this.look.schemaVersion !== '0.1.0' ? this.look.brushReserves[productId] ?? .65 : .65;
+    return this.look.schemaVersion !== '0.1.0' ? (this.look.brushReserves[productId] ?? 0.65) : 0.65;
   }
   private updateBrushAfter(stroke: BrushStroke) {
     if (!stroke.transfer || this.look.schemaVersion === '0.1.0') return;
@@ -1729,60 +3021,116 @@ export class Studio {
     this.finishStroke();
     this.look = finiteBrushLook(this.look);
     const product = this.look.products.find(product => product.id === this.options.productId) ?? this.look.products[0]!;
-    this.look.brushReserves[product.id] = this.options.brushLoad ?? .65;
-    this.emit(); return true;
+    this.look.brushReserves[product.id] = this.options.brushLoad ?? 0.65;
+    this.emit();
+    return true;
   }
   private advanceTicks(ticks: number) {
     if (!('simulation' in this.look)) return;
     this.look.simulation.tick = Math.min(108000, this.look.simulation.tick + ticks);
     if (this.look.simulation.tick === 108000) this.simulationPlaying = false;
-    if (this.gpu) { this.gpu.advanceToTick(this.look.simulation.tick); this.markPaintChanged(); }
-    else this.atlas.advanceToTick(this.look.simulation.tick);
+    if (this.gpu) {
+      this.gpu.advanceToTick(this.look.simulation.tick);
+      this.markPaintChanged();
+    } else this.atlas.advanceToTick(this.look.simulation.tick);
     this.dirty = true;
   }
   async advanceSimulation(seconds: number) {
     if (!this.snapshot.ready || this.snapshot.error || this.ioLocks) return;
     if (!Number.isFinite(seconds) || seconds < 0) throw new Error('Durée de simulation invalide.');
-    this.finishStroke(); this.look = filmLook(this.look); this.simulationPlaying = false;
+    this.finishStroke();
+    this.look = filmLook(this.look);
+    this.simulationPlaying = false;
     if (hasFlow(this.look)) {
       return this.withProjectIO(async () => {
         const target = this.gpu ?? this.atlas;
-        await advanceTimelineAsync(target, Math.min(108000, target.tick + Math.round(seconds * FILM_HZ)), flowEvents(this.look), this.yieldPhysics);
+        await advanceTimelineAsync(
+          target,
+          Math.min(108000, target.tick + Math.round(seconds * FILM_HZ)),
+          flowEvents(this.look),
+          this.yieldPhysics,
+        );
         if ('simulation' in this.look) this.look.simulation.tick = target.tick;
-        if (this.gpu) this.markPaintChanged(); this.dirty = true; this.emit();
+        if (this.gpu) this.markPaintChanged();
+        this.dirty = true;
+        this.emit();
       });
     }
-    this.advanceTicks(Math.round(seconds * FILM_HZ)); this.emit();
+    this.advanceTicks(Math.round(seconds * FILM_HZ));
+    this.emit();
   }
   async setSurfaceFlow(enabled: boolean) {
     if (!this.snapshot.ready || this.snapshot.error || this.ioLocks) return;
     return this.withProjectIO(async () => {
       const next = setLookFlow(this.look, enabled);
-      try { this.gpu?.configureSimulation(next); if (this.gpu) await this.gpu.warmup(); this.atlas.configureSimulation(next); }
-      catch (error) { this.gpu?.configureSimulation(this.look); this.atlas.configureSimulation(this.look); throw error; }
-      this.look = next; this.dirty = true; this.emit();
+      try {
+        this.gpu?.configureSimulation(next);
+        if (this.gpu) await this.gpu.warmup();
+        this.atlas.configureSimulation(next);
+      } catch (error) {
+        this.gpu?.configureSimulation(this.look);
+        this.atlas.configureSimulation(this.look);
+        throw error;
+      }
+      this.look = next;
+      this.dirty = true;
+      this.emit();
     });
   }
   async cleanBlender() {
     if (!this.snapshot.ready || this.snapshot.error || this.ioLocks || !hasPickup(this.look)) return;
     return this.withProjectIO(async () => {
       if (!hasPickup(this.look)) return;
-      if (this.look.toolCleanEvents.length >= 2000) throw new Error('Limite de nettoyages atteinte. Exportez votre étude.');
-      const product = this.look.products.find(product => product.id === this.options.productId) ?? this.look.products[0]!;
-      const event: ToolCleanEvent = { id: crypto.randomUUID(), productId: product.id, afterStrokeId: this.look.strokes.at(-1)?.id ?? null, tick: this.look.simulation.tick };
-      if (this.gpu) { this.gpu.cleanTool(product.id); this.markPaintChanged(); } else this.atlas.cleanTool(product.id);
-      this.look.toolCleanEvents.push(event); this.redoStack = []; this.dirty = true;
+      if (this.look.toolCleanEvents.length >= 2000)
+        throw new Error('Limite de nettoyages atteinte. Exportez votre étude.');
+      const product =
+        this.look.products.find(product => product.id === this.options.productId) ?? this.look.products[0]!;
+      const event: ToolCleanEvent = {
+        id: crypto.randomUUID(),
+        productId: product.id,
+        afterStrokeId: this.look.strokes.at(-1)?.id ?? null,
+        tick: this.look.simulation.tick,
+      };
+      if (this.gpu) {
+        this.gpu.cleanTool(product.id);
+        this.markPaintChanged();
+      } else this.atlas.cleanTool(product.id);
+      this.look.toolCleanEvents.push(event);
+      this.redoStack = [];
+      this.dirty = true;
     });
   }
-  private hasHistory() { return this.look.strokes.length > 0 || hasPickup(this.look) && this.look.toolCleanEvents.length > 0 || hasShadeSwaps(this.look) && this.look.shadeSwaps.length > 0; }
+  private hasHistory() {
+    return (
+      this.look.strokes.length > 0 ||
+      (hasPickup(this.look) && this.look.toolCleanEvents.length > 0) ||
+      (hasShadeSwaps(this.look) && this.look.shadeSwaps.length > 0)
+    );
+  }
   toggleSimulation() {
     if (!this.canMutate()) return;
-    this.look = filmLook(this.look); this.simulationPlaying = !this.simulationPlaying; this.simulationFrame = 0; this.emit();
+    this.look = filmLook(this.look);
+    this.simulationPlaying = !this.simulationPlaying;
+    this.simulationFrame = 0;
+    this.emit();
   }
-  getLayers() { return this.look.layers; }
-  getPaintedLayerIds() { return paintedLayerIds(this.look); }
-  getProducts() { return structuredClone(this.look.products); }
-  toggleLayer(id: string) { if (!this.canMutate()) return false; const layer = this.look.layers.find(l => l.id === id); if (layer) layer.visible = !layer.visible; if (this.gpu) this.markPaintChanged(); this.dirty = true; return true; }
+  getLayers() {
+    return this.look.layers;
+  }
+  getPaintedLayerIds() {
+    return paintedLayerIds(this.look);
+  }
+  getProducts() {
+    return structuredClone(this.look.products);
+  }
+  toggleLayer(id: string) {
+    if (!this.canMutate()) return false;
+    const layer = this.look.layers.find(l => l.id === id);
+    if (layer) layer.visible = !layer.visible;
+    if (this.gpu) this.markPaintChanged();
+    this.dirty = true;
+    return true;
+  }
   setLayerOpacity(id: string, opacity: number) {
     if (!this.canMutate() || !Number.isFinite(opacity)) return false;
     const layer = this.look.layers.find(entry => entry.id === id);
@@ -1797,7 +3145,8 @@ export class Studio {
   async clearLayerPaint(ids: readonly string[]) {
     if (!this.canMutate()) throw new Error(this.refusal());
     return this.withProjectIO(async () => {
-      const selected = new Set(ids), next = withoutLayerPaint(this.look, selected);
+      const selected = new Set(ids),
+        next = withoutLayerPaint(this.look, selected);
       if (!next) return false;
       const editedProducts = new Set(next.layers.filter(layer => selected.has(layer.id)).map(layer => layer.productId));
       await this.replaceFlowJournal(next, 'layer-clear', editedProducts);
@@ -1818,14 +3167,17 @@ export class Studio {
     return this.withProjectIO(async () => {
       const current = this.look.products.find(product => product.id === productId);
       if (!current) throw new Error('Ce produit n’est plus dans l’étude.');
-      if (!canSwapShade(this.look) || !hasFlow(this.look)) throw new Error('Cette étude ancienne garde ses teintes : ouvrez une nouvelle étude pour changer de teinte.');
+      if (!canSwapShade(this.look) || !hasFlow(this.look))
+        throw new Error('Cette étude ancienne garde ses teintes : ouvrez une nouvelle étude pour changer de teinte.');
       const to = current.application ? skinApplicationProduct(shade) : structuredClone(shade);
       const refusal = shadeSwapRefusal(current, to);
       if (refusal) throw new Error(refusal);
       const next = applyShadeSwap(this.look, shadeSwapEvent(this.look, productId, to));
       await this.replaceFlowJournal(next, 'shade-swap', new Set([to.id]));
       if (this.disposed || this.snapshot.error) throw new Error(this.refusal());
-      this.redoStack = []; this.simulationPlaying = false; this.archiveSerial++;
+      this.redoStack = [];
+      this.simulationPlaying = false;
+      this.archiveSerial++;
       this.productRenamed(current.id, to.id);
       return structuredClone(to);
     });
@@ -1840,14 +3192,16 @@ export class Studio {
     if (!hasFlow(this.look)) throw new Error('Cette étude ancienne revient en arrière geste par geste (Annuler).');
     let removed = 0;
     await this.withHistory('undo', async () => {
-      this.paintingFace.glancePending = false; this.simulationPlaying = false;
+      this.paintingFace.glancePending = false;
+      this.simulationPlaying = false;
       const reserves = 'brushReserves' in this.look ? structuredClone(this.look.brushReserves) : undefined;
       const { look: next, undone } = rewindJournal(this.look, count);
       if (!undone.length) return;
       await this.replaceFlowJournal(next, 'rewind');
       this.redoStack.push(...undone);
       this.rewindGroups.set(undone.at(-1)!, { size: undone.length, reserves });
-      for (const action of undone) if ('model' in action && action.model === 'shade-swap-v1') this.productRenamed(action.to.id, action.from.id);
+      for (const action of undone)
+        if ('model' in action && action.model === 'shade-swap-v1') this.productRenamed(action.to.id, action.from.id);
       removed = undone.length;
     });
     return removed;
@@ -1857,23 +3211,32 @@ export class Studio {
     if (this.options.productId === from) this.options = { ...this.options, productId: to };
     this.onProductRenamed?.(from, to);
   }
-  screenshot() { this.renderHairShadow(); this.lighting!.render(); return this.renderer.domElement.toDataURL('image/png'); }
+  screenshot() {
+    this.renderHairShadow();
+    this.lighting!.render();
+    return this.renderer.domElement.toDataURL('image/png');
+  }
 
   async measureCheeks() {
     const { cheekReadings } = await import('./cheek-color');
     if (!this.canMutate()) throw new Error(this.refusal());
     return this.withProjectIO(async () => {
-      if (this.sizeStale) { this.resize(); this.sizeStale = false; }
+      if (this.sizeStale) {
+        this.resize();
+        this.sizeStale = false;
+      }
       const rect = this.renderer.domElement.getBoundingClientRect();
       const pair = this.renderLookImages('comparison');
       const readings = cheekReadings(pair, uv => {
         const point = this.screenPoint(uv, 'skin');
         if (!point) return null;
-        const hit = this.hit(point.x, point.y), contact = hit && this.surface.paintUV(hit);
-        if (!contact || Math.hypot(contact.u - uv.u, contact.v - uv.v) > .012) return null;
+        const hit = this.hit(point.x, point.y),
+          contact = hit && this.surface.paintUV(hit);
+        if (!contact || Math.hypot(contact.u - uv.u, contact.v - uv.v) > 0.012) return null;
         return { x: (point.x - rect.left) / rect.width, y: (point.y - rect.top) / rect.height };
       });
-      if (!readings.length) throw new Error('Cadrez le visage de face ou de trois quarts pour rendre une pommette visible.');
+      if (!readings.length)
+        throw new Error('Cadrez le visage de face ou de trois quarts pour rendre une pommette visible.');
       return readings;
     });
   }
@@ -1883,20 +3246,29 @@ export class Studio {
   async captureLookImages(mode: Exclude<LookImageMode, 'thumbnail'>) {
     if (!this.canMutate()) throw new Error(this.refusal());
     return this.withProjectIO(async () => {
-      if (this.surface.hairLoading || this.surface.browLoading) throw new Error('Attendez la fin du chargement du personnage.');
+      if (this.surface.hairLoading || this.surface.browLoading)
+        throw new Error('Attendez la fin du chargement du personnage.');
       return this.renderLookImages(mode);
     });
   }
   private renderLookImages(mode: 'comparison'): LookImagePair;
   private renderLookImages(mode: 'thumbnail'): HTMLCanvasElement;
-  private renderLookImages(mode: LookImageMode): HTMLCanvasElement | LookImagePair | (LookImagePair & { title: string; products: string[] });
+  private renderLookImages(
+    mode: LookImageMode,
+  ): HTMLCanvasElement | LookImagePair | (LookImagePair & { title: string; products: string[] });
   private renderLookImages(mode: LookImageMode) {
-    if (this.sizeStale) { this.sizeStale = false; this.resize(); }
+    if (this.sizeStale) {
+      this.sizeStale = false;
+      this.resize();
+    }
     if (this.dirty) this.refresh();
-    const options = this.options, restorePreparation = this.needsShaderPreparation;
+    const options = this.options,
+      restorePreparation = this.needsShaderPreparation;
     const displayMaterial = mode !== 'photo' && options.view !== 'material';
     return captureLookScene(mode, {
-      renderer: this.renderer, look: this.look, before: options.before,
+      renderer: this.renderer,
+      look: this.look,
+      before: options.before,
       indicators: [this.cursor, this.mirrorCursor, this.liveBrush.root],
       prepareView: () => {
         if (displayMaterial) {
@@ -1916,7 +3288,10 @@ export class Studio {
       },
       compose: before => this.composePaintDisplay(before),
       syncOutlines: () => this.syncZoneOutlines(),
-      render: () => { this.renderHairShadow(); this.lighting!.render(); },
+      render: () => {
+        this.renderHairShadow();
+        this.lighting!.render();
+      },
       canRender: () => !this.snapshot.error,
     });
   }
@@ -1927,15 +3302,27 @@ export class Studio {
       signal.throwIfAborted();
       if (!this.canMutate()) throw new Error(this.refusal());
       // A just-selected hairstyle or brow set must finish loading before the comparison starts.
-      await waitWhileLoading(() => this.surface.hairLoading || this.surface.browLoading, signal, () => { if (!this.canMutate()) throw new Error(this.refusal()); });
+      await waitWhileLoading(
+        () => this.surface.hairLoading || this.surface.browLoading,
+        signal,
+        () => {
+          if (!this.canMutate()) throw new Error(this.refusal());
+        },
+      );
       await this.withProjectIO(async () => {
-        this.lightingPreviewActive = true; this.hairClock.suspend();
-        const options = this.options, cursorVisible = this.cursor.visible, pixelRatio = this.renderer.getPixelRatio();
-        const settings = lightingSettings(options), materialView = options.view !== 'material';
+        this.lightingPreviewActive = true;
+        this.hairClock.suspend();
+        const options = this.options,
+          cursorVisible = this.cursor.visible,
+          pixelRatio = this.renderer.getPixelRatio();
+        const settings = lightingSettings(options),
+          materialView = options.view !== 'material';
         const showLook = materialView || options.before;
         const captureOptions = showLook ? { ...options, before: false, view: 'material' as const } : options;
         const presets = previewPresetOrder(settings.preset, request.presets);
-        const portrait = document.createElement('canvas'); portrait.width = portraitHeight * .8; portrait.height = portraitHeight;
+        const portrait = document.createElement('canvas');
+        portrait.width = portraitHeight * 0.8;
+        portrait.height = portraitHeight;
         const context = portrait.getContext('2d');
         try {
           if (!context) throw new Error('La création des aperçus est indisponible.');
@@ -1943,12 +3330,15 @@ export class Studio {
           // No second renderer or avatar is allocated; only this small-lived canvas is added.
           if (!this.lightingPreviewCover) {
             const cover = previewStillCover(this.renderer.domElement, () => this.lighting!.render());
-            this.host.append(cover); this.lightingPreviewCover = cover;
+            this.host.append(cover);
+            this.lightingPreviewCover = cover;
           }
           // Keep camera/CSS framing, with a larger target for the two-light comparison.
           const height = this.renderer.getSize(new THREE.Vector2()).y;
           this.renderer.setPixelRatio(Math.min(pixelRatio, portraitHeight / Math.max(1, height)));
-          this.cursor.visible = false; this.liveBrush.root.visible = false; this.options = captureOptions;
+          this.cursor.visible = false;
+          this.liveBrush.root.visible = false;
+          this.options = captureOptions;
           if (showLook) {
             this.mesh.material.wireframe = false;
             if (materialView) this.connectPaintMaterial();
@@ -1956,25 +3346,31 @@ export class Studio {
           }
           if (request.onFraming) {
             const source = this.renderer.domElement;
-            request.onFraming(previewFraming(uv => this.surface.worldPoint(uv)?.project(this.camera), source.width, source.height));
+            request.onFraming(
+              previewFraming(uv => this.surface.worldPoint(uv)?.project(this.camera), source.width, source.height),
+            );
           }
           for (const preset of presets) {
             await this.nextLightingPreviewFrame(signal, () => {
               if (this.dirty) this.refresh();
               this.lighting!.apply(previewLightingSettings(settings, preset.id));
-              this.renderHairShadow(); this.lighting!.render();
+              this.renderHairShadow();
+              this.lighting!.render();
             });
             await this.nextLightingPreviewFrame(signal, () => {
-              this.renderHairShadow(); this.lighting!.render();
+              this.renderHairShadow();
+              this.lighting!.render();
               drawPreviewPortrait(context, portrait, this.renderer.domElement);
             });
             signal.throwIfAborted();
-            onPreview(preset.id, portrait.toDataURL('image/webp', .9));
+            onPreview(preset.id, portrait.toDataURL('image/webp', 0.9));
           }
         } finally {
-          this.lightingPreviewActive = false; this.hairClock.suspend();
+          this.lightingPreviewActive = false;
+          this.hairClock.suspend();
           if (this.options === captureOptions) this.options = options;
-          this.cursor.visible = cursorVisible; this.liveBrush.root.visible = false;
+          this.cursor.visible = cursorVisible;
+          this.liveBrush.root.visible = false;
           if (!this.disposed) {
             this.renderer.setPixelRatio(pixelRatio);
             this.mesh.material.wireframe = this.options.view === 'wireframe';
@@ -1993,39 +3389,91 @@ export class Studio {
   private nextLightingPreviewFrame(signal: AbortSignal, render: () => void): Promise<void> {
     signal.throwIfAborted();
     if (this.disposed || this.snapshot.error) return Promise.reject(new Error(this.refusal()));
-    return nextPreviewFrame(signal, render, slot => { this.lightingPreviewFrame = slot; });
+    return nextPreviewFrame(signal, render, slot => {
+      this.lightingPreviewFrame = slot;
+    });
   }
-  diagnostics() { return { ...this.snapshot, interactive: this.canMutate(), gpuInspectionPending: !!this.gpu && (this.inspectionPending || this.inspectedRevision !== this.gpuRevision),
-    paintRevision: this.gpu ? this.gpuRevision : null, inspectedPaintRevision: this.gpu ? this.inspectedRevision : null,
-    faceShapeBytes: this.surface?.shapeBytes ?? 0,
-    replay: { last: this.lastReplay, cacheEntries: this.replayCache.size, cacheBytes: this.replayCache.bytes, cacheBudget: this.replayCache.budgetBytes,
-      cacheEvictions: this.replayCache.evictions, captureErrors: this.replayCaptureErrors, scheduler: this.replayScheduler },
-    date: new Date().toISOString(), browser: navigator.userAgent, three: THREE.REVISION, atlas: ATLAS, frameTimesMs: [...this.frameStats.times], gpuCells: this.gpu?.layout.count ?? null, cpuPaintFields: (this.atlas?.fields.size ?? 0) + (this.atlas?.materialFields.size ?? 0) * 4, measures: this.gpu ? 'lastPaintMs = préparation et soumission CPU, pas durée GPU. Composition du visage sur GPU ; aperçu et quantité relus à cadence limitée.' : 'FPS et durées de frames via requestAnimationFrame ; lastPaintMs = CPU avant composition, pas latence écran.' }; }
+  diagnostics() {
+    return {
+      ...this.snapshot,
+      interactive: this.canMutate(),
+      gpuInspectionPending: !!this.gpu && (this.inspectionPending || this.inspectedRevision !== this.gpuRevision),
+      paintRevision: this.gpu ? this.gpuRevision : null,
+      inspectedPaintRevision: this.gpu ? this.inspectedRevision : null,
+      faceShapeBytes: this.surface?.shapeBytes ?? 0,
+      replay: {
+        last: this.lastReplay,
+        cacheEntries: this.replayCache.size,
+        cacheBytes: this.replayCache.bytes,
+        cacheBudget: this.replayCache.budgetBytes,
+        cacheEvictions: this.replayCache.evictions,
+        captureErrors: this.replayCaptureErrors,
+        scheduler: this.replayScheduler,
+      },
+      date: new Date().toISOString(),
+      browser: navigator.userAgent,
+      three: THREE.REVISION,
+      atlas: ATLAS,
+      frameTimesMs: [...this.frameStats.times],
+      gpuCells: this.gpu?.layout.count ?? null,
+      cpuPaintFields: (this.atlas?.fields.size ?? 0) + (this.atlas?.materialFields.size ?? 0) * 4,
+      measures: this.gpu
+        ? 'lastPaintMs = préparation et soumission CPU, pas durée GPU. Composition du visage sur GPU ; aperçu et quantité relus à cadence limitée.'
+        : 'FPS et durées de frames via requestAnimationFrame ; lastPaintMs = CPU avant composition, pas latence écran.',
+    };
+  }
   screenPoint(uv: CanonicalUV, surface: 'auto' | 'skin' | 'eyelashes' = 'auto') {
-    const point = this.surface.paintWorldPoint(uv, surface); if (!point) return null;
-    const projected = point.project(this.camera), rect = this.renderer.domElement.getBoundingClientRect();
+    const point = this.surface.paintWorldPoint(uv, surface);
+    if (!point) return null;
+    const projected = point.project(this.camera),
+      rect = this.renderer.domElement.getBoundingClientRect();
     if (projected.z < -1 || projected.z > 1) return null;
-    return { x: rect.left + (projected.x + 1) / 2 * rect.width, y: rect.top + (1 - projected.y) / 2 * rect.height };
+    return { x: rect.left + ((projected.x + 1) / 2) * rect.width, y: rect.top + ((1 - projected.y) / 2) * rect.height };
   }
   /** IO the interface must wait for. A layer job holds a lock too, but stays out of sight: pointers keep working. */
-  private get ioBusy() { return !!this.snapshot.preparingShaders || this.startupPending || this.ioLocks > (this.layerJob ? 1 : 0); }
+  private get ioBusy() {
+    return !!this.snapshot.preparingShaders || this.startupPending || this.ioLocks > (this.layerJob ? 1 : 0);
+  }
   /** The look may change: rendering works and no IO, replay or avatar change is in flight. */
-  canMutate() { return this.snapshot.ready && !this.snapshot.error && !this.snapshot.preparingShaders && !this.startupPending && !this.ioLocks && !this.disposed; }
+  canMutate() {
+    return (
+      this.snapshot.ready &&
+      !this.snapshot.error &&
+      !this.snapshot.preparingShaders &&
+      !this.startupPending &&
+      !this.ioLocks &&
+      !this.disposed
+    );
+  }
   /** Why `canMutate()` is false, for the notices of refused actions. */
   refusal() {
     if (this.snapshot.error) return 'Le rendu est interrompu : exportez les gestes JSON puis rechargez le studio.';
     if (this.startupPending) return 'Le personnage termine sa préparation ; réessayez dans un instant.';
-    return this.ioLocks ? 'Une opération est en cours ; réessayez lorsqu’elle sera terminée.' : 'Le studio n’est pas prêt.';
+    return this.ioLocks
+      ? 'Une opération est en cours ; réessayez lorsqu’elle sera terminée.'
+      : 'Le studio n’est pas prêt.';
   }
-  private fail(error: string) { this.snapshot.error = error; this.simulationPlaying = false; this.releaseStageFrame(); this.lightingPreviewFrame?.reject(new Error(error)); this.renderer?.setAnimationLoop(null); this.emit(); }
+  private fail(error: string) {
+    this.snapshot.error = error;
+    this.simulationPlaying = false;
+    this.releaseStageFrame();
+    this.lightingPreviewFrame?.reject(new Error(error));
+    this.renderer?.setAnimationLoop(null);
+    this.emit();
+  }
   private emit() {
     // La manière du geste (sens, zigzag) ne peut être jugée qu'après son dernier échantillon.
     const tail = this.look.strokes.at(-1);
     this.snapshot.lastClosedStrokeId = (tail && tail === this.active ? this.look.strokes.at(-2) : tail)?.id;
-    this.snapshot.retainingFrame = !!this.retainedStageFrame; this.snapshot.completingStartup = this.startupPending;
-    this.snapshot.browStyle = this.surface?.browStyle ?? 'none'; this.snapshot.browLoading = (this.surface?.browLoading ?? false) || (this.startupPending && (this.options.brows ?? 'none') !== 'none');
-    this.snapshot.browError = this.surface?.browError ?? null; this.snapshot.browTriangles = this.surface?.browTriangles ?? 0;
-    this.snapshot.jewelryCount = this.surface?.jewelry?.count ?? 0; this.snapshot.jewelryError = this.surface?.jewelry?.error ?? null;
+    this.snapshot.retainingFrame = !!this.retainedStageFrame;
+    this.snapshot.completingStartup = this.startupPending;
+    this.snapshot.browStyle = this.surface?.browStyle ?? 'none';
+    this.snapshot.browLoading =
+      (this.surface?.browLoading ?? false) || (this.startupPending && (this.options.brows ?? 'none') !== 'none');
+    this.snapshot.browError = this.surface?.browError ?? null;
+    this.snapshot.browTriangles = this.surface?.browTriangles ?? 0;
+    this.snapshot.jewelryCount = this.surface?.jewelry?.count ?? 0;
+    this.snapshot.jewelryError = this.surface?.jewelry?.error ?? null;
     this.snapshot.skinDetailsAvailable = this.surface?.skinDetailsAvailable ?? false;
     this.snapshot.skinDetailsEnabled = this.snapshot.skinDetailsAvailable && (this.options.skinDetails ?? true);
     this.snapshot.skinShadingAvailable = this.surface?.skinShadingAvailable ?? false;
@@ -2033,34 +3481,71 @@ export class Studio {
     this.snapshot.faceMotionAvailable = !!this.surface?.faceRig;
     this.snapshot.eyeShadingAvailable = this.surface?.eyeShadingAvailable ?? false;
     this.snapshot.eyeShadingEnabled = this.snapshot.eyeShadingAvailable && (this.options.eyeShading ?? true);
-    this.snapshot.busy = this.ioBusy; this.snapshot.historyAction = this.ioBusy ? this.historyAction : null; this.snapshot.interactive = this.snapshot.ready && !this.snapshot.error && !this.ioBusy && !this.disposed;
-    this.snapshot.canChangeKit = this.canChangeKit(); this.snapshot.canAddProducts = canAllocateLayers(this.look);
+    this.snapshot.busy = this.ioBusy;
+    this.snapshot.historyAction = this.ioBusy ? this.historyAction : null;
+    this.snapshot.interactive = this.snapshot.ready && !this.snapshot.error && !this.ioBusy && !this.disposed;
+    this.snapshot.canChangeKit = this.canChangeKit();
+    this.snapshot.canAddProducts = canAllocateLayers(this.look);
     this.snapshot.simulationTick = 'simulation' in this.look ? this.look.simulation.tick : 0;
     this.snapshot.simulationPlaying = 'simulation' in this.look && this.simulationPlaying;
     this.snapshot.surfaceFlowEnabled = flowEnabled(flowEvents(this.look), this.snapshot.simulationTick);
     const product = this.look.products.find(product => product.id === this.options.productId) ?? this.look.products[0]!;
-    this.snapshot.brushReserve = this.options.brushUnlimited && this.options.tool === 'deposit' && !this.active ? this.options.brushLoad ?? .65 : this.brushReserve(product.id); this.snapshot.brushCapacity = brushCapacity(product);
-    const productIndex = this.look.products.indexOf(product), tool = this.gpu ? this.inspectedTools.subarray(productIndex * 8, productIndex * 8 + 8) : this.atlas?.brushFields.get(product.id);
-    this.snapshot.blenderReserve = tool?.length === 8 ? Math.min(1, Math.max(0, toolAmount(tool) / brushCapacity(product))) : 0;
+    this.snapshot.brushReserve =
+      this.options.brushUnlimited && this.options.tool === 'deposit' && !this.active
+        ? (this.options.brushLoad ?? 0.65)
+        : this.brushReserve(product.id);
+    this.snapshot.brushCapacity = brushCapacity(product);
+    const productIndex = this.look.products.indexOf(product),
+      tool = this.gpu
+        ? this.inspectedTools.subarray(productIndex * 8, productIndex * 8 + 8)
+        : this.atlas?.brushFields.get(product.id);
+    this.snapshot.blenderReserve =
+      tool?.length === 8 ? Math.min(1, Math.max(0, toolAmount(tool) / brushCapacity(product))) : 0;
     this.snapshot.blenderRemoved = tool?.length === 8 ? toolAmount(tool, 4) : 0;
-    this.snapshot.gpuInspectionPending = !!this.gpu && (this.inspectionPending || this.inspectedRevision !== this.gpuRevision);
+    this.snapshot.gpuInspectionPending =
+      !!this.gpu && (this.inspectionPending || this.inspectedRevision !== this.gpuRevision);
     this.onChange({ ...this.snapshot });
   }
   dispose() {
     this.exampleReplay = undefined;
     this.flushTouch(false);
-    this.disposed = true; this.observer.disconnect(); this.releaseListeners.forEach(fn => fn());
-    this.lightingPreviewFrame?.reject(new Error('Le studio a été fermé.')); this.lightingPreviewCover?.remove(); this.lightingPreviewCover = null;
+    this.disposed = true;
+    this.observer.disconnect();
+    this.releaseListeners.forEach(fn => fn());
+    this.lightingPreviewFrame?.reject(new Error('Le studio a été fermé.'));
+    this.lightingPreviewCover?.remove();
+    this.lightingPreviewCover = null;
     this.releaseStageFrame();
     this.liveBrush.dispose();
-    this.controls?.dispose(); this.renderer?.setAnimationLoop(null);
-    if (this.surface) { this.surface.root.removeFromParent(); this.surface.dispose(); }
-    this.scene.traverse(obj => { const mesh = obj as THREE.Mesh; if (mesh.isMesh) { mesh.geometry.dispose(); const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material]; materials.forEach(m => m.dispose()); } });
+    this.controls?.dispose();
+    this.renderer?.setAnimationLoop(null);
+    if (this.surface) {
+      this.surface.root.removeFromParent();
+      this.surface.dispose();
+    }
+    this.scene.traverse(obj => {
+      const mesh = obj as THREE.Mesh;
+      if (mesh.isMesh) {
+        mesh.geometry.dispose();
+        const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+        materials.forEach(m => m.dispose());
+      }
+    });
     this.cursor.material.map?.dispose();
-    this.colorTex?.dispose(); this.surfaceTex?.dispose(); this.finishTex?.dispose(); this.transmitTex?.dispose(); this.browTex?.dispose(); this.fuzzTex?.dispose(); this.debugTex?.dispose(); this.zoneOutlines?.dispose();
+    this.colorTex?.dispose();
+    this.surfaceTex?.dispose();
+    this.finishTex?.dispose();
+    this.transmitTex?.dispose();
+    this.browTex?.dispose();
+    this.fuzzTex?.dispose();
+    this.debugTex?.dispose();
+    this.zoneOutlines?.dispose();
     this.gpu?.dispose();
-    this.hairShadow?.dispose(); this.lighting?.dispose(); this.keyLight.dispose();
+    this.hairShadow?.dispose();
+    this.lighting?.dispose();
+    this.keyLight.dispose();
     this.avatarTextures?.dispose();
-    this.renderer?.dispose(); this.renderer?.domElement.remove();
+    this.renderer?.dispose();
+    this.renderer?.domElement.remove();
   }
 }

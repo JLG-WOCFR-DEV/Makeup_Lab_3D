@@ -7,12 +7,20 @@ export function useStudyRecovery(studio: RefObject<Studio | null>, initialKey: s
     const instance = studio.current;
     if (!initialKey || !instance) return;
     const controller = new AbortController();
-    let lastSaved = initialKey, observed: string | null = null, observedAt = 0;
-    let disposed = false, saving = false, retryAfter = 0;
+    let lastSaved = initialKey,
+      observed: string | null = null,
+      observedAt = 0;
+    let disposed = false,
+      saving = false,
+      retryAfter = 0;
     const check = async () => {
       if (saving || document.hidden || performance.now() < retryAfter) return;
       const key = instance.recoveryKey();
-      if (key !== observed) { observed = key; observedAt = performance.now(); return; }
+      if (key !== observed) {
+        observed = key;
+        observedAt = performance.now();
+        return;
+      }
       if (!key || key === lastSaved || performance.now() - observedAt < 2000) return;
       const startedAt = Date.now();
       saving = true;
@@ -28,9 +36,17 @@ export function useStudyRecovery(studio: RefObject<Studio | null>, initialKey: s
       } catch {
         // Un quota ou un stockage indisponible doit laisser le pinceau utilisable.
         retryAfter = performance.now() + 60_000;
-      } finally { saving = false; }
+      } finally {
+        saving = false;
+      }
     };
-    const interval = window.setInterval(() => { void check(); }, 1000);
-    return () => { disposed = true; controller.abort(); window.clearInterval(interval); };
+    const interval = window.setInterval(() => {
+      void check();
+    }, 1000);
+    return () => {
+      disposed = true;
+      controller.abort();
+      window.clearInterval(interval);
+    };
   }, [studio, initialKey]);
 }

@@ -38,7 +38,9 @@ export class PaintAtlas {
   private brushPlan: FiniteBrushPlan | null = null;
   tick = 0;
   lastTransfer: BrushTransferReport | null = null;
-  get workspaceBytes() { return this.flowScratch?.byteLength ?? 0; }
+  get workspaceBytes() {
+    return this.flowScratch?.byteLength ?? 0;
+  }
   private color: Uint8Array;
   private surface: Uint8Array;
   private transmit: Uint8Array;
@@ -49,130 +51,268 @@ export class PaintAtlas {
   private grids = new Map<string, LayerGrid>();
   private density: AtlasMasks['density'];
   /** `regionGrids` supplies regions at other resolutions; required only for atlas-density-v1 looks. */
-  constructor(readonly size: number, readonly mask: Uint8Array, private regionGrids?: RegionGridSource) {
+  constructor(
+    readonly size: number,
+    readonly mask: Uint8Array,
+    private regionGrids?: RegionGridSource,
+  ) {
     if (mask.length !== size * size) throw new Error('Taille du masque incompatible.');
     this.uniform = uniformGrid(size, mask);
-    this.color = new Uint8Array(size * size * 4); this.surface = new Uint8Array(this.color.length); this.transmit = new Uint8Array(this.color.length);
-    this.brows = new Uint8Array(this.color.length); this.fuzz = new Uint8Array(this.color.length); this.finish = new Uint8Array(this.color.length).fill(255);
+    this.color = new Uint8Array(size * size * 4);
+    this.surface = new Uint8Array(this.color.length);
+    this.transmit = new Uint8Array(this.color.length);
+    this.brows = new Uint8Array(this.color.length);
+    this.fuzz = new Uint8Array(this.color.length);
+    this.finish = new Uint8Array(this.color.length).fill(255);
   }
-  reset() { this.fields.clear(); this.materialFields.clear(); this.materialProducts.clear(); this.brushFields.clear(); this.brushPlan = null; this.lastTransfer = null; this.tick = 0; }
-  tool(productId: string) { let value = this.brushFields.get(productId); if (!value) { value = new Float32Array(8); this.brushFields.set(productId, value); } return value; }
-  cleanTool(productId: string) { cleanTool(this.tool(productId)); }
+  reset() {
+    this.fields.clear();
+    this.materialFields.clear();
+    this.materialProducts.clear();
+    this.brushFields.clear();
+    this.brushPlan = null;
+    this.lastTransfer = null;
+    this.tick = 0;
+  }
+  tool(productId: string) {
+    let value = this.brushFields.get(productId);
+    if (!value) {
+      value = new Float32Array(8);
+      this.brushFields.set(productId, value);
+    }
+    return value;
+  }
+  cleanTool(productId: string) {
+    cleanTool(this.tool(productId));
+  }
   /** Storage grid of a layer: its tile at its own resolution, or the whole atlas. */
-  gridOf(layerId: string) { return this.grids.get(layerId) ?? this.uniform; }
+  gridOf(layerId: string) {
+    return this.grids.get(layerId) ?? this.uniform;
+  }
   field(layerId: string) {
     let field = this.fields.get(layerId);
-    if (!field) { const grid = this.gridOf(layerId); field = new Float32Array(grid.width * grid.height); this.fields.set(layerId, field); }
+    if (!field) {
+      const grid = this.gridOf(layerId);
+      field = new Float32Array(grid.width * grid.height);
+      this.fields.set(layerId, field);
+    }
     return field;
   }
-  private film(layerId: string) { const grid = this.gridOf(layerId); return new Float32Array(grid.width * grid.height * 4); }
+  private film(layerId: string) {
+    const grid = this.gridOf(layerId);
+    return new Float32Array(grid.width * grid.height * 4);
+  }
   applyStroke(stroke: BrushStroke, product: CosmeticProduct, layer: MakeupLayer, from = 0) {
     const stamps = strokeStamps(stroke.samples, stroke.radiusUV, stroke.contact);
     this.applyBatch(stroke, product, layer, stamps, from, stamps.length);
     return stamps.length;
   }
-  applyBatch(stroke: BrushStroke, product: CosmeticProduct, layer: MakeupLayer, stamps: Stamp[], from: number, end: number, planned?: { stamp: Stamp; scale: number }[]) {
+  applyBatch(
+    stroke: BrushStroke,
+    product: CosmeticProduct,
+    layer: MakeupLayer,
+    stamps: Stamp[],
+    from: number,
+    end: number,
+    planned?: { stamp: Stamp; scale: number }[],
+  ) {
     if (stroke.surface && !planned) {
-      const layers = stroke.surface.layerIds.map(id => { const entry = this.surfaceLayers.get(id); if (!entry) throw new Error('Calque absent de la surface continue.'); return entry; });
+      const layers = stroke.surface.layerIds.map(id => {
+        const entry = this.surfaceLayers.get(id);
+        if (!entry) throw new Error('Calque absent de la surface continue.');
+        return entry;
+      });
       if (stroke.pickup) {
         const surfaces = layers.map(entry => {
-          if (!this.materialFields.has(entry.id)) { this.materialFields.set(entry.id, this.film(entry.id)); this.materialProducts.set(entry.id, product); }
-          return { legacy: this.field(entry.id), material: this.materialFields.get(entry.id)!, region: REGION_IDS.indexOf(entry.region) + 1, grid: this.gridOf(entry.id) };
+          if (!this.materialFields.has(entry.id)) {
+            this.materialFields.set(entry.id, this.film(entry.id));
+            this.materialProducts.set(entry.id, product);
+          }
+          return {
+            legacy: this.field(entry.id),
+            material: this.materialFields.get(entry.id)!,
+            region: REGION_IDS.indexOf(entry.region) + 1,
+            grid: this.gridOf(entry.id),
+          };
         });
-        for (let i = Math.max(from, stroke.surface.continuation ? 1 : 0); i < end; i++) pickupSurfaceStamp(surfaces, this.tool(product.id), stamps[i]!, stroke.radiusUV, product, pickupDuration(stamps, i), stroke.contact, stroke.pickup.model);
-        this.lastTransfer = null; return;
+        for (let i = Math.max(from, stroke.surface.continuation ? 1 : 0); i < end; i++)
+          pickupSurfaceStamp(
+            surfaces,
+            this.tool(product.id),
+            stamps[i]!,
+            stroke.radiusUV,
+            product,
+            pickupDuration(stamps, i),
+            stroke.contact,
+            stroke.pickup.model,
+          );
+        this.lastTransfer = null;
+        return;
       }
       if (stroke.transfer) {
-        if (from === 0) this.brushPlan = new FiniteBrushPlan(this.size, this.mask, REGION_IDS.indexOf(layer.region) + 1, stroke, product, this.gridOf(layer.id),
-          layers.map(entry => ({ region: REGION_IDS.indexOf(entry.region) + 1, grid: this.gridOf(entry.id) })));
+        if (from === 0)
+          this.brushPlan = new FiniteBrushPlan(
+            this.size,
+            this.mask,
+            REGION_IDS.indexOf(layer.region) + 1,
+            stroke,
+            product,
+            this.gridOf(layer.id),
+            layers.map(entry => ({ region: REGION_IDS.indexOf(entry.region) + 1, grid: this.gridOf(entry.id) })),
+          );
         const transfers = this.brushPlan!.append(stamps, from, end);
-        for (const entry of layers) this.applyBatch({ ...stroke, layerId: entry.id }, product, entry, stamps, from, end, transfers);
+        for (const entry of layers)
+          this.applyBatch({ ...stroke, layerId: entry.id }, product, entry, stamps, from, end, transfers);
         this.lastTransfer = this.brushPlan!.report;
-      } else for (const entry of layers) this.applyBatch({ ...stroke, surface: undefined, layerId: entry.id }, product, entry, stamps, Math.max(from, stroke.surface.continuation ? 1 : 0), end);
+      } else
+        for (const entry of layers)
+          this.applyBatch(
+            { ...stroke, surface: undefined, layerId: entry.id },
+            product,
+            entry,
+            stamps,
+            Math.max(from, stroke.surface.continuation ? 1 : 0),
+            end,
+          );
       return;
     }
     if (stroke.pickup) {
-      const region = REGION_IDS.indexOf(layer.region) + 1; if (!allowsPaintRegion(product, layer.region)) return;
+      const region = REGION_IDS.indexOf(layer.region) + 1;
+      if (!allowsPaintRegion(product, layer.region)) return;
       const tool = this.tool(product.id);
-      let legacy = this.fields.get(layer.id), material = this.materialFields.get(layer.id);
+      let legacy = this.fields.get(layer.id),
+        material = this.materialFields.get(layer.id);
       if (tool[0]! > 0 && !legacy) legacy = this.field(layer.id);
       if (tool[1]! + tool[2]! + tool[3]! > 0 && !material) {
-        material = this.film(layer.id); this.materialFields.set(layer.id, material); this.materialProducts.set(layer.id, product);
+        material = this.film(layer.id);
+        this.materialFields.set(layer.id, material);
+        this.materialProducts.set(layer.id, product);
       }
       const grid = this.gridOf(layer.id);
-      for (let i = from; i < end; i++) pickupStamp(legacy, material, tool, this.size, this.mask, region, stamps[i]!, stroke.radiusUV, product, pickupDuration(stamps, i), grid, stroke.contact);
-      this.lastTransfer = null; return;
+      for (let i = from; i < end; i++)
+        pickupStamp(
+          legacy,
+          material,
+          tool,
+          this.size,
+          this.mask,
+          region,
+          stamps[i]!,
+          stroke.radiusUV,
+          product,
+          pickupDuration(stamps, i),
+          grid,
+          stroke.contact,
+        );
+      this.lastTransfer = null;
+      return;
     }
-    const field = stroke.material ? this.fields.get(layer.id) : this.field(layer.id), regionCode = REGION_IDS.indexOf(layer.region) + 1;
+    const field = stroke.material ? this.fields.get(layer.id) : this.field(layer.id),
+      regionCode = REGION_IDS.indexOf(layer.region) + 1;
     if (regionCode === 0 || !allowsPaintRegion(product, layer.region)) return;
     if (stroke.material && stroke.mode === 'deposit' && !this.materialFields.has(layer.id)) {
-      this.materialFields.set(layer.id, this.film(layer.id)); this.materialProducts.set(layer.id, product);
+      this.materialFields.set(layer.id, this.film(layer.id));
+      this.materialProducts.set(layer.id, product);
     }
-    const material = stroke.material ? this.materialFields.get(layer.id) : undefined, profile = filmProfile(product);
-    const g = this.gridOf(layer.id), resolution = g.resolution, mask = g.mask;
+    const material = stroke.material ? this.materialFields.get(layer.id) : undefined,
+      profile = filmProfile(product);
+    const g = this.gridOf(layer.id),
+      resolution = g.resolution,
+      mask = g.mask;
     const radius = stroke.radiusUV * resolution;
-    if (stroke.transfer && !planned && from === 0) this.brushPlan = new FiniteBrushPlan(this.size, this.mask, regionCode, stroke, product, g);
+    if (stroke.transfer && !planned && from === 0)
+      this.brushPlan = new FiniteBrushPlan(this.size, this.mask, regionCode, stroke, product, g);
     const plan = stroke.transfer && !planned ? this.brushPlan : null;
     const transfers = planned ?? plan?.append(stamps, from, end);
     for (let stampIndex = from; stampIndex < end; stampIndex++) {
       const stamp = stamps[stampIndex]!;
       const contact = stroke.contact && contactKernel(stroke.contact, stamp, stroke.radiusUV, g);
-      const cx = stamp.uv.u * resolution, cy = (1 - stamp.uv.v) * resolution;
-      const x0 = Math.max(g.x0, Math.floor(cx - radius)), x1 = Math.min(g.x0 + g.width - 1, Math.ceil(cx + radius));
-      const y0 = Math.max(g.y0, Math.floor(cy - radius)), y1 = Math.min(g.y0 + g.height - 1, Math.ceil(cy + radius));
+      const cx = stamp.uv.u * resolution,
+        cy = (1 - stamp.uv.v) * resolution;
+      const x0 = Math.max(g.x0, Math.floor(cx - radius)),
+        x1 = Math.min(g.x0 + g.width - 1, Math.ceil(cx + radius));
+      const y0 = Math.max(g.y0, Math.floor(cy - radius)),
+        y1 = Math.min(g.y0 + g.height - 1, Math.ceil(cy + radius));
       // Symmetric pair exchange conserves pigment and never crosses a region boundary.
       if (stroke.mode === 'smudge') {
-        for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
-          const i = (y - g.y0) * g.width + x - g.x0;
-          if (mask[i] !== regionCode || Math.hypot(x + .5 - cx, y + .5 - cy) > radius) continue;
-          for (const j of [x < g.x0 + g.width - 1 ? i + 1 : i, y < g.y0 + g.height - 1 ? i + g.width : i]) {
-            if (mask[j] !== regionCode) continue;
-            if (field) {
-              const transfer = (field[i]! - field[j]!) * .24 * stamp.pressure;
-              field[i] = field[i]! - transfer; field[j] = field[j]! + transfer;
-            }
-            if (material) {
-              const a = i * 4, b = j * 4;
-              const total = material[a]! + material[a + 1]! + material[a + 2]! + material[b]! + material[b + 1]! + material[b + 2]!;
-              const wet = wetFraction(material[a + 2]! + material[b + 2]!, total, profile.vehicle);
-              const mobility = profile.smudgeMobility * (product.family === 'powder' ? 1 : .1 + .9 * wet);
-              for (let c = 0; c < 3; c++) {
-                const transfer = (material[a + c]! - material[b + c]!) * .24 * stamp.pressure * mobility;
-                material[a + c] = material[a + c]! - transfer; material[b + c] = material[b + c]! + transfer;
-                if (c === 2) { material[a + 3] = material[a + 3]! - transfer; material[b + 3] = material[b + 3]! + transfer; }
+        for (let y = y0; y <= y1; y++)
+          for (let x = x0; x <= x1; x++) {
+            const i = (y - g.y0) * g.width + x - g.x0;
+            if (mask[i] !== regionCode || Math.hypot(x + 0.5 - cx, y + 0.5 - cy) > radius) continue;
+            for (const j of [x < g.x0 + g.width - 1 ? i + 1 : i, y < g.y0 + g.height - 1 ? i + g.width : i]) {
+              if (mask[j] !== regionCode) continue;
+              if (field) {
+                const transfer = (field[i]! - field[j]!) * 0.24 * stamp.pressure;
+                field[i] = field[i]! - transfer;
+                field[j] = field[j]! + transfer;
+              }
+              if (material) {
+                const a = i * 4,
+                  b = j * 4;
+                const total =
+                  material[a]! +
+                  material[a + 1]! +
+                  material[a + 2]! +
+                  material[b]! +
+                  material[b + 1]! +
+                  material[b + 2]!;
+                const wet = wetFraction(material[a + 2]! + material[b + 2]!, total, profile.vehicle);
+                const mobility = profile.smudgeMobility * (product.family === 'powder' ? 1 : 0.1 + 0.9 * wet);
+                for (let c = 0; c < 3; c++) {
+                  const transfer = (material[a + c]! - material[b + c]!) * 0.24 * stamp.pressure * mobility;
+                  material[a + c] = material[a + c]! - transfer;
+                  material[b + c] = material[b + c]! + transfer;
+                  if (c === 2) {
+                    material[a + 3] = material[a + 3]! - transfer;
+                    material[b + 3] = material[b + 3]! + transfer;
+                  }
+                }
               }
             }
           }
-        }
         continue;
       }
-      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
-        const i = (y - g.y0) * g.width + x - g.x0;
-        if (mask[i] !== regionCode) continue;
-        const d = Math.hypot(x + .5 - cx, y + .5 - cy) / radius;
-        if (d >= 1) continue;
-        const falloff = contact ? contact(x, y) : product.family === 'powder' ? Math.pow(1 - d * d, 2.8) : Math.pow(1 - d * d, .7);
-        if (falloff <= 0) continue;
-        const grain = product.family === 'powder' ? stroke.transfer
-          ? 1 - product.parameters.grain + 2 * product.parameters.grain * grainNoise(x, y, stroke.seed)
-          : .65 + .7 * grainNoise(x, y, stroke.seed) : 1;
-        const amount = falloff * stamp.pressure * (transfers?.[stampIndex - from]?.scale ?? stroke.load) * .18 * grain;
-        const retention = Math.max(0, 1 - falloff * stamp.pressure * .55);
-        if (field && (!stroke.material || stroke.mode === 'erase')) field[i] = stroke.mode === 'erase' ? field[i]! * retention : field[i]! + amount;
-        if (material) {
-          const offset = i * 4;
-          if (stroke.mode === 'erase') {
-            let removed = 0;
-            for (let c = 0; c < 3; c++) { const old = material[offset + c]!; material[offset + c] = old * retention; if (c < 2) removed += old - material[offset + c]!; }
-            material[offset + 3] = material[offset + 3]! + removed;
-          } else {
-            material[offset] = material[offset]! + amount * profile.pigment;
-            material[offset + 1] = material[offset + 1]! + amount * profile.binder;
-            material[offset + 2] = material[offset + 2]! + amount * profile.vehicle;
-            material[offset + 3] = material[offset + 3]! + amount * profile.vehicle;
+      for (let y = y0; y <= y1; y++)
+        for (let x = x0; x <= x1; x++) {
+          const i = (y - g.y0) * g.width + x - g.x0;
+          if (mask[i] !== regionCode) continue;
+          const d = Math.hypot(x + 0.5 - cx, y + 0.5 - cy) / radius;
+          if (d >= 1) continue;
+          const falloff = contact
+            ? contact(x, y)
+            : product.family === 'powder'
+              ? Math.pow(1 - d * d, 2.8)
+              : Math.pow(1 - d * d, 0.7);
+          if (falloff <= 0) continue;
+          const grain =
+            product.family === 'powder'
+              ? stroke.transfer
+                ? 1 - product.parameters.grain + 2 * product.parameters.grain * grainNoise(x, y, stroke.seed)
+                : 0.65 + 0.7 * grainNoise(x, y, stroke.seed)
+              : 1;
+          const amount =
+            falloff * stamp.pressure * (transfers?.[stampIndex - from]?.scale ?? stroke.load) * 0.18 * grain;
+          const retention = Math.max(0, 1 - falloff * stamp.pressure * 0.55);
+          if (field && (!stroke.material || stroke.mode === 'erase'))
+            field[i] = stroke.mode === 'erase' ? field[i]! * retention : field[i]! + amount;
+          if (material) {
+            const offset = i * 4;
+            if (stroke.mode === 'erase') {
+              let removed = 0;
+              for (let c = 0; c < 3; c++) {
+                const old = material[offset + c]!;
+                material[offset + c] = old * retention;
+                if (c < 2) removed += old - material[offset + c]!;
+              }
+              material[offset + 3] = material[offset + 3]! + removed;
+            } else {
+              material[offset] = material[offset]! + amount * profile.pigment;
+              material[offset + 1] = material[offset + 1]! + amount * profile.binder;
+              material[offset + 2] = material[offset + 2]! + amount * profile.vehicle;
+              material[offset + 3] = material[offset + 3]! + amount * profile.vehicle;
+            }
           }
         }
-      }
     }
     this.lastTransfer = plan?.report ?? null;
   }
@@ -185,11 +325,24 @@ export class PaintAtlas {
     this.surfaceLayers = new Map(look.layers.map(layer => [layer.id, layer]));
     this.flowConfig = structuredClone(flowEvents(look));
     this.density = this.masksFor(look).density;
-    const layout = this.flowConfig.length || this.density ? buildPaintLayout(this.size, this.mask, look.layers, this.density) : null;
+    const layout =
+      this.flowConfig.length || this.density ? buildPaintLayout(this.size, this.mask, look.layers, this.density) : null;
     this.flowTiles = new Map(this.flowConfig.length ? layout!.tiles.map(tile => [tile.id, tile]) : []);
-    this.grids = new Map(layout?.tiles.filter(tile => tile.resolution !== undefined).map(tile => [tile.id, {
-      resolution: tile.resolution!, x0: tile.x, y0: tile.y, width: tile.width, height: tile.height,
-      mask: this.density!.grid(look.layers.find(layer => layer.id === tile.id)!.region, tile.resolution!).mask }]));
+    this.grids = new Map(
+      layout?.tiles
+        .filter(tile => tile.resolution !== undefined)
+        .map(tile => [
+          tile.id,
+          {
+            resolution: tile.resolution!,
+            x0: tile.x,
+            y0: tile.y,
+            width: tile.width,
+            height: tile.height,
+            mask: this.density!.grid(look.layers.find(layer => layer.id === tile.id)!.region, tile.resolution!).mask,
+          },
+        ]),
+    );
   }
   private masksFor(look: MakeupLook): AtlasMasks {
     const masks = atlasMasks(look, this.size, this.mask, (region, resolution) => {
@@ -199,16 +352,27 @@ export class PaintAtlas {
     return masks;
   }
   checkpoint(look: MakeupLook) {
-    if (this.tick !== ('simulation' in look ? look.simulation.tick : 0)) throw new Error('Horloge du checkpoint incohérente.');
-    return captureCPUCheckpoint(this.size, this.mask, look, this.fields, this.materialFields, this.brushFields, this.masksFor(look).density);
+    if (this.tick !== ('simulation' in look ? look.simulation.tick : 0))
+      throw new Error('Horloge du checkpoint incohérente.');
+    return captureCPUCheckpoint(
+      this.size,
+      this.mask,
+      look,
+      this.fields,
+      this.materialFields,
+      this.brushFields,
+      this.masksFor(look).density,
+    );
   }
   /** Transfère les champs des produits indépendants depuis le moteur que le rejeu remplace. */
   keepUneditedProducts(previous: PaintAtlas, look: MakeupLook, edited: ReadonlySet<string>) {
     for (const layer of look.layers) {
       if (edited.has(layer.productId)) continue;
       const id = layer.id;
-      const scalar = previous.fields.get(id), material = previous.materialFields.get(id);
-      if (scalar) this.fields.set(id, scalar); else this.fields.delete(id);
+      const scalar = previous.fields.get(id),
+        material = previous.materialFields.get(id);
+      if (scalar) this.fields.set(id, scalar);
+      else this.fields.delete(id);
       if (material) {
         this.materialFields.set(id, material);
         this.materialProducts.set(id, previous.materialProducts.get(id)!);
@@ -220,7 +384,8 @@ export class PaintAtlas {
     for (const product of look.products) {
       if (edited.has(product.id)) continue;
       const reserve = previous.brushFields.get(product.id);
-      if (reserve) this.brushFields.set(product.id, reserve); else this.brushFields.delete(product.id);
+      if (reserve) this.brushFields.set(product.id, reserve);
+      else this.brushFields.delete(product.id);
     }
   }
   restoreCheckpoint(look: MakeupLook, value: PaintCheckpoint) {
@@ -236,23 +401,35 @@ export class PaintAtlas {
       if (film) {
         this.materialFields.set(tile.id, film);
         const layer = look.layers.find(layer => layer.id === tile.id)!;
-        this.materialProducts.set(tile.id, look.products.find(product => product.id === layer.productId)!);
+        this.materialProducts.set(
+          tile.id,
+          look.products.find(product => product.id === layer.productId)!,
+        );
       }
-      for (let y = 0; y < tile.height; y++) for (let x = 0; x < tile.width; x++) {
-        const a = tile.resolution === undefined ? (tile.y + y) * this.size + tile.x + x : y * tile.width + x, b = y * tile.width + x;
-        if (field) field[a] = scalar[b]!;
-        if (film) for (let c = 0; c < 4; c++) film[a * 4 + c] = material[b * 4 + c]!;
-      }
+      for (let y = 0; y < tile.height; y++)
+        for (let x = 0; x < tile.width; x++) {
+          const a = tile.resolution === undefined ? (tile.y + y) * this.size + tile.x + x : y * tile.width + x,
+            b = y * tile.width + x;
+          if (field) field[a] = scalar[b]!;
+          if (film) for (let c = 0; c < 4; c++) film[a * 4 + c] = material[b * 4 + c]!;
+        }
     }
     this.tick = value.tick;
   }
   advanceToTick(tick: number) {
-    if (!Number.isSafeInteger(tick) || tick < this.tick || tick > 108000) throw new Error('Temps matière invalide ou décroissant.');
-    if (!this.materialFields.size) { this.tick = tick; return; }
+    if (!Number.isSafeInteger(tick) || tick < this.tick || tick > 108000)
+      throw new Error('Temps matière invalide ou décroissant.');
+    if (!this.materialFields.size) {
+      this.tick = tick;
+      return;
+    }
     for (const interval of flowIntervals(this.tick, tick, this.flowConfig)) {
       if (interval.flow) {
-        this.flowScratch ??= new Float32Array(Math.max(this.size * this.size, ...[...this.grids.values()].map(grid => grid.width * grid.height)) * 4);
-        for (const [id, data] of this.materialFields) flowGrid(data, this.flowScratch, this.flowTiles.get(id)!, this.gridOf(id), this.materialProducts.get(id)!);
+        this.flowScratch ??= new Float32Array(
+          Math.max(this.size * this.size, ...[...this.grids.values()].map(grid => grid.width * grid.height)) * 4,
+        );
+        for (const [id, data] of this.materialFields)
+          flowGrid(data, this.flowScratch, this.flowTiles.get(id)!, this.gridOf(id), this.materialProducts.get(id)!);
       } else this.dry((interval.tick - this.tick) / FILM_HZ);
       this.tick = interval.tick;
     }
@@ -270,24 +447,49 @@ export class PaintAtlas {
   materialTotals() {
     const groups = new Map<number, ReturnType<typeof emptyMaterialTotals>>();
     for (const [id, data] of this.materialFields) {
-      const resolution = this.gridOf(id).resolution, result = groups.get(resolution) ?? emptyMaterialTotals(); groups.set(resolution, result);
+      const resolution = this.gridOf(id).resolution,
+        result = groups.get(resolution) ?? emptyMaterialTotals();
+      groups.set(resolution, result);
       for (let i = 0; i < data.length; i += 4) {
-        result.pigment += data[i]!; result.binder += data[i + 1]!; result.vehicle += data[i + 2]!; result.released += data[i + 3]! - data[i + 2]!;
+        result.pigment += data[i]!;
+        result.binder += data[i + 1]!;
+        result.vehicle += data[i + 2]!;
+        result.released += data[i + 3]! - data[i + 2]!;
       }
     }
     const result = emptyMaterialTotals();
-    for (const [resolution, group] of groups) for (const key of Object.keys(result) as (keyof typeof result)[]) result[key] += group[key] / (resolution * resolution);
-    if (!groups.size) for (const key of Object.keys(result) as (keyof typeof result)[]) result[key] /= this.size * this.size;
+    for (const [resolution, group] of groups)
+      for (const key of Object.keys(result) as (keyof typeof result)[])
+        result[key] += group[key] / (resolution * resolution);
+    if (!groups.size)
+      for (const key of Object.keys(result) as (keyof typeof result)[]) result[key] /= this.size * this.size;
     result.released = Math.max(0, result.released);
     return result;
   }
   mass(layerId?: string): number {
     // One running sum per resolution, in the historical order, so a uniform atlas keeps its exact bits.
     const groups = new Map<number, { total: number }>();
-    const group = (id: string) => { const resolution = this.gridOf(id).resolution; let sum = groups.get(resolution); if (!sum) { sum = { total: 0 }; groups.set(resolution, sum); } return sum; };
-    for (const [id, field] of this.fields) if (!layerId || id === layerId) { const sum = group(id); for (let i = 0; i < field.length; i++) sum.total += field[i]!; }
-    for (const [id, field] of this.materialFields) if (!layerId || id === layerId) { const sum = group(id); for (let i = 0; i < field.length; i += 4) sum.total += field[i]! + field[i + 1]! + field[i + 2]!; }
-    let total = 0; for (const [resolution, sum] of groups) total += sum.total / (resolution * resolution);
+    const group = (id: string) => {
+      const resolution = this.gridOf(id).resolution;
+      let sum = groups.get(resolution);
+      if (!sum) {
+        sum = { total: 0 };
+        groups.set(resolution, sum);
+      }
+      return sum;
+    };
+    for (const [id, field] of this.fields)
+      if (!layerId || id === layerId) {
+        const sum = group(id);
+        for (let i = 0; i < field.length; i++) sum.total += field[i]!;
+      }
+    for (const [id, field] of this.materialFields)
+      if (!layerId || id === layerId) {
+        const sum = group(id);
+        for (let i = 0; i < field.length; i += 4) sum.total += field[i]! + field[i + 1]! + field[i + 2]!;
+      }
+    let total = 0;
+    for (const [resolution, sum] of groups) total += sum.total / (resolution * resolution);
     return total;
   }
   /**
@@ -304,11 +506,16 @@ export class PaintAtlas {
     const scale = g.resolution / this.size;
     return pixel => {
       if (this.mask[pixel] !== region) return -1;
-      const x = Math.min(g.width - 1, Math.max(0, Math.floor((pixel % this.size + .5) * scale - 1e-3) - g.x0));
-      const y = Math.min(g.height - 1, Math.max(0, Math.floor((Math.floor(pixel / this.size) + .5) * scale - 1e-3) - g.y0));
+      const x = Math.min(g.width - 1, Math.max(0, Math.floor(((pixel % this.size) + 0.5) * scale - 1e-3) - g.x0));
+      const y = Math.min(
+        g.height - 1,
+        Math.max(0, Math.floor((Math.floor(pixel / this.size) + 0.5) * scale - 1e-3) - g.y0),
+      );
       for (const [dx, dy] of SEAM_NEIGHBOURS) {
-        const nx = x + dx, ny = y + dy;
-        if (nx >= 0 && ny >= 0 && nx < g.width && ny < g.height && g.mask[ny * g.width + nx] === region) return ny * g.width + nx;
+        const nx = x + dx,
+          ny = y + dy;
+        if (nx >= 0 && ny >= 0 && nx < g.width && ny < g.height && g.mask[ny * g.width + nx] === region)
+          return ny * g.width + nx;
       }
       return -1;
     };
@@ -318,19 +525,33 @@ export class PaintAtlas {
    * ses quatre cellules voisines de la même région, poids renormalisés ; sans voisine utilisable, la lecture `seam`
    * reste. Même règle que `GPUPaintAtlas.surfaceNodes`. Les champs et les solveurs ne changent pas.
    */
-  private filterReader(layerId: string, region: number): ((pixel: number, taps: Int32Array, weights: Float64Array) => number) | null {
+  private filterReader(
+    layerId: string,
+    region: number,
+  ): ((pixel: number, taps: Int32Array, weights: Float64Array) => number) | null {
     const g = this.gridOf(layerId);
     if (g === this.uniform || g.resolution >= this.size) return null;
     const scale = g.resolution / this.size;
     return (pixel, taps, weights) => {
-      const fx = (pixel % this.size + .5) * scale - .5 - g.x0, fy = (Math.floor(pixel / this.size) + .5) * scale - .5 - g.y0;
-      const x0 = Math.floor(fx), y0 = Math.floor(fy), wx = fx - x0, wy = fy - y0;
-      let count = 0, sum = 0;
+      const fx = ((pixel % this.size) + 0.5) * scale - 0.5 - g.x0,
+        fy = (Math.floor(pixel / this.size) + 0.5) * scale - 0.5 - g.y0;
+      const x0 = Math.floor(fx),
+        y0 = Math.floor(fy),
+        wx = fx - x0,
+        wy = fy - y0;
+      let count = 0,
+        sum = 0;
       for (let corner = 0; corner < 4; corner++) {
-        const dx = corner & 1, dy = corner >> 1, x = x0 + dx, y = y0 + dy;
+        const dx = corner & 1,
+          dy = corner >> 1,
+          x = x0 + dx,
+          y = y0 + dy;
         if (x < 0 || y < 0 || x >= g.width || y >= g.height || g.mask[y * g.width + x] !== region) continue;
         const weight = (dx ? wx : 1 - wx) * (dy ? wy : 1 - wy);
-        taps[count] = y * g.width + x; weights[count] = weight; sum += weight; count++;
+        taps[count] = y * g.width + x;
+        weights[count] = weight;
+        sum += weight;
+        count++;
       }
       if (!(sum > 1e-6)) return 0;
       for (let t = 0; t < count; t++) weights[t] = weights[t]! / sum;
@@ -342,7 +563,8 @@ export class PaintAtlas {
     if (g === this.uniform) return pixel => pixel;
     const scale = g.resolution / this.size;
     return pixel => {
-      const x = Math.floor((pixel % this.size + .5) * scale - 1e-3) - g.x0, y = Math.floor((Math.floor(pixel / this.size) + .5) * scale - 1e-3) - g.y0;
+      const x = Math.floor(((pixel % this.size) + 0.5) * scale - 1e-3) - g.x0,
+        y = Math.floor((Math.floor(pixel / this.size) + 0.5) * scale - 1e-3) - g.y0;
       return x < 0 || y < 0 || x >= g.width || y >= g.height ? -1 : y * g.width + x;
     };
   }
@@ -350,47 +572,102 @@ export class PaintAtlas {
    * Overlay output is affine in the native skin rg, per channel: color + transmit·rg / (1 − color·rg·km),
    * where km = 1 only for pigment-km-v1 (film reflectance and squared transmittance).
    */
-  compose(look: MakeupLook, base: [number, number, number] = [.52, .40, .32], lip: [number, number, number] = [.43, .25, .23], overlay = false, model: PigmentModel = 'alpha') {
-    const { color, surface, transmit, brows, fuzz, finish } = this, km = model === 'pigment-km-v1', cosmetic = hasCosmeticSurface(look);
+  compose(
+    look: MakeupLook,
+    base: [number, number, number] = [0.52, 0.4, 0.32],
+    lip: [number, number, number] = [0.43, 0.25, 0.23],
+    overlay = false,
+    model: PigmentModel = 'alpha',
+  ) {
+    const { color, surface, transmit, brows, fuzz, finish } = this,
+      km = model === 'pigment-km-v1',
+      cosmetic = hasCosmeticSurface(look);
     finish.fill(255);
-    brows.fill(0); fuzz.fill(0);
+    brows.fill(0);
+    fuzz.fill(0);
     const layers = [...look.layers].sort((a, b) => a.order - b.order).filter(l => l.visible);
-    const prepared = layers.map(layer => { const product = look.products.find(p => p.id === layer.productId)!;
-      return { layer, field: this.fields.get(layer.id), material: this.materialFields.get(layer.id), product, sparkle: sparkleProfile(product), profile: filmProfile(product), optics: kmCoefficients(product), cell: this.cellReader(layer.id), seam: this.seamReader(layer.id, REGION_IDS.indexOf(layer.region) + 1), filter: this.filterReader(layer.id, REGION_IDS.indexOf(layer.region) + 1) }; });
-    const k = [0, 0, 0], s = [0, 0, 0], fuzzPixel = [0, 0, 0, 0], taps = new Int32Array(4), weights = new Float64Array(4);
+    const prepared = layers.map(layer => {
+      const product = look.products.find(p => p.id === layer.productId)!;
+      return {
+        layer,
+        field: this.fields.get(layer.id),
+        material: this.materialFields.get(layer.id),
+        product,
+        sparkle: sparkleProfile(product),
+        profile: filmProfile(product),
+        optics: kmCoefficients(product),
+        cell: this.cellReader(layer.id),
+        seam: this.seamReader(layer.id, REGION_IDS.indexOf(layer.region) + 1),
+        filter: this.filterReader(layer.id, REGION_IDS.indexOf(layer.region) + 1),
+      };
+    });
+    const k = [0, 0, 0],
+      s = [0, 0, 0],
+      fuzzPixel = [0, 0, 0, 0],
+      taps = new Int32Array(4),
+      weights = new Float64Array(4);
     for (let i = 0; i < this.size * this.size; i++) {
-      brows[i * 4 + 3] = 255; fuzzPixel.fill(0);
+      brows[i * 4 + 3] = 255;
+      fuzzPixel.fill(0);
       if (!this.mask[i]) {
         for (let c = 0; c < 3; c++) color[i * 4 + c] = overlay ? 0 : Math.round(base[c]! * 255);
         color[i * 4 + 3] = overlay ? 0 : 255;
-        surface[i * 4] = 0; surface[i * 4 + 1] = overlay ? 0 : 148;
-        surface[i * 4 + 2] = overlay ? 255 : 0; surface[i * 4 + 3] = 0;
-        transmit.fill(255, i * 4, i * 4 + 3); transmit[i * 4 + 3] = 0;
+        surface[i * 4] = 0;
+        surface[i * 4 + 1] = overlay ? 0 : 148;
+        surface[i * 4 + 2] = overlay ? 255 : 0;
+        surface[i * 4 + 3] = 0;
+        transmit.fill(255, i * 4, i * 4 + 3);
+        transmit[i * 4 + 3] = 0;
         finish[i * 4 + 1] = finish[i * 4 + 2] = 0;
         continue;
       }
       // Overlay encodes affine composition: tint + nativeColor * transmittance,
       // roughnessOffset + nativeRoughness * roughnessTransmittance. UV0 stays on GPU.
-      const rgb = overlay ? [0, 0, 0] : [...base]; let roughness = overlay ? 0 : .58, gloss = 0;
-      let transmittance = 1, roughnessTransmittance = 1, specular = 1, glitter = 0, pearl = 0;
-      if (!overlay && (this.mask[i] === 3 || this.mask[i] === 4)) { rgb[0] = lip[0]; rgb[1] = lip[1]; rgb[2] = lip[2]; roughness = .5; }
-      k.fill(0); s.fill(0); let poreFill = 0, powder = 0, uncovered = 1, browUncovered = 1;
+      const rgb = overlay ? [0, 0, 0] : [...base];
+      let roughness = overlay ? 0 : 0.58,
+        gloss = 0;
+      let transmittance = 1,
+        roughnessTransmittance = 1,
+        specular = 1,
+        glitter = 0,
+        pearl = 0;
+      if (!overlay && (this.mask[i] === 3 || this.mask[i] === 4)) {
+        rgb[0] = lip[0];
+        rgb[1] = lip[1];
+        rgb[2] = lip[2];
+        roughness = 0.5;
+      }
+      k.fill(0);
+      s.fill(0);
+      let poreFill = 0,
+        powder = 0,
+        uncovered = 1,
+        browUncovered = 1;
       for (const { layer, field, material, product, sparkle, profile, optics, cell, seam, filter } of prepared) {
         // Duvet et gel des sourcils gardent leur lecture directe, comme leurs nœuds GPU ; la peau composée referme les frontières.
         const direct = isFuzzCoating(product) || isBrowGelLayer(product, layer.region);
-        const j = direct ? cell(i) : seam(i); if (j < 0) continue;
-        let amount = field?.[j] ?? 0, pigment = material?.[j * 4] ?? 0, binder = material?.[j * 4 + 1] ?? 0, vehicle = material?.[j * 4 + 2] ?? 0;
+        const j = direct ? cell(i) : seam(i);
+        if (j < 0) continue;
+        let amount = field?.[j] ?? 0,
+          pigment = material?.[j * 4] ?? 0,
+          binder = material?.[j * 4 + 1] ?? 0,
+          vehicle = material?.[j * 4 + 2] ?? 0;
         const count = !direct && filter ? filter(i, taps, weights) : 0;
         if (count) {
           amount = pigment = binder = vehicle = 0;
           for (let t = 0; t < count; t++) {
-            const c = taps[t]!, w = weights[t]!;
-            amount += w * (field?.[c] ?? 0); pigment += w * (material?.[c * 4] ?? 0); binder += w * (material?.[c * 4 + 1] ?? 0); vehicle += w * (material?.[c * 4 + 2] ?? 0);
+            const c = taps[t]!,
+              w = weights[t]!;
+            amount += w * (field?.[c] ?? 0);
+            pigment += w * (material?.[c * 4] ?? 0);
+            binder += w * (material?.[c * 4 + 1] ?? 0);
+            vehicle += w * (material?.[c * 4 + 2] ?? 0);
           }
         }
         if (isFuzzCoating(product)) {
           const alpha = (1 - Math.exp(-amount * 2.3 - pigment * profile.absorption)) * layer.opacity;
-          for (let c = 0; c < 3; c++) fuzzPixel[c] = fuzzPixel[c]! * (1 - alpha) + product.parameters.opticalTintLinear[c]! * alpha;
+          for (let c = 0; c < 3; c++)
+            fuzzPixel[c] = fuzzPixel[c]! * (1 - alpha) + product.parameters.opticalTintLinear[c]! * alpha;
           fuzzPixel[3] = fuzzPixel[3]! + (1 - fuzzPixel[3]!) * alpha;
           continue;
         }
@@ -398,45 +675,72 @@ export class PaintAtlas {
           browUncovered *= 1 - browGelCoverage(amount, binder, layer.opacity);
           continue; // Le gel habille les fibres : il ne rend pas la peau sous-jacente brillante.
         }
-        const thickness = pigment + binder + vehicle, total = amount + thickness;
+        const thickness = pigment + binder + vehicle,
+          total = amount + thickness;
         if (!total) continue;
         const alpha = (1 - Math.exp(-amount * 2.3 - pigment * profile.absorption)) * layer.opacity;
         const coverage = (1 - Math.exp(-total * 2.3)) * layer.opacity;
-        const wet = wetFraction(vehicle, thickness, profile.vehicle), fraction = thickness / Math.max(total, 1e-12);
-        const targetRoughness = thickness > 0 ? Math.min(.98, product.parameters.roughness + profile.dryRoughness * (1 - wet) * fraction) : product.parameters.roughness;
+        const wet = wetFraction(vehicle, thickness, profile.vehicle),
+          fraction = thickness / Math.max(total, 1e-12);
+        const targetRoughness =
+          thickness > 0
+            ? Math.min(0.98, product.parameters.roughness + profile.dryRoughness * (1 - wet) * fraction)
+            : product.parameters.roughness;
         // makeup-sparkle-v1 : poids des particules, recouverts comme le facteur spéculaire (G paillettes, B micro-nacre).
-        glitter += (sparkle.glitter - glitter) * coverage; pearl += (sparkle.pearl - pearl) * coverage;
+        glitter += (sparkle.glitter - glitter) * coverage;
+        pearl += (sparkle.pearl - pearl) * coverage;
         roughnessTransmittance *= 1 - coverage;
         roughness += (targetRoughness - roughness) * coverage;
         if (cosmetic) {
           specular += (product.parameters.specular - specular) * coverage;
           if (product.family !== 'gloss') gloss *= 1 - coverage;
         }
-        if (product.family === 'powder') powder = Math.max(powder, coverage); else poreFill = Math.max(poreFill, coverage);
+        if (product.family === 'powder') powder = Math.max(powder, coverage);
+        else poreFill = Math.max(poreFill, coverage);
         if (product.family !== 'gloss') uncovered *= 1 - alpha;
-        if (product.family === 'gloss') { gloss = Math.max(gloss, coverage * (1 - fraction * (1 - product.parameters.specular * (.35 + .65 * wet)))); }
-        else if (km) {
+        if (product.family === 'gloss') {
+          gloss = Math.max(gloss, coverage * (1 - fraction * (1 - product.parameters.specular * (0.35 + 0.65 * wet))));
+        } else if (km) {
           const depth = (amount * 2.3 + pigment * profile.absorption) * layer.opacity;
-          for (let c = 0; c < 3; c++) { k[c] = k[c]! + depth * optics.absorption[c]!; s[c] = s[c]! + depth * optics.scattering[c]!; }
+          for (let c = 0; c < 3; c++) {
+            k[c] = k[c]! + depth * optics.absorption[c]!;
+            s[c] = s[c]! + depth * optics.scattering[c]!;
+          }
         } else {
           transmittance *= 1 - alpha;
           for (let c = 0; c < 3; c++) rgb[c] = rgb[c]! * (1 - alpha) + product.parameters.opticalTintLinear[c]! * alpha;
         }
       }
-      fuzz.set(fuzzPixel.map(value => Math.round(Math.max(0, Math.min(1, value)) * 255)), i * 4);
-      if (km) for (let c = 0; c < 3; c++) {
-        if (overlay) {
-          const film = kmLayer(k[c]!, s[c]!); rgb[c] = film.reflectance; transmit[i * 4 + c] = Math.round(film.transmittance ** 2 * 255);
-        } else rgb[c] = kmOver(k[c]!, s[c]!, rgb[c]!);
-      } else transmit.fill(Math.round(transmittance * 255), i * 4, i * 4 + 3);
+      fuzz.set(
+        fuzzPixel.map(value => Math.round(Math.max(0, Math.min(1, value)) * 255)),
+        i * 4,
+      );
+      if (km)
+        for (let c = 0; c < 3; c++) {
+          if (overlay) {
+            const film = kmLayer(k[c]!, s[c]!);
+            rgb[c] = film.reflectance;
+            transmit[i * 4 + c] = Math.round(film.transmittance ** 2 * 255);
+          } else rgb[c] = kmOver(k[c]!, s[c]!, rgb[c]!);
+        }
+      else transmit.fill(Math.round(transmittance * 255), i * 4, i * 4 + 3);
       // Alpha channels carry the makeup seen by the skin (skin-shading-v1): powder, pigment coverage, pore fill.
       transmit[i * 4 + 3] = Math.round(powder * 255);
       for (let c = 0; c < 3; c++) color[i * 4 + c] = Math.round(Math.max(0, Math.min(1, rgb[c]!)) * 255);
       // Pigment coverage 1 − Π(1 − α): the historical alpha-overlay transmittance, now kept for both models.
       color[i * 4 + 3] = overlay ? Math.round((1 - uncovered) * 255) : 255;
       finish[i * 4] = Math.round(specular * 255);
-      finish[i * 4 + 1] = Math.round(glitter * 255); finish[i * 4 + 2] = Math.round(pearl * 255);
-      surface.set([Math.round(gloss * 255), Math.round(roughness * 255), overlay ? Math.round(roughnessTransmittance * 255) : 0, Math.round(poreFill * 255)], i * 4);
+      finish[i * 4 + 1] = Math.round(glitter * 255);
+      finish[i * 4 + 2] = Math.round(pearl * 255);
+      surface.set(
+        [
+          Math.round(gloss * 255),
+          Math.round(roughness * 255),
+          overlay ? Math.round(roughnessTransmittance * 255) : 0,
+          Math.round(poreFill * 255),
+        ],
+        i * 4,
+      );
       brows[i * 4] = Math.round((1 - browUncovered) * 255);
     }
     return { color, surface, transmit, brows, fuzz, finish };

@@ -1,4 +1,11 @@
-import { FACE_MOTION, forcedEyePose, lidClosure, type FaceMotionDirector, type FaceMotionSettings, type FacePose } from './face-motion';
+import {
+  FACE_MOTION,
+  forcedEyePose,
+  lidClosure,
+  type FaceMotionDirector,
+  type FaceMotionSettings,
+  type FacePose,
+} from './face-motion';
 import { WORK_POSE, type HeadPoise } from './head-poise';
 
 interface PaintingFrame {
@@ -32,7 +39,8 @@ export class PaintingFaceMotion {
   step(director: FaceMotionDirector, head: HeadPoise, frame: PaintingFrame) {
     const { now, delta, settings, live, painting, wanted } = frame;
     if (now - this.strokeReleased < WORK_POSE.release) return;
-    const onFace = frame.stroking || frame.hovering, zone = onFace && painting ? frame.zone : null;
+    const onFace = frame.stroking || frame.hovering,
+      zone = onFace && painting ? frame.zone : null;
     // Hors de la toile, le regard revient vite : on voit le résultat sans chercher un bouton.
     const approaching = painting && !frame.orbiting && (onFace || frame.eyeApproach);
     if (approaching) this.faceActivity = now;
@@ -40,7 +48,15 @@ export class PaintingFaceMotion {
     const stepPose = wanted && (recent || frame.keepsPose) ? wanted : null;
     // Yeux forcés : la même pose sur toutes les étapes, pinceau ou non, jusqu'au retour en automatique.
     const pose = forcedEyePose(settings.eyes ?? 'auto', stepPose);
-    if (this.glancePending && painting && !frame.orbiting && !approaching && !recent && pose !== 'closed' && lidClosure(director.weights) < .01) {
+    if (
+      this.glancePending &&
+      painting &&
+      !frame.orbiting &&
+      !approaching &&
+      !recent &&
+      pose !== 'closed' &&
+      lidClosure(director.weights) < 0.01
+    ) {
       this.glancePending = false;
       if (live) {
         director.glanceAfterStroke(settings.intensity);
@@ -48,11 +64,19 @@ export class PaintingFaceMotion {
       }
     }
     const weights = director.step(delta, {
-      live, intensity: settings.intensity, pose, keepOpen: settings.eyes === 'open',
+      live,
+      intensity: settings.intensity,
+      pose,
+      keepOpen: settings.eyes === 'open',
       holdEyes: zone === 'eyes' || (painting && (frame.eyeApproach || (!!pose && frame.keepsPose))),
       holdMouth: zone === 'mouth',
     });
-    if (this.lipFinishAt !== null && !frame.stroking && now - this.lipFinishAt > FACE_MOTION.lips.delay && zone !== 'mouth') {
+    if (
+      this.lipFinishAt !== null &&
+      !frame.stroking &&
+      now - this.lipFinishAt > FACE_MOTION.lips.delay &&
+      zone !== 'mouth'
+    ) {
       this.lipFinishAt = null;
       if (settings.lipFinish && live) director.playLips();
     }

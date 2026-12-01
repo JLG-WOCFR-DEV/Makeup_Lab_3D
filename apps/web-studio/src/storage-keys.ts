@@ -9,7 +9,10 @@
  * - `database` : base IndexedDB.
  */
 export type StorageKind = 'preference' | 'legacy' | 'database';
-export interface StorageKey { owner: string; kind: StorageKind }
+export interface StorageKey {
+  owner: string;
+  kind: StorageKind;
+}
 export const STORAGE_KEYS = {
   'makeup-lab.brow-tint.v1': { owner: 'brows.ts', kind: 'preference' },
   'makeup-lab.brows.v1': { owner: 'brows.ts', kind: 'preference' },

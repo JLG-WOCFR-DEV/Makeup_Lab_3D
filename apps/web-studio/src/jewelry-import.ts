@@ -3,21 +3,41 @@ import type pearData from './data/atelier-pear.json';
 import type { JewelrySettings, JewelryStyle } from './jewelry';
 
 /** Géométrie téléchargée, préparée par scripts/jewelry/prepare-grab3d.py. CC0-1.0. */
-export const IMPORTED_JEWELRY = { id: 'grab3d-drop', label: 'Perle et pierre · Grab3D', author: 'Grab3D', source: 'https://grab3d.com/models/props/earrings/', license: 'CC0-1.0' } as const;
+export const IMPORTED_JEWELRY = {
+  id: 'grab3d-drop',
+  label: 'Perle et pierre · Grab3D',
+  author: 'Grab3D',
+  source: 'https://grab3d.com/models/props/earrings/',
+  license: 'CC0-1.0',
+} as const;
 
 type Part = typeof pearData.attachment;
-interface Source { model: string; author: string; source: string; license: string; referencePhoto?: string; animated?: boolean; pivot: number[]; attachment: Part; pendant: Part }
+interface Source {
+  model: string;
+  author: string;
+  source: string;
+  license: string;
+  referencePhoto?: string;
+  animated?: boolean;
+  pivot: number[];
+  attachment: Part;
+  pendant: Part;
+}
 /** Géométries lues à la demande, un fichier par modèle : aucune n'est dans le premier téléchargement. */
 const files = {
   'grab3d-drop': () => import('./data/grab3d-earrings.json'),
-  'atelier-pear': () => import('./data/atelier-pear.json'), 'atelier-crossover': () => import('./data/atelier-crossover.json'),
-  'atelier-links': () => import('./data/atelier-links.json'), 'atelier-blossom': () => import('./data/atelier-blossom.json'),
-  'atelier-fan': () => import('./data/atelier-fan.json'), 'atelier-twist': () => import('./data/atelier-twist.json'),
+  'atelier-pear': () => import('./data/atelier-pear.json'),
+  'atelier-crossover': () => import('./data/atelier-crossover.json'),
+  'atelier-links': () => import('./data/atelier-links.json'),
+  'atelier-blossom': () => import('./data/atelier-blossom.json'),
+  'atelier-fan': () => import('./data/atelier-fan.json'),
+  'atelier-twist': () => import('./data/atelier-twist.json'),
   'atelier-pearl-chain': () => import('./data/atelier-pearl-chain.json'),
 } as const;
 type ImportedStyle = keyof typeof files;
 const isImported = (style: JewelryStyle): style is ImportedStyle => Object.hasOwn(files, style);
-const sources = new Map<ImportedStyle, Source>(), jobs = new Map<ImportedStyle, Promise<void>>();
+const sources = new Map<ImportedStyle, Source>(),
+  jobs = new Map<ImportedStyle, Promise<void>>();
 /** Vrai pour un modèle procédural, ou dont la géométrie est déjà en mémoire. */
 export const jewelryReady = (style: JewelryStyle) => !isImported(style) || sources.has(style);
 /** Une seule lecture par modèle ; un échec sera retenté à la prochaine demande. */
@@ -25,7 +45,13 @@ export function loadJewelry(style: JewelryStyle): Promise<void> {
   if (!isImported(style) || sources.has(style)) return Promise.resolve();
   let job = jobs.get(style);
   if (!job) {
-    job = files[style]().then(module => { sources.set(style, module.default as Source); }).finally(() => { jobs.delete(style); });
+    job = files[style]()
+      .then(module => {
+        sources.set(style, module.default as Source);
+      })
+      .finally(() => {
+        jobs.delete(style);
+      });
     jobs.set(style, job);
   }
   return job;
@@ -49,19 +75,41 @@ function geometry(source: Part) {
   result.setIndex(source.index);
   for (const group of source.groups) result.addGroup(group.start, group.count, group.materialIndex);
   result.userData.jewelryRoles = source.roles;
-  result.computeBoundingBox(); result.computeBoundingSphere(); return result;
+  result.computeBoundingBox();
+  result.computeBoundingSphere();
+  return result;
 }
 /** Provenance des modèles Blender déjà chargés. */
-export const modeledJewelry = () => (Object.keys(files) as ImportedStyle[]).filter(style => style !== 'grab3d-drop').map(sourceOf)
-  .map(source => ({ model: source.model, author: source.author, source: source.source, referencePhoto: source.referencePhoto!, license: source.license, animated: source.animated! }));
+export const modeledJewelry = () =>
+  (Object.keys(files) as ImportedStyle[])
+    .filter(style => style !== 'grab3d-drop')
+    .map(sourceOf)
+    .map(source => ({
+      model: source.model,
+      author: source.author,
+      source: source.source,
+      referencePhoto: source.referencePhoto!,
+      license: source.license,
+      animated: source.animated!,
+    }));
 /** Corps exportés depuis Blender ; les groupes de matériaux restent séparés. */
-interface ImportedAssembly { attachment: THREE.BufferGeometry; pendant: THREE.BufferGeometry; pivot: THREE.Vector3; animated: boolean }
+interface ImportedAssembly {
+  attachment: THREE.BufferGeometry;
+  pendant: THREE.BufferGeometry;
+  pivot: THREE.Vector3;
+  animated: boolean;
+}
 export function importedPendant(): ImportedAssembly;
 export function importedPendant(style: JewelryStyle): ImportedAssembly | null;
 export function importedPendant(style: JewelryStyle = 'grab3d-drop') {
   if (!isImported(style)) return null;
   const source = sourceOf(style);
-  return { attachment: geometry(source.attachment), pendant: geometry(source.pendant), pivot: new THREE.Vector3(...source.pivot as [number, number, number]), animated: source.animated ?? true };
+  return {
+    attachment: geometry(source.attachment),
+    pendant: geometry(source.pendant),
+    pivot: new THREE.Vector3(...(source.pivot as [number, number, number])),
+    animated: source.animated ?? true,
+  };
 }
 
 /** Lots d'indices de l'export Blender atelier-pearl-chain-v1 (ordre des objets de chaque matériau).
@@ -73,17 +121,19 @@ export function articulatedPearl() {
     const vertices = new Map<number, number>();
     const copy = (ranges: readonly (readonly [number, number])[], role: string) => {
       const start = part.index.length;
-      for (const [first, end] of ranges) for (let i = first; i < end; i++) {
-        const id = source.index[i]!;
-        let dest = vertices.get(id);
-        if (dest === undefined) {
-          dest = vertices.size; vertices.set(id, dest);
-          part.position.push(...source.position.slice(id * 3, id * 3 + 3));
-          part.normal.push(...source.normal.slice(id * 3, id * 3 + 3));
-          part.uv.push(...source.uv.slice(id * 2, id * 2 + 2));
+      for (const [first, end] of ranges)
+        for (let i = first; i < end; i++) {
+          const id = source.index[i]!;
+          let dest = vertices.get(id);
+          if (dest === undefined) {
+            dest = vertices.size;
+            vertices.set(id, dest);
+            part.position.push(...source.position.slice(id * 3, id * 3 + 3));
+            part.normal.push(...source.normal.slice(id * 3, id * 3 + 3));
+            part.uv.push(...source.uv.slice(id * 2, id * 2 + 2));
+          }
+          part.index.push(dest);
         }
-        part.index.push(dest);
-      }
       part.groups.push({ start, count: part.index.length - start, materialIndex: part.roles.length });
       part.roles.push(role);
     };
@@ -91,7 +141,23 @@ export function articulatedPearl() {
     if (withPearl) copy([[12396, source.index.length]], 'pearl');
     return geometry(part);
   };
-  const pivot = new THREE.Vector3(0, -.0234, 0);
-  const pearl = section([[3456, 4992], [12288, 12396]], true).translate(0, -pivot.y, 0);
-  return { pivot, chain: section([[0, 3456], [4992, 12288]], false), pearl };
+  const pivot = new THREE.Vector3(0, -0.0234, 0);
+  const pearl = section(
+    [
+      [3456, 4992],
+      [12288, 12396],
+    ],
+    true,
+  ).translate(0, -pivot.y, 0);
+  return {
+    pivot,
+    chain: section(
+      [
+        [0, 3456],
+        [4992, 12288],
+      ],
+      false,
+    ),
+    pearl,
+  };
 }

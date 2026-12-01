@@ -7,11 +7,14 @@ export type ReplayScheduler = 'adaptive' | 'task' | 'timeout';
  * While hidden there is no frame to protect, and a posted task avoids timer throttling.
  */
 export function yieldForReplay(scheduler: ReplayScheduler) {
-  const task = scheduler === 'task' || scheduler === 'adaptive' && document.visibilityState === 'hidden';
+  const task = scheduler === 'task' || (scheduler === 'adaptive' && document.visibilityState === 'hidden');
   if (!task) return new Promise<void>(resolve => setTimeout(resolve, 0));
   return new Promise<void>(resolve => {
     const channel = new MessageChannel();
-    channel.port1.onmessage = () => { channel.port1.close(); resolve(); };
+    channel.port1.onmessage = () => {
+      channel.port1.close();
+      resolve();
+    };
     channel.port2.postMessage(null);
   });
 }

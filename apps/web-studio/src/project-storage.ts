@@ -1,4 +1,6 @@
-const DATABASE = 'makeup-lab-projects', STORE = 'studies', CURRENT = 'current';
+const DATABASE = 'makeup-lab-projects',
+  STORE = 'studies',
+  CURRENT = 'current';
 export const LEGACY_STORAGE_KEY = 'makeup-lab.look.v0.1';
 
 function openDatabase(): Promise<IDBDatabase> {
@@ -7,7 +9,10 @@ function openDatabase(): Promise<IDBDatabase> {
     request.onupgradeneeded = () => request.result.createObjectStore(STORE);
     request.onerror = () => reject(request.error ?? new Error('IndexedDB indisponible.'));
     request.onblocked = () => reject(new Error('Fermez les autres fenêtres du studio pour ouvrir le stockage.'));
-    request.onsuccess = () => { request.result.onversionchange = () => request.result.close(); resolve(request.result); };
+    request.onsuccess = () => {
+      request.result.onversionchange = () => request.result.close();
+      resolve(request.result);
+    };
   });
 }
 
@@ -17,28 +22,42 @@ export async function writeLocalProject(bytes: Uint8Array, key = CURRENT) {
   try {
     await new Promise<void>((resolve, reject) => {
       const transaction = database.transaction(STORE, 'readwrite');
-      transaction.objectStore(STORE).put({ format: 'makeup-project-v1', savedAt: new Date().toISOString(), data: bytes.slice().buffer }, key);
+      transaction
+        .objectStore(STORE)
+        .put({ format: 'makeup-project-v1', savedAt: new Date().toISOString(), data: bytes.slice().buffer }, key);
       transaction.oncomplete = () => resolve();
-      transaction.onabort = transaction.onerror = () => reject(transaction.error ?? new Error('L’étude n’a pas pu être enregistrée.'));
+      transaction.onabort = transaction.onerror = () =>
+        reject(transaction.error ?? new Error('L’étude n’a pas pu être enregistrée.'));
     });
-  } finally { database.close(); }
+  } finally {
+    database.close();
+  }
 }
 
 export async function readLocalProject(key = CURRENT): Promise<Uint8Array | null> {
   const database = await openDatabase();
   try {
     return await new Promise((resolve, reject) => {
-      const transaction = database.transaction(STORE, 'readonly'), request = transaction.objectStore(STORE).get(key);
+      const transaction = database.transaction(STORE, 'readonly'),
+        request = transaction.objectStore(STORE).get(key);
       request.onerror = () => reject(request.error);
       transaction.onabort = () => reject(transaction.error);
       request.onsuccess = () => {
-        if (request.result === undefined) { resolve(null); return; }
+        if (request.result === undefined) {
+          resolve(null);
+          return;
+        }
         const record = request.result;
-        if (record?.format !== 'makeup-project-v1' || !(record.data instanceof ArrayBuffer)) { reject(new Error('Sauvegarde locale inconnue.')); return; }
+        if (record?.format !== 'makeup-project-v1' || !(record.data instanceof ArrayBuffer)) {
+          reject(new Error('Sauvegarde locale inconnue.'));
+          return;
+        }
         resolve(new Uint8Array(record.data));
       };
     });
-  } finally { database.close(); }
+  } finally {
+    database.close();
+  }
 }
 
 /** Only isolated proof copies may be removed through this helper. */
@@ -47,18 +66,25 @@ export async function removeProofProject(key: string) {
   const database = await openDatabase();
   try {
     await new Promise<void>((resolve, reject) => {
-      const transaction = database.transaction(STORE, 'readwrite'); transaction.objectStore(STORE).delete(key);
-      transaction.oncomplete = () => resolve(); transaction.onabort = transaction.onerror = () => reject(transaction.error);
+      const transaction = database.transaction(STORE, 'readwrite');
+      transaction.objectStore(STORE).delete(key);
+      transaction.oncomplete = () => resolve();
+      transaction.onabort = transaction.onerror = () => reject(transaction.error);
     });
-  } finally { database.close(); }
+  } finally {
+    database.close();
+  }
 }
 
 export async function restoreLocalProject() {
   const { decodeProject, openProject } = await import('../../../packages/project-io/src/archive');
-  let storageError: unknown, data: Uint8Array | null = null;
+  let storageError: unknown,
+    data: Uint8Array | null = null;
   try {
     data = await readLocalProject();
-  } catch (error) { storageError = error; }
+  } catch (error) {
+    storageError = error;
+  }
   if (data) return { project: await decodeProject(data), legacy: false };
   // Preserve the historical entry until the user explicitly saves the migrated study.
   const old = localStorage.getItem(LEGACY_STORAGE_KEY);

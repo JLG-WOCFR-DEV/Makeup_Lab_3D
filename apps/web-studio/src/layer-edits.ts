@@ -12,7 +12,8 @@ export function paintedLayerIds(look: MakeupLook): Set<string> {
 
 /** Retire les calques ciblés du journal, sans retirer leurs emplacements de la trousse. */
 export function withoutLayerPaint(look: MakeupLook, ids: ReadonlySet<string>): MakeupLook | null {
-  const strokes: BrushStroke[] = [], anchors = new Map<string, string | null>();
+  const strokes: BrushStroke[] = [],
+    anchors = new Map<string, string | null>();
   let changed = false;
   for (const saved of look.strokes) {
     const stroke: BrushStroke = saved;
@@ -21,15 +22,24 @@ export function withoutLayerPaint(look: MakeupLook, ids: ReadonlySet<string>): M
     changed ||= remaining.length !== participants.length;
     if (remaining.length === participants.length) strokes.push(stroke);
     else if (remaining.length && stroke.surface) {
-      strokes.push({ ...stroke, layerId: ids.has(stroke.layerId) ? remaining[0]! : stroke.layerId,
-        surface: { ...stroke.surface, layerIds: remaining } });
+      strokes.push({
+        ...stroke,
+        layerId: ids.has(stroke.layerId) ? remaining[0]! : stroke.layerId,
+        surface: { ...stroke.surface, layerIds: remaining },
+      });
     }
     anchors.set(stroke.id, strokes.at(-1)?.id ?? null);
   }
   if (!changed) return null;
   if (!hasPickup(look)) return { ...look, strokes };
-  const anchor = (id: string | null) => id === null ? null : anchors.get(id) ?? null;
-  return { ...look, strokes, toolCleanEvents: look.toolCleanEvents.map(clean => ({ ...clean, afterStrokeId: anchor(clean.afterStrokeId) })),
+  const anchor = (id: string | null) => (id === null ? null : (anchors.get(id) ?? null));
+  return {
+    ...look,
+    strokes,
+    toolCleanEvents: look.toolCleanEvents.map(clean => ({ ...clean, afterStrokeId: anchor(clean.afterStrokeId) })),
     // shade-swap-v1 : un changement de teinte suit les nettoyages, au même rang ; le nombre de nettoyages ne change pas.
-    ...(hasShadeSwaps(look) && { shadeSwaps: look.shadeSwaps.map(swap => ({ ...swap, afterStrokeId: anchor(swap.afterStrokeId) })) }) };
+    ...(hasShadeSwaps(look) && {
+      shadeSwaps: look.shadeSwaps.map(swap => ({ ...swap, afterStrokeId: anchor(swap.afterStrokeId) })),
+    }),
+  };
 }

@@ -13,10 +13,11 @@ import type { HairTint } from './hair-shading';
  */
 export const HAIR_COLOR = {
   model: 'hair-color-v1',
-  eumelaninSigma: [.506, .841, 1.653], pheomelaninSigma: [.343, .733, 1.924],
+  eumelaninSigma: [0.506, 0.841, 1.653],
+  pheomelaninSigma: [0.343, 0.733, 1.924],
   /** Rugosité radiale βN utilisée pour convertir la coloration (Chiang 2016 §4.2). */
-  radialRoughness: .3,
-  defaults: { randomColor: .35, randomRoughness: .15, dye: '#ffffff', dyeAmount: 0 },
+  radialRoughness: 0.3,
+  defaults: { randomColor: 0.35, randomRoughness: 0.15, dye: '#ffffff', dyeAmount: 0 },
 } as const;
 
 export interface HairColorSettings {
@@ -26,10 +27,13 @@ export interface HairColorSettings {
    */
   tint: HairTint;
   /** Mélanine 0–1 et part de phéomélanine 0–1, unités de Blender. */
-  melanin: number; redness: number;
+  melanin: number;
+  redness: number;
   /** Coloration sRGB opaque et intensité 0–1 (0 : aucune). */
-  dye: string; dyeAmount: number;
-  randomColor: number; randomRoughness: number;
+  dye: string;
+  dyeAmount: number;
+  randomColor: number;
+  randomRoughness: number;
 }
 
 /**
@@ -38,22 +42,36 @@ export interface HairColorSettings {
  * paraît dorée, voire olive ; l'auburn devient cuivré (balayage visuel du 9 novembre, Studio doux et lumière du jour, vue ¾).
  */
 export const HAIR_TINTS_V13: Record<HairTint, { melanin: number; redness: number }> = {
-  brown: { melanin: .72, redness: .25 }, black: { melanin: .984, redness: .023 }, chestnut: { melanin: .45, redness: .35 },
-  auburn: { melanin: .72, redness: .88 }, blond: { melanin: .081, redness: .513 }, 'beige-blond': { melanin: .072, redness: .22 },
+  brown: { melanin: 0.72, redness: 0.25 },
+  black: { melanin: 0.984, redness: 0.023 },
+  chestnut: { melanin: 0.45, redness: 0.35 },
+  auburn: { melanin: 0.72, redness: 0.88 },
+  blond: { melanin: 0.081, redness: 0.513 },
+  'beige-blond': { melanin: 0.072, redness: 0.22 },
 };
 
-const clamp01 = (value: unknown, fallback: number) => typeof value === 'number' && Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : fallback;
+const clamp01 = (value: unknown, fallback: number) =>
+  typeof value === 'number' && Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : fallback;
 const HEX = /^#[0-9a-f]{6}$/;
-export const isHairDye = (value: unknown): value is string => typeof value === 'string' && HEX.test(value.toLowerCase());
+export const isHairDye = (value: unknown): value is string =>
+  typeof value === 'string' && HEX.test(value.toLowerCase());
 
 /** Réglages bornés ; une valeur absente ou invalide reprend le préréglage de `tint` ou la valeur par défaut. */
-export function hairColorSettings(value?: Partial<HairColorSettings> | null, tint: HairTint = value?.tint ?? 'brown'): HairColorSettings {
-  const preset = HAIR_TINTS_V13[tint] ?? HAIR_TINTS_V13.brown, { defaults } = HAIR_COLOR, adjusted = value?.tint === tint ? value : null;
+export function hairColorSettings(
+  value?: Partial<HairColorSettings> | null,
+  tint: HairTint = value?.tint ?? 'brown',
+): HairColorSettings {
+  const preset = HAIR_TINTS_V13[tint] ?? HAIR_TINTS_V13.brown,
+    { defaults } = HAIR_COLOR,
+    adjusted = value?.tint === tint ? value : null;
   return {
     tint: HAIR_TINTS_V13[tint] ? tint : 'brown',
-    melanin: clamp01(adjusted?.melanin, preset.melanin), redness: clamp01(adjusted?.redness, preset.redness),
-    dye: isHairDye(value?.dye) ? value.dye.toLowerCase() : defaults.dye, dyeAmount: clamp01(value?.dyeAmount, defaults.dyeAmount),
-    randomColor: clamp01(value?.randomColor, defaults.randomColor), randomRoughness: clamp01(value?.randomRoughness, defaults.randomRoughness),
+    melanin: clamp01(adjusted?.melanin, preset.melanin),
+    redness: clamp01(adjusted?.redness, preset.redness),
+    dye: isHairDye(value?.dye) ? value.dye.toLowerCase() : defaults.dye,
+    dyeAmount: clamp01(value?.dyeAmount, defaults.dyeAmount),
+    randomColor: clamp01(value?.randomColor, defaults.randomColor),
+    randomRoughness: clamp01(value?.randomRoughness, defaults.randomRoughness),
   };
 }
 /** Un préréglage de teinte remplace mélanine et rousseur ; coloration et variations restent. */
@@ -67,15 +85,22 @@ export function melaninQuantities(melanin: number, redness: number) {
   return { eumelanin: quantity * (1 - redness), pheomelanin: quantity * redness };
 }
 
-const linear = (channel: number) => { const c = channel / 255; return c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4; };
+const linear = (channel: number) => {
+  const c = channel / 255;
+  return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+};
 /** σa d'une couleur directe (Chiang 2016 §4.2), linéaire RGB ; blanc = aucune absorption. */
-export function directColorAbsorption(rgb: readonly [number, number, number], beta: number = HAIR_COLOR.radialRoughness): [number, number, number] {
-  const f = 5.969 - .215 * beta + 2.532 * beta ** 2 - 10.73 * beta ** 3 + 5.574 * beta ** 4 + .245 * beta ** 5;
+export function directColorAbsorption(
+  rgb: readonly [number, number, number],
+  beta: number = HAIR_COLOR.radialRoughness,
+): [number, number, number] {
+  const f = 5.969 - 0.215 * beta + 2.532 * beta ** 2 - 10.73 * beta ** 3 + 5.574 * beta ** 4 + 0.245 * beta ** 5;
   return rgb.map(c => (Math.log(Math.max(c, 1e-4)) / f) ** 2) as [number, number, number];
 }
 /** Absorption de la coloration : mélange blanc → teinte selon l'intensité, en lumière linéaire. */
 export function dyeAbsorption(dye: string, amount: number): [number, number, number] {
-  const hex = isHairDye(dye) ? dye : '#ffffff', a = Math.min(1, Math.max(0, amount));
+  const hex = isHairDye(dye) ? dye : '#ffffff',
+    a = Math.min(1, Math.max(0, amount));
   const rgb = [1, 3, 5].map(i => 1 + (linear(parseInt(hex.slice(i, i + 2), 16)) - 1) * a) as [number, number, number];
   return directColorAbsorption(rgb);
 }

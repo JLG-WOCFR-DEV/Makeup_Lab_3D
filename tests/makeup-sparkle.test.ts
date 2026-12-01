@@ -7,8 +7,14 @@ import { sameBits } from './same-bits';
 function study(ids: string[], amounts: number[]) {
   const products = ids.map(id => skinApplicationProduct(catalogEntry(id)!.product));
   const look = createStudyLook(products);
-  look.layers = ids.map(id => look.layers.find(layer => layer.region === 'rightEyelid' && look.products.find(p => p.id === layer.productId)!.id.startsWith(id))!);
-  look.layers.forEach((layer, order) => { layer.order = order; });
+  look.layers = ids.map(id =>
+    look.layers.find(
+      layer => layer.region === 'rightEyelid' && look.products.find(p => p.id === layer.productId)!.id.startsWith(id),
+    )!,
+  );
+  look.layers.forEach((layer, order) => {
+    layer.order = order;
+  });
   const atlas = new PaintAtlas(8, new Uint8Array(64).fill(5));
   look.layers.forEach((layer, i) => atlas.fields.set(layer.id, new Float32Array(64).fill(amounts[i]!)));
   return { look, atlas };
@@ -17,7 +23,9 @@ function study(ids: string[], amounts: number[]) {
 it('attribue des particules aux produits de la table seulement, copies libres comprises', () => {
   expect(MAKEUP_SPARKLE.model).toBe('makeup-sparkle-v1');
   for (const id of Object.keys(SPARKLE_PRODUCTS)) expect(catalogEntry(id), id).toBeTruthy();
-  expect(sparkleProfile(skinApplicationProduct(catalogEntry('fard-cuivre')!.product))).toEqual(SPARKLE_PRODUCTS['fard-cuivre']);
+  expect(sparkleProfile(skinApplicationProduct(catalogEntry('fard-cuivre')!.product))).toEqual(
+    SPARKLE_PRODUCTS['fard-cuivre'],
+  );
   expect(sparkleProfile(catalogEntry('fard-taupe')!.product)).toEqual({ glitter: 0, pearl: 0 });
 });
 
@@ -29,7 +37,7 @@ it('compose les poids comme le facteur spéculaire, sans toucher aux autres sort
   expect(finish[2]).toBe(Math.round(SPARKLE_PRODUCTS['fard-cuivre']!.pearl * coverage * 255));
   // Un fard mat posé dessus recouvre les particules.
   const covered = study(['fard-cuivre', 'fard-taupe'], [2, 3]);
-  expect(covered.atlas.compose(covered.look).finish[1]).toBeLessThan(finish[1]! * .05);
+  expect(covered.atlas.compose(covered.look).finish[1]).toBeLessThan(finish[1]! * 0.05);
 });
 
 it('laisse les poids nuls sans produit à particules : couleur, surface et facteur identiques', () => {

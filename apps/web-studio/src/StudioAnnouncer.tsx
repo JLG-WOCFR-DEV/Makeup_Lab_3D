@@ -15,7 +15,8 @@ type Phase = Pick<StudioSnapshot, 'ready' | 'interactive' | 'preparingShaders' |
 export function studioAnnouncement(previous: Phase, next: Phase): { polite?: string; assertive?: string } {
   if (next.error && next.error !== previous.error) return { assertive: `Le rendu est interrompu. ${next.error}` };
   if (next.error) return {};
-  if (next.ready && !previous.ready) return { polite: 'Visage affiché. Le pinceau se prépare ; vous pouvez déjà choisir une étape et une teinte.' };
+  if (next.ready && !previous.ready)
+    return { polite: 'Visage affiché. Le pinceau se prépare ; vous pouvez déjà choisir une étape et une teinte.' };
   if (next.brushReady && !previous.brushReady) return { polite: 'Pinceau prêt : vous pouvez peindre.' };
   if (!next.brushReady) return {};
   if (next.preparingShaders && !previous.preparingShaders) return { polite: 'Préparation du rendu…' };
@@ -24,17 +25,37 @@ export function studioAnnouncement(previous: Phase, next: Phase): { polite?: str
 }
 export function StudioAnnouncer({ snapshot, startupDone }: { snapshot: StudioSnapshot; startupDone: boolean }) {
   const [messages, setMessages] = useState({ polite: '', assertive: '' });
-  const previous = useRef<Phase>({ ready: false, interactive: false, preparingShaders: false, error: null, startupDone: false, brushReady: false });
+  const previous = useRef<Phase>({
+    ready: false,
+    interactive: false,
+    preparingShaders: false,
+    error: null,
+    startupDone: false,
+    brushReady: false,
+  });
   const { ready, interactive, preparingShaders, error } = snapshot;
   useEffect(() => {
-    const next = { ready, interactive, preparingShaders: !!preparingShaders, error, startupDone, brushReady: previous.current.brushReady || (startupDone && interactive) };
+    const next = {
+      ready,
+      interactive,
+      preparingShaders: !!preparingShaders,
+      error,
+      startupDone,
+      brushReady: previous.current.brushReady || (startupDone && interactive),
+    };
     const message = studioAnnouncement(previous.current, next);
     previous.current = next;
     if (message.polite) setMessages(current => ({ ...current, polite: message.polite! }));
     if (message.assertive) setMessages(current => ({ ...current, assertive: message.assertive! }));
   }, [ready, interactive, preparingShaders, error, startupDone]);
-  return <>
-    <div className="sr-only" role="status" aria-live="polite" aria-atomic="true" data-testid="studio-announcer">{messages.polite}</div>
-    <div className="sr-only" role="alert" aria-live="assertive" aria-atomic="true">{messages.assertive}</div>
-  </>;
+  return (
+    <>
+      <div className="sr-only" role="status" aria-live="polite" aria-atomic="true" data-testid="studio-announcer">
+        {messages.polite}
+      </div>
+      <div className="sr-only" role="alert" aria-live="assertive" aria-atomic="true">
+        {messages.assertive}
+      </div>
+    </>
+  );
 }

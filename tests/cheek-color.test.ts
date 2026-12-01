@@ -11,6 +11,6 @@ describe('mesure CIELAB de la pommette', () => {
     const red = pixelLab([255, 0, 0]);
     expect(red[0]).toBeCloseTo(53.24, 2);
     expect(red[1]).toBeCloseTo(80.09, 2);
-    expect(red[2]).toBeCloseTo(67.20, 2);
+    expect(red[2]).toBeCloseTo(67.2, 2);
   });
 });

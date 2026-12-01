@@ -3,39 +3,191 @@ import { catalogEntry, sourceProductId, type CosmeticProduct } from '../../../pa
 import { isContactBrush } from '../../../packages/domain/src/brush-contact';
 
 /** Préréglages UI : les dix identifiants actifs référencent brush-contact-v1. */
-export interface BrushSettings { radius: number; pressure: number; flow: number; brushLoad: number }
+export interface BrushSettings {
+  radius: number;
+  pressure: number;
+  flow: number;
+  brushLoad: number;
+}
 export type BrushShape = 'round' | 'flat' | 'angled' | 'fan' | 'point' | 'sponge' | 'spoolie' | 'pencil';
 export interface BrushPreset {
-  id: string; label: string; use: string; gesture: string; shape: BrushShape;
-  width: number; depth: number; length: number; handle: number;
-  settings: BrushSettings; families: CosmeticProduct['family'][]; pending?: string;
+  id: string;
+  label: string;
+  use: string;
+  gesture: string;
+  shape: BrushShape;
+  width: number;
+  depth: number;
+  length: number;
+  handle: number;
+  settings: BrushSettings;
+  families: CosmeticProduct['family'][];
+  pending?: string;
 }
-const settings = (radius: number, pressure: number, flow: number, brushLoad: number): BrushSettings => ({ radius, pressure, flow, brushLoad });
+const settings = (radius: number, pressure: number, flow: number, brushLoad: number): BrushSettings => ({
+  radius,
+  pressure,
+  flow,
+  brushLoad,
+});
 export const BRUSH_PRESETS: readonly BrushPreset[] = [
-  { id: 'powder', label: 'Poudre', use: 'Poudre libre et bronzer', gesture: 'Balayer légèrement les grandes zones, par passages espacés.', shape: 'round', width: .32, depth: .29, length: .85, handle: 1,
-    settings: settings(.06, .35, .6, .6), families: ['powder'] },
-  { id: 'kabuki', label: 'Kabuki', use: 'Fond de teint et crèmes', gesture: 'Petits cercles du centre du visage vers les contours.', shape: 'round', width: .3, depth: .29, length: .5, handle: .64,
-    settings: settings(.05, .65, .8, .7), families: ['cream', 'powder'] },
-  { id: 'angled', label: 'Biseauté', use: 'Blush et contouring', gesture: 'Suivre la pommette et fondre vers la tempe.', shape: 'angled', width: .28, depth: .17, length: .65, handle: 1,
-    settings: settings(.035, .5, .7, .6), families: ['cream', 'powder'] },
-  { id: 'fan', label: 'Éventail', use: 'Highlighter et finitions', gesture: 'Effleurer le haut des pommettes et les points de lumière.', shape: 'fan', width: .18, depth: .045, length: .7, handle: 1,
-    settings: settings(.025, .25, .4, .35), families: ['powder'] },
-  { id: 'concealer', label: 'Correcteur', use: 'Anticernes et retouches', gesture: 'Petites touches localisées, puis fondre les bords.', shape: 'flat', width: .14, depth: .055, length: .45, handle: 1,
-    settings: settings(.016, .55, .65, .5), families: ['cream'] },
-  { id: 'shader', label: 'Plat paupière', use: 'Fard sur paupière mobile', gesture: 'Poser la couleur au centre et étirer doucement vers les coins.', shape: 'flat', width: .15, depth: .055, length: .4, handle: 1,
-    settings: settings(.014, .6, .75, .55), families: ['powder', 'cream'] },
-  { id: 'blending', label: 'Estompe yeux', use: 'Creux et transitions', gesture: 'Petits cercles sur les bords. Choisir Estomper pour prélever et redistribuer.', shape: 'round', width: .125, depth: .12, length: .58, handle: 1,
-    settings: settings(.022, .3, .45, .4), families: ['powder', 'cream'] },
-  { id: 'liner', label: 'Liner fin', use: 'Ras des cils et détails', gesture: 'Petits traits reliés sur la peau, au ras des cils.', shape: 'point', width: .055, depth: .045, length: .45, handle: 1,
-    settings: settings(.006, .7, .5, .45), families: ['cream', 'powder'] },
-  { id: 'lip', label: 'Lèvres', use: 'Contour, rouge et gloss', gesture: 'Dessiner le contour puis remplir du centre vers les commissures.', shape: 'point', width: .09, depth: .045, length: .38, handle: 1,
-    settings: settings(.01, .6, .7, .6), families: ['cream', 'gloss'] },
-  { id: 'sponge', label: 'Éponge', use: 'Teint et fondu des crèmes', gesture: 'Tapoter par clics. Un glisser pose des touches espacées ; orientez la pointe vers les petites zones.', shape: 'sponge', width: .6, depth: .6, length: 1.6, handle: 0,
-    settings: settings(.055, .45, .55, .55), families: ['cream'] },
-  { id: 'brow-pencil', label: 'Crayon sourcils', use: 'Contours et traits fins', gesture: 'Dessiner de petits traits dans les zones clairsemées du sourcil. Orientez la mine pour suivre les poils.', shape: 'pencil', width: .07, depth: .07, length: .4, handle: 1,
-    settings: settings(.008, .55, .5, .55), families: ['cream'] },
-  { id: 'spoolie', label: 'Goupillon', use: 'Coiffage, gel et mascara', gesture: 'Glissez pour courber chaque poil dans le sens du geste, racines fixes. Le gel ou le mascara déposé renforce la tenue ; à réserve vide, les poils reviennent progressivement au repos pendant la simulation.', shape: 'spoolie', width: .16, depth: .16, length: .85, handle: 1,
-    settings: settings(.02, .45, .6, .55), families: ['gloss', 'cream'] },
+  {
+    id: 'powder',
+    label: 'Poudre',
+    use: 'Poudre libre et bronzer',
+    gesture: 'Balayer légèrement les grandes zones, par passages espacés.',
+    shape: 'round',
+    width: 0.32,
+    depth: 0.29,
+    length: 0.85,
+    handle: 1,
+    settings: settings(0.06, 0.35, 0.6, 0.6),
+    families: ['powder'],
+  },
+  {
+    id: 'kabuki',
+    label: 'Kabuki',
+    use: 'Fond de teint et crèmes',
+    gesture: 'Petits cercles du centre du visage vers les contours.',
+    shape: 'round',
+    width: 0.3,
+    depth: 0.29,
+    length: 0.5,
+    handle: 0.64,
+    settings: settings(0.05, 0.65, 0.8, 0.7),
+    families: ['cream', 'powder'],
+  },
+  {
+    id: 'angled',
+    label: 'Biseauté',
+    use: 'Blush et contouring',
+    gesture: 'Suivre la pommette et fondre vers la tempe.',
+    shape: 'angled',
+    width: 0.28,
+    depth: 0.17,
+    length: 0.65,
+    handle: 1,
+    settings: settings(0.035, 0.5, 0.7, 0.6),
+    families: ['cream', 'powder'],
+  },
+  {
+    id: 'fan',
+    label: 'Éventail',
+    use: 'Highlighter et finitions',
+    gesture: 'Effleurer le haut des pommettes et les points de lumière.',
+    shape: 'fan',
+    width: 0.18,
+    depth: 0.045,
+    length: 0.7,
+    handle: 1,
+    settings: settings(0.025, 0.25, 0.4, 0.35),
+    families: ['powder'],
+  },
+  {
+    id: 'concealer',
+    label: 'Correcteur',
+    use: 'Anticernes et retouches',
+    gesture: 'Petites touches localisées, puis fondre les bords.',
+    shape: 'flat',
+    width: 0.14,
+    depth: 0.055,
+    length: 0.45,
+    handle: 1,
+    settings: settings(0.016, 0.55, 0.65, 0.5),
+    families: ['cream'],
+  },
+  {
+    id: 'shader',
+    label: 'Plat paupière',
+    use: 'Fard sur paupière mobile',
+    gesture: 'Poser la couleur au centre et étirer doucement vers les coins.',
+    shape: 'flat',
+    width: 0.15,
+    depth: 0.055,
+    length: 0.4,
+    handle: 1,
+    settings: settings(0.014, 0.6, 0.75, 0.55),
+    families: ['powder', 'cream'],
+  },
+  {
+    id: 'blending',
+    label: 'Estompe yeux',
+    use: 'Creux et transitions',
+    gesture: 'Petits cercles sur les bords. Choisir Estomper pour prélever et redistribuer.',
+    shape: 'round',
+    width: 0.125,
+    depth: 0.12,
+    length: 0.58,
+    handle: 1,
+    settings: settings(0.022, 0.3, 0.45, 0.4),
+    families: ['powder', 'cream'],
+  },
+  {
+    id: 'liner',
+    label: 'Liner fin',
+    use: 'Ras des cils et détails',
+    gesture: 'Petits traits reliés sur la peau, au ras des cils.',
+    shape: 'point',
+    width: 0.055,
+    depth: 0.045,
+    length: 0.45,
+    handle: 1,
+    settings: settings(0.006, 0.7, 0.5, 0.45),
+    families: ['cream', 'powder'],
+  },
+  {
+    id: 'lip',
+    label: 'Lèvres',
+    use: 'Contour, rouge et gloss',
+    gesture: 'Dessiner le contour puis remplir du centre vers les commissures.',
+    shape: 'point',
+    width: 0.09,
+    depth: 0.045,
+    length: 0.38,
+    handle: 1,
+    settings: settings(0.01, 0.6, 0.7, 0.6),
+    families: ['cream', 'gloss'],
+  },
+  {
+    id: 'sponge',
+    label: 'Éponge',
+    use: 'Teint et fondu des crèmes',
+    gesture: 'Tapoter par clics. Un glisser pose des touches espacées ; orientez la pointe vers les petites zones.',
+    shape: 'sponge',
+    width: 0.6,
+    depth: 0.6,
+    length: 1.6,
+    handle: 0,
+    settings: settings(0.055, 0.45, 0.55, 0.55),
+    families: ['cream'],
+  },
+  {
+    id: 'brow-pencil',
+    label: 'Crayon sourcils',
+    use: 'Contours et traits fins',
+    gesture: 'Dessiner de petits traits dans les zones clairsemées du sourcil. Orientez la mine pour suivre les poils.',
+    shape: 'pencil',
+    width: 0.07,
+    depth: 0.07,
+    length: 0.4,
+    handle: 1,
+    settings: settings(0.008, 0.55, 0.5, 0.55),
+    families: ['cream'],
+  },
+  {
+    id: 'spoolie',
+    label: 'Goupillon',
+    use: 'Coiffage, gel et mascara',
+    gesture:
+      'Glissez pour courber chaque poil dans le sens du geste, racines fixes. Le gel ou le mascara déposé renforce la tenue ; à réserve vide, les poils reviennent progressivement au repos pendant la simulation.',
+    shape: 'spoolie',
+    width: 0.16,
+    depth: 0.16,
+    length: 0.85,
+    handle: 1,
+    settings: settings(0.02, 0.45, 0.6, 0.55),
+    families: ['gloss', 'cream'],
+  },
 ];
 export const brushPreset = (id: string) => BRUSH_PRESETS.find(brush => brush.id === id);
 export const brushCompatible = (brush: BrushPreset, product: CosmeticProduct) => {
@@ -47,22 +199,48 @@ export const brushCompatible = (brush: BrushPreset, product: CosmeticProduct) =>
 export function recommendedBrush(product: CosmeticProduct): BrushPreset {
   product = catalogEntry(sourceProductId(product))?.product ?? product;
   const id = product.id;
-  const selected = product.surfaceCosmetic?.kind === 'mascara' ? 'spoolie' : product.browCosmetic ? product.browCosmetic.kind === 'gel' ? 'spoolie' : 'brow-pencil'
-    : product.allowedRegions.includes('upperLip') ? 'lip' : /khol|eyeliner/.test(id) ? 'liner'
-    : /highlighter/.test(id) ? 'fan' : /anticernes|correcteur/.test(id) ? 'concealer'
-      : product.allowedRegions.every(region => region.endsWith('Eyelid')) ? 'shader'
-        : /blush|contour/.test(id) ? 'angled' : product.family === 'powder' ? 'powder' : 'kabuki';
+  const selected =
+    product.surfaceCosmetic?.kind === 'mascara'
+      ? 'spoolie'
+      : product.browCosmetic
+        ? product.browCosmetic.kind === 'gel'
+          ? 'spoolie'
+          : 'brow-pencil'
+        : product.allowedRegions.includes('upperLip')
+          ? 'lip'
+          : /khol|eyeliner/.test(id)
+            ? 'liner'
+            : /highlighter/.test(id)
+              ? 'fan'
+              : /anticernes|correcteur/.test(id)
+                ? 'concealer'
+                : product.allowedRegions.every(region => region.endsWith('Eyelid'))
+                  ? 'shader'
+                  : /blush|contour/.test(id)
+                    ? 'angled'
+                    : product.family === 'powder'
+                      ? 'powder'
+                      : 'kabuki';
   return brushPreset(selected)!;
 }
 
 /** Same selection for clicks, number keys and restored/imported kits. */
 export function productBrushOptions(product: CosmeticProduct) {
-  const preset = recommendedBrush(product), brush = preset.id;
+  const preset = recommendedBrush(product),
+    brush = preset.id;
   if (!isContactBrush(brush)) throw new Error('Applicateur sans contact.');
-  return { ...(savedBrushSettings()[brush] ?? preset.settings), brush, brushAngle: savedBrushAngles()[brush] ?? 0, faceTarget: 'all' };
+  return {
+    ...(savedBrushSettings()[brush] ?? preset.settings),
+    brush,
+    brushAngle: savedBrushAngles()[brush] ?? 0,
+    faceTarget: 'all',
+  };
 }
 export const SETTINGS_LIMITS: Record<keyof BrushSettings, readonly [number, number]> = {
-  radius: [.006, .09], pressure: [.05, 1], flow: [.1, 2], brushLoad: [.05, 1],
+  radius: [0.006, 0.09],
+  pressure: [0.05, 1],
+  flow: [0.1, 2],
+  brushLoad: [0.05, 1],
 };
 /** Préférences non fiables : refuser tout champ absent, non fini ou hors bornes. */
 export function validBrushSettings(value: unknown): value is BrushSettings {
@@ -74,10 +252,16 @@ export function validBrushSettings(value: unknown): value is BrushSettings {
 }
 const STORAGE_KEY = 'makeup-lab.brush-palette.v1';
 export function savedBrushSettings(): Record<string, BrushSettings> {
-  return readJSONPreference(STORAGE_KEY, value => {
-    if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
-    return Object.fromEntries(Object.entries(value).filter(([id, settings]) => brushPreset(id) && validBrushSettings(settings)));
-  }, () => ({}));
+  return readJSONPreference(
+    STORAGE_KEY,
+    value => {
+      if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
+      return Object.fromEntries(
+        Object.entries(value).filter(([id, settings]) => brushPreset(id) && validBrushSettings(settings)),
+      );
+    },
+    () => ({}),
+  );
 }
 export function rememberBrushSettings(id: string, settings: BrushSettings) {
   if (!brushPreset(id) || !validBrushSettings(settings)) return;
@@ -86,10 +270,19 @@ export function rememberBrushSettings(id: string, settings: BrushSettings) {
 
 const ANGLE_KEY = 'makeup-lab.brush-orientation.v1';
 export function savedBrushAngles(): Record<string, number> {
-  return readJSONPreference(ANGLE_KEY, value => {
-    if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
-    return Object.fromEntries(Object.entries(value).filter(([id, angle]) => brushPreset(id) && typeof angle === 'number' && Number.isFinite(angle) && Math.abs(angle) <= Math.PI));
-  }, () => ({}));
+  return readJSONPreference(
+    ANGLE_KEY,
+    value => {
+      if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
+      return Object.fromEntries(
+        Object.entries(value).filter(
+          ([id, angle]) =>
+            brushPreset(id) && typeof angle === 'number' && Number.isFinite(angle) && Math.abs(angle) <= Math.PI,
+        ),
+      );
+    },
+    () => ({}),
+  );
 }
 export function rememberBrushAngle(id: string, angle: number) {
   if (!brushPreset(id) || !Number.isFinite(angle) || Math.abs(angle) > Math.PI) return;

@@ -1,8 +1,32 @@
 import * as THREE from 'three/webgpu';
 import { skinCurvatureTexture } from './skin-translucency';
-import { BRDF_GGX, BRDF_Lambert, F_Schlick, Fn, diffuseContribution, faceDirection, float, fwidth, mix, mx_noise_float, mx_worley_noise_float,
-  normalMap, normalView, normalViewGeometry, positionView, positionViewDirection, roughness, smoothstep,
-  specularColor, specularColorBlended, specularF90, texture, uv, vec3, vec4 } from 'three/tsl';
+import {
+  BRDF_GGX,
+  BRDF_Lambert,
+  F_Schlick,
+  Fn,
+  diffuseContribution,
+  faceDirection,
+  float,
+  fwidth,
+  mix,
+  mx_noise_float,
+  mx_worley_noise_float,
+  normalMap,
+  normalView,
+  normalViewGeometry,
+  positionView,
+  positionViewDirection,
+  roughness,
+  smoothstep,
+  specularColor,
+  specularColorBlended,
+  specularF90,
+  texture,
+  uv,
+  vec3,
+  vec4,
+} from 'three/tsl';
 
 /**
  * Three construit le code d'une fonction TSL à son premier usage, dans l'ordre du parcours qui la découvre ; les
@@ -12,11 +36,17 @@ import { BRDF_GGX, BRDF_Lambert, F_Schlick, Fn, diffuseContribution, faceDirecti
  * Optimisation seule : sans cet appel, le rendu est le même.
  */
 export async function primeSkinNoise(renderer: THREE.WebGPURenderer) {
-  const material = new THREE.NodeMaterial(), geometry = new THREE.PlaneGeometry(1, 1), scene = new THREE.Scene();
+  const material = new THREE.NodeMaterial(),
+    geometry = new THREE.PlaneGeometry(1, 1),
+    scene = new THREE.Scene();
   material.fragmentNode = vec4(vec3(mx_worley_noise_float(uv()).add(mx_noise_float(uv()))), 1);
   scene.add(new THREE.Mesh(geometry, material));
-  try { await renderer.compileAsync(scene, new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1)); }
-  finally { geometry.dispose(); material.dispose(); }
+  try {
+    await renderer.compileAsync(scene, new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1));
+  } finally {
+    geometry.dispose();
+    material.dispose();
+  }
 }
 
 /**
@@ -32,16 +62,16 @@ export async function primeSkinNoise(renderer: THREE.WebGPURenderer) {
 export const SKIN_SHADING = {
   model: 'skin-shading-v1',
   /** Blend from the mapped normal toward the smooth geometric normal, per RGB channel. */
-  normalSoftening: [.6, .3, .12],
+  normalSoftening: [0.6, 0.3, 0.12],
   /** Wrapped diffuse width per RGB channel: light reaches past the terminator, red the most. */
-  wrap: [.18, .07, .03],
-  lobes: { roughness: [.75, 1.45], secondWeight: .15 },
-  translucency: { distortion: .35, power: 3, scale: 1.4, tint: [1, .32, .2], curvature: [.9, 3.2] },
+  wrap: [0.18, 0.07, 0.03],
+  lobes: { roughness: [0.75, 1.45], secondWeight: 0.15 },
+  translucency: { distortion: 0.35, power: 3, scale: 1.4, tint: [1, 0.32, 0.2], curvature: [0.9, 3.2] },
   /** Height in studio units (about 1 cm): pores about 0.45 mm apart and 40 µm deep. */
-  pores: { frequency: 900, radius: .38, depth: .004, grain: .18, fade: [.25, .7] },
-  fuzz: { color: [.26, .23, .21], roughness: .5, powderBoost: 1.6, fill: .8 },
+  pores: { frequency: 900, radius: 0.38, depth: 0.004, grain: 0.18, fade: [0.25, 0.7] },
+  fuzz: { color: [0.26, 0.23, 0.21], roughness: 0.5, powderBoost: 1.6, fill: 0.8 },
   /** Makeup coverage lowers scattering and translucency: a film is no longer skin. */
-  coverScatter: .8,
+  coverScatter: 0.8,
 } as const;
 
 /**
@@ -56,13 +86,13 @@ export const SKIN_SHADING = {
 export const SKIN_SSS_V2 = {
   model: 'skin-sss-v2',
   /** Plage de courbure (mêmes unités que la translucidité) qui passe de la peau plate à la peau courbée. */
-  curvature: [.25, 2.2],
+  curvature: [0.25, 2.2],
   /** Facteur d'élargissement de l'enveloppe par canal à courbure maximale. */
-  wrapGain: [1.6, 1.1, .7],
+  wrapGain: [1.6, 1.1, 0.7],
   /** Part supplémentaire d'adoucissement des normales vers la géométrie lisse, par canal. */
-  softeningGain: [.35, .25, .12],
+  softeningGain: [0.35, 0.25, 0.12],
   /** Sur une surface plate, l'enveloppe est un peu réduite : la v1 la surestimait sur les joues. */
-  flatWrap: .8,
+  flatWrap: 0.8,
 } as const;
 export type SkinSubsurfaceModel = 'skin-sss-v1' | typeof SKIN_SSS_V2.model;
 
@@ -73,11 +103,16 @@ export type SkinSubsurfaceModel = 'skin-sss-v1' | typeof SKIN_SSS_V2.model;
  * `gain` × (1 + `powderBoost`). Sans poudre, il est identique à skin-shading-v1 ; une poudre translucide sur une peau
  * claire garde à peu près son éclat poudré (albédo 0,38 ≈ 0,6). Les constantes de `SKIN_SHADING` restent inchangées.
  */
-export const MAKEUP_FUZZ_TINT = { model: 'makeup-fuzz-tint-v1', gain: .6 } as const;
+export const MAKEUP_FUZZ_TINT = { model: 'makeup-fuzz-tint-v1', gain: 0.6 } as const;
 /** Makeup seen by the skin, per fragment: pores filled by creams/gloss, powder coverage, total pigment coverage. */
-export interface MakeupSkinInfluence { poreFill: THREE.Node<'float'>; powder: THREE.Node<'float'>; cover: THREE.Node<'float'>; fuzz?: THREE.Node<'vec4'>;
+export interface MakeupSkinInfluence {
+  poreFill: THREE.Node<'float'>;
+  powder: THREE.Node<'float'>;
+  cover: THREE.Node<'float'>;
+  fuzz?: THREE.Node<'vec4'>;
   /** Albédo composé du maquillage sur la peau (makeup-fuzz-tint-v1) ; absent : éclat historique. */
-  film?: THREE.Node<'vec3'> }
+  film?: THREE.Node<'vec3'>;
+}
 
 const v3 = (values: readonly number[]) => vec3(values[0]!, values[1]!, values[2]!);
 /** TSL helpers return loosely typed operator nodes; the shader graph below is in vec3 or float. */
@@ -89,41 +124,83 @@ class SkinLightingModel extends THREE.PhysicalLightingModel {
   // minus the single lobe, and translucency. Clearcoat (gloss) and sheen (fuzz) stay those of Three.
   direct(input: THREE.LightingModelDirectInput, builder: THREE.NodeBuilder) {
     super.direct(input, builder);
-    const lightDirection = asVec3(input.lightDirection), lightColor = asVec3(input.lightColor);
-    const directDiffuse = asVec3(input.reflectedLight.directDiffuse), directSpecular = asVec3(input.reflectedLight.directSpecular);
-    const material = builder.material as SkinNodeMaterial, scatter = material.skinScatterNode;
-    const [softR, softG, softB] = SKIN_SHADING.normalSoftening, wrap = v3(SKIN_SHADING.wrap);
+    const lightDirection = asVec3(input.lightDirection),
+      lightColor = asVec3(input.lightColor);
+    const directDiffuse = asVec3(input.reflectedLight.directDiffuse),
+      directSpecular = asVec3(input.reflectedLight.directSpecular);
+    const material = builder.material as SkinNodeMaterial,
+      scatter = material.skinScatterNode;
+    const [softR, softG, softB] = SKIN_SHADING.normalSoftening,
+      wrap = v3(SKIN_SHADING.wrap);
     const lambert = normalView.dot(lightDirection).clamp();
     // Scattering stays on the lit side of the geometric terminator: beyond it, a shadow map
     // would cut the wrapped light along a hard line.
-    const lit = smoothstep(-.02, .2, normalViewGeometry.dot(lightDirection));
+    const lit = smoothstep(-0.02, 0.2, normalViewGeometry.dot(lightDirection));
     let soft: Vec3Node;
     const curved = material.skinSubsurfaceNode;
     if (!curved) {
-      const channel = (softening: number) => mix(normalView, normalViewGeometry, softening).normalize().dot(lightDirection);
-      soft = mix(vec3(lambert), vec3(channel(softR), channel(softG), channel(softB)).add(wrap).div(wrap.add(1)).clamp(0, 1), lit);
+      const channel = (softening: number) =>
+        mix(normalView, normalViewGeometry, softening).normalize().dot(lightDirection);
+      soft = mix(
+        vec3(lambert),
+        vec3(channel(softR), channel(softG), channel(softB)).add(wrap).div(wrap.add(1)).clamp(0, 1),
+        lit,
+      );
     } else {
       // skin-sss-v2 : largeurs par canal selon la courbure au repos (0 plat, 1 très courbé).
       const { wrapGain, softeningGain, flatWrap } = SKIN_SSS_V2;
-      const widths = v3(SKIN_SHADING.wrap).mul(mix(vec3(flatWrap), v3(wrapGain), curved)).toVar();
-      const channel = (softening: number, gain: number) => mix(normalView, normalViewGeometry, curved.mul(gain).add(softening).min(1)).normalize().dot(lightDirection);
-      soft = mix(vec3(lambert), vec3(channel(softR, softeningGain[0]), channel(softG, softeningGain[1]), channel(softB, softeningGain[2])).add(widths).div(widths.add(1)).clamp(0, 1), lit);
+      const widths = v3(SKIN_SHADING.wrap)
+        .mul(mix(vec3(flatWrap), v3(wrapGain), curved))
+        .toVar();
+      const channel = (softening: number, gain: number) =>
+        mix(normalView, normalViewGeometry, curved.mul(gain).add(softening).min(1)).normalize().dot(lightDirection);
+      soft = mix(
+        vec3(lambert),
+        vec3(channel(softR, softeningGain[0]), channel(softG, softeningGain[1]), channel(softB, softeningGain[2]))
+          .add(widths)
+          .div(widths.add(1))
+          .clamp(0, 1),
+        lit,
+      );
     }
     const halfDir = lightDirection.add(positionViewDirection).normalize();
-    const F = asVec3(F_Schlick({ f0: specularColor, f90: specularF90, dotVH: positionViewDirection.dot(halfDir).clamp() }));
+    const F = asVec3(
+      F_Schlick({ f0: specularColor, f90: specularF90, dotVH: positionViewDirection.dot(halfDir).clamp() }),
+    );
     const diffuse = asVec3(BRDF_Lambert({ diffuseColor: diffuseContribution })).mul(F.oneMinus());
     directDiffuse.addAssign(soft.sub(lambert).mul(scatter).mul(lightColor).mul(diffuse));
 
-    const ggx = (scale: number) => asVec3(BRDF_GGX({ lightDirection, f0: specularColorBlended, f90: float(1), roughness: roughness.mul(scale).clamp(.03, 1) }));
-    const { roughness: [near, far], secondWeight } = SKIN_SHADING.lobes;
-    const dual = ggx(near).mul(1 - secondWeight).add(ggx(far).mul(secondWeight)).sub(ggx(1)).mul(material.skinEnabledNode);
+    const ggx = (scale: number) =>
+      asVec3(
+        BRDF_GGX({
+          lightDirection,
+          f0: specularColorBlended,
+          f90: float(1),
+          roughness: roughness.mul(scale).clamp(0.03, 1),
+        }),
+      );
+    const {
+      roughness: [near, far],
+      secondWeight,
+    } = SKIN_SHADING.lobes;
+    const dual = ggx(near)
+      .mul(1 - secondWeight)
+      .add(ggx(far).mul(secondWeight))
+      .sub(ggx(1))
+      .mul(material.skinEnabledNode);
     directSpecular.addAssign(dual.mul(lambert).mul(lightColor).mul(asVec3(this.multiScatteringCompensation)));
 
     const { distortion, power, scale, tint } = SKIN_SHADING.translucency;
-    const back = positionViewDirection.dot(lightDirection.add(normalViewGeometry.mul(distortion)).normalize().negate()).clamp().pow(power).mul(scale);
+    const back = positionViewDirection
+      .dot(lightDirection.add(normalViewGeometry.mul(distortion)).normalize().negate())
+      .clamp()
+      .pow(power)
+      .mul(scale);
     // Light crossing a thin part comes from its far side, which the shadow map hides: use the unshadowed color.
     const unshadowed = asVec3((input.lightNode as { baseColorNode?: unknown }).baseColorNode ?? input.lightColor);
-    directDiffuse.addAssign(v3(tint).mul(back).mul(material.skinTranslucencyNode).mul(unshadowed).mul(diffuseContribution));
+    directDiffuse.addAssign(
+      v3(tint).mul(back).mul(material.skinTranslucencyNode).mul(unshadowed).mul(diffuseContribution),
+    );
   }
 }
 
@@ -139,10 +216,17 @@ export class SkinNodeMaterial extends THREE.MeshPhysicalNodeMaterial {
     if (this.curvatureTexture) return;
     mesh.updateWorldMatrix(true, false);
     const { map, node } = skinCurvatureTexture(mesh.geometry, mesh.matrixWorld);
-    this.curvatureTexture = map; this.curvatureNode = node;
+    this.curvatureTexture = map;
+    this.curvatureNode = node;
   }
-  get skinCurvatureNode() { return this.curvatureNode; }
-  override dispose() { this.curvatureTexture?.dispose(); this.curvatureTexture = null; super.dispose(); }
+  get skinCurvatureNode() {
+    return this.curvatureNode;
+  }
+  override dispose() {
+    this.curvatureTexture?.dispose();
+    this.curvatureTexture = null;
+    super.dispose();
+  }
   skinScatterNode: THREE.Node<'float'> = float(0);
   skinTranslucencyNode: THREE.Node<'float'> = float(0);
   skinEnabledNode: THREE.Node<'float'> = float(0);
@@ -152,12 +236,21 @@ export class SkinNodeMaterial extends THREE.MeshPhysicalNodeMaterial {
   setSubsurface(model: SkinSubsurfaceModel) {
     const wanted = model === SKIN_SSS_V2.model;
     if (wanted === !!this.skinSubsurfaceNode) return false;
-    this.skinSubsurfaceNode = wanted ? smoothstep(SKIN_SSS_V2.curvature[0], SKIN_SSS_V2.curvature[1], this.curvatureNode) : null;
+    this.skinSubsurfaceNode = wanted
+      ? smoothstep(SKIN_SSS_V2.curvature[0], SKIN_SSS_V2.curvature[1], this.curvatureNode)
+      : null;
     this.needsUpdate = true;
     return true;
   }
   setupLightingModel(): THREE.PhysicalLightingModel {
-    return new SkinLightingModel(this.useClearcoat, this.useSheen, this.useIridescence, this.useAnisotropy, this.useTransmission, this.useDispersion);
+    return new SkinLightingModel(
+      this.useClearcoat,
+      this.useSheen,
+      this.useIridescence,
+      this.useAnisotropy,
+      this.useTransmission,
+      this.useDispersion,
+    );
   }
 }
 
@@ -166,8 +259,10 @@ export class SkinNodeMaterial extends THREE.MeshPhysicalNodeMaterial {
  * screen derivatives are not normalized: the height is in world units and the slope stays physical.
  */
 const perturb = Fn(([surfaceNormal, height]: [THREE.Node<'vec3'>, THREE.Node<'float'>]) => {
-  const sigmaX = positionView.dFdx(), sigmaY = positionView.dFdy();
-  const r1 = sigmaY.cross(surfaceNormal), r2 = surfaceNormal.cross(sigmaX);
+  const sigmaX = positionView.dFdx(),
+    sigmaY = positionView.dFdy();
+  const r1 = sigmaY.cross(surfaceNormal),
+    r2 = surfaceNormal.cross(sigmaX);
   const determinant = sigmaX.dot(r1).mul(faceDirection);
   const gradient = determinant.sign().mul(height.dFdx().mul(r1).add(height.dFdy().mul(r2)));
   return determinant.abs().mul(surfaceNormal).sub(gradient).normalize();
@@ -177,32 +272,53 @@ const perturb = Fn(([surfaceNormal, height]: [THREE.Node<'vec3'>, THREE.Node<'fl
  * Wires skin-shading-v1 on the MetaHuman skin. The Epic normal map and its sign stay those of
  * epic-skin-detail-v1; `details` and `normalScale` remain driven by « Détails de peau ».
  */
-export function applySkinShading(material: SkinNodeMaterial, normalTexture: THREE.Texture, surfaceTexture: THREE.Texture,
-  normalScale: THREE.Node<'vec2'>, details: THREE.Node<'float'>, enabled: THREE.Node<'float'>, makeup: MakeupSkinInfluence | null) {
-  const poreFill = makeup?.poreFill ?? float(0), powder = makeup?.powder ?? float(0), cover = makeup?.cover ?? float(0);
+export function applySkinShading(
+  material: SkinNodeMaterial,
+  normalTexture: THREE.Texture,
+  surfaceTexture: THREE.Texture,
+  normalScale: THREE.Node<'vec2'>,
+  details: THREE.Node<'float'>,
+  enabled: THREE.Node<'float'>,
+  makeup: MakeupSkinInfluence | null,
+) {
+  const poreFill = makeup?.poreFill ?? float(0),
+    powder = makeup?.powder ?? float(0),
+    cover = makeup?.cover ?? float(0);
   const { frequency, radius, depth, grain, fade } = SKIN_SHADING.pores;
   const cells = uv().mul(frequency);
   const pores = float(1).sub(smoothstep(0, radius, mx_worley_noise_float(cells)));
   const fine = mx_noise_float(cells.mul(2.7)).mul(grain);
   // Fade when a pore becomes smaller than about a pixel; creams and gloss fill the pores.
-  const visibility = float(1).sub(smoothstep(fade[0], fade[1], fwidth(cells).length())).mul(float(1).sub(poreFill.mul(.9))).mul(details).mul(enabled);
+  const visibility = float(1)
+    .sub(smoothstep(fade[0], fade[1], fwidth(cells).length()))
+    .mul(float(1).sub(poreFill.mul(0.9)))
+    .mul(details)
+    .mul(enabled);
   const height = pores.add(fine).mul(-depth).mul(visibility);
   // ao-prepass-v1 : l'occlusion lit des normales à demi-résolution, où un pore n'est plus distinct ; sa pré-passe garde la
   // normale Epic et n'évalue ni le bruit des pores ni les calques de maquillage qui les comblent.
-  const smooth = asVec3(normalMap(texture(normalTexture), normalScale)), detailed = perturb(smooth, height);
-  material.normalNode = Fn((builder: THREE.NodeBuilder) => (builder.context as { aoPrepass?: boolean }).aoPrepass ? smooth : detailed)();
+  const smooth = asVec3(normalMap(texture(normalTexture), normalScale)),
+    detailed = perturb(smooth, height);
+  material.normalNode = Fn((builder: THREE.NodeBuilder) =>
+    (builder.context as { aoPrepass?: boolean }).aoPrepass ? smooth : detailed,
+  )();
 
   const fuzzMask = texture(surfaceTexture, uv()).a;
   const { color, roughness: fuzzRoughness, powderBoost, fill } = SKIN_SHADING.fuzz;
   const kept = float(1).sub(poreFill.mul(fill));
   material.sheenNode = makeup?.film
-    ? mix(v3(color), makeup.film.mul(MAKEUP_FUZZ_TINT.gain * (1 + powderBoost)), powder).mul(fuzzMask).mul(kept).mul(enabled)
+    ? mix(v3(color), makeup.film.mul(MAKEUP_FUZZ_TINT.gain * (1 + powderBoost)), powder)
+        .mul(fuzzMask)
+        .mul(kept)
+        .mul(enabled)
     : v3(color).mul(fuzzMask).mul(powder.mul(powderBoost).add(1)).mul(kept).mul(enabled);
   material.sheenRoughnessNode = float(fuzzRoughness);
   // fiber-coating-v1 : dépôt distinct sur le duvet simulé (SRMF A). Le diffuse de peau reste intact.
   if (makeup?.fuzz) {
-    material.sheenNode = asVec3(material.sheenNode).mul(float(1).sub(makeup.fuzz.a)).add(makeup.fuzz.rgb.mul(fuzzMask).mul(enabled));
-    material.sheenRoughnessNode = mix(float(fuzzRoughness), float(.85), makeup.fuzz.a);
+    material.sheenNode = asVec3(material.sheenNode)
+      .mul(float(1).sub(makeup.fuzz.a))
+      .add(makeup.fuzz.rgb.mul(fuzzMask).mul(enabled));
+    material.sheenRoughnessNode = mix(float(fuzzRoughness), float(0.85), makeup.fuzz.a);
   }
 
   // Courbure au repos interpolée : les dérivées écran révélaient chaque triangle des oreilles.

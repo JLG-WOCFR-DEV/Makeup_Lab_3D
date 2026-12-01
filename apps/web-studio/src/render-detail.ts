@@ -8,7 +8,7 @@ import { readChoice, writePreference } from './preference-store';
  */
 export const RENDER_DETAIL_KEY = 'makeup-lab.render-detail.v1';
 export const RENDER_DETAILS = ['simple', 'advanced'] as const;
-export type RenderDetail = typeof RENDER_DETAILS[number];
+export type RenderDetail = (typeof RENDER_DETAILS)[number];
 export const isRenderDetail = (value: unknown): value is RenderDetail => RENDER_DETAILS.includes(value as RenderDetail);
 export const preferredRenderDetail = (): RenderDetail => readChoice(RENDER_DETAIL_KEY, isRenderDetail, 'simple');
 export const rememberRenderDetail = (detail: RenderDetail) => writePreference(RENDER_DETAIL_KEY, detail);
@@ -19,27 +19,45 @@ export const rememberRenderDetail = (detail: RenderDetail) => writePreference(RE
  */
 export const ADVANCED_DIALS: readonly string[] = [
   // Modèles de rendu et comparaisons historiques des cheveux (v1 à v15, cartes Epic, lisière précédente).
-  'Cheveux.Qualité', 'Cheveux.Répartition des fibres', 'Cheveux.Quantité de fibres · %', 'Cheveux.Douceur des reflets',
-  'Cheveux.Variation de couleur · %', 'Cheveux.Variation des reflets · %',
+  'Cheveux.Qualité',
+  'Cheveux.Répartition des fibres',
+  'Cheveux.Quantité de fibres · %',
+  'Cheveux.Douceur des reflets',
+  'Cheveux.Variation de couleur · %',
+  'Cheveux.Variation des reflets · %',
   // Rendu des couleurs et occlusion : réglages de pipeline.
-  'Éclairage.Rendu des couleurs', 'Éclairage.Ombres de contact',
+  'Éclairage.Rendu des couleurs',
+  'Éclairage.Ombres de contact',
   // Modèles de peau et d'œil : activation ou retour aux versions précédentes.
-  'Peau.', 'Yeux.Cornée et larmes', 'Yeux.Ménisque lacrymal',
+  'Peau.',
+  'Yeux.Cornée et larmes',
+  'Yeux.Ménisque lacrymal',
   // Modèle de composition des pigments (Kubelka-Munk ou alpha historique).
   'Pigments.Composition',
-  'Vitiligo.Douceur des bords · %', 'Vitiligo.Symétrie · %',
-  'Cils.Cils du haut.Épaisseur · %', 'Cils.Cils du haut.Densité · %', 'Cils.Cils du bas.Épaisseur · %', 'Cils.Cils du bas.Densité · %',
-  'Visage vivant.Intensité · %', 'Visage vivant.Moue après les lèvres', 'Visage vivant.Faire la moue',
+  'Vitiligo.Douceur des bords · %',
+  'Vitiligo.Symétrie · %',
+  'Cils.Cils du haut.Épaisseur · %',
+  'Cils.Cils du haut.Densité · %',
+  'Cils.Cils du bas.Épaisseur · %',
+  'Cils.Cils du bas.Densité · %',
+  'Visage vivant.Intensité · %',
+  'Visage vivant.Moue après les lèvres',
+  'Visage vivant.Faire la moue',
 ];
-export const isAdvancedDial = (path: string) => ADVANCED_DIALS.some(entry => entry.endsWith('.') ? path.startsWith(entry) : path === entry);
+export const isAdvancedDial = (path: string) =>
+  ADVANCED_DIALS.some(entry => (entry.endsWith('.') ? path.startsWith(entry) : path === entry));
 
 type Config = Record<string, unknown>;
-const isGroup = (value: unknown): value is Config => !!value && typeof value === 'object' && !Array.isArray(value) && !('type' in value);
+const isGroup = (value: unknown): value is Config =>
+  !!value && typeof value === 'object' && !Array.isArray(value) && !('type' in value);
 /** Retire d'une configuration DialKit les réglages réservés au mode Avancé ; un groupe vidé disparaît. */
 export function simpleDialConfig<T extends Config>(config: T, prefix = ''): T {
   const result: Config = {};
   for (const [key, value] of Object.entries(config)) {
-    if (key.startsWith('_')) { result[key] = value; continue; }
+    if (key.startsWith('_')) {
+      result[key] = value;
+      continue;
+    }
     const path = prefix + key;
     if (isAdvancedDial(path)) continue;
     // Un sous-groupe est un objet sans `type` (les contrôles DialKit sont des tableaux ou des objets typés).

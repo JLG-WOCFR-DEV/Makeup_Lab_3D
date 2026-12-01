@@ -7,15 +7,15 @@
 export const EYE_COLOR_V1 = {
   model: 'eye-color-v1',
   /** Iris annulus where the mean luminance is measured, in UV from the pupil centre. */
-  measure: { inner: .05, outer: .125 },
+  measure: { inner: 0.05, outer: 0.125 },
   /** Soft edge of the recoloured iris toward the sclera, in UV from the pupil centre. */
-  edge: { inner: .135, outer: .15 },
+  edge: { inner: 0.135, outer: 0.15 },
   /** Beyond the iris, the amber of the Epic limbus fades to grey up to this radius (cornea border ≈ 0.17). */
-  rimOuter: .17,
+  rimOuter: 0.17,
   /** Bound of the luminance ratio, so the iris–sclera blend never turns into a bright halo. */
   maxDetail: 2.5,
   /** Mean linear luminance used when the texture cannot be read (no canvas). */
-  fallbackLuminance: .08,
+  fallbackLuminance: 0.08,
 } as const;
 
 /** v2 : albédo bleu plus profond et moins saturé, toujours modulé par l’éclairage. */
@@ -30,7 +30,4 @@ export const EYE_COLORS_V1 = [
   { id: 'brown', label: 'Marron', srgb: '#5c3b22' },
   { id: 'native', label: 'Texture Epic', srgb: null },
 ] as const;
-export const EYE_COLORS_V2 = [
-  { ...EYE_COLORS_V1[0], srgb: '#4c6576' },
-  ...EYE_COLORS_V1.slice(1),
-] as const;
+export const EYE_COLORS_V2 = [{ ...EYE_COLORS_V1[0], srgb: '#4c6576' }, ...EYE_COLORS_V1.slice(1)] as const;

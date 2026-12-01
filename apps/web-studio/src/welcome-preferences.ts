@@ -6,8 +6,9 @@ import { readPreference, writePreference } from './preference-store';
  */
 export const WELCOME_KEY = 'makeup-lab.welcome.v1';
 export const WELCOME_CHOICES = ['style', 'free', 'resume', 'closed'] as const;
-export type WelcomeChoice = typeof WELCOME_CHOICES[number];
-export const isWelcomeChoice = (value: unknown): value is WelcomeChoice => WELCOME_CHOICES.includes(value as WelcomeChoice);
+export type WelcomeChoice = (typeof WELCOME_CHOICES)[number];
+export const isWelcomeChoice = (value: unknown): value is WelcomeChoice =>
+  WELCOME_CHOICES.includes(value as WelcomeChoice);
 
 /**
  * L'accueil s'affiche seul à la première ouverture seulement. Une adresse qui désigne déjà une étape ou un exemple
@@ -18,4 +19,6 @@ export function shouldWelcome(search = globalThis.location?.search ?? '') {
   if (params.has('step') || params.has('example')) return false;
   return !isWelcomeChoice(readPreference(WELCOME_KEY));
 }
-export function rememberWelcome(choice: WelcomeChoice) { writePreference(WELCOME_KEY, choice); }
+export function rememberWelcome(choice: WelcomeChoice) {
+  writePreference(WELCOME_KEY, choice);
+}

@@ -2,12 +2,25 @@ import type { BufferGeometry } from 'three/webgpu';
 
 /** Brins guidés par les cartes Epic, pas les courbes du groom Unreal. Unités : mètres. */
 export const EYELASH_FIBRES_V2 = {
-  model: 'eyelash-fibres-v2', sections: 18, sides: 3,
-  upperRadius: .000043, lowerRadius: .000028,
-  doubleWidth: .0005, maxFibresPerCard: 2, taperStart: 0, taperPower: .65,
+  model: 'eyelash-fibres-v2',
+  sections: 18,
+  sides: 3,
+  upperRadius: 0.000043,
+  lowerRadius: 0.000028,
+  doubleWidth: 0.0005,
+  maxFibresPerCard: 2,
+  taperStart: 0,
+  taperPower: 0.65,
 } as const;
 /** Après comparaison photographique : corps plus plein, effilement réservé à la pointe. */
-export const EYELASH_FIBRES_V3 = { ...EYELASH_FIBRES_V2, model: 'eyelash-fibres-v3', upperRadius: .000065, lowerRadius: .00004, taperStart: .45, taperPower: .9 } as const;
+export const EYELASH_FIBRES_V3 = {
+  ...EYELASH_FIBRES_V2,
+  model: 'eyelash-fibres-v3',
+  upperRadius: 0.000065,
+  lowerRadius: 0.00004,
+  taperStart: 0.45,
+  taperPower: 0.9,
+} as const;
 
 /** Regroupement historique des sommets de carte par coordonnée V arrondie. */
 export function legacyFiberGuideRows(geometry: BufferGeometry, ids: number[]) {

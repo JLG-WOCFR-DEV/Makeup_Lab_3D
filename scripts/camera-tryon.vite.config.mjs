@@ -11,18 +11,24 @@ const root = resolve(import.meta.dirname, '../apps/web-studio');
 const outDir = resolve(process.env.CAMERA_OUT ?? resolve(import.meta.dirname, '../output/lot6-camera/dist'));
 const handle = 'if (import.meta.env.DEV) window.__makeupLab = instance;';
 const plugins = app.plugins.flat(Infinity);
-if (!plugins.some(plugin => plugin?.name === 'studio-local-connections')) throw new Error('Politique de connexion de production introuvable.');
+if (!plugins.some(plugin => plugin?.name === 'studio-local-connections'))
+  throw new Error('Politique de connexion de production introuvable.');
 
 export default defineConfig({
   root,
-  plugins: [{
-    name: 'camera-proof-handle', enforce: 'pre',
-    transform(code, id) {
-      if (id.split('?')[0] !== resolve(root, 'src/App.tsx')) return null;
-      if (!code.includes(handle)) throw new Error('App.tsx : exposition de window.__makeupLab introuvable, pilote à adapter.');
-      return code.replace(handle, 'window.__makeupLab = instance;');
+  plugins: [
+    {
+      name: 'camera-proof-handle',
+      enforce: 'pre',
+      transform(code, id) {
+        if (id.split('?')[0] !== resolve(root, 'src/App.tsx')) return null;
+        if (!code.includes(handle))
+          throw new Error('App.tsx : exposition de window.__makeupLab introuvable, pilote à adapter.');
+        return code.replace(handle, 'window.__makeupLab = instance;');
+      },
     },
-  }, ...plugins],
+    ...plugins,
+  ],
   optimizeDeps: { include: ['dialkit'] },
   build: { target: 'es2022', outDir, emptyOutDir: true, copyPublicDir: false },
 });

@@ -6,7 +6,10 @@
  */
 export type EyeShape = 'pli-couvert' | 'degagee';
 export const EYE_SHAPE_FACES: Readonly<Record<string, EyeShape>> = {
-  aoi: 'pli-couvert', aera: 'pli-couvert', tuya: 'pli-couvert', lani: 'pli-couvert',
+  aoi: 'pli-couvert',
+  aera: 'pli-couvert',
+  tuya: 'pli-couvert',
+  lani: 'pli-couvert',
 };
 export const eyeShapeOf = (face: string | undefined): EyeShape => EYE_SHAPE_FACES[face ?? ''] ?? 'degagee';
 

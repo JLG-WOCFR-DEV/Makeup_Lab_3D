@@ -14,7 +14,7 @@ import { tileResolution } from '../packages/paint-engine/src/layout';
 import { decodeProject, encodeProject } from '../packages/project-io/src/archive';
 import type { RegionMasks } from '../apps/web-studio/src/region-masks';
 
-const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 const require = (ok: unknown, message: string) => {
   if (!ok) throw new Error(message);
 };
@@ -54,14 +54,9 @@ export async function run() {
     brows: 'none',
     ambientOcclusion: false,
   };
-  const studio = new Studio(
-    document.querySelector('#stage')!,
-    document.querySelector('#atlas')!,
-    options,
-    (value) => {
-      snapshot = value;
-    },
-  );
+  const studio = new Studio(document.querySelector('#stage')!, document.querySelector('#atlas')!, options, value => {
+    snapshot = value;
+  });
   const runtime = studio as unknown as {
     renderer: THREE.WebGPURenderer;
     layerJob: Promise<void> | null;
@@ -96,9 +91,8 @@ export async function run() {
     await studio.init();
     await settled();
     studio.configureReplay({ scheduler: 'timeout' });
-    (runtime.renderer.backend as unknown as { device?: GPUDevice }).device?.addEventListener(
-      'uncapturederror',
-      (event) => errors.push(event.error.message),
+    (runtime.renderer.backend as unknown as { device?: GPUDevice }).device?.addEventListener('uncapturederror', event =>
+      errors.push(event.error.message),
     );
     const products = applicationKit(['fond-teint-dore']);
     await studio.setKit(products);
@@ -106,7 +100,7 @@ export async function run() {
     studio.pinFaceMotion(new Float32Array(16));
     studio.view('front');
     const old = continuousSkinLook(createStudyLook(products));
-    old.layers = old.layers.filter((layer) => layer.region === 'faceSkin');
+    old.layers = old.layers.filter(layer => layer.region === 'faceSkin');
     if ('simulation' in old)
       old.simulation = { model: 'surface-flow-v1', tick: 3600, flowEvents: [{ tick: 0, enabled: false }] };
     const sample = (u: number, v: number, tMs: number) => ({
@@ -130,7 +124,11 @@ export async function run() {
       surface: { model: 'continuous-skin-v1', layerIds: [old.layers[0]!.id] },
       samples: [sample(0.25, 0.86, 0), sample(0.75, 0.86, 2500)],
     };
-    old.strokes = Array.from({ length: 10 }, (_, i) => ({ ...deposit, id: `old-${i}`, samples: [sample(.25 + (i % 5) * .10, .86, 0), sample(.33 + (i % 5) * .10, .86, 400)] }));
+    old.strokes = Array.from({ length: 10 }, (_, i) => ({
+      ...deposit,
+      id: `old-${i}`,
+      samples: [sample(0.25 + (i % 5) * 0.1, 0.86, 0), sample(0.33 + (i % 5) * 0.1, 0.86, 400)],
+    }));
     parseLook(JSON.stringify(old));
     progress('Ancien film v0.16 séché pendant 120 secondes');
     await studio.load(old);
@@ -154,7 +152,7 @@ export async function run() {
       );
     const gesture = async (points: CanonicalUV[]) => {
       await settled();
-      const screens = points.map((uv) => studio.screenPoint(uv));
+      const screens = points.map(uv => studio.screenPoint(uv));
       require(screens.every(Boolean), 'Trajectoire hors mapping.');
       event('pointermove', screens[0]!);
       require(snapshot!.hover?.allowed, `Point refusé : ${snapshot!.hover?.label}`);
@@ -192,14 +190,13 @@ export async function run() {
       finished.look.strokes
         .slice(old.strokes.length)
         .every(
-          (s) => s.pickup?.model === 'brush-pickup-v2' && s.surface?.boundary === 'skin-boundary-v1' && s.surface.response === 'cosmetic-surface-v1',
+          s =>
+            s.pickup?.model === 'brush-pickup-v2' &&
+            s.surface?.boundary === 'skin-boundary-v1' &&
+            s.surface.response === 'cosmetic-surface-v1',
         ), 'Finition non versionnée.');
     progress('Conservation, CPU/GPU, archive et historique');
-    const cpu = new PaintAtlas(
-      1024,
-      runtime.regions.mask(finished.look),
-      runtime.regions.gridsFor(finished.look),
-    );
+    const cpu = new PaintAtlas(1024, runtime.regions.mask(finished.look), runtime.regions.gridsFor(finished.look));
     cpu.replay(finished.look);
     report.fieldError = fieldsError(cpu.checkpoint(finished.look), finished.checkpoint);
     require((report.fieldError as number) < 1e-5, 'CPU/GPU divergent.');
@@ -216,35 +213,47 @@ export async function run() {
     await settled();
     await studio.redo();
     await settled();
-    require(fieldsError((await studio.captureProject()).checkpoint, replayed.checkpoint) ===
-      0, 'Redo différent.');
+    require(fieldsError((await studio.captureProject()).checkpoint, replayed.checkpoint) === 0, 'Redo différent.');
     await settled();
     await studio.undo();
     await settled();
-    require(fieldsError((await studio.captureProject()).checkpoint, undone.checkpoint) ===
-      0, 'Undo non répétable.');
+    require(fieldsError((await studio.captureProject()).checkpoint, undone.checkpoint) === 0, 'Undo non répétable.');
     await studio.loadProject(await decodeProject(await encodeProject(finished)));
     await settled();
-    require(fieldsError((await studio.captureProject()).checkpoint, finished.checkpoint) ===
-      0, 'Archive différente.');
+    require(fieldsError((await studio.captureProject()).checkpoint, finished.checkpoint) === 0, 'Archive différente.');
     await studio.load(old);
     await settled();
     await capture('restored-old');
     require(captures.before === captures['restored-old'], 'Rendu ancien non restauré.');
     report.oldRenderExact = true;
     progress('Étude propre et nouveau dépôt large');
-    const clean = structuredClone(old); clean.strokes = [];
-    await studio.load(clean); await settled(); await capture('clean');
+    const clean = structuredClone(old);
+    clean.strokes = [];
+    await studio.load(clean);
+    await settled();
+    await capture('clean');
     await gesture(path);
     await capture('clean-finish');
     require(captures.clean === captures['clean-finish'], 'Finition à vide change la peau native.');
     report.emptySkinExact = true;
-    Object.assign(options, { tool: 'deposit', brush: 'kabuki', radius: .09, pressure: .8, flow: 1.2, brushUnlimited: true });
-    studio.setOptions({ ...options }); await gesture(path); await capture('new-deposit');
+    Object.assign(options, {
+      tool: 'deposit',
+      brush: 'kabuki',
+      radius: 0.09,
+      pressure: 0.8,
+      flow: 1.2,
+      brushUnlimited: true,
+    });
+    studio.setOptions({ ...options });
+    await gesture(path);
+    await capture('new-deposit');
     const fresh = await studio.captureProject();
-    require(fresh.look.strokes.some(s => s.mode === 'deposit' && s.surface?.boundary === 'skin-boundary-v1'), 'Dépôt large sans finition.');
+    require(fresh.look.strokes.some(
+      s => s.mode === 'deposit' && s.surface?.boundary === 'skin-boundary-v1',
+    ), 'Dépôt large sans finition.');
     report.newDepositStrokes = fresh.look.strokes.filter(s => s.mode === 'deposit').length;
-    const freshCPU = new PaintAtlas(1024, runtime.regions.mask(fresh.look), runtime.regions.gridsFor(fresh.look)); freshCPU.replay(fresh.look);
+    const freshCPU = new PaintAtlas(1024, runtime.regions.mask(fresh.look), runtime.regions.gridsFor(fresh.look));
+    freshCPU.replay(fresh.look);
     report.newDepositError = fieldsError(freshCPU.checkpoint(fresh.look), fresh.checkpoint);
     require((report.newDepositError as number) < 1e-5, 'Nouveau dépôt CPU/GPU différent.');
     report.archiveExact = true;

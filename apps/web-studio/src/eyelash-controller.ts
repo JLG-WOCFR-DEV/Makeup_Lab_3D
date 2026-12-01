@@ -22,60 +22,108 @@ export class EyelashController {
   /** Les brins reconstruits doivent retrouver les morphs du rig. */
   onGeometry: ((mesh: THREE.Mesh) => void) | null = null;
   readonly initialTriangles: number;
-  constructor(private root: THREE.Object3D, private face: CanonicalFace, private shapeFor: (meshes: THREE.Mesh[]) => FaceShape) {
-    root.traverse(object => { if (object instanceof THREE.Mesh && eyelashSource(object)) this.meshes.push(object); });
+  constructor(
+    private root: THREE.Object3D,
+    private face: CanonicalFace,
+    private shapeFor: (meshes: THREE.Mesh[]) => FaceShape,
+  ) {
+    root.traverse(object => {
+      if (object instanceof THREE.Mesh && eyelashSource(object)) this.meshes.push(object);
+    });
     this.initialTriangles = this.triangles;
   }
-  get triangles() { return this.meshes.reduce((sum, mesh) => sum + (mesh.geometry.index?.count ?? 0) / 3, 0); }
-  owns(mesh: THREE.Mesh) { return this.meshes.includes(mesh); }
-  get surfaces(): readonly THREE.Mesh[] { return this.meshes; }
-  get shapeBytes() { return this.shape?.bytes ?? 0; }
-  get groomedGuides() { return this.groom?.changedGuides ?? 0; }
-  dispose() { this.groom?.dispose(); this.groom = null; }
-  get fiberContactsPending() { return this.groom?.contactPending ?? false; }
-  get fiberContactError() { return this.groom?.contactError ?? null; }
-  get fiberContacts() { return this.groom?.contactReport ?? null; }
+  get triangles() {
+    return this.meshes.reduce((sum, mesh) => sum + (mesh.geometry.index?.count ?? 0) / 3, 0);
+  }
+  owns(mesh: THREE.Mesh) {
+    return this.meshes.includes(mesh);
+  }
+  get surfaces(): readonly THREE.Mesh[] {
+    return this.meshes;
+  }
+  get shapeBytes() {
+    return this.shape?.bytes ?? 0;
+  }
+  get groomedGuides() {
+    return this.groom?.changedGuides ?? 0;
+  }
+  dispose() {
+    this.groom?.dispose();
+    this.groom = null;
+  }
+  get fiberContactsPending() {
+    return this.groom?.contactPending ?? false;
+  }
+  get fiberContactError() {
+    return this.groom?.contactError ?? null;
+  }
+  get fiberContacts() {
+    return this.groom?.contactReport ?? null;
+  }
   setSettings(input?: EyelashSettings) {
     const settings = eyelashSettings(input);
     if (!this.meshes.length || eyelashSettingsKey(settings) === eyelashSettingsKey(this.settings)) return;
     const geometryChanged = eyelashGeometryKey(settings) !== eyelashGeometryKey(this.settings);
     if (geometryChanged) this.replaceGeometry(settings);
     this.settings = settings;
-    for (const mesh of this.meshes) { setEyelashColors(mesh, settings); mesh.geometry.userData.eyelashes.settings = settings; }
+    for (const mesh of this.meshes) {
+      setEyelashColors(mesh, settings);
+      mesh.geometry.userData.eyelashes.settings = settings;
+    }
     if (geometryChanged) {
-      if (JSON.stringify(this.profile) !== JSON.stringify(neutralFaceProfile())) this.prepareShape().apply(this.profile);
+      if (JSON.stringify(this.profile) !== JSON.stringify(neutralFaceProfile()))
+        this.prepareShape().apply(this.profile);
       if (this.look) this.setGroom(this.look, this.before);
     }
   }
   private replaceGeometry(settings: EyelashSettings) {
     const geometries: THREE.BufferGeometry[] = [];
-    try { for (const mesh of this.meshes) geometries.push(buildEyelashFibres(eyelashSource(mesh)!, undefined, settings)); }
-    catch (error) { geometries.forEach(geometry => geometry.dispose()); throw error; }
+    try {
+      for (const mesh of this.meshes) geometries.push(buildEyelashFibres(eyelashSource(mesh)!, undefined, settings));
+    } catch (error) {
+      geometries.forEach(geometry => geometry.dispose());
+      throw error;
+    }
     this.meshes.forEach((mesh, i) => {
-      const old = mesh.geometry; mesh.geometry = geometries[i]!; old.dispose();
+      const old = mesh.geometry;
+      mesh.geometry = geometries[i]!;
+      old.dispose();
       (mesh.material as THREE.Material).userData.eyelashModel = mesh.geometry.userData.eyelashes.model;
       this.onGeometry?.(mesh);
     });
-    this.shape = null; this.groom?.dispose(); this.groom = null;
+    this.shape = null;
+    this.groom?.dispose();
+    this.groom = null;
   }
-  private prepareShape() { return this.shape ??= this.shapeFor(this.meshes); }
-  async warmupShape() { if (this.meshes.length) await this.prepareShape().warmup(); }
+  private prepareShape() {
+    return (this.shape ??= this.shapeFor(this.meshes));
+  }
+  async warmupShape() {
+    if (this.meshes.length) await this.prepareShape().warmup();
+  }
   setProfile(profile: FaceProfile) {
     if (!this.meshes.length || JSON.stringify(profile) === JSON.stringify(this.profile)) return;
     // La première édition de visage repart de la source, jamais de la géométrie brossée.
     // Évite de précalculer tous les champs de morphologie à chaque déplacement d'un curseur de cils.
     if (!this.shape && this.groom) this.replaceGeometry(this.settings);
-    this.prepareShape().apply(profile); this.groom?.rebase(); this.profile = structuredClone(profile);
+    this.prepareShape().apply(profile);
+    this.groom?.rebase();
+    this.profile = structuredClone(profile);
     if (this.look) this.setGroom(this.look, this.before);
   }
   setGroom(look: MakeupLook, before: boolean) {
-    this.look = look; this.before = before;
+    this.look = look;
+    this.before = before;
     if (!this.meshes.length) return;
     if (!this.groom && look.strokes.some(stroke => 'grooming' in stroke || hasMascaraFilm(stroke))) {
       this.shape?.captureNeutral();
-      this.groom = new GroomSystem(this.root, this.meshes, this.face); this.groom.setCoating(this.coating);
+      this.groom = new GroomSystem(this.root, this.meshes, this.face);
+      this.groom.setCoating(this.coating);
     }
     this.groom?.update(look, before);
   }
-  setCoating(coating: GroomCoating) { this.coating = coating; this.groom?.setCoating(coating); }
+  setCoating(coating: GroomCoating) {
+    this.coating = coating;
+    this.groom?.setCoating(coating);
+  }
 }

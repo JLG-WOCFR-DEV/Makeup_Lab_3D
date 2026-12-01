@@ -1,17 +1,42 @@
 import { ringEnvironmentTarget } from './ring-environment';
 import * as THREE from 'three/webgpu';
-import { builtinAOContext, context, float, Fn, mrt, normalView, output, pass, positionView, screenUV, uniform, vec4 } from 'three/tsl';
+import {
+  builtinAOContext,
+  context,
+  float,
+  Fn,
+  mrt,
+  normalView,
+  output,
+  pass,
+  positionView,
+  screenUV,
+  uniform,
+  vec4,
+} from 'three/tsl';
 import { HairNodeMaterial } from './hair-shading';
 import { HairTemporalNode, HairTemporalState } from './hair-temporal';
 import { HairCameraState, HairCameraTemporalNode } from './hair-camera-temporal';
 import { StudioShadowCache } from './studio-shadow-cache';
 import { ao } from 'three/addons/tsl/display/GTAONode.js';
-import { illuminantMultiplier, lightingPreset, normalize, type EnvironmentPanel, type LightingDefinition, type LightingPreset, type LightingSettings, type ToneMappingId } from './lighting';
+import {
+  illuminantMultiplier,
+  lightingPreset,
+  normalize,
+  type EnvironmentPanel,
+  type LightingDefinition,
+  type LightingPreset,
+  type LightingSettings,
+  type ToneMappingId,
+} from './lighting';
 
 const TONE_MAPPING: Record<ToneMappingId, THREE.ToneMapping> = {
-  neutral: THREE.NeutralToneMapping, agx: THREE.AgXToneMapping, aces: THREE.ACESFilmicToneMapping,
+  neutral: THREE.NeutralToneMapping,
+  agx: THREE.AgXToneMapping,
+  aces: THREE.ACESFilmicToneMapping,
 };
-const ROOM_SIZE = 40, PANEL_DISTANCE = 14;
+const ROOM_SIZE = 40,
+  PANEL_DISTANCE = 14;
 /** Backdrop of the stage, in linear sRGB; kept stable whatever the light or exposure. */
 const BACKDROP = new THREE.Color('#e7e7e3');
 
@@ -23,40 +48,98 @@ const internals = (renderer: THREE.Renderer) => renderer as unknown as { _callDe
  * Repose sur deux méthodes privées de Three 0.187 ; sans elles, `built` attend la fin de `run()` (ancien comportement).
  */
 function trackBuilds(renderer: THREE.Renderer, run: () => Promise<void>) {
-  const r = renderer as unknown as { _createObjectPipeline?: (...a: unknown[]) => unknown; _compilationPromises: unknown[] | null; _pipelines?: { getForRender?: (...a: unknown[]) => unknown } };
-  const create = r._createObjectPipeline, pipelines = r._pipelines, getForRender = pipelines?.getForRender;
-  if (typeof create !== 'function' || !pipelines || typeof getForRender !== 'function' || Object.hasOwn(r, '_createObjectPipeline') || Object.hasOwn(pipelines, 'getForRender')) { const done = run(); return { built: done, done }; }
-  let queued = 0, requested = 0, enumerated = false, release!: () => void;
-  const built = new Promise<void>(resolve => { release = resolve; });
-  const restore = () => { delete (r as { _createObjectPipeline?: unknown })._createObjectPipeline; delete (pipelines as { getForRender?: unknown }).getForRender; release(); };
-  r._createObjectPipeline = function (this: typeof r, ...a: unknown[]) { if (this._compilationPromises !== null) queued++; return create.apply(this, a); };
-  pipelines.getForRender = function (this: unknown, ...a: unknown[]) { const out = getForRender.apply(this, a); if (enumerated && ++requested >= queued) restore(); return out; };
+  const r = renderer as unknown as {
+    _createObjectPipeline?: (...a: unknown[]) => unknown;
+    _compilationPromises: unknown[] | null;
+    _pipelines?: { getForRender?: (...a: unknown[]) => unknown };
+  };
+  const create = r._createObjectPipeline,
+    pipelines = r._pipelines,
+    getForRender = pipelines?.getForRender;
+  if (
+    typeof create !== 'function' ||
+    !pipelines ||
+    typeof getForRender !== 'function' ||
+    Object.hasOwn(r, '_createObjectPipeline') ||
+    Object.hasOwn(pipelines, 'getForRender')
+  ) {
+    const done = run();
+    return { built: done, done };
+  }
+  let queued = 0,
+    requested = 0,
+    enumerated = false,
+    release!: () => void;
+  const built = new Promise<void>(resolve => {
+    release = resolve;
+  });
+  const restore = () => {
+    delete (r as { _createObjectPipeline?: unknown })._createObjectPipeline;
+    delete (pipelines as { getForRender?: unknown }).getForRender;
+    release();
+  };
+  r._createObjectPipeline = function (this: typeof r, ...a: unknown[]) {
+    if (this._compilationPromises !== null) queued++;
+    return create.apply(this, a);
+  };
+  pipelines.getForRender = function (this: unknown, ...a: unknown[]) {
+    const out = getForRender.apply(this, a);
+    if (enumerated && ++requested >= queued) restore();
+    return out;
+  };
   let done: Promise<void>;
-  try { done = run(); } catch (error) { restore(); throw error; }
+  try {
+    done = run();
+  } catch (error) {
+    restore();
+    throw error;
+  }
   // La partie synchrone a tout mis en file. Sans élément en file (ou si elle a attendu), on attend la fin.
   enumerated = queued > 0;
   if (!enumerated) void done.finally(restore).catch(() => {});
-  return { built: Promise.race([built, done.then(() => {}, () => {})]).finally(restore), done };
+  return {
+    built: Promise.race([
+      built,
+      done.then(
+        () => {},
+        () => {},
+      ),
+    ]).finally(restore),
+    done,
+  };
 }
 
 function emissive(intensity: number, tint: [number, number, number] = [1, 1, 1]) {
   // Emissive-only material, as in RoomEnvironment (three.js #31348).
-  return new THREE.MeshLambertMaterial({ color: 0x000000, emissive: new THREE.Color(...tint), emissiveIntensity: intensity, side: THREE.DoubleSide });
+  return new THREE.MeshLambertMaterial({
+    color: 0x000000,
+    emissive: new THREE.Color(...tint),
+    emissiveIntensity: intensity,
+    side: THREE.DoubleSide,
+  });
 }
 
 function panelObject(panel: EnvironmentPanel) {
   const material = emissive(panel.intensity, panel.tint);
   const group = new THREE.Group();
-  if (panel.shape === 'dish') group.add(new THREE.Mesh(new THREE.RingGeometry(panel.width * .1, panel.width / 2, 48), material));
+  if (panel.shape === 'dish')
+    group.add(new THREE.Mesh(new THREE.RingGeometry(panel.width * 0.1, panel.width / 2, 48), material));
   else if (panel.shape === 'disc') group.add(new THREE.Mesh(new THREE.CircleGeometry(panel.width / 2, 32), material));
-  else if (panel.shape === 'ring') group.add(new THREE.Mesh(new THREE.TorusGeometry(panel.width / 2, panel.width * .07, 12, 64), material));
+  else if (panel.shape === 'ring')
+    group.add(new THREE.Mesh(new THREE.TorusGeometry(panel.width / 2, panel.width * 0.07, 12, 64), material));
   else if (panel.shape === 'bulbs') {
     // Bulbs around a mirror frame: three per side, four on top.
-    const bulb = new THREE.SphereGeometry(.45, 12, 8);
+    const bulb = new THREE.SphereGeometry(0.45, 12, 8);
     const points: [number, number][] = [];
-    for (let i = 0; i < 4; i++) points.push([-panel.width / 2 + (i + .5) * panel.width / 4, panel.height / 2]);
-    for (let i = 0; i < 3; i++) for (const side of [-1, 1]) points.push([side * panel.width / 2, panel.height / 2 - (i + 1) * panel.height / 4]);
-    for (const [x, y] of points) { const mesh = new THREE.Mesh(bulb, material); mesh.position.set(x, y, 0); group.add(mesh); }
+    for (let i = 0; i < 4; i++) points.push([-panel.width / 2 + ((i + 0.5) * panel.width) / 4, panel.height / 2]);
+    for (let i = 0; i < 3; i++)
+      for (const side of [-1, 1])
+        points.push([(side * panel.width) / 2, panel.height / 2 - ((i + 1) * panel.height) / 4]);
+    for (const [x, y] of points) {
+      const mesh = new THREE.Mesh(bulb, material);
+      mesh.position.set(x, y, 0);
+      group.add(mesh);
+    }
   } else group.add(new THREE.Mesh(new THREE.PlaneGeometry(panel.width, panel.height), material));
   const direction = new THREE.Vector3(...normalize(panel.direction));
   group.position.copy(direction.multiplyScalar(PANEL_DISTANCE));
@@ -69,17 +152,27 @@ export function environmentScene(preset: LightingDefinition) {
   const scene = new THREE.Scene();
   const tint = preset.room.tint ?? [1, 1, 1];
   const half = ROOM_SIZE / 2;
-  const walls = new THREE.Mesh(new THREE.BoxGeometry(ROOM_SIZE, ROOM_SIZE, ROOM_SIZE), emissive(preset.room.walls, tint));
+  const walls = new THREE.Mesh(
+    new THREE.BoxGeometry(ROOM_SIZE, ROOM_SIZE, ROOM_SIZE),
+    emissive(preset.room.walls, tint),
+  );
   (walls.material as THREE.Material).side = THREE.BackSide;
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(ROOM_SIZE, ROOM_SIZE), emissive(preset.room.floor, tint));
-  floor.rotation.x = -Math.PI / 2; floor.position.y = -half + .01;
+  floor.rotation.x = -Math.PI / 2;
+  floor.position.y = -half + 0.01;
   scene.add(walls, floor, ...preset.panels.map(panelObject));
   return scene;
 }
 
 function disposeScene(scene: THREE.Scene) {
   const resources = new Set<{ dispose(): void }>();
-  scene.traverse(object => { const mesh = object as THREE.Mesh; if (mesh.isMesh) { resources.add(mesh.geometry); resources.add(mesh.material as THREE.Material); } });
+  scene.traverse(object => {
+    const mesh = object as THREE.Mesh;
+    if (mesh.isMesh) {
+      resources.add(mesh.geometry);
+      resources.add(mesh.material as THREE.Material);
+    }
+  });
   for (const resource of resources) resource.dispose();
 }
 
@@ -118,7 +211,12 @@ export class StudioLighting {
   /** Contexte de nœuds du moteur hors de toute passe, relevé au début de chaque rendu et de chaque préparation. */
   private baseContext: THREE.WebGPURenderer['contextNode'] | null = null;
 
-  constructor(private renderer: THREE.WebGPURenderer, private scene: THREE.Scene, private camera: THREE.Camera, private keyLight: THREE.DirectionalLight) {
+  constructor(
+    private renderer: THREE.WebGPURenderer,
+    private scene: THREE.Scene,
+    private camera: THREE.Camera,
+    private keyLight: THREE.DirectionalLight,
+  ) {
     this.pmrem = new THREE.PMREMGenerator(renderer);
     // The backdrop is divided by the output gains, so tone mapping leaves it close to the page colour.
     scene.backgroundNode = this.backdrop;
@@ -130,7 +228,8 @@ export class StudioLighting {
     // Les fibres fines (plus de la moitié des triangles) n'apportent rien à une occlusion à demi-résolution : les cartes
     // restent. La pré-passe est imbriquée dans la passe principale ; sans caméra propre, les deux partageraient leur liste
     // de rendu et la différence d'objets l'arrêterait.
-    const preCamera = (camera as THREE.PerspectiveCamera).clone(); prePass.camera = preCamera;
+    const preCamera = (camera as THREE.PerspectiveCamera).clone();
+    prePass.camera = preCamera;
     const renderPrepass = prePass.updateBefore.bind(prePass);
     prePass.updateBefore = frame => {
       if (this.compiling) return;
@@ -140,51 +239,77 @@ export class StudioLighting {
       // Rendue depuis la passe principale, la pré-passe héritait de son contexte : ses matériaux lisaient l'occlusion
       // qu'elle sert à calculer (sans effet sur la normale et la profondeur écrites). Les compiler déclenchait donc ce
       // rendu, et chaque variante de passe principale leur donnait un autre contexte. Elle garde celui du moteur.
-      const nested = renderer.contextNode; renderer.contextNode = this.baseContext ?? nested;
-      try { return this.withoutFibres(() => renderPrepass(frame)); } finally { renderer.contextNode = nested; }
+      const nested = renderer.contextNode;
+      renderer.contextNode = this.baseContext ?? nested;
+      try {
+        return this.withoutFibres(() => renderPrepass(frame));
+      } finally {
+        renderer.contextNode = nested;
+      }
     };
     this.aoNode = ao(prePass.getTextureNode('depth'), prePass.getTextureNode(), camera);
     // GTAONode.setup() marque son matériau à reconstruire à chaque matériau de la scène qui lit l'occlusion : le même
     // shader, à la numérotation près, et son pipeline étaient recréés une trentaine de fois par chargement.
-    const setupAO = this.aoNode.setup.bind(this.aoNode); let aoOutput: ReturnType<typeof setupAO> | undefined;
-    this.aoNode.setup = builder => aoOutput ??= setupAO(builder);
+    const setupAO = this.aoNode.setup.bind(this.aoNode);
+    let aoOutput: ReturnType<typeof setupAO> | undefined;
+    this.aoNode.setup = builder => (aoOutput ??= setupAO(builder));
     // Compiler un matériau qui lit l'occlusion met à jour ses nœuds : sans cette garde, la pré-passe et l'occlusion
     // étaient rendues pour de bon au milieu de la compilation, à une autre profondeur d'appel qu'à l'image, donc avec
     // des objets de rendu à part et une compilation synchrone de plus pour la peau.
     const renderAO = this.aoNode.updateBefore.bind(this.aoNode);
-    this.aoNode.updateBefore = frame => { if (!this.compiling) renderAO(frame); };
+    this.aoNode.updateBefore = frame => {
+      if (!this.compiling) renderAO(frame);
+    };
     // Studio units: 18 units for the face height, about 1.1 cm per unit.
-    this.aoNode.radius.value = 1.8; this.aoNode.thickness.value = 1.2; this.aoNode.distanceExponent.value = 1.4;
-    this.aoNode.resolutionScale = .5;
+    this.aoNode.radius.value = 1.8;
+    this.aoNode.thickness.value = 1.2;
+    this.aoNode.distanceExponent.value = 1.4;
+    this.aoNode.resolutionScale = 0.5;
     const scenePass = pass(scene, camera);
     const aoPass = pass(scene, camera);
     this.basePasses = [prePass, scenePass, aoPass];
     aoPass.contextNode = builtinAOContext(this.aoNode.getTextureNode().sample(screenUV).r);
     const lit = (node: ReturnType<typeof pass>) => vec4(node.getTextureNode().rgb.mul(this.illuminant), 1);
-    this.withoutAO = lit(scenePass); this.withAO = lit(aoPass);
+    this.withoutAO = lit(scenePass);
+    this.withAO = lit(aoPass);
     const temporal = (useAO: boolean, reproject = false) => {
       const beauty = pass(scene, camera);
       this.hairPasses.push(beauty);
-      beauty.setMRT(mrt({ output, hairMask: Fn((builder: THREE.NodeBuilder) => {
-        const hair = builder.material instanceof HairNodeMaterial && builder.material.filterReflections;
-        return reproject ? (hair ? vec4(1, positionView.z.negate(), 0, 0) : vec4(0)) : vec4(float(hair ? 1 : 0));
-      })() }));
+      beauty.setMRT(
+        mrt({
+          output,
+          hairMask: Fn((builder: THREE.NodeBuilder) => {
+            const hair = builder.material instanceof HairNodeMaterial && builder.material.filterReflections;
+            return reproject ? (hair ? vec4(1, positionView.z.negate(), 0, 0) : vec4(0)) : vec4(float(hair ? 1 : 0));
+          })(),
+        }),
+      );
       const mask = beauty.getTexture('hairMask');
       mask.type = reproject ? THREE.HalfFloatType : THREE.UnsignedByteType;
       if (reproject) mask.format = THREE.RGFormat;
       if (useAO) beauty.contextNode = builtinAOContext(this.aoNode.getTextureNode().sample(screenUV).r);
-      const resolve = reproject ? new HairCameraTemporalNode(beauty.getTextureNode(), beauty.getTextureNode('hairMask')) : new HairTemporalNode(beauty.getTextureNode(), beauty.getTextureNode('hairMask'));
+      const resolve = reproject
+        ? new HairCameraTemporalNode(beauty.getTextureNode(), beauty.getTextureNode('hairMask'))
+        : new HairTemporalNode(beauty.getTextureNode(), beauty.getTextureNode('hairMask'));
       this.hairResolve.push(resolve);
       if (resolve instanceof HairCameraTemporalNode) this.cameraResolve.push(resolve);
       return vec4(resolve.rgb.mul(this.illuminant), 1);
     };
-    this.withHairAO = temporal(true); this.withoutHairAO = temporal(false);
-    this.withCameraAO = temporal(true, true); this.withoutCameraAO = temporal(false, true);
+    this.withHairAO = temporal(true);
+    this.withoutHairAO = temporal(false);
+    this.withCameraAO = temporal(true, true);
+    this.withoutCameraAO = temporal(false, true);
     for (const beauty of [scenePass, aoPass, ...this.hairPasses]) {
       const renderBeauty = beauty.updateBefore.bind(beauty);
-      beauty.updateBefore = frame => { this.beautyDepth = internals(renderer)._callDepth + 1; return renderBeauty(frame); };
+      beauty.updateBefore = frame => {
+        this.beautyDepth = internals(renderer)._callDepth + 1;
+        return renderBeauty(frame);
+      };
     }
-    this.pipelines = [new THREE.RenderPipeline(renderer, this.withoutAO), new THREE.RenderPipeline(renderer, this.withAO)];
+    this.pipelines = [
+      new THREE.RenderPipeline(renderer, this.withoutAO),
+      new THREE.RenderPipeline(renderer, this.withAO),
+    ];
   }
 
   installRingEnvironment(bytes: ArrayBuffer) {
@@ -196,7 +321,7 @@ export class StudioLighting {
     let target = this.environments.get(preset.id);
     if (!target) {
       const scene = environmentScene(preset);
-      target = this.pmrem.fromScene(scene, .02, .1, 100);
+      target = this.pmrem.fromScene(scene, 0.02, 0.1, 100);
       disposeScene(scene);
       this.environments.set(preset.id, target);
     }
@@ -209,7 +334,7 @@ export class StudioLighting {
     if (previous?.preset !== preset.id) {
       this.scene.environment = this.environment(preset);
       this.scene.environmentIntensity = preset.environmentIntensity;
-      this.keyLight.color.setRGB(...preset.key.tint ?? [1, 1, 1]);
+      this.keyLight.color.setRGB(...(preset.key.tint ?? [1, 1, 1]));
       this.keyLight.intensity = preset.key.intensity;
       this.keyLight.position.set(...normalize(preset.key.direction)).multiplyScalar(30);
     }
@@ -221,7 +346,10 @@ export class StudioLighting {
     if (this.renderer.toneMapping !== TONE_MAPPING[settings.toneMapping]) {
       this.renderer.toneMapping = TONE_MAPPING[settings.toneMapping];
     }
-    this.applied = { ...settings }; this.temporalState.reset(); this.cameraState.reset(); this.hairResolve.forEach(node => node.reset());
+    this.applied = { ...settings };
+    this.temporalState.reset();
+    this.cameraState.reset();
+    this.hairResolve.forEach(node => node.reset());
   }
 
   private outputFor(mode: false | 'fixed' | 'camera', ao: boolean) {
@@ -230,16 +358,43 @@ export class StudioLighting {
     return ao ? this.withAO : this.withoutAO;
   }
   /** Repart d'une histoire vide, comme à l'activation du filtre : sert quand la coiffure attendue arrive enfin. */
-  resetHairTemporal() { this.temporalState.reset(); this.cameraState.reset(); this.hairResolve.forEach(node => node.reset()); }
-  setHairTemporal(enabled: boolean, key: string, seconds: number, camera: THREE.Camera, hairTransform?: THREE.Matrix4, reproject = false, frameSeconds = performance.now() / 1000) {
+  resetHairTemporal() {
+    this.temporalState.reset();
+    this.cameraState.reset();
+    this.hairResolve.forEach(node => node.reset());
+  }
+  setHairTemporal(
+    enabled: boolean,
+    key: string,
+    seconds: number,
+    camera: THREE.Camera,
+    hairTransform?: THREE.Matrix4,
+    reproject = false,
+    frameSeconds = performance.now() / 1000,
+  ) {
     camera.updateMatrixWorld();
     const mode = enabled ? (reproject ? 'camera' : 'fixed') : false;
-    if (mode !== this.hairTemporal) { this.temporalState.reset(); this.cameraState.reset(); }
-    const weight = mode === 'camera'
-      ? this.cameraState.step(key, seconds, camera, hairTransform, frameSeconds)
-      : mode === 'fixed' ? this.temporalState.step(key, seconds, [...camera.matrixWorld.elements, ...camera.projectionMatrix.elements, ...(hairTransform?.elements ?? [])]) : 0;
-    if (!enabled) { this.temporalState.reset(); this.cameraState.reset(); }
-    this.hairResolve.forEach(node => { node.weight.value = weight; });
+    if (mode !== this.hairTemporal) {
+      this.temporalState.reset();
+      this.cameraState.reset();
+    }
+    const weight =
+      mode === 'camera'
+        ? this.cameraState.step(key, seconds, camera, hairTransform, frameSeconds)
+        : mode === 'fixed'
+          ? this.temporalState.step(key, seconds, [
+              ...camera.matrixWorld.elements,
+              ...camera.projectionMatrix.elements,
+              ...(hairTransform?.elements ?? []),
+            ])
+          : 0;
+    if (!enabled) {
+      this.temporalState.reset();
+      this.cameraState.reset();
+    }
+    this.hairResolve.forEach(node => {
+      node.weight.value = weight;
+    });
     for (const node of this.cameraResolve) {
       node.cameraMoving.value = this.cameraState.moving;
       node.inverseProjection.value.copy(this.cameraState.inverseProjection);
@@ -247,15 +402,22 @@ export class StudioLighting {
       node.toPreviousView.value.copy(this.cameraState.toPreviousView);
     }
     if (mode !== this.hairTemporal) {
-      this.hairTemporal = mode; this.hairResolve.forEach(node => node.reset());
+      this.hairTemporal = mode;
+      this.hairResolve.forEach(node => node.reset());
     }
   }
   /** La pré-passe d'occlusion ne rend pas les fibres (`userData.skipAOPrepass`). */
   private withoutFibres<T>(run: () => T): T {
     const hidden: THREE.Object3D[] = [];
-    this.scene.traverseVisible(object => { if (object.userData.skipAOPrepass) hidden.push(object); });
+    this.scene.traverseVisible(object => {
+      if (object.userData.skipAOPrepass) hidden.push(object);
+    });
     for (const object of hidden) object.visible = false;
-    try { return run(); } finally { for (const object of hidden) object.visible = true; }
+    try {
+      return run();
+    } finally {
+      for (const object of hidden) object.visible = true;
+    }
   }
   /**
    * Compile les matériaux de la configuration active avec ses MRT et son contexte AO. Le rendu de préparation qui suit
@@ -267,12 +429,19 @@ export class StudioLighting {
    * `scripts/load-shaders-drive.mjs` compte les pipelines créés puis jamais utilisés : ce nombre doit rester nul.
    */
   async prepare(ao = !!this.applied?.ambientOcclusion) {
-    const beauty = this.hairTemporal === false ? this.basePasses[ao ? 2 : 1]!
-      : this.hairPasses[(this.hairTemporal === 'camera' ? 2 : 0) + (ao ? 0 : 1)]!;
-    const renderer = this.renderer, state = internals(renderer);
-    const target = renderer.getRenderTarget(), mrt = renderer.getMRT(), previous = renderer.contextNode;
-    const transparent = renderer.transparent, opaque = renderer.opaque;
-    this.baseContext = previous; this.compiling = true;
+    const beauty =
+      this.hairTemporal === false
+        ? this.basePasses[ao ? 2 : 1]!
+        : this.hairPasses[(this.hairTemporal === 'camera' ? 2 : 0) + (ao ? 0 : 1)]!;
+    const renderer = this.renderer,
+      state = internals(renderer);
+    const target = renderer.getRenderTarget(),
+      mrt = renderer.getMRT(),
+      previous = renderer.contextNode;
+    const transparent = renderer.transparent,
+      opaque = renderer.opaque;
+    this.baseContext = previous;
+    this.compiling = true;
     // Three mémorise la clé d'environnement (lumières, ombres) par numéro d'appel de rendu. La carte d'opacité des
     // cheveux vient d'être rendue sans lumières, sous ce même numéro : compilés avec sa clé, tous les objets de rendu
     // seraient jetés au premier rendu réel, pipelines compris.
@@ -286,18 +455,36 @@ export class StudioLighting {
     const start = (p: THREE.PassNode, depth: number, prepass: boolean) => {
       p.renderTarget.samples = p.options.samples === undefined ? renderer.samples : p.options.samples;
       p.renderTarget.texture.type = renderer.getOutputBufferType();
-      renderer.getDrawingBufferSize(size); p.setSize(size.width, size.height);
-      renderer.setRenderTarget(p.renderTarget); renderer.setMRT(p.getMRT());
+      renderer.getDrawingBufferSize(size);
+      p.setSize(size.width, size.height);
+      renderer.setRenderTarget(p.renderTarget);
+      renderer.setMRT(p.getMRT());
       renderer.contextNode = previous;
-      if (p.contextNode !== null) renderer.contextNode = (p as unknown as { _getContextNode(r: THREE.Renderer): typeof previous })._getContextNode(renderer);
+      if (p.contextNode !== null)
+        renderer.contextNode = (
+          p as unknown as { _getContextNode(r: THREE.Renderer): typeof previous }
+        )._getContextNode(renderer);
       const shift = depth - 1 - state._callDepth;
       state._callDepth += shift;
-      if (prepass) { renderer.transparent = p.transparent; renderer.opaque = p.opaque; }
+      if (prepass) {
+        renderer.transparent = p.transparent;
+        renderer.opaque = p.opaque;
+      }
       let job: ReturnType<typeof trackBuilds>;
-      try { job = trackBuilds(renderer, () => prepass ? this.withoutFibres(() => renderer.compileAsync(p.scene, p.camera)) : renderer.compileAsync(p.scene, p.camera)); }
-      finally { renderer.transparent = transparent; renderer.opaque = opaque; }
+      try {
+        job = trackBuilds(renderer, () =>
+          prepass
+            ? this.withoutFibres(() => renderer.compileAsync(p.scene, p.camera))
+            : renderer.compileAsync(p.scene, p.camera),
+        );
+      } finally {
+        renderer.transparent = transparent;
+        renderer.opaque = opaque;
+      }
       // La profondeur reste décalée tant que cette passe construit ses nœuds, comme avant.
-      const built = job.built.finally(() => { state._callDepth -= shift; });
+      const built = job.built.finally(() => {
+        state._callDepth -= shift;
+      });
       const done = Promise.all([built, job.done]).then(() => {});
       void done.catch(() => {});
       return { built, done };
@@ -319,7 +506,10 @@ export class StudioLighting {
     } finally {
       // Une passe échouée ne laisse pas l'autre compiler après la restauration.
       await Promise.allSettled(pending);
-      this.compiling = false; renderer.contextNode = previous; renderer.setRenderTarget(target); renderer.setMRT(mrt);
+      this.compiling = false;
+      renderer.contextNode = previous;
+      renderer.setRenderTarget(target);
+      renderer.setMRT(mrt);
     }
   }
   render(ao = !!this.applied?.ambientOcclusion) {
@@ -330,15 +520,26 @@ export class StudioLighting {
     const nodes = (this.renderer as unknown as { _nodes: { nodeFrame: THREE.NodeFrame } })._nodes;
     this.baseContext = this.renderer.contextNode;
     nodes.nodeFrame.update();
-    const pipeline = this.pipelines[ao ? 1 : 0], output = this.outputFor(this.hairTemporal, ao);
-    if (pipeline.outputNode !== output) { pipeline.outputNode = output; pipeline.needsUpdate = true; }
-    this.shadowCache.update(this.scene, this.keyLight); pipeline.render();
+    const pipeline = this.pipelines[ao ? 1 : 0],
+      output = this.outputFor(this.hairTemporal, ao);
+    if (pipeline.outputNode !== output) {
+      pipeline.outputNode = output;
+      pipeline.needsUpdate = true;
+    }
+    this.shadowCache.update(this.scene, this.keyLight);
+    pipeline.render();
   }
 
   dispose() {
-    this.hairResolve.forEach(node => node.dispose()); this.hairPasses.forEach(node => node.dispose()); this.basePasses.forEach(node => node.dispose());
-    this.pipelines.forEach(pipeline => pipeline.dispose()); this.aoNode.dispose(); this.pmrem.dispose();
+    this.hairResolve.forEach(node => node.dispose());
+    this.hairPasses.forEach(node => node.dispose());
+    this.basePasses.forEach(node => node.dispose());
+    this.pipelines.forEach(pipeline => pipeline.dispose());
+    this.aoNode.dispose();
+    this.pmrem.dispose();
     for (const target of this.environments.values()) target.dispose();
-    this.environments.clear(); this.scene.environment = null; this.scene.backgroundNode = null;
+    this.environments.clear();
+    this.scene.environment = null;
+    this.scene.backgroundNode = null;
   }
 }

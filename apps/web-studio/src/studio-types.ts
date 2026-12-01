@@ -32,8 +32,38 @@ export type ViewMode = 'material' | 'regions' | 'uv' | 'wireframe';
 export type Tool = BrushMode | 'orbit';
 export type { ReplayScheduler } from './replay-scheduler';
 /** Last asynchronous replay of the journal: where it resumed and what it had to recompute. */
-export interface ReplayReport { reason: 'undo' | 'redo' | 'load' | 'layer-clear' | 'shade-swap' | 'rewind'; fromBoundary: number; strokes: number; replayedStrokes: number; ticks: number; ms: number; captured: number }
-export interface StudioOptions { brush?: ContactBrush; brushAngle?: number; faceTarget?: string; tool: Tool; productId: string; radius: number; pressure: number; before: boolean; view: ViewMode; lighting: LightingPreset; kelvin?: number; exposureEV?: number; toneMapping?: ToneMappingId; ambientOcclusion?: boolean; brushLoad?: number; /** Recharge le pinceau au début de chaque geste de dépôt ; absent = réserve finie, comme les anciens harness. */ brushUnlimited?: boolean; /** Symétrie miroir gauche ↔ droite : absent = désactivée, comme les anciens harness. */ brushSymmetry?: boolean; /** Stabilisateur de tracé (« lazy mouse ») : absent = direct, comme les anciens harness. */ brushStabilization?: StrokeStabilization; flow?: number; hairStyle?: HairStyleId; hairMotion?: boolean; skinDetails?: boolean;
+export interface ReplayReport {
+  reason: 'undo' | 'redo' | 'load' | 'layer-clear' | 'shade-swap' | 'rewind';
+  fromBoundary: number;
+  strokes: number;
+  replayedStrokes: number;
+  ticks: number;
+  ms: number;
+  captured: number;
+}
+export interface StudioOptions {
+  brush?: ContactBrush;
+  brushAngle?: number;
+  faceTarget?: string;
+  tool: Tool;
+  productId: string;
+  radius: number;
+  pressure: number;
+  before: boolean;
+  view: ViewMode;
+  lighting: LightingPreset;
+  kelvin?: number;
+  exposureEV?: number;
+  toneMapping?: ToneMappingId;
+  ambientOcclusion?: boolean;
+  brushLoad?: number;
+  /** Recharge le pinceau au début de chaque geste de dépôt ; absent = réserve finie, comme les anciens harness. */ brushUnlimited?: boolean;
+  /** Symétrie miroir gauche ↔ droite : absent = désactivée, comme les anciens harness. */ brushSymmetry?: boolean;
+  /** Stabilisateur de tracé (« lazy mouse ») : absent = direct, comme les anciens harness. */ brushStabilization?: StrokeStabilization;
+  flow?: number;
+  hairStyle?: HairStyleId;
+  hairMotion?: boolean;
+  skinDetails?: boolean;
   /** Optical composition only; default pigment-km-v1. Fields, gestures and projects are unchanged. */
   pigmentModel?: PigmentModel;
   /** skin-sss-v2 : diffusion selon la courbure ; absent = skin-shading-v1. */
@@ -74,7 +104,8 @@ export interface StudioOptions { brush?: ContactBrush; brushAngle?: number; face
   hairFibres?: number;
   hairFibreMode?: HairFibreMode;
   /** epic-brow-cards-v1, outside the look and project. */
-  brows?: BrowStyleId; browTint?: BrowTint;
+  brows?: BrowStyleId;
+  browTint?: BrowTint;
   eyelashes?: EyelashSettings;
   /** MetaHuman face loaded with the MetaHuman avatar; outside the look and the project. */
   metahumanFace?: MetaHumanFaceId;
@@ -83,7 +114,8 @@ export interface StudioOptions { brush?: ContactBrush; brushAngle?: number; face
   /** mascara-profile-v1 : dépôt racine → pointe des nouveaux gestes de mascara (étude v0.21 → v0.22). Absent : transfert historique. */
   mascaraProfile?: 'mascara-profile-v1';
   /** skin-uv1-repair-v1 : une nouvelle étude vide passe sur l'UV de peinture corrigé (v0.21 → v0.24). Absent : mapping historique. */
-  paintMapping?: 'skin-uv1-repair-v1' }
+  paintMapping?: 'skin-uv1-repair-v1';
+}
 export interface StudioSnapshot {
   /** skin-uv1-repair-v1 : `applied` (étude v0.24, correctif chargé), `fallback` (étude v0.24 sans correctif sur ce visage) ou `off`. */
   paintMapping?: 'applied' | 'fallback' | 'off';
@@ -96,29 +128,75 @@ export interface StudioSnapshot {
   p99FrameMs?: number;
   maxFrameMs?: number;
   /** `ready && !busy && !error`: the look may change. After a GPU loss only the gesture export stays available. */
-  ready: boolean; busy: boolean; error: string | null; interactive: boolean;
+  ready: boolean;
+  busy: boolean;
+  error: string | null;
+  interactive: boolean;
   /** Annulation ou rétablissement en cours : l'interface l'annonce au lieu du message de chargement. */
-  historyAction?: 'undo' | 'redo' | null; backend: string; compute: ComputeProbe; region: string; uv: CanonicalUV | null;
-  strokes: number; lastClosedStrokeId?: string; canUndo: boolean; canRedo: boolean; fps: number; p95FrameMs: number; mass: number; triangles: number;
-  adapter: string; dpr: number; resolution: string; textureBytes: number; lastPaintMs: number;
+  historyAction?: 'undo' | 'redo' | null;
+  backend: string;
+  compute: ComputeProbe;
+  region: string;
+  uv: CanonicalUV | null;
+  strokes: number;
+  lastClosedStrokeId?: string;
+  canUndo: boolean;
+  canRedo: boolean;
+  fps: number;
+  p95FrameMs: number;
+  mass: number;
+  triangles: number;
+  adapter: string;
+  dpr: number;
+  resolution: string;
+  textureBytes: number;
+  lastPaintMs: number;
   lastComposeMs: number;
   paintingBackend: 'CPU reference' | 'WebGPU compute';
   gpuInspectionPending: boolean;
-  avatar: AvatarId; avatarBytes: number; metahumanFace: MetaHumanFaceId;
+  avatar: AvatarId;
+  avatarBytes: number;
+  metahumanFace: MetaHumanFaceId;
   /** Requested style; hairShown is on screen until a pending load ends (hairLoading). */
-  hairStyle: HairStyleId; hairShown: HairStyleId; hairLoading: boolean; hairError: string | null; hairTriangles: number; hairMotionEnabled: boolean;
-  hairShading: HairShadingModel; hairTint: HairTint;
-  hairDensity: number; hairRoughness: number;
-  hairFibres: number; hairFibreCount: number;
-  skinDetailsAvailable: boolean; skinDetailsEnabled: boolean; skinShadingAvailable: boolean; skinShadingEnabled: boolean; eyeShadingAvailable: boolean; eyeShadingEnabled: boolean; eyeColor: EyeColorId;
-  browStyle: BrowStyleId; browLoading: boolean; browError: string | null; browTriangles: number;
-  jewelryCount: number; jewelryError: string | null; jewelryMotionEnabled: boolean;
-  faceMotionAvailable: boolean; faceMotionEnabled: boolean;
-  brushReserve: number; brushCapacity: number;
-  simulationTick: number; simulationPlaying: boolean; materialTotals: MaterialTotals;
+  hairStyle: HairStyleId;
+  hairShown: HairStyleId;
+  hairLoading: boolean;
+  hairError: string | null;
+  hairTriangles: number;
+  hairMotionEnabled: boolean;
+  hairShading: HairShadingModel;
+  hairTint: HairTint;
+  hairDensity: number;
+  hairRoughness: number;
+  hairFibres: number;
+  hairFibreCount: number;
+  skinDetailsAvailable: boolean;
+  skinDetailsEnabled: boolean;
+  skinShadingAvailable: boolean;
+  skinShadingEnabled: boolean;
+  eyeShadingAvailable: boolean;
+  eyeShadingEnabled: boolean;
+  eyeColor: EyeColorId;
+  browStyle: BrowStyleId;
+  browLoading: boolean;
+  browError: string | null;
+  browTriangles: number;
+  jewelryCount: number;
+  jewelryError: string | null;
+  jewelryMotionEnabled: boolean;
+  faceMotionAvailable: boolean;
+  faceMotionEnabled: boolean;
+  brushReserve: number;
+  brushCapacity: number;
+  simulationTick: number;
+  simulationPlaying: boolean;
+  materialTotals: MaterialTotals;
   surfaceFlowEnabled: boolean;
-  blenderReserve: number; blenderRemoved: number;
-  faceProfile: FaceProfile; canUndoFace: boolean; canRedoFace: boolean;
+  blenderReserve: number;
+  blenderRemoved: number;
+  faceProfile: FaceProfile;
+  canUndoFace: boolean;
+  canRedoFace: boolean;
   /** Region under the pointer for the selected product, null outside the face or in rotation. */
   hover: { label: string; allowed: boolean } | null;
   /** Empty study with no redo: the kit can be replaced without losing anything. */
@@ -127,22 +205,71 @@ export interface StudioSnapshot {
   canAddProducts: boolean;
 }
 export const INITIAL_SNAPSHOT: StudioSnapshot = {
-  ready: false, busy: false, error: null, interactive: false, backend: 'Initialisation', compute: { status: 'unavailable', detail: 'Test en attente.' }, region: 'Survolez une joue', uv: null,
-  strokes: 0, canUndo: false, canRedo: false, fps: 0, p95FrameMs: 0, mass: 0, triangles: 898,
-  adapter: 'Non exposé', dpr: 1, resolution: '', textureBytes: 0, lastPaintMs: 0, lastComposeMs: 0, paintingBackend: 'CPU reference', gpuInspectionPending: false,
-  avatar: 'metahuman', avatarBytes: 0, metahumanFace: 'makeup-neutral',
-  hairStyle: 'bob', hairShown: 'none', hairLoading: false, hairError: null, hairTriangles: 0, hairMotionEnabled: true,
-  hairShading: 'hair-shading-v12', hairTint: 'brown', hairDensity: HAIR_APPEARANCE.density.default, hairRoughness: HAIR_APPEARANCE.roughness.default,
-  hairFibres: 1, hairFibreCount: 0,
-  skinDetailsAvailable: false, skinDetailsEnabled: false, skinShadingAvailable: false, skinShadingEnabled: false, eyeShadingAvailable: false, eyeShadingEnabled: false, eyeColor: 'blue',
-  browStyle: 'none', browLoading: false, browError: null, browTriangles: 0,
-  jewelryCount: 0, jewelryError: null, jewelryMotionEnabled: true,
-  faceMotionAvailable: false, faceMotionEnabled: false,
-  brushReserve: .65, brushCapacity: .004,
-  simulationTick: 0, simulationPlaying: true, materialTotals: emptyMaterialTotals(),
+  ready: false,
+  busy: false,
+  error: null,
+  interactive: false,
+  backend: 'Initialisation',
+  compute: { status: 'unavailable', detail: 'Test en attente.' },
+  region: 'Survolez une joue',
+  uv: null,
+  strokes: 0,
+  canUndo: false,
+  canRedo: false,
+  fps: 0,
+  p95FrameMs: 0,
+  mass: 0,
+  triangles: 898,
+  adapter: 'Non exposé',
+  dpr: 1,
+  resolution: '',
+  textureBytes: 0,
+  lastPaintMs: 0,
+  lastComposeMs: 0,
+  paintingBackend: 'CPU reference',
+  gpuInspectionPending: false,
+  avatar: 'metahuman',
+  avatarBytes: 0,
+  metahumanFace: 'makeup-neutral',
+  hairStyle: 'bob',
+  hairShown: 'none',
+  hairLoading: false,
+  hairError: null,
+  hairTriangles: 0,
+  hairMotionEnabled: true,
+  hairShading: 'hair-shading-v12',
+  hairTint: 'brown',
+  hairDensity: HAIR_APPEARANCE.density.default,
+  hairRoughness: HAIR_APPEARANCE.roughness.default,
+  hairFibres: 1,
+  hairFibreCount: 0,
+  skinDetailsAvailable: false,
+  skinDetailsEnabled: false,
+  skinShadingAvailable: false,
+  skinShadingEnabled: false,
+  eyeShadingAvailable: false,
+  eyeShadingEnabled: false,
+  eyeColor: 'blue',
+  browStyle: 'none',
+  browLoading: false,
+  browError: null,
+  browTriangles: 0,
+  jewelryCount: 0,
+  jewelryError: null,
+  jewelryMotionEnabled: true,
+  faceMotionAvailable: false,
+  faceMotionEnabled: false,
+  brushReserve: 0.65,
+  brushCapacity: 0.004,
+  simulationTick: 0,
+  simulationPlaying: true,
+  materialTotals: emptyMaterialTotals(),
   surfaceFlowEnabled: true,
-  blenderReserve: 0, blenderRemoved: 0,
-  faceProfile: neutralFaceProfile(), canUndoFace: false, canRedoFace: false,
+  blenderReserve: 0,
+  blenderRemoved: 0,
+  faceProfile: neutralFaceProfile(),
+  canUndoFace: false,
+  canRedoFace: false,
   hover: null,
   canChangeKit: true,
   canAddProducts: false,

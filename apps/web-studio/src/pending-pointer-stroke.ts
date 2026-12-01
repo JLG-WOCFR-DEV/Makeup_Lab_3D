@@ -5,16 +5,21 @@ export class PendingPointerStroke {
   private samples: { event: PointerEvent; at: number }[] | null = null;
   private timer: ReturnType<typeof setTimeout> | null = null;
 
-  get buffering() { return this.samples !== null; }
-  get waitingForTouch() { return this.timer !== null; }
+  get buffering() {
+    return this.samples !== null;
+  }
+  get waitingForTouch() {
+    return this.timer !== null;
+  }
 
   begin(event: PointerEvent, at: number, afterTouchDelay?: () => void) {
     this.take();
     this.samples = [{ event, at }];
-    if (afterTouchDelay) this.timer = setTimeout(() => {
-      this.timer = null;
-      afterTouchDelay();
-    }, TOUCH_PAINT_DELAY_MS);
+    if (afterTouchDelay)
+      this.timer = setTimeout(() => {
+        this.timer = null;
+        afterTouchDelay();
+      }, TOUCH_PAINT_DELAY_MS);
   }
 
   append(event: PointerEvent) {

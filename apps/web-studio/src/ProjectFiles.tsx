@@ -6,11 +6,24 @@ import { writeLocalProject } from './project-storage';
 import { IconButton } from './controls';
 import { drawLookSheet, encodeLookPNG } from './look-images';
 
-interface Props { exampleId?: string; studio: RefObject<Studio | null>; ready: boolean; canExportJSON: boolean; notice: (text: string) => void; onLoaded: (look: MakeupLook) => void; onLibrary: () => void; /** Bouton placé en tête des actions (accueil). */ leading?: ReactNode }
+interface Props {
+  exampleId?: string;
+  studio: RefObject<Studio | null>;
+  ready: boolean;
+  canExportJSON: boolean;
+  notice: (text: string) => void;
+  onLoaded: (look: MakeupLook) => void;
+  onLibrary: () => void;
+  /** Bouton placé en tête des actions (accueil). */ leading?: ReactNode;
+}
 const TimelapseExport = lazy(() => import('./TimelapseExport'));
 function downloadFile(name: string, blob: Blob) {
-  const url = URL.createObjectURL(blob), link = document.createElement('a');
-  link.href = url; link.download = name; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+  const url = URL.createObjectURL(blob),
+    link = document.createElement('a');
+  link.href = url;
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 export function ProjectFiles({ exampleId, studio, ready, canExportJSON, notice, onLoaded, onLibrary, leading }: Props) {
@@ -23,16 +36,29 @@ export function ProjectFiles({ exampleId, studio, ready, canExportJSON, notice, 
     notice('Gestes JSON exportés. Pour conserver la forme du visage et les champs exacts, utilisez Projet .makeup.');
   };
   const preserve = async (destination: 'local' | 'file') => {
-    const instance = studio.current; if (!instance) return;
+    const instance = studio.current;
+    if (!instance) return;
     notice(destination === 'local' ? 'Enregistrement de l’étude…' : 'Préparation du projet .makeup…');
     try {
       await instance.withProjectIO(async () => {
         const { encodeProject } = await import('../../../packages/project-io/src/archive');
         const bytes = await encodeProject(await instance.captureProject());
-        if (destination === 'local') { await writeLocalProject(bytes); notice('Étude et champs enregistrés sur ce navigateur. Ils seront restaurés à la prochaine ouverture.'); }
-        else { downloadFile(exampleId ? `${exampleId}.makeup` : 'makeup-lab.makeup', new Blob([bytes.slice().buffer], { type: 'application/zip' })); notice('Projet .makeup exporté : visage, gestes, temps et champs conservés.'); }
+        if (destination === 'local') {
+          await writeLocalProject(bytes);
+          notice('Étude et champs enregistrés sur ce navigateur. Ils seront restaurés à la prochaine ouverture.');
+        } else {
+          downloadFile(
+            exampleId ? `${exampleId}.makeup` : 'makeup-lab.makeup',
+            new Blob([bytes.slice().buffer], { type: 'application/zip' }),
+          );
+          notice('Projet .makeup exporté : visage, gestes, temps et champs conservés.');
+        }
       });
-    } catch (error) { notice(`Enregistrement impossible : ${error instanceof Error ? error.message : String(error)} Utilisez Gestes JSON pour garder les gestes.`); }
+    } catch (error) {
+      notice(
+        `Enregistrement impossible : ${error instanceof Error ? error.message : String(error)} Utilisez Gestes JSON pour garder les gestes.`,
+      );
+    }
   };
   const exportImage = async (mode: 'photo' | 'sheet') => {
     const instance = studio.current;
@@ -45,47 +71,150 @@ export function ProjectFiles({ exampleId, studio, ready, canExportJSON, notice, 
         const sheet = await instance.captureLookImages('sheet');
         canvas = drawLookSheet(sheet, sheet.title, sheet.products);
       }
-      downloadFile(mode === 'photo' ? 'makeup-lab-photo.png' : 'makeup-lab-fiche-look.png', await encodeLookPNG(canvas));
+      downloadFile(
+        mode === 'photo' ? 'makeup-lab-photo.png' : 'makeup-lab-fiche-look.png',
+        await encodeLookPNG(canvas),
+      );
       notice(mode === 'photo' ? 'Photo PNG exportée.' : 'Fiche look PNG exportée.');
-    } catch (error) { notice(`Image indisponible. ${error instanceof Error ? error.message : String(error)}`); }
+    } catch (error) {
+      notice(`Image indisponible. ${error instanceof Error ? error.message : String(error)}`);
+    }
   };
   const importFile = async (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0]; event.target.value = ''; if (!file || !studio.current) return;
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file || !studio.current) return;
     const instance = studio.current;
-    if (!instance.canMutate()) { notice(`Import impossible : ${instance.refusal()}`); return; }
+    if (!instance.canMutate()) {
+      notice(`Import impossible : ${instance.refusal()}`);
+      return;
+    }
     try {
       await instance.withProjectIO(async () => {
         const { openProject, MAX_PROJECT_BYTES } = await import('../../../packages/project-io/src/archive');
         if (file.size > MAX_PROJECT_BYTES) throw new Error('Le fichier dépasse 32 Mio.');
         const project = await openProject(new Uint8Array(await file.arrayBuffer()));
-        await instance.loadProject(project); onLoaded(project.look);
-        notice(`« ${project.look.title} » importé : ${project.look.strokes.length} gestes${project.checkpoint ? ', champs restaurés sans rejeu' : ' rejoués'}.`);
+        await instance.loadProject(project);
+        onLoaded(project.look);
+        notice(
+          `« ${project.look.title} » importé : ${project.look.strokes.length} gestes${project.checkpoint ? ', champs restaurés sans rejeu' : ' rejoués'}.`,
+        );
       });
-    } catch (error) { notice(`Import impossible : ${error instanceof Error ? error.message : String(error)}`); }
+    } catch (error) {
+      notice(`Import impossible : ${error instanceof Error ? error.message : String(error)}`);
+    }
   };
-  return <div className="top-actions">
-    {leading}
-    <button type="button" className="secondary-button" aria-label="Mes looks" aria-haspopup="dialog" onClick={onLibrary}><Folders size={16} aria-hidden="true" /><span>Mes looks</span></button>
-    <IconButton label="Importer un look" onClick={() => input.current?.click()} disabled={!ready}><ArrowUpFromLine size={17} /></IconButton>
-    <button ref={exportButton} className="secondary-button" aria-label="Exporter" popoverTarget="export-options" disabled={!canExportJSON}><ArrowDownToLine size={16} /><span>Exporter</span></button>
-    <div id="export-options" popover="auto" className="export-options" aria-label="Formats d’export"
-      onClickCapture={event => {
-        if (event.target instanceof Element && event.target.closest('button:enabled')) event.currentTarget.hidePopover();
-      }}>
-      <p>Conserver l’étude</p>
-      <button disabled={!ready} onClick={() => { void preserve('file'); }}><strong>Projet .makeup</strong><small>Visage, gestes et champs exacts</small></button>
-      <button disabled={!canExportJSON} onClick={exportJSON}><strong>Gestes JSON</strong><small>Reconstruction par rejeu</small></button>
-      <p>Partager le look</p>
-      <button disabled={!ready} onClick={() => { void exportImage('photo'); }}><strong>Photo PNG</strong><small>Vue actuelle · jusqu’à 1 920 px</small></button>
-      <button disabled={!ready} onClick={() => { void exportImage('sheet'); }}><strong>Fiche look PNG</strong><small>Avant, après et produits visibles</small></button>
-      <button disabled={!ready} onClick={() => setVideo(true)}><strong>Timelapse WebM</strong><small>Du visage nu au look final · 576 × 720 px</small></button>
+  return (
+    <div className="top-actions">
+      {leading}
+      <button
+        type="button"
+        className="secondary-button"
+        aria-label="Mes looks"
+        aria-haspopup="dialog"
+        onClick={onLibrary}
+      >
+        <Folders size={16} aria-hidden="true" />
+        <span>Mes looks</span>
+      </button>
+      <IconButton label="Importer un look" onClick={() => input.current?.click()} disabled={!ready}>
+        <ArrowUpFromLine size={17} />
+      </IconButton>
+      <button
+        ref={exportButton}
+        className="secondary-button"
+        aria-label="Exporter"
+        popoverTarget="export-options"
+        disabled={!canExportJSON}
+      >
+        <ArrowDownToLine size={16} />
+        <span>Exporter</span>
+      </button>
+      <div
+        id="export-options"
+        popover="auto"
+        className="export-options"
+        aria-label="Formats d’export"
+        onClickCapture={event => {
+          if (event.target instanceof Element && event.target.closest('button:enabled'))
+            event.currentTarget.hidePopover();
+        }}
+      >
+        <p>Conserver l’étude</p>
+        <button
+          disabled={!ready}
+          onClick={() => {
+            void preserve('file');
+          }}
+        >
+          <strong>Projet .makeup</strong>
+          <small>Visage, gestes et champs exacts</small>
+        </button>
+        <button disabled={!canExportJSON} onClick={exportJSON}>
+          <strong>Gestes JSON</strong>
+          <small>Reconstruction par rejeu</small>
+        </button>
+        <p>Partager le look</p>
+        <button
+          disabled={!ready}
+          onClick={() => {
+            void exportImage('photo');
+          }}
+        >
+          <strong>Photo PNG</strong>
+          <small>Vue actuelle · jusqu’à 1 920 px</small>
+        </button>
+        <button
+          disabled={!ready}
+          onClick={() => {
+            void exportImage('sheet');
+          }}
+        >
+          <strong>Fiche look PNG</strong>
+          <small>Avant, après et produits visibles</small>
+        </button>
+        <button disabled={!ready} onClick={() => setVideo(true)}>
+          <strong>Timelapse WebM</strong>
+          <small>Du visage nu au look final · 576 × 720 px</small>
+        </button>
+      </div>
+      {video && studio.current && (
+        <Suspense fallback={null}>
+          <TimelapseExport
+            studio={studio.current}
+            finish={file => {
+              setVideo(false);
+              if (file) {
+                downloadFile('makeup-lab-timelapse.webm', file);
+                notice('Timelapse WebM exporté.');
+              }
+              requestAnimationFrame(() => exportButton.current?.focus({ preventScroll: true }));
+            }}
+          />
+        </Suspense>
+      )}
+      <button
+        className="primary-button"
+        aria-label={exampleId ? 'Enregistrer une copie .makeup' : 'Enregistrer'}
+        onClick={() => {
+          void preserve(exampleId ? 'file' : 'local');
+        }}
+        disabled={!ready}
+      >
+        <Save size={16} />
+        <span>{exampleId ? 'Enregistrer une copie' : 'Enregistrer'}</span>
+      </button>
+      <input
+        ref={input}
+        className="sr-only"
+        tabIndex={-1}
+        type="file"
+        accept=".makeup,.json,application/zip,application/json"
+        aria-label="Fichier de look à importer"
+        onChange={event => {
+          void importFile(event);
+        }}
+      />
     </div>
-    {video && studio.current && <Suspense fallback={null}><TimelapseExport studio={studio.current} finish={file => {
-      setVideo(false);
-      if (file) { downloadFile('makeup-lab-timelapse.webm', file); notice('Timelapse WebM exporté.'); }
-      requestAnimationFrame(() => exportButton.current?.focus({ preventScroll: true }));
-    }} /></Suspense>}
-    <button className="primary-button" aria-label={exampleId ? 'Enregistrer une copie .makeup' : 'Enregistrer'} onClick={() => { void preserve(exampleId ? 'file' : 'local'); }} disabled={!ready}><Save size={16} /><span>{exampleId ? 'Enregistrer une copie' : 'Enregistrer'}</span></button>
-    <input ref={input} className="sr-only" tabIndex={-1} type="file" accept=".makeup,.json,application/zip,application/json" aria-label="Fichier de look à importer" onChange={event => { void importFile(event); }} />
-  </div>;
+  );
 }

@@ -36,7 +36,7 @@ export function prepareSkinBoundary(geometry: THREE.BufferGeometry): SkinBoundar
     hi = -Infinity;
   for (let i = 0; i < p.count; i++) {
     const point = new THREE.Vector3().fromBufferAttribute(p, i),
-      key = [point.x, point.y, point.z].map((v) => Math.round(v * 1e7)).join('/');
+      key = [point.x, point.y, point.z].map(v => Math.round(v * 1e7)).join('/');
     let at = welded.get(key);
     if (at === undefined) {
       at = nodes.length;
@@ -97,7 +97,7 @@ export function prepareSkinBoundary(geometry: THREE.BufferGeometry): SkinBoundar
   };
   let seeds = 0;
   nodes.forEach((node, id) => {
-    if (node.uv && eligible(node.uv) && [...node.neighbours].some((n) => !nodes[n]!.uv)) {
+    if (node.uv && eligible(node.uv) && [...node.neighbours].some(n => !nodes[n]!.uv)) {
       distance[id] = 0;
       owner[id] = id;
       push(id, 0);
@@ -221,10 +221,7 @@ export function setSkinBoundary(geometry: THREE.BufferGeometry, enabled: boolean
     lid = geometry.getAttribute('lidUV');
   if (lid && mapping.source) {
     for (let i = 0; i < lid.count; i++)
-      lid.setZ(
-        i,
-        enabled ? mapping.source[i * 4 + 2]! * (1 + mapping.weights[i]!) : mapping.source[i * 4 + 2]!,
-      );
+      lid.setZ(i, enabled ? mapping.source[i * 4 + 2]! * (1 + mapping.weights[i]!) : mapping.source[i * 4 + 2]!);
     lid.needsUpdate = true;
   }
   geometry.userData.skinBoundary = enabled;
