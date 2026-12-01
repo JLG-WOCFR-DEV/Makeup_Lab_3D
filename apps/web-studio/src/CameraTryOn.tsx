@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
-import { Camera, CameraOff, Download, X } from 'lucide-react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Camera, CameraOff, Columns2, Download, X } from 'lucide-react';
 import { parseCanonicalOBJ, type CanonicalFace } from '../../../packages/face-canonical/src/model';
 import { CameraFrameComposer, cameraErrorMessage, processingSize } from './camera-tryon';
 import type { Landmark, MakeupOverlay } from './photo-tryon';
+import { ComparisonCurtain } from './ComparisonCurtain';
 import './guidance.css';
 
 const BASE = '/assets/photo-tryon';
@@ -10,6 +11,7 @@ type Detector = {
   detectForVideo(image: HTMLCanvasElement, timestamp: number): { faceLandmarks: Landmark[][] };
   close(): void;
 };
+type CameraView = 'before' | 'after' | 'compare';
 type Phase = 'idle' | 'starting' | 'live' | 'error';
 type VideoWithCallback = HTMLVideoElement & {
   requestVideoFrameCallback?(callback: () => void): number;
@@ -33,7 +35,9 @@ export function CameraTryOn({
     opener = useRef<Element | null>(null),
     startButton = useRef<HTMLButtonElement>(null);
   const video = useRef<HTMLVideoElement>(null),
-    canvas = useRef<HTMLCanvasElement>(null);
+    canvas = useRef<HTMLCanvasElement>(null),
+    original = useRef<HTMLCanvasElement>(null),
+    slider = useRef<HTMLInputElement>(null);
   const stream = useRef<MediaStream | null>(null),
     detector = useRef<Detector | null>(null),
     composer = useRef<CameraFrameComposer | null>(null);
@@ -41,17 +45,21 @@ export function CameraTryOn({
     loop = useRef<{ frame: number; video: boolean } | null>(null);
   const session = useRef<symbol | null>(null),
     lastTimestamp = useRef(0);
-  const settings = useRef({ adapt: true, before: false });
+  const settings = useRef<{ adapt: boolean; view: CameraView }>({ adapt: true, view: 'after' });
   const [phase, setPhase] = useState<Phase>('idle'),
     [message, setMessage] = useState('');
   const [adapt, setAdapt] = useState(true),
-    [before, setBefore] = useState(false),
+    [view, setView] = useState<CameraView>('after'),
+    [displayedView, setDisplayedView] = useState<CameraView | null>(null),
     [mirror, setMirror] = useState(true);
   const [faceFound, setFaceFound] = useState(true),
     [fps, setFps] = useState(0);
+  useLayoutEffect(() => {
+    settings.current = { adapt, view };
+  }, [adapt, view]);
   useEffect(() => {
-    settings.current = { adapt, before };
-  }, [adapt, before]);
+    if (view === 'compare') slider.current?.focus({ preventScroll: true });
+  }, [view]);
 
   const cancelLoop = () => {
     const handle = loop.current,
@@ -74,6 +82,9 @@ export function CameraTryOn({
       video.current.pause();
       video.current.srcObject = null;
     }
+    if (canvas.current) canvas.current.width = 1;
+    setView('after');
+    setDisplayedView(null);
     composer.current?.reset();
     setPhase(current => (current === 'error' ? current : 'idle'));
     setFps(0);
@@ -116,7 +127,7 @@ export function CameraTryOn({
     const id = Symbol();
     session.current = id;
     setFaceFound(true);
-    setBefore(false);
+
     if (!navigator.mediaDevices?.getUserMedia) {
       session.current = null;
       setPhase('error');
@@ -184,8 +195,6 @@ export function CameraTryOn({
       }
       composer.current ??= new CameraFrameComposer(face, layer);
       composer.current.reset();
-      setPhase('live');
-      setMessage('Caméra active. Le maquillage suit votre visage.');
       run(id);
     } catch (error) {
       if (id !== session.current) return;
@@ -206,6 +215,7 @@ export function CameraTryOn({
       context = target.getContext('2d', { willReadFrequently: true })!;
     const host = dialog.current!,
       recent: { time: number; detect: number; compose: number }[] = [];
+    let lastView: CameraView | null = null;
     let found = true,
       shown = 0,
       frames = 0,
@@ -240,6 +250,16 @@ export function CameraTryOn({
         target.height = height;
       }
       context.drawImage(element, 0, 0, width, height);
+      const { view: frameView, adapt: adaptLight } = settings.current;
+      // Copier cette trame avant la pose pour que les deux côtés suivent exactement le même mouvement.
+      const raw = original.current;
+      if (frameView === 'compare' && raw) {
+        if (raw.width !== width || raw.height !== height) {
+          raw.width = width;
+          raw.height = height;
+        }
+        raw.getContext('2d')!.drawImage(target, 0, 0);
+      }
       const now = performance.now(),
         timestamp = Math.max(lastTimestamp.current + 1, Math.round(now));
       lastTimestamp.current = timestamp;
@@ -247,12 +267,20 @@ export function CameraTryOn({
       const detected = performance.now();
       changed = 0;
       pixels = 0;
-      if (landmarks && !settings.current.before) {
+      if (landmarks && frameView !== 'before') {
         const image = context.getImageData(0, 0, width, height);
-        ({ changed, pixels } = composer.current.process(image, landmarks, now / 1000, settings.current.adapt));
+        ({ changed, pixels } = composer.current.process(image, landmarks, now / 1000, adaptLight));
         context.putImageData(image, 0, 0);
       }
       const done = performance.now();
+      if (!frames) {
+        setPhase('live');
+        setMessage('Caméra active. Le maquillage suit votre visage.');
+      }
+      if (frameView !== lastView) {
+        lastView = frameView;
+        setDisplayedView(frameView);
+      }
       frames++;
       if (landmarks) faceFrames++;
       recent.push({ time: done, detect: detected - now, compose: done - detected });
@@ -308,6 +336,7 @@ export function CameraTryOn({
   };
 
   const live = phase === 'live';
+  const comparing = view === 'compare';
   return (
     <dialog
       ref={dialog}
@@ -349,33 +378,51 @@ export function CameraTryOn({
           </button>
         )}
         {live && (
-          <button
-            type="button"
-            className="secondary-button"
-            aria-pressed={before}
-            onClick={() => setBefore(value => !value)}
-          >
-            {before ? 'Voir le maquillage' : 'Avant'}
-          </button>
-        )}
-        {live && (
-          <button type="button" className="secondary-button" onClick={save}>
-            <Download size={16} aria-hidden="true" />
-            Enregistrer l’image
-          </button>
+          <>
+            <button
+              type="button"
+              className="secondary-button"
+              aria-pressed={view === 'before'}
+              onClick={() => setView(value => (value === 'before' ? 'after' : 'before'))}
+            >
+              {view === 'before' ? 'Voir le maquillage' : 'Avant'}
+            </button>
+            <button
+              type="button"
+              className="secondary-button"
+              aria-pressed={comparing}
+              onClick={() => setView(value => (value === 'compare' ? 'after' : 'compare'))}
+            >
+              <Columns2 size={16} aria-hidden="true" />
+              Comparer
+            </button>
+            <button type="button" className="secondary-button" disabled={view !== displayedView} onClick={save}>
+              <Download size={16} aria-hidden="true" />
+              {comparing ? 'Enregistrer le maquillage' : 'Enregistrer l’image'}
+            </button>
+          </>
         )}
       </div>
       <p className="microcopy" role="status">
         {live && !faceFound ? 'Visage non détecté : placez-vous de face, bien éclairé.' : message}
       </p>
       <video ref={video} className="camera-tryon-video" playsInline muted aria-hidden="true" />
-      <canvas
-        ref={canvas}
-        className={`photo-tryon-canvas camera-tryon-canvas ${mirror ? 'is-mirrored' : ''}`}
-        hidden={!live}
-        role="img"
-        aria-label={before ? 'Image de la caméra sans maquillage' : 'Image de la caméra maquillée'}
-      />
+      <div className="photo-tryon-viewport camera-tryon-viewport" hidden={!live}>
+        <canvas
+          ref={canvas}
+          className={`photo-tryon-canvas camera-tryon-canvas ${mirror ? 'is-mirrored' : ''}`}
+          hidden={!live}
+          role="img"
+          aria-label={view === 'before' ? 'Image de la caméra sans maquillage' : 'Image de la caméra maquillée'}
+        />
+        {comparing && (
+          <ComparisonCurtain slider={slider}>
+            <div className="comparison-image comparison-before" aria-hidden="true">
+              <canvas ref={original} className={mirror ? 'is-mirrored' : undefined} />
+            </div>
+          </ComparisonCurtain>
+        )}
+      </div>
       <div className="camera-tryon-options">
         <label className="photo-tryon-adapt">
           <input type="checkbox" checked={adapt} onChange={event => setAdapt(event.target.checked)} />

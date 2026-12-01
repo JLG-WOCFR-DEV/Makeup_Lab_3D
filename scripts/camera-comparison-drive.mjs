@@ -1,0 +1,152 @@
+// Recette bureau du build local ou du Site. Fournir une vidéo synthétique .y4m créée par camera-tryon-video.mjs.
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { access, readFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
+const { chromium } = createRequire(import.meta.url)(
+  process.env.PLAYWRIGHT_MODULE ?? '/Volumes/Dev/Caches/npm/_npx/31e32ef8478fbf80/node_modules/playwright',
+);
+const [base, videoFile] = process.argv.slice(2);
+const video = resolve(videoFile);
+await access(video);
+const url = new URL('/?step=styles&example=soft-glam', base);
+const browser = await chromium.launch({
+  headless: true,
+  channel: 'chrome',
+  args: [
+    '--enable-unsafe-webgpu',
+    '--ignore-gpu-blocklist',
+    '--use-angle=metal',
+    '--use-fake-device-for-media-stream',
+    '--use-file-for-fake-video-capture=' + video,
+  ],
+});
+try {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  page.setDefaultTimeout(120000);
+  await page.context().grantPermissions(['camera'], { origin: url.origin });
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  // Garder dans le banc une copie indépendante de la trame brute avant la détection et la composition.
+  await page.addInitScript(() => {
+    const draw = CanvasRenderingContext2D.prototype.drawImage;
+    CanvasRenderingContext2D.prototype.drawImage = function (...args) {
+      draw.apply(this, args);
+      if (args[0] instanceof HTMLVideoElement && this.canvas.classList.contains('camera-tryon-canvas')) {
+        const ref = (window.rawFrame ??= document.createElement('canvas'));
+        if (ref.width !== this.canvas.width || ref.height !== this.canvas.height) {
+          ref.width = this.canvas.width;
+          ref.height = this.canvas.height;
+        }
+        draw.call(ref.getContext('2d'), this.canvas, 0, 0);
+      }
+    };
+  });
+  await page.goto(url.href, { waitUntil: 'domcontentloaded' });
+  const length = JSON.parse(
+    await readFile(
+      new URL('../apps/web-studio/src/assets/style-examples/soft-glam.look.json', import.meta.url),
+      'utf8',
+    ),
+  ).strokes.length;
+  await page
+    .locator('.status-details')
+    .getByText(length + ' gestes', { exact: true })
+    .waitFor();
+  await page.getByRole('button', { name: 'Caméra', exact: true }).click();
+  const dialog = page.locator('dialog.camera-tryon');
+  const activate = dialog.getByRole('button', { name: 'Activer la caméra' });
+  await activate.click();
+  await dialog.getByRole('button', { name: 'Comparer', exact: true }).click();
+  const slider = dialog.getByRole('slider', { name: 'Position du rideau' });
+  await page.waitForFunction(
+    () =>
+      Number(document.querySelector('.camera-tryon')?.dataset.changed) > 0 &&
+      document.querySelector('.camera-tryon .comparison-before canvas')?.width === window.rawFrame?.width,
+  );
+  assert.ok(await slider.evaluate(input => input === document.activeElement));
+  await slider.press('Home');
+  assert.equal(await slider.inputValue(), '0');
+  await slider.press('End');
+  assert.equal(await slider.inputValue(), '100');
+  const bounds = await slider.boundingBox();
+  assert.ok(bounds.height >= 44);
+  await slider.click({ position: { x: bounds.width / 4, y: bounds.height / 2 } });
+  const split = await slider.inputValue();
+  assert.ok(Number(split) > 0 && Number(split) < 50);
+  await dialog.getByLabel('Adapter à la lumière de la pièce').uncheck();
+  for (const mirror of [true, false]) {
+    await dialog.getByLabel('Effet miroir').setChecked(mirror);
+    assert.equal(await slider.inputValue(), split);
+    const match = await dialog.evaluate((host, mirror) => {
+      const raw = host.querySelector('.comparison-before canvas'),
+        painted = host.querySelector('.camera-tryon-canvas'),
+        ref = window.rawFrame;
+      const bytes = c => c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+      const a = bytes(raw),
+        b = bytes(painted),
+        r = bytes(ref);
+      const box = raw.getBoundingClientRect(),
+        main = painted.getBoundingClientRect();
+      return (
+        a.length === b.length &&
+        a.length === r.length &&
+        a.every((v, i) => v === r[i]) &&
+        a.some((v, i) => v !== b[i]) &&
+        Math.abs(box.width - main.width) < 1 &&
+        Math.abs(box.height - main.height) < 1 &&
+        Math.abs(box.left - main.left) < 1 &&
+        [raw, painted].every(c => (getComputedStyle(c).transform !== 'none') === mirror)
+      );
+    }, mirror);
+    assert.ok(match, 'Les deux vues doivent correspondre à la même trame dans la même orientation');
+    const save = dialog.getByRole('button', { name: 'Enregistrer le maquillage' });
+    await save.evaluate((button, mirror) => {
+      button.addEventListener(
+        'click',
+        () => {
+          const c = document.querySelector('.camera-tryon-canvas'),
+            expected = document.createElement('canvas');
+          expected.width = c.width;
+          expected.height = c.height;
+          const ctx = expected.getContext('2d');
+          if (mirror) ctx.setTransform(-1, 0, 0, 1, c.width, 0);
+          ctx.drawImage(c, 0, 0);
+          window.expectedPng = expected.toDataURL('image/png').split(',')[1];
+        },
+        { capture: true, once: true },
+      );
+    }, mirror);
+    const [download] = await Promise.all([page.waitForEvent('download'), save.click()]);
+    assert.equal(download.suggestedFilename(), 'makeup-lab-camera.png');
+    assert.deepEqual(
+      await readFile(await download.path()),
+      Buffer.from(await page.evaluate(() => window.expectedPng), 'base64'),
+    );
+  }
+  await dialog.getByRole('button', { name: 'Avant', exact: true }).click();
+  await slider.waitFor({ state: 'detached' });
+  await page.waitForFunction(() => document.querySelector('.camera-tryon')?.dataset.changed === '0');
+  await dialog.getByRole('button', { name: 'Comparer', exact: true }).click();
+  await page.evaluate(() => {
+    window.cameraTrack = document.querySelector('.camera-tryon-video').srcObject.getVideoTracks()[0];
+  });
+  await dialog.getByRole('button', { name: 'Arrêter la caméra' }).click();
+  await slider.waitFor({ state: 'detached' });
+  assert.equal(await page.evaluate(() => window.cameraTrack.readyState), 'ended');
+  await activate.click();
+  await dialog.getByRole('button', { name: 'Comparer', exact: true }).waitFor();
+  assert.equal(await slider.count(), 0);
+  await page.evaluate(() => {
+    window.cameraTrack = document.querySelector('.camera-tryon-video').srcObject.getVideoTracks()[0];
+  });
+  await page.keyboard.press('Escape');
+  await dialog.waitFor({ state: 'detached' });
+  assert.equal(await page.evaluate(() => window.cameraTrack.readyState), 'ended');
+  assert.deepEqual(errors, []);
+  console.log(
+    'Caméra synthétique : trame synchronisée, rideau clavier/souris, deux PNG conformes, reprise et fermeture vérifiées.',
+  );
+} finally {
+  await browser.close();
+}
