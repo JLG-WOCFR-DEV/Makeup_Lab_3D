@@ -1,9 +1,12 @@
 // Recette ordinateur sur le build publié. Fournir une photo synthétique issue de photo-tryon-drive.mjs.
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { mkdir } from 'node:fs/promises';
+import { mkdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
+const example = JSON.parse(
+  await readFile(new URL('../apps/web-studio/src/assets/style-examples/soft-glam.look.json', import.meta.url), 'utf8'),
+);
 const { chromium } = createRequire(import.meta.url)(
   process.env.PLAYWRIGHT_MODULE ?? '/Volumes/Dev/Caches/npm/_npx/31e32ef8478fbf80/node_modules/playwright',
 );
@@ -41,7 +44,7 @@ try {
     await page.locator('meta[http-equiv="Content-Security-Policy" i]').getAttribute('content'),
     /(?:^|;)\s*connect-src 'self' blob: data:\s*(?:;|$)/,
   );
-  await page.locator('.status-details').getByText('156 gestes', { exact: true }).waitFor();
+  await page.locator('.status-details').getByText(`${example.strokes.length} gestes`, { exact: true }).waitFor();
   await page.getByRole('button', { name: 'Photo', exact: true }).click();
   const dialog = page.locator('dialog.photo-tryon'),
     canvas = dialog.locator('canvas');

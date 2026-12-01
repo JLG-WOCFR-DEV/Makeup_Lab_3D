@@ -108,8 +108,8 @@ it('le correctif ne touche que u, v de lidUV et se retire au bit près', () => {
     lid = geometry.getAttribute('lidUV') as THREE.BufferAttribute,
     before = Float32Array.from(lid.array);
   expect(setPaintUVRepair(geometry, true)).toBe(true);
-  expect([...lid.array.slice(0, 8)]).toEqual([...Float32Array.from([0.11, 0.21, 1, 0, 0.31, 0.41, 1, 0.5])]);
-  expect([...lid.array.slice(8)]).toEqual([...before.slice(8)]);
+  expect(lid.array.slice(0, 8)).toEqual(Float32Array.from([0.11, 0.21, 1, 0, 0.31, 0.41, 1, 0.5]));
+  expect(lid.array.slice(8)).toEqual(before.slice(8));
   expect(setPaintUVRepair(geometry, false)).toBe(true);
   expect([...lid.array]).toEqual([...before]);
   expect(setPaintUVRepair(new THREE.BufferGeometry(), true)).toBe(false);

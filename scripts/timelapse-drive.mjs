@@ -5,6 +5,9 @@ import { mkdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { unzipSync } from 'fflate';
+const example = JSON.parse(
+  await readFile(new URL('../apps/web-studio/src/assets/style-examples/clean-girl.look.json', import.meta.url), 'utf8'),
+);
 const { chromium } = createRequire(import.meta.url)(
   process.env.PLAYWRIGHT_MODULE ?? '/Volumes/Dev/Caches/npm/_npx/31e32ef8478fbf80/node_modules/playwright',
 );
@@ -24,7 +27,7 @@ try {
   url.searchParams.set('step', 'styles');
   url.searchParams.set('example', 'clean-girl');
   await page.goto(url.href, { waitUntil: 'domcontentloaded' });
-  const count = page.locator('.status-details').getByText('48 gestes', { exact: true });
+  const count = page.locator('.status-details').getByText(`${example.strokes.length} gestes`, { exact: true });
   await count.waitFor();
   const open = async name => {
     const menu = page.locator('#export-options');
@@ -87,7 +90,7 @@ try {
   assert.deepEqual(errors, []);
   console.log(
     JSON.stringify({
-      gestes: 48,
+      gestes: example.strokes.length,
       fichier: download.suggestedFilename(),
       etudeIdentique: Object.keys(before),
       erreurs: errors,
