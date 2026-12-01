@@ -79,5 +79,7 @@ export type InteractiveGroomLook = (Omit<IndividualGroomLook, 'schemaVersion'> &
   | (Omit<IndividualGroomLook, 'schemaVersion'> & { schemaVersion: '0.19.0' })
   | (Omit<IndividualGroomLook, 'schemaVersion'> & { schemaVersion: '0.20.0' })
   | (Omit<IndividualGroomLook, 'schemaVersion'> & { schemaVersion: '0.21.0' })
-  | (Omit<IndividualGroomLook, 'schemaVersion'> & { schemaVersion: '0.22.0' });
+  | (Omit<IndividualGroomLook, 'schemaVersion'> & { schemaVersion: '0.22.0' })
+  /** skin-uv1-repair-v1 : v0.22 dont les gestes utilisent l'UV de peinture MetaHuman corrigé (paint-mapping.ts). */
+  | (Omit<IndividualGroomLook, 'schemaVersion'> & { schemaVersion: '0.24.0'; paintMapping: { model: 'skin-uv1-repair-v1' } });
 export type MakeupLook = LegacyLook | FiniteBrushLook | FilmLook | FlowLook | PickupLook | RegionsLook | DensityLook | ContactLook | BrowLook | SurfaceLook | GroomLook | IndividualGroomLook | InteractiveGroomLook;

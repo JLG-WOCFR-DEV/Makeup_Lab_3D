@@ -43,8 +43,11 @@ const hex = ([a, b]: [number, number]) => a.toString(16).padStart(8, '0') + b.to
 export function boundaryKeys(look: MakeupLook): string[] {
   const cleans = hasPickup(look) ? look.toolCleanEvents : [];
   // v0.15/v0.16 ajoutent capacité et gestes opt-in : les préfixes historiques gardent leurs checkpoints v0.14.
-  const solverVersion = (look.schemaVersion === '0.22.0' || look.schemaVersion === '0.21.0' || look.schemaVersion === '0.20.0' || look.schemaVersion === '0.19.0' || look.schemaVersion === '0.18.0' || look.schemaVersion === '0.17.0' || look.schemaVersion === '0.16.0' || look.schemaVersion === '0.15.0') ? '0.14.0' : look.schemaVersion;
-  let state = fnv([2166136261, 3735928559], JSON.stringify([solverVersion, look.atlas, 'atlasDensity' in look ? look.atlasDensity : null]));
+  const solverVersion = (look.schemaVersion === '0.24.0' || look.schemaVersion === '0.22.0' || look.schemaVersion === '0.21.0' || look.schemaVersion === '0.20.0' || look.schemaVersion === '0.19.0' || look.schemaVersion === '0.18.0' || look.schemaVersion === '0.17.0' || look.schemaVersion === '0.16.0' || look.schemaVersion === '0.15.0') ? '0.14.0' : look.schemaVersion;
+  // skin-uv1-repair-v1 : le mapping ne change aucune entrée du solveur (atlas, champs) ; il entre quand même dans la clé,
+  // seulement s'il est présent, pour qu'un checkpoint ne passe jamais d'un repère de peinture à l'autre.
+  const mapping = 'paintMapping' in look && look.paintMapping ? [look.paintMapping] : [];
+  let state = fnv([2166136261, 3735928559], JSON.stringify([solverVersion, look.atlas, 'atlasDensity' in look ? look.atlasDensity : null, ...mapping]));
   let next = 0;
   const reached = new Set<string>();
   const reach = (kind: string, id: string, input: unknown) => { const key = `${kind}|${id}`; if (!reached.has(key)) { reached.add(key); state = fnv(state, `${key}|${JSON.stringify(input)}`); } };
