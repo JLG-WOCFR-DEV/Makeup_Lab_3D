@@ -1,6 +1,16 @@
 # Lot 6 — intégration des quatre branches (1er décembre 2026)
 
-Branche `claude/lot6-integration`, partie de `main` (`b7b3c4e`). Aucun envoi, aucune publication, `main` inchangé.
+Le lot 6 est publié en v55. La branche d’intégration est partie de `b7b3c4e`. La révision applicative fusionnée sur `main` est `6064e92` et la révision du dépôt Sites est `0b665f0`. [Ouvrir le Studio](https://makeup-lab-3d.jewoc.chatgpt.site)
+
+## Publication et corrections du 1er décembre
+
+Sur ordinateur, une autorisation caméra accordée après le masquage de l’onglet laissait une piste active. Le pilote reproduit le défaut avec une autorisation différée. Le Studio libère désormais la piste tardive. Une déconnexion ou une erreur pendant le traitement d’une image arrête la caméra et propose de réessayer. Les contrôles utilisent une caméra simulée et ne sollicitent pas la caméra de l’utilisateur.
+
+La composition photo et vidéo réutilise les valeurs sRGB lorsque les deux bornes d’un intervalle s’arrondissent au même octet. Près des seuils, elle emploie la formule d’origine. Un test couvre les 255 seuils. Sur un jeu déterministe de 640 × 480 pixels avec les deux modèles de pigments, avec et sans adaptation de lumière, l’image et les compteurs restent identiques à la référence.
+
+Après intégration du formatage et des mises à jour de `main`, la suite compte 1 976 réussites et une sonde facultative ignorée (délai de diagnostic de 120 s). Le parcours combiné de peinture, remplacement de teinte, historique et réouverture de projet passe sur les trois moteurs. Le build et le contrôle de format passent. React Doctor relève 18 avertissements et aucune erreur sur le diff analysé.
+
+Sur le Site public, les deux points d’entrée JavaScript ont les empreintes du build. Les 18 fichiers de correction de peau ont été téléchargés et comparés aux empreintes attendues. Une étude neuve exportée porte le format v0.24 et le mapping corrigé. Le suivi du visage fonctionne avec une caméra simulée et sa piste se termine à la fermeture du dialogue.
 
 ## 1. Fusions
 
