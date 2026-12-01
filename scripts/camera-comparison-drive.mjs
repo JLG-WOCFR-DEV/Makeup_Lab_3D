@@ -75,6 +75,15 @@ try {
   const split = await slider.inputValue();
   assert.ok(Number(split) > 0 && Number(split) < 50);
   await dialog.getByLabel('Adapter à la lumière de la pièce').uncheck();
+  await page.evaluate(() => {
+    window.cameraTrack = document.querySelector('.camera-tryon-video').srcObject.getVideoTracks()[0];
+  });
+  await dialog.getByRole('button', { name: 'Figer l’image' }).click();
+  assert.equal(await page.evaluate(() => window.cameraTrack.readyState), 'ended');
+  const frozenPixels = () => dialog.locator('.camera-tryon-canvas').evaluate(c => c.toDataURL());
+  const frozen = await frozenPixels();
+  await slider.press('ArrowRight');
+  await slider.press('ArrowLeft');
   for (const mirror of [true, false]) {
     await dialog.getByLabel('Effet miroir').setChecked(mirror);
     assert.equal(await slider.inputValue(), split);
@@ -124,6 +133,8 @@ try {
       Buffer.from(await page.evaluate(() => window.expectedPng), 'base64'),
     );
   }
+  assert.equal(await frozenPixels(), frozen);
+  await dialog.getByRole('button', { name: 'Reprendre le direct' }).click();
   await dialog.getByRole('button', { name: 'Avant', exact: true }).click();
   await slider.waitFor({ state: 'detached' });
   await page.waitForFunction(() => document.querySelector('.camera-tryon')?.dataset.changed === '0');

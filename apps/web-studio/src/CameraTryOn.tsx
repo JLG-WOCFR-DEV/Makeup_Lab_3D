@@ -12,7 +12,7 @@ type Detector = {
   close(): void;
 };
 type CameraView = 'before' | 'after' | 'compare';
-type Phase = 'idle' | 'starting' | 'live' | 'error';
+type Phase = 'idle' | 'starting' | 'live' | 'frozen' | 'error';
 type VideoWithCallback = HTMLVideoElement & {
   requestVideoFrameCallback?(callback: () => void): number;
   cancelVideoFrameCallback?(handle: number): void;
@@ -70,7 +70,7 @@ export function CameraTryOn({
     else cancelAnimationFrame(handle.frame);
   };
   /** Arrête la caméra et libère la piste ; le modèle et le calque restent prêts pour une reprise. */
-  const stopCamera = (next?: string) => {
+  const releaseCamera = () => {
     session.current = null;
     cancelLoop();
     stream.current?.getTracks().forEach(track => {
@@ -82,12 +82,15 @@ export function CameraTryOn({
       video.current.pause();
       video.current.srcObject = null;
     }
+    composer.current?.reset();
+    setFps(0);
+  };
+  const stopCamera = (next?: string) => {
+    releaseCamera();
     if (canvas.current) canvas.current.width = 1;
     setView('after');
     setDisplayedView(null);
-    composer.current?.reset();
     setPhase(current => (current === 'error' ? current : 'idle'));
-    setFps(0);
     if (next !== undefined) setMessage(next);
   };
 
@@ -124,6 +127,7 @@ export function CameraTryOn({
   };
 
   const start = async () => {
+    if (phase === 'frozen') stopCamera();
     const id = Symbol();
     session.current = id;
     setFaceFound(true);
@@ -314,7 +318,7 @@ export function CameraTryOn({
 
   const save = () => {
     const source = canvas.current;
-    if (!source || phase !== 'live') return;
+    if (!source || !(live || frozen)) return;
     const output = document.createElement('canvas');
     output.width = source.width;
     output.height = source.height;
@@ -336,6 +340,7 @@ export function CameraTryOn({
   };
 
   const live = phase === 'live';
+  const frozen = phase === 'frozen';
   const comparing = view === 'compare';
   return (
     <dialog
@@ -374,7 +379,7 @@ export function CameraTryOn({
             }}
           >
             <Camera size={16} aria-hidden="true" />
-            {phase === 'error' ? 'Réessayer' : 'Activer la caméra'}
+            {phase === 'error' ? 'Réessayer' : frozen ? 'Reprendre le direct' : 'Activer la caméra'}
           </button>
         )}
         {live && (
@@ -396,22 +401,39 @@ export function CameraTryOn({
               <Columns2 size={16} aria-hidden="true" />
               Comparer
             </button>
-            <button type="button" className="secondary-button" disabled={view !== displayedView} onClick={save}>
-              <Download size={16} aria-hidden="true" />
-              {comparing ? 'Enregistrer le maquillage' : 'Enregistrer l’image'}
-            </button>
+            {comparing && (
+              <button
+                type="button"
+                className="secondary-button"
+                disabled={displayedView !== 'compare'}
+                onClick={() => {
+                  releaseCamera();
+                  setPhase('frozen');
+                  setMessage('Image figée. La caméra est arrêtée.');
+                  slider.current?.focus({ preventScroll: true });
+                }}
+              >
+                Figer l’image
+              </button>
+            )}
           </>
+        )}
+        {(live || frozen) && (
+          <button type="button" className="secondary-button" disabled={view !== displayedView} onClick={save}>
+            <Download size={16} aria-hidden="true" />
+            {comparing ? 'Enregistrer le maquillage' : 'Enregistrer l’image'}
+          </button>
         )}
       </div>
       <p className="microcopy" role="status">
         {live && !faceFound ? 'Visage non détecté : placez-vous de face, bien éclairé.' : message}
       </p>
       <video ref={video} className="camera-tryon-video" playsInline muted aria-hidden="true" />
-      <div className="photo-tryon-viewport camera-tryon-viewport" hidden={!live}>
+      <div className="photo-tryon-viewport camera-tryon-viewport" hidden={!live && !frozen}>
         <canvas
           ref={canvas}
           className={`photo-tryon-canvas camera-tryon-canvas ${mirror ? 'is-mirrored' : ''}`}
-          hidden={!live}
+          hidden={!live && !frozen}
           role="img"
           aria-label={view === 'before' ? 'Image de la caméra sans maquillage' : 'Image de la caméra maquillée'}
         />
@@ -425,7 +447,7 @@ export function CameraTryOn({
       </div>
       <div className="camera-tryon-options">
         <label className="photo-tryon-adapt">
-          <input type="checkbox" checked={adapt} onChange={event => setAdapt(event.target.checked)} />
+          <input type="checkbox" disabled={frozen} checked={adapt} onChange={event => setAdapt(event.target.checked)} />
           Adapter à la lumière de la pièce
         </label>
         <label className="photo-tryon-adapt">
