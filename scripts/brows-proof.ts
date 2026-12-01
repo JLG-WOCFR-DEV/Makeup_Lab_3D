@@ -50,7 +50,7 @@ export async function run(host: HTMLDivElement, atlas: HTMLCanvasElement, status
     options.browTint = 'blond'; studio.setOptions({ ...options }); await shot('Sourcils blonds');
     options.browTint = 'black'; studio.setOptions({ ...options }); await shot('Sourcils noirs');
     const browImage = studio.screenshot();
-    studio.setOptions({ ...options, hairTint: 'blond', ...{ hairDensity: 2, hairRoughness: .8 } }); await settled();
+    studio.setOptions({ ...options, hairTint: 'blond', hairDensity: 2, hairRoughness: .8 }); await settled();
     check(browImage === studio.screenshot(), 'Teinte ou densité des cheveux modifie les sourcils indépendants');
     studio.setOptions({ ...options });
     await set('none'); await set('natural');

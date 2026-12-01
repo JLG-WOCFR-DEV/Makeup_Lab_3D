@@ -141,7 +141,7 @@ for (const template of recipes.templates) {
   }
   // Blush au-dessus de l'aile du nez, sur les joues.
   for (const step of template.steps.filter(step => rule('teint.blush-haut').kinds!.includes(kindOf(step)))) {
-    const cheek = stepSamples(step).filter(([u, v]) => /Cheek$/.test(classify({ u, v }) ?? ''));
+    const cheek = stepSamples(step).filter(([u, v]) => (classify({ u, v }) ?? '').endsWith('Cheek'));
     const low = cheek.filter(([, v]) => v < alar[1]);
     record('teint.blush-haut', style, low.length === 0, `${step.zones.join(',')} : ${low.length} / ${cheek.length} points de joue sous l'aile du nez`);
   }

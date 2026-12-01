@@ -1,0 +1,32 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "printWidth": 120,
+  "tabWidth": 2,
+  "useTabs": false,
+  "semi": true,
+  "singleQuote": true,
+  "trailingComma": "all",
+  "arrowParens": "avoid",
+  "endOfLine": "lf",
+  "sortPackageJson": false,
+  "ignorePatterns": [
+    "*.md",
+    "*.json",
+    "*.html",
+    "*.yml",
+    "*.yaml",
+    ".claude/**",
+    "00_DEMARRAGE/**",
+    "01_CONVERSATIONS/**",
+    "02_DOSSIER_TECHNIQUE/**",
+    "03_CONTEXTE_ET_SOURCES/**",
+    "04_ANNEXES/**",
+    "knowledge/**",
+    "pipeline/**",
+    "benchmarks/**",
+    "output/**",
+    "apps/web-studio/public/**",
+    "apps/web-studio/dist/**",
+    "scripts/browser-*.js"
+  ]
+}

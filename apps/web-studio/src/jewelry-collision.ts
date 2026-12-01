@@ -389,6 +389,7 @@ export class JewelryCollision {
     for (let k = 0; k < probes.length; k++) {
       const i = (this.witness + k) % probes.length, probe = probes[i]!;
       this.point.copy(probe.centre).applyQuaternion(rotation).add(pivot).applyMatrix4(this.toRoot);
+      // oxlint-disable-next-line oxc/erasing-op -- sway term kept in the formula but switched off
       const radius = scale * (probe.radius + probe.centre.length() * SWAY_ANGLE * 0) + CLEARANCE;
       if (this.skinWithin(this.point, radius) && !(radius - this.skinDistance(this.point) < limit.skin)) { this.witness = i; return false; }
       const h = this.hairDepth(this.point, radius);

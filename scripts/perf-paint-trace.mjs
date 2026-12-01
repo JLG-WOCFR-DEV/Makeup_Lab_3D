@@ -30,6 +30,6 @@ try {
   const { log, raf, product } = await page.evaluate(() => ({ log: window.__log, raf: window.__raf, product: window.__makeupLab.options.productId }));
   console.log('charge', loadavg()[0].toFixed(1), 'produit', product, 'dispatchs', log.filter(e => e[1] === 'dispatchWorkgroups').length, 'mapAsync', log.filter(e => e[1] === 'mapAsync').length);
   const events = log.filter(e => e[1] !== 'dispatchWorkgroups').sort((a, b) => a[0] - b[0]); const t0 = raf[0];
-  const marks = [...events.map(e => [e[0], e.slice(1).join(' ')])]; for (let i = 1; i < raf.length; i++) if (raf[i] - raf[i - 1] > 24) marks.push([raf[i - 1], `*** SAUT ${Math.round(raf[i] - raf[i - 1])} ms, dispatchs ${log.filter(e => e[1] === 'dispatchWorkgroups' && e[0] >= raf[i - 1] - 17 && e[0] < raf[i]).length}`]);
+  const marks = events.map(e => [e[0], e.slice(1).join(' ')]); for (let i = 1; i < raf.length; i++) if (raf[i] - raf[i - 1] > 24) marks.push([raf[i - 1], `*** SAUT ${Math.round(raf[i] - raf[i - 1])} ms, dispatchs ${log.filter(e => e[1] === 'dispatchWorkgroups' && e[0] >= raf[i - 1] - 17 && e[0] < raf[i]).length}`]);
   let out = marks.sort((a, b) => a[0] - b[0]).map(m => `${Math.round(m[0] - t0)} ${m[1]}`); if (process.env.SHORT) out = out.filter(l => /SAUT|long|UP/.test(l)); console.log(out.slice(0, 1200).join('\n'));
 } finally { await browser.close(); }

@@ -228,8 +228,7 @@ export function RenderDials({ ready, options, snapshot, patchOptions, captureLig
       [leaf(PATH.eyeShading)]: snapshot.eyeShadingEnabled,
       ...(has(PATH.tearModel) && { [leaf(PATH.tearModel)]: current[PATH.tearModel] as boolean }),
     } }),
-    ...(metahuman && shows('Cils') && { Cils: {
-      ...Object.fromEntries(LASH_ROWS.map(({ row, label }) => [label, {
+    ...(metahuman && shows('Cils') && { Cils: Object.fromEntries(LASH_ROWS.map(({ row, label }) => [label, {
         Style: { type: 'select', options: EYELASH_STYLES.map(({ id, label }) => ({ value: id, label })), default: eyelashes[row].style },
         Couleur: { type: 'select', options: [...EYELASH_COLORS, { value: 'custom', label: 'Autre couleur' }], default: eyelashColorChoice(eyelashes[row].color) },
         ...(eyelashes[row].color !== 'native' && { Nuance: { type: 'color', default: eyelashes[row].color } }),
@@ -238,8 +237,7 @@ export function RenderDials({ ready, options, snapshot, patchOptions, captureLig
         (Object.keys(LASH_LABELS) as (keyof EyelashRowSettings)[]).map(key => [LASH_LABELS[key],
           [Math.round(eyelashes[row][key] * 100), EYELASH_LIMITS[key][0] * 100, EYELASH_LIMITS[key][1] * 100, 5]])),
         Rétablir: { type: 'action', label: row === 'upper' ? 'Proportions du haut' : 'Proportions du bas' },
-      }])),
-    } }),
+      }])) }),
     ...(metahuman && shows('Sourcils') && { Sourcils: {
       [leaf(PATH.brows)]: { type: 'select', options: BROW_STYLES.map(({ id, label }) => ({ value: id, label })), default: browStyle },
       [leaf(PATH.browTint)]: { type: 'select', options: BROW_TINTS.map(({ id, label }) => ({ value: id, label })), default: browTint },
