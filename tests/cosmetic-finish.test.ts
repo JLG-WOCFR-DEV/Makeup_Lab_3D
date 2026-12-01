@@ -33,7 +33,7 @@ function activate(look: MakeupLook) {
 function powderStudy() {
   const product = skinApplicationProduct(catalogEntry('fard-taupe')!.product);
   const historical = createStudyLook([product]);
-  historical.layers = historical.layers.filter((l) => l.region === 'rightEyelid');
+  historical.layers = historical.layers.filter(l => l.region === 'rightEyelid');
   const look = activate(historical);
   const atlas = new PaintAtlas(8, new Uint8Array(64).fill(5));
   atlas.fields.set(look.layers[0]!.id, new Float32Array(64).fill(1));
@@ -63,14 +63,14 @@ it('une poudre posée par-dessus atténue le vernis précédent sans modifier le
     powder = skinApplicationProduct(catalogEntry('fard-taupe')!.product);
   gloss.allowedRegions = ['rightEyelid'];
   const old = createStudyLook([gloss, powder]);
-  old.layers = old.layers.filter((l) => l.region === 'rightEyelid');
+  old.layers = old.layers.filter(l => l.region === 'rightEyelid');
   const modern = activate(old);
   const atlas = new PaintAtlas(8, new Uint8Array(64).fill(5));
-  old.layers.forEach((layer) => atlas.fields.set(layer.id, new Float32Array(64).fill(1)));
+  old.layers.forEach(layer => atlas.fields.set(layer.id, new Float32Array(64).fill(1)));
   const oldCoat = atlas.compose(old).surface[0]!;
   const newCoat = atlas.compose(modern).surface[0]!;
   expect(newCoat).toBeLessThan(oldCoat / 5);
-  for (const field of atlas.fields.values()) expect(field.every((value) => value === 1)).toBe(true);
-  const upperGloss = { ...modern, layers: modern.layers.map((l) => ({ ...l, order: 1 - l.order })) };
+  for (const field of atlas.fields.values()) expect(field.every(value => value === 1)).toBe(true);
+  const upperGloss = { ...modern, layers: modern.layers.map(l => ({ ...l, order: 1 - l.order })) };
   expect(atlas.compose(upperGloss).surface[0]).toBe(oldCoat);
 });

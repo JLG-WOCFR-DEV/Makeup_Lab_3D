@@ -15,14 +15,18 @@ export const METAHUMAN_FACES = [
   { id: 'ada', label: 'Ada' },
   { id: 'tuya', label: 'Tuya' },
 ] as const;
-export type MetaHumanFaceId = typeof METAHUMAN_FACES[number]['id'];
+export type MetaHumanFaceId = (typeof METAHUMAN_FACES)[number]['id'];
 const PREFERENCE_KEY = 'makeup-lab.face.v1';
 
 export function isMetaHumanFace(value: unknown): value is MetaHumanFaceId {
   return METAHUMAN_FACES.some(face => face.id === value);
 }
-export function metaHumanFaceLabel(id: MetaHumanFaceId) { return METAHUMAN_FACES.find(face => face.id === id)!.label; }
-export function faceDirectory(id: MetaHumanFaceId) { return `/assets/avatars/${id}/`; }
+export function metaHumanFaceLabel(id: MetaHumanFaceId) {
+  return METAHUMAN_FACES.find(face => face.id === id)!.label;
+}
+export function faceDirectory(id: MetaHumanFaceId) {
+  return `/assets/avatars/${id}/`;
+}
 export function preferredMetaHumanFace(): MetaHumanFaceId {
   return readChoice(PREFERENCE_KEY, isMetaHumanFace, 'makeup-neutral');
 }

@@ -14,7 +14,7 @@ import { encodeProject, decodeProject } from '../packages/project-io/src/archive
 import type { RegionMasks } from '../apps/web-studio/src/region-masks';
 import type { AvatarSurface } from '../apps/web-studio/src/avatar-surface';
 
-const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 const require = (ok: unknown, text: string) => {
   if (!ok) throw new Error(text);
 };
@@ -24,11 +24,7 @@ const maxError = (a: Float32Array, b: Float32Array) => {
   return e;
 };
 const fieldsError = (a: PaintCheckpoint, b: PaintCheckpoint) =>
-  Math.max(
-    maxError(a.material, b.material),
-    maxError(a.scalar, b.scalar),
-    maxError(a.brush!.values, b.brush!.values),
-  );
+  Math.max(maxError(a.material, b.material), maxError(a.scalar, b.scalar), maxError(a.brush!.values, b.brush!.values));
 export async function run() {
   let snapshot: StudioSnapshot;
   const options: StudioOptions = {
@@ -48,14 +44,9 @@ export async function run() {
     brows: 'none',
     ambientOcclusion: false,
   };
-  const studio = new Studio(
-    document.querySelector('#stage')!,
-    document.querySelector('#atlas')!,
-    options,
-    (s) => {
-      snapshot = s;
-    },
-  );
+  const studio = new Studio(document.querySelector('#stage')!, document.querySelector('#atlas')!, options, s => {
+    snapshot = s;
+  });
   const runtime = studio as unknown as {
     renderer: THREE.WebGPURenderer;
     regions: RegionMasks;
@@ -93,9 +84,8 @@ export async function run() {
     await studio.init();
     await settled();
     studio.configureReplay({ scheduler: 'timeout' });
-    (runtime.renderer.backend as unknown as { device?: GPUDevice }).device?.addEventListener(
-      'uncapturederror',
-      (e) => errors.push(e.error.message),
+    (runtime.renderer.backend as unknown as { device?: GPUDevice }).device?.addEventListener('uncapturederror', e =>
+      errors.push(e.error.message),
     );
     const products = applicationKit(['fard-taupe']);
     await studio.setKit(products);
@@ -106,7 +96,7 @@ export async function run() {
     studio.view('eyes');
     const old = boundaryFinishLook(createStudyLook(products));
     old.layers = old.layers.filter(
-      (l) => l.region === 'rightEyelid' || l.region === 'leftEyelid' || l.region === 'faceSkin',
+      l => l.region === 'rightEyelid' || l.region === 'leftEyelid' || l.region === 'faceSkin',
     );
     if ('simulation' in old)
       old.simulation = { model: 'surface-flow-v1', tick: 120, flowEvents: [{ tick: 0, enabled: false }] };
@@ -124,7 +114,7 @@ export async function run() {
     for (let side = 0; side < 2; side++)
       for (let row = 0; row < 3; row++)
         for (let pass = 0; pass < 1; pass++) {
-          const layer = old.layers.find((l) => l.region === (side ? 'leftEyelid' : 'rightEyelid'))!;
+          const layer = old.layers.find(l => l.region === (side ? 'leftEyelid' : 'rightEyelid'))!;
           const stroke: BrushStroke = {
             id: `powder-${side}-${row}-${pass}`,
             layerId: layer.id,
@@ -138,7 +128,7 @@ export async function run() {
             contact: { model: 'brush-contact-v2', brush: 'blending', target: 'all' },
             surface: {
               model: 'continuous-skin-v1',
-              layerIds: old.layers.map((l) => l.id),
+              layerIds: old.layers.map(l => l.id),
               boundary: 'skin-boundary-v1',
             },
             samples: [
@@ -181,7 +171,7 @@ export async function run() {
       contact: { model: 'brush-contact-v2', brush: 'blending', target: 'all' },
       surface: {
         model: 'continuous-skin-v1',
-        layerIds: old.layers.map((l) => l.id),
+        layerIds: old.layers.map(l => l.id),
         boundary: 'skin-boundary-v1',
         response: 'cosmetic-surface-v1',
         continuation: true,
@@ -198,9 +188,15 @@ export async function run() {
     require(captures.v17 !== captures.v18, 'La poudre reste identique malgré la réponse spéculaire.');
     report.fieldsUnchanged = true;
     report.legacyShaderExact = true;
-    await settled(); await studio.undo(); await settled(); await capture('activation-undone');
+    await settled();
+    await studio.undo();
+    await settled();
+    await capture('activation-undone');
     require(captures['activation-undone'] === captures.v17, 'Annuler le premier marqueur ne restaure pas v17.');
-    await settled(); await studio.redo(); await settled(); await capture('activation-redone');
+    await settled();
+    await studio.redo();
+    await settled();
+    await capture('activation-redone');
     require(captures['activation-redone'] === captures.v18, 'Rétablir le premier marqueur ne restaure pas v18.');
     report.activationUndoExact = true;
     const shiny = structuredClone(modern);
@@ -227,9 +223,7 @@ export async function run() {
           bubbles: true,
         }),
       );
-    const points = Array.from({ length: 20 }, (_, i) =>
-      studio.screenPoint({ u: 0.31 + i * 0.004, v: 0.652 }),
-    );
+    const points = Array.from({ length: 20 }, (_, i) => studio.screenPoint({ u: 0.31 + i * 0.004, v: 0.652 }));
     require(points.every(Boolean), 'Trajet paupière absent.');
     event('pointermove', points[0]!);
     require(snapshot!.hover?.allowed, 'Paupière refusée.');
@@ -244,12 +238,8 @@ export async function run() {
     require(painted.look.strokes.length > modern.strokes.length, 'Appui non enregistré.');
     require(painted.look.strokes
       .slice(modern.strokes.length)
-      .every((s) => s.surface?.response === 'cosmetic-surface-v1'), 'Nouveau geste sans réponse.');
-    const cpu = new PaintAtlas(
-      1024,
-      runtime.regions.mask(painted.look),
-      runtime.regions.gridsFor(painted.look),
-    );
+      .every(s => s.surface?.response === 'cosmetic-surface-v1'), 'Nouveau geste sans réponse.');
+    const cpu = new PaintAtlas(1024, runtime.regions.mask(painted.look), runtime.regions.gridsFor(painted.look));
     cpu.replay(painted.look);
     report.fieldError = fieldsError(cpu.checkpoint(painted.look), painted.checkpoint);
     require((report.fieldError as number) < 1e-5, 'Champs CPU/GPU différents.');
@@ -260,13 +250,11 @@ export async function run() {
     await settled();
     await studio.redo();
     await settled();
-    require(fieldsError((await studio.captureProject()).checkpoint, painted.checkpoint) ===
-      0, 'Redo différent.');
+    require(fieldsError((await studio.captureProject()).checkpoint, painted.checkpoint) === 0, 'Redo différent.');
     await settled();
     await studio.undo();
     await settled();
-    require(fieldsError((await studio.captureProject()).checkpoint, undone.checkpoint) ===
-      0, 'Undo non répétable.');
+    require(fieldsError((await studio.captureProject()).checkpoint, undone.checkpoint) === 0, 'Undo non répétable.');
     await studio.loadProject(await decodeProject(await encodeProject(finished)));
     await settled();
     await capture('archive');

@@ -11,13 +11,25 @@ import './guidance.css';
  * objectifs de l'étape dans l'ordre (poser, puis estomper…). Aucun dépôt automatique ; il se ferme sans rien changer
  * à l'étude.
  */
-export function CoachCard({ step, lastClosedStrokeId, readLook, onView, onOutlines }: {
-  step: WorkflowStepId; lastClosedStrokeId?: string; readLook: () => MakeupLook | undefined;
-  onView: (view: ViewAngle) => void; /** Pointillés temporaires : vrai à l'ouverture, faux à la fermeture. */ onOutlines: (show: boolean) => void;
+export function CoachCard({
+  step,
+  lastClosedStrokeId,
+  readLook,
+  onView,
+  onOutlines,
+}: {
+  step: WorkflowStepId;
+  lastClosedStrokeId?: string;
+  readLook: () => MakeupLook | undefined;
+  onView: (view: ViewAngle) => void;
+  /** Pointillés temporaires : vrai à l'ouverture, faux à la fermeture. */ onOutlines: (show: boolean) => void;
 }) {
-  const plan = coachPlan(step), [open, setOpen] = useState(false), [reached, setReached] = useState(0);
+  const plan = coachPlan(step),
+    [open, setOpen] = useState(false),
+    [reached, setReached] = useState(0);
   const existing = useRef(new Set<string>());
-  const outlines = useRef(onOutlines); outlines.current = onOutlines;
+  const outlines = useRef(onOutlines);
+  outlines.current = onOutlines;
   useEffect(() => {
     if (!open) return;
     outlines.current(true);
@@ -36,19 +48,64 @@ export function CoachCard({ step, lastClosedStrokeId, readLook, onView, onOutlin
     existing.current = new Set(readLook()?.strokes.map(stroke => stroke.id));
     setReached(0);
   };
-  const start = () => { restart(); setOpen(true); onView(plan.view); };
-  if (!open) return <button type="button" className="guidance-reopen coach-open" onClick={start}><GraduationCap size={16} aria-hidden="true" />Coaching : {plan.title.toLowerCase()}</button>;
-  const total = plan.objectives.length, current = plan.objectives[reached], done = reached >= total;
-  return <aside className="guidance-card coach-card" aria-label={`Coaching : ${plan.title}`}>
-    <header><h2>{plan.title}</h2><button type="button" className="text-button" onClick={() => setOpen(false)}>Fermer</button></header>
-    <ol className="coach-objectives">{plan.objectives.map((objective, index) => <li key={objective.title} className={index < reached ? 'is-done' : index === reached ? 'is-current' : undefined}
-      aria-current={index === reached ? 'step' : undefined}>{index < reached && <CircleCheck size={14} aria-hidden="true" />}{objective.title}</li>)}</ol>
-    {current && <p>{current.instruction}</p>}
-    <p className="microcopy">{plan.tip}</p>
-    <p className={done ? 'coach-status is-done' : 'coach-status'} role="status">{done
-      ? <><CircleCheck size={16} aria-hidden="true" />Étape réussie. Continuez, ou passez à l’étape suivante.</>
-      : `Objectif ${reached + 1} sur ${total}. Les pointillés montrent où ce produit se pose.`}</p>
-    <div className="replay-controls"><button type="button" className="secondary-button" onClick={() => onView(plan.view)}>Recadrer la zone</button>{reached > 0 && <button type="button" className="secondary-button" onClick={restart}>Recommencer l’exercice</button>}</div>
-  </aside>;
+  const start = () => {
+    restart();
+    setOpen(true);
+    onView(plan.view);
+  };
+  if (!open)
+    return (
+      <button type="button" className="guidance-reopen coach-open" onClick={start}>
+        <GraduationCap size={16} aria-hidden="true" />
+        Coaching : {plan.title.toLowerCase()}
+      </button>
+    );
+  const total = plan.objectives.length,
+    current = plan.objectives[reached],
+    done = reached >= total;
+  return (
+    <aside className="guidance-card coach-card" aria-label={`Coaching : ${plan.title}`}>
+      <header>
+        <h2>{plan.title}</h2>
+        <button type="button" className="text-button" onClick={() => setOpen(false)}>
+          Fermer
+        </button>
+      </header>
+      <ol className="coach-objectives">
+        {plan.objectives.map((objective, index) => (
+          <li
+            key={objective.title}
+            className={index < reached ? 'is-done' : index === reached ? 'is-current' : undefined}
+            aria-current={index === reached ? 'step' : undefined}
+          >
+            {index < reached && <CircleCheck size={14} aria-hidden="true" />}
+            {objective.title}
+          </li>
+        ))}
+      </ol>
+      {current && <p>{current.instruction}</p>}
+      <p className="microcopy">{plan.tip}</p>
+      <p className={done ? 'coach-status is-done' : 'coach-status'} role="status">
+        {done ? (
+          <>
+            <CircleCheck size={16} aria-hidden="true" />
+            Étape réussie. Continuez, ou passez à l’étape suivante.
+          </>
+        ) : (
+          `Objectif ${reached + 1} sur ${total}. Les pointillés montrent où ce produit se pose.`
+        )}
+      </p>
+      <div className="replay-controls">
+        <button type="button" className="secondary-button" onClick={() => onView(plan.view)}>
+          Recadrer la zone
+        </button>
+        {reached > 0 && (
+          <button type="button" className="secondary-button" onClick={restart}>
+            Recommencer l’exercice
+          </button>
+        )}
+      </div>
+    </aside>
+  );
 }
 export default CoachCard;

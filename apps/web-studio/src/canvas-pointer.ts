@@ -19,7 +19,8 @@ export function bindCanvasPointer(canvas: HTMLCanvasElement, controls: OrbitCont
   }
   canvas.addEventListener('pointerleave', handlers.leave, options);
   canvas.addEventListener('contextmenu', event => event.preventDefault(), options);
-  const start = () => handlers.orbit(true), end = () => handlers.orbit(false);
+  const start = () => handlers.orbit(true),
+    end = () => handlers.orbit(false);
   controls.addEventListener('start', start);
   controls.addEventListener('end', end);
   return () => {

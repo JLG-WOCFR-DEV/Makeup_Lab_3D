@@ -1,9 +1,29 @@
 import type * as THREE from 'three/webgpu';
-import { Discard, Fn, abs, exp, float, fwidth, interleavedGradientNoise, max, modelViewMatrix, screenCoordinate, smoothstep, tangentGeometry, texture, uv, vec3, vec4 } from 'three/tsl';
+import {
+  Discard,
+  Fn,
+  abs,
+  exp,
+  float,
+  fwidth,
+  interleavedGradientNoise,
+  max,
+  modelViewMatrix,
+  screenCoordinate,
+  smoothstep,
+  tangentGeometry,
+  texture,
+  uv,
+  vec3,
+  vec4,
+} from 'three/tsl';
 import { HAIR_SHADING, createHairMaterial } from './hair-shading';
 import { BROW_COSMETICS } from '../../../packages/paint-engine/src/brow-cosmetics';
 
-export interface BrowMelanin { eumelanin: THREE.UniformNode<'float', number>; pheomelanin: THREE.UniformNode<'float', number> }
+export interface BrowMelanin {
+  eumelanin: THREE.UniformNode<'float', number>;
+  pheomelanin: THREE.UniformNode<'float', number>;
+}
 export type BrowGelSource = (coordinates: THREE.Node<'vec2'>) => THREE.Node<'float'>;
 const asFloat = (node: unknown) => node as THREE.Node<'float'>;
 const asVec3 = (node: unknown) => node as THREE.Node<'vec3'>;
@@ -19,15 +39,21 @@ export function createBrowMaterial(attribute: THREE.Texture, tangent: THREE.Text
   material.filterReflections = false;
   bindBrowGel(material, attribute, tangent, pigments, null);
   const attrs = texture(attribute, uv());
-  material.roughnessNode = null; material.roughness = .5;
+  material.roughnessNode = null;
+  material.roughness = 0.5;
   const { edge, dither, discard } = HAIR_SHADING.coverage;
-  const coverage = attrs.r, footprint = max(fwidth(coverage), 1e-3);
-  const sharp = coverage.sub(edge).div(footprint).add(.5).clamp();
-  const noise = interleavedGradientNoise(screenCoordinate.xy.add(attrs.b.mul(97))).sub(.5).mul(dither);
-  material.opacityNode = asFloat(Fn(() => {
-    Discard(coverage.lessThan(discard));
-    return sharp.add(noise.mul(abs(sharp.sub(.5)).mul(-2).add(1))).clamp();
-  })());
+  const coverage = attrs.r,
+    footprint = max(fwidth(coverage), 1e-3);
+  const sharp = coverage.sub(edge).div(footprint).add(0.5).clamp();
+  const noise = interleavedGradientNoise(screenCoordinate.xy.add(attrs.b.mul(97)))
+    .sub(0.5)
+    .mul(dither);
+  material.opacityNode = asFloat(
+    Fn(() => {
+      Discard(coverage.lessThan(discard));
+      return sharp.add(noise.mul(abs(sharp.sub(0.5)).mul(-2).add(1))).clamp();
+    })(),
+  );
   material.needsUpdate = true;
   return material;
 }
@@ -42,14 +68,34 @@ export function createBrowFiberMaterial(attribute: THREE.Texture, tangent: THREE
 }
 
 /** Le film de gel lisse optiquement le lobe des fibres ; aucune géométrie ni constante v1 n'est changée. */
-export function bindBrowGel(material: ReturnType<typeof createHairMaterial>, attribute: THREE.Texture, tangent: THREE.Texture,
-  pigments: BrowMelanin, gel: THREE.Node<'float'> | null) {
+export function bindBrowGel(
+  material: ReturnType<typeof createHairMaterial>,
+  attribute: THREE.Texture,
+  tangent: THREE.Texture,
+  pigments: BrowMelanin,
+  gel: THREE.Node<'float'> | null,
+) {
   material.userData.browGelModel = gel ? BROW_COSMETICS.model : null;
-  const attrs = texture(attribute, uv()), atlas = texture(tangent, uv());
-  const seed = attrs.b.sub(.5).mul(2), { fibreVariation, root, roughness, roughnessVariation, meanChord } = HAIR_SHADING;
-  const variation = seed.mul(fibreVariation).add(1).mul(float(1).add(float(1).sub(smoothstep(0, root.extent, atlas.a)).mul(root.darken)));
-  const bareSigma = asVec3(vector(HAIR_SHADING.eumelaninSigma).mul(pigments.eumelanin)
-    .add(vector(HAIR_SHADING.pheomelaninSigma).mul(pigments.pheomelanin)).mul(variation));
+  const attrs = texture(attribute, uv()),
+    atlas = texture(tangent, uv());
+  const seed = attrs.b.sub(0.5).mul(2),
+    { fibreVariation, root, roughness, roughnessVariation, meanChord } = HAIR_SHADING;
+  const variation = seed
+    .mul(fibreVariation)
+    .add(1)
+    .mul(
+      float(1).add(
+        float(1)
+          .sub(smoothstep(0, root.extent, atlas.a))
+          .mul(root.darken),
+      ),
+    );
+  const bareSigma = asVec3(
+    vector(HAIR_SHADING.eumelaninSigma)
+      .mul(pigments.eumelanin)
+      .add(vector(HAIR_SHADING.pheomelaninSigma).mul(pigments.pheomelanin))
+      .mul(variation),
+  );
   const sigma = gel ? asVec3(bareSigma.mul(gel.mul(BROW_COSMETICS.gel.absorptionMultiplier - 1).add(1))) : bareSigma;
   material.absorptionNode = sigma;
   const width = seed.mul(roughnessVariation).add(1).mul(roughness);
@@ -57,7 +103,9 @@ export function bindBrowGel(material: ReturnType<typeof createHairMaterial>, att
   const f0 = ((1 - HAIR_SHADING.ior) / (1 + HAIR_SHADING.ior)) ** 2;
   const forward = asVec3(exp(sigma.mul(-meanChord)).mul((1 - f0) ** 2));
   material.forwardAlbedoNode = forward;
-  material.backwardAlbedoNode = asVec3(forward.mul(forward).mul(HAIR_SHADING.volume.gain).add(HAIR_SHADING.volume.grey));
+  material.backwardAlbedoNode = asVec3(
+    forward.mul(forward).mul(HAIR_SHADING.volume.gain).add(HAIR_SHADING.volume.grey),
+  );
   material.colorNode = material.backwardAlbedoNode;
   material.needsUpdate = true;
 }

@@ -11,20 +11,26 @@ export function preferredJewelryMotion(): boolean | undefined {
 export function rememberJewelryMotion(enabled: boolean) {
   writePreference(KEY, enabled ? 'on' : 'off');
 }
-export const jewelryMotionEnabled = (preference: boolean | undefined, reducedMotion: boolean) => preference ?? !reducedMotion;
+export const jewelryMotionEnabled = (preference: boolean | undefined, reducedMotion: boolean) =>
+  preference ?? !reducedMotion;
 
 export class JewelryMotionClock {
   seconds = 0;
   private previous: number | null = null;
   step(nowMs: number, playing: boolean) {
-    if (!playing || !Number.isFinite(nowMs)) { this.suspend(); return this.seconds; }
+    if (!playing || !Number.isFinite(nowMs)) {
+      this.suspend();
+      return this.seconds;
+    }
     const delta = this.previous === null ? 0 : nowMs - this.previous;
     this.previous = nowMs;
     // Aucun rattrapage après un onglet caché, une compilation ou une longue frame.
     if (delta > 0 && delta < 250) this.seconds += Math.min(delta, 50) / 1000;
     return this.seconds;
   }
-  suspend() { this.previous = null; }
+  suspend() {
+    this.previous = null;
+  }
 }
 
 /** `pendant-sway-v1`, modèle de comparaison isolé dans `legacy/` (lot 5.4, suite) ; l'import par ce module reste valable. */

@@ -7,7 +7,11 @@ import { hasPickup, type BrushStroke, type MakeupLook, type ToolCleanEvent } fro
 export type PressIndex = ReadonlyMap<string, number>;
 
 /** Nombre de gestes en fin de journal issus du même appui que le dernier ; un nettoyage ancré au milieu arrête le groupe. */
-export function pressTail(pressOf: PressIndex, strokes: readonly BrushStroke[], cleans: readonly ToolCleanEvent[] = []) {
+export function pressTail(
+  pressOf: PressIndex,
+  strokes: readonly BrushStroke[],
+  cleans: readonly ToolCleanEvent[] = [],
+) {
   const press = pressOf.get(strokes.at(-1)?.id ?? '');
   let count = strokes.length ? 1 : 0;
   if (press === undefined) return count;
@@ -23,7 +27,8 @@ export function pressTail(pressOf: PressIndex, strokes: readonly BrushStroke[], 
 export function redoGroup(pressOf: PressIndex, redoStack: readonly (BrushStroke | ToolCleanEvent)[]) {
   const top = redoStack.at(-1);
   if (!top || !('samples' in top)) return [];
-  const press = pressOf.get(top.id), group = [top];
+  const press = pressOf.get(top.id),
+    group = [top];
   if (press === undefined) return group;
   for (let i = redoStack.length - 2; i >= 0; i--) {
     const action = redoStack[i]!;
@@ -35,11 +40,14 @@ export function redoGroup(pressOf: PressIndex, redoStack: readonly (BrushStroke 
 
 /** Retire le dernier appui du look donné (mutation) et rend sa charge au pinceau ; renvoie les gestes, du plus récent au plus ancien. */
 export function popPress(pressOf: PressIndex, look: MakeupLook) {
-  const count = pressTail(pressOf, look.strokes, hasPickup(look) ? look.toolCleanEvents : []), removed: BrushStroke[] = [];
+  const count = pressTail(pressOf, look.strokes, hasPickup(look) ? look.toolCleanEvents : []),
+    removed: BrushStroke[] = [];
   for (let i = 0; i < count; i++) {
-    const stroke = look.strokes.pop()!; removed.push(stroke);
+    const stroke = look.strokes.pop()!;
+    removed.push(stroke);
     if ('transfer' in stroke && stroke.transfer && look.schemaVersion !== '0.1.0') {
-      const layer = look.layers.find(layer => layer.id === stroke.layerId)!; look.brushReserves[layer.productId] = stroke.load;
+      const layer = look.layers.find(layer => layer.id === stroke.layerId)!;
+      look.brushReserves[layer.productId] = stroke.load;
     }
   }
   return removed;

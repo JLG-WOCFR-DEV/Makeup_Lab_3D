@@ -4,7 +4,11 @@ import { WORK_POSE, type HeadPoise } from './head-poise';
 /** Retient la projection du geste jusqu'à l'arrivée des paupières et de la tête dans la pose de travail. */
 export class WorkPoseGate {
   private since: number | null = null;
-  constructor(private eyes: boolean, private director: FaceMotionDirector, private head: HeadPoise) {}
+  constructor(
+    private eyes: boolean,
+    private director: FaceMotionDirector,
+    private head: HeadPoise,
+  ) {}
 
   expired(time: number) {
     this.since ??= time;

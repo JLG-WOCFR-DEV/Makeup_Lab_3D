@@ -3,17 +3,45 @@ import { losslessBytes, losslessTexture } from './lossless-assets';
 import * as THREE from 'three/webgpu';
 import { color, mix, texture, uv, vec2 } from 'three/tsl';
 import { animateHairMotion, prepareHairMotion } from './hair-motion';
-import { HAIR_LAYER, createHairMaterial, isFibreModel, hasHairAppearance, hasStableHairCoverage, hasCloseupHair, hasGrazingHair, hasTemporalHair, hasThinnedFlyaways, hasBabyHairs, hasVolumetricHair, thinnedFlyaway, type HairNodeMaterial, type HairShadingModel } from './hair-shading';
+import {
+  HAIR_LAYER,
+  createHairMaterial,
+  isFibreModel,
+  hasHairAppearance,
+  hasStableHairCoverage,
+  hasCloseupHair,
+  hasGrazingHair,
+  hasTemporalHair,
+  hasThinnedFlyaways,
+  hasBabyHairs,
+  hasVolumetricHair,
+  thinnedFlyaway,
+  type HairNodeMaterial,
+  type HairShadingModel,
+} from './hair-shading';
 import { prepareHairCoverage, stableHairCoverage } from './hair-antialias';
 import { HAIR_TEMPORAL } from './hair-temporal';
 import { applyFaceHairFit, type FaceHairFit } from './face-hair-fit';
 import { densityCoverage, hairAppearance } from './hair-appearance';
-import { buildHairFibres, fibreAmount, HAIR_FIBRES, HAIR_FIBRES_V2, type FibreGeometry, type HairFibreMode } from './hair-fibres';
+import {
+  buildHairFibres,
+  fibreAmount,
+  HAIR_FIBRES,
+  HAIR_FIBRES_V2,
+  type FibreGeometry,
+  type HairFibreMode,
+} from './hair-fibres';
 import { HairPicker } from './hair-picking';
 import { HAIR_GRAZING, HAIR_GRAZING_V9, grazingCoverage, grazingWeight, localHairCoverage } from './hair-grazing';
 import { fibreSources, unpackFibres } from './hair-fibres-data';
 import { buildDenseFibres } from './hair-fibres-build';
-import { fibreDetailLevel, progressiveFibreBudget, hairHeadPixels, HAIR_FIBRE_DETAIL, type FibreDetailLevel } from './hair-fibres-detail';
+import {
+  fibreDetailLevel,
+  progressiveFibreBudget,
+  hairHeadPixels,
+  HAIR_FIBRE_DETAIL,
+  type FibreDetailLevel,
+} from './hair-fibres-detail';
 import { HairJewelryContact } from './hair-jewelry-contact';
 import type { HairVolumeTextures } from './hair-volume';
 import type { HairTangentAtlas } from './hair-flow-map';
@@ -30,7 +58,7 @@ export const HAIR_GROUPS = [
   { id: 'long', label: 'Longs' },
   { id: 'tied', label: 'Attachés' },
 ] as const;
-export type HairGroupId = typeof HAIR_GROUPS[number]['id'];
+export type HairGroupId = (typeof HAIR_GROUPS)[number]['id'];
 /** Gallery order. The first three ids and 'none' predate the gallery: saved preferences stay valid. */
 export const HAIR_STYLES = [
   { id: 'none', label: 'Sans cheveux', group: 'short' },
@@ -51,17 +79,19 @@ export const HAIR_STYLES = [
   { id: 'ponytail', label: 'Queue de cheval', group: 'tied' },
   { id: 'updo-braids', label: 'Chignons tressés', group: 'tied' },
 ] as const satisfies readonly { id: string; label: string; group: HairGroupId }[];
-export type HairStyleId = typeof HAIR_STYLES[number]['id'];
+export type HairStyleId = (typeof HAIR_STYLES)[number]['id'];
 export type CardStyle = Exclude<HairStyleId, 'none'>;
 const PREFERENCE_KEY = 'makeup-lab-hair-v1';
-export const HAIR_ALPHA_TEST = .06;
+export const HAIR_ALPHA_TEST = 0.06;
 export const HAIR_DIRECTORY = '/assets/avatars/makeup-neutral/hair/';
 /** Decoded styles kept at once: the visible one and the two most recently shown. */
 export const HAIR_CACHE_STYLES = 3;
 export function isHairStyle(value: unknown): value is HairStyleId {
   return HAIR_STYLES.some(style => style.id === value);
 }
-export function hairStyleLabel(style: HairStyleId) { return HAIR_STYLES.find(entry => entry.id === style)!.label; }
+export function hairStyleLabel(style: HairStyleId) {
+  return HAIR_STYLES.find(entry => entry.id === style)!.label;
+}
 export function preferredHair(): HairStyleId {
   return readChoice(PREFERENCE_KEY, isHairStyle, 'bob');
 }
@@ -69,17 +99,28 @@ export function rememberHair(style: HairStyleId) {
   writePreference(PREFERENCE_KEY, style);
 }
 
-export interface HairCoverage { width: number; height: number; red: Uint8Array }
+export interface HairCoverage {
+  width: number;
+  height: number;
+  red: Uint8Array;
+}
 
 /** Bilinear level-zero coverage, same image origin as glTF. Transparent card
  * rectangles must not intercept the makeup brush in the gaps between strands. */
 export function hairCoverageAt(mask: HairCoverage, point: THREE.Vector2): number {
-  const x = THREE.MathUtils.clamp(point.x * mask.width - .5, 0, mask.width - 1);
-  const y = THREE.MathUtils.clamp(point.y * mask.height - .5, 0, mask.height - 1);
-  const x0 = Math.floor(x), y0 = Math.floor(y), dx = x - x0, dy = y - y0;
-  const read = (a: number, b: number) => mask.red[Math.min(b, mask.height - 1) * mask.width + Math.min(a, mask.width - 1)]! / 255;
-  return THREE.MathUtils.lerp(THREE.MathUtils.lerp(read(x0, y0), read(x0 + 1, y0), dx),
-    THREE.MathUtils.lerp(read(x0, y0 + 1), read(x0 + 1, y0 + 1), dx), dy);
+  const x = THREE.MathUtils.clamp(point.x * mask.width - 0.5, 0, mask.width - 1);
+  const y = THREE.MathUtils.clamp(point.y * mask.height - 0.5, 0, mask.height - 1);
+  const x0 = Math.floor(x),
+    y0 = Math.floor(y),
+    dx = x - x0,
+    dy = y - y0;
+  const read = (a: number, b: number) =>
+    mask.red[Math.min(b, mask.height - 1) * mask.width + Math.min(a, mask.width - 1)]! / 255;
+  return THREE.MathUtils.lerp(
+    THREE.MathUtils.lerp(read(x0, y0), read(x0 + 1, y0), dx),
+    THREE.MathUtils.lerp(read(x0, y0 + 1), read(x0 + 1, y0 + 1), dx),
+    dy,
+  );
 }
 
 /** Actual Epic LOD0 cards, owned by this instance. This web material approximates
@@ -88,7 +129,12 @@ export class AvatarHair {
   readonly root = new THREE.Group();
   private cardTriangles = 0;
   private strands: { mesh: THREE.Mesh; data: FibreGeometry; mode: StrandMode; source: THREE.Mesh }[] = [];
-  private jewelryContact = new HairJewelryContact(uv => hairCoverageAt(this.coverageMask, uv), () => { this.shadowRevision++; });
+  private jewelryContact = new HairJewelryContact(
+    uv => hairCoverageAt(this.coverageMask, uv),
+    () => {
+      this.shadowRevision++;
+    },
+  );
   private contactMargins = new Map<THREE.Mesh, number>();
   private skullMargins = new Map<THREE.Mesh, number>();
   private skull: HairSkullBinding | null = null;
@@ -125,103 +171,168 @@ export class AvatarHair {
   volumeJob: Promise<void> | null = null;
   /** True once disposed: a late scalp measurement is dropped. */
   released = false;
-  constructor(readonly style: CardStyle, scene: THREE.Object3D,
-    private attribute: THREE.Texture, private tangent: THREE.Texture, readonly coverageMask: HairCoverage, readonly bytes = 0,
+  constructor(
+    readonly style: CardStyle,
+    scene: THREE.Object3D,
+    private attribute: THREE.Texture,
+    private tangent: THREE.Texture,
+    readonly coverageMask: HairCoverage,
+    readonly bytes = 0,
     /** Canaux R/G de l'atlas Tangent pour hair-flow-v1 ; null : v13 garde la direction de chaque carte. */
-    readonly tangentAtlas: HairTangentAtlas | null = null) {
+    readonly tangentAtlas: HairTangentAtlas | null = null,
+  ) {
     this.root.name = `MakeupNeutral_hair_${style}`;
     this.root.add(scene);
     this.root.updateMatrixWorld(true);
     // Fitted offline to MakeupNeutral, in metres. Parent normalizes the avatar.
     for (const tex of [attribute, tangent]) {
-      tex.flipY = false; tex.colorSpace = THREE.NoColorSpace;
-      tex.anisotropy = 8; tex.needsUpdate = true;
+      tex.flipY = false;
+      tex.colorSpace = THREE.NoColorSpace;
+      tex.anisotropy = 8;
+      tex.needsUpdate = true;
     }
-    const attrs = texture(attribute, uv()), fibre = texture(tangent, uv());
+    const attrs = texture(attribute, uv()),
+      fibre = texture(tangent, uv());
     this.material = new THREE.MeshPhysicalNodeMaterial({
-      side: THREE.DoubleSide, roughness: .58, metalness: 0, ior: 1.55,
-      specularIntensity: .35, alphaTest: HAIR_ALPHA_TEST, alphaToCoverage: true,
+      side: THREE.DoubleSide,
+      roughness: 0.58,
+      metalness: 0,
+      ior: 1.55,
+      specularIntensity: 0.35,
+      alphaTest: HAIR_ALPHA_TEST,
+      alphaToCoverage: true,
     });
     // Compact Epic atlas: R coverage, G depth, B strand seed; tangent A is U.
-    const tone = attrs.b.mul(.28).add(.72).mul(mix(.7, 1, fibre.a.smoothstep(0, .32)));
-    this.material.colorNode = color('#493025').mul(tone).mul(attrs.g.mul(.22).add(.78));
+    const tone = attrs.b
+      .mul(0.28)
+      .add(0.72)
+      .mul(mix(0.7, 1, fibre.a.smoothstep(0, 0.32)));
+    this.material.colorNode = color('#493025').mul(tone).mul(attrs.g.mul(0.22).add(0.78));
     this.material.opacityNode = attrs.r;
     // Shadow pass does not inherit opacityNode: cut out its rectangles too.
-    this.material.maskShadowNode = attrs.r.greaterThan(.25);
+    this.material.maskShadowNode = attrs.r.greaterThan(0.25);
     // glTF flips V; negate the tangent-space bitangent coordinate once.
-    this.material.anisotropyNode = vec2(fibre.r.mul(2).sub(1), fibre.g.mul(2).sub(1).negate()).normalize().mul(.72);
+    this.material.anisotropyNode = vec2(fibre.r.mul(2).sub(1), fibre.g.mul(2).sub(1).negate()).normalize().mul(0.72);
     this.fibreMaterial = createHairMaterial(attribute, tangent);
     this.strandMaterial = createHairMaterial(attribute, tangent, true);
     let triangles = 0;
     scene.traverse(object => {
       const mesh = object as THREE.Mesh;
       if (!mesh.isMesh) return;
-      if (!mesh.geometry.getAttribute('uv') || !mesh.geometry.getAttribute('tangent')) throw new Error('Coiffure sans UV ou tangentes.');
+      if (!mesh.geometry.getAttribute('uv') || !mesh.geometry.getAttribute('tangent'))
+        throw new Error('Coiffure sans UV ou tangentes.');
       for (const mat of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) mat.dispose();
-      mesh.material = this.fibreMaterial; mesh.layers.enable(HAIR_LAYER); this.meshes.push(mesh);
-      mesh.geometry.setAttribute('hairStrand', new THREE.Float32BufferAttribute(new Float32Array(mesh.geometry.getAttribute('position').count), 1));
-      mesh.castShadow = false; mesh.receiveShadow = true;
-      prepareHairMotion(mesh, style); prepareHairCoverage(mesh.geometry); prepareHairLocks(mesh); this.movingMeshes.push(mesh);
+      mesh.material = this.fibreMaterial;
+      mesh.layers.enable(HAIR_LAYER);
+      this.meshes.push(mesh);
+      mesh.geometry.setAttribute(
+        'hairStrand',
+        new THREE.Float32BufferAttribute(new Float32Array(mesh.geometry.getAttribute('position').count), 1),
+      );
+      mesh.castShadow = false;
+      mesh.receiveShadow = true;
+      prepareHairMotion(mesh, style);
+      prepareHairCoverage(mesh.geometry);
+      prepareHairLocks(mesh);
+      this.movingMeshes.push(mesh);
       triangles += (mesh.geometry.index?.count ?? mesh.geometry.getAttribute('position').count) / 3;
-      const picker = new HairPicker(mesh.geometry); this.pickers.push(picker);
+      const picker = new HairPicker(mesh.geometry);
+      this.pickers.push(picker);
       const owner = this;
-      const normalMatrix = new THREE.Matrix3(), normal = new THREE.Vector3();
-      mesh.raycast = function(raycaster, hits) {
+      const normalMatrix = new THREE.Matrix3(),
+        normal = new THREE.Vector3();
+      mesh.raycast = function (raycaster, hits) {
         const candidates: THREE.Intersection[] = [];
         picker.raycast(this, raycaster, candidates);
-        for (const hit of candidates) if (hit.uv) {
-          let coverage = hairCoverageAt(coverageMask, hit.uv);
-          if (hasGrazingHair(owner.shading) && hit.face) {
-            // La face du raycast natif suit les morph targets, comme normalFlat dans le shader.
-            normalMatrix.getNormalMatrix(this.matrixWorld);
-            const cosine = normal.copy(hit.face.normal).applyMatrix3(normalMatrix).normalize().dot(raycaster.ray.direction);
-            if (grazingWeight(cosine) > 0) coverage = grazingCoverage(coverage, localHairCoverage(coverageMask, hit.uv.x, hit.uv.y), cosine, owner.shading === 'hair-shading-v8' ? HAIR_GRAZING.depth : HAIR_GRAZING_V9.depth);
+        for (const hit of candidates)
+          if (hit.uv) {
+            let coverage = hairCoverageAt(coverageMask, hit.uv);
+            if (hasGrazingHair(owner.shading) && hit.face) {
+              // La face du raycast natif suit les morph targets, comme normalFlat dans le shader.
+              normalMatrix.getNormalMatrix(this.matrixWorld);
+              const cosine = normal
+                .copy(hit.face.normal)
+                .applyMatrix3(normalMatrix)
+                .normalize()
+                .dot(raycaster.ray.direction);
+              if (grazingWeight(cosine) > 0)
+                coverage = grazingCoverage(
+                  coverage,
+                  localHairCoverage(coverageMask, hit.uv.x, hit.uv.y),
+                  cosine,
+                  owner.shading === 'hair-shading-v8' ? HAIR_GRAZING.depth : HAIR_GRAZING_V9.depth,
+                );
+            }
+            let alpha = hasHairAppearance(owner.shading) ? densityCoverage(coverage, owner.density) : coverage;
+            if (hasStableHairCoverage(owner.shading) && hit.face)
+              alpha = stableHairCoverage(alpha, mesh.geometry.getAttribute('hairCoverageSeed').getX(hit.face.a));
+            if (alpha > HAIR_ALPHA_TEST) hits.push(hit);
           }
-          let alpha = hasHairAppearance(owner.shading) ? densityCoverage(coverage, owner.density) : coverage;
-          if (hasStableHairCoverage(owner.shading) && hit.face) alpha = stableHairCoverage(alpha, mesh.geometry.getAttribute('hairCoverageSeed').getX(hit.face.a));
-          if (alpha > HAIR_ALPHA_TEST) hits.push(hit);
-        }
       };
     });
     this.cardTriangles = triangles;
     for (const source of this.meshes) {
-      const share = ((source.geometry.index?.count ?? source.geometry.getAttribute('position').count) / 3) / triangles;
+      const share = (source.geometry.index?.count ?? source.geometry.getAttribute('position').count) / 3 / triangles;
       const data = buildHairFibres(source, Math.floor(HAIR_FIBRES.maxPerStyle * share));
-      if (!data.count) { data.geometry.dispose(); continue; }
+      if (!data.count) {
+        data.geometry.dispose();
+        continue;
+      }
       this.mountFibres(source, data, 'edges');
     }
     // hair-baby-hairs-v1 : après les fibres de lisière, pour garder leur ordre ; visibles seulement en v15.
     buildBabyHairs(this.meshes, HAIR_BABY_HAIRS.maxPerStyle).forEach((data, i) => {
-      if (data.count) this.mountFibres(this.meshes[i]!, data, 'baby'); else data.geometry.dispose();
+      if (data.count) this.mountFibres(this.meshes[i]!, data, 'baby');
+      else data.geometry.dispose();
     });
   }
   /** Cheveux courts de lisière montés pour cette coupe (visibles ou non). */
-  get babyHairCapacity() { return this.strands.reduce((sum, entry) => sum + (entry.mode === 'baby' ? entry.data.count : 0), 0); }
+  get babyHairCapacity() {
+    return this.strands.reduce((sum, entry) => sum + (entry.mode === 'baby' ? entry.data.count : 0), 0);
+  }
   private mountFibres(source: THREE.Mesh, data: FibreGeometry, mode: StrandMode) {
     inheritHairLocks(data.geometry, source.geometry, data.binding.indices, HAIR_FIBRES.sides);
-    const mesh = new THREE.Mesh(data.geometry, hasVolumetricHair(this.shading) ? this.volumetricMaterials.strands : this.strandMaterial);
-    mesh.name = mode === 'baby' ? `${source.name}_hair_baby_v1` : `${source.name}_hair_fibres_${mode === 'edges' ? 'v1' : 'v2'}`; mesh.layers.enable(HAIR_LAYER); mesh.receiveShadow = true; mesh.userData.skipAOPrepass = true;
+    const mesh = new THREE.Mesh(
+      data.geometry,
+      hasVolumetricHair(this.shading) ? this.volumetricMaterials.strands : this.strandMaterial,
+    );
+    mesh.name =
+      mode === 'baby' ? `${source.name}_hair_baby_v1` : `${source.name}_hair_fibres_${mode === 'edges' ? 'v1' : 'v2'}`;
+    mesh.layers.enable(HAIR_LAYER);
+    mesh.receiveShadow = true;
+    mesh.userData.skipAOPrepass = true;
     // Frère de la carte, avec la même transformation locale (pas une seconde transformation de sa géométrie).
-    mesh.matrix.copy(source.matrix); mesh.matrixAutoUpdate = false; source.parent!.add(mesh);
+    mesh.matrix.copy(source.matrix);
+    mesh.matrixAutoUpdate = false;
+    source.parent!.add(mesh);
     // Les cheveux de lisière n'existent à l'écran qu'en v15 : masqués dès le montage, avant tout setFibres.
-    if (mode === 'baby') mesh.visible = hasBabyHairs(this.shading) && hasHairAppearance(this.shading) && this.strandAmount > 0;
+    if (mode === 'baby')
+      mesh.visible = hasBabyHairs(this.shading) && hasHairAppearance(this.shading) && this.strandAmount > 0;
     const entry = { mesh, data, mode, source };
-    this.strands.push(entry); this.movingMeshes.push(mesh);
+    this.strands.push(entry);
+    this.movingMeshes.push(mesh);
     this.shadowRevision++; // Une nouvelle géométrie invalide l'ombre, indépendamment du LOD caméra.
-    const picker = new HairPicker(data.geometry); this.pickers.push(picker);
+    const picker = new HairPicker(data.geometry);
+    this.pickers.push(picker);
     const owner = this;
-    mesh.raycast = function(raycaster, hits) {
+    mesh.raycast = function (raycaster, hits) {
       // Cheveux de lisière : posés sur la peau, le maquillage passe dessous ; ils n'interceptent jamais le pinceau.
       if (mode === 'baby') return;
       // v14 : les frisottis retirés du rendu ne protègent plus le visage du pinceau (même règle que le shader).
-      if (!hasThinnedFlyaways(owner.shading)) { picker.raycast(this, raycaster, hits); return; }
+      if (!hasThinnedFlyaways(owner.shading)) {
+        picker.raycast(this, raycaster, hits);
+        return;
+      }
       const candidates: THREE.Intersection[] = [];
       picker.raycast(this, raycaster, candidates);
       for (const hit of candidates) if (!hit.uv || !thinnedFlyaway(hit.uv.y)) hits.push(hit);
     };
   }
   private get volumetricMaterials() {
-    return this.volumetric ??= { cards: createHairMaterial(this.attribute, this.tangent, false, true, true), strands: createHairMaterial(this.attribute, this.tangent, true, true, true) };
+    return (this.volumetric ??= {
+      cards: createHairMaterial(this.attribute, this.tangent, false, true, true),
+      strands: createHairMaterial(this.attribute, this.tangent, true, true, true),
+    });
   }
   /** Avant face-hair-fit : le worker reçoit une copie du profil neutre. Le chargement reste asynchrone. */
   prepareDenseFibres() {
@@ -231,36 +342,83 @@ export class AvatarHair {
       if (this.released) return;
       result.forEach((packed, i) => {
         const data = unpackFibres(packed);
-        if (data.count) this.mountFibres(this.meshes[i]!, data, 'full'); else data.geometry.dispose();
+        if (data.count) this.mountFibres(this.meshes[i]!, data, 'full');
+        else data.geometry.dispose();
       });
-      this.denseBuildMs = performance.now() - started; this.setFibres(this.strandAmount);
+      this.denseBuildMs = performance.now() - started;
+      this.setFibres(this.strandAmount);
     });
     return this.denseJob;
   }
-  get fibreCount() { return this.strands.reduce((sum, { mesh, data }) => sum + (mesh.visible ? Math.min(data.count, mesh.geometry.drawRange.count / (data.trianglesPerFibre * 3)) : 0), 0); }
-  get fibreHairlineCount() { return this.strands.reduce((sum, { mesh, data }) => sum + (mesh.visible ? data.hairline : 0), 0); }
-  get fibreInteriorCount() { return this.strands.reduce((sum, { mesh, data }) => sum + (mesh.visible ? data.interior : 0), 0); }
-  get denseCapacity() { return this.strands.reduce((sum, entry) => sum + (entry.mode === 'full' ? entry.data.count : 0), 0); }
-  get fibreBufferBytes() { return this.strands.reduce((sum, { data: { geometry: g, binding } }) => sum + binding.indices.byteLength + binding.weights.byteLength + g.index!.array.byteLength + Object.values(g.attributes).reduce((n, a) => n + a.array.byteLength, 0) + (g.morphAttributes.position ?? []).reduce((n, a) => n + a.array.byteLength, 0), 0); }
-  get fibreDetail() { return this.detailLevel ?? 1; }
-  private get fibreBudget() { return hasCloseupHair(this.shading) && this.headPixels !== undefined
-    ? progressiveFibreBudget(this.headPixels) : HAIR_FIBRE_DETAIL.budgets[this.fibreDetail]; }
-  get triangles() { return this.cardTriangles + this.strands.reduce((sum, { mesh, data }) => sum + (mesh.visible ? Math.min(data.count * data.trianglesPerFibre, mesh.geometry.drawRange.count / 3) : 0), 0); }
-  get fibreMeshes(): readonly THREE.Mesh[] { return this.strands.map(({ mesh }) => mesh); }
+  get fibreCount() {
+    return this.strands.reduce(
+      (sum, { mesh, data }) =>
+        sum + (mesh.visible ? Math.min(data.count, mesh.geometry.drawRange.count / (data.trianglesPerFibre * 3)) : 0),
+      0,
+    );
+  }
+  get fibreHairlineCount() {
+    return this.strands.reduce((sum, { mesh, data }) => sum + (mesh.visible ? data.hairline : 0), 0);
+  }
+  get fibreInteriorCount() {
+    return this.strands.reduce((sum, { mesh, data }) => sum + (mesh.visible ? data.interior : 0), 0);
+  }
+  get denseCapacity() {
+    return this.strands.reduce((sum, entry) => sum + (entry.mode === 'full' ? entry.data.count : 0), 0);
+  }
+  get fibreBufferBytes() {
+    return this.strands.reduce(
+      (sum, { data: { geometry: g, binding } }) =>
+        sum +
+        binding.indices.byteLength +
+        binding.weights.byteLength +
+        g.index!.array.byteLength +
+        Object.values(g.attributes).reduce((n, a) => n + a.array.byteLength, 0) +
+        (g.morphAttributes.position ?? []).reduce((n, a) => n + a.array.byteLength, 0),
+      0,
+    );
+  }
+  get fibreDetail() {
+    return this.detailLevel ?? 1;
+  }
+  private get fibreBudget() {
+    return hasCloseupHair(this.shading) && this.headPixels !== undefined
+      ? progressiveFibreBudget(this.headPixels)
+      : HAIR_FIBRE_DETAIL.budgets[this.fibreDetail];
+  }
+  get triangles() {
+    return (
+      this.cardTriangles +
+      this.strands.reduce(
+        (sum, { mesh, data }) =>
+          sum + (mesh.visible ? Math.min(data.count * data.trianglesPerFibre, mesh.geometry.drawRange.count / 3) : 0),
+        0,
+      )
+    );
+  }
+  get fibreMeshes(): readonly THREE.Mesh[] {
+    return this.strands.map(({ mesh }) => mesh);
+  }
   setFibres(amount?: number, mode: HairFibreMode = this.fibreMode) {
     const stableShadow = hasCloseupHair(this.shading);
     if (stableShadow && (fibreAmount(amount) !== this.strandAmount || mode !== this.fibreMode)) this.shadowRevision++;
     this.strandAmount = fibreAmount(amount);
     this.fibreMode = mode;
-    const capacity = this.denseCapacity, shown = mode === 'full' && capacity ? 'full' : 'edges';
+    const capacity = this.denseCapacity,
+      shown = mode === 'full' && capacity ? 'full' : 'edges';
     const fraction = shown === 'full' ? Math.min(1, this.fibreBudget / capacity) : 1;
     for (const { mesh, data, mode: kind } of this.strands) {
       // Les cheveux de lisière ne dépendent ni du mode ni du détail caméra : peu nombreux, ils restent tous visibles.
       const baby = kind === 'baby';
-      const visible = hasHairAppearance(this.shading) && this.strandAmount > 0 && (baby ? hasBabyHairs(this.shading) : kind === shown);
+      const visible =
+        hasHairAppearance(this.shading) &&
+        this.strandAmount > 0 &&
+        (baby ? hasBabyHairs(this.shading) : kind === shown);
       const count = Math.floor(data.count * this.strandAmount * (baby ? 1 : fraction)) * data.trianglesPerFibre * 3;
-      if (visible !== mesh.visible || (visible && !stableShadow && count !== mesh.geometry.drawRange.count)) this.shadowRevision++;
-      mesh.visible = visible; mesh.geometry.setDrawRange(0, count);
+      if (visible !== mesh.visible || (visible && !stableShadow && count !== mesh.geometry.drawRange.count))
+        this.shadowRevision++;
+      mesh.visible = visible;
+      mesh.geometry.setDrawRange(0, count);
     }
   }
   updateDetail(camera: THREE.PerspectiveCamera, height: number) {
@@ -274,100 +432,183 @@ export class AvatarHair {
     const entries = this.strands.filter(entry => entry.mode === 'full' && entry.mesh.visible);
     const stable = hasCloseupHair(this.shading);
     // v5 représente la même chevelure dans l'ombre à tout zoom : le détail caméra n'altère plus sa masse.
-    const desired = ({ mesh, data }: Pick<typeof entries[number], 'mesh' | 'data'>) => stable ? Math.floor(data.count * this.strandAmount) : mesh.geometry.drawRange.count / (data.trianglesPerFibre * 3);
+    const desired = ({ mesh, data }: Pick<(typeof entries)[number], 'mesh' | 'data'>) =>
+      stable
+        ? Math.floor(data.count * this.strandAmount)
+        : mesh.geometry.drawRange.count / (data.trianglesPerFibre * 3);
     const total = entries.reduce((n, entry) => n + desired(entry), 0);
     if (!total || (!stable && (full || total <= HAIR_FIBRES_V2.shadowSamples))) return { weight: 1, restore() {} };
-    const budget = full ? total : Math.min(total, hasTemporalHair(this.shading) ? HAIR_TEMPORAL.shadowSamples : HAIR_FIBRES_V2.shadowSamples);
+    const budget = full
+      ? total
+      : Math.min(total, hasTemporalHair(this.shading) ? HAIR_TEMPORAL.shadowSamples : HAIR_FIBRES_V2.shadowSamples);
     let sampled = 0;
     const saved = entries.map(({ mesh, data }) => {
-      const range = { ...mesh.geometry.drawRange }, count = desired({ mesh, data });
-      const take = Math.min(count, Math.max(1, Math.floor(count * budget / total)));
-      mesh.geometry.setDrawRange(range.start, take * data.trianglesPerFibre * 3); sampled += take;
+      const range = { ...mesh.geometry.drawRange },
+        count = desired({ mesh, data });
+      const take = Math.min(count, Math.max(1, Math.floor((count * budget) / total)));
+      mesh.geometry.setDrawRange(range.start, take * data.trianglesPerFibre * 3);
+      sampled += take;
       return { geometry: mesh.geometry, range };
     });
     // Le poids d'échantillonnage des fibres denses ne doit pas multiplier l'ombre des cheveux de lisière : on les retire de ces passes.
     const babies = this.strands.filter(entry => entry.mode === 'baby' && entry.mesh.visible).map(entry => entry.mesh);
-    babies.forEach(mesh => { mesh.visible = false; });
-    return { weight: total / sampled, restore() { for (const { geometry, range } of saved) geometry.setDrawRange(range.start, range.count); babies.forEach(mesh => { mesh.visible = true; }); } };
+    babies.forEach(mesh => {
+      mesh.visible = false;
+    });
+    return {
+      weight: total / sampled,
+      restore() {
+        for (const { geometry, range } of saved) geometry.setDrawRange(range.start, range.count);
+        babies.forEach(mesh => {
+          mesh.visible = true;
+        });
+      },
+    };
   }
-  get animationTime() { return this.motionSeconds; }
+  get animationTime() {
+    return this.motionSeconds;
+  }
   animate(seconds: number) {
-    if (seconds !== this.motionSeconds) { this.shadowRevision++; this.motionSeconds = seconds; }
+    if (seconds !== this.motionSeconds) {
+      this.shadowRevision++;
+      this.motionSeconds = seconds;
+    }
     animateHairMotion(this.movingMeshes, seconds);
     this.jewelryContact.apply();
   }
-  get jewelryContactStats() { return this.jewelryContact.stats; }
-  resetJewelryContact() { this.jewelryContact.restore(); }
-  setJewelryContact(root: THREE.Object3D, probes: readonly ContactProbe[], skinDistance?: (point: THREE.Vector3) => number) {
+  get jewelryContactStats() {
+    return this.jewelryContact.stats;
+  }
+  resetJewelryContact() {
+    this.jewelryContact.restore();
+  }
+  setJewelryContact(
+    root: THREE.Object3D,
+    probes: readonly ContactProbe[],
+    skinDistance?: (point: THREE.Vector3) => number,
+  ) {
     if (this.released) return;
     this.jewelryContact.restore();
     // Réserver toutes les poses du ressort, sans reconstruire le picking à chaque frame.
-    if (probes.length) for (let i=0;i<this.movingMeshes.length;i++) {
-      const mesh=this.movingMeshes[i]!, matrix=root.matrixWorld.clone().invert().multiply(mesh.matrixWorld);
-      const margin=.0031*matrix.invert().getMaxScaleOnAxis(), previous=this.contactMargins.get(mesh)??0;
-      if (margin>previous) {
-        const g=mesh.geometry;g.boundingBox!.expandByScalar(margin-previous);g.boundingSphere=g.boundingBox!.getBoundingSphere(new THREE.Sphere());
-        this.pickers[i]!.rebuild(margin + (this.skullMargins.get(mesh) ?? 0));this.contactMargins.set(mesh,margin);
+    if (probes.length)
+      for (let i = 0; i < this.movingMeshes.length; i++) {
+        const mesh = this.movingMeshes[i]!,
+          matrix = root.matrixWorld.clone().invert().multiply(mesh.matrixWorld);
+        const margin = 0.0031 * matrix.invert().getMaxScaleOnAxis(),
+          previous = this.contactMargins.get(mesh) ?? 0;
+        if (margin > previous) {
+          const g = mesh.geometry;
+          g.boundingBox!.expandByScalar(margin - previous);
+          g.boundingSphere = g.boundingBox!.getBoundingSphere(new THREE.Sphere());
+          this.pickers[i]!.rebuild(margin + (this.skullMargins.get(mesh) ?? 0));
+          this.contactMargins.set(mesh, margin);
+        }
       }
-    }
     this.jewelryContact.solve(root, this.meshes, this.strands, probes, skinDistance);
   }
-  advanceJewelryContact(delta: number, speeds: ReadonlyMap<string, number>) { this.jewelryContact.advance(delta, speeds); }
+  advanceJewelryContact(delta: number, speeds: ReadonlyMap<string, number>) {
+    this.jewelryContact.advance(delta, speeds);
+  }
   /** Initialisation à la matrice de repos de la coupe ; aucune modification des morph targets. */
   bindSkull(root: THREE.Object3D, surface: HairSkullSurface) {
     if (this.skull) return;
     this.jewelryContact.clear();
     this.skull = new HairSkullBinding(root, this.meshes, this.strands, surface);
     for (let i = 0; i < this.movingMeshes.length; i++) {
-      const mesh = this.movingMeshes[i]!, matrix = root.matrixWorld.clone().invert().multiply(mesh.matrixWorld);
-      const margin = (HAIR_SKULL_FIT.maximumPush + HAIR_SKULL_FIT.maximumResidual) * matrix.invert().getMaxScaleOnAxis();
+      const mesh = this.movingMeshes[i]!,
+        matrix = root.matrixWorld.clone().invert().multiply(mesh.matrixWorld);
+      const margin =
+        (HAIR_SKULL_FIT.maximumPush + HAIR_SKULL_FIT.maximumResidual) * matrix.invert().getMaxScaleOnAxis();
       this.skullMargins.set(mesh, margin);
-      const g = mesh.geometry; g.boundingBox!.expandByScalar(margin); g.boundingSphere = g.boundingBox!.getBoundingSphere(new THREE.Sphere());
+      const g = mesh.geometry;
+      g.boundingBox!.expandByScalar(margin);
+      g.boundingSphere = g.boundingBox!.getBoundingSphere(new THREE.Sphere());
       this.pickers[i]!.rebuild(margin + (this.contactMargins.get(mesh) ?? 0));
     }
   }
   fitSkull() {
     if (!this.skull?.needsUpdate) return false;
-    this.jewelryContact.clear(); this.skull.apply(); this.fitRevision++; this.shadowRevision++; return true;
+    this.jewelryContact.clear();
+    this.skull.apply();
+    this.fitRevision++;
+    this.shadowRevision++;
+    return true;
   }
-  get skullFitStats() { return this.skull?.stats ?? null; }
+  get skullFitStats() {
+    return this.skull?.stats ?? null;
+  }
   /** Places the neutral-fitted cards on a preset face (face-hair-fit-v1), once, after the bend targets. */
   fitToFace(fit: FaceHairFit) {
     this.jewelryContact.clear();
     const pushed = applyFaceHairFit(this.root, [...this.meshes, ...this.fibreMeshes], fit);
-    for (let i=0;i<this.pickers.length;i++) this.pickers[i]!.rebuild(this.contactMargins.get(this.movingMeshes[i]!)??0);
+    for (let i = 0; i < this.pickers.length; i++)
+      this.pickers[i]!.rebuild(this.contactMargins.get(this.movingMeshes[i]!) ?? 0);
     this.shadowRevision++;
     return pushed;
   }
   /** Card meshes, at rest positions (after the face fit). */
-  get cards(): readonly THREE.Mesh[] { return this.meshes; }
+  get cards(): readonly THREE.Mesh[] {
+    return this.meshes;
+  }
   /** Coverage atlas (Attribute R) for the deep opacity map. */
-  get coverage() { return this.attribute; }
-  setDensity(value: number) { this.density = hairAppearance(value).density; }
+  get coverage() {
+    return this.attribute;
+  }
+  setDensity(value: number) {
+    this.density = hairAppearance(value).density;
+  }
   /** Fibre cards shadow through the deep opacity map; the historical cards cast a binary mask into the shadow map. */
   setShading(model: HairShadingModel) {
     if (model === this.shading) return;
     if (hasCloseupHair(this.shading) || hasCloseupHair(model)) this.shadowRevision++;
     this.shading = model;
     this.setFibres(this.strandAmount);
-    const fibres = hasVolumetricHair(model) ? this.volumetricMaterials : { cards: this.fibreMaterial, strands: this.strandMaterial };
-    for (const mesh of this.meshes) { mesh.material = isFibreModel(model) ? fibres.cards : this.material; mesh.castShadow = !isFibreModel(model); }
+    const fibres = hasVolumetricHair(model)
+      ? this.volumetricMaterials
+      : { cards: this.fibreMaterial, strands: this.strandMaterial };
+    for (const mesh of this.meshes) {
+      mesh.material = isFibreModel(model) ? fibres.cards : this.material;
+      mesh.castShadow = !isFibreModel(model);
+    }
     for (const { mesh } of this.strands) mesh.material = fibres.strands;
   }
   dispose() {
-    this.jewelryContact.clear(); this.contactMargins.clear(); this.skull?.dispose(); this.skullMargins.clear();
+    this.jewelryContact.clear();
+    this.contactMargins.clear();
+    this.skull?.dispose();
+    this.skullMargins.clear();
     this.released = true;
     this.denseAbort.abort();
     this.root.removeFromParent();
-    this.root.traverse(object => { if (object instanceof THREE.Mesh) object.geometry.dispose(); });
-    this.attribute.dispose(); this.tangent.dispose(); this.material.dispose(); this.fibreMaterial.dispose(); this.strandMaterial.dispose(); this.scalp?.dispose();
-    this.volumetric?.cards.dispose(); this.volumetric?.strands.dispose(); this.volume?.dispose();
+    this.root.traverse(object => {
+      if (object instanceof THREE.Mesh) object.geometry.dispose();
+    });
+    this.attribute.dispose();
+    this.tangent.dispose();
+    this.material.dispose();
+    this.fibreMaterial.dispose();
+    this.strandMaterial.dispose();
+    this.scalp?.dispose();
+    this.volumetric?.cards.dispose();
+    this.volumetric?.strands.dispose();
+    this.volume?.dispose();
   }
 }
 
-export interface HairManifestEntry { sourceName: string; geometry: string; attribute: string; tangent: string; triangles: number; files: Record<string, { bytes: number; sha256: string }> }
+export interface HairManifestEntry {
+  sourceName: string;
+  geometry: string;
+  attribute: string;
+  tangent: string;
+  triangles: number;
+  files: Record<string, { bytes: number; sha256: string }>;
+}
 export interface HairManifest {
-  version: number; model: string; atlasLayout: string; textureColorSpace: string; uvConvention: string;
+  version: number;
+  model: string;
+  atlasLayout: string;
+  textureColorSpace: string;
+  uvConvention: string;
   styles: Partial<Record<CardStyle, HairManifestEntry>>;
   thumbnails?: Partial<Record<HairStyleId, { file: string }>>;
 }
@@ -376,57 +617,105 @@ export async function loadHairManifest(directory = HAIR_DIRECTORY): Promise<Hair
   // manifeste évite qu’une nouvelle coupe soit absente après une mise à jour.
   const response = await fetch(directory + 'manifest.json', { cache: 'no-store' });
   if (!response.ok) throw new Error('Les coiffures MetaHuman sont indisponibles.');
-  const manifest = await response.json() as HairManifest;
-  if (manifest.version !== 1 || manifest.model !== 'epic-hair-cards-v1' || manifest.atlasLayout !== 'compact' ||
-    manifest.textureColorSpace !== 'linear' || manifest.uvConvention !== 'gltf-flipY-false') throw new Error('Convention de coiffure incompatible.');
+  const manifest = (await response.json()) as HairManifest;
+  if (
+    manifest.version !== 1 ||
+    manifest.model !== 'epic-hair-cards-v1' ||
+    manifest.atlasLayout !== 'compact' ||
+    manifest.textureColorSpace !== 'linear' ||
+    manifest.uvConvention !== 'gltf-flipY-false'
+  )
+    throw new Error('Convention de coiffure incompatible.');
   return manifest;
 }
 
 /** R/G de l'atlas Tangent (512² chez Epic), lus une fois pour hair-flow-v1 ; null si le canevas est indisponible. */
 function readTangentAtlas(img: HTMLImageElement): HairTangentAtlas | null {
-  const canvas = document.createElement('canvas'); canvas.width = img.width; canvas.height = img.height;
+  const canvas = document.createElement('canvas');
+  canvas.width = img.width;
+  canvas.height = img.height;
   const context = canvas.getContext('2d', { willReadFrequently: true });
   if (!context || !img.width) return null;
   context.drawImage(img, 0, 0);
-  const pixels = context.getImageData(0, 0, img.width, img.height).data, rg = new Uint8Array(img.width * img.height * 2);
+  const pixels = context.getImageData(0, 0, img.width, img.height).data,
+    rg = new Uint8Array(img.width * img.height * 2);
   // Le canevas prémultiplie : près des racines (A ≈ 0), R/G sont perdus. Ces texels deviennent neutres et sont ignorés.
   for (let i = 0; i < img.width * img.height; i++) {
     const kept = pixels[i * 4 + 3]! >= 26;
-    rg[i * 2] = kept ? pixels[i * 4]! : 128; rg[i * 2 + 1] = kept ? pixels[i * 4 + 1]! : 128;
+    rg[i * 2] = kept ? pixels[i * 4]! : 128;
+    rg[i * 2 + 1] = kept ? pixels[i * 4 + 1]! : 128;
   }
   return { width: img.width, height: img.height, rg };
 }
 
 /** One fitted style: GLB, linear atlases and the CPU coverage mask used by picking. */
-export async function loadAvatarHair(style: CardStyle, entry: HairManifestEntry, directory = HAIR_DIRECTORY): Promise<AvatarHair> {
-  if (!/^[\w.-]+\.glb$/.test(entry.geometry) ||
-    !/^[\w.-]+\.(?:png|webp)$/.test(entry.attribute) || !/^[\w.-]+\.png$/.test(entry.tangent)) throw new Error('Asset de coiffure incompatible.');
+export async function loadAvatarHair(
+  style: CardStyle,
+  entry: HairManifestEntry,
+  directory = HAIR_DIRECTORY,
+): Promise<AvatarHair> {
+  if (
+    !/^[\w.-]+\.glb$/.test(entry.geometry) ||
+    !/^[\w.-]+\.(?:png|webp)$/.test(entry.attribute) ||
+    !/^[\w.-]+\.png$/.test(entry.tangent)
+  )
+    throw new Error('Asset de coiffure incompatible.');
   const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
   const textures: THREE.Texture[] = [];
   let scene: THREE.Object3D | undefined;
   try {
     const packed = await losslessBytes(directory + entry.geometry, entry.files[entry.geometry]);
-    scene = (packed ? await new GLTFLoader().parseAsync(packed, directory) : await new GLTFLoader().loadAsync(directory + entry.geometry)).scene;
+    scene = (
+      packed
+        ? await new GLTFLoader().parseAsync(packed, directory)
+        : await new GLTFLoader().loadAsync(directory + entry.geometry)
+    ).scene;
     const loader = new THREE.TextureLoader();
-    for (const file of [entry.attribute, entry.tangent]) textures.push(await losslessTexture(directory + file, entry.files[file]) ?? await loader.loadAsync(directory + file));
+    for (const file of [entry.attribute, entry.tangent])
+      textures.push(
+        (await losslessTexture(directory + file, entry.files[file])) ?? (await loader.loadAsync(directory + file)),
+      );
     const [attribute, tangent] = textures as [THREE.Texture, THREE.Texture];
     const img = attribute.image as HTMLImageElement;
-    const canvas = document.createElement('canvas'); canvas.width = img.width; canvas.height = img.height;
+    const canvas = document.createElement('canvas');
+    canvas.width = img.width;
+    canvas.height = img.height;
     const context = canvas.getContext('2d', { willReadFrequently: true });
     if (!context) throw new Error('Lecture du masque de mèches indisponible.');
     context.drawImage(img, 0, 0);
     const pixels = context.getImageData(0, 0, img.width, img.height).data;
     const red = new Uint8Array(img.width * img.height);
     for (let i = 0; i < red.length; i++) red[i] = pixels[i * 4]!;
-    const bytes = [entry.geometry, entry.attribute, entry.tangent].reduce((sum, file) => sum + entry.files[file]!.bytes, 0);
-    const hair = new AvatarHair(style, scene, attribute, tangent, { width: img.width, height: img.height, red }, bytes, readTangentAtlas(tangent.image as HTMLImageElement));
-    try { await hair.prepareDenseFibres(); return hair; }
-    catch (error) { hair.dispose(); scene = undefined; textures.length = 0; throw error; }
+    const bytes = [entry.geometry, entry.attribute, entry.tangent].reduce(
+      (sum, file) => sum + entry.files[file]!.bytes,
+      0,
+    );
+    const hair = new AvatarHair(
+      style,
+      scene,
+      attribute,
+      tangent,
+      { width: img.width, height: img.height, red },
+      bytes,
+      readTangentAtlas(tangent.image as HTMLImageElement),
+    );
+    try {
+      await hair.prepareDenseFibres();
+      return hair;
+    } catch (error) {
+      hair.dispose();
+      scene = undefined;
+      textures.length = 0;
+      throw error;
+    }
   } catch (error) {
     textures.forEach(tex => tex.dispose());
     scene?.traverse(object => {
       const mesh = object as THREE.Mesh;
-      if (mesh.isMesh) { mesh.geometry.dispose(); for (const mat of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) mat.dispose(); }
+      if (mesh.isMesh) {
+        mesh.geometry.dispose();
+        for (const mat of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) mat.dispose();
+      }
     });
     throw error;
   }
@@ -440,19 +729,31 @@ export class HairLibrary {
   private cache = new Map<CardStyle, AvatarHair>();
   private loading = new Map<CardStyle, Promise<AvatarHair>>();
   private disposed = false;
-  constructor(readonly manifest: HairManifest, readonly capacity = HAIR_CACHE_STYLES,
+  constructor(
+    readonly manifest: HairManifest,
+    readonly capacity = HAIR_CACHE_STYLES,
     private loadStyle: (style: CardStyle, entry: HairManifestEntry) => Promise<AvatarHair> = loadAvatarHair,
     /** Preset face the cards are moved onto; null for MakeupNeutral. */
-    private fit: FaceHairFit | null = null) {}
-  has(style: HairStyleId) { return style === 'none' || !!this.manifest.styles[style]; }
+    private fit: FaceHairFit | null = null,
+  ) {}
+  has(style: HairStyleId) {
+    return style === 'none' || !!this.manifest.styles[style];
+  }
   /** Cached style, marked as most recently used. */
   get(style: CardStyle) {
     const hair = this.cache.get(style);
-    if (hair) { this.cache.delete(style); this.cache.set(style, hair); }
+    if (hair) {
+      this.cache.delete(style);
+      this.cache.set(style, hair);
+    }
     return hair;
   }
-  get cached(): CardStyle[] { return [...this.cache.keys()]; }
-  get bytes() { return [...this.cache.values()].reduce((sum, hair) => sum + hair.bytes, 0); }
+  get cached(): CardStyle[] {
+    return [...this.cache.keys()];
+  }
+  get bytes() {
+    return [...this.cache.values()].reduce((sum, hair) => sum + hair.bytes, 0);
+  }
   load(style: CardStyle): Promise<AvatarHair> {
     const cached = this.get(style);
     if (cached) return Promise.resolve(cached);
@@ -460,13 +761,22 @@ export class HairLibrary {
     if (pending) return pending;
     const entry = this.manifest.styles[style];
     if (!entry) return Promise.reject(new Error('Coiffure absente du manifeste.'));
-    const job = this.loadStyle(style, entry).then(hair => {
-      this.loading.delete(style);
-      if (this.disposed) { hair.dispose(); throw new Error('Avatar libéré pendant le chargement de la coiffure.'); }
-      if (this.fit) hair.fitToFace(this.fit);
-      this.cache.set(style, hair);
-      return hair;
-    }, (error: unknown) => { this.loading.delete(style); throw error; });
+    const job = this.loadStyle(style, entry).then(
+      hair => {
+        this.loading.delete(style);
+        if (this.disposed) {
+          hair.dispose();
+          throw new Error('Avatar libéré pendant le chargement de la coiffure.');
+        }
+        if (this.fit) hair.fitToFace(this.fit);
+        this.cache.set(style, hair);
+        return hair;
+      },
+      (error: unknown) => {
+        this.loading.delete(style);
+        throw error;
+      },
+    );
     this.loading.set(style, job);
     return job;
   }
@@ -474,11 +784,15 @@ export class HairLibrary {
   trim(keep: CardStyle | null) {
     for (const [style, hair] of this.cache) {
       if (this.cache.size <= this.capacity) break;
-      if (style !== keep) { this.cache.delete(style); hair.dispose(); }
+      if (style !== keep) {
+        this.cache.delete(style);
+        hair.dispose();
+      }
     }
   }
   dispose() {
     this.disposed = true;
-    this.cache.forEach(hair => hair.dispose()); this.cache.clear();
+    this.cache.forEach(hair => hair.dispose());
+    this.cache.clear();
   }
 }

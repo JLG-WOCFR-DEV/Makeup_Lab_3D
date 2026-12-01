@@ -4,64 +4,109 @@ import { routineStepOf } from '../../../packages/domain/src';
 /** Micro-vie et poses du visage, hors look et hors projet. Modifier ces constantes exige un nouveau modèle. */
 export const FACE_MOTION = {
   model: 'face-motion-v1',
-  blink: { minimumGap: 2.2, meanGap: 3.4, close: .085, hold: .025, open: .17, double: .12, openStage: .55 },
-  closure: { close: .34, open: .42 },
-  saccade: { minimumGap: 1.4, meanGap: 2.2, reach: .3, lift: .17, tau: .016 },
+  blink: { minimumGap: 2.2, meanGap: 3.4, close: 0.085, hold: 0.025, open: 0.17, double: 0.12, openStage: 0.55 },
+  closure: { close: 0.34, open: 0.42 },
+  saccade: { minimumGap: 1.4, meanGap: 2.2, reach: 0.3, lift: 0.17, tau: 0.016 },
   /** Regard levé pour dégager la paupière inférieure ; un poids 1 vaut 0,4 du contrôle Epic. */
-  lookUp: .9,
-  breath: { period: 4.6, weight: .42 },
-  expression: { minimumGap: 7, meanGap: 6, rise: 1.1, hold: 1.3, fall: 1.6, weight: .34 },
+  lookUp: 0.9,
+  breath: { period: 4.6, weight: 0.42 },
+  expression: { minimumGap: 7, meanGap: 6, rise: 1.1, hold: 1.3, fall: 1.6, weight: 0.34 },
   /** Le visage se fige dès que le pinceau approche la zone concernée. */
   brushRadius: { eyes: 1.75, mouth: 1.25 },
   lips: { delay: 1.5, duration: 2.3 },
   /** Le pli peint plus sombre par Epic n'est visible que fermé : gain d'albédo sur la seule paupière mobile. */
-  lidLift: { gain: 1.42, from: .12, to: .55 },
+  lidLift: { gain: 1.42, from: 0.12, to: 0.55 },
   pose: { selection: 3, away: 1.4 },
 } as const;
 
-export const FACE_MOTION_CHANNELS = ['blinkLeftOpen', 'blinkLeftClosed', 'blinkRightOpen', 'blinkRightClosed', 'lookUp', 'lookDown', 'lookLeft', 'lookRight',
-  'lipsPress', 'lipsPout', 'lipsRub', 'browRaise', 'softSmile', 'breath', 'softSquint', 'jawRelax'] as const;
-export type FaceMotionChannel = typeof FACE_MOTION_CHANNELS[number];
-const slot = Object.fromEntries(FACE_MOTION_CHANNELS.map((id, index) => [id, index])) as Record<FaceMotionChannel, number>;
+export const FACE_MOTION_CHANNELS = [
+  'blinkLeftOpen',
+  'blinkLeftClosed',
+  'blinkRightOpen',
+  'blinkRightClosed',
+  'lookUp',
+  'lookDown',
+  'lookLeft',
+  'lookRight',
+  'lipsPress',
+  'lipsPout',
+  'lipsRub',
+  'browRaise',
+  'softSmile',
+  'breath',
+  'softSquint',
+  'jawRelax',
+] as const;
+export type FaceMotionChannel = (typeof FACE_MOTION_CHANNELS)[number];
+const slot = Object.fromEntries(FACE_MOTION_CHANNELS.map((id, index) => [id, index])) as Record<
+  FaceMotionChannel,
+  number
+>;
 
 export type FacePose = 'closed' | 'up';
 /** Gestes réels : paupières travaillées yeux fermés, dessous de l'œil regard levé. */
 export const FACE_STEP_POSES: Readonly<Record<string, FacePose>> = {
-  'base-paupieres': 'closed', 'fard-coin-externe': 'closed', 'fard-paupiere-mobile': 'closed', 'fard-coin-interne': 'closed', 'fard-transition': 'closed',
-  eyeliner: 'closed', anticernes: 'up', 'khol-beige': 'up',
+  'base-paupieres': 'closed',
+  'fard-coin-externe': 'closed',
+  'fard-paupiere-mobile': 'closed',
+  'fard-coin-interne': 'closed',
+  'fard-transition': 'closed',
+  eyeliner: 'closed',
+  anticernes: 'up',
+  'khol-beige': 'up',
 };
 /** Le geste de fin suit les produits de bouche couvrants ; le contour se termine par le rouge. */
 export const LIP_FINISH_STEPS: readonly string[] = ['rouge-levres', 'encre-levres', 'baume-levres'];
-export const facePoseFor = (productId: string): FacePose | null => FACE_STEP_POSES[routineStepOf(productId)?.id ?? ''] ?? null;
+export const facePoseFor = (productId: string): FacePose | null =>
+  FACE_STEP_POSES[routineStepOf(productId)?.id ?? ''] ?? null;
 export const finishesLips = (productId: string) => LIP_FINISH_STEPS.includes(routineStepOf(productId)?.id ?? '');
 
 /** Yeux forcés partout dans l'app, au-dessus des poses d'étape : `auto` laisse les étapes décider. */
 export type ForcedEyes = 'auto' | 'open' | 'closed';
 export const FORCED_EYES: readonly ForcedEyes[] = ['auto', 'open', 'closed'];
-export interface FaceMotionSettings { enabled?: boolean; intensity: number; eyeSteps: boolean; lipFinish: boolean; eyes: ForcedEyes }
+export interface FaceMotionSettings {
+  enabled?: boolean;
+  intensity: number;
+  eyeSteps: boolean;
+  lipFinish: boolean;
+  eyes: ForcedEyes;
+}
 export const DEFAULT_FACE_MOTION: FaceMotionSettings = { intensity: 1, eyeSteps: true, lipFinish: true, eyes: 'auto' };
-export const FACE_MOTION_INTENSITY = { min: 0, max: 1.5, step: .05 } as const;
+export const FACE_MOTION_INTENSITY = { min: 0, max: 1.5, step: 0.05 } as const;
 export function faceMotionSettings(input?: Partial<FaceMotionSettings> | null): FaceMotionSettings {
   const intensity = Number(input?.intensity);
-  return { ...(typeof input?.enabled === 'boolean' ? { enabled: input.enabled } : {}),
-    intensity: Number.isFinite(intensity) ? Math.min(FACE_MOTION_INTENSITY.max, Math.max(FACE_MOTION_INTENSITY.min, intensity)) : DEFAULT_FACE_MOTION.intensity,
-    eyeSteps: typeof input?.eyeSteps === 'boolean' ? input.eyeSteps : true, lipFinish: typeof input?.lipFinish === 'boolean' ? input.lipFinish : true,
-    eyes: FORCED_EYES.includes(input?.eyes as ForcedEyes) ? input!.eyes as ForcedEyes : 'auto' };
+  return {
+    ...(typeof input?.enabled === 'boolean' ? { enabled: input.enabled } : {}),
+    intensity: Number.isFinite(intensity)
+      ? Math.min(FACE_MOTION_INTENSITY.max, Math.max(FACE_MOTION_INTENSITY.min, intensity))
+      : DEFAULT_FACE_MOTION.intensity,
+    eyeSteps: typeof input?.eyeSteps === 'boolean' ? input.eyeSteps : true,
+    lipFinish: typeof input?.lipFinish === 'boolean' ? input.lipFinish : true,
+    eyes: FORCED_EYES.includes(input?.eyes as ForcedEyes) ? (input!.eyes as ForcedEyes) : 'auto',
+  };
 }
 const KEY = 'makeup-lab.face-motion.v1';
 export function preferredFaceMotion(): FaceMotionSettings {
-  return readJSONPreference(KEY, value => faceMotionSettings(value as Partial<FaceMotionSettings> | null), faceMotionSettings);
+  return readJSONPreference(
+    KEY,
+    value => faceMotionSettings(value as Partial<FaceMotionSettings> | null),
+    faceMotionSettings,
+  );
 }
 export function rememberFaceMotion(settings: FaceMotionSettings) {
   writeJSONPreference(KEY, faceMotionSettings(settings));
 }
-export const faceMotionEnabled = (settings: FaceMotionSettings | undefined, reducedMotion: boolean) => !!settings && (settings.enabled ?? !reducedMotion);
+export const faceMotionEnabled = (settings: FaceMotionSettings | undefined, reducedMotion: boolean) =>
+  !!settings && (settings.enabled ?? !reducedMotion);
 
 export interface FaceMotionInput {
   /** Micro-vie, clignements et regard. La pose fonctionnelle des yeux reste active sans elle. */
-  live: boolean; intensity: number; pose: FacePose | null;
+  live: boolean;
+  intensity: number;
+  pose: FacePose | null;
   /** Pinceau tout près : aucun nouveau mouvement sous la pointe. */
-  holdEyes: boolean; holdMouth: boolean;
+  holdEyes: boolean;
+  holdMouth: boolean;
   /** Yeux forcés ouverts : aucun clignement. */
   keepOpen?: boolean;
 }
@@ -70,96 +115,155 @@ export const forcedEyePose = (eyes: ForcedEyes, step: FacePose | null): FacePose
   eyes === 'closed' ? 'closed' : eyes === 'open' ? (step === 'up' ? 'up' : null) : step;
 
 const clamp = (value: number) => Math.max(0, Math.min(1, value));
-const smooth = (value: number) => { const t = clamp(value); return t * t * (3 - 2 * t); };
-const approach = (value: number, target: number, delta: number, tau: number) => value + (target - value) * (1 - Math.exp(-delta / tau));
+const smooth = (value: number) => {
+  const t = clamp(value);
+  return t * t * (3 - 2 * t);
+};
+const approach = (value: number, target: number, delta: number, tau: number) =>
+  value + (target - value) * (1 - Math.exp(-delta / tau));
 const seeded = (seed: number) => () => {
-  seed = seed + 0x6d2b79f5 | 0;
-  let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
-  t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
-  return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  seed = (seed + 0x6d2b79f5) | 0;
+  let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 };
 type Track = readonly (readonly [number, number])[];
 const sample = (track: Track, time: number) => {
   for (let i = 1; i < track.length; i++) {
-    const [t0, v0] = track[i - 1]!, [t1, v1] = track[i]!;
+    const [t0, v0] = track[i - 1]!,
+      [t1, v1] = track[i]!;
     if (time < t1) return v0 + (v1 - v0) * smooth((time - t0) / (t1 - t0));
   }
   return track.at(-1)![1];
 };
 /** Lèvres pressées, frottées, puis petite moue et retour. */
 export const LIP_TRACKS = {
-  press: [[0, 0], [.28, 1], [.62, .85], [.92, 1], [1.14, .15], [1.34, 0]],
-  rub: [[.26, 0], [.48, .55], [.72, -.55], [.94, 0]],
-  pout: [[1.04, 0], [1.36, .85], [1.76, .85], [2.3, 0]],
+  press: [
+    [0, 0],
+    [0.28, 1],
+    [0.62, 0.85],
+    [0.92, 1],
+    [1.14, 0.15],
+    [1.34, 0],
+  ],
+  rub: [
+    [0.26, 0],
+    [0.48, 0.55],
+    [0.72, -0.55],
+    [0.94, 0],
+  ],
+  pout: [
+    [1.04, 0],
+    [1.36, 0.85],
+    [1.76, 0.85],
+    [2.3, 0],
+  ],
 } as const satisfies Record<string, Track>;
 
 /** 0 yeux ouverts, 1 paupières closes ; le pli devient visible surtout en fin de fermeture. */
 export const lidClosure = (weights: Float32Array) => {
-  const { openStage } = FACE_MOTION.blink, side = (open: number, closed: number) => weights[open]! * openStage + weights[closed]! * (1 - openStage);
-  return smooth(Math.max(side(slot.blinkLeftOpen, slot.blinkLeftClosed), side(slot.blinkRightOpen, slot.blinkRightClosed)));
+  const { openStage } = FACE_MOTION.blink,
+    side = (open: number, closed: number) => weights[open]! * openStage + weights[closed]! * (1 - openStage);
+  return smooth(
+    Math.max(side(slot.blinkLeftOpen, slot.blinkLeftClosed), side(slot.blinkRightOpen, slot.blinkRightClosed)),
+  );
 };
 
 /** Décide les poids à chaque frame ; aucune dépendance au rendu, à Three ou à l'horloge du navigateur. */
 export class FaceMotionDirector {
   readonly weights = new Float32Array(FACE_MOTION_CHANNELS.length);
   private random: () => number;
-  private eyeTime = 0; private mouthTime = 0;
+  private eyeTime = 0;
+  private mouthTime = 0;
   private micro = 0;
-  private closure = 0; private lift = 0;
-  private blinkAge: number | null = null; private nextBlink: number; private queuedBlink = false;
+  private closure = 0;
+  private lift = 0;
+  private blinkAge: number | null = null;
+  private nextBlink: number;
+  private queuedBlink = false;
   private gaze = { x: 0, y: 0, targetX: 0, targetY: 0, next: 0 };
-  private expression: { channel: 'browRaise' | 'softSmile'; age: number } | null = null; private nextExpression: number;
-  private lipAge: number | null = null; private lipFade = 1;
+  private expression: { channel: 'browRaise' | 'softSmile'; age: number } | null = null;
+  private nextExpression: number;
+  private lipAge: number | null = null;
+  private lipFade = 1;
   constructor(seed = 1) {
     this.random = seeded(seed);
     this.nextBlink = this.gap(FACE_MOTION.blink.minimumGap, FACE_MOTION.blink.meanGap);
     this.gaze.next = this.gap(FACE_MOTION.saccade.minimumGap, FACE_MOTION.saccade.meanGap);
     this.nextExpression = this.gap(FACE_MOTION.expression.minimumGap, FACE_MOTION.expression.meanGap);
   }
-  private gap(minimum: number, mean: number) { return minimum - mean * Math.log(1 - this.random() * .95); }
-  get horizontalGaze() { return this.gaze.x; }
+  private gap(minimum: number, mean: number) {
+    return minimum - mean * Math.log(1 - this.random() * 0.95);
+  }
+  get horizontalGaze() {
+    return this.gaze.x;
+  }
   /** Regard de fin de trait en cours, jusqu'à la saccade suivante. */
   glancing = false;
   /** Aucune paupière ni regard en transit : un trait commencé maintenant se reprendra à la même pose. */
   settled(pose: FacePose | null) {
-    return this.blinkAge === null && this.closure === (pose === 'closed' ? 1 : 0)
-      && Math.abs(this.lift - (pose === 'up' ? FACE_MOTION.lookUp : 0)) < .01
-      && (pose !== 'closed' || Math.abs(this.gaze.x) + Math.abs(this.gaze.y) < .001);
+    return (
+      this.blinkAge === null &&
+      this.closure === (pose === 'closed' ? 1 : 0) &&
+      Math.abs(this.lift - (pose === 'up' ? FACE_MOTION.lookUp : 0)) < 0.01 &&
+      (pose !== 'closed' || Math.abs(this.gaze.x) + Math.abs(this.gaze.y) < 0.001)
+    );
   }
   /** Pose atteinte sans délai : recours d'un appui plus court que la transition. */
   settle(delta: number, input: FaceMotionInput) {
-    this.blinkAge = null; this.closure = input.pose === 'closed' ? 1 : 0; this.lift = input.pose === 'up' ? FACE_MOTION.lookUp : 0;
+    this.blinkAge = null;
+    this.closure = input.pose === 'closed' ? 1 : 0;
+    this.lift = input.pose === 'up' ? FACE_MOTION.lookUp : 0;
     if (input.pose === 'closed') this.gaze.x = this.gaze.y = this.gaze.targetX = this.gaze.targetY = 0;
     return this.step(delta, input);
   }
   /** Réajustement après retrait du pinceau, une fois la paupière rouverte. */
   glanceAfterStroke(intensity: number) {
     this.glancing = true;
-    this.gaze.targetX = (this.random() < .5 ? -1 : 1) * FACE_MOTION.saccade.reach * .85 * intensity;
+    this.gaze.targetX = (this.random() < 0.5 ? -1 : 1) * FACE_MOTION.saccade.reach * 0.85 * intensity;
     this.gaze.next = this.gap(FACE_MOTION.saccade.minimumGap, FACE_MOTION.saccade.meanGap);
   }
-  get lipsPlaying() { return this.lipAge !== null; }
-  playLips() { this.lipAge = 0; this.lipFade = 1; }
+  get lipsPlaying() {
+    return this.lipAge !== null;
+  }
+  playLips() {
+    this.lipAge = 0;
+    this.lipFade = 1;
+  }
   /** Rendu neutre exact pour les exports et aperçus, sans perdre le fil de l'animation. */
-  rest() { this.weights.fill(0); this.closure = 0; this.lift = 0; this.blinkAge = null; this.lipAge = null; this.gaze.x = this.gaze.y = 0; this.micro = 0; return this.weights; }
+  rest() {
+    this.weights.fill(0);
+    this.closure = 0;
+    this.lift = 0;
+    this.blinkAge = null;
+    this.lipAge = null;
+    this.gaze.x = this.gaze.y = 0;
+    this.micro = 0;
+    return this.weights;
+  }
   /** `haste` accélère seulement la mise en place des yeux, jamais la micro-vie. */
   step(delta: number, input: FaceMotionInput, haste = 1) {
     const w = this.weights;
     if (!(delta > 0) || !Number.isFinite(delta)) return w;
-    this.micro = approach(this.micro, input.live ? input.intensity : 0, delta, .7);
+    this.micro = approach(this.micro, input.live ? input.intensity : 0, delta, 0.7);
     if (!input.holdEyes) this.eyeTime += delta;
     if (!input.holdMouth) this.mouthTime += delta;
     this.stepEyes(delta, input, haste);
     this.stepExpressions(delta, input);
-    const { micro } = this, breath = this.eyeTime + this.mouthTime;
+    const { micro } = this,
+      breath = this.eyeTime + this.mouthTime;
     // Trois sinus incommensurables : aucune boucle perceptible.
-    const drift = (time: number, a: number, b: number) => .5 * Math.sin(time * a) + .5 * Math.sin(time * b + 1.3);
-    w[slot.breath] = micro * FACE_MOTION.breath.weight * (.5 - .5 * Math.cos(breath * Math.PI / FACE_MOTION.breath.period));
-    w[slot.softSquint] = micro * (.08 + .05 * drift(this.eyeTime, .31, .47));
-    const expression = this.expression, shape = expression ? this.expressionShape(expression.age) : 0;
-    w[slot.browRaise] = micro * (.05 * drift(this.eyeTime, .23, .37) + (expression?.channel === 'browRaise' ? shape : 0));
-    w[slot.softSmile] = micro * (.09 + .05 * drift(this.mouthTime, .19, .29) + (expression?.channel === 'softSmile' ? shape : 0));
-    w[slot.jawRelax] = micro * (.14 + .08 * drift(this.mouthTime, .17, .41));
+    const drift = (time: number, a: number, b: number) => 0.5 * Math.sin(time * a) + 0.5 * Math.sin(time * b + 1.3);
+    w[slot.breath] =
+      micro * FACE_MOTION.breath.weight * (0.5 - 0.5 * Math.cos((breath * Math.PI) / FACE_MOTION.breath.period));
+    w[slot.softSquint] = micro * (0.08 + 0.05 * drift(this.eyeTime, 0.31, 0.47));
+    const expression = this.expression,
+      shape = expression ? this.expressionShape(expression.age) : 0;
+    w[slot.browRaise] =
+      micro * (0.05 * drift(this.eyeTime, 0.23, 0.37) + (expression?.channel === 'browRaise' ? shape : 0));
+    w[slot.softSmile] =
+      micro * (0.09 + 0.05 * drift(this.mouthTime, 0.19, 0.29) + (expression?.channel === 'softSmile' ? shape : 0));
+    w[slot.jawRelax] = micro * (0.14 + 0.08 * drift(this.mouthTime, 0.17, 0.41));
     this.stepLips(delta, input);
     return w;
   }
@@ -172,15 +276,25 @@ export class FaceMotionDirector {
     // Près du pinceau, une expression en cours s'arrête où elle est et aucune nouvelle ne démarre.
     if (this.expression) {
       if (!input.holdEyes && !input.holdMouth) this.expression.age += delta;
-      if (this.expression.age > rise + hold + fall) { this.expression = null; this.nextExpression = this.gap(minimumGap, meanGap); }
+      if (this.expression.age > rise + hold + fall) {
+        this.expression = null;
+        this.nextExpression = this.gap(minimumGap, meanGap);
+      }
     } else if (input.live && !input.holdEyes && !input.holdMouth && (this.nextExpression -= delta) <= 0) {
-      this.expression = { channel: this.random() < .5 ? 'browRaise' : 'softSmile', age: 0 };
+      this.expression = { channel: this.random() < 0.5 ? 'browRaise' : 'softSmile', age: 0 };
     }
   }
   private stepEyes(delta: number, input: FaceMotionInput, haste: number) {
-    const w = this.weights, { blink, closure, saccade } = FACE_MOTION, closed = input.pose === 'closed';
+    const w = this.weights,
+      { blink, closure, saccade } = FACE_MOTION,
+      closed = input.pose === 'closed';
     this.closure = clamp(this.closure + haste * (closed ? delta / closure.close : -delta / closure.open));
-    this.lift = approach(this.lift, input.pose === 'up' ? FACE_MOTION.lookUp : 0, delta, .16 / (haste > 1 ? haste * 2 : 1));
+    this.lift = approach(
+      this.lift,
+      input.pose === 'up' ? FACE_MOTION.lookUp : 0,
+      delta,
+      0.16 / (haste > 1 ? haste * 2 : 1),
+    );
     const free = input.live && !input.holdEyes && !input.keepOpen && !closed && this.closure === 0;
     if (this.blinkAge === null) {
       if (free && (this.nextBlink -= delta) <= 0) this.blinkAge = 0;
@@ -190,10 +304,11 @@ export class FaceMotionDirector {
         this.blinkAge = null;
         const again = !this.queuedBlink && this.random() < blink.double;
         this.queuedBlink = again;
-        this.nextBlink = again ? .09 : this.gap(blink.minimumGap, blink.meanGap);
+        this.nextBlink = again ? 0.09 : this.gap(blink.minimumGap, blink.meanGap);
       }
     }
-    const age = this.blinkAge, lid = age === null ? 0 : smooth(age / blink.close) * (1 - smooth((age - blink.close - blink.hold) / blink.open));
+    const age = this.blinkAge,
+      lid = age === null ? 0 : smooth(age / blink.close) * (1 - smooth((age - blink.close - blink.hold) / blink.open));
     const shut = Math.max(lid, smooth(this.closure));
     w[slot.blinkLeftOpen] = w[slot.blinkRightOpen] = clamp(shut / blink.openStage);
     w[slot.blinkLeftClosed] = w[slot.blinkRightClosed] = clamp((shut - blink.openStage) / (1 - blink.openStage));
@@ -203,22 +318,36 @@ export class FaceMotionDirector {
       this.gaze.targetY = (this.random() * 2 - 1) * saccade.lift * input.intensity;
       this.gaze.next = this.gap(saccade.minimumGap, saccade.meanGap);
     }
-    if (!input.live || closed) { this.gaze.targetX = this.gaze.targetY = 0; this.glancing = false; }
+    if (!input.live || closed) {
+      this.gaze.targetX = this.gaze.targetY = 0;
+      this.glancing = false;
+    }
     // Paupières closes, le regard retourne au centre même sous la pointe : il bombait la paupière d'une quantité différente à chaque retour.
-    if (!input.holdEyes || closed) { this.gaze.x = approach(this.gaze.x, this.gaze.targetX, delta, saccade.tau); this.gaze.y = approach(this.gaze.y, this.gaze.targetY, delta, saccade.tau); }
-    w[slot.lookLeft] = Math.max(0, this.gaze.x); w[slot.lookRight] = Math.max(0, -this.gaze.x);
-    w[slot.lookUp] = Math.max(0, this.gaze.y) + this.lift; w[slot.lookDown] = Math.max(0, -this.gaze.y);
+    if (!input.holdEyes || closed) {
+      this.gaze.x = approach(this.gaze.x, this.gaze.targetX, delta, saccade.tau);
+      this.gaze.y = approach(this.gaze.y, this.gaze.targetY, delta, saccade.tau);
+    }
+    w[slot.lookLeft] = Math.max(0, this.gaze.x);
+    w[slot.lookRight] = Math.max(0, -this.gaze.x);
+    w[slot.lookUp] = Math.max(0, this.gaze.y) + this.lift;
+    w[slot.lookDown] = Math.max(0, -this.gaze.y);
   }
   private stepLips(delta: number, input: FaceMotionInput) {
     const w = this.weights;
-    if (this.lipAge === null) { w[slot.lipsPress] = w[slot.lipsPout] = w[slot.lipsRub] = 0; return; }
+    if (this.lipAge === null) {
+      w[slot.lipsPress] = w[slot.lipsPout] = w[slot.lipsRub] = 0;
+      return;
+    }
     this.lipAge += delta;
     // Un geste sur la bouche interrompt la moue vite, mais sans saut.
-    if (input.holdMouth) this.lipFade = approach(this.lipFade, 0, delta, .06);
+    if (input.holdMouth) this.lipFade = approach(this.lipFade, 0, delta, 0.06);
     const fade = this.lipFade;
     w[slot.lipsPress] = sample(LIP_TRACKS.press, this.lipAge) * fade;
     w[slot.lipsPout] = sample(LIP_TRACKS.pout, this.lipAge) * fade;
     w[slot.lipsRub] = sample(LIP_TRACKS.rub, this.lipAge) * fade;
-    if (this.lipAge >= FACE_MOTION.lips.duration || fade < .002) { this.lipAge = null; w[slot.lipsPress] = w[slot.lipsPout] = w[slot.lipsRub] = 0; }
+    if (this.lipAge >= FACE_MOTION.lips.duration || fade < 0.002) {
+      this.lipAge = null;
+      w[slot.lipsPress] = w[slot.lipsPout] = w[slot.lipsRub] = 0;
+    }
   }
 }

@@ -12,14 +12,19 @@ const handle = 'if (import.meta.env.DEV) window.__makeupLab = instance;';
 
 export default defineConfig({
   root,
-  plugins: [{
-    name: 'perf-qualification-handle', enforce: 'pre',
-    transform(code, id) {
-      if (id.split('?')[0] !== resolve(root, 'src/App.tsx')) return null;
-      if (!code.includes(handle)) throw new Error('App.tsx : exposition de window.__makeupLab introuvable, pilote à adapter.');
-      return code.replace(handle, 'window.__makeupLab = instance;');
+  plugins: [
+    {
+      name: 'perf-qualification-handle',
+      enforce: 'pre',
+      transform(code, id) {
+        if (id.split('?')[0] !== resolve(root, 'src/App.tsx')) return null;
+        if (!code.includes(handle))
+          throw new Error('App.tsx : exposition de window.__makeupLab introuvable, pilote à adapter.');
+        return code.replace(handle, 'window.__makeupLab = instance;');
+      },
     },
-  }, react()],
+    react(),
+  ],
   optimizeDeps: { include: ['dialkit'] },
   // PERF_MINIFY=0 garde les noms de fonctions pour lire un profil CPU ; les temps mesurés ne valent alors pas qualification.
   build: { target: 'es2022', outDir, emptyOutDir: true, copyPublicDir: false, minify: process.env.PERF_MINIFY !== '0' },

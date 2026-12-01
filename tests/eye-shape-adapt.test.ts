@@ -7,9 +7,14 @@ import { EYE_SHAPE_FACES, eyeShapeAdvice, eyeShapeOf } from '../apps/web-studio/
 type UV = [number, number];
 const recipes = JSON.parse(readFileSync('apps/web-studio/src/data/look-templates.json', 'utf8')) as {
   zones: Record<string, { paths: UV[][] }>;
-  eyeShapes: { faces: Record<string, string>; adjust: Record<string, { model: string; lift?: { ceiling: number; amount: number; zones: string[] } }> };
+  eyeShapes: {
+    faces: Record<string, string>;
+    adjust: Record<string, { model: string; lift?: { ceiling: number; amount: number; zones: string[] } }>;
+  };
 };
-const face = parseCanonicalOBJ(readFileSync('apps/web-studio/public/assets/canonical/canonical_face_model.obj', 'utf8'));
+const face = parseCanonicalOBJ(
+  readFileSync('apps/web-studio/public/assets/canonical/canonical_face_model.obj', 'utf8'),
+);
 const classify = regionClassifier(face, 'p1-regions-v8');
 
 it('remonte pli et transition d’un pli couvert vers le plafond, sans le dépasser ni toucher les sourcils', () => {
@@ -19,12 +24,13 @@ it('remonte pli et transition d’un pli couvert vers le plafond, sans le dépas
   for (const name of zones) {
     const zone = recipes.zones[name];
     expect(zone, name).toBeTruthy();
-    for (const path of zone!.paths) for (const [u, v] of path) {
-      const lifted = v < ceiling ? v + (ceiling - v) * amount : v;
-      expect(lifted, name).toBeGreaterThanOrEqual(v);
-      expect(lifted, name).toBeLessThanOrEqual(Math.max(v, ceiling));
-      expect(classify({ u, v: lifted }) ?? '', `${name} (${u}, ${lifted.toFixed(4)})`).not.toMatch(/Eyebrow/);
-    }
+    for (const path of zone!.paths)
+      for (const [u, v] of path) {
+        const lifted = v < ceiling ? v + (ceiling - v) * amount : v;
+        expect(lifted, name).toBeGreaterThanOrEqual(v);
+        expect(lifted, name).toBeLessThanOrEqual(Math.max(v, ceiling));
+        expect(classify({ u, v: lifted }) ?? '', `${name} (${u}, ${lifted.toFixed(4)})`).not.toMatch(/Eyebrow/);
+      }
   }
 });
 

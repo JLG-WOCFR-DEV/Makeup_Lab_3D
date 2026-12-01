@@ -7,7 +7,12 @@ import { makeupStepOf, workflowStep, type WorkflowStepId } from './workflow-step
  * L'état montré à la fin d'un chapitre est un préfixe du journal, rejoué par le chemin d'ouverture habituel du studio :
  * mêmes gestes, mêmes nettoyages et mêmes événements d'étalement jusqu'à l'instant où le geste suivant commence.
  */
-export interface ReplayChapter { step: WorkflowStepId; label: string; from: number; to: number }
+export interface ReplayChapter {
+  step: WorkflowStepId;
+  label: string;
+  from: number;
+  to: number;
+}
 
 export function replayChapters(look: MakeupLook): ReplayChapter[] {
   const chapters: ReplayChapter[] = [];
@@ -31,16 +36,28 @@ export function lookPrefix(look: MakeupLook, count: number): MakeupLook {
   const strokes = look.strokes.slice(0, Math.max(0, count));
   const kept = new Set(strokes.map(stroke => stroke.id));
   const next = look.strokes[strokes.length];
-  const simulation = 'simulation' in look ? (look as { simulation: { tick: number; flowEvents?: { tick: number }[] } }).simulation : undefined;
+  const simulation =
+    'simulation' in look
+      ? (look as { simulation: { tick: number; flowEvents?: { tick: number }[] } }).simulation
+      : undefined;
   // Instant où le geste suivant commence : c'est l'état que traverse le rejeu complet à cet endroit.
   const until = simulation ? Math.min(simulation.tick, tickOf(next?.samples[0]) ?? simulation.tick) : 0;
   const prefix = structuredClone({ ...look, strokes, checkpoints: [] }) as MakeupLook & Record<string, unknown>;
   if ('toolCleanEvents' in look) {
-    prefix.toolCleanEvents = (look as { toolCleanEvents: { afterStrokeId: string | null; tick: number }[] }).toolCleanEvents
-      .filter(event => (event.afterStrokeId === null || kept.has(event.afterStrokeId)) && event.tick <= until).map(event => ({ ...event }));
+    prefix.toolCleanEvents = (
+      look as { toolCleanEvents: { afterStrokeId: string | null; tick: number }[] }
+    ).toolCleanEvents
+      .filter(event => (event.afterStrokeId === null || kept.has(event.afterStrokeId)) && event.tick <= until)
+      .map(event => ({ ...event }));
   }
   if (simulation) {
-    prefix.simulation = { ...simulation, tick: until, ...(simulation.flowEvents && { flowEvents: simulation.flowEvents.filter(event => event.tick <= until).map(event => ({ ...event })) }) };
+    prefix.simulation = {
+      ...simulation,
+      tick: until,
+      ...(simulation.flowEvents && {
+        flowEvents: simulation.flowEvents.filter(event => event.tick <= until).map(event => ({ ...event })),
+      }),
+    };
   }
   return parseLook(JSON.stringify(prefix));
 }

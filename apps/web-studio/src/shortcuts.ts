@@ -1,23 +1,47 @@
 import type { Tool } from './studio';
 
 export type ShortcutAction =
-  | { type: 'tool'; tool: Tool } | { type: 'product'; index: number } | { type: 'radius'; direction: 1 | -1 }
-  | { type: 'focus' } | { type: 'compare' } | { type: 'outlines' } | { type: 'symmetry' } | { type: 'eyes' } | { type: 'help' } | { type: 'cycleView' };
+  | { type: 'tool'; tool: Tool }
+  | { type: 'product'; index: number }
+  | { type: 'radius'; direction: 1 | -1 }
+  | { type: 'focus' }
+  | { type: 'compare' }
+  | { type: 'outlines' }
+  | { type: 'symmetry' }
+  | { type: 'eyes' }
+  | { type: 'help' }
+  | { type: 'cycleView' };
 
 export const TOOL_KEYS: Record<Tool, string> = { deposit: 'B', smudge: 'S', erase: 'E', orbit: 'R' };
 
 /** Help listing, in display order. Letters follow `event.key`, digits `event.code`: both work in AZERTY and QWERTY. */
 export const SHORTCUTS: readonly { keys: string[]; label: string }[] = [
-  { keys: ['B'], label: 'Déposer' }, { keys: ['S'], label: 'Estomper' }, { keys: ['E'], label: 'Effacer' }, { keys: ['R'], label: 'Outil Rotation' },
-  { keys: ['Espace'], label: 'Maintenir pour tourner' }, { keys: ['Alt', 'clic'], label: 'Pipette sur le visage' },
+  { keys: ['B'], label: 'Déposer' },
+  { keys: ['S'], label: 'Estomper' },
+  { keys: ['E'], label: 'Effacer' },
+  { keys: ['R'], label: 'Outil Rotation' },
+  { keys: ['Espace'], label: 'Maintenir pour tourner' },
+  { keys: ['Alt', 'clic'], label: 'Pipette sur le visage' },
   { keys: ['1', '2', '3'], label: 'Choisir un produit' },
-  { keys: ['−', '+'], label: 'Diamètre (ou [ et ])' }, { keys: ['V'], label: 'Vue suivante' },
-  { keys: ['A'], label: 'Avant / après' }, { keys: ['M'], label: 'Symétrie miroir' }, { keys: ['Z'], label: 'Contours des zones' }, { keys: ['O'], label: 'Yeux ouverts / fermés' },
-  { keys: ['F'], label: 'Mode focus' }, { keys: ['?'], label: 'Aide' },
-  { keys: ['⌘Z'], label: 'Annuler' }, { keys: ['⇧⌘Z'], label: 'Rétablir' },
+  { keys: ['−', '+'], label: 'Diamètre (ou [ et ])' },
+  { keys: ['V'], label: 'Vue suivante' },
+  { keys: ['A'], label: 'Avant / après' },
+  { keys: ['M'], label: 'Symétrie miroir' },
+  { keys: ['Z'], label: 'Contours des zones' },
+  { keys: ['O'], label: 'Yeux ouverts / fermés' },
+  { keys: ['F'], label: 'Mode focus' },
+  { keys: ['?'], label: 'Aide' },
+  { keys: ['⌘Z'], label: 'Annuler' },
+  { keys: ['⇧⌘Z'], label: 'Rétablir' },
 ];
 
-interface KeyLike { key: string; code: string; metaKey: boolean; ctrlKey: boolean; altKey: boolean }
+interface KeyLike {
+  key: string;
+  code: string;
+  metaKey: boolean;
+  ctrlKey: boolean;
+  altKey: boolean;
+}
 
 /** Single-key studio shortcuts; modified keys are left to the browser and to undo/redo. */
 export function shortcutAction(event: KeyLike): ShortcutAction | null {
@@ -39,21 +63,30 @@ export function shortcutAction(event: KeyLike): ShortcutAction | null {
   return null;
 }
 
-export const RADIUS_RANGE = { min: .006, max: .09, step: .004 } as const;
+export const RADIUS_RANGE = { min: 0.006, max: 0.09, step: 0.004 } as const;
 export function stepRadius(radius: number, direction: 1 | -1) {
   const next = radius + direction * RADIUS_RANGE.step;
   return Math.round(Math.min(RADIUS_RANGE.max, Math.max(RADIUS_RANGE.min, next)) * 1000) / 1000;
 }
 
 export const VIEW_CYCLE = ['front', 'right', 'left', 'eyes', 'neck', 'lips'] as const;
-export const DETAIL_VIEWS = { 'left-ear': 'Oreille gauche', 'right-ear': 'Oreille droite', 'under-chin': 'Sous le menton' } as const;
+export const DETAIL_VIEWS = {
+  'left-ear': 'Oreille gauche',
+  'right-ear': 'Oreille droite',
+  'under-chin': 'Sous le menton',
+} as const;
 /** Bouche : trois angles à hauteur des lèvres ; le bouton passe de l'un à l'autre pour atteindre chaque commissure. */
-export const MOUTH_VIEWS = { 'mouth-front': 'Bouche · face', 'mouth-left': 'Bouche · ¾ gauche', 'mouth-right': 'Bouche · ¾ droit' } as const;
+export const MOUTH_VIEWS = {
+  'mouth-front': 'Bouche · face',
+  'mouth-left': 'Bouche · ¾ gauche',
+  'mouth-right': 'Bouche · ¾ droit',
+} as const;
 export type MouthView = keyof typeof MOUTH_VIEWS;
 const MOUTH_ORDER = Object.keys(MOUTH_VIEWS) as MouthView[];
 export const isMouthView = (angle: string): angle is MouthView => angle in MOUTH_VIEWS;
-export const nextMouthView = (current: string): MouthView => isMouthView(current) ? MOUTH_ORDER[(MOUTH_ORDER.indexOf(current) + 1) % MOUTH_ORDER.length]! : 'mouth-front';
-export type ViewAngle = typeof VIEW_CYCLE[number] | keyof typeof DETAIL_VIEWS | MouthView;
+export const nextMouthView = (current: string): MouthView =>
+  isMouthView(current) ? MOUTH_ORDER[(MOUTH_ORDER.indexOf(current) + 1) % MOUTH_ORDER.length]! : 'mouth-front';
+export type ViewAngle = (typeof VIEW_CYCLE)[number] | keyof typeof DETAIL_VIEWS | MouthView;
 export function nextView(current: ViewAngle): ViewAngle {
   const index = VIEW_CYCLE.findIndex(angle => angle === current);
   return VIEW_CYCLE[(index + 1) % VIEW_CYCLE.length]!;

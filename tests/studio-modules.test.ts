@@ -10,22 +10,24 @@ const profile = (value: number): FaceProfile => {
 
 it('enregistre une prévisualisation une seule fois, à la validation, et seulement si elle change', () => {
   const history = new FaceProfileHistory();
-  history.preview(profile(0)); history.preview(profile(.2));
+  history.preview(profile(0));
+  history.preview(profile(0.2));
   expect(history.canUndo).toBe(true);
   history.commit(profile(0));
   expect(history.canUndo).toBe(false);
-  history.preview(profile(0)); history.commit(profile(.5));
-  expect(history.undo(profile(.5))).toEqual(profile(0));
+  history.preview(profile(0));
+  history.commit(profile(0.5));
+  expect(history.undo(profile(0.5))).toEqual(profile(0));
   expect(history.canRedo).toBe(true);
-  expect(history.redo(profile(0))).toEqual(profile(.5));
-  expect(history.redo(profile(.5))).toBeUndefined();
+  expect(history.redo(profile(0))).toEqual(profile(0.5));
+  expect(history.redo(profile(0.5))).toBeUndefined();
 });
 
 it('vide le rétablissement à chaque nouvelle forme et garde cent étapes', () => {
   const history = new FaceProfileHistory();
   for (let i = 0; i < 120; i++) history.record(profile(i / 200));
-  history.undo(profile(.9));
-  history.record(profile(.1));
+  history.undo(profile(0.9));
+  history.record(profile(0.1));
   expect(history.canRedo).toBe(false);
   let count = 0;
   while (history.undo(profile(0))) count++;
@@ -36,9 +38,13 @@ it('vide le rétablissement à chaque nouvelle forme et garde cent étapes', () 
 
 it('rapporte la médiane et le p95 des images visibles, au plus toutes les 750 ms', () => {
   const stats = new FrameStats();
-  let time = 1000, report = null;
+  let time = 1000,
+    report = null;
   expect(stats.elapsed(time)).toBe(0);
-  for (let i = 0; i < 12; i++) { report = stats.record(time, false) ?? report; time += i === 11 ? 0 : 16; }
+  for (let i = 0; i < 12; i++) {
+    report = stats.record(time, false) ?? report;
+    time += i === 11 ? 0 : 16;
+  }
   expect(stats.times.length).toBe(11);
   expect(report).not.toBeNull();
   expect(report!.fps).toBeCloseTo(62.5, 5);

@@ -3,7 +3,7 @@ import type { CosmeticProduct, FaceRegion } from '../../domain/src';
 /** brow-cosmetics-v1 : film transparent sur les fibres, normalisé et non calibré. */
 export const BROW_COSMETICS = {
   model: 'brow-cosmetics-v1',
-  gel: { binderExtinction: 6, widthMultiplier: .55, absorptionMultiplier: 1.12 },
+  gel: { binderExtinction: 6, widthMultiplier: 0.55, absorptionMultiplier: 1.12 },
 } as const;
 
 export const isBrowGel = (product: CosmeticProduct) =>

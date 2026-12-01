@@ -1,7 +1,10 @@
 import type { MakeupLook } from '../../../packages/domain/src';
 import { paintedLayerIds } from './layer-edits';
 
-export interface LookImagePair { before: HTMLCanvasElement; after: HTMLCanvasElement }
+export interface LookImagePair {
+  before: HTMLCanvasElement;
+  after: HTMLCanvasElement;
+}
 export type LookImageMode = 'photo' | 'comparison' | 'sheet' | 'thumbnail' | 'video';
 
 export function imagePixelRatio(width: number, height: number, ratio: number, mode: LookImageMode) {
@@ -19,7 +22,8 @@ export function copyLookImage(source: HTMLCanvasElement) {
 
 function imageCanvas(width: number, height: number) {
   const canvas = document.createElement('canvas');
-  canvas.width = width; canvas.height = height;
+  canvas.width = width;
+  canvas.height = height;
   const context = canvas.getContext('2d');
   if (!context) throw new Error('La création d’images PNG est indisponible.');
   return { canvas, context };
@@ -27,14 +31,22 @@ function imageCanvas(width: number, height: number) {
 
 export function lookSheetProducts(look: MakeupLook): string[] {
   const painted = paintedLayerIds(look);
-  const visible = new Set(look.layers.filter(layer => layer.visible && layer.opacity > 0 && painted.has(layer.id)).map(layer => layer.productId));
+  const visible = new Set(
+    look.layers
+      .filter(layer => layer.visible && layer.opacity > 0 && painted.has(layer.id))
+      .map(layer => layer.productId),
+  );
   return [...new Set(look.products.filter(product => visible.has(product.id)).map(product => product.label))];
 }
 
 export function drawLookSheet(pair: LookImagePair, title: string, products: readonly string[]) {
-  const width = 2048, margin = 64, gap = 24, imageWidth = (width - 2 * margin - gap) / 2;
+  const width = 2048,
+    margin = 64,
+    gap = 24,
+    imageWidth = (width - 2 * margin - gap) / 2;
   const scale = Math.min(imageWidth / pair.after.width, 1400 / pair.after.height);
-  const imageHeight = Math.round(pair.after.height * scale), portraitWidth = Math.round(pair.after.width * scale);
+  const imageHeight = Math.round(pair.after.height * scale),
+    portraitWidth = Math.round(pair.after.width * scale);
   const { canvas, context } = imageCanvas(width, 1);
   const font = '32px system-ui, sans-serif';
   context.font = font;
@@ -42,22 +54,32 @@ export function drawLookSheet(pair: LookImagePair, title: string, products: read
   let line = '';
   for (const word of (products.join(' • ') || 'Aucun produit visible').split(/\s+/)) {
     const next = line ? `${line} ${word}` : word;
-    if (line && context.measureText(next).width > width - 2 * margin) { lines.push(line); line = word; }
-    else line = next;
+    if (line && context.measureText(next).width > width - 2 * margin) {
+      lines.push(line);
+      line = word;
+    } else line = next;
   }
   if (line) lines.push(line);
-  const imageTop = 156, productTop = imageTop + imageHeight + 84;
+  const imageTop = 156,
+    productTop = imageTop + imageHeight + 84;
   canvas.height = productTop + lines.length * 44 + margin;
-  context.fillStyle = '#fdfdfb'; context.fillRect(0, 0, width, canvas.height);
-  context.fillStyle = '#292b26'; context.textBaseline = 'top';
+  context.fillStyle = '#fdfdfb';
+  context.fillRect(0, 0, width, canvas.height);
+  context.fillStyle = '#292b26';
+  context.textBaseline = 'top';
   context.font = '600 56px system-ui, sans-serif';
   context.fillText(title || 'Fiche look', margin, 42, width - 2 * margin);
   context.font = font;
-  const portraits = [['Avant', pair.before], ['Après', pair.after]] as const;
+  const portraits = [
+    ['Avant', pair.before],
+    ['Après', pair.after],
+  ] as const;
   for (const [index, [label, image]] of portraits.entries()) {
     const x = margin + index * (imageWidth + gap);
-    context.fillStyle = '#292b26'; context.fillText(label, x, 112);
-    context.fillStyle = '#e7e7e3'; context.fillRect(x, imageTop, imageWidth, imageHeight);
+    context.fillStyle = '#292b26';
+    context.fillText(label, x, 112);
+    context.fillStyle = '#e7e7e3';
+    context.fillRect(x, imageTop, imageWidth, imageHeight);
     context.drawImage(image, x + (imageWidth - portraitWidth) / 2, imageTop, portraitWidth, imageHeight);
   }
   context.fillStyle = '#292b26';

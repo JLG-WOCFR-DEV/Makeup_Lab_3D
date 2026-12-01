@@ -1,19 +1,39 @@
 import { createHash } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { imageType, losslessBytes, losslessImage, parseLosslessIndex, resetLosslessIndex } from '../apps/web-studio/src/lossless-assets';
+import {
+  imageType,
+  losslessBytes,
+  losslessImage,
+  parseLosslessIndex,
+  resetLosslessIndex,
+} from '../apps/web-studio/src/lossless-assets';
 
 const meta = (bytes: Uint8Array) => ({ bytes: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex') });
-const source = new Uint8Array(5000).map((_, i) => i % 7), packed = new Uint8Array(gzipSync(source)), image = new TextEncoder().encode('RIFF....WEBP');
-const url = '/assets/avatars/x/a.bin', png = '/assets/avatars/x/b.png', original = meta(new Uint8Array([1, 2, 3]));
+const source = new Uint8Array(5000).map((_, i) => i % 7),
+  packed = new Uint8Array(gzipSync(source)),
+  image = new TextEncoder().encode('RIFF....WEBP');
+const url = '/assets/avatars/x/a.bin',
+  png = '/assets/avatars/x/b.png',
+  original = meta(new Uint8Array([1, 2, 3]));
 let files: Record<string, Uint8Array>, index: unknown, requests: string[];
 beforeEach(() => {
-  resetLosslessIndex(); requests = [];
-  index = { model: 'lossless-assets-v1', files: { 'a.bin': { file: 'a.bin.gzbin', ...meta(packed), source: meta(source) }, 'b.png': { file: 'b.lossless.webp', ...meta(image), source: original } } };
+  resetLosslessIndex();
+  requests = [];
+  index = {
+    model: 'lossless-assets-v1',
+    files: {
+      'a.bin': { file: 'a.bin.gzbin', ...meta(packed), source: meta(source) },
+      'b.png': { file: 'b.lossless.webp', ...meta(image), source: original },
+    },
+  };
   files = { '/assets/avatars/x/a.bin.gzbin': packed, '/assets/avatars/x/b.lossless.webp': image };
   vi.stubGlobal('fetch', async (path: string) => {
     requests.push(path);
-    if (path.endsWith('.json')) return index ? new Response(JSON.stringify(index), { headers: { 'content-type': 'application/json' } }) : new Response('<html>', { headers: { 'content-type': 'text/html' } });
+    if (path.endsWith('.json'))
+      return index
+        ? new Response(JSON.stringify(index), { headers: { 'content-type': 'application/json' } })
+        : new Response('<html>', { headers: { 'content-type': 'text/html' } });
     return files[path] ? new Response(Uint8Array.from(files[path])) : new Response(null, { status: 404 });
   });
 });
@@ -26,10 +46,15 @@ it('rend les octets d’origine exacts, et l’index n’est lu qu’une fois', 
 });
 it('revient à l’original : index absent, source changée, jumeau altéré ou manquant', async () => {
   expect(await losslessBytes(url, meta(new Uint8Array([9])))).toBeNull();
-  expect(await losslessBytes('/autre/a.bin', meta(source))).toBeNull(); expect(await losslessImage(png, undefined)).toBeNull();
-  files['/assets/avatars/x/a.bin.gzbin'] = packed.map((v, i) => i === 40 ? v ^ 1 : v); expect(await losslessBytes(url, meta(source))).toBeNull();
-  delete files['/assets/avatars/x/b.lossless.webp']; expect(await losslessImage(png, original)).toBeNull();
-  resetLosslessIndex(); index = null; expect(await losslessBytes(url, meta(source))).toBeNull();
+  expect(await losslessBytes('/autre/a.bin', meta(source))).toBeNull();
+  expect(await losslessImage(png, undefined)).toBeNull();
+  files['/assets/avatars/x/a.bin.gzbin'] = packed.map((v, i) => (i === 40 ? v ^ 1 : v));
+  expect(await losslessBytes(url, meta(source))).toBeNull();
+  delete files['/assets/avatars/x/b.lossless.webp'];
+  expect(await losslessImage(png, original)).toBeNull();
+  resetLosslessIndex();
+  index = null;
+  expect(await losslessBytes(url, meta(source))).toBeNull();
 });
 it('refuse un index invalide ou un chemin sortant', () => {
   const twin = { file: '../a.gzbin', ...meta(packed), source: meta(source) };

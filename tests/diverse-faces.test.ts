@@ -14,23 +14,40 @@ const digest = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest(
 const manifests = ADDED.map(id => json(directory(id) + 'manifest.json'));
 
 async function geometry(id: string) {
-  const manifest = json(directory(id) + 'manifest.json'), bytes = readFileSync(directory(id) + manifest.geometry);
+  const manifest = json(directory(id) + 'manifest.json'),
+    bytes = readFileSync(directory(id) + manifest.geometry);
   const { scene } = await new GLTFLoader().parseAsync(new Uint8Array(bytes).buffer, '');
   const meshes: THREE.Mesh[] = [];
-  scene.traverse(object => { if ((object as THREE.Mesh).isMesh) meshes.push(object as THREE.Mesh); });
+  scene.traverse(object => {
+    if ((object as THREE.Mesh).isMesh) meshes.push(object as THREE.Mesh);
+  });
   const skin = meshes.find(mesh => (mesh.material as THREE.Material).userData.makeupSurface === 'skin')!;
-  const uv0 = skin.geometry.getAttribute('uv'), uv1 = skin.geometry.getAttribute('uv1');
+  const uv0 = skin.geometry.getAttribute('uv'),
+    uv1 = skin.geometry.getAttribute('uv1');
   const signature = new Map<string, Set<string>>();
   for (let i = 0; i < uv0.count; i++) {
     const key = `${uv0.getX(i)},${uv0.getY(i)}`;
     if (!signature.has(key)) signature.set(key, new Set());
     signature.get(key)!.add(`${uv1.getX(i)},${uv1.getY(i)}`);
   }
-  return { meshes, skin, signature, dispose: () => meshes.forEach(mesh => { mesh.geometry.dispose(); (mesh.material as THREE.Material).dispose(); }) };
+  return {
+    meshes,
+    skin,
+    signature,
+    dispose: () =>
+      meshes.forEach(mesh => {
+        mesh.geometry.dispose();
+        (mesh.material as THREE.Material).dispose();
+      }),
+  };
 }
 
 let reference: Map<string, Set<string>>;
-beforeAll(async () => { const neutral = await geometry('makeup-neutral'); reference = neutral.signature; neutral.dispose(); });
+beforeAll(async () => {
+  const neutral = await geometry('makeup-neutral');
+  reference = neutral.signature;
+  neutral.dispose();
+});
 
 it('propose quatre géométries et quatre peaux Epic distinctes', () => {
   expect(ADDED.every(isMetaHumanFace)).toBe(true);
@@ -39,11 +56,14 @@ it('propose quatre géométries et quatre peaux Epic distinctes', () => {
 });
 
 describe.each(ADDED)('Assets du visage %s', id => {
-  const root = directory(id), manifest = json(root + 'manifest.json');
+  const root = directory(id),
+    manifest = json(root + 'manifest.json');
   it('charge les fichiers vérifiés avec la convention de peau qualifiée', () => {
     const entries = [
-      { ...manifest, file: manifest.geometry }, ...Object.values(manifest.textures),
-      manifest.eyeDetails, manifest.thumbnail,
+      { ...manifest, file: manifest.geometry },
+      ...Object.values(manifest.textures),
+      manifest.eyeDetails,
+      manifest.thumbnail,
     ] as { file: string; bytes: number; sha256: string }[];
     const failures: string[] = [];
     for (const entry of entries) {
@@ -69,14 +89,19 @@ describe.each(ADDED)('Assets du visage %s', id => {
       }
       expect(result.signature.size).toBe(reference.size);
       expect(differing).toBe(0);
-      expect(result.skin.geometry.getAttribute('tangent').count).toBe(result.skin.geometry.getAttribute('position').count);
+      expect(result.skin.geometry.getAttribute('tangent').count).toBe(
+        result.skin.geometry.getAttribute('position').count,
+      );
       expect(result.meshes.reduce((sum, mesh) => sum + mesh.geometry.index!.count / 3, 0)).toBe(59426);
-    } finally { result.dispose(); }
+    } finally {
+      result.dispose();
+    }
   });
 
   it('possède un ajustement de coiffure et les six styles de sourcils pour son GLB', () => {
     expect(parseFaceHairFit(json(root + 'hair-fit.json'), manifest.sha256).model).toBe('face-hair-fit-v1');
-    const shared = json(directory('brows') + 'manifest.json'), fitted = json(root + 'brows/brows.json');
+    const shared = json(directory('brows') + 'manifest.json'),
+      fitted = json(root + 'brows/brows.json');
     const failures: string[] = [];
     for (const style of BROW_STYLES) {
       if (style.id === 'none') continue;
@@ -89,7 +114,8 @@ describe.each(ADDED)('Assets du visage %s', id => {
   });
 
   it('dispose du cou et des cils liés à sa géométrie', () => {
-    const neck = json(root + 'neck-mapping.json'), lashes = json(root + 'eyelashes.json');
+    const neck = json(root + 'neck-mapping.json'),
+      lashes = json(root + 'eyelashes.json');
     expect(neck.geometrySha256).toBe(manifest.sha256);
     expect(lashes.geometrySha256).toBe(manifest.sha256);
     expect(lashes.model).toBe('epic-eyelash-cards-v1');

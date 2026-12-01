@@ -4,16 +4,19 @@ import { EYE_SURROUND, shellOcclusion } from '../apps/web-studio/src/eye-surroun
 
 /** A 5 × 5 grid of 1 mm cells per eye, the second eye mirrored in x, split along a UV seam (duplicated column). */
 function shell() {
-  const positions: number[] = [], index: number[] = [];
+  const positions: number[] = [],
+    index: number[] = [];
   for (const side of [1, -1]) {
-    const base = positions.length / 3, columns = [0, 1, 2, 2, 3, 4, 5];
-    for (let y = 0; y <= 5; y++) for (const x of columns) positions.push(side * (.03 + x * .001), 1.6 + y * .001, 0);
+    const base = positions.length / 3,
+      columns = [0, 1, 2, 2, 3, 4, 5];
+    for (let y = 0; y <= 5; y++) for (const x of columns) positions.push(side * (0.03 + x * 0.001), 1.6 + y * 0.001, 0);
     const row = columns.length;
-    for (let y = 0; y < 5; y++) for (let c = 0; c < row - 1; c++) {
-      if (c === 2) continue; // the seam: columns 2 and 3 share positions
-      const a = base + y * row + c;
-      index.push(a, a + 1, a + row, a + 1, a + row + 1, a + row);
-    }
+    for (let y = 0; y < 5; y++)
+      for (let c = 0; c < row - 1; c++) {
+        if (c === 2) continue; // the seam: columns 2 and 3 share positions
+        const a = base + y * row + c;
+        index.push(a, a + 1, a + row, a + 1, a + row + 1, a + row);
+      }
   }
   return { positions: new Float32Array(positions), index };
 }
@@ -23,7 +26,11 @@ it('assombrit le bord de la coque, pas son centre, et davantage sous la paupièr
   const occlusion = shellOcclusion(positions, index, new THREE.Matrix4());
   const at = (side: number, x: number, y: number) => {
     for (let i = 0; i < positions.length / 3; i++) {
-      if (Math.abs(positions[i * 3]! - side * (.03 + x * .001)) < 1e-7 && Math.abs(positions[i * 3 + 1]! - (1.6 + y * .001)) < 1e-7) return occlusion[i]!;
+      if (
+        Math.abs(positions[i * 3]! - side * (0.03 + x * 0.001)) < 1e-7 &&
+        Math.abs(positions[i * 3 + 1]! - (1.6 + y * 0.001)) < 1e-7
+      )
+        return occlusion[i]!;
     }
     throw new Error('sommet absent');
   };

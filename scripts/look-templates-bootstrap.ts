@@ -13,9 +13,12 @@ import type { Intersection, Material, Mesh } from 'three/webgpu';
 import '../apps/web-studio/src/main';
 
 function pinPose(lab: Studio, name: 'open' | 'closed' | 'up') {
-  const pose: Partial<Record<FaceMotionChannel, number>> = name === 'closed'
-    ? { blinkLeftOpen: 1, blinkLeftClosed: 1, blinkRightOpen: 1, blinkRightClosed: 1 }
-    : name === 'up' ? { lookUp: FACE_MOTION.lookUp } : {};
+  const pose: Partial<Record<FaceMotionChannel, number>> =
+    name === 'closed'
+      ? { blinkLeftOpen: 1, blinkLeftClosed: 1, blinkRightOpen: 1, blinkRightClosed: 1 }
+      : name === 'up'
+        ? { lookUp: FACE_MOTION.lookUp }
+        : {};
   lab.pinFaceMotion(Float32Array.from(FACE_MOTION_CHANNELS, channel => pose[channel] ?? 0));
 }
 
@@ -32,16 +35,31 @@ function inspectPoint(lab: Studio, { x, y }: { x: number; y: number }) {
   const hit = runtime.hit(x, y);
   if (!hit) return { surface: null, uv: null, region: null };
   const uv = runtime.surface.paintUV(hit);
-  const surface = hit.object === runtime.surface.paintMesh ? 'skin' : (hit.object.material as Material).userData?.makeupSurface ?? hit.object.name;
-  const region = uv && (runtime.contactRegion ? runtime.contactRegion(uv) : regionAt(runtime.face, uv, runtime.regions.version(runtime.look)));
+  const surface =
+    hit.object === runtime.surface.paintMesh
+      ? 'skin'
+      : ((hit.object.material as Material).userData?.makeupSurface ?? hit.object.name);
+  const region =
+    uv &&
+    (runtime.contactRegion
+      ? runtime.contactRegion(uv)
+      : regionAt(runtime.face, uv, runtime.regions.version(runtime.look)));
   return { surface, uv, region };
 }
 
 function sampleRegions(lab: Studio, strokes: BrushStroke[]) {
-  const runtime = lab as unknown as { face: CanonicalFace; look: MakeupLook; regions: RegionMasks; contactRegion?(uv: CanonicalUV): FaceRegion | null };
-  const classify = runtime.contactRegion?.bind(runtime) ?? regionClassifier(runtime.face, runtime.regions.version(runtime.look));
+  const runtime = lab as unknown as {
+    face: CanonicalFace;
+    look: MakeupLook;
+    regions: RegionMasks;
+    contactRegion?(uv: CanonicalUV): FaceRegion | null;
+  };
+  const classify =
+    runtime.contactRegion?.bind(runtime) ?? regionClassifier(runtime.face, runtime.regions.version(runtime.look));
   const hits = new Set(strokes.flatMap(stroke => stroke.samples.map(sample => classify(sample.uv))));
   return [...hits].filter(Boolean);
 }
 
-Object.assign(window, { __lookTemplateModules: { catalog, application, presets, pinPose, inspectPoint, sampleRegions } });
+Object.assign(window, {
+  __lookTemplateModules: { catalog, application, presets, pinPose, inspectPoint, sampleRegions },
+});

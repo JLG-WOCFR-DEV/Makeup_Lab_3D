@@ -9,5 +9,7 @@ export function closestSurfaceHit(ray: THREE.Raycaster, root: THREE.Object3D, sk
     const hit = ray.intersectObject(skin, false)[0];
     if (hit) ray.far = Math.min(far, hit.distance + 1e-7);
     return ray.intersectObject(root, true)[0];
-  } finally { ray.far = far; }
+  } finally {
+    ray.far = far;
+  }
 }

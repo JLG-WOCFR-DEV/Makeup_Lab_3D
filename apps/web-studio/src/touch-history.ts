@@ -8,7 +8,9 @@ export class TouchHistory {
   private started = 0;
   private peak = 0;
   private valid = false;
-  get size() { return this.points.size; }
+  get size() {
+    return this.points.size;
+  }
 
   down(event: Contact, interactive: boolean) {
     if (!this.size) {
@@ -28,7 +30,9 @@ export class TouchHistory {
     if (this.valid && start && Math.hypot(event.clientX - start.x, event.clientY - start.y) > 6) this.valid = false;
   }
 
-  invalidate() { this.valid = false; }
+  invalidate() {
+    this.valid = false;
+  }
 
   end(event: Contact, released: boolean): TouchHistoryAction | null {
     if (!this.points.has(event.pointerId)) return null;

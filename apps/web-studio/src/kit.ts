@@ -2,9 +2,14 @@ import { readJSONPreference, writeJSONPreference } from './preference-store';
 import { CATALOG, catalogEntry, kitFrom, routineStepOf, type CosmeticProduct } from '../../../packages/domain/src';
 import { skinApplicationProduct, sourceProductId } from '../../../packages/domain/src';
 
-const FAMILY_KINDS: Record<CosmeticProduct['family'], string> = { powder: 'Blush poudre', cream: 'Rouge crème', gloss: 'Gloss transparent' };
+const FAMILY_KINDS: Record<CosmeticProduct['family'], string> = {
+  powder: 'Blush poudre',
+  cream: 'Rouge crème',
+  gloss: 'Gloss transparent',
+};
 /** Catalog kind when known; a product saved in an older look falls back to its family. */
-export const productKind = (product: CosmeticProduct) => catalogEntry(sourceProductId(product))?.kind ?? FAMILY_KINDS[product.family];
+export const productKind = (product: CosmeticProduct) =>
+  catalogEntry(sourceProductId(product))?.kind ?? FAMILY_KINDS[product.family];
 
 /** Nouvelle trousse seulement : les produits archivés et le catalogue restent inchangés. */
 export function applicationKit(ids: readonly string[]) {
@@ -14,17 +19,24 @@ export function applicationKit(ids: readonly string[]) {
 /** Display swatch: the layer tint at full coverage in sRGB. Gloss is colourless and keeps its glass style. */
 export function productSwatch(product: CosmeticProduct): string | undefined {
   if (product.family === 'gloss') return undefined;
-  const encode = (v: number) => Math.round(255 * (v <= .0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - .055));
+  const encode = (v: number) => Math.round(255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - 0.055));
   return `rgb(${product.parameters.opticalTintLinear.map(encode).join(' ')})`;
 }
 
 const STORAGE_KEY = 'makeup-lab.kit.v1';
 /** Per-viewer convenience for new studies; a saved look always keeps its own products. */
 export function preferredKit(): string[] {
-  return readJSONPreference(STORAGE_KEY, saved => {
-    if (Array.isArray(saved) && saved.every(id => typeof id === 'string')) { kitFrom(CATALOG, saved); return saved; }
-    return [...CATALOG.defaultKit];
-  }, () => [...CATALOG.defaultKit]);
+  return readJSONPreference(
+    STORAGE_KEY,
+    saved => {
+      if (Array.isArray(saved) && saved.every(id => typeof id === 'string')) {
+        kitFrom(CATALOG, saved);
+        return saved;
+      }
+      return [...CATALOG.defaultKit];
+    },
+    () => [...CATALOG.defaultKit],
+  );
 }
 export function rememberKit(ids: readonly string[]) {
   writeJSONPreference(STORAGE_KEY, ids);
@@ -48,5 +60,15 @@ export function defaultRadius(product: CosmeticProduct) {
   const step = routineStepOf(sourceProductId(product))?.radiusUV;
   if (step !== undefined) return step;
   const group = productGroup(product);
-  return group === 'Sourcils' ? product.browCosmetic?.kind === 'gel' ? .02 : .008 : group === 'Teint' ? .07 : group === 'Yeux' ? .016 : product.family === 'powder' ? .045 : .018;
+  return group === 'Sourcils'
+    ? product.browCosmetic?.kind === 'gel'
+      ? 0.02
+      : 0.008
+    : group === 'Teint'
+      ? 0.07
+      : group === 'Yeux'
+        ? 0.016
+        : product.family === 'powder'
+          ? 0.045
+          : 0.018;
 }

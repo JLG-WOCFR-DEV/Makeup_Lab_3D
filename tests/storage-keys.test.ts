@@ -10,10 +10,13 @@ const files = readdirSync(root).filter(name => /\.(ts|tsx)$/.test(name) && name 
 
 describe('registre des clés de stockage local', () => {
   const found = new Map<string, Set<string>>();
-  for (const name of files) for (const match of readFileSync(join(root, name), 'utf8').matchAll(literal)) {
-    const key = match[1]!; if (/\.(png|json|makeup|webm)$/.test(key)) continue;
-    if (!found.has(key)) found.set(key, new Set()); found.get(key)!.add(name);
-  }
+  for (const name of files)
+    for (const match of readFileSync(join(root, name), 'utf8').matchAll(literal)) {
+      const key = match[1]!;
+      if (/\.(png|json|makeup|webm)$/.test(key)) continue;
+      if (!found.has(key)) found.set(key, new Set());
+      found.get(key)!.add(name);
+    }
   it('chaque clé des sources est inscrite, avec son module', () => {
     for (const [key, owners] of found) {
       expect(STORAGE_KEYS, key).toHaveProperty([key]);

@@ -1,19 +1,35 @@
-import { allocationRefusal, canAllocateLayers, cellTable, parseLook, primaryRegions, studyCapacity, withProductLayers } from '../../../packages/domain/src';
+import {
+  allocationRefusal,
+  canAllocateLayers,
+  cellTable,
+  parseLook,
+  primaryRegions,
+  studyCapacity,
+  withProductLayers,
+} from '../../../packages/domain/src';
 import type { EyelashSettings } from './eyelash-styles';
 
 /** Métadonnées légères des exemples de styles : évite de charger look-templates.json (71 Ko) dans le bundle initial. */
-export interface StyleExample { id: string; label: string; eyelashes?: EyelashSettings }
+export interface StyleExample {
+  id: string;
+  label: string;
+  eyelashes?: EyelashSettings;
+}
 export const STYLE_EXAMPLES: readonly StyleExample[] = [
   { id: 'clean-girl', label: 'Clean girl' },
   { id: 'smoky', label: 'Smoky classique' },
   { id: 'old-hollywood', label: 'Old Hollywood' },
   { id: 'latte', label: 'Latte' },
   { id: 'soft-glam', label: 'Soft glam' },
-  { id: 'douyin', label: 'Douyin', eyelashes: { upper: { style: 'wispy', density: .7, length: 1.05, curl: 1.15 } } },
+  { id: 'douyin', label: 'Douyin', eyelashes: { upper: { style: 'wispy', density: 0.7, length: 1.05, curl: 1.15 } } },
 ];
 
 // Vite publie chaque journal séparément. Seul le style choisi est téléchargé.
-const sources = import.meta.glob<string>('./assets/style-examples/*.look.json', { eager: true, query: '?url', import: 'default' });
+const sources = import.meta.glob<string>('./assets/style-examples/*.look.json', {
+  eager: true,
+  query: '?url',
+  import: 'default',
+});
 
 export function requestedStyleExample(search: string): StyleExample | undefined {
   const id = new URLSearchParams(search).get('example');

@@ -1,5 +1,6 @@
 const DATABASE = 'makeup-lab-look-library';
-const ENTRIES = 'entries', ARCHIVES = 'archives';
+const ENTRIES = 'entries',
+  ARCHIVES = 'archives';
 export const RECOVERY_ID = 'recovery';
 
 export interface LibraryLook {
@@ -34,8 +35,10 @@ function connect() {
 }
 
 // Les requêtes suivantes sont inscrites depuis les événements IndexedDB, y compris sur Safari.
-async function libraryTransaction<T>(mode: IDBTransactionMode,
-  work: (entries: IDBObjectStore, archives: IDBObjectStore, result: (value: T) => void) => void): Promise<T> {
+async function libraryTransaction<T>(
+  mode: IDBTransactionMode,
+  work: (entries: IDBObjectStore, archives: IDBObjectStore, result: (value: T) => void) => void,
+): Promise<T> {
   const database = await connect();
   try {
     return await new Promise<T>((resolve, reject) => {
@@ -43,24 +46,41 @@ async function libraryTransaction<T>(mode: IDBTransactionMode,
       let value: T;
       transaction.oncomplete = () => resolve(value);
       transaction.onabort = () => reject(transaction.error ?? new Error('Le navigateur a annulé l’opération.'));
-      try { work(transaction.objectStore(ENTRIES), transaction.objectStore(ARCHIVES), next => { value = next; }); }
-      catch (error) { reject(error); transaction.abort(); }
+      try {
+        work(transaction.objectStore(ENTRIES), transaction.objectStore(ARCHIVES), next => {
+          value = next;
+        });
+      } catch (error) {
+        reject(error);
+        transaction.abort();
+      }
     });
-  } finally { database.close(); }
+  } finally {
+    database.close();
+  }
 }
 
 export function listLibraryLooks() {
   return libraryTransaction<LibraryLook[]>('readonly', (entries, _, result) => {
     const request = entries.getAll();
-    request.onsuccess = () => result((request.result as LibraryEntry[])
-      .filter((entry): entry is LibraryLook => !('deleted' in entry)).sort((a, b) => b.savedAt - a.savedAt));
+    request.onsuccess = () =>
+      result(
+        (request.result as LibraryEntry[])
+          .filter((entry): entry is LibraryLook => !('deleted' in entry))
+          .sort((a, b) => b.savedAt - a.savedAt),
+      );
   });
 }
 
 export async function saveLibraryLook(title: string, bytes: Uint8Array, thumbnail?: Blob) {
   const name = libraryTitle(title);
   // Les octets PNG évitent le stockage externe des Blob exigé par certaines versions de WebKit.
-  const look: LibraryLook = { id: crypto.randomUUID(), title: name, savedAt: Date.now(), thumbnail: await thumbnail?.arrayBuffer() };
+  const look: LibraryLook = {
+    id: crypto.randomUUID(),
+    title: name,
+    savedAt: Date.now(),
+    thumbnail: await thumbnail?.arrayBuffer(),
+  };
   return libraryTransaction<LibraryLook>('readwrite', (entries, archives, result) => {
     entries.add(look);
     archives.add(bytes.slice().buffer, look.id);
@@ -74,7 +94,10 @@ export function saveRecoveryLook(title: string, bytes: Uint8Array, startedAt: nu
     const request = entries.get(RECOVERY_ID);
     request.onsuccess = () => {
       // Une écriture terminée en retard dans un autre onglet ne remplace pas une capture plus récente.
-      if (request.result?.savedAt >= startedAt) { result(false); return; }
+      if (request.result?.savedAt >= startedAt) {
+        result(false);
+        return;
+      }
       entries.put(look);
       archives.put(bytes.slice().buffer, RECOVERY_ID);
       result(true);
@@ -86,7 +109,10 @@ export function readLibraryLook(look: LibraryLook) {
   return libraryTransaction<ArrayBuffer | null>('readonly', (entries, archives, result) => {
     const entry = entries.get(look.id);
     entry.onsuccess = () => {
-      if (entry.result?.savedAt !== look.savedAt) { result(null); return; }
+      if (entry.result?.savedAt !== look.savedAt) {
+        result(null);
+        return;
+      }
       const file = archives.get(look.id);
       file.onsuccess = () => result(file.result instanceof ArrayBuffer ? file.result : null);
     };
@@ -98,7 +124,10 @@ export function renameLibraryLook(id: string, title: string) {
   return libraryTransaction<boolean>('readwrite', (entries, _, result) => {
     const request = entries.get(id);
     request.onsuccess = () => {
-      if (!request.result || id === RECOVERY_ID) { result(false); return; }
+      if (!request.result || id === RECOVERY_ID) {
+        result(false);
+        return;
+      }
       entries.put({ ...request.result, title: name });
       result(true);
     };
@@ -111,10 +140,16 @@ export function duplicateLibraryLook(look: LibraryLook) {
   return libraryTransaction<boolean>('readwrite', (entries, archives, result) => {
     const request = entries.get(look.id);
     request.onsuccess = () => {
-      if (!request.result || request.result.savedAt !== look.savedAt || look.id === RECOVERY_ID) { result(false); return; }
+      if (!request.result || request.result.savedAt !== look.savedAt || look.id === RECOVERY_ID) {
+        result(false);
+        return;
+      }
       const file = archives.get(look.id);
       file.onsuccess = () => {
-        if (!(file.result instanceof ArrayBuffer)) { result(false); return; }
+        if (!(file.result instanceof ArrayBuffer)) {
+          result(false);
+          return;
+        }
         entries.add({ ...request.result, id, title, savedAt: Date.now() });
         archives.add(file.result, id);
         result(true);
@@ -127,9 +162,13 @@ export function deleteLibraryLook(look: LibraryLook) {
   return libraryTransaction<boolean>('readwrite', (entries, archives, result) => {
     const request = entries.get(look.id);
     request.onsuccess = () => {
-      if (request.result?.savedAt !== look.savedAt) { result(false); return; }
+      if (request.result?.savedAt !== look.savedAt) {
+        result(false);
+        return;
+      }
       // Garde la date de suppression pour refuser les captures déjà en cours dans un autre onglet.
-      if (look.id === RECOVERY_ID) entries.put({ id: RECOVERY_ID, savedAt: Math.max(Date.now(), look.savedAt + 1), deleted: true });
+      if (look.id === RECOVERY_ID)
+        entries.put({ id: RECOVERY_ID, savedAt: Math.max(Date.now(), look.savedAt + 1), deleted: true });
       else entries.delete(look.id);
       archives.delete(look.id);
       result(true);

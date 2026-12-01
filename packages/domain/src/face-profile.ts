@@ -12,7 +12,7 @@ export const FACE_CONTROLS = [
   { id: 'mouthWidth', label: 'Largeur de la bouche', group: 'Bouche' },
   { id: 'lipVolume', label: 'Volume des lèvres', group: 'Bouche' },
 ] as const;
-export type FaceControl = typeof FACE_CONTROLS[number]['id'];
+export type FaceControl = (typeof FACE_CONTROLS)[number]['id'];
 export type FaceParameters = Record<FaceControl, number>;
 export const FACE_DETAIL_CONTROLS = [
   { id: 'eyeRoundness', label: 'Rondeur des yeux', group: 'Yeux' },
@@ -35,15 +35,27 @@ export const FACE_HEAD_CONTROLS = [
 ] as const;
 export const FACE_V2_CONTROLS = [...FACE_CONTROLS, ...FACE_DETAIL_CONTROLS] as const;
 export const ALL_FACE_CONTROLS = [...FACE_V2_CONTROLS, ...FACE_HEAD_CONTROLS] as const;
-export type FaceDetailControl = typeof FACE_DETAIL_CONTROLS[number]['id'];
-export type FaceHeadControl = typeof FACE_HEAD_CONTROLS[number]['id'];
+export type FaceDetailControl = (typeof FACE_DETAIL_CONTROLS)[number]['id'];
+export type FaceHeadControl = (typeof FACE_HEAD_CONTROLS)[number]['id'];
 export type AnyFaceControl = FaceControl | FaceDetailControl | FaceHeadControl;
-export interface FaceProfileV1 { model: 'local-face-shape-v1'; parameters: FaceParameters }
-export interface FaceProfileV2 { model: 'local-face-shape-v2'; parameters: FaceParameters & Record<FaceDetailControl, number> }
-export interface FaceProfileV3 { model: 'local-face-shape-v3'; parameters: FaceProfileV2['parameters'] & Record<FaceHeadControl, number> }
+export interface FaceProfileV1 {
+  model: 'local-face-shape-v1';
+  parameters: FaceParameters;
+}
+export interface FaceProfileV2 {
+  model: 'local-face-shape-v2';
+  parameters: FaceParameters & Record<FaceDetailControl, number>;
+}
+export interface FaceProfileV3 {
+  model: 'local-face-shape-v3';
+  parameters: FaceProfileV2['parameters'] & Record<FaceHeadControl, number>;
+}
 export type FaceProfile = FaceProfileV1 | FaceProfileV2 | FaceProfileV3;
 export function neutralFaceProfile(): FaceProfileV1 {
-  return { model: 'local-face-shape-v1', parameters: Object.fromEntries(FACE_CONTROLS.map(control => [control.id, 0])) as FaceParameters };
+  return {
+    model: 'local-face-shape-v1',
+    parameters: Object.fromEntries(FACE_CONTROLS.map(control => [control.id, 0])) as FaceParameters,
+  };
 }
 /** Reading v1 never upgrades or reinterprets it; new fields are exactly zero. */
 export function faceParameter(profile: FaceProfile, id: AnyFaceControl): number {
@@ -51,27 +63,66 @@ export function faceParameter(profile: FaceProfile, id: AnyFaceControl): number 
 }
 export function detailedFaceProfile(source: FaceProfile): FaceProfileV2 {
   const profile = parseFaceProfile(source);
-  if (profile.model === 'local-face-shape-v3') throw new Error('Un profil de tête v3 ne peut pas être réduit implicitement en v2.');
-  return { model: 'local-face-shape-v2', parameters: Object.fromEntries(FACE_V2_CONTROLS.map(({ id }) => [id, faceParameter(profile, id)])) as FaceProfileV2['parameters'] };
+  if (profile.model === 'local-face-shape-v3')
+    throw new Error('Un profil de tête v3 ne peut pas être réduit implicitement en v2.');
+  return {
+    model: 'local-face-shape-v2',
+    parameters: Object.fromEntries(
+      FACE_V2_CONTROLS.map(({ id }) => [id, faceParameter(profile, id)]),
+    ) as FaceProfileV2['parameters'],
+  };
 }
 /** Upgrade explicit only: all historical coefficients and missing fields are preserved. */
 export function completeFaceProfile(source: FaceProfile): FaceProfileV3 {
   const profile = parseFaceProfile(source);
-  return { model: 'local-face-shape-v3', parameters: Object.fromEntries(ALL_FACE_CONTROLS.map(({ id }) => [id, faceParameter(profile, id)])) as FaceProfileV3['parameters'] };
+  return {
+    model: 'local-face-shape-v3',
+    parameters: Object.fromEntries(
+      ALL_FACE_CONTROLS.map(({ id }) => [id, faceParameter(profile, id)]),
+    ) as FaceProfileV3['parameters'],
+  };
 }
 export function withFaceParameter(source: FaceProfile, id: AnyFaceControl, value: number): FaceProfile {
-  const profile = id in source.parameters ? structuredClone(source) : FACE_HEAD_CONTROLS.some(control => control.id === id) ? completeFaceProfile(source) : detailedFaceProfile(source);
+  const profile =
+    id in source.parameters
+      ? structuredClone(source)
+      : FACE_HEAD_CONTROLS.some(control => control.id === id)
+        ? completeFaceProfile(source)
+        : detailedFaceProfile(source);
   (profile.parameters as Record<AnyFaceControl, number>)[id] = value;
   return parseFaceProfile(profile);
 }
 export function parseFaceProfile(source: unknown): FaceProfile {
   if (!source || typeof source !== 'object' || Array.isArray(source)) throw new Error('Profil de visage invalide.');
   const value = source as Record<string, unknown>;
-  if (Object.keys(value).sort().join('|') !== 'model|parameters' || !['local-face-shape-v1', 'local-face-shape-v2', 'local-face-shape-v3'].includes(value.model as string) ||
-      !value.parameters || typeof value.parameters !== 'object' || Array.isArray(value.parameters)) throw new Error('Modèle de visage inconnu.');
+  if (
+    Object.keys(value).sort().join('|') !== 'model|parameters' ||
+    !['local-face-shape-v1', 'local-face-shape-v2', 'local-face-shape-v3'].includes(value.model as string) ||
+    !value.parameters ||
+    typeof value.parameters !== 'object' ||
+    Array.isArray(value.parameters)
+  )
+    throw new Error('Modèle de visage inconnu.');
   const parameters = value.parameters as Record<string, unknown>;
-  const controls = value.model === 'local-face-shape-v1' ? FACE_CONTROLS : value.model === 'local-face-shape-v2' ? FACE_V2_CONTROLS : ALL_FACE_CONTROLS;
-  if (Object.keys(parameters).sort().join('|') !== controls.map(control => control.id).sort().join('|') ||
-      controls.some(({ id }) => typeof parameters[id] !== 'number' || !Number.isFinite(parameters[id]) || Math.abs(parameters[id] as number) > 1)) throw new Error('Réglages du visage hors limites.');
+  const controls =
+    value.model === 'local-face-shape-v1'
+      ? FACE_CONTROLS
+      : value.model === 'local-face-shape-v2'
+        ? FACE_V2_CONTROLS
+        : ALL_FACE_CONTROLS;
+  if (
+    Object.keys(parameters).sort().join('|') !==
+      controls
+        .map(control => control.id)
+        .sort()
+        .join('|') ||
+    controls.some(
+      ({ id }) =>
+        typeof parameters[id] !== 'number' ||
+        !Number.isFinite(parameters[id]) ||
+        Math.abs(parameters[id] as number) > 1,
+    )
+  )
+    throw new Error('Réglages du visage hors limites.');
   return structuredClone(value) as unknown as FaceProfile;
 }

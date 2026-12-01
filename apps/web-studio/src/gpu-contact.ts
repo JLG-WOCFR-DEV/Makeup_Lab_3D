@@ -17,14 +17,27 @@ export class GPUContact {
   /** `same` : contact d'un moteur de même disposition et de même masque, dont les cellules sont reprises. */
   constructor(layout: PaintLayout, mask: Uint8Array, same?: GPUContact) {
     const cells = same ? (same.attribute.array as Uint32Array).slice() : new Uint32Array(layout.count);
-    if (!same) for (const tile of layout.tiles) cells.set(subzoneCells({ resolution: tileResolution(tile, layout.size), x0: tile.x, y0: tile.y, width: tile.width, height: tile.height, mask: mask.subarray(tile.offset, tile.offset + tile.width * tile.height) }), tile.offset);
+    if (!same)
+      for (const tile of layout.tiles)
+        cells.set(
+          subzoneCells({
+            resolution: tileResolution(tile, layout.size),
+            x0: tile.x,
+            y0: tile.y,
+            width: tile.width,
+            height: tile.height,
+            mask: mask.subarray(tile.offset, tile.offset + tile.width * tile.height),
+          }),
+          tile.offset,
+        );
     this.attribute = new THREE.StorageBufferAttribute(cells, 1);
     this.zones = storage(this.attribute, 'uint', cells.length).toReadOnly();
   }
   set(stroke: BrushStroke, stamp: BrushSample) {
     this.enabled.value = stroke.contact ? 1 : 0;
     if (!stroke.contact) return;
-    const p = contactProfile(stroke.contact); this.shape.value = p.shape;
+    const p = contactProfile(stroke.contact);
+    this.shape.value = p.shape;
     this.profile.value.set(p.aspect, p.hardness, Math.cos(stamp.angleRad), Math.sin(stamp.angleRad));
     this.target.value = faceTarget(stroke.contact.target).bits;
   }
@@ -34,15 +47,30 @@ export class GPUContact {
     If(this.enabled.greaterThan(0), () => {
       const x = dx.mul(this.profile.z).add(dy.mul(this.profile.w)).toVar();
       const y = dy.mul(this.profile.z).sub(dx.mul(this.profile.w)).toVar();
-      const q = x.mul(x).add(square(y.div(this.profile.x))).toVar();
-      If(this.shape.equal(1), () => { q.assign(square(x.div(.9)).add(square(y.div(this.profile.x).sub(x.mul(.35))))); });
-      If(this.shape.equal(2), () => { q.assign(square(x.div(.95)).add(square(y.sub(float(1).sub(x.mul(x)).mul(.18)).div(this.profile.x)))); });
-      If(this.shape.equal(3), () => { q.assign(square(x.abs().add(y.div(this.profile.x).abs()))); });
-      If(this.shape.equal(4), () => { q.assign(square(y.div(.95)).add(square(x.div(this.profile.x.mul(float(1).sub(y.mul(.42))))))); });
+      const q = x
+        .mul(x)
+        .add(square(y.div(this.profile.x)))
+        .toVar();
+      If(this.shape.equal(1), () => {
+        q.assign(square(x.div(0.9)).add(square(y.div(this.profile.x).sub(x.mul(0.35)))));
+      });
+      If(this.shape.equal(2), () => {
+        q.assign(square(x.div(0.95)).add(square(y.sub(float(1).sub(x.mul(x)).mul(0.18)).div(this.profile.x))));
+      });
+      If(this.shape.equal(3), () => {
+        q.assign(square(x.abs().add(y.div(this.profile.x).abs())));
+      });
+      If(this.shape.equal(4), () => {
+        q.assign(square(y.div(0.95)).add(square(x.div(this.profile.x.mul(float(1).sub(y.mul(0.42)))))));
+      });
       weight.assign(max(float(1).sub(q), 0).pow(this.profile.y));
-      If(this.target.notEqual(uint(0)).and(this.zones.element(index).bitAnd(this.target).equal(uint(0))), () => { weight.assign(0); });
+      If(this.target.notEqual(uint(0)).and(this.zones.element(index).bitAnd(this.target).equal(uint(0))), () => {
+        weight.assign(0);
+      });
     });
     return weight;
   }
-  dispose() { this.attribute.dispose(); }
+  dispose() {
+    this.attribute.dispose();
+  }
 }

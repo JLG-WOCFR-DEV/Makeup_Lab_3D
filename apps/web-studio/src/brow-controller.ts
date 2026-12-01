@@ -22,38 +22,84 @@ export class BrowController {
   onCards: ((meshes: THREE.Mesh[]) => void) | null = null;
   onRelease: ((meshes: THREE.Mesh[]) => void) | null = null;
   error: string | null = null;
-  constructor(private root: THREE.Object3D, private load: (style: BrowCardStyle) => Promise<AvatarBrows>,
-    private shapeFor: (meshes: THREE.Mesh[]) => FaceShape, private groomFor?: (meshes: THREE.Mesh[], fibers: THREE.Mesh[]) => GroomSystem) {}
-  get style(): BrowStyleId { return this.shown?.cards.style ?? 'none'; }
-  get loading() { return this.job !== null; }
-  get triangles() { return this.shown?.cards.triangles ?? 0; }
-  get bytes() { return this.shown?.cards.bytes ?? 0; }
-  get shapeBytes() { return this.shown?.shape.bytes ?? 0; }
-  setProfile(profile: FaceProfile) { this.shown?.shape.apply(profile); this.shown?.groom?.rebase(); if (this.groomLook) this.setGroom(this.groomLook, this.before); this.profile = structuredClone(profile); }
+  constructor(
+    private root: THREE.Object3D,
+    private load: (style: BrowCardStyle) => Promise<AvatarBrows>,
+    private shapeFor: (meshes: THREE.Mesh[]) => FaceShape,
+    private groomFor?: (meshes: THREE.Mesh[], fibers: THREE.Mesh[]) => GroomSystem,
+  ) {}
+  get style(): BrowStyleId {
+    return this.shown?.cards.style ?? 'none';
+  }
+  get loading() {
+    return this.job !== null;
+  }
+  get triangles() {
+    return this.shown?.cards.triangles ?? 0;
+  }
+  get bytes() {
+    return this.shown?.cards.bytes ?? 0;
+  }
+  get shapeBytes() {
+    return this.shown?.shape.bytes ?? 0;
+  }
+  setProfile(profile: FaceProfile) {
+    this.shown?.shape.apply(profile);
+    this.shown?.groom?.rebase();
+    if (this.groomLook) this.setGroom(this.groomLook, this.before);
+    this.profile = structuredClone(profile);
+  }
   setGroom(look: MakeupLook, before: boolean) {
-    this.groomLook = look; this.before = before;
-    this.shown?.cards.setIndividual?.((look.strokes as BrushStroke[]).some(stroke => (stroke.grooming?.model === 'fiber-groom-v2' || stroke.grooming?.model === 'fiber-groom-v3') && look.layers.find(l => l.id === stroke.layerId)?.region.endsWith('Eyebrow')));
+    this.groomLook = look;
+    this.before = before;
+    this.shown?.cards.setIndividual?.(
+      (look.strokes as BrushStroke[]).some(
+        stroke =>
+          (stroke.grooming?.model === 'fiber-groom-v2' || stroke.grooming?.model === 'fiber-groom-v3') &&
+          look.layers.find(l => l.id === stroke.layerId)?.region.endsWith('Eyebrow'),
+      ),
+    );
     if (this.shown && this.groomFor && (this.shown.groom || look.strokes.some(stroke => 'grooming' in stroke))) {
       if (!this.shown.groom) {
-        const { shape } = this.shown; shape.captureNeutral();
+        const { shape } = this.shown;
+        shape.captureNeutral();
         // Champs de morphologie préparés dans les temps morts : sinon ils retardaient l'ouverture d'environ 2 s.
         void shape.warmupIdle(() => this.disposed || this.shown?.shape !== shape);
-        this.shown.groom = this.groomFor(this.shown.cards.meshes, this.shown.cards.fiberMeshes); this.shown.groom.setCoating(this.coating);
+        this.shown.groom = this.groomFor(this.shown.cards.meshes, this.shown.cards.fiberMeshes);
+        this.shown.groom.setCoating(this.coating);
       }
       this.shown.groom.update(look, before);
     }
   }
-  setCoating(coating: GroomCoating) { this.coating = coating; this.shown?.groom?.setCoating(coating); }
-  get groomedGuides() { return this.shown?.groom?.changedGuides ?? 0; }
-  get fiberContactsPending() { return this.shown?.groom?.contactPending ?? false; }
-  get fiberContactError() { return this.shown?.groom?.contactError ?? null; }
-  get fiberContacts() { return this.shown?.groom?.contactReport ?? null; }
-  setGel(source: BrowGelSource | null) { this.gel = source; this.shown?.cards.setGel(source); }
+  setCoating(coating: GroomCoating) {
+    this.coating = coating;
+    this.shown?.groom?.setCoating(coating);
+  }
+  get groomedGuides() {
+    return this.shown?.groom?.changedGuides ?? 0;
+  }
+  get fiberContactsPending() {
+    return this.shown?.groom?.contactPending ?? false;
+  }
+  get fiberContactError() {
+    return this.shown?.groom?.contactError ?? null;
+  }
+  get fiberContacts() {
+    return this.shown?.groom?.contactReport ?? null;
+  }
+  setGel(source: BrowGelSource | null) {
+    this.gel = source;
+    this.shown?.cards.setGel(source);
+  }
   setStyle(style: BrowStyleId): Promise<void> {
     if (this.disposed) return Promise.resolve();
     if (!isBrowStyle(style)) return Promise.reject(new Error('Style de sourcils inconnu.'));
-    this.wanted = style; this.error = null;
-    if (style === 'none') { this.releaseShown(); this.shown = null; }
+    this.wanted = style;
+    this.error = null;
+    if (style === 'none') {
+      this.releaseShown();
+      this.shown = null;
+    }
     if (!this.job && this.style !== this.wanted) {
       // Deferring the loop also prevents a synchronous completion from leaving a stale promise.
       this.job = Promise.resolve().then(() => this.run());
@@ -62,7 +108,8 @@ export class BrowController {
   }
   private releaseShown() {
     if (this.shown) this.onRelease?.([...this.shown.cards.meshes, ...(this.shown.cards.fiberMeshes ?? [])]);
-    this.shown?.groom?.dispose(); this.shown?.cards.dispose();
+    this.shown?.groom?.dispose();
+    this.shown?.cards.dispose();
   }
   private async run() {
     try {
@@ -72,12 +119,20 @@ export class BrowController {
         let cards: AvatarBrows | null = null;
         try {
           cards = await this.load(style);
-          if (this.disposed || this.wanted !== style) { cards.dispose(); continue; }
-          this.root.add(cards.root); this.root.updateMatrixWorld(true);
-          const shape = this.shapeFor([...cards.meshes, ...(cards.fiberMeshes ?? [])]); shape.apply(this.profile);
+          if (this.disposed || this.wanted !== style) {
+            cards.dispose();
+            continue;
+          }
+          this.root.add(cards.root);
+          this.root.updateMatrixWorld(true);
+          const shape = this.shapeFor([...cards.meshes, ...(cards.fiberMeshes ?? [])]);
+          shape.apply(this.profile);
           if (this.gel) cards.setGel(this.gel);
           this.onCards?.([...cards.meshes, ...(cards.fiberMeshes ?? [])]);
-          this.releaseShown(); this.shown = { cards, shape }; if (this.groomLook) this.setGroom(this.groomLook, this.before); this.error = null;
+          this.releaseShown();
+          this.shown = { cards, shape };
+          if (this.groomLook) this.setGroom(this.groomLook, this.before);
+          this.error = null;
         } catch (error) {
           cards?.dispose();
           if (this.disposed || this.wanted !== style) continue;
@@ -91,5 +146,10 @@ export class BrowController {
       this.job = null;
     }
   }
-  dispose() { this.disposed = true; this.shown?.groom?.dispose(); this.shown?.cards.dispose(); this.shown = null; }
+  dispose() {
+    this.disposed = true;
+    this.shown?.groom?.dispose();
+    this.shown?.cards.dispose();
+    this.shown = null;
+  }
 }

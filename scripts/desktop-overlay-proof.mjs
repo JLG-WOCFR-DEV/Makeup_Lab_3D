@@ -2,16 +2,25 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 
-const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE ?? '/Volumes/Dev/Caches/npm/_npx/31e32ef8478fbf80/node_modules/playwright');
-const browser = await chromium.launch({ headless: true, channel: 'chrome', args: ['--enable-unsafe-webgpu', '--ignore-gpu-blocklist', '--use-angle=metal'] });
+const { chromium } = createRequire(import.meta.url)(
+  process.env.PLAYWRIGHT_MODULE ?? '/Volumes/Dev/Caches/npm/_npx/31e32ef8478fbf80/node_modules/playwright',
+);
+const browser = await chromium.launch({
+  headless: true,
+  channel: 'chrome',
+  args: ['--enable-unsafe-webgpu', '--ignore-gpu-blocklist', '--use-angle=metal'],
+});
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   page.setDefaultTimeout(90000);
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   await page.goto(new URL('?step=lips', process.argv[2]).href, { waitUntil: 'domcontentloaded' });
-  const stage = page.locator('.stage'), panel = page.locator('#studio-inspector'), toggle = page.locator('.inspector-toggle');
-  const kit = page.locator('#studio-tools'), kitButton = page.locator('.canvas-kit-button');
+  const stage = page.locator('.stage'),
+    panel = page.locator('#studio-inspector'),
+    toggle = page.locator('.inspector-toggle');
+  const kit = page.locator('#studio-tools'),
+    kitButton = page.locator('.canvas-kit-button');
   await toggle.waitFor();
   const before = await stage.boundingBox();
   assert.equal(before.width, 1440 - (await page.locator('.step-rail').boundingBox()).width);
@@ -24,20 +33,33 @@ try {
   const shade = panel.locator('.collection-swatches button').nth(1);
   await shade.scrollIntoViewIfNeeded();
   const observation = await shade.evaluateHandle(button => {
-    const panel = button.closest('#studio-inspector'), list = button.closest('.collection-swatches');
-    const states = new Set(), events = [];
+    const panel = button.closest('#studio-inspector'),
+      list = button.closest('.collection-swatches');
+    const states = new Set(),
+      events = [];
     const sample = () => {
       const bounds = panel.getBoundingClientRect();
-      const visible = [panel, list, button].every(node => node.isConnected &&
-        node.checkVisibility({ opacityProperty: true, visibilityProperty: true }));
+      const visible = [panel, list, button].every(
+        node => node.isConnected && node.checkVisibility({ opacityProperty: true, visibilityProperty: true }),
+      );
       states.add([visible, bounds.x, bounds.y, bounds.width, bounds.height, getComputedStyle(panel).opacity].join('/'));
     };
     const controller = new AbortController();
     for (const type of ['pointerdown', 'pointerup', 'click']) {
-      button.addEventListener(type, () => { events.push(type); sample(); }, { capture: true, signal: controller.signal });
+      button.addEventListener(
+        type,
+        () => {
+          events.push(type);
+          sample();
+        },
+        { capture: true, signal: controller.signal },
+      );
     }
     let frame;
-    const tick = () => { sample(); frame = requestAnimationFrame(tick); };
+    const tick = () => {
+      sample();
+      frame = requestAnimationFrame(tick);
+    };
     tick();
     return async () => {
       for (let i = 0; i < 24; i++) await new Promise(requestAnimationFrame);
@@ -103,7 +125,14 @@ try {
   const setupWidth = (await stage.boundingBox()).width;
   assert.ok(setupWidth < before.width);
   assert.deepEqual(errors, []);
-  console.log(JSON.stringify({ parcours: 'OK', sceneMaquillage: before.width, sceneAvecColonne: setupWidth, largeurGagnee: before.width - setupWidth }));
+  console.log(
+    JSON.stringify({
+      parcours: 'OK',
+      sceneMaquillage: before.width,
+      sceneAvecColonne: setupWidth,
+      largeurGagnee: before.width - setupWidth,
+    }),
+  );
 } finally {
   await browser.close();
 }

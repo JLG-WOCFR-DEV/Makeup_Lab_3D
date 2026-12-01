@@ -1,6 +1,12 @@
 import { Vector2, type WebGPURenderer } from 'three/webgpu';
 import type { MakeupLook } from '../../../packages/domain/src';
-import { copyLookImage, imagePixelRatio, lookSheetProducts, type LookImageMode, type LookImagePair } from './look-images';
+import {
+  copyLookImage,
+  imagePixelRatio,
+  lookSheetProducts,
+  type LookImageMode,
+  type LookImagePair,
+} from './look-images';
 
 interface CaptureScene {
   renderer: Pick<WebGPURenderer, 'getSize' | 'getPixelRatio' | 'setPixelRatio' | 'domElement'>;
@@ -16,10 +22,14 @@ interface CaptureScene {
 }
 
 export function captureLookScene(mode: 'thumbnail', scene: CaptureScene): HTMLCanvasElement;
-export function captureLookScene(mode: LookImageMode, scene: CaptureScene): HTMLCanvasElement | LookImagePair | (LookImagePair & { title: string; products: string[] });
+export function captureLookScene(
+  mode: LookImageMode,
+  scene: CaptureScene,
+): HTMLCanvasElement | LookImagePair | (LookImagePair & { title: string; products: string[] });
 export function captureLookScene(mode: LookImageMode, scene: CaptureScene) {
   const { renderer, indicators, before } = scene;
-  const size = renderer.getSize(new Vector2()), originalRatio = renderer.getPixelRatio();
+  const size = renderer.getSize(new Vector2()),
+    originalRatio = renderer.getPixelRatio();
   const ratio = imagePixelRatio(size.x, size.y, originalRatio, mode);
   const visibility = indicators.map(indicator => indicator.visible);
   let shownBefore = before;
@@ -45,7 +55,9 @@ export function captureLookScene(mode: LookImageMode, scene: CaptureScene) {
     scene.restoreView();
     if (shownBefore !== before) scene.compose(before);
     scene.syncOutlines();
-    indicators.forEach((indicator, i) => { indicator.visible = visibility[i]!; });
+    indicators.forEach((indicator, i) => {
+      indicator.visible = visibility[i]!;
+    });
     if (scene.canRender()) scene.render();
   }
 }

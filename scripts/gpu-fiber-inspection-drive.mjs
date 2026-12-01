@@ -3,14 +3,33 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { homedir } from 'node:os';
 import { mkdir, writeFile } from 'node:fs/promises';
-const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE ?? '/Volumes/Dev/Caches/npm/_npx/31e32ef8478fbf80/node_modules/playwright');
-const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH ?? homedir() + '/Library/Caches/ms-playwright/chromium-1248/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing', headless: true, args: ['--enable-unsafe-webgpu', '--use-angle=metal', '--ignore-gpu-blocklist'] });
+const { chromium } = createRequire(import.meta.url)(
+  process.env.PLAYWRIGHT_MODULE ?? '/Volumes/Dev/Caches/npm/_npx/31e32ef8478fbf80/node_modules/playwright',
+);
+const browser = await chromium.launch({
+  executablePath:
+    process.env.CHROME_PATH ??
+    homedir() +
+      '/Library/Caches/ms-playwright/chromium-1248/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing',
+  headless: true,
+  args: ['--enable-unsafe-webgpu', '--use-angle=metal', '--ignore-gpu-blocklist'],
+});
 try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 850 }, reducedMotion: 'reduce' });
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
-  await page.goto(new URL('?step=brow-makeup&example=clean-girl', process.env.PROOF_URL ?? 'http://127.0.0.1:5194').href, { waitUntil: 'domcontentloaded' });
-  await page.waitForFunction(() => { const s = window.__makeupLab; return s?.canMutate() && s.gpu && !s.needsShaderPreparation && s.look.strokes.length === 48; }, null, { timeout: 300000 });
+  await page.goto(
+    new URL('?step=brow-makeup&example=clean-girl', process.env.PROOF_URL ?? 'http://127.0.0.1:5194').href,
+    { waitUntil: 'domcontentloaded' },
+  );
+  await page.waitForFunction(
+    () => {
+      const s = window.__makeupLab;
+      return s?.canMutate() && s.gpu && !s.needsShaderPreparation && s.look.strokes.length === 48;
+    },
+    null,
+    { timeout: 300000 },
+  );
   const report = await page.evaluate(async () => {
     const studio = window.__makeupLab;
     const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -44,13 +63,24 @@ try {
       if (hidden !== 0 || returned !== shown) throw Error('Pellicule non restaurée sur ' + id);
       return { id, shown, hidden, returned };
     };
-    const mascaraLayer = studio.look.layers.find(layer => layer.id.includes('mascara') && layer.region === 'leftEyelashes');
+    const mascaraLayer = studio.look.layers.find(
+      layer => layer.id.includes('mascara') && layer.region === 'leftEyelashes',
+    );
     const mascara = await toggleCheck(mascaraLayer.id, studio.surface.lashes);
     const { applicationKit } = await import('/src/kit.ts');
     const { browPath } = await import('/@fs/Volumes/Dev/Code/Makeup_Lab_3D/tests/brow-cosmetics-fixture.ts');
     const gel = applicationKit(['gel-sourcils-transparent'])[0];
     await studio.addProduct(gel);
-    studio.setOptions({ ...studio.options, productId: gel.id, tool: 'deposit', brush: 'spoolie', before: false, view: 'material', radius: .024, pressure: .9 });
+    studio.setOptions({
+      ...studio.options,
+      productId: gel.id,
+      tool: 'deposit',
+      brush: 'spoolie',
+      before: false,
+      view: 'material',
+      radius: 0.024,
+      pressure: 0.9,
+    });
     const region = 'leftEyebrow';
     const reserveBefore = studio.look.brushReserves[gel.id];
     await waitFor('préparation du gel', ready);
@@ -59,17 +89,31 @@ try {
     const root = studio.renderer.domElement;
     root.setPointerCapture = () => {};
     root.releasePointerCapture = () => {};
-    const pointer = (type, at, buttons) => root.dispatchEvent(new PointerEvent(type, { buttons, button: 0, pointerId: 22, pointerType: 'mouse', bubbles: true, clientX: at.x, clientY: at.y }));
+    const pointer = (type, at, buttons) =>
+      root.dispatchEvent(
+        new PointerEvent(type, {
+          buttons,
+          button: 0,
+          pointerId: 22,
+          pointerType: 'mouse',
+          bubbles: true,
+          clientX: at.x,
+          clientY: at.y,
+        }),
+      );
     let appliedDuringDrag = 0;
     const apply = studio.surface.setGroomCoating.bind(studio.surface);
-    studio.surface.setGroomCoating = coating => { if (studio.pointerId !== null) appliedDuringDrag++; apply(coating); };
+    studio.surface.setGroomCoating = coating => {
+      if (studio.pointerId !== null) appliedDuringDrag++;
+      apply(coating);
+    };
     for (const uv of browPath(studio.face, region)) {
       const pt = studio.screenPoint(uv, 'skin');
       if (!pt) continue;
       pointer('pointermove', pt, 0);
       pointer('pointerdown', pt, 1);
       for (let i = 1; i <= 7; i++) {
-        const next = studio.screenPoint({ u: uv.u, v: uv.v + .0009 * i }, 'skin');
+        const next = studio.screenPoint({ u: uv.u, v: uv.v + 0.0009 * i }, 'skin');
         if (next) pointer('pointermove', next, 1);
         await sleep(35);
       }
@@ -80,7 +124,8 @@ try {
     }
     const gelCoating = await toggleCheck(gel.id + '-' + region, studio.surface.brows);
     const reserveAfter = studio.look.brushReserves[gel.id];
-    if (!(reserveAfter < reserveBefore && appliedDuringDrag > 0 && studio.surface.groomedGuides.brows > 0)) throw Error('Le gel doit consommer sa réserve et actualiser les fibres pendant le glisser');
+    if (!(reserveAfter < reserveBefore && appliedDuringDrag > 0 && studio.surface.groomedGuides.brows > 0))
+      throw Error('Le gel doit consommer sa réserve et actualiser les fibres pendant le glisser');
     const gelUpdates = appliedDuringDrag;
     const productId = mascaraLayer.productId;
     studio.setOptions({ ...studio.options, productId, brush: 'spoolie' });
@@ -94,11 +139,12 @@ try {
     const sides = EYELASH_FIBRES.sides;
     const stride = (EYELASH_FIBRES.sections + 1) * sides;
     const ringCenter = (fiber, ring) => {
-      const vertex = studio.camera.position.clone(), center = vertex.clone().set(0, 0, 0);
+      const vertex = studio.camera.position.clone(),
+        center = vertex.clone().set(0, 0, 0);
       for (let s = 0; s < sides; s++) center.add(lashes.getVertexPosition(fiber * stride + ring * sides + s, vertex));
       center.divideScalar(sides).applyMatrix4(lashes.matrixWorld).project(studio.camera);
       const rect = root.getBoundingClientRect();
-      return { x: rect.left + (center.x + 1) * rect.width / 2 + 1, y: rect.top + (1 - center.y) * rect.height / 2 };
+      return { x: rect.left + ((center.x + 1) * rect.width) / 2 + 1, y: rect.top + ((1 - center.y) * rect.height) / 2 };
     };
     const mascaraReserveBefore = studio.look.brushReserves[productId];
     const strokesBefore = studio.look.strokes.length;
@@ -119,12 +165,37 @@ try {
     const mascaraReserveAfter = studio.look.brushReserves[productId];
     const additions = studio.look.strokes.slice(strokesBefore);
     const mascaraUpdates = appliedDuringDrag - gelUpdates;
-    if (!(additions.length && additions.every(stroke => stroke.grooming && studio.look.layers.find(layer => layer.id === stroke.layerId)?.productId === productId) &&
-      mascaraReserveAfter < mascaraReserveBefore && mascaraUpdates > 0)) throw Error('Le mascara doit déposer, coiffer les cils et consommer sa réserve pendant le glisser');
-    return { mascara: { ...mascara, reserveBefore: mascaraReserveBefore, reserveAfter: mascaraReserveAfter, appliedDuringDrag: mascaraUpdates, strokes: additions.length }, gel: gelCoating, reserveBefore, reserveAfter, appliedDuringDrag: gelUpdates, guides: studio.surface.groomedGuides, graphics: studio.options.graphics, backend: studio.snapshot.backend };
+    if (!(
+      additions.length &&
+      additions.every(
+        stroke =>
+          stroke.grooming && studio.look.layers.find(layer => layer.id === stroke.layerId)?.productId === productId,
+      ) &&
+      mascaraReserveAfter < mascaraReserveBefore &&
+      mascaraUpdates > 0
+    ))
+      throw Error('Le mascara doit déposer, coiffer les cils et consommer sa réserve pendant le glisser');
+    return {
+      mascara: {
+        ...mascara,
+        reserveBefore: mascaraReserveBefore,
+        reserveAfter: mascaraReserveAfter,
+        appliedDuringDrag: mascaraUpdates,
+        strokes: additions.length,
+      },
+      gel: gelCoating,
+      reserveBefore,
+      reserveAfter,
+      appliedDuringDrag: gelUpdates,
+      guides: studio.surface.groomedGuides,
+      graphics: studio.options.graphics,
+      backend: studio.snapshot.backend,
+    };
   });
   assert.deepEqual(errors, []);
   await mkdir('output/gpu-shade-add', { recursive: true });
   await writeFile('output/gpu-shade-add/auto-fibres.json', JSON.stringify(report, null, 2) + '\n');
   console.log(JSON.stringify(report));
-} finally { await browser.close(); }
+} finally {
+  await browser.close();
+}

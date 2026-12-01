@@ -17,11 +17,10 @@ const face = parseCanonicalOBJ(
 );
 const size = 256,
   mask = buildMask(face, size, 'p1-regions-v5'),
-  grids = (region: Parameters<typeof regionGrid>[2], r: number) =>
-    regionGrid(face, 'p1-regions-v5', region, r);
+  grids = (region: Parameters<typeof regionGrid>[2], r: number) => regionGrid(face, 'p1-regions-v5', region, r);
 const product = skinApplicationProduct(catalogEntry('fond-teint-dore')!.product),
   look = continuousSkinLook(createStudyLook([product]));
-look.layers = look.layers.filter((l) => l.region === 'faceSkin');
+look.layers = look.layers.filter(l => l.region === 'faceSkin');
 if ('simulation' in look)
   look.simulation = { model: 'surface-flow-v1', tick: 3600, flowEvents: [{ tick: 0, enabled: false }] };
 const sample = (u: number, v: number, tMs: number, tick = 0) => ({

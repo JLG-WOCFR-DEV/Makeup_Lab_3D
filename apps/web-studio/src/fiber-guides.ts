@@ -17,14 +17,21 @@ export function fiberGuideRows(geometry: THREE.BufferGeometry, ids: number[], le
 /** Multiplie la flexion par rapport à la première direction, sans déplacer la racine ni allonger les segments. */
 export function curlFiberGuide(points: THREE.Vector3[], amount: number) {
   if (amount === 1 || points.length < 3) return points;
-  const first = points[1]!.clone().sub(points[0]!).normalize(), rotation = new THREE.Quaternion();
-  const result = [points[0]!.clone()], axis = new THREE.Vector3();
+  const first = points[1]!.clone().sub(points[0]!).normalize(),
+    rotation = new THREE.Quaternion();
+  const result = [points[0]!.clone()],
+    axis = new THREE.Vector3();
   for (let i = 1; i < points.length; i++) {
-    const step = points[i]!.clone().sub(points[i - 1]!), length = step.length();
-    if (length < 1e-12) { result.push(result.at(-1)!.clone()); continue; }
+    const step = points[i]!.clone().sub(points[i - 1]!),
+      length = step.length();
+    if (length < 1e-12) {
+      result.push(result.at(-1)!.clone());
+      continue;
+    }
     rotation.setFromUnitVectors(first, step.clone().divideScalar(length));
     axis.set(rotation.x, rotation.y, rotation.z);
-    const sine = axis.length(), angle = 2 * Math.atan2(sine, rotation.w) * amount;
+    const sine = axis.length(),
+      angle = 2 * Math.atan2(sine, rotation.w) * amount;
     const direction = first.clone();
     if (sine > 1e-12) direction.applyAxisAngle(axis.divideScalar(sine), angle);
     result.push(result.at(-1)!.clone().addScaledVector(direction, length));

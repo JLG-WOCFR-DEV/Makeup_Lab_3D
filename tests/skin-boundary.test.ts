@@ -11,7 +11,7 @@ const canonical = parseCanonicalOBJ(
   readFileSync('apps/web-studio/public/assets/canonical/canonical_face_model.obj', 'utf8'),
 );
 const key = (a: THREE.BufferAttribute | THREE.InterleavedBufferAttribute, i: number) =>
-  [a.getX(i), a.getY(i), a.getZ(i)].map((v) => Math.round(v * 1e7)).join('/');
+  [a.getX(i), a.getY(i), a.getZ(i)].map(v => Math.round(v * 1e7)).join('/');
 it('permet de fignoler sur le premier triangle de peau au-delà du bord frontal historique', async () => {
   const loaded = await loadFace('makeup-neutral', canonical);
   try {
@@ -28,8 +28,8 @@ it('permet de fignoler sur le premier triangle de peau au-delà du bord frontal 
     for (let k = 0; k < idx.count; k += 3) {
       const ids = [idx.getX(k), idx.getX(k + 1), idx.getX(k + 2)];
       if (
-        ids.every((i) => uv.getX(i) < 0) &&
-        ids.some((i) => {
+        ids.every(i => uv.getX(i) < 0) &&
+        ids.some(i => {
           const v = known.get(key(p, i));
           return v && v.v > 0.78 && v.u > 0.25 && v.u < 0.75;
         })
@@ -59,37 +59,58 @@ it('permet de fignoler sur le premier triangle de peau au-delà du bord frontal 
   }
 });
 
-it.each(['makeup-neutral', 'ada', 'aera', 'aoi', 'asha', 'lani', 'tuya', 'vivian', 'zuri'])('%s : préserve le mapping, les triangles mixtes de paupière et le crâne arrière', async (id) => {
-  const loaded = await loadFace(id as FaceId, canonical);
-  try {
-    const directory = `apps/web-studio/public/assets/avatars/${id}/`;
-    const meta = JSON.parse(readFileSync(directory + 'face-motion.json', 'utf8'));
-    const rig = new FaceMotionRig(meta, Uint8Array.from(readFileSync(directory + meta.file)).buffer);
-    rig.bind(loaded.skin, 'skin'); rig.bindLidUV(loaded.skin);
-    const g = loaded.skin.geometry, lid = g.getAttribute('lidUV'), original = Float32Array.from(lid.array);
-    const uv = Float32Array.from(g.getAttribute('uv1').array);
-    const mapping = prepareSkinBoundary(g);
-    setSkinBoundary(g, true);
-    let mixed = 0, validityChanged = 0, nonBoundaryChanged = 0, openedBack = 0;
-    for (let t = 0; t < g.index!.count; t += 3) {
-      const ids = [g.index!.getX(t), g.index!.getX(t + 1), g.index!.getX(t + 2)];
-      const validity = ids.map(i => original[i * 4 + 2]!);
-      if (Math.min(...validity) !== Math.max(...validity)) mixed++;
-      // Le varying TSL binaire est calculé au sommet, puis interpolé comme l'ancien z.
-      const barycentric = [.2, .3, .5];
-      const before = ids.reduce((v, i, n) => v + original[i * 4 + 2]! * barycentric[n]!, 0);
-      const after = ids.reduce((v, i, n) => v + (lid.getZ(i) > .99999 ? 1 : 0) * barycentric[n]!, 0);
-      if (before !== after) validityChanged++;
-      const p = g.getAttribute('position');
-      if (ids.every(i => p.getZ(i) < 0 && original[i * 4] === -2) && ids.every(i => mapping.coordinates.getX(i) >= 0)) openedBack++;
+it.each(['makeup-neutral', 'ada', 'aera', 'aoi', 'asha', 'lani', 'tuya', 'vivian', 'zuri'])(
+  '%s : préserve le mapping, les triangles mixtes de paupière et le crâne arrière',
+  async id => {
+    const loaded = await loadFace(id as FaceId, canonical);
+    try {
+      const directory = `apps/web-studio/public/assets/avatars/${id}/`;
+      const meta = JSON.parse(readFileSync(directory + 'face-motion.json', 'utf8'));
+      const rig = new FaceMotionRig(meta, Uint8Array.from(readFileSync(directory + meta.file)).buffer);
+      rig.bind(loaded.skin, 'skin');
+      rig.bindLidUV(loaded.skin);
+      const g = loaded.skin.geometry,
+        lid = g.getAttribute('lidUV'),
+        original = Float32Array.from(lid.array);
+      const uv = Float32Array.from(g.getAttribute('uv1').array);
+      const mapping = prepareSkinBoundary(g);
+      setSkinBoundary(g, true);
+      let mixed = 0,
+        validityChanged = 0,
+        nonBoundaryChanged = 0,
+        openedBack = 0;
+      for (let t = 0; t < g.index!.count; t += 3) {
+        const ids = [g.index!.getX(t), g.index!.getX(t + 1), g.index!.getX(t + 2)];
+        const validity = ids.map(i => original[i * 4 + 2]!);
+        if (Math.min(...validity) !== Math.max(...validity)) mixed++;
+        // Le varying TSL binaire est calculé au sommet, puis interpolé comme l'ancien z.
+        const barycentric = [0.2, 0.3, 0.5];
+        const before = ids.reduce((v, i, n) => v + original[i * 4 + 2]! * barycentric[n]!, 0);
+        const after = ids.reduce((v, i, n) => v + (lid.getZ(i) > 0.99999 ? 1 : 0) * barycentric[n]!, 0);
+        if (before !== after) validityChanged++;
+        const p = g.getAttribute('position');
+        if (ids.every(i => p.getZ(i) < 0 && original[i * 4] === -2) && ids.every(i => mapping.coordinates.getX(i) >= 0))
+          openedBack++;
+      }
+      for (let i = 0; i < lid.count; i++) {
+        if (
+          lid.getX(i) !== original[i * 4] ||
+          lid.getY(i) !== original[i * 4 + 1] ||
+          lid.getW(i) !== original[i * 4 + 3]
+        )
+          nonBoundaryChanged++;
+      }
+      expect(mixed).toBeGreaterThan(0);
+      expect({ validityChanged, nonBoundaryChanged, openedBack }).toEqual({
+        validityChanged: 0,
+        nonBoundaryChanged: 0,
+        openedBack: 0,
+      });
+      setSkinBoundary(g, false);
+      expect(sameBits(Float32Array.from(lid.array), original)).toBe(true);
+      expect(sameBits(Float32Array.from(g.getAttribute('uv1').array), uv)).toBe(true);
+    } finally {
+      loaded.surface.dispose();
     }
-    for (let i = 0; i < lid.count; i++) {
-      if (lid.getX(i) !== original[i * 4] || lid.getY(i) !== original[i * 4 + 1] || lid.getW(i) !== original[i * 4 + 3]) nonBoundaryChanged++;
-    }
-    expect(mixed).toBeGreaterThan(0);
-    expect({ validityChanged, nonBoundaryChanged, openedBack }).toEqual({ validityChanged: 0, nonBoundaryChanged: 0, openedBack: 0 });
-    setSkinBoundary(g, false);
-    expect(sameBits(Float32Array.from(lid.array), original)).toBe(true);
-    expect(sameBits(Float32Array.from(g.getAttribute('uv1').array), uv)).toBe(true);
-  } finally { loaded.surface.dispose(); }
-});
+  },
+);
