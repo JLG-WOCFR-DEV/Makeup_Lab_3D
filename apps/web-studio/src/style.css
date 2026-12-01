@@ -1169,7 +1169,6 @@ h1 {
 }
 .startup-progress progress::-webkit-progress-value {
   background: var(--accent);
-  transition: width 0.3s;
 }
 .startup-progress progress::-moz-progress-bar {
   background: var(--accent);
