@@ -46,6 +46,7 @@ export function PhotoTryOn({ getOverlay, onClose }: { getOverlay: () => Promise<
   const original = useRef<HTMLCanvasElement>(null),
     slider = useRef<HTMLInputElement>(null);
   const [adapt, setAdapt] = useState(true);
+  const [mirror, setMirror] = useState(false);
   const [state, setState] = useState<'idle' | 'working' | 'done' | 'error'>('idle'),
     [message, setMessage] = useState('');
   const [view, setView] = useState<'before' | 'after' | 'compare'>('after'),
@@ -169,9 +170,10 @@ export function PhotoTryOn({ getOverlay, onClose }: { getOverlay: () => Promise<
     const frame = canvas.current;
     if (state !== 'done' || !frame) return;
     if (format === 'portrait') {
-      saveTryOnPng(frame, PHOTO_EXPORT_NAMES.portrait);
+      saveTryOnPng(frame, PHOTO_EXPORT_NAMES.portrait, { mirror });
     } else if (view === 'compare' && original.current && slider.current) {
       saveTryOnPng(frame, PHOTO_EXPORT_NAMES[format], {
+        mirror,
         comparison: { before: original.current, curtain: format === 'curtain' ? slider.current : undefined },
       });
     }
@@ -219,7 +221,7 @@ export function PhotoTryOn({ getOverlay, onClose }: { getOverlay: () => Promise<
       <div className="photo-tryon-viewport" hidden={state !== 'done'}>
         <canvas
           ref={canvas}
-          className="photo-tryon-canvas"
+          className={`photo-tryon-canvas ${mirror ? 'is-mirrored' : ''}`}
           hidden={state !== 'done'}
           aria-label={view === 'before' || intensity === 0 ? 'Photo sans maquillage' : 'Photo maquillée'}
           role="img"
@@ -227,7 +229,12 @@ export function PhotoTryOn({ getOverlay, onClose }: { getOverlay: () => Promise<
         {view === 'compare' && images && (
           <ComparisonCurtain slider={slider}>
             <div className="comparison-image comparison-before" aria-hidden="true">
-              <canvas ref={original} width={images.before.width} height={images.before.height} />
+              <canvas
+                ref={original}
+                className={mirror ? 'is-mirrored' : undefined}
+                width={images.before.width}
+                height={images.before.height}
+              />
             </div>
           </ComparisonCurtain>
         )}
@@ -270,15 +277,23 @@ export function PhotoTryOn({ getOverlay, onClose }: { getOverlay: () => Promise<
           }}
         />
       )}
-      <label className="photo-tryon-adapt">
-        <input
-          type="checkbox"
-          checked={adapt}
-          disabled={state === 'working'}
-          onChange={event => toggleAdapt(event.target.checked)}
-        />
-        Adapter à la lumière de la photo
-      </label>
+      <div className="photo-tryon-options">
+        <label className="photo-tryon-adapt">
+          <input
+            type="checkbox"
+            checked={adapt}
+            disabled={state === 'working'}
+            onChange={event => toggleAdapt(event.target.checked)}
+          />
+          Adapter à la lumière de la photo
+        </label>
+        {state === 'done' && (
+          <label className="photo-tryon-adapt">
+            <input type="checkbox" checked={mirror} onChange={event => setMirror(event.target.checked)} />
+            Effet miroir
+          </label>
+        )}
+      </div>
       {stats && (
         <p className="microcopy">
           {stats.light

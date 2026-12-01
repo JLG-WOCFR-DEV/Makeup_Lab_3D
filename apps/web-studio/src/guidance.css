@@ -300,10 +300,10 @@
   max-width: 100%;
   margin-inline: auto;
 }
-.camera-tryon-viewport .is-mirrored {
+.photo-tryon-viewport .is-mirrored {
   transform: scaleX(-1);
 }
-.camera-tryon-options {
+.photo-tryon-options {
   display: flex;
   flex-wrap: wrap;
   gap: 0 18px;

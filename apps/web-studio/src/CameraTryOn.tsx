@@ -537,7 +537,7 @@ export function CameraTryOn({
           }}
         />
       )}
-      <div className="camera-tryon-options">
+      <div className="photo-tryon-options">
         <label className="photo-tryon-adapt">
           <input type="checkbox" disabled={frozen} checked={adapt} onChange={event => setAdapt(event.target.checked)} />
           Adapter à la lumière de la pièce

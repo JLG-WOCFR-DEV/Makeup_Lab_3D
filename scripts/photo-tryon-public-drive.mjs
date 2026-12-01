@@ -50,6 +50,9 @@ try {
     canvas = dialog.locator('.photo-tryon-canvas');
   await dialog.locator('input[type=file]').setInputFiles(portrait);
   await canvas.waitFor();
+  const mirror = dialog.getByLabel('Effet miroir');
+  assert.equal(await mirror.isChecked(), false);
+  assert.equal(await canvas.evaluate(frame => getComputedStyle(frame).transform), 'none');
   const pixels = (source = canvas) =>
     source.evaluate(async image => {
       const { data } = image.getContext('2d').getImageData(0, 0, image.width, image.height);
@@ -157,9 +160,9 @@ try {
     await download.saveAs(png);
     return (await readFile(png)).toString('base64');
   };
-  const verifyPng = (base64, format) =>
+  const verifyPng = (base64, format, mirrored = false) =>
     canvas.evaluate(
-      async (frame, { base64, format }) => {
+      async (frame, { base64, format, mirrored }) => {
         const original = frame.parentElement.querySelector('.comparison-before canvas');
         const bitmap = await createImageBitmap(await (await fetch('data:image/png;base64,' + base64)).blob());
         const image = new OffscreenCanvas(bitmap.width, bitmap.height);
@@ -167,9 +170,20 @@ try {
         exported.drawImage(bitmap, 0, 0);
         bitmap.close();
         const { width, height } = frame;
-        const hash = async (source, x, span) => {
+        const hash = async (source, x, span, flip = false) => {
           if (!span) return null;
-          const { data } = source.getImageData(x, 0, span, height);
+          const { data } = source.getImageData(flip ? width - x - span : x, 0, span, height);
+          if (flip) {
+            const pixels = new Uint32Array(data.buffer);
+            for (let y = 0; y < height; y++) {
+              const offset = y * span;
+              for (let j = 0; j < Math.floor(span / 2); j++) {
+                const a = offset + j,
+                  b = offset + span - j - 1;
+                [pixels[a], pixels[b]] = [pixels[b], pixels[a]];
+              }
+            }
+          }
           return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', data)));
         };
         const after = frame.getContext('2d');
@@ -191,13 +205,13 @@ try {
         return {
           size: [image.width, image.height],
           split,
-          before: await hash(before, 0, split),
-          after: await hash(after, afterStart, afterSpan),
+          before: await hash(before, 0, split, mirrored),
+          after: await hash(after, afterStart, afterSpan, mirrored),
           exportedBefore: await hash(exported, 0, split),
           exportedAfter: await hash(exported, split, afterSpan),
         };
       },
-      { base64, format },
+      { base64, format, mirrored },
     );
   const size = await canvas.evaluate(image => [image.width, image.height]);
   const portraitPng = await downloadPng('Enregistrer le maquillage', 'makeup-lab-essayage.png');
@@ -224,6 +238,31 @@ try {
   assert.deepEqual(pair.exportedAfter, await pixels());
   await slider.press('Home');
   assert.equal(await downloadPng('Enregistrer côte à côte', 'makeup-lab-essayage-avant-apres.png'), pairPng);
+  await slider.click({ position: { x: bounds.width / 4, y: bounds.height / 2 } });
+  const splitBeforeMirror = await slider.inputValue();
+  const beforeMirror = await pixels();
+  await mirror.check();
+  assert.equal(await slider.inputValue(), splitBeforeMirror);
+  assert.equal(await intensity.inputValue(), '50');
+  assert.deepEqual(await pixels(), beforeMirror);
+  assert.deepEqual(await pixels(original), before);
+  for (const surface of [canvas, original]) {
+    assert.equal(await surface.evaluate(frame => new DOMMatrix(getComputedStyle(frame).transform).a), -1);
+  }
+  for (const [label, filename, format] of [
+    ['Enregistrer le maquillage', 'makeup-lab-essayage.png', 'portrait'],
+    ['Enregistrer la comparaison', 'makeup-lab-essayage-comparaison.png', 'curtain'],
+    ['Enregistrer côte à côte', 'makeup-lab-essayage-avant-apres.png', 'pair'],
+  ]) {
+    const result = await verifyPng(await downloadPng(label, filename), format, true);
+    assert.deepEqual(result.size, format === 'pair' ? [size[0] * 2, size[1]] : size);
+    assert.deepEqual(result.exportedBefore, result.before);
+    assert.deepEqual(result.exportedAfter, result.after);
+    if (format === 'portrait') assert.notDeepEqual(result.exportedAfter, beforeMirror);
+  }
+  await mirror.uncheck();
+  assert.equal(await slider.inputValue(), splitBeforeMirror);
+  assert.equal(await canvas.evaluate(frame => getComputedStyle(frame).transform), 'none');
   await intensity.press('End');
   await compare.click();
   assert.equal(await exportMenu.count(), 0);
@@ -281,6 +320,7 @@ try {
       comparaison: size,
       coteACote: pair.size,
       intensitesVerifiees: [0, 50, 100],
+      miroir: 'trois formats PNG vérifiés',
       menu: 'clavier, focus, fermeture extérieure',
       externalWrites,
       blockedConnections: await page.evaluate(() => window.blockedConnections),
