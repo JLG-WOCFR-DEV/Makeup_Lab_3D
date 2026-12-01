@@ -1,0 +1,190 @@
+import { useEffect, useRef, useState } from 'react';
+import { Camera, CameraOff, Download, X } from 'lucide-react';
+import { parseCanonicalOBJ, type CanonicalFace } from '../../../packages/face-canonical/src/model';
+import { CameraFrameComposer, cameraErrorMessage, processingSize } from './camera-tryon';
+import type { Landmark, MakeupOverlay } from './photo-tryon';
+import './guidance.css';
+
+const BASE = '/assets/photo-tryon';
+type Detector = { detectForVideo(image: HTMLCanvasElement, timestamp: number): { faceLandmarks: Landmark[][] }; close(): void };
+type Phase = 'idle' | 'starting' | 'live' | 'error';
+type VideoWithCallback = HTMLVideoElement & { requestVideoFrameCallback?(callback: () => void): number; cancelVideoFrameCallback?(handle: number): void };
+
+/**
+ * Essayage à la caméra en direct (`camera-tryon-v1`) : dialogue modal natif chargé à la demande. La caméra n'est demandée
+ * qu'au clic sur « Activer la caméra » ; « Arrêter la caméra », la fermeture du dialogue ou le masquage de l'onglet
+ * arrêtent la piste. Les images restent dans ce navigateur : ni envoi, ni enregistrement, hormis « Enregistrer l'image »
+ * (PNG créé à la demande). Le maquillage est composé une fois à l'activation puis réutilisé à chaque image.
+ */
+export function CameraTryOn({ getOverlay, onClose }: { getOverlay: () => Promise<MakeupOverlay>; onClose: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null), opener = useRef<Element | null>(null), startButton = useRef<HTMLButtonElement>(null);
+  const video = useRef<HTMLVideoElement>(null), canvas = useRef<HTMLCanvasElement>(null);
+  const stream = useRef<MediaStream | null>(null), detector = useRef<Detector | null>(null), composer = useRef<CameraFrameComposer | null>(null);
+  const overlay = useRef<Promise<MakeupOverlay> | null>(null), loop = useRef<{ frame: number; video: boolean } | null>(null);
+  const session = useRef(0), lastTimestamp = useRef(0), mounted = useRef(true);
+  const settings = useRef({ adapt: true, before: false });
+  const [phase, setPhase] = useState<Phase>('idle'), [message, setMessage] = useState('');
+  const [adapt, setAdapt] = useState(true), [before, setBefore] = useState(false), [mirror, setMirror] = useState(true);
+  const [faceFound, setFaceFound] = useState(true), [fps, setFps] = useState(0);
+  settings.current = { adapt, before };
+
+  const cancelLoop = () => {
+    const handle = loop.current, element = video.current as VideoWithCallback | null; loop.current = null;
+    if (!handle) return;
+    if (handle.video) element?.cancelVideoFrameCallback?.(handle.frame); else cancelAnimationFrame(handle.frame);
+  };
+  /** Arrête la caméra et libère la piste ; le modèle et le calque restent prêts pour une reprise. */
+  const stopCamera = (next?: string) => {
+    session.current++; cancelLoop();
+    stream.current?.getTracks().forEach(track => track.stop()); stream.current = null;
+    if (video.current) { video.current.pause(); video.current.srcObject = null; }
+    composer.current?.reset();
+    setPhase(current => current === 'error' ? current : 'idle'); setFps(0);
+    if (next !== undefined) setMessage(next);
+  };
+
+  useEffect(() => {
+    mounted.current = true;
+    const element = dialog.current; if (element && !element.open) { opener.current = document.activeElement; element.showModal(); }
+    startButton.current?.focus();
+    const onVisibility = () => { if (document.hidden && stream.current) stopCamera('Caméra arrêtée : l’onglet a été masqué.'); };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+      mounted.current = false; stopCamera(); detector.current?.close(); detector.current = null;
+    };
+    // stopCamera ne lit que des références.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const finish = () => { stopCamera(); (opener.current as HTMLElement | null)?.focus?.(); onClose(); };
+  const close = () => { const element = dialog.current; if (element?.open) element.close(); else finish(); };
+
+  const start = async () => {
+    const id = ++session.current;
+    setFaceFound(true); setBefore(false);
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setPhase('error'); setMessage('Ce navigateur ne donne pas accès à la caméra sur cette page (connexion non sécurisée ou navigateur trop ancien).');
+      return;
+    }
+    setPhase('starting'); setMessage('Autorisez la caméra dans la fenêtre du navigateur…');
+    let media: MediaStream;
+    try {
+      media = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } } });
+    } catch (error) { if (id === session.current) { setPhase('error'); setMessage(cameraErrorMessage(error)); } return; }
+    if (id !== session.current) { media.getTracks().forEach(track => track.stop()); return; }
+    stream.current = media;
+    try {
+      const element = video.current!; element.srcObject = media; await element.play();
+      setMessage('Préparation du suivi du visage…');
+      overlay.current ??= getOverlay();
+      overlay.current.catch(() => { overlay.current = null; });
+      const [layer, face, tracker] = await Promise.all([overlay.current, canonicalFace(), detector.current ?? createDetector()]);
+      // Un détecteur arrivé après la fermeture du dialogue est libéré aussitôt.
+      if (!mounted.current) { if (tracker !== detector.current) tracker.close(); return; }
+      detector.current = tracker;
+      if (id !== session.current) return;
+      composer.current ??= new CameraFrameComposer(face, layer);
+      composer.current.reset();
+      setPhase('live'); setMessage('Caméra active. Le maquillage suit votre visage.');
+      run(id);
+    } catch (error) {
+      if (id !== session.current) return;
+      const text = error instanceof Error ? error.message : String(error);
+      stopCamera();
+      setPhase('error');
+      setMessage(/fetch|404|Failed to load|wasm/i.test(text) ? 'Modèle d’analyse absent sur ce poste : lancez « node scripts/prepare-photo-tryon.mjs ».' : text);
+    }
+  };
+
+  const run = (id: number) => {
+    const element = video.current as VideoWithCallback, target = canvas.current!, context = target.getContext('2d', { willReadFrequently: true })!;
+    const host = dialog.current!, recent: { time: number; detect: number; compose: number }[] = [];
+    let found = true, shown = 0, frames = 0, faceFrames = 0, changed = 0, pixels = 0;
+    const schedule = () => {
+      loop.current = element.requestVideoFrameCallback
+        ? { frame: element.requestVideoFrameCallback(tick), video: true }
+        : { frame: requestAnimationFrame(tick), video: false };
+    };
+    const tick = () => {
+      if (id !== session.current || !detector.current || !composer.current) return;
+      if (element.readyState < 2 || !element.videoWidth) { schedule(); return; }
+      const { width, height } = processingSize(element.videoWidth, element.videoHeight);
+      if (target.width !== width || target.height !== height) { target.width = width; target.height = height; }
+      context.drawImage(element, 0, 0, width, height);
+      const now = performance.now(), timestamp = Math.max(lastTimestamp.current + 1, Math.round(now)); lastTimestamp.current = timestamp;
+      const landmarks = detector.current.detectForVideo(target, timestamp).faceLandmarks[0] ?? null;
+      const detected = performance.now();
+      changed = 0; pixels = 0;
+      if (landmarks && !settings.current.before) {
+        const image = context.getImageData(0, 0, width, height);
+        ({ changed, pixels } = composer.current.process(image, landmarks, now / 1000, settings.current.adapt));
+        context.putImageData(image, 0, 0);
+      }
+      const done = performance.now();
+      frames++; if (landmarks) faceFrames++;
+      recent.push({ time: done, detect: detected - now, compose: done - detected }); while (recent.length && done - recent[0]!.time > 1000) recent.shift();
+      if (!!landmarks !== found) { found = !!landmarks; setFaceFound(found); }
+      if (done - shown > 500) {
+        shown = done; const rate = recent.length > 1 ? (recent.length - 1) * 1000 / (done - recent[0]!.time) : 0; setFps(Math.round(rate));
+        const mean = (key: 'detect' | 'compose') => (recent.reduce((sum, entry) => sum + entry[key], 0) / recent.length).toFixed(1);
+        // Mesures sur la dernière seconde, pour les bancs de preuve (aucune donnée d'image).
+        Object.assign(host.dataset, { fps: rate.toFixed(1), frames: String(frames), faceFrames: String(faceFrames), detectMs: mean('detect'), composeMs: mean('compose'), changed: String(changed), pixels: String(pixels), size: `${width}x${height}` });
+      }
+      schedule();
+    };
+    schedule();
+  };
+
+  const save = () => {
+    const source = canvas.current; if (!source || phase !== 'live') return;
+    const output = document.createElement('canvas'); output.width = source.width; output.height = source.height;
+    const context = output.getContext('2d')!;
+    if (mirror) { context.translate(output.width, 0); context.scale(-1, 1); }
+    context.drawImage(source, 0, 0);
+    output.toBlob(blob => {
+      if (!blob) return;
+      const url = URL.createObjectURL(blob), link = document.createElement('a');
+      link.href = url; link.download = 'makeup-lab-camera.png'; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }, 'image/png');
+  };
+
+  const live = phase === 'live';
+  return <dialog ref={dialog} className="tutorial-dialog photo-tryon camera-tryon" aria-labelledby="camera-tryon-title" onClose={finish} onKeyDown={event => event.stopPropagation()}
+    onClick={event => { if (event.target === event.currentTarget) close(); }}>
+    <div className="reset-heading"><h3 id="camera-tryon-title">Essayer en direct avec la caméra</h3><button type="button" className="icon-button" aria-label="Fermer" onClick={close}><X size={17} /></button></div>
+    <p className="microcopy">L’image de la caméra reste sur cet appareil : elle n’est ni envoyée, ni enregistrée. La caméra ne s’allume qu’après « Activer la caméra » et s’éteint à l’arrêt ou à la fermeture.</p>
+    <div className="replay-controls">
+      {live || phase === 'starting'
+        ? <button type="button" className="secondary-button" onClick={() => stopCamera('Caméra arrêtée.')}><CameraOff size={16} aria-hidden="true" />Arrêter la caméra</button>
+        : <button ref={startButton} type="button" className="primary-button camera-tryon-start" onClick={() => { void start(); }}><Camera size={16} aria-hidden="true" />{phase === 'error' ? 'Réessayer' : 'Activer la caméra'}</button>}
+      {live && <button type="button" className="secondary-button" aria-pressed={before} onClick={() => setBefore(value => !value)}>{before ? 'Voir le maquillage' : 'Avant'}</button>}
+      {live && <button type="button" className="secondary-button" onClick={save}><Download size={16} aria-hidden="true" />Enregistrer l’image</button>}
+    </div>
+    <p className="microcopy" role="status">{live && !faceFound ? 'Visage non détecté : placez-vous de face, bien éclairé.' : message}</p>
+    <video ref={video} className="camera-tryon-video" playsInline muted aria-hidden="true" />
+    <canvas ref={canvas} className={`photo-tryon-canvas camera-tryon-canvas ${mirror ? 'is-mirrored' : ''}`} hidden={!live} role="img" aria-label={before ? 'Image de la caméra sans maquillage' : 'Image de la caméra maquillée'} />
+    <div className="camera-tryon-options">
+      <label className="photo-tryon-adapt"><input type="checkbox" checked={adapt} onChange={event => setAdapt(event.target.checked)} />Adapter à la lumière de la pièce</label>
+      <label className="photo-tryon-adapt"><input type="checkbox" checked={mirror} onChange={event => setMirror(event.target.checked)} />Effet miroir</label>
+    </div>
+    {live && <p className="microcopy camera-tryon-rate">Cadence : {fps} images/s. Prototype : le cou et les cils ne sont pas couverts.</p>}
+  </dialog>;
+}
+
+async function createDetector() {
+  const { FaceLandmarker, FilesetResolver } = await import('@mediapipe/tasks-vision');
+  const wasm = await FilesetResolver.forVisionTasks(`${BASE}/wasm`);
+  return await FaceLandmarker.createFromOptions(wasm, { baseOptions: { modelAssetPath: `${BASE}/face_landmarker.task`, delegate: 'CPU' }, runningMode: 'VIDEO', numFaces: 1 }) as unknown as Detector;
+}
+
+let faceRequest: Promise<CanonicalFace> | null = null;
+function canonicalFace() {
+  faceRequest ??= fetch('/assets/canonical/canonical_face_model.obj').then(response => {
+    if (!response.ok) throw new Error(`Maillage indisponible (${response.status}).`);
+    return response.text();
+  }).then(parseCanonicalOBJ);
+  faceRequest.catch(() => { faceRequest = null; });
+  return faceRequest;
+}
+export default CameraTryOn;

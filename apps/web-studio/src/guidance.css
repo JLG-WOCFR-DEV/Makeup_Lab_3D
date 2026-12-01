@@ -42,3 +42,10 @@
 .replay-compact-row button { flex-shrink: 0; min-width: 44px; min-height: 44px; padding: 0 8px; display: inline-flex; align-items: center; justify-content: center; }
 .is-mobile .style-replay.is-compact { top: auto; bottom: 120px; left: 10px; right: 10px; width: auto; max-height: calc(100% - 176px); }
 .is-mobile .style-replay-reopen { top: auto; bottom: 120px; left: 10px; }
+
+/* Essayage caméra (camera-tryon-v1) : la vidéo source reste rendue (rappel d'image) mais invisible. */
+.camera-tryon-video { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.camera-tryon-canvas { width: auto; max-width: 100%; max-height: min(60vh, 540px); margin-inline: auto; background: #000; }
+.camera-tryon-canvas.is-mirrored { transform: scaleX(-1); }
+.camera-tryon-options { display: flex; flex-wrap: wrap; gap: 0 18px; }
+.camera-tryon-start { min-height: 44px; }

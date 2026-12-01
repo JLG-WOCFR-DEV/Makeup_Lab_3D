@@ -20,7 +20,7 @@ import { preferredJewelryMotion } from './jewelry-motion';
 import { faceMotionSettings, preferredFaceMotion, rememberFaceMotion, type ForcedEyes } from './face-motion';
 import { lazy, Suspense, useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { CaptureLightingPreviews } from './lighting-previews';
-import { Brush, Palette, ChevronDown, CircleHelp, Columns2, Eye, FlipHorizontal2, House, ImageUp, Maximize2, Minimize2, Paintbrush, Redo2, Sparkles, SquareDashed, Trash2, Undo2, X, LibraryBig } from 'lucide-react';
+import { Brush, Camera, Palette, ChevronDown, CircleHelp, Columns2, Eye, FlipHorizontal2, House, ImageUp, Maximize2, Minimize2, Paintbrush, Redo2, Sparkles, SquareDashed, Trash2, Undo2, X, LibraryBig } from 'lucide-react';
 import { rememberWelcome, shouldWelcome, type WelcomeChoice } from './welcome-preferences';
 import { preferredRenderDetail, rememberRenderDetail, type RenderDetail } from './render-detail';
 import { ResetDialog } from './ResetDialog';
@@ -76,6 +76,7 @@ const StyleReplay = lazy(() => import('./StyleReplay'));
 const CoachCard = lazy(() => import('./CoachCard'));
 const PhotoTryOn = lazy(() => import('./PhotoTryOn'));
 const WelcomeCard = lazy(() => import('./WelcomeCard'));
+const CameraTryOn = lazy(() => import('./CameraTryOn'));
 
 function lightingOptions() {
   const { preset, ...settings } = preferredLighting();
@@ -107,7 +108,7 @@ export default function App() {
   const [exampleFailure, setExampleFailure] = useState('');
   // Journal complet de l'exemple ouvert : le lecteur pas à pas en rejoue des préfixes.
   const [exampleLook, setExampleLook] = useState<MakeupLook | null>(null);
-  const [photoOpen, setPhotoOpen] = useState(false);
+  const [photoOpen, setPhotoOpen] = useState(false), [cameraOpen, setCameraOpen] = useState(false);
   const readCoachLook = useCallback(() => studio.current?.exportLook(), []);
   // Pointillés affichés le temps du coaching : la préférence enregistrée n'est pas réécrite.
   const coachOutlines = useRef<StudioOptions['zoneOutlines'] | null>(null);
@@ -634,6 +635,7 @@ export default function App() {
         <div className="viewport-heading"><button className={`compare-button ${options.before ? 'is-before' : ''}`} disabled={!ready} aria-pressed={options.before} onClick={() => patchOptions({ before: !options.before, view: 'material' })}><Eye size={16} />{options.before ? 'Voir le maquillage' : 'Avant / après'}</button>
           <button className="compare-button compare-curtain-button" type="button" disabled={!ready} aria-label="Comparer avec le rideau" aria-haspopup="dialog" onClick={() => { void openComparison(); }}><Columns2 size={16} aria-hidden="true" /><span>Comparer</span></button>
           <button className="compare-button" type="button" disabled={!ready} aria-haspopup="dialog" onClick={() => setPhotoOpen(true)}><ImageUp size={16} aria-hidden="true" /><span>Photo</span></button>
+          <button className="compare-button camera-tryon-button" type="button" disabled={!ready} aria-label="Caméra" title="Essayer en direct avec la caméra" aria-haspopup="dialog" onClick={() => setCameraOpen(true)}><Camera size={16} aria-hidden="true" /><span>Caméra</span></button>
           <button className={`compare-button focus-button ${focus ? 'is-before' : ''}`} aria-pressed={focus} title="Mode focus (F)" aria-keyshortcuts="F" onClick={() => setFocus(open => !open)}>{focus ? <Minimize2 size={16} /> : <Maximize2 size={16} />}{focus ? 'Quitter le focus' : 'Focus'}</button>
           {canvasTools && <button ref={inspectorButton} className="compare-button inspector-toggle" type="button" aria-controls="studio-inspector" aria-expanded={inspectorOpen} onClick={() => setCanvasMenu(inspectorOpen ? null : 'inspector')}><Palette size={16} aria-hidden="true" />{hasStepProduct ? 'Teintes et calques' : 'Choisir une teinte'}<ChevronDown size={14} aria-hidden="true" /></button>}</div>
         <div className="stage" ref={host} data-testid="stage" />
@@ -658,6 +660,7 @@ export default function App() {
           }} /></Suspense>}
         {welcome && <Suspense fallback={null}><WelcomeCard restoredStudy={restoredStudy} onChoose={chooseWelcome} /></Suspense>}
         {photoOpen && <Suspense fallback={null}><PhotoTryOn onClose={() => setPhotoOpen(false)} getOverlay={() => { const instance = studio.current; if (!instance) return Promise.reject(new Error('Le studio est encore en préparation.')); return instance.composeOverlay(); }} /></Suspense>}
+        {cameraOpen && <Suspense fallback={null}><CameraTryOn onClose={() => setCameraOpen(false)} getOverlay={() => { const instance = studio.current; if (!instance) return Promise.reject(new Error('Le studio est encore en préparation.')); return instance.composeOverlay(); }} /></Suspense>}
         {exampleFailure && <div className="stage-message error" role="alert"><strong>Exemple indisponible</strong><p>{exampleFailure}</p><button className="secondary-button" onClick={() => location.reload()}>Réessayer</button></div>}
         {snapshot.error && <div className="stage-message error"><strong>Le rendu est interrompu</strong><p>{snapshot.error}</p><button className="secondary-button" onClick={() => location.reload()}>Recharger le studio</button></div>}
         <div className="view-toolbar">

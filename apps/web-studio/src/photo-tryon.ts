@@ -44,9 +44,24 @@ function sample(buffer: Uint8Array, size: number, u: number, v: number, out: Flo
  * normalisées de MediaPipe (x, y dans [0, 1], z relatif, plus petit = plus proche).
  */
 export function applyMakeupToPhoto(photo: ImageData, landmarks: readonly Landmark[], face: CanonicalFace, overlay: MakeupOverlay, model: PhotoTryOnModel = 'photo-tryon-v1'): TryOnStats {
+  const { uvAt, backFacing } = rasterizeFace(photo.width, photo.height, landmarks, face);
+  const lit = model === 'photo-tryon-v2' ? estimateLight(photo, landmarks, uvAt) : null;
+  const { pixels, changed } = composeMakeup(photo.data, uvAt, overlay, lit);
+  return { triangles: face.indices.length / 3, backFacing, pixels, changed, ...(lit ? { light: lit.light } : {}) };
+}
+
+/** Tampons réutilisables de `rasterizeFace` (essayage caméra : une image après l'autre, même taille). */
+export interface FaceRaster { depth: Float32Array; uvAt: Float32Array }
+
+/**
+ * Rastérise les triangles canoniques vus de face : `uvAt[2p]`, `uvAt[2p + 1]` reçoivent l'UV1 du pixel `p`, −1 hors du
+ * visage. Un z-buffer garde la surface la plus proche. `into` évite d'allouer à chaque image (mêmes valeurs).
+ */
+export function rasterizeFace(width: number, height: number, landmarks: readonly Landmark[], face: CanonicalFace, into?: FaceRaster) {
   if (landmarks.length < 468) throw new Error('Il faut les 468 repères du maillage canonique.');
-  const { width, height, data } = photo, depth = new Float32Array(width * height).fill(Infinity);
-  const uvAt = new Float32Array(width * height * 2).fill(-1);
+  const n = width * height;
+  const depth = into && into.depth.length === n ? into.depth.fill(Infinity) : new Float32Array(n).fill(Infinity);
+  const uvAt = into && into.uvAt.length === n * 2 ? into.uvAt.fill(-1) : new Float32Array(n * 2).fill(-1);
   const px = (i: number) => landmarks[i]!.x * width, py = (i: number) => landmarks[i]!.y * height;
   let backFacing = 0;
   for (let t = 0; t < face.indices.length; t += 3) {
@@ -68,10 +83,17 @@ export function applyMakeupToPhoto(photo: ImageData, landmarks: readonly Landmar
       depth[p] = z; uvAt[p * 2] = w0 * u0 + w1 * u1 + w2 * u2; uvAt[p * 2 + 1] = w0 * v0 + w1 * v1 + w2 * v2;
     }
   }
-  const tint = new Float32Array(4), trans = new Float32Array(4), km = overlay.model === 'pigment-km-v1';
-  const lit = model === 'photo-tryon-v2' ? estimateLight(photo, landmarks, uvAt) : null;
+  return { uvAt, backFacing };
+}
+
+/**
+ * Composition en linéaire sur les pixels du visage (`data` modifié en place). `lit` absent : photo-tryon-v1 (E = 1) ;
+ * sinon E = gain local × blanc (photo-tryon-v2).
+ */
+export function composeMakeup(data: Uint8ClampedArray, uvAt: Float32Array, overlay: MakeupOverlay, lit: { gain: Float32Array; light: PhotoLight } | null) {
+  const tint = new Float32Array(4), trans = new Float32Array(4), km = overlay.model === 'pigment-km-v1', n = uvAt.length / 2;
   let pixels = 0, changed = 0;
-  for (let p = 0; p < width * height; p++) {
+  for (let p = 0; p < n; p++) {
     const u = uvAt[p * 2]!; if (u < 0) continue;
     pixels++;
     sample(overlay.color, overlay.size, u, uvAt[p * 2 + 1]!, tint); sample(overlay.transmit, overlay.size, u, uvAt[p * 2 + 1]!, trans);
@@ -86,7 +108,7 @@ export function applyMakeupToPhoto(photo: ImageData, landmarks: readonly Landmar
     }
     if (moved) changed++;
   }
-  return { triangles: face.indices.length / 3, backFacing, pixels, changed, ...(lit ? { light: lit.light } : {}) };
+  return { pixels, changed };
 }
 
 const luminance = (r: number, g: number, b: number) => .2126 * r + .7152 * g + .0722 * b;
@@ -99,37 +121,37 @@ function inside(x: number, y: number, polygon: readonly [number, number][]) {
   return hit;
 }
 
-/** photo-tryon-v2 : gain d'ombrage par pixel du visage et blanc de la sclérotique, sans rien envoyer ni stocker. */
-export function estimateLight(photo: ImageData, landmarks: readonly Landmark[], uvAt: Float32Array) {
-  const { width, height, data } = photo, n = width * height, y = new Float32Array(n), weight = new Float32Array(n), skin: number[] = [];
+/** Valeurs globales de la lumière estimée : référence de luminance de la peau et blanc de la sclérotique. */
+export interface LightLevels { reference: number; white: [number, number, number] }
+/** Tampons de travail réutilisables d'`estimateLight` (essayage caméra) ; le gain renvoyé est l'un d'eux. */
+export interface LightScratch { size: number; buffers: Float32Array[] }
+export const lightScratch = (): LightScratch => ({ size: 0, buffers: [] });
+
+/**
+ * photo-tryon-v2 : gain d'ombrage par pixel du visage et blanc de la sclérotique, sans rien envoyer ni stocker.
+ * `adjust` (essayage caméra) peut lisser dans le temps la référence et le blanc mesurés avant le calcul du gain ; sans
+ * lui, le résultat est celui de photo-tryon-v2.
+ */
+export function estimateLight(photo: ImageData, landmarks: readonly Landmark[], uvAt: Float32Array, adjust?: (measured: LightLevels) => LightLevels, scratch?: LightScratch) {
+  const { width, height, data } = photo, n = width * height;
+  if (scratch && scratch.size !== n) { scratch.size = n; scratch.buffers = Array.from({ length: 7 }, () => new Float32Array(n)); }
+  // Avec `scratch`, seuls les tampons lus hors du visage sont remis à zéro : le gain n'est valable qu'aux pixels du visage.
+  type Buffers = [Float32Array, Float32Array, Float32Array, Float32Array, Float32Array, Float32Array, Float32Array];
+  const [y, weight, rowY, rowWeight, num, den, gain] = (scratch ? scratch.buffers.map((buffer, i) => i < 4 ? buffer.fill(0) : buffer) : Array.from({ length: 7 }, () => new Float32Array(n))) as Buffers;
+  let count = 0, top = height, bottom = -1, left = width, right = -1;
   for (let p = 0; p < n; p++) if (uvAt[p * 2]! >= 0) {
-    y[p] = luminance(LINEAR[data[p * 4]!]!, LINEAR[data[p * 4 + 1]!]!, LINEAR[data[p * 4 + 2]!]!); weight[p] = 1; skin.push(y[p]!);
+    y[p] = luminance(LINEAR[data[p * 4]!]!, LINEAR[data[p * 4 + 1]!]!, LINEAR[data[p * 4 + 2]!]!); weight[p] = 1; count++;
+    const row = Math.floor(p / width), column = p - row * width;
+    if (row < top) top = row; if (row > bottom) bottom = row; if (column < left) left = column; if (column > right) right = column;
   }
-  skin.sort((a, b) => a - b);
+  // Tri numérique d'un Float32Array : mêmes valeurs (déjà arrondies en float32) et même ordre qu'un tableau trié par
+  // comparateur, en bien moins de temps.
+  const skin = (scratch ? num.subarray(0, count) : new Float32Array(count));
+  for (let p = 0, k = 0; p < n; p++) if (weight[p]) skin[k++] = y[p]!;
+  skin.sort();
   // Référence = médiane de la peau : en moyenne le maquillage garde l'intensité de v1, les ombres l'abaissent, les zones
   // plus éclairées le relèvent (au plus ×1,6).
-  const reference = Math.max(1e-4, skin[Math.floor(skin.length * PHOTO_LIGHT.reference)] ?? 1);
-  let minX = Infinity, maxX = -Infinity;
-  for (let i = 0; i < 468; i++) { minX = Math.min(minX, landmarks[i]!.x * width); maxX = Math.max(maxX, landmarks[i]!.x * width); }
-  const radius = Math.max(2, Math.round((maxX - minX) * PHOTO_LIGHT.blur));
-  // Moyenne de la luminance sur les seuls pixels du visage (fenêtre carrée séparable, normalisée par le masque).
-  const blur = (values: Float32Array, horizontal: boolean) => {
-    const out = new Float32Array(n), lines = horizontal ? height : width, length = horizontal ? width : height;
-    for (let line = 0; line < lines; line++) {
-      const at = (k: number) => horizontal ? line * width + k : k * width + line;
-      let sum = 0;
-      for (let k = 0; k < Math.min(length, radius + 1); k++) sum += values[at(k)]!;
-      for (let k = 0; k < length; k++) {
-        out[at(k)] = sum;
-        if (k + radius + 1 < length) sum += values[at(k + radius + 1)]!;
-        if (k - radius >= 0) sum -= values[at(k - radius)]!;
-      }
-    }
-    return out;
-  };
-  const num = blur(blur(y, true), false), den = blur(blur(weight, true), false), gain = new Float32Array(n);
-  const [low, high] = PHOTO_LIGHT.gain;
-  for (let p = 0; p < n; p++) if (weight[p]) gain[p] = Math.min(high, Math.max(low, num[p]! / Math.max(1e-6, den[p]!) / reference));
+  const measuredReference = Math.max(1e-4, skin[Math.floor(count * PHOTO_LIGHT.reference)] ?? 1);
   // Blanc : part la plus claire des pixels compris dans les deux contours d'yeux.
   const sclera: [number, number, number, number][] = [];
   for (const eye of [RIGHT_EYE, LEFT_EYE]) {
@@ -144,12 +166,36 @@ export function estimateLight(photo: ImageData, landmarks: readonly Landmark[], 
   }
   sclera.sort((a, b) => b[0] - a[0]);
   const kept = sclera.slice(0, Math.floor(sclera.length * PHOTO_LIGHT.scleraShare));
-  let white: [number, number, number] = [1, 1, 1];
+  let measuredWhite: [number, number, number] = [1, 1, 1];
   if (kept.length >= PHOTO_LIGHT.minSclera) {
     const mean = [1, 2, 3].map(k => kept.reduce((sum, entry) => sum + entry[k]!, 0) / kept.length) as [number, number, number];
     const level = Math.max(1e-6, luminance(...mean));
-    white = mean.map(c => 1 + PHOTO_LIGHT.adaptation * (c / level - 1)) as [number, number, number];
+    measuredWhite = mean.map(c => 1 + PHOTO_LIGHT.adaptation * (c / level - 1)) as [number, number, number];
   }
+  const { reference, white } = adjust ? adjust({ reference: measuredReference, white: measuredWhite }) : { reference: measuredReference, white: measuredWhite };
+  let minX = Infinity, maxX = -Infinity;
+  for (let i = 0; i < 468; i++) { minX = Math.min(minX, landmarks[i]!.x * width); maxX = Math.max(maxX, landmarks[i]!.x * width); }
+  const radius = Math.max(2, Math.round((maxX - minX) * PHOTO_LIGHT.blur));
+  // Moyenne de la luminance sur les seuls pixels du visage (fenêtre carrée séparable, normalisée par le masque). Les
+  // valeurs hors du visage sont nulles : la passe horizontale ne parcourt que les lignes du visage, la verticale que ses
+  // colonnes, avec exactement les mêmes additions pour chaque pixel du visage.
+  const blur = (values: Float32Array, out: Float32Array, horizontal: boolean) => {
+    const length = horizontal ? width : height, stride = horizontal ? 1 : width, lineStep = horizontal ? width : 1;
+    for (let line = horizontal ? top : left, last = horizontal ? bottom : right; line <= last; line++) {
+      const start = line * lineStep;
+      let sum = 0;
+      for (let k = 0; k < Math.min(length, radius + 1); k++) sum += values[start + k * stride]!;
+      for (let k = 0; k < length; k++) {
+        out[start + k * stride] = sum;
+        if (k + radius + 1 < length) sum += values[start + (k + radius + 1) * stride]!;
+        if (k - radius >= 0) sum -= values[start + (k - radius) * stride]!;
+      }
+    }
+    return out;
+  };
+  blur(blur(y, rowY, true), num, false); blur(blur(weight, rowWeight, true), den, false);
+  const [low, high] = PHOTO_LIGHT.gain;
+  for (let p = 0; p < n; p++) if (weight[p]) gain[p] = Math.min(high, Math.max(low, num[p]! / Math.max(1e-6, den[p]!) / reference));
   return { gain, light: { white, reference, scleraPixels: kept.length, radius } satisfies PhotoLight };
 }
 

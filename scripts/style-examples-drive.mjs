@@ -18,6 +18,8 @@ try {
   await source.goto(new URL('?step=styles', origin).href);
   if (mobile) await source.locator('.mobile-nav').getByRole('button', { name: 'Maquillage', exact: true }).click();
   const links = source.locator('.style-example-link');
+  // Le panneau Styles est chargé à la demande : attendre ses liens avant de les compter.
+  await links.first().waitFor({ timeout: 180000 });
   assert.equal(await links.count(), 6);
   const originalUrl = source.url();
   for (const link of await links.all()) {
@@ -38,6 +40,9 @@ try {
       await demo.waitForFunction(total => parseInt(document.querySelector('.status-details > span')?.textContent) < total && document.querySelector('.compare-button')?.disabled === false, look.strokes.length, {timeout: 120000});
       await demo.getByRole('button', { name: 'Rétablir la dernière action', exact: true }).click();
       await waitForPaint();
+      // Sur mobile, la carte de rejeu (style-replay-v1) recouvre le visage : la masquer avant de retoucher.
+      const hide = demo.locator('.style-replay').getByRole('button', { name: 'Masquer', exact: true });
+      if (mobile && await hide.count()) await hide.click();
       const box = await demo.locator('.stage canvas').first().boundingBox();
       assert.ok(box);
       const x = box.x + box.width / 2 + box.width * .07, y = box.y + box.height * .54;
