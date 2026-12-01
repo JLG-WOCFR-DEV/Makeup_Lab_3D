@@ -82,28 +82,86 @@ try {
   assert.deepEqual(await pixels(original), before);
   await light.check();
   assert.deepEqual(await pixels(), after);
-  const [download] = await Promise.all([
-    page.waitForEvent('download'),
-    dialog.getByRole('button', { name: 'Enregistrer le maquillage' }).click(),
-  ]);
-  assert.equal(download.suggestedFilename(), 'makeup-lab-essayage.png');
-  const png = join(out, download.suggestedFilename());
-  await download.saveAs(png);
-  const exported = await page.evaluate(
-    async base64 => {
-      const blob = await (await fetch('data:image/png;base64,' + base64)).blob();
-      const bitmap = await createImageBitmap(blob);
-      const image = new OffscreenCanvas(bitmap.width, bitmap.height);
-      const context = image.getContext('2d');
-      context.drawImage(bitmap, 0, 0);
-      bitmap.close();
-      const { data } = context.getImageData(0, 0, image.width, image.height);
-      return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', data)));
-    },
-    (await readFile(png)).toString('base64'),
-  );
-  assert.deepEqual(exported, after, 'Le PNG doit contenir la photo maquillée entière');
+  const downloadPng = async (label, filename) => {
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      dialog.getByRole('button', { name: label, exact: true }).click(),
+    ]);
+    assert.equal(download.suggestedFilename(), filename);
+    const png = join(out, filename);
+    await download.saveAs(png);
+    return (await readFile(png)).toString('base64');
+  };
+  const verifyPng = (base64, format) =>
+    canvas.evaluate(
+      async (frame, { base64, format }) => {
+        const original = frame.parentElement.querySelector('.comparison-before canvas');
+        const bitmap = await createImageBitmap(await (await fetch('data:image/png;base64,' + base64)).blob());
+        const image = new OffscreenCanvas(bitmap.width, bitmap.height);
+        const exported = image.getContext('2d');
+        exported.drawImage(bitmap, 0, 0);
+        bitmap.close();
+        const { width, height } = frame;
+        const hash = async (source, x, span) => {
+          if (!span) return null;
+          const { data } = source.getImageData(x, 0, span, height);
+          return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', data)));
+        };
+        const after = frame.getContext('2d');
+        const before = original.getContext('2d');
+        let split = 0;
+        if (format === 'pair') split = width;
+        if (format === 'curtain') {
+          const box = frame.getBoundingClientRect();
+          const divider = frame.parentElement.querySelector('.comparison-divider')?.getBoundingClientRect();
+          const slider = frame.parentElement.querySelector('.comparison-slider');
+          split = divider
+            ? Math.round(((divider.left + divider.width / 2 - box.left) * width) / box.width)
+            : slider.valueAsNumber === 100
+              ? width
+              : 0;
+        }
+        const afterStart = format === 'curtain' ? split : 0;
+        const afterSpan = width - afterStart;
+        return {
+          size: [image.width, image.height],
+          split,
+          before: await hash(before, 0, split),
+          after: await hash(after, afterStart, afterSpan),
+          exportedBefore: await hash(exported, 0, split),
+          exportedAfter: await hash(exported, split, afterSpan),
+        };
+      },
+      { base64, format },
+    );
   const size = await canvas.evaluate(image => [image.width, image.height]);
+  const portraitPng = await downloadPng('Enregistrer le maquillage', 'makeup-lab-essayage.png');
+  const portraitResult = await verifyPng(portraitPng, 'portrait');
+  assert.deepEqual(portraitResult.size, size);
+  assert.deepEqual(portraitResult.exportedAfter, after, 'Le PNG doit contenir la photo maquillée entière');
+  await slider.click({ position: { x: bounds.width / 4, y: bounds.height / 2 } });
+  await light.uncheck();
+  const curtain = async () =>
+    verifyPng(await downloadPng('Enregistrer la comparaison', 'makeup-lab-essayage-comparaison.png'), 'curtain');
+  for (const key of [null, 'Home', 'End']) {
+    if (key) await slider.press(key);
+    const seam = await curtain();
+    assert.deepEqual(seam.size, size);
+    if (!key) assert.ok(seam.split > 0 && seam.split < size[0] / 2);
+    else assert.equal(seam.split, key === 'Home' ? 0 : size[0]);
+    assert.deepEqual(seam.exportedBefore, seam.before);
+    assert.deepEqual(seam.exportedAfter, seam.after);
+  }
+  const pairPng = await downloadPng('Enregistrer côte à côte', 'makeup-lab-essayage-avant-apres.png');
+  const pair = await verifyPng(pairPng, 'pair');
+  assert.deepEqual(pair.size, [size[0] * 2, size[1]]);
+  assert.deepEqual(pair.exportedBefore, before);
+  assert.deepEqual(pair.exportedAfter, await pixels());
+  await slider.press('Home');
+  assert.equal(await downloadPng('Enregistrer côte à côte', 'makeup-lab-essayage-avant-apres.png'), pairPng);
+  await compare.click();
+  assert.equal(await dialog.getByRole('button', { name: 'Enregistrer la comparaison', exact: true }).count(), 0);
+  assert.equal(await dialog.getByRole('button', { name: 'Enregistrer côte à côte', exact: true }).count(), 0);
   // Un fichier illisible après un portrait valide doit rester en erreur quand on change la lumière.
   await dialog.locator('input[type=file]').setInputFiles({
     name: 'portrait-invalide.png',
@@ -148,6 +206,8 @@ try {
   console.log(
     JSON.stringify({
       pixels: size,
+      comparaison: size,
+      coteACote: pair.size,
       externalWrites,
       blockedConnections: await page.evaluate(() => window.blockedConnections),
       erreurs: errors,

@@ -4,6 +4,7 @@ import { parseCanonicalOBJ, type CanonicalFace } from '../../../packages/face-ca
 import { CameraFrameComposer, cameraErrorMessage, processingSize } from './camera-tryon';
 import type { Landmark, MakeupOverlay } from './photo-tryon';
 import { ComparisonCurtain } from './ComparisonCurtain';
+import { saveTryOnPng } from './try-on-export';
 import './guidance.css';
 
 const BASE = '/assets/photo-tryon';
@@ -325,43 +326,18 @@ export function CameraTryOn({
   const save = (format: CameraExport = 'portrait') => {
     const source = canvas.current;
     if (!source || !(live || frozen)) return;
+    const filename = CAMERA_EXPORT_NAMES[format];
+    if (format === 'portrait') {
+      saveTryOnPng(source, filename, { mirror });
+      return;
+    }
     const before = original.current;
     const range = slider.current;
-    if (format !== 'portrait' && (!frozen || !before || !range)) return;
-    const output = document.createElement('canvas');
-    output.width = format === 'pair' ? source.width * 2 : source.width;
-    output.height = source.height;
-    const context = output.getContext('2d')!;
-    const draw = (frame: HTMLCanvasElement, x: number) => {
-      context.save();
-      if (mirror) context.setTransform(-1, 0, 0, 1, x + frame.width, 0);
-      context.drawImage(frame, mirror ? 0 : x, 0);
-      context.restore();
-    };
-    draw(source, format === 'pair' ? source.width : 0);
-    if (format === 'pair' && before) draw(before, 0);
-    if (format === 'curtain' && before && range) {
-      // Le rideau suit le centre de la poignée, dont la largeur est exprimée en pixels CSS.
-      const viewport = source.getBoundingClientRect();
-      const divider = range.parentElement?.querySelector('.comparison-divider')?.getBoundingClientRect();
-      const ratio = divider
-        ? (divider.left + divider.width / 2 - viewport.left) / viewport.width
-        : Number(range.value) / 100;
-      const split = Math.round(output.width * Math.max(0, Math.min(1, ratio)));
-      context.beginPath();
-      context.rect(0, 0, split, output.height);
-      context.clip();
-      draw(before, 0);
-    }
-    output.toBlob(blob => {
-      if (!blob) return;
-      const url = URL.createObjectURL(blob),
-        link = document.createElement('a');
-      link.href = url;
-      link.download = CAMERA_EXPORT_NAMES[format];
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-    }, 'image/png');
+    if (!frozen || !before || !range) return;
+    saveTryOnPng(source, filename, {
+      mirror,
+      comparison: { before, curtain: format === 'curtain' ? range : undefined },
+    });
   };
 
   const live = phase === 'live';

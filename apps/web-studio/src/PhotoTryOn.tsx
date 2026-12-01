@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Columns2, Download, ImageUp, X } from 'lucide-react';
 import { ComparisonCurtain } from './ComparisonCurtain';
+import { saveTryOnPng } from './try-on-export';
 import { parseCanonicalOBJ, type CanonicalFace } from '../../../packages/face-canonical/src/model';
 import {
   applyMakeupToPhoto,
@@ -13,6 +14,11 @@ import './guidance.css';
 
 const BASE = '/assets/photo-tryon';
 const MAX_EDGE = 1600;
+const PHOTO_EXPORT_NAMES = {
+  portrait: 'makeup-lab-essayage.png',
+  curtain: 'makeup-lab-essayage-comparaison.png',
+  pair: 'makeup-lab-essayage-avant-apres.png',
+};
 type Detector = {
   detect(image: HTMLCanvasElement): { faceLandmarks: { x: number; y: number; z: number }[][] };
   close(): void;
@@ -20,8 +26,8 @@ type Detector = {
 
 /**
  * Essayage photo (`photo-tryon-v1` / `photo-tryon-v2`) : dialogue modal natif. La photo choisie est lue, analysée et maquillée dans ce
- * navigateur ; elle n'est ni envoyée, ni enregistrée dans l'étude, ni gardée après fermeture. Seul « Enregistrer
- * l'image » crée un fichier, à la demande. Modèle et wasm locaux, préparés par `scripts/prepare-photo-tryon.mjs`.
+ * navigateur ; elle n'est ni envoyée, ni enregistrée dans l'étude, ni gardée après fermeture. Les exports
+ * créent un PNG à la demande. Modèle et wasm locaux, préparés par `scripts/prepare-photo-tryon.mjs`.
  * « Adapter à la lumière de la photo » (coché par défaut) choisit `photo-tryon-v2` ; décoché, `photo-tryon-v1`.
  */
 export function PhotoTryOn({ getOverlay, onClose }: { getOverlay: () => Promise<MakeupOverlay>; onClose: () => void }) {
@@ -149,16 +155,16 @@ export function PhotoTryOn({ getOverlay, onClose }: { getOverlay: () => Promise<
     setAdapt(value);
     if (images) compose(images.before, value ? 'photo-tryon-v2' : 'photo-tryon-v1');
   };
-  const save = () => {
-    canvas.current?.toBlob(blob => {
-      if (!blob) return;
-      const url = URL.createObjectURL(blob),
-        link = document.createElement('a');
-      link.href = url;
-      link.download = 'makeup-lab-essayage.png';
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-    }, 'image/png');
+  const save = (format: keyof typeof PHOTO_EXPORT_NAMES) => {
+    const frame = canvas.current;
+    if (state !== 'done' || !frame) return;
+    if (format === 'portrait') {
+      saveTryOnPng(frame, PHOTO_EXPORT_NAMES.portrait);
+    } else if (view === 'compare' && original.current && slider.current) {
+      saveTryOnPng(frame, PHOTO_EXPORT_NAMES[format], {
+        comparison: { before: original.current, curtain: format === 'curtain' ? slider.current : undefined },
+      });
+    }
   };
   return (
     <dialog
@@ -235,10 +241,22 @@ export function PhotoTryOn({ getOverlay, onClose }: { getOverlay: () => Promise<
             <Columns2 size={16} aria-hidden="true" />
             Comparer
           </button>
-          <button type="button" className="secondary-button" onClick={save}>
+          <button type="button" className="secondary-button" onClick={() => save('portrait')}>
             <Download size={16} aria-hidden="true" />
             {view === 'compare' ? 'Enregistrer le maquillage' : 'Enregistrer l’image'}
           </button>
+          {view === 'compare' && (
+            <>
+              <button type="button" className="secondary-button" onClick={() => save('curtain')}>
+                <Download size={16} aria-hidden="true" />
+                Enregistrer la comparaison
+              </button>
+              <button type="button" className="secondary-button" onClick={() => save('pair')}>
+                <Download size={16} aria-hidden="true" />
+                Enregistrer côte à côte
+              </button>
+            </>
+          )}
         </div>
       )}
       <label className="photo-tryon-adapt">
