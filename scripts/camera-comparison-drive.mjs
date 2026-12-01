@@ -86,9 +86,12 @@ try {
   await slider.click({ position: { x: bounds.width / 4, y: bounds.height / 2 } });
   const split = await slider.inputValue();
   assert.ok(Number(split) > 0 && Number(split) < 50);
-  const verifyPortraitPng = async mirror => {
-    const save = dialog.getByRole('button', { name: 'Enregistrer le maquillage' });
-    await exportMenu.click();
+  const verifyPortraitPng = async (mirror, comparison = true) => {
+    const save = dialog.getByRole('button', {
+      name: comparison ? 'Enregistrer le maquillage' : 'Enregistrer l’image',
+      exact: true,
+    });
+    if (comparison) await exportMenu.click();
     await save.evaluate((button, mirror) => {
       button.addEventListener(
         'click',
@@ -107,8 +110,10 @@ try {
     }, mirror);
     const [download] = await Promise.all([page.waitForEvent('download'), save.click()]);
     assert.equal(download.suggestedFilename(), 'makeup-lab-camera.png');
-    await dialog.getByRole('group', { name: 'Formats PNG' }).waitFor({ state: 'hidden' });
-    assert.ok(await exportMenu.evaluate(button => button === document.activeElement));
+    if (comparison) {
+      await dialog.getByRole('group', { name: 'Formats PNG' }).waitFor({ state: 'hidden' });
+      assert.ok(await exportMenu.evaluate(button => button === document.activeElement));
+    }
     assert.deepEqual(
       await readFile(await download.path()),
       Buffer.from(await page.evaluate(() => window.expectedPng), 'base64'),
@@ -256,6 +261,19 @@ try {
   }, full);
   assert.ok(midpoint, 'Le dosage à 50 % doit mélanger les deux images figées');
   assert.notEqual(frozen, await bare());
+  await dialog.getByRole('button', { name: 'Avant', exact: true }).press('Enter');
+  assert.equal(await slider.count(), 0);
+  assert.equal(await exportMenu.count(), 0);
+  assert.equal(await frozenPixels(), await bare());
+  await verifyPortraitPng(true, false);
+  await dialog.getByRole('button', { name: 'Voir le maquillage' }).press('Enter');
+  assert.equal(await frozenPixels(), frozen);
+  assert.equal(await intensity.inputValue(), '50');
+  await compare.press('Enter');
+  assert.ok(await slider.evaluate(input => input === document.activeElement));
+  assert.equal(await slider.inputValue(), split);
+  assert.equal(await frozenPixels(), frozen);
+  assert.equal(await page.evaluate(() => window.cameraTrack.readyState), 'ended');
   await slider.press('ArrowRight');
   await slider.press('ArrowLeft');
   for (const mirror of [true, false]) {
@@ -322,7 +340,7 @@ try {
   assert.equal(await page.evaluate(() => window.cameraTrack.readyState), 'ended');
   assert.deepEqual(errors, []);
   console.log(
-    'Caméra synthétique · Dosage continu entre direct et image figée, dix PNG conformes, dont trois en direct. Menu, reprise et fermeture vérifiés.',
+    'Caméra synthétique · Dosage continu entre direct et image figée, onze PNG conformes, dont trois en direct. Vues figées, rideau et reprise vérifiés.',
   );
 } finally {
   await browser.close();

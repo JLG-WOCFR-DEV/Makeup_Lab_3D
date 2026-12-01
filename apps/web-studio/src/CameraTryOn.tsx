@@ -74,8 +74,13 @@ export function CameraTryOn({
   useLayoutEffect(() => {
     const target = canvas.current;
     if (phase !== 'frozen' || !target || !frozenFrames.current) return;
-    frozenPreview.current = drawTryOnIntensity(target, frozenFrames.current, intensity, frozenPreview.current);
-  }, [phase, intensity]);
+    frozenPreview.current = drawTryOnIntensity(
+      target,
+      frozenFrames.current,
+      view === 'before' ? 0 : intensity,
+      frozenPreview.current,
+    );
+  }, [phase, view, intensity]);
   useEffect(() => {
     if (view === 'compare') slider.current?.focus({ preventScroll: true });
   }, [view]);
@@ -433,7 +438,7 @@ export function CameraTryOn({
             {phase === 'error' ? 'Réessayer' : frozen ? 'Reprendre le direct' : 'Activer la caméra'}
           </button>
         )}
-        {live && (
+        {(live || frozen) && (
           <>
             <button
               type="button"
@@ -452,7 +457,7 @@ export function CameraTryOn({
               <Columns2 size={16} aria-hidden="true" />
               Comparer
             </button>
-            {comparing && (
+            {live && comparing && (
               <button type="button" className="secondary-button" disabled={!currentFrame} onClick={freeze}>
                 Figer l’image
               </button>
@@ -483,8 +488,8 @@ export function CameraTryOn({
             view === 'before' || intensity === 0 ? 'Image de la caméra sans maquillage' : 'Image de la caméra maquillée'
           }
         />
-        {comparing && (
-          <ComparisonCurtain slider={slider}>
+        {(comparing || frozen) && (
+          <ComparisonCurtain slider={slider} hidden={!comparing}>
             <div className="comparison-image comparison-before" aria-hidden="true">
               <canvas ref={original} className={mirror ? 'is-mirrored' : undefined} />
             </div>

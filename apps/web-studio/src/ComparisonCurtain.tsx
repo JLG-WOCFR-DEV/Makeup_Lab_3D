@@ -4,9 +4,11 @@ import { ChevronsLeftRight } from 'lucide-react';
 export function ComparisonCurtain({
   children,
   slider,
+  hidden = false,
 }: {
   children: ReactNode;
   slider?: RefObject<HTMLInputElement | null>;
+  hidden?: boolean;
 }) {
   const [split, setSplit] = useState(50);
   const atEdge = split === 0 || split === 100;
@@ -14,6 +16,7 @@ export function ComparisonCurtain({
   return (
     <div
       className="comparison-overlay"
+      hidden={hidden}
       style={{ '--handle': position, '--split': atEdge ? `${split}%` : position } as CSSProperties}
     >
       {children}
