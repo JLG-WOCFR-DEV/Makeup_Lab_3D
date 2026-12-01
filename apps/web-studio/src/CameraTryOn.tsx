@@ -12,6 +12,12 @@ type Detector = {
   close(): void;
 };
 type CameraView = 'before' | 'after' | 'compare';
+type CameraExport = 'portrait' | 'curtain' | 'pair';
+const CAMERA_EXPORT_NAMES: Record<CameraExport, string> = {
+  portrait: 'makeup-lab-camera.png',
+  curtain: 'makeup-lab-camera-comparaison.png',
+  pair: 'makeup-lab-camera-avant-apres.png',
+};
 type Phase = 'idle' | 'starting' | 'live' | 'frozen' | 'error';
 type VideoWithCallback = HTMLVideoElement & {
   requestVideoFrameCallback?(callback: () => void): number;
@@ -316,24 +322,25 @@ export function CameraTryOn({
     schedule();
   };
 
-  const save = (saveComparison = false) => {
+  const save = (format: CameraExport = 'portrait') => {
     const source = canvas.current;
     if (!source || !(live || frozen)) return;
-    const before = saveComparison ? original.current : null;
+    const before = original.current;
     const range = slider.current;
-    if (saveComparison && (!frozen || !before || !range)) return;
+    if (format !== 'portrait' && (!frozen || !before || !range)) return;
     const output = document.createElement('canvas');
-    output.width = source.width;
+    output.width = format === 'pair' ? source.width * 2 : source.width;
     output.height = source.height;
     const context = output.getContext('2d')!;
-    context.save();
-    if (mirror) {
-      context.translate(output.width, 0);
-      context.scale(-1, 1);
-    }
-    context.drawImage(source, 0, 0);
-    context.restore();
-    if (before && range) {
+    const draw = (frame: HTMLCanvasElement, x: number) => {
+      context.save();
+      if (mirror) context.setTransform(-1, 0, 0, 1, x + frame.width, 0);
+      context.drawImage(frame, mirror ? 0 : x, 0);
+      context.restore();
+    };
+    draw(source, format === 'pair' ? source.width : 0);
+    if (format === 'pair' && before) draw(before, 0);
+    if (format === 'curtain' && before && range) {
       // Le rideau suit le centre de la poignée, dont la largeur est exprimée en pixels CSS.
       const viewport = source.getBoundingClientRect();
       const divider = range.parentElement?.querySelector('.comparison-divider')?.getBoundingClientRect();
@@ -344,15 +351,14 @@ export function CameraTryOn({
       context.beginPath();
       context.rect(0, 0, split, output.height);
       context.clip();
-      if (mirror) context.setTransform(-1, 0, 0, 1, output.width, 0);
-      context.drawImage(before, 0, 0);
+      draw(before, 0);
     }
     output.toBlob(blob => {
       if (!blob) return;
       const url = URL.createObjectURL(blob),
         link = document.createElement('a');
       link.href = url;
-      link.download = saveComparison ? 'makeup-lab-camera-comparaison.png' : 'makeup-lab-camera.png';
+      link.download = CAMERA_EXPORT_NAMES[format];
       link.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     }, 'image/png');
@@ -444,10 +450,16 @@ export function CameraTryOn({
           </button>
         )}
         {frozen && (
-          <button type="button" className="secondary-button" onClick={() => save(true)}>
-            <Download size={16} aria-hidden="true" />
-            Enregistrer la comparaison
-          </button>
+          <>
+            <button type="button" className="secondary-button" onClick={() => save('curtain')}>
+              <Download size={16} aria-hidden="true" />
+              Enregistrer la comparaison
+            </button>
+            <button type="button" className="secondary-button" onClick={() => save('pair')}>
+              <Download size={16} aria-hidden="true" />
+              Enregistrer côte à côte
+            </button>
+          </>
         )}
       </div>
       <p className="microcopy" role="status">
