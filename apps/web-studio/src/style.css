@@ -283,6 +283,13 @@ kbd { font: 500 10px/1 inherit; min-width: 20px; padding: 4px 5px; text-align: c
 @media (max-width: 640px) { .kit-options { grid-template-columns: 1fr; margin-left: 0; } .kit-hint, .kit-pending-options, .kit-pending-note { margin-left: 0; } .kit-editor { padding: 16px 14px; } }
 @media (max-width: 520px) { .product-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
+/* render-detail-v1 : bascule Simple / Avancé au-dessus des réglages, cibles de 44 px. */
+.render-detail { margin-top: 18px; }
+.render-detail-choices { display: grid; grid-template-columns: 1fr 1fr; padding: 2px; gap: 2px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-canvas); }
+.render-detail-choices button { min-height: 44px; border: 0; border-radius: 6px; background: transparent; color: var(--text-secondary); font-size: 13px; }
+.render-detail-choices button:hover { color: var(--text-primary); background: var(--surface-hover); }
+.render-detail-choices button[aria-pressed=true] { background: var(--surface-panel); color: var(--text-primary); font-weight: 600; box-shadow: 0 1px 2px rgb(0 0 0 / .08); }
+.render-detail .microcopy { margin-top: 6px; }
 /* Réglages de rendu DialKit : jetons du studio, cibles de 44 px, sans barre de versions. */
 .render-dials { margin-top: 18px; }
 .render-dials .dialkit-root {

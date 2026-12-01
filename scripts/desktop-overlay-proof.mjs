@@ -99,7 +99,8 @@ try {
   await page.getByRole('button', { name: 'Teintes et calques', exact: true }).waitFor();
   assert.deepEqual(await stage.boundingBox(), before);
   await page.locator('.step-button').filter({ hasText: 'Rendu' }).click();
-  await panel.locator('#view-mode').waitFor();
+  // Étape Rendu en mode Simple (render-detail-v1, profil vierge) : la bascule remplace les vues techniques.
+  await panel.getByRole('group', { name: 'Niveau des réglages' }).waitFor();
   const setupWidth = (await stage.boundingBox()).width;
   assert.ok(setupWidth < before.width);
   assert.deepEqual(errors, []);

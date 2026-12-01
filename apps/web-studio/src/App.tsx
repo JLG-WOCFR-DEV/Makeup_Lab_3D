@@ -22,6 +22,7 @@ import { lazy, Suspense, useCallback, useEffect, useEffectEvent, useLayoutEffect
 import type { CaptureLightingPreviews } from './lighting-previews';
 import { Brush, Palette, ChevronDown, CircleHelp, Columns2, Eye, FlipHorizontal2, House, ImageUp, Maximize2, Minimize2, Paintbrush, Redo2, Sparkles, SquareDashed, Trash2, Undo2, X, LibraryBig } from 'lucide-react';
 import { rememberWelcome, shouldWelcome, type WelcomeChoice } from './welcome-preferences';
+import { preferredRenderDetail, rememberRenderDetail, type RenderDetail } from './render-detail';
 import { ResetDialog } from './ResetDialog';
 import type { TutorialAction } from './step-tutorials';
 import { PRODUCTS, REGION_LABELS, catalogEntry, skinApplicationProduct, sourceProductId, type MakeupLayer, type MakeupLook } from '../../../packages/domain/src';
@@ -119,6 +120,8 @@ export default function App() {
   // welcome-v1 : accueil de la première ouverture, jamais modal ; rouvert par le bouton Accueil.
   const [welcome, setWelcome] = useState(() => !example && shouldWelcome());
   const [restoredStudy, setRestoredStudy] = useState(false);
+  const [renderDetail, setRenderDetail] = useState<RenderDetail>(preferredRenderDetail);
+  const chooseRenderDetail = (detail: RenderDetail) => { rememberRenderDetail(detail); setRenderDetail(detail); };
   const [recoveryBaseline, setRecoveryBaseline] = useState<string | null>(null);
   useStudyRecovery(studio, recoveryBaseline);
   const compareRequest = useRef(0);
@@ -649,7 +652,7 @@ export default function App() {
           <p className="microcopy">Enregistrer conserve le look sur ce navigateur ; Exporter crée un fichier portable. Gauche et droite désignent celles du sujet. La correspondance anatomique du MetaHuman reste expérimentale.</p></section>}
       </section>
 
-      <StudioInspector diagnosticsControl={mobile && <button className="secondary-button" onClick={() => setShowDiagnostics(true)}>Mesures de performance</button>} layersOnly={mobile && mobileLayers} step={step} onStep={chooseStep} onTutorialAction={tutorialAction} styles={<Suspense fallback={<p className="collection-loading" role="status">Chargement des styles…</p>}><StylesPanel onMeasure={() => studio.current!.measureCheeks()} products={products} ready={ready} canAdd={snapshot.canAddProducts} onPrepare={prepareStyle} face={options.metahumanFace} /></Suspense>} collections={shelfOpen ? undefined : <ProductCollections {...collectionProps} only={workflowStep(step).collections} />} ready={ready} options={options} products={products} layers={layers} snapshot={snapshot} atlasCanvas={atlasCanvas} patchOptions={patchOptions} captureLightingPreviews={captureLightingPreviews} playLips={() => studio.current?.playLipFinish()} onMetaHumanFaceChange={face => { void changeMetaHumanFace(face); }} reset={() => setConfirmReset(true)} onToggleLayer={id => { if (studio.current?.toggleLayer(id)) setLayerVersion(v => v + 1); }} onSelectLayer={selectLayer}
+      <StudioInspector renderDetail={renderDetail} onRenderDetail={chooseRenderDetail} diagnosticsControl={mobile && <button className="secondary-button" onClick={() => setShowDiagnostics(true)}>Mesures de performance</button>} layersOnly={mobile && mobileLayers} step={step} onStep={chooseStep} onTutorialAction={tutorialAction} styles={<Suspense fallback={<p className="collection-loading" role="status">Chargement des styles…</p>}><StylesPanel onMeasure={() => studio.current!.measureCheeks()} products={products} ready={ready} canAdd={snapshot.canAddProducts} onPrepare={prepareStyle} face={options.metahumanFace} /></Suspense>} collections={shelfOpen ? undefined : <ProductCollections {...collectionProps} only={workflowStep(step).collections} />} ready={ready} options={options} products={products} layers={layers} snapshot={snapshot} atlasCanvas={atlasCanvas} patchOptions={patchOptions} captureLightingPreviews={captureLightingPreviews} playLips={() => studio.current?.playLipFinish()} onMetaHumanFaceChange={face => { void changeMetaHumanFace(face); }} reset={() => setConfirmReset(true)} onToggleLayer={id => { if (studio.current?.toggleLayer(id)) setLayerVersion(v => v + 1); }} onSelectLayer={selectLayer}
         onFaceChange={(profile, preview) => studio.current?.setFaceProfile(profile, preview)} onFaceCommit={() => studio.current?.commitFaceEdit()}
         layerControls={{ painted: paintedLayers, onClear: setLayerClear, onOpacity: (id, value) => { if (studio.current?.setLayerOpacity(id, value)) setLayerVersion(v => v + 1); } }}
         onPortraitAppearance={choosePortraitAppearance}

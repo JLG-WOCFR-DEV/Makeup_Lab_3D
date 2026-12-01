@@ -49,6 +49,7 @@ export const STORAGE_KEYS = {
   'makeup-lab.look.v0.1': { owner: 'project-storage.ts', kind: 'legacy' },
   'makeup-lab.panels.v1': { owner: 'panel-widths.ts', kind: 'preference' },
   'makeup-lab.pigments.v1': { owner: 'render-preferences.ts', kind: 'preference' },
+  'makeup-lab.render-detail.v1': { owner: 'render-detail.ts', kind: 'preference' },
   'makeup-lab.sparkle.v1': { owner: 'render-preferences.ts', kind: 'preference' },
   'makeup-lab.skin-sss.v1': { owner: 'render-preferences.ts', kind: 'preference' },
   'makeup-lab.tear-meniscus.v1': { owner: 'render-preferences.ts', kind: 'preference' },

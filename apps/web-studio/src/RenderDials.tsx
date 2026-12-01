@@ -32,8 +32,13 @@ import { rememberJewelryMotion } from './jewelry-motion';
 import { FACE_MOTION_INTENSITY, faceMotionSettings, rememberFaceMotion, type FaceMotionSettings } from './face-motion';
 import { JEWELRY_PATH, JEWELRY_PATHS, editJewelryDial, jewelryDialConfig, jewelryDialValues } from './jewelry-dials';
 import { ZONE_OUTLINE_MODES, isZoneOutlineMode, rememberZoneOutlines } from './zone-outlines';
+import { advancedDialCount, isAdvancedDial, simpleDialConfig, type RenderDetail } from './render-detail';
 
-interface Props { ready: boolean; options: StudioOptions; snapshot: StudioSnapshot; patchOptions: (patch: Partial<StudioOptions>) => void; captureLightingPreviews: CaptureLightingPreviews; playLips?: () => void; groups?: readonly string[] }
+interface Props { ready: boolean; options: StudioOptions; snapshot: StudioSnapshot; patchOptions: (patch: Partial<StudioOptions>) => void; captureLightingPreviews: CaptureLightingPreviews; playLips?: () => void; groups?: readonly string[];
+  /** render-detail-v1 : « simple » masque les réglages experts. Absent : tout, comme avant (bancs). */
+  detail?: RenderDetail; onDetail?: (detail: RenderDetail) => void;
+  /** Réglages experts hors DialKit montrés par le panneau à cette étape (vues techniques, atlas, mesures). */
+  extraAdvanced?: number }
 type Value = string | number | boolean;
 
 // DialKit labels come from the keys: no dot (path separator); a capital gets a space before it.
@@ -112,7 +117,8 @@ const normalize = (path: string, value: Value) => path === PATH.kelvin ? Math.ro
  * Rendering settings in a DialKit panel. Like the former controls, they never touch the look,
  * its fields or the project; preferences are still remembered under their own keys.
  */
-export function RenderDials({ ready, options, snapshot, patchOptions, captureLightingPreviews, playLips, groups }: Props) {
+export function RenderDials({ ready, options, snapshot, patchOptions, captureLightingPreviews, playLips, groups, detail, onDetail, extraAdvanced = 0 }: Props) {
+  const simple = detail === 'simple';
   // Groupes affichés à cette étape du parcours ; sans la liste, tous (bancs et usages historiques).
   const shows = (group: string) => !groups || groups.includes(group);
   const [guideOpen, setGuideOpen] = useState(false);
@@ -160,9 +166,10 @@ export function RenderDials({ ready, options, snapshot, patchOptions, captureLig
     ...(metahuman && { [PATH.sparkle]: (options.sparkle ?? 'off') !== 'off' }),
   };
   // Un groupe masqué n'a ni contrôle ni synchronisation : le studio garde sa valeur.
-  const current: Record<string, Value> = Object.fromEntries(Object.entries(everything).filter(([path]) => shows(path.slice(0, path.indexOf('.')))));
+  // Le mode Simple suit le même mécanisme pour ses réglages experts.
+  const current: Record<string, Value> = Object.fromEntries(Object.entries(everything).filter(([path]) => shows(path.slice(0, path.indexOf('.'))) && !(simple && isAdvancedDial(path))));
   const has = (path: string) => path in current;
-  const config: DialConfig = {
+  const fullConfig: DialConfig = {
     ...(has(PATH.hairMotion) && { Cheveux: {
       [leaf(PATH.hairMotion)]: snapshot.hairMotionEnabled,
       ...(has(PATH.hairShading) && { [leaf(PATH.hairShading)]: { type: 'select', options: HAIR_SHADING_MODELS.map(model => ({ value: model, label: HAIR_SHADING_LABELS[model].label })), default: hairShading } }),
@@ -255,6 +262,8 @@ export function RenderDials({ ready, options, snapshot, patchOptions, captureLig
     ...(shows('Pigments') && { Pigments: { [leaf(PATH.pigmentModel)]: { type: 'select', options: PIGMENT_MODELS.slice().reverse().map(model => ({ value: model, label: PIGMENT_MODEL_LABELS[model].label })), default: pigmentModel }, ...(has(PATH.sparkle) && { [leaf(PATH.sparkle)]: (options.sparkle ?? 'off') !== 'off' }) } }),
   };
 
+  const config = simple ? simpleDialConfig(fullConfig) : fullConfig;
+  const advanced = advancedDialCount(fullConfig) + extraAdvanced;
   const updateLighting = (patch: Partial<LightingSettings>) => {
     const next = { ...settings, ...patch };
     rememberLighting(next);
@@ -396,6 +405,11 @@ export function RenderDials({ ready, options, snapshot, patchOptions, captureLig
   }, [dial.values, currentKey, ready]);
 
   return <>
+    {detail && onDetail && advanced > 0 && <div className="render-detail" role="group" aria-label="Niveau des réglages">
+      <div className="render-detail-choices">{([['simple', 'Simple'], ['advanced', 'Avancé']] as const).map(([id, label]) =>
+        <button key={id} type="button" aria-pressed={detail === id} onClick={() => onDetail(id)}>{label}</button>)}</div>
+      <p className="microcopy">{simple ? `${advanced} réglage${advanced > 1 ? 's' : ''} expert${advanced > 1 ? 's' : ''} masqué${advanced > 1 ? 's' : ''} (modèles de comparaison, versions précédentes, réglages fins). Leurs valeurs restent appliquées.` : 'Tous les réglages, y compris les modèles de comparaison et les réglages fins.'}</p>
+    </div>}
     {metahuman && shows('Cheveux') && <HairGallery ready={ready} style={hairStyle} shown={snapshot.hairShown} loading={snapshot.hairLoading} error={snapshot.hairError}
       onChange={style => patchOptions({ hairStyle: style })} />}
     {/* Le menu parent reçoit Échap depuis un bouton. DialKit garde les touches de saisie et de navigation. */}
@@ -428,9 +442,9 @@ export function RenderDials({ ready, options, snapshot, patchOptions, captureLig
     {shows('Bijoux') && snapshot.jewelryCount > 0 && <p className="microcopy">Bijoux mémorisés sur cet appareil. Gauche et droite sont celles du personnage.</p>}
     {shows('Bijoux') && Object.values(jewelry.slots).includes('grab3d-drop') && <p className="microcopy">Perle et pierre : <a href="https://grab3d.com/models/props/earrings/" target="_blank" rel="noreferrer">Grab3D</a>, CC0. Géométrie adaptée au visage.</p>}
     {shows('Bijoux') && Object.values(jewelry.slots).some(style => style.startsWith('atelier-')) && <p className="microcopy">Bijoux d’atelier : créations Blender de Makeup Lab 3D, d’après des références photo. Le métal et la taille se règlent séparément pour chaque bijou.</p>}
-    {shows('Pigments') && <p className="microcopy" id="pigment-model-hint">Pigments : {PIGMENT_MODEL_LABELS[pigmentModel].hint}</p>}
+    {has(PATH.pigmentModel) && <p className="microcopy" id="pigment-model-hint">Pigments : {PIGMENT_MODEL_LABELS[pigmentModel].hint}</p>}
     {has(PATH.sparkle) && (options.sparkle ?? 'off') !== 'off' && <p className="microcopy">Paillettes et nacres : reflets ponctuels des fards cuivre, or rose, bronze et ivoire, et nacre fine des highlighters. Ils scintillent quand la lumière ou la caméra bougent. Rendu approché, mémorisé sur cet appareil.</p>}
-    {has(PATH.hairDensity) && <p className="microcopy">Cheveux : 100 % retrouve la densité de la coupe. Une douceur élevée élargit les reflets.</p>}
+    {has(PATH.hairDensity) && <p className="microcopy">Cheveux : 100 % retrouve la densité de la coupe.{has(PATH.hairRoughness) && ' Une douceur élevée élargit les reflets.'}</p>}
     {has(PATH.hairMelanin) && <p className="microcopy">Couleur des cheveux comme dans Blender : la mélanine fonce, la rousseur réchauffe, la coloration teint par-dessus et se voit peu sur des cheveux foncés, comme en réalité. Une teinte choisie remplace mélanine et rousseur.</p>}
     {has(PATH.hairFibres) && <p className="microcopy">Fibres en volume : leur nombre s’adapte au zoom pour préserver la fluidité. À 0 %, seules les cartes restent visibles.</p>}
   </>;
