@@ -20,7 +20,7 @@ import { preferredJewelryMotion } from './jewelry-motion';
 import { faceMotionSettings, preferredFaceMotion, rememberFaceMotion, type ForcedEyes } from './face-motion';
 import { lazy, Suspense, useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { CaptureLightingPreviews } from './lighting-previews';
-import { Brush, Camera, Palette, ChevronDown, CircleHelp, Columns2, Eye, FlipHorizontal2, House, ImageUp, Maximize2, Minimize2, Paintbrush, Redo2, Sparkles, SquareDashed, Trash2, Undo2, X, LibraryBig } from 'lucide-react';
+import { Brush, Camera, Palette, ChevronDown, CircleHelp, Columns2, Eye, FlipHorizontal2, History, House, ImageUp, Maximize2, Minimize2, Paintbrush, Redo2, Sparkles, SquareDashed, Trash2, Undo2, X, LibraryBig } from 'lucide-react';
 import { rememberWelcome, shouldWelcome, type WelcomeChoice } from './welcome-preferences';
 import { preferredRenderDetail, rememberRenderDetail, type RenderDetail } from './render-detail';
 import { ResetDialog } from './ResetDialog';
@@ -77,6 +77,7 @@ const CoachCard = lazy(() => import('./CoachCard'));
 const PhotoTryOn = lazy(() => import('./PhotoTryOn'));
 const WelcomeCard = lazy(() => import('./WelcomeCard'));
 const CameraTryOn = lazy(() => import('./CameraTryOn'));
+const HistoryTimeline = lazy(() => import('./HistoryTimeline'));
 
 function lightingOptions() {
   const { preset, ...settings } = preferredLighting();
@@ -199,6 +200,11 @@ export default function App() {
       if (!picked) { setNotice(`Pipette : aucun produit posé à cet endroit (${area.toLowerCase()}).`); return; }
       setOptions(previous => ({ ...previous, ...productBrushOptions(picked), productId: picked.id, tool: previous.tool === 'orbit' ? 'deposit' : previous.tool, before: false, view: 'material' }));
       setNotice(`Pipette : ${picked.label} repris au pinceau (${area.toLowerCase()}).`);
+    };
+    instance.onProductRenamed = (from, to) => {
+      const kit = instance.getProducts(), product = kit.find(item => item.id === to);
+      setProducts(kit); setLayerVersion(v => v + 1);
+      if (product) setOptions(previous => previous.productId === from ? { ...previous, ...productBrushOptions(product), productId: to } : previous);
     };
     if (import.meta.env.DEV) window.__makeupLab = instance;
     if (mobileRecipe) {
@@ -406,6 +412,9 @@ export default function App() {
   };
   const [confirmReset, setConfirmReset] = useState(false);
   const [layerClear, setLayerClear] = useState<LayerClearTarget | null>(null);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const historyButton = useRef<HTMLButtonElement>(null);
+  const closeHistory = () => { setHistoryOpen(false); historyButton.current?.focus({ preventScroll: true }); };
   const reset = () => {
     setConfirmReset(false);
     const instance = studio.current; if (!instance) return;
@@ -422,6 +431,16 @@ export default function App() {
       patchOptions({ before: false });
       setNotice(`Maquillage effacé · ${target.label}`, true);
     } catch (error) { setNotice(`Effacement impossible. ${error instanceof Error ? error.message : String(error)}`, true); }
+  };
+  const swapShade = async (productId: string, shade: MakeupLook['products'][number]) => {
+    const instance = studio.current;
+    if (!instance) return;
+    setNotice(`Changement de teinte : les gestes sont rejoués avec ${shade.label}…`, true);
+    try {
+      const placed = await instance.swapShade(productId, shade);
+      patchOptions({ before: false });
+      setNotice(`Teinte remplacée par ${placed.label}. Annuler revient à la précédente.`, true);
+    } catch (error) { setNotice(`Teinte conservée. ${error instanceof Error ? error.message : String(error)}`, true); }
   };
   const openComparison = async () => {
     const instance = studio.current;
@@ -669,7 +688,9 @@ export default function App() {
             <button disabled={!ready} onClick={() => showView('front')}>Face</button><button disabled={!ready} onClick={() => showView('right')}>¾ droit</button><button disabled={!ready} onClick={() => showView('left')}>¾ gauche</button><button disabled={!ready} onClick={() => showView('lips')}>Lèvres</button><button disabled={!ready} aria-pressed={isMouthView(viewAngle)} aria-label={isMouthView(viewAngle) ? `${MOUTH_VIEWS[viewAngle]}. Angle suivant : ${MOUTH_VIEWS[nextMouthView(viewAngle)].replace('Bouche · ', '')}` : 'Bouche : face, puis ¾ gauche et ¾ droit'} title={isMouthView(viewAngle) ? `${MOUTH_VIEWS[viewAngle]} — appuyer pour l’angle suivant` : 'Bouche : face, puis ¾ gauche et ¾ droit'} onClick={() => showView(nextMouthView(viewAngle))}>Bouche</button><button disabled={!ready} onClick={() => showView('eyes')}>Yeux</button><button disabled={!ready} onClick={() => showView('neck')}>Cou</button>
             {!mobile && detailViewOptions && <select aria-label="Cadrages de détail" className="view-detail" disabled={!ready} value={viewAngle in DETAIL_VIEWS ? viewAngle : ''} onChange={e => showView(e.target.value as ViewAngle)}><option value="" disabled>Détails</option>{detailViewOptions}</select>}
           </div>
-          <div className="history-buttons"><GraphicsStatus level={options.graphics} autoQuality={snapshot.autoQuality} fps={snapshot.fps} ready={snapshot.ready} onOpen={trigger => { chooseStep('render'); setFocus(false); setMobileLayers(false); if (mobile) openMobilePanel('inspector', trigger); }} />{snapshot.faceMotionAvailable && <EyesToggle eyes={faceMotionSettings(options.faceMotion).eyes} onChange={forceEyes} />}<IconButton label="Annuler la dernière action" onClick={() => { void studio.current?.undo().catch(error => setNotice(String(error))); }} disabled={!ready || !snapshot.canUndo}><Undo2 size={18} /></IconButton><IconButton label="Rétablir la dernière action" onClick={() => { void studio.current?.redo().catch(error => setNotice(String(error))); }} disabled={!ready || !snapshot.canRedo}><Redo2 size={18} /></IconButton><span className="history-separator" aria-hidden="true" /><IconButton label="Tout effacer…" onClick={() => setConfirmReset(true)} disabled={!ready || !snapshot.canUndo && !snapshot.canRedo}><Trash2 size={18} /></IconButton></div>
+          <div className="history-buttons"><GraphicsStatus level={options.graphics} autoQuality={snapshot.autoQuality} fps={snapshot.fps} ready={snapshot.ready} onOpen={trigger => { chooseStep('render'); setFocus(false); setMobileLayers(false); if (mobile) openMobilePanel('inspector', trigger); }} />{snapshot.faceMotionAvailable && <EyesToggle eyes={faceMotionSettings(options.faceMotion).eyes} onChange={forceEyes} />}<button ref={historyButton} type="button" className="icon-button" title="Historique visuel" aria-label="Historique visuel" aria-expanded={historyOpen} aria-controls={historyOpen ? 'history-timeline' : undefined} disabled={!ready && !historyOpen} onClick={() => historyOpen ? closeHistory() : setHistoryOpen(true)}><History size={18} /></button><IconButton label="Annuler la dernière action" onClick={() => { void studio.current?.undo().catch(error => setNotice(String(error))); }} disabled={!ready || !snapshot.canUndo}><Undo2 size={18} /></IconButton><IconButton label="Rétablir la dernière action" onClick={() => { void studio.current?.redo().catch(error => setNotice(String(error))); }} disabled={!ready || !snapshot.canRedo}><Redo2 size={18} /></IconButton><span className="history-separator" aria-hidden="true" /><IconButton label="Tout effacer…" onClick={() => setConfirmReset(true)} disabled={!ready || !snapshot.canUndo && !snapshot.canRedo}><Trash2 size={18} /></IconButton></div>
+          {historyOpen && <Suspense fallback={null}><HistoryTimeline studio={studio} ready={ready} onClose={closeHistory} onNotice={message => setNotice(message, true)}
+            revision={`${snapshot.strokes}|${snapshot.canUndo}|${snapshot.canRedo}|${snapshot.historyAction ?? ''}|${layerVersion}`} /></Suspense>}
           {confirmReset && <ResetDialog strokes={snapshot.strokes} onConfirm={reset} onClose={() => setConfirmReset(false)} />}
         </div>
         {mobile && painting && <div className={`mobile-brushbar${hasStepProduct ? ' has-product' : ''}`} aria-label="Outil actif">
@@ -689,7 +710,7 @@ export default function App() {
 
       <StudioInspector renderDetail={renderDetail} onRenderDetail={chooseRenderDetail} diagnosticsControl={mobile && <button className="secondary-button" onClick={() => setShowDiagnostics(true)}>Mesures de performance</button>} layersOnly={mobile && mobileLayers} step={step} onStep={chooseStep} onTutorialAction={tutorialAction} styles={<Suspense fallback={<p className="collection-loading" role="status">Chargement des styles…</p>}><StylesPanel onMeasure={() => studio.current!.measureCheeks()} products={products} ready={ready} canAdd={snapshot.canAddProducts} onPrepare={prepareStyle} face={options.metahumanFace} /></Suspense>} collections={shelfOpen ? undefined : <ProductCollections {...collectionProps} only={workflowStep(step).collections} />} ready={ready} options={options} products={products} layers={layers} snapshot={snapshot} atlasCanvas={atlasCanvas} patchOptions={patchOptions} captureLightingPreviews={captureLightingPreviews} playLips={() => studio.current?.playLipFinish()} onMetaHumanFaceChange={face => { void changeMetaHumanFace(face); }} reset={() => setConfirmReset(true)} onToggleLayer={id => { if (studio.current?.toggleLayer(id)) setLayerVersion(v => v + 1); }} onSelectLayer={selectLayer}
         onFaceChange={(profile, preview) => studio.current?.setFaceProfile(profile, preview)} onFaceCommit={() => studio.current?.commitFaceEdit()}
-        layerControls={{ painted: paintedLayers, onClear: setLayerClear, onOpacity: (id, value) => { if (studio.current?.setLayerOpacity(id, value)) setLayerVersion(v => v + 1); } }}
+        layerControls={{ painted: paintedLayers, onClear: setLayerClear, onSwapShade: (id, shade) => { void swapShade(id, shade); }, onOpacity: (id, value) => { if (studio.current?.setLayerOpacity(id, value)) setLayerVersion(v => v + 1); } }}
         onPortraitAppearance={choosePortraitAppearance}
         onPortraitChange={id => { void choosePortrait(id); }}
         onFaceUndo={() => studio.current?.undoFace()} onFaceRedo={() => studio.current?.redoFace()} />

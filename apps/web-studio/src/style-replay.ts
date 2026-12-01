@@ -1,4 +1,4 @@
-import { parseLook, type MakeupLook } from '../../../packages/domain/src';
+import { hasShadeSwaps, parseLook, revertShadeSwap, type MakeupLook } from '../../../packages/domain/src';
 import { makeupStepOf, workflowStep, type WorkflowStepId } from './workflow-steps';
 
 /**
@@ -38,6 +38,18 @@ export function lookPrefix(look: MakeupLook, count: number): MakeupLook {
   if ('toolCleanEvents' in look) {
     prefix.toolCleanEvents = (look as { toolCleanEvents: { afterStrokeId: string | null; tick: number }[] }).toolCleanEvents
       .filter(event => (event.afterStrokeId === null || kept.has(event.afterStrokeId)) && event.tick <= until).map(event => ({ ...event }));
+  }
+  if (hasShadeSwaps(look)) {
+    // shade-swap-v1 : les changements de teinte postérieurs au préfixe sont annulés, comme par Annuler.
+    const cleans = (prefix.toolCleanEvents as unknown[] | undefined)?.length ?? 0;
+    let swapped = prefix as unknown as Extract<MakeupLook, { schemaVersion: '0.23.0' }>;
+    while (swapped.shadeSwaps.length) {
+      const last = swapped.shadeSwaps.at(-1)!;
+      if ((last.afterStrokeId === null || kept.has(last.afterStrokeId)) && last.cleanCount <= cleans) break;
+      swapped = revertShadeSwap(swapped).look;
+    }
+    Object.assign(prefix, { products: swapped.products, layers: swapped.layers, strokes: swapped.strokes, shadeSwaps: swapped.shadeSwaps,
+      ...('brushReserves' in swapped && { brushReserves: swapped.brushReserves }), toolCleanEvents: swapped.toolCleanEvents });
   }
   if (simulation) {
     prefix.simulation = { ...simulation, tick: until, ...(simulation.flowEvents && { flowEvents: simulation.flowEvents.filter(event => event.tick <= until).map(event => ({ ...event })) }) };

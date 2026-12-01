@@ -5,6 +5,8 @@ import { DEFAULT_FACE_MOTION } from './face-motion';
 type Source = Awaited<ReturnType<Studio['captureTimelapseSource']>>;
 type Report = (message: string) => void;
 export type RenderTimelapse = (source: Source, signal: AbortSignal, report: Report) => Promise<Blob>;
+/** Historique visuel (lot 6) : vignette de l'étude après `count` gestes, livrée dès qu'elle est prête. */
+export type RenderThumbnails = (source: Source, counts: readonly number[], signal: AbortSignal, deliver: (count: number, image: string) => void) => Promise<void>;
 const wait = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms));
 
 function recordFrames(frames: HTMLCanvasElement[], mimeType: string, signal: AbortSignal) {
@@ -47,12 +49,9 @@ function recordFrames(frames: HTMLCanvasElement[], mimeType: string, signal: Abo
   });
 }
 
-const render: RenderTimelapse = async (source, signal, report) => {
-  const mimeType = typeof MediaRecorder !== 'undefined' && ['video/webm;codecs=vp8', 'video/webm;codecs=vp9', 'video/webm'].find(type => MediaRecorder.isTypeSupported(type));
-  if (!mimeType || !HTMLCanvasElement.prototype.captureStream) throw new Error('Ce navigateur ne peut pas exporter de vidéo WebM.');
+/** Studio de portrait du cadre : sa propre scène et son historique, de face, sans mouvement ; le visage de la source. */
+async function openPortrait(source: Source, signal: AbortSignal) {
   const { project, options, avatar } = structuredClone(source);
-  const { look } = project, total = look.strokes.length;
-  const frames: HTMLCanvasElement[] = [];
   const studio = new Studio(document.querySelector<HTMLDivElement>('#portrait')!, document.createElement('canvas'), {
     ...options, tool: 'orbit', view: 'material', before: false, zoneOutlines: 'off',
     hairMotion: false, jewelryMotion: false, faceMotion: { ...DEFAULT_FACE_MOTION, enabled: false, eyes: 'open' },
@@ -77,6 +76,17 @@ const render: RenderTimelapse = async (source, signal, report) => {
     }
     if (project.faceProfile) studio.setFaceProfile(project.faceProfile);
     studio.view('front');
+  } catch (error) { studio.dispose(); throw error; }
+  return { studio, ready, project };
+}
+
+const render: RenderTimelapse = async (source, signal, report) => {
+  const mimeType = typeof MediaRecorder !== 'undefined' && ['video/webm;codecs=vp8', 'video/webm;codecs=vp9', 'video/webm'].find(type => MediaRecorder.isTypeSupported(type));
+  if (!mimeType || !HTMLCanvasElement.prototype.captureStream) throw new Error('Ce navigateur ne peut pas exporter de vidéo WebM.');
+  const frames: HTMLCanvasElement[] = [];
+  const { studio, ready, project } = await openPortrait(source, signal);
+  const { look } = project, total = look.strokes.length;
+  try {
     const steps = Math.max(1, Math.min(15, total));
     for (let i = 0; i <= steps; i++) {
       const count = Math.round(total * i / steps);
@@ -94,4 +104,25 @@ const render: RenderTimelapse = async (source, signal, report) => {
     studio.dispose();
   }
 };
-Object.assign(window, { renderMakeupTimelapse: render });
+const renderThumbnails: RenderThumbnails = async (source, counts, signal, deliver) => {
+  const { studio, ready, project } = await openPortrait(source, signal);
+  const { look } = project, total = look.strokes.length, thumb = document.createElement('canvas');
+  thumb.width = 96; thumb.height = 120;
+  try {
+    for (const count of counts) {
+      signal.throwIfAborted();
+      if (count >= total) await studio.loadProject(project);
+      else await studio.showStyleChapter(look, count);
+      await ready();
+      const frame = await studio.captureLookImages('video');
+      const context = thumb.getContext('2d');
+      if (!context) throw new Error('Canevas de vignette indisponible.');
+      context.drawImage(frame, 0, 0, thumb.width, thumb.height);
+      frame.width = frame.height = 0;
+      signal.throwIfAborted();
+      deliver(count, thumb.toDataURL('image/jpeg', .82));
+      await wait(0);
+    }
+  } finally { studio.dispose(); }
+};
+Object.assign(window, { renderMakeupTimelapse: render, renderMakeupThumbnails: renderThumbnails });

@@ -32,7 +32,7 @@ export type ViewMode = 'material' | 'regions' | 'uv' | 'wireframe';
 export type Tool = BrushMode | 'orbit';
 export type { ReplayScheduler } from './replay-scheduler';
 /** Last asynchronous replay of the journal: where it resumed and what it had to recompute. */
-export interface ReplayReport { reason: 'undo' | 'redo' | 'load' | 'layer-clear'; fromBoundary: number; strokes: number; replayedStrokes: number; ticks: number; ms: number; captured: number }
+export interface ReplayReport { reason: 'undo' | 'redo' | 'load' | 'layer-clear' | 'shade-swap' | 'rewind'; fromBoundary: number; strokes: number; replayedStrokes: number; ticks: number; ms: number; captured: number }
 export interface StudioOptions { brush?: ContactBrush; brushAngle?: number; faceTarget?: string; tool: Tool; productId: string; radius: number; pressure: number; before: boolean; view: ViewMode; lighting: LightingPreset; kelvin?: number; exposureEV?: number; toneMapping?: ToneMappingId; ambientOcclusion?: boolean; brushLoad?: number; /** Recharge le pinceau au début de chaque geste de dépôt ; absent = réserve finie, comme les anciens harness. */ brushUnlimited?: boolean; /** Symétrie miroir gauche ↔ droite : absent = désactivée, comme les anciens harness. */ brushSymmetry?: boolean; /** Stabilisateur de tracé (« lazy mouse ») : absent = direct, comme les anciens harness. */ brushStabilization?: StrokeStabilization; flow?: number; hairStyle?: HairStyleId; hairMotion?: boolean; skinDetails?: boolean;
   /** Optical composition only; default pigment-km-v1. Fields, gestures and projects are unchanged. */
   pigmentModel?: PigmentModel;

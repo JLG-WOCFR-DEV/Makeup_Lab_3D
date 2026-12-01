@@ -1,12 +1,15 @@
 import { ChevronRight, Eye, EyeOff, Layers, Trash2 } from 'lucide-react';
 import { REGION_LABELS, type CosmeticProduct, type MakeupLayer } from '../../../packages/domain/src';
 import { productSwatch } from './kit';
+import { shadeAlternatives } from './shade-alternatives';
 
 export interface LayerClearTarget { ids: string[]; label: string; scope: 'zone' | 'product' }
 export interface LayerControls {
   painted: ReadonlySet<string> | undefined;
   onOpacity: (id: string, opacity: number) => void;
   onClear: (target: LayerClearTarget) => void;
+  /** shade-swap-v1 : remplace la teinte d'un produit posé ; les mêmes gestes sont rejoués. Absent : pas de proposition. */
+  onSwapShade?: (productId: string, shade: CosmeticProduct) => void;
 }
 interface Props {
   layers: MakeupLayer[]; ready: boolean; onToggle: (id: string) => void;
@@ -55,9 +58,25 @@ export function LayersPanel({ layers, products, ready, onToggle, activeProductId
               onChange={event => controls.onOpacity(layer.id, event.currentTarget.valueAsNumber / 100)} />
           </label>}
         </li>)}</ul>
+        {controls?.onSwapShade && product && <ShadeSwap product={product} study={products ?? []} name={name} ready={ready} onSwap={controls.onSwapShade} />}
         {controls && <button type="button" className="layer-clear-product" disabled={!ready || !entries.some(layer => controls.painted?.has(layer.id))}
           aria-label={`Effacer ${name} sur toutes ses zones…`} onClick={() => controls.onClear({ ids: entries.map(layer => layer.id), label: name, scope: 'product' })}>Effacer le produit…</button>}
       </details>;
     })}
+  </details>;
+}
+
+/** Autres teintes de la même sorte ; un clic rejoue les gestes du produit avec la teinte choisie (annulable). */
+function ShadeSwap({ product, study, name, ready, onSwap }: { product: CosmeticProduct; study: readonly CosmeticProduct[]; name: string; ready: boolean; onSwap: (productId: string, shade: CosmeticProduct) => void }) {
+  const alternatives = shadeAlternatives(product, study);
+  if (!alternatives.length) return null;
+  return <details className="shade-swap">
+    <summary><ChevronRight size={13} className="fold-mark" aria-hidden="true" />Changer de teinte</summary>
+    <p className="microcopy">Les gestes de {name} sont rejoués avec la teinte choisie. Annuler revient à la précédente.</p>
+    <ul className="shade-swap-list">{alternatives.map(({ shade, label, refusal }) => <li key={shade.id}>
+      <button type="button" disabled={!ready || !!refusal} aria-label={`Remplacer ${name} par ${label}${refusal ? ` — ${refusal}` : ''}`} title={refusal ?? undefined} onClick={() => onSwap(product.id, shade)}>
+        <i className={`layer-swatch swatch-${shade.family}`} style={{ background: productSwatch(shade) }} aria-hidden="true" /><span>{label}{refusal && <small>{refusal}</small>}</span>
+      </button>
+    </li>)}</ul>
   </details>;
 }

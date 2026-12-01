@@ -55,6 +55,9 @@ import { lightingSettings } from './lighting';
 import { drawPreviewPortrait, nextPreviewFrame, previewFraming, previewLightingSettings, previewPresetOrder, previewStillCover, waitWhileLoading, type LightingPreviewRequest, type PreviewFrameSlot } from './lighting-previews';
 import { StudioLighting } from './studio-lighting';
 import { paintedLayerIds, withoutLayerPaint } from './layer-edits';
+import { replayGroup, rewindJournal, type HistoryAction } from './history-rewind';
+import { applyShadeSwap, canSwapShade, hasShadeSwaps, lastActionIsShadeSwap, revertShadeSwap, shadeSwapEvent, shadeSwapRefusal, skinApplicationProduct } from '../../../packages/domain/src';
+import type { ShadeSwapEvent } from '../../../packages/domain/src';
 import { captureLookScene } from './look-capture';
 import type { LookImageMode, LookImagePair } from './look-images';
 import { FaceProfileHistory } from './face-history';
@@ -150,7 +153,9 @@ export class Studio {
    */
   private heldSamples: HeldPointerEvent[] = [];
   private hoverRegion: ReturnType<typeof regionAt> = null;
-  private redoStack: (BrushStroke | ToolCleanEvent)[] = [];
+  private redoStack: (BrushStroke | ToolCleanEvent | ShadeSwapEvent)[] = [];
+  /** Retours groupés de l'historique visuel : action au sommet de la pile → taille du groupe et réserves d'avant le retour. */
+  private rewindGroups = new WeakMap<object, { size: number; reserves?: Record<string, number> }>();
   /** Appui du pointeur de chaque geste de cette session : un glisser découpé par calque s'annule en une action. Hors look et hors projet. */
   private pressOf = new Map<string, number>();
   private press = 0;
@@ -163,6 +168,8 @@ export class Studio {
   /** Pipette (Alt + clic) : renvoie le dernier produit posé sous le pointeur, sans modifier le look. */
   onHistoryTap: ((action: TouchHistoryAction) => void) | null = null;
   onProductPicked: ((product: CosmeticProduct | null, regionLabel: string) => void) | null = null;
+  /** shade-swap-v1 : un produit de l'étude a changé d'identifiant (remplacement, annulation ou rétablissement d'une teinte). */
+  onProductRenamed?: (from: string, to: string) => void;
   private historyAction: 'undo' | 'redo' | null = null;
   private replayCache = new ReplayCheckpointCache();
   private exampleReplay?: { source: MakeupLook; cache: ReplayCheckpointCache };
@@ -1283,6 +1290,11 @@ export class Studio {
       if (!this.hasHistory()) return;
       return this.withHistory('undo', async () => {
         const next = structuredClone(this.look);
+        if (lastActionIsShadeSwap(next) && hasShadeSwaps(next)) {
+          // shade-swap-v1 : seul le produit remplacé est rejoué, les autres gardent leurs champs au bit près.
+          const { look: reverted, event } = revertShadeSwap(next);
+          await this.replaceFlowJournal(reverted, 'undo', new Set([event.from.id])); this.redoStack.push(event); this.productRenamed(event.to.id, event.from.id); this.emit(); return;
+        }
         if (hasPickup(next)) {
           const clean = next.toolCleanEvents.at(-1);
           if (clean && clean.afterStrokeId === (next.strokes.at(-1)?.id ?? null)) {
@@ -1303,9 +1315,22 @@ export class Studio {
     if (hasFlow(this.look)) {
       const action = this.redoStack.at(-1); if (!action) return;
       return this.withHistory('redo', async () => {
+        const rewound = this.rewindGroups.get(action);
+        if (rewound && this.redoStack.length >= rewound.size) {
+          // Historique visuel : un seul Rétablir rend tout le groupe retiré, réserves comprises.
+          const group = this.redoStack.slice(-rewound.size).reverse() as HistoryAction[];
+          const restored = replayGroup(this.look, group, rewound.reserves);
+          const swaps = group.filter((entry): entry is ShadeSwapEvent => 'model' in entry && entry.model === 'shade-swap-v1');
+          await this.replaceFlowJournal(restored, 'redo'); this.redoStack.length -= rewound.size;
+          for (const swap of swaps) this.productRenamed(swap.from.id, swap.to.id);
+          this.emit(); return;
+        }
+        if ('model' in action && action.model === 'shade-swap-v1') {
+          await this.replaceFlowJournal(applyShadeSwap(this.look, action), 'redo', new Set([action.to.id])); this.redoStack.pop(); this.productRenamed(action.from.id, action.to.id); this.emit(); return;
+        }
         const next = structuredClone(this.look), group = redoGroup(this.pressOf, this.redoStack);
         if (group.length) next.strokes.push(...group);
-        else if (hasPickup(next) && !('samples' in action)) next.toolCleanEvents.push(action);
+        else if (hasPickup(next) && !('samples' in action) && !('model' in action)) next.toolCleanEvents.push(action);
         else throw new Error('Action d’historique incompatible.');
         await this.replaceFlowJournal(next, 'redo'); this.redoStack.length -= Math.max(1, group.length); for (const stroke of group) this.updateBrushAfter(stroke); this.emit();
       });
@@ -1329,6 +1354,8 @@ export class Studio {
     if ('simulation' in this.look) this.look.simulation.tick = 0;
     if (hasFlow(this.look)) this.look.simulation.flowEvents = [{ tick: 0, enabled: wasFlowEnabled }];
     if (hasPickup(this.look)) this.look.toolCleanEvents = [];
+    // Les changements de teinte s'ancrent sur des gestes : effacer l'étude garde la trousse courante, sans historique.
+    if (hasShadeSwaps(this.look)) this.look.shadeSwaps = [];
     this.inspectedTools = new Float32Array();
     this.atlas.configureSimulation(this.look);
     for (const product of this.look.products) this.look.brushReserves[product.id] = this.options.brushLoad ?? .65;
@@ -1379,7 +1406,7 @@ export class Studio {
   }
   /** True when nothing would be lost by replacing the look: no gesture, clean or redo action. */
   canChangeKit() {
-    return this.look.strokes.length === 0 && !this.redoStack.length && !(hasPickup(this.look) && this.look.toolCleanEvents.length);
+    return this.look.strokes.length === 0 && !this.redoStack.length && !(hasPickup(this.look) && this.look.toolCleanEvents.length) && !(hasShadeSwaps(this.look) && this.look.shadeSwaps.length);
   }
   /** Starts a fresh study with another kit. Only on an empty study: saved products are never rewritten. */
   async setKit(products: CosmeticProduct[]) {
@@ -1741,7 +1768,7 @@ export class Studio {
       this.look.toolCleanEvents.push(event); this.redoStack = []; this.dirty = true;
     });
   }
-  private hasHistory() { return this.look.strokes.length > 0 || hasPickup(this.look) && this.look.toolCleanEvents.length > 0; }
+  private hasHistory() { return this.look.strokes.length > 0 || hasPickup(this.look) && this.look.toolCleanEvents.length > 0 || hasShadeSwaps(this.look) && this.look.shadeSwaps.length > 0; }
   toggleSimulation() {
     if (!this.canMutate()) return;
     this.look = filmLook(this.look); this.simulationPlaying = !this.simulationPlaying; this.simulationFrame = 0; this.emit();
@@ -1774,6 +1801,55 @@ export class Studio {
       this.archiveSerial++;
       return true;
     });
+  }
+  /**
+   * shade-swap-v1 : remplace la teinte d'un produit déjà posé par une teinte du catalogue de la même famille. Les mêmes
+   * gestes sont rejoués avec la nouvelle définition ; les champs et réserves des autres produits passent du moteur
+   * précédent au bit près (chemin du lot 3). Annulable et rétablissable ; l'étude passe en v0.23 au premier remplacement.
+   */
+  async swapShade(productId: string, shade: CosmeticProduct) {
+    if (!this.canMutate()) throw new Error(this.refusal());
+    return this.withProjectIO(async () => {
+      const current = this.look.products.find(product => product.id === productId);
+      if (!current) throw new Error('Ce produit n’est plus dans l’étude.');
+      if (!canSwapShade(this.look) || !hasFlow(this.look)) throw new Error('Cette étude ancienne garde ses teintes : ouvrez une nouvelle étude pour changer de teinte.');
+      const to = current.application ? skinApplicationProduct(shade) : structuredClone(shade);
+      const refusal = shadeSwapRefusal(current, to);
+      if (refusal) throw new Error(refusal);
+      const next = applyShadeSwap(this.look, shadeSwapEvent(this.look, productId, to));
+      await this.replaceFlowJournal(next, 'shade-swap', new Set([to.id]));
+      if (this.disposed || this.snapshot.error) throw new Error(this.refusal());
+      this.redoStack = []; this.simulationPlaying = false; this.archiveSerial++;
+      this.productRenamed(current.id, to.id);
+      return structuredClone(to);
+    });
+  }
+  /**
+   * Historique visuel : revient à l'état qui suit les `count` premiers gestes (et les actions ancrées juste après eux),
+   * comme autant d'annulations successives, rejouées en une fois. Un seul Rétablir rend tout le groupe. Renvoie le
+   * nombre d'actions retirées.
+   */
+  async rewindTo(count: number) {
+    if (!this.canMutate()) throw new Error(this.refusal());
+    if (!hasFlow(this.look)) throw new Error('Cette étude ancienne revient en arrière geste par geste (Annuler).');
+    let removed = 0;
+    await this.withHistory('undo', async () => {
+      this.paintingFace.glancePending = false; this.simulationPlaying = false;
+      const reserves = 'brushReserves' in this.look ? structuredClone(this.look.brushReserves) : undefined;
+      const { look: next, undone } = rewindJournal(this.look, count);
+      if (!undone.length) return;
+      await this.replaceFlowJournal(next, 'rewind');
+      this.redoStack.push(...undone);
+      this.rewindGroups.set(undone.at(-1)!, { size: undone.length, reserves });
+      for (const action of undone) if ('model' in action && action.model === 'shade-swap-v1') this.productRenamed(action.to.id, action.from.id);
+      removed = undone.length;
+    });
+    return removed;
+  }
+  /** Un produit a changé d'identifiant (teinte remplacée, annulée ou rétablie) : le pinceau le suit. */
+  private productRenamed(from: string, to: string) {
+    if (this.options.productId === from) this.options = { ...this.options, productId: to };
+    this.onProductRenamed?.(from, to);
   }
   screenshot() { this.renderHairShadow(); this.lighting!.render(); return this.renderer.domElement.toDataURL('image/png'); }
 

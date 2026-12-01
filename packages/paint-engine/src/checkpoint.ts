@@ -49,8 +49,13 @@ export function adaptCheckpoint(value: PaintCheckpoint, look: MakeupLook, layout
   const productIds = look.products.map(product => product.id);
   if (JSON.stringify(value.layout) === JSON.stringify(layout) && (!value.brush || JSON.stringify(value.brush.productIds) === JSON.stringify(productIds))) return value;
   const scalar = new Float32Array(layout.count), material = new Float32Array(layout.count * 4);
+  // Nul au bit près (un -0 refuse l'adaptation, le rejeu complet reste le recours).
+  const empty = (values: Float32Array) => new Uint32Array(values.buffer, values.byteOffset, values.length).every(entry => entry === 0);
   for (const tile of value.layout.tiles) {
     const target = layout.tiles.find(candidate => candidate.id === tile.id), cells = tile.width * tile.height;
+    // shade-swap-v1 renomme les calques d'un produit : un calque disparu dont les champs sont nuls (le préfixe ne l'atteint
+    // pas) n'apporte rien, la nouvelle disposition part déjà de zéro. Une tuile non nulle reste refusée.
+    if (!target && empty(value.scalar.subarray(tile.offset, tile.offset + cells)) && empty(value.material.subarray(tile.offset * 4, (tile.offset + cells) * 4))) continue;
     if (!target || target.width !== tile.width || target.height !== tile.height) throw new Error('Calque absent de la nouvelle disposition.');
     scalar.set(value.scalar.subarray(tile.offset, tile.offset + cells), target.offset);
     material.set(value.material.subarray(tile.offset * 4, (tile.offset + cells) * 4), target.offset * 4);
@@ -59,6 +64,7 @@ export function adaptCheckpoint(value: PaintCheckpoint, look: MakeupLook, layout
   const values = source && new Float32Array(productIds.length * 8);
   source?.productIds.forEach((id, i) => {
     const at = productIds.indexOf(id);
+    if (at < 0 && empty(source.values.subarray(i * 8, i * 8 + 8))) return;
     if (at < 0) throw new Error('Produit absent de la nouvelle étude.');
     values!.set(source.values.subarray(i * 8, i * 8 + 8), at * 8);
   });

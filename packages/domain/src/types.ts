@@ -34,6 +34,12 @@ export interface FlowLook extends Omit<FilmLook, 'schemaVersion' | 'simulation'>
   schemaVersion: '0.4.0';
   simulation: { model: 'surface-flow-v1'; tick: number; flowEvents: FlowEvent[] };
 }
+/**
+ * shade-swap-v1 (MakeupLook v0.23) : remplacement rétroactif de la teinte d'un produit déjà posé. `from` est la
+ * définition remplacée, `to` celle posée ; l'événement se place après le geste `afterStrokeId`, une fois `cleanCount`
+ * nettoyages enregistrés. Il ne touche aucun solveur : le journal se rejoue avec les définitions courantes.
+ */
+export interface ShadeSwapEvent { model: 'shade-swap-v1'; id: string; afterStrokeId: string | null; cleanCount: number; from: CosmeticProduct; to: CosmeticProduct }
 export interface ToolCleanEvent { id: string; productId: string; afterStrokeId: string | null; tick: number }
 export interface PickupLook extends Omit<FlowLook, 'schemaVersion'> {
   schemaVersion: '0.5.0';
@@ -79,5 +85,6 @@ export type InteractiveGroomLook = (Omit<IndividualGroomLook, 'schemaVersion'> &
   | (Omit<IndividualGroomLook, 'schemaVersion'> & { schemaVersion: '0.19.0' })
   | (Omit<IndividualGroomLook, 'schemaVersion'> & { schemaVersion: '0.20.0' })
   | (Omit<IndividualGroomLook, 'schemaVersion'> & { schemaVersion: '0.21.0' })
-  | (Omit<IndividualGroomLook, 'schemaVersion'> & { schemaVersion: '0.22.0' });
+  | (Omit<IndividualGroomLook, 'schemaVersion'> & { schemaVersion: '0.22.0' })
+  | (Omit<IndividualGroomLook, 'schemaVersion'> & { schemaVersion: '0.23.0'; shadeSwaps: ShadeSwapEvent[] });
 export type MakeupLook = LegacyLook | FiniteBrushLook | FilmLook | FlowLook | PickupLook | RegionsLook | DensityLook | ContactLook | BrowLook | SurfaceLook | GroomLook | IndividualGroomLook | InteractiveGroomLook;
