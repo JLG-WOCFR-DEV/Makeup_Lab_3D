@@ -35,6 +35,8 @@ export function PhotoTryOn({ getOverlay, onClose }: { getOverlay: () => Promise<
     opener = useRef<Element | null>(null),
     canvas = useRef<HTMLCanvasElement>(null),
     input = useRef<HTMLInputElement>(null);
+  const preview = useRef<ImageData | null>(null);
+  const [intensity, setIntensity] = useState(100);
   const [images, setImages] = useState<{ before: ImageData; after: ImageData } | null>(null);
   const inputs = useRef<{ landmarks: Landmark[]; face: CanonicalFace; overlay: MakeupOverlay } | null>(null);
   const analysis = useRef<AbortController | null>(null);
@@ -54,11 +56,28 @@ export function PhotoTryOn({ getOverlay, onClose }: { getOverlay: () => Promise<
     input.current?.focus();
     return () => analysis.current?.abort();
   }, []);
+  const before = images?.before;
   useLayoutEffect(() => {
     if (state !== 'done' || !images) return;
-    canvas.current?.getContext('2d')?.putImageData(view === 'before' ? images.before : images.after, 0, 0);
-    original.current?.getContext('2d')?.putImageData(images.before, 0, 0);
-  }, [view, state, images]);
+    const context = canvas.current?.getContext('2d');
+    if (!context) return;
+    const { before, after } = images;
+    if (view === 'before' || intensity === 0) {
+      context.putImageData(before, 0, 0);
+    } else if (intensity === 100) {
+      context.putImageData(after, 0, 0);
+    } else {
+      const mixed = (preview.current ??= new ImageData(before.width, before.height));
+      const amount = intensity / 100;
+      // Les deux rendus ont le même alpha. Le mélange n’altère que la couleur affichée.
+      for (let i = 0; i < mixed.data.length; i++)
+        mixed.data[i] = before.data[i]! + (after.data[i]! - before.data[i]!) * amount;
+      context.putImageData(mixed, 0, 0);
+    }
+  }, [view, state, images, intensity]);
+  useLayoutEffect(() => {
+    if (view === 'compare' && before) original.current?.getContext('2d')?.putImageData(before, 0, 0);
+  }, [view, before]);
   useEffect(() => {
     if (view === 'compare') slider.current?.focus({ preventScroll: true });
   }, [view]);
@@ -78,6 +97,7 @@ export function PhotoTryOn({ getOverlay, onClose }: { getOverlay: () => Promise<
     analysis.current?.abort();
     const request = new AbortController();
     analysis.current = request;
+    preview.current = null;
     setImages(null);
     inputs.current = null;
     const target = canvas.current!;
@@ -211,7 +231,7 @@ export function PhotoTryOn({ getOverlay, onClose }: { getOverlay: () => Promise<
           ref={canvas}
           className="photo-tryon-canvas"
           hidden={state !== 'done'}
-          aria-label={view === 'before' ? 'Photo sans maquillage' : 'Photo maquillée'}
+          aria-label={view === 'before' || intensity === 0 ? 'Photo sans maquillage' : 'Photo maquillée'}
           role="img"
         />
         {view === 'compare' && images && (
@@ -258,6 +278,23 @@ export function PhotoTryOn({ getOverlay, onClose }: { getOverlay: () => Promise<
             </>
           )}
         </div>
+      )}
+      {state === 'done' && (
+        <label className="photo-tryon-intensity">
+          <span>Intensité du maquillage</span>
+          <input
+            type="range"
+            min={0}
+            max={100}
+            value={intensity}
+            aria-valuetext={`${intensity} %`}
+            onChange={event => {
+              setIntensity(event.currentTarget.valueAsNumber);
+              if (view === 'before') setView('after');
+            }}
+          />
+          <span aria-hidden="true">{intensity} %</span>
+        </label>
       )}
       <label className="photo-tryon-adapt">
         <input

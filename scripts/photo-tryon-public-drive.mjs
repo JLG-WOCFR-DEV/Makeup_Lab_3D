@@ -82,6 +82,44 @@ try {
   assert.deepEqual(await pixels(original), before);
   await light.check();
   assert.deepEqual(await pixels(), after);
+  const intensity = dialog.getByRole('slider', { name: 'Intensité du maquillage' });
+  assert.equal(await intensity.inputValue(), '100');
+  assert.ok((await intensity.boundingBox()).height >= 44);
+  await intensity.press('Home');
+  assert.equal(await intensity.getAttribute('aria-valuetext'), '0 %');
+  assert.deepEqual(await pixels(), before);
+  await intensity.press('End');
+  assert.deepEqual(await pixels(), after);
+  const fullStrength = await canvas.evaluate(frame => frame.toDataURL('image/png'));
+  const intensityBounds = await intensity.boundingBox();
+  await intensity.click({ position: { x: intensityBounds.width / 2, y: intensityBounds.height / 2 } });
+  assert.equal(await intensity.inputValue(), '50');
+  assert.equal(await slider.inputValue(), '99');
+  assert.deepEqual(await pixels(original), before);
+  const half = await pixels();
+  assert.notDeepEqual(half, before);
+  assert.notDeepEqual(half, after);
+  assert.ok(
+    await canvas.evaluate(async (frame, png) => {
+      const raw = frame.parentElement.querySelector('.comparison-before canvas');
+      const bitmap = await createImageBitmap(await (await fetch(png)).blob());
+      const full = new OffscreenCanvas(frame.width, frame.height);
+      full.getContext('2d').drawImage(bitmap, 0, 0);
+      bitmap.close();
+      const read = canvas => canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
+      const bare = read(raw),
+        dressed = read(full),
+        preview = read(frame);
+      const expected = new Uint8ClampedArray(bare.length);
+      for (let i = 0; i < bare.length; i++) expected[i] = (bare[i] + dressed[i]) / 2;
+      return preview.every((value, i) => value === expected[i]);
+    }, fullStrength),
+  );
+  await light.uncheck();
+  assert.equal(await intensity.inputValue(), '50');
+  assert.notDeepEqual(await pixels(), half);
+  await light.check();
+  assert.deepEqual(await pixels(), half);
   const downloadPng = async (label, filename) => {
     const [download] = await Promise.all([
       page.waitForEvent('download'),
@@ -138,7 +176,7 @@ try {
   const portraitPng = await downloadPng('Enregistrer le maquillage', 'makeup-lab-essayage.png');
   const portraitResult = await verifyPng(portraitPng, 'portrait');
   assert.deepEqual(portraitResult.size, size);
-  assert.deepEqual(portraitResult.exportedAfter, after, 'Le PNG doit contenir la photo maquillée entière');
+  assert.deepEqual(portraitResult.exportedAfter, half, 'Le PNG doit reprendre l’intensité affichée');
   await slider.click({ position: { x: bounds.width / 4, y: bounds.height / 2 } });
   await light.uncheck();
   const curtain = async () =>
@@ -159,6 +197,7 @@ try {
   assert.deepEqual(pair.exportedAfter, await pixels());
   await slider.press('Home');
   assert.equal(await downloadPng('Enregistrer côte à côte', 'makeup-lab-essayage-avant-apres.png'), pairPng);
+  await intensity.press('End');
   await compare.click();
   assert.equal(await dialog.getByRole('button', { name: 'Enregistrer la comparaison', exact: true }).count(), 0);
   assert.equal(await dialog.getByRole('button', { name: 'Enregistrer côte à côte', exact: true }).count(), 0);
@@ -172,6 +211,7 @@ try {
   await light.uncheck();
   assert.equal(await canvas.isVisible(), false, 'Le portrait précédent est réapparu après un import invalide');
   assert.match(await dialog.getByRole('status').textContent(), /image est illisible/);
+  assert.equal(await intensity.count(), 0);
   assert.deepEqual(await canvas.evaluate(image => [image.width, image.height]), [1, 1]);
   await dialog.locator('input[type=file]').setInputFiles(portrait);
   await canvas.waitFor();
@@ -208,6 +248,7 @@ try {
       pixels: size,
       comparaison: size,
       coteACote: pair.size,
+      intensitesVerifiees: [0, 50, 100],
       externalWrites,
       blockedConnections: await page.evaluate(() => window.blockedConnections),
       erreurs: errors,

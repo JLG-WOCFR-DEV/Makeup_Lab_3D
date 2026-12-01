@@ -145,6 +145,24 @@
 .photo-tryon-viewport > canvas {
   margin-top: 0;
 }
+.photo-tryon-intensity {
+  display: grid;
+  grid-template-columns: auto minmax(64px, 1fr) 5ch;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.photo-tryon-intensity input {
+  width: 100%;
+  min-width: 0;
+  height: 44px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+.photo-tryon-intensity span:last-child {
+  text-align: end;
+}
 .photo-tryon-adapt {
   min-height: 44px;
   display: flex;
