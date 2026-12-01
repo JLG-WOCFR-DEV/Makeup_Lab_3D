@@ -47,6 +47,7 @@ import { restoreLocalProject } from './project-storage';
 import { useStudyRecovery } from './use-study-recovery';
 import { HAIR_STYLES, preferredHair } from './avatar-hair';
 import { StartupProgress, startupSteps } from './StartupProgress';
+import { StudioAnnouncer } from './StudioAnnouncer';
 import { metaHumanFaceLabel, preferredMetaHumanFace, rememberMetaHumanFace, type MetaHumanFaceId } from './metahuman-faces';
 import { preferredHairMotion } from './hair-motion';
 import { preferredHairAppearance, preferredHairFibres, preferredHairFibreMode } from './render-preferences';
@@ -637,15 +638,15 @@ export default function App() {
           {canvasTools && <button ref={inspectorButton} className="compare-button inspector-toggle" type="button" aria-controls="studio-inspector" aria-expanded={inspectorOpen} onClick={() => setCanvasMenu(inspectorOpen ? null : 'inspector')}><Palette size={16} aria-hidden="true" />{hasStepProduct ? 'Teintes et calques' : 'Choisir une teinte'}<ChevronDown size={14} aria-hidden="true" /></button>}</div>
         <div className="stage" ref={host} data-testid="stage" />
         {overlay && <div className="canvas-menu-dismiss" aria-hidden="true" onPointerDown={event => { event.preventDefault(); closeCanvasMenu(); }} />}
-        {!mobile && painting && (canvasTools || hasStepProduct) && <ToolOverlay menuRef={menuButton} menuOpen={menuOpen} swatch={hasStepProduct ? productSwatch(selectedProduct) : undefined} onMenu={canvasTools ? () => setCanvasMenu(menuOpen ? null : 'products') : undefined} hasProduct={hasStepProduct} tool={options.tool} disabled={!ready} onChoose={chooseTool} symmetry={options.brushSymmetry} onSymmetry={enabled => { rememberBrushSymmetry(enabled); patchOptions({ brushSymmetry: enabled }); setNotice(enabled ? 'Symétrie miroir activée (gauche ↔ droite).' : 'Symétrie miroir désactivée.'); }} outlines={options.zoneOutlines} onOutlines={mode => { rememberZoneOutlines(mode); patchOptions({ zoneOutlines: mode }); }} />}
+        {!mobile && painting && (canvasTools || hasStepProduct) && <ToolOverlay menuRef={menuButton} menuOpen={menuOpen} swatch={hasStepProduct ? productSwatch(selectedProduct) : undefined} productLabel={hasStepProduct ? selectedProduct.label : undefined} onMenu={canvasTools ? () => setCanvasMenu(menuOpen ? null : 'products') : undefined} hasProduct={hasStepProduct} tool={options.tool} disabled={!ready} onChoose={chooseTool} symmetry={options.brushSymmetry} onSymmetry={enabled => { rememberBrushSymmetry(enabled); patchOptions({ brushSymmetry: enabled }); setNotice(enabled ? 'Symétrie miroir activée (gauche ↔ droite).' : 'Symétrie miroir désactivée.'); }} outlines={options.zoneOutlines} onOutlines={mode => { rememberZoneOutlines(mode); patchOptions({ zoneOutlines: mode }); }} />}
         {ready && snapshot.hover && options.tool !== 'orbit' && <div className={`zone-chip ${snapshot.hover.allowed ? 'is-allowed' : 'is-blocked'}`} aria-hidden="true">
           <span className="zone-dot" />{snapshot.hover.label}{!snapshot.hover.allowed && <small>hors zone · {selectedProduct.label}</small>}
         </div>}
         {focus && !mobile && <FocusPalette ready={ready} products={products} options={options} onProduct={id => patchOptions({ productId: id, tool: options.tool === 'orbit' ? 'deposit' : options.tool, before: false, view: 'material' })}
           onTool={painting && hasStepProduct ? undefined : chooseTool} onExit={() => setFocus(false)} />}
-        {(!snapshot.ready || snapshot.preparingShaders) && !snapshot.retainingFrame && !startup && !snapshot.error && <div className="stage-message" role="status"><span className="loading-dot" /><strong>{snapshot.preparingShaders ? 'Préparation du rendu' : 'Préparation du visage'}</strong><p>{snapshot.preparingShaders ? 'Les matières et les pinceaux se préparent…' : 'Chargement du maillage et vérification du GPU…'}</p></div>}
+        {(!snapshot.ready || snapshot.preparingShaders) && !snapshot.retainingFrame && !startup && !snapshot.error && <div className="stage-message"><span className="loading-dot" aria-hidden="true" /><strong>{snapshot.preparingShaders ? 'Préparation du rendu' : 'Préparation du visage'}</strong><p>{snapshot.preparingShaders ? 'Les matières et les pinceaux se préparent…' : 'Chargement du maillage et vérification du GPU…'}</p></div>}
         {startup && <StartupProgress steps={startupSteps(snapshot, hairLabel, browLabel)} canChoose={!example} />}
-        {snapshot.retainingFrame && !startup && !snapshot.error && <div className="stage-progress" role="status"><span className="loading-dot" />Mise à jour du rendu…</div>}
+        {snapshot.retainingFrame && !startup && !snapshot.error && <div className="stage-progress"><span className="loading-dot" aria-hidden="true" />Mise à jour du rendu…</div>}
         {snapshot.ready && snapshot.busy && !startup && !snapshot.preparingShaders && !snapshot.retainingFrame && !snapshot.error && <div className="stage-progress" role="status"><span className="loading-dot" />{snapshot.historyAction === 'undo' ? 'Annulation en cours…' : snapshot.historyAction === 'redo' ? 'Rétablissement en cours…' : example && !snapshot.strokes ? `Ouverture de ${example.label}…` : 'Opération en cours…'}</div>}
         {example && exampleLook && !mobileRecipe && <Suspense fallback={null}><StyleReplay look={exampleLook} label={example.label} ready={ready}
           onShow={async count => { const instance = studio.current; if (instance) await instance.showStyleChapter(exampleLook, count); }}
@@ -658,7 +659,7 @@ export default function App() {
         {welcome && <Suspense fallback={null}><WelcomeCard restoredStudy={restoredStudy} onChoose={chooseWelcome} /></Suspense>}
         {photoOpen && <Suspense fallback={null}><PhotoTryOn onClose={() => setPhotoOpen(false)} getOverlay={() => { const instance = studio.current; if (!instance) return Promise.reject(new Error('Le studio est encore en préparation.')); return instance.composeOverlay(); }} /></Suspense>}
         {exampleFailure && <div className="stage-message error" role="alert"><strong>Exemple indisponible</strong><p>{exampleFailure}</p><button className="secondary-button" onClick={() => location.reload()}>Réessayer</button></div>}
-        {snapshot.error && <div className="stage-message error" role="alert"><strong>Le rendu est interrompu</strong><p>{snapshot.error}</p><button className="secondary-button" onClick={() => location.reload()}>Recharger le studio</button></div>}
+        {snapshot.error && <div className="stage-message error"><strong>Le rendu est interrompu</strong><p>{snapshot.error}</p><button className="secondary-button" onClick={() => location.reload()}>Recharger le studio</button></div>}
         <div className="view-toolbar">
           {mobile && <select aria-label="Vue du visage" disabled={!ready} value={viewAngle} onChange={e => showView(e.target.value as ViewAngle)}><option value="front">Face</option><option value="right">¾ droit</option><option value="left">¾ gauche</option><option value="lips">Lèvres</option>{Object.entries(MOUTH_VIEWS).map(([id, label]) => <option key={id} value={id}>{label}</option>)}<option value="eyes">Yeux</option><option value="neck">Cou</option>{detailViewOptions}</select>}
           <div className="view-angles" role="group" aria-label="Vues du visage">
@@ -701,6 +702,7 @@ export default function App() {
       setNotice(`« ${look.title} » ouvert depuis Mes looks.`, true);
     }} /></Suspense>}
     {layerClear && <ResetDialog strokes={snapshot.strokes} target={layerClear} onConfirm={() => { void eraseLayerPaint(layerClear); }} onClose={() => setLayerClear(null)} />}
+    <StudioAnnouncer snapshot={snapshot} startupDone={startupDone} />
     <footer className="statusbar"><p role="status" aria-live="polite">{toolNotice}</p><div className="status-details"><span>{snapshot.strokes} geste{snapshot.strokes > 1 ? 's' : ''}</span><span className="backend-status"><i className={snapshot.backend === 'WebGPU' ? 'ok-dot' : ''} />{snapshot.backend}</span><button aria-expanded={showDiagnostics} aria-controls="diagnostics" onClick={() => setShowDiagnostics(v => !v)}>Diagnostics</button></div></footer>
     {showDiagnostics && <Suspense fallback={null}><StudioDiagnostics snapshot={snapshot} onClose={() => setShowDiagnostics(false)} onExport={() => download('makeup-lab-diagnostics.json', JSON.stringify(studio.current?.diagnostics(), null, 2))} /></Suspense>}
   </div>;
