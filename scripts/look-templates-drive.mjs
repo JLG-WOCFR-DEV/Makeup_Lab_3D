@@ -237,7 +237,7 @@ async function run(template, entry) {
       }
       Object.assign(log, await strokeSummary(page, before));
       log.unusableAnchors = log.paths.reduce((count, path) => count + path.at.filter(anchor => anchor.failure).length, 0);
-      if (/^mascara-/.test(step.product) && log.strokes) log.lashCoating = await measureLashCoating(page, step.product);
+      if (step.product.startsWith('mascara-') && log.strokes) log.lashCoating = await measureLashCoating(page, step.product);
       if (step.emptyBrush && log.strokes) log.browFilm = await measureBrowFilm(page, step.product);
       if (highlight) {
         log.highlighter.after = (await captureDetail(page, capture, pin, 'highlighter', `${shots}/${frame}-apres`)).open;
@@ -484,7 +484,7 @@ for (const template of templates) {
 }
 
 const failed = report.templates.flatMap(template => template.steps.filter(step => step.refused || step.layerFailure || !step.strokes ||
-  (/^mascara-/.test(step.product) && (!step.grooming || !['rightEyelashes', 'leftEyelashes'].every(side => step.regions.includes(side)) ||
+  (step.product.startsWith('mascara-') && (!step.grooming || !['rightEyelashes', 'leftEyelashes'].every(side => step.regions.includes(side)) ||
     step.regions.some(region => !region.endsWith('Eyelashes')) || !['rightEyelashes', 'leftEyelashes'].every(side =>
       step.lashCoating?.some(layer => layer.region === side && layer.pigmentIntegralUV > 0))))));
 for (const step of failed) console.error(`Dépôt ou support manquant : ${step.product} (${step.zones})`);

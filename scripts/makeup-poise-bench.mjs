@@ -71,7 +71,7 @@ if (wanted.includes('resume')) {
     send('pointermove', centre); await step(60); await settle();
     const region = p => { const h = s.hit(...p); return h && s.contactRegion(s.surface.paintUV(h)); };
     let line = null;
-    for (let dy = 0; dy >= -60 && !line; dy -= 2) { const l = Array.from({ length: 11 }, (_, i) => [centre[0] - 15 + i * 3, centre[1] + dy]); if (l.every(p => /Eyelid$/.test(region(p)))) line = l; }
+    for (let dy = 0; dy >= -60 && !line; dy -= 2) { const l = Array.from({ length: 11 }, (_, i) => [centre[0] - 15 + i * 3, centre[1] + dy]); if (l.every(p => region(p).endsWith('Eyelid'))) line = l; }
     send('pointermove', line[0]); await step(30); await settle();
     const hit = s.hit(...line[0]), mesh = hit.object, vertex = hit.face.a;
     const mark = () => projectPoint(mesh.localToWorld(mesh.getVertexPosition(vertex, mesh.position.clone())));
@@ -113,7 +113,7 @@ if (wanted.includes('glance')) {
     s.controls.target.copy(eye); s.camera.position.copy(eye); s.camera.position.z += s.controls.minDistance; s.controls.update();
     const centre = projectPoint(eye); send('pointermove', centre); await step(60); await settle();
     const region = p => { const h = s.hit(...p); return h && s.contactRegion(s.surface.paintUV(h)); };
-    let line = null; for (let dy = 0; dy >= -60 && !line; dy -= 2) { const l = [0, 4, 8].map(x => [centre[0] - 4 + x, centre[1] + dy]); if (l.every(p => /Eyelid$/.test(region(p)))) line = l; }
+    let line = null; for (let dy = 0; dy >= -60 && !line; dy -= 2) { const l = [0, 4, 8].map(x => [centre[0] - 4 + x, centre[1] + dy]); if (l.every(p => region(p).endsWith('Eyelid'))) line = l; }
     send('pointermove', line[0]); await step(30); await settle();
     const stroke = async (type = 'mouse') => { send('pointermove', line[0], { pointerType: type }); await step(40); await settle(); send('pointerdown', line[0], { pointerType: type }); await step(8); send('pointermove', line[1], { pointerType: type, buttons: 1 }); await step(2); send('pointermove', line[2], { pointerType: type, buttons: 1 }); await step(2); };
     const end = (type = 'mouse') => send('pointerup', line[2], { pointerType: type });
@@ -157,7 +157,7 @@ if (wanted.includes('pearl')) {
       const camera = s.camera.position.clone(), target = s.controls.target.clone();
       s.view('front'); s.controls.update();
       const p = projectPoint(eye); send('pointermove', p); await step(60); await settle();
-      let y = p[1]; for (let d = 0; d < 40; d += 1) { const h = s.hit(p[0], p[1] - d); if (h && /Eyelid$/.test(s.contactRegion(s.surface.paintUV(h)))) { y = p[1] - d; break; } }
+      let y = p[1]; for (let d = 0; d < 40; d += 1) { const h = s.hit(p[0], p[1] - d); if (h && s.contactRegion(s.surface.paintUV(h)).endsWith('Eyelid')) { y = p[1] - d; break; } }
       send('pointermove', [p[0], y]); await step(20); await settle();
       send('pointerdown', [p[0], y]); await step(4); send('pointermove', [p[0] + 3, y], { buttons: 1 }); await step(4); send('pointerup', [p[0] + 3, y]);
       const strokes = s.look.strokes.length;

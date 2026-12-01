@@ -57,7 +57,7 @@ for (const file of args) {
   const report = JSON.parse(await readFile(file, 'utf8')), face = report.face;
   for (const entry of report.templates) {
     const style = entry.id, before = entry.details?.before ?? {}, after = entry.details?.after ?? {};
-    const eyeShadow = (entry.steps ?? []).some(step => /^fard-/.test(step.product));
+    const eyeShadow = (entry.steps ?? []).some(step => step.product.startsWith('fard-'));
     for (const [detail, poses] of Object.entries(after)) {
       if (detail === 'lips' || detail === 'brows') continue;
       for (const [pose, groups] of Object.entries(poses ?? {})) {
@@ -95,7 +95,7 @@ for (const file of args) {
     }
     // makeup-edges-v1 : netteté des transitions et intensité perçue, mesurées sur les captures (pas sur les sites).
     const steps = entry.steps ?? [];
-    for (const step of steps.filter(step => /^highlighter-/.test(step.product) && step.tool === 'deposit' && String(step.zones).includes('haut_pommette'))) {
+    for (const step of steps.filter(step => step.product.startsWith('highlighter-') && step.tool === 'deposit' && String(step.zones).includes('haut_pommette'))) {
       const sample = step.highlighter;
       const delta = group => {
         const a = sample?.before?.[group], b = sample?.after?.[group];
@@ -116,7 +116,7 @@ for (const file of args) {
       const edge = edgeSharpness(files.before, files.after, { hardPx: EDGES.hardPx });
       const text = `${detail}/${pose} : ΔE99 ${f1(edge.amplitude)}, transition médiane ${edge.widthPx ?? '–'} px, bords durs ${(edge.hard * 100).toFixed(1)} %`;
       if (detail !== 'lips' && !EDGES.graphic.includes(style) && edge.band) add(face, style, EDGES.id, edge.hard <= EDGES.maxHard, text, EDGES.severity);
-      if (detail === 'cheeks' && pose === 'open' && steps.some(step => /^blush-/.test(step.product))) add(face, style, BLUSH.id, edge.amplitude >= BLUSH.minDeltaE, text, BLUSH.severity);
+      if (detail === 'cheeks' && pose === 'open' && steps.some(step => step.product.startsWith('blush-'))) add(face, style, BLUSH.id, edge.amplitude >= BLUSH.minDeltaE, text, BLUSH.severity);
       if (detail === 'lips' && pose === 'open' && steps.some(step => /^(rouge|lipstick)-/.test(step.product))) add(face, style, LIPS.id, edge.amplitude >= LIPS.minDeltaE, text, LIPS.severity);
     }
     const site = after.cheeks?.open?.creux ? 'creux' : 'contour', contour = after.cheeks?.open?.[site], bareContour = before.cheeks?.open?.[site];
@@ -124,7 +124,7 @@ for (const file of args) {
       const detail = `creux de joue L* ${f1(bareContour.lab[0])} → ${f1(contour.lab[0])}, C* ${f1(bareContour.chroma)} → ${f1(contour.chroma)}`;
       add(face, style, 'teint.contour-plus-fonce', contour.lab[0] <= bareContour.lab[0], detail, 'conseil');
       // Un vrai contour (pas le bronzer du latte, qui réchauffe) doit se voir.
-      if ((entry.steps ?? []).some(step => /^contour-/.test(step.product))) add(face, style, 'teint.contour-visible', contour.lab[0] <= bareContour.lab[0] - MIN_CONTOUR, detail);
+      if ((entry.steps ?? []).some(step => step.product.startsWith('contour-'))) add(face, style, 'teint.contour-visible', contour.lab[0] <= bareContour.lab[0] - MIN_CONTOUR, detail);
     }
   }
 }

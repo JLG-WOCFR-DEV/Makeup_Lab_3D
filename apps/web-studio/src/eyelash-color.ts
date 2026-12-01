@@ -29,6 +29,7 @@ export function eyelashPickerColor(value: unknown): EyelashColor | null {
   context.fillStyle = value; context.fillRect(0, 0, 1, 1);
   const rgba = context.getImageData(0, 0, 1, 1).data;
   if (rgba[3] !== 255) return null;
+  // oxlint-disable-next-line unicorn/no-useless-spread -- a typed array's map would coerce the hex strings back to numbers
   return ('#' + [...rgba.slice(0, 3)].map(channel => channel.toString(16).padStart(2, '0')).join('')) as EyelashColor;
 }
 

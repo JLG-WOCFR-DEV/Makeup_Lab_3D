@@ -35,6 +35,6 @@ export async function morphPerformance(studio: any, options: any, win: any) {
   }
   const after=await studio.captureProject(),sameFields=await hash(before.checkpoint.scalar)===await hash(after.checkpoint.scalar)&&await hash(before.checkpoint.material)===await hash(after.checkpoint.material);
   const warm=samples.slice(1).map(s=>s.ms).sort((a,b)=>a-b),median=(xs:number[])=>[...xs].sort((a,b)=>a-b)[Math.floor(xs.length/2)];
-  const result={rendering,frameP95Ms:[...frames.slice(2)].sort((a,b)=>a-b)[Math.floor((frames.length-2)*.95)],passed:samples[0].ms<50&&warm[Math.floor(warm.length*.95)]<33.4&&sameFields,coldMs:samples[0].ms,p95Ms:warm[Math.floor(warm.length*.95)],medianMs:median(warm),phases:Object.fromEntries(Object.entries(phases).map(([k,x])=>[k,{cold:x[0],median:median(x.slice(1))}])),samples,frames,quality,sameFields};
+  const result={rendering,frameP95Ms:frames.slice(2).sort((a,b)=>a-b)[Math.floor((frames.length-2)*.95)],passed:samples[0].ms<50&&warm[Math.floor(warm.length*.95)]<33.4&&sameFields,coldMs:samples[0].ms,p95Ms:warm[Math.floor(warm.length*.95)],medianMs:median(warm),phases:Object.fromEntries(Object.entries(phases).map(([k,x])=>[k,{cold:x[0],median:median(x.slice(1))}])),samples,frames,quality,sameFields};
   win.__result=result;console.log(JSON.stringify({coldMs:result.coldMs,p95Ms:result.p95Ms,medianMs:result.medianMs,phases:result.phases,passed:result.passed}));
 }

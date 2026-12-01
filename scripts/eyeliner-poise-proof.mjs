@@ -61,7 +61,7 @@ try {
     let points;
     for (let dy = 0; dy >= -55; dy -= 2) {
       const line = Array.from({ length: 11 }, (_, i) => [Math.round(center[0]) - 15 + i * 3, Math.round(center[1]) + dy]);
-      if (line.every(p => /Eyelid$/.test(region(p)))) { points = line; break; }
+      if (line.every(p => region(p).endsWith('Eyelid'))) { points = line; break; }
     }
     if (!points) throw Error('Aucun segment de paupière maquillable au zoom maximal');
     move('pointermove', points[0]);
