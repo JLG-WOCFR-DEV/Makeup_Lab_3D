@@ -373,7 +373,7 @@ export function CameraTryOn({
 
   const save = (format: CameraExport = 'portrait') => {
     const source = canvas.current;
-    if (!source || !(live || frozen)) return;
+    if (!source || !canExport) return;
     const filename = CAMERA_EXPORT_NAMES[format];
     if (format === 'portrait') {
       saveTryOnPng(source, filename, { mirror });
@@ -381,7 +381,7 @@ export function CameraTryOn({
     }
     const before = original.current;
     const range = slider.current;
-    if (!frozen || !before || !range) return;
+    if (!comparing || !before || !range || before.width !== source.width || before.height !== source.height) return;
     saveTryOnPng(source, filename, {
       mirror,
       comparison: { before, curtain: format === 'curtain' ? range : undefined },
@@ -392,6 +392,7 @@ export function CameraTryOn({
   const frozen = phase === 'frozen';
   const comparing = view === 'compare';
   const currentFrame = displayedFrame?.view === view && displayedFrame.intensity === intensity;
+  const canExport = frozen || (live && currentFrame);
   return (
     <dialog
       ref={dialog}
@@ -459,18 +460,18 @@ export function CameraTryOn({
           </>
         )}
         {(live || frozen) && (
-          <button type="button" className="secondary-button" disabled={live && !currentFrame} onClick={() => save()}>
+          <button type="button" className="secondary-button" disabled={!canExport} onClick={() => save()}>
             <Download size={16} aria-hidden="true" />
             {comparing ? 'Enregistrer le maquillage' : 'Enregistrer l’image'}
           </button>
         )}
-        {frozen && (
+        {comparing && (live || frozen) && (
           <>
-            <button type="button" className="secondary-button" onClick={() => save('curtain')}>
+            <button type="button" className="secondary-button" disabled={!canExport} onClick={() => save('curtain')}>
               <Download size={16} aria-hidden="true" />
               Enregistrer la comparaison
             </button>
-            <button type="button" className="secondary-button" onClick={() => save('pair')}>
+            <button type="button" className="secondary-button" disabled={!canExport} onClick={() => save('pair')}>
               <Download size={16} aria-hidden="true" />
               Enregistrer côte à côte
             </button>

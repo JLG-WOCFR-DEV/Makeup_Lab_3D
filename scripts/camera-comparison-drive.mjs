@@ -59,14 +59,16 @@ try {
   const dialog = page.locator('dialog.camera-tryon');
   const activate = dialog.getByRole('button', { name: 'Activer la caméra' });
   await activate.click();
-  await dialog.getByRole('button', { name: 'Comparer', exact: true }).click();
+  const compare = dialog.getByRole('button', { name: 'Comparer', exact: true });
   const slider = dialog.getByRole('slider', { name: 'Position du rideau' });
   const saveComparison = dialog.getByRole('button', { name: 'Enregistrer la comparaison' });
   const savePair = dialog.getByRole('button', { name: 'Enregistrer côte à côte' });
   const intensity = dialog.getByRole('slider', { name: 'Intensité du maquillage' });
+  await compare.waitFor();
   assert.equal(await intensity.inputValue(), '100');
   assert.equal(await saveComparison.count(), 0);
   assert.equal(await savePair.count(), 0);
+  await compare.click();
   await page.waitForFunction(
     () =>
       Number(document.querySelector('.camera-tryon')?.dataset.changed) > 0 &&
@@ -107,6 +109,76 @@ try {
       Buffer.from(await page.evaluate(() => window.expectedPng), 'base64'),
     );
   };
+  const verifyComparisonPng = async (key, mirror, pair = false) => {
+    if (key === 'Milieu') await slider.click({ position: { x: bounds.width / 2, y: bounds.height / 2 } });
+    else await slider.press(key);
+    await dialog.getByLabel('Effet miroir').setChecked(mirror);
+    const save = pair ? savePair : saveComparison;
+    await save.evaluate((button, pair) => {
+      button.addEventListener(
+        'click',
+        () => {
+          const host = button.closest('dialog');
+          const before = host.querySelector('.comparison-before canvas');
+          const after = host.querySelector('.camera-tryon-canvas');
+          const { width, height } = after;
+          const pixels = canvas => canvas.getContext('2d').getImageData(0, 0, width, height).data;
+          const bounds = after.getBoundingClientRect();
+          const line = host.querySelector('.comparison-divider')?.getBoundingClientRect();
+          const range = host.querySelector('.comparison-slider');
+          const left = pair
+            ? width
+            : line
+              ? Math.round(((line.x + line.width / 2 - bounds.x) * width) / bounds.width)
+              : Math.round((range.valueAsNumber / 100) * width);
+          window.comparisonAtClick = {
+            width,
+            height,
+            left,
+            before: pixels(before),
+            after: pixels(after),
+            raw: pixels(window.rawFrame),
+          };
+        },
+        { capture: true, once: true },
+      );
+    }, pair);
+    await save.focus();
+    const [download] = await Promise.all([page.waitForEvent('download'), save.press('Enter')]);
+    assert.equal(
+      download.suggestedFilename(),
+      pair ? 'makeup-lab-camera-avant-apres.png' : 'makeup-lab-camera-comparaison.png',
+    );
+    const png = await readFile(await download.path());
+    const correct = await page.evaluate(
+      async ({ mirror, pair, png }) => {
+        const { width, height, left, before, after, raw } = window.comparisonAtClick;
+        if (!before.every((value, i) => value === raw[i])) return false;
+        const bitmap = await createImageBitmap(
+          new Blob([Uint8Array.from(atob(png), c => c.charCodeAt(0))], { type: 'image/png' }),
+        );
+        const outputWidth = pair ? 2 * width : width;
+        if (bitmap.width !== outputWidth || bitmap.height !== height) {
+          bitmap.close();
+          return false;
+        }
+        const decoded = new OffscreenCanvas(outputWidth, height);
+        decoded.getContext('2d').drawImage(bitmap, 0, 0);
+        bitmap.close();
+        const output = decoded.getContext('2d').getImageData(0, 0, outputWidth, height).data;
+        return output.every((value, i) => {
+          const pixel = i >> 2;
+          const x = pixel % outputWidth;
+          const column = x % width;
+          const sourceColumn = mirror ? width - 1 - column : column;
+          const from = (Math.floor(pixel / outputWidth) * width + sourceColumn) * 4 + (i % 4);
+          return value === (x < left ? before : after)[from];
+        });
+      },
+      { mirror, pair, png: png.toString('base64') },
+    );
+    assert.equal(correct, true, 'Le PNG doit reproduire les deux vues dans la disposition et l’orientation choisies');
+  };
   await dialog.getByLabel('Adapter à la lumière de la pièce').uncheck();
   const freeze = dialog.getByRole('button', { name: 'Figer l’image' });
   const frozenPixels = () => dialog.locator('.camera-tryon-canvas').evaluate(c => c.toDataURL());
@@ -126,6 +198,19 @@ try {
   assert.equal(await intensity.inputValue(), '50');
   assert.equal(await slider.inputValue(), split);
   await verifyPortraitPng(true);
+  const frames = await dialog.getAttribute('data-frames');
+  await verifyComparisonPng('Milieu', false);
+  await verifyComparisonPng('Home', true, true);
+  await page.waitForFunction(
+    count => Number(document.querySelector('.camera-tryon')?.dataset.frames) > Number(count),
+    frames,
+  );
+  assert.equal(
+    await page.evaluate(() => document.querySelector('.camera-tryon-video').srcObject.getVideoTracks()[0].readyState),
+    'live',
+  );
+  await slider.click({ position: { x: bounds.width / 4, y: bounds.height / 2 } });
+  assert.equal(await slider.inputValue(), split);
   await freeze.evaluate(button => {
     window.cameraTrack = document.querySelector('.camera-tryon-video').srcObject.getVideoTracks()[0];
     button.addEventListener(
@@ -202,58 +287,7 @@ try {
     ['Home', true, true],
     ['End', false, true],
   ]) {
-    if (key === 'Milieu') await slider.click({ position: { x: bounds.width / 2, y: bounds.height / 2 } });
-    else await slider.press(key);
-    await dialog.getByLabel('Effet miroir').setChecked(mirror);
-    const save = pair ? savePair : saveComparison;
-    await save.focus();
-    const [download] = await Promise.all([page.waitForEvent('download'), save.press('Enter')]);
-    assert.equal(
-      download.suggestedFilename(),
-      pair ? 'makeup-lab-camera-avant-apres.png' : 'makeup-lab-camera-comparaison.png',
-    );
-    const png = await readFile(await download.path());
-    const correct = await dialog.evaluate(
-      async (host, { key, mirror, pair, png }) => {
-        const before = host.querySelector('.comparison-before canvas'),
-          after = host.querySelector('.camera-tryon-canvas'),
-          { width, height } = after;
-        const bitmap = await createImageBitmap(
-          new Blob([Uint8Array.from(atob(png), c => c.charCodeAt(0))], { type: 'image/png' }),
-        );
-        const outputWidth = pair ? 2 * width : width;
-        if (bitmap.width !== outputWidth || bitmap.height !== height) {
-          bitmap.close();
-          return false;
-        }
-        const decoded = new OffscreenCanvas(outputWidth, height);
-        decoded.getContext('2d').drawImage(bitmap, 0, 0);
-        bitmap.close();
-        const pixels = c => c.getContext('2d').getImageData(0, 0, c.width, height).data;
-        const output = pixels(decoded),
-          a = pixels(before),
-          b = pixels(after);
-        const bounds = after.getBoundingClientRect();
-        const line = host.querySelector('.comparison-divider')?.getBoundingClientRect();
-        const left = pair
-          ? width
-          : key === 'Home'
-            ? 0
-            : key === 'End'
-              ? width
-              : Math.round(((line.x + line.width / 2 - bounds.x) * width) / bounds.width);
-        return output.every((value, i) => {
-          const pixel = i >> 2;
-          const x = pixel % outputWidth;
-          const column = x % width;
-          const sourceColumn = mirror ? width - 1 - column : column;
-          const from = (Math.floor(pixel / outputWidth) * width + sourceColumn) * 4 + (i % 4);
-          return value === (x < left ? a : b)[from];
-        });
-      },
-      { key, mirror, pair, png: png.toString('base64') },
-    );
-    assert.equal(correct, true, 'Le PNG doit reproduire les deux vues dans la disposition et l’orientation choisies');
+    await verifyComparisonPng(key, mirror, pair);
   }
   await dialog.getByRole('button', { name: 'Reprendre le direct' }).click();
   assert.equal(await intensity.count(), 0);
@@ -281,7 +315,7 @@ try {
   assert.equal(await page.evaluate(() => window.cameraTrack.readyState), 'ended');
   assert.deepEqual(errors, []);
   console.log(
-    'Caméra synthétique · Dosage continu entre direct et image figée, huit PNG conformes. Reprise et fermeture vérifiées.',
+    'Caméra synthétique · Dosage continu entre direct et image figée, dix PNG conformes, dont trois en direct. Reprise et fermeture vérifiées.',
   );
 } finally {
   await browser.close();

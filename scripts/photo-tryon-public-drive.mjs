@@ -208,6 +208,10 @@ try {
     buffer: Buffer.from('image incomplète'),
   });
   await canvas.waitFor({ state: 'hidden' });
+  await dialog
+    .getByRole('status')
+    .filter({ hasText: /image est illisible/ })
+    .waitFor();
   await light.uncheck();
   assert.equal(await canvas.isVisible(), false, 'Le portrait précédent est réapparu après un import invalide');
   assert.match(await dialog.getByRole('status').textContent(), /image est illisible/);
