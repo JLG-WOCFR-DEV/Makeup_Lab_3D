@@ -316,24 +316,43 @@ export function CameraTryOn({
     schedule();
   };
 
-  const save = () => {
+  const save = (saveComparison = false) => {
     const source = canvas.current;
     if (!source || !(live || frozen)) return;
+    const before = saveComparison ? original.current : null;
+    const range = slider.current;
+    if (saveComparison && (!frozen || !before || !range)) return;
     const output = document.createElement('canvas');
     output.width = source.width;
     output.height = source.height;
     const context = output.getContext('2d')!;
+    context.save();
     if (mirror) {
       context.translate(output.width, 0);
       context.scale(-1, 1);
     }
     context.drawImage(source, 0, 0);
+    context.restore();
+    if (before && range) {
+      // Le rideau suit le centre de la poignée, dont la largeur est exprimée en pixels CSS.
+      const viewport = source.getBoundingClientRect();
+      const divider = range.parentElement?.querySelector('.comparison-divider')?.getBoundingClientRect();
+      const ratio = divider
+        ? (divider.left + divider.width / 2 - viewport.left) / viewport.width
+        : Number(range.value) / 100;
+      const split = Math.round(output.width * Math.max(0, Math.min(1, ratio)));
+      context.beginPath();
+      context.rect(0, 0, split, output.height);
+      context.clip();
+      if (mirror) context.setTransform(-1, 0, 0, 1, output.width, 0);
+      context.drawImage(before, 0, 0);
+    }
     output.toBlob(blob => {
       if (!blob) return;
       const url = URL.createObjectURL(blob),
         link = document.createElement('a');
       link.href = url;
-      link.download = 'makeup-lab-camera.png';
+      link.download = saveComparison ? 'makeup-lab-camera-comparaison.png' : 'makeup-lab-camera.png';
       link.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     }, 'image/png');
@@ -419,9 +438,15 @@ export function CameraTryOn({
           </>
         )}
         {(live || frozen) && (
-          <button type="button" className="secondary-button" disabled={view !== displayedView} onClick={save}>
+          <button type="button" className="secondary-button" disabled={view !== displayedView} onClick={() => save()}>
             <Download size={16} aria-hidden="true" />
             {comparing ? 'Enregistrer le maquillage' : 'Enregistrer l’image'}
+          </button>
+        )}
+        {frozen && (
+          <button type="button" className="secondary-button" onClick={() => save(true)}>
+            <Download size={16} aria-hidden="true" />
+            Enregistrer la comparaison
           </button>
         )}
       </div>

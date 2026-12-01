@@ -9,7 +9,9 @@ const { chromium } = createRequire(import.meta.url)(
 const [base, videoFile] = process.argv.slice(2);
 const video = resolve(videoFile);
 await access(video);
-const url = new URL('/?step=styles&example=soft-glam', base);
+const url = new URL(base);
+url.searchParams.set('step', 'styles');
+url.searchParams.set('example', 'soft-glam');
 const browser = await chromium.launch({
   headless: true,
   channel: 'chrome',
@@ -59,6 +61,8 @@ try {
   await activate.click();
   await dialog.getByRole('button', { name: 'Comparer', exact: true }).click();
   const slider = dialog.getByRole('slider', { name: 'Position du rideau' });
+  const saveComparison = dialog.getByRole('button', { name: 'Enregistrer la comparaison' });
+  assert.equal(await saveComparison.count(), 0);
   await page.waitForFunction(
     () =>
       Number(document.querySelector('.camera-tryon')?.dataset.changed) > 0 &&
@@ -134,8 +138,58 @@ try {
     );
   }
   assert.equal(await frozenPixels(), frozen);
+  for (const [key, mirror] of [
+    ['Home', false],
+    ['End', true],
+    ['Milieu', true],
+  ]) {
+    if (key === 'Milieu') await slider.click({ position: { x: bounds.width / 2, y: bounds.height / 2 } });
+    else await slider.press(key);
+    await dialog.getByLabel('Effet miroir').setChecked(mirror);
+    await saveComparison.focus();
+    const [download] = await Promise.all([page.waitForEvent('download'), saveComparison.press('Enter')]);
+    assert.equal(download.suggestedFilename(), 'makeup-lab-camera-comparaison.png');
+    const png = await readFile(await download.path());
+    const correct = await dialog.evaluate(
+      async (host, { key, mirror, png }) => {
+        const before = host.querySelector('.comparison-before canvas'),
+          after = host.querySelector('.camera-tryon-canvas'),
+          { width, height } = after;
+        const bitmap = await createImageBitmap(
+          new Blob([Uint8Array.from(atob(png), c => c.charCodeAt(0))], { type: 'image/png' }),
+        );
+        if (bitmap.width !== width || bitmap.height !== height) {
+          bitmap.close();
+          return false;
+        }
+        const decoded = new OffscreenCanvas(width, height);
+        decoded.getContext('2d').drawImage(bitmap, 0, 0);
+        bitmap.close();
+        const pixels = c => c.getContext('2d').getImageData(0, 0, width, height).data;
+        const output = pixels(decoded),
+          a = pixels(before),
+          b = pixels(after);
+        const bounds = after.getBoundingClientRect();
+        const line = host.querySelector('.comparison-divider')?.getBoundingClientRect();
+        const left =
+          key === 'Home'
+            ? 0
+            : key === 'End'
+              ? width
+              : Math.round(((line.x + line.width / 2 - bounds.x) * width) / bounds.width);
+        return output.every((value, i) => {
+          const x = (i >> 2) % width;
+          const from = mirror ? i + (width - 1 - 2 * x) * 4 : i;
+          return value === (x < left ? a : b)[from];
+        });
+      },
+      { key, mirror, png: png.toString('base64') },
+    );
+    assert.equal(correct, true, 'Le PNG doit suivre le rideau et le miroir jusque dans ses pixels');
+  }
   await dialog.getByRole('button', { name: 'Reprendre le direct' }).click();
   await dialog.getByRole('button', { name: 'Avant', exact: true }).click();
+  assert.equal(await saveComparison.count(), 0);
   await slider.waitFor({ state: 'detached' });
   await page.waitForFunction(() => document.querySelector('.camera-tryon')?.dataset.changed === '0');
   await dialog.getByRole('button', { name: 'Comparer', exact: true }).click();
@@ -155,9 +209,7 @@ try {
   await dialog.waitFor({ state: 'detached' });
   assert.equal(await page.evaluate(() => window.cameraTrack.readyState), 'ended');
   assert.deepEqual(errors, []);
-  console.log(
-    'Caméra synthétique : trame synchronisée, rideau clavier/souris, deux PNG conformes, reprise et fermeture vérifiées.',
-  );
+  console.log('Caméra synthétique : rideau clavier/souris, cinq PNG conformes, reprise et fermeture vérifiées.');
 } finally {
   await browser.close();
 }
