@@ -2,6 +2,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Columns2, Download, ImageUp, X } from 'lucide-react';
 import { ComparisonCurtain } from './ComparisonCurtain';
 import { saveTryOnPng } from './try-on-export';
+import { TryOnIntensity } from './TryOnIntensity';
+import { drawTryOnIntensity, type TryOnFrames } from './try-on-intensity';
 import { parseCanonicalOBJ, type CanonicalFace } from '../../../packages/face-canonical/src/model';
 import {
   applyMakeupToPhoto,
@@ -37,7 +39,7 @@ export function PhotoTryOn({ getOverlay, onClose }: { getOverlay: () => Promise<
     input = useRef<HTMLInputElement>(null);
   const preview = useRef<ImageData | null>(null);
   const [intensity, setIntensity] = useState(100);
-  const [images, setImages] = useState<{ before: ImageData; after: ImageData } | null>(null);
+  const [images, setImages] = useState<TryOnFrames | null>(null);
   const inputs = useRef<{ landmarks: Landmark[]; face: CanonicalFace; overlay: MakeupOverlay } | null>(null);
   const analysis = useRef<AbortController | null>(null);
   const original = useRef<HTMLCanvasElement>(null),
@@ -58,22 +60,9 @@ export function PhotoTryOn({ getOverlay, onClose }: { getOverlay: () => Promise<
   }, []);
   const before = images?.before;
   useLayoutEffect(() => {
-    if (state !== 'done' || !images) return;
-    const context = canvas.current?.getContext('2d');
-    if (!context) return;
-    const { before, after } = images;
-    if (view === 'before' || intensity === 0) {
-      context.putImageData(before, 0, 0);
-    } else if (intensity === 100) {
-      context.putImageData(after, 0, 0);
-    } else {
-      const mixed = (preview.current ??= new ImageData(before.width, before.height));
-      const amount = intensity / 100;
-      // Les deux rendus ont le même alpha. Le mélange n’altère que la couleur affichée.
-      for (let i = 0; i < mixed.data.length; i++)
-        mixed.data[i] = before.data[i]! + (after.data[i]! - before.data[i]!) * amount;
-      context.putImageData(mixed, 0, 0);
-    }
+    const target = canvas.current;
+    if (state !== 'done' || !images || !target) return;
+    preview.current = drawTryOnIntensity(target, images, view === 'before' ? 0 : intensity, preview.current);
   }, [view, state, images, intensity]);
   useLayoutEffect(() => {
     if (view === 'compare' && before) original.current?.getContext('2d')?.putImageData(before, 0, 0);
@@ -280,21 +269,13 @@ export function PhotoTryOn({ getOverlay, onClose }: { getOverlay: () => Promise<
         </div>
       )}
       {state === 'done' && (
-        <label className="photo-tryon-intensity">
-          <span>Intensité du maquillage</span>
-          <input
-            type="range"
-            min={0}
-            max={100}
-            value={intensity}
-            aria-valuetext={`${intensity} %`}
-            onChange={event => {
-              setIntensity(event.currentTarget.valueAsNumber);
-              if (view === 'before') setView('after');
-            }}
-          />
-          <span aria-hidden="true">{intensity} %</span>
-        </label>
+        <TryOnIntensity
+          value={intensity}
+          onChange={value => {
+            setIntensity(value);
+            if (view === 'before') setView('after');
+          }}
+        />
       )}
       <label className="photo-tryon-adapt">
         <input

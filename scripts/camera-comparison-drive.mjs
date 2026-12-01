@@ -63,6 +63,8 @@ try {
   const slider = dialog.getByRole('slider', { name: 'Position du rideau' });
   const saveComparison = dialog.getByRole('button', { name: 'Enregistrer la comparaison' });
   const savePair = dialog.getByRole('button', { name: 'Enregistrer côte à côte' });
+  const intensity = dialog.getByRole('slider', { name: 'Intensité du maquillage' });
+  assert.equal(await intensity.count(), 0);
   assert.equal(await saveComparison.count(), 0);
   assert.equal(await savePair.count(), 0);
   await page.waitForFunction(
@@ -87,7 +89,39 @@ try {
   await dialog.getByRole('button', { name: 'Figer l’image' }).click();
   assert.equal(await page.evaluate(() => window.cameraTrack.readyState), 'ended');
   const frozenPixels = () => dialog.locator('.camera-tryon-canvas').evaluate(c => c.toDataURL());
+  const full = await frozenPixels();
+  const bare = () => dialog.locator('.comparison-before canvas').evaluate(c => c.toDataURL());
+  assert.equal(await intensity.inputValue(), '100');
+  const intensityBounds = await intensity.boundingBox();
+  assert.ok(intensityBounds.height >= 44);
+  await intensity.press('Home');
+  assert.equal(await intensity.getAttribute('aria-valuetext'), '0 %');
+  assert.equal(await frozenPixels(), await bare());
+  await intensity.press('End');
+  assert.equal(await frozenPixels(), full);
+  await intensity.click({ position: { x: intensityBounds.width / 2, y: intensityBounds.height / 2 } });
+  assert.equal(await intensity.inputValue(), '50');
+  assert.equal(await slider.inputValue(), split);
+  assert.equal(await page.evaluate(() => window.cameraTrack.readyState), 'ended');
+  const midpoint = await dialog.evaluate(async (host, png) => {
+    const raw = host.querySelector('.comparison-before canvas');
+    const frame = host.querySelector('.camera-tryon-canvas');
+    const bitmap = await createImageBitmap(await (await fetch(png)).blob());
+    const full = new OffscreenCanvas(frame.width, frame.height);
+    full.getContext('2d').drawImage(bitmap, 0, 0);
+    bitmap.close();
+    const read = canvas => canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
+    const before = read(raw),
+      after = read(full),
+      actual = read(frame);
+    const expected = new Uint8ClampedArray(before.length);
+    for (let i = 0; i < before.length; i++) expected[i] = (before[i] + after[i]) / 2;
+    return actual.every((value, i) => value === expected[i]);
+  }, full);
+  assert.ok(midpoint, 'Le dosage à 50 % doit mélanger les deux images figées');
   const frozen = await frozenPixels();
+  assert.notEqual(frozen, full);
+  assert.notEqual(frozen, await bare());
   await slider.press('ArrowRight');
   await slider.press('ArrowLeft');
   for (const mirror of [true, false]) {
@@ -201,6 +235,7 @@ try {
     assert.equal(correct, true, 'Le PNG doit reproduire les deux vues dans la disposition et l’orientation choisies');
   }
   await dialog.getByRole('button', { name: 'Reprendre le direct' }).click();
+  assert.equal(await intensity.count(), 0);
   await dialog.getByRole('button', { name: 'Avant', exact: true }).click();
   assert.equal(await saveComparison.count(), 0);
   assert.equal(await savePair.count(), 0);
@@ -223,7 +258,7 @@ try {
   await dialog.waitFor({ state: 'detached' });
   assert.equal(await page.evaluate(() => window.cameraTrack.readyState), 'ended');
   assert.deepEqual(errors, []);
-  console.log('Caméra synthétique : rideau clavier/souris, sept PNG conformes, reprise et fermeture vérifiées.');
+  console.log('Caméra synthétique · Intensités 0, 50 et 100 % et sept PNG conformes. Reprise et fermeture vérifiées.');
 } finally {
   await browser.close();
 }
