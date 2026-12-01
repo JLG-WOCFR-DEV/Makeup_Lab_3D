@@ -648,7 +648,7 @@ export default function App() {
         {startup && <StartupProgress steps={startupSteps(snapshot, hairLabel, browLabel)} canChoose={!example} />}
         {snapshot.retainingFrame && !startup && !snapshot.error && <div className="stage-progress"><span className="loading-dot" aria-hidden="true" />Mise à jour du rendu…</div>}
         {snapshot.ready && snapshot.busy && !startup && !snapshot.preparingShaders && !snapshot.retainingFrame && !snapshot.error && <div className="stage-progress" role="status"><span className="loading-dot" />{snapshot.historyAction === 'undo' ? 'Annulation en cours…' : snapshot.historyAction === 'redo' ? 'Rétablissement en cours…' : example && !snapshot.strokes ? `Ouverture de ${example.label}…` : 'Opération en cours…'}</div>}
-        {example && exampleLook && !mobileRecipe && <Suspense fallback={null}><StyleReplay look={exampleLook} label={example.label} ready={ready}
+        {example && exampleLook && !mobileRecipe && <Suspense fallback={null}><StyleReplay compact={mobile} look={exampleLook} label={example.label} ready={ready}
           onShow={async count => { const instance = studio.current; if (instance) await instance.showStyleChapter(exampleLook, count); }}
           onStep={next => { if (next !== step && paintsAt(next)) { rememberWorkflowStep(next); setStep(next); } }} /></Suspense>}
         {!example && painting && hasStepProduct && coachGoal(step) && <Suspense fallback={null}><CoachCard key={step} step={step} lastClosedStrokeId={snapshot.lastClosedStrokeId} readLook={readCoachLook}
