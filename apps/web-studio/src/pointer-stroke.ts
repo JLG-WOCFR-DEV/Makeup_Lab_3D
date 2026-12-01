@@ -28,7 +28,7 @@ export function createPointerStroke(look: MakeupLook, options: StudioOptions, co
 
   const deposit = options.tool === 'deposit';
   const profiled = !continuous && deposit && options.mascaraProfile === 'mascara-profile-v1'
-    && product.surfaceCosmetic?.kind === 'mascara' && (next.schemaVersion === '0.21.0' || next.schemaVersion === '0.22.0');
+    && product.surfaceCosmetic?.kind === 'mascara' && (next.schemaVersion === '0.21.0' || next.schemaVersion === '0.24.0' || next.schemaVersion === '0.22.0');
   if (profiled) next = mascaraProfileLook(next);
 
   const stroke: BrushStroke = {
