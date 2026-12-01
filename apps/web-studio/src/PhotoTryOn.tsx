@@ -40,6 +40,7 @@ export function PhotoTryOn({ getOverlay, onClose }: { getOverlay: () => Promise<
     input = useRef<HTMLInputElement>(null);
   const preview = useRef<ImageData | null>(null);
   const [intensity, setIntensity] = useState(100);
+  const [split, setSplit] = useState(50);
   const [images, setImages] = useState<TryOnFrames | null>(null);
   const inputs = useRef<{ landmarks: Landmark[]; face: CanonicalFace; overlay: MakeupOverlay } | null>(null);
   const analysis = useRef<AbortController | null>(null);
@@ -97,6 +98,7 @@ export function PhotoTryOn({ getOverlay, onClose }: { getOverlay: () => Promise<
     setMessage('Analyse du visage…');
     setStats(null);
     setView('after');
+    setSplit(50);
     let bitmap: ImageBitmap | null = null,
       detector: Detector | null = null;
     try {
@@ -227,7 +229,7 @@ export function PhotoTryOn({ getOverlay, onClose }: { getOverlay: () => Promise<
           role="img"
         />
         {view === 'compare' && images && (
-          <ComparisonCurtain slider={slider}>
+          <ComparisonCurtain slider={slider} position={{ value: split, onChange: setSplit }}>
             <div className="comparison-image comparison-before" aria-hidden="true">
               <canvas
                 ref={original}

@@ -263,6 +263,14 @@ try {
   await mirror.uncheck();
   assert.equal(await slider.inputValue(), splitBeforeMirror);
   assert.equal(await canvas.evaluate(frame => getComputedStyle(frame).transform), 'none');
+  const savedCurtain = await curtain();
+  await compare.click();
+  await slider.waitFor({ state: 'detached' });
+  await dialog.getByRole('button', { name: 'Avant', exact: true }).click();
+  assert.deepEqual(await pixels(), before);
+  await compare.press('Enter');
+  assert.equal(await slider.inputValue(), splitBeforeMirror);
+  assert.deepEqual(await curtain(), savedCurtain);
   await intensity.press('End');
   await compare.click();
   assert.equal(await exportMenu.count(), 0);
@@ -289,6 +297,8 @@ try {
   assert.equal(await compare.getAttribute('aria-pressed'), 'false');
   await light.check();
   assert.deepEqual(await pixels(), after);
+  await compare.click();
+  assert.equal(await slider.inputValue(), '50');
   // Retarder le décodage pour pouvoir fermer le dialogue pendant un véritable import.
   await page.evaluate(() => {
     const decode = window.createImageBitmap.bind(window);
@@ -321,6 +331,7 @@ try {
       coteACote: pair.size,
       intensitesVerifiees: [0, 50, 100],
       miroir: 'trois formats PNG vérifiés',
+      rideau: 'position retrouvée et réinitialisée à l’import',
       menu: 'clavier, focus, fermeture extérieure',
       externalWrites,
       blockedConnections: await page.evaluate(() => window.blockedConnections),

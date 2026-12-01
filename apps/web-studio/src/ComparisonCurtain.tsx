@@ -5,19 +5,22 @@ export function ComparisonCurtain({
   children,
   slider,
   hidden = false,
+  position,
 }: {
   children: ReactNode;
   slider?: RefObject<HTMLInputElement | null>;
   hidden?: boolean;
+  position?: { value: number; onChange: (value: number) => void };
 }) {
-  const [split, setSplit] = useState(50);
+  const [localSplit, setLocalSplit] = useState(50);
+  const split = position?.value ?? localSplit;
   const atEdge = split === 0 || split === 100;
-  const position = `calc(${split}% - ${split * 0.44}px + 22px)`;
+  const handle = `calc(${split}% - ${split * 0.44}px + 22px)`;
   return (
     <div
       className="comparison-overlay"
       hidden={hidden}
-      style={{ '--handle': position, '--split': atEdge ? `${split}%` : position } as CSSProperties}
+      style={{ '--handle': handle, '--split': atEdge ? `${split}%` : handle } as CSSProperties}
     >
       {children}
       <div className="comparison-labels" aria-hidden="true">
@@ -34,7 +37,7 @@ export function ComparisonCurtain({
         value={split}
         aria-label="Position du rideau"
         aria-valuetext={`${split} % avant, ${100 - split} % après`}
-        onChange={event => setSplit(event.currentTarget.valueAsNumber)}
+        onChange={event => (position?.onChange ?? setLocalSplit)(event.currentTarget.valueAsNumber)}
       />
       <ChevronsLeftRight className="comparison-handle-mark" size={20} aria-hidden="true" />
     </div>

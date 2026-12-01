@@ -67,6 +67,7 @@ export function CameraTryOn({
     [displayedFrame, setDisplayedFrame] = useState<DisplayedFrame | null>(null),
     [mirror, setMirror] = useState(true);
   const [intensity, setIntensity] = useState(100);
+  const [split, setSplit] = useState(50);
   const [faceFound, setFaceFound] = useState(true),
     [fps, setFps] = useState(0);
   useLayoutEffect(() => {
@@ -521,7 +522,7 @@ export function CameraTryOn({
           }
         />
         {(comparing || frozen) && (
-          <ComparisonCurtain slider={slider} hidden={!comparing}>
+          <ComparisonCurtain slider={slider} position={{ value: split, onChange: setSplit }} hidden={!comparing}>
             <div className="comparison-image comparison-before" aria-hidden="true">
               <canvas ref={original} className={mirror ? 'is-mirrored' : undefined} />
             </div>

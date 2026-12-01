@@ -86,6 +86,12 @@ try {
   await slider.click({ position: { x: bounds.width / 4, y: bounds.height / 2 } });
   const split = await slider.inputValue();
   assert.ok(Number(split) > 0 && Number(split) < 50);
+  await compare.click();
+  await slider.waitFor({ state: 'detached' });
+  await dialog.getByRole('button', { name: 'Avant', exact: true }).click();
+  await compare.press('Enter');
+  assert.equal(await slider.inputValue(), split);
+
   const verifyPortraitPng = async (mirror, comparison = true) => {
     const save = dialog.getByRole('button', {
       name: comparison ? 'Enregistrer le maquillage' : 'Enregistrer l’image',
@@ -313,6 +319,9 @@ try {
   ]) {
     await verifyComparisonPng(key, mirror, pair);
   }
+  await slider.press('Home');
+  await slider.press('ArrowRight');
+  const frozenSplit = await slider.inputValue();
   const resume = dialog.getByRole('button', { name: 'Reprendre le direct' });
   for (const before of [false, true]) {
     await resume.click();
@@ -333,7 +342,7 @@ try {
     const selected = await frozenPixels();
     assert.equal(selected === original, before);
     await compare.click();
-    assert.equal(await slider.inputValue(), '50');
+    assert.equal(await slider.inputValue(), frozenSplit);
     assert.equal(await bare(), original);
     if (before) {
       assert.notEqual(await frozenPixels(), original);
@@ -342,6 +351,7 @@ try {
       assert.equal(await frozenPixels(), selected);
     }
   }
+  const splitBeforeResuming = await slider.inputValue();
   await resume.click();
   assert.equal(await intensity.count(), 0);
   await dialog.getByRole('button', { name: 'Avant', exact: true }).click();
@@ -351,7 +361,8 @@ try {
   assert.equal(await exportMenu.count(), 0);
   await slider.waitFor({ state: 'detached' });
   await page.waitForFunction(() => document.querySelector('.camera-tryon')?.dataset.changed === '0');
-  await dialog.getByRole('button', { name: 'Comparer', exact: true }).click();
+  await compare.click();
+  assert.equal(await slider.inputValue(), splitBeforeResuming);
   await page.evaluate(() => {
     window.cameraTrack = document.querySelector('.camera-tryon-video').srcObject.getVideoTracks()[0];
   });
@@ -369,7 +380,7 @@ try {
   assert.equal(await page.evaluate(() => window.cameraTrack.readyState), 'ended');
   assert.deepEqual(errors, []);
   console.log(
-    'Caméra synthétique · Dosage continu entre direct et image figée, douze PNG conformes, dont trois en direct. Capture depuis Avant, Après et Comparer vérifiée.',
+    'Caméra synthétique · Dosage continu entre direct et image figée, douze PNG conformes, dont trois en direct. Capture depuis les trois vues et position du rideau à la reprise vérifiées.',
   );
 } finally {
   await browser.close();
