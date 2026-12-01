@@ -1,5 +1,6 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
-import { ChevronsLeftRight, X } from 'lucide-react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
+import { X } from 'lucide-react';
+import { ComparisonCurtain } from './ComparisonCurtain';
 import type { LookImagePair } from './look-images';
 
 export type ComparisonState =
@@ -22,7 +23,6 @@ export function LookComparison({ state, onClose }: { state: ComparisonState; onC
   const dialog = useRef<HTMLDialogElement>(null),
     slider = useRef<HTMLInputElement>(null),
     close = useRef<HTMLButtonElement>(null);
-  const [split, setSplit] = useState(50);
   useEffect(() => {
     if (!dialog.current?.open) dialog.current?.showModal();
   }, []);
@@ -30,8 +30,6 @@ export function LookComparison({ state, onClose }: { state: ComparisonState; onC
     if (state.phase === 'ready' && document.activeElement === close.current)
       slider.current?.focus({ preventScroll: true });
   }, [state.phase]);
-  const atEdge = split === 0 || split === 100;
-  const position = `calc(${split}% - ${split * 0.44}px + 22px)`;
   return (
     <dialog
       ref={dialog}
@@ -63,29 +61,11 @@ export function LookComparison({ state, onClose }: { state: ComparisonState; onC
         </p>
       )}
       {state.phase === 'ready' && (
-        <div
-          className="comparison-viewport"
-          style={{ '--handle': position, '--split': atEdge ? `${split}%` : position } as CSSProperties}
-        >
+        <div className="comparison-viewport">
           <ComparisonImage image={state.images.after} />
-          <ComparisonImage image={state.images.before} before />
-          <div className="comparison-labels" aria-hidden="true">
-            <span>Avant</span>
-            <span>Après</span>
-          </div>
-          {!atEdge && <div className="comparison-divider" aria-hidden="true" />}
-          <input
-            ref={slider}
-            className="comparison-slider"
-            type="range"
-            min={0}
-            max={100}
-            value={split}
-            aria-label="Position du rideau"
-            aria-valuetext={`${split} % avant, ${100 - split} % après`}
-            onChange={event => setSplit(event.currentTarget.valueAsNumber)}
-          />
-          <ChevronsLeftRight className="comparison-handle-mark" size={20} aria-hidden="true" />
+          <ComparisonCurtain slider={slider}>
+            <ComparisonImage image={state.images.before} before />
+          </ComparisonCurtain>
         </div>
       )}
     </dialog>

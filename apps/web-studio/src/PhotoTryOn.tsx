@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
-import { Download, ImageUp, X } from 'lucide-react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Columns2, Download, ImageUp, X } from 'lucide-react';
+import { ComparisonCurtain } from './ComparisonCurtain';
 import { parseCanonicalOBJ, type CanonicalFace } from '../../../packages/face-canonical/src/model';
 import {
   applyMakeupToPhoto,
@@ -28,12 +29,15 @@ export function PhotoTryOn({ getOverlay, onClose }: { getOverlay: () => Promise<
     opener = useRef<Element | null>(null),
     canvas = useRef<HTMLCanvasElement>(null),
     input = useRef<HTMLInputElement>(null);
-  const images = useRef<{ before: ImageData; after: ImageData } | null>(null);
+  const [images, setImages] = useState<{ before: ImageData; after: ImageData } | null>(null);
   const inputs = useRef<{ landmarks: Landmark[]; face: CanonicalFace; overlay: MakeupOverlay } | null>(null);
+  const analysis = useRef<AbortController | null>(null);
+  const original = useRef<HTMLCanvasElement>(null),
+    slider = useRef<HTMLInputElement>(null);
   const [adapt, setAdapt] = useState(true);
   const [state, setState] = useState<'idle' | 'working' | 'done' | 'error'>('idle'),
     [message, setMessage] = useState('');
-  const [showBefore, setShowBefore] = useState(false),
+  const [view, setView] = useState<'before' | 'after' | 'compare'>('after'),
     [stats, setStats] = useState<TryOnStats | null>(null);
   useEffect(() => {
     const element = dialog.current;
@@ -42,14 +46,18 @@ export function PhotoTryOn({ getOverlay, onClose }: { getOverlay: () => Promise<
       element.showModal();
     }
     input.current?.focus();
+    return () => analysis.current?.abort();
   }, []);
+  useLayoutEffect(() => {
+    if (state !== 'done' || !images) return;
+    canvas.current?.getContext('2d')?.putImageData(view === 'before' ? images.before : images.after, 0, 0);
+    original.current?.getContext('2d')?.putImageData(images.before, 0, 0);
+  }, [view, state, images]);
   useEffect(() => {
-    const pair = images.current,
-      context = canvas.current?.getContext('2d');
-    if (pair && context) context.putImageData(showBefore ? pair.before : pair.after, 0, 0);
-  }, [showBefore, state, adapt]);
+    if (view === 'compare') slider.current?.focus({ preventScroll: true });
+  }, [view]);
   const finish = () => {
-    images.current = null;
+    analysis.current?.abort();
     inputs.current = null;
     (opener.current as HTMLElement | null)?.focus?.();
     onClose();
@@ -61,18 +69,25 @@ export function PhotoTryOn({ getOverlay, onClose }: { getOverlay: () => Promise<
   };
 
   const run = async (file: File) => {
+    analysis.current?.abort();
+    const request = new AbortController();
+    analysis.current = request;
+    setImages(null);
+    inputs.current = null;
+    const target = canvas.current!;
+    target.width = target.height = 1;
     setState('working');
     setMessage('Analyse du visage…');
     setStats(null);
-    setShowBefore(false);
+    setView('after');
     let bitmap: ImageBitmap | null = null,
       detector: Detector | null = null;
     try {
       bitmap = await createImageBitmap(file);
+      if (request.signal.aborted) return;
       const scale = Math.min(1, MAX_EDGE / Math.max(bitmap.width, bitmap.height));
-      const target = canvas.current!;
-      target.width = Math.round(bitmap.width * scale);
-      target.height = Math.round(bitmap.height * scale);
+      target.width = Math.max(1, Math.round(bitmap.width * scale));
+      target.height = Math.max(1, Math.round(bitmap.height * scale));
       const context = target.getContext('2d', { willReadFrequently: true })!;
       context.drawImage(bitmap, 0, 0, target.width, target.height);
       const [{ FaceLandmarker, FilesetResolver }, overlay, face] = await Promise.all([
@@ -80,12 +95,15 @@ export function PhotoTryOn({ getOverlay, onClose }: { getOverlay: () => Promise<
         getOverlay(),
         canonicalFace(),
       ]);
+      if (request.signal.aborted) return;
       const wasm = await FilesetResolver.forVisionTasks(`${BASE}/wasm`);
+      if (request.signal.aborted) return;
       detector = (await FaceLandmarker.createFromOptions(wasm, {
         baseOptions: { modelAssetPath: `${BASE}/face_landmarker.task`, delegate: 'CPU' },
         runningMode: 'IMAGE',
         numFaces: 2,
       })) as unknown as Detector;
+      if (request.signal.aborted) return;
       const found = detector.detect(target).faceLandmarks;
       if (found.length !== 1)
         throw new Error(
@@ -98,12 +116,15 @@ export function PhotoTryOn({ getOverlay, onClose }: { getOverlay: () => Promise<
       inputs.current = { landmarks: found[0]!, face, overlay };
       compose(before, adapt ? 'photo-tryon-v2' : 'photo-tryon-v1');
     } catch (error) {
+      if (request.signal.aborted) return;
       setState('error');
       const text = error instanceof Error ? error.message : String(error);
       setMessage(
         /fetch|404|Failed to load|wasm/i.test(text)
-          ? 'Modèle d’analyse absent sur ce poste : lancez « node scripts/prepare-photo-tryon.mjs ».'
-          : text,
+          ? 'Le suivi du visage n’a pas pu être chargé. Vérifiez la connexion, puis réessayez.'
+          : error instanceof DOMException && error.name === 'InvalidStateError'
+            ? 'Cette image est illisible. Choisissez un autre portrait.'
+            : text,
       );
     } finally {
       detector?.close();
@@ -115,10 +136,9 @@ export function PhotoTryOn({ getOverlay, onClose }: { getOverlay: () => Promise<
     if (!source) return;
     const after = new ImageData(new Uint8ClampedArray(before.data), before.width, before.height);
     const result = applyMakeupToPhoto(after, source.landmarks, source.face, source.overlay, model);
-    images.current = { before, after };
+    setImages({ before, after });
     setStats(result);
     setState('done');
-    setShowBefore(false);
     setMessage(
       result.changed
         ? 'Maquillage posé sur la photo.'
@@ -127,8 +147,7 @@ export function PhotoTryOn({ getOverlay, onClose }: { getOverlay: () => Promise<
   };
   const toggleAdapt = (value: boolean) => {
     setAdapt(value);
-    const pair = images.current;
-    if (pair) compose(pair.before, value ? 'photo-tryon-v2' : 'photo-tryon-v1');
+    if (images) compose(images.before, value ? 'photo-tryon-v2' : 'photo-tryon-v1');
   };
   const save = () => {
     canvas.current?.toBlob(blob => {
@@ -181,26 +200,44 @@ export function PhotoTryOn({ getOverlay, onClose }: { getOverlay: () => Promise<
       <p className="microcopy" role="status">
         {message}
       </p>
-      <canvas
-        ref={canvas}
-        className="photo-tryon-canvas"
-        hidden={state !== 'done'}
-        aria-label={showBefore ? 'Photo sans maquillage' : 'Photo maquillée'}
-        role="img"
-      />
+      <div className="photo-tryon-viewport" hidden={state !== 'done'}>
+        <canvas
+          ref={canvas}
+          className="photo-tryon-canvas"
+          hidden={state !== 'done'}
+          aria-label={view === 'before' ? 'Photo sans maquillage' : 'Photo maquillée'}
+          role="img"
+        />
+        {view === 'compare' && images && (
+          <ComparisonCurtain slider={slider}>
+            <div className="comparison-image comparison-before" aria-hidden="true">
+              <canvas ref={original} width={images.before.width} height={images.before.height} />
+            </div>
+          </ComparisonCurtain>
+        )}
+      </div>
       {state === 'done' && (
         <div className="replay-controls">
           <button
             type="button"
             className="secondary-button"
-            aria-pressed={showBefore}
-            onClick={() => setShowBefore(value => !value)}
+            aria-pressed={view === 'before'}
+            onClick={() => setView(value => (value === 'before' ? 'after' : 'before'))}
           >
-            {showBefore ? 'Voir le maquillage' : 'Avant'}
+            {view === 'before' ? 'Voir le maquillage' : 'Avant'}
+          </button>
+          <button
+            type="button"
+            className="secondary-button"
+            aria-pressed={view === 'compare'}
+            onClick={() => setView(value => (value === 'compare' ? 'after' : 'compare'))}
+          >
+            <Columns2 size={16} aria-hidden="true" />
+            Comparer
           </button>
           <button type="button" className="secondary-button" onClick={save}>
             <Download size={16} aria-hidden="true" />
-            Enregistrer l’image
+            {view === 'compare' ? 'Enregistrer le maquillage' : 'Enregistrer l’image'}
           </button>
         </div>
       )}

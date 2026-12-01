@@ -136,6 +136,15 @@
 .photo-tryon-canvas[hidden] {
   display: none;
 }
+.photo-tryon-viewport {
+  position: relative;
+  margin-top: 10px;
+  overflow: hidden;
+  border-radius: 8px;
+}
+.photo-tryon-viewport > canvas {
+  margin-top: 0;
+}
 .photo-tryon-adapt {
   min-height: 44px;
   display: flex;

@@ -570,6 +570,7 @@ h1 {
   border-radius: 6px;
   background: var(--surface-stage);
 }
+.comparison-overlay,
 .comparison-image,
 .comparison-image canvas {
   position: absolute;
