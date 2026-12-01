@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { parseCanonicalOBJ } from '../packages/face-canonical/src/model';
-import { applyMakeupToPhoto, PHOTO_LIGHT, type MakeupOverlay } from '../apps/web-studio/src/photo-tryon';
+import { applyMakeupToPhoto, composeMakeup, PHOTO_LIGHT, type MakeupOverlay } from '../apps/web-studio/src/photo-tryon';
 
 const face = parseCanonicalOBJ(readFileSync('apps/web-studio/public/assets/canonical/canonical_face_model.obj', 'utf8'));
 const size = 64;
@@ -65,4 +65,19 @@ describe('essayage photo, lumière estimée (photo-tryon-v2)', () => {
     const i = (Math.round(.62 * 200) * 200 + 50) * 4;
     expect(photo.data[i]!).toBeGreaterThan(photo.data[i + 2]!);
   });
+});
+
+it('conserve les octets sRGB de part et d’autre des 255 seuils d’arrondi', () => {
+  const values = [-1, 0, 1, 2];
+  for (let byte = 0; byte < 255; byte++) {
+    const srgb = (byte + .5) / 255;
+    const linear = srgb <= .04045 ? srgb / 12.92 : ((srgb + .055) / 1.055) ** 2.4;
+    values.push(linear - 1e-7, linear, linear + 1e-7);
+  }
+  const gain = Float32Array.from(values), n = gain.length;
+  const data = new Uint8ClampedArray(n * 4);
+  const light = { white: [1, 1, 1] as [number, number, number], reference: .5, scleraPixels: 0, radius: 1 };
+  composeMakeup(data, new Float32Array(n * 2), overlay(255, 0), { gain, light });
+  const expected = Uint8ClampedArray.from(gain, v => Math.round(255 * (v <= .0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - .055)));
+  expect(data.filter((_, i) => i % 4 === 0)).toEqual(expected);
 });

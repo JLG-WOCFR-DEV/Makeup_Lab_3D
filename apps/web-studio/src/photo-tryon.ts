@@ -29,7 +29,19 @@ export interface TryOnStats { triangles: number; backFacing: number; pixels: num
 
 const toLinear = (c: number) => { const v = c / 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; };
 const LINEAR = Float32Array.from({ length: 256 }, (_, i) => toLinear(i));
-const toSRGB = (v: number) => Math.round(255 * Math.max(0, Math.min(1, v <= .0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - .055)));
+const encodeSRGB = (v: number) => Math.round(255 * Math.max(0, Math.min(1, v <= .0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - .055)));
+
+// La courbe sRGB est croissante. Si les deux bornes s’arrondissent au même octet,
+// tout l’intervalle a cet octet. Aux transitions, conserver la formule historique.
+const SRGB_INTERVALS = 4096;
+const SRGB_BYTES = Uint8Array.from({ length: SRGB_INTERVALS + 1 }, (_, i) => encodeSRGB(i / SRGB_INTERVALS));
+function toSRGB(value: number) {
+  if (value >= 1) return 255;
+  if (value <= 0) return 0;
+  const index = Math.floor(value * SRGB_INTERVALS);
+  const low = SRGB_BYTES[index];
+  return low !== undefined && low === SRGB_BYTES[index + 1] ? low : encodeSRGB(value);
+}
 
 /** Lecture bilinéaire de l'atlas (canal `c` de 0 à 3), en [0, 1]. */
 function sample(buffer: Uint8Array, size: number, u: number, v: number, out: Float32Array) {

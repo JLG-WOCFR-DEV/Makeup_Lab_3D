@@ -21,12 +21,12 @@ export function CameraTryOn({ getOverlay, onClose }: { getOverlay: () => Promise
   const video = useRef<HTMLVideoElement>(null), canvas = useRef<HTMLCanvasElement>(null);
   const stream = useRef<MediaStream | null>(null), detector = useRef<Detector | null>(null), composer = useRef<CameraFrameComposer | null>(null);
   const overlay = useRef<Promise<MakeupOverlay> | null>(null), loop = useRef<{ frame: number; video: boolean } | null>(null);
-  const session = useRef(0), lastTimestamp = useRef(0), mounted = useRef(true);
+  const session = useRef<symbol | null>(null), lastTimestamp = useRef(0);
   const settings = useRef({ adapt: true, before: false });
   const [phase, setPhase] = useState<Phase>('idle'), [message, setMessage] = useState('');
   const [adapt, setAdapt] = useState(true), [before, setBefore] = useState(false), [mirror, setMirror] = useState(true);
   const [faceFound, setFaceFound] = useState(true), [fps, setFps] = useState(0);
-  settings.current = { adapt, before };
+  useEffect(() => { settings.current = { adapt, before }; }, [adapt, before]);
 
   const cancelLoop = () => {
     const handle = loop.current, element = video.current as VideoWithCallback | null; loop.current = null;
@@ -35,8 +35,8 @@ export function CameraTryOn({ getOverlay, onClose }: { getOverlay: () => Promise
   };
   /** Arrête la caméra et libère la piste ; le modèle et le calque restent prêts pour une reprise. */
   const stopCamera = (next?: string) => {
-    session.current++; cancelLoop();
-    stream.current?.getTracks().forEach(track => track.stop()); stream.current = null;
+    session.current = null; cancelLoop();
+    stream.current?.getTracks().forEach(track => { track.onended = null; track.stop(); }); stream.current = null;
     if (video.current) { video.current.pause(); video.current.srcObject = null; }
     composer.current?.reset();
     setPhase(current => current === 'error' ? current : 'idle'); setFps(0);
@@ -44,14 +44,13 @@ export function CameraTryOn({ getOverlay, onClose }: { getOverlay: () => Promise
   };
 
   useEffect(() => {
-    mounted.current = true;
     const element = dialog.current; if (element && !element.open) { opener.current = document.activeElement; element.showModal(); }
     startButton.current?.focus();
-    const onVisibility = () => { if (document.hidden && stream.current) stopCamera('Caméra arrêtée : l’onglet a été masqué.'); };
+    const onVisibility = () => { if (document.hidden && session.current) stopCamera('Caméra arrêtée : l’onglet a été masqué.'); };
     document.addEventListener('visibilitychange', onVisibility);
     return () => {
       document.removeEventListener('visibilitychange', onVisibility);
-      mounted.current = false; stopCamera(); detector.current?.close(); detector.current = null;
+      stopCamera(); detector.current?.close(); detector.current = null;
     };
     // stopCamera ne lit que des références.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -61,9 +60,11 @@ export function CameraTryOn({ getOverlay, onClose }: { getOverlay: () => Promise
   const close = () => { const element = dialog.current; if (element?.open) element.close(); else finish(); };
 
   const start = async () => {
-    const id = ++session.current;
+    const id = Symbol();
+    session.current = id;
     setFaceFound(true); setBefore(false);
     if (!navigator.mediaDevices?.getUserMedia) {
+      session.current = null;
       setPhase('error'); setMessage('Ce navigateur ne donne pas accès à la caméra sur cette page (connexion non sécurisée ou navigateur trop ancien).');
       return;
     }
@@ -71,19 +72,32 @@ export function CameraTryOn({ getOverlay, onClose }: { getOverlay: () => Promise
     let media: MediaStream;
     try {
       media = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } } });
-    } catch (error) { if (id === session.current) { setPhase('error'); setMessage(cameraErrorMessage(error)); } return; }
+    } catch (error) { if (id === session.current) { session.current = null; setPhase('error'); setMessage(cameraErrorMessage(error)); } return; }
     if (id !== session.current) { media.getTracks().forEach(track => track.stop()); return; }
     stream.current = media;
+    if (document.hidden) { stopCamera('Caméra arrêtée : l’onglet a été masqué.'); return; }
+    const disconnected = () => {
+      if (id !== session.current) return;
+      stopCamera('La caméra a été déconnectée. Rebranchez-la, puis réessayez.');
+      setPhase('error');
+    };
+    for (const track of media.getVideoTracks()) {
+      if (track.readyState === 'ended') { disconnected(); return; }
+      track.onended = disconnected;
+    }
     try {
       const element = video.current!; element.srcObject = media; await element.play();
+      if (id !== session.current) return;
       setMessage('Préparation du suivi du visage…');
       overlay.current ??= getOverlay();
       overlay.current.catch(() => { overlay.current = null; });
-      const [layer, face, tracker] = await Promise.all([overlay.current, canonicalFace(), detector.current ?? createDetector()]);
-      // Un détecteur arrivé après la fermeture du dialogue est libéré aussitôt.
-      if (!mounted.current) { if (tracker !== detector.current) tracker.close(); return; }
-      detector.current = tracker;
+      const [layer, face] = await Promise.all([overlay.current, canonicalFace()]);
       if (id !== session.current) return;
+      if (!detector.current) {
+        const tracker = await createDetector();
+        if (id !== session.current) { tracker.close(); return; }
+        detector.current = tracker;
+      }
       composer.current ??= new CameraFrameComposer(face, layer);
       composer.current.reset();
       setPhase('live'); setMessage('Caméra active. Le maquillage suit votre visage.');
@@ -93,11 +107,11 @@ export function CameraTryOn({ getOverlay, onClose }: { getOverlay: () => Promise
       const text = error instanceof Error ? error.message : String(error);
       stopCamera();
       setPhase('error');
-      setMessage(/fetch|404|Failed to load|wasm/i.test(text) ? 'Modèle d’analyse absent sur ce poste : lancez « node scripts/prepare-photo-tryon.mjs ».' : text);
+      setMessage(/fetch|404|Failed to load|wasm/i.test(text) ? 'Le suivi du visage n’a pas pu être chargé. Vérifiez la connexion, puis réessayez.' : text);
     }
   };
 
-  const run = (id: number) => {
+  const run = (id: symbol) => {
     const element = video.current as VideoWithCallback, target = canvas.current!, context = target.getContext('2d', { willReadFrequently: true })!;
     const host = dialog.current!, recent: { time: number; detect: number; compose: number }[] = [];
     let found = true, shown = 0, frames = 0, faceFrames = 0, changed = 0, pixels = 0;
@@ -107,7 +121,16 @@ export function CameraTryOn({ getOverlay, onClose }: { getOverlay: () => Promise
         : { frame: requestAnimationFrame(tick), video: false };
     };
     const tick = () => {
-      if (id !== session.current || !detector.current || !composer.current) return;
+      if (id !== session.current) return;
+      try { drawFrame(); }
+      catch {
+        stopCamera('Le traitement de l’image a été interrompu. Réessayez pour reprendre l’essayage.');
+        detector.current?.close(); detector.current = null;
+        setPhase('error');
+      }
+    };
+    const drawFrame = () => {
+      if (!detector.current || !composer.current) return;
       if (element.readyState < 2 || !element.videoWidth) { schedule(); return; }
       const { width, height } = processingSize(element.videoWidth, element.videoHeight);
       if (target.width !== width || target.height !== height) { target.width = width; target.height = height; }

@@ -42,7 +42,7 @@ async function open(browser, { mobile = false, refusal = null, permission = true
   await context.route(request => new URL(request).hostname !== '127.0.0.1', route => { external.push(route.request().url()); return route.abort(); });
   const page = await context.newPage();
   page.on('pageerror', e => errors.push(String(e).slice(0, 300)));
-  page.on('console', m => { if (m.type() === 'error' && !/Content Security Policy|odml\.pa\.googleapis/.test(m.text())) errors.push(m.text().slice(0, 300)); });
+  page.on('console', m => { if (m.type() === 'error' && m.text() !== 'INFO: Created TensorFlow Lite XNNPACK delegate for CPU.' && !/Content Security Policy|odml\.pa\.googleapis/.test(m.text())) errors.push(m.text().slice(0, 300)); });
   await page.addInitScript(instrument, refusal);
   await page.goto(new URL('?step=styles&example=soft-glam', base).href);
   await page.waitForFunction(() => window.__makeupLab?.exportLook?.().strokes.length > 100, null, { timeout: 240000 });
@@ -92,7 +92,7 @@ async function live(browser, mobile) {
   assert.ok(entry.aprèsArrêt.pistes.every(state => state === 'ended'));
   // Reprise puis fermeture par Échap : nouvelle piste libérée, focus rendu au bouton Caméra.
   await page.getByRole('button', { name: 'Activer la caméra' }).click();
-  await page.waitForFunction(n => Number(document.querySelector('.camera-tryon')?.dataset.frames) > n + 10, +last.frames, { timeout: 60000 });
+  await page.getByRole('button', { name: 'Avant', exact: true }).waitFor({ timeout: 60000 });
   await page.keyboard.press('Escape');
   await page.locator('dialog.camera-tryon').waitFor({ state: 'detached' });
   entry.aprèsFermeture = { pistes: await tracks(page), focus: await page.evaluate(() => document.activeElement?.getAttribute('aria-label')) };
@@ -112,10 +112,58 @@ async function refused(browser, label, options) {
   await context.close();
 }
 
+// Suspend la remise du flux pour reproduire une réponse d’autorisation après le masquage de l’onglet.
+async function interruptions(browser) {
+  const { page, context } = await open(browser);
+  try {
+    await page.getByRole('button', { name: 'Caméra', exact: true }).click();
+    await page.evaluate(() => {
+      const acquire = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+      navigator.mediaDevices.getUserMedia = async constraints => {
+        const media = await acquire(constraints);
+        await new Promise(resolve => { window.releaseCamera = resolve; });
+        navigator.mediaDevices.getUserMedia = acquire;
+        return media;
+      };
+    });
+    const activate = page.getByRole('button', { name: 'Activer la caméra' });
+    await activate.click();
+    await page.waitForFunction(() => !!window.releaseCamera);
+    const lateTrack = await page.evaluate(async () => {
+      Object.defineProperty(document, 'hidden', { configurable: true, value: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+      window.releaseCamera();
+      await new Promise(resolve => setTimeout(resolve, 0));
+      delete document.hidden;
+      document.dispatchEvent(new Event('visibilitychange'));
+      return window.__camera.tracks[0].readyState;
+    });
+    assert.equal(lateTrack, 'ended', 'la piste autorisée en arrière-plan doit être libérée');
+    await activate.click();
+    const dialog = page.locator('.camera-tryon');
+    await page.waitForFunction(() => +document.querySelector('.camera-tryon').dataset.frames > 0);
+    await page.evaluate(() => {
+      const track = window.__camera.tracks.at(-1);
+      track.stop();
+      track.dispatchEvent(new Event('ended'));
+    });
+    await dialog.getByRole('button', { name: 'Réessayer' }).click({ timeout: 5000 });
+    await dialog.getByRole('button', { name: 'Avant', exact: true }).waitFor();
+    await page.evaluate(() => {
+      const context = document.querySelector('.camera-tryon-canvas').getContext('2d');
+      context.drawImage = () => { throw new Error('Image de test interrompue'); };
+    });
+    await dialog.getByRole('button', { name: 'Réessayer' }).waitFor({ timeout: 5000 });
+    assert.ok((await tracks(page)).every(state => state === 'ended'));
+    report.parcours.interruptions = { autorisationTardive: lateTrack, repriseAprèsDéconnexion: true, arrêtSurErreurImage: true };
+  } finally { await context.close(); }
+}
+
 const browser = await chromium.launch({ headless: true, executablePath, args: [...gpu, ...fake, '--use-fake-ui-for-media-stream'] });
 try {
-  await live(browser, false);
-  await live(browser, true);
+  if (!process.argv.includes('--interruptions-only')) await live(browser, false);
+  await interruptions(browser);
+  if (!process.argv.includes('--desktop-only')) await live(browser, true);
   await refused(browser, 'refus simulé', { refusal: 'NotAllowedError' });
   await refused(browser, 'absence simulée', { refusal: 'NotFoundError' });
 } catch (error) { report.échec = String(error).slice(0, 600); } finally { await browser.close(); }
@@ -126,3 +174,5 @@ report.chargeFin = loadavg().map(v => +v.toFixed(1));
 report.erreurs = errors;
 await writeFile(`${out}/report.json`, JSON.stringify(report, null, 2));
 console.log(JSON.stringify(report, null, 1));
+assert.ok(!report.échec && !report.échecRefus, report.échec ?? report.échecRefus);
+assert.deepEqual(errors, []);
