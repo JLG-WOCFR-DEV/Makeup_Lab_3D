@@ -48,6 +48,7 @@ export function CameraTryOn({
     canvas = useRef<HTMLCanvasElement>(null),
     original = useRef<HTMLCanvasElement>(null),
     slider = useRef<HTMLInputElement>(null);
+  const captureNextFrame = useRef(false);
   const frozenFrames = useRef<TryOnFrames | null>(null),
     frozenPreview = useRef<ImageData | null>(null),
     liveFullFrame = useRef<ImageData | null>(null);
@@ -81,6 +82,18 @@ export function CameraTryOn({
       frozenPreview.current,
     );
   }, [phase, view, intensity]);
+  useLayoutEffect(() => {
+    const raw = original.current;
+    const frame = frozenFrames.current?.before;
+    if (phase !== 'frozen' || !raw || !frame) return;
+    if (raw.width !== frame.width || raw.height !== frame.height) {
+      raw.width = frame.width;
+      raw.height = frame.height;
+    }
+    raw.getContext('2d')?.putImageData(frame, 0, 0);
+    const focus = settings.current.view === 'compare' ? slider.current : startButton.current;
+    focus?.focus({ preventScroll: true });
+  }, [phase]);
   useEffect(() => {
     if (view === 'compare') slider.current?.focus({ preventScroll: true });
   }, [view]);
@@ -96,6 +109,7 @@ export function CameraTryOn({
   /** Arrête la caméra et libère la piste ; le modèle et le calque restent prêts pour une reprise. */
   const releaseCamera = () => {
     session.current = null;
+    captureNextFrame.current = false;
     cancelLoop();
     stream.current?.getTracks().forEach(track => {
       track.onended = null;
@@ -295,6 +309,17 @@ export function CameraTryOn({
         timestamp = Math.max(lastTimestamp.current + 1, Math.round(now));
       lastTimestamp.current = timestamp;
       const landmarks = detector.current.detectForVideo(target, timestamp).faceLandmarks[0] ?? null;
+      if (captureNextFrame.current) {
+        const before = context.getImageData(0, 0, width, height);
+        if (!landmarks) {
+          keepFrame({ before, after: before });
+        } else {
+          const after = new ImageData(before.data.slice(), width, height, { colorSpace: before.colorSpace });
+          composer.current.process(after, landmarks, now / 1000, adaptLight);
+          keepFrame({ before, after });
+        }
+        return;
+      }
       const detected = performance.now();
       changed = 0;
       pixels = 0;
@@ -359,21 +384,28 @@ export function CameraTryOn({
     schedule();
   };
 
+  const keepFrame = (frames: TryOnFrames) => {
+    frozenFrames.current = frames;
+    releaseCamera();
+    setPhase('frozen');
+    setMessage('Image figée. La caméra est arrêtée.');
+  };
+
   const freeze = () => {
+    if (!comparing) {
+      captureNextFrame.current = true;
+      return;
+    }
     const target = canvas.current;
     const raw = original.current;
     const after = target?.getContext('2d');
     const before = raw?.getContext('2d');
     if (!target || !raw || !after || !before || raw.width !== target.width || raw.height !== target.height) return;
     const { width, height } = target;
-    frozenFrames.current = {
+    keepFrame({
       before: before.getImageData(0, 0, width, height),
       after: liveFullFrame.current ?? after.getImageData(0, 0, width, height),
-    };
-    releaseCamera();
-    setPhase('frozen');
-    setMessage('Image figée. La caméra est arrêtée.');
-    slider.current?.focus({ preventScroll: true });
+    });
   };
 
   const save = (format: TryOnExportFormat) => {
@@ -457,7 +489,7 @@ export function CameraTryOn({
               <Columns2 size={16} aria-hidden="true" />
               Comparer
             </button>
-            {live && comparing && (
+            {live && (
               <button type="button" className="secondary-button" disabled={!currentFrame} onClick={freeze}>
                 Figer l’image
               </button>

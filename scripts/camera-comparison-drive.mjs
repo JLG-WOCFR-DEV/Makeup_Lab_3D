@@ -313,7 +313,36 @@ try {
   ]) {
     await verifyComparisonPng(key, mirror, pair);
   }
-  await dialog.getByRole('button', { name: 'Reprendre le direct' }).click();
+  const resume = dialog.getByRole('button', { name: 'Reprendre le direct' });
+  for (const before of [false, true]) {
+    await resume.click();
+    await compare.waitFor();
+    if (before) await dialog.getByRole('button', { name: 'Avant', exact: true }).click();
+    assert.equal(await slider.count(), 0);
+    await page.evaluate(() => {
+      window.cameraTrack = document.querySelector('.camera-tryon-video').srcObject.getVideoTracks()[0];
+    });
+    await freeze.click();
+    await resume.waitFor();
+    assert.equal(await page.evaluate(() => window.cameraTrack.readyState), 'ended');
+    assert.ok(await resume.evaluate(button => button === document.activeElement));
+    assert.equal(await slider.count(), 0);
+    assert.equal(await intensity.inputValue(), '50');
+    const original = await bare();
+    assert.equal(original, await page.evaluate(() => window.rawFrame.toDataURL()));
+    const selected = await frozenPixels();
+    assert.equal(selected === original, before);
+    await compare.click();
+    assert.equal(await slider.inputValue(), '50');
+    assert.equal(await bare(), original);
+    if (before) {
+      assert.notEqual(await frozenPixels(), original);
+      await verifyComparisonPng('Milieu', false, true);
+    } else {
+      assert.equal(await frozenPixels(), selected);
+    }
+  }
+  await resume.click();
   assert.equal(await intensity.count(), 0);
   await dialog.getByRole('button', { name: 'Avant', exact: true }).click();
   assert.equal(await intensity.inputValue(), '50');
@@ -340,7 +369,7 @@ try {
   assert.equal(await page.evaluate(() => window.cameraTrack.readyState), 'ended');
   assert.deepEqual(errors, []);
   console.log(
-    'Caméra synthétique · Dosage continu entre direct et image figée, onze PNG conformes, dont trois en direct. Vues figées, rideau et reprise vérifiés.',
+    'Caméra synthétique · Dosage continu entre direct et image figée, douze PNG conformes, dont trois en direct. Capture depuis Avant, Après et Comparer vérifiée.',
   );
 } finally {
   await browser.close();
