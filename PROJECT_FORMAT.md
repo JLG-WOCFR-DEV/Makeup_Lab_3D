@@ -204,3 +204,15 @@ chargements la restaurent. Les anciens looks ne sont pas migrés à l’ouvertur
 Les champs Float32, plafonds, masques et checkpoints restent inchangés. La
 texture CPU `finish` est une sortie de composition régénérable, jamais un
 buffer du projet. Voir `COSMETIC_SURFACE_MODEL.md`.
+
+## Changement de teinte (v0.23)
+
+La v0.23 ajoute `shadeSwaps` (`shade-swap-v1`) aux études v0.21/v0.22, au premier
+remplacement de teinte. Chaque événement garde la définition remplacée et la
+définition posée, son ancrage après un geste et le nombre de nettoyages déjà
+enregistrés. Le remplacement est rétroactif : `look.products` porte la teinte
+courante et le journal se rejoue tel quel. Le lecteur vérifie l'ordre des
+ancrages et remonte la chaîne des définitions jusqu'à la trousse d'origine.
+Le conteneur, les buffers `paint-f32-v2`, les plafonds (96 Mio, 64 calques,
+4 000 000 de cellules) et les checkpoints restent ceux de v0.22. Voir
+`benchmarks/2026-12-01-lot6-teinte-rapport.md`.

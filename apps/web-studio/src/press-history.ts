@@ -1,4 +1,4 @@
-import { hasPickup, type BrushStroke, type MakeupLook, type ToolCleanEvent } from '../../../packages/domain/src';
+import { hasPickup, type BrushStroke, type MakeupLook, type ShadeSwapEvent, type ToolCleanEvent } from '../../../packages/domain/src';
 
 /**
  * Regroupement des gestes par appui pour annuler et rétablir, sorti de `Studio` (lot 5.4, suite) sans changement de
@@ -20,7 +20,7 @@ export function pressTail(pressOf: PressIndex, strokes: readonly BrushStroke[], 
 }
 
 /** Gestes à rétablir ensemble, dans l'ordre du journal : le sommet de la pile est le plus ancien du groupe. */
-export function redoGroup(pressOf: PressIndex, redoStack: readonly (BrushStroke | ToolCleanEvent)[]) {
+export function redoGroup(pressOf: PressIndex, redoStack: readonly (BrushStroke | ToolCleanEvent | ShadeSwapEvent)[]) {
   const top = redoStack.at(-1);
   if (!top || !('samples' in top)) return [];
   const press = pressOf.get(top.id), group = [top];

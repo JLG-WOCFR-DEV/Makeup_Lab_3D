@@ -423,6 +423,18 @@ details[open] > summary .fold-mark { transform: rotate(90deg); }
 .layer-opacity input { width: 100%; min-width: 0; min-height: 44px; margin: 0; accent-color: var(--accent); }
 .layer-clear-product { min-height: 44px; padding: 0 8px; border: 0; border-radius: 6px; background: transparent; color: var(--accent); font-size: 11px; }
 .layer-clear-product:hover:not(:disabled) { background: var(--surface-hover); }
+/* Changer de teinte (shade-swap-v1, 1er décembre) : autres teintes de la même sorte, cibles de 44 px. */
+.shade-swap { padding-left: 21px; }
+.shade-swap > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 6px; min-height: 44px; padding-inline: 4px; font-size: 11px; color: var(--accent); }
+.shade-swap > summary::-webkit-details-marker { display: none; }
+.shade-swap > .microcopy { margin: 0 4px 4px; }
+.shade-swap-list { list-style: none; margin: 0; padding: 0; }
+.shade-swap-list button { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 0 4px; border: 0; border-radius: 6px; background: transparent; text-align: start; font-size: 11.5px; color: var(--text-primary); }
+.shade-swap-list button > span { display: flex; flex-direction: column; min-width: 0; }
+.shade-swap-list small { font-size: 10px; color: var(--text-secondary); }
+.shade-swap-list button:disabled { opacity: .55; }
+.shade-swap-list button:hover:not(:disabled) { background: var(--surface-hover); }
+.shade-swap-list button:focus-visible, .shade-swap > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .layer-group.is-active > summary { color: var(--accent); }
 .layers-hint { margin: 4px 0 8px; }
 

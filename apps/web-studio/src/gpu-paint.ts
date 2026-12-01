@@ -524,7 +524,12 @@ export class GPUPaintAtlas {
   keepUneditedProducts(previous: GPUPaintAtlas, edited: ReadonlySet<string>) {
     // Le rejeu d'un effacement garde la disposition. Les attributs de stockage WebGPU
     // de Three sont alloués au préchauffage avec COPY_SRC et COPY_DST.
-    if (JSON.stringify(previous.layout) !== JSON.stringify(this.layout)) throw new Error('Disposition des calques modifiée pendant l’effacement.');
+    // shade-swap-v1 : seuls les calques du produit rejoué peuvent changer d'identifiant, à la même place.
+    const same = previous.layout.count === this.layout.count && previous.layout.tiles.length === this.layout.tiles.length && this.layout.tiles.every((tile, index) => {
+      const before = previous.layout.tiles[index]!;
+      return JSON.stringify({ ...before, id: '' }) === JSON.stringify({ ...tile, id: '' }) && (before.id === tile.id || edited.has(this.layers.get(tile.id)!.productId));
+    });
+    if (!same) throw new Error('Disposition des calques modifiée pendant le rejeu.');
     const backend = this.renderer.backend as unknown as { device: GPUDevice; get(attribute: THREE.StorageBufferAttribute): { buffer: GPUBuffer } };
     const encoder = backend.device.createCommandEncoder();
     const copy = (from: THREE.StorageBufferAttribute, to: THREE.StorageBufferAttribute, offset: number, bytes: number) => {

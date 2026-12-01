@@ -17,7 +17,7 @@ export function mascaraProfileWeight(distanceUV: number) {
   return 1 - (1 - tip) * t * t * (3 - 2 * t);
 }
 
-export const hasMascaraProfile = (look: Pick<MakeupLook, 'schemaVersion'>) => look.schemaVersion === '0.22.0';
+export const hasMascaraProfile = (look: Pick<MakeupLook, 'schemaVersion'>) => look.schemaVersion === '0.23.0' || look.schemaVersion === '0.22.0';
 /** Seule une étude v0.21 (masque v8) passe en v0.22, au premier nouveau geste de mascara : rien d'autre ne change. */
 export function mascaraProfileLook(look: MakeupLook): MakeupLook {
   if (look.schemaVersion !== '0.21.0') return look;

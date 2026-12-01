@@ -189,6 +189,11 @@ export default function App() {
       setOptions(previous => ({ ...previous, ...productBrushOptions(picked), productId: picked.id, tool: previous.tool === 'orbit' ? 'deposit' : previous.tool, before: false, view: 'material' }));
       setNotice(`Pipette : ${picked.label} repris au pinceau (${area.toLowerCase()}).`);
     };
+    instance.onProductRenamed = (from, to) => {
+      const kit = instance.getProducts(), product = kit.find(item => item.id === to);
+      setProducts(kit); setLayerVersion(v => v + 1);
+      if (product) setOptions(previous => previous.productId === from ? { ...previous, ...productBrushOptions(product), productId: to } : previous);
+    };
     if (import.meta.env.DEV) window.__makeupLab = instance;
     if (mobileRecipe) {
       window.readMobileMetrics = () => {
@@ -399,6 +404,16 @@ export default function App() {
       patchOptions({ before: false });
       setNotice(`Maquillage effacé · ${target.label}`, true);
     } catch (error) { setNotice(`Effacement impossible. ${error instanceof Error ? error.message : String(error)}`, true); }
+  };
+  const swapShade = async (productId: string, shade: MakeupLook['products'][number]) => {
+    const instance = studio.current;
+    if (!instance) return;
+    setNotice(`Changement de teinte : les gestes sont rejoués avec ${shade.label}…`, true);
+    try {
+      const placed = await instance.swapShade(productId, shade);
+      patchOptions({ before: false });
+      setNotice(`Teinte remplacée par ${placed.label}. Annuler revient à la précédente.`, true);
+    } catch (error) { setNotice(`Teinte conservée. ${error instanceof Error ? error.message : String(error)}`, true); }
   };
   const openComparison = async () => {
     const instance = studio.current;
@@ -634,7 +649,7 @@ export default function App() {
 
       <StudioInspector diagnosticsControl={mobile && <button className="secondary-button" onClick={() => setShowDiagnostics(true)}>Mesures de performance</button>} layersOnly={mobile && mobileLayers} step={step} onStep={chooseStep} onTutorialAction={tutorialAction} styles={<Suspense fallback={<p className="collection-loading" role="status">Chargement des styles…</p>}><StylesPanel onMeasure={() => studio.current!.measureCheeks()} products={products} ready={ready} canAdd={snapshot.canAddProducts} onPrepare={prepareStyle} face={options.metahumanFace} /></Suspense>} collections={shelfOpen ? undefined : <ProductCollections {...collectionProps} only={workflowStep(step).collections} />} ready={ready} options={options} products={products} layers={layers} snapshot={snapshot} atlasCanvas={atlasCanvas} patchOptions={patchOptions} captureLightingPreviews={captureLightingPreviews} playLips={() => studio.current?.playLipFinish()} onMetaHumanFaceChange={face => { void changeMetaHumanFace(face); }} reset={() => setConfirmReset(true)} onToggleLayer={id => { if (studio.current?.toggleLayer(id)) setLayerVersion(v => v + 1); }} onSelectLayer={selectLayer}
         onFaceChange={(profile, preview) => studio.current?.setFaceProfile(profile, preview)} onFaceCommit={() => studio.current?.commitFaceEdit()}
-        layerControls={{ painted: paintedLayers, onClear: setLayerClear, onOpacity: (id, value) => { if (studio.current?.setLayerOpacity(id, value)) setLayerVersion(v => v + 1); } }}
+        layerControls={{ painted: paintedLayers, onClear: setLayerClear, onSwapShade: (id, shade) => { void swapShade(id, shade); }, onOpacity: (id, value) => { if (studio.current?.setLayerOpacity(id, value)) setLayerVersion(v => v + 1); } }}
         onPortraitAppearance={choosePortraitAppearance}
         onPortraitChange={id => { void choosePortrait(id); }}
         onFaceUndo={() => studio.current?.undoFace()} onFaceRedo={() => studio.current?.redoFace()} />
