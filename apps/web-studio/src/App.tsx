@@ -13,7 +13,7 @@ import { rememberEyelashes } from './render-preferences';
 import { eyelashSettings, type EyelashStyleId } from './eyelash-styles';
 import { FaceTargetControl } from './FaceTargetControl';
 import { productBrushOptions } from './brush-presets';
-import { preferredBrows, preferredBrowTint } from './brows';
+import { BROW_STYLES, preferredBrows, preferredBrowTint } from './brows';
 import { preferredEyelashes } from './render-preferences';
 import { preferredJewelry } from './jewelry';
 import { preferredJewelryMotion } from './jewelry-motion';
@@ -45,7 +45,8 @@ import { LookComparison, type ComparisonState } from './LookComparison';
 import type { LayerClearTarget } from './LayersPanel';
 import { restoreLocalProject } from './project-storage';
 import { useStudyRecovery } from './use-study-recovery';
-import { preferredHair } from './avatar-hair';
+import { HAIR_STYLES, preferredHair } from './avatar-hair';
+import { StartupProgress, startupSteps } from './StartupProgress';
 import { metaHumanFaceLabel, preferredMetaHumanFace, rememberMetaHumanFace, type MetaHumanFaceId } from './metahuman-faces';
 import { preferredHairMotion } from './hair-motion';
 import { preferredHairAppearance, preferredHairFibres, preferredHairFibreMode } from './render-preferences';
@@ -367,9 +368,21 @@ export default function App() {
       setNotice(`Nouvelle étude avec ${kit.length} produit${kit.length > 1 ? 's' : ''}. Touches 1 à ${kit.length} pour les choisir.`);
     } catch (error) { setNotice(`Trousse inchangée : ${error instanceof Error ? error.message : String(error)}`); }
   };
-  const addProduct = async (id: string) => {
+  // Teinte choisie pendant la préparation du pinceau, ajoutée dès que possible.
+  const pendingShade = useRef<{ id: string; resolve: () => void } | null>(null);
+  const addProduct = async (id: string): Promise<void> => {
     const instance = studio.current, entry = catalogEntry(id); if (!instance || !entry) return;
     const product = skinApplicationProduct(entry.product);
+    // startup-progress-v1 : visage affiché mais pinceau pas encore prêt (fin du démarrage, ouverture d'une étude) :
+    // la teinte attend son tour au lieu d'être refusée. La dernière choisie l'emporte.
+    const { ready: shown, error } = instance.diagnostics();
+    if (shown && !error && !instance.canMutate()) {
+      pendingShade.current?.resolve();
+      return new Promise<void>(resolve => {
+        pendingShade.current = { id, resolve };
+        setNotice(`${product.label} retenu : il rejoindra la trousse dès que le pinceau sera prêt.`, true);
+      });
+    }
     try {
       await instance.addProduct(product); if (studio.current !== instance) return;
       tried.current.add(product.id);
@@ -430,6 +443,24 @@ export default function App() {
   };
   useLayoutEffect(restorePanelWidths, []);
   const ready = snapshot.interactive;
+  // Le visage est à l'écran : étapes, produits de la trousse et teintes se choisissent déjà, sans geste ni ajout immédiat.
+  const selectable = snapshot.ready && !snapshot.error;
+  const [startupDone, setStartupDone] = useState(false);
+  useEffect(() => {
+    if (startupDone || !snapshot.ready) return;
+    if (snapshot.interactive || (!snapshot.completingStartup && !snapshot.preparingShaders && !snapshot.retainingFrame) || snapshot.error) setStartupDone(true);
+  }, [startupDone, snapshot.ready, snapshot.interactive, snapshot.completingStartup, snapshot.preparingShaders, snapshot.retainingFrame, snapshot.error]);
+  // La teinte retenue rejoint la trousse dès que le studio accepte les mutations.
+  useEffect(() => {
+    const pending = pendingShade.current;
+    if (!ready || !pending || !studio.current?.canMutate()) return;
+    pendingShade.current = null;
+    void addProduct(pending.id).finally(pending.resolve);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready]);
+  const startup = snapshot.ready && !startupDone && !snapshot.error;
+  const hairLabel = (options.hairStyle ?? 'bob') === 'none' ? null : HAIR_STYLES.find(style => style.id === options.hairStyle)?.label.toLocaleLowerCase('fr-FR') ?? 'choisie';
+  const browLabel = (options.brows ?? 'none') === 'none' ? null : BROW_STYLES.find(style => style.id === options.brows)?.label.toLocaleLowerCase('fr-FR') ?? 'choisis';
   // Synced after each commit, never during render (a render can be replayed or dropped); the radius and view
   // shortcuts also advance it themselves when key repeat outruns React.
   useLayoutEffect(() => { latest.current = { options, products, ready, viewAngle }; }, [options, products, ready, viewAngle]);
@@ -509,7 +540,7 @@ export default function App() {
     compact: mobile,
     needsProduct: painting && offered.length === 0,
     carnation: faceCarnation(options.metahumanFace),
-    products, activeId: options.productId, ready, canChangeKit: snapshot.canChangeKit, canAddProducts: snapshot.canAddProducts, eyelashes: options.eyelashes,
+    products, activeId: options.productId, ready: selectable, canChangeKit: snapshot.canChangeKit, canAddProducts: snapshot.canAddProducts, eyelashes: options.eyelashes,
     onProduct: (id: string) => { closeShelf(); patchOptions({ productId: id, tool: 'deposit', before: false, view: 'material' }); },
     onAdd: (id: string) => { closeShelf(); return addProduct(id); },
     onCompose: (id?: string) => {
@@ -559,7 +590,7 @@ export default function App() {
         {canvasTools ? <button className="text-button" aria-controls="studio-inspector" onClick={() => setCanvasMenu('inspector')}>Voir les teintes de cette étape</button>
           : <p className="panel-intro">{listed.length ? `${listed.length} produit${listed.length > 1 ? 's' : ''} pour cette étape. ${mobile ? 'Dans Teintes' : 'À droite'}, touchez une autre teinte pour la prendre au pinceau.` : `${mobile ? 'Dans Teintes' : 'Dans les collections à droite'}, touchez une teinte : elle se pose aussitôt sur le pinceau, avec ses outils et ses réglages.`}</p>}
         <div className="product-list" role="group" aria-label="Choisir un produit">
-          {listed.map(product => <button key={product.id} disabled={!ready} className={`product ${product.id === options.productId ? 'selected' : ''}`} aria-pressed={product.id === options.productId} onClick={() => { if (menuOpen) closeCanvasMenu(); patchOptions({ productId: product.id, tool: 'deposit', before: false, view: 'material', radius: defaultRadius(product) }); }}>
+          {listed.map(product => <button key={product.id} disabled={!selectable} className={`product ${product.id === options.productId ? 'selected' : ''}`} aria-pressed={product.id === options.productId} onClick={() => { if (menuOpen) closeCanvasMenu(); patchOptions({ productId: product.id, tool: 'deposit', before: false, view: 'material', radius: defaultRadius(product) }); }}>
             <span className={`product-swatch swatch-${product.family}`} style={{ background: productSwatch(product) }} aria-hidden="true">{product.family === 'gloss' && <Sparkles size={18} />}</span>
             <span><strong>{productKind(product)}</strong><small>{product.label}</small></span>
             {product.id === options.productId && <span className="selection-mark" aria-hidden="true" />}
@@ -612,10 +643,10 @@ export default function App() {
         </div>}
         {focus && !mobile && <FocusPalette ready={ready} products={products} options={options} onProduct={id => patchOptions({ productId: id, tool: options.tool === 'orbit' ? 'deposit' : options.tool, before: false, view: 'material' })}
           onTool={painting && hasStepProduct ? undefined : chooseTool} onExit={() => setFocus(false)} />}
-        {(!snapshot.ready || snapshot.preparingShaders) && !snapshot.retainingFrame && !snapshot.error && <div className="stage-message" role="status"><span className="loading-dot" /><strong>{snapshot.preparingShaders ? 'Préparation du rendu' : 'Préparation du visage'}</strong><p>{snapshot.preparingShaders ? 'Les matières et les pinceaux se préparent…' : 'Chargement du maillage et vérification du GPU…'}</p></div>}
-        {snapshot.retainingFrame && !snapshot.error && <div className="stage-progress" role="status"><span className="loading-dot" />Mise à jour du rendu…</div>}
-        {snapshot.ready && snapshot.completingStartup && !snapshot.error && <div className="stage-progress" role="status"><span className="loading-dot" />Coiffure et sourcils en préparation…</div>}
-        {snapshot.ready && snapshot.busy && !snapshot.preparingShaders && !snapshot.retainingFrame && !snapshot.error && <div className="stage-progress" role="status"><span className="loading-dot" />{snapshot.historyAction === 'undo' ? 'Annulation en cours…' : snapshot.historyAction === 'redo' ? 'Rétablissement en cours…' : example && !snapshot.strokes ? `Ouverture de ${example.label}…` : 'Opération en cours…'}</div>}
+        {(!snapshot.ready || snapshot.preparingShaders) && !snapshot.retainingFrame && !startup && !snapshot.error && <div className="stage-message" role="status"><span className="loading-dot" /><strong>{snapshot.preparingShaders ? 'Préparation du rendu' : 'Préparation du visage'}</strong><p>{snapshot.preparingShaders ? 'Les matières et les pinceaux se préparent…' : 'Chargement du maillage et vérification du GPU…'}</p></div>}
+        {startup && <StartupProgress steps={startupSteps(snapshot, hairLabel, browLabel)} canChoose={!example} />}
+        {snapshot.retainingFrame && !startup && !snapshot.error && <div className="stage-progress" role="status"><span className="loading-dot" />Mise à jour du rendu…</div>}
+        {snapshot.ready && snapshot.busy && !startup && !snapshot.preparingShaders && !snapshot.retainingFrame && !snapshot.error && <div className="stage-progress" role="status"><span className="loading-dot" />{snapshot.historyAction === 'undo' ? 'Annulation en cours…' : snapshot.historyAction === 'redo' ? 'Rétablissement en cours…' : example && !snapshot.strokes ? `Ouverture de ${example.label}…` : 'Opération en cours…'}</div>}
         {example && exampleLook && !mobileRecipe && <Suspense fallback={null}><StyleReplay look={exampleLook} label={example.label} ready={ready}
           onShow={async count => { const instance = studio.current; if (instance) await instance.showStyleChapter(exampleLook, count); }}
           onStep={next => { if (next !== step && paintsAt(next)) { rememberWorkflowStep(next); setStep(next); } }} /></Suspense>}

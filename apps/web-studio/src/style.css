@@ -174,6 +174,26 @@ h1 { font-size: clamp(20px, 2.2vw, 29px); line-height: 1.2; letter-spacing: -1px
 .stage-progress { position: absolute; top: 76px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; padding: 8px 14px; font-size: 12px; color: var(--text-secondary); background: #fdfcf8f5; border-radius: 999px; z-index: 2; pointer-events: none; animation: stage-progress-in .15s .25s both; }
 .stage-progress .loading-dot { width: 8px; height: 8px; margin: 0; }
 @keyframes stage-progress-in { from { opacity: 0; } to { opacity: 1; } }
+/* startup-progress-v1 : étapes réelles du démarrage, sans prendre les gestes. */
+.startup-progress { position: absolute; top: 76px; left: 50%; transform: translateX(-50%); z-index: 3; width: min(380px, calc(100% - 32px)); padding: 10px 14px 12px; border-radius: 12px; background: #fdfcf8f5; box-shadow: 0 4px 16px rgb(0 0 0 / .08); pointer-events: none; font-size: 12px; color: var(--text-primary); animation: stage-progress-in .15s both; }
+.startup-progress-title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.startup-progress-title .loading-dot { width: 8px; height: 8px; margin: 0; animation: startup-pulse 1.2s ease-in-out infinite; }
+.startup-progress-title span:last-child { color: var(--text-secondary); }
+.startup-progress progress { display: block; width: 100%; height: 4px; margin-top: 8px; border: 0; border-radius: 2px; overflow: hidden; appearance: none; background: var(--border); }
+.startup-progress progress::-webkit-progress-bar { background: var(--border); }
+.startup-progress progress::-webkit-progress-value { background: var(--accent); transition: width .3s; }
+.startup-progress progress::-moz-progress-bar { background: var(--accent); }
+.startup-progress ol { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 8px 0 0; padding: 0; list-style: none; color: var(--text-secondary); }
+.startup-progress li { display: flex; align-items: center; gap: 5px; }
+.startup-progress li[data-stage=done] { color: var(--text-primary); }
+.startup-progress li[data-stage=done] svg { color: #2f6b3a; }
+.startup-progress li[data-stage=active] { color: var(--text-primary); font-weight: 600; }
+.startup-step-dot { width: 7px; height: 7px; border-radius: 50%; border: 1.5px solid currentColor; }
+.startup-progress li[data-stage=active] .startup-step-dot { background: var(--accent); border-color: var(--accent); }
+.startup-progress-hint { margin-top: 8px; color: var(--text-secondary); }
+@keyframes startup-pulse { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .startup-progress, .startup-progress-title .loading-dot { animation: none; } }
+.is-mobile .startup-progress { top: 60px; }
 .loading-dot { display: block; width: 12px; height: 12px; margin: 0 auto 16px; background: var(--accent); border-radius: 50%; }
 .help-popover, .diagnostics-panel { position: absolute; background: var(--surface-panel); border: 1px solid var(--border); box-shadow: 0 4px 8px #00000005, 0 16px 48px #00000014; border-radius: 10px; z-index: 5; padding: 24px; }
 .help-popover { bottom: 80px; left: 28px; width: min(370px, calc(100% - 56px)); }
