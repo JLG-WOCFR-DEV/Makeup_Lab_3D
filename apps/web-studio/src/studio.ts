@@ -55,6 +55,7 @@ import { lightingSettings } from './lighting';
 import { drawPreviewPortrait, nextPreviewFrame, previewFraming, previewLightingSettings, previewPresetOrder, previewStillCover, waitWhileLoading, type LightingPreviewRequest, type PreviewFrameSlot } from './lighting-previews';
 import { StudioLighting } from './studio-lighting';
 import { paintedLayerIds, withoutLayerPaint } from './layer-edits';
+import { replayGroup, rewindJournal, type HistoryAction } from './history-rewind';
 import { applyShadeSwap, canSwapShade, hasShadeSwaps, lastActionIsShadeSwap, revertShadeSwap, shadeSwapEvent, shadeSwapRefusal, skinApplicationProduct } from '../../../packages/domain/src';
 import type { ShadeSwapEvent } from '../../../packages/domain/src';
 import { captureLookScene } from './look-capture';
@@ -153,6 +154,8 @@ export class Studio {
   private heldSamples: HeldPointerEvent[] = [];
   private hoverRegion: ReturnType<typeof regionAt> = null;
   private redoStack: (BrushStroke | ToolCleanEvent | ShadeSwapEvent)[] = [];
+  /** Retours groupés de l'historique visuel : action au sommet de la pile → taille du groupe et réserves d'avant le retour. */
+  private rewindGroups = new WeakMap<object, { size: number; reserves?: Record<string, number> }>();
   /** Appui du pointeur de chaque geste de cette session : un glisser découpé par calque s'annule en une action. Hors look et hors projet. */
   private pressOf = new Map<string, number>();
   private press = 0;
@@ -1312,6 +1315,16 @@ export class Studio {
     if (hasFlow(this.look)) {
       const action = this.redoStack.at(-1); if (!action) return;
       return this.withHistory('redo', async () => {
+        const rewound = this.rewindGroups.get(action);
+        if (rewound && this.redoStack.length >= rewound.size) {
+          // Historique visuel : un seul Rétablir rend tout le groupe retiré, réserves comprises.
+          const group = this.redoStack.slice(-rewound.size).reverse() as HistoryAction[];
+          const restored = replayGroup(this.look, group, rewound.reserves);
+          const swaps = group.filter((entry): entry is ShadeSwapEvent => 'model' in entry && entry.model === 'shade-swap-v1');
+          await this.replaceFlowJournal(restored, 'redo'); this.redoStack.length -= rewound.size;
+          for (const swap of swaps) this.productRenamed(swap.from.id, swap.to.id);
+          this.emit(); return;
+        }
         if ('model' in action && action.model === 'shade-swap-v1') {
           await this.replaceFlowJournal(applyShadeSwap(this.look, action), 'redo', new Set([action.to.id])); this.redoStack.pop(); this.productRenamed(action.from.id, action.to.id); this.emit(); return;
         }
@@ -1810,6 +1823,28 @@ export class Studio {
       this.productRenamed(current.id, to.id);
       return structuredClone(to);
     });
+  }
+  /**
+   * Historique visuel : revient à l'état qui suit les `count` premiers gestes (et les actions ancrées juste après eux),
+   * comme autant d'annulations successives, rejouées en une fois. Un seul Rétablir rend tout le groupe. Renvoie le
+   * nombre d'actions retirées.
+   */
+  async rewindTo(count: number) {
+    if (!this.canMutate()) throw new Error(this.refusal());
+    if (!hasFlow(this.look)) throw new Error('Cette étude ancienne revient en arrière geste par geste (Annuler).');
+    let removed = 0;
+    await this.withHistory('undo', async () => {
+      this.paintingFace.glancePending = false; this.simulationPlaying = false;
+      const reserves = 'brushReserves' in this.look ? structuredClone(this.look.brushReserves) : undefined;
+      const { look: next, undone } = rewindJournal(this.look, count);
+      if (!undone.length) return;
+      await this.replaceFlowJournal(next, 'rewind');
+      this.redoStack.push(...undone);
+      this.rewindGroups.set(undone.at(-1)!, { size: undone.length, reserves });
+      for (const action of undone) if ('model' in action && action.model === 'shade-swap-v1') this.productRenamed(action.to.id, action.from.id);
+      removed = undone.length;
+    });
+    return removed;
   }
   /** Un produit a changé d'identifiant (teinte remplacée, annulée ou rétablie) : le pinceau le suit. */
   private productRenamed(from: string, to: string) {

@@ -98,3 +98,6 @@
 .is-mobile .viewport-section { isolation: isolate; }
 .is-mobile .coach-open, .is-mobile .coach-card { bottom: 120px; }
 .is-mobile .coach-card { max-height: calc(100% - 176px); }
+
+/* Historique visuel sur mobile : pleine largeur au-dessus de la barre des vues. */
+.is-mobile .history-timeline { z-index: 4; left: 0; right: 0; bottom: calc(100% + 8px); max-width: none; }

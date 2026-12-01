@@ -20,7 +20,7 @@ import { preferredJewelryMotion } from './jewelry-motion';
 import { faceMotionSettings, preferredFaceMotion, rememberFaceMotion, type ForcedEyes } from './face-motion';
 import { lazy, Suspense, useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { CaptureLightingPreviews } from './lighting-previews';
-import { Brush, Palette, ChevronDown, CircleHelp, Columns2, Eye, FlipHorizontal2, ImageUp, Maximize2, Minimize2, Paintbrush, Redo2, Sparkles, SquareDashed, Trash2, Undo2, X, LibraryBig } from 'lucide-react';
+import { Brush, Palette, ChevronDown, CircleHelp, Columns2, Eye, FlipHorizontal2, ImageUp, Maximize2, Minimize2, Paintbrush, Redo2, History, Sparkles, SquareDashed, Trash2, Undo2, X, LibraryBig } from 'lucide-react';
 import { ResetDialog } from './ResetDialog';
 import type { TutorialAction } from './step-tutorials';
 import { PRODUCTS, REGION_LABELS, catalogEntry, skinApplicationProduct, sourceProductId, type MakeupLayer, type MakeupLook } from '../../../packages/domain/src';
@@ -71,6 +71,7 @@ const LookLibrary = lazy(() => import('./LookLibrary'));
 const StyleReplay = lazy(() => import('./StyleReplay'));
 const CoachCard = lazy(() => import('./CoachCard'));
 const PhotoTryOn = lazy(() => import('./PhotoTryOn'));
+const HistoryTimeline = lazy(() => import('./HistoryTimeline'));
 
 function lightingOptions() {
   const { preset, ...settings } = preferredLighting();
@@ -388,6 +389,9 @@ export default function App() {
   };
   const [confirmReset, setConfirmReset] = useState(false);
   const [layerClear, setLayerClear] = useState<LayerClearTarget | null>(null);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const historyButton = useRef<HTMLButtonElement>(null);
+  const closeHistory = () => { setHistoryOpen(false); historyButton.current?.focus({ preventScroll: true }); };
   const reset = () => {
     setConfirmReset(false);
     const instance = studio.current; if (!instance) return;
@@ -629,7 +633,9 @@ export default function App() {
             <button disabled={!ready} onClick={() => showView('front')}>Face</button><button disabled={!ready} onClick={() => showView('right')}>¾ droit</button><button disabled={!ready} onClick={() => showView('left')}>¾ gauche</button><button disabled={!ready} onClick={() => showView('lips')}>Lèvres</button><button disabled={!ready} aria-pressed={isMouthView(viewAngle)} aria-label={isMouthView(viewAngle) ? `${MOUTH_VIEWS[viewAngle]}. Angle suivant : ${MOUTH_VIEWS[nextMouthView(viewAngle)].replace('Bouche · ', '')}` : 'Bouche : face, puis ¾ gauche et ¾ droit'} title={isMouthView(viewAngle) ? `${MOUTH_VIEWS[viewAngle]} — appuyer pour l’angle suivant` : 'Bouche : face, puis ¾ gauche et ¾ droit'} onClick={() => showView(nextMouthView(viewAngle))}>Bouche</button><button disabled={!ready} onClick={() => showView('eyes')}>Yeux</button><button disabled={!ready} onClick={() => showView('neck')}>Cou</button>
             {!mobile && detailViewOptions && <select aria-label="Cadrages de détail" className="view-detail" disabled={!ready} value={viewAngle in DETAIL_VIEWS ? viewAngle : ''} onChange={e => showView(e.target.value as ViewAngle)}><option value="" disabled>Détails</option>{detailViewOptions}</select>}
           </div>
-          <div className="history-buttons"><GraphicsStatus level={options.graphics} autoQuality={snapshot.autoQuality} fps={snapshot.fps} ready={snapshot.ready} onOpen={trigger => { chooseStep('render'); setFocus(false); setMobileLayers(false); if (mobile) openMobilePanel('inspector', trigger); }} />{snapshot.faceMotionAvailable && <EyesToggle eyes={faceMotionSettings(options.faceMotion).eyes} onChange={forceEyes} />}<IconButton label="Annuler la dernière action" onClick={() => { void studio.current?.undo().catch(error => setNotice(String(error))); }} disabled={!ready || !snapshot.canUndo}><Undo2 size={18} /></IconButton><IconButton label="Rétablir la dernière action" onClick={() => { void studio.current?.redo().catch(error => setNotice(String(error))); }} disabled={!ready || !snapshot.canRedo}><Redo2 size={18} /></IconButton><span className="history-separator" aria-hidden="true" /><IconButton label="Tout effacer…" onClick={() => setConfirmReset(true)} disabled={!ready || !snapshot.canUndo && !snapshot.canRedo}><Trash2 size={18} /></IconButton></div>
+          <div className="history-buttons"><GraphicsStatus level={options.graphics} autoQuality={snapshot.autoQuality} fps={snapshot.fps} ready={snapshot.ready} onOpen={trigger => { chooseStep('render'); setFocus(false); setMobileLayers(false); if (mobile) openMobilePanel('inspector', trigger); }} />{snapshot.faceMotionAvailable && <EyesToggle eyes={faceMotionSettings(options.faceMotion).eyes} onChange={forceEyes} />}<button ref={historyButton} type="button" className="icon-button" title="Historique visuel" aria-label="Historique visuel" aria-expanded={historyOpen} aria-controls={historyOpen ? 'history-timeline' : undefined} disabled={!ready && !historyOpen} onClick={() => historyOpen ? closeHistory() : setHistoryOpen(true)}><History size={18} /></button><IconButton label="Annuler la dernière action" onClick={() => { void studio.current?.undo().catch(error => setNotice(String(error))); }} disabled={!ready || !snapshot.canUndo}><Undo2 size={18} /></IconButton><IconButton label="Rétablir la dernière action" onClick={() => { void studio.current?.redo().catch(error => setNotice(String(error))); }} disabled={!ready || !snapshot.canRedo}><Redo2 size={18} /></IconButton><span className="history-separator" aria-hidden="true" /><IconButton label="Tout effacer…" onClick={() => setConfirmReset(true)} disabled={!ready || !snapshot.canUndo && !snapshot.canRedo}><Trash2 size={18} /></IconButton></div>
+          {historyOpen && <Suspense fallback={null}><HistoryTimeline studio={studio} ready={ready} onClose={closeHistory} onNotice={message => setNotice(message, true)}
+            revision={`${snapshot.strokes}|${snapshot.canUndo}|${snapshot.canRedo}|${snapshot.historyAction ?? ''}|${layerVersion}`} /></Suspense>}
           {confirmReset && <ResetDialog strokes={snapshot.strokes} onConfirm={reset} onClose={() => setConfirmReset(false)} />}
         </div>
         {mobile && painting && <div className={`mobile-brushbar${hasStepProduct ? ' has-product' : ''}`} aria-label="Outil actif">
