@@ -1,3 +1,4 @@
+import { hasWideBrowMask } from '../../../packages/domain/src/outer-skin';
 import * as THREE from 'three/webgpu';
 import {
   hasMascaraProfile,
@@ -158,7 +159,7 @@ export class FiberInteractions {
           return layer.visible && layer.opacity > 0 ? [layer.region] : [];
         }),
     );
-    const wide = look.atlas.regionMaskVersion === 'p1-regions-v8';
+    const wide = hasWideBrowMask(look);
     const key = `${wide}|${[...regions].sort().join('|')}`;
     if (key !== this.key) {
       this.wide = wide;

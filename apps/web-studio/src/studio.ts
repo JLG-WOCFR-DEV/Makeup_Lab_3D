@@ -2442,7 +2442,9 @@ export class Studio {
     const created = deferredLayersLook(setLookFlow(createStudyLook(products), flow));
     const wide = wideBrowsLook(created);
     // skin-uv1-repair-v1 : seulement sur demande explicite, et seulement pour cette étude vide.
-    const look = (this.options.paintMapping === 'skin-uv1-repair-v1' ? paintMappingLook(wide) : wide) as typeof created;
+    const look = (
+      this.options.paintMapping === 'skin-uv1-repair-v1' ? paintMappingLook(wide, 'p1-regions-v9') : wide
+    ) as typeof created;
     look.title = this.look.title;
     for (const product of look.products) look.brushReserves[product.id] = this.options.brushLoad ?? 0.65;
     return look;

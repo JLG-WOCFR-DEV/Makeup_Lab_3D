@@ -38,14 +38,18 @@ export const WIDE_BROW_CELLS: Readonly<Record<FaceRegion, number>> = {
   rightEyebrow: 68251,
   leftEyebrow: 68251,
 };
+/** Masque v9 : la tuile de la lèvre supérieure gagne une rangée à 2048². */
+const LIP_CORNER_CELLS = { ...WIDE_BROW_CELLS, upperLip: 44528 };
 export const cellTable = (look: Pick<MakeupLook, 'atlas'>) =>
-  look.atlas.regionMaskVersion === 'p1-regions-v8'
-    ? WIDE_BROW_CELLS
-    : look.atlas.regionMaskVersion === 'p1-regions-v7'
-      ? OUTER_SKIN_V2_CELLS
-      : look.atlas.regionMaskVersion === 'p1-regions-v5' || look.atlas.regionMaskVersion === 'p1-regions-v6'
-        ? WIDE_REGION_CELLS
-        : REGION_CELLS;
+  look.atlas.regionMaskVersion === 'p1-regions-v9'
+    ? LIP_CORNER_CELLS
+    : look.atlas.regionMaskVersion === 'p1-regions-v8'
+      ? WIDE_BROW_CELLS
+      : look.atlas.regionMaskVersion === 'p1-regions-v7'
+        ? OUTER_SKIN_V2_CELLS
+        : look.atlas.regionMaskVersion === 'p1-regions-v5' || look.atlas.regionMaskVersion === 'p1-regions-v6'
+          ? WIDE_REGION_CELLS
+          : REGION_CELLS;
 /** Plafond historique du checkpoint, conservé jusqu'à v0.14. */
 export const MAX_STUDY_CELLS = 2_000_000;
 /** Le format v0.14 borne les réserves de pinceau à 32 produits, même sans calque. */

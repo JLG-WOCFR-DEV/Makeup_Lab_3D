@@ -1,3 +1,4 @@
+import { hasWideBrowMask } from '../../../packages/domain/src/outer-skin';
 import * as THREE from 'three/webgpu';
 import type { BrushStroke, CanonicalUV, FaceRegion, MakeupLook } from '../../../packages/domain/src';
 import { contactWeight } from '../../../packages/domain/src/brush-contact';
@@ -194,7 +195,7 @@ export class FiberGroom {
   }
   update(look: MakeupLook, before = false) {
     const strokes = (look.strokes as BrushStroke[]).filter(stroke => stroke.grooming?.model === FIBER_GROOM.model);
-    this.wide = look.atlas.regionMaskVersion === 'p1-regions-v8';
+    this.wide = hasWideBrowMask(look);
     const layerKey = JSON.stringify([
       before,
       this.wide,

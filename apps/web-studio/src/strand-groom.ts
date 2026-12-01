@@ -1,3 +1,4 @@
+import { hasWideBrowMask } from '../../../packages/domain/src/outer-skin';
 import * as THREE from 'three/webgpu';
 import type { BrushStroke, CanonicalUV, FaceRegion, MakeupLook } from '../../../packages/domain/src';
 import { contactWeight } from '../../../packages/domain/src/brush-contact';
@@ -178,7 +179,7 @@ export class StrandGroom {
     this.coatingChanged = true;
   }
   update(look: MakeupLook, before = false) {
-    this.wide = look.atlas.regionMaskVersion === 'p1-regions-v8';
+    this.wide = hasWideBrowMask(look);
     const strokes = (look.strokes as BrushStroke[]).filter(
         s => s.grooming?.model === STRAND_GROOM.model || (this.interactive && s.grooming?.model === 'fiber-groom-v3'),
       ),

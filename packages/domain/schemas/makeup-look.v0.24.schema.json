@@ -323,7 +323,8 @@
         },
         "regionMaskVersion": {
           "enum": [
-            "p1-regions-v8"
+            "p1-regions-v8",
+            "p1-regions-v9"
           ]
         },
         "handedness": {

@@ -747,7 +747,13 @@ export function parseLook(text: string): MakeupLook {
     look.schemaVersion === '0.24.0' ||
     look.schemaVersion === '0.23.0' ||
     look.schemaVersion === '0.22.0'
-      ? { ...ATLAS_V5, regionMaskVersion: 'p1-regions-v8' }
+      ? {
+          ...ATLAS_V5,
+          regionMaskVersion:
+            look.schemaVersion === '0.24.0' && look.atlas.regionMaskVersion === 'p1-regions-v9'
+              ? 'p1-regions-v9'
+              : 'p1-regions-v8',
+        }
       : look.schemaVersion === '0.20.0'
         ? { ...ATLAS_V5, regionMaskVersion: 'p1-regions-v7' }
         : look.schemaVersion === '0.19.0'
@@ -801,6 +807,7 @@ export function parseLook(text: string): MakeupLook {
     look.atlas.regionMaskVersion !== 'p1-regions-v6' &&
     look.atlas.regionMaskVersion !== 'p1-regions-v7' &&
     look.atlas.regionMaskVersion !== 'p1-regions-v8' &&
+    look.atlas.regionMaskVersion !== 'p1-regions-v9' &&
     needsExtendedSurfaces(look.products)
   )
     throw new Error('Ces produits exigent les îlots du masque v4.');

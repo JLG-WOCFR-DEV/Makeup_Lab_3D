@@ -96,7 +96,8 @@ const regionLandmarks = (region: FaceRegion, version: RegionMaskVersion) =>
   (version === 'p1-regions-v5' ||
     version === 'p1-regions-v6' ||
     version === 'p1-regions-v7' ||
-    version === 'p1-regions-v8') &&
+    version === 'p1-regions-v8' ||
+    version === 'p1-regions-v9') &&
   (region === 'rightCheek' || region === 'leftCheek')
     ? WIDE_CHEEKS[region]
     : REGION_LANDMARKS[region];
@@ -113,7 +114,23 @@ export type RegionMaskVersion =
   | 'p1-regions-v5'
   | 'p1-regions-v6'
   | 'p1-regions-v7'
-  | 'p1-regions-v8';
+  | 'p1-regions-v8'
+  | 'p1-regions-v9';
+const extendedRegions: FaceRegion[] = [
+  'outerSkin',
+  'neck',
+  'rightEyelashes',
+  'leftEyelashes',
+  'rightCheek',
+  'leftCheek',
+  'upperLip',
+  'lowerLip',
+  'rightEyebrow',
+  'leftEyebrow',
+  'rightEyelid',
+  'leftEyelid',
+  'faceSkin',
+];
 /** Regions of each mask version, in test order (first match wins), and whether openings are holes. */
 export const MASK_VERSIONS: Record<
   RegionMaskVersion,
@@ -209,26 +226,8 @@ export const MASK_VERSIONS: Record<
     openings: true,
     outerSkinDomain: true,
   },
-  'p1-regions-v8': {
-    regions: [
-      'outerSkin',
-      'neck',
-      'rightEyelashes',
-      'leftEyelashes',
-      'rightCheek',
-      'leftCheek',
-      'upperLip',
-      'lowerLip',
-      'rightEyebrow',
-      'leftEyebrow',
-      'rightEyelid',
-      'leftEyelid',
-      'faceSkin',
-    ],
-    openings: true,
-    outerSkinDomain: true,
-    wideBrows: true,
-  },
+  'p1-regions-v8': { regions: extendedRegions, openings: true, outerSkinDomain: true, wideBrows: true },
+  'p1-regions-v9': { regions: extendedRegions, openings: true, outerSkinDomain: true, wideBrows: true },
 };
 export const isMaskVersion = (value: unknown): value is RegionMaskVersion =>
   typeof value === 'string' && Object.hasOwn(MASK_VERSIONS, value);
@@ -273,6 +272,13 @@ export const BROW_TAIL_V8: readonly CanonicalUV[] = [
 ];
 function regionPolygon(face: CanonicalFace, region: FaceRegion, version: RegionMaskVersion): CanonicalUV[] | undefined {
   if (region === 'outerSkin' || isSurfaceIsland(region)) return islandPolygon(region);
+  // Aux commissures, la fente canonique traverse le vermillon supérieur des MetaHuman.
+  // Les deux derniers segments de chaque côté rejoignent le bord interne inférieur.
+  // Les repères centraux et tout le contour extérieur restent ceux du canonique.
+  if (version === 'p1-regions-v9' && region === 'upperLip')
+    return [61, 185, 40, 39, 37, 0, 267, 269, 270, 409, 291, 308, 324, 318, 311, 312, 13, 82, 81, 88, 95, 78].map(id =>
+      landmarkUV(face, id),
+    );
   const polygon = regionLandmarks(region, version)?.map(i => landmarkUV(face, i));
   if (!polygon || !MASK_VERSIONS[version].wideBrows || (region !== 'rightEyebrow' && region !== 'leftEyebrow'))
     return polygon;

@@ -16,7 +16,10 @@ export const hasPaintMapping = (look: MakeupLook) =>
   look.schemaVersion === '0.24.0' && 'paintMapping' in look && look.paintMapping?.model === PAINT_MAPPING.model;
 
 /** Étude vide seulement : aucun geste, nettoyage ni calque peint ne peut changer de repère. */
-export function paintMappingLook(look: MakeupLook): MakeupLook {
+export function paintMappingLook(
+  look: MakeupLook,
+  mask: 'p1-regions-v8' | 'p1-regions-v9' = 'p1-regions-v8',
+): MakeupLook {
   if (
     (look.schemaVersion !== '0.21.0' && look.schemaVersion !== '0.23.0') ||
     look.strokes.length ||
@@ -24,5 +27,11 @@ export function paintMappingLook(look: MakeupLook): MakeupLook {
   )
     return look;
   const shadeSwaps = look.schemaVersion === '0.23.0' ? look.shadeSwaps : [];
-  return { ...look, schemaVersion: '0.24.0', shadeSwaps, paintMapping: { model: PAINT_MAPPING.model } } as MakeupLook;
+  return {
+    ...look,
+    atlas: { ...look.atlas, regionMaskVersion: mask },
+    schemaVersion: '0.24.0',
+    shadeSwaps,
+    paintMapping: { model: PAINT_MAPPING.model },
+  } as MakeupLook;
 }

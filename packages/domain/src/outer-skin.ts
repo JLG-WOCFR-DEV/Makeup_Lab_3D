@@ -46,11 +46,13 @@ export const supportsOuterSkin = (product: CosmeticProduct) =>
   product.allowedRegions.includes('neck');
 export const allowsPaintRegion = (product: CosmeticProduct, region: FaceRegion) =>
   region === 'outerSkin' ? supportsOuterSkin(product) : product.allowedRegions.includes(region);
+export const hasWideBrowMask = (look: Pick<MakeupLook, 'atlas'>) =>
+  look.atlas.regionMaskVersion === 'p1-regions-v8' || look.atlas.regionMaskVersion === 'p1-regions-v9';
 export const canExtendSkin = (look: MakeupLook) =>
   look.atlas.regionMaskVersion === 'p1-regions-v5' ||
   look.atlas.regionMaskVersion === 'p1-regions-v6' ||
   look.atlas.regionMaskVersion === 'p1-regions-v7' ||
-  look.atlas.regionMaskVersion === 'p1-regions-v8';
+  hasWideBrowMask(look);
 /** v0.19 (masque v6, historique), v0.20 (masque v7) et v0.21 (masque v8) portent l'îlot de peau périphérique. */
 export const hasOuterSkin = (look: Pick<MakeupLook, 'schemaVersion'>) =>
   look.schemaVersion === '0.19.0' ||
