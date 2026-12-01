@@ -81,8 +81,12 @@ export interface StudioOptions { brush?: ContactBrush; brushAngle?: number; face
   /** Portée du goupillon de mascara. Absente : `mascara-contact-v1`, celle des anciens harness. */
   mascaraContact?: MascaraContactModel;
   /** mascara-profile-v1 : dépôt racine → pointe des nouveaux gestes de mascara (étude v0.21 → v0.22). Absent : transfert historique. */
-  mascaraProfile?: 'mascara-profile-v1' }
+  mascaraProfile?: 'mascara-profile-v1';
+  /** skin-uv1-repair-v1 : une nouvelle étude vide passe sur l'UV de peinture corrigé (v0.21 → v0.24). Absent : mapping historique. */
+  paintMapping?: 'skin-uv1-repair-v1' }
 export interface StudioSnapshot {
+  /** skin-uv1-repair-v1 : `applied` (étude v0.24, correctif chargé), `fallback` (étude v0.24 sans correctif sur ce visage) ou `off`. */
+  paintMapping?: 'applied' | 'fallback' | 'off';
   preparingShaders?: boolean;
   retainingFrame?: boolean;
   /** startup-progressive-v1 : visage présenté, coiffure, sourcils et morphologie encore en préparation. */

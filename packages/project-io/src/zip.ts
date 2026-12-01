@@ -1,7 +1,7 @@
 import { unzipSync } from 'fflate';
 /** Budget v0.15 : 4 000 000 cellules de 20 octets, réserves et journal de 5 Mo. */
 export const MAX_PROJECT_BYTES = 96 * 1024 * 1024;
-export const projectByteLimit = (look: { schemaVersion: string }) => ((look.schemaVersion === '0.23.0' || look.schemaVersion === '0.22.0' || look.schemaVersion === '0.21.0' || look.schemaVersion === '0.20.0' || look.schemaVersion === '0.19.0' || look.schemaVersion === '0.18.0' || look.schemaVersion === '0.17.0' || look.schemaVersion === '0.16.0' || look.schemaVersion === '0.15.0') ? 96 : 48) * 1024 * 1024;
+export const projectByteLimit = (look: { schemaVersion: string }) => ((look.schemaVersion === '0.24.0' || look.schemaVersion === '0.23.0' || look.schemaVersion === '0.22.0' || look.schemaVersion === '0.21.0' || look.schemaVersion === '0.20.0' || look.schemaVersion === '0.19.0' || look.schemaVersion === '0.18.0' || look.schemaVersion === '0.17.0' || look.schemaVersion === '0.16.0' || look.schemaVersion === '0.15.0') ? 96 : 48) * 1024 * 1024;
 
 /** Checked before decompression or output allocation. No arbitrary ZIP entries. */
 export function extractProjectZIP(bytes: Uint8Array) {

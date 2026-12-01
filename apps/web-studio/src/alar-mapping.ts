@@ -87,4 +87,6 @@ export function setAlarMapping(geometry: THREE.BufferGeometry, enabled: boolean)
     lid.setXYZ(id, enabled ? mapping.coordinates.getX(id) : mapping.original[i * 3]!, enabled ? mapping.coordinates.getY(id) : mapping.original[i * 3 + 1]!, enabled ? 2 : mapping.original[i * 3 + 2]!);
   }
   lid.needsUpdate = true;
+  // skin-uv1-repair-v1 relit cet état pour recopier ses poches corrigées.
+  geometry.userData.alarMapping = enabled;
 }

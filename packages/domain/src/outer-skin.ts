@@ -32,7 +32,7 @@ export const allowsPaintRegion = (product: CosmeticProduct, region: FaceRegion) 
   region === 'outerSkin' ? supportsOuterSkin(product) : product.allowedRegions.includes(region);
 export const canExtendSkin = (look: MakeupLook) => look.atlas.regionMaskVersion === 'p1-regions-v5' || look.atlas.regionMaskVersion === 'p1-regions-v6' || look.atlas.regionMaskVersion === 'p1-regions-v7' || look.atlas.regionMaskVersion === 'p1-regions-v8';
 /** v0.19 (masque v6, historique), v0.20 (masque v7) et v0.21 (masque v8) portent l'îlot de peau périphérique. */
-export const hasOuterSkin = (look: Pick<MakeupLook, 'schemaVersion'>) => look.schemaVersion === '0.19.0' || look.schemaVersion === '0.20.0' || look.schemaVersion === '0.21.0' || look.schemaVersion === '0.23.0' || look.schemaVersion === '0.22.0';
+export const hasOuterSkin = (look: Pick<MakeupLook, 'schemaVersion'>) => look.schemaVersion === '0.19.0' || look.schemaVersion === '0.20.0' || look.schemaVersion === '0.21.0' || look.schemaVersion === '0.24.0' || look.schemaVersion === '0.23.0' || look.schemaVersion === '0.22.0';
 /** Le nouveau calque est créé uniquement au premier contact du pinceau sur l'îlot. Une étude v0.19 garde son masque v6. */
 export function outerSkinLook(look: MakeupLook): MakeupLook {
   if (hasOuterSkin(look)) return look;
@@ -47,7 +47,7 @@ export const outerSkinRadius = (radius: number) => Math.max(.002, radius * .085)
  * teint déjà maquillée ne change de région. Le masque v8 contient aussi l'îlot périphérique v7.
  */
 export function wideBrowsLook(look: MakeupLook): MakeupLook {
-  if (look.schemaVersion === '0.23.0' || look.schemaVersion === '0.22.0' || look.schemaVersion === '0.21.0' || !canExtendSkin(look) || !('atlasDensity' in look) || look.atlasDensity?.model !== 'atlas-density-v4') return look;
+  if (look.schemaVersion === '0.24.0' || look.schemaVersion === '0.23.0' || look.schemaVersion === '0.22.0' || look.schemaVersion === '0.21.0' || !canExtendSkin(look) || !('atlasDensity' in look) || look.atlasDensity?.model !== 'atlas-density-v4') return look;
   if (look.strokes.length || look.checkpoints.length || ('toolCleanEvents' in look && look.toolCleanEvents.length)) return look;
   return { ...look, schemaVersion: '0.21.0', atlas: { ...look.atlas, regionMaskVersion: 'p1-regions-v8' } } as MakeupLook;
 }

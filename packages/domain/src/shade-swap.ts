@@ -15,17 +15,19 @@ import type { BrushStroke, CosmeticProduct, MakeupLook, ShadeSwapEvent } from '.
  * définition complète de chaque produit atteint (`boundaryKeys`) : un préfixe qui n'atteint pas le produit garde ses
  * checkpoints, les autres sont recalculés.
  *
- * Seule une étude v0.21 ou v0.22 (masque v8) passe en v0.23, au premier remplacement. Modifier ces règles exige un
- * nouveau modèle versionné.
+ * Seule une étude v0.21 ou v0.22 (masque v8) passe en v0.23, au premier remplacement. Une étude v0.24
+ * (skin-uv1-repair-v1 = v0.23 + `paintMapping`, linéarisation du lot 6) porte déjà `shadeSwaps` et garde sa version :
+ * un remplacement ne change jamais le mapping de peinture. Modifier ces règles exige un nouveau modèle versionné.
  */
 export const SHADE_SWAP = { model: 'shade-swap-v1', maxEvents: 200 } as const;
-type SwapLook = Extract<MakeupLook, { schemaVersion: '0.23.0' }>;
+type SwapLook = Extract<MakeupLook, { schemaVersion: '0.23.0' | '0.24.0' }>;
 
-export const hasShadeSwaps = (look: Pick<MakeupLook, 'schemaVersion'>): look is SwapLook => look.schemaVersion === '0.23.0';
+/** Études qui portent un journal `shadeSwaps` (v0.23, et v0.24 qui le contient toujours, éventuellement vide). */
+export const hasShadeSwaps = (look: Pick<MakeupLook, 'schemaVersion'>): look is SwapLook => look.schemaVersion === '0.23.0' || look.schemaVersion === '0.24.0';
 /** Études qui peuvent recevoir un remplacement de teinte (masque v8, v0.21 et suivantes). */
-export const canSwapShade = (look: Pick<MakeupLook, 'schemaVersion'>) => look.schemaVersion === '0.21.0' || look.schemaVersion === '0.22.0' || look.schemaVersion === '0.23.0';
+export const canSwapShade = (look: Pick<MakeupLook, 'schemaVersion'>) => look.schemaVersion === '0.21.0' || look.schemaVersion === '0.22.0' || look.schemaVersion === '0.23.0' || look.schemaVersion === '0.24.0';
 
-/** Promotion au premier remplacement seulement ; les gestes, les champs et le masque restent ceux de v0.21/v0.22. */
+/** Promotion au premier remplacement seulement ; les gestes, les champs et le masque restent ceux de v0.21/v0.22. v0.24 reste v0.24. */
 export function shadeSwapLook(look: MakeupLook): SwapLook {
   if (hasShadeSwaps(look)) return look;
   if (!canSwapShade(look)) throw new Error('Cette étude ancienne garde ses teintes : ouvrez une nouvelle étude pour changer de teinte.');
@@ -90,7 +92,7 @@ export function lastActionIsShadeSwap(look: MakeupLook) {
   return !!event && event.afterStrokeId === (look.strokes.at(-1)?.id ?? null) && event.cleanCount === look.toolCleanEvents.length;
 }
 
-/** Contrôles de lecture d'une étude v0.23 : ancrages ordonnés et chaîne de définitions cohérente jusqu'à la trousse courante. */
+/** Contrôles de lecture d'une étude v0.23 ou v0.24 : ancrages ordonnés et chaîne de définitions cohérente jusqu'à la trousse courante. */
 export function validateShadeSwaps(look: MakeupLook) {
   if (!hasShadeSwaps(look)) return;
   const strokeIndex = new Map(look.strokes.map((stroke, index) => [stroke.id, index]));

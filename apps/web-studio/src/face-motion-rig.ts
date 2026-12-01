@@ -55,6 +55,8 @@ export class FaceMotionRig {
     for (const entry of lashes?.channels ?? []) this.lashCards.set(entry.channel, this.expand(entry, lashes!.vertices).position);
   }
   get bytes() { return this.buffer.byteLength; }
+  /** Empreinte du bake : le correctif du mapping de peinture dépend du prolongement de paupière qu'il porte. */
+  get sha256() { return this.meta.sha256; }
   private surface(id: FaceMotionSurface) { return this.meta.surfaces.find(surface => surface.id === id); }
   private expand(entry: ChannelEntry, vertices: number) {
     const ids = new Uint32Array(this.buffer, entry.indices, entry.count), values = new Int16Array(this.buffer, entry.deltas, entry.count * 6);

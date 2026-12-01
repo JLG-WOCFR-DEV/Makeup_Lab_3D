@@ -1,6 +1,7 @@
 import { loadRingEnvironment } from './ring-environment';
 import { bindCanvasPointer } from './canvas-pointer';
 import { allowsPaintRegion, canExtendSkin, hasOuterSkin, isOuterSkinPoint, outerSkinLook, outerSkinRadius, supportsOuterSkin, wideBrowsLook } from '../../../packages/domain/src/outer-skin';
+import { hasPaintMapping, paintMappingLook } from '../../../packages/domain/src/paint-mapping';
 import type { ViewAngle } from './shortcuts';
 import { LiveBrush } from './live-brush';
 import { allocationTable, HoverReservations } from './hover-reservations';
@@ -1419,7 +1420,9 @@ export class Studio {
     const flow = flowEnabled(flowEvents(this.look), 'simulation' in this.look ? this.look.simulation.tick : 0);
     // Une nouvelle étude libre part sur le masque v8 (queues de sourcils prolongées) ; une étude peinte garde le sien.
     const created = deferredLayersLook(setLookFlow(createStudyLook(products), flow));
-    const look = wideBrowsLook(created) as typeof created;
+    const wide = wideBrowsLook(created);
+    // skin-uv1-repair-v1 : seulement sur demande explicite, et seulement pour cette étude vide.
+    const look = (this.options.paintMapping === 'skin-uv1-repair-v1' ? paintMappingLook(wide) : wide) as typeof created;
     look.title = this.look.title;
     for (const product of look.products) look.brushReserves[product.id] = this.options.brushLoad ?? .65;
     return look;
@@ -1470,6 +1473,9 @@ export class Studio {
     outlines.visible.value = +visible; outlines.lashes.value = lashes; outlines.pixelRatio.value = ratio;
   }
   private syncSkinBoundary(before = this.options.before) {
+    // Le repère de peinture suit l'étude ouverte, y compris en comparaison avant/après : ce n'est pas un rendu du maquillage.
+    const mapped = hasPaintMapping(this.look);
+    this.snapshot.paintMapping = !mapped ? (this.surface.setPaintUVRepair(false), 'off') : this.surface.setPaintUVRepair(true) ? 'applied' : 'fallback';
     this.surface.setSkinBoundary(!before && hasBoundaryFinish(this.look));
     const product = this.look.products.find(entry => entry.id === this.options.productId);
     this.surface.setBoundaryAccess(!!product && this.usesBoundaryFinish(product));

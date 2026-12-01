@@ -10,6 +10,7 @@ import { EyelashController } from './eyelash-controller';
 import type { EyelashSettings } from './eyelash-styles';
 import type { GroomCoating } from './groom-coating';
 import { loadNeckMapping } from './neck-mapping';
+import { loadPaintUVRepair, paintUVRepairOf, setPaintUVRepair } from './paint-uv-repair';
 import { loadEyelashes } from './eyelashes';
 import { surfacePaintUV, surfacePaintPoint } from './surface-picking';
 import * as THREE from 'three/webgpu';
@@ -462,6 +463,11 @@ export class AvatarSurface {
     this.paintMesh.geometry.userData.outerSkinAccess = access;
   }
   setBoundaryAccess(enabled: boolean) { if (this.id === 'metahuman') setBoundaryAccess(this.paintMesh.geometry, enabled); }
+  /** skin-uv1-repair-v1 : vrai si le correctif du mapping de peinture de ce visage est chargé. */
+  get paintUVRepairAvailable() { return this.id === 'metahuman' && !!paintUVRepairOf(this.paintMesh.geometry); }
+  get paintUVRepairError(): string | null { return this.id === 'metahuman' ? this.paintMesh.geometry.userData.paintUVRepairError ?? null : null; }
+  /** Renvoie vrai quand le mapping demandé est réellement affiché ; sans données, le mapping historique reste. */
+  setPaintUVRepair(enabled: boolean) { return this.id === 'metahuman' ? setPaintUVRepair(this.paintMesh.geometry, enabled) : false; }
   setSkinBoundary(enabled: boolean) { if (this.id === 'metahuman') { setSkinBoundary(this.paintMesh.geometry, enabled); setAlarMapping(this.paintMesh.geometry, enabled); this.boundaryEnabled.value = enabled ? 1 : 0; } }
   paintUV(hit: THREE.Intersection): CanonicalUV | null {
     if (hit.object !== this.paintMesh && (!(hit.object instanceof THREE.Mesh) || (hit.object.material as THREE.Material).userData?.makeupSurface !== 'eyelashes')) return null;
@@ -636,6 +642,8 @@ export async function loadAvatarSurface(id: AvatarId, face: CanonicalFace, hairS
       });
       faceRig.bindLidUV(paintMesh);
     }
+    // skin-uv1-repair-v1 : fichier facultatif, appliqué seulement aux études v0.24 (Studio).
+    const repairBytes = await loadPaintUVRepair(paintMesh, directory, manifest.sha256, faceRig?.sha256 ?? null);
     // Normalize the visible face to the existing studio scale, independent of bust size.
     scene.updateMatrixWorld(true);
     const bounds = new THREE.Box3();
@@ -657,7 +665,7 @@ export async function loadAvatarSurface(id: AvatarId, face: CanonicalFace, hairS
       fit = parseFaceHairFit(await response.json(), manifest.sha256);
     }
     const hairLibrary = new HairLibrary(await loadHairManifest(), undefined, undefined, fit);
-    const surface = new AvatarSurface(id, scene, paintMesh, face, manifest.bytes + (manifest.textureBytes ?? 0) + eyeDetailBytes + neckBytes + lashes.bytes + (faceRig?.bytes ?? 0), [...textures.values()], hairLibrary, faceRig);
+    const surface = new AvatarSurface(id, scene, paintMesh, face, manifest.bytes + (manifest.textureBytes ?? 0) + eyeDetailBytes + neckBytes + repairBytes + lashes.bytes + (faceRig?.bytes ?? 0), [...textures.values()], hairLibrary, faceRig);
     surface.metahumanFace = metahumanFace; surface.geometrySha256 = manifest.sha256;
     if (!deferred) await surface.completeLoading(hairStyle, browStyle);
     return surface;
