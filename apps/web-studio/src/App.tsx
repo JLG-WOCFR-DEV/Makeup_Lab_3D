@@ -165,6 +165,7 @@ const PhotoTryOn = lazy(() => import('./PhotoTryOn'));
 const WelcomeCard = lazy(() => import('./WelcomeCard'));
 const CameraTryOn = lazy(() => import('./CameraTryOn'));
 const HistoryTimeline = lazy(() => import('./HistoryTimeline'));
+const ChallengeMode = lazy(() => import('./ChallengeMode'));
 
 function lightingOptions() {
   const { preset, ...settings } = preferredLighting();
@@ -306,6 +307,8 @@ export default function App() {
   const [help, setHelp] = useState(() => readPreference('makeup-lab.guide.v1') === 'on');
   const [guideTab, setGuideTab] = useState('Tutoriel');
   const [commandsOpen, setCommandsOpen] = useState(false);
+  /** Mode Défi (lot 29) : `null` fermé, sinon le style proposé à l'ouverture. */
+  const [challenge, setChallenge] = useState<{ style?: string } | null>(null);
   const [guideNotes, setGuideNotes] = useState<HTMLDivElement | null>(null);
   const tryOnButton = useRef<HTMLButtonElement>(null);
   const guideButton = useRef<HTMLButtonElement>(null);
@@ -1163,6 +1166,7 @@ export default function App() {
                 ? [
                     { label: 'Essayer sur une photo', run: () => setPhotoOpen(true) },
                     { label: 'Comparer avec le rideau', run: () => void openComparison() },
+                    { label: 'Lancer un défi', run: () => setChallenge({}) },
                   ]
                 : []),
             ]}
@@ -1773,6 +1777,18 @@ export default function App() {
                 />
               </Suspense>
             )}
+            {challenge && (
+              <Suspense fallback={null}>
+                <ChallengeMode
+                  studio={studio}
+                  ready={ready}
+                  face={options.metahumanFace}
+                  heatmapVisible={!!snapshot.challengeHeatmap}
+                  initialStyle={challenge.style}
+                  onClose={() => setChallenge(null)}
+                />
+              </Suspense>
+            )}
             {exampleFailure && (
               <div className="stage-message error" role="alert">
                 <strong>Exemple indisponible</strong>
@@ -2076,6 +2092,7 @@ export default function App() {
                     canAdd={snapshot.canAddProducts}
                     onPrepare={prepareStyle}
                     face={options.metahumanFace}
+                    onChallenge={style => setChallenge({ style })}
                   />
                 </Suspense>
               }

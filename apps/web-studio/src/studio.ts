@@ -31,6 +31,8 @@ import { brushContact } from './brush-contact';
 import { PendingPointerStroke } from './pending-pointer-stroke';
 import { TouchHistory, type TouchHistoryAction } from './touch-history';
 import { ZoneOutlines, productPaintsLashes, zoneClasses, zoneFields } from './zone-outlines';
+import type { ChallengeHeatmap } from './challenge-heatmap';
+import type { ChallengeHeatmapGrid } from '../../../packages/paint-engine/src/challenge-score';
 import * as THREE from 'three/webgpu';
 import {
   allocationRefusal,
@@ -233,6 +235,10 @@ export class Studio {
   /** zone-outlines-v1 : créé à la première activation ; `outlinesBound` dit si les cils lisent ses nœuds et si la surimpression est montée. */
   private shadePreview: ShadePreview | null = null;
   private zoneOutlines: ZoneOutlines | null = null;
+  /** challenge-heatmap-v1 : chargée et attachée seulement à la demande du mode Défi. */
+  private challengeHeatmap: ChallengeHeatmap | null = null;
+  private heatmapShown = false;
+  private heatmapSerial = 0;
   private outlinesBound = false;
   private hovering = false;
   private temporaryOrbit = false;
@@ -863,6 +869,7 @@ export class Studio {
     });
     this.outlinesBound = this.outlinesActive();
     this.syncZoneOutlines();
+    this.syncChallengeHeatmap();
   }
   /** Same look on another surface; for the MetaHuman, `metahumanFace` picks the face. */
   async switchAvatar(id: AvatarId, metahumanFace: MetaHumanFaceId = this.options.metahumanFace ?? 'makeup-neutral') {
@@ -955,6 +962,8 @@ export class Studio {
     )
       return;
     this.pendingHover = null;
+    // Mode Défi : reprendre le pinceau éteint la carte thermique, devenue périmée.
+    this.hideChallengeHeatmap();
     this.stabilizer.reset();
     this.directPointer = e.pointerType !== 'mouse';
     this.pointerId = e.pointerId;
@@ -2031,6 +2040,7 @@ export class Studio {
       // l’historique. Cette dernière présentation efface la reprojection en mouvement.
       this.settleHair = changed && !!hair && hasTemporalHair(this.options.hairShading ?? 'hair-shading-v12');
       this.syncZoneOutlines();
+      this.syncChallengeHeatmap();
       if (this.dirty) this.refresh();
       if (this.sparkleActive()) this.sparkleLight.update(this.keyLight);
       this.renderHairShadow();
@@ -2593,6 +2603,56 @@ export class Studio {
     outlines.visible.value = +visible;
     outlines.lashes.value = lashes;
     outlines.pixelRatio.value = ratio;
+  }
+  /** Masques anatomiques de l'étude, pour composer la cible du défi dans un atlas jetable. */
+  challengeRegions() {
+    if (!this.regions) throw new Error(this.refusal());
+    return this.regions;
+  }
+  /**
+   * Mode Défi (lot 29) : copie du look et de son checkpoint, composés ensuite dans un atlas jetable. Comme
+   * `composeOverlay()`, ni rejeu ni mutation de l'étude.
+   */
+  async captureChallenge() {
+    return this.withProjectIO(async () => {
+      if (!this.snapshot.ready || this.snapshot.error) throw new Error(this.refusal());
+      const look = this.exportLook();
+      const checkpoint = this.gpu ? await this.gpu.checkpoint(look) : this.atlas.checkpoint(look);
+      return { look, checkpoint };
+    });
+  }
+  /** challenge-heatmap-v1 : affiche la carte thermique (surimpression de la peau), ou l'éteint avec `null`. */
+  async showChallengeHeatmap(grid: ChallengeHeatmapGrid | null) {
+    const serial = ++this.heatmapSerial;
+    if (!grid) return this.hideChallengeHeatmap();
+    const { ChallengeHeatmap } = await import('./challenge-heatmap');
+    if (this.disposed || serial !== this.heatmapSerial) return;
+    this.challengeHeatmap ??= new ChallengeHeatmap();
+    this.challengeHeatmap.update(grid);
+    this.heatmapShown = true;
+    this.syncChallengeHeatmap();
+    this.snapshot.challengeHeatmap = true;
+    this.renderRequested = true;
+    this.emit();
+  }
+  hideChallengeHeatmap() {
+    this.heatmapSerial++;
+    if (!this.heatmapShown) return;
+    this.heatmapShown = false;
+    // Sans carte, aucun maillage de surimpression ne reste dans la scène : rendu historique à l'octet près.
+    this.challengeHeatmap?.detach();
+    this.snapshot.challengeHeatmap = false;
+    this.renderRequested = true;
+    this.emit();
+  }
+  private syncChallengeHeatmap() {
+    if (!this.challengeHeatmap) return;
+    if (!this.heatmapShown || !this.mesh) {
+      this.challengeHeatmap.detach();
+      return;
+    }
+    this.challengeHeatmap.attach(this.mesh, this.surface.paintCoordinates);
+    this.challengeHeatmap.show(!this.options.before && this.options.view !== 'wireframe');
   }
   private syncSkinBoundary(before = this.options.before) {
     // Le repère de peinture suit l'étude ouverte, y compris en comparaison avant/après : ce n'est pas un rendu du maquillage.
@@ -3340,6 +3400,7 @@ export class Studio {
         }
         this.zoneOutlines?.show(false);
         if (this.zoneOutlines) this.zoneOutlines.visible.value = 0;
+        this.challengeHeatmap?.show(false);
       },
       restoreView: () => {
         if (!displayMaterial) return;
@@ -3349,7 +3410,10 @@ export class Studio {
         this.needsShaderPreparation = restorePreparation;
       },
       compose: before => this.composePaintDisplay(before),
-      syncOutlines: () => this.syncZoneOutlines(),
+      syncOutlines: () => {
+        this.syncZoneOutlines();
+        this.syncChallengeHeatmap();
+      },
       render: () => {
         this.renderHairShadow();
         this.lighting!.render();
@@ -3599,6 +3663,7 @@ export class Studio {
     this.debugTex?.dispose();
     this.shadePreview?.dispose();
     this.zoneOutlines?.dispose();
+    this.challengeHeatmap?.dispose();
     this.gpu?.dispose();
     this.hairShadow?.dispose();
     this.lighting?.dispose();

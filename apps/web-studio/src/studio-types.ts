@@ -140,6 +140,8 @@ export interface StudioSnapshot {
   uv: CanonicalUV | null;
   strokes: number;
   lastClosedStrokeId?: string;
+  /** Mode Défi : carte thermique affichée sur la peau (affichage seul). */
+  challengeHeatmap?: boolean;
   canUndo: boolean;
   canRedo: boolean;
   fps: number;

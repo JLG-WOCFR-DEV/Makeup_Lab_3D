@@ -16,6 +16,7 @@ export interface StorageKey {
 export const STORAGE_KEYS = {
   'makeup-lab.guide.v1': { owner: 'App.tsx', kind: 'preference' },
   'makeup-lab.brow-tint.v1': { owner: 'brows.ts', kind: 'preference' },
+  'makeup-lab.challenges.v1': { owner: 'challenge-records.ts', kind: 'preference' },
   'makeup-lab.brows.v1': { owner: 'brows.ts', kind: 'preference' },
   'makeup-lab.brush-orientation.v1': { owner: 'brush-presets.ts', kind: 'preference' },
   'makeup-lab.brush-palette.v1': { owner: 'brush-presets.ts', kind: 'preference' },
