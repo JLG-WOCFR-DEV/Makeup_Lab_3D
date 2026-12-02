@@ -1,15 +1,26 @@
+import { useStudioReading, type StudioReadings } from './studio-readings';
 import { RotateCw } from 'lucide-react';
 import type { StudioOptions } from './studio';
 
 interface Props {
   ready: boolean;
   reserve: number;
+  readings?: StudioReadings;
   options: StudioOptions;
   onOptions: (patch: Partial<StudioOptions>) => void;
   onRefill: () => void;
   onUnlimited: (enabled: boolean) => void;
 }
-export function BrushSupply({ ready, reserve, options, onOptions, onRefill, onUnlimited }: Props) {
+export function BrushSupply({
+  ready,
+  reserve: fallbackReserve,
+  readings,
+  options,
+  onOptions,
+  onRefill,
+  onUnlimited,
+}: Props) {
+  const reserve = useStudioReading(readings, value => (readings ? value.brushReserve : fallbackReserve));
   const canDeposit = ready && options.tool === 'deposit';
   const unlimited = !!options.brushUnlimited,
     load = Math.round((options.brushLoad ?? 0.65) * 100);

@@ -5,7 +5,6 @@ import { expect, it } from 'vitest';
 import {
   createStudyLook,
   deferredLayersLook,
-  parseLook,
   withProductLayers,
   MASCARA_PROFILE,
   mascaraProfileLook,
@@ -13,6 +12,7 @@ import {
   type BrushStroke,
   type MakeupLook,
 } from '../packages/domain/src';
+import { parseLook } from '../packages/domain/src/parse-look';
 import { wideBrowsLook } from '../packages/domain/src/outer-skin';
 import { cpuGroomCoating, gpuGroomCoating } from '../apps/web-studio/src/groom-coating';
 import { applicationKit } from '../apps/web-studio/src/kit';

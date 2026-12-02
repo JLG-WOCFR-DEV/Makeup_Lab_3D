@@ -143,6 +143,7 @@ export interface StudioSnapshot {
   canUndo: boolean;
   canRedo: boolean;
   fps: number;
+  renderIdle: boolean;
   p95FrameMs: number;
   mass: number;
   triangles: number;
@@ -217,6 +218,7 @@ export const INITIAL_SNAPSHOT: StudioSnapshot = {
   canUndo: false,
   canRedo: false,
   fps: 0,
+  renderIdle: false,
   p95FrameMs: 0,
   mass: 0,
   triangles: 898,

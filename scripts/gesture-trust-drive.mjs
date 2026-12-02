@@ -89,13 +89,17 @@ try {
   report.stageTexts = await page.evaluate(() => window.__stageTexts);
 
   // 2. Peindre pendant la vue « avant ».
-  await page.getByRole('button', { name: 'Avant / après' }).click();
+  await page.getByRole('combobox', { name: 'Affichage du maquillage' }).selectOption('before');
   await page.waitForTimeout(400);
-  report.beforePressed = await page.locator('.compare-button').first().getAttribute('aria-pressed');
+  report.beforePressed = String(
+    (await page.getByRole('combobox', { name: 'Affichage du maquillage' }).inputValue()) === 'before',
+  );
   await page.screenshot({ path: `${out}/3-avant.png` });
   await drag(cx - 60, cy + 40, cx - 100, cy + 10);
   report.strokesPaintedInBefore = (await ids()).length;
-  report.beforePressedAfterPaint = await page.locator('.compare-button').first().getAttribute('aria-pressed');
+  report.beforePressedAfterPaint = String(
+    (await page.getByRole('combobox', { name: 'Affichage du maquillage' }).inputValue()) === 'before',
+  );
   report.studioBeforeAfterPaint = await page.evaluate(() => window.__makeupLab.options?.before ?? null);
   await page.waitForTimeout(600);
   await page.screenshot({ path: `${out}/4-apres-peinture.png` });

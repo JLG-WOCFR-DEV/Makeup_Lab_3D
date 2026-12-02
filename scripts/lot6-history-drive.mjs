@@ -94,7 +94,8 @@ try {
               angleRad: 0,
             })),
           });
-      await studio.load(domain.parseLook(JSON.stringify(look)));
+      const { parseLook } = await import(root + '/packages/domain/src/parse-look.ts');
+      await studio.load(parseLook(JSON.stringify(look)));
       await studio.swapShade(lipstick.id, domain.catalogEntry('rouge-framboise').product);
     }, root);
     const idle = () =>

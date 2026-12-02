@@ -123,13 +123,8 @@ describe('Couvrance progressive et surface continue', () => {
   });
 });
 
-import {
-  createStudyLook,
-  continuousSkinLook,
-  parseLook,
-  studyCapacity,
-  compatibleSurfaceRegions,
-} from '../packages/domain/src';
+import { createStudyLook, continuousSkinLook, studyCapacity, compatibleSurfaceRegions } from '../packages/domain/src';
+import { parseLook } from '../packages/domain/src/parse-look';
 import { boundaryKeys } from '../packages/paint-engine/src/replay-cache';
 import { touchedSurfaceRegions } from '../packages/paint-engine/src/surface-contact';
 import { sameBits } from './same-bits';

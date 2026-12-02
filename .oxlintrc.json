@@ -41,6 +41,7 @@
     "react/immutability": "warn"
   },
   "ignorePatterns": [
+    "packages/domain/src/*-validators.generated.mjs",
     ".claude/**",
     "00_DEMARRAGE/**",
     "01_CONVERSATIONS/**",

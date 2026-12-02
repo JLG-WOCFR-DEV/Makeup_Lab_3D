@@ -8,6 +8,9 @@ export class FrameStats {
   elapsed(time: number) {
     return this.previous ? time - this.previous : 0;
   }
+  suspend() {
+    this.previous = 0;
+  }
   /** Records a frame; returns a report when one is due. Hidden-page frames are not measured. */
   record(
     time: number,

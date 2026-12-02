@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { createFiniteLook, createLook, finiteBrushLook, parseLook, type BrushStroke } from '../packages/domain/src';
+import { createFiniteLook, createLook, finiteBrushLook, type BrushStroke } from '../packages/domain/src';
+import { parseLook } from '../packages/domain/src/parse-look';
 import { buildMask, parseCanonicalOBJ } from '../packages/face-canonical/src/model';
 import { PaintAtlas, strokeStamps } from '../packages/paint-engine/src/atlas';
 import { brushCapacity, FiniteBrushPlan } from '../packages/paint-engine/src/brush-transfer';

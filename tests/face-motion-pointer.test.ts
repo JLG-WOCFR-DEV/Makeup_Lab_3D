@@ -34,7 +34,7 @@ function fixture() {
     look: { products: [{ id: 'fard-or-rose' }] },
     snapshot: { faceMotionEnabled: true },
     surface: {
-      faceRig: {},
+      faceRig: { matchesPose: () => false },
       animateFace(weights: Float32Array) {
         lastPose = [...weights];
       },

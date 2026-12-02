@@ -14,11 +14,59 @@ import { captureCPUCheckpoint, validateCheckpoint, type PaintCheckpoint } from '
 import { buildPaintLayout, type LayerTile } from './layout';
 import { uniformGrid, type LayerGrid, SEAM_NEIGHBOURS } from './grid';
 import { atlasMasks, type AtlasMasks, type RegionGridSource } from './density';
-import { flowEvents, flowIntervals, flowGrid } from './flow';
+import { flowCoefficients, flowEvents, flowGrid, flowSpans } from './flow';
+import { advanceFlowKernel, flowKernelWorkspaceBytes } from './flow-kernel';
 import { pickupStamp, pickupSurfaceStamp, pickupDuration, cleanTool } from './pickup';
 import { kmCoefficients, kmLayer, kmOver, type PigmentModel } from './optics';
 import { browGelCoverage, isBrowGelLayer } from './brow-cosmetics';
 import { sparkleProfile } from './sparkle';
+
+interface PaintBounds {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
+/** Borne l'empreinte en pixels de sortie à partir des champs actuels, y compris après un rejeu ou une gomme. */
+function paintBounds(
+  field: Float32Array | undefined,
+  material: Float32Array | undefined,
+  grid: LayerGrid,
+  size: number,
+  uniform: boolean,
+  direct: boolean,
+): PaintBounds | null {
+  if (!field && !material) return null;
+  let left = grid.width,
+    right = -1,
+    top = grid.height,
+    bottom = -1;
+  for (let y = 0, index = 0; y < grid.height; y++) {
+    for (let x = 0; x < grid.width; x++, index++) {
+      const film = index * 4;
+      if (!(field?.[index] || material?.[film] || material?.[film + 1] || material?.[film + 2])) continue;
+      left = Math.min(left, x);
+      right = Math.max(right, x);
+      top = Math.min(top, y);
+      bottom = y;
+    }
+  }
+  if (bottom < 0) return null;
+  if (uniform) return { left, right, top, bottom };
+  // Deux cellules couvrent le voisinage bilinéaire et celui de la couture. La couture rabat
+  // aussi les lectures hors tuile sur son bord avant de chercher un voisin.
+  const scale = size / grid.resolution;
+  return {
+    left: !direct && left <= 1 ? 0 : Math.max(0, Math.floor((grid.x0 + left - 2) * scale)),
+    right: !direct && right >= grid.width - 2 ? size - 1 : Math.min(size - 1, Math.ceil((grid.x0 + right + 2) * scale)),
+    top: !direct && top <= 1 ? 0 : Math.max(0, Math.floor((grid.y0 + top - 2) * scale)),
+    bottom:
+      !direct && bottom >= grid.height - 2 ? size - 1 : Math.min(size - 1, Math.ceil((grid.y0 + bottom + 2) * scale)),
+  };
+}
+
+const visualByte = (value: number) => Math.round(Math.max(0, Math.min(1, value)) * 255);
 
 /**
  * Experimental CPU reference; not a GPU solver or calibrated material model.
@@ -39,7 +87,7 @@ export class PaintAtlas {
   tick = 0;
   lastTransfer: BrushTransferReport | null = null;
   get workspaceBytes() {
-    return this.flowScratch?.byteLength ?? 0;
+    return (this.flowScratch?.byteLength ?? 0) + flowKernelWorkspaceBytes();
   }
   private color: Uint8Array;
   private surface: Uint8Array;
@@ -416,22 +464,32 @@ export class PaintAtlas {
     }
     this.tick = value.tick;
   }
-  advanceToTick(tick: number) {
+  advanceToTick(tick: number, backend: 'auto' | 'reference' = 'auto') {
     if (!Number.isSafeInteger(tick) || tick < this.tick || tick > 108000)
       throw new Error('Temps matière invalide ou décroissant.');
     if (!this.materialFields.size) {
       this.tick = tick;
       return;
     }
-    for (const interval of flowIntervals(this.tick, tick, this.flowConfig)) {
-      if (interval.flow) {
-        this.flowScratch ??= new Float32Array(
-          Math.max(this.size * this.size, ...[...this.grids.values()].map(grid => grid.width * grid.height)) * 4,
-        );
-        for (const [id, data] of this.materialFields)
-          flowGrid(data, this.flowScratch, this.flowTiles.get(id)!, this.gridOf(id), this.materialProducts.get(id)!);
-      } else this.dry((interval.tick - this.tick) / FILM_HZ);
-      this.tick = interval.tick;
+    for (const span of flowSpans(this.tick, tick, this.flowConfig)) {
+      const elapsed = span.tick - this.tick;
+      if (span.flow) this.advanceFlow(elapsed, backend);
+      else this.dry(elapsed / FILM_HZ);
+      this.tick = span.tick;
+    }
+  }
+  private advanceFlow(steps: number, backend: 'auto' | 'reference') {
+    for (const [id, data] of this.materialFields) {
+      const tile = this.flowTiles.get(id)!;
+      const grid = this.gridOf(id);
+      const product = this.materialProducts.get(id)!;
+      const { k, decay, initialVehicle } = flowCoefficients(product, grid.resolution);
+      if (k === 0 && decay === 1) continue;
+      if (backend === 'auto' && advanceFlowKernel(data, tile, grid, steps, k, decay, initialVehicle)) continue;
+      this.flowScratch ??= new Float32Array(
+        Math.max(this.size * this.size, ...[...this.grids.values()].map(layer => layer.width * layer.height)) * 4,
+      );
+      for (let step = 0; step < steps; step++) flowGrid(data, this.flowScratch, tile, grid, product);
     }
   }
   private dry(duration: number) {
@@ -586,162 +644,195 @@ export class PaintAtlas {
     brows.fill(0);
     fuzz.fill(0);
     const layers = [...look.layers].sort((a, b) => a.order - b.order).filter(l => l.visible);
-    const prepared = layers.map(layer => {
+    const prepared = layers.flatMap(layer => {
       const product = look.products.find(p => p.id === layer.productId)!;
-      return {
-        layer,
-        field: this.fields.get(layer.id),
-        material: this.materialFields.get(layer.id),
-        product,
-        sparkle: sparkleProfile(product),
-        profile: filmProfile(product),
-        optics: kmCoefficients(product),
-        cell: this.cellReader(layer.id),
-        seam: this.seamReader(layer.id, REGION_IDS.indexOf(layer.region) + 1),
-        filter: this.filterReader(layer.id, REGION_IDS.indexOf(layer.region) + 1),
-      };
+      const field = this.fields.get(layer.id),
+        material = this.materialFields.get(layer.id),
+        grid = this.gridOf(layer.id);
+      const fuzzCoating = isFuzzCoating(product),
+        browGel = isBrowGelLayer(product, layer.region),
+        direct = fuzzCoating || browGel;
+      const bounds = paintBounds(field, material, grid, this.size, grid === this.uniform, direct);
+      if (!bounds) return [];
+      const region = REGION_IDS.indexOf(layer.region) + 1;
+      return [
+        {
+          layer,
+          field,
+          material,
+          product,
+          fuzzCoating,
+          browGel,
+          bounds,
+          sparkle: sparkleProfile(product),
+          profile: filmProfile(product),
+          optics: km ? kmCoefficients(product) : null,
+          read: direct ? this.cellReader(layer.id) : this.seamReader(layer.id, region),
+          filter: direct ? null : this.filterReader(layer.id, region),
+        },
+      ];
     });
-    const k = [0, 0, 0],
+    const rgb = [0, 0, 0],
+      k = [0, 0, 0],
       s = [0, 0, 0],
       fuzzPixel = [0, 0, 0, 0],
       taps = new Int32Array(4),
       weights = new Float64Array(4);
-    for (let i = 0; i < this.size * this.size; i++) {
-      brows[i * 4 + 3] = 255;
-      fuzzPixel.fill(0);
-      if (!this.mask[i]) {
-        for (let c = 0; c < 3; c++) color[i * 4 + c] = overlay ? 0 : Math.round(base[c]! * 255);
-        color[i * 4 + 3] = overlay ? 0 : 255;
-        surface[i * 4] = 0;
-        surface[i * 4 + 1] = overlay ? 0 : 148;
-        surface[i * 4 + 2] = overlay ? 255 : 0;
-        surface[i * 4 + 3] = 0;
-        transmit.fill(255, i * 4, i * 4 + 3);
-        transmit[i * 4 + 3] = 0;
-        finish[i * 4 + 1] = finish[i * 4 + 2] = 0;
-        continue;
+    const blankBase = base.map(value => visualByte(km ? kmOver(0, 0, value) : value)),
+      blankLip = lip.map(value => visualByte(km ? kmOver(0, 0, value) : value)),
+      outside = base.map(value => Math.round(value * 255));
+    const opacity = overlay ? 0 : 255;
+    for (let y = 0; y < this.size; y++) {
+      const row = prepared.filter(({ bounds }) => y >= bounds.top && y <= bounds.bottom);
+      let left = this.size,
+        right = -1;
+      for (const { bounds } of row) {
+        left = Math.min(left, bounds.left);
+        right = Math.max(right, bounds.right);
       }
-      // Overlay encodes affine composition: tint + nativeColor * transmittance,
-      // roughnessOffset + nativeRoughness * roughnessTransmittance. UV0 stays on GPU.
-      const rgb = overlay ? [0, 0, 0] : [...base];
-      let roughness = overlay ? 0 : 0.58,
-        gloss = 0;
-      let transmittance = 1,
-        roughnessTransmittance = 1,
-        specular = 1,
-        glitter = 0,
-        pearl = 0;
-      if (!overlay && (this.mask[i] === 3 || this.mask[i] === 4)) {
-        rgb[0] = lip[0];
-        rgb[1] = lip[1];
-        rgb[2] = lip[2];
-        roughness = 0.5;
-      }
-      k.fill(0);
-      s.fill(0);
-      let poreFill = 0,
-        powder = 0,
-        uncovered = 1,
-        browUncovered = 1;
-      for (const { layer, field, material, product, sparkle, profile, optics, cell, seam, filter } of prepared) {
-        // Duvet et gel des sourcils gardent leur lecture directe, comme leurs nœuds GPU ; la peau composée referme les frontières.
-        const direct = isFuzzCoating(product) || isBrowGelLayer(product, layer.region);
-        const j = direct ? cell(i) : seam(i);
-        if (j < 0) continue;
-        let amount = field?.[j] ?? 0,
-          pigment = material?.[j * 4] ?? 0,
-          binder = material?.[j * 4 + 1] ?? 0,
-          vehicle = material?.[j * 4 + 2] ?? 0;
-        const count = !direct && filter ? filter(i, taps, weights) : 0;
-        if (count) {
-          amount = pigment = binder = vehicle = 0;
-          for (let t = 0; t < count; t++) {
-            const c = taps[t]!,
-              w = weights[t]!;
-            amount += w * (field?.[c] ?? 0);
-            pigment += w * (material?.[c * 4] ?? 0);
-            binder += w * (material?.[c * 4 + 1] ?? 0);
-            vehicle += w * (material?.[c * 4 + 2] ?? 0);
-          }
-        }
-        if (isFuzzCoating(product)) {
-          const alpha = (1 - Math.exp(-amount * 2.3 - pigment * profile.absorption)) * layer.opacity;
-          for (let c = 0; c < 3; c++)
-            fuzzPixel[c] = fuzzPixel[c]! * (1 - alpha) + product.parameters.opticalTintLinear[c]! * alpha;
-          fuzzPixel[3] = fuzzPixel[3]! + (1 - fuzzPixel[3]!) * alpha;
+      for (let x = 0; x < this.size; x++) {
+        const i = y * this.size + x,
+          offset = i * 4;
+        const code = this.mask[i]!,
+          isLip = code === 3 || code === 4;
+        brows[offset + 3] = 255;
+        if (!code || x < left || x > right) {
+          const blank = !code ? outside : isLip ? blankLip : blankBase;
+          for (let c = 0; c < 3; c++) color[offset + c] = overlay ? 0 : blank[c]!;
+          color[offset + 3] = opacity;
+          surface[offset] = 0;
+          surface[offset + 1] = overlay ? 0 : isLip ? 128 : 148;
+          surface[offset + 2] = overlay ? 255 : 0;
+          surface[offset + 3] = 0;
+          transmit[offset] = transmit[offset + 1] = transmit[offset + 2] = 255;
+          transmit[offset + 3] = 0;
+          finish[offset + 1] = finish[offset + 2] = 0;
           continue;
         }
-        if (isBrowGelLayer(product, layer.region)) {
-          browUncovered *= 1 - browGelCoverage(amount, binder, layer.opacity);
-          continue; // Le gel habille les fibres : il ne rend pas la peau sous-jacente brillante.
-        }
-        const thickness = pigment + binder + vehicle,
-          total = amount + thickness;
-        if (!total) continue;
-        const alpha = (1 - Math.exp(-amount * 2.3 - pigment * profile.absorption)) * layer.opacity;
-        const coverage = (1 - Math.exp(-total * 2.3)) * layer.opacity;
-        const wet = wetFraction(vehicle, thickness, profile.vehicle),
-          fraction = thickness / Math.max(total, 1e-12);
-        const targetRoughness =
-          thickness > 0
-            ? Math.min(0.98, product.parameters.roughness + profile.dryRoughness * (1 - wet) * fraction)
-            : product.parameters.roughness;
-        // makeup-sparkle-v1 : poids des particules, recouverts comme le facteur spéculaire (G paillettes, B micro-nacre).
-        glitter += (sparkle.glitter - glitter) * coverage;
-        pearl += (sparkle.pearl - pearl) * coverage;
-        roughnessTransmittance *= 1 - coverage;
-        roughness += (targetRoughness - roughness) * coverage;
-        if (cosmetic) {
-          specular += (product.parameters.specular - specular) * coverage;
-          if (product.family !== 'gloss') gloss *= 1 - coverage;
-        }
-        if (product.family === 'powder') powder = Math.max(powder, coverage);
-        else poreFill = Math.max(poreFill, coverage);
-        if (product.family !== 'gloss') uncovered *= 1 - alpha;
-        if (product.family === 'gloss') {
-          gloss = Math.max(gloss, coverage * (1 - fraction * (1 - product.parameters.specular * (0.35 + 0.65 * wet))));
-        } else if (km) {
-          const depth = (amount * 2.3 + pigment * profile.absorption) * layer.opacity;
-          for (let c = 0; c < 3; c++) {
-            k[c] = k[c]! + depth * optics.absorption[c]!;
-            s[c] = s[c]! + depth * optics.scattering[c]!;
+        fuzzPixel.fill(0);
+        const background = isLip ? lip : base;
+        for (let c = 0; c < 3; c++) rgb[c] = overlay ? 0 : background[c]!;
+        let roughness = overlay ? 0 : isLip ? 0.5 : 0.58,
+          gloss = 0;
+        let transmittance = 1,
+          roughnessTransmittance = 1,
+          specular = 1,
+          glitter = 0,
+          pearl = 0;
+        k.fill(0);
+        s.fill(0);
+        let poreFill = 0,
+          powder = 0,
+          uncovered = 1,
+          browUncovered = 1;
+        for (const {
+          layer,
+          field,
+          material,
+          product,
+          sparkle,
+          profile,
+          optics,
+          bounds,
+          read,
+          filter,
+          fuzzCoating,
+          browGel,
+        } of row) {
+          if (x < bounds.left || x > bounds.right) continue;
+          const j = read(i);
+          if (j < 0) continue;
+          let amount = field?.[j] ?? 0,
+            pigment = material?.[j * 4] ?? 0,
+            binder = material?.[j * 4 + 1] ?? 0,
+            vehicle = material?.[j * 4 + 2] ?? 0;
+          const count = filter ? filter(i, taps, weights) : 0;
+          if (count) {
+            amount = pigment = binder = vehicle = 0;
+            for (let t = 0; t < count; t++) {
+              const c = taps[t]!,
+                w = weights[t]!;
+              amount += w * (field?.[c] ?? 0);
+              pigment += w * (material?.[c * 4] ?? 0);
+              binder += w * (material?.[c * 4 + 1] ?? 0);
+              vehicle += w * (material?.[c * 4 + 2] ?? 0);
+            }
           }
-        } else {
-          transmittance *= 1 - alpha;
-          for (let c = 0; c < 3; c++) rgb[c] = rgb[c]! * (1 - alpha) + product.parameters.opticalTintLinear[c]! * alpha;
+          if (fuzzCoating) {
+            const alpha = (1 - Math.exp(-amount * 2.3 - pigment * profile.absorption)) * layer.opacity;
+            for (let c = 0; c < 3; c++)
+              fuzzPixel[c] = fuzzPixel[c]! * (1 - alpha) + product.parameters.opticalTintLinear[c]! * alpha;
+            fuzzPixel[3] = fuzzPixel[3]! + (1 - fuzzPixel[3]!) * alpha;
+            continue;
+          }
+          if (browGel) {
+            browUncovered *= 1 - browGelCoverage(amount, binder, layer.opacity);
+            continue; // Le gel habille les fibres : il ne rend pas la peau sous-jacente brillante.
+          }
+          const thickness = pigment + binder + vehicle,
+            total = amount + thickness;
+          if (!total) continue;
+          const alpha = (1 - Math.exp(-amount * 2.3 - pigment * profile.absorption)) * layer.opacity;
+          const coverage = (1 - Math.exp(-total * 2.3)) * layer.opacity;
+          const wet = wetFraction(vehicle, thickness, profile.vehicle),
+            fraction = thickness / Math.max(total, 1e-12);
+          const targetRoughness =
+            thickness > 0
+              ? Math.min(0.98, product.parameters.roughness + profile.dryRoughness * (1 - wet) * fraction)
+              : product.parameters.roughness;
+          // makeup-sparkle-v1 : poids des particules, recouverts comme le facteur spéculaire (G paillettes, B micro-nacre).
+          glitter += (sparkle.glitter - glitter) * coverage;
+          pearl += (sparkle.pearl - pearl) * coverage;
+          roughnessTransmittance *= 1 - coverage;
+          roughness += (targetRoughness - roughness) * coverage;
+          if (cosmetic) {
+            specular += (product.parameters.specular - specular) * coverage;
+            if (product.family !== 'gloss') gloss *= 1 - coverage;
+          }
+          if (product.family === 'powder') powder = Math.max(powder, coverage);
+          else poreFill = Math.max(poreFill, coverage);
+          if (product.family !== 'gloss') uncovered *= 1 - alpha;
+          if (product.family === 'gloss') {
+            gloss = Math.max(
+              gloss,
+              coverage * (1 - fraction * (1 - product.parameters.specular * (0.35 + 0.65 * wet))),
+            );
+          } else if (optics) {
+            const depth = (amount * 2.3 + pigment * profile.absorption) * layer.opacity;
+            for (let c = 0; c < 3; c++) {
+              k[c] = k[c]! + depth * optics.absorption[c]!;
+              s[c] = s[c]! + depth * optics.scattering[c]!;
+            }
+          } else {
+            transmittance *= 1 - alpha;
+            for (let c = 0; c < 3; c++)
+              rgb[c] = rgb[c]! * (1 - alpha) + product.parameters.opticalTintLinear[c]! * alpha;
+          }
         }
+        for (let c = 0; c < 4; c++) fuzz[offset + c] = visualByte(fuzzPixel[c]!);
+        if (km)
+          for (let c = 0; c < 3; c++) {
+            if (overlay) {
+              const film = kmLayer(k[c]!, s[c]!);
+              rgb[c] = film.reflectance;
+              transmit[offset + c] = Math.round(film.transmittance ** 2 * 255);
+            } else rgb[c] = kmOver(k[c]!, s[c]!, rgb[c]!);
+          }
+        else transmit.fill(Math.round(transmittance * 255), offset, offset + 3);
+        // Alpha channels carry the makeup seen by the skin (skin-shading-v1): powder, pigment coverage, pore fill.
+        transmit[offset + 3] = Math.round(powder * 255);
+        for (let c = 0; c < 3; c++) color[offset + c] = visualByte(rgb[c]!);
+        // Pigment coverage 1 − Π(1 − α): the historical alpha-overlay transmittance, now kept for both models.
+        color[offset + 3] = overlay ? Math.round((1 - uncovered) * 255) : 255;
+        finish[offset] = Math.round(specular * 255);
+        finish[offset + 1] = Math.round(glitter * 255);
+        finish[offset + 2] = Math.round(pearl * 255);
+        surface[offset] = Math.round(gloss * 255);
+        surface[offset + 1] = Math.round(roughness * 255);
+        surface[offset + 2] = overlay ? Math.round(roughnessTransmittance * 255) : 0;
+        surface[offset + 3] = Math.round(poreFill * 255);
+        brows[offset] = Math.round((1 - browUncovered) * 255);
       }
-      fuzz.set(
-        fuzzPixel.map(value => Math.round(Math.max(0, Math.min(1, value)) * 255)),
-        i * 4,
-      );
-      if (km)
-        for (let c = 0; c < 3; c++) {
-          if (overlay) {
-            const film = kmLayer(k[c]!, s[c]!);
-            rgb[c] = film.reflectance;
-            transmit[i * 4 + c] = Math.round(film.transmittance ** 2 * 255);
-          } else rgb[c] = kmOver(k[c]!, s[c]!, rgb[c]!);
-        }
-      else transmit.fill(Math.round(transmittance * 255), i * 4, i * 4 + 3);
-      // Alpha channels carry the makeup seen by the skin (skin-shading-v1): powder, pigment coverage, pore fill.
-      transmit[i * 4 + 3] = Math.round(powder * 255);
-      for (let c = 0; c < 3; c++) color[i * 4 + c] = Math.round(Math.max(0, Math.min(1, rgb[c]!)) * 255);
-      // Pigment coverage 1 − Π(1 − α): the historical alpha-overlay transmittance, now kept for both models.
-      color[i * 4 + 3] = overlay ? Math.round((1 - uncovered) * 255) : 255;
-      finish[i * 4] = Math.round(specular * 255);
-      finish[i * 4 + 1] = Math.round(glitter * 255);
-      finish[i * 4 + 2] = Math.round(pearl * 255);
-      surface.set(
-        [
-          Math.round(gloss * 255),
-          Math.round(roughness * 255),
-          overlay ? Math.round(roughnessTransmittance * 255) : 0,
-          Math.round(poreFill * 255),
-        ],
-        i * 4,
-      );
-      brows[i * 4] = Math.round((1 - browUncovered) * 255);
     }
     return { color, surface, transmit, brows, fuzz, finish };
   }

@@ -1,4 +1,5 @@
-import { hasShadeSwaps, parseLook, revertShadeSwap, type MakeupLook } from '../../../packages/domain/src';
+import { hasShadeSwaps, revertShadeSwap, type MakeupLook } from '../../../packages/domain/src';
+import { parseLook } from '../../../packages/domain/src/parse-look';
 import { makeupStepOf, workflowStep, type WorkflowStepId } from './workflow-steps';
 
 /**

@@ -12,6 +12,7 @@
 //   PROFILE=1 profil CPU du chargement ; MOBILE=1 mise en page tactile (niveau Auto) ; MBPS=20 débit simulé.
 //   MAX_START_LOAD=4 attend jusqu’à quatre minutes avant chaque passage mesuré (charge moyenne sur une minute).
 //   FIRST_FACE_BEFORE_MS=4000 vérifie le délai strict du premier visage, distinct de l’interactivité.
+//   MAX_STARTUP_PIPELINES limite le nombre total de pipelines créés avant l’interactivité.
 //   MAX_UNUSED_STARTUP_PIPELINES=19 fait échouer le contrôle si la compilation initiale dépasse ce budget.
 import { createRequire } from 'node:module';
 import { homedir, loadavg } from 'node:os';
@@ -30,12 +31,17 @@ const unusedBudget =
   process.env.MAX_UNUSED_STARTUP_PIPELINES === undefined ? null : Number(process.env.MAX_UNUSED_STARTUP_PIPELINES);
 if (unusedBudget !== null && (!Number.isInteger(unusedBudget) || unusedBudget < 0))
   throw new Error('Budget de pipelines invalide.');
+const startupBudget =
+  process.env.MAX_STARTUP_PIPELINES === undefined ? null : Number(process.env.MAX_STARTUP_PIPELINES);
+if (startupBudget !== null && (!Number.isInteger(startupBudget) || startupBudget < 1))
+  throw new Error('Budget de pipelines créés invalide.');
 function positiveThreshold(name) {
   if (process.env[name] === undefined) return null;
   const value = Number(process.env[name]);
   if (!Number.isFinite(value) || value <= 0) throw Error(name + ' doit être un nombre positif.');
   return value;
 }
+const startupCodeBudget = positiveThreshold('MAX_STARTUP_CODE_KIB');
 const maxStartLoad = positiveThreshold('MAX_START_LOAD');
 const firstFaceDeadline = positiveThreshold('FIRST_FACE_BEFORE_MS');
 
@@ -615,6 +621,10 @@ async function run(variant, round, profileDir, counted) {
             : 'autre';
       if (e.at < interactive) kinds[k] = (kinds[k] ?? 0) + e.ko;
     }
+    if (startupCodeBudget !== null && (!kinds.code || kinds.code > startupCodeBudget)) {
+      process.exitCode = 1;
+      console.error(`Budget réseau ${variant.name} : ${kinds.code ?? 0} Kio de code (maximum ${startupCodeBudget}).`);
+    }
     const load = {
       v: variant.name,
       round,
@@ -695,6 +705,13 @@ async function run(variant, round, profileDir, counted) {
         console.error(
           `Budget de pipelines ${variant.name} : ${unused.length} inutilisés sur ${early.length} créés (maximum ${unusedBudget}).`,
         );
+      }
+      if (
+        startupBudget !== null &&
+        (early.length > startupBudget || !early.length || interactive < 0 || r.error || errors.length)
+      ) {
+        process.exitCode = 1;
+        console.error(`Budget de pipelines ${variant.name} : ${early.length} créés (maximum ${startupBudget}).`);
       }
       for (const p of r.pipes) {
         p.dup = seen.has(p.key);

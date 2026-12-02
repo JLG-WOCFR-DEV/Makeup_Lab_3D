@@ -55,7 +55,7 @@ try {
     const tryon = await page('?step=styles&example=soft-glam', face);
     await tryon.waitForFunction(() => window.__makeupLab.exportLook().strokes.length > 100, null, { timeout: 240000 });
     await tryon.waitForFunction(() => window.__makeupLab.canMutate(), null, { timeout: 240000 });
-    await tryon.getByRole('button', { name: 'Photo', exact: true }).click();
+    await tryon.getByRole('button', { name: /^(Essayer|Photo)$/ }).click();
     const started = Date.now();
     await tryon.locator('.photo-tryon input[type=file]').setInputFiles(photo);
     await tryon.waitForFunction(

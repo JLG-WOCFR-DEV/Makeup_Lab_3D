@@ -77,7 +77,6 @@ export async function removeProofProject(key: string) {
 }
 
 export async function restoreLocalProject() {
-  const { decodeProject, openProject } = await import('../../../packages/project-io/src/archive');
   let storageError: unknown,
     data: Uint8Array | null = null;
   try {
@@ -85,10 +84,16 @@ export async function restoreLocalProject() {
   } catch (error) {
     storageError = error;
   }
-  if (data) return { project: await decodeProject(data), legacy: false };
+  if (data) {
+    const { decodeProject } = await import('../../../packages/project-io/src/archive');
+    return { project: await decodeProject(data), legacy: false };
+  }
   // Preserve the historical entry until the user explicitly saves the migrated study.
   const old = localStorage.getItem(LEGACY_STORAGE_KEY);
-  if (old) return { project: await openProject(new TextEncoder().encode(old)), legacy: true };
+  if (old) {
+    const { openProject } = await import('../../../packages/project-io/src/archive');
+    return { project: await openProject(new TextEncoder().encode(old)), legacy: true };
+  }
   if (storageError) throw storageError;
   return null;
 }

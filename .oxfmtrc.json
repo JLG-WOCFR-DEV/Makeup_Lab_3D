@@ -10,6 +10,7 @@
   "endOfLine": "lf",
   "sortPackageJson": false,
   "ignorePatterns": [
+    "packages/domain/src/*-validators.generated.mjs",
     "*.md",
     "*.json",
     "*.html",

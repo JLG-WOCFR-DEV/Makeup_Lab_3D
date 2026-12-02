@@ -8,10 +8,10 @@ import {
   createPickupLook,
   createStudyLook,
   kitFrom,
-  parseLook,
   type BrushStroke,
   type DensityLook,
 } from '../packages/domain/src';
+import { parseLook } from '../packages/domain/src/parse-look';
 import {
   MASK_VERSIONS,
   REGION_IDS,

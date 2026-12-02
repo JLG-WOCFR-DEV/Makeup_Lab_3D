@@ -6,11 +6,11 @@ import {
   createStudyLook,
   individualGroomingLook,
   kitFrom,
-  parseLook,
   setLookFlow,
   type BrushStroke,
   type MakeupLook,
 } from '../packages/domain/src';
+import { parseLook } from '../packages/domain/src/parse-look';
 import { buildMask, parseCanonicalOBJ, regionGrid } from '../packages/face-canonical/src/model';
 import { StrandGroom, strandRetention, STRAND_GROOM } from '../apps/web-studio/src/strand-groom';
 import { GroomSystem } from '../apps/web-studio/src/groom-system';

@@ -1,16 +1,17 @@
+import { useStudioReading, type StudioReadings } from './studio-readings';
 import { GRAPHICS_LEVELS, type GraphicsLevel } from './graphics-quality';
 
 /** Indication compacte ; les réglages restent dans le panneau Rendu. */
 export function GraphicsStatus({
   level = 'high',
   autoQuality = 5,
-  fps,
+  readings,
   ready,
   onOpen,
 }: {
   level?: GraphicsLevel;
   autoQuality?: number;
-  fps: number;
+  readings: StudioReadings;
   ready: boolean;
   onOpen: (trigger: HTMLButtonElement) => void;
 }) {
@@ -39,13 +40,27 @@ export function GraphicsStatus({
           />
         ))}
       </svg>
-      <span
-        className="frame-rate"
-        aria-label={ready && fps > 0 ? `${Math.round(fps)} images par seconde` : 'Cadence en attente'}
-        title="Cadence médiane mesurée sur les dernières images"
-      >
-        {ready && fps > 0 ? Math.round(fps) : '—'} <small>FPS</small>
-      </span>
+      <FrameRate readings={readings} ready={ready} />
     </button>
+  );
+}
+
+function FrameRate({ readings, ready }: { readings: StudioReadings; ready: boolean }) {
+  const rate = useStudioReading(readings, value => (value.renderIdle ? 'Repos' : Math.round(value.fps)));
+  if (rate === 'Repos')
+    return (
+      <span className="frame-rate" title="Rendu au repos">
+        Repos
+      </span>
+    );
+  const measured = ready && rate > 0;
+  return (
+    <span
+      className="frame-rate"
+      aria-label={measured ? `${rate} images par seconde` : 'Cadence en attente'}
+      title="Cadence médiane mesurée sur les dernières images"
+    >
+      {measured ? rate : '—'} <small>FPS</small>
+    </span>
   );
 }

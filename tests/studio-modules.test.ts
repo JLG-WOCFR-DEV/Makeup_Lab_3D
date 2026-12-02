@@ -52,4 +52,9 @@ it('rapporte la médiane et le p95 des images visibles, au plus toutes les 750 m
   stats.record(time + 5000, true);
   expect(stats.times.length).toBe(12);
   expect(stats.times.at(-1)).toBe(100);
+  stats.record(time + 5016, false);
+  stats.suspend();
+  stats.record(time + 30000, false);
+  stats.record(time + 30016, false);
+  expect(stats.times.slice(-2)).toEqual([100, 16]);
 });

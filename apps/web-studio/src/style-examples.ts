@@ -2,7 +2,6 @@ import {
   allocationRefusal,
   canAllocateLayers,
   cellTable,
-  parseLook,
   primaryRegions,
   studyCapacity,
   withProductLayers,
@@ -41,7 +40,9 @@ export async function loadStyleExample(style: StyleExample, signal: AbortSignal)
   if (!url) throw new Error('Le fichier de cet exemple est introuvable.');
   const response = await fetch(url, { signal });
   if (!response.ok) throw new Error(`Téléchargement impossible (HTTP ${response.status}).`);
-  const look = parseLook(await response.text());
+  const [{ parseLook }, text] = await Promise.all([import('../../../packages/domain/src/parse-look'), response.text()]);
+  signal.throwIfAborted();
+  const look = parseLook(text);
   look.title = style.label;
   // L’exemple s’ouvre avec le produit du premier geste. Sur écran tactile, il n’y a
   // aucun survol pour réserver ses zones usuelles avant la première retouche.

@@ -1,3 +1,4 @@
+import type { CpuPaintTextures } from './cpu-paint-textures';
 import * as THREE from 'three/webgpu';
 import { attribute, float, texture, mix } from 'three/tsl';
 import type { AvatarSurface } from './avatar-surface';
@@ -11,12 +12,7 @@ import { sparkleGlints, type SparkleLight } from './makeup-sparkle';
 export interface PaintSources {
   gpu: GPUPaintAtlas | null;
   view: ViewMode;
-  finishTex?: THREE.DataTexture;
-  colorTex: THREE.DataTexture;
-  surfaceTex: THREE.DataTexture;
-  transmitTex: THREE.DataTexture;
-  browTex: THREE.DataTexture;
-  fuzzTex: THREE.DataTexture;
+  cpu: CpuPaintTextures | null;
   debugTex: THREE.DataTexture;
   /** pigment-km-v1 interreflection switch (CPU overlay) (float uniform). */
   overlayKM: THREE.Node<'float'>;
@@ -32,8 +28,8 @@ export function bindPaintMaterial(
   surface: AvatarSurface,
   sources: PaintSources,
 ) {
-  const { gpu, colorTex, surfaceTex, transmitTex } = sources;
-  surface.setBrowGel(coordinates => (gpu ? gpu.browGelNode(coordinates) : texture(sources.browTex, coordinates).r));
+  const { gpu, cpu } = sources;
+  surface.setBrowGel(coordinates => (gpu ? gpu.browGelNode(coordinates) : texture(cpu!.browTex, coordinates).r));
   const coordinates = surface.paintCoordinates;
   const nativeSkin = surface.id === 'metahuman';
   const nodes = gpu?.surfaceNodes(
@@ -45,12 +41,12 @@ export function bindPaintMaterial(
     ? nodes!.color
     : nativeSkin
       ? // Film over native skin: offset + transmittance·skin / (1 − reflectance·skin), the denominator only for pigment-km-v1.
-        texture(colorTex, coordinates).rgb.add(
-          texture(transmitTex, coordinates)
+        texture(cpu!.colorTex, coordinates).rgb.add(
+          texture(cpu!.transmitTex, coordinates)
             .rgb.mul(surface.nativeColor)
-            .div(float(1).sub(texture(colorTex, coordinates).rgb.mul(surface.nativeColor).mul(sources.overlayKM))),
+            .div(float(1).sub(texture(cpu!.colorTex, coordinates).rgb.mul(surface.nativeColor).mul(sources.overlayKM))),
         )
-      : texture(colorTex, coordinates).rgb;
+      : texture(cpu!.colorTex, coordinates).rgb;
   material.colorNode =
     sources.view === 'regions' || sources.view === 'uv'
       ? texture(sources.debugTex, coordinates).rgb
@@ -60,8 +56,10 @@ export function bindPaintMaterial(
   material.roughnessNode =
     nodes?.roughness ??
     (nativeSkin
-      ? texture(surfaceTex, coordinates).g.add(surface.nativeRoughness.mul(texture(surfaceTex, coordinates).b))
-      : texture(surfaceTex, coordinates).g);
+      ? texture(cpu!.surfaceTex, coordinates).g.add(
+          surface.nativeRoughness.mul(texture(cpu!.surfaceTex, coordinates).b),
+        )
+      : texture(cpu!.surfaceTex, coordinates).g);
   if (nativeSkin)
     material.roughnessNode = mix(
       surface.nativeRoughness,
@@ -69,9 +67,9 @@ export function bindPaintMaterial(
       surface.paintEdgeWeight,
     );
   // cosmetic-surface-v1 changes reflected energy, preserving native normal/roughness details.
-  const specular = nodes?.specular ?? (sources.finishTex ? texture(sources.finishTex, coordinates).r : float(1));
+  const specular = nodes?.specular ?? texture(cpu!.finishTex, coordinates).r;
   material.specularIntensityNode = nativeSkin ? mix(float(1), specular, surface.paintEdgeWeight) : specular;
-  material.clearcoatNode = (nodes?.clearcoat ?? texture(surfaceTex, coordinates).r).mul(
+  material.clearcoatNode = (nodes?.clearcoat ?? texture(cpu!.surfaceTex, coordinates).r).mul(
     nativeSkin ? surface.paintEdgeWeight : float(1),
   );
   // skin-shading-v1 reads the makeup over the skin: GPU nodes, or the alpha channels of the CPU overlay.
@@ -88,10 +86,10 @@ export function bindPaintMaterial(
             film,
           }
         : {
-            poreFill: texture(surfaceTex, coordinates).a.mul(surface.paintEdgeWeight),
-            powder: texture(transmitTex, coordinates).a.mul(surface.paintEdgeWeight),
-            cover: texture(colorTex, coordinates).a.mul(surface.paintEdgeWeight),
-            fuzz: texture(sources.fuzzTex, surface.coordinates),
+            poreFill: texture(cpu!.surfaceTex, coordinates).a.mul(surface.paintEdgeWeight),
+            powder: texture(cpu!.transmitTex, coordinates).a.mul(surface.paintEdgeWeight),
+            cover: texture(cpu!.colorTex, coordinates).a.mul(surface.paintEdgeWeight),
+            fuzz: texture(cpu!.fuzzTex, surface.coordinates),
             film,
           },
     );
@@ -99,7 +97,7 @@ export function bindPaintMaterial(
   // restent consultables dans la vue de diagnostic explicitement choisie.
   material.emissiveNode = null;
   if (sources.sparkle && nativeSkin && sources.view === 'material') {
-    const weights = nodes ? nodes.sparkle() : texture(sources.finishTex!, coordinates).gb;
+    const weights = nodes ? nodes.sparkle() : texture(cpu!.finishTex, coordinates).gb;
     material.emissiveNode = sparkleGlints(
       weights,
       coordinates,
@@ -119,15 +117,15 @@ export function bindPaintMaterial(
     const film = gpu?.surfaceNodes(coords, base, float(0.45));
     const lashColor =
       film?.color ??
-      texture(colorTex, coords).rgb.add(
-        texture(transmitTex, coords)
+      texture(cpu!.colorTex, coords).rgb.add(
+        texture(cpu!.transmitTex, coords)
           .rgb.mul(base)
-          .div(float(1).sub(texture(colorTex, coords).rgb.mul(base).mul(sources.overlayKM))),
+          .div(float(1).sub(texture(cpu!.colorTex, coords).rgb.mul(base).mul(sources.overlayKM))),
       );
     lashes.colorNode = sources.outlines ? sources.outlines.outlineLashes(lashColor) : lashColor;
     lashes.roughnessNode =
-      film?.roughness ?? texture(surfaceTex, coords).g.add(float(0.45).mul(texture(surfaceTex, coords).b));
-    lashes.clearcoatNode = film?.clearcoat ?? texture(surfaceTex, coords).r;
+      film?.roughness ?? texture(cpu!.surfaceTex, coords).g.add(float(0.45).mul(texture(cpu!.surfaceTex, coords).b));
+    lashes.clearcoatNode = film?.clearcoat ?? texture(cpu!.surfaceTex, coords).r;
     lashes.needsUpdate = true;
   });
   material.wireframe = sources.view === 'wireframe';

@@ -9,10 +9,10 @@ import {
   createStudyLook,
   kitFrom,
   parseCatalog,
-  parseLook,
   pickupLook,
   type BrushStroke,
 } from '../packages/domain/src';
+import { parseLook } from '../packages/domain/src/parse-look';
 import { PaintAtlas } from '../packages/paint-engine/src/atlas';
 import { replayFilmTimeline } from '../packages/paint-engine/src/film';
 import {

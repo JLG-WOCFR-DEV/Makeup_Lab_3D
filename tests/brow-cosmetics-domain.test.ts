@@ -13,13 +13,13 @@ import {
   filmLook,
   kitFrom,
   parseCatalog,
-  parseLook,
   pickupLook,
   regionsLook,
   setLookFlow,
   type BrowLook,
   type BrushStroke,
 } from '../packages/domain/src';
+import { parseLook } from '../packages/domain/src/parse-look';
 import { BRUSH_CONTACTS } from '../packages/domain/src/brush-contact';
 import {
   MASK_VERSIONS,

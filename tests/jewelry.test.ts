@@ -423,32 +423,42 @@ describe.each(METAHUMAN_FACES)('Bijoux sur $label', ({ id }) => {
     surface.setFaceProfile(neutralFaceProfile());
     expect(matrices()).toEqual(neutralMatrices);
   });
-  it('balance les pendantes sous une attache fixe, suit chaque forme et conserve le métal rigide', () => {
-    surface.setJewelry(
-      jewelrySettings({
-        ...jewelrySettings(),
-        slots: { leftLobe1: 'drop', rightLobe1: 'bar-drop', leftLobe2: 'large-hoop', septum: 'horseshoe' },
-        individual: { leftLobe1: { size: 0.6, metal: 'gold' }, rightLobe1: { size: 1.5, metal: 'silver' } },
-      }),
-    );
-    const jewelry = surface.jewelry!,
+  describe('pendantes sous une attache fixe', () => {
+    let jewelry: AvatarJewelry, fixed: number[], moving: THREE.Mesh[];
+    let rest: Float32Array[], pivots: THREE.Vector3[], pose: THREE.Quaternion[], phase: ReturnType<typeof contacts>;
+    beforeAll(() => {
+      surface.setJewelry(
+        jewelrySettings({
+          ...jewelrySettings(),
+          slots: { leftLobe1: 'drop', rightLobe1: 'bar-drop', leftLobe2: 'large-hoop', septum: 'horseshoe' },
+          individual: { leftLobe1: { size: 0.6, metal: 'gold' }, rightLobe1: { size: 1.5, metal: 'silver' } },
+        }),
+      );
+      jewelry = surface.jewelry!;
       fixed = matrices();
-    const moving = ['leftLobe1', 'rightLobe1'].map(
-      slot => jewelry.root.getObjectByName(`pendant_${slot}`) as THREE.Mesh,
-    );
-    const rest = moving.map(mesh => new Float32Array(mesh.geometry.getAttribute('position').array));
-    const pivots = moving.map(mesh => mesh.getWorldPosition(new THREE.Vector3()));
-    jewelry.animate(1);
-    jewelry.animate(2);
-    expect(matrices()).toEqual(fixed);
-    expect(moving.every((mesh, i) => mesh.getWorldPosition(new THREE.Vector3()).distanceTo(pivots[i]!) < 1e-12)).toBe(
-      true,
-    );
-    expect(moving.every(mesh => mesh.quaternion.angleTo(new THREE.Quaternion()) > 0.005)).toBe(true);
-    const pose = moving.map(mesh => mesh.quaternion.clone());
-    const phase = contacts(jewelry, surface.root);
-    let maxError = 0;
-    for (const { id: control } of ALL_FACE_CONTROLS)
+      moving = ['leftLobe1', 'rightLobe1'].map(slot => jewelry.root.getObjectByName(`pendant_${slot}`) as THREE.Mesh);
+      rest = moving.map(mesh => new Float32Array(mesh.geometry.getAttribute('position').array));
+      pivots = moving.map(mesh => mesh.getWorldPosition(new THREE.Vector3()));
+      jewelry.animate(1);
+      jewelry.animate(2);
+      pose = moving.map(mesh => mesh.quaternion.clone());
+      phase = contacts(jewelry, surface.root);
+    });
+    afterAll(() => {
+      surface.setFaceProfile(neutralFaceProfile());
+      surface.setJewelry(full());
+    });
+
+    it('anime les pendantes autour de leurs pivots', () => {
+      expect(matrices()).toEqual(fixed);
+      expect(moving.every((mesh, i) => mesh.getWorldPosition(new THREE.Vector3()).distanceTo(pivots[i]!) < 1e-12)).toBe(
+        true,
+      );
+      expect(moving.every(mesh => mesh.quaternion.angleTo(new THREE.Quaternion()) > 0.005)).toBe(true);
+    });
+
+    it.each(ALL_FACE_CONTROLS)('suit $label et conserve le métal rigide', ({ id: control }) => {
+      let maxError = 0;
       for (const value of [-1, 1]) {
         surface.setFaceProfile(withFaceParameter(neutralFaceProfile(), control, value));
         expect(contacts(jewelry, surface.root)).toEqual(phase);
@@ -460,38 +470,40 @@ describe.each(METAHUMAN_FACES)('Bijoux sur $label', ({ id }) => {
           maxError = Math.max(maxError, expectedPivot.distanceTo(mesh.getWorldPosition(new THREE.Vector3())));
         }
       }
-    expect(maxError).toBeLessThan(1e-12);
-    expect(moving.every((mesh, i) => sameBits(mesh.geometry.getAttribute('position').array, rest[i]!))).toBe(true);
-    surface.setFaceProfile(neutralFaceProfile());
-    expect(moving.every((mesh, i) => mesh.quaternion.equals(pose[i]!))).toBe(true);
-    // Raycast natif sur un triangle mobile, sans UV de maquillage.
-    for (const mesh of moving) {
-      const g = mesh.geometry,
-        index = g.index!,
-        p = g.getAttribute('position');
-      let hit: THREE.Intersection | undefined;
-      for (let i = 0; i < index.count && !hit; i += 3) {
-        const a = new THREE.Vector3().fromBufferAttribute(p, index.getX(i)),
-          b = new THREE.Vector3().fromBufferAttribute(p, index.getX(i + 1)),
-          c = new THREE.Vector3().fromBufferAttribute(p, index.getX(i + 2));
-        const normal = b.clone().sub(a).cross(c.clone().sub(a));
-        if (normal.length() < 1e-12) continue;
-        const centre = a
-          .add(b)
-          .add(c)
-          .multiplyScalar(1 / 3)
-          .applyMatrix4(mesh.matrixWorld);
-        normal.transformDirection(mesh.matrixWorld);
-        hit = new THREE.Raycaster(centre.clone().addScaledVector(normal, 0.0001), normal.negate()).intersectObject(
-          mesh,
-        )[0];
+      expect(maxError).toBeLessThan(1e-12);
+      expect(moving.every((mesh, i) => sameBits(mesh.geometry.getAttribute('position').array, rest[i]!))).toBe(true);
+    });
+
+    it('retrouve la pose neutre et détecte le triangle mobile sans UV de maquillage', () => {
+      surface.setFaceProfile(neutralFaceProfile());
+      expect(moving.every((mesh, i) => mesh.quaternion.equals(pose[i]!))).toBe(true);
+      expect(matrices()).toEqual(fixed);
+      // Raycast natif sur un triangle mobile, sans UV de maquillage.
+      for (const mesh of moving) {
+        const g = mesh.geometry,
+          index = g.index!,
+          p = g.getAttribute('position');
+        let hit: THREE.Intersection | undefined;
+        for (let i = 0; i < index.count && !hit; i += 3) {
+          const a = new THREE.Vector3().fromBufferAttribute(p, index.getX(i)),
+            b = new THREE.Vector3().fromBufferAttribute(p, index.getX(i + 1)),
+            c = new THREE.Vector3().fromBufferAttribute(p, index.getX(i + 2));
+          const normal = b.clone().sub(a).cross(c.clone().sub(a));
+          if (normal.length() < 1e-12) continue;
+          const centre = a
+            .add(b)
+            .add(c)
+            .multiplyScalar(1 / 3)
+            .applyMatrix4(mesh.matrixWorld);
+          normal.transformDirection(mesh.matrixWorld);
+          hit = new THREE.Raycaster(centre.clone().addScaledVector(normal, 0.0001), normal.negate()).intersectObject(
+            mesh,
+          )[0];
+        }
+        expect(hit).toBeDefined();
+        expect(surface.paintUV(hit!)).toBeNull();
       }
-      expect(hit).toBeDefined();
-      expect(surface.paintUV(hit!)).toBeNull();
-    }
-    surface.setFaceProfile(neutralFaceProfile());
-    expect(matrices()).toEqual(fixed);
-    surface.setJewelry(full());
+    });
   });
   it('le rayon traverse le trou de la créole mais rencontre son métal sans UV de maquillage', () => {
     const mesh = surface.jewelry!.root.getObjectByName('jewelry_leftLobe1') as THREE.Mesh;

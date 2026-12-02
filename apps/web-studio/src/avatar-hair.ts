@@ -1,3 +1,4 @@
+import type { AvatarKtx2 } from './avatar-ktx2';
 import { readChoice, writePreference } from './preference-store';
 import { losslessBytes, losslessTexture } from './lossless-assets';
 import * as THREE from 'three/webgpu';
@@ -653,6 +654,7 @@ export async function loadAvatarHair(
   style: CardStyle,
   entry: HairManifestEntry,
   directory = HAIR_DIRECTORY,
+  compressed?: AvatarKtx2 | null,
 ): Promise<AvatarHair> {
   if (
     !/^[\w.-]+\.glb$/.test(entry.geometry) ||
@@ -690,10 +692,19 @@ export async function loadAvatarHair(
       (sum, file) => sum + entry.files[file]!.bytes,
       0,
     );
+    const gpuAttribute = await compressed?.loadHair(directory, {
+      ...entry.files[entry.attribute]!,
+      file: entry.attribute,
+    });
+    if (gpuAttribute) {
+      // L’image source fournit le masque CPU exact. Seul le jumeau est envoyé au GPU.
+      attribute.dispose();
+      textures[0] = gpuAttribute;
+    }
     const hair = new AvatarHair(
       style,
       scene,
-      attribute,
+      gpuAttribute ?? attribute,
       tangent,
       { width: img.width, height: img.height, red },
       bytes,

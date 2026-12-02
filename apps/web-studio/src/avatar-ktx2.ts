@@ -5,7 +5,7 @@ interface Content {
   bytes: number;
   sha256: string;
 }
-interface ColorTwin extends Content {
+interface TextureTwin extends Content {
   file: string;
   source: Content;
 }
@@ -17,11 +17,11 @@ const validContent = (entry: Content | undefined): entry is Content =>
   entry.bytes <= 32 * 2 ** 20 &&
   /^[\da-f]{64}$/.test(entry.sha256);
 
-/** Les jumeaux UASTC ne concernent que les couleurs. Les cartes à canaux fonctionnels restent exactes. */
+/** Deux essais indépendants : couleurs sRGB du visage et atlas Attribute linéaire des cheveux. */
 export class AvatarKtx2 {
   private loader: KTX2Loader | null = null;
   private decoder: Promise<KTX2Loader | null> | null = null;
-  private indexes = new Map<string, Promise<Record<string, ColorTwin> | null>>();
+  private indexes = new Map<string, Promise<Record<string, TextureTwin> | null>>();
   private lifetime = new AbortController();
   private get disposed() {
     return this.lifetime.signal.aborted;
@@ -29,20 +29,32 @@ export class AvatarKtx2 {
   constructor(
     private renderer: THREE.WebGPURenderer,
     private ready: Promise<unknown>,
+    private colors = true,
+    private hair = false,
   ) {}
 
   async load(directory: string, source: Content & { file: string }) {
+    return this.colors ? this.read(directory, source, false) : null;
+  }
+
+  async loadHair(directory: string, source: Content & { file: string }) {
+    return this.hair ? this.read(directory, source, true) : null;
+  }
+
+  private async read(directory: string, source: Content & { file: string }, hair: boolean) {
     if (this.disposed || !globalThis.crypto?.subtle) return null;
     let index = this.indexes.get(directory);
     if (!index) {
-      index = fetch(directory + 'color-ktx2.v1.json', {
+      index = fetch(directory + (hair ? 'hair-ktx2.v1.json' : 'color-ktx2.v1.json'), {
         signal: this.lifetime.signal,
         headers: { Accept: 'application/json' },
       })
         .then(async response => {
           if (!response.ok || !response.headers.get('content-type')?.includes('json')) return null;
           const entry = await response.json();
-          return entry?.model === 'avatar-color-ktx2-v1' ? (entry.files as Record<string, ColorTwin>) : null;
+          return entry?.model === (hair ? 'hair-attribute-ktx2-v1' : 'avatar-color-ktx2-v1')
+            ? (entry.files as Record<string, TextureTwin>)
+            : null;
         })
         .catch(() => null);
       this.indexes.set(directory, index);
@@ -54,17 +66,14 @@ export class AvatarKtx2 {
         !validContent(entry) ||
         entry.source?.sha256 !== source.sha256 ||
         entry.source.bytes !== source.bytes ||
-        !/^(skinColor|eyeColor)\.[\da-f]{12}\.ktx2$/.test(entry.file)
+        !(hair ? /^attribute\.[\da-f]{12}\.ktx2$/ : /^(skinColor|eyeColor)\.[\da-f]{12}\.ktx2$/).test(entry.file)
       )
         return null;
       await this.ready;
-      if (
-        this.disposed ||
-        !['texture-compression-astc', 'texture-compression-etc2', 'texture-compression-bc'].some(name =>
-          this.renderer.hasFeature(name),
-        )
-      )
-        return null;
+      const formats = hair
+        ? ['texture-compression-astc']
+        : ['texture-compression-astc', 'texture-compression-etc2', 'texture-compression-bc'];
+      if (this.disposed || !formats.some(name => this.renderer.hasFeature(name))) return null;
       this.decoder ??= this.openDecoder();
       const response = fetch(directory + entry.file, { signal: this.lifetime.signal });
       const [decoder, file] = await Promise.all([this.decoder, response]);
@@ -75,7 +84,11 @@ export class AvatarKtx2 {
       if ([...digest].map(value => value.toString(16).padStart(2, '0')).join('') !== entry.sha256 || this.disposed)
         return null;
       const texture = await this.transcode(decoder, bytes);
-      if (this.disposed || Number(texture.format) === THREE.RGBAFormat) {
+      if (
+        this.disposed ||
+        Number(texture.format) === THREE.RGBAFormat ||
+        (hair && texture.format !== THREE.RGBA_ASTC_4x4_Format)
+      ) {
         texture.dispose();
         return null;
       }

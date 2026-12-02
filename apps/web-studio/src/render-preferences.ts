@@ -88,9 +88,9 @@ export function preferredSkinSubsurface(): SkinSubsurfaceModel {
 export function rememberSkinSubsurface(model: SkinSubsurfaceModel) {
   writePreference(SSS_KEY, model);
 }
-/** tear-meniscus-v1 désactivé par défaut : sans préférence, la bande humide reste celle d'eye-surround-v1. */
+/** Le studio propose le ménisque en première ouverture et respecte la bande humide mémorisée. */
 export function preferredTearModel(): TearModel {
-  return readPreference(TEAR_KEY) === TEAR_MENISCUS.model ? TEAR_MENISCUS.model : 'tear-line-v1';
+  return readPreference(TEAR_KEY) === 'tear-line-v1' ? 'tear-line-v1' : TEAR_MENISCUS.model;
 }
 export function rememberTearModel(model: TearModel) {
   writePreference(TEAR_KEY, model);

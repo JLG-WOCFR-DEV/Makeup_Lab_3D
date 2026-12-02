@@ -4,7 +4,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 // Diagnostic de champs isolé, sans rendu, IndexedDB ou modification des recettes.
 const server = await createServer({ configFile: false, server: { middlewareMode: true }, appType: 'custom' });
 try {
-  const { parseLook } = await server.ssrLoadModule('/packages/domain/src/index.ts');
+  const { parseLook } = await server.ssrLoadModule('/packages/domain/src/parse-look.ts');
   const { PaintAtlas } = await server.ssrLoadModule('/packages/paint-engine/src/atlas.ts');
   const { buildMask, parseCanonicalOBJ, regionGrid } = await server.ssrLoadModule(
     '/packages/face-canonical/src/model.ts',

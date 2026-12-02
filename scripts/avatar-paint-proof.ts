@@ -1,5 +1,6 @@
 import { Studio, type StudioOptions } from '../apps/web-studio/src/studio';
-import { finiteBrushLook, filmLook, parseLook, type CanonicalUV } from '../packages/domain/src';
+import { finiteBrushLook, filmLook, type CanonicalUV } from '../packages/domain/src';
+import { parseLook } from '../packages/domain/src/parse-look';
 import { PaintAtlas } from '../packages/paint-engine/src/atlas';
 import { buildMask, parseCanonicalOBJ } from '../packages/face-canonical/src/model';
 

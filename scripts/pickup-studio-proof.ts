@@ -1,5 +1,5 @@
 import { Studio, type StudioOptions } from '../apps/web-studio/src/studio';
-import { parseLook } from '../packages/domain/src';
+import { parseLook } from '../packages/domain/src/parse-look';
 import { pickupFixture, pickupStroke } from './pickup-qualification';
 import { PaintAtlas } from '../packages/paint-engine/src/atlas';
 import { buildMask, parseCanonicalOBJ } from '../packages/face-canonical/src/model';

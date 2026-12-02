@@ -2,12 +2,12 @@ import {
   CATALOG,
   createStudyLook,
   kitFrom,
-  parseLook,
   setLookFlow,
   type BrowLook,
   type BrushStroke,
   type CanonicalUV,
 } from '../packages/domain/src';
+import { parseLook } from '../packages/domain/src/parse-look';
 import {
   buildMask,
   landmarkUV,

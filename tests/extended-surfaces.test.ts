@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
-import { CATALOG, createStudyLook, kitFrom, parseLook, setLookFlow, type BrushStroke } from '../packages/domain/src';
+import { CATALOG, createStudyLook, kitFrom, setLookFlow, type BrushStroke } from '../packages/domain/src';
+import { parseLook } from '../packages/domain/src/parse-look';
 import { buildMask, parseCanonicalOBJ, regionGrid } from '../packages/face-canonical/src/model';
 import { PaintAtlas } from '../packages/paint-engine/src/atlas';
 import { encodeProject, decodeProject, sha256 } from '../packages/project-io/src/archive';

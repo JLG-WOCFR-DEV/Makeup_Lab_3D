@@ -5,10 +5,10 @@ import {
   createStudyLook,
   deferredLayersLook,
   paintMappingLook,
-  parseLook,
   withProductLayers,
   type BrushStroke,
 } from '../packages/domain/src';
+import { parseLook } from '../packages/domain/src/parse-look';
 import { wideBrowsLook } from '../packages/domain/src/outer-skin';
 import { buildMask, parseCanonicalOBJ, regionAt, regionCode, regionGrid } from '../packages/face-canonical/src/model';
 import { PaintAtlas } from '../packages/paint-engine/src/atlas';

@@ -2999,3 +2999,55 @@ details[open] > summary .fold-mark {
   opacity: 0;
   pointer-events: none;
 }
+
+.app-shell .tutorial-button:not(.help-popover *),
+.app-shell .step-hint,
+.app-shell[data-guide='false'] .help-anchor:not(.help-anchor-action),
+.app-shell[data-guide='false']
+  :is(.products-panel, .inspector-panel)
+  .microcopy:not([role]):not([aria-live]):not(:has(a, button, input)) {
+  display: none;
+}
+.guide-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.guide-choices button,
+.studio-guide-toggle {
+  min-height: 44px;
+}
+.guide-choices [aria-pressed='true'] {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.help-popover .guidance-card,
+.help-popover .guidance-reopen {
+  position: static;
+  width: auto;
+  max-width: none;
+}
+.command-palette button,
+.command-palette label,
+.command-palette input {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+}
+.layer-actions {
+  inset: auto;
+  margin: 0;
+  padding: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface-panel);
+}
+.layer-actions button {
+  display: block;
+  min-height: 44px;
+  width: 100%;
+}
+.help-popover .close-button,
+.welcome-card .text-button {
+  min-height: 44px;
+  min-width: 44px;
+}

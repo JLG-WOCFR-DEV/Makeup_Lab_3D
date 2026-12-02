@@ -127,6 +127,10 @@ Build et tests bornés via Portly :
 # Puis : portly wait <identifiant-retourné>
 ```
 
+Depuis le lot 26, `npm test` lance les deux projets Vitest. `npm run test:fast` lance la suite ordinaire et `npm run test:slow` lance les suites de géométrie les plus coûteuses avec un worker. Le délai par test reste celui de Vitest. Les fichiers générés de validation se régénèrent avec `npm run generate:validators`. `npm run check:validators` vérifie leur concordance avec les schémas sources et fait partie de `npm run check`.
+
+Le contrôle local `npm run check:performance` utilise Portly pour construire un bundle isolé et le servir sur 5528. Il vérifie la taille du JavaScript, les ressources de code demandées avant le premier geste et les pipelines WebGPU sur Chrome sans fenêtre. Il libère son serveur en fin de parcours. `PORTLY_API_PORT` et `STUDIO_PERF_PORT` permettent de choisir les ports. Les budgets et la comparaison avant/après sont consignés dans [le rapport du lot 26](benchmarks/2026-12-02-lot26-dette.md).
+
 Au 28 octobre : 188 tests dans 26 fichiers, aucun au-dessus de 0,3 s hors forte charge machine. Les grands tableaux se comparent au bit près avec `tests/same-bits.ts`. Ne pas augmenter les délais pour masquer un échec. Lire `benchmarks/2026-10-28-tests-react-rapport.md`.
 
 Les anciens scripts `scripts/browser-*.js` décrivent les premiers parcours de test. Les contrôles actuels utilisent CUA et les pages de harness du projet ; réutiliser leurs rapports pour éviter les sélecteurs de fichier et téléchargements bloquants. Les tests destructifs ne détruisent que le device GPU de leur page de test.

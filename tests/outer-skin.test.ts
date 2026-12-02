@@ -8,12 +8,12 @@ import { loadNeckMapping } from '../apps/web-studio/src/neck-mapping';
 import { surfacePaintPoint, surfacePaintUV } from '../apps/web-studio/src/surface-picking';
 import {
   createStudyLook,
-  parseLook,
   deferredLayersLook,
   cosmeticSurfaceLook,
   withProductLayers,
   type BrushStroke,
 } from '../packages/domain/src';
+import { parseLook } from '../packages/domain/src/parse-look';
 import { OUTER_SKIN, outerSkinUV, outerSkinLook, allowsPaintRegion } from '../packages/domain/src/outer-skin';
 import { applicationKit } from '../apps/web-studio/src/kit';
 import { parseCanonicalOBJ, regionCode, buildMask, regionGrid } from '../packages/face-canonical/src/model';

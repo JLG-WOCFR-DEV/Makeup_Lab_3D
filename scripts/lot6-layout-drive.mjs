@@ -169,9 +169,11 @@ for (const mobile of [false, true]) {
     run.history = 'visible';
   } else run.history = 'absent';
   // Dialogue caméra (chargé à la demande), sans activer la caméra.
-  const camera = page.getByRole('button', { name: 'Caméra' });
+  const camera = page.getByRole('button', { name: /^(Essayer|Caméra)$/ });
   if ((await camera.count()) && (await camera.isVisible()) && (await camera.isEnabled())) {
+    const chooseSource = (await camera.textContent())?.trim() === 'Essayer';
     await camera.click();
+    if (chooseSource) await page.getByRole('dialog').getByRole('button', { name: 'Caméra', exact: true }).click();
     await page.locator('dialog[open]').waitFor({ timeout: 60_000 });
     await check('camera');
     run.cameraGetUserMedia = await page.evaluate(() => (navigator.mediaDevices ? 'non appelé' : 'absent'));

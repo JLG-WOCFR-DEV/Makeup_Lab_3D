@@ -402,6 +402,9 @@ export class FaceMotionRig {
         target.picked.push({ delta: target.deltas[slot]!, weight });
     });
   }
+  matchesPose(weights: Float32Array) {
+    return this.weights.every((weight, i) => weight === weights[i]);
+  }
   apply(weights?: Float32Array) {
     if (weights) this.weights.set(weights);
     for (const target of this.targets) this.write(target);

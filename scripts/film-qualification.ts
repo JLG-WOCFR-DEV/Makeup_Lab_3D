@@ -1,6 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { GPUPaintAtlas } from '../apps/web-studio/src/gpu-paint';
-import { createFilmLook, parseLook, type BrushStroke } from '../packages/domain/src';
+import { createFilmLook, type BrushStroke } from '../packages/domain/src';
+import { parseLook } from '../packages/domain/src/parse-look';
 import { buildMask, parseCanonicalOBJ } from '../packages/face-canonical/src/model';
 import { PaintAtlas } from '../packages/paint-engine/src/atlas';
 import { sumMaterial, type MaterialTotals } from '../packages/paint-engine/src/film';

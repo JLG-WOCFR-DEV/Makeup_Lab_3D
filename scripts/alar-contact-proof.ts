@@ -2,7 +2,8 @@ import * as THREE from 'three/webgpu';
 import { Studio, type StudioOptions, type StudioSnapshot } from '../apps/web-studio/src/studio';
 import type { AvatarSurface } from '../apps/web-studio/src/avatar-surface';
 import { applicationKit } from '../apps/web-studio/src/kit';
-import { createStudyLook, parseLook, type BrushStroke } from '../packages/domain/src';
+import { createStudyLook, type BrushStroke } from '../packages/domain/src';
+import { parseLook } from '../packages/domain/src/parse-look';
 import { prepareAlarMapping } from '../apps/web-studio/src/alar-mapping';
 
 const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));

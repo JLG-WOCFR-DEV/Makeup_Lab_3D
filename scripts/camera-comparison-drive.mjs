@@ -27,21 +27,65 @@ try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   page.setDefaultTimeout(120000);
   await page.context().grantPermissions(['camera'], { origin: url.origin });
+  const externalWrites = [];
+  await page.context().route('**/*', route => {
+    const target = new URL(route.request().url());
+    if (['http:', 'https:'].includes(target.protocol) && target.origin !== url.origin) {
+      externalWrites.push(target.origin + target.pathname);
+      return route.abort();
+    }
+    return route.continue();
+  });
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
+  if (process.env.EXPECT_TRACKER === 'main') {
+    await page.addInitScript(() => {
+      window.Worker = new Proxy(Worker, {
+        construct(target, args) {
+          if (String(args[0]).startsWith('blob:')) throw new DOMException('Worker indisponible', 'SecurityError');
+          return Reflect.construct(target, args);
+        },
+      });
+    });
+  }
+  if (process.env.EXPECT_COMPOSER) {
+    await page.addInitScript(expected => {
+      const getContext = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (kind, ...args) {
+        const isCamera = kind === 'webgl2' && this.classList.contains('camera-tryon-webgl');
+        if (isCamera && expected === 'cpu') return null;
+        const context = getContext.call(this, kind, ...args);
+        if (isCamera) window.cameraGL = context;
+        return context;
+      };
+    }, process.env.EXPECT_COMPOSER);
+  }
   // Garder dans le banc une copie indépendante de la trame brute avant la détection et la composition.
   await page.addInitScript(() => {
     const draw = CanvasRenderingContext2D.prototype.drawImage;
+    const captured = new WeakMap();
     CanvasRenderingContext2D.prototype.drawImage = function (...args) {
       draw.apply(this, args);
-      if (args[0] instanceof HTMLVideoElement && this.canvas.classList.contains('camera-tryon-canvas')) {
-        const ref = (window.rawFrame ??= document.createElement('canvas'));
+      if (args[0] instanceof HTMLVideoElement && this.canvas.matches('.camera-tryon-input, .camera-tryon-canvas')) {
+        const previous = captured.get(this.canvas);
+        const ref = !previous || previous === window.rawFrame ? document.createElement('canvas') : previous;
         if (ref.width !== this.canvas.width || ref.height !== this.canvas.height) {
           ref.width = this.canvas.width;
           ref.height = this.canvas.height;
         }
         draw.call(ref.getContext('2d'), this.canvas, 0, 0);
+        captured.set(this.canvas, ref);
+        if (this.canvas.matches('.camera-tryon-canvas')) window.rawFrame = ref;
       }
+      if (this.canvas.closest('.comparison-before') && captured.has(args[0])) {
+        window.rawFrame = captured.get(args[0]);
+      }
+    };
+    const read = CanvasRenderingContext2D.prototype.getImageData;
+    CanvasRenderingContext2D.prototype.getImageData = function (...args) {
+      // Figer depuis Avant ou Après lit la trame d'entrée sans l'afficher dans le rideau.
+      if (this.canvas.matches('.camera-tryon-input')) window.rawFrame = captured.get(this.canvas);
+      return read.apply(this, args);
     };
   });
   await page.goto(url.href, { waitUntil: 'domcontentloaded' });
@@ -55,6 +99,8 @@ try {
     .locator('.status-details')
     .getByText(length + ' gestes', { exact: true })
     .waitFor();
+  if (await page.getByRole('button', { name: 'Essayer', exact: true }).isVisible())
+    await page.getByRole('button', { name: 'Essayer', exact: true }).click();
   await page.getByRole('button', { name: 'Caméra', exact: true }).click();
   const dialog = page.locator('dialog.camera-tryon');
   const activate = dialog.getByRole('button', { name: 'Activer la caméra' });
@@ -66,6 +112,20 @@ try {
   const intensity = dialog.getByRole('slider', { name: 'Intensité du maquillage' });
   const exportMenu = dialog.getByRole('button', { name: 'Exporter', exact: true });
   await compare.waitFor();
+  const activeTracker = await dialog.getAttribute('data-tracker');
+  if (process.env.EXPECT_TRACKER) {
+    await page.waitForFunction(
+      expected => document.querySelector('.camera-tryon')?.dataset.tracker === expected,
+      process.env.EXPECT_TRACKER,
+    );
+  }
+  if (process.env.EXPECT_COMPOSER) {
+    await page.waitForFunction(
+      expected => document.querySelector('.camera-tryon')?.dataset.composer === expected,
+      process.env.EXPECT_COMPOSER,
+    );
+  }
+  const activeComposer = await dialog.getAttribute('data-composer');
   assert.equal(await intensity.inputValue(), '100');
   assert.equal(await exportMenu.count(), 0);
   assert.equal(await saveComparison.count(), 0);
@@ -338,7 +398,10 @@ try {
     assert.equal(await slider.count(), 0);
     assert.equal(await intensity.inputValue(), '50');
     const original = await bare();
-    assert.equal(original, await page.evaluate(() => window.rawFrame.toDataURL()));
+    assert.ok(
+      original === (await page.evaluate(() => window.rawFrame.toDataURL())),
+      'la trame figée correspond à la trame source',
+    );
     const selected = await frozenPixels();
     assert.equal(selected === original, before);
     await compare.click();
@@ -372,6 +435,29 @@ try {
   await activate.click();
   await dialog.getByRole('button', { name: 'Comparer', exact: true }).waitFor();
   assert.equal(await slider.count(), 0);
+  if (process.env.EXPECT_COMPOSER === 'webgl2') {
+    await compare.click();
+    await intensity.press('Home');
+    await page.waitForFunction(() => {
+      const host = document.querySelector('.camera-tryon');
+      return (
+        host.querySelector('.camera-tryon-canvas')?.toDataURL() ===
+        host.querySelector('.comparison-before canvas')?.toDataURL()
+      );
+    });
+    await freeze.click();
+    assert.ok((await frozenPixels()) === (await bare()), 'aucun changement de pixel au gel à 0 %');
+    await intensity.press('End');
+    assert.ok((await frozenPixels()) !== (await bare()), 'le maquillage complet reste disponible après le gel à 0 %');
+    await resume.click();
+    await compare.waitFor();
+    await page.waitForFunction(() => document.querySelector('.camera-tryon')?.dataset.composer === 'webgl2');
+    await page.evaluate(() => window.cameraGL.getExtension('WEBGL_lose_context').loseContext());
+    await page.waitForFunction(() => {
+      const host = document.querySelector('.camera-tryon');
+      return host?.dataset.composer === 'cpu' && Number(host.dataset.changed) > 0;
+    });
+  }
   await page.evaluate(() => {
     window.cameraTrack = document.querySelector('.camera-tryon-video').srcObject.getVideoTracks()[0];
   });
@@ -379,6 +465,8 @@ try {
   await dialog.waitFor({ state: 'detached' });
   assert.equal(await page.evaluate(() => window.cameraTrack.readyState), 'ended');
   assert.deepEqual(errors, []);
+  assert.deepEqual(externalWrites, []);
+  console.log('Suivi et composition :', activeTracker, activeComposer);
   console.log(
     'Caméra synthétique · Dosage continu entre direct et image figée, douze PNG conformes, dont trois en direct. Capture depuis les trois vues et position du rideau à la reprise vérifiées.',
   );

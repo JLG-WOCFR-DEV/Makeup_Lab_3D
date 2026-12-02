@@ -7,11 +7,11 @@ import {
   createStudyLook,
   groomingLook,
   kitFrom,
-  parseLook,
   setLookFlow,
   type BrushStroke,
   type MakeupLook,
 } from '../packages/domain/src';
+import { parseLook } from '../packages/domain/src/parse-look';
 import { parseCanonicalOBJ } from '../packages/face-canonical/src/model';
 import { FiberGroom, cardComponents } from '../apps/web-studio/src/fiber-groom';
 import { bindLashMakeupUV } from '../apps/web-studio/src/eyelashes';

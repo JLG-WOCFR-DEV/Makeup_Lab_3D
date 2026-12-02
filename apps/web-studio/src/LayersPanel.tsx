@@ -1,3 +1,4 @@
+import { useRef, useState } from 'react';
 import { ChevronRight, Eye, EyeOff, Layers, Trash2 } from 'lucide-react';
 import { REGION_LABELS, type CosmeticProduct, type MakeupLayer } from '../../../packages/domain/src';
 import { productSwatch } from './kit';
@@ -33,6 +34,18 @@ interface Props {
  * réglages. Cliquer une zone prend son produit au pinceau ; l'œil à côté affiche ou masque la zone.
  */
 export function LayersPanel({ layers, products, ready, onToggle, activeProductId, onSelect, controls }: Props) {
+  const popup = useRef<HTMLDivElement>(null);
+  const [target, setTarget] = useState<MakeupLayer | null>(null);
+  const openActions = (layer: MakeupLayer, anchor: HTMLElement) => {
+    setTarget(layer);
+    const menu = popup.current;
+    if (!menu) return;
+    menu.showPopover();
+    const box = anchor.getBoundingClientRect();
+    menu.style.left = Math.max(0, Math.min(box.left, innerWidth - menu.offsetWidth)) + 'px';
+    menu.style.top = Math.max(0, Math.min(box.bottom, innerHeight - menu.offsetHeight)) + 'px';
+    requestAnimationFrame(() => menu.querySelector('button')?.focus());
+  };
   const groups = new Map<string, MakeupLayer[]>();
   for (const layer of layers) groups.set(layer.productId, [...(groups.get(layer.productId) ?? []), layer]);
   const byId = new Map((products ?? []).map(product => [product.id, product]));
@@ -93,7 +106,21 @@ export function LayersPanel({ layers, products, ready, onToggle, activeProductId
             </summary>
             <ul className="layer-list">
               {entries.map(layer => (
-                <li key={layer.id}>
+                <li
+                  key={layer.id}
+                  onContextMenu={e => {
+                    if (ready) {
+                      e.preventDefault();
+                      openActions(layer, e.currentTarget);
+                    }
+                  }}
+                  onKeyDown={e => {
+                    if (ready && e.shiftKey && e.key === 'F10') {
+                      e.preventDefault();
+                      openActions(layer, e.currentTarget);
+                    }
+                  }}
+                >
                   <div className="layer-row">
                     {onSelect ? (
                       <>
@@ -183,6 +210,44 @@ export function LayersPanel({ layers, products, ready, onToggle, activeProductId
           </details>
         );
       })}
+      <div ref={popup} popover="auto" className="layer-actions" role="group" aria-label="Actions du calque">
+        {target && (
+          <>
+            <strong>{target.label}</strong>
+            <button
+              disabled={!ready}
+              onClick={() => {
+                onToggle(target.id);
+                popup.current?.hidePopover();
+              }}
+            >
+              {target.visible ? 'Masquer' : 'Afficher'}
+            </button>
+            {onSelect && (
+              <button
+                disabled={!ready}
+                onClick={() => {
+                  onSelect(target);
+                  popup.current?.hidePopover();
+                }}
+              >
+                Reprendre au pinceau
+              </button>
+            )}
+            {controls && (
+              <button
+                disabled={!ready || !controls.painted?.has(target.id)}
+                onClick={() => {
+                  popup.current?.hidePopover();
+                  controls.onClear({ ids: [target.id], label: target.label, scope: 'zone' });
+                }}
+              >
+                Effacer la zone…
+              </button>
+            )}
+          </>
+        )}
+      </div>
     </details>
   );
 }

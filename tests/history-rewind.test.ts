@@ -7,7 +7,6 @@ import {
   hasPickup,
   hasShadeSwaps,
   lastActionIsShadeSwap,
-  parseLook,
   revertShadeSwap,
   shadeSwapEvent,
   skinApplicationProduct,
@@ -16,6 +15,7 @@ import {
   type CosmeticProduct,
   type MakeupLook,
 } from '../packages/domain/src';
+import { parseLook } from '../packages/domain/src/parse-look';
 import { wideBrowsLook } from '../packages/domain/src/outer-skin';
 import { journalActions, replayGroup, rewindJournal } from '../apps/web-studio/src/history-rewind';
 import { historyPoints } from '../apps/web-studio/src/history-points';

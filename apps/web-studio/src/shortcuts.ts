@@ -16,6 +16,9 @@ export const TOOL_KEYS: Record<Tool, string> = { deposit: 'B', smudge: 'S', eras
 
 /** Help listing, in display order. Letters follow `event.key`, digits `event.code`: both work in AZERTY and QWERTY. */
 export const SHORTCUTS: readonly { keys: string[]; label: string }[] = [
+  { keys: ['⌘/Ctrl', 'K'], label: 'Commandes du studio' },
+  { keys: ['Alt', 'molette'], label: 'Diamètre du pinceau' },
+  { keys: ['Maj', 'molette'], label: 'Pression du pinceau' },
   { keys: ['B'], label: 'Déposer' },
   { keys: ['S'], label: 'Estomper' },
   { keys: ['E'], label: 'Effacer' },

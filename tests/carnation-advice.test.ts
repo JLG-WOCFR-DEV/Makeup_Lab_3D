@@ -11,7 +11,7 @@ import {
   suggestedShade,
 } from '../apps/web-studio/src/carnation-advice';
 import { lookPrefix, replayChapters } from '../apps/web-studio/src/style-replay';
-import { parseLook } from '../packages/domain/src';
+import { parseLook } from '../packages/domain/src/parse-look';
 import { catalogEntry } from '../packages/domain/src/catalog';
 import { STYLE_EXAMPLES } from '../apps/web-studio/src/style-examples';
 

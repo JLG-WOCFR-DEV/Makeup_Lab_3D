@@ -1,0 +1,17 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`conserve les six textures de référence après modification des champs (dense = false) 1`] = `
+{
+  "cleared": "69a6baced29561315ad38b16bb430d42216f7ca5c781cb1d91fc2614c89f495e",
+  "initial": "e949f7d095009edf940f7ac769570b633f00b6601d51c38ddadf37a87c4ce8b3",
+  "updated": "a57ce8405dfbe7b5ce2a92f440f6fabae89e8cc03163e24c1028027281dfd3e7",
+}
+`;
+
+exports[`conserve les six textures de référence après modification des champs (dense = true) 1`] = `
+{
+  "cleared": "69a6baced29561315ad38b16bb430d42216f7ca5c781cb1d91fc2614c89f495e",
+  "initial": "ad3d1a30cf20ee03504eda753ea8cba1fb7d96ab5c08014a993068f45a2771a1",
+  "updated": "073f82aa6cf4b6f37d032437063fe638edbb21bc0e9548b079d6f040f2e72d1d",
+}
+`;

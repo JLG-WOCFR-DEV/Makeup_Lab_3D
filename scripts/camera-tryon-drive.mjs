@@ -83,12 +83,14 @@ async function live(browser, mobile) {
   const name = mobile ? 'mobile' : 'bureau',
     { page, context, external } = await open(browser, { mobile }),
     entry = (report.parcours[name] = {});
-  const button = page.getByRole('button', { name: 'Caméra', exact: true });
+  const button = page.getByRole('button', { name: /^(Essayer|Caméra)$/ });
   const box = await button.boundingBox();
   entry.bouton = `${Math.round(box.width)}×${Math.round(box.height)}`;
   assert.ok(box.height >= 44 && box.width >= 44, 'cible du bouton Caméra');
   const opened = Date.now();
+  const chooseSource = (await button.textContent())?.trim() === 'Essayer';
   await button.click();
+  if (chooseSource) await page.getByRole('dialog').getByRole('button', { name: 'Caméra', exact: true }).click();
   await page.locator('dialog.camera-tryon[open]').waitFor();
   entry.focusInitial = await page.evaluate(() => document.activeElement?.textContent);
   assert.equal(await page.evaluate(() => window.__camera.calls), 0, 'aucune demande de caméra avant le clic');
@@ -169,6 +171,8 @@ async function live(browser, mobile) {
 
 async function refused(browser, label, options) {
   const { page, context, external } = await open(browser, options);
+  if (await page.getByRole('button', { name: 'Essayer', exact: true }).isVisible())
+    await page.getByRole('button', { name: 'Essayer', exact: true }).click();
   await page.getByRole('button', { name: 'Caméra', exact: true }).click();
   await page.getByRole('button', { name: 'Activer la caméra' }).click();
   await page.waitForFunction(
@@ -191,6 +195,8 @@ async function refused(browser, label, options) {
 async function interruptions(browser) {
   const { page, context } = await open(browser);
   try {
+    if (await page.getByRole('button', { name: 'Essayer', exact: true }).isVisible())
+      await page.getByRole('button', { name: 'Essayer', exact: true }).click();
     await page.getByRole('button', { name: 'Caméra', exact: true }).click();
     await page.evaluate(() => {
       const acquire = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
@@ -227,9 +233,11 @@ async function interruptions(browser) {
     await dialog.getByRole('button', { name: 'Réessayer' }).click({ timeout: 5000 });
     await dialog.getByRole('button', { name: 'Avant', exact: true }).waitFor();
     await page.evaluate(() => {
-      const context = document.querySelector('.camera-tryon-canvas').getContext('2d');
-      context.drawImage = () => {
-        throw new Error('Image de test interrompue');
+      const draw = CanvasRenderingContext2D.prototype.drawImage;
+      CanvasRenderingContext2D.prototype.drawImage = function (...args) {
+        if (args[0] instanceof HTMLVideoElement && this.canvas.matches('.camera-tryon-input, .camera-tryon-canvas'))
+          throw new Error('Image de test interrompue');
+        return draw.apply(this, args);
       };
     });
     await dialog.getByRole('button', { name: 'Réessayer' }).waitFor({ timeout: 5000 });

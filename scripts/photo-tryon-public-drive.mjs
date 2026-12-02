@@ -45,7 +45,7 @@ try {
     /(?:^|;)\s*connect-src 'self' blob: data:\s*(?:;|$)/,
   );
   await page.locator('.status-details').getByText(`${example.strokes.length} gestes`, { exact: true }).waitFor();
-  await page.getByRole('button', { name: 'Photo', exact: true }).click();
+  await page.getByRole('button', { name: /^(Essayer|Photo)$/ }).click();
   const dialog = page.locator('dialog.photo-tryon'),
     canvas = dialog.locator('.photo-tryon-canvas');
   await dialog.locator('input[type=file]').setInputFiles(portrait);
@@ -318,7 +318,9 @@ try {
   await dialog.waitFor({ state: 'detached' });
   await page.evaluate(() => window.resumePortrait());
   await page.waitForFunction(() => window.pendingPortrait.width === 0);
-  await page.getByRole('button', { name: 'Comparer avec le rideau' }).click();
+  const display = page.getByRole('combobox', { name: 'Affichage du maquillage' });
+  if (await display.count()) await display.selectOption('curtain');
+  else await page.getByRole('button', { name: 'Comparer avec le rideau' }).click();
   const studioSlider = page.getByRole('dialog').getByRole('slider', { name: 'Position du rideau' });
   await studioSlider.press('End');
   assert.equal(await studioSlider.inputValue(), '100');

@@ -25,22 +25,36 @@ export const flowEvents = (look: MakeupLook): FlowEvent[] => (hasFlow(look) ? lo
 export const flowEnabled = (events: FlowEvent[], tick: number) =>
   events.filter(event => event.tick <= tick).at(-1)?.enabled ?? false;
 
-/** Inactive intervals keep the historical analytical drying; active steps are fixed at 1/30 s. */
-export function* flowIntervals(from: number, target: number, events: FlowEvent[]) {
+/** Contiguous intervals at the same setting, bounded by the recorded changes. */
+export function* flowSpans(from: number, target: number, events: FlowEvent[]) {
   let cursor = from;
   while (cursor < target) {
-    const enabled = flowEnabled(events, cursor),
-      end = Math.min(target, events.find(event => event.tick > cursor)?.tick ?? target);
-    if (enabled) {
-      while (cursor < end) {
-        cursor++;
-        yield { tick: cursor, flow: true };
-      }
+    const end = Math.min(target, events.find(event => event.tick > cursor)?.tick ?? target);
+    yield { tick: end, flow: flowEnabled(events, cursor) };
+    cursor = end;
+  }
+}
+
+/** Inactive intervals keep the historical analytical drying; active steps are fixed at 1/30 s. */
+export function* flowIntervals(from: number, target: number, events: FlowEvent[]) {
+  let tick = from;
+  for (const span of flowSpans(from, target, events)) {
+    if (span.flow) {
+      while (tick < span.tick) yield { tick: ++tick, flow: true };
     } else {
-      cursor = end;
-      yield { tick: cursor, flow: false };
+      tick = span.tick;
+      yield span;
     }
   }
+}
+
+export function flowCoefficients(product: CosmeticProduct, size: number) {
+  const film = filmProfile(product);
+  return {
+    k: (flowProfile(product).diffusivity * size * size) / FILM_HZ,
+    decay: Math.exp(-film.dryingRate / FILM_HZ),
+    initialVehicle: film.vehicle,
+  };
 }
 
 /** Synchronous conservative donor flux: all neighbors read the immutable old field. */
@@ -62,12 +76,9 @@ export function flowGrid(
   g: LayerGrid,
   product: CosmeticProduct,
 ) {
-  const size = g.resolution,
-    mask = g.mask;
-  const profile = filmProfile(product),
-    k = (flowProfile(product).diffusivity * size * size) / FILM_HZ;
-  const decay = Math.exp(-profile.dryingRate / FILM_HZ),
-    rowEnd = tile.x + tile.width;
+  const mask = g.mask;
+  const { k, decay, initialVehicle } = flowCoefficients(product, g.resolution);
+  const rowEnd = tile.x + tile.width;
   if (k === 0 && decay === 1) return;
   for (let y = tile.y; y < tile.y + tile.height; y++)
     for (let x = tile.x; x < rowEnd; x++) {
@@ -95,7 +106,7 @@ export function flowGrid(
           const outgoing = ownH >= neighborH,
             donor = outgoing ? at : neighbor,
             donorH = outgoing ? ownH : neighborH;
-          const wet = wetFraction(data[donor + 2]!, donorH, profile.vehicle);
+          const wet = wetFraction(data[donor + 2]!, donorH, initialVehicle);
           // Four outgoing faces each remove at most 24% of the donor amount.
           const fraction =
             ((Math.min(0.24, k * wet * wet) * Math.abs(ownH - neighborH)) / Math.max(donorH, 1e-20)) *

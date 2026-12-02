@@ -1,6 +1,5 @@
 import { validateSurfaceProduct } from './surface-cosmetics';
-import Ajv2020 from 'ajv/dist/2020.js';
-import catalogSchema from '../schemas/makeup-catalog.v2.schema.json';
+import { catalog as validateCatalogSchema } from './catalog-validators.generated.mjs';
 import catalogData from '../catalog/makeup-catalog.v2.json';
 import type { CosmeticProduct } from './types';
 import { validateBrowProduct } from './brow-cosmetics';
@@ -47,8 +46,6 @@ export const COVERAGE_LABELS: Record<CatalogEntry['coverage'], string> = {
 export const MAX_LOOK_LAYERS = 32;
 /** Products reaching the face-skin region in one kit (see kitFrom). */
 export const MAX_SKIN_PRODUCTS = 3;
-
-const validateCatalogSchema = new Ajv2020({ allErrors: true }).compile<ProductCatalog>(catalogSchema);
 
 export function parseCatalog(value: unknown): ProductCatalog {
   if (!validateCatalogSchema(value))

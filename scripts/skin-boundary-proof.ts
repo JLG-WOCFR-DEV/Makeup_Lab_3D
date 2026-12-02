@@ -1,13 +1,8 @@
 import * as THREE from 'three/webgpu';
 import { Studio, type StudioOptions, type StudioSnapshot } from '../apps/web-studio/src/studio';
 import { applicationKit } from '../apps/web-studio/src/kit';
-import {
-  continuousSkinLook,
-  createStudyLook,
-  parseLook,
-  type BrushStroke,
-  type CanonicalUV,
-} from '../packages/domain/src';
+import { continuousSkinLook, createStudyLook, type BrushStroke, type CanonicalUV } from '../packages/domain/src';
+import { parseLook } from '../packages/domain/src/parse-look';
 import { PaintAtlas } from '../packages/paint-engine/src/atlas';
 import type { PaintCheckpoint } from '../packages/paint-engine/src/checkpoint';
 import { tileResolution } from '../packages/paint-engine/src/layout';

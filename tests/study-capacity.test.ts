@@ -11,7 +11,6 @@ import {
   deferredLayersLook,
   expandedStudyLook,
   withProductLayers,
-  parseLook,
   studyCapacity,
   allocationRefusal,
   STUDY_CAPACITY_V2,
@@ -23,6 +22,7 @@ import {
   type MakeupLook,
   type FaceRegion,
 } from '../packages/domain/src';
+import { parseLook } from '../packages/domain/src/parse-look';
 import { PaintAtlas } from '../packages/paint-engine/src/atlas';
 import { applicationKit } from '../apps/web-studio/src/kit';
 import recipes from '../apps/web-studio/src/data/look-templates.json';

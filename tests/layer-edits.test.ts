@@ -4,10 +4,10 @@ import {
   cosmeticSurfaceLook,
   createStudyLook,
   hasPickup,
-  parseLook,
   skinApplicationProduct,
   type BrushStroke,
 } from '../packages/domain/src';
+import { parseLook } from '../packages/domain/src/parse-look';
 import { withoutLayerPaint } from '../apps/web-studio/src/layer-edits';
 import { imagePixelRatio, lookSheetProducts } from '../apps/web-studio/src/look-images';
 

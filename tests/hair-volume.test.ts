@@ -1,3 +1,5 @@
+import { Texture3DNode } from 'three/webgpu';
+import { bindHairVolume, hairVolumeLayers } from '../apps/web-studio/src/hair-volume';
 import { describe, expect, it } from 'vitest';
 import { HAIR_VOLUME, computeHairVolume, decodeLayers, encodeLayers } from '../apps/web-studio/src/hair-volume-map';
 import { sameBits } from './same-bits';
@@ -34,6 +36,17 @@ function layers(volume: ReturnType<typeof computeHairVolume>, point: [number, nu
 }
 
 describe('hair-volume-v1', () => {
+  it('préserve deux liaisons de texture si le shader compile avant la réponse du worker', () => {
+    bindHairVolume(null);
+    const layers = hairVolumeLayers();
+    const textures = new Set<string>();
+    for (const layer of [layers.positive, layers.negative]) {
+      layer.traverse(node => {
+        if (node instanceof Texture3DNode) textures.add(node.value.uuid);
+      });
+    }
+    expect(textures.size).toBe(2);
+  });
   it('encode les premières couches finement et reste inversible', () => {
     for (const value of [0, 0.25, 1, 4, 20]) expect(decodeLayers(encodeLayers(value))).toBeCloseTo(value, 8);
     expect(encodeLayers(1) * 255).toBeGreaterThan(50);

@@ -5,7 +5,6 @@ import { expect, it } from 'vitest';
 import {
   createStudyLook,
   deferredLayersLook,
-  parseLook,
   withProductLayers,
   hasMascaraProfile,
   mascaraProfileLook,
@@ -17,6 +16,7 @@ import {
   type BrushStroke,
   type MakeupLook,
 } from '../packages/domain/src';
+import { parseLook } from '../packages/domain/src/parse-look';
 import { hasOuterSkin, wideBrowsLook } from '../packages/domain/src/outer-skin';
 import { boundaryKeys } from '../packages/paint-engine/src/replay-cache';
 import { projectByteLimit } from '../packages/project-io/src/zip';

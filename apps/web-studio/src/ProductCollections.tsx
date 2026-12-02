@@ -1,3 +1,4 @@
+import { useShadePreview } from './use-shade-preview';
 import {
   lazy,
   Suspense,
@@ -30,6 +31,7 @@ import './product-collections.css';
 
 const Viewer = lazy(() => import('./CollectionViewer'));
 interface Props {
+  onPreview?: (product: CosmeticProduct | null) => void;
   compact?: boolean;
   depositing: boolean;
   needsProduct?: boolean;
@@ -87,6 +89,7 @@ function moveSwatchRow(event: KeyboardEvent<HTMLDivElement>) {
     buttons[Math.min(row * columns + (index % columns), buttons.length - 1)]?.focus();
 }
 export function ProductCollections(props: Props) {
+  const previewEvents = useShadePreview(props.onPreview);
   const [group, setGroup] = useState('blush'),
     [open, setOpen] = useState(true);
   const shown = useMemo(
@@ -160,6 +163,7 @@ export function ProductCollections(props: Props) {
                       props.products.some(product => product.id === props.activeId && sourceProductId(product) === id);
                   return (
                     <button
+                      {...previewEvents(item.product, props.ready)}
                       key={id}
                       type="button"
                       disabled={!props.ready}
@@ -190,7 +194,14 @@ export function ProductCollections(props: Props) {
             <label className="collection-label" htmlFor="product-collection">
               Parcourir en 3D
             </label>
-            <HelpTooltip label={collection.label} text={COLLECTION_HELP[collection.id]!} />
+            <HelpTooltip
+              label={collection.label}
+              text={
+                collection.items.some(item => item.product)
+                  ? `${COLLECTION_HELP[collection.id]} Survolez une teinte ou placez-y le focus pour l’essayer sur le visage. Sur écran tactile, maintenez le doigt sur la teinte.`
+                  : COLLECTION_HELP[collection.id]!
+              }
+            />
           </div>
           <select id="product-collection" value={collection.id} onChange={event => setGroup(event.target.value)}>
             {shown.map(collection => (
@@ -225,6 +236,7 @@ export function CollectionBrowser({
   onAdd,
   onCompose,
   onLashes,
+  onPreview,
   compact = false,
   carnation,
   initialId,
@@ -232,6 +244,7 @@ export function CollectionBrowser({
   collection: ProductCollection;
   /** Teinte à montrer à l'ouverture (favoris et récents) : sa page et sa fiche. */ initialId?: string;
 }) {
+  const previewEvents = useShadePreview(onPreview);
   const start = initialId ? collection.items.findIndex(item => item.id === initialId) : -1;
   const [page, setPage] = useState(() => Math.max(0, Math.floor(start / PAGE_SIZE))),
     [inspected, setInspected] = useState(() => (start >= 0 ? initialId! : ''));
@@ -307,6 +320,7 @@ export function CollectionBrowser({
       >
         {items.map(candidate => (
           <ToolbarButton
+            {...previewEvents(candidate.product, ready)}
             key={candidate.id}
             disabled={!ready}
             focusableWhenDisabled

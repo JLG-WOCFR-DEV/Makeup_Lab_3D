@@ -6,11 +6,11 @@ import {
   kitFrom,
   regionsLook,
   createFlowLook,
-  parseLook,
   type BrushStroke,
   type DensityLook,
   type MakeupLook,
 } from '../packages/domain/src';
+import { parseLook } from '../packages/domain/src/parse-look';
 import { buildMask, landmarkUV, parseCanonicalOBJ, regionCode, regionGrid } from '../packages/face-canonical/src/model';
 import { PaintAtlas } from '../packages/paint-engine/src/atlas';
 import { buildPaintLayout, cellMask } from '../packages/paint-engine/src/layout';

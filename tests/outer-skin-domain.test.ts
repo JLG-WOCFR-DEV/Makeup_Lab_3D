@@ -4,11 +4,11 @@ import {
   createStudyLook,
   cosmeticSurfaceLook,
   deferredLayersLook,
-  parseLook,
   withProductLayers,
   type BrushStroke,
   type MakeupLook,
 } from '../packages/domain/src';
+import { parseLook } from '../packages/domain/src/parse-look';
 import {
   OUTER_SKIN,
   hasOuterSkin,

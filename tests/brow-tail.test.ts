@@ -3,12 +3,12 @@ import { expect, it } from 'vitest';
 import {
   createStudyLook,
   deferredLayersLook,
-  parseLook,
   withProductLayers,
   cellTable,
   WIDE_BROW_CELLS,
   type BrushStroke,
 } from '../packages/domain/src';
+import { parseLook } from '../packages/domain/src/parse-look';
 import { hasOuterSkin, outerSkinLook, wideBrowsLook } from '../packages/domain/src/outer-skin';
 import { applicationKit } from '../apps/web-studio/src/kit';
 import {

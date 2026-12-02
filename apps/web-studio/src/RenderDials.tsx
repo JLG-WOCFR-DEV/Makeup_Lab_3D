@@ -1,3 +1,7 @@
+import { useStudioReading, type StudioReadings } from './studio-readings';
+import { GuideNotes } from './guide-context';
+import { useContext } from 'react';
+import { createPortal } from 'react-dom';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { BROW_STYLES, BROW_TINTS, isBrowStyle, isBrowTint, rememberBrows, rememberBrowTint } from './brows';
 import { DialRoot, useDialKitController, type DialConfig } from 'dialkit';
@@ -92,6 +96,7 @@ interface Props {
   ready: boolean;
   options: StudioOptions;
   snapshot: StudioSnapshot;
+  readings?: StudioReadings;
   patchOptions: (patch: Partial<StudioOptions>) => void;
   captureLightingPreviews: CaptureLightingPreviews;
   playLips?: () => void;
@@ -272,10 +277,16 @@ const normalize = (path: string, value: Value) =>
  * Rendering settings in a DialKit panel. Like the former controls, they never touch the look,
  * its fields or the project; preferences are still remembered under their own keys.
  */
+function MeasuredFrameRate({ readings, snapshot }: { readings?: StudioReadings; snapshot: StudioSnapshot }) {
+  const fps = useStudioReading(readings, value => Math.round(value.fps), snapshot);
+  return fps > 0 ? ` · mesuré : ${fps} FPS` : null;
+}
+
 export function RenderDials({
   ready,
   options,
   snapshot,
+  readings,
   patchOptions,
   captureLightingPreviews,
   playLips,
@@ -857,6 +868,7 @@ export function RenderDials({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dial.values, currentKey, ready]);
 
+  const notesTarget = useContext(GuideNotes);
   return (
     <>
       {detail && onDetail && advanced > 0 && (
@@ -921,7 +933,9 @@ export function RenderDials({
         <DialRoot mode="inline" theme="light" productionEnabled />
         <span className="dialkit-appshot" style={NO_APPSHOT} aria-hidden="true" />
       </div>
-      {shows('Éclairage') && <LightingPreview preset={settings.preset} onOpen={() => setGuideOpen(true)} />}
+      {notesTarget &&
+        shows('Éclairage') &&
+        createPortal(<LightingPreview preset={settings.preset} onOpen={() => setGuideOpen(true)} />, notesTarget)}
       {guideOpen && (
         <Suspense fallback={null}>
           <LightingGuide
@@ -931,54 +945,6 @@ export function RenderDials({
             onChoose={id => updateLighting({ preset: id, kelvin: lightingPreset(id).kelvin, exposureEV: 0 })}
           />
         </Suspense>
-      )}
-      {shows('Éclairage') && (
-        <p className="microcopy" id="lighting-hint">
-          Éclairage : {preset.hint.charAt(0).toLocaleLowerCase('fr-FR') + preset.hint.slice(1)}.
-        </p>
-      )}
-      {has(PATH.zoneOutlines) && (
-        <p className="microcopy" id="zone-outlines-hint">
-          Zones : {ZONE_OUTLINE_MODES.find(mode => mode.id === zoneOutlines)!.hint}. Affichage seulement, mémorisé sur
-          cet appareil.
-        </p>
-      )}
-      {has(PATH.graphics) && (
-        <p className="microcopy" id="graphics-hint">
-          Graphismes : {GRAPHICS_LEVELS.find(level => level.id === graphics)!.hint}. Vos autres réglages sont conservés.
-        </p>
-      )}
-      {has(PATH.graphics) && graphics === 'auto' && (
-        <p className="microcopy">
-          Détail actuel : {['minimal', 'léger', 'équilibré', 'fin', 'maximal'][(snapshot.autoQuality ?? 5) - 1]}. Cible
-          : 30 FPS{snapshot.fps > 0 ? ` · mesuré : ${Math.round(snapshot.fps)} FPS` : ''}.
-        </p>
-      )}
-      {has(PATH.vitiligo) && vitiligo.enabled && (
-        <p className="microcopy">
-          Vitiligo : plages de peau dépigmentée, sous le maquillage. L’étendue les agrandit sans les déplacer ; la
-          symétrie rapproche les deux côtés du visage. Rendu approché, mémorisé sur cet appareil.
-        </p>
-      )}
-      {metahuman && shows('Taches de rousseur') && freckles.enabled && (
-        <p className="microcopy">
-          Taches ajoutées à la peau, sous le maquillage. L’étendue les prolonge vers le front et le bas des joues. Le
-          choix est mémorisé sur cet appareil.
-        </p>
-      )}
-      {metahuman && shows('Cils') && (
-        <p className="microcopy">
-          Les choix du haut et du bas sont indépendants. Intensité de la couleur : 0 % pour le natif, 100 % pour la
-          teinte choisie. Les proportions à 100 % suivent le style ; courbure de 0 % (droits) à 200 %. Choix mémorisés
-          sur cet appareil.
-        </p>
-      )}
-      {has(PATH.faceMotion) && (
-        <p className="microcopy">
-          Visage vivant : clignements, regard et respiration, suspendus quand le pinceau approche. Les yeux se ferment
-          pour les fards, la base paupières et l’eyeliner ; le bouton œil à côté d’Annuler les force ouverts ou fermés
-          partout. La moue est visuelle et ne déplace pas le maquillage.
-        </p>
       )}
       {shows('Sourcils') && snapshot.browLoading && (
         <p className="microcopy" role="status">
@@ -995,9 +961,6 @@ export function RenderDials({
           Bijoux : {snapshot.jewelryError}
         </p>
       )}
-      {shows('Bijoux') && snapshot.jewelryCount > 0 && (
-        <p className="microcopy">Bijoux mémorisés sur cet appareil. Gauche et droite sont celles du personnage.</p>
-      )}
       {shows('Bijoux') && Object.values(jewelry.slots).includes('grab3d-drop') && (
         <p className="microcopy">
           Perle et pierre :{' '}
@@ -1007,43 +970,105 @@ export function RenderDials({
           , CC0. Géométrie adaptée au visage.
         </p>
       )}
-      {shows('Bijoux') && Object.values(jewelry.slots).some(style => style.startsWith('atelier-')) && (
-        <p className="microcopy">
-          Bijoux d’atelier : créations Blender de Makeup Lab 3D, d’après des références photo. Le métal et la taille se
-          règlent séparément pour chaque bijou.
-        </p>
-      )}
-      {has(PATH.pigmentModel) && (
-        <p className="microcopy" id="pigment-model-hint">
-          Pigments : {PIGMENT_MODEL_LABELS[pigmentModel].hint}
-        </p>
-      )}
-      {has(PATH.sparkle) && (options.sparkle ?? 'off') !== 'off' && (
-        <p className="microcopy">
-          Paillettes et nacres : reflets ponctuels des fards cuivre, or rose, bronze et ivoire, et nacre fine des
-          highlighters. Ils scintillent quand la lumière ou la caméra bougent. Rendu approché, mémorisé sur cet
-          appareil.
-        </p>
-      )}
-      {has(PATH.hairDensity) && (
-        <p className="microcopy">
-          Cheveux : 100 % retrouve la densité de la coupe.
-          {has(PATH.hairRoughness) && ' Une douceur élevée élargit les reflets.'}
-        </p>
-      )}
-      {has(PATH.hairMelanin) && (
-        <p className="microcopy">
-          Couleur des cheveux comme dans Blender : la mélanine fonce, la rousseur réchauffe, la coloration teint
-          par-dessus et se voit peu sur des cheveux foncés, comme en réalité. Une teinte choisie remplace mélanine et
-          rousseur.
-        </p>
-      )}
-      {has(PATH.hairFibres) && (
-        <p className="microcopy">
-          Fibres en volume : leur nombre s’adapte au zoom pour préserver la fluidité. À 0 %, seules les cartes restent
-          visibles.
-        </p>
-      )}
+      {notesTarget &&
+        createPortal(
+          <>
+            {shows('Éclairage') && (
+              <p className="microcopy" id="lighting-hint">
+                Éclairage : {preset.hint.charAt(0).toLocaleLowerCase('fr-FR') + preset.hint.slice(1)}.
+              </p>
+            )}
+            {has(PATH.zoneOutlines) && (
+              <p className="microcopy" id="zone-outlines-hint">
+                Zones : {ZONE_OUTLINE_MODES.find(mode => mode.id === zoneOutlines)!.hint}. Affichage seulement, mémorisé
+                sur cet appareil.
+              </p>
+            )}
+            {has(PATH.graphics) && (
+              <p className="microcopy" id="graphics-hint">
+                Graphismes : {GRAPHICS_LEVELS.find(level => level.id === graphics)!.hint}. Vos autres réglages sont
+                conservés.
+              </p>
+            )}
+            {has(PATH.graphics) && graphics === 'auto' && (
+              <p className="microcopy">
+                Détail actuel : {['minimal', 'léger', 'équilibré', 'fin', 'maximal'][(snapshot.autoQuality ?? 5) - 1]}.
+                Cible : 30 FPS
+                <MeasuredFrameRate readings={readings} snapshot={snapshot} />.
+              </p>
+            )}
+            {has(PATH.vitiligo) && vitiligo.enabled && (
+              <p className="microcopy">
+                Vitiligo : plages de peau dépigmentée, sous le maquillage. L’étendue les agrandit sans les déplacer ; la
+                symétrie rapproche les deux côtés du visage. Rendu approché, mémorisé sur cet appareil.
+              </p>
+            )}
+            {metahuman && shows('Taches de rousseur') && freckles.enabled && (
+              <p className="microcopy">
+                Taches ajoutées à la peau, sous le maquillage. L’étendue les prolonge vers le front et le bas des joues.
+                Le choix est mémorisé sur cet appareil.
+              </p>
+            )}
+            {metahuman && shows('Cils') && (
+              <p className="microcopy">
+                Les choix du haut et du bas sont indépendants. Intensité de la couleur : 0 % pour le natif, 100 % pour
+                la teinte choisie. Les proportions à 100 % suivent le style ; courbure de 0 % (droits) à 200 %. Choix
+                mémorisés sur cet appareil.
+              </p>
+            )}
+            {has(PATH.faceMotion) && (
+              <p className="microcopy">
+                Visage vivant : clignements, regard et respiration, suspendus quand le pinceau approche. Les yeux se
+                ferment pour les fards, la base paupières et l’eyeliner ; le bouton œil à côté d’Annuler les force
+                ouverts ou fermés partout. La moue est visuelle et ne déplace pas le maquillage.
+              </p>
+            )}
+            {shows('Bijoux') && snapshot.jewelryCount > 0 && (
+              <p className="microcopy">
+                Bijoux mémorisés sur cet appareil. Gauche et droite sont celles du personnage.
+              </p>
+            )}
+
+            {shows('Bijoux') && Object.values(jewelry.slots).some(style => style.startsWith('atelier-')) && (
+              <p className="microcopy">
+                Bijoux d’atelier : créations Blender de Makeup Lab 3D, d’après des références photo. Le métal et la
+                taille se règlent séparément pour chaque bijou.
+              </p>
+            )}
+            {has(PATH.pigmentModel) && (
+              <p className="microcopy" id="pigment-model-hint">
+                Pigments : {PIGMENT_MODEL_LABELS[pigmentModel].hint}
+              </p>
+            )}
+            {has(PATH.sparkle) && (options.sparkle ?? 'off') !== 'off' && (
+              <p className="microcopy">
+                Paillettes et nacres : reflets ponctuels des fards cuivre, or rose, bronze et ivoire, et nacre fine des
+                highlighters. Ils scintillent quand la lumière ou la caméra bougent. Rendu approché, mémorisé sur cet
+                appareil.
+              </p>
+            )}
+            {has(PATH.hairDensity) && (
+              <p className="microcopy">
+                Cheveux : 100 % retrouve la densité de la coupe.
+                {has(PATH.hairRoughness) && ' Une douceur élevée élargit les reflets.'}
+              </p>
+            )}
+            {has(PATH.hairMelanin) && (
+              <p className="microcopy">
+                Couleur des cheveux comme dans Blender : la mélanine fonce, la rousseur réchauffe, la coloration teint
+                par-dessus et se voit peu sur des cheveux foncés, comme en réalité. Une teinte choisie remplace mélanine
+                et rousseur.
+              </p>
+            )}
+            {has(PATH.hairFibres) && (
+              <p className="microcopy">
+                Fibres en volume : leur nombre s’adapte au zoom pour préserver la fluidité. À 0 %, seules les cartes
+                restent visibles.
+              </p>
+            )}
+          </>,
+          notesTarget,
+        )}
     </>
   );
 }

@@ -1,19 +1,22 @@
+import { useStudioReading, type StudioReadings } from './studio-readings';
 import { Play, Pause, FastForward } from 'lucide-react';
 import type { StudioSnapshot } from './studio';
 import { FILM_HZ } from '../../../packages/paint-engine/src/film';
 interface Props {
   ready: boolean;
   snapshot: StudioSnapshot;
+  readings?: StudioReadings;
   onToggle: () => void;
   onAdvance: () => void;
   onFlow: (enabled: boolean) => void;
 }
-export function SimulationControls({ ready, snapshot, onToggle, onAdvance, onFlow }: Props) {
+export function SimulationControls({ ready, snapshot, readings, onToggle, onAdvance, onFlow }: Props) {
+  const time = useStudioReading(readings, value => (value.simulationTick / FILM_HZ).toFixed(1), snapshot);
   return (
     <section className="simulation-controls" aria-label="Évolution de la matière">
       <div className="supply-heading">
         <h3>Temps de matière</h3>
-        <output aria-label="Temps de simulation">{(snapshot.simulationTick / FILM_HZ).toFixed(1)} s</output>
+        <output aria-label="Temps de simulation">{time} s</output>
       </div>
       <div className="simulation-actions">
         <button

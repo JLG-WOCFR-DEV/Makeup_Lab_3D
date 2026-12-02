@@ -4,10 +4,10 @@ import {
   skinApplicationProduct,
   createStudyLook,
   cosmeticSurfaceLook,
-  parseLook,
   type BrushStroke,
   type MakeupLook,
 } from '../packages/domain/src';
+import { parseLook } from '../packages/domain/src/parse-look';
 import { PaintAtlas } from '../packages/paint-engine/src/atlas';
 
 function activate(look: MakeupLook) {

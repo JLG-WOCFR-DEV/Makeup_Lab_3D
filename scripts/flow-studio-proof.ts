@@ -1,5 +1,6 @@
 import { Studio, type StudioOptions } from '../apps/web-studio/src/studio';
-import { createFilmLook, parseLook, type BrushStroke } from '../packages/domain/src';
+import { createFilmLook, type BrushStroke } from '../packages/domain/src';
+import { parseLook } from '../packages/domain/src/parse-look';
 import { PaintAtlas } from '../packages/paint-engine/src/atlas';
 import { advanceTimelineAsync, sumMaterial } from '../packages/paint-engine/src/film';
 import { flowEvents } from '../packages/paint-engine/src/flow';

@@ -1,4 +1,5 @@
-import { createFilmLook, parseLook, type BrushStroke } from '../packages/domain/src';
+import { createFilmLook, type BrushStroke } from '../packages/domain/src';
+import { parseLook } from '../packages/domain/src/parse-look';
 import { FiniteBrushPlan } from '../packages/paint-engine/src/brush-transfer';
 import { strokeStamps } from '../packages/paint-engine/src/stamps';
 import { REGION_IDS } from '../packages/face-canonical/src/model';

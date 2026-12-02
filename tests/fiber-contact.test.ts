@@ -6,9 +6,9 @@ import {
   interactiveGroomingLook,
   individualGroomingLook,
   kitFrom,
-  parseLook,
   type BrushStroke,
 } from '../packages/domain/src';
+import { parseLook } from '../packages/domain/src/parse-look';
 import { boundaryKeys } from '../packages/paint-engine/src/replay-cache';
 import {
   clumpGroups,

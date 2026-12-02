@@ -6,10 +6,10 @@ import {
   createStudyLook,
   individualGroomingLook,
   kitFrom,
-  parseLook,
   setLookFlow,
   type CanonicalUV,
 } from '../packages/domain/src';
+import { parseLook } from '../packages/domain/src/parse-look';
 import { neutralFaceProfile } from '../packages/domain/src/face-profile';
 import { buildMask, regionGrid, type CanonicalFace } from '../packages/face-canonical/src/model';
 import { PaintAtlas } from '../packages/paint-engine/src/atlas';

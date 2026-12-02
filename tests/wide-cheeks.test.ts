@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { CATALOG, canAllocateLayers, createStudyLook, parseLook, skinApplicationProduct } from '../packages/domain/src';
+import { CATALOG, canAllocateLayers, createStudyLook, skinApplicationProduct } from '../packages/domain/src';
+import { parseLook } from '../packages/domain/src/parse-look';
 import {
   WIDE_CHEEKS,
   buildMask,

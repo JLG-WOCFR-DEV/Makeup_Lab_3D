@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import * as THREE from 'three/webgpu';
 import { float } from 'three/tsl';
 import {
@@ -64,4 +64,26 @@ it('skin-sss-v2 : nœud de courbure seulement à la demande, retiré au retour',
   expect(material.setSubsurface('skin-sss-v1')).toBe(true);
   expect(material.skinSubsurfaceNode).toBeNull();
   material.dispose();
+});
+
+it('active seulement le ménisque à la première ouverture et respecte la préférence enregistrée', async () => {
+  const values = new Map<string, string>();
+  vi.stubGlobal('localStorage', {
+    getItem: (key: string) => values.get(key) ?? null,
+    setItem: (key: string, value: string) => values.set(key, value),
+  });
+  try {
+    const prefs = await import('../apps/web-studio/src/render-preferences');
+    expect([prefs.preferredTearModel(), prefs.preferredSkinSubsurface(), prefs.preferredSparkle()]).toEqual([
+      TEAR_MENISCUS.model,
+      'skin-sss-v1',
+      'off',
+    ]);
+    prefs.rememberTearModel('tear-line-v1');
+    expect(prefs.preferredTearModel()).toBe('tear-line-v1');
+    prefs.rememberTearModel(TEAR_MENISCUS.model);
+    expect(prefs.preferredTearModel()).toBe(TEAR_MENISCUS.model);
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });

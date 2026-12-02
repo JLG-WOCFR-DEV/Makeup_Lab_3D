@@ -1,7 +1,8 @@
 import * as THREE from 'three/webgpu';
 import { Studio, type StudioOptions, type StudioSnapshot } from '../apps/web-studio/src/studio';
 import type { AvatarSurface } from '../apps/web-studio/src/avatar-surface';
-import { CATALOG, createStudyLook, kitFrom, parseLook, setLookFlow, type CanonicalUV } from '../packages/domain/src';
+import { CATALOG, createStudyLook, kitFrom, setLookFlow, type CanonicalUV } from '../packages/domain/src';
+import { parseLook } from '../packages/domain/src/parse-look';
 import { neutralFaceProfile } from '../packages/domain/src/face-profile';
 import type { CanonicalFace } from '../packages/face-canonical/src/model';
 import { cardComponents } from '../apps/web-studio/src/fiber-groom';

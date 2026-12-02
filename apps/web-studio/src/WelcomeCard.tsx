@@ -23,6 +23,7 @@ async function hasLibraryLooks() {
 }
 
 interface Props {
+  onGuide?: () => void;
   /** Une étude enregistrée a été rouverte au démarrage : elle est déjà à l'écran. */
   restoredStudy: boolean;
   onChoose: (choice: WelcomeChoice, library: boolean) => void;
@@ -31,7 +32,7 @@ interface Props {
  * welcome-v1 : accueil léger, jamais modal. Le studio continue de se préparer derrière ; la carte ne couvre pas le
  * centre du visage et n'arrête aucun geste. Trois entrées : un style, le maquillage libre, la reprise d'un look.
  */
-export default function WelcomeCard({ restoredStudy, onChoose }: Props) {
+export default function WelcomeCard({ restoredStudy, onChoose, onGuide }: Props) {
   const title = useId();
   const [library, setLibrary] = useState(false);
   useEffect(() => {
@@ -95,6 +96,11 @@ export default function WelcomeCard({ restoredStudy, onChoose }: Props) {
           </button>
         )}
       </div>
+      {onGuide && (
+        <button className="text-button" onClick={onGuide}>
+          Ouvrir le Guide
+        </button>
+      )}
       <p className="welcome-note">Le bouton Accueil, en haut, rouvre ce choix.</p>
     </section>
   );

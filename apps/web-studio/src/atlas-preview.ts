@@ -7,6 +7,12 @@ const SRGB = Uint8Array.from({ length: 256 }, (_, n) => {
   return Math.round(255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - 0.055));
 });
 
+// La table couvre toutes les paires teinte/transmittance RGBA8 et conserve l'arrondi de l'aperçu.
+const OVERLAY_SRGB = Uint8Array.from(
+  { length: 256 * 256 },
+  (_, pair) => SRGB[Math.min(255, Math.round((pair >> 8) + 0.32 * (pair & 255)))]!,
+);
+
 function strokeRegions(context: CanvasRenderingContext2D, face: CanonicalFace, version: RegionMaskVersion) {
   context.lineWidth = 3;
   context.strokeStyle = '#8b4056';
@@ -32,12 +38,13 @@ export function drawCpuAtlasPreview(
   version: RegionMaskVersion,
 ) {
   const { data } = image;
+  const { color, transmit } = composed;
   for (let i = 0; i < data.length; i += 4) {
     for (let c = 0; c < 3; c++) {
-      const preview = composed.color[i + c]! + (overlay ? 0.32 * composed.transmit[i + c]! : 0);
-      data[i + c] = SRGB[Math.min(255, Math.round(preview))]!;
+      const j = i + c;
+      data[j] = overlay ? OVERLAY_SRGB[(color[j]! << 8) | transmit[j]!]! : SRGB[color[j]!]!;
     }
-    data[i + 3] = mask[i / 4] ? 255 : 35;
+    data[i + 3] = mask[i >> 2] ? 255 : 35;
   }
   const context = canvas.getContext('2d');
   if (!context) return;

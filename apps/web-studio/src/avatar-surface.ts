@@ -19,7 +19,7 @@ import { HEAD_CENTRE } from './hair-motion';
 import { attribute, select, float, mix, texture, uniform, uv, varying, vec2, vec3 } from 'three/tsl';
 import { type CanonicalFace } from '../../../packages/face-canonical/src/model';
 import type { CanonicalUV, MakeupLook } from '../../../packages/domain/src';
-import { HairLibrary, loadHairManifest, type AvatarHair, type HairStyleId } from './avatar-hair';
+import { HairLibrary, loadAvatarHair, loadHairManifest, type AvatarHair, type HairStyleId } from './avatar-hair';
 import type { AvatarKtx2 } from './avatar-ktx2';
 import { BrowController } from './brow-controller';
 import { loadBrows, type BrowStyleId } from './brows';
@@ -76,7 +76,7 @@ export class AvatarSurface {
   private hairShading: HairShadingModel = 'hair-shading-v12';
   lastScalp: { ms: number; stages?: Record<string, number>; error?: string } | null = null;
   lastHairVolume: { ms: number; error?: string } | null = null;
-  onScalpChange: (() => void) | null = null;
+  onHairMapsChange: (() => void) | null = null;
   /** MetaHuman face shown by this surface; MakeupNeutral for the canonical one too. */
   metahumanFace: MetaHumanFaceId = 'makeup-neutral';
   /** Last failed style load, cleared by the next request. */
@@ -341,20 +341,32 @@ export class AvatarSurface {
     }
     this.hairLibrary!.trim(hair?.style ?? null);
   }
-  /** Coiffure mémorisée, sourcils puis préchauffage morphologique, dans cet ordre. */
-  async completeLoading(hairStyle: HairStyleId, browStyle: BrowStyleId) {
+  /** Charge la coiffure mémorisée puis les sourcils, dans cet ordre. */
+  async loadAppearance(hairStyle: HairStyleId, browStyle: BrowStyleId) {
     if (this.id !== 'metahuman') return;
     // A failed preload leaves the avatar usable; the error is shown by the hair selector.
     await this.setHair(this.hairLibrary?.has(hairStyle) ? hairStyle : 'none');
     if (this.disposed) return;
     await this.setBrows(browStyle);
-    if (this.disposed) return;
+  }
+  async completeLoading(hairStyle: HairStyleId, browStyle: BrowStyleId) {
+    await this.loadAppearance(hairStyle, browStyle);
+    if (this.disposed || this.id !== 'metahuman') return;
     await this.warmupMorphology();
   }
   async warmupMorphology() {
     this.prepareShape();
     await this.shape!.warmup();
     await this.lashes.warmupShape();
+  }
+  /** Les champs morphologiques se déduisent du neutre pendant les temps morts du studio. */
+  async warmupMorphologyIdle() {
+    this.prepareShape();
+    const shape = this.shape!;
+    shape.captureNeutral();
+    const lashes = this.lashes.captureNeutralShape();
+    await shape.warmupIdle(() => this.disposed);
+    await lashes?.warmupIdle(() => this.disposed || !this.lashes.hasShape(lashes));
   }
   setFaceProfile(source: FaceProfile) {
     const profile = parseFaceProfile(source);
@@ -645,7 +657,7 @@ export class AvatarSurface {
         error: error instanceof Error ? error.message : String(error),
       };
     }
-    if (!this.disposed) this.onScalpChange?.();
+    if (!this.disposed) this.onHairMapsChange?.();
   }
   /** La grille n'est mesurée que si un modèle la lit : les comparaisons ne paient rien. */
   private prepareHairVolume() {
@@ -680,6 +692,7 @@ export class AvatarSurface {
         const previous = hair.volume;
         hair.volume = volume;
         hair.volumeRevision = revision;
+        if (this.hair === hair) this.onHairMapsChange?.();
         previous?.dispose();
         this.lastHairVolume = { ms: performance.now() - started };
         break;
@@ -827,7 +840,7 @@ export class AvatarSurface {
     this.disposed = true;
     this.onHairChange = null;
     this.onBeforeHairChange = null;
-    this.onScalpChange = null;
+    this.onHairMapsChange = null;
     if (this.hair?.scalp) releaseScalp(this.hair.scalp);
     this.freckles.dispose();
     this.jewelry?.dispose();
@@ -849,8 +862,8 @@ export class AvatarSurface {
 
 /**
  * `hairStyle` is preloaded with the MetaHuman avatar (the remembered choice); other styles load on demand.
- * startup-progressive-v1 : avec `deferred`, la coiffure, les sourcils et le préchauffage morphologique sont laissés à
- * `completeLoading()`, appelé après la première image. Ils restent séquentiels entre eux.
+ * startup-progressive-v1 : avec `deferred`, la coiffure, les sourcils et le préchauffage morphologique sont orchestrés
+ * par le studio après la première image. Coiffure et sourcils restent séquentiels entre eux.
  */
 export async function loadAvatarSurface(
   id: AvatarId,
@@ -858,7 +871,7 @@ export async function loadAvatarSurface(
   hairStyle: HairStyleId = 'none',
   metahumanFace: MetaHumanFaceId = 'makeup-neutral',
   browStyle: BrowStyleId = 'none',
-  colorTextures?: () => AvatarKtx2 | null,
+  compressedTextures?: () => AvatarKtx2 | null,
   deferred = false,
 ) {
   if (id === 'canonical') {
@@ -936,7 +949,7 @@ export async function loadAvatarSurface(
               throw new Error('Texture MetaHuman incompatible.');
             }
             const compressed =
-              role === 'skinColor' || role === 'eyeColor' ? await colorTextures?.()?.load(directory, entry) : null;
+              role === 'skinColor' || role === 'eyeColor' ? await compressedTextures?.()?.load(directory, entry) : null;
             const tex =
               compressed ??
               (await losslessTexture(directory + entry.file, entry)) ??
@@ -1065,7 +1078,12 @@ export async function loadAvatarSurface(
       if (!response.ok) throw new Error(`Ajustement des coiffures indisponible (${response.status}).`);
       fit = parseFaceHairFit(await response.json(), manifest.sha256);
     }
-    const hairLibrary = new HairLibrary(await loadHairManifest(), undefined, undefined, fit);
+    const hairLibrary = new HairLibrary(
+      await loadHairManifest(),
+      undefined,
+      (style, entry) => loadAvatarHair(style, entry, undefined, compressedTextures?.()),
+      fit,
+    );
     const surface = new AvatarSurface(
       id,
       scene,

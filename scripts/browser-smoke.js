@@ -45,10 +45,10 @@ async (page) => {
   state = await read(); assert(JSON.stringify(state.look.strokes) === original && state.mass === mass, 'Une rotation ne doit pas déplacer le pigment dans l’atlas.');
   report.rotatedAnchor = await page.evaluate(uv => window.__makeupLab.screenPoint(uv), anchor);
   await page.screenshot({ path: 'output/playwright/03-painted-rotated.png' });
-  await page.getByRole('button', { name: 'Avant / après', exact: true }).click();
+  await page.getByRole('combobox',{name:'Affichage du maquillage'}).selectOption('before');
   await page.waitForTimeout(120);
   await page.screenshot({ path: 'output/playwright/04-bare-rotated.png' });
-  await page.getByRole('button', { name: 'Voir le maquillage', exact: true }).click();
+  await page.getByRole('combobox',{name:'Affichage du maquillage'}).selectOption('after');
   report.checks.push('Rotation et avant/après : état canonique conservé, captures comparables');
   await page.getByRole('button', { name: 'Face', exact: true }).click();
   await page.getByRole('button', { name: 'Annuler la dernière action', exact: true }).click();

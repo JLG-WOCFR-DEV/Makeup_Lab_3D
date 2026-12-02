@@ -9,7 +9,8 @@
 <pre id="report">Vérification en cours…</pre>
 <script type="module">
 import { Studio } from '../apps/web-studio/src/studio.ts';
-import { CATALOG, createStudyLook, kitFrom, parseLook, setLookFlow } from '../packages/domain/src/index.ts';
+import { CATALOG, createStudyLook, kitFrom, setLookFlow } from '../packages/domain/src/index.ts';
+import { parseLook } from '../packages/domain/src/parse-look.ts';
 import { parseCanonicalOBJ, landmarkUV } from '../packages/face-canonical/src/model.ts';
 import { pickupFixture } from './pickup-qualification.ts';
 const report = { date: new Date().toISOString(), sourceCommit: '4084a86', input: 'Synthétique, sans stockage ni préférences', results: [] };

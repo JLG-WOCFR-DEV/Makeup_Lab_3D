@@ -33,7 +33,15 @@ type Detector = {
  * créent un PNG à la demande. Modèle et wasm locaux, préparés par `scripts/prepare-photo-tryon.mjs`.
  * « Adapter à la lumière de la photo » (coché par défaut) choisit `photo-tryon-v2` ; décoché, `photo-tryon-v1`.
  */
-export function PhotoTryOn({ getOverlay, onClose }: { getOverlay: () => Promise<MakeupOverlay>; onClose: () => void }) {
+export function PhotoTryOn({
+  getOverlay,
+  onSwitch,
+  onClose,
+}: {
+  getOverlay: () => Promise<MakeupOverlay>;
+  onSwitch?: () => void;
+  onClose: () => void;
+}) {
   const dialog = useRef<HTMLDialogElement>(null),
     opener = useRef<Element | null>(null),
     canvas = useRef<HTMLCanvasElement>(null),
@@ -197,6 +205,16 @@ export function PhotoTryOn({ getOverlay, onClose }: { getOverlay: () => Promise<
           <X size={17} />
         </button>
       </div>
+      {onSwitch && (
+        <div className="guide-choices" role="group" aria-label="Source de l’essayage">
+          <button className="secondary-button" aria-pressed={true}>
+            Photo
+          </button>
+          <button className="secondary-button" aria-pressed={false} onClick={onSwitch}>
+            Caméra
+          </button>
+        </div>
+      )}
       <p className="microcopy">
         La photo reste sur cet appareil : elle n’est ni envoyée, ni enregistrée dans l’étude. Choisissez un portrait de
         face, un seul visage.

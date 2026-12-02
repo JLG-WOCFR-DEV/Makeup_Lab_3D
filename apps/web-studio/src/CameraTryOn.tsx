@@ -2,7 +2,9 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Camera, CameraOff, Columns2, Download, X } from 'lucide-react';
 import { parseCanonicalOBJ, type CanonicalFace } from '../../../packages/face-canonical/src/model';
 import { CameraFrameComposer, cameraErrorMessage, processingSize } from './camera-tryon';
-import type { Landmark, MakeupOverlay } from './photo-tryon';
+import { composeMakeup, type MakeupOverlay } from './photo-tryon';
+import { createCameraWebGL } from './camera-webgl';
+import { createCameraTracker } from './camera-tracker';
 import { ComparisonCurtain } from './ComparisonCurtain';
 import { saveTryOnPng, type TryOnExportFormat } from './try-on-export';
 import { TryOnExportMenu } from './TryOnExportMenu';
@@ -10,11 +12,6 @@ import { TryOnIntensity } from './TryOnIntensity';
 import { drawTryOnIntensity, mixTryOnIntensity, type TryOnFrames } from './try-on-intensity';
 import './guidance.css';
 
-const BASE = '/assets/photo-tryon';
-type Detector = {
-  detectForVideo(image: HTMLCanvasElement, timestamp: number): { faceLandmarks: Landmark[][] };
-  close(): void;
-};
 type CameraView = 'before' | 'after' | 'compare';
 type DisplayedFrame = { view: CameraView; intensity: number };
 const CAMERA_EXPORT_NAMES: Record<TryOnExportFormat, string> = {
@@ -36,9 +33,11 @@ type VideoWithCallback = HTMLVideoElement & {
  */
 export function CameraTryOn({
   getOverlay,
+  onSwitch,
   onClose,
 }: {
   getOverlay: () => Promise<MakeupOverlay>;
+  onSwitch?: () => void;
   onClose: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null),
@@ -52,9 +51,11 @@ export function CameraTryOn({
   const frozenFrames = useRef<TryOnFrames | null>(null),
     frozenPreview = useRef<ImageData | null>(null),
     liveFullFrame = useRef<ImageData | null>(null);
+  const captureUndosed = useRef<(() => ImageData) | null>(null);
   const stream = useRef<MediaStream | null>(null),
-    detector = useRef<Detector | null>(null),
-    composer = useRef<CameraFrameComposer | null>(null);
+    detector = useRef<ReturnType<typeof createCameraTracker> | null>(null),
+    composer = useRef<CameraFrameComposer | null>(null),
+    liveWebGL = useRef<ReturnType<typeof createCameraWebGL>>(null);
   const overlay = useRef<Promise<MakeupOverlay> | null>(null),
     loop = useRef<{ frame: number; video: boolean } | null>(null);
   const session = useRef<symbol | null>(null),
@@ -107,11 +108,13 @@ export function CameraTryOn({
     if (handle.video) element?.cancelVideoFrameCallback?.(handle.frame);
     else cancelAnimationFrame(handle.frame);
   };
-  /** Arrête la caméra et libère la piste ; le modèle et le calque restent prêts pour une reprise. */
+  /** Arrête la piste et le suivi en cours ; le calque reste prêt pour la reprise. */
   const releaseCamera = () => {
     session.current = null;
     captureNextFrame.current = false;
     cancelLoop();
+    detector.current?.close();
+    detector.current = null;
     stream.current?.getTracks().forEach(track => {
       track.onended = null;
       track.stop();
@@ -121,8 +124,11 @@ export function CameraTryOn({
       video.current.pause();
       video.current.srcObject = null;
     }
+    liveWebGL.current?.dispose();
+    liveWebGL.current = null;
     composer.current?.reset();
     liveFullFrame.current = null;
+    captureUndosed.current = null;
     setFps(0);
   };
   const stopCamera = (next?: string) => {
@@ -149,8 +155,6 @@ export function CameraTryOn({
     return () => {
       document.removeEventListener('visibilitychange', onVisibility);
       stopCamera();
-      detector.current?.close();
-      detector.current = null;
     };
     // stopCamera ne lit que des références.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -230,17 +234,14 @@ export function CameraTryOn({
       });
       const [layer, face] = await Promise.all([overlay.current, canonicalFace()]);
       if (id !== session.current) return;
-      if (!detector.current) {
-        const tracker = await createDetector();
-        if (id !== session.current) {
-          tracker.close();
-          return;
-        }
-        detector.current = tracker;
-      }
+      const tracker = createCameraTracker();
+      detector.current = tracker;
+      await tracker.init();
+      if (id !== session.current) return;
       composer.current ??= new CameraFrameComposer(face, layer);
       composer.current.reset();
-      run(id);
+      liveWebGL.current = createCameraWebGL(layer);
+      run(id, layer);
     } catch (error) {
       if (id !== session.current) return;
       const text = error instanceof Error ? error.message : String(error);
@@ -254,11 +255,13 @@ export function CameraTryOn({
     }
   };
 
-  const run = (id: symbol) => {
+  const run = (id: symbol, layer: MakeupOverlay) => {
     const element = video.current as VideoWithCallback,
       target = canvas.current!,
-      context = target.getContext('2d', { willReadFrequently: true })!;
+      context = target.getContext('2d', { willReadFrequently: !liveWebGL.current })!;
     const host = dialog.current!,
+      source = document.createElement('canvas'),
+      input = source.getContext('2d', { willReadFrequently: true })!,
       recent: { time: number; detect: number; compose: number }[] = [];
     let lastFrame: DisplayedFrame | null = null;
     let preview: ImageData | null = null;
@@ -273,45 +276,37 @@ export function CameraTryOn({
         ? { frame: element.requestVideoFrameCallback(tick), video: true }
         : { frame: requestAnimationFrame(tick), video: false };
     };
+    source.className = 'camera-tryon-input';
     const tick = () => {
       if (id !== session.current) return;
-      try {
-        drawFrame();
-      } catch {
+      void drawFrame().catch(() => {
+        if (id !== session.current) return;
         stopCamera('Le traitement de l’image a été interrompu. Réessayez pour reprendre l’essayage.');
-        detector.current?.close();
-        detector.current = null;
         setPhase('error');
-      }
+      });
     };
-    const drawFrame = () => {
-      if (!detector.current || !composer.current) return;
+    const drawFrame = async () => {
+      const tracker = detector.current;
+      if (!tracker || !composer.current) return;
       if (element.readyState < 2 || !element.videoWidth) {
         schedule();
         return;
       }
       const { width, height } = processingSize(element.videoWidth, element.videoHeight);
-      if (target.width !== width || target.height !== height) {
-        target.width = width;
-        target.height = height;
+      if (source.width !== width || source.height !== height) {
+        source.width = width;
+        source.height = height;
       }
-      context.drawImage(element, 0, 0, width, height);
-      const { view: frameView, adapt: adaptLight, intensity: amount } = settings.current;
-      // Copier cette trame avant la pose pour que les deux côtés suivent exactement le même mouvement.
-      const raw = original.current;
-      if (frameView === 'compare' && raw) {
-        if (raw.width !== width || raw.height !== height) {
-          raw.width = width;
-          raw.height = height;
-        }
-        raw.getContext('2d')!.drawImage(target, 0, 0);
-      }
+      input.drawImage(element, 0, 0, width, height);
       const now = performance.now(),
         timestamp = Math.max(lastTimestamp.current + 1, Math.round(now));
       lastTimestamp.current = timestamp;
-      const landmarks = detector.current.detectForVideo(target, timestamp).faceLandmarks[0] ?? null;
+      const landmarks = await tracker.detect(source, timestamp);
+      if (id !== session.current) return;
+      const detected = performance.now();
+      const { view: frameView, adapt: adaptLight, intensity: amount } = settings.current;
       if (captureNextFrame.current) {
-        const before = context.getImageData(0, 0, width, height);
+        const before = input.getImageData(0, 0, width, height);
         if (!landmarks) {
           keepFrame({ before, after: before });
         } else {
@@ -321,30 +316,79 @@ export function CameraTryOn({
         }
         return;
       }
-      const detected = performance.now();
+      if (target.width !== width || target.height !== height) {
+        target.width = width;
+        target.height = height;
+      }
+      // Affiche la copie brute et le portrait de la même trame après la réponse du détecteur.
+      const raw = original.current;
+      if (frameView === 'compare' && raw) {
+        if (raw.width !== width || raw.height !== height) {
+          raw.width = width;
+          raw.height = height;
+        }
+        raw.getContext('2d')!.drawImage(source, 0, 0);
+      }
       changed = 0;
       pixels = 0;
       liveFullFrame.current = null;
-      if (landmarks && frameView !== 'before') {
-        const image = context.getImageData(0, 0, width, height);
-        if (amount > 0 && amount < 100) {
-          if (!preview || preview.width !== width || preview.height !== height)
-            preview = context.createImageData(image);
-          preview.data.set(image.data);
-        }
-        ({ changed, pixels } = composer.current.process(image, landmarks, now / 1000, adaptLight));
-        if (amount === 100) {
-          context.putImageData(image, 0, 0);
-        } else {
-          // Figer doit pouvoir retrouver l’effet complet de cette trame, quel que soit le dosage affiché.
-          if (frameView === 'compare') liveFullFrame.current = image;
-          if (amount === 0) changed = 0;
-          else if (preview) {
-            mixTryOnIntensity({ before: preview, after: image }, amount, preview);
-            context.putImageData(preview, 0, 0);
+      captureUndosed.current = null;
+      const measured = detected - shown > 500;
+      if (landmarks && landmarks.length >= 468 && frameView !== 'before') {
+        let photo = adaptLight ? input.getImageData(0, 0, width, height) : null;
+        const { uvAt, lit } = composer.current.project(width, height, landmarks, now / 1000, photo);
+        const gpu = liveWebGL.current;
+        let full: ImageData | null = null;
+        if (gpu?.render(source, uvAt, lit)) {
+          if (amount > 0) context.drawImage(gpu.canvas, 0, 0);
+          if ((amount > 0 && amount < 100) || (measured && amount > 0)) {
+            full = context.getImageData(0, 0, width, height);
           }
+          if (measured) {
+            photo ??= input.getImageData(0, 0, width, height);
+            for (let p = 0; p < uvAt.length / 2; p++) {
+              if (uvAt[p * 2]! < 0) continue;
+              pixels++;
+              const i = p * 4;
+              if (
+                full &&
+                (full.data[i] !== photo.data[i] ||
+                  full.data[i + 1] !== photo.data[i + 1] ||
+                  full.data[i + 2] !== photo.data[i + 2])
+              )
+                changed++;
+            }
+          }
+          if (amount === 0 && frameView === 'compare') {
+            captureUndosed.current = () => {
+              if (gpu.draw()) {
+                context.drawImage(gpu.canvas, 0, 0);
+                return context.getImageData(0, 0, width, height);
+              }
+              const image = raw!.getContext('2d')!.getImageData(0, 0, width, height);
+              composeMakeup(image.data, uvAt, layer, lit);
+              return image;
+            };
+          }
+        } else {
+          gpu?.dispose();
+          liveWebGL.current = null;
+          photo ??= input.getImageData(0, 0, width, height);
+          full = amount > 0 && amount < 100 ? new ImageData(photo.data.slice(), width, height) : photo;
+          ({ changed, pixels } = composeMakeup(full.data, uvAt, layer, lit));
+          if (amount === 100) context.putImageData(full, 0, 0);
         }
-      }
+        if (amount < 100 && frameView === 'compare') liveFullFrame.current = full;
+        if (amount === 0) {
+          changed = 0;
+          context.drawImage(source, 0, 0);
+        } else if (amount < 100 && full) {
+          photo ??= input.getImageData(0, 0, width, height);
+          if (!preview || preview.width !== width || preview.height !== height) preview = context.createImageData(full);
+          mixTryOnIntensity({ before: photo, after: full }, amount, preview);
+          context.putImageData(preview, 0, 0);
+        }
+      } else context.drawImage(source, 0, 0);
       const done = performance.now();
       if (!frames) {
         setPhase('live');
@@ -362,7 +406,7 @@ export function CameraTryOn({
         found = !!landmarks;
         setFaceFound(found);
       }
-      if (done - shown > 500) {
+      if (measured) {
         shown = done;
         const rate = recent.length > 1 ? ((recent.length - 1) * 1000) / (done - recent[0]!.time) : 0;
         setFps(Math.round(rate));
@@ -371,6 +415,8 @@ export function CameraTryOn({
         // Mesures sur la dernière seconde, pour les bancs de preuve (aucune donnée d'image).
         Object.assign(host.dataset, {
           fps: rate.toFixed(1),
+          tracker: tracker.backend,
+          composer: liveWebGL.current ? 'webgl2' : 'cpu',
           frames: String(frames),
           faceFrames: String(faceFrames),
           detectMs: mean('detect'),
@@ -405,7 +451,7 @@ export function CameraTryOn({
     const { width, height } = target;
     keepFrame({
       before: before.getImageData(0, 0, width, height),
-      after: liveFullFrame.current ?? after.getImageData(0, 0, width, height),
+      after: liveFullFrame.current ?? captureUndosed.current?.() ?? after.getImageData(0, 0, width, height),
     });
   };
 
@@ -448,6 +494,16 @@ export function CameraTryOn({
           <X size={17} />
         </button>
       </div>
+      {onSwitch && (
+        <div className="guide-choices" role="group" aria-label="Source de l’essayage">
+          <button className="secondary-button" aria-pressed={false} onClick={onSwitch}>
+            Photo
+          </button>
+          <button className="secondary-button" aria-pressed={true}>
+            Caméra
+          </button>
+        </div>
+      )}
       <p className="microcopy">
         L’image de la caméra reste sur cet appareil : elle n’est ni envoyée, ni enregistrée. La caméra ne s’allume
         qu’après « Activer la caméra » et s’éteint à l’arrêt ou à la fermeture.
@@ -555,16 +611,6 @@ export function CameraTryOn({
       )}
     </dialog>
   );
-}
-
-async function createDetector() {
-  const { FaceLandmarker, FilesetResolver } = await import('@mediapipe/tasks-vision');
-  const wasm = await FilesetResolver.forVisionTasks(`${BASE}/wasm`);
-  return (await FaceLandmarker.createFromOptions(wasm, {
-    baseOptions: { modelAssetPath: `${BASE}/face_landmarker.task`, delegate: 'CPU' },
-    runningMode: 'VIDEO',
-    numFaces: 1,
-  })) as unknown as Detector;
 }
 
 let faceRequest: Promise<CanonicalFace> | null = null;

@@ -2,7 +2,8 @@
 import * as THREE from 'three/webgpu';
 import { Studio, type StudioOptions, type StudioSnapshot } from '../apps/web-studio/src/studio';
 import { applicationKit } from '../apps/web-studio/src/kit';
-import { parseLook, type CanonicalUV, type MakeupLook } from '../packages/domain/src';
+import { type CanonicalUV, type MakeupLook } from '../packages/domain/src';
+import { parseLook } from '../packages/domain/src/parse-look';
 import { type CanonicalFace } from '../packages/face-canonical/src/model';
 import { PaintAtlas } from '../packages/paint-engine/src/atlas';
 import type { PaintCheckpoint } from '../packages/paint-engine/src/checkpoint';

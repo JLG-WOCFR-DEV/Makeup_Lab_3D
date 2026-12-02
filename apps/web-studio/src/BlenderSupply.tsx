@@ -1,10 +1,13 @@
+import { useStudioReading, type StudioReadings } from './studio-readings';
 interface Props {
   ready: boolean;
   reserve: number;
+  readings?: StudioReadings;
   productLabel?: string;
   onClean: () => void;
 }
-export function BlenderSupply({ ready, reserve, productLabel, onClean }: Props) {
+export function BlenderSupply({ ready, reserve: fallbackReserve, readings, productLabel, onClean }: Props) {
+  const reserve = useStudioReading(readings, value => (readings ? value.blenderReserve : fallbackReserve));
   const percent = reserve > 0 && reserve < 0.005 ? '< 1' : String(Math.round(reserve * 100));
   return (
     <section className="brush-supply" aria-label="Matière sur l’estompeur">

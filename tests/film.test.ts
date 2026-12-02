@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { createFilmLook, createFiniteLook, filmLook, parseLook, type BrushStroke } from '../packages/domain/src';
+import { createFilmLook, createFiniteLook, filmLook, type BrushStroke } from '../packages/domain/src';
+import { parseLook } from '../packages/domain/src/parse-look';
 import { buildMask, parseCanonicalOBJ } from '../packages/face-canonical/src/model';
 import { PaintAtlas } from '../packages/paint-engine/src/atlas';
 import { filmProfile, FILM_HZ } from '../packages/paint-engine/src/film';

@@ -98,6 +98,15 @@ export class EyelashController {
   private prepareShape() {
     return (this.shape ??= this.shapeFor(this.meshes));
   }
+  captureNeutralShape() {
+    if (!this.meshes.length) return;
+    const shape = this.prepareShape();
+    shape.captureNeutral();
+    return shape;
+  }
+  hasShape(shape: FaceShape) {
+    return this.shape === shape;
+  }
   async warmupShape() {
     if (this.meshes.length) await this.prepareShape().warmup();
   }

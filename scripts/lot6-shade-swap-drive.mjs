@@ -87,7 +87,8 @@ try {
             samples,
           });
       }
-      await studio.load(domain.parseLook(JSON.stringify(look)));
+      const { parseLook } = await import(root + '/packages/domain/src/parse-look.ts');
+      await studio.load(parseLook(JSON.stringify(look)));
       // Les champs exacts d'une archive peuvent différer d'un rejeu : le rouge, non remplacé, doit les garder au bit près.
       const project = await studio.captureProject();
       const lip = project.checkpoint.layout.tiles.find(tile => tile.id === layer(lipstick, 'lowerLip').id);

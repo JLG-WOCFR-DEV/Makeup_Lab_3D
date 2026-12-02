@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu';
-import { createFlowLook, parseLook, setLookFlow, type BrushStroke } from '../packages/domain/src';
+import { createFlowLook, setLookFlow, type BrushStroke } from '../packages/domain/src';
+import { parseLook } from '../packages/domain/src/parse-look';
 import { PaintAtlas } from '../packages/paint-engine/src/atlas';
 import { GPUPaintAtlas } from '../apps/web-studio/src/gpu-paint';
 import { buildMask, parseCanonicalOBJ } from '../packages/face-canonical/src/model';

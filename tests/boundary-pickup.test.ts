@@ -6,9 +6,9 @@ import {
   createStudyLook,
   continuousSkinLook,
   boundaryFinishLook,
-  parseLook,
   type BrushStroke,
 } from '../packages/domain/src';
+import { parseLook } from '../packages/domain/src/parse-look';
 import { PaintAtlas } from '../packages/paint-engine/src/atlas';
 import { buildMask, parseCanonicalOBJ, regionGrid } from '../packages/face-canonical/src/model';
 import { sameBits } from './same-bits';

@@ -60,11 +60,14 @@ export function hairVolumeTextures(
 }
 
 // Partagé comme la carte d'opacité profonde : un studio rend à la fois, et la coupe visible choisit la grille.
-const placeholder = grid(new Uint8Array(4), [1, 1, 1]);
+// Three déduplique les liaisons par UUID à la compilation. Chaque grille a
+// besoin de sa propre texture même si le worker n’a pas encore livré le volume.
+const noPositive = grid(new Uint8Array(4), [1, 1, 1]);
+const noNegative = grid(new Uint8Array(4), [1, 1, 1]);
 // Sans champ de flux : alpha nul, la carte garde sa propre direction.
 const noFlow = grid(new Uint8Array([128, 128, 128, 0]), [1, 1, 1]);
-const positive = texture3D(placeholder),
-  negative = texture3D(placeholder),
+const positive = texture3D(noPositive),
+  negative = texture3D(noNegative),
   flow = texture3D(noFlow),
   matrix = uniform(new THREE.Matrix4());
 /** Du monde de la mesure au monde courant : la coupe suit sa matrice de repos (proportions de la tête). */
@@ -73,8 +76,8 @@ const inverse = new THREE.Matrix4();
 /** Lie la grille visible ; suit la matrice de repos de la coupe (proportions de la tête). Sans grille : ciel ouvert. */
 export function bindHairVolume(hair: { volume: HairVolumeTextures | null; root: THREE.Object3D } | null) {
   const volume = hair?.volume ?? null;
-  positive.value = volume?.positive ?? placeholder;
-  negative.value = volume?.negative ?? placeholder;
+  positive.value = volume?.positive ?? noPositive;
+  negative.value = volume?.negative ?? noNegative;
   flow.value = volume?.flow ?? noFlow;
   if (volume) {
     matrix.value.multiplyMatrices(volume.matrix, volume.world).multiply(inverse.copy(hair!.root.matrixWorld).invert());

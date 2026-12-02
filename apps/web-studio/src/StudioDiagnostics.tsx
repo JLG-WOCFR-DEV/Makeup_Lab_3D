@@ -1,12 +1,14 @@
 import { ArrowDownToLine, Check, X } from 'lucide-react';
-import type { StudioSnapshot } from './studio';
+import { useSyncExternalStore } from 'react';
+import type { StudioReadings } from './studio-readings';
 import { IconButton } from './controls';
 interface Props {
-  snapshot: StudioSnapshot;
+  readings: StudioReadings;
   onClose: () => void;
   onExport: () => void;
 }
-export function StudioDiagnostics({ snapshot, onClose, onExport }: Props) {
+export function StudioDiagnostics({ readings, onClose, onExport }: Props) {
+  const snapshot = useSyncExternalStore(readings.subscribe, readings.read);
   return (
     <section id="diagnostics" className="diagnostics-panel" aria-label="Diagnostics du prototype">
       <div className="section-heading">
@@ -41,7 +43,7 @@ export function StudioDiagnostics({ snapshot, onClose, onExport }: Props) {
             : 'Référence CPU expérimentale'}
         </dd>
         <dt>Cadence médiane</dt>
-        <dd>{snapshot.fps.toFixed(1)} FPS</dd>
+        <dd>{snapshot.renderIdle ? 'Au repos' : `${snapshot.fps.toFixed(1)} FPS`}</dd>
         <dt>Frame P95</dt>
         <dd>{snapshot.p95FrameMs.toFixed(2)} ms</dd>
         <dt>Frame P99 / maximum</dt>

@@ -1,5 +1,4 @@
-import Ajv2020 from 'ajv/dist/2020.js';
-import routineSchema from '../schemas/makeup-routine.v1.schema.json';
+import { routine as validateRoutineSchema } from './catalog-validators.generated.mjs';
 import routineData from '../catalog/makeup-routine.v1.json';
 import { CATALOG, type ProductCatalog } from './catalog';
 
@@ -30,8 +29,6 @@ export interface MakeupRoutine {
   phases: { id: string; label: string }[];
   steps: RoutineStep[];
 }
-
-const validateRoutineSchema = new Ajv2020({ allErrors: true }).compile<MakeupRoutine>(routineSchema);
 
 export function parseRoutine(value: unknown, catalog: ProductCatalog = CATALOG): MakeupRoutine {
   if (!validateRoutineSchema(value))

@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { createFlowLook, createFilmLook, setLookFlow, parseLook, type BrushStroke } from '../packages/domain/src';
+import { createFlowLook, createFilmLook, setLookFlow, type BrushStroke } from '../packages/domain/src';
+import { parseLook } from '../packages/domain/src/parse-look';
 import { PaintAtlas } from '../packages/paint-engine/src/atlas';
 import { buildMask, parseCanonicalOBJ } from '../packages/face-canonical/src/model';
 import { flowLayer, flowProfile } from '../packages/paint-engine/src/flow';
@@ -129,7 +130,7 @@ describe('surface-flow-v1 : nivellement conservatif des films', () => {
       b = new PaintAtlas(size, mask);
     b.replay(a.look);
     a.atlas.advanceToTick(900);
-    for (let tick = 1; tick <= 900; tick++) b.advanceToTick(tick);
+    for (let tick = 1; tick <= 900; tick++) b.advanceToTick(tick, 'reference');
     expect(bytesEqual(a.atlas.materialFields.get(a.layer.id)!, b.materialFields.get(a.layer.id)!)).toBe(true);
   });
   it('rejoue l’arrêt et la reprise de l’étalement aux instants enregistrés', () => {

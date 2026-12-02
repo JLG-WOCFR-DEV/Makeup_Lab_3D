@@ -57,6 +57,7 @@ export function HelpTooltip({
     tip.current?.hidePopover();
   };
   const show = () => {
+    if (anchor.current?.closest('[data-guide="false"]')) return;
     cancel();
     const node = tip.current,
       origin = anchor.current;

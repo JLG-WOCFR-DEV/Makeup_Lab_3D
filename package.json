@@ -15,7 +15,12 @@
     "lint:fix": "oxlint --fix",
     "format": "oxfmt",
     "format:check": "oxfmt --check",
-    "check": "npm run lint && npm run format:check && npm run typecheck && npm test && npm run build"
+    "check": "npm run check:validators && npm run lint && npm run format:check && npm run typecheck && npm test && npm run build",
+    "generate:validators": "node scripts/generate-domain-validators.mjs",
+    "check:validators": "node scripts/generate-domain-validators.mjs --check",
+    "test:fast": "vitest run --project rapides",
+    "test:slow": "vitest run --project lents",
+    "check:performance": "node scripts/check-studio-performance.mjs"
   },
   "devDependencies": {
     "@mediapipe/tasks-vision": "1.2.2",

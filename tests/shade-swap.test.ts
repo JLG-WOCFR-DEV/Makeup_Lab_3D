@@ -7,7 +7,6 @@ import {
   deferredLayersLook,
   hasPickup,
   lastActionIsShadeSwap,
-  parseLook,
   revertShadeSwap,
   shadeSwapEvent,
   shadeSwapLook,
@@ -18,6 +17,7 @@ import {
   type CosmeticProduct,
   type MakeupLook,
 } from '../packages/domain/src';
+import { parseLook } from '../packages/domain/src/parse-look';
 import { wideBrowsLook } from '../packages/domain/src/outer-skin';
 import { parseCanonicalOBJ } from '../packages/face-canonical/src/model';
 import { PaintAtlas } from '../packages/paint-engine/src/atlas';

@@ -134,10 +134,20 @@ export class CameraFrameComposer {
     this.filter.reset();
     this.light.reset();
   }
-  /**
-   * `image` est modifiée en place. `landmarks` absents (aucun visage) : l'image reste intacte et les filtres repartiront
-   * de zéro après `CAMERA_TRYON.resetAfter`. `time` en secondes.
-   */
+  /** Les UV et le gain sont réutilisés à la prochaine projection. */
+  project(width: number, height: number, landmarks: readonly Landmark[], time: number, photo: ImageData | null) {
+    const points = this.filter.apply(landmarks, time),
+      n = width * height;
+    if (!this.raster || this.raster.depth.length !== n)
+      this.raster = { depth: new Float32Array(n), uvAt: new Float32Array(n * 2) };
+    const { uvAt } = rasterizeFace(width, height, points, this.face, this.raster);
+    const lit = photo
+      ? estimateLight(photo, points, uvAt, measured => this.light.apply(measured, time), this.scratch)
+      : null;
+    if (!photo) this.light.reset();
+    return { uvAt, lit };
+  }
+  /** Compose en place une image CPU. Un visage absent laisse les pixels et les filtres intacts. */
   process(
     image: ImageData,
     landmarks: readonly Landmark[] | null,
@@ -145,15 +155,7 @@ export class CameraFrameComposer {
     adaptLight: boolean,
   ): CameraFrameStats {
     if (!landmarks || landmarks.length < 468) return { pixels: 0, changed: 0 };
-    const points = this.filter.apply(landmarks, time),
-      n = image.width * image.height;
-    if (!this.raster || this.raster.depth.length !== n)
-      this.raster = { depth: new Float32Array(n), uvAt: new Float32Array(n * 2) };
-    const { uvAt } = rasterizeFace(image.width, image.height, points, this.face, this.raster);
-    const lit = adaptLight
-      ? estimateLight(image, points, uvAt, measured => this.light.apply(measured, time), this.scratch)
-      : null;
-    if (!adaptLight) this.light.reset();
+    const { uvAt, lit } = this.project(image.width, image.height, landmarks, time, adaptLight ? image : null);
     const { pixels, changed } = composeMakeup(image.data, uvAt, this.overlay, lit);
     return { pixels, changed, ...(lit ? { light: lit.light } : {}) };
   }

@@ -11,12 +11,12 @@ import {
   catalogEntry,
   cosmeticSurfaceLook,
   createStudyLook,
-  parseLook,
   skinApplicationProduct,
   type BrushStroke,
   type CanonicalUV,
   type FaceRegion,
 } from '../packages/domain/src';
+import { parseLook } from '../packages/domain/src/parse-look';
 import { outerSkinUV } from '../packages/domain/src/outer-skin';
 import { PaintAtlas } from '../packages/paint-engine/src/atlas';
 import { RegionMasks } from '../apps/web-studio/src/region-masks';

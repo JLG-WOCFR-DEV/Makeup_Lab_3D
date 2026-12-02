@@ -134,8 +134,9 @@ try {
     const original = await saved();
     const originalFields = await materials();
     assert.ok(Object.values(originalFields).every(field => field.present));
-    const trigger = page.getByRole('button', { name: 'Comparer avec le rideau' });
-    await trigger.click();
+    const trigger = page.getByRole('combobox', { name: 'Affichage du maquillage' });
+    await trigger.focus();
+    await trigger.selectOption('curtain');
     const dialog = page.getByRole('dialog', { name: 'Comparer avant et après' });
     const slider = dialog.getByRole('slider', { name: 'Position du rideau' });
     await slider.waitFor({ timeout: 60_000 });

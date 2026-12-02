@@ -1,3 +1,4 @@
+import type { StudioReadings } from './studio-readings';
 import { ChevronDown, RotateCcw, SlidersHorizontal } from 'lucide-react';
 import { ATLAS, type CosmeticProduct, type MakeupLayer } from '../../../packages/domain/src';
 import { useLayoutEffect, useRef, type RefObject, type ReactNode } from 'react';
@@ -30,6 +31,7 @@ interface Props {
   products?: readonly CosmeticProduct[];
   layers: MakeupLayer[];
   snapshot: StudioSnapshot;
+  readings?: StudioReadings;
   atlasCanvas: RefObject<HTMLCanvasElement | null>;
   patchOptions: (patch: Partial<StudioOptions>) => void;
   captureLightingPreviews: CaptureLightingPreviews;
@@ -63,6 +65,7 @@ export function StudioInspector({
   products,
   layers,
   snapshot,
+  readings,
   atlasCanvas,
   patchOptions,
   captureLightingPreviews,
@@ -131,6 +134,7 @@ export function StudioInspector({
           </>
         )}
         <RenderDials
+          readings={readings}
           detail={renderDetail}
           onDetail={onRenderDetail}
           extraAdvanced={on('render') ? 2 + (diagnosticsControl ? 1 : 0) : 0}

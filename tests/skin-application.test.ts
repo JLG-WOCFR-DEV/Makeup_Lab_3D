@@ -5,12 +5,12 @@ import {
   WIDE_REGION_CELLS,
   createStudyLook,
   interactiveGroomingLook,
-  parseLook,
   setLookFlow,
   skinApplicationProduct,
   sourceProductId,
   type BrushStroke,
 } from '../packages/domain/src';
+import { parseLook } from '../packages/domain/src/parse-look';
 import { buildMask, parseCanonicalOBJ, regionGrid } from '../packages/face-canonical/src/model';
 import { PaintAtlas } from '../packages/paint-engine/src/atlas';
 import { applicationKit, defaultRadius } from '../apps/web-studio/src/kit';

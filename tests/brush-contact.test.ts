@@ -1,14 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import {
-  CATALOG,
-  contactLook,
-  createStudyLook,
-  kitFrom,
-  parseLook,
-  setLookFlow,
-  type BrushStroke,
-} from '../packages/domain/src';
+import { CATALOG, contactLook, createStudyLook, kitFrom, setLookFlow, type BrushStroke } from '../packages/domain/src';
+import { parseLook } from '../packages/domain/src/parse-look';
 import { BRUSH_CONTACTS, contactWeight, type ContactBrush } from '../packages/domain/src/brush-contact';
 import { FACE_SUBZONES, subzoneAt } from '../packages/domain/src/face-subzones';
 import { buildMask, parseCanonicalOBJ, REGION_IDS, regionGrid } from '../packages/face-canonical/src/model';

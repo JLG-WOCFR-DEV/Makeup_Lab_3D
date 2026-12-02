@@ -8,9 +8,9 @@ import {
   skinApplicationProduct,
   createStudyLook,
   continuousSkinLook,
-  parseLook,
   type BrushStroke,
 } from '../packages/domain/src';
+import { parseLook } from '../packages/domain/src/parse-look';
 import { buildMask, parseCanonicalOBJ, regionGrid } from '../packages/face-canonical/src/model';
 import { tileResolution } from '../packages/paint-engine/src/layout';
 import { sha256, encodeProject, decodeProject } from '../packages/project-io/src/archive';
