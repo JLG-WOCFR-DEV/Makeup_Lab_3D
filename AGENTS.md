@@ -19,6 +19,7 @@
 
 ## Prochain développement
 
+- Lot 36 — conserver le workspace Cargo et ses preuves hors du build npm dans `experimental/rust-spike/`. Lire [la décision Rust, GPUI et wgpu](benchmarks/2026-12-02-lot36-spike-rust-gpui.md) avant de choisir une interface Web ou de réutiliser le correctif expérimental de cache Metal.
 - Avant d’implémenter, lire les ADR et les contrats dans `02_DOSSIER_TECHNIQUE`.
 - Valider d’abord le backend GPU et la correspondance UV/régions faciales. Garder le format de look indépendant de l’avatar.
 - Prévoir le cache DDC/Zen, les téléchargements d’assets, les exports et les projets Unreal sur `/Volumes/Dev` avant le premier lancement d’Unreal. Vérifier les chemins réellement utilisés dans les logs.

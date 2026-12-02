@@ -1,0 +1,11 @@
+[package]
+name = "paint-flow-kernel"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+path = "../../../../packages/paint-flow-kernel/lib.rs"
+crate-type = ["cdylib"]
+test = false
+doctest = false

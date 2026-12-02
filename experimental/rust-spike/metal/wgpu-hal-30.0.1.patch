@@ -1,0 +1,27 @@
+--- a/src/metal/device.rs
++++ b/src/metal/device.rs
+@@ -0,0 +1,3 @@
++#[path = "archive.rs"]
++mod archive;
++use objc2_metal::MTLBinaryArchive as _;
+@@ -1748,4 +1751,7 @@
+-                MetalGenericRenderPipelineDescriptor::Standard(d) => self
+-                    .shared
+-                    .device
+-                    .newRenderPipelineStateWithDescriptor_error(&d),
++                MetalGenericRenderPipelineDescriptor::Standard(d) => {
++                    let options = archive::configure(&self.shared.device, desc.label,
++                        |a| a.addRenderPipelineFunctionsWithDescriptor_error(&d),
++                        |archives| d.setBinaryArchives(Some(archives)));
++                    self.shared.device.newRenderPipelineStateWithDescriptor_options_reflection_error(
++                        &d, options, None)
++                }
+@@ -1863 +1869,3 @@
+-                    MTLPipelineOption::empty(),
++                    archive::configure(&self.shared.device, desc.label,
++                        |a| a.addComputePipelineFunctionsWithDescriptor_error(&descriptor),
++                        |archives| descriptor.setBinaryArchives(Some(archives))),
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -432,0 +433 @@
++    "MTLBinaryArchive",

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Lot 36 · Essai GPU</title>
+<style>
+  body { margin: 0; background: #fff; font: 16px system-ui; }
+  button { min-height: 44px; margin: 8px; }
+  canvas { display: block; }
+  [hidden] { display: none; }
+</style>
+<body>
+<script type="module">
+const ui = new URLSearchParams(location.search).has('ui');
+try {
+  const api = await import(ui ? './dist/ui/spike.js' : './dist/core/spike.js');
+  const wasm = await api.default();
+  window.spikeMemoryBytes = () => wasm.memory.buffer.byteLength;
+  if (ui) {
+    window.spikeVisible = api.visible_after_frame;
+    const font = await fetch('./dist/ui/NotoSans-Regular.ttf');
+    if (!font.ok) throw new Error('Police GPUI indisponible');
+    await api.open_ui(new Uint8Array(await font.arrayBuffer()));
+  } else {
+    const button = document.createElement('button');
+    button.textContent = 'Afficher / masquer la géométrie';
+    button.setAttribute('aria-pressed', 'true');
+    const canvas = document.createElement('canvas');
+    canvas.setAttribute('role', 'img');
+    canvas.setAttribute('aria-label', 'Tétraèdre à trois faces roses');
+    button.onclick = () => {
+      canvas.hidden = !canvas.hidden;
+      button.setAttribute('aria-pressed', String(!canvas.hidden));
+    };
+    document.body.append(button, canvas);
+    document.body.dataset.covered = String(await api.render_canvas(canvas));
+  }
+} catch (error) {
+  document.body.dataset.error = String(error);
+  document.body.append(document.createTextNode(String(error)));
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,42 @@
+[workspace]
+members = ["kernels/*"]
+default-members = ["."]
+resolver = "3"
+
+[package]
+name = "makeup-rust-spike"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97.1"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[features]
+capture = ["ui", "gpui-kit/test-support"]
+ui = ["dep:gpui-kit", "dep:gpui", "dep:gpui-platform", "dep:image"]
+
+[dependencies]
+image = { version = "0.25", optional = true, default-features = false }
+wgpu = { version = "=30.0.1", default-features = false, features = ["std", "wgsl", "metal", "webgpu"] }
+futures-channel = "0.3"
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+gpui = { package = "gpui-fast", version = "=0.1.10", optional = true }
+gpui-platform = { package = "gpui-fast-platform", version = "=0.1.10", default-features = false, optional = true }
+wasm-bindgen = "=0.2.130"
+wasm-bindgen-futures = "0.4"
+web-sys = { version = "0.3", features = ["HtmlCanvasElement"] }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+gpui-kit = { version = "=0.8.0", optional = true, default-features = false, features = ["gpui-fast", "component"] }
+pollster = "=0.4.0"
+
+[profile.dev]
+debug = 0
+
+[profile.release]
+opt-level = "s"
+panic = "abort"
+strip = "debuginfo"
