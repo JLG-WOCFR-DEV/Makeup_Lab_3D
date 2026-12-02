@@ -297,18 +297,16 @@ function groupLab(grid: ChallengeGrid, g: number): Lab | null {
     }
   return w > 1e-9 ? linearToLab(r / w, gg / w, b / w) : null;
 }
-/** Groupe de comparaison d'une cellule : celui de l'étude, sinon celui de la cible. */
-const cellGroup = (current: ChallengeGrid, target: ChallengeGrid, i: number) =>
-  current.group[i]! >= 0 ? current.group[i]! : target.group[i]!;
-
 function gradients(grid: ChallengeGrid) {
   const { size, coverage } = grid,
     out = new Float32Array(size * size);
   const at = (x: number, y: number) => (x < 0 || y < 0 || x >= size || y >= size ? 0 : coverage[y * size + x]!);
   for (let y = 0; y < size; y++)
     for (let x = 0; x < size; x++) {
-      const dx = (at(x + 1, y) - at(x - 1, y)) / 2,
-        dy = (at(x, y + 1) - at(x, y - 1)) / 2;
+      // Différences entre cellules adjacentes : repère aussi les rayures alternées 0/1 qu'une différence centrée annule.
+      const c = coverage[y * size + x]!;
+      const dx = Math.max(Math.abs(at(x + 1, y) - c), Math.abs(c - at(x - 1, y))),
+        dy = Math.max(Math.abs(at(x, y + 1) - c), Math.abs(c - at(x, y - 1)));
       out[y * size + x] = Math.hypot(dx, dy);
     }
   return out;
@@ -346,10 +344,11 @@ function asymmetry(grid: ChallengeGrid, g: number) {
       right += a;
       left += b;
     }
+  const imbalance = total > 1e-9 ? Math.abs(right - left) / total : 0;
   return {
     value: total > 1e-9 ? diff / total : 0,
     mass: total,
-    weakerSide: right < left ? 'droit' : 'gauche',
+    weakerSide: imbalance > 0.15 ? (right < left ? 'droit' : 'gauche') : undefined,
   } as const;
 }
 
@@ -370,19 +369,25 @@ function axis(name: ChallengeAxis, groups: ChallengeGroupScore[], weights?: numb
 export function scoreChallenge(current: ChallengeGrid, target: ChallengeGrid): ChallengeScore {
   if (current.size !== target.size) throw new Error('Grilles de défi incompatibles.');
   const { present, colorScale, blendOctaves, heat } = CHALLENGE_SCORE;
+  const EPS_MASS = 1e-6;
   const size = current.size,
     cells = size * size;
   const massC = masses(current),
     massT = masses(target);
   const indices = CHALLENGE_GROUPS.map((_, g) => g);
+  // Sépare l'absence réelle de matière (`<= 1e-6`) du seuil nominal `present` : une cible très légère reste notée.
+  const hasAnyC = massC.some(m => m > EPS_MASS),
+    hasAnyT = massT.some(m => m > EPS_MASS);
+  const targetMin = hasAnyT && !massT.some(m => m >= present) ? EPS_MASS : present;
+  const currentMin = hasAnyC && !massC.some(m => m >= present) ? EPS_MASS : present;
 
   // 1. Couleurs : régions maquillées dans la cible.
   const color = indices
-    .filter(g => massT[g]! >= present)
+    .filter(g => massT[g]! >= targetMin)
     .map((g): ChallengeGroupScore => {
       const group = CHALLENGE_GROUPS[g]!;
       const labT = groupLab(target, g)!,
-        labC = massC[g]! >= present ? groupLab(current, g) : null;
+        labC = massC[g]! >= currentMin ? groupLab(current, g) : null;
       if (!labC) return { group, ratio: 0, absent: true };
       const deltaE = deltaE2000(labC, labT);
       return {
@@ -394,17 +399,17 @@ export function scoreChallenge(current: ChallengeGrid, target: ChallengeGrid): C
       };
     });
 
-  // 2. Placement : IoU souple par région maquillée dans l'une ou l'autre.
-  const placementGroups = indices.filter(g => massT[g]! >= present || massC[g]! >= present);
+  // 2. Placement : IoU souple par région maquillée dans l'une ou l'autre (chaque cellule comptée dans sa propre région).
+  const placementGroups = indices.filter(g => massT[g]! >= targetMin || massC[g]! >= currentMin);
   const placement = placementGroups.map((g): ChallengeGroupScore => {
     let inter = 0,
       union = 0,
       missing = 0,
       extra = 0;
     for (let i = 0; i < cells; i++) {
-      if (cellGroup(current, target, i) !== g) continue;
-      const c = current.coverage[i]!,
-        t = target.coverage[i]!;
+      if (current.group[i] !== g && target.group[i] !== g) continue;
+      const c = current.group[i] === g ? current.coverage[i]! : 0,
+        t = target.group[i] === g ? target.coverage[i]! : 0;
       inter += Math.min(c, t);
       union += Math.max(c, t);
       missing += Math.max(0, t - c);
@@ -416,13 +421,13 @@ export function scoreChallenge(current: ChallengeGrid, target: ChallengeGrid): C
 
   // 3. Symétrie : régions latérales maquillées dans l'étude ou la cible.
   const symmetry = SYMMETRY_GROUPS.map(name => CHALLENGE_GROUPS.indexOf(name))
-    .filter(g => massT[g]! >= present || massC[g]! >= present)
+    .filter(g => massT[g]! >= targetMin || massC[g]! >= currentMin)
     .map((g): ChallengeGroupScore => {
       const group = CHALLENGE_GROUPS[g]!;
-      if (massC[g]! < present) return { group, ratio: 0, absent: true };
+      if (massC[g]! < currentMin) return { group, ratio: 0, absent: true };
       const c = asymmetry(current, g),
         t = asymmetry(target, g);
-      const reference = massT[g]! >= present ? t.value : 0;
+      const reference = massT[g]! >= targetMin ? t.value : 0;
       return {
         group,
         ratio: clamp01(1 - Math.max(0, c.value - reference) / Math.max(1e-6, 1 - reference)),
@@ -434,12 +439,12 @@ export function scoreChallenge(current: ChallengeGrid, target: ChallengeGrid): C
   const gradC = gradients(current),
     gradT = gradients(target);
   const blend = indices
-    .filter(g => massT[g]! >= present)
+    .filter(g => massT[g]! >= targetMin)
     .map((g): ChallengeGroupScore => {
       const group = CHALLENGE_GROUPS[g]!;
-      if (massC[g]! < present) return { group, ratio: 0, absent: true };
-      const hc = hardness(current, gradC, i => cellGroup(current, target, i), g),
-        ht = hardness(target, gradT, i => cellGroup(current, target, i), g);
+      if (massC[g]! < currentMin) return { group, ratio: 0, absent: true };
+      const hc = hardness(current, gradC, i => current.group[i]!, g),
+        ht = hardness(target, gradT, i => target.group[i]!, g);
       if (ht <= 1e-9) return { group, ratio: hc <= 1e-9 ? 1 : 0.5, hardness: hc <= 1e-9 ? 1 : 2 };
       if (hc <= 1e-9) return { group, ratio: 0, hardness: 0 };
       const ratio = hc / ht;
@@ -452,21 +457,27 @@ export function scoreChallenge(current: ChallengeGrid, target: ChallengeGrid): C
     symmetry: axis('symmetry', symmetry),
     blend: axis('blend', blend),
   };
-  // Une étude vide n'obtient aucun point de symétrie ni de fondu, même contre une cible vide en symétrie.
-  const empty = massC.every(m => m < present);
-  if (empty && massT.some(m => m >= present))
-    for (const name of CHALLENGE_AXES) Object.assign(axes[name], { ratio: 0, points: 0 });
+  // Une étude vide n'obtient aucun point face à une cible maquillée, même très légère ou sans région symétrique.
+  const empty = !hasAnyC || (massT.some(m => m >= present) && massC.every(m => m < present));
+  if (empty && hasAnyT) for (const name of CHALLENGE_AXES) Object.assign(axes[name], { ratio: 0, points: 0 });
   const total = Math.round(CHALLENGE_AXES.reduce((sum, name) => sum + axes[name].ratio * axes[name].max, 0) * 10) / 10;
 
   // Carte thermique : verdict par cellule.
   const values = new Float32Array(cells),
     active = new Uint8Array(cells);
   for (let i = 0; i < cells; i++) {
-    if (cellGroup(current, target, i) < 0) continue;
-    const c = current.coverage[i]!,
-      t = target.coverage[i]!;
+    const cg = current.group[i]!,
+      tg = target.group[i]!;
+    if (cg < 0 && tg < 0) continue;
+    const c = cg >= 0 ? current.coverage[i]! : 0,
+      t = tg >= 0 ? target.coverage[i]! : 0;
     if (Math.max(c, t) < heat.visible) continue;
     active[i] = 1;
+    // Deux régions distinctes à la même cellule (masques différents) : jamais vert.
+    if (cg >= 0 && tg >= 0 && cg !== tg) {
+      values[i] = c >= t ? Math.max(0.3, Math.min(1, c / 0.5)) : -Math.max(0.3, Math.min(1, t / 0.5));
+      continue;
+    }
     const d = c - t,
       edge = gradC[i]! - gradT[i]!;
     // Maquillage posé là où la cible n'en a pas : toujours rouge, même en voile léger.
@@ -549,10 +560,16 @@ export function challengeAdvice(score: ChallengeScore): Record<ChallengeAxis, st
           ? `${capital(where)} : il manque de la matière (zones ambre) ; couvrez toute la zone de la cible.`
           : `${capital(where)} : la matière déborde (zones rouges) ; effacez ou estompez hors de la zone.`;
     } else if (name === 'symmetry') {
-      const [right, left] = SIDE_LABELS[entry.group];
-      advice[name] =
-        `${capital(entry.weakerSide === 'droit' ? right : left)} est moins chargé${entry.group === 'joues' || entry.group === 'paupieres' ? 'e' : ''} que l’autre côté ; ` +
-        'reprenez ce côté ou activez la symétrie miroir (M).';
+      if (entry.weakerSide) {
+        const [right, left] = SIDE_LABELS[entry.group];
+        advice[name] =
+          `${capital(entry.weakerSide === 'droit' ? right : left)} est moins chargé${entry.group === 'joues' || entry.group === 'paupieres' ? 'e' : ''} que l’autre côté ; ` +
+          'reprenez ce côté ou activez la symétrie miroir (M).';
+      } else {
+        advice[name] =
+          `${capital(where)} : les deux côtés ont une charge proche mais un placement décalé ; ` +
+          'alignez-les ou activez la symétrie miroir (M).';
+      }
     } else {
       advice[name] =
         (entry.hardness ?? 1) > 1

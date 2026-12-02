@@ -59,14 +59,22 @@ export async function challengeSample(
   return challengeGrid({ size: ATLAS.width, mask, color, transmit, surface });
 }
 
+const checkAborted = (signal?: AbortSignal) => {
+  if (signal?.aborted) throw signal.reason ?? new DOMException('Opération annulée.', 'AbortError');
+};
+
 /** Cible lue d'un fichier `.makeup` ou de gestes JSON : mêmes contrôles qu'une ouverture de projet. */
 export async function fileTarget(bytes: Uint8Array, source: ChallengeSource) {
+  checkAborted(source.signal);
   const { openProject, sha256 } = await import('../../../packages/project-io/src/archive');
+  checkAborted(source.signal);
   const project = await openProject(bytes);
+  checkAborted(source.signal);
   const { look, checkpoint } = project;
   if (checkpoint) {
     const mask = source.regions.mask(look);
     if (project.maskSha256 !== (await sha256(mask))) throw new Error('Ce fichier utilise un autre masque anatomique.');
+    checkAborted(source.signal);
     validateCheckpoint(
       checkpoint,
       look,
@@ -83,11 +91,15 @@ export async function fileTarget(bytes: Uint8Array, source: ChallengeSource) {
 
 /** Cible d'un exemple de style, rejoué depuis son journal publié. */
 export async function styleTarget(url: string, substitutes: Readonly<Record<string, string>>, source: ChallengeSource) {
+  checkAborted(source.signal);
   const [{ parseLook }, response] = await Promise.all([
     import('../../../packages/domain/src/parse-look'),
     fetch(url, { signal: source.signal }),
   ]);
+  checkAborted(source.signal);
   if (!response.ok) throw new Error(`Téléchargement de la cible impossible (HTTP ${response.status}).`);
-  const look = parseLook(await response.text());
+  const text = await response.text();
+  checkAborted(source.signal);
+  const look = parseLook(text);
   return { grid: await challengeSample(look, undefined, source, substitutes), title: undefined };
 }

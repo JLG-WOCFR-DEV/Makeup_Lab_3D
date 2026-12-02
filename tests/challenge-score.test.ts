@@ -178,6 +178,72 @@ describe('challenge-score-v1 : axes', () => {
         expect(alpha > 0).toBe(active === 1);
       }
   });
+  it('un visage nu obtient 0 même face à une cible très légère sous le seuil nominal', () => {
+    // Deux cellules de joue à 59 % de couverture : masse ≈ 1,18 < present (2).
+    const lightTarget: Paint = (x, y, region) =>
+      region === code('rightCheek') && y >= 118 && y < 120 && x >= 58 && x < 62 ? { alpha: 0.59, tint: ROSE } : null;
+    const goal = grid(lightTarget);
+    const bare = scoreChallenge(
+      grid(() => null),
+      goal,
+    );
+    expect(bare.total).toBe(0);
+    expect(heatmapCounts(bare.heatmap).good).toBe(0);
+    expect(scoreChallenge(grid(lightTarget), goal).total).toBe(100);
+  });
+  it('le placement et la carte ne confondent jamais deux régions distinctes entre masques différents', () => {
+    const patch = (regionId: string) => {
+      const mask = new Uint8Array(N * N);
+      const color = new Uint8Array(N * N * 4),
+        transmit = new Uint8Array(N * N * 4).fill(255),
+        surface = new Uint8Array(N * N * 4);
+      const r = code(regionId);
+      for (let y = 100; y < 120; y++)
+        for (let x = 50; x < 70; x++) {
+          const i = y * N + x;
+          mask[i] = r;
+          for (let c = 0; c < 3; c++) {
+            color[i * 4 + c] = Math.round(ROSE[c]! * 0.8 * 255);
+            transmit[i * 4 + c] = Math.round(0.2 ** 2 * 255);
+          }
+          color[i * 4 + 3] = Math.round(0.8 * 255);
+        }
+      return challengeGrid({ size: N, mask, color, transmit, surface });
+    };
+    const score = scoreChallenge(patch('rightCheek'), patch('upperLip'));
+    expect(score.axes.placement.ratio).toBe(0);
+    expect(heatmapCounts(score.heatmap).good).toBe(0);
+  });
+  it('le fondu détecte les bandes alternées d’une cellule de large', () => {
+    // Grille 128² : 2 texels de N=256 par cellule, donc alternance tous les 2 texels = 1 cellule sur 2.
+    const stripes: Paint = (x, y, region) => {
+      if (region !== code('rightCheek') && region !== code('leftCheek')) return reference(x, y, region);
+      if (Math.hypot(x - cheekCentre(x), y - 120) >= 16) return null;
+      return Math.floor(x / 2) % 2 === 0 ? { alpha: 0.7, tint: ROSE } : null;
+    };
+    const score = scoreChallenge(grid(stripes), TARGET);
+    const cheeks = score.axes.blend.groups.find(entry => entry.group === 'joues')!;
+    expect(cheeks.hardness).toBeGreaterThan(2);
+    expect(cheeks.ratio).toBeLessThan(0.6);
+  });
+  it('une asymétrie de placement à charge égale donne un conseil d’alignement sans accuser un côté', () => {
+    const shifted: Paint = (x, y, region) => {
+      if (region === code('rightCheek')) {
+        const d = Math.hypot(x - cheekCentre(x), y - 108);
+        return { alpha: 0.7 * Math.exp(-((d / 12) ** 2)), tint: ROSE };
+      }
+      if (region === code('leftCheek')) {
+        const d = Math.hypot(x - cheekCentre(x), y - 134);
+        return { alpha: 0.7 * Math.exp(-((d / 12) ** 2)), tint: ROSE };
+      }
+      return reference(x, y, region);
+    };
+    const score = scoreChallenge(grid(shifted), TARGET);
+    const cheeks = score.axes.symmetry.groups.find(entry => entry.group === 'joues')!;
+    expect(cheeks.ratio).toBeLessThan(0.4);
+    expect(cheeks.weakerSide).toBeUndefined();
+    expect(challengeAdvice(score).symmetry).toMatch(/placement décalé/i);
+  });
 });
 
 describe('challenge-score-v1 : exemple rejouable', () => {

@@ -878,6 +878,7 @@ export class Studio {
     const wasPlaying = this.simulationPlaying;
     this.simulationPlaying = false;
     this.finishStroke();
+    this.hideChallengeHeatmap();
     this.pointerId = null;
     this.cursor.visible = false;
     this.liveBrush.root.visible = false;
@@ -2298,6 +2299,7 @@ export class Studio {
   }
   async undo() {
     if (!this.canMutate()) return;
+    this.hideChallengeHeatmap();
     this.paintingFace.glancePending = false;
     this.simulationPlaying = false;
     if (hasFlow(this.look)) {
@@ -2336,6 +2338,7 @@ export class Studio {
   }
   async redo() {
     if (!this.canMutate()) return;
+    this.hideChallengeHeatmap();
     this.paintingFace.glancePending = false;
     this.simulationPlaying = false;
     if (hasFlow(this.look)) {
@@ -2399,6 +2402,7 @@ export class Studio {
     );
     this.paintingFace.glancePending = false;
     this.finishStroke();
+    this.hideChallengeHeatmap();
     this.look.strokes = [];
     this.redoStack = [];
     this.replayCache.clear();
@@ -2440,6 +2444,7 @@ export class Studio {
     await this.withProjectIO(async () => this.loadLook(prefix, cache));
   }
   private loadLook(look: MakeupLook, chapterCache?: ReplayCheckpointCache) {
+    this.hideChallengeHeatmap();
     this.paintingFace.glancePending = false;
     if (hasFlow(look))
       return this.withProjectIO(async () => {
@@ -2636,12 +2641,12 @@ export class Studio {
     this.emit();
   }
   hideChallengeHeatmap() {
-    this.heatmapSerial++;
+    this.heatmapSerial = (this.heatmapSerial ?? 0) + 1;
     if (!this.heatmapShown) return;
     this.heatmapShown = false;
     // Sans carte, aucun maillage de surimpression ne reste dans la scène : rendu historique à l'octet près.
     this.challengeHeatmap?.detach();
-    this.snapshot.challengeHeatmap = false;
+    if (this.snapshot) this.snapshot.challengeHeatmap = false;
     this.renderRequested = true;
     this.emit();
   }
@@ -3100,6 +3105,7 @@ export class Studio {
         this.atlas.restoreCheckpoint(look, checkpoint);
       }
       this.look = structuredClone(look);
+      this.hideChallengeHeatmap();
       this.redoStack = [];
       this.replayCache.clear();
       this.simulationPlaying = false;

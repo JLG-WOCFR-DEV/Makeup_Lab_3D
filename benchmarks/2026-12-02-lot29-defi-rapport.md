@@ -128,3 +128,12 @@ composition se fait donc sur le fil principal dans le chunk du défi : le rejeu 
 - Les seuils (ΔE 20, deux octaves de dureté, seuils de la carte) sont calibrés sur six exemples synthétiques et réels, pas
   sur des jugements de maquilleuses ; un score n'est pas une mesure de qualité professionnelle.
 - Le parcours n'est qualifié qu'en bureau ; la disposition mobile (`.is-mobile .challenge-card`) n'a pas de preuve dédiée.
+
+## Corrections suite à la revue indépendante (Codex Sol)
+
+- **Cible légèrement maquillée (`mass < present`)** : séparation de la présence réelle (`1e-6`) et du seuil nominal `present` (`2`) dans `scoreChallenge()`. Un visage nu obtient `0/100` (sans aucune cellule verte) même face à une cible très légère, et un look identique à cette cible obtient `100/100`.
+- **Limite de taille avant lecture mémoire** : `ChallengeMode.tsx` contrôle `file.size > MAX_PROJECT_BYTES` avant `file.arrayBuffer()`, protège la lecture par `try/catch`, et calcule la clé de cache par `sha256` du contenu.
+- **Étanchéité des régions entre masques** : le placement (IoU), la dureté des bords et la carte thermique comparent chaque région séparément (`current.group[i]` vs `target.group[i]`) sans confondre deux régions distinctes.
+- **Dureté sur bandes alternées et conseil de symétrie** : `gradients()` mesure les écarts entre cellules adjacentes (détecte les bandes alternées 0/1) ; `asymmetry()` ne désigne `weakerSide` qu'au-delà de 15 % d'écart de masse, sinon `challengeAdvice()` signale un décalage de placement.
+- **Cycle de vie, cache et accessibilité** : cache LRU borné à 8 cibles, numéros de série et `AbortSignal` vérifiés après chaque `await` (`fileTarget`, `styleTarget`, `evaluate`), extinction de la carte thermique sur `clear()`, `loadLook()`, `loadProject()`, `undo()`, `redo()`, `switchAvatar()` et changement de visage, fermeture par `Échap` et restauration du focus à la fermeture.
+- **Vérification après corrections** : `oxlint` (0 avertissement, 0 erreur), `oxfmt --check` sur les fichiers modifiés, `tsc --noEmit`, `npm run build`, `vitest` (incluant 4 nouveaux tests de régression dans `tests/challenge-score.test.ts`) et `npm run check:performance` (JS initial gzip 792 759 octets / 800 000, JS total gzip 1 928 036 octets / 1 940 000, 39 pipelines dont 3 inutilisés).

@@ -17,8 +17,21 @@ import { STYLE_REFERENCES } from './style-references';
 import type { Studio } from './studio';
 import './challenge.css';
 
-/** Cibles déjà composées pendant la session (style × carnation, ou fichier) : réévaluer ne rejoue pas la cible. */
+/** Cibles déjà composées pendant la session (LRU borné à 8 entrées) : réévaluer ne rejoue pas la cible. */
+const MAX_TARGET_CACHE = 8;
 const targets = new Map<string, Promise<{ grid: ChallengeGrid; title?: string }>>();
+function cacheTarget(key: string, job: Promise<{ grid: ChallengeGrid; title?: string }>) {
+  targets.delete(key);
+  while (targets.size >= MAX_TARGET_CACHE) {
+    const oldest = targets.keys().next().value;
+    if (oldest === undefined) break;
+    targets.delete(oldest);
+  }
+  targets.set(key, job);
+  job.catch(() => {
+    if (targets.get(key) === job) targets.delete(key);
+  });
+}
 
 type Target = { kind: 'style'; id: string } | { kind: 'file'; name: string; key: string; bytes: Uint8Array };
 interface Result {
@@ -55,6 +68,15 @@ export default function ChallengeMode({ studio, ready, face, heatmapVisible, ini
   const panel = useRef<HTMLElement>(null);
   // Recréé à chaque montage (StrictMode monte deux fois) : la fermeture abandonne le rejeu en cours.
   const abort = useRef<AbortController | null>(null);
+  const evalSerial = useRef(0);
+  const fileSerial = useRef(0);
+  const heatmapVisibleRef = useRef(heatmapVisible);
+  const onCloseRef = useRef(onClose);
+  const prevFace = useRef(face);
+  useEffect(() => {
+    heatmapVisibleRef.current = heatmapVisible;
+    onCloseRef.current = onClose;
+  }, [heatmapVisible, onClose]);
   const [target, setTarget] = useState<Target>({
     kind: 'style',
     id: STYLE_EXAMPLES.some(style => style.id === initialStyle) ? initialStyle! : STYLE_EXAMPLES[0]!.id,
@@ -74,16 +96,34 @@ export default function ChallengeMode({ studio, ready, face, heatmapVisible, ini
       : target.name;
 
   useEffect(() => {
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     panel.current?.querySelector<HTMLElement>('[aria-pressed="true"]')?.focus({ preventScroll: true });
     // Le studio ne change pas pendant la vie du panneau : la carte s'éteint avec lui.
     const instance = studio.current,
       controller = new AbortController();
     abort.current = controller;
+    const onEscape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented || document.querySelector('dialog[open], :popover-open'))
+        return;
+      event.preventDefault();
+      onCloseRef.current();
+    };
+    document.addEventListener('keydown', onEscape);
     return () => {
+      document.removeEventListener('keydown', onEscape);
       controller.abort(new DOMException('Défi fermé.', 'AbortError'));
       void instance?.showChallengeHeatmap(null);
+      if (opener?.isConnected) opener.focus({ preventScroll: true });
     };
   }, [studio]);
+  useEffect(() => {
+    if (prevFace.current === face) return;
+    prevFace.current = face;
+    evalSerial.current++;
+    setResult(null);
+    setError('');
+    void studio.current?.showChallengeHeatmap(null);
+  }, [face, studio]);
   useEffect(() => {
     if (!timer) return;
     const id = window.setInterval(() => setNow(performance.now()), 1000);
@@ -91,6 +131,7 @@ export default function ChallengeMode({ studio, ready, face, heatmapVisible, ini
   }, [timer]);
 
   const choose = (next: Target) => {
+    evalSerial.current++;
     setTarget(next);
     setResult(null);
     setError('');
@@ -100,32 +141,40 @@ export default function ChallengeMode({ studio, ready, face, heatmapVisible, ini
   };
   const targetGrid = (instance: Studio) => {
     let job = targets.get(targetKey);
-    if (!job) {
-      const source = { regions: instance.challengeRegions(), signal: abort.current?.signal };
-      if (target.kind === 'style') {
-        const url = styleExampleUrl(target.id);
-        if (!url) return Promise.reject(new Error('Le journal de ce style est introuvable.'));
-        job = styleTarget(new URL(url, location.href).href, CARNATION_SUBSTITUTES[carnation] ?? {}, source);
-      } else job = fileTarget(target.bytes, source);
+    if (job) {
+      // Rafraîchit la récence dans le cache LRU.
+      targets.delete(targetKey);
       targets.set(targetKey, job);
-      job.catch(() => targets.delete(targetKey));
+      return job;
     }
+    const source = { regions: instance.challengeRegions(), signal: abort.current?.signal };
+    if (target.kind === 'style') {
+      const url = styleExampleUrl(target.id);
+      if (!url) return Promise.reject(new Error('Le journal de ce style est introuvable.'));
+      job = styleTarget(new URL(url, location.href).href, CARNATION_SUBSTITUTES[carnation] ?? {}, source);
+    } else job = fileTarget(target.bytes, source);
+    cacheTarget(targetKey, job);
     return job;
   };
   const evaluate = async () => {
     const instance = studio.current;
     if (!instance) return;
+    const serial = ++evalSerial.current;
+    const stale = () => serial !== evalSerial.current || !!abort.current?.signal.aborted;
     const elapsedMs = timer ? performance.now() - startedAt : null;
     setError('');
     try {
       setBusy(targets.has(targetKey) ? 'Lecture de votre étude…' : 'Préparation de la cible (quelques secondes)…');
       const goal = await targetGrid(instance);
+      if (stale()) return;
       setBusy('Calcul du score…');
       const study = await instance.captureChallenge();
+      if (stale()) return;
       const current = await challengeSample(study.look, study.checkpoint, {
         regions: instance.challengeRegions(),
         signal: abort.current?.signal,
       });
+      if (stale()) return;
       const score = scoreChallenge(current, goal.grid);
       const label = target.kind === 'file' && goal.title ? goal.title : targetLabel;
       const attempt = addChallengeAttempt(records, targetKey, label, score.total, elapsedMs);
@@ -139,11 +188,12 @@ export default function ChallengeMode({ studio, ready, face, heatmapVisible, ini
         record: attempt.record,
         first: attempt.first,
       });
-      if (heatmapVisible) await instance.showChallengeHeatmap(score.heatmap);
+      if (heatmapVisibleRef.current && !stale()) await instance.showChallengeHeatmap(score.heatmap);
     } catch (cause) {
+      if (stale()) return;
       setError(cause instanceof Error ? cause.message : String(cause));
     } finally {
-      setBusy('');
+      if (!stale()) setBusy('');
     }
   };
   const best = records[targetKey];
@@ -191,12 +241,23 @@ export default function ChallengeMode({ studio, ready, face, heatmapVisible, ini
               const file = event.target.files?.[0];
               event.target.value = '';
               if (!file) return;
-              choose({
-                kind: 'file',
-                name: file.name,
-                key: `${file.name}|${file.size}|${file.lastModified}`,
-                bytes: new Uint8Array(await file.arrayBuffer()),
-              });
+              const serial = ++fileSerial.current;
+              try {
+                const { MAX_PROJECT_BYTES, sha256 } = await import('../../../packages/project-io/src/archive');
+                if (serial !== fileSerial.current || abort.current?.signal.aborted) return;
+                if (file.size > MAX_PROJECT_BYTES) {
+                  setError(`Le fichier dépasse ${Math.round(MAX_PROJECT_BYTES / 1024 / 1024)} Mio.`);
+                  return;
+                }
+                const bytes = new Uint8Array(await file.arrayBuffer());
+                if (serial !== fileSerial.current || abort.current?.signal.aborted) return;
+                const hash = await sha256(bytes);
+                if (serial !== fileSerial.current || abort.current?.signal.aborted) return;
+                choose({ kind: 'file', name: file.name, key: hash, bytes });
+              } catch (cause) {
+                if (serial !== fileSerial.current || abort.current?.signal.aborted) return;
+                setError(`Lecture du fichier impossible : ${cause instanceof Error ? cause.message : String(cause)}`);
+              }
             }}
           />
         </label>
