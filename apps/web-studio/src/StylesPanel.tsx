@@ -1,6 +1,6 @@
 import type { CheekReading } from './cheek-color';
 import { lazy, Suspense, useState } from 'react';
-import { Check, CircleHelp, ExternalLink } from 'lucide-react';
+import { Check, CircleHelp, ExternalLink, Flame } from 'lucide-react';
 import { sourceProductId, type CosmeticProduct } from '../../../packages/domain/src';
 import { CARNATION_LABELS, LOOK_STYLES, carnationOf, styleProductLabel, styleProducts } from './look-styles';
 import { STYLE_REFERENCES } from './style-references';
@@ -20,10 +20,12 @@ interface Props {
   /** Visage ouvert : les teintes suivent sa carnation (fond de teint, fards, contour, blush, nude). */
   face?: string;
   onMeasure: () => Promise<CheekReading[]>;
+  /** Mode Défi (lot 29) : ouvre le défi, avec ce style pour cible. */
+  onChallenge?: (style?: string) => void;
 }
 
 /** Styles connus : une explication derrière « ? », la liste des produits, et un bouton qui les ajoute à l'étude. */
-export function StylesPanel({ products, ready, canAdd, onPrepare, face, onMeasure }: Props) {
+export function StylesPanel({ products, ready, canAdd, onPrepare, face, onMeasure, onChallenge }: Props) {
   const [explained, setExplained] = useState<string | null>(null),
     [busy, setBusy] = useState<string | null>(null);
   const [enlarged, setEnlarged] = useState<string | null>(null),
@@ -42,6 +44,11 @@ export function StylesPanel({ products, ready, canAdd, onPrepare, face, onMeasur
         <p className="microcopy" data-eye-shape="pli-couvert">
           {eyeShapeAdvice(face)}
         </p>
+      )}
+      {onChallenge && (
+        <button type="button" className="primary-button" disabled={!ready} onClick={() => onChallenge()}>
+          <Flame size={15} aria-hidden="true" /> Lancer un défi
+        </button>
       )}
       <KitReview open={review} onToggle={() => setReview(value => !value)} products={products} face={face} />
       {review && <CheekMeasurement key={face} ready={ready} onMeasure={onMeasure} />}
@@ -106,6 +113,17 @@ export function StylesPanel({ products, ready, canAdd, onPrepare, face, onMeasur
                 </li>
               ))}
             </ul>
+            {onChallenge && (
+              <button
+                type="button"
+                className="secondary-button"
+                disabled={!ready}
+                aria-label={`Relever le défi : reproduire le style ${style.label}`}
+                onClick={() => onChallenge(style.id)}
+              >
+                <Flame size={15} aria-hidden="true" /> Relever le défi
+              </button>
+            )}
             <a
               className="primary-button style-example-link"
               href={`?step=styles&example=${style.id}`}

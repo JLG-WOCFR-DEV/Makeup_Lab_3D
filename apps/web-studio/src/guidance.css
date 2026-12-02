@@ -311,3 +311,9 @@
 .camera-tryon-start {
   min-height: 44px;
 }
+
+/* Mode Défi (lot 29) : entrée depuis l'étape Styles, cible de 44 px. */
+.styles-panel > .primary-button {
+  width: 100%;
+  min-height: 44px;
+}

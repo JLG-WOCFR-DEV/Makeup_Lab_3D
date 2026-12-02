@@ -30,6 +30,9 @@ const sources = import.meta.glob<string>('./assets/style-examples/*.look.json', 
   import: 'default',
 });
 
+/** Adresse publiée du journal d'un exemple (rejoué par le mode Défi comme cible). */
+export const styleExampleUrl = (id: string) => sources[`./assets/style-examples/${id}.look.json`];
+
 export function requestedStyleExample(search: string): StyleExample | undefined {
   const id = new URLSearchParams(search).get('example');
   return STYLE_EXAMPLES.find(style => style.id === id);
