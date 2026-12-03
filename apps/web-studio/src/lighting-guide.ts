@@ -127,4 +127,12 @@ export const LIGHTING_GUIDE: Record<LightingPreset, LightingGuideEntry> = {
     effect:
       'Les contours et les mèches fines s’illuminent, la lumière traverse les cheveux. Sert à juger la coiffure ; le visage reste sombre pour le maquillage.',
   },
+  clubuv: {
+    sources: [
+      { label: 'Tube de lumière noire devant à gauche', symbol: 'strip', color: '#8c5cf0' },
+      { label: 'Tube de lumière noire devant à droite', symbol: 'strip', color: '#8c5cf0' },
+    ],
+    effect:
+      'La salle est presque noire. Les pigments fluo de l’Atelier FX s’allument ; les autres teintes s’éteignent presque.',
+  },
 };

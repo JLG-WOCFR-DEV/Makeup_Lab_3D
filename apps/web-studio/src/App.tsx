@@ -74,6 +74,7 @@ import {
   PRODUCTS,
   REGION_LABELS,
   catalogEntry,
+  type CatalogEntry,
   skinApplicationProduct,
   sourceProductId,
   type MakeupLayer,
@@ -117,7 +118,7 @@ import {
 } from './metahuman-faces';
 import { preferredHairMotion } from './hair-motion';
 import { preferredHairAppearance, preferredHairFibres, preferredHairFibreMode } from './render-preferences';
-import { LIGHTING_PRESETS, lightingSettings, preferredLighting, rememberLighting } from './lighting';
+import { DEFAULT_LIGHTING, LIGHTING_PRESETS, lightingSettings, preferredLighting, rememberLighting } from './lighting';
 import { preferredGraphics } from './graphics-quality';
 import { preferredVitiligo } from './render-preferences';
 import {
@@ -166,6 +167,7 @@ const WelcomeCard = lazy(() => import('./WelcomeCard'));
 const CameraTryOn = lazy(() => import('./CameraTryOn'));
 const HistoryTimeline = lazy(() => import('./HistoryTimeline'));
 const ChallengeMode = lazy(() => import('./ChallengeMode'));
+const AtelierFxPanel = lazy(() => import('./AtelierFxPanel'));
 
 function lightingOptions() {
   const { preset, ...settings } = preferredLighting();
@@ -309,6 +311,9 @@ export default function App() {
   const [commandsOpen, setCommandsOpen] = useState(false);
   /** Mode Défi (lot 29) : `null` fermé, sinon le style proposé à l'ouverture. */
   const [challenge, setChallenge] = useState<{ style?: string } | null>(null);
+  /** Atelier FX (lot 30) : panneau à la demande ; l'ambiance d'avant le Club UV est rendue à la sortie. */
+  const [atelierFx, setAtelierFx] = useState(false);
+  const lightingBeforeUV = useRef<StudioOptions['lighting'] | null>(null);
   const [guideNotes, setGuideNotes] = useState<HTMLDivElement | null>(null);
   const tryOnButton = useRef<HTMLButtonElement>(null);
   const guideButton = useRef<HTMLButtonElement>(null);
@@ -770,10 +775,11 @@ export default function App() {
     }
   };
   // Teinte choisie pendant la préparation du pinceau, ajoutée dès que possible.
-  const pendingShade = useRef<{ id: string; resolve: () => void } | null>(null);
-  const addProduct = async (id: string): Promise<void> => {
+  const pendingShade = useRef<{ id: string | CatalogEntry; resolve: () => void } | null>(null);
+  // Un identifiant du catalogue principal, ou une entrée du catalogue créatif de l'Atelier FX (chargé à la demande).
+  const addProduct = async (id: string | CatalogEntry): Promise<void> => {
     const instance = studio.current,
-      entry = catalogEntry(id);
+      entry = typeof id === 'string' ? catalogEntry(id) : id;
     if (!instance || !entry) return;
     const product = skinApplicationProduct(entry.product);
     // startup-progress-v1 : visage affiché mais pinceau pas encore prêt (fin du démarrage, ouverture d'une étude) :
@@ -1167,6 +1173,7 @@ export default function App() {
                     { label: 'Essayer sur une photo', run: () => setPhotoOpen(true) },
                     { label: 'Comparer avec le rideau', run: () => void openComparison() },
                     { label: 'Lancer un défi', run: () => setChallenge({}) },
+                    { label: 'Ouvrir l’Atelier FX', run: () => setAtelierFx(true) },
                   ]
                 : []),
             ]}
@@ -1648,6 +1655,8 @@ export default function App() {
                   rememberZoneOutlines(mode);
                   patchOptions({ zoneOutlines: mode });
                 }}
+                fx={atelierFx || !!options.faceGem || !!options.stencil}
+                onFx={() => setAtelierFx(open => !open)}
               />
             )}
             {ready && options.tool !== 'orbit' && <HoverRegion store={hoverStore} product={selectedProduct.label} />}
@@ -1786,6 +1795,34 @@ export default function App() {
                   heatmapVisible={!!snapshot.challengeHeatmap}
                   initialStyle={challenge.style}
                   onClose={() => setChallenge(null)}
+                />
+              </Suspense>
+            )}
+            {atelierFx && (
+              <Suspense fallback={null}>
+                <AtelierFxPanel
+                  ready={ready}
+                  gem={options.faceGem ?? null}
+                  onGem={faceGem => {
+                    patchOptions({ faceGem });
+                    if (faceGem) setNotice('Strass : cliquez sur le visage pour poser une gemme.');
+                  }}
+                  stencil={options.stencil ?? null}
+                  onStencil={stencil => patchOptions({ stencil })}
+                  clubUV={options.lighting === 'clubuv'}
+                  onClubUV={enabled => {
+                    if (enabled) lightingBeforeUV.current = options.lighting;
+                    patchOptions({
+                      lighting: enabled ? 'clubuv' : (lightingBeforeUV.current ?? DEFAULT_LIGHTING),
+                    });
+                  }}
+                  activeProductId={options.productId}
+                  onTakeProduct={entry => void addProduct(entry)}
+                  gems={snapshot.faceGems ?? 0}
+                  onClose={() => {
+                    setAtelierFx(false);
+                    patchOptions({ faceGem: null });
+                  }}
                 />
               </Suspense>
             )}

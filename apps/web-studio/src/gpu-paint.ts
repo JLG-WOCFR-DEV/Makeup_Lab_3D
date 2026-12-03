@@ -19,6 +19,7 @@ import {
   vec3,
   vec4,
   mat3,
+  mat4,
   texture,
   select,
   max,
@@ -47,6 +48,7 @@ import { GPUMaterialTotals } from './gpu-material-totals';
 import { pickupDuration } from '../../../packages/paint-engine/src/pickup';
 import { KM_MAX_DEPTH, kmCoefficients, type PigmentModel } from '../../../packages/paint-engine/src/optics';
 import { sparkleProfile } from '../../../packages/paint-engine/src/sparkle';
+import { fxProfile } from '../../../packages/paint-engine/src/makeup-fx';
 import { BROW_COSMETICS, isBrowGelLayer } from '../../../packages/paint-engine/src/brow-cosmetics';
 
 const scalarUniform = () => uniform(0);
@@ -61,6 +63,17 @@ const colorUniform = () => uniform(new THREE.Color());
  */
 const LAYER_ROWS = 7,
   LAYER_SLOTS = 64;
+/**
+ * makeup-fx-v1 : table séparée, lue seulement par `fx()` (surimpression de l'Atelier FX). Le shader de la peau ne la
+ * référence jamais : sans fini FX, il reste identique. Lignes : 0 teinte décalée, intensité · 1 puissance de Fresnel,
+ * densité et taille des paillettes · 2 émission UV · 3 couleur des reflets de paillettes.
+ */
+const FX_ROWS = 4;
+/** Lignes de la table FX d'un produit ; zéros sans fini FX. */
+const fxRows = (product: CosmeticProduct) => {
+  const fx = fxProfile(product);
+  return [...fx.shift, fx.strength, fx.power, fx.glitter, fx.sizeMm, 0, ...fx.fluorescence, 0, ...fx.tint, 0];
+};
 const readFloats = (attribute: THREE.StorageBufferAttribute, count: number) =>
   storage(attribute, 'float', count).toReadOnly();
 const readVectors = (attribute: THREE.StorageBufferAttribute, count: number) =>
@@ -72,6 +85,7 @@ interface SurfaceView {
   material: ReturnType<typeof readVectors>;
   cells: ReturnType<typeof readFloats>;
   rows: ReturnType<typeof readVectors>;
+  fx: ReturnType<typeof readVectors>;
   masks: ReturnType<typeof maskSample>[];
   layers: ReturnType<typeof countUniform>;
   before: ReturnType<typeof scalarUniform>;
@@ -125,6 +139,8 @@ export class GPUPaintAtlas {
   private smudgeKernel;
   private layerTable = new Float32Array(LAYER_SLOTS * LAYER_ROWS * 4);
   private layerAttribute = new THREE.StorageBufferAttribute(this.layerTable, 4);
+  private fxTable = new Float32Array(LAYER_SLOTS * FX_ROWS * 4);
+  private fxAttribute = new THREE.StorageBufferAttribute(this.fxTable, 4);
   /** Nœuds lus par les matériaux ; hérités du moteur précédent quand leur shader est le même. */
   private view: SurfaceView;
   private layerSlot = new Map<string, number>();
@@ -366,6 +382,7 @@ export class GPUPaintAtlas {
             material: readVectors(this.materialAttribute, this.layout.count),
             cells: readFloats(this.cellAttribute, this.layout.count),
             rows: readVectors(this.layerAttribute, LAYER_SLOTS * LAYER_ROWS),
+            fx: readVectors(this.fxAttribute, LAYER_SLOTS * FX_ROWS),
             masks: [],
             layers: countUniform(look.layers.length),
             before: scalarUniform(),
@@ -416,6 +433,7 @@ export class GPUPaintAtlas {
           ],
           slot * LAYER_ROWS * 4,
         );
+        this.fxTable.set(fxRows(product), slot * FX_ROWS * 4);
       });
     // L'aperçu de l'atlas appartient à ce moteur : son masque ne suit pas les matériaux.
     const shared = this.view.masks.length;
@@ -718,6 +736,36 @@ export class GPUPaintAtlas {
         });
         return vec2(glitter, pearl);
       })();
+    // makeup-fx-v1 : boucle distincte, construite seulement par la surimpression de l'Atelier FX. Mêmes recouvrements
+    // que les paillettes et que `PaintAtlas.compose` côté CPU. Colonnes : (teinte × intensité, intensité),
+    // (puissance × intensité, densité, taille × densité, 0), (émission UV, 0), (reflet × densité, 0).
+    const fx = () =>
+      Fn(() => {
+        const shift = vec4(0).toVar(),
+          shape = vec4(0).toVar(),
+          glow = vec4(0).toVar(),
+          tint = vec4(0).toVar();
+        const { eachLayer, read } = reader();
+        const fxRow = (slot: THREE.Node<'int'>, line: number) => this.view.fx.element(slot.mul(FX_ROWS).add(line));
+        eachLayer((slot, tile, layerShape) => {
+          const kind = row(slot, 2).toVar();
+          If(kind.z.add(kind.w).lessThan(0.5), () => {
+            const { amount, material, member } = read(tile, layerShape);
+            const visible = layerShape.w.mul(float(1).sub(this.view.before)).mul(member).toVar();
+            const total = amount.add(material.xyz.dot(vec3(1))).toVar();
+            const alpha = float(1).sub(total.mul(-2.3).exp()).mul(visible).toVar();
+            const a = fxRow(slot, 0).toVar(),
+              b = fxRow(slot, 1).toVar(),
+              c = fxRow(slot, 2).toVar(),
+              d = fxRow(slot, 3).toVar();
+            shift.assign(mix(shift, vec4(a.rgb.mul(a.w), a.w), alpha));
+            shape.assign(mix(shape, vec4(b.x.mul(a.w), b.y, b.z.mul(b.y), 0), alpha));
+            glow.assign(mix(glow, vec4(c.rgb, 0), alpha));
+            tint.assign(mix(tint, vec4(d.rgb.mul(b.y), 0), alpha));
+          });
+        });
+        return mat4(shift, shape, glow, tint);
+      })();
     const column = (i: number) =>
       (composite as unknown as { element(i: THREE.Node): THREE.Node<'vec3'> }).element(int(i));
     const colors = column(0),
@@ -732,6 +780,7 @@ export class GPUPaintAtlas {
       skin,
       brows: this.browGelNode(coordinates),
       sparkle,
+      fx,
     };
   }
 
@@ -941,6 +990,7 @@ export class GPUPaintAtlas {
     view.material.value = this.materialAttribute;
     view.cells.value = this.cellAttribute;
     view.rows.value = this.layerAttribute;
+    view.fx.value = this.fxAttribute;
     for (const node of view.masks) node.value = this.maskTexture;
     view.layers.value = this.look.layers.length;
     return true;
@@ -1025,7 +1075,8 @@ export class GPUPaintAtlas {
     this.view.cosmeticSurface.value = hasCosmeticSurface(look) ? 1 : 0;
     this.view.before.value = before ? 1 : 0;
     this.view.pigmentModel.value = model === 'pigment-km-v1' ? 1 : 0;
-    let changed = false;
+    let changed = false,
+      fxChanged = false;
     const write = (at: number, value: number) => {
       const stored = Math.fround(value);
       if (this.layerTable[at] !== stored) {
@@ -1041,6 +1092,14 @@ export class GPUPaintAtlas {
       write(base + 19, product.parameters.roughness);
       write(base + 23, sparkleProfile(product).glitter);
       write(base + 27, sparkleProfile(product).pearl);
+      const fxBase = this.layerSlot.get(layer.id)! * FX_ROWS * 4;
+      fxRows(product).forEach((value, index) => {
+        const stored = Math.fround(value);
+        if (this.fxTable[fxBase + index] !== stored) {
+          this.fxTable[fxBase + index] = stored;
+          fxChanged = true;
+        }
+      });
       product.parameters.opticalTintLinear.forEach((channel, index) => write(base + 16 + index, channel));
       const direct = this.view.opacity.get(layer.id);
       if (direct) {
@@ -1049,6 +1108,7 @@ export class GPUPaintAtlas {
       }
     }
     if (changed) this.layerAttribute.needsUpdate = true;
+    if (fxChanged) this.fxAttribute.needsUpdate = true;
   }
   /** Grid of a dense tile for the CPU-planned brush budget; historical tiles keep the whole atlas. */
   private gridOf(tile: LayerTile): LayerGrid | undefined {
@@ -1368,6 +1428,7 @@ export class GPUPaintAtlas {
     this.maskTexture.dispose();
     this.cellAttribute.dispose();
     this.layerAttribute.dispose();
+    this.fxAttribute.dispose();
     this.previewMaterial.dispose();
     this.previewGeometry.dispose();
     this.previewTarget.dispose();

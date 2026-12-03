@@ -44,7 +44,12 @@ function trianglePaintAttribute(mesh: THREE.Mesh, ids: number[], canonical: bool
 
 /** Inverse du picking : mêmes coordonnées, exclusions et sommets déformés.
  * Repérage ponctuel pour les preuves ; ne pas appeler dans la boucle de rendu. */
-export function surfacePaintPoint(mesh: THREE.Mesh, point: CanonicalUV, canonical: boolean): THREE.Vector3 | null {
+/** Triangle de peau affiché qui contient le point de peinture, avec ses poids barycentriques (face-gems-v1). */
+export interface PaintAnchor {
+  ids: [number, number, number];
+  weights: [number, number, number];
+}
+export function surfacePaintAnchor(mesh: THREE.Mesh, point: CanonicalUV, canonical: boolean): PaintAnchor | null {
   if (![point.u, point.v].every(value => Number.isFinite(value) && value >= 0 && value <= 1)) return null;
   const geometry = mesh.geometry,
     index = geometry.index,
@@ -55,8 +60,7 @@ export function surfacePaintPoint(mesh: THREE.Mesh, point: CanonicalUV, canonica
     weights = new THREE.Vector3();
   const a = new THREE.Vector3(),
     b = new THREE.Vector3(),
-    c = new THREE.Vector3(),
-    vertex = new THREE.Vector3();
+    c = new THREE.Vector3();
   for (let offset = 0; offset < count; offset += 3) {
     const ids = [0, 1, 2].map(corner => (index ? index.getX(offset + corner) : offset + corner));
     const mapping = trianglePaintAttribute(mesh, ids, canonical);
@@ -73,12 +77,35 @@ export function surfacePaintPoint(mesh: THREE.Mesh, point: CanonicalUV, canonica
     } else sample.set(point.u, mapping.invertV ? 1 - point.v : point.v, 0);
     if (!THREE.Triangle.getBarycoord(sample, a, b, c, weights) || Math.min(weights.x, weights.y, weights.z) < -1e-6)
       continue;
-    const result = new THREE.Vector3();
-    for (let corner = 0; corner < 3; corner++)
-      result.addScaledVector(mesh.getVertexPosition(ids[corner]!, vertex), weights.getComponent(corner));
-    return result.applyMatrix4(mesh.matrixWorld);
+    return { ids: [ids[0]!, ids[1]!, ids[2]!], weights: [weights.x, weights.y, weights.z] };
   }
   return null;
+}
+/** Point local du triangle déformé (morphs appliqués) d'une ancre, et sa normale géométrique. */
+export function anchorPoint(
+  mesh: THREE.Mesh,
+  anchor: PaintAnchor,
+  target = new THREE.Vector3(),
+  normal?: THREE.Vector3,
+  scratch: [THREE.Vector3, THREE.Vector3, THREE.Vector3] = [
+    new THREE.Vector3(),
+    new THREE.Vector3(),
+    new THREE.Vector3(),
+  ],
+) {
+  target.set(0, 0, 0);
+  for (let corner = 0; corner < 3; corner++)
+    target.addScaledVector(mesh.getVertexPosition(anchor.ids[corner]!, scratch[corner]!), anchor.weights[corner]!);
+  if (normal) {
+    const [a, b, c] = scratch;
+    normal.subVectors(c, b).cross(a.sub(b)).normalize();
+  }
+  return target;
+}
+
+export function surfacePaintPoint(mesh: THREE.Mesh, point: CanonicalUV, canonical: boolean): THREE.Vector3 | null {
+  const anchor = surfacePaintAnchor(mesh, point, canonical);
+  return anchor ? anchorPoint(mesh, anchor).applyMatrix4(mesh.matrixWorld) : null;
 }
 
 export function surfacePaintUV(hit: THREE.Intersection, canonical: boolean): CanonicalUV | null {

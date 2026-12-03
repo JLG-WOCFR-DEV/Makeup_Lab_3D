@@ -8,6 +8,7 @@ import {
   type BrushStroke,
   type MakeupLook,
 } from '../packages/domain/src';
+import { CREATIVE_CATALOG } from '../packages/domain/src/creative-catalog';
 import { PaintAtlas } from '../packages/paint-engine/src/atlas';
 import { replayFilmTimeline } from '../packages/paint-engine/src/film';
 import {
@@ -77,9 +78,13 @@ const FIRST_CATALOG = [
 ];
 /** Light, covering products of the routine (makeup-routine-v1): the two-flux film departs further from alpha over skin. */
 const LIGHT_COVERING = ['anticernes-clair', 'anticernes-peche', 'fard-ivoire', 'khol-beige'];
+/** Atelier FX (lot 30) : néons très saturés, borne explicite de 10/255 comme LIGHT_COVERING pour les clairs couvrants. */
+const NEON_FX = ['eyeliner-neon-uv', 'fard-neon-rose-uv'];
+/** Catalogue principal et catalogue créatif de l'Atelier FX (makeup-catalog-fx-v1), mêmes contrôles de pigments. */
+const PRODUCTS_ALL = { ...CATALOG, entries: [...CATALOG.entries, ...CREATIVE_CATALOG.entries] };
 
 function study(ids: string[], strokes: [layerId: string, u: number, v: number][]) {
-  const look = pickupLook(createStudyLook(kitFrom(CATALOG, ids)));
+  const look = pickupLook(createStudyLook(kitFrom(PRODUCTS_ALL, ids)));
   strokes.forEach(([layerId, u, v], n) =>
     look.strokes.push({
       id: `pigment-${n}`,
@@ -138,7 +143,7 @@ describe('pigment-km-v1 : composition Kubelka-Munk des pigments', () => {
   });
 
   it('donne à chaque produit sa teinte en masse et rien au gloss', () => {
-    for (const { product } of CATALOG.entries) {
+    for (const { product } of PRODUCTS_ALL.entries) {
       const { absorption, scattering } = kmCoefficients(product);
       if (product.family === 'gloss') {
         expect([...absorption, ...scattering].every(value => value === 0)).toBe(true);
@@ -157,7 +162,7 @@ describe('pigment-km-v1 : composition Kubelka-Munk des pigments', () => {
     // Les revêtements de fibres n’emploient pas la composition de pigments sur la peau.
     // Un cas par produit conserve la limite de temps par mesure quand le catalogue grandit.
     it.each(
-      CATALOG.entries
+      PRODUCTS_ALL.entries
         .filter(entry => entry.product.family !== 'gloss' && !entry.product.surfaceCosmetic)
         .map(entry => entry.product),
     )('$id', product => {
@@ -177,7 +182,13 @@ describe('pigment-km-v1 : composition Kubelka-Munk des pigments', () => {
       measured[product.id] = maxDifference(alpha, km);
       // Les bornes historiques restent 3/255, puis 4/255 ou 7/255 pour LIGHT_COVERING.
       expect(measured[product.id], product.id).toBeLessThanOrEqual(
-        FIRST_CATALOG.includes(product.id) ? 3 : LIGHT_COVERING.includes(product.id) ? 7 : 4,
+        FIRST_CATALOG.includes(product.id)
+          ? 3
+          : LIGHT_COVERING.includes(product.id)
+            ? 7
+            : NEON_FX.includes(product.id)
+              ? 10
+              : 4,
       );
     });
   });

@@ -58,6 +58,7 @@ export const hasOuterSkin = (look: Pick<MakeupLook, 'schemaVersion'>) =>
   look.schemaVersion === '0.19.0' ||
   look.schemaVersion === '0.20.0' ||
   look.schemaVersion === '0.21.0' ||
+  look.schemaVersion === '0.25.0' ||
   look.schemaVersion === '0.24.0' ||
   look.schemaVersion === '0.23.0' ||
   look.schemaVersion === '0.22.0';
@@ -81,6 +82,7 @@ export const outerSkinRadius = (radius: number) => Math.max(0.002, radius * 0.08
  */
 export function wideBrowsLook(look: MakeupLook): MakeupLook {
   if (
+    look.schemaVersion === '0.25.0' ||
     look.schemaVersion === '0.24.0' ||
     look.schemaVersion === '0.23.0' ||
     look.schemaVersion === '0.22.0' ||

@@ -2,7 +2,8 @@ import { unzipSync } from 'fflate';
 /** Budget v0.15 : 4 000 000 cellules de 20 octets, réserves et journal de 5 Mo. */
 export const MAX_PROJECT_BYTES = 96 * 1024 * 1024;
 export const projectByteLimit = (look: { schemaVersion: string }) =>
-  (look.schemaVersion === '0.24.0' ||
+  (look.schemaVersion === '0.25.0' ||
+  look.schemaVersion === '0.24.0' ||
   look.schemaVersion === '0.23.0' ||
   look.schemaVersion === '0.22.0' ||
   look.schemaVersion === '0.21.0' ||

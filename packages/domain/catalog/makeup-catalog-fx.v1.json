@@ -1,0 +1,298 @@
+{
+  "catalogVersion": "makeup-catalog-fx-v1",
+  "entries": [
+    {
+      "product": {
+        "id": "fard-duochrome-emeraude",
+        "label": "Fard · duochrome émeraude-violet",
+        "family": "powder",
+        "allowedRegions": [
+          "rightEyelid",
+          "leftEyelid"
+        ],
+        "parameters": {
+          "viscosity": 0,
+          "adhesion": 0.65,
+          "grain": 0.25,
+          "pigmentStrength": 0.75,
+          "spread": 0.6,
+          "wetness": 0,
+          "roughness": 0.3,
+          "specular": 0.65,
+          "opticalTintLinear": [
+            0.03,
+            0.2,
+            0.085
+          ],
+          "seed": 90101
+        },
+        "fx": {
+          "model": "makeup-fx-v1",
+          "duochrome": {
+            "shiftHue": 150,
+            "shiftStrength": 0.85,
+            "fresnelPower": 2.2
+          }
+        }
+      },
+      "kind": "Fard à paupières",
+      "description": "Atelier FX : émeraude de face, violet en trois quarts. Pigment interférentiel, sur paupière mobile.",
+      "base": "pressed-powder",
+      "finish": "shiny",
+      "coverage": "buildable"
+    },
+    {
+      "product": {
+        "id": "highlighter-multichrome-aurore",
+        "label": "Highlighter · multichrome aurore",
+        "family": "powder",
+        "allowedRegions": [
+          "rightCheek",
+          "leftCheek",
+          "rightEyelid",
+          "leftEyelid",
+          "faceSkin"
+        ],
+        "parameters": {
+          "viscosity": 0,
+          "adhesion": 0.6,
+          "grain": 0.2,
+          "pigmentStrength": 0.45,
+          "spread": 0.65,
+          "wetness": 0,
+          "roughness": 0.26,
+          "specular": 0.72,
+          "opticalTintLinear": [
+            0.78,
+            0.58,
+            0.5
+          ],
+          "seed": 90103
+        },
+        "fx": {
+          "model": "makeup-fx-v1",
+          "duochrome": {
+            "shiftHue": -130,
+            "shiftStrength": 0.6,
+            "fresnelPower": 3
+          }
+        }
+      },
+      "kind": "Highlighter",
+      "description": "Atelier FX : rose doré de face, reflet bleu-vert sur les pentes du visage.",
+      "base": "pressed-powder",
+      "finish": "shiny",
+      "coverage": "sheer"
+    },
+    {
+      "product": {
+        "id": "rouge-duochrome-prisme",
+        "label": "Rouge · duochrome prisme",
+        "family": "cream",
+        "allowedRegions": [
+          "upperLip",
+          "lowerLip"
+        ],
+        "parameters": {
+          "viscosity": 0.7,
+          "adhesion": 0.85,
+          "grain": 0,
+          "pigmentStrength": 0.85,
+          "spread": 0.35,
+          "wetness": 0.4,
+          "roughness": 0.2,
+          "specular": 0.68,
+          "opticalTintLinear": [
+            0.25,
+            0.025,
+            0.11
+          ],
+          "seed": 90107
+        },
+        "fx": {
+          "model": "makeup-fx-v1",
+          "duochrome": {
+            "shiftHue": 70,
+            "shiftStrength": 0.55,
+            "fresnelPower": 2.5
+          }
+        }
+      },
+      "kind": "Rouge brillant",
+      "description": "Atelier FX : baie profonde qui vire au cuivre doré quand la bouche tourne.",
+      "base": "wax-oil",
+      "finish": "shiny",
+      "coverage": "opaque"
+    },
+    {
+      "product": {
+        "id": "paillettes-galaxie",
+        "label": "Paillettes · galaxie argent-violet",
+        "family": "powder",
+        "allowedRegions": [
+          "rightEyelid",
+          "leftEyelid"
+        ],
+        "parameters": {
+          "viscosity": 0,
+          "adhesion": 0.65,
+          "grain": 0.45,
+          "pigmentStrength": 0.55,
+          "spread": 0.6,
+          "wetness": 0,
+          "roughness": 0.32,
+          "specular": 0.7,
+          "opticalTintLinear": [
+            0.42,
+            0.38,
+            0.55
+          ],
+          "seed": 90109
+        },
+        "fx": {
+          "model": "makeup-fx-v1",
+          "glitter": {
+            "model": "glitter-brdf-v2",
+            "density": 0.6,
+            "sizeMm": 0.35
+          }
+        }
+      },
+      "kind": "Fard à paupières",
+      "description": "Atelier FX : paillettes micro-facettes qui scintillent une à une quand la tête bouge.",
+      "base": "loose-powder",
+      "finish": "shiny",
+      "coverage": "sheer"
+    },
+    {
+      "product": {
+        "id": "paillettes-festival-or",
+        "label": "Paillettes · festival or",
+        "family": "powder",
+        "allowedRegions": [
+          "rightCheek",
+          "leftCheek",
+          "rightEyelid",
+          "leftEyelid",
+          "faceSkin"
+        ],
+        "parameters": {
+          "viscosity": 0,
+          "adhesion": 0.65,
+          "grain": 0.5,
+          "pigmentStrength": 0.4,
+          "spread": 0.65,
+          "wetness": 0,
+          "roughness": 0.3,
+          "specular": 0.72,
+          "opticalTintLinear": [
+            0.75,
+            0.5,
+            0.18
+          ],
+          "seed": 90113
+        },
+        "fx": {
+          "model": "makeup-fx-v1",
+          "glitter": {
+            "model": "glitter-brdf-v2",
+            "density": 0.45,
+            "sizeMm": 0.6
+          }
+        }
+      },
+      "kind": "Highlighter",
+      "description": "Atelier FX : grosses paillettes dorées pour pommettes et tempes de festival.",
+      "base": "loose-powder",
+      "finish": "shiny",
+      "coverage": "sheer"
+    },
+    {
+      "product": {
+        "id": "eyeliner-neon-uv",
+        "label": "Eyeliner · néon UV citron",
+        "family": "cream",
+        "allowedRegions": [
+          "rightEyelid",
+          "leftEyelid",
+          "faceSkin"
+        ],
+        "parameters": {
+          "viscosity": 0.9,
+          "adhesion": 0.9,
+          "grain": 0,
+          "pigmentStrength": 0.95,
+          "spread": 0.12,
+          "wetness": 0.25,
+          "roughness": 0.32,
+          "specular": 0.4,
+          "opticalTintLinear": [
+            0.62,
+            0.86,
+            0.2
+          ],
+          "seed": 90119
+        },
+        "fx": {
+          "model": "makeup-fx-v1",
+          "fluorescence": {
+            "emission": [
+              0.62,
+              1,
+              0.12
+            ],
+            "strength": 0.9
+          }
+        }
+      },
+      "kind": "Eyeliner crème",
+      "description": "Atelier FX : pastel néon en lumière normale, il s’illumine sous l’ambiance Club UV.",
+      "base": "wax-oil",
+      "finish": "satin",
+      "coverage": "opaque"
+    },
+    {
+      "product": {
+        "id": "fard-neon-rose-uv",
+        "label": "Fard · néon rose UV",
+        "family": "powder",
+        "allowedRegions": [
+          "rightEyelid",
+          "leftEyelid"
+        ],
+        "parameters": {
+          "viscosity": 0,
+          "adhesion": 0.65,
+          "grain": 0.25,
+          "pigmentStrength": 0.8,
+          "spread": 0.6,
+          "wetness": 0,
+          "roughness": 0.6,
+          "specular": 0.3,
+          "opticalTintLinear": [
+            0.86,
+            0.33,
+            0.58
+          ],
+          "seed": 90121
+        },
+        "fx": {
+          "model": "makeup-fx-v1",
+          "fluorescence": {
+            "emission": [
+              1,
+              0.18,
+              0.72
+            ],
+            "strength": 0.85
+          }
+        }
+      },
+      "kind": "Fard à paupières",
+      "description": "Atelier FX : rose néon doux le jour, éclatant sous la lumière noire du Club UV.",
+      "base": "pressed-powder",
+      "finish": "satin",
+      "coverage": "buildable"
+    }
+  ]
+}

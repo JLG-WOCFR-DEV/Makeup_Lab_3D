@@ -1,6 +1,8 @@
 import * as THREE from 'three/webgpu';
 import { If, float, max, storage, uniform, uint } from 'three/tsl';
 import { contactProfile } from '../../../packages/domain/src/brush-contact';
+import { BRUSH_STENCIL, stencilCode } from '../../../packages/domain/src/brush-stencil';
+import { stencilDistanceNode } from './gpu-stencil';
 import { faceTarget } from '../../../packages/domain/src/face-subzones';
 import { subzoneCells } from '../../../packages/paint-engine/src/contact';
 import { tileResolution, type PaintLayout } from '../../../packages/paint-engine/src/layout';
@@ -12,6 +14,9 @@ export class GPUContact {
   private shape = uniform(0);
   private profile = uniform(new THREE.Vector4(1, 1, 1, 0)); // aspect, hardness, cos, sin
   private target = uniform(0, 'uint');
+  /** brush-stencil-v1 : code du pochoir (0 = aucun) et retournement gauche ↔ droite (±1). */
+  private stencil = uniform(0);
+  private flip = uniform(1);
   private attribute: THREE.StorageBufferAttribute;
   private zones;
   /** `same` : contact d'un moteur de même disposition et de même masque, dont les cellules sont reprises. */
@@ -35,7 +40,12 @@ export class GPUContact {
   }
   set(stroke: BrushStroke, stamp: BrushSample) {
     this.enabled.value = stroke.contact ? 1 : 0;
+    this.stencil.value = 0;
     if (!stroke.contact) return;
+    if (stroke.contact.model === 'brush-contact-v3' && stroke.contact.stencil) {
+      this.stencil.value = stencilCode(stroke.contact.stencil);
+      this.flip.value = stroke.contact.stencil.flip ? -1 : 1;
+    }
     const p = contactProfile(stroke.contact);
     this.shape.value = p.shape;
     this.profile.value.set(p.aspect, p.hardness, Math.cos(stamp.angleRad), Math.sin(stamp.angleRad));
@@ -64,6 +74,12 @@ export class GPUContact {
         q.assign(square(y.div(0.95)).add(square(x.div(this.profile.x.mul(float(1).sub(y.mul(0.42)))))));
       });
       weight.assign(max(float(1).sub(q), 0).pow(this.profile.y));
+      // brush-stencil-v1 : branche prise seulement par brush-contact-v3 ; v1/v2 gardent exactement leur poids.
+      If(this.stencil.greaterThan(0.5), () => {
+        const distance = stencilDistanceNode(this.stencil, dx.mul(this.flip), dy);
+        const mask = float(0.5).sub(distance.div(BRUSH_STENCIL.soft)).clamp(0, 1);
+        weight.assign(mask.mul(float(BRUSH_STENCIL.base).add(weight.mul(1 - BRUSH_STENCIL.base))));
+      });
       If(this.target.notEqual(uint(0)).and(this.zones.element(index).bitAnd(this.target).equal(uint(0))), () => {
         weight.assign(0);
       });

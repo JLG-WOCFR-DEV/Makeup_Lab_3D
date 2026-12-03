@@ -1,0 +1,110 @@
+/* Atelier FX (lot 30) : panneau non modal en haut à droite de la scène, cibles de 44 px. */
+.atelier-fx-card {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(340px, calc(100% - 24px));
+  max-height: calc(100% - 96px);
+  overflow-y: auto;
+  padding: 8px 12px 12px;
+  background: #fffdf8f5;
+  border: 1px solid #ffffffb3;
+  border-radius: 8px;
+  box-shadow:
+    0 2px 3px #00000006,
+    0 8px 24px #0000000f;
+  font-size: 12px;
+}
+.atelier-fx-card > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.atelier-fx-card h2,
+.atelier-fx-card h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 14px;
+}
+.atelier-fx-card h3 {
+  margin-top: 4px;
+  font-size: 12px;
+}
+.atelier-fx-card .close-button {
+  position: static;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+}
+.atelier-fx-card .microcopy {
+  margin: 0;
+}
+.atelier-fx-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.atelier-fx-grid.three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.atelier-fx-card button {
+  min-height: 44px;
+  border: 1px solid #d9d2c8;
+  border-radius: 6px;
+  background: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+.atelier-fx-card button[aria-pressed='true'] {
+  border-color: #6f3a5c;
+  background: #f6e9f1;
+  font-weight: 600;
+}
+.atelier-fx-card button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+.atelier-fx-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.atelier-fx-products {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.atelier-fx-products button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 4px 8px;
+  text-align: left;
+}
+.atelier-fx-products small {
+  display: block;
+  color: #6b6259;
+}
+.atelier-fx-swatch {
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px solid #0000001a;
+}
+.is-mobile .atelier-fx-card {
+  top: 8px;
+  right: 8px;
+  width: calc(100% - 16px);
+}

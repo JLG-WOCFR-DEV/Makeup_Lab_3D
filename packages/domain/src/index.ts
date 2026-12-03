@@ -10,6 +10,30 @@ export {
   shadeSwapLook,
   shadeSwapRefusal,
 } from './shade-swap';
+export {
+  FACE_GEMS,
+  MAKEUP_FX,
+  addFaceGems,
+  canUseMakeupFx,
+  faceGem,
+  faceGemsUpTo,
+  hasMakeupFx,
+  lastActionIsFaceGem,
+  lookFxProfile,
+  makeupFxLook,
+  popFaceGemGroup,
+  productHasFx,
+  type FxLook,
+  type FaceGemGroup,
+} from './makeup-fx';
+export {
+  BRUSH_STENCIL,
+  isStencilShape,
+  stencilMask,
+  stencilWeight,
+  type BrushStencil,
+  type StencilShape,
+} from './brush-stencil';
 export { MASCARA_PROFILE, hasMascaraProfile, mascaraProfileLook, mascaraProfileWeight } from './mascara-profile';
 export { boundaryFinishLook, cosmeticSurfaceLook, hasCosmeticSurface, hasBoundaryFinish } from './continuous-skin';
 export { continuousSkinLook, compatibleSurfaceLayers, compatibleSurfaceRegions } from './continuous-skin';
@@ -61,6 +85,10 @@ export type {
   FaceRegion,
   CosmeticProduct,
   MakeupLayer,
+  ProductFx,
+  FaceGem,
+  FaceGemKind,
+  FaceGemSize,
 } from './types';
 
 export const ATLAS = {
@@ -127,6 +155,7 @@ export const hasPickup = (
   | GroomLook
   | IndividualGroomLook
   | InteractiveGroomLook =>
+  look.schemaVersion === '0.25.0' ||
   look.schemaVersion === '0.24.0' ||
   look.schemaVersion === '0.23.0' ||
   look.schemaVersion === '0.22.0' ||
@@ -158,6 +187,7 @@ export const hasRegionsV2 = (
   | IndividualGroomLook
   | InteractiveGroomLook
   | (ContactLook & { atlas: typeof ATLAS_V2 }) =>
+  look.schemaVersion === '0.25.0' ||
   look.schemaVersion === '0.24.0' ||
   look.schemaVersion === '0.23.0' ||
   look.schemaVersion === '0.22.0' ||
@@ -179,7 +209,7 @@ export const hasRegionsV2 = (
   (look.schemaVersion === '0.8.0' && look.atlas.regionMaskVersion === ATLAS_V2.regionMaskVersion);
 
 /** Default kit of makeup-catalog-v1; kept as a constant for older callers and harnesses. */
-export const PRODUCTS: CosmeticProduct[] = defaultKit();
+export const PRODUCTS: CosmeticProduct[] = /* @__PURE__ */ defaultKit();
 export {
   CATALOG,
   catalogEntry,
@@ -477,6 +507,7 @@ export function densityLook(
 ): DensityLook | BrowLook | SurfaceLook | GroomLook | IndividualGroomLook | InteractiveGroomLook {
   const prepared = regionsLook(look);
   if (
+    prepared.schemaVersion === '0.25.0' ||
     prepared.schemaVersion === '0.24.0' ||
     prepared.schemaVersion === '0.23.0' ||
     prepared.schemaVersion === '0.22.0' ||
@@ -549,6 +580,7 @@ export function browLook(
   look: MakeupLook,
 ): BrowLook | SurfaceLook | GroomLook | IndividualGroomLook | InteractiveGroomLook {
   if (
+    look.schemaVersion === '0.25.0' ||
     look.schemaVersion === '0.24.0' ||
     look.schemaVersion === '0.23.0' ||
     look.schemaVersion === '0.22.0' ||
@@ -580,6 +612,7 @@ export function surfaceLook(look: Exclude<MakeupLook, GroomLook>): SurfaceLook;
 export function surfaceLook(look: MakeupLook): SurfaceLook | GroomLook | IndividualGroomLook | InteractiveGroomLook;
 export function surfaceLook(look: MakeupLook): SurfaceLook | GroomLook | IndividualGroomLook | InteractiveGroomLook {
   if (
+    look.schemaVersion === '0.25.0' ||
     look.schemaVersion === '0.24.0' ||
     look.schemaVersion === '0.23.0' ||
     look.schemaVersion === '0.22.0' ||
@@ -608,7 +641,8 @@ export function contactLook(
   look: MakeupLook,
 ): ContactLook | BrowLook | SurfaceLook | GroomLook | IndividualGroomLook | InteractiveGroomLook {
   const prepared = pickupLook(look);
-  return prepared.schemaVersion === '0.24.0' ||
+  return prepared.schemaVersion === '0.25.0' ||
+    prepared.schemaVersion === '0.24.0' ||
     prepared.schemaVersion === '0.23.0' ||
     prepared.schemaVersion === '0.22.0' ||
     prepared.schemaVersion === '0.21.0' ||
@@ -636,6 +670,7 @@ export function groomingLook(look: Exclude<MakeupLook, IndividualGroomLook | Int
 export function groomingLook(look: MakeupLook): GroomLook | IndividualGroomLook | InteractiveGroomLook;
 export function groomingLook(look: MakeupLook): GroomLook | IndividualGroomLook | InteractiveGroomLook {
   if (
+    look.schemaVersion === '0.25.0' ||
     look.schemaVersion === '0.24.0' ||
     look.schemaVersion === '0.23.0' ||
     look.schemaVersion === '0.22.0' ||
@@ -663,6 +698,7 @@ export function individualGroomingLook(look: Exclude<MakeupLook, InteractiveGroo
 export function individualGroomingLook(look: MakeupLook): IndividualGroomLook | InteractiveGroomLook;
 export function individualGroomingLook(look: MakeupLook): IndividualGroomLook | InteractiveGroomLook {
   if (
+    look.schemaVersion === '0.25.0' ||
     look.schemaVersion === '0.24.0' ||
     look.schemaVersion === '0.23.0' ||
     look.schemaVersion === '0.22.0' ||
@@ -682,7 +718,8 @@ export function individualGroomingLook(look: MakeupLook): IndividualGroomLook | 
 
 /** Active collisions et paquets uniquement pour les nouveaux gestes. */
 export function interactiveGroomingLook(look: MakeupLook): InteractiveGroomLook {
-  return look.schemaVersion === '0.24.0' ||
+  return look.schemaVersion === '0.25.0' ||
+    look.schemaVersion === '0.24.0' ||
     look.schemaVersion === '0.23.0' ||
     look.schemaVersion === '0.22.0' ||
     look.schemaVersion === '0.21.0' ||

@@ -57,24 +57,25 @@ export function parseCatalog(value: unknown): ProductCatalog {
   if (new Set(ids).size !== ids.length) throw new Error('Catalogue invalide : identifiants de produits dupliqués.');
   const seeds = catalog.entries.map(entry => entry.product.parameters.seed);
   if (new Set(seeds).size !== seeds.length) throw new Error('Catalogue invalide : graines de grain dupliquées.');
-  for (const entry of catalog.entries) {
-    validateBrowProduct(entry.product);
-    validateSurfaceProduct(entry.product);
-    const { family, parameters } = entry.product;
-    if (
-      family === 'gloss' &&
-      (parameters.pigmentStrength !== 0 || parameters.opticalTintLinear.some(value => value !== 1))
-    )
-      throw new Error(
-        `Catalogue invalide : ${entry.product.id} est un gloss teinté, que surface-film-v1 ne compose pas.`,
-      );
-    if (family === 'powder' && parameters.wetness !== 0)
-      throw new Error(`Catalogue invalide : ${entry.product.id} est une poudre humide.`);
-  }
+  for (const entry of catalog.entries) checkCatalogProduct(entry.product);
   if (catalog.defaultKit.length > catalog.kitLimit)
     throw new Error('Catalogue invalide : trousse par défaut trop grande.');
   kitFrom(catalog, catalog.defaultKit);
   return catalog;
+}
+
+/** Contrôles communs à chaque produit d'un catalogue (principal ou créatif). */
+export function checkCatalogProduct(product: CosmeticProduct) {
+  validateBrowProduct(product);
+  validateSurfaceProduct(product);
+  const { family, parameters } = product;
+  if (
+    family === 'gloss' &&
+    (parameters.pigmentStrength !== 0 || parameters.opticalTintLinear.some(value => value !== 1))
+  )
+    throw new Error(`Catalogue invalide : ${product.id} est un gloss teinté, que surface-film-v1 ne compose pas.`);
+  if (family === 'powder' && parameters.wetness !== 0)
+    throw new Error(`Catalogue invalide : ${product.id} est une poudre humide.`);
 }
 
 /** Products of a kit, in the requested order, as fresh copies for a new look. */
@@ -96,6 +97,7 @@ export function kitFrom(catalog: ProductCatalog, ids: readonly string[]): Cosmet
   return products;
 }
 
-export const CATALOG: ProductCatalog = parseCatalog(catalogData);
+// Pur : un module qui ne lit pas le catalogue (worker d’encodage) n’embarque ni ses données ni ses validateurs.
+export const CATALOG: ProductCatalog = /* @__PURE__ */ parseCatalog(catalogData);
 export const catalogEntry = (id: string) => CATALOG.entries.find(entry => entry.product.id === id);
 export const defaultKit = () => kitFrom(CATALOG, CATALOG.defaultKit);

@@ -3,6 +3,8 @@ import { ATLAS, ATLAS_V2, ATLAS_V3, ATLAS_V4, ATLAS_V5, V1_REGIONS, hasFlow, has
 import type { BrushStroke, MakeupLook } from './types';
 import { allowsPaintRegion } from './outer-skin';
 import { validateShadeSwaps } from './shade-swap';
+import { validateMakeupFx } from './makeup-fx-validation';
+import { hasPaintMapping } from './paint-mapping';
 import { validateContinuousStroke } from './continuous-skin';
 import { validateMascaraProfile } from './mascara-profile';
 import { cellTable, regionCells, studyCapacity } from './layer-allocation';
@@ -40,13 +42,15 @@ export function parseLook(text: string): MakeupLook {
     throw new Error('La densité adaptative exige le masque v2.');
   const atlas =
     look.schemaVersion === '0.21.0' ||
+    look.schemaVersion === '0.25.0' ||
     look.schemaVersion === '0.24.0' ||
     look.schemaVersion === '0.23.0' ||
     look.schemaVersion === '0.22.0'
       ? {
           ...ATLAS_V5,
           regionMaskVersion:
-            look.schemaVersion === '0.24.0' && look.atlas.regionMaskVersion === 'p1-regions-v9'
+            (look.schemaVersion === '0.24.0' || (look.schemaVersion === '0.25.0' && hasPaintMapping(look))) &&
+            look.atlas.regionMaskVersion === 'p1-regions-v9'
               ? 'p1-regions-v9'
               : 'p1-regions-v8',
         }
@@ -84,7 +88,8 @@ export function parseLook(text: string): MakeupLook {
     validateSurfaceProduct(product);
   }
   if (
-    (look.schemaVersion === '0.24.0' ||
+    (look.schemaVersion === '0.25.0' ||
+      look.schemaVersion === '0.24.0' ||
       look.schemaVersion === '0.23.0' ||
       look.schemaVersion === '0.22.0' ||
       look.schemaVersion === '0.21.0' ||
@@ -163,6 +168,7 @@ export function parseLook(text: string): MakeupLook {
           '0.22.0',
           '0.23.0',
           '0.24.0',
+          '0.25.0',
         ].includes(look.schemaVersion) ||
         stroke.contact?.brush !== 'spoolie' ||
         stroke.mode !== 'deposit' ||
@@ -205,7 +211,8 @@ export function parseLook(text: string): MakeupLook {
   if (sampleCount > 50_000 || look.layers.length > studyCapacity(look).layers || look.strokes.length > 2000)
     throw new Error('Ce look dépasse les capacités de rejeu du prototype.');
   if (
-    (look.schemaVersion === '0.24.0' ||
+    (look.schemaVersion === '0.25.0' ||
+      look.schemaVersion === '0.24.0' ||
       look.schemaVersion === '0.23.0' ||
       look.schemaVersion === '0.22.0' ||
       look.schemaVersion === '0.21.0' ||
@@ -250,5 +257,6 @@ export function parseLook(text: string): MakeupLook {
     }
   }
   validateShadeSwaps(look);
+  validateMakeupFx(look);
   return structuredClone(look);
 }
