@@ -1564,6 +1564,7 @@ export class Studio {
     this.surface.setGroom(this.look, before);
     if (this.gpu) {
       this.gpu.sync(this.look, before, this.pigmentModel());
+      this.syncMakeupFx(before);
       return;
     }
     if (hasIndividualGroom(this.look)) this.surface.setGroomCoating(cpuGroomCoating(this.look, this.atlas));
@@ -1579,6 +1580,7 @@ export class Studio {
     // makeup-fx-v1 : textures propres à la surimpression, créées au premier fini FX, remises à zéro ensuite.
     this.cpuFxData = composed.fx ?? null;
     this.cpuFxSerial++;
+    this.syncMakeupFx(before);
     this.overlayKM.value = this.pigmentModel() === 'pigment-km-v1' ? 1 : 0;
     if (preview)
       drawCpuAtlasPreview(
@@ -2723,7 +2725,7 @@ export class Studio {
    * makeup-fx-v1 et face-gems-v1 (lot 30) : la surimpression FX n'existe que si un calque de l'étude porte un fini FX,
    * les gemmes que si l'étude en a posé. Sinon aucun module n'est chargé et la scène reste celle d'avant (0/255).
    */
-  private syncMakeupFx() {
+  private syncMakeupFx(before = this.options.before) {
     if (!this.mesh || !this.surface) return;
     const profile = lookFxProfile(this.look);
     const wantsFx =
@@ -2748,13 +2750,13 @@ export class Studio {
       wantsFx,
       gems,
       ultraviolet: lightingPreset(this.shownLighting().preset).ultraviolet ?? 0,
-      before: this.options.before,
+      before,
       wireframe: this.options.view === 'wireframe',
       cpu: this.cpuFxData,
       cpuSerial: this.cpuFxSerial,
     });
     this.snapshot.makeupFx = !!this.fxScene?.attached;
-    this.snapshot.faceGems = gems.length ? (this.fxScene?.gemCount ?? 0) : 0;
+    this.snapshot.faceGems = gems.length ? (this.fxScene?.gemCount ?? gems.length) : 0;
   }
   /** Surimpression FX affichée (preuves). */
   get fxOverlay() {
@@ -3369,7 +3371,8 @@ export class Studio {
     return (
       this.look.strokes.length > 0 ||
       (hasPickup(this.look) && this.look.toolCleanEvents.length > 0) ||
-      (hasShadeSwaps(this.look) && this.look.shadeSwaps.length > 0)
+      (hasShadeSwaps(this.look) && this.look.shadeSwaps.length > 0) ||
+      (hasMakeupFx(this.look) && this.look.faceGems.length > 0)
     );
   }
   toggleSimulation() {
@@ -3740,6 +3743,9 @@ export class Studio {
     // La manière du geste (sens, zigzag) ne peut être jugée qu'après son dernier échantillon.
     const tail = this.look.strokes.at(-1);
     this.snapshot.lastClosedStrokeId = (tail && tail === this.active ? this.look.strokes.at(-2) : tail)?.id;
+    this.snapshot.canUndo = this.hasHistory();
+    this.snapshot.canRedo = !!this.redoStack.length;
+    this.snapshot.faceGems = hasMakeupFx(this.look) ? this.look.faceGems.length : 0;
     this.snapshot.retainingFrame = !!this.retainedStageFrame;
     this.snapshot.completingStartup = this.startupPending;
     this.snapshot.browStyle = this.surface?.browStyle ?? 'none';

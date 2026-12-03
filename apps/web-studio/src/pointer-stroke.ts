@@ -51,8 +51,11 @@ export function createPointerStroke(look: MakeupLook, options: StudioOptions, co
       next.schemaVersion === '0.23.0' ||
       next.schemaVersion === '0.22.0');
   if (profiled) next = mascaraProfileLook(next);
-  // brush-stencil-v1 : pochoir sur un nouveau geste continu avec applicateur ; l'étude passe en v0.25 au premier usage.
-  const stencil = !!options.stencil && !!options.brush && continuous && canUseMakeupFx(next) ? options.stencil : null;
+  // brush-stencil-v1 : pochoir sur un nouveau geste continu avec applicateur (hors estompeur) ; l'étude passe en v0.25 au premier usage.
+  const stencil =
+    !!options.stencil && !!options.brush && continuous && options.tool !== 'smudge' && canUseMakeupFx(next)
+      ? options.stencil
+      : null;
   if (stencil) next = makeupFxLook(next);
 
   const stroke: BrushStroke = {

@@ -1656,7 +1656,12 @@ export default function App() {
                   patchOptions({ zoneOutlines: mode });
                 }}
                 fx={atelierFx || !!options.faceGem || !!options.stencil}
-                onFx={() => setAtelierFx(open => !open)}
+                onFx={() => {
+                  if (atelierFx) {
+                    setAtelierFx(false);
+                    patchOptions({ faceGem: null });
+                  } else setAtelierFx(true);
+                }}
               />
             )}
             {ready && options.tool !== 'orbit' && <HoverRegion store={hoverStore} product={selectedProduct.label} />}
@@ -1915,7 +1920,7 @@ export default function App() {
                     ready={ready}
                     onClose={closeHistory}
                     onNotice={message => setNotice(message, true)}
-                    revision={`${snapshot.strokes}|${snapshot.canUndo}|${snapshot.canRedo}|${snapshot.historyAction ?? ''}|${layerVersion}`}
+                    revision={`${snapshot.strokes}|${snapshot.faceGems ?? 0}|${snapshot.canUndo}|${snapshot.canRedo}|${snapshot.historyAction ?? ''}|${layerVersion}`}
                   />
                 </Suspense>
               )}

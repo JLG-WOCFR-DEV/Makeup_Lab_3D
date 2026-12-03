@@ -111,6 +111,7 @@ export function setPaintUVRepair(geometry: THREE.BufferGeometry, enabled: boolea
   });
   repair.enabled = enabled;
   lid.needsUpdate = true;
+  geometry.userData.paintUVVersion = ((geometry.userData.paintUVVersion as number) || 0) + 1;
   if (geometry.userData.alarMapping) setAlarMapping(geometry, true);
   return true;
 }

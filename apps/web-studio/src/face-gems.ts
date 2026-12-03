@@ -169,15 +169,18 @@ export class FaceGems {
   unresolved = 0;
   /** Unités locales de la peau par mètre : la peau MetaHuman est en centimètres sous un nœud d'échelle 0,01. */
   private unitsPerMetre = 1;
+  private uvVersion = -1;
 
-  /** Résout les gemmes du look sur la peau ; garde le cache tant que le maillage et sa géométrie restent les mêmes. */
+  /** Résout les gemmes du look sur la peau ; invalide le cache si le maillage, la géométrie ou le repère UV changent. */
   set(gems: readonly FaceGem[], skin: THREE.Mesh, canonical: boolean, unitsPerMetre = 1) {
     this.unitsPerMetre = unitsPerMetre;
-    if (this.skin !== skin || this.geometry !== skin.geometry) {
+    const uvVersion = (skin.geometry.userData.paintUVVersion as number | undefined) ?? 0;
+    if (this.skin !== skin || this.geometry !== skin.geometry || this.uvVersion !== uvVersion) {
       this.detach();
       this.anchors.clear();
       this.skin = skin;
       this.geometry = skin.geometry;
+      this.uvVersion = uvVersion;
     }
     this.placed = [];
     this.unresolved = 0;

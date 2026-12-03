@@ -879,9 +879,8 @@ export class PaintAtlas {
           fxOut.duo[offset + 3] = byte(strength);
           fxOut.glow[offset + 3] = byte(sparkleDensity);
           fxOut.params[offset] = byte(strength > 1e-6 ? power / strength / MAKEUP_FX_RENDER.powerScale : 0);
-          fxOut.params[offset + 1] = byte(
-            sparkleDensity > 1e-6 ? sparkleSize / sparkleDensity / MAKEUP_FX_RENDER.sizeScale : 0,
-          );
+          // Taille pondérée par la densité : l'interpolation bilinéaire puis la division par `glow.a` au fragment alignent CPU et GPU aux bords.
+          fxOut.params[offset + 1] = byte(sparkleSize / MAKEUP_FX_RENDER.sizeScale);
           fxOut.params[offset + 3] = 255;
           fxOut.tint[offset + 3] = 255;
         }

@@ -43,6 +43,7 @@ import {
 import { decodeProject, encodeProject, sha256 } from '../packages/project-io/src/archive';
 import { RegionMasks } from '../apps/web-studio/src/region-masks';
 import { journalActions, replayGroup, rewindJournal } from '../apps/web-studio/src/history-rewind';
+import { withoutLayerPaint } from '../apps/web-studio/src/layer-edits';
 import { buildMirrorStroke } from '../apps/web-studio/src/brush-assist';
 import { lookPrefix } from '../apps/web-studio/src/style-replay';
 import { lightingPreset, LIGHTING_ORDER } from '../apps/web-studio/src/lighting';
@@ -496,6 +497,59 @@ describe('strass face-gems-v1', () => {
     position.needsUpdate = true;
     placed.update();
     expect(Math.max(...placed.gaps())).toBeLessThan(0.0003);
+    // Un changement de repère UV en place (paintUVVersion) invalide le cache et relocalise les gemmes.
+    const uvAttr = geometry.getAttribute('uv');
+    for (let i = 0; i < uvAttr.count; i++) uvAttr.setX(i, 1 - uvAttr.getX(i));
+    uvAttr.needsUpdate = true;
+    geometry.userData.paintUVVersion = 1;
+    const beforeUvShift = placed.worldPositions()[1]!.clone();
+    placed.set(gems.faceGems, skin, true);
+    expect(placed.worldPositions()[1]!.distanceTo(beforeUvShift)).toBeGreaterThan(0.005);
     placed.dispose();
+  });
+
+  it('réancre les strass à l’effacement d’un calque et rejette les chronologies ou pochoirs invalides', () => {
+    const products = [shade('fard-bronze'), shade('lipstick-carmin')];
+    const { look, centre } = study(products, { fx: true });
+    const withGem = addFaceGems(look, [faceGem(look, 'crystal', 'M', centre, 0, 1, 'gem-layer')]);
+    // Effacer le calque portant le geste ancre le strass à null : le parseur et la frise restent valides.
+    const cleared = withoutLayerPaint(withGem, new Set([look.layers[0]!.id]));
+    expect(cleared).not.toBeNull();
+    const parsed = parseLook(JSON.stringify(cleared));
+    expect(hasMakeupFx(parsed) && parsed.faceGems[0]!.afterStrokeId).toBeNull();
+    expect(journalActions(parsed).length).toBeGreaterThan(0);
+
+    // Un strass ne peut pas compter un changement de teinte ancré sur un geste ultérieur.
+    const withSwap = applyShadeSwap(
+      withGem,
+      shadeSwapEvent(withGem, products[0]!.id, shade('fard-duochrome-emeraude'), 'sw1'),
+    );
+    const badSwapOrder = structuredClone(withSwap);
+    if (!hasMakeupFx(badSwapOrder)) throw new Error('v0.25 attendue');
+    badSwapOrder.faceGems[0]!.afterStrokeId = null;
+    badSwapOrder.faceGems[0]!.swapCount = 1;
+    expect(() => parseLook(JSON.stringify(badSwapOrder))).toThrow(/Chronologie des strass/);
+
+    // Deux strass d'un même groupe doivent partager le même ancrage (impossible d'encadrer un changement de teinte).
+    const splitGroup = structuredClone(withSwap);
+    if (!hasMakeupFx(splitGroup)) throw new Error('v0.25 attendue');
+    splitGroup.faceGems.push({ ...splitGroup.faceGems[0]!, id: 'gem-layer-2', swapCount: 1 });
+    expect(() => parseLook(JSON.stringify(splitGroup))).toThrow(/Chronologie des strass/);
+
+    // Un pochoir graphique est refusé sur l'estompeur.
+    const smudgeStencil = structuredClone(look);
+    const smudgeStroke = smudgeStencil.strokes[0] as Record<string, unknown>;
+    delete smudgeStroke.transfer;
+    Object.assign(smudgeStroke, {
+      mode: 'smudge',
+      pickup: { model: 'brush-pickup-v1' },
+      contact: {
+        model: 'brush-contact-v3',
+        brush: 'shader',
+        target: 'all',
+        stencil: { model: 'brush-stencil-v1', shape: 'star', flip: false },
+      },
+    });
+    expect(() => parseLook(JSON.stringify(smudgeStencil))).toThrow(/Pochoir graphique/);
   });
 });

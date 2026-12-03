@@ -76,7 +76,7 @@ export function cpuFxInputs(textures: CpuFxTextures, coordinates: V2): FxInputs 
     strength: duo.a,
     power: params.r.mul(MAKEUP_FX_RENDER.powerScale),
     density: glow.a,
-    sizeMm: params.g.mul(MAKEUP_FX_RENDER.sizeScale).max(0.05),
+    sizeMm: params.g.mul(MAKEUP_FX_RENDER.sizeScale).div(max(glow.a, 1e-4)).max(0.05),
     tint: tint.rgb,
     fluorescence: glow.rgb,
   };

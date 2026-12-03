@@ -35,8 +35,9 @@ export class MakeupFxScene {
   private cpuTextures: CpuFxTextures | null = null;
   private cpuSerial = -1;
   private gemsShown: readonly FaceGem[] | null = null;
-  /** Peau sur laquelle les gemmes ont été résolues : un changement de visage ou d'avatar les résout de nouveau. */
+  /** Peau sur laquelle les gemmes ont été résolues : un changement de visage, d'avatar ou de repère UV les résout de nouveau. */
   private gemsSkin: THREE.Mesh | null = null;
+  private gemsUvVersion = -1;
 
   sync(state: FxSceneState) {
     const { mesh, surface, gpu, gems } = state;
@@ -60,23 +61,36 @@ export class MakeupFxScene {
       fx.show(!state.before);
     }
     if (!gems.length) {
-      if (this.gems?.count) this.gems.set([], mesh, surface.id === 'canonical');
+      if (this.gems) {
+        this.gems.dispose();
+        this.gems = null;
+      }
       this.gemsShown = null;
+      this.gemsSkin = null;
+      this.gemsUvVersion = -1;
       return;
     }
     const placed = (this.gems ??= new FaceGems());
-    if (this.gemsShown !== gems || this.gemsSkin !== mesh) {
+    const uvVersion = (mesh.geometry.userData.paintUVVersion as number | undefined) ?? 0;
+    if (this.gemsShown !== gems || this.gemsSkin !== mesh || this.gemsUvVersion !== uvVersion) {
       // Les tailles de gemmes sont en mètres ; la tête est agrandie par sa racine, la peau a sa propre échelle.
       const metres = surface.root.getWorldScale(new THREE.Vector3()).x,
         units = mesh.getWorldScale(new THREE.Vector3()).x;
       placed.set([...gems], mesh, surface.id === 'canonical', metres / units);
       this.gemsShown = gems;
       this.gemsSkin = mesh;
+      this.gemsUvVersion = uvVersion;
     } else placed.update();
     placed.show(!state.before && !state.wireframe);
   }
-  /** Textures du repli CPU : recopiées seulement après une nouvelle composition. */
+  /** Textures du repli CPU : recopiées seulement après une nouvelle composition, libérées hors FX. */
   private syncCpu(state: FxSceneState) {
+    if (!state.wantsFx && !state.cpu && this.cpuTextures) {
+      this.cpuTextures.dispose();
+      this.cpuTextures = null;
+      this.cpuSerial = state.cpuSerial;
+      return;
+    }
     if (state.cpuSerial === this.cpuSerial || (!state.cpu && !this.cpuTextures)) return;
     this.cpuSerial = state.cpuSerial;
     if (state.cpu) (this.cpuTextures ??= new CpuFxTextures()).update(state.cpu);

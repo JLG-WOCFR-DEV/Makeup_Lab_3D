@@ -1,4 +1,5 @@
 import { hasPickup, hasShadeSwaps, type BrushStroke, type MakeupLook } from '../../../packages/domain/src';
+import { hasMakeupFx } from '../../../packages/domain/src/makeup-fx';
 
 export function paintedLayerIds(look: MakeupLook): Set<string> {
   const ids = new Set<string>();
@@ -40,6 +41,10 @@ export function withoutLayerPaint(look: MakeupLook, ids: ReadonlySet<string>): M
     // shade-swap-v1 : un changement de teinte suit les nettoyages, au même rang ; le nombre de nettoyages ne change pas.
     ...(hasShadeSwaps(look) && {
       shadeSwaps: look.shadeSwaps.map(swap => ({ ...swap, afterStrokeId: anchor(swap.afterStrokeId) })),
+    }),
+    // face-gems-v1 : réancrer les strass si leur geste de référence a disparu avec le calque effacé.
+    ...(hasMakeupFx(look) && {
+      faceGems: look.faceGems.map(gem => ({ ...gem, afterStrokeId: anchor(gem.afterStrokeId) })),
     }),
   };
 }

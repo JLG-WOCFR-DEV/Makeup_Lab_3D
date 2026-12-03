@@ -117,3 +117,11 @@ Toutes lancées via Portly sur le worktree (charge du Mac 4,8 à 6,8 pendant la 
   `tests/pigments.test.ts`) : teintes très saturées hors de l'ajustement `KM_FIT`.
 - La bascule Club UV de l'Atelier n'est pas mémorisée à part : c'est l'ambiance d'éclairage, avec sa préférence existante.
 - Rendu des paillettes, duochrome et fluorescence non calibré ; aucun équivalent Unreal revendiqué.
+
+## Corrections suite à la revue indépendante (Codex Sol)
+
+- **Effacement d'un calque avec strass** : `withoutLayerPaint()` (`layer-edits.ts`) réancre les `faceGems` sur le dernier geste survivant (ou `null`), préservant la validité `.makeup` et de la frise.
+- **Historique d'une étude ne contenant que des strass** : `hasHistory()` inclut `faceGems.length > 0`, et `emit()` actualise `canUndo`, `canRedo` et `faceGems` ; Annuler, Rétablir et Tout effacer s'activent immédiatement.
+- **Validation chronologique v0.25** : `validateMakeupFx()` impose l'ordre commun entre gestes, nettoyages, `shadeSwaps` et `faceGems`, ainsi qu'un ancrage identique au sein d'un groupe de strass, et refuse `brush-contact-v3` sur `mode: 'smudge'` (aligné avec `pointer-stroke.ts`).
+- **Captures avant/après, cache UV, parité paillettes et mémoire** : `composePaintDisplay(before)` appelle `syncMakeupFx(before)` ; `setPaintUVRepair()` incrémente `paintUVVersion` pour invalider le cache de `FaceGems` ; le CPU écrit la taille de paillettes pondérée par la densité et `cpuFxInputs()` divise par `max(glow.a, 1e-4)` comme le GPU ; `MakeupFxScene` libère les textures CPU (16 Mio) et les instances de strass hors usage.
+- **Ergonomie Atelier FX** : `AtelierFxPanel` stabilise `onClose` par `useRef` (plus de perte de focus), ferme sur `Échap` globalement, et le bouton flottant coupe `faceGem` à la fermeture.
