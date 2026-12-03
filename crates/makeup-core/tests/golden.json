@@ -1,0 +1,91 @@
+{
+  "flux": {
+    "powder": "9da2b25833690324f3483f1df72e902567e8b68434e8dea61f12c3440f6ced2b",
+    "cream": "1001e255fc18157888d56daebe3cceca37e086bc6fb6c3f570f8fb929123e7a1",
+    "gloss": "eb36ac3ab954c9d96b3c205bb07f599a92aa08ea6e1e4a7de6f036cdf0826e28"
+  },
+  "scores": {
+    "identique": "598c5035bc360dcfa10693069b73bb6fa00809ba038dd3ccc36f656549dc2820",
+    "vide": "376c0ff4e4560f1ea34ec02f786b897ea793edc1f5fd4ae0013439e081e02519",
+    "voile": "bfe492baf731a0dbf6e1e050f5bc3fe8c1b049383194dcdf82f023bfa409f462",
+    "voile-identique": "bfe492baf731a0dbf6e1e050f5bc3fe8c1b049383194dcdf82f023bfa409f462",
+    "regions": "591afc18266ecd546861cb4b9ab45d44e4698d19781727b672de3ee016d3007d",
+    "rayures": "df0b4e93c2a9c4d6ab52bc6098a4681e4e1d58986fa8d79b7c559dca88489fa9",
+    "un-cote": "a9eed8f0116a15e98bd1e24e4e3d1443028acc94e9e841511867bb0e78476035",
+    "deux-cotes": "cf953bb6ed02bb0aa3d7500ac3af14361ccb31d7c6dcd0996c9ef21a2d953a4a",
+    "clean-girl-moitie": "2008ccbc23293a9a9eb6c9ccb8f0d34066e986c2c44be06c0e94894b2eb74283"
+  },
+  "archives": {
+    "historique-v1": {
+      "cells": 87296,
+      "fields": [
+        "1723dfacc5c85b10db381483301b2369ba03ccc16d79e02a988d70ad5472f676",
+        "a61d10a379948add1c04039fb6061fe25bc2782f201e35951dd54e7075194edd"
+      ],
+      "sha256": "3ceecb4ca3f27da9ccd0dd712c69798bf5605e0b808aaa3af2fd62d947fdcad3"
+    },
+    "reserve-v2": {
+      "cells": 87296,
+      "fields": [
+        "bf940c7bb58c6efc6483db9ff99ea50c7725cfb08971c50bd83ca8d3422d3a87",
+        "a61d10a379948add1c04039fb6061fe25bc2782f201e35951dd54e7075194edd",
+        "75f9a14b548f28dd08ea9f74ae3a5f98289b7762d752464d20f6025f420d4d2d"
+      ],
+      "sha256": "01deba21a5b1cdebc3eaaaef8c8d84b493a15182c997cbc578caf3cd1670c549"
+    },
+    "clean-girl": {
+      "cells": 2135267,
+      "fields": [
+        "ec85f856cf589aa12391c20a2409bab4047e7e3b62985ec9d98abb4c284c462f",
+        "846bfc035a75f76a5bf031e1fe474a2d78662a0f9034f8a1f206aab9bef78eff",
+        "0e8d93ad686de62f93b7b2d57ac6295670681d8b0958acdd0616c0e931acd296"
+      ],
+      "sha256": "7216fbbef93fa71f5a459643a4503080b66ae18a45c20e823ec9d484b5771f9f"
+    },
+    "latte": {
+      "cells": 2300421,
+      "fields": [
+        "80cd8552afee03156840b5674d796226cbe53e5ffa1f0ac6ca2a0d7b997f9fca",
+        "734da6be830830ab38801aff2c0ad3496e0c0bda0c6880bf7fa79a68cb79170f",
+        "747d0736522b053072f3fe97c9ca987d3efae349c7240e540780cf412a69717d"
+      ],
+      "sha256": "7c70e279b7154b107d3892f3bf8fd4e041c2ff68249c06b61bc3e6f66ee320a5"
+    },
+    "smoky": {
+      "cells": 1746157,
+      "fields": [
+        "e1d326063f5d4725c1cf5cfea57388558eaf28183e2ac36447851078aecb4659",
+        "b653b4d76ae5b468dddb48a9a6f4236257a458d543e65168d123695290e24933",
+        "2f0b7b04cac0586724cf5f4a0012b492cf49992655e2f7a41dd1cc2be2fa1c92"
+      ],
+      "sha256": "723678a7d595d0ecdfb2a40f608c5250d06991e4fc0d60a106a77ed7fc3167bd"
+    },
+    "douyin": {
+      "cells": 3245270,
+      "fields": [
+        "e14a30d20765842273af15de9b4746d625370b8ea21e402a39ad90910b54c989",
+        "146058ad3174f6a250ee8f407c619267a505237e2062f0075f383411b68278f8",
+        "8ef1830393d930f71c20298813e11989622c2d880f134ce561d9347505e01ece"
+      ],
+      "sha256": "119f839c2668d2a24dce572609fd61974c110efc2595da45f02749daf001c9dc"
+    },
+    "old-hollywood": {
+      "cells": 3763363,
+      "fields": [
+        "2e122d917b3eabbedd76025ce5716835bbc72f5c302a2811d61bf8106cb7417f",
+        "4fb24f8dc865482dda3eb9d76409b6c07b021dd88383841b46f7a73f0236d107",
+        "929d6b841efb23d1a168f4bb5e41680f8323c41dd58ab19db6b095620115b132"
+      ],
+      "sha256": "0d2161327ce46847e3f520e73311aefeaba6e874ee4c5a82bbb4aea16c34216a"
+    },
+    "soft-glam": {
+      "cells": 3501661,
+      "fields": [
+        "81edcb38a74eddab43230109e2845b71576fe6822628d70be5af98a35cd54a53",
+        "ba8b6c3135ff382adfda2b23dbc87fc86188cc5dca814875377304401e20c411",
+        "a4d7212eb31c0bedd6f9f9c60760c393555595656b079035e155b96c6da17a77"
+      ],
+      "sha256": "a77e4119381b7b491b055458057cc5e797111d134fbe0246f6d579e97628867f"
+    }
+  }
+}
