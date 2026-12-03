@@ -6,7 +6,8 @@ import type { FaceMotionSettings } from './face-motion';
 import type { ContactBrush } from '../../../packages/domain/src/brush-contact';
 import type { BrowStyleId, BrowTint } from './brows';
 import type { EyelashSettings } from './eyelash-styles';
-import type { BrushMode, CanonicalUV } from '../../../packages/domain/src';
+import type { BrushMode, CanonicalUV, FaceGemKind, FaceGemSize } from '../../../packages/domain/src';
+import type { StencilShape } from '../../../packages/domain/src/brush-stencil';
 import { emptyMaterialTotals, type MaterialTotals } from '../../../packages/paint-engine/src/film';
 import type { PigmentModel } from '../../../packages/paint-engine/src/optics';
 import { neutralFaceProfile, type FaceProfile } from '../../../packages/domain/src/face-profile';
@@ -115,6 +116,10 @@ export interface StudioOptions {
   mascaraProfile?: 'mascara-profile-v1';
   /** skin-uv1-repair-v1 : une nouvelle étude vide passe sur l'UV de peinture corrigé (v0.21 → v0.24). Absent : mapping historique. */
   paintMapping?: 'skin-uv1-repair-v1';
+  /** brush-stencil-v1 (lot 30) : pochoir graphique des nouveaux gestes ; absent = empreinte historique. */
+  stencil?: StencilShape | null;
+  /** face-gems-v1 (lot 30) : un clic gauche pose une gemme au lieu de peindre ; absent = peinture. */
+  faceGem?: { kind: FaceGemKind; size: FaceGemSize } | null;
 }
 export interface StudioSnapshot {
   /** skin-uv1-repair-v1 : `applied` (étude v0.24, correctif chargé), `fallback` (étude v0.24 sans correctif sur ce visage) ou `off`. */
@@ -142,6 +147,9 @@ export interface StudioSnapshot {
   lastClosedStrokeId?: string;
   /** Mode Défi : carte thermique affichée sur la peau (affichage seul). */
   challengeHeatmap?: boolean;
+  /** makeup-fx-v1 : surimpression FX attachée (calque à fini FX visible) ; face-gems-v1 : gemmes posées et affichées. */
+  makeupFx?: boolean;
+  faceGems?: number;
   canUndo: boolean;
   canRedo: boolean;
   fps: number;

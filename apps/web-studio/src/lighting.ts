@@ -20,7 +20,8 @@ export type LightingPreset =
   | 'sun'
   | 'golden'
   | 'stage'
-  | 'backlight';
+  | 'backlight'
+  | 'clubuv';
 export type ToneMappingId = 'neutral' | 'agx' | 'aces';
 type Vec3 = [number, number, number];
 
@@ -45,6 +46,11 @@ export interface LightingDefinition {
   /** Shadow-casting key, aligned with the main panel; fill stays in the environment. */
   key: { direction: Vec3; intensity: number; tint?: Vec3 };
   environmentIntensity: number;
+  /**
+   * makeup-fx-v1 (lot 30) : éclairement ultraviolet de l'ambiance, 0 par défaut. Seuls les pigments fluorescents
+   * de l'Atelier FX le lisent ; il ne change ni l'environnement ni la lumière clé.
+   */
+  ultraviolet?: number;
 }
 
 // Ordre de définition historique ; l'affichage suit LIGHTING_ORDER.
@@ -262,6 +268,23 @@ const DEFINITIONS: readonly LightingDefinition[] = [
     ],
     key: { direction: [-0.62, 0.42, -0.66], intensity: 3.2 },
   },
+  // Atelier FX (3 décembre) : tubes de lumière noire dans une salle sombre. Le visible reste un violet faible ; les
+  // pigments fluorescents émettent sous l'éclairement `ultraviolet`, les autres teintes s'éteignent presque.
+  {
+    id: 'clubuv',
+    label: 'Club UV · lumière noire',
+    hint: 'Tubes de lumière noire dans une salle sombre : les pigments fluo s’allument',
+    kelvin: 6500,
+    exposureEV: 0.4,
+    room: { walls: 0.012, floor: 0.008, tint: [0.55, 0.3, 1.4] },
+    environmentIntensity: 1,
+    panels: [
+      { direction: [-0.6, 0.35, 0.72], width: 2, height: 12, intensity: 3.2, tint: [0.5, 0.22, 1.6] },
+      { direction: [0.66, 0.3, 0.69], width: 2, height: 12, intensity: 2.4, tint: [0.5, 0.22, 1.6] },
+    ],
+    key: { direction: [-0.6, 0.35, 0.72], intensity: 0.7, tint: [0.5, 0.22, 1.6] },
+    ultraviolet: 1,
+  },
 ];
 /**
  * Du plus pratique pour se maquiller au plus stylisé : lumière frontale et teintes fidèles,
@@ -284,6 +307,7 @@ export const LIGHTING_ORDER: readonly LightingPreset[] = [
   'evening',
   'stage',
   'backlight',
+  'clubuv',
 ];
 export const LIGHTING_PRESETS: readonly LightingDefinition[] = LIGHTING_ORDER.map(id =>
   DEFINITIONS.find(preset => preset.id === id)!,

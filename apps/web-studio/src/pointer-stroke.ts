@@ -14,6 +14,8 @@ import {
   type MakeupLayer,
   type MakeupLook,
 } from '../../../packages/domain/src';
+import { canUseMakeupFx, makeupFxLook } from '../../../packages/domain/src/makeup-fx';
+import { BRUSH_STENCIL } from '../../../packages/domain/src/brush-stencil';
 import type { StudioOptions } from './studio-types';
 
 interface PointerContact {
@@ -44,10 +46,14 @@ export function createPointerStroke(look: MakeupLook, options: StudioOptions, co
     options.mascaraProfile === 'mascara-profile-v1' &&
     product.surfaceCosmetic?.kind === 'mascara' &&
     (next.schemaVersion === '0.21.0' ||
+      next.schemaVersion === '0.25.0' ||
       next.schemaVersion === '0.24.0' ||
       next.schemaVersion === '0.23.0' ||
       next.schemaVersion === '0.22.0');
   if (profiled) next = mascaraProfileLook(next);
+  // brush-stencil-v1 : pochoir sur un nouveau geste continu avec applicateur ; l'étude passe en v0.25 au premier usage.
+  const stencil = !!options.stencil && !!options.brush && continuous && canUseMakeupFx(next) ? options.stencil : null;
+  if (stencil) next = makeupFxLook(next);
 
   const stroke: BrushStroke = {
     id: crypto.randomUUID(),
@@ -71,11 +77,18 @@ export function createPointerStroke(look: MakeupLook, options: StudioOptions, co
   }
   if (grooming) stroke.grooming = { model: 'fiber-groom-v3' };
   if (options.brush)
-    stroke.contact = {
-      model: continuous ? 'brush-contact-v2' : 'brush-contact-v1',
-      brush: options.brush,
-      target: options.faceTarget ?? 'all',
-    };
+    stroke.contact = stencil
+      ? {
+          model: 'brush-contact-v3',
+          brush: options.brush,
+          target: options.faceTarget ?? 'all',
+          stencil: { model: BRUSH_STENCIL.model, shape: stencil, flip: false },
+        }
+      : {
+          model: continuous ? 'brush-contact-v2' : 'brush-contact-v1',
+          brush: options.brush,
+          target: options.faceTarget ?? 'all',
+        };
   if (options.tool === 'smudge') stroke.pickup = { model: continuous ? 'brush-pickup-v2' : 'brush-pickup-v1' };
   if (deposit) {
     stroke.transfer = { model: continuous ? 'finite-brush-v2' : 'finite-brush-v1', flow: options.flow ?? 1 };

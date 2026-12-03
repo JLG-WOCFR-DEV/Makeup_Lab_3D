@@ -13,7 +13,9 @@ export const PAINT_MAPPING = { model: 'skin-uv1-repair-v1' } as const;
 export type PaintMappingModel = typeof PAINT_MAPPING.model;
 
 export const hasPaintMapping = (look: MakeupLook) =>
-  look.schemaVersion === '0.24.0' && 'paintMapping' in look && look.paintMapping?.model === PAINT_MAPPING.model;
+  (look.schemaVersion === '0.24.0' || look.schemaVersion === '0.25.0') &&
+  'paintMapping' in look &&
+  look.paintMapping?.model === PAINT_MAPPING.model;
 
 /** Étude vide seulement : aucun geste, nettoyage ni calque peint ne peut changer de repère. */
 export function paintMappingLook(

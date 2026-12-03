@@ -20,17 +20,18 @@ import type { BrushStroke, CosmeticProduct, MakeupLook, ShadeSwapEvent } from '.
  * un remplacement ne change jamais le mapping de peinture. Modifier ces règles exige un nouveau modèle versionné.
  */
 export const SHADE_SWAP = { model: 'shade-swap-v1', maxEvents: 200 } as const;
-type SwapLook = Extract<MakeupLook, { schemaVersion: '0.23.0' | '0.24.0' }>;
+type SwapLook = Extract<MakeupLook, { schemaVersion: '0.23.0' | '0.24.0' | '0.25.0' }>;
 
 /** Études qui portent un journal `shadeSwaps` (v0.23, et v0.24 qui le contient toujours, éventuellement vide). */
 export const hasShadeSwaps = (look: Pick<MakeupLook, 'schemaVersion'>): look is SwapLook =>
-  look.schemaVersion === '0.23.0' || look.schemaVersion === '0.24.0';
+  look.schemaVersion === '0.23.0' || look.schemaVersion === '0.24.0' || look.schemaVersion === '0.25.0';
 /** Études qui peuvent recevoir un remplacement de teinte (masque v8, v0.21 et suivantes). */
 export const canSwapShade = (look: Pick<MakeupLook, 'schemaVersion'>) =>
   look.schemaVersion === '0.21.0' ||
   look.schemaVersion === '0.22.0' ||
   look.schemaVersion === '0.23.0' ||
-  look.schemaVersion === '0.24.0';
+  look.schemaVersion === '0.24.0' ||
+  look.schemaVersion === '0.25.0';
 
 /** Promotion au premier remplacement seulement ; les gestes, les champs et le masque restent ceux de v0.21/v0.22. v0.24 reste v0.24. */
 export function shadeSwapLook(look: MakeupLook): SwapLook {

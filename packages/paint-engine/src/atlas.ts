@@ -20,6 +20,7 @@ import { pickupStamp, pickupSurfaceStamp, pickupDuration, cleanTool } from './pi
 import { kmCoefficients, kmLayer, kmOver, type PigmentModel } from './optics';
 import { browGelCoverage, isBrowGelLayer } from './brow-cosmetics';
 import { sparkleProfile } from './sparkle';
+import { MAKEUP_FX_RENDER, fxProfile, hasFx } from './makeup-fx';
 
 interface PaintBounds {
   left: number;
@@ -95,6 +96,8 @@ export class PaintAtlas {
   private brows: Uint8Array;
   private fuzz: Uint8Array;
   private finish: Uint8Array;
+  /** makeup-fx-v1 : sorties RGBA8 allouées au premier look porteur d'un fini FX. */
+  private fxTextures: { duo: Uint8Array; glow: Uint8Array; params: Uint8Array; tint: Uint8Array } | null = null;
   private uniform: LayerGrid;
   private grids = new Map<string, LayerGrid>();
   private density: AtlasMasks['density'];
@@ -665,6 +668,7 @@ export class PaintAtlas {
           browGel,
           bounds,
           sparkle: sparkleProfile(product),
+          fx: fxProfile(product),
           profile: filmProfile(product),
           optics: km ? kmCoefficients(product) : null,
           read: direct ? this.cellReader(layer.id) : this.seamReader(layer.id, region),
@@ -672,6 +676,24 @@ export class PaintAtlas {
         },
       ];
     });
+    // makeup-fx-v1 : calculé seulement quand un calque visible porte un fini FX ; sinon aucune sortie supplémentaire.
+    const fxOut = prepared.some(entry => hasFx(entry.fx))
+      ? (this.fxTextures ??= {
+          duo: new Uint8Array(this.color.length),
+          glow: new Uint8Array(this.color.length),
+          params: new Uint8Array(this.color.length),
+          tint: new Uint8Array(this.color.length),
+        })
+      : null;
+    if (fxOut) {
+      fxOut.duo.fill(0);
+      fxOut.glow.fill(0);
+      fxOut.params.fill(0);
+      fxOut.tint.fill(0);
+    }
+    const shift = [0, 0, 0],
+      fluor = [0, 0, 0],
+      sparkleTint = [0, 0, 0];
     const rgb = [0, 0, 0],
       k = [0, 0, 0],
       s = [0, 0, 0],
@@ -719,6 +741,13 @@ export class PaintAtlas {
           specular = 1,
           glitter = 0,
           pearl = 0;
+        let strength = 0,
+          power = 0,
+          sparkleDensity = 0,
+          sparkleSize = 0;
+        shift.fill(0);
+        fluor.fill(0);
+        sparkleTint.fill(0);
         k.fill(0);
         s.fill(0);
         let poreFill = 0,
@@ -731,6 +760,7 @@ export class PaintAtlas {
           material,
           product,
           sparkle,
+          fx,
           profile,
           optics,
           bounds,
@@ -783,6 +813,18 @@ export class PaintAtlas {
           // makeup-sparkle-v1 : poids des particules, recouverts comme le facteur spéculaire (G paillettes, B micro-nacre).
           glitter += (sparkle.glitter - glitter) * coverage;
           pearl += (sparkle.pearl - pearl) * coverage;
+          if (fxOut) {
+            // makeup-fx-v1 : mêmes recouvrements que les paillettes ; teinte et puissance pondérées par l'intensité.
+            for (let c = 0; c < 3; c++) {
+              shift[c] = shift[c]! + (fx.shift[c]! * fx.strength - shift[c]!) * coverage;
+              fluor[c] = fluor[c]! + (fx.fluorescence[c]! - fluor[c]!) * coverage;
+              sparkleTint[c] = sparkleTint[c]! + (fx.tint[c]! * fx.glitter - sparkleTint[c]!) * coverage;
+            }
+            strength += (fx.strength - strength) * coverage;
+            power += (fx.power * fx.strength - power) * coverage;
+            sparkleDensity += (fx.glitter - sparkleDensity) * coverage;
+            sparkleSize += (fx.sizeMm * fx.glitter - sparkleSize) * coverage;
+          }
           roughnessTransmittance *= 1 - coverage;
           roughness += (targetRoughness - roughness) * coverage;
           if (cosmetic) {
@@ -827,6 +869,22 @@ export class PaintAtlas {
         finish[offset] = Math.round(specular * 255);
         finish[offset + 1] = Math.round(glitter * 255);
         finish[offset + 2] = Math.round(pearl * 255);
+        if (fxOut) {
+          const byte = (value: number) => Math.round(Math.min(1, Math.max(0, value)) * 255);
+          for (let c = 0; c < 3; c++) {
+            fxOut.duo[offset + c] = byte(strength > 1e-6 ? shift[c]! / strength : 0);
+            fxOut.glow[offset + c] = byte(fluor[c]!);
+            fxOut.tint[offset + c] = byte(sparkleDensity > 1e-6 ? sparkleTint[c]! / sparkleDensity : 1);
+          }
+          fxOut.duo[offset + 3] = byte(strength);
+          fxOut.glow[offset + 3] = byte(sparkleDensity);
+          fxOut.params[offset] = byte(strength > 1e-6 ? power / strength / MAKEUP_FX_RENDER.powerScale : 0);
+          fxOut.params[offset + 1] = byte(
+            sparkleDensity > 1e-6 ? sparkleSize / sparkleDensity / MAKEUP_FX_RENDER.sizeScale : 0,
+          );
+          fxOut.params[offset + 3] = 255;
+          fxOut.tint[offset + 3] = 255;
+        }
         surface[offset] = Math.round(gloss * 255);
         surface[offset + 1] = Math.round(roughness * 255);
         surface[offset + 2] = overlay ? Math.round(roughnessTransmittance * 255) : 0;
@@ -834,6 +892,9 @@ export class PaintAtlas {
         brows[offset] = Math.round((1 - browUncovered) * 255);
       }
     }
-    return { color, surface, transmit, brows, fuzz, finish };
+    // Sans fini FX, la sortie garde exactement ses clés historiques.
+    return fxOut
+      ? { color, surface, transmit, brows, fuzz, finish, fx: fxOut }
+      : { color, surface, transmit, brows, fuzz, finish };
   }
 }

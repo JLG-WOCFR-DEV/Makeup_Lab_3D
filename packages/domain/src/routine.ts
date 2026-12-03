@@ -66,7 +66,7 @@ export function parseRoutine(value: unknown, catalog: ProductCatalog = CATALOG):
   return routine;
 }
 
-export const ROUTINE: MakeupRoutine = parseRoutine(routineData);
+export const ROUTINE: MakeupRoutine = /* @__PURE__ */ parseRoutine(routineData);
 /** First step offering this product, if any. */
 export const routineStepOf = (productId: string) =>
   ROUTINE.steps.find(step => step.options.some(option => option.productId === productId));

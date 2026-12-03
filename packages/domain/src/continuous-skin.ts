@@ -29,6 +29,7 @@ export function compatibleSurfaceLayers(
 /** Explicit next gesture only. Older masks/solvers require their historical application path. */
 export function continuousSkinLook(look: MakeupLook): MakeupLook {
   if (
+    look.schemaVersion === '0.25.0' ||
     look.schemaVersion === '0.24.0' ||
     look.schemaVersion === '0.23.0' ||
     look.schemaVersion === '0.22.0' ||
@@ -53,24 +54,29 @@ export function validateContinuousStroke(look: MakeupLook, stroke: BrushStroke) 
     look.schemaVersion !== '0.21.0' &&
     look.schemaVersion !== '0.22.0' &&
     look.schemaVersion !== '0.23.0' &&
-    look.schemaVersion !== '0.24.0'
+    look.schemaVersion !== '0.24.0' &&
+    look.schemaVersion !== '0.25.0'
   )
     throw new Error('Réponse cosmétique incompatible avec le format.');
   if (
     stroke.pickup?.model === 'brush-pickup-v2' &&
     (!stroke.surface ||
-      !['0.17.0', '0.18.0', '0.19.0', '0.20.0', '0.21.0', '0.22.0', '0.23.0', '0.24.0'].includes(look.schemaVersion))
+      !['0.17.0', '0.18.0', '0.19.0', '0.20.0', '0.21.0', '0.22.0', '0.23.0', '0.24.0', '0.25.0'].includes(
+        look.schemaVersion,
+      ))
   )
     throw new Error('Estompe v2 sans surface continue versionnée.');
   if (!stroke.surface) return;
   if (
     stroke.surface.boundary &&
-    (!['0.17.0', '0.18.0', '0.19.0', '0.20.0', '0.21.0', '0.22.0', '0.23.0', '0.24.0'].includes(look.schemaVersion) ||
+    (!['0.17.0', '0.18.0', '0.19.0', '0.20.0', '0.21.0', '0.22.0', '0.23.0', '0.24.0', '0.25.0'].includes(
+      look.schemaVersion,
+    ) ||
       !stroke.surface.layerIds.length)
   )
     throw new Error('Finition de bord incompatible avec le format.');
   if (
-    !['0.16.0', '0.17.0', '0.18.0', '0.19.0', '0.20.0', '0.21.0', '0.22.0', '0.23.0', '0.24.0'].includes(
+    !['0.16.0', '0.17.0', '0.18.0', '0.19.0', '0.20.0', '0.21.0', '0.22.0', '0.23.0', '0.24.0', '0.25.0'].includes(
       look.schemaVersion,
     ) ||
     !stroke.material ||
@@ -95,6 +101,7 @@ export const hasBoundaryFinish = (look: MakeupLook) =>
 /** An explicit new gesture activates finishing, leaving historical fields and markers unchanged. */
 export function boundaryFinishLook(look: MakeupLook): MakeupLook {
   if (
+    look.schemaVersion === '0.25.0' ||
     look.schemaVersion === '0.24.0' ||
     look.schemaVersion === '0.23.0' ||
     look.schemaVersion === '0.22.0' ||
@@ -115,6 +122,7 @@ export function cosmeticSurfaceLook(look: MakeupLook): MakeupLook {
     look.schemaVersion === '0.19.0' ||
     look.schemaVersion === '0.20.0' ||
     look.schemaVersion === '0.21.0' ||
+    look.schemaVersion === '0.25.0' ||
     look.schemaVersion === '0.24.0' ||
     look.schemaVersion === '0.23.0' ||
     look.schemaVersion === '0.22.0'

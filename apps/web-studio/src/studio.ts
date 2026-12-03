@@ -32,6 +32,18 @@ import { PendingPointerStroke } from './pending-pointer-stroke';
 import { TouchHistory, type TouchHistoryAction } from './touch-history';
 import { ZoneOutlines, productPaintsLashes, zoneClasses, zoneFields } from './zone-outlines';
 import type { ChallengeHeatmap } from './challenge-heatmap';
+import type { CpuFxData, MakeupFxScene } from './makeup-fx-scene';
+import {
+  addFaceGems,
+  canUseMakeupFx,
+  faceGem,
+  hasMakeupFx,
+  lastActionIsFaceGem,
+  lookFxProfile,
+  makeupFxLook,
+  popFaceGemGroup,
+  type FaceGemGroup,
+} from '../../../packages/domain/src/makeup-fx';
 import type { ChallengeHeatmapGrid } from '../../../packages/paint-engine/src/challenge-score';
 import * as THREE from 'three/webgpu';
 import {
@@ -115,7 +127,7 @@ import {
 import { setEyeColor } from './eye-color';
 import { toolAmount } from '../../../packages/paint-engine/src/pickup';
 import { neutralFaceProfile, parseFaceProfile, type FaceProfile } from '../../../packages/domain/src/face-profile';
-import { lightingSettings } from './lighting';
+import { lightingPreset, lightingSettings } from './lighting';
 import {
   drawPreviewPortrait,
   nextPreviewFrame,
@@ -238,6 +250,12 @@ export class Studio {
   /** challenge-heatmap-v1 : chargée et attachée seulement à la demande du mode Défi. */
   private challengeHeatmap: ChallengeHeatmap | null = null;
   private heatmapShown = false;
+  /** makeup-fx-v1 et face-gems-v1 (lot 30) : modules chargés et objets créés seulement si l'étude en porte. */
+  private fxScene: MakeupFxScene | null = null;
+  private fxLoading: Promise<void> | null = null;
+  /** Sorties FX de la dernière composition CPU (repli), recopiées par la scène FX quand elle existe. */
+  private cpuFxData: CpuFxData | null = null;
+  private cpuFxSerial = 0;
   private heatmapSerial = 0;
   private outlinesBound = false;
   private hovering = false;
@@ -277,7 +295,7 @@ export class Studio {
    */
   private heldSamples: HeldPointerEvent[] = [];
   private hoverRegion: ReturnType<typeof regionAt> = null;
-  private redoStack: (BrushStroke | ToolCleanEvent | ShadeSwapEvent)[] = [];
+  private redoStack: (BrushStroke | ToolCleanEvent | ShadeSwapEvent | FaceGemGroup)[] = [];
   /** Retours groupés de l'historique visuel : action au sommet de la pile → taille du groupe et réserves d'avant le retour. */
   private rewindGroups = new WeakMap<object, { size: number; reserves?: Record<string, number> }>();
   /** Appui du pointeur de chaque geste de cette session : un glisser découpé par calque s'annule en une action. Hors look et hors projet. */
@@ -870,6 +888,8 @@ export class Studio {
     this.outlinesBound = this.outlinesActive();
     this.syncZoneOutlines();
     this.syncChallengeHeatmap();
+    this.fxScene?.overlay?.detach();
+    this.syncMakeupFx();
   }
   /** Same look on another surface; for the MetaHuman, `metahumanFace` picks the face. */
   async switchAvatar(id: AvatarId, metahumanFace: MetaHumanFaceId = this.options.metahumanFace ?? 'makeup-neutral') {
@@ -951,6 +971,20 @@ export class Studio {
       const region = this.contactRegion(uv);
       const picked = uv ? pickPaintedProduct(this.look, uv, region) : null;
       this.onProductPicked?.(picked, region ? REGION_LABELS[region] : 'hors du visage');
+      return;
+    }
+    if (this.options.faceGem && e.button === 0 && !this.temporaryOrbit && this.canMutate()) {
+      // face-gems-v1 : un clic pose une gemme sur la peau visée, sans geste de peinture.
+      const hit = this.hit(e.clientX, e.clientY);
+      const uv = hit ? this.surface.paintUV(hit) : null;
+      if (uv) {
+        e.preventDefault();
+        const refusal = this.placeFaceGem(uv);
+        if (refusal) {
+          this.snapshot.region = refusal;
+          this.emit();
+        }
+      }
       return;
     }
     if (
@@ -1542,6 +1576,9 @@ export class Studio {
       this.pigmentModel(),
     );
     this.cpuTextures!.update(composed);
+    // makeup-fx-v1 : textures propres à la surimpression, créées au premier fini FX, remises à zéro ensuite.
+    this.cpuFxData = composed.fx ?? null;
+    this.cpuFxSerial++;
     this.overlayKM.value = this.pigmentModel() === 'pigment-km-v1' ? 1 : 0;
     if (preview)
       drawCpuAtlasPreview(
@@ -2043,7 +2080,8 @@ export class Studio {
       this.syncZoneOutlines();
       this.syncChallengeHeatmap();
       if (this.dirty) this.refresh();
-      if (this.sparkleActive()) this.sparkleLight.update(this.keyLight);
+      this.syncMakeupFx();
+      if (this.sparkleActive() || this.fxScene?.attached) this.sparkleLight.update(this.keyLight);
       this.renderHairShadow();
       this.lighting!.render();
       this.lightingPreviewCover?.remove();
@@ -2302,6 +2340,17 @@ export class Studio {
     this.hideChallengeHeatmap();
     this.paintingFace.glancePending = false;
     this.simulationPlaying = false;
+    if (hasMakeupFx(this.look) && lastActionIsFaceGem(this.look)) {
+      // face-gems-v1 : aucun solveur ne lit les gemmes, l'annulation ne rejoue rien.
+      this.finishStroke();
+      const { look, gems } = popFaceGemGroup(this.look);
+      this.look = look;
+      this.redoStack.push({ model: 'face-gems-v1', id: gems[0]!.id, gems });
+      this.archiveSerial++;
+      this.renderRequested = true;
+      this.emit();
+      return;
+    }
     if (hasFlow(this.look)) {
       if (!this.hasHistory()) return;
       return this.withHistory('undo', async () => {
@@ -2344,6 +2393,14 @@ export class Studio {
     if (hasFlow(this.look)) {
       const action = this.redoStack.at(-1);
       if (!action) return;
+      if ('model' in action && action.model === 'face-gems-v1' && !this.rewindGroups.get(action)) {
+        this.look = addFaceGems(this.look, action.gems);
+        this.redoStack.pop();
+        this.archiveSerial++;
+        this.renderRequested = true;
+        this.emit();
+        return;
+      }
       return this.withHistory('redo', async () => {
         const rewound = this.rewindGroups.get(action);
         if (rewound && this.redoStack.length >= rewound.size) {
@@ -2414,6 +2471,7 @@ export class Studio {
     if (hasPickup(this.look)) this.look.toolCleanEvents = [];
     // Les changements de teinte s'ancrent sur des gestes : effacer l'étude garde la trousse courante, sans historique.
     if (hasShadeSwaps(this.look)) this.look.shadeSwaps = [];
+    if (hasMakeupFx(this.look)) this.look.faceGems = [];
     this.inspectedTools = new Float32Array();
     this.atlas.configureSimulation(this.look);
     for (const product of this.look.products) this.look.brushReserves[product.id] = this.options.brushLoad ?? 0.65;
@@ -2496,7 +2554,8 @@ export class Studio {
       this.look.strokes.length === 0 &&
       !this.redoStack.length &&
       !(hasPickup(this.look) && this.look.toolCleanEvents.length) &&
-      !(hasShadeSwaps(this.look) && this.look.shadeSwaps.length)
+      !(hasShadeSwaps(this.look) && this.look.shadeSwaps.length) &&
+      !(hasMakeupFx(this.look) && this.look.faceGems.length)
     );
   }
   /** Starts a fresh study with another kit. Only on an empty study: saved products are never rewritten. */
@@ -2517,7 +2576,8 @@ export class Studio {
     ) as typeof created;
     look.title = this.look.title;
     for (const product of look.products) look.brushReserves[product.id] = this.options.brushLoad ?? 0.65;
-    return look;
+    // makeup-fx-v1 : une trousse qui contient un fini FX ouvre directement une étude v0.25.
+    return (products.some(product => product.fx) ? makeupFxLook(look) : look) as typeof created;
   }
   /** Ajoute le produit et ses réserves ; ses zones attendent le premier contact. */
   async addProduct(product: CosmeticProduct) {
@@ -2659,6 +2719,82 @@ export class Studio {
     this.challengeHeatmap.attach(this.mesh, this.surface.paintCoordinates);
     this.challengeHeatmap.show(!this.options.before && this.options.view !== 'wireframe');
   }
+  /**
+   * makeup-fx-v1 et face-gems-v1 (lot 30) : la surimpression FX n'existe que si un calque de l'étude porte un fini FX,
+   * les gemmes que si l'étude en a posé. Sinon aucun module n'est chargé et la scène reste celle d'avant (0/255).
+   */
+  private syncMakeupFx() {
+    if (!this.mesh || !this.surface) return;
+    const profile = lookFxProfile(this.look);
+    const wantsFx =
+      (profile.duochrome || profile.glitter || profile.fluorescence) &&
+      this.surface.id === 'metahuman' &&
+      this.options.view === 'material';
+    const gems = hasMakeupFx(this.look) ? this.look.faceGems : [];
+    if ((wantsFx || gems.length) && !this.fxScene)
+      this.fxLoading ??= import('./makeup-fx-scene').then(
+        module => {
+          if (this.disposed) return;
+          this.fxScene = new module.MakeupFxScene();
+          this.renderRequested = true;
+        },
+        (error: unknown) => console.error('Atelier FX indisponible', error),
+      );
+    this.fxScene?.sync({
+      mesh: this.mesh,
+      surface: this.surface,
+      gpu: this.gpu,
+      sparkleLight: this.sparkleLight,
+      wantsFx,
+      gems,
+      ultraviolet: lightingPreset(this.shownLighting().preset).ultraviolet ?? 0,
+      before: this.options.before,
+      wireframe: this.options.view === 'wireframe',
+      cpu: this.cpuFxData,
+      cpuSerial: this.cpuFxSerial,
+    });
+    this.snapshot.makeupFx = !!this.fxScene?.attached;
+    this.snapshot.faceGems = gems.length ? (this.fxScene?.gemCount ?? 0) : 0;
+  }
+  /** Surimpression FX affichée (preuves). */
+  get fxOverlay() {
+    return this.fxScene?.overlay ?? null;
+  }
+  /**
+   * face-gems-v1 : pose une gemme aux coordonnées de peinture `uv`, et sa gemme miroir si la symétrie est active (même
+   * groupe d'annulation). L'étude passe en v0.25 au premier strass. Renvoie un refus lisible, ou null.
+   */
+  placeFaceGem(uv: CanonicalUV, choice = this.options.faceGem): string | null {
+    if (!choice) return 'Choisissez un strass.';
+    if (!this.canMutate()) return this.refusal();
+    if (!canUseMakeupFx(this.look))
+      return 'Les strass exigent une étude récente : ouvrez une nouvelle étude pour les poser.';
+    this.finishStroke();
+    this.hideChallengeHeatmap();
+    const group = (hasMakeupFx(this.look) ? (this.look.faceGems.at(-1)?.group ?? 0) : 0) + 1;
+    const gems = [faceGem(this.look, choice.kind, choice.size, uv, 0, group)];
+    const mirror = this.options.brushSymmetry ? mirrorCanonicalUV(uv) : null;
+    if (mirror && Math.abs(mirror.u - uv.u) > 0.004)
+      gems.push(faceGem(this.look, choice.kind, choice.size, mirror, 0, group));
+    try {
+      this.look = addFaceGems(this.look, gems);
+    } catch (error) {
+      return error instanceof Error ? error.message : String(error);
+    }
+    this.redoStack = [];
+    this.archiveSerial++;
+    this.renderRequested = true;
+    this.emit();
+    return null;
+  }
+  /** Preuves : écarts (m) entre le dos des gemmes et la peau affichée, et leurs positions monde. */
+  faceGemDiagnostics() {
+    // Même synchronisation qu'une image : résolution sur la peau affichée puis suivi des sommets déformés.
+    this.syncMakeupFx();
+    return (
+      this.fxScene?.diagnostics(this.mesh) ?? { count: 0, onShownSkin: false, unresolved: 0, gaps: [], positions: [] }
+    );
+  }
   private syncSkinBoundary(before = this.options.before) {
     // Le repère de peinture suit l'étude ouverte, y compris en comparaison avant/après : ce n'est pas un rendu du maquillage.
     const mapped = hasPaintMapping(this.look);
@@ -2712,6 +2848,10 @@ export class Studio {
    */
   private extendStudy(product: CosmeticProduct, regions: readonly FaceRegion[]): Promise<void> {
     this.finishStroke();
+    if (product.fx && !canUseMakeupFx(this.look))
+      return Promise.reject(new Error('Les finis FX exigent une étude récente : ouvrez une nouvelle étude.'));
+    // makeup-fx-v1 : un produit à fini FX fait passer l'étude en v0.25, sans rien changer d'autre.
+    if (product.fx && !hasMakeupFx(this.look)) this.look = makeupFxLook(this.look);
     const refusal = allocationRefusal(
       this.look.layers,
       product.id,
@@ -3297,7 +3437,9 @@ export class Studio {
       const to = current.application ? skinApplicationProduct(shade) : structuredClone(shade);
       const refusal = shadeSwapRefusal(current, to);
       if (refusal) throw new Error(refusal);
-      const next = applyShadeSwap(this.look, shadeSwapEvent(this.look, productId, to));
+      if (to.fx && !canUseMakeupFx(this.look)) throw new Error('Les finis FX exigent une étude récente.');
+      const base = to.fx ? makeupFxLook(this.look) : this.look;
+      const next = applyShadeSwap(base, shadeSwapEvent(base, productId, to));
       await this.replaceFlowJournal(next, 'shade-swap', new Set([to.id]));
       if (this.disposed || this.snapshot.error) throw new Error(this.refusal());
       this.redoStack = [];
@@ -3670,6 +3812,7 @@ export class Studio {
     this.shadePreview?.dispose();
     this.zoneOutlines?.dispose();
     this.challengeHeatmap?.dispose();
+    this.fxScene?.dispose();
     this.gpu?.dispose();
     this.hairShadow?.dispose();
     this.lighting?.dispose();

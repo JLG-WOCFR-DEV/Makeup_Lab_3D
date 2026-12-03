@@ -26,6 +26,31 @@ function share(schema) {
   }
   return { $ref: shared.get(key) };
 }
+// Les sous-schémas volumineux (objets imbriqués d’un produit, d’un geste…) deviennent eux aussi des définitions
+// partagées par contenu : un nouveau format qui ne change qu’une propriété d’un geste ne recopie plus tout le geste
+// (lot 30). Ajv les valide à l’identique ; seuls les chemins de schéma internes changent, pas `instancePath`.
+const SCHEMA_MAPS = ['properties', 'patternProperties', 'dependentSchemas'];
+const SCHEMA_LISTS = ['allOf', 'anyOf', 'oneOf', 'prefixItems'];
+const SCHEMA_VALUES = ['items', 'additionalProperties', 'not', 'if', 'then', 'else', 'contains', 'propertyNames'];
+function hoist(schema) {
+  if (!schema || typeof schema !== 'object' || Array.isArray(schema)) return schema;
+  const out = { ...schema };
+  const sub = value => {
+    const inner = hoist(value);
+    return inner &&
+      typeof inner === 'object' &&
+      !Array.isArray(inner) &&
+      !inner.$ref &&
+      JSON.stringify(inner).length > 40
+      ? share(inner)
+      : inner;
+  };
+  for (const key of SCHEMA_MAPS)
+    if (out[key]) out[key] = Object.fromEntries(Object.entries(out[key]).map(([name, value]) => [name, sub(value)]));
+  for (const key of SCHEMA_LISTS) if (Array.isArray(out[key])) out[key] = out[key].map(sub);
+  for (const key of SCHEMA_VALUES) if (out[key] && typeof out[key] === 'object') out[key] = sub(out[key]);
+  return out;
+}
 async function add(url) {
   const { $defs: definitions, ...root } = JSON.parse(await readFile(url, 'utf8'));
   const resolved = new Map();
@@ -41,7 +66,7 @@ async function add(url) {
           throw new Error('Référence non prise en charge : ' + entry);
         if (!resolved.has(name)) {
           resolving.add(name);
-          resolved.set(name, share(rewrite(definitions[name])).$ref);
+          resolved.set(name, share(hoist(rewrite(definitions[name]))).$ref);
           resolving.delete(name);
         }
         return [key, resolved.get(name)];
@@ -51,7 +76,7 @@ async function add(url) {
   const normalized = rewrite(root);
   for (const [name, property] of Object.entries(normalized.properties)) {
     if (Object.hasOwn(property, '$ref') || name === 'schemaVersion') continue;
-    normalized.properties[name] = share(property);
+    normalized.properties[name] = share(hoist(property));
   }
   ajv.addSchema(normalized);
   return normalized.$id;
@@ -68,6 +93,9 @@ const dispatch = Object.keys(entries)
   .join('');
 await emit('look', entries, '\nreturn { lookValidators: Object.freeze({\n' + dispatch + '}) };\n');
 await emit('catalog', metadata);
+// makeup-catalog-fx-v1 (lot 30) : catalogue créatif de l’Atelier FX, dans son propre fichier pour rester hors du
+// chunk de démarrage (le catalogue principal est validé à l’ouverture du studio).
+await emit('creative', { creative: await add(new URL('makeup-catalog-fx.v1.schema.json', schemas)) });
 
 async function emit(group, from, exports = '') {
   const target = new URL(`../packages/domain/src/${group}-validators.generated.mjs`, import.meta.url);

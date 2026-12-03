@@ -227,6 +227,10 @@ export function buildMirrorStroke(
   });
   const stroke: BrushStroke = {
     ...source,
+    // brush-stencil-v1 : le geste miroir retourne la forme (aile d'eyeliner, croissant, goutte).
+    ...(source.contact?.stencil
+      ? { contact: { ...source.contact, stencil: { ...source.contact.stencil, flip: !source.contact.stencil.flip } } }
+      : {}),
     id: crypto.randomUUID(),
     layerId: layer.id,
     load: source.mode === 'deposit' ? supply : source.load,

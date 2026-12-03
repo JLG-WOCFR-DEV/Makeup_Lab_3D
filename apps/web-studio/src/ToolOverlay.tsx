@@ -1,5 +1,15 @@
 import type { RefObject } from 'react';
-import { Palette, Brush, FlipHorizontal2, Focus, Hand, RotateCcw, SquareDashed, type LucideIcon } from 'lucide-react';
+import {
+  Palette,
+  Brush,
+  FlipHorizontal2,
+  Focus,
+  Hand,
+  RotateCcw,
+  Sparkles,
+  SquareDashed,
+  type LucideIcon,
+} from 'lucide-react';
 import type { Tool } from './studio-types';
 import { TOOL_KEYS } from './shortcuts';
 import type { ZoneOutlineMode } from './zone-outlines';
@@ -30,6 +40,8 @@ export function ToolOverlay({
   onOutlines,
   symmetry,
   onSymmetry,
+  fx,
+  onFx,
 }: {
   menuRef: RefObject<HTMLButtonElement | null>;
   menuOpen: boolean;
@@ -46,6 +58,9 @@ export function ToolOverlay({
   /** Symétrie miroir gauche ↔ droite ; absent sans `onSymmetry`. */
   symmetry?: boolean;
   onSymmetry?: (enabled: boolean) => void;
+  /** Atelier FX (lot 30) : panneau ouvert ou strass / pochoir actif ; absent sans `onFx`. */
+  fx?: boolean;
+  onFx?: () => void;
 }) {
   const shown = (outlines ?? 'off') !== 'off';
   return (
@@ -82,7 +97,7 @@ export function ToolOverlay({
               <Icon size={19} aria-hidden="true" />
             </button>
           ))}
-          {(onSymmetry || onOutlines) && <span className="tool-overlay-separator" aria-hidden="true" />}
+          {(onSymmetry || onOutlines || onFx) && <span className="tool-overlay-separator" aria-hidden="true" />}
           {onSymmetry && (
             <button
               type="button"
@@ -110,6 +125,18 @@ export function ToolOverlay({
               onClick={() => onOutlines(shown ? 'off' : 'product')}
             >
               <SquareDashed size={19} aria-hidden="true" />
+            </button>
+          )}
+          {onFx && (
+            <button
+              type="button"
+              className="tool-overlay-fx"
+              aria-pressed={!!fx}
+              aria-label="Atelier FX : strass, pochoirs et finis créatifs"
+              title="Atelier FX : strass, pochoirs, duochromes, paillettes et Club UV"
+              onClick={onFx}
+            >
+              <Sparkles size={19} aria-hidden="true" />
             </button>
           )}
         </>

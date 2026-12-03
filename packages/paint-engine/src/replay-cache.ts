@@ -60,6 +60,7 @@ export function boundaryKeys(look: MakeupLook): string[] {
   const cleans = hasPickup(look) ? look.toolCleanEvents : [];
   // v0.15/v0.16 ajoutent capacité et gestes opt-in : les préfixes historiques gardent leurs checkpoints v0.14.
   const solverVersion =
+    look.schemaVersion === '0.25.0' ||
     look.schemaVersion === '0.24.0' ||
     look.schemaVersion === '0.23.0' ||
     look.schemaVersion === '0.22.0' ||

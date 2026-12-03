@@ -1,0 +1,195 @@
+import { useEffect, useRef } from 'react';
+import { Gem, Moon, Sparkles, X } from 'lucide-react';
+import {
+  skinApplicationProduct,
+  type CatalogEntry,
+  type FaceGemKind,
+  type FaceGemSize,
+} from '../../../packages/domain/src';
+import { CREATIVE_CATALOG } from '../../../packages/domain/src/creative-catalog';
+import { FACE_GEMS } from '../../../packages/domain/src/makeup-fx';
+import { BRUSH_STENCIL, type StencilShape } from '../../../packages/domain/src/brush-stencil';
+import { productSwatch } from './kit';
+import './atelier-fx.css';
+
+// Libellés propres au panneau (chargé à la demande), hors du chunk de démarrage.
+const FACE_GEM_LABELS: Record<FaceGemKind, string> = {
+  crystal: 'Strass cristal',
+  pearl: 'Perle',
+  star: 'Étoile dorée',
+  heart: 'Cœur',
+};
+const STENCIL_LABELS: Record<StencilShape, string> = {
+  star: 'Étoile',
+  heart: 'Cœur',
+  crescent: 'Croissant',
+  constellation: 'Constellation de taches',
+  wing: 'Aile d’eyeliner',
+  drop: 'Goutte',
+};
+
+const SIZE_LABELS: Record<FaceGemSize, string> = { S: 'Petit', M: 'Moyen', L: 'Grand' };
+/** Produits créatifs du catalogue (makeup-fx-v1), dans l'ordre du catalogue. */
+const FX_ENTRIES = CREATIVE_CATALOG.entries;
+const fxTag = (fx: NonNullable<(typeof FX_ENTRIES)[number]['product']['fx']>) =>
+  fx.duochrome ? 'Duochrome' : fx.glitter ? 'Paillettes' : 'Fluo UV';
+
+/**
+ * Atelier FX (lot 30) : panneau non modal, chargé à la demande. Il ne fait que régler les options du pinceau (strass,
+ * pochoir), l'ambiance Club UV et ajouter un produit créatif par le même chemin qu'une teinte du nuancier.
+ */
+export default function AtelierFxPanel({
+  ready,
+  gem,
+  onGem,
+  stencil,
+  onStencil,
+  clubUV,
+  onClubUV,
+  activeProductId,
+  onTakeProduct,
+  gems,
+  onClose,
+}: {
+  ready: boolean;
+  gem: { kind: FaceGemKind; size: FaceGemSize } | null;
+  onGem: (next: { kind: FaceGemKind; size: FaceGemSize } | null) => void;
+  stencil: StencilShape | null;
+  onStencil: (next: StencilShape | null) => void;
+  clubUV: boolean;
+  onClubUV: (enabled: boolean) => void;
+  activeProductId: string;
+  /** Entrée du catalogue créatif (makeup-catalog-fx-v1), hors du catalogue principal. */
+  onTakeProduct: (entry: CatalogEntry) => void;
+  gems: number;
+  onClose: () => void;
+}) {
+  const panel = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    panel.current?.querySelector<HTMLElement>('button')?.focus({ preventScroll: true });
+    const onEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && panel.current?.contains(document.activeElement)) {
+        event.stopPropagation();
+        onClose();
+      }
+    };
+    document.addEventListener('keydown', onEscape);
+    return () => {
+      document.removeEventListener('keydown', onEscape);
+      if (opener?.isConnected) opener.focus({ preventScroll: true });
+    };
+  }, [onClose]);
+  const kind = gem?.kind ?? 'crystal',
+    size = gem?.size ?? 'M';
+  return (
+    <section ref={panel} className="atelier-fx-card" aria-labelledby="atelier-fx-title">
+      <header>
+        <h2 id="atelier-fx-title">
+          <Sparkles size={16} aria-hidden="true" /> Atelier FX
+        </h2>
+        <button type="button" className="close-button" aria-label="Fermer l’Atelier FX" onClick={onClose}>
+          <X size={18} />
+        </button>
+      </header>
+      <p className="microcopy">
+        Strass, pochoirs et finis créatifs. Leur premier usage fait passer l’étude au format v0.25 ; vos gestes restent
+        identiques.
+      </p>
+
+      <h3>
+        <Gem size={14} aria-hidden="true" /> Strass et perles
+      </h3>
+      <button
+        type="button"
+        className="atelier-fx-toggle"
+        aria-pressed={!!gem}
+        disabled={!ready}
+        onClick={() => onGem(gem ? null : { kind, size })}
+      >
+        {gem ? 'Poser des strass : clic sur le visage' : 'Poser des strass'}
+      </button>
+      <div className="atelier-fx-grid" role="group" aria-label="Forme du strass">
+        {FACE_GEMS.kinds.map(id => (
+          <button
+            key={id}
+            type="button"
+            aria-pressed={kind === id}
+            disabled={!ready}
+            onClick={() => onGem({ kind: id, size })}
+          >
+            {FACE_GEM_LABELS[id]}
+          </button>
+        ))}
+      </div>
+      <div className="atelier-fx-grid three" role="group" aria-label="Taille du strass">
+        {FACE_GEMS.sizes.map(id => (
+          <button
+            key={id}
+            type="button"
+            aria-pressed={size === id}
+            disabled={!ready}
+            onClick={() => onGem({ kind, size: id })}
+          >
+            {SIZE_LABELS[id]} · {(FACE_GEMS.diameter[id] * 1000).toFixed(1)} mm
+          </button>
+        ))}
+      </div>
+      <p className="microcopy">
+        {gems ? `${gems} strass posé${gems > 1 ? 's' : ''}. ` : ''}La symétrie miroir (M) pose aussi la gemme opposée ;
+        Annuler retire la dernière pose.
+      </p>
+
+      <h3>Pochoirs du pinceau</h3>
+      <div className="atelier-fx-grid" role="group" aria-label="Pochoir">
+        <button type="button" aria-pressed={!stencil} disabled={!ready} onClick={() => onStencil(null)}>
+          Aucun
+        </button>
+        {BRUSH_STENCIL.shapes.map(id => (
+          <button
+            key={id}
+            type="button"
+            aria-pressed={stencil === id}
+            disabled={!ready}
+            onClick={() => onStencil(stencil === id ? null : id)}
+          >
+            {STENCIL_LABELS[id]}
+          </button>
+        ))}
+      </div>
+
+      <h3>Finis créatifs</h3>
+      <ul className="atelier-fx-products">
+        {FX_ENTRIES.map(entry => {
+          const product = skinApplicationProduct(entry.product);
+          return (
+            <li key={entry.product.id}>
+              <button
+                type="button"
+                aria-pressed={activeProductId === product.id}
+                disabled={!ready}
+                onClick={() => onTakeProduct(entry)}
+              >
+                <span className="atelier-fx-swatch" style={{ background: productSwatch(product) }} aria-hidden="true" />
+                <span>
+                  {entry.product.label}
+                  <small>{fxTag(entry.product.fx!)}</small>
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+
+      <button
+        type="button"
+        className="atelier-fx-toggle"
+        aria-pressed={clubUV}
+        disabled={!ready}
+        onClick={() => onClubUV(!clubUV)}
+      >
+        <Moon size={16} aria-hidden="true" /> {clubUV ? 'Quitter le Club UV' : 'Ambiance Club UV · lumière noire'}
+      </button>
+    </section>
+  );
+}

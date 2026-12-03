@@ -1,6 +1,7 @@
 import { REGION_IDS } from '../../face-canonical/src/model';
 import { contactProfile, profileWeight, type BrushContact } from '../../domain/src/brush-contact';
 import { APPLICATION_SUBZONES, faceTarget } from '../../domain/src/face-subzones';
+import { stencilWeight } from '../../domain/src/brush-stencil';
 import type { LayerGrid } from './grid';
 import type { Stamp } from './stamps';
 
@@ -42,11 +43,16 @@ export function contactKernel(contact: BrushContact, stamp: Stamp, radiusUV: num
     cx = stamp.uv.u * g.resolution,
     cy = (1 - stamp.uv.v) * g.resolution;
   const profile = contactProfile(contact),
+    stencil = contact.model === 'brush-contact-v3' ? contact.stencil : undefined,
     c = Math.cos(stamp.angleRad),
     s = Math.sin(stamp.angleRad);
   return (x: number, y: number) => {
     if (target && !(cells![(y - g.y0) * g.width + x - g.x0]! & target)) return 0;
-    return profileWeight(profile, (x + 0.5 - cx) / radius, -(y + 0.5 - cy) / radius, c, s);
+    const dx = (x + 0.5 - cx) / radius,
+      dy = -(y + 0.5 - cy) / radius;
+    const weight = profileWeight(profile, dx, dy, c, s);
+    // brush-stencil-v1 : seulement pour brush-contact-v3 ; les contacts v1/v2 gardent leurs bits.
+    return stencil ? stencilWeight(stencil, dx, dy, weight) : weight;
   };
 }
 
@@ -57,6 +63,7 @@ export function contactArea(stamp: Stamp, radiusUV: number, contact?: BrushConta
     cx = stamp.uv.u * resolution,
     cy = (1 - stamp.uv.v) * resolution;
   const profile = contact && contactProfile(contact),
+    stencil = contact?.model === 'brush-contact-v3' ? contact.stencil : undefined,
     c = Math.cos(stamp.angleRad),
     s = Math.sin(stamp.angleRad);
   let sum = 0;
@@ -65,7 +72,9 @@ export function contactArea(stamp: Stamp, radiusUV: number, contact?: BrushConta
       const dx = (x + 0.5 - cx) / radius,
         dy = -(y + 0.5 - cy) / radius,
         d2 = dx * dx + dy * dy;
-      if (d2 < 1) sum += profile ? profileWeight(profile, dx, dy, c, s) : Math.pow(1 - d2, powder ? 2.8 : 0.7);
+      if (d2 >= 1) continue;
+      const weight = profile ? profileWeight(profile, dx, dy, c, s) : Math.pow(1 - d2, powder ? 2.8 : 0.7);
+      sum += stencil ? stencilWeight(stencil, dx, dy, weight) : weight;
     }
   return sum / resolution ** 2;
 }

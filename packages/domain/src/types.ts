@@ -1,4 +1,5 @@
 import type { BrushContact } from './brush-contact';
+import type { CanonicalUV } from '../../../02_DOSSIER_TECHNIQUE/contracts/domain';
 import type {
   BrushSample as ArchivedSample,
   BrushStroke as ArchivedStroke,
@@ -30,7 +31,42 @@ export type CosmeticProduct = Omit<ArchivedProduct, 'allowedRegions'> & {
   browCosmetic?: BrowCosmetic;
   application?: { model: 'skin-application-v1'; sourceProductId: string; zone: 'skin' | 'lips' | 'mascara' };
   surfaceCosmetic?: { model: 'fiber-coating-v1'; kind: 'fuzz' | 'mascara' };
+  /** makeup-fx-v1 (MakeupLook v0.25) : finis optiques créatifs facultatifs, refusés par les formats antérieurs. */
+  fx?: ProductFx;
 };
+/**
+ * makeup-fx-v1 : paramètres optiques d'un produit créatif. Ils ne pilotent aucun solveur (champs, transfert, contact) :
+ * seul le rendu les lit, par une surimpression enfant de la peau.
+ */
+export interface ProductFx {
+  model: 'makeup-fx-v1';
+  /** Duochrome / multichrome : teinte réfléchie tournée de `shiftHue` degrés, pondérée par pow(1 − N·V, fresnelPower). */
+  duochrome?: { shiftHue: number; shiftStrength: number; fresnelPower: number };
+  /** glitter-brdf-v2 : paillettes micro-facettes stochastiques ; `density` = part des cellules, `sizeMm` = taille d'une paillette. */
+  glitter?: { model: 'glitter-brdf-v2'; density: number; sizeMm: number };
+  /** Pigment réactif UV : émission (sRGB) visible seulement sous l'ambiance Club UV. */
+  fluorescence?: { emission: [number, number, number]; strength: number };
+}
+/** face-gems-v1 : strass, perles et bijoux de peau posés sur le visage (MakeupLook v0.25). */
+export type FaceGemKind = 'crystal' | 'pearl' | 'star' | 'heart';
+export type FaceGemSize = 'S' | 'M' | 'L';
+export interface FaceGem {
+  model: 'face-gems-v1';
+  id: string;
+  kind: FaceGemKind;
+  size: FaceGemSize;
+  /** Coordonnées de peinture de l'étude (UV1 canonique, ou UV corrigé d'une étude `paintMapping`), comme les gestes. */
+  uv: CanonicalUV;
+  /** Rotation autour de la normale de la peau, en radians. */
+  twist: number;
+  /** Groupe d'annulation : une pose et sa gemme miroir partagent le même numéro. */
+  group: number;
+  /** Ancrage dans l'historique, comme les remplacements de teinte. */
+  afterStrokeId: string | null;
+  cleanCount: number;
+  /** Nombre de remplacements de teinte déjà présents : ordonne une pose et un remplacement de même ancrage. */
+  swapCount: number;
+}
 export type MakeupLayer = Omit<ArchivedLayer, 'region'> & { region: FaceRegion };
 
 /** Tick when this input sample arrived; generated stamps use the destination sample's tick. */
@@ -145,6 +181,17 @@ export type InteractiveGroomLook =
       schemaVersion: '0.24.0';
       shadeSwaps: ShadeSwapEvent[];
       paintMapping: { model: 'skin-uv1-repair-v1' };
+    })
+  /**
+   * makeup-fx-v1 + face-gems-v1 : v0.24 dont le marqueur `paintMapping` devient facultatif (présent seulement si
+   * l'étude venait d'une v0.24), avec les strass `faceGems` (éventuellement vides), les produits à finis FX et les
+   * pochoirs de `brush-contact-v3`. Les gestes, champs, masques et solveurs restent ceux de v0.24.
+   */
+  | (Omit<IndividualGroomLook, 'schemaVersion'> & {
+      schemaVersion: '0.25.0';
+      shadeSwaps: ShadeSwapEvent[];
+      paintMapping?: { model: 'skin-uv1-repair-v1' };
+      faceGems: FaceGem[];
     });
 export type MakeupLook =
   | LegacyLook

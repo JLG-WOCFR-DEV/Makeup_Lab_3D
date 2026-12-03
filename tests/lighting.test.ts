@@ -92,6 +92,7 @@ it('propose la ring light par défaut, puis va du plus pratique au plus stylisé
     'evening',
     'stage',
     'backlight',
+    'clubuv',
   ]);
   // Le réordonnancement ne change aucune définition.
   expect(lightingPreset('ringlight').exposureEV).toBe(0.6);

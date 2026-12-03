@@ -5,6 +5,7 @@ import {
   type ShadeSwapEvent,
   type ToolCleanEvent,
 } from '../../../packages/domain/src';
+import type { FaceGemGroup } from '../../../packages/domain/src/makeup-fx';
 
 /**
  * Regroupement des gestes par appui pour annuler et rétablir, sorti de `Studio` (lot 5.4, suite) sans changement de
@@ -30,7 +31,10 @@ export function pressTail(
 }
 
 /** Gestes à rétablir ensemble, dans l'ordre du journal : le sommet de la pile est le plus ancien du groupe. */
-export function redoGroup(pressOf: PressIndex, redoStack: readonly (BrushStroke | ToolCleanEvent | ShadeSwapEvent)[]) {
+export function redoGroup(
+  pressOf: PressIndex,
+  redoStack: readonly (BrushStroke | ToolCleanEvent | ShadeSwapEvent | FaceGemGroup)[],
+) {
   const top = redoStack.at(-1);
   if (!top || !('samples' in top)) return [];
   const press = pressOf.get(top.id),
