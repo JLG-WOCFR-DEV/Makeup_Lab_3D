@@ -441,7 +441,7 @@ export class Studio {
       this.simulationFrame = 0;
       this.lastBudgetFrame = 0;
       this.frameStats.suspend();
-      this.hairClock.suspend();
+      this.suspendHairMotion();
       this.jewelryClock.suspend();
       this.faceClock.suspend();
     };
@@ -688,6 +688,8 @@ export class Studio {
     };
     surface.onHairChange = () => {
       if (this.surface === surface) {
+        this.surface.visibleHair?.tracker?.suspend();
+        if (!this.snapshot.hairMotionEnabled) this.surface.resetHairMotion();
         this.syncHair();
         this.needsShaderPreparation = true;
         this.emit();
@@ -860,9 +862,18 @@ export class Studio {
       isFibreModel(shading),
     );
   }
+  private suspendHairMotion() {
+    this.hairClock.suspend();
+    this.surface?.visibleHair?.tracker?.suspend();
+  }
   private updateMotionPreferences() {
     this.renderRequested = true;
-    this.snapshot.hairMotionEnabled = hairMotionEnabled(this.options.hairMotion, this.reducedMotion.matches);
+    const hairEnabled = hairMotionEnabled(this.options.hairMotion, this.reducedMotion.matches);
+    if (!hairEnabled) {
+      this.suspendHairMotion();
+      this.surface?.resetHairMotion();
+    }
+    this.snapshot.hairMotionEnabled = hairEnabled;
     const enabled = jewelryMotionEnabled(this.options.jewelryMotion, this.reducedMotion.matches);
     if (enabled !== this.snapshot.jewelryMotionEnabled) this.jewelryClock.suspend();
     this.snapshot.jewelryMotionEnabled = enabled;
@@ -1892,7 +1903,7 @@ export class Studio {
     this.needsShaderPreparation = false;
     this.shaderPreparation = (async () => {
       this.simulationFrame = 0;
-      this.hairClock.suspend();
+      this.suspendHairMotion();
       this.jewelryClock.suspend();
       this.faceClock.suspend();
       this.snapshot.preparingShaders = true;
@@ -2020,7 +2031,7 @@ export class Studio {
     if (this.lightingPreviewActive) {
       // Three's passes and shadows update once per animation frame, not once per render() call.
       this.simulationFrame = 0;
-      this.hairClock.suspend();
+      this.suspendHairMotion();
       this.jewelryClock.suspend();
       this.faceClock.suspend();
       this.headPoise.rest();
@@ -2063,21 +2074,54 @@ export class Studio {
         this.emit(true);
       }
       const hair = this.surface.visibleHair;
-      const movingHair = !!hair && this.snapshot.hairMotionEnabled;
+      const hairEnabled = !!hair && this.snapshot.hairMotionEnabled;
       const movingJewelry = this.snapshot.jewelryMotionEnabled && (this.surface.jewelry?.pendantCount ?? 0) > 0;
-      const hairTime = this.hairClock.step(time, movingHair);
       const jewelryTime = this.jewelryClock.step(time, movingJewelry);
       const headYaw = this.headPoise.rotation.y;
       // Les échéances de la pose de travail continuent même quand la micro-vie est coupée.
-      if (movingHair || movingJewelry || this.renderRequested || this.dirty) this.surface.animateHair(hairTime);
       this.stepFace(time);
-      this.surface.jewelry?.animate(jewelryTime);
       this.controls.update();
+      let hairActive = false;
+      if (hairEnabled) {
+        const prevHairTime = this.hairClock.seconds;
+        const hairTime = this.hairClock.step(time, true);
+        const hairDt = hairTime - prevHairTime;
+        const camPos = this.camera.position,
+          target = this.controls.target;
+        const tracker = hair.tracker;
+        const impulse =
+          tracker?.sample(
+            hairDt,
+            this.headPoise.rotation.x,
+            this.headPoise.rotation.y,
+            this.headPoise.rotation.z,
+            this.headPoise.position.x,
+            this.headPoise.position.y,
+            this.headPoise.position.z,
+            camPos.x - target.x,
+            camPos.y - target.y,
+            camPos.z - target.z,
+            this.faceDirector.weights,
+          ) ?? false;
+        const shouldStep = hair.hasAmbientBreeze || hair.physicsActive || impulse;
+        if (shouldStep && hairDt > 0)
+          hairActive = this.surface.stepHairPhysics(hairDt, tracker?.head, tracker?.camera, hairTime);
+        else if (shouldStep) hairActive = true;
+        else if (movingJewelry || this.renderRequested || this.dirty) hair.applyJewelryContact();
+      } else {
+        this.suspendHairMotion();
+        if (hair && (hair.physicsActive || hair.animationTime !== 0)) {
+          if (this.surface.resetHairMotion()) this.renderRequested = true;
+        } else if (hair && (movingJewelry || this.renderRequested || this.dirty)) {
+          hair.applyJewelryContact();
+        }
+      }
+      this.surface.jewelry?.animate(jewelryTime);
       const contacts = this.surface.fiberContacts;
       const changed =
         this.renderRequested ||
         this.dirty ||
-        movingHair ||
+        hairActive ||
         movingJewelry ||
         this.headPoise.rotation.y !== headYaw ||
         !!this.lightingPreviewCover ||
@@ -3617,7 +3661,7 @@ export class Studio {
       );
       await this.withProjectIO(async () => {
         this.lightingPreviewActive = true;
-        this.hairClock.suspend();
+        this.suspendHairMotion();
         const options = this.options,
           cursorVisible = this.cursor.visible,
           pixelRatio = this.renderer.getPixelRatio();
@@ -3674,7 +3718,7 @@ export class Studio {
         } finally {
           this.lightingPreviewActive = false;
           this.renderRequested = true;
-          this.hairClock.suspend();
+          this.suspendHairMotion();
           if (this.options === captureOptions) this.options = options;
           this.cursor.visible = cursorVisible;
           this.liveBrush.root.visible = false;

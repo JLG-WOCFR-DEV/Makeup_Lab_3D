@@ -231,6 +231,23 @@ export function prepareHairMotion(mesh: THREE.Mesh, style: CardStyle): HairMotio
   return { cards: cards.size, pinnedVertices, vertices: count, morphBytes: count * 3 * 4 * MODES * 2 };
 }
 
+export function applyHairMotionWeights(meshes: readonly THREE.Mesh[], weights: ArrayLike<number>): boolean {
+  let changed = false;
+  for (const mesh of meshes) {
+    const influences = mesh.morphTargetInfluences;
+    if (!influences) continue;
+    for (let i = 0; i < MODES; i++) {
+      const raw = weights[i] ?? 0;
+      const next = Number.isFinite(raw) ? THREE.MathUtils.clamp(raw, -1, 1) : 0;
+      if (influences[i] !== next) {
+        influences[i] = next;
+        changed = true;
+      }
+    }
+  }
+  return changed;
+}
+
 export function animateHairMotion(meshes: readonly THREE.Mesh[], seconds: number) {
   const gain = THREE.MathUtils.smoothstep(seconds, 0, 1.2);
   const weights = [

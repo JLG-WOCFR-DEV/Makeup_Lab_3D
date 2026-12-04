@@ -3,7 +3,8 @@ import { readChoice, writePreference } from './preference-store';
 import { losslessBytes, losslessTexture } from './lossless-assets';
 import * as THREE from 'three/webgpu';
 import { color, mix, texture, uv, vec2 } from 'three/tsl';
-import { animateHairMotion, prepareHairMotion } from './hair-motion';
+import { animateHairMotion, applyHairMotionWeights, prepareHairMotion } from './hair-motion';
+import type { HairCameraImpulse, HairHeadMotion, HairMotionTracker, HairPhysics } from './hair-physics';
 import {
   HAIR_LAYER,
   createHairMaterial,
@@ -82,6 +83,7 @@ export const HAIR_STYLES = [
 ] as const satisfies readonly { id: string; label: string; group: HairGroupId }[];
 export type HairStyleId = (typeof HAIR_STYLES)[number]['id'];
 export type CardStyle = Exclude<HairStyleId, 'none'>;
+const ZERO_WEIGHTS = [0, 0, 0, 0] as const;
 const PREFERENCE_KEY = 'makeup-lab-hair-v1';
 export const HAIR_ALPHA_TEST = 0.06;
 export const HAIR_DIRECTORY = '/assets/avatars/makeup-neutral/hair/';
@@ -155,6 +157,8 @@ export class AvatarHair {
   /** État géométrique de la carte d'ombre, indépendant de la caméra et de la peinture. */
   shadowRevision = 0;
   private motionSeconds = 0;
+  physics: HairPhysics | null = null;
+  tracker: HairMotionTracker | null = null;
   denseBuildMs = 0;
   private material: THREE.MeshPhysicalNodeMaterial;
   /** hair-shading-v1 and v2 (a shared uniform switches them); `material` stays as the historical comparison (epic-hair-cards-v1). */
@@ -312,6 +316,7 @@ export class AvatarHair {
     const entry = { mesh, data, mode, source };
     this.strands.push(entry);
     this.movingMeshes.push(mesh);
+    if (this.physics?.active) applyHairMotionWeights([mesh], this.physics.weights);
     this.shadowRevision++; // Une nouvelle géométrie invalide l'ombre, indépendamment du LOD caméra.
     const picker = new HairPicker(data.geometry);
     this.pickers.push(picker);
@@ -466,15 +471,64 @@ export class AvatarHair {
       },
     };
   }
+  attachPhysics(physics: HairPhysics, tracker?: HairMotionTracker) {
+    this.physics = physics;
+    if (tracker) this.tracker = tracker;
+  }
   get animationTime() {
     return this.motionSeconds;
   }
+  get physicsActive() {
+    return this.physics?.active ?? false;
+  }
+  get hasAmbientBreeze() {
+    return (this.physics?.breeze ?? 0) > 0;
+  }
   animate(seconds: number) {
+    if (seconds === 0) {
+      this.resetMotion();
+      return;
+    }
     if (seconds !== this.motionSeconds) {
       this.shadowRevision++;
       this.motionSeconds = seconds;
     }
     animateHairMotion(this.movingMeshes, seconds);
+    this.jewelryContact.apply();
+  }
+  stepPhysics(
+    dt: number,
+    headMotion?: HairHeadMotion | null,
+    cameraImpulse?: HairCameraImpulse | null,
+    seconds?: number,
+  ) {
+    if (!this.physics) {
+      this.animate(seconds ?? this.motionSeconds + dt);
+      return true;
+    }
+    const weights = this.physics.step(dt, headMotion, cameraImpulse);
+    const moved = applyHairMotionWeights(this.movingMeshes, weights);
+    const nextTime = seconds ?? this.physics.seconds;
+    if (moved || (this.physics.active && nextTime !== this.motionSeconds)) {
+      this.shadowRevision++;
+      this.motionSeconds = nextTime;
+    }
+    this.jewelryContact.apply();
+    return moved || this.physics.active;
+  }
+  resetMotion() {
+    const wasActive = (this.physics?.active ?? false) || this.motionSeconds !== 0;
+    this.physics?.reset();
+    this.tracker?.suspend();
+    const changed = applyHairMotionWeights(this.movingMeshes, ZERO_WEIGHTS);
+    if (wasActive || changed) {
+      this.shadowRevision++;
+      this.motionSeconds = 0;
+    }
+    this.jewelryContact.apply();
+    return wasActive || changed;
+  }
+  applyJewelryContact() {
     this.jewelryContact.apply();
   }
   get jewelryContactStats() {
@@ -663,7 +717,10 @@ export async function loadAvatarHair(
     !/^[\w.-]+\.png$/.test(entry.tangent)
   )
     throw new Error('Asset de coiffure incompatible.');
-  const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
+  const [{ GLTFLoader }, { HairMotionTracker, HairPhysics }] = await Promise.all([
+    import('three/addons/loaders/GLTFLoader.js'),
+    import('./hair-physics'),
+  ]);
   const textures: THREE.Texture[] = [];
   let scene: THREE.Object3D | undefined;
   try {
@@ -711,6 +768,7 @@ export async function loadAvatarHair(
       bytes,
       readTangentAtlas(tangent.image as HTMLImageElement),
     );
+    hair.attachPhysics(new HairPhysics(style), new HairMotionTracker());
     try {
       await hair.prepareDenseFibres();
       return hair;

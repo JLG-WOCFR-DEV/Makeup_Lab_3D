@@ -16,6 +16,7 @@ import { surfacePaintUV, surfacePaintPoint } from './surface-picking';
 import * as THREE from 'three/webgpu';
 import { HairSkullSurface } from './hair-skull-fit';
 import { HEAD_CENTRE } from './hair-motion';
+import type { HairCameraImpulse, HairHeadMotion } from './hair-physics';
 import { attribute, select, float, mix, texture, uniform, uv, varying, vec2, vec3 } from 'three/tsl';
 import { type CanonicalFace } from '../../../packages/face-canonical/src/model';
 import type { CanonicalUV, MakeupLook } from '../../../packages/domain/src';
@@ -568,6 +569,17 @@ export class AvatarSurface {
   }
   animateHair(seconds: number) {
     this.hair?.animate(seconds);
+  }
+  stepHairPhysics(
+    dt: number,
+    headMotion?: HairHeadMotion | null,
+    cameraImpulse?: HairCameraImpulse | null,
+    seconds?: number,
+  ) {
+    return this.hair?.stepPhysics(dt, headMotion, cameraImpulse, seconds) ?? false;
+  }
+  resetHairMotion() {
+    return this.hair?.resetMotion() ?? false;
   }
   animateFace(weights: Float32Array, lidClosure = 0) {
     this.faceRig?.apply(weights);
