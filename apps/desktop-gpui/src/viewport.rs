@@ -1,5 +1,10 @@
-//! Pont de rendu `wgpu` Metal hors-écran (`crates/makeup-render` + `crates/makeup-core`)
-//! vers `gpui_kit::RenderImage` BGRA pour le viewport plein écran GPUI.
+//! Pont de rendu `wgpu` Metal multi-pipelines (`crates/makeup-render` + `crates/makeup-core`)
+//! vers `gpui_kit::RenderImage` BGRA pour le viewport plein écran GPUI (Lot 39b).
+//!
+//! Assemble les 5 pipelines matériaux Lot 38b (`SkinPipeline`, `EyePipeline`, `EyelashPipeline`,
+//! `HairPipeline` MSAA 4× alpha-to-coverage, `JewelryPipeline`) partageant la même
+//! `StudioCameraUniform`, composés sur GPU avec test de profondeur cohérent dans la cible
+//! pré-allouée `DynamicRenderTarget` (`allocation_count == 1`).
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -8,25 +13,206 @@ use std::time::Instant;
 use gpui_kit::RenderImage;
 use makeup_core::{
     domain::{Parameters, Product},
+    flow::{Coefficients, Patch},
     paint_engine::{PigmentModel, region_code},
 };
 use makeup_render::{
-    BrushStampParams, ComposeLayerDesc, ComposeOptions, DynamicRenderTarget, GpuPaintAtlas,
+    BrushStampParams, COLOR_TARGET_FORMAT, ComposeLayerDesc, ComposeOptions, DEPTH_TARGET_FORMAT,
+    DynamicRenderTarget, EyeMesh, EyePipeline, EyeTextures, EyeUniform, EyelashMesh,
+    EyelashPipeline, EyelashTextures, EyelashUniform, GpuPaintAtlas, HairMesh, HairPipeline,
+    HairTextures, HairUniform, JewelryMesh, JewelryPipeline, JewelryUniform, MsaaRenderTarget,
     PaintPipeline, RenderContext, SkinMesh, SkinPipeline, SkinRenderParams, SkinTextures,
+    StudioCameraUniform,
 };
 use serde_json::json;
+use wgpu::{
+    AddressMode, BindGroupDescriptor, BindGroupEntry, BindGroupLayout, BindGroupLayoutDescriptor,
+    BindGroupLayoutEntry, BindingResource, BindingType, Buffer, BufferBindingType,
+    BufferDescriptor, BufferUsages, Color, ColorTargetState, ColorWrites, CommandEncoder,
+    CompareFunction, DepthBiasState, DepthStencilState, Extent3d, Face, FilterMode, FragmentState,
+    FrontFace, IndexFormat, LoadOp, MipmapFilterMode, MultisampleState, Operations, Origin3d,
+    PipelineLayoutDescriptor, PolygonMode, PrimitiveState, PrimitiveTopology,
+    RenderPassColorAttachment, RenderPassDepthStencilAttachment, RenderPassDescriptor,
+    RenderPipeline, RenderPipelineDescriptor, Sampler, SamplerBindingType, SamplerDescriptor,
+    ShaderModuleDescriptor, ShaderSource, ShaderStages, StencilState, StoreOp,
+    TexelCopyBufferLayout, TexelCopyTextureInfo, Texture, TextureAspect, TextureDescriptor,
+    TextureDimension, TextureFormat, TextureSampleType, TextureUsages, TextureView,
+    TextureViewDimension, VertexAttribute, VertexBufferLayout, VertexFormat, VertexState,
+    VertexStepMode,
+};
 
 use crate::{
-    state::{BrushTool, LightingPreset, RenderSettings, StudioState},
+    avatar_loader::{
+        AvatarRaycastHit, AvatarSource, LoadedAvatarScene, SkinRaycastMesh,
+        load_default_avatar_scene,
+    },
+    state::{BrushTool, LightingPreset, PaintStampRecord, RenderSettings, StudioState},
     theme::LiquidGlassPalette,
 };
 
 /// Taille de la grille GPU de peinture (256² pour une réponse interactive immédiate).
 const PAINT_ATLAS_SIDE: u32 = 256;
-/// Taille maximale pré-allouée de `DynamicRenderTarget` (zéro réallocation sur redimensionnement).
+/// Taille maximale pré-allouée des cibles hors-écran (zéro réallocation sur redimensionnement).
 const MAX_VIEWPORT_SIDE: u32 = 1024;
 
-/// Résultat d'une passe de rendu Metal hors-écran.
+/// Shader WGSL de passe profondeur opaque (`R32Float` stockant `clip_pos.z`).
+const DEPTH_OPAQUE_WGSL: &str = r#"
+struct DepthUniform {
+    view_proj: mat4x4<f32>,
+    model: mat4x4<f32>,
+};
+@group(0) @binding(0) var<uniform> u: DepthUniform;
+
+struct VsIn {
+    @location(0) position: vec3<f32>,
+};
+
+@vertex
+fn vs_main(v: VsIn) -> @builtin(position) vec4<f32> {
+    return u.view_proj * (u.model * vec4<f32>(v.position, 1.0));
+}
+
+@fragment
+fn fs_main(@builtin(position) pos: vec4<f32>) -> @location(0) f32 {
+    return pos.z;
+}
+"#;
+
+/// Shader WGSL de passe profondeur découpée par masque alpha/couverture (cheveux & cils).
+const DEPTH_CUTOUT_WGSL: &str = r#"
+struct DepthCutoutUniform {
+    view_proj: mat4x4<f32>,
+    model: mat4x4<f32>,
+    // x = channel (0.0 -> R couverture cheveux, 1.0 -> A couverture cils), y = cutoff
+    params: vec4<f32>,
+};
+@group(0) @binding(0) var<uniform> u: DepthCutoutUniform;
+@group(0) @binding(1) var mask_sampler: sampler;
+@group(0) @binding(2) var mask_tex: texture_2d<f32>;
+
+struct VsIn {
+    @location(0) position: vec3<f32>,
+    @location(1) uv: vec2<f32>,
+};
+
+struct VsOut {
+    @builtin(position) clip_pos: vec4<f32>,
+    @location(0) uv: vec2<f32>,
+};
+
+@vertex
+fn vs_main(v: VsIn) -> VsOut {
+    var out: VsOut;
+    out.clip_pos = u.view_proj * (u.model * vec4<f32>(v.position, 1.0));
+    out.uv = v.uv;
+    return out;
+}
+
+@fragment
+fn fs_main(in: VsOut) -> @location(0) f32 {
+    let t = textureSample(mask_tex, mask_sampler, in.uv);
+    let cov = select(t.r, t.a, u.params.x > 0.5);
+    if cov < u.params.y {
+        discard;
+    }
+    return in.clip_pos.z;
+}
+"#;
+
+/// Shader WGSL de composition finale des 5 passes matériaux avec test de profondeur cohérent.
+const SCENE_COMPOSITE_WGSL: &str = r#"
+struct CompositeUniform {
+    clear_color: vec4<f32>,
+    // (show_hair, show_eyelashes, show_jewelry, 0.0)
+    flags: vec4<f32>,
+};
+@group(0) @binding(0) var<uniform> u: CompositeUniform;
+@group(0) @binding(1) var skin_color: texture_2d<f32>;
+@group(0) @binding(2) var skin_depth: texture_2d<f32>;
+@group(0) @binding(3) var eye_color: texture_2d<f32>;
+@group(0) @binding(4) var eye_depth: texture_2d<f32>;
+@group(0) @binding(5) var lash_color: texture_2d<f32>;
+@group(0) @binding(6) var lash_depth: texture_2d<f32>;
+@group(0) @binding(7) var hair_color: texture_2d<f32>;
+@group(0) @binding(8) var hair_depth: texture_2d<f32>;
+@group(0) @binding(9) var jewelry_color: texture_2d<f32>;
+@group(0) @binding(10) var jewelry_depth: texture_2d<f32>;
+
+@vertex
+fn vs_main(@builtin(vertex_index) vid: u32) -> @builtin(position) vec4<f32> {
+    var positions = array<vec2<f32>, 3>(
+        vec2<f32>(-1.0, -1.0),
+        vec2<f32>(3.0, -1.0),
+        vec2<f32>(-1.0, 3.0),
+    );
+    let p = positions[vid];
+    return vec4<f32>(p, 0.0, 1.0);
+}
+
+@fragment
+fn fs_main(@builtin(position) frag_pos: vec4<f32>) -> @location(0) vec4<f32> {
+    let coord = vec2<i32>(i32(frag_pos.x), i32(frag_pos.y));
+    var out_rgb = u.clear_color.rgb;
+    var best_d = 1.0;
+
+    // 1. Surfaces opaques : peau PBR, yeux/cornée, bijoux/strass.
+    let sc = textureLoad(skin_color, coord, 0);
+    let sd = textureLoad(skin_depth, coord, 0).r;
+    if sc.a > 0.5 && sd < best_d {
+        best_d = sd;
+        out_rgb = sc.rgb;
+    }
+
+    let ec = textureLoad(eye_color, coord, 0);
+    let ed = textureLoad(eye_depth, coord, 0).r;
+    if ec.a > 0.5 && ed < best_d {
+        best_d = ed;
+        out_rgb = ec.rgb;
+    }
+
+    if u.flags.z > 0.5 {
+        let jc = textureLoad(jewelry_color, coord, 0);
+        let jd = textureLoad(jewelry_depth, coord, 0).r;
+        if jc.a > 0.5 && jd < best_d {
+            best_d = jd;
+            out_rgb = jc.rgb;
+        }
+    }
+
+    // 2. Passes fines alpha-test / MSAA 4x alpha-to-coverage : cils et cheveux Kajiya-Kay.
+    let show_hair = u.flags.x > 0.5;
+    let show_lash = u.flags.y > 0.5;
+    let hc = textureLoad(hair_color, coord, 0);
+    let hd = textureLoad(hair_depth, coord, 0).r;
+    let lc = textureLoad(lash_color, coord, 0);
+    let ld = textureLoad(lash_depth, coord, 0).r;
+
+    let hair_vis = show_hair && hc.a > 0.008 && hd <= best_d + 0.0008;
+    let lash_vis = show_lash && lc.a > 0.05 && ld <= best_d + 0.0008;
+
+    if hair_vis && lash_vis {
+        // Trie les deux couches fines de la plus lointaine vers la plus proche.
+        if hd >= ld {
+            let a_h = clamp(sqrt(hc.a), 0.0, 1.0);
+            out_rgb = clamp(hc.rgb + out_rgb * (1.0 - a_h), vec3<f32>(0.0), vec3<f32>(1.0));
+            out_rgb = mix(out_rgb, lc.rgb, clamp(lc.a, 0.0, 1.0));
+        } else {
+            out_rgb = mix(out_rgb, lc.rgb, clamp(lc.a, 0.0, 1.0));
+            let a_h = clamp(sqrt(hc.a), 0.0, 1.0);
+            out_rgb = clamp(hc.rgb + out_rgb * (1.0 - a_h), vec3<f32>(0.0), vec3<f32>(1.0));
+        }
+    } else if lash_vis {
+        out_rgb = mix(out_rgb, lc.rgb, clamp(lc.a, 0.0, 1.0));
+    } else if hair_vis {
+        let a_h = clamp(sqrt(hc.a), 0.0, 1.0);
+        out_rgb = clamp(hc.rgb + out_rgb * (1.0 - a_h), vec3<f32>(0.0), vec3<f32>(1.0));
+    }
+
+    return vec4<f32>(out_rgb, 1.0);
+}
+"#;
+
+/// Résultat d'une passe de rendu Metal hors-écran multi-pipelines.
 #[derive(Clone, Debug)]
 pub struct RenderedFrame {
     pub width: u32,
@@ -38,6 +224,11 @@ pub struct RenderedFrame {
     pub supports_pipeline_cache: bool,
     pub allocation_count: u32,
     pub paint_material_total: f64,
+    pub active_pipelines: u32,
+    pub avatar_label: String,
+    pub skin_vertices: usize,
+    pub skin_triangles: usize,
+    pub total_triangles: usize,
 }
 
 /// Convertit un tampon RGBA8 (`makeup-render`) en `gpui_kit::RenderImage` BGRA.
@@ -66,30 +257,601 @@ pub fn rgba_to_render_image(
     Ok(Arc::new(RenderImage::new(vec![image::Frame::new(bitmap)])))
 }
 
-/// Moteur de rendu Metal embarqué dans le studio Desktop GPUI.
+struct DepthMeshBuffers {
+    vertex_buffer: Buffer,
+    index_buffer: Buffer,
+    index_count: u32,
+}
+
+struct DepthCutoutMeshBuffers {
+    vertex_buffer: Buffer,
+    index_buffer: Buffer,
+    index_count: u32,
+    _mask_tex: Texture,
+    mask_view: TextureView,
+}
+
+struct DepthAndCompositor {
+    opaque_pipeline: RenderPipeline,
+    opaque_bgl: BindGroupLayout,
+    opaque_uniform: Buffer,
+    cutout_pipeline: RenderPipeline,
+    cutout_bgl: BindGroupLayout,
+    cutout_hair_uniform: Buffer,
+    cutout_lash_uniform: Buffer,
+    cutout_sampler: Sampler,
+    composite_pipeline: RenderPipeline,
+    composite_bgl: BindGroupLayout,
+    composite_uniform: Buffer,
+    _scratch_depth_tex: Texture,
+    scratch_depth_view: TextureView,
+    _skin_depth_tex: Texture,
+    skin_depth_view: TextureView,
+    _eye_depth_tex: Texture,
+    eye_depth_view: TextureView,
+    _lash_depth_tex: Texture,
+    lash_depth_view: TextureView,
+    _hair_depth_tex: Texture,
+    hair_depth_view: TextureView,
+    _jewelry_depth_tex: Texture,
+    jewelry_depth_view: TextureView,
+    skin_depth_mesh: DepthMeshBuffers,
+    eye_depth_mesh: DepthMeshBuffers,
+    jewelry_depth_mesh: DepthMeshBuffers,
+    hair_depth_mesh: DepthCutoutMeshBuffers,
+    lash_depth_mesh: DepthCutoutMeshBuffers,
+}
+
+impl DepthAndCompositor {
+    fn new(ctx: &RenderContext, scene: &LoadedAvatarScene) -> Self {
+        let device = &ctx.device;
+        let opaque_shader = device.create_shader_module(ShaderModuleDescriptor {
+            label: Some("desktop-depth-opaque-wgsl"),
+            source: ShaderSource::Wgsl(DEPTH_OPAQUE_WGSL.into()),
+        });
+        let opaque_bgl = device.create_bind_group_layout(&BindGroupLayoutDescriptor {
+            label: Some("desktop-depth-opaque-bgl"),
+            entries: &[uniform_bgl_entry(0, ShaderStages::VERTEX)],
+        });
+        let opaque_layout = device.create_pipeline_layout(&PipelineLayoutDescriptor {
+            label: Some("desktop-depth-opaque-layout"),
+            bind_group_layouts: &[Some(&opaque_bgl)],
+            immediate_size: 0,
+        });
+        let opaque_attrs = [VertexAttribute {
+            format: VertexFormat::Float32x3,
+            offset: 0,
+            shader_location: 0,
+        }];
+        let opaque_pipeline = device.create_render_pipeline(&RenderPipelineDescriptor {
+            label: Some("desktop-depth-opaque-pipeline"),
+            layout: Some(&opaque_layout),
+            vertex: VertexState {
+                module: &opaque_shader,
+                entry_point: Some("vs_main"),
+                compilation_options: Default::default(),
+                buffers: &[Some(VertexBufferLayout {
+                    array_stride: 12,
+                    step_mode: VertexStepMode::Vertex,
+                    attributes: &opaque_attrs,
+                })],
+            },
+            fragment: Some(FragmentState {
+                module: &opaque_shader,
+                entry_point: Some("fs_main"),
+                compilation_options: Default::default(),
+                targets: &[Some(ColorTargetState {
+                    format: TextureFormat::R32Float,
+                    blend: None,
+                    write_mask: ColorWrites::RED,
+                })],
+            }),
+            primitive: PrimitiveState {
+                topology: PrimitiveTopology::TriangleList,
+                strip_index_format: None,
+                front_face: FrontFace::Ccw,
+                cull_mode: Some(Face::Back),
+                unclipped_depth: false,
+                polygon_mode: PolygonMode::Fill,
+                conservative: false,
+            },
+            depth_stencil: Some(DepthStencilState {
+                format: DEPTH_TARGET_FORMAT,
+                depth_write_enabled: Some(true),
+                depth_compare: Some(CompareFunction::Less),
+                stencil: StencilState::default(),
+                bias: DepthBiasState::default(),
+            }),
+            multisample: MultisampleState::default(),
+            multiview_mask: None,
+            cache: ctx.pipeline_cache(),
+        });
+
+        let cutout_shader = device.create_shader_module(ShaderModuleDescriptor {
+            label: Some("desktop-depth-cutout-wgsl"),
+            source: ShaderSource::Wgsl(DEPTH_CUTOUT_WGSL.into()),
+        });
+        let cutout_bgl = device.create_bind_group_layout(&BindGroupLayoutDescriptor {
+            label: Some("desktop-depth-cutout-bgl"),
+            entries: &[
+                uniform_bgl_entry(0, ShaderStages::VERTEX_FRAGMENT),
+                BindGroupLayoutEntry {
+                    binding: 1,
+                    visibility: ShaderStages::FRAGMENT,
+                    ty: BindingType::Sampler(SamplerBindingType::Filtering),
+                    count: None,
+                },
+                BindGroupLayoutEntry {
+                    binding: 2,
+                    visibility: ShaderStages::FRAGMENT,
+                    ty: BindingType::Texture {
+                        sample_type: TextureSampleType::Float { filterable: true },
+                        view_dimension: TextureViewDimension::D2,
+                        multisampled: false,
+                    },
+                    count: None,
+                },
+            ],
+        });
+        let cutout_layout = device.create_pipeline_layout(&PipelineLayoutDescriptor {
+            label: Some("desktop-depth-cutout-layout"),
+            bind_group_layouts: &[Some(&cutout_bgl)],
+            immediate_size: 0,
+        });
+        let cutout_attrs = [
+            VertexAttribute {
+                format: VertexFormat::Float32x3,
+                offset: 0,
+                shader_location: 0,
+            },
+            VertexAttribute {
+                format: VertexFormat::Float32x2,
+                offset: 12,
+                shader_location: 1,
+            },
+        ];
+        let cutout_pipeline = device.create_render_pipeline(&RenderPipelineDescriptor {
+            label: Some("desktop-depth-cutout-pipeline"),
+            layout: Some(&cutout_layout),
+            vertex: VertexState {
+                module: &cutout_shader,
+                entry_point: Some("vs_main"),
+                compilation_options: Default::default(),
+                buffers: &[Some(VertexBufferLayout {
+                    array_stride: 20,
+                    step_mode: VertexStepMode::Vertex,
+                    attributes: &cutout_attrs,
+                })],
+            },
+            fragment: Some(FragmentState {
+                module: &cutout_shader,
+                entry_point: Some("fs_main"),
+                compilation_options: Default::default(),
+                targets: &[Some(ColorTargetState {
+                    format: TextureFormat::R32Float,
+                    blend: None,
+                    write_mask: ColorWrites::RED,
+                })],
+            }),
+            primitive: PrimitiveState {
+                topology: PrimitiveTopology::TriangleList,
+                strip_index_format: None,
+                front_face: FrontFace::Ccw,
+                cull_mode: None,
+                unclipped_depth: false,
+                polygon_mode: PolygonMode::Fill,
+                conservative: false,
+            },
+            depth_stencil: Some(DepthStencilState {
+                format: DEPTH_TARGET_FORMAT,
+                depth_write_enabled: Some(true),
+                depth_compare: Some(CompareFunction::Less),
+                stencil: StencilState::default(),
+                bias: DepthBiasState::default(),
+            }),
+            multisample: MultisampleState::default(),
+            multiview_mask: None,
+            cache: ctx.pipeline_cache(),
+        });
+
+        let composite_shader = device.create_shader_module(ShaderModuleDescriptor {
+            label: Some("desktop-scene-composite-wgsl"),
+            source: ShaderSource::Wgsl(SCENE_COMPOSITE_WGSL.into()),
+        });
+        let composite_bgl = device.create_bind_group_layout(&BindGroupLayoutDescriptor {
+            label: Some("desktop-scene-composite-bgl"),
+            entries: &[
+                uniform_bgl_entry(0, ShaderStages::FRAGMENT),
+                unfiltered_tex_entry(1),
+                unfiltered_tex_entry(2),
+                unfiltered_tex_entry(3),
+                unfiltered_tex_entry(4),
+                unfiltered_tex_entry(5),
+                unfiltered_tex_entry(6),
+                unfiltered_tex_entry(7),
+                unfiltered_tex_entry(8),
+                unfiltered_tex_entry(9),
+                unfiltered_tex_entry(10),
+            ],
+        });
+        let composite_layout = device.create_pipeline_layout(&PipelineLayoutDescriptor {
+            label: Some("desktop-scene-composite-layout"),
+            bind_group_layouts: &[Some(&composite_bgl)],
+            immediate_size: 0,
+        });
+        let composite_pipeline = device.create_render_pipeline(&RenderPipelineDescriptor {
+            label: Some("desktop-scene-composite-pipeline"),
+            layout: Some(&composite_layout),
+            vertex: VertexState {
+                module: &composite_shader,
+                entry_point: Some("vs_main"),
+                compilation_options: Default::default(),
+                buffers: &[],
+            },
+            fragment: Some(FragmentState {
+                module: &composite_shader,
+                entry_point: Some("fs_main"),
+                compilation_options: Default::default(),
+                targets: &[Some(ColorTargetState {
+                    format: COLOR_TARGET_FORMAT,
+                    blend: None,
+                    write_mask: ColorWrites::ALL,
+                })],
+            }),
+            primitive: PrimitiveState::default(),
+            depth_stencil: None,
+            multisample: MultisampleState::default(),
+            multiview_mask: None,
+            cache: ctx.pipeline_cache(),
+        });
+
+        let opaque_uniform = device.create_buffer(&BufferDescriptor {
+            label: Some("desktop-depth-opaque-u"),
+            size: 128,
+            usage: BufferUsages::UNIFORM | BufferUsages::COPY_DST,
+            mapped_at_creation: false,
+        });
+        let cutout_hair_uniform = device.create_buffer(&BufferDescriptor {
+            label: Some("desktop-depth-cutout-hair-u"),
+            size: 144,
+            usage: BufferUsages::UNIFORM | BufferUsages::COPY_DST,
+            mapped_at_creation: false,
+        });
+        let cutout_lash_uniform = device.create_buffer(&BufferDescriptor {
+            label: Some("desktop-depth-cutout-lash-u"),
+            size: 144,
+            usage: BufferUsages::UNIFORM | BufferUsages::COPY_DST,
+            mapped_at_creation: false,
+        });
+        let composite_uniform = device.create_buffer(&BufferDescriptor {
+            label: Some("desktop-scene-composite-u"),
+            size: 32,
+            usage: BufferUsages::UNIFORM | BufferUsages::COPY_DST,
+            mapped_at_creation: false,
+        });
+        let cutout_sampler = device.create_sampler(&SamplerDescriptor {
+            label: Some("desktop-depth-cutout-sampler"),
+            address_mode_u: AddressMode::ClampToEdge,
+            address_mode_v: AddressMode::ClampToEdge,
+            address_mode_w: AddressMode::ClampToEdge,
+            mag_filter: FilterMode::Linear,
+            min_filter: FilterMode::Linear,
+            mipmap_filter: MipmapFilterMode::Nearest,
+            ..Default::default()
+        });
+
+        let (scratch_depth_tex, scratch_depth_view) = create_depth_target(device, "scratch-depth");
+        let (skin_depth_tex, skin_depth_view) = create_r32_target(device, "skin-depth");
+        let (eye_depth_tex, eye_depth_view) = create_r32_target(device, "eye-depth");
+        let (lash_depth_tex, lash_depth_view) = create_r32_target(device, "lash-depth");
+        let (hair_depth_tex, hair_depth_view) = create_r32_target(device, "hair-depth");
+        let (jewelry_depth_tex, jewelry_depth_view) = create_r32_target(device, "jewelry-depth");
+
+        let skin_depth_mesh = upload_pos_mesh(
+            ctx,
+            "skin-depth",
+            scene.skin_vertices.iter().map(|v| v.position),
+            &scene.skin_indices,
+        );
+        let eye_depth_mesh = upload_pos_mesh(
+            ctx,
+            "eye-depth",
+            scene.eye_vertices.iter().map(|v| v.position),
+            &scene.eye_indices,
+        );
+        let jewelry_depth_mesh = upload_pos_mesh(
+            ctx,
+            "jewelry-depth",
+            scene.jewelry_vertices.iter().map(|v| v.position),
+            &scene.jewelry_indices,
+        );
+
+        let hair_mask_rgba = match &scene.hair_textures {
+            Some(ht) => (ht.width, ht.height, ht.attribute_linear.clone()),
+            None => synthetic_hair_mask_rgba(128, 128),
+        };
+        let hair_depth_mesh = upload_pos_uv_mesh(
+            ctx,
+            "hair-depth",
+            scene.hair_vertices.iter().map(|v| (v.position, v.uv)),
+            &scene.hair_indices,
+            hair_mask_rgba,
+        );
+
+        let lash_mask_rgba = match &scene.eyelash_texture {
+            Some(lt) => (lt.width, lt.height, lt.data.clone()),
+            None => synthetic_lash_mask_rgba(64, 64),
+        };
+        let lash_depth_mesh = upload_pos_uv_mesh(
+            ctx,
+            "lash-depth",
+            scene.eyelash_vertices.iter().map(|v| (v.position, v.uv)),
+            &scene.eyelash_indices,
+            lash_mask_rgba,
+        );
+
+        Self {
+            opaque_pipeline,
+            opaque_bgl,
+            opaque_uniform,
+            cutout_pipeline,
+            cutout_bgl,
+            cutout_hair_uniform,
+            cutout_lash_uniform,
+            cutout_sampler,
+            composite_pipeline,
+            composite_bgl,
+            composite_uniform,
+            _scratch_depth_tex: scratch_depth_tex,
+            scratch_depth_view,
+            _skin_depth_tex: skin_depth_tex,
+            skin_depth_view,
+            _eye_depth_tex: eye_depth_tex,
+            eye_depth_view,
+            _lash_depth_tex: lash_depth_tex,
+            lash_depth_view,
+            _hair_depth_tex: hair_depth_tex,
+            hair_depth_view,
+            _jewelry_depth_tex: jewelry_depth_tex,
+            jewelry_depth_view,
+            skin_depth_mesh,
+            eye_depth_mesh,
+            jewelry_depth_mesh,
+            hair_depth_mesh,
+            lash_depth_mesh,
+        }
+    }
+
+    fn encode_opaque_depth(
+        &self,
+        ctx: &RenderContext,
+        encoder: &mut CommandEncoder,
+        out_view: &TextureView,
+        mesh: &DepthMeshBuffers,
+        vp_w: u32,
+        vp_h: u32,
+    ) {
+        let bg = ctx.device.create_bind_group(&BindGroupDescriptor {
+            label: Some("desktop-depth-opaque-bg"),
+            layout: &self.opaque_bgl,
+            entries: &[BindGroupEntry {
+                binding: 0,
+                resource: self.opaque_uniform.as_entire_binding(),
+            }],
+        });
+        let mut pass = encoder.begin_render_pass(&RenderPassDescriptor {
+            label: Some("desktop-depth-opaque-pass"),
+            color_attachments: &[Some(RenderPassColorAttachment {
+                view: out_view,
+                resolve_target: None,
+                depth_slice: None,
+                ops: Operations {
+                    load: LoadOp::Clear(Color {
+                        r: 1.0,
+                        g: 1.0,
+                        b: 1.0,
+                        a: 1.0,
+                    }),
+                    store: StoreOp::Store,
+                },
+            })],
+            depth_stencil_attachment: Some(RenderPassDepthStencilAttachment {
+                view: &self.scratch_depth_view,
+                depth_ops: Some(Operations {
+                    load: LoadOp::Clear(1.0),
+                    store: StoreOp::Store,
+                }),
+                stencil_ops: None,
+            }),
+            timestamp_writes: None,
+            occlusion_query_set: None,
+            multiview_mask: None,
+        });
+        pass.set_viewport(0.0, 0.0, vp_w as f32, vp_h as f32, 0.0, 1.0);
+        pass.set_scissor_rect(0, 0, vp_w, vp_h);
+        pass.set_pipeline(&self.opaque_pipeline);
+        pass.set_bind_group(0, &bg, &[]);
+        pass.set_vertex_buffer(0, mesh.vertex_buffer.slice(..));
+        pass.set_index_buffer(mesh.index_buffer.slice(..), IndexFormat::Uint32);
+        pass.draw_indexed(0..mesh.index_count, 0, 0..1);
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn encode_cutout_depth(
+        &self,
+        ctx: &RenderContext,
+        encoder: &mut CommandEncoder,
+        out_view: &TextureView,
+        mesh: &DepthCutoutMeshBuffers,
+        uniform_buf: &Buffer,
+        vp_w: u32,
+        vp_h: u32,
+    ) {
+        let bg = ctx.device.create_bind_group(&BindGroupDescriptor {
+            label: Some("desktop-depth-cutout-bg"),
+            layout: &self.cutout_bgl,
+            entries: &[
+                BindGroupEntry {
+                    binding: 0,
+                    resource: uniform_buf.as_entire_binding(),
+                },
+                BindGroupEntry {
+                    binding: 1,
+                    resource: BindingResource::Sampler(&self.cutout_sampler),
+                },
+                BindGroupEntry {
+                    binding: 2,
+                    resource: BindingResource::TextureView(&mesh.mask_view),
+                },
+            ],
+        });
+        let mut pass = encoder.begin_render_pass(&RenderPassDescriptor {
+            label: Some("desktop-depth-cutout-pass"),
+            color_attachments: &[Some(RenderPassColorAttachment {
+                view: out_view,
+                resolve_target: None,
+                depth_slice: None,
+                ops: Operations {
+                    load: LoadOp::Clear(Color {
+                        r: 1.0,
+                        g: 1.0,
+                        b: 1.0,
+                        a: 1.0,
+                    }),
+                    store: StoreOp::Store,
+                },
+            })],
+            depth_stencil_attachment: Some(RenderPassDepthStencilAttachment {
+                view: &self.scratch_depth_view,
+                depth_ops: Some(Operations {
+                    load: LoadOp::Clear(1.0),
+                    store: StoreOp::Store,
+                }),
+                stencil_ops: None,
+            }),
+            timestamp_writes: None,
+            occlusion_query_set: None,
+            multiview_mask: None,
+        });
+        pass.set_viewport(0.0, 0.0, vp_w as f32, vp_h as f32, 0.0, 1.0);
+        pass.set_scissor_rect(0, 0, vp_w, vp_h);
+        pass.set_pipeline(&self.cutout_pipeline);
+        pass.set_bind_group(0, &bg, &[]);
+        pass.set_vertex_buffer(0, mesh.vertex_buffer.slice(..));
+        pass.set_index_buffer(mesh.index_buffer.slice(..), IndexFormat::Uint32);
+        pass.draw_indexed(0..mesh.index_count, 0, 0..1);
+    }
+}
+
+/// Moteur de rendu Metal multi-pipelines embarqué dans le studio Desktop GPUI.
 pub struct MakeupViewportRenderer {
     ctx: RenderContext,
     paint: PaintPipeline,
     skin_pipeline: SkinPipeline,
+    eye_pipeline: EyePipeline,
+    eyelash_pipeline: EyelashPipeline,
+    hair_pipeline: HairPipeline,
+    jewelry_pipeline: JewelryPipeline,
+    /// Cible finale composite (toujours `allocation_count == 1`).
     target: DynamicRenderTarget,
-    mesh: SkinMesh,
+    skin_target: DynamicRenderTarget,
+    eye_target: DynamicRenderTarget,
+    eyelash_target: DynamicRenderTarget,
+    hair_target: MsaaRenderTarget,
+    jewelry_target: DynamicRenderTarget,
+    compositor: DepthAndCompositor,
+    skin_mesh: SkinMesh,
     skin_textures: SkinTextures,
+    eye_mesh: EyeMesh,
+    eye_textures: EyeTextures,
+    eyelash_mesh: EyelashMesh,
+    eyelash_textures: EyelashTextures,
+    eyelashes_from_glb: bool,
+    hair_mesh: HairMesh,
+    hair_textures: HairTextures,
+    jewelry_mesh: JewelryMesh,
+    raycast_mesh: SkinRaycastMesh,
+    avatar_source: AvatarSource,
+    skin_vertex_count: usize,
+    skin_triangle_count: usize,
+    total_triangle_count: usize,
     atlas: GpuPaintAtlas,
     products: Vec<(Product, u8)>,
     mask: Vec<u8>,
     stamp_seed: u32,
+    stroke_history: Vec<PaintStampRecord>,
 }
 
 impl MakeupViewportRenderer {
-    /// Initialise Metal (`wgpu 30.0.1`), compile les shaders peinture/peau PBR et applique
-    /// un look de démonstration Kubelka-Munk initial sur le dôme facial.
+    /// Initialise Metal (`wgpu 30.0.1`), charge l'avatar MetaHuman local (ou repli procédural),
+    /// compile les 5 pipelines matériaux Lot 38b + peinture WGSL et dépose un look d'ouverture.
     pub fn new() -> Result<Self, String> {
+        let scene = load_default_avatar_scene()?;
+        Self::from_loaded_scene(scene)
+    }
+
+    /// Construit le moteur à partir d'une scène avatar déjà chargée (utile pour les tests).
+    pub fn from_loaded_scene(scene: LoadedAvatarScene) -> Result<Self, String> {
         let ctx = RenderContext::new_headless_blocking()?;
         let paint = PaintPipeline::new(&ctx);
         let skin_pipeline = SkinPipeline::new(&ctx);
+        let eye_pipeline = EyePipeline::new(&ctx);
+        let eyelash_pipeline = EyelashPipeline::new(&ctx);
+        let hair_pipeline = HairPipeline::new(&ctx);
+        let jewelry_pipeline = JewelryPipeline::new(&ctx);
+
         let target = DynamicRenderTarget::new(&ctx.device, MAX_VIEWPORT_SIDE, MAX_VIEWPORT_SIDE)?;
-        let mesh = SkinMesh::create_face_dome(&ctx, 64, 64, 0.92)?;
-        let skin_textures = SkinTextures::create_synthetic_skin(&ctx, 256, 256)?;
+        let skin_target =
+            DynamicRenderTarget::new(&ctx.device, MAX_VIEWPORT_SIDE, MAX_VIEWPORT_SIDE)?;
+        let eye_target =
+            DynamicRenderTarget::new(&ctx.device, MAX_VIEWPORT_SIDE, MAX_VIEWPORT_SIDE)?;
+        let eyelash_target =
+            DynamicRenderTarget::new(&ctx.device, MAX_VIEWPORT_SIDE, MAX_VIEWPORT_SIDE)?;
+        let hair_target = MsaaRenderTarget::new(&ctx.device, MAX_VIEWPORT_SIDE, MAX_VIEWPORT_SIDE)?;
+        let jewelry_target =
+            DynamicRenderTarget::new(&ctx.device, MAX_VIEWPORT_SIDE, MAX_VIEWPORT_SIDE)?;
+
+        let compositor = DepthAndCompositor::new(&ctx, &scene);
+
+        let skin_mesh = SkinMesh::new(&ctx, &scene.skin_vertices, &scene.skin_indices)?;
+        let skin_textures = match &scene.skin_textures {
+            Some(tex) => SkinTextures::from_rgba8(
+                &ctx,
+                tex.width,
+                tex.height,
+                &tex.albedo_srgb,
+                &tex.normal_linear,
+                &tex.srmf_linear,
+            )?,
+            None => SkinTextures::create_synthetic_skin(&ctx, 256, 256)?,
+        };
+
+        let eye_mesh = EyeMesh::new(&ctx, &scene.eye_vertices, &scene.eye_indices)?;
+        let eye_textures = match &scene.eye_texture {
+            Some(tex) => EyeTextures::from_rgba8_srgb(&ctx, tex.width, tex.height, &tex.data)?,
+            None => EyeTextures::create_synthetic_eye(&ctx, 256)?,
+        };
+
+        let eyelash_mesh = EyelashMesh::new(&ctx, &scene.eyelash_vertices, &scene.eyelash_indices)?;
+        let eyelash_textures = match &scene.eyelash_texture {
+            Some(tex) => EyelashTextures::from_rgba8_srgb(&ctx, tex.width, tex.height, &tex.data)?,
+            None => EyelashTextures::create_synthetic_lashes(&ctx, 128, 128)?,
+        };
+
+        let hair_mesh = HairMesh::new(&ctx, &scene.hair_vertices, &scene.hair_indices)?;
+        let hair_textures = match &scene.hair_textures {
+            Some(tex) => HairTextures::from_rgba8(
+                &ctx,
+                tex.width,
+                tex.height,
+                &tex.attribute_linear,
+                &tex.tangent_linear,
+            )?,
+            None => HairTextures::create_synthetic_cards(&ctx, 256, 256)?,
+        };
+
+        let jewelry_mesh = JewelryMesh::new(&ctx, &scene.jewelry_vertices, &scene.jewelry_indices)?;
+
         let mask = build_face_region_mask(PAINT_ATLAS_SIDE as usize);
         let products = demo_products();
         let atlas = GpuPaintAtlas::new(
@@ -100,17 +862,45 @@ impl MakeupViewportRenderer {
             &mask,
         )?;
 
+        let skin_vertex_count = scene.skin_vertex_count();
+        let skin_triangle_count = scene.skin_triangle_count();
+        let total_triangle_count = scene.total_triangle_count();
+
         let mut renderer = Self {
             ctx,
             paint,
             skin_pipeline,
+            eye_pipeline,
+            eyelash_pipeline,
+            hair_pipeline,
+            jewelry_pipeline,
             target,
-            mesh,
+            skin_target,
+            eye_target,
+            eyelash_target,
+            hair_target,
+            jewelry_target,
+            compositor,
+            skin_mesh,
             skin_textures,
+            eye_mesh,
+            eye_textures,
+            eyelash_mesh,
+            eyelash_textures,
+            eyelashes_from_glb: scene.eyelashes_from_glb,
+            hair_mesh,
+            hair_textures,
+            jewelry_mesh,
+            raycast_mesh: scene.raycast_mesh,
+            avatar_source: scene.source,
+            skin_vertex_count,
+            skin_triangle_count,
+            total_triangle_count,
             atlas,
             products,
             mask,
             stamp_seed: 101,
+            stroke_history: Vec::new(),
         };
         renderer.seed_initial_makeup()?;
         Ok(renderer)
@@ -131,8 +921,72 @@ impl MakeupViewportRenderer {
         self.target.allocation_count()
     }
 
-    /// Réinitialise l'atlas GPU et redépose les deux touches maquillage d'ouverture (joues + lèvres).
+    #[must_use]
+    pub fn avatar_source(&self) -> &AvatarSource {
+        &self.avatar_source
+    }
+
+    #[must_use]
+    pub fn skin_vertex_count(&self) -> usize {
+        self.skin_vertex_count
+    }
+
+    #[must_use]
+    pub fn skin_triangle_count(&self) -> usize {
+        self.skin_triangle_count
+    }
+
+    #[must_use]
+    pub fn total_triangle_count(&self) -> usize {
+        self.total_triangle_count
+    }
+
+    /// Lance un rayon depuis la caméra orbitale à `(ndc_x, ndc_y)` contre le BVH de la tête.
+    #[must_use]
+    pub fn raycast_ndc(
+        &self,
+        ndc_x: f32,
+        ndc_y: f32,
+        settings: &RenderSettings,
+    ) -> Option<AvatarRaycastHit> {
+        let (origin, dir) = settings.camera.ray_from_ndc(ndc_x, ndc_y, 1.0);
+        self.raycast_mesh.raycast(origin, dir)
+    }
+
+    /// Projette un rayon 3D depuis `(ndc_x, ndc_y)`, convertit l'impact en UV canonique `(u, 1 - v_glTF)`
+    /// et applique l'outil pinceau actif (avec symétrie `1 - u`) sur le GPU.
+    pub fn paint_at_ndc(
+        &mut self,
+        ndc_x: f32,
+        ndc_y: f32,
+        state: &StudioState,
+    ) -> Result<Option<AvatarRaycastHit>, String> {
+        let Some(hit) = self.raycast_ndc(ndc_x, ndc_y, &state.render) else {
+            return Ok(None);
+        };
+        if !hit.on_face_atlas {
+            return Ok(Some(hit));
+        }
+        self.apply_brush_at_uv(hit.uv_canonical, state)?;
+        Ok(Some(hit))
+    }
+
+    /// Réinitialise l'atlas GPU et restaure uniquement le look d'ouverture initial.
     pub fn reset_demo_look(&mut self) -> Result<(), String> {
+        self.stroke_history.clear();
+        self.rebuild_atlas_from_history()
+    }
+
+    /// Annule le dernier geste utilisateur et rejoue fidèlement l'historique restant sur GPU.
+    pub fn undo_last_stroke(&mut self) -> Result<bool, String> {
+        if self.stroke_history.pop().is_none() {
+            return Ok(false);
+        }
+        self.rebuild_atlas_from_history()?;
+        Ok(true)
+    }
+
+    fn rebuild_atlas_from_history(&mut self) -> Result<(), String> {
         self.atlas = GpuPaintAtlas::new(
             &self.ctx,
             PAINT_ATLAS_SIDE,
@@ -141,30 +995,50 @@ impl MakeupViewportRenderer {
             &self.mask,
         )?;
         self.stamp_seed = 101;
-        self.seed_initial_makeup()
+        self.seed_initial_makeup()?;
+        let replay = self.stroke_history.clone();
+        for rec in replay {
+            self.execute_stamp_record(rec)?;
+        }
+        Ok(())
     }
 
-    /// Applique une empreinte pinceau / gomme à la coordonnée UV donnée (avec symétrie optionnelle).
+    /// Applique une empreinte pinceau / estompe / gomme à la coordonnée UV canonique donnée
+    /// (avec symétrie optionnelle `1.0 - u`).
     pub fn apply_brush_at_uv(&mut self, uv: [f32; 2], state: &StudioState) -> Result<(), String> {
-        let clamped_u = uv[0].clamp(0.06, 0.94);
-        let clamped_v = uv[1].clamp(0.06, 0.94);
+        self.stamp_seed = self.stamp_seed.wrapping_add(17);
+        let record = PaintStampRecord {
+            uv: [uv[0].clamp(0.05, 0.95), uv[1].clamp(0.05, 0.95)],
+            tool: state.brush.tool,
+            radius_uv: state.brush.radius_uv(),
+            opacity: state.brush.opacity,
+            reserve: state.brush.reserve,
+            symmetry: state.brush.symmetry,
+            seed: self.stamp_seed,
+        };
+        self.execute_stamp_record(record)?;
+        self.stroke_history.push(record);
+        Ok(())
+    }
+
+    fn execute_stamp_record(&mut self, rec: PaintStampRecord) -> Result<(), String> {
+        let clamped_u = rec.uv[0].clamp(0.05, 0.95);
+        let clamped_v = rec.uv[1].clamp(0.05, 0.95);
         let code = region_at_uv(&self.mask, PAINT_ATLAS_SIDE as usize, clamped_u, clamped_v);
         if code == 0 {
             return Ok(());
         }
 
-        let radius_uv = state.brush.radius_uv();
-        let pressure = (state.brush.opacity * state.brush.reserve).clamp(0.08, 1.0);
-        let is_erase = state.brush.tool == BrushTool::Erase;
-        let stamp_scale = match state.brush.tool {
-            BrushTool::Deposit => 0.72,
-            BrushTool::Blend => 0.32,
-            BrushTool::Erase => 0.65,
+        let pressure = (rec.opacity * rec.reserve).clamp(0.10, 1.0);
+        let stamp_scale = match rec.tool {
+            BrushTool::Deposit => 0.82,
+            BrushTool::Blend => 0.28,
+            BrushTool::Erase => 0.72,
         };
 
         let mut points = vec![([clamped_u, clamped_v], code)];
-        if state.brush.symmetry {
-            let mirror_u = (1.0 - clamped_u).clamp(0.06, 0.94);
+        if rec.symmetry {
+            let mirror_u = (1.0 - clamped_u).clamp(0.05, 0.95);
             let mirror_code =
                 region_at_uv(&self.mask, PAINT_ATLAS_SIDE as usize, mirror_u, clamped_v);
             if mirror_code != 0 && (mirror_u - clamped_u).abs() > 0.01 {
@@ -172,41 +1046,81 @@ impl MakeupViewportRenderer {
             }
         }
 
-        for (pt, region) in points {
-            let Some((layer_idx, (product, _))) = self
+        for (pt_idx, (pt, region)) in points.into_iter().enumerate() {
+            let matching_layers: Vec<(usize, Product)> = self
                 .products
                 .iter()
                 .enumerate()
-                .find(|(_, (_, r))| *r == region)
-            else {
-                continue;
-            };
-            self.stamp_seed = self.stamp_seed.wrapping_add(17);
-            let params = BrushStampParams::from_product(
-                product,
-                layer_idx as u32,
-                region,
-                pt,
-                radius_uv,
-                pressure,
-                stamp_scale,
-                self.stamp_seed,
-                true,
-                true,
-            );
-            if is_erase {
-                self.paint.erase(&self.ctx, &self.atlas, &params)?;
-            } else {
-                self.paint.deposit(&self.ctx, &self.atlas, &params)?;
+                .filter(|(_, (_, r))| *r == region)
+                .map(|(idx, (p, _))| (idx, p.clone()))
+                .collect();
+
+            for (layer_idx, product) in matching_layers {
+                let seed = rec.seed.wrapping_add((pt_idx as u32 + 1) * 31);
+                let params = BrushStampParams::from_product(
+                    &product,
+                    layer_idx as u32,
+                    region,
+                    pt,
+                    rec.radius_uv,
+                    pressure,
+                    stamp_scale,
+                    seed,
+                    true,
+                    true,
+                );
+                match rec.tool {
+                    BrushTool::Deposit => {
+                        self.paint.deposit(&self.ctx, &self.atlas, &params)?;
+                    }
+                    BrushTool::Erase => {
+                        self.paint.erase(&self.ctx, &self.atlas, &params)?;
+                    }
+                    BrushTool::Blend => {
+                        self.paint.deposit(&self.ctx, &self.atlas, &params)?;
+                        let side = PAINT_ATLAS_SIDE as usize;
+                        let cx = (pt[0] * side as f32) as usize;
+                        let cy = ((1.0 - pt[1]) * side as f32) as usize;
+                        let r_px = ((rec.radius_uv * side as f32).ceil() as usize).max(4);
+                        let patch = Patch {
+                            width: side,
+                            height: side,
+                            left: cx.saturating_sub(r_px),
+                            top: cy.saturating_sub(r_px),
+                            right: (cx + r_px).min(side - 1),
+                            bottom: (cy + r_px).min(side - 1),
+                            region,
+                        };
+                        let coeff = Coefficients {
+                            k: 0.14,
+                            decay: 0.99,
+                            initial_vehicle: 0.25,
+                        };
+                        self.paint.advance_flow(
+                            &self.ctx,
+                            &self.atlas,
+                            layer_idx as u32,
+                            patch,
+                            coeff,
+                            2,
+                        )?;
+                    }
+                }
             }
         }
         Ok(())
     }
 
-    /// Compose le film Kubelka-Munk et rend le dôme facial PBR hors-écran à la résolution active.
+    /// Compose le film Kubelka-Munk et rend la scène complète (5 pipelines matériaux + composition
+    /// profondeur GPU) hors-écran à la résolution active, sans aucune réallocation.
     pub fn render_frame(&mut self, settings: &RenderSettings) -> Result<RenderedFrame, String> {
         let side = settings.render_resolution.clamp(256, MAX_VIEWPORT_SIDE);
         self.target.set_viewport(side, side)?;
+        self.skin_target.set_viewport(side, side)?;
+        self.eye_target.set_viewport(side, side)?;
+        self.eyelash_target.set_viewport(side, side)?;
+        self.hair_target.set_viewport(side, side)?;
+        self.jewelry_target.set_viewport(side, side)?;
 
         let compose_layers = self.build_compose_layers(settings);
         let compose_options = ComposeOptions {
@@ -217,19 +1131,257 @@ impl MakeupViewportRenderer {
             cosmetic_surface: true,
         };
 
-        let skin_params = build_skin_render_params(settings, 1.0);
+        let camera_uniform = build_studio_camera_uniform(settings, 1.0);
+        let skin_params = build_skin_render_params(settings, &camera_uniform);
+        let eye_uniform = build_eye_uniform(
+            settings,
+            &camera_uniform,
+            self.eye_textures.mean_iris_luminance(),
+        );
+        let lash_uniform =
+            build_eyelash_uniform(settings, &camera_uniform, self.eyelashes_from_glb);
+        let hair_uniform = build_hair_uniform(settings, &camera_uniform);
+        let jewelry_uniform = build_jewelry_uniform(settings, &camera_uniform);
+
+        let clear_transparent = [0.0_f64, 0.0, 0.0, 0.0];
+        let palette = LiquidGlassPalette::for_mode(settings.surface_mode);
+        let clear_bg = palette.viewport_clear_color();
+
+        // Mise à jour des uniformes du compositeur profondeur.
+        self.ctx.queue.write_buffer(
+            &self.compositor.opaque_uniform,
+            0,
+            &encode_two_mat4(camera_uniform.view_proj, camera_uniform.model),
+        );
+        self.ctx.queue.write_buffer(
+            &self.compositor.cutout_hair_uniform,
+            0,
+            &encode_cutout_uniform(camera_uniform.view_proj, camera_uniform.model, 0.0, 0.03),
+        );
+        self.ctx.queue.write_buffer(
+            &self.compositor.cutout_lash_uniform,
+            0,
+            &encode_cutout_uniform(camera_uniform.view_proj, camera_uniform.model, 1.0, 0.10),
+        );
+        self.ctx.queue.write_buffer(
+            &self.compositor.composite_uniform,
+            0,
+            &encode_composite_uniform(
+                [
+                    clear_bg[0] as f32,
+                    clear_bg[1] as f32,
+                    clear_bg[2] as f32,
+                    1.0,
+                ],
+                [
+                    if settings.show_hair { 1.0 } else { 0.0 },
+                    if settings.show_eyelashes { 1.0 } else { 0.0 },
+                    if settings.show_jewelry { 1.0 } else { 0.0 },
+                    0.0,
+                ],
+            ),
+        );
+
+        let mut active_pipelines = 2u32; // Skin + Eyes toujours actifs
+        if settings.show_eyelashes {
+            active_pipelines += 1;
+        }
+        if settings.show_hair {
+            active_pipelines += 1;
+        }
+        if settings.show_jewelry {
+            active_pipelines += 1;
+        }
 
         let start = Instant::now();
         self.paint
             .compose_km(&self.ctx, &self.atlas, &compose_layers, &compose_options)?;
-        self.skin_pipeline.render(
+
+        let mut encoder = self.ctx.device.create_command_encoder(&Default::default());
+
+        // Passe 1 : Peau PBR + profondeur peau
+        self.skin_pipeline.encode_render(
             &self.ctx,
-            &self.target,
-            &self.mesh,
+            &self.skin_target,
+            &self.skin_mesh,
             &self.skin_textures,
             &self.atlas,
             &skin_params,
+            &mut encoder,
         );
+        self.compositor.encode_opaque_depth(
+            &self.ctx,
+            &mut encoder,
+            &self.compositor.skin_depth_view,
+            &self.compositor.skin_depth_mesh,
+            side,
+            side,
+        );
+
+        // Passe 2 : Yeux & Cornée (hétérochromie + ménisque lacrymal) + profondeur yeux
+        self.eye_pipeline.encode_render(
+            &self.ctx,
+            &self.eye_target,
+            &self.eye_mesh,
+            &self.eye_textures,
+            &eye_uniform,
+            clear_transparent,
+            &mut encoder,
+        );
+        self.compositor.encode_opaque_depth(
+            &self.ctx,
+            &mut encoder,
+            &self.compositor.eye_depth_view,
+            &self.compositor.eye_depth_mesh,
+            side,
+            side,
+        );
+
+        // Passe 3 : Cils (optionnel) + profondeur cils
+        if settings.show_eyelashes {
+            self.eyelash_pipeline.encode_render(
+                &self.ctx,
+                &self.eyelash_target,
+                &self.eyelash_mesh,
+                &self.eyelash_textures,
+                &lash_uniform,
+                clear_transparent,
+                &mut encoder,
+            );
+            self.compositor.encode_cutout_depth(
+                &self.ctx,
+                &mut encoder,
+                &self.compositor.lash_depth_view,
+                &self.compositor.lash_depth_mesh,
+                &self.compositor.cutout_lash_uniform,
+                side,
+                side,
+            );
+        }
+
+        // Passe 4 : Cheveux Kajiya-Kay / Marschner MSAA 4× alpha-to-coverage + profondeur cheveux
+        if settings.show_hair {
+            self.hair_pipeline.encode_render_msaa(
+                &self.ctx,
+                &self.hair_target,
+                &self.hair_mesh,
+                &self.hair_textures,
+                &hair_uniform,
+                clear_transparent,
+                &mut encoder,
+            );
+            self.compositor.encode_cutout_depth(
+                &self.ctx,
+                &mut encoder,
+                &self.compositor.hair_depth_view,
+                &self.compositor.hair_depth_mesh,
+                &self.compositor.cutout_hair_uniform,
+                side,
+                side,
+            );
+        }
+
+        // Passe 5 : Bijoux / Strass PBR (optionnel) + profondeur bijoux
+        if settings.show_jewelry {
+            self.jewelry_pipeline.encode_render(
+                &self.ctx,
+                &self.jewelry_target,
+                &self.jewelry_mesh,
+                &jewelry_uniform,
+                clear_transparent,
+                &mut encoder,
+            );
+            self.compositor.encode_opaque_depth(
+                &self.ctx,
+                &mut encoder,
+                &self.compositor.jewelry_depth_view,
+                &self.compositor.jewelry_depth_mesh,
+                side,
+                side,
+            );
+        }
+
+        // Passe 6 : Composition finale GPU avec profondeur cohérente dans `self.target`
+        let composite_bg = self.ctx.device.create_bind_group(&BindGroupDescriptor {
+            label: Some("desktop-scene-composite-bg"),
+            layout: &self.compositor.composite_bgl,
+            entries: &[
+                BindGroupEntry {
+                    binding: 0,
+                    resource: self.compositor.composite_uniform.as_entire_binding(),
+                },
+                BindGroupEntry {
+                    binding: 1,
+                    resource: BindingResource::TextureView(self.skin_target.color_view()),
+                },
+                BindGroupEntry {
+                    binding: 2,
+                    resource: BindingResource::TextureView(&self.compositor.skin_depth_view),
+                },
+                BindGroupEntry {
+                    binding: 3,
+                    resource: BindingResource::TextureView(self.eye_target.color_view()),
+                },
+                BindGroupEntry {
+                    binding: 4,
+                    resource: BindingResource::TextureView(&self.compositor.eye_depth_view),
+                },
+                BindGroupEntry {
+                    binding: 5,
+                    resource: BindingResource::TextureView(self.eyelash_target.color_view()),
+                },
+                BindGroupEntry {
+                    binding: 6,
+                    resource: BindingResource::TextureView(&self.compositor.lash_depth_view),
+                },
+                BindGroupEntry {
+                    binding: 7,
+                    resource: BindingResource::TextureView(self.hair_target.resolve_view()),
+                },
+                BindGroupEntry {
+                    binding: 8,
+                    resource: BindingResource::TextureView(&self.compositor.hair_depth_view),
+                },
+                BindGroupEntry {
+                    binding: 9,
+                    resource: BindingResource::TextureView(self.jewelry_target.color_view()),
+                },
+                BindGroupEntry {
+                    binding: 10,
+                    resource: BindingResource::TextureView(&self.compositor.jewelry_depth_view),
+                },
+            ],
+        });
+        {
+            let mut pass = encoder.begin_render_pass(&RenderPassDescriptor {
+                label: Some("desktop-scene-composite-pass"),
+                color_attachments: &[Some(RenderPassColorAttachment {
+                    view: self.target.color_view(),
+                    resolve_target: None,
+                    depth_slice: None,
+                    ops: Operations {
+                        load: LoadOp::Clear(Color {
+                            r: clear_bg[0],
+                            g: clear_bg[1],
+                            b: clear_bg[2],
+                            a: 1.0,
+                        }),
+                        store: StoreOp::Store,
+                    },
+                })],
+                depth_stencil_attachment: None,
+                timestamp_writes: None,
+                occlusion_query_set: None,
+                multiview_mask: None,
+            });
+            pass.set_viewport(0.0, 0.0, side as f32, side as f32, 0.0, 1.0);
+            pass.set_scissor_rect(0, 0, side, side);
+            pass.set_pipeline(&self.compositor.composite_pipeline);
+            pass.set_bind_group(0, &composite_bg, &[]);
+            pass.draw(0..3, 0..1);
+        }
+
+        self.ctx.queue.submit([encoder.finish()]);
         self.ctx.wait_idle_blocking()?;
         let render_ms = start.elapsed().as_secs_f64() * 1000.0;
 
@@ -252,17 +1404,25 @@ impl MakeupViewportRenderer {
             supports_pipeline_cache: self.ctx.supports_pipeline_cache(),
             allocation_count: self.target.allocation_count(),
             paint_material_total,
+            active_pipelines,
+            avatar_label: self.avatar_source.short_label(),
+            skin_vertices: self.skin_vertex_count,
+            skin_triangles: self.skin_triangle_count,
+            total_triangles: self.total_triangle_count,
         })
     }
 
     fn seed_initial_makeup(&mut self) -> Result<(), String> {
-        // Touches d'ouverture : blush symétrique sur les deux joues + rouge satiné lèvres + gloss.
-        let seeds: [(u32, [f32; 2], f32, f32, f32, u32); 5] = [
-            (0, [0.33, 0.56], 0.14, 0.78, 0.75, 11),
-            (1, [0.67, 0.56], 0.14, 0.78, 0.75, 23),
-            (2, [0.50, 0.30], 0.10, 0.85, 0.80, 31),
-            (3, [0.50, 0.25], 0.10, 0.85, 0.80, 37),
-            (4, [0.50, 0.25], 0.09, 0.65, 0.70, 43),
+        // Touches d'ouverture calées sur les coordonnées UV1 canoniques réelles d'Ada :
+        // blush symétrique sur les pommettes + fard paupières doux + rouge satiné + gloss lèvres.
+        let seeds: [(u32, [f32; 2], f32, f32, f32, u32); 7] = [
+            (0, [0.72, 0.46], 0.11, 0.72, 0.72, 11),
+            (1, [0.28, 0.46], 0.11, 0.72, 0.72, 23),
+            (2, [0.50, 0.305], 0.09, 0.86, 0.80, 31),
+            (3, [0.50, 0.250], 0.09, 0.86, 0.80, 37),
+            (4, [0.50, 0.250], 0.08, 0.68, 0.70, 43),
+            (5, [0.65, 0.645], 0.075, 0.62, 0.68, 53),
+            (6, [0.35, 0.645], 0.075, 0.62, 0.68, 59),
         ];
         for (layer_idx, uv, radius_uv, pressure, stamp_scale, seed) in seeds {
             let (product, code) = &self.products[layer_idx as usize];
@@ -289,7 +1449,7 @@ impl MakeupViewportRenderer {
         } else {
             0.22
         };
-        let opacities = [0.88, 0.88, 0.92, 0.92, gloss_opacity];
+        let opacities = [0.85, 0.85, 0.92, 0.92, gloss_opacity, 0.78, 0.78];
         self.products
             .iter()
             .enumerate()
@@ -300,63 +1460,179 @@ impl MakeupViewportRenderer {
     }
 }
 
-/// Construit les `SkinRenderParams` synchronisés avec les réglages UI du studio.
+/// Construit le bloc `StudioCameraUniform` partagé entre les 5 pipelines matériaux.
 #[must_use]
-pub fn build_skin_render_params(settings: &RenderSettings, aspect: f32) -> SkinRenderParams {
-    let mut params =
-        SkinRenderParams::studio_portrait(aspect, settings.tone_mapping.to_render_mode());
-    let palette = LiquidGlassPalette::for_mode(settings.surface_mode);
-    params.clear_color = palette.viewport_clear_color();
-    params.detail_strength = if settings.skin_details { 1.0 } else { 0.0 };
-    params.sss_strength = (0.75 + settings.sebum_level * 0.55).clamp(0.4, 1.35);
-    params.makeup_weight = 1.0;
-
+pub fn build_studio_camera_uniform(settings: &RenderSettings, aspect: f32) -> StudioCameraUniform {
+    let eye = settings.camera.eye_position();
+    let mut cam = StudioCameraUniform::with_camera(
+        eye,
+        settings.camera.target,
+        settings.camera.fov_y_deg,
+        aspect,
+    );
     match settings.lighting {
         LightingPreset::StudioNeutral => {
-            params.exposure = 1.05;
-            params.key_dir = [0.45, 0.55, 0.70];
-            params.key_intensity = 2.35;
-            params.key_color = [1.0, 0.97, 0.94];
-            params.fill_intensity = 0.95;
-            params.fill_color = [0.92, 0.96, 1.0];
+            cam.camera_exposure[3] = 1.06;
+            cam.key_dir = [0.45, 0.55, 0.70, 2.35];
+            cam.key_color = [1.0, 0.97, 0.94, 0.0];
+            cam.fill_dir = [-0.65, 0.15, 0.74, 0.95];
+            cam.fill_color = [0.92, 0.96, 1.0, 0.0];
+            cam.rim_dir = [-0.25, 0.65, -0.72, 1.20];
         }
         LightingPreset::Daylight5600K => {
-            params.exposure = 1.12;
-            params.key_dir = [0.30, 0.68, 0.67];
-            params.key_intensity = 2.55;
-            params.key_color = [0.97, 0.99, 1.0];
-            params.fill_intensity = 1.15;
-            params.fill_color = [0.86, 0.93, 1.0];
+            cam.camera_exposure[3] = 1.12;
+            cam.key_dir = [0.30, 0.68, 0.67, 2.55];
+            cam.key_color = [0.97, 0.99, 1.0, 0.0];
+            cam.fill_dir = [-0.65, 0.15, 0.74, 1.15];
+            cam.fill_color = [0.86, 0.93, 1.0, 0.0];
+            cam.rim_dir = [-0.25, 0.65, -0.72, 1.25];
         }
         LightingPreset::DressingRoom3200K => {
-            params.exposure = 1.08;
-            params.key_dir = [0.10, 0.25, 0.96];
-            params.key_intensity = 2.40;
-            params.key_color = [1.0, 0.87, 0.74];
-            params.fill_intensity = 1.25;
-            params.fill_color = [1.0, 0.90, 0.80];
+            cam.camera_exposure[3] = 1.08;
+            cam.key_dir = [0.10, 0.25, 0.96, 2.40];
+            cam.key_color = [1.0, 0.87, 0.74, 0.0];
+            cam.fill_dir = [-0.65, 0.15, 0.74, 1.25];
+            cam.fill_color = [1.0, 0.90, 0.80, 0.0];
+            cam.rim_dir = [-0.25, 0.65, -0.72, 1.20];
         }
         LightingPreset::EditorialHighKey => {
-            params.exposure = 1.22;
-            params.key_dir = [-0.25, 0.45, 0.86];
-            params.key_intensity = 2.75;
-            params.key_color = [1.0, 0.99, 0.98];
-            params.fill_intensity = 1.45;
-            params.fill_color = [0.96, 0.97, 1.0];
-            params.rim_intensity = 1.55;
+            cam.camera_exposure[3] = 1.22;
+            cam.key_dir = [-0.25, 0.45, 0.86, 2.75];
+            cam.key_color = [1.0, 0.99, 0.98, 0.0];
+            cam.fill_dir = [-0.65, 0.15, 0.74, 1.45];
+            cam.fill_color = [0.96, 0.97, 1.0, 0.0];
+            cam.rim_dir = [-0.25, 0.65, -0.72, 1.55];
         }
     }
-
-    // L'éclat du sébum renforce légèrement la lumière de contour et le brillant frontal.
-    params.rim_intensity += settings.sebum_level * 0.45;
-
-    // Mode « Miroir de loge » : éclairage frontal plus homogène façon ampoules de loge.
+    cam.rim_dir[3] += settings.sebum_level * 0.45;
     if settings.dressing_mirror {
-        params.fill_intensity = (params.fill_intensity + 0.45).min(2.2);
-        params.exposure += 0.08;
+        cam.fill_dir[3] = (cam.fill_dir[3] + 0.45).min(2.2);
+        cam.camera_exposure[3] += 0.08;
     }
+    cam
+}
 
-    params
+/// Construit les `SkinRenderParams` synchronisés avec `StudioCameraUniform` et les réglages UI.
+#[must_use]
+pub fn build_skin_render_params(
+    settings: &RenderSettings,
+    camera: &StudioCameraUniform,
+) -> SkinRenderParams {
+    SkinRenderParams {
+        view_proj: camera.view_proj,
+        model: camera.model,
+        camera_pos: [
+            camera.camera_exposure[0],
+            camera.camera_exposure[1],
+            camera.camera_exposure[2],
+        ],
+        exposure: camera.camera_exposure[3],
+        key_dir: [camera.key_dir[0], camera.key_dir[1], camera.key_dir[2]],
+        key_intensity: camera.key_dir[3],
+        key_color: [
+            camera.key_color[0],
+            camera.key_color[1],
+            camera.key_color[2],
+        ],
+        fill_dir: [camera.fill_dir[0], camera.fill_dir[1], camera.fill_dir[2]],
+        fill_intensity: camera.fill_dir[3],
+        fill_color: [
+            camera.fill_color[0],
+            camera.fill_color[1],
+            camera.fill_color[2],
+        ],
+        rim_dir: [camera.rim_dir[0], camera.rim_dir[1], camera.rim_dir[2]],
+        rim_intensity: camera.rim_dir[3],
+        rim_color: [
+            camera.rim_color[0],
+            camera.rim_color[1],
+            camera.rim_color[2],
+        ],
+        ambient_sky: [
+            camera.ambient_sky[0],
+            camera.ambient_sky[1],
+            camera.ambient_sky[2],
+        ],
+        ambient_ground: [
+            camera.ambient_ground[0],
+            camera.ambient_ground[1],
+            camera.ambient_ground[2],
+        ],
+        detail_strength: if settings.skin_details { 1.0 } else { 0.0 },
+        sss_strength: (0.75 + settings.sebum_level * 0.55).clamp(0.4, 1.35),
+        makeup_weight: 1.0,
+        tonemap: settings.tone_mapping.to_render_mode(),
+        // `SkinVertex.uv1` stocke l'UV canonique `(u, 1 - v_glTF)` -> `uv1_flip_v = true`
+        // pour aligner le sampling WGSL avec `PaintPipeline` (`cy = (1 - v_canon) * height`).
+        uv1_flip_v: true,
+        clear_color: [0.0, 0.0, 0.0, 0.0],
+    }
+}
+
+fn build_eye_uniform(
+    settings: &RenderSettings,
+    camera: &StudioCameraUniform,
+    mean_iris_luminance: f32,
+) -> EyeUniform {
+    let mut u = EyeUniform::studio_default(
+        1.0,
+        settings.left_eye_color.to_preset(),
+        settings.right_eye_color.to_preset(),
+        mean_iris_luminance,
+        settings.tone_mapping.to_render_mode(),
+    );
+    u.camera = *camera;
+    u.set_meniscus_strength(0.48);
+    u
+}
+
+fn build_eyelash_uniform(
+    settings: &RenderSettings,
+    camera: &StudioCameraUniform,
+    eyelashes_from_glb: bool,
+) -> EyelashUniform {
+    let mut u = EyelashUniform::studio_default(
+        1.0,
+        makeup_render::EyelashColorPreset::Black,
+        makeup_render::EyelashColorPreset::Brown,
+        0.85,
+        settings.tone_mapping.to_render_mode(),
+    );
+    u.camera = *camera;
+    if eyelashes_from_glb {
+        // Les cils GLB MetaHuman sont déjà courbés en 3D sur les paupières.
+        u.set_curl(0.0);
+    }
+    u
+}
+
+fn build_hair_uniform(settings: &RenderSettings, camera: &StudioCameraUniform) -> HairUniform {
+    let mut u = HairUniform::studio_default(
+        1.0,
+        settings.hair_tint.to_preset(),
+        settings.tone_mapping.to_render_mode(),
+    );
+    u.camera = *camera;
+    u.set_alpha_to_coverage(true);
+    u
+}
+
+fn build_jewelry_uniform(
+    settings: &RenderSettings,
+    camera: &StudioCameraUniform,
+) -> JewelryUniform {
+    let tm = settings.tone_mapping.to_render_mode();
+    let mut u = if let Some(gem) = settings.jewelry_mode.as_gem() {
+        JewelryUniform::gem(1.0, gem, tm)
+    } else {
+        let metal = settings
+            .jewelry_mode
+            .as_metal()
+            .unwrap_or(makeup_render::JewelryMetalPreset::Gold);
+        JewelryUniform::metal(1.0, metal, tm)
+    };
+    u.camera = *camera;
+    u
 }
 
 fn demo_products() -> Vec<(Product, u8)> {
@@ -370,12 +1646,12 @@ fn demo_products() -> Vec<(Product, u8)> {
             viscosity: 0.12,
             adhesion: 0.68,
             grain: 0.22,
-            pigment_strength: 0.78,
+            pigment_strength: 0.80,
             spread: 0.65,
             wetness: 0.0,
             roughness: 0.72,
             specular: 0.18,
-            optical_tint_linear: [0.84, 0.30, 0.36],
+            optical_tint_linear: [0.84, 0.28, 0.36],
             seed: 19,
         },
         attributes: blush_attrs,
@@ -423,12 +1699,35 @@ fn demo_products() -> Vec<(Product, u8)> {
         attributes: gloss_attrs,
     };
 
+    let mut shadow_attrs = BTreeMap::new();
+    shadow_attrs.insert("label".to_owned(), json!("Fard Bronze Rosé"));
+    let shadow = Product {
+        id: "desktop-eyeshadow-bronze".to_owned(),
+        family: "powder".to_owned(),
+        allowed_regions: vec!["leftEyelid".to_owned(), "rightEyelid".to_owned()],
+        parameters: Parameters {
+            viscosity: 0.10,
+            adhesion: 0.72,
+            grain: 0.18,
+            pigment_strength: 0.84,
+            spread: 0.58,
+            wetness: 0.0,
+            roughness: 0.44,
+            specular: 0.42,
+            optical_tint_linear: [0.58, 0.30, 0.26],
+            seed: 67,
+        },
+        attributes: shadow_attrs,
+    };
+
     vec![
         (blush.clone(), region_code("leftCheek")),
         (blush, region_code("rightCheek")),
         (lip.clone(), region_code("upperLip")),
         (lip, region_code("lowerLip")),
         (gloss, region_code("lowerLip")),
+        (shadow.clone(), region_code("leftEyelid")),
+        (shadow, region_code("rightEyelid")),
     ]
 }
 
@@ -437,15 +1736,21 @@ fn build_face_region_mask(size: usize) -> Vec<u8> {
     let c_right = region_code("rightCheek");
     let c_upper = region_code("upperLip");
     let c_lower = region_code("lowerLip");
+    let c_left_lid = region_code("leftEyelid");
+    let c_right_lid = region_code("rightEyelid");
     let mut mask = vec![0u8; size * size];
     for y in 0..size {
         for x in 0..size {
             let u = (x as f64 + 0.5) / size as f64;
             let v = 1.0 - (y as f64 + 0.5) / size as f64;
             let code = if (0.04..0.96).contains(&u) && (0.04..0.96).contains(&v) {
-                if (0.34..0.66).contains(&u) && (0.20..0.34).contains(&v) {
-                    if v >= 0.27 { c_upper } else { c_lower }
-                } else if u < 0.50 {
+                if (0.35..0.65).contains(&u) && (0.20..0.35).contains(&v) {
+                    if v >= 0.275 { c_upper } else { c_lower }
+                } else if (0.54..0.80).contains(&u) && (0.58..0.72).contains(&v) {
+                    c_left_lid
+                } else if (0.20..0.46).contains(&u) && (0.58..0.72).contains(&v) {
+                    c_right_lid
+                } else if u >= 0.50 {
                     c_left
                 } else {
                     c_right
@@ -465,59 +1770,382 @@ fn region_at_uv(mask: &[u8], side: usize, u: f32, v: f32) -> u8 {
     mask[y.min(side - 1) * side + x.min(side - 1)]
 }
 
+fn uniform_bgl_entry(binding: u32, visibility: ShaderStages) -> BindGroupLayoutEntry {
+    BindGroupLayoutEntry {
+        binding,
+        visibility,
+        ty: BindingType::Buffer {
+            ty: BufferBindingType::Uniform,
+            has_dynamic_offset: false,
+            min_binding_size: None,
+        },
+        count: None,
+    }
+}
+
+fn unfiltered_tex_entry(binding: u32) -> BindGroupLayoutEntry {
+    BindGroupLayoutEntry {
+        binding,
+        visibility: ShaderStages::FRAGMENT,
+        ty: BindingType::Texture {
+            sample_type: TextureSampleType::Float { filterable: false },
+            view_dimension: TextureViewDimension::D2,
+            multisampled: false,
+        },
+        count: None,
+    }
+}
+
+fn create_r32_target(device: &wgpu::Device, label: &str) -> (Texture, TextureView) {
+    let tex = device.create_texture(&TextureDescriptor {
+        label: Some(label),
+        size: Extent3d {
+            width: MAX_VIEWPORT_SIDE,
+            height: MAX_VIEWPORT_SIDE,
+            depth_or_array_layers: 1,
+        },
+        mip_level_count: 1,
+        sample_count: 1,
+        dimension: TextureDimension::D2,
+        format: TextureFormat::R32Float,
+        usage: TextureUsages::RENDER_ATTACHMENT | TextureUsages::TEXTURE_BINDING,
+        view_formats: &[],
+    });
+    let view = tex.create_view(&Default::default());
+    (tex, view)
+}
+
+fn create_depth_target(device: &wgpu::Device, label: &str) -> (Texture, TextureView) {
+    let tex = device.create_texture(&TextureDescriptor {
+        label: Some(label),
+        size: Extent3d {
+            width: MAX_VIEWPORT_SIDE,
+            height: MAX_VIEWPORT_SIDE,
+            depth_or_array_layers: 1,
+        },
+        mip_level_count: 1,
+        sample_count: 1,
+        dimension: TextureDimension::D2,
+        format: DEPTH_TARGET_FORMAT,
+        usage: TextureUsages::RENDER_ATTACHMENT,
+        view_formats: &[],
+    });
+    let view = tex.create_view(&Default::default());
+    (tex, view)
+}
+
+fn upload_pos_mesh(
+    ctx: &RenderContext,
+    label: &str,
+    positions: impl Iterator<Item = [f32; 3]>,
+    indices: &[u32],
+) -> DepthMeshBuffers {
+    let mut vbytes = Vec::new();
+    for p in positions {
+        for c in p {
+            vbytes.extend_from_slice(&c.to_le_bytes());
+        }
+    }
+    let mut ibytes = Vec::with_capacity(indices.len() * 4);
+    for &idx in indices {
+        ibytes.extend_from_slice(&idx.to_le_bytes());
+    }
+    let vertex_buffer = ctx.device.create_buffer(&BufferDescriptor {
+        label: Some(label),
+        size: vbytes.len().max(12) as u64,
+        usage: BufferUsages::VERTEX | BufferUsages::COPY_DST,
+        mapped_at_creation: false,
+    });
+    ctx.queue.write_buffer(&vertex_buffer, 0, &vbytes);
+    let index_buffer = ctx.device.create_buffer(&BufferDescriptor {
+        label: Some(label),
+        size: ibytes.len().max(4) as u64,
+        usage: BufferUsages::INDEX | BufferUsages::COPY_DST,
+        mapped_at_creation: false,
+    });
+    ctx.queue.write_buffer(&index_buffer, 0, &ibytes);
+    DepthMeshBuffers {
+        vertex_buffer,
+        index_buffer,
+        index_count: indices.len() as u32,
+    }
+}
+
+fn upload_pos_uv_mesh(
+    ctx: &RenderContext,
+    label: &str,
+    verts: impl Iterator<Item = ([f32; 3], [f32; 2])>,
+    indices: &[u32],
+    mask_rgba: (u32, u32, Vec<u8>),
+) -> DepthCutoutMeshBuffers {
+    let mut vbytes = Vec::new();
+    for (p, uv) in verts {
+        for c in p {
+            vbytes.extend_from_slice(&c.to_le_bytes());
+        }
+        for c in uv {
+            vbytes.extend_from_slice(&c.to_le_bytes());
+        }
+    }
+    let mut ibytes = Vec::with_capacity(indices.len() * 4);
+    for &idx in indices {
+        ibytes.extend_from_slice(&idx.to_le_bytes());
+    }
+    let vertex_buffer = ctx.device.create_buffer(&BufferDescriptor {
+        label: Some(label),
+        size: vbytes.len().max(20) as u64,
+        usage: BufferUsages::VERTEX | BufferUsages::COPY_DST,
+        mapped_at_creation: false,
+    });
+    ctx.queue.write_buffer(&vertex_buffer, 0, &vbytes);
+    let index_buffer = ctx.device.create_buffer(&BufferDescriptor {
+        label: Some(label),
+        size: ibytes.len().max(4) as u64,
+        usage: BufferUsages::INDEX | BufferUsages::COPY_DST,
+        mapped_at_creation: false,
+    });
+    ctx.queue.write_buffer(&index_buffer, 0, &ibytes);
+
+    let (w, h, data) = mask_rgba;
+    let size = Extent3d {
+        width: w,
+        height: h,
+        depth_or_array_layers: 1,
+    };
+    let mask_tex = ctx.device.create_texture(&TextureDescriptor {
+        label: Some(label),
+        size,
+        mip_level_count: 1,
+        sample_count: 1,
+        dimension: TextureDimension::D2,
+        format: TextureFormat::Rgba8Unorm,
+        usage: TextureUsages::TEXTURE_BINDING | TextureUsages::COPY_DST,
+        view_formats: &[],
+    });
+    ctx.queue.write_texture(
+        TexelCopyTextureInfo {
+            texture: &mask_tex,
+            mip_level: 0,
+            origin: Origin3d::ZERO,
+            aspect: TextureAspect::All,
+        },
+        &data,
+        TexelCopyBufferLayout {
+            offset: 0,
+            bytes_per_row: Some(w * 4),
+            rows_per_image: Some(h),
+        },
+        size,
+    );
+    let mask_view = mask_tex.create_view(&Default::default());
+
+    DepthCutoutMeshBuffers {
+        vertex_buffer,
+        index_buffer,
+        index_count: indices.len() as u32,
+        _mask_tex: mask_tex,
+        mask_view,
+    }
+}
+
+fn synthetic_hair_mask_rgba(width: u32, height: u32) -> (u32, u32, Vec<u8>) {
+    let mut data = Vec::with_capacity((width * height * 4) as usize);
+    for y in 0..height {
+        let v = (y as f32 + 0.5) / height as f32;
+        for x in 0..width {
+            let u = (x as f32 + 0.5) / width as f32;
+            let local_u = (u * 10.0).fract() - 0.5;
+            let half_w = 0.40 * (1.0 - 0.42 * v * v);
+            let dist = local_u.abs();
+            let cov = if dist <= half_w * 0.55 {
+                1.0
+            } else if dist <= half_w {
+                ((half_w - dist) / (half_w * 0.45).max(1e-4)).clamp(0.0, 1.0)
+            } else {
+                0.0
+            };
+            data.extend_from_slice(&[(cov * 255.0).round() as u8, 255, 128, 255]);
+        }
+    }
+    (width, height, data)
+}
+
+fn synthetic_lash_mask_rgba(width: u32, height: u32) -> (u32, u32, Vec<u8>) {
+    let mut data = Vec::with_capacity((width * height * 4) as usize);
+    for y in 0..height {
+        let v = (y as f32 + 0.5) / height as f32;
+        for x in 0..width {
+            let u = (x as f32 + 0.5) / width as f32;
+            let dist = (u - 0.5).abs() * 2.0;
+            let profile_w = (1.0 - 0.70 * v * v).max(0.18);
+            let alpha = if dist <= profile_w * 0.55 {
+                1.0
+            } else if dist <= profile_w {
+                ((profile_w - dist) / (profile_w * 0.45).max(1e-4)).clamp(0.0, 1.0)
+            } else {
+                0.0
+            };
+            data.extend_from_slice(&[40, 32, 28, (alpha * 255.0).round() as u8]);
+        }
+    }
+    (width, height, data)
+}
+
+fn encode_two_mat4(a: [[f32; 4]; 4], b: [[f32; 4]; 4]) -> Vec<u8> {
+    let mut out = Vec::with_capacity(128);
+    for mat in [a, b] {
+        for col in mat {
+            for v in col {
+                out.extend_from_slice(&v.to_le_bytes());
+            }
+        }
+    }
+    out
+}
+
+fn encode_cutout_uniform(
+    view_proj: [[f32; 4]; 4],
+    model: [[f32; 4]; 4],
+    channel: f32,
+    cutoff: f32,
+) -> Vec<u8> {
+    let mut out = encode_two_mat4(view_proj, model);
+    for v in [channel, cutoff, 0.0_f32, 0.0_f32] {
+        out.extend_from_slice(&v.to_le_bytes());
+    }
+    out
+}
+
+fn encode_composite_uniform(clear_color: [f32; 4], flags: [f32; 4]) -> Vec<u8> {
+    let mut out = Vec::with_capacity(32);
+    for v in clear_color {
+        out.extend_from_slice(&v.to_le_bytes());
+    }
+    for v in flags {
+        out.extend_from_slice(&v.to_le_bytes());
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::state::ToneMappingChoice;
+    use crate::state::{EyeColorChoice, JewelryChoice, ToneMappingChoice};
 
     #[test]
-    fn metal_offscreen_render_and_bgra_conversion_work_without_reallocation() {
+    fn metal_5_pipelines_metahuman_render_paint_and_orbit_modify_pixels() {
         let mut renderer =
-            MakeupViewportRenderer::new().expect("initialisation Metal makeup-render");
-        let mut settings = RenderSettings {
-            render_resolution: 512,
-            ..Default::default()
-        };
-
-        let frame_512 = renderer
-            .render_frame(&settings)
-            .expect("rendu Metal 512x512");
-        assert_eq!(frame_512.width, 512);
-        assert_eq!(frame_512.height, 512);
-        assert_eq!(frame_512.rgba.len(), 512 * 512 * 4);
-        assert_eq!(frame_512.allocation_count, 1);
+            MakeupViewportRenderer::new().expect("initialisation Metal 5 pipelines MetaHuman");
         assert!(
-            frame_512.paint_material_total > 0.0,
-            "matière déposée attendue > 0, mesurée : {}",
-            frame_512.paint_material_total
+            renderer.avatar_source().is_metahuman(),
+            "le vrai avatar MetaHuman doit être chargé"
         );
+        assert!(renderer.skin_vertex_count() >= 20_000);
+        assert!(renderer.skin_triangle_count() >= 40_000);
 
-        // Vérifie la présence du dôme facial peau (pixels chauds R > G > B au-dessus du fond #06080c).
-        let warm_skin_pixels = frame_512
+        let mut state = StudioState::default();
+        state.render.render_resolution = 512;
+
+        let baseline = renderer
+            .render_frame(&state.render)
+            .expect("rendu Metal 512x512 5 pipelines");
+        assert_eq!(baseline.width, 512);
+        assert_eq!(baseline.height, 512);
+        assert_eq!(baseline.allocation_count, 1);
+        assert_eq!(baseline.active_pipelines, 5);
+        assert!(baseline.paint_material_total > 0.0);
+
+        let warm_skin_pixels = baseline
             .rgba
             .chunks_exact(4)
-            .filter(|px| px[0] > 70 && px[0] > px[1] && px[1] > px[2])
+            .filter(|px| px[0] > 55 && px[0] > px[1] && px[1] > px[2])
             .count();
         assert!(
-            warm_skin_pixels > 50_000,
-            "dôme peau attendu (>50k px), mesuré : {warm_skin_pixels}"
+            warm_skin_pixels > 15_000,
+            "tête MetaHuman peau attendue (>15k px), mesuré : {warm_skin_pixels}"
         );
 
-        // Bascule de résolution et de tonemapping sans aucune réallocation de DynamicRenderTarget.
-        settings.render_resolution = 768;
-        settings.tone_mapping = ToneMappingChoice::Neutral;
-        settings.lighting = LightingPreset::DressingRoom3200K;
+        // 1. Peinture 3D par raycast BVH sur le visage -> doit modifier les pixels rendus.
+        state.brush.tool = BrushTool::Deposit;
+        state.brush.radius_px = 56.0;
+        state.brush.opacity = 1.0;
+        state.brush.symmetry = true;
+        let hit = renderer
+            .paint_at_ndc(0.14, 0.0, &state)
+            .expect("dépôt pinceau BVH")
+            .expect("impact BVH attendu sur la joue");
+        assert!(hit.on_face_atlas);
+        let after_paint = renderer
+            .render_frame(&state.render)
+            .expect("rendu après peinture 3D");
+        assert!(
+            after_paint.paint_material_total > baseline.paint_material_total,
+            "la matière déposée doit augmenter ({} -> {})",
+            baseline.paint_material_total,
+            after_paint.paint_material_total
+        );
+        let paint_diff = count_changed_rgba(&baseline.rgba, &after_paint.rgba, 2);
+        assert!(
+            paint_diff > 100,
+            "le dépôt pinceau 3D doit modifier visiblement les pixels rendus : {paint_diff}"
+        );
+
+        // 2. Annulation du dernier geste -> revient exactement au bilan précédent.
+        assert!(renderer.undo_last_stroke().expect("undo GPU"));
+        let after_undo = renderer
+            .render_frame(&state.render)
+            .expect("rendu après undo");
+        assert!(
+            (after_undo.paint_material_total - baseline.paint_material_total).abs() < 1e-3,
+            "undo doit restaurer le total matière initial"
+        );
+
+        // 3. Hétérochromie + changement de mode bijou + orbite caméra + resize 768 sans réallocation.
+        state.render.heterochromia = true;
+        state.render.left_eye_color = EyeColorChoice::Blue;
+        state.render.right_eye_color = EyeColorChoice::Green;
+        state.render.jewelry_mode = JewelryChoice::Diamond;
+        state.render.camera.orbit(45.0, -10.0);
+        let after_orbit = renderer
+            .render_frame(&state.render)
+            .expect("rendu après orbite + matériaux");
+        let orbit_diff = count_changed_rgba(&baseline.rgba, &after_orbit.rgba, 6);
+        assert!(
+            orbit_diff > 5_000,
+            "la rotation orbitale doit transformer la vue : {orbit_diff} px modifiés"
+        );
+
+        state.render.render_resolution = 768;
+        state.render.tone_mapping = ToneMappingChoice::Neutral;
         let frame_768 = renderer
-            .render_frame(&settings)
-            .expect("rendu Metal 768x768");
+            .render_frame(&state.render)
+            .expect("rendu 768x768 sans réallocation");
         assert_eq!(frame_768.width, 768);
-        assert_eq!(frame_768.height, 768);
         assert_eq!(frame_768.allocation_count, 1);
 
-        // Conversion RGBA -> RenderImage BGRA.
-        let image = rgba_to_render_image(frame_512.width, frame_512.height, &frame_512.rgba)
+        let image = rgba_to_render_image(baseline.width, baseline.height, &baseline.rgba)
             .expect("conversion RenderImage BGRA");
         assert_eq!(image.size(0).width.0, 512);
-        assert_eq!(image.size(0).height.0, 512);
+
+        println!(
+            "viewport_5pipelines_ok avatar={} skin_px={} paint_diff_px={} orbit_diff_px={} gpu_512_ms={:.3} allocs={}",
+            baseline.avatar_label,
+            warm_skin_pixels,
+            paint_diff,
+            orbit_diff,
+            baseline.render_ms,
+            frame_768.allocation_count
+        );
+    }
+
+    fn count_changed_rgba(a: &[u8], b: &[u8], threshold: u8) -> usize {
+        a.chunks_exact(4)
+            .zip(b.chunks_exact(4))
+            .filter(|(p, q)| {
+                p[0].abs_diff(q[0]) > threshold
+                    || p[1].abs_diff(q[1]) > threshold
+                    || p[2].abs_diff(q[2]) > threshold
+            })
+            .count()
     }
 }

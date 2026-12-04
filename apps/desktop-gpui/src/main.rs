@@ -18,12 +18,20 @@ fn main() -> Result<(), String> {
     let mut renderer = MakeupViewportRenderer::new()?;
 
     if headless_check {
-        let frame = renderer.render_frame(&RenderSettings::default())?;
+        let settings = RenderSettings::default();
+        // Passe de chauffe + passe mesurée représentative du rendu interactif 5 pipelines.
+        let _warmup = renderer.render_frame(&settings)?;
+        let frame = renderer.render_frame(&settings)?;
         let shell = NativeShellProfile::for_surface_mode(SurfaceMode::LiquidGlass);
         println!(
-            "adaptateur={} backend={} resolution={}x{} gpu_ms={:.3} allocs={} nsh={} boot_ms={:.3}",
+            "adaptateur={} backend={} avatar=\"{}\" skin_verts={} skin_tris={} total_tris={} pipelines={} resolution={}x{} gpu_ms={:.3} allocs={} nsh={} boot_ms={:.3}",
             frame.adapter_name,
             frame.backend_label,
+            frame.avatar_label,
+            frame.skin_vertices,
+            frame.skin_triangles,
+            frame.total_triangles,
+            frame.active_pipelines,
             frame.width,
             frame.height,
             frame.render_ms,

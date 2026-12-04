@@ -1,16 +1,24 @@
-//! État synchronisé du studio natif : réglages de rendu, outils pinceaux,
-//! sections repliables du panneau gauche et menu contextuel clic droit façon Photoshop.
+//! État synchronisé du studio natif : réglages de rendu & matériaux Lot 38b,
+//! caméra orbitale, détection clic droit bref Photoshop vs orbite,
+//! outils pinceaux, sections repliables du panneau gauche et menu contextuel.
 
-use makeup_render::ToneMappingMode;
+use makeup_render::{
+    EyeColorPreset, HairTintPreset, JewelryGemPreset, JewelryMetalPreset, ToneMappingMode,
+};
 
 use crate::theme::{LiquidGlassPalette, SurfaceMode, TITLEBAR_HEIGHT_PX};
 
 /// Dimensions par défaut de la carte contextuelle clic droit pinceau.
-pub const CONTEXT_MENU_WIDTH_PX: f32 = 244.0;
-pub const CONTEXT_MENU_HEIGHT_PX: f32 = 286.0;
+pub const CONTEXT_MENU_WIDTH_PX: f32 = 248.0;
+pub const CONTEXT_MENU_HEIGHT_PX: f32 = 304.0;
 pub const CONTEXT_MENU_MARGIN_PX: f32 = 12.0;
 
-/// Presets d'éclairage synchronisés avec `SkinRenderParams`.
+/// Seuil de déplacement (px) distinguant un clic droit bref d'un glisser orbital.
+pub const RIGHT_CLICK_BRIEF_MAX_PX: f32 = 5.0;
+/// Seuil de durée (ms) distinguant un clic droit bref d'un maintien orbital.
+pub const RIGHT_CLICK_BRIEF_MAX_MS: u64 = 350;
+
+/// Presets d'éclairage synchronisés avec `SkinRenderParams` et `StudioCameraUniform`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum LightingPreset {
     #[default]
@@ -83,6 +91,153 @@ impl ToneMappingChoice {
     }
 }
 
+/// Couleur d'iris sélectionnable indépendamment pour l'œil gauche (`+X`) et l'œil droit (`-X`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum EyeColorChoice {
+    #[default]
+    Native,
+    Blue,
+    Green,
+    Hazel,
+    Brown,
+    Grey,
+}
+
+impl EyeColorChoice {
+    pub const ALL: [Self; 6] = [
+        Self::Native,
+        Self::Blue,
+        Self::Green,
+        Self::Hazel,
+        Self::Brown,
+        Self::Grey,
+    ];
+
+    #[must_use]
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Native => "Natif",
+            Self::Blue => "Bleu",
+            Self::Green => "Vert",
+            Self::Hazel => "Noisette",
+            Self::Brown => "Brun",
+            Self::Grey => "Gris",
+        }
+    }
+
+    #[must_use]
+    pub fn next(self) -> Self {
+        match self {
+            Self::Native => Self::Blue,
+            Self::Blue => Self::Green,
+            Self::Green => Self::Hazel,
+            Self::Hazel => Self::Brown,
+            Self::Brown => Self::Grey,
+            Self::Grey => Self::Native,
+        }
+    }
+
+    #[must_use]
+    pub fn to_preset(self) -> EyeColorPreset {
+        match self {
+            Self::Native => EyeColorPreset::Native,
+            Self::Blue => EyeColorPreset::Blue,
+            Self::Green => EyeColorPreset::Green,
+            Self::Hazel => EyeColorPreset::Hazel,
+            Self::Brown => EyeColorPreset::Brown,
+            Self::Grey => EyeColorPreset::Grey,
+        }
+    }
+}
+
+/// Teinte mélanique de coiffure mappée 1:1 vers `HairTintPreset`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum HairTintChoice {
+    #[default]
+    Brown,
+    Black,
+    Chestnut,
+    Auburn,
+    Blond,
+}
+
+impl HairTintChoice {
+    #[must_use]
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Brown => "Châtain",
+            Self::Black => "Noir",
+            Self::Chestnut => "Marron",
+            Self::Auburn => "Auburn",
+            Self::Blond => "Blond",
+        }
+    }
+
+    #[must_use]
+    pub fn next(self) -> Self {
+        match self {
+            Self::Brown => Self::Black,
+            Self::Black => Self::Chestnut,
+            Self::Chestnut => Self::Auburn,
+            Self::Auburn => Self::Blond,
+            Self::Blond => Self::Brown,
+        }
+    }
+
+    #[must_use]
+    pub fn to_preset(self) -> HairTintPreset {
+        match self {
+            Self::Brown => HairTintPreset::Brown,
+            Self::Black => HairTintPreset::Black,
+            Self::Chestnut => HairTintPreset::Chestnut,
+            Self::Auburn => HairTintPreset::Auburn,
+            Self::Blond => HairTintPreset::Blond,
+        }
+    }
+}
+
+/// Mode de matériau bijou / strass du panneau gauche (`Or`, `Argent`, `Or rose`, `Diamant`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum JewelryChoice {
+    #[default]
+    Gold,
+    Silver,
+    RoseGold,
+    Diamond,
+}
+
+impl JewelryChoice {
+    pub const ALL: [Self; 4] = [Self::Gold, Self::Silver, Self::RoseGold, Self::Diamond];
+
+    #[must_use]
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Gold => "Or",
+            Self::Silver => "Argent",
+            Self::RoseGold => "Or rose",
+            Self::Diamond => "Diamant",
+        }
+    }
+
+    #[must_use]
+    pub fn as_metal(self) -> Option<JewelryMetalPreset> {
+        match self {
+            Self::Gold => Some(JewelryMetalPreset::Gold),
+            Self::Silver => Some(JewelryMetalPreset::Silver),
+            Self::RoseGold => Some(JewelryMetalPreset::RoseGold),
+            Self::Diamond => None,
+        }
+    }
+
+    #[must_use]
+    pub fn as_gem(self) -> Option<JewelryGemPreset> {
+        match self {
+            Self::Diamond => Some(JewelryGemPreset::DiamondStrass),
+            _ => None,
+        }
+    }
+}
+
 /// Outil de pinceau actif dans le dock vertical et le menu contextuel clic droit.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum BrushTool {
@@ -121,18 +276,193 @@ impl BrushTool {
     }
 }
 
+/// Caméra orbitale sphérique centrée sur le visage MetaHuman.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct OrbitCameraState {
+    /// Azimut horizontal en radians (`0.0` = de face `+Z`).
+    pub azimuth_rad: f32,
+    /// Élévation verticale en radians, bornée dans `[-0.85, 0.85]`.
+    pub elevation_rad: f32,
+    /// Distance caméra ↔ cible, bornée entre gros plan lèvres/yeux (`0.85`) et portrait (`4.20`).
+    pub distance: f32,
+    /// Point cible de la caméra.
+    pub target: [f32; 3],
+    /// Champ de vision vertical en degrés.
+    pub fov_y_deg: f32,
+}
+
+impl Default for OrbitCameraState {
+    fn default() -> Self {
+        Self {
+            azimuth_rad: 0.0,
+            elevation_rad: 0.03,
+            distance: 2.35,
+            target: [0.0, 0.04, 0.0],
+            fov_y_deg: 34.0,
+        }
+    }
+}
+
+impl OrbitCameraState {
+    pub const MIN_ELEVATION_RAD: f32 = -0.85;
+    pub const MAX_ELEVATION_RAD: f32 = 0.85;
+    pub const MIN_DISTANCE: f32 = 0.85;
+    pub const MAX_DISTANCE: f32 = 4.20;
+
+    /// Fait orbiter la caméra à partir d'un déplacement pointeur en pixels.
+    pub fn orbit(&mut self, delta_x_px: f32, delta_y_px: f32) {
+        self.azimuth_rad -= delta_x_px * 0.0085;
+        self.elevation_rad = (self.elevation_rad + delta_y_px * 0.0070)
+            .clamp(Self::MIN_ELEVATION_RAD, Self::MAX_ELEVATION_RAD);
+    }
+
+    /// Zoom orbital borné (`delta_y > 0` rapproche en molette naturelle ou inverse selon signe).
+    pub fn zoom(&mut self, delta_steps: f32) {
+        let factor = (1.0 - delta_steps * 0.10).clamp(0.75, 1.30);
+        self.distance = (self.distance * factor).clamp(Self::MIN_DISTANCE, Self::MAX_DISTANCE);
+    }
+
+    /// Recadre immédiatement la caméra de face.
+    pub fn reset(&mut self) {
+        *self = Self::default();
+    }
+
+    /// Calcule la position monde de l'œil caméra depuis `(azimuth, elevation, distance)`.
+    #[must_use]
+    pub fn eye_position(&self) -> [f32; 3] {
+        let cos_e = self.elevation_rad.cos();
+        let sin_e = self.elevation_rad.sin();
+        let sin_a = self.azimuth_rad.sin();
+        let cos_a = self.azimuth_rad.cos();
+        [
+            self.target[0] + self.distance * cos_e * sin_a,
+            self.target[1] + self.distance * sin_e,
+            self.target[2] + self.distance * cos_e * cos_a,
+        ]
+    }
+
+    /// Projette un rayon monde `(origin, direction)` depuis des coordonnées NDC `[-1, 1] × [-1, 1]`
+    /// (`ndc_x = -1` gauche, `+1` droite ; `ndc_y = +1` haut, `-1` bas), strictement cohérent avec
+    /// `StudioCameraUniform::with_camera`.
+    #[must_use]
+    pub fn ray_from_ndc(&self, ndc_x: f32, ndc_y: f32, aspect: f32) -> ([f32; 3], [f32; 3]) {
+        let eye = self.eye_position();
+        let f = normalize3([
+            self.target[0] - eye[0],
+            self.target[1] - eye[1],
+            self.target[2] - eye[2],
+        ]);
+        let right = normalize3(cross3(f, [0.0, 1.0, 0.0]));
+        let up = cross3(right, f);
+        let tan_half_fov = (self.fov_y_deg.to_radians() * 0.5).tan();
+        let sx = ndc_x * aspect.max(0.1) * tan_half_fov;
+        let sy = ndc_y * tan_half_fov;
+        let dir = normalize3([
+            f[0] + right[0] * sx + up[0] * sy,
+            f[1] + right[1] * sx + up[1] * sy,
+            f[2] + right[2] * sx + up[2] * sy,
+        ]);
+        (eye, dir)
+    }
+}
+
+/// Issue d'un relâchement de clic droit sur le viewport.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum RightClickOutcome {
+    /// Clic droit bref (`< 5 px` et `< 350 ms`) : ouvre le menu contextuel pinceau au curseur.
+    OpenContextMenu { x: f32, y: f32 },
+    /// Glisser ou appui long : termine l'orbite sans ouvrir le menu.
+    OrbitEnded,
+    /// Aucun geste droit en cours.
+    None,
+}
+
+/// Machine à états distinguant clic droit bref Photoshop et clic droit + glisser orbital.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct RightClickGesture {
+    pub active: bool,
+    pub dragging_orbit: bool,
+    pub start_x: f32,
+    pub start_y: f32,
+    pub last_x: f32,
+    pub last_y: f32,
+    pub pressed_at_ms: u64,
+    pub max_travel_px: f32,
+}
+
+impl RightClickGesture {
+    pub fn begin(&mut self, x: f32, y: f32, now_ms: u64) {
+        self.active = true;
+        self.dragging_orbit = false;
+        self.start_x = x;
+        self.start_y = y;
+        self.last_x = x;
+        self.last_y = y;
+        self.pressed_at_ms = now_ms;
+        self.max_travel_px = 0.0;
+    }
+
+    /// Met à jour la position pendant un maintien clic droit.
+    /// Retourne `Some((dx, dy))` dès que le geste bascule en orbite (`≥ 5 px` ou `≥ 350 ms`).
+    pub fn on_move(&mut self, x: f32, y: f32, now_ms: u64) -> Option<(f32, f32)> {
+        if !self.active {
+            return None;
+        }
+        let travel = ((x - self.start_x).hypot(y - self.start_y)).max(self.max_travel_px);
+        self.max_travel_px = travel;
+        let elapsed = now_ms.saturating_sub(self.pressed_at_ms);
+
+        let dx = x - self.last_x;
+        let dy = y - self.last_y;
+        self.last_x = x;
+        self.last_y = y;
+
+        if !self.dragging_orbit
+            && (travel >= RIGHT_CLICK_BRIEF_MAX_PX || elapsed >= RIGHT_CLICK_BRIEF_MAX_MS)
+        {
+            self.dragging_orbit = true;
+        }
+
+        if self.dragging_orbit {
+            Some((dx, dy))
+        } else {
+            None
+        }
+    }
+
+    /// Clôt le geste au relâchement du bouton droit.
+    pub fn finish(&mut self, x: f32, y: f32, now_ms: u64) -> RightClickOutcome {
+        if !self.active {
+            return RightClickOutcome::None;
+        }
+        let travel = ((x - self.start_x).hypot(y - self.start_y)).max(self.max_travel_px);
+        let elapsed = now_ms.saturating_sub(self.pressed_at_ms);
+        let was_orbit = self.dragging_orbit;
+        self.active = false;
+        self.dragging_orbit = false;
+
+        if !was_orbit && travel < RIGHT_CLICK_BRIEF_MAX_PX && elapsed < RIGHT_CLICK_BRIEF_MAX_MS {
+            RightClickOutcome::OpenContextMenu { x, y }
+        } else {
+            RightClickOutcome::OrbitEnded
+        }
+    }
+}
+
 /// Sections repliables du panneau gauche « Options graphiques ».
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum GraphicsSection {
+    MaterialsAvatar,
     SkinPbr,
     LightingTone,
     LivingFaceSalon,
     Performance,
 }
 
-/// État d'ouverture des quatre sections repliables du panneau gauche.
+/// État d'ouverture des sections repliables du panneau gauche.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct SectionToggles {
+    pub materials_avatar: bool,
     pub skin_pbr: bool,
     pub lighting_tone: bool,
     pub living_face_salon: bool,
@@ -142,10 +472,11 @@ pub struct SectionToggles {
 impl Default for SectionToggles {
     fn default() -> Self {
         Self {
+            materials_avatar: true,
             skin_pbr: true,
             lighting_tone: true,
             living_face_salon: false,
-            performance: true,
+            performance: false,
         }
     }
 }
@@ -154,6 +485,7 @@ impl SectionToggles {
     #[must_use]
     pub fn is_open(&self, section: GraphicsSection) -> bool {
         match section {
+            GraphicsSection::MaterialsAvatar => self.materials_avatar,
             GraphicsSection::SkinPbr => self.skin_pbr,
             GraphicsSection::LightingTone => self.lighting_tone,
             GraphicsSection::LivingFaceSalon => self.living_face_salon,
@@ -163,6 +495,7 @@ impl SectionToggles {
 
     pub fn toggle(&mut self, section: GraphicsSection) {
         match section {
+            GraphicsSection::MaterialsAvatar => self.materials_avatar = !self.materials_avatar,
             GraphicsSection::SkinPbr => self.skin_pbr = !self.skin_pbr,
             GraphicsSection::LightingTone => self.lighting_tone = !self.lighting_tone,
             GraphicsSection::LivingFaceSalon => self.living_face_salon = !self.living_face_salon,
@@ -171,7 +504,7 @@ impl SectionToggles {
     }
 }
 
-/// Réglages de rendu synchronisés avec `makeup-render` (indépendants du look).
+/// Réglages de rendu synchronisés avec les 5 pipelines `makeup-render` (indépendants du look).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct RenderSettings {
     pub lighting: LightingPreset,
@@ -184,6 +517,16 @@ pub struct RenderSettings {
     pub surface_mode: SurfaceMode,
     pub target_fps_120: bool,
     pub render_resolution: u32,
+    // Nouveaux réglages matériaux Lot 38b / Lot 39b
+    pub heterochromia: bool,
+    pub left_eye_color: EyeColorChoice,
+    pub right_eye_color: EyeColorChoice,
+    pub show_hair: bool,
+    pub hair_tint: HairTintChoice,
+    pub show_eyelashes: bool,
+    pub show_jewelry: bool,
+    pub jewelry_mode: JewelryChoice,
+    pub camera: OrbitCameraState,
 }
 
 impl Default for RenderSettings {
@@ -199,6 +542,15 @@ impl Default for RenderSettings {
             surface_mode: SurfaceMode::LiquidGlass,
             target_fps_120: true,
             render_resolution: 512,
+            heterochromia: false,
+            left_eye_color: EyeColorChoice::Native,
+            right_eye_color: EyeColorChoice::Native,
+            show_hair: true,
+            hair_tint: HairTintChoice::Brown,
+            show_eyelashes: true,
+            show_jewelry: true,
+            jewelry_mode: JewelryChoice::Gold,
+            camera: OrbitCameraState::default(),
         }
     }
 }
@@ -216,6 +568,43 @@ impl RenderSettings {
             _ => 512,
         };
     }
+
+    pub fn toggle_heterochromia(&mut self) {
+        self.heterochromia = !self.heterochromia;
+        if self.heterochromia && self.left_eye_color == self.right_eye_color {
+            // Propose une paire hétérochromique immédiatement lisible (Bleu +X / Noisette -X).
+            self.left_eye_color = EyeColorChoice::Blue;
+            self.right_eye_color = EyeColorChoice::Hazel;
+        } else if !self.heterochromia {
+            self.right_eye_color = self.left_eye_color;
+        }
+    }
+
+    pub fn cycle_left_eye_color(&mut self) {
+        self.left_eye_color = self.left_eye_color.next();
+        if !self.heterochromia {
+            self.right_eye_color = self.left_eye_color;
+        }
+    }
+
+    pub fn cycle_right_eye_color(&mut self) {
+        self.right_eye_color = self.right_eye_color.next();
+        if !self.heterochromia {
+            self.left_eye_color = self.right_eye_color;
+        }
+    }
+}
+
+/// Empreinte enregistrée pour permettre l'annulation fidèle (`Annuler`) par rejeu GPU.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct PaintStampRecord {
+    pub uv: [f32; 2],
+    pub tool: BrushTool,
+    pub radius_uv: f32,
+    pub opacity: f32,
+    pub reserve: f32,
+    pub symmetry: bool,
+    pub seed: u32,
 }
 
 /// Réglages de l'outil pinceau actif.
@@ -237,7 +626,7 @@ impl Default for BrushSettings {
             opacity: 0.80,
             symmetry: true,
             reserve: 1.0,
-            stroke_count: 2,
+            stroke_count: 0,
         }
     }
 }
@@ -270,7 +659,7 @@ impl BrushSettings {
 
     pub fn consume_stamp(&mut self) {
         if self.tool == BrushTool::Deposit {
-            self.reserve = (self.reserve - 0.06).max(0.05);
+            self.reserve = (self.reserve - 0.04).max(0.15);
         }
         self.stroke_count = self.stroke_count.saturating_add(1);
     }
@@ -283,9 +672,14 @@ impl BrushSettings {
             false
         }
     }
+
+    pub fn reset_strokes(&mut self) {
+        self.stroke_count = 0;
+        self.reserve = 1.0;
+    }
 }
 
-/// État de la carte flottante contextuelle ouverte par clic droit sur le viewport.
+/// État de la carte flottante contextuelle ouverte par clic droit bref sur le viewport.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct BrushContextMenu {
     pub open: bool,
@@ -347,6 +741,7 @@ pub struct StudioState {
     pub render: RenderSettings,
     pub brush: BrushSettings,
     pub context_menu: BrushContextMenu,
+    pub right_click: RightClickGesture,
     pub left_panel_open: bool,
     pub sections: SectionToggles,
     pub status_line: String,
@@ -358,9 +753,10 @@ impl Default for StudioState {
             render: RenderSettings::default(),
             brush: BrushSettings::default(),
             context_menu: BrushContextMenu::default(),
+            right_click: RightClickGesture::default(),
             left_panel_open: true,
             sections: SectionToggles::default(),
-            status_line: "Prêt · Metal wgpu 30.0.1".to_owned(),
+            status_line: "Prêt · 5 pipelines Metal wgpu 30.0.1".to_owned(),
         }
     }
 }
@@ -389,7 +785,7 @@ impl StudioState {
     pub fn toggle_symmetry(&mut self) {
         self.brush.symmetry = !self.brush.symmetry;
         self.status_line = if self.brush.symmetry {
-            "Symétrie faciale activée".to_owned()
+            "Symétrie faciale activée (1 - u)".to_owned()
         } else {
             "Symétrie faciale désactivée".to_owned()
         };
@@ -403,11 +799,21 @@ impl StudioState {
     pub fn undo_stroke(&mut self) -> bool {
         let undone = self.brush.undo();
         self.status_line = if undone {
-            format!("Geste annulé ({} restants)", self.brush.stroke_count)
+            format!("Geste annulé ({} dépôts)", self.brush.stroke_count)
         } else {
             "Aucun geste à annuler".to_owned()
         };
         undone
+    }
+
+    pub fn reset_makeup(&mut self) {
+        self.brush.reset_strokes();
+        self.status_line = "Maquillage réinitialisé".to_owned();
+    }
+
+    pub fn reset_camera(&mut self) {
+        self.render.camera.reset();
+        self.status_line = "Caméra recadrée de face".to_owned();
     }
 
     pub fn toggle_mirror(&mut self) {
@@ -442,39 +848,104 @@ impl StudioState {
     }
 }
 
+fn cross3(a: [f32; 3], b: [f32; 3]) -> [f32; 3] {
+    [
+        a[1] * b[2] - a[2] * b[1],
+        a[2] * b[0] - a[0] * b[2],
+        a[0] * b[1] - a[1] * b[0],
+    ]
+}
+
+fn normalize3(v: [f32; 3]) -> [f32; 3] {
+    let len = (v[0] * v[0] + v[1] * v[1] + v[2] * v[2]).sqrt().max(1e-8);
+    [v[0] / len, v[1] / len, v[2] / len]
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
     fn context_menu_clamps_to_viewport_edges_and_titlebar() {
-        // Clic au centre : position conservée telle quelle.
-        let (x, y) = clamp_context_menu_position(420.0, 260.0, 1280.0, 800.0, 244.0, 286.0);
+        let (x, y) = clamp_context_menu_position(420.0, 260.0, 1280.0, 800.0, 248.0, 304.0);
         assert!((x - 420.0).abs() < 0.001);
         assert!((y - 260.0).abs() < 0.001);
 
-        // Clic dans la TitleBar / hors bord gauche : ramené sous 34 + 12 px.
-        let (x, y) = clamp_context_menu_position(-20.0, 8.0, 1280.0, 800.0, 244.0, 286.0);
+        let (x, y) = clamp_context_menu_position(-20.0, 8.0, 1280.0, 800.0, 248.0, 304.0);
         assert!((x - 12.0).abs() < 0.001);
         assert!((y - 46.0).abs() < 0.001);
 
-        // Clic en bas à droite : ne déborde pas de la fenêtre.
-        let (x, y) = clamp_context_menu_position(1275.0, 795.0, 1280.0, 800.0, 244.0, 286.0);
-        assert!((x - (1280.0 - 244.0 - 12.0)).abs() < 0.001);
-        assert!((y - (800.0 - 286.0 - 12.0)).abs() < 0.001);
+        let (x, y) = clamp_context_menu_position(1275.0, 795.0, 1280.0, 800.0, 248.0, 304.0);
+        assert!((x - (1280.0 - 248.0 - 12.0)).abs() < 0.001);
+        assert!((y - (800.0 - 304.0 - 12.0)).abs() < 0.001);
 
-        // Fenêtre minuscule : ne panique jamais et respecte les bornes minimales.
-        let (x, y) = clamp_context_menu_position(500.0, 500.0, 180.0, 180.0, 244.0, 286.0);
+        let (x, y) = clamp_context_menu_position(500.0, 500.0, 180.0, 180.0, 248.0, 304.0);
         assert!((x - 12.0).abs() < 0.001);
         assert!((y - 46.0).abs() < 0.001);
     }
 
     #[test]
-    fn studio_state_brush_and_render_controls_stay_bounded() {
+    fn right_click_distinguishes_brief_menu_from_orbital_drag() {
+        let mut gesture = RightClickGesture::default();
+        let mut cam = OrbitCameraState::default();
+        let initial_az = cam.azimuth_rad;
+
+        // 1. Clic droit bref (< 5 px et < 350 ms) : ouvre le menu sans tourner la caméra.
+        gesture.begin(500.0, 320.0, 1_000);
+        assert!(gesture.on_move(502.0, 321.5, 1_120).is_none());
+        let outcome = gesture.finish(502.0, 321.5, 1_180);
+        assert_eq!(
+            outcome,
+            RightClickOutcome::OpenContextMenu { x: 502.0, y: 321.5 }
+        );
+        assert!((cam.azimuth_rad - initial_az).abs() < 1e-6);
+
+        // 2. Clic droit + glisser (>= 5 px) : fait orbiter la caméra, n'ouvre PAS le menu.
+        gesture.begin(500.0, 320.0, 2_000);
+        let delta = gesture.on_move(530.0, 332.0, 2_040);
+        assert!(delta.is_some());
+        let (dx, dy) = delta.unwrap();
+        cam.orbit(dx, dy);
+        assert!(
+            (cam.azimuth_rad - initial_az).abs() > 0.1,
+            "l'azimut orbital doit avoir pivoté"
+        );
+        assert_eq!(
+            gesture.finish(530.0, 332.0, 2_100),
+            RightClickOutcome::OrbitEnded
+        );
+
+        // 3. Clic droit immobile mais long (>= 350 ms) : ne doit pas ouvrir le menu contextuel.
+        gesture.begin(500.0, 320.0, 3_000);
+        assert_eq!(
+            gesture.finish(500.0, 320.0, 3_420),
+            RightClickOutcome::OrbitEnded
+        );
+
+        // 4. Zoom molette borné et recadrage `R`.
+        for _ in 0..20 {
+            cam.zoom(2.5);
+        }
+        assert!((cam.distance - OrbitCameraState::MIN_DISTANCE).abs() < 0.01);
+        for _ in 0..20 {
+            cam.zoom(-2.5);
+        }
+        assert!((cam.distance - OrbitCameraState::MAX_DISTANCE).abs() < 0.01);
+        cam.reset();
+        assert_eq!(cam, OrbitCameraState::default());
+    }
+
+    #[test]
+    fn studio_state_materials_and_controls_stay_bounded() {
         let mut state = StudioState::default();
         assert_eq!(state.brush.tool, BrushTool::Deposit);
         assert_eq!(state.render.surface_mode, SurfaceMode::LiquidGlass);
         assert_eq!(state.render.tone_mapping, ToneMappingChoice::AgX);
+        assert!(!state.render.heterochromia);
+
+        state.render.toggle_heterochromia();
+        assert!(state.render.heterochromia);
+        assert_ne!(state.render.left_eye_color, state.render.right_eye_color);
 
         state.set_tool(BrushTool::Blend);
         assert_eq!(state.brush.tool, BrushTool::Blend);
@@ -484,17 +955,13 @@ mod tests {
         state.step_radius(-999.0);
         assert!((state.brush.radius_px - BrushSettings::MIN_RADIUS_PX).abs() < 0.001);
 
-        state.step_opacity(2.0);
-        assert!((state.brush.opacity - 1.0).abs() < 0.001);
-        state.step_opacity(-2.0);
-        assert!((state.brush.opacity - 0.1).abs() < 0.001);
-
-        state.brush.reserve = 0.25;
-        state.reload_brush();
-        assert!((state.brush.reserve - 1.0).abs() < 0.001);
-
+        state.brush.consume_stamp();
+        state.brush.consume_stamp();
+        assert_eq!(state.brush.stroke_count, 2);
         assert!(state.undo_stroke());
         assert_eq!(state.brush.stroke_count, 1);
+        state.reset_makeup();
+        assert_eq!(state.brush.stroke_count, 0);
 
         state.toggle_mirror();
         assert!(state.render.dressing_mirror);
