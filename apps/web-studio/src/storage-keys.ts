@@ -61,6 +61,7 @@ export const STORAGE_KEYS = {
   'makeup-lab.tear-meniscus.v1': { owner: 'render-preferences.ts', kind: 'preference' },
   'makeup-lab.skin-shading.v1': { owner: 'render-preferences.ts', kind: 'preference' },
   'makeup-lab.step.v1': { owner: 'workflow-steps.ts', kind: 'preference' },
+  'makeup-lab.studio-audio.v1': { owner: 'studio-audio-preference.ts', kind: 'preference' },
   'makeup-lab.tutorials.v1': { owner: 'tutorial-preferences.ts', kind: 'preference' },
   'makeup-lab.vitiligo.v1': { owner: 'render-preferences.ts', kind: 'preference' },
   'makeup-lab.welcome.v1': { owner: 'welcome-preferences.ts', kind: 'preference' },

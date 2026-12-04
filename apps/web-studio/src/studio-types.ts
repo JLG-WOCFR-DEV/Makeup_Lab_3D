@@ -30,7 +30,19 @@ import type { JewelrySettings } from './jewelry';
 
 /** Options, snapshot and replay types shared by the studio and its UI (re-exported by studio.ts). */
 export type ViewMode = 'material' | 'regions' | 'uv' | 'wireframe';
-export type Tool = BrushMode | 'orbit';
+export type Tool = BrushMode | 'cotton' | 'orbit';
+export type StudioAudioTexture = 'powder' | 'cream' | 'pencil' | 'cotton' | 'gloss';
+export type StudioAudioEvent =
+  | {
+      type: 'move';
+      texture?: StudioAudioTexture;
+      tool?: Tool;
+      product?: import('../../../packages/domain/src').CosmeticProduct;
+      speed: number;
+      pressure: number;
+      saturation: number;
+    }
+  | { type: 'end' };
 export type { ReplayScheduler } from './replay-scheduler';
 /** Last asynchronous replay of the journal: where it resumed and what it had to recompute. */
 export interface ReplayReport {

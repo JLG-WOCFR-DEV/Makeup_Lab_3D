@@ -98,3 +98,4 @@ export function ResetDialog({
     </dialog>
   );
 }
+export default ResetDialog;

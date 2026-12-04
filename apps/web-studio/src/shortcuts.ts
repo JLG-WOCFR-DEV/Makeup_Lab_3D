@@ -12,7 +12,7 @@ export type ShortcutAction =
   | { type: 'help' }
   | { type: 'cycleView' };
 
-export const TOOL_KEYS: Record<Tool, string> = { deposit: 'B', smudge: 'S', erase: 'E', orbit: 'R' };
+export const TOOL_KEYS: Record<Tool, string> = { deposit: 'B', smudge: 'S', erase: 'E', cotton: 'C', orbit: 'R' };
 
 /** Help listing, in display order. Letters follow `event.key`, digits `event.code`: both work in AZERTY and QWERTY. */
 export const SHORTCUTS: readonly { keys: string[]; label: string }[] = [
@@ -22,6 +22,7 @@ export const SHORTCUTS: readonly { keys: string[]; label: string }[] = [
   { keys: ['B'], label: 'Déposer' },
   { keys: ['S'], label: 'Estomper' },
   { keys: ['E'], label: 'Effacer' },
+  { keys: ['C'], label: 'Coton micellaire' },
   { keys: ['R'], label: 'Outil Rotation' },
   { keys: ['Espace'], label: 'Maintenir pour tourner' },
   { keys: ['Alt', 'clic'], label: 'Pipette sur le visage' },

@@ -12,6 +12,7 @@ import {
 } from '../../../packages/domain/src';
 import { allowsPaintRegion, isOuterSkinPoint } from '../../../packages/domain/src/outer-skin';
 import { subzoneAt } from '../../../packages/domain/src/face-subzones';
+import { isMicellarCottonStroke, micellarStrokeId } from '../../../packages/paint-engine/src/micellar-cotton';
 
 /**
  * Outils d'aide au tracé : symétrie miroir, stabilisateur (« lazy mouse »), diamètre lisible et pipette.
@@ -231,7 +232,7 @@ export function buildMirrorStroke(
     ...(source.contact?.stencil
       ? { contact: { ...source.contact, stencil: { ...source.contact.stencil, flip: !source.contact.stencil.flip } } }
       : {}),
-    id: crypto.randomUUID(),
+    id: isMicellarCottonStroke(source) ? micellarStrokeId() : crypto.randomUUID(),
     layerId: layer.id,
     load: source.mode === 'deposit' ? supply : source.load,
     samples,

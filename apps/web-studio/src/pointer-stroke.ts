@@ -16,6 +16,7 @@ import {
 } from '../../../packages/domain/src';
 import { canUseMakeupFx, makeupFxLook } from '../../../packages/domain/src/makeup-fx';
 import { BRUSH_STENCIL } from '../../../packages/domain/src/brush-stencil';
+import { micellarStrokeId } from '../../../packages/paint-engine/src/micellar-cotton';
 import type { StudioOptions } from './studio-types';
 
 interface PointerContact {
@@ -32,11 +33,12 @@ interface PointerContact {
 /** Choisit le format du look et les modèles inscrits dans un nouveau geste au premier contact. */
 export function createPointerStroke(look: MakeupLook, options: StudioOptions, contact: PointerContact) {
   const { product, layer, continuous, grooming, previous } = contact;
+  const cotton = options.tool === 'cotton';
   let next: MakeupLook;
   if (continuous) next = cosmeticSurfaceLook(look);
   else if (grooming) next = interactiveGroomingLook(look);
   else if (options.brush) next = contactLook(look);
-  else if (options.tool === 'smudge') next = pickupLook(look);
+  else if (options.tool === 'smudge' || cotton) next = pickupLook(look);
   else next = filmLook(look);
 
   const deposit = options.tool === 'deposit';
@@ -51,17 +53,17 @@ export function createPointerStroke(look: MakeupLook, options: StudioOptions, co
       next.schemaVersion === '0.23.0' ||
       next.schemaVersion === '0.22.0');
   if (profiled) next = mascaraProfileLook(next);
-  // brush-stencil-v1 : pochoir sur un nouveau geste continu avec applicateur (hors estompeur) ; l'étude passe en v0.25 au premier usage.
+  // brush-stencil-v1 : pochoir sur un nouveau geste continu avec applicateur (hors estompeur et coton) ; l'étude passe en v0.25 au premier usage.
   const stencil =
-    !!options.stencil && !!options.brush && continuous && options.tool !== 'smudge' && canUseMakeupFx(next)
+    !!options.stencil && !!options.brush && continuous && options.tool !== 'smudge' && !cotton && canUseMakeupFx(next)
       ? options.stencil
       : null;
   if (stencil) next = makeupFxLook(next);
 
   const stroke: BrushStroke = {
-    id: crypto.randomUUID(),
+    id: cotton ? micellarStrokeId() : crypto.randomUUID(),
     layerId: layer.id,
-    mode: options.tool as BrushMode,
+    mode: (cotton ? 'erase' : options.tool) as BrushMode,
     applicator: product.family === 'powder' ? 'soft-brush' : 'precision-tip',
     radiusUV: contact.radius,
     load: deposit ? contact.supply : 0.65,

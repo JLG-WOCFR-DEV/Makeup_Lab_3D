@@ -4,7 +4,10 @@ import type { CosmeticProduct } from '../../domain/src';
 import { uniformGrid, type LayerGrid } from './grid';
 import { brushCapacity } from './brush-transfer';
 import { filmProfile, wetFraction } from './film';
+import { micellarProfile } from './micellar-cotton';
 import type { Stamp } from './stamps';
+
+export type PickupModel = 'brush-pickup-v1' | 'brush-pickup-v2' | 'micellar-cotton-v1';
 
 /** Normalized UV-area quantities: carried L/P/B/V then removed L/P/B/V. */
 export const TOOL_CHANNELS = [
@@ -61,6 +64,7 @@ export function pickupStamp(
   dt: number,
   grid?: LayerGrid,
   contact?: BrushContact,
+  model: PickupModel = 'brush-pickup-v1',
 ) {
   // A layer grid at its own resolution (atlas-density-v1), or the whole uniform atlas.
   const g = grid ?? uniformGrid(size, mask),
@@ -72,7 +76,9 @@ export function pickupStamp(
   if ((tool[0]! > 0 && !legacy) || (tool[1]! + tool[2]! + tool[3]! > 0 && !material))
     throw new Error('Champ de destination absent pour la matière de l’estompeur.');
   const powder = product.family === 'powder',
-    profile = pickupProfile(product),
+    cotton = model === 'micellar-cotton-v1',
+    micellar = cotton ? micellarProfile(product) : null,
+    profile = micellar ?? pickupProfile(product),
     film = filmProfile(product);
   const releaseFraction = Math.min(0.5, 1 - Math.exp(-profile.releaseRate * stamp.pressure * dt));
   const pickupFraction = 1 - Math.exp(-profile.pickupRate * stamp.pressure * dt);
@@ -112,7 +118,11 @@ export function pickupStamp(
     // Historical scalar paint has no recorded drying state; use its original mobility.
     return {
       legacy: pickupFraction * weight,
-      film: pickupFraction * weight * film.smudgeMobility * (powder ? 1 : 0.1 + 0.9 * wet),
+      film:
+        pickupFraction *
+        weight *
+        (micellar ? micellar.mobility : film.smudgeMobility) *
+        (powder ? 1 : micellar ? micellar.dryMobility + (1 - micellar.dryMobility) * wet : 0.1 + 0.9 * wet),
     };
   };
   visit((i, weight) => {
@@ -128,7 +138,7 @@ export function pickupStamp(
     for (let c = 0; c < 3; c++)
       requested[c + 1] = requested[c + 1]! + ((material?.[at + c] ?? 0) * fraction.film) / area;
   });
-  const capacity = Math.max(0, brushCapacity(product) - toolAmount(carried));
+  const capacity = Math.max(0, (micellar ? micellar.capacity : brushCapacity(product)) - toolAmount(carried));
   const ratio = Math.min(1, capacity / Math.max(toolAmount(requested), 1e-20));
   visit((i, weight) => {
     const at = i * 4,
@@ -158,9 +168,11 @@ export function pickupSurfaceStamp(
   product: CosmeticProduct,
   dt: number,
   contact?: BrushContact,
-  model: 'brush-pickup-v1' | 'brush-pickup-v2' = 'brush-pickup-v1',
+  model: PickupModel = 'brush-pickup-v1',
 ) {
-  const profile = pickupProfile(product, model),
+  const cotton = model === 'micellar-cotton-v1',
+    micellar = cotton ? micellarProfile(product) : null,
+    profile = micellar ?? pickupProfile(product, model === 'micellar-cotton-v1' ? 'brush-pickup-v2' : model),
     film = filmProfile(product),
     powder = product.family === 'powder';
   const releaseFraction = Math.min(0.5, 1 - Math.exp(-profile.releaseRate * stamp.pressure * dt));
@@ -196,7 +208,9 @@ export function pickupSurfaceStamp(
   });
   if (!weightArea) return;
   const footprint =
-    model === 'brush-pickup-v2' ? Math.max(weightArea, contactArea(stamp, radiusUV, contact, powder)) : weightArea;
+    model === 'brush-pickup-v2' || cotton
+      ? Math.max(weightArea, contactArea(stamp, radiusUV, contact, powder))
+      : weightArea;
   const contactFraction = weightArea / footprint;
   const released = Array.from({ length: 4 }, (_, c) => tool[c]! * releaseFraction * contactFraction),
     requested = [0, 0, 0, 0];
@@ -205,12 +219,14 @@ export function pickupSurfaceStamp(
     const a = i * 4,
       total = s.material[a]! + s.material[a + 1]! + s.material[a + 2]!;
     const wet = wetFraction(s.material[a + 2]!, total, film.vehicle);
+    const baseMobility = micellar
+      ? micellar.mobility
+      : model === 'brush-pickup-v2'
+        ? Math.max(0.6, film.smudgeMobility)
+        : film.smudgeMobility;
     return [
       pickupFraction * weight,
-      pickupFraction *
-        weight *
-        (model === 'brush-pickup-v2' ? Math.max(0.6, film.smudgeMobility) : film.smudgeMobility) *
-        (powder ? 1 : profile.dryMobility + (1 - profile.dryMobility) * wet),
+      pickupFraction * weight * baseMobility * (powder ? 1 : profile.dryMobility + (1 - profile.dryMobility) * wet),
     ];
   };
   visit((s, i, weight, area) => {
@@ -225,7 +241,8 @@ export function pickupSurfaceStamp(
   });
   const ratio = Math.min(
     1,
-    Math.max(0, brushCapacity(product) - toolAmount(remaining)) / Math.max(toolAmount(requested), 1e-20),
+    Math.max(0, (micellar ? micellar.capacity : brushCapacity(product)) - toolAmount(remaining)) /
+      Math.max(toolAmount(requested), 1e-20),
   );
   visit((s, i, weight) => {
     const a = i * 4,

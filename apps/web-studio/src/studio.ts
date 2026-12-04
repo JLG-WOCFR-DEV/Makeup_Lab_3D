@@ -126,6 +126,7 @@ import {
 } from './hair-shading';
 import { setEyeColor } from './eye-color';
 import { toolAmount } from '../../../packages/paint-engine/src/pickup';
+import { micellarCapacity } from '../../../packages/paint-engine/src/micellar-cotton';
 import { neutralFaceProfile, parseFaceProfile, type FaceProfile } from '../../../packages/domain/src/face-profile';
 import { lightingPreset, lightingSettings } from './lighting';
 import {
@@ -173,6 +174,7 @@ import {
   INITIAL_SNAPSHOT,
   type ReplayReport,
   type ReplayScheduler,
+  type StudioAudioEvent,
   type StudioOptions,
   type StudioSnapshot,
 } from './studio-types';
@@ -307,6 +309,14 @@ export class Studio {
   private static readonly REDIP = 0.7;
   /** L'utilisateur peint pendant la vue « avant » : l'interface revient au maquillage. */
   onPaintHidden: (() => void) | null = null;
+  /** Synthèse sonore ASMR optionnelle (lot 31) : module chargé à la demande, absent par défaut. */
+  private audioSink: ((event: StudioAudioEvent) => void) | null = null;
+  setAudioSink(sink: ((event: StudioAudioEvent) => void) | null) {
+    this.audioSink = sink;
+  }
+  private isRemovingTool() {
+    return this.options.tool === 'erase' || this.options.tool === 'cotton';
+  }
   /** Pipette (Alt + clic) : renvoie le dernier produit posé sous le pointeur, sans modifier le look. */
   onHistoryTap: ((action: TouchHistoryAction) => void) | null = null;
   onProductPicked: ((product: CosmeticProduct | null, regionLabel: string) => void) | null = null;
@@ -1169,7 +1179,7 @@ export class Studio {
     if (
       this.pointerId !== null ||
       this.layerJob ||
-      this.options.tool === 'erase' ||
+      this.isRemovingTool() ||
       this.options.before ||
       !canAllocateLayers(this.look) ||
       !this.canMutate()
@@ -1248,7 +1258,7 @@ export class Studio {
       product &&
       allowsPaintRegion(product, region) &&
       subzoneAt(uv, this.options.faceTarget, region) &&
-      this.options.tool !== 'erase' &&
+      !this.isRemovingTool() &&
       canAllocateLayers(this.look)
     ) {
       const previous = this.active?.surface
@@ -1370,13 +1380,30 @@ export class Studio {
       return;
     }
     const started = performance.now();
-    this.active.samples.push({
+    const sample = {
       uv,
       pressure: e.pointerType === 'pen' ? Math.max(0.01, e.pressure) : this.options.pressure,
       angleRad: this.options.brushAngle ?? 0,
       tMs: at - this.strokeStart - this.segmentStart,
       simulationTick: 'simulation' in this.look ? this.look.simulation.tick : 0,
-    });
+    };
+    this.active.samples.push(sample);
+    if (this.audioSink) {
+      const speed = previous
+        ? Math.min(
+            1,
+            (Math.hypot(uv.u - previous.uv.u, uv.v - previous.uv.v) / Math.max(1, sample.tMs - previous.tMs)) * 450,
+          )
+        : 0.35;
+      this.audioSink({
+        type: 'move',
+        tool: this.options.tool,
+        product,
+        speed,
+        pressure: sample.pressure,
+        saturation: this.snapshot.blenderReserve,
+      });
+    }
     this.paintingFace.strokeReleased = this.faceClock.seconds;
     // Seul un dépôt qui ferme les yeux appelle un regard vers le résultat ; estomper ou effacer poursuit le travail.
     this.paintingFace.glancePending =
@@ -1455,7 +1482,10 @@ export class Studio {
     this.active = null;
     this.activeStampCount = 0;
     if (this.options?.brushSymmetry && closed?.samples.length) this.applyMirrorStroke(closed, closedPress);
-    if (hadActive) this.inspectGPU(true);
+    if (hadActive) {
+      this.audioSink?.({ type: 'end' });
+      this.inspectGPU(true);
+    }
   }
   /** Applique le geste miroir d'un segment clos dans le même groupe d'annulation (`press`), à 100 % compatible `.makeup`. */
   private applyMirrorStroke(source: BrushStroke, press: number | undefined) {
@@ -2592,7 +2622,7 @@ export class Studio {
   }
   /** Why this region cannot receive a new layer; null when it has one or can get one. An eraser finds nothing to remove. */
   private layerRefusalFor(product: CosmeticProduct, region: FaceRegion) {
-    if (this.options.tool === 'erase' || !canAllocateLayers(this.look)) return null;
+    if (this.isRemovingTool() || !canAllocateLayers(this.look)) return null;
     const regions =
       this.usesContinuousSkin(product) && this.snapshot.uv
         ? touchedSurfaceRegions(
@@ -2835,7 +2865,7 @@ export class Studio {
     );
   }
   private reserveLayers(product: CosmeticProduct, regions: FaceRegion[]) {
-    if (this.options.tool === 'erase' || !canAllocateLayers(this.look) || !this.canMutate()) return;
+    if (this.isRemovingTool() || !canAllocateLayers(this.look) || !this.canMutate()) return;
     this.extendStudy(product, regions).catch((error: unknown) => {
       this.layerFailure = error instanceof Error ? error.message : String(error);
       if (!this.disposed) {
@@ -3780,14 +3810,16 @@ export class Studio {
       tool = this.gpu
         ? this.inspectedTools.subarray(productIndex * 8, productIndex * 8 + 8)
         : this.atlas?.brushFields.get(product.id);
-    this.snapshot.blenderReserve =
-      tool?.length === 8 ? Math.min(1, Math.max(0, toolAmount(tool) / brushCapacity(product))) : 0;
+    const toolCap = this.options.tool === 'cotton' ? micellarCapacity(product) : brushCapacity(product);
+    this.snapshot.blenderReserve = tool?.length === 8 ? Math.min(1, Math.max(0, toolAmount(tool) / toolCap)) : 0;
     this.snapshot.blenderRemoved = tool?.length === 8 ? toolAmount(tool, 4) : 0;
     this.snapshot.gpuInspectionPending =
       !!this.gpu && (this.inspectionPending || this.inspectedRevision !== this.gpuRevision);
     this.onChange({ ...this.snapshot }, hoverOnly);
   }
   dispose() {
+    this.audioSink?.({ type: 'end' });
+    this.audioSink = null;
     this.exampleReplay = undefined;
     this.flushTouch(false);
     this.disposed = true;

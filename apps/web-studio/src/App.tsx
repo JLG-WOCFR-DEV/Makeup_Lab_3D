@@ -68,7 +68,6 @@ import {
 } from 'lucide-react';
 import { rememberWelcome, shouldWelcome, type WelcomeChoice } from './welcome-preferences';
 import { preferredRenderDetail, rememberRenderDetail, type RenderDetail } from './render-detail';
-import { ResetDialog } from './ResetDialog';
 import type { TutorialAction } from './step-tutorials';
 import {
   PRODUCTS,
@@ -103,7 +102,7 @@ import { BrushPalette } from './BrushPalette';
 import { BlenderSupply } from './BlenderSupply';
 import { SimulationControls } from './SimulationControls';
 import { ProjectFiles } from './ProjectFiles';
-import { LookComparison, type ComparisonState } from './LookComparison';
+import type { ComparisonState } from './LookComparison';
 import type { LayerClearTarget } from './LayersPanel';
 import { restoreLocalProject } from './project-storage';
 import { useStudyRecovery } from './use-study-recovery';
@@ -145,7 +144,6 @@ import {
 } from './shortcuts';
 import { ToolOverlay, TOOL_CHOICES } from './ToolOverlay';
 import { preferredZoneOutlines, rememberZoneOutlines } from './zone-outlines';
-import { FocusPalette } from './FocusPalette';
 import { applicationKit, defaultRadius, preferredKit, productKind, productSwatch, rememberKit } from './kit';
 // Mise en page du rail d'étapes, de l'en-tête d'étape et du corps du studio : doit rester chargée au démarrage,
 // même si l'étagère (ShelfPanel) est chargée à la demande. Avant style.css, comme lorsque ShelfPanel était importé directement.
@@ -168,6 +166,11 @@ const CameraTryOn = lazy(() => import('./CameraTryOn'));
 const HistoryTimeline = lazy(() => import('./HistoryTimeline'));
 const ChallengeMode = lazy(() => import('./ChallengeMode'));
 const AtelierFxPanel = lazy(() => import('./AtelierFxPanel'));
+const MixPalette = lazy(() => import('./MixPalette'));
+const FocusPalette = lazy(() => import('./FocusPalette'));
+const ResetDialog = lazy(() => import('./ResetDialog'));
+const LookComparison = lazy(() => import('./LookComparison'));
+import { preferredStudioAudio, rememberStudioAudio } from './studio-audio-preference';
 
 function lightingOptions() {
   const { preset, ...settings } = preferredLighting();
@@ -313,6 +316,10 @@ export default function App() {
   const [challenge, setChallenge] = useState<{ style?: string } | null>(null);
   /** Atelier FX (lot 30) : panneau à la demande ; l'ambiance d'avant le Club UV est rendue à la sortie. */
   const [atelierFx, setAtelierFx] = useState(false);
+  /** Palette « Dos de la main » et audio ASMR synthétique (lot 31), chargés à la demande. */
+  const [mixPaletteOpen, setMixPaletteOpen] = useState(false);
+  const [studioAudioOn, setStudioAudioOn] = useState(preferredStudioAudio);
+  const audioRef = useRef<import('./studio-audio').StudioAudio | null>(null);
   const lightingBeforeUV = useRef<StudioOptions['lighting'] | null>(null);
   const [guideNotes, setGuideNotes] = useState<HTMLDivElement | null>(null);
   const tryOnButton = useRef<HTMLButtonElement>(null);
@@ -712,7 +719,37 @@ export default function App() {
     const applicator = product ? productBrushOptions(product) : {};
     setOptions(previous => ({ ...previous, ...(patch.productId !== previous.productId ? applicator : {}), ...patch }));
   };
-  const chooseTool = (tool: Tool) => patchOptions({ tool, before: false, view: 'material' });
+  const chooseTool = (tool: Tool) => {
+    audioRef.current?.playClick(tool === 'cotton' ? 'cotton' : 'tool');
+    patchOptions({ tool, before: false, view: 'material' });
+  };
+  const bindAudio = (click?: boolean) => {
+    void import('./studio-audio').then(({ createStudioAudio }) => {
+      const audio = (audioRef.current ??= createStudioAudio());
+      audio.setEnabled(true);
+      if (click) audio.playClick('case');
+      studio.current?.setAudioSink(event => audio.handleEvent(event));
+    });
+  };
+  const toggleStudioAudio = () => {
+    const next = !studioAudioOn;
+    rememberStudioAudio(next);
+    setStudioAudioOn(next);
+    if (next) bindAudio(true);
+    else {
+      audioRef.current?.setEnabled(false);
+      studio.current?.setAudioSink(null);
+    }
+    setNotice(next ? 'Sons ASMR synthétiques activés.' : 'Sons ASMR coupés.');
+  };
+  useEffect(() => {
+    if (studioAudioOn) bindAudio();
+    else {
+      audioRef.current?.setEnabled(false);
+      studio.current?.setAudioSink(null);
+    }
+  }, [studioAudioOn, snapshot.ready]);
+  useEffect(() => () => audioRef.current?.dispose(), []);
   /** Calque touché : son produit passe au pinceau avec son applicateur ; Estomper et Effacer restent, Rotation repasse à Déposer. */
   const selectLayer = (layer: MakeupLayer) => {
     const product =
@@ -775,13 +812,17 @@ export default function App() {
     }
   };
   // Teinte choisie pendant la préparation du pinceau, ajoutée dès que possible.
-  const pendingShade = useRef<{ id: string | CatalogEntry; resolve: () => void } | null>(null);
-  // Un identifiant du catalogue principal, ou une entrée du catalogue créatif de l'Atelier FX (chargé à la demande).
-  const addProduct = async (id: string | CatalogEntry): Promise<void> => {
-    const instance = studio.current,
-      entry = typeof id === 'string' ? catalogEntry(id) : id;
-    if (!instance || !entry) return;
-    const product = skinApplicationProduct(entry.product);
+  const pendingShade = useRef<{ id: string | CatalogEntry | CosmeticProduct; resolve: () => void } | null>(null);
+  // Identifiant du catalogue, entrée créative (Atelier FX) ou produit sur mesure (Palette Dos de la main).
+  const addProduct = async (id: string | CatalogEntry | CosmeticProduct): Promise<void> => {
+    const instance = studio.current;
+    const product =
+      typeof id === 'string'
+        ? catalogEntry(id) && skinApplicationProduct(catalogEntry(id)!.product)
+        : 'product' in id
+          ? skinApplicationProduct(id.product)
+          : id;
+    if (!instance || !product) return;
     // startup-progress-v1 : visage affiché mais pinceau pas encore prêt (fin du démarrage, ouverture d'une étude) :
     // la teinte attend son tour au lieu d'être refusée. La dernière choisie l'emporte.
     const { ready: shown, error } = instance.diagnostics();
@@ -797,6 +838,13 @@ export default function App() {
       if (studio.current !== instance) return;
       tried.current.add(product.id);
       setProducts(instance.getProducts());
+      if (typeof id !== 'string' && !('product' in id)) {
+        const targetStep = makeupStepOf(product);
+        if (step !== 'makeup' && step !== targetStep) {
+          rememberWorkflowStep(targetStep);
+          setStep(targetStep);
+        }
+      }
       patchOptions({
         productId: product.id,
         tool: 'deposit',
@@ -1174,6 +1222,12 @@ export default function App() {
                     { label: 'Comparer avec le rideau', run: () => void openComparison() },
                     { label: 'Lancer un défi', run: () => setChallenge({}) },
                     { label: 'Ouvrir l’Atelier FX', run: () => setAtelierFx(true) },
+                    { label: 'Ouvrir la Palette Dos de la main', run: () => setMixPaletteOpen(true) },
+                    { label: 'Outil · Coton micellaire', run: () => chooseTool('cotton') },
+                    {
+                      label: studioAudioOn ? 'Couper les sons ASMR' : 'Activer les sons ASMR',
+                      run: toggleStudioAudio,
+                    },
                   ]
                 : []),
             ]}
@@ -1486,16 +1540,26 @@ export default function App() {
                       ))}
                     </select>
                   </section>
-                  {options.tool === 'smudge' ? (
+                  {options.tool === 'smudge' || options.tool === 'cotton' ? (
                     <BlenderSupply
                       ready={ready}
                       reserve={snapshot.blenderReserve}
                       readings={readings}
                       productLabel={selectedProduct.label}
+                      product={selectedProduct}
+                      cotton={options.tool === 'cotton'}
                       onClean={() => {
+                        const isCotton = options.tool === 'cotton';
                         void studio.current
                           ?.cleanBlender()
-                          .then(() => setNotice('Estompeur nettoyé. La matière déjà posée est conservée.'))
+                          .then(() => {
+                            audioRef.current?.playClick('cotton');
+                            setNotice(
+                              isCotton
+                                ? 'Nouveau coton prêt. La matière déjà retirée est conservée dans l’historique.'
+                                : 'Estompeur nettoyé. La matière déjà posée est conservée.',
+                            );
+                          })
                           .catch(error =>
                             setNotice(
                               `Nettoyage impossible : ${error instanceof Error ? error.message : String(error)}`,
@@ -1660,27 +1724,42 @@ export default function App() {
                   if (atelierFx) {
                     setAtelierFx(false);
                     patchOptions({ faceGem: null });
-                  } else setAtelierFx(true);
+                  } else {
+                    setMixPaletteOpen(false);
+                    setAtelierFx(true);
+                  }
                 }}
+                mix={mixPaletteOpen}
+                onMix={() => {
+                  audioRef.current?.playClick('case');
+                  setMixPaletteOpen(open => {
+                    if (!open) setAtelierFx(false);
+                    return !open;
+                  });
+                }}
+                audio={studioAudioOn}
+                onAudio={toggleStudioAudio}
               />
             )}
             {ready && options.tool !== 'orbit' && <HoverRegion store={hoverStore} product={selectedProduct.label} />}
             {focus && !mobile && (
-              <FocusPalette
-                ready={ready}
-                products={products}
-                options={options}
-                onProduct={id =>
-                  patchOptions({
-                    productId: id,
-                    tool: options.tool === 'orbit' ? 'deposit' : options.tool,
-                    before: false,
-                    view: 'material',
-                  })
-                }
-                onTool={painting && hasStepProduct ? undefined : chooseTool}
-                onExit={() => setFocus(false)}
-              />
+              <Suspense fallback={null}>
+                <FocusPalette
+                  ready={ready}
+                  products={products}
+                  options={options}
+                  onProduct={id =>
+                    patchOptions({
+                      productId: id,
+                      tool: options.tool === 'orbit' ? 'deposit' : options.tool,
+                      before: false,
+                      view: 'material',
+                    })
+                  }
+                  onTool={painting && hasStepProduct ? undefined : chooseTool}
+                  onExit={() => setFocus(false)}
+                />
+              </Suspense>
             )}
             {(!snapshot.ready || snapshot.preparingShaders) &&
               !snapshot.retainingFrame &&
@@ -1831,6 +1910,17 @@ export default function App() {
                 />
               </Suspense>
             )}
+            {mixPaletteOpen && (
+              <Suspense fallback={null}>
+                <MixPalette
+                  ready={ready}
+                  canAddProducts={snapshot.canAddProducts}
+                  kitProducts={products}
+                  onAddProduct={product => void addProduct(product)}
+                  onClose={() => setMixPaletteOpen(false)}
+                />
+              </Suspense>
+            )}
             {exampleFailure && (
               <div className="stage-message error" role="alert">
                 <strong>Exemple indisponible</strong>
@@ -1925,7 +2015,9 @@ export default function App() {
                 </Suspense>
               )}
               {confirmReset && (
-                <ResetDialog strokes={snapshot.strokes} onConfirm={reset} onClose={() => setConfirmReset(false)} />
+                <Suspense fallback={null}>
+                  <ResetDialog strokes={snapshot.strokes} onConfirm={reset} onClose={() => setConfirmReset(false)} />
+                </Suspense>
               )}
             </div>
             {mobile && painting && (
@@ -1943,6 +2035,7 @@ export default function App() {
                       >
                         <option value="deposit">Peindre</option>
                         <option value="smudge">Estomper</option>
+                        <option value="cotton">Coton micellaire</option>
                         <option value="erase">Effacer</option>
                         <option value="orbit">Observer</option>
                       </select>
@@ -2185,13 +2278,15 @@ export default function App() {
 
       {mobile && <MobileNavigation tab={mobileTab} panel={visibleMobilePanel} onSelect={chooseMobileTab} />}
       {comparison && (
-        <LookComparison
-          state={comparison}
-          onClose={() => {
-            compareRequest.current++;
-            setComparison(null);
-          }}
-        />
+        <Suspense fallback={null}>
+          <LookComparison
+            state={comparison}
+            onClose={() => {
+              compareRequest.current++;
+              setComparison(null);
+            }}
+          />
+        </Suspense>
       )}
       {libraryOpen && (
         <Suspense fallback={null}>
@@ -2215,14 +2310,16 @@ export default function App() {
         </Suspense>
       )}
       {layerClear && (
-        <ResetDialog
-          strokes={snapshot.strokes}
-          target={layerClear}
-          onConfirm={() => {
-            void eraseLayerPaint(layerClear);
-          }}
-          onClose={() => setLayerClear(null)}
-        />
+        <Suspense fallback={null}>
+          <ResetDialog
+            strokes={snapshot.strokes}
+            target={layerClear}
+            onConfirm={() => {
+              void eraseLayerPaint(layerClear);
+            }}
+            onClose={() => setLayerClear(null)}
+          />
+        </Suspense>
       )}
       <StudioAnnouncer snapshot={snapshot} startupDone={startupDone} />
       <footer className="statusbar">

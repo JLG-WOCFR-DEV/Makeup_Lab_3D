@@ -3,6 +3,7 @@ import type { CosmeticProduct } from '../../../packages/domain/src';
 import type { StudioOptions, Tool } from './studio';
 import { TOOL_KEYS } from './shortcuts';
 import { productSwatch } from './kit';
+import { CottonIcon } from './ToolOverlay';
 
 interface Props {
   ready: boolean;
@@ -15,6 +16,7 @@ interface Props {
 const TOOLS = [
   { id: 'deposit', label: 'Déposer', icon: Brush },
   { id: 'smudge', label: 'Estomper', icon: Hand },
+  { id: 'cotton', label: 'Coton micellaire', icon: CottonIcon },
   { id: 'erase', label: 'Effacer', icon: RotateCcw },
   { id: 'orbit', label: 'Rotation', icon: Focus },
 ] as const;
@@ -71,3 +73,4 @@ export function FocusPalette({ ready, products, options, onProduct, onTool, onEx
     </div>
   );
 }
+export default FocusPalette;
