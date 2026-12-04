@@ -338,18 +338,35 @@ export class StudioLighting {
       this.keyLight.intensity = preset.key.intensity;
       this.keyLight.position.set(...normalize(preset.key.direction)).multiplyScalar(30);
     }
-    const [r, g, b] = illuminantMultiplier(settings.kelvin);
-    this.illuminant.value.set(r, g, b);
-    const exposure = 2 ** (preset.exposureEV + settings.exposureEV);
-    this.renderer.toneMappingExposure = exposure;
-    this.backdrop.value.set(BACKDROP.r / (r * exposure), BACKDROP.g / (g * exposure), BACKDROP.b / (b * exposure));
+    this.applied = { ...settings };
+    this.setFlashBoost(0);
     if (this.renderer.toneMapping !== TONE_MAPPING[settings.toneMapping]) {
       this.renderer.toneMapping = TONE_MAPPING[settings.toneMapping];
     }
-    this.applied = { ...settings };
     this.temporalState.reset();
     this.cameraState.reset();
     this.hairResolve.forEach(node => node.reset());
+  }
+
+  /** Décor procédural du mode Shooting (lot 32) : `null` rétablit exactement le fond neutre du studio (`0/255`). */
+  setShootingBackdrop(texture: THREE.Texture | null, blur = 0) {
+    this.scene.backgroundNode = texture ? null : this.backdrop;
+    this.scene.background = texture;
+    this.scene.backgroundBlurriness = texture ? blur : 0;
+  }
+
+  /** Éclat spéculaire bref du flash appareil photo (0 = aucun écart sur la lumière ni l'exposition). */
+  setFlashBoost(amount: number) {
+    const settings = this.applied;
+    if (!settings) return;
+    const preset = lightingPreset(settings.preset),
+      boost = Math.max(0, Math.min(1, amount)),
+      [r, g, b] = illuminantMultiplier(settings.kelvin),
+      exposure = 2 ** (preset.exposureEV + settings.exposureEV) * (1 + boost * 0.42);
+    this.illuminant.value.set(r, g, b);
+    this.keyLight.intensity = preset.key.intensity * (1 + boost * 1.45);
+    this.renderer.toneMappingExposure = exposure;
+    this.backdrop.value.set(BACKDROP.r / (r * exposure), BACKDROP.g / (g * exposure), BACKDROP.b / (b * exposure));
   }
 
   private outputFor(mode: false | 'fixed' | 'camera', ao: boolean) {
@@ -540,6 +557,8 @@ export class StudioLighting {
     for (const target of this.environments.values()) target.dispose();
     this.environments.clear();
     this.scene.environment = null;
+    this.scene.background = null;
+    this.scene.backgroundBlurriness = 0;
     this.scene.backgroundNode = null;
   }
 }

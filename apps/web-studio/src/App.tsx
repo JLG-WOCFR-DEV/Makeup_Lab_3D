@@ -170,6 +170,7 @@ const MixPalette = lazy(() => import('./MixPalette'));
 const FocusPalette = lazy(() => import('./FocusPalette'));
 const ResetDialog = lazy(() => import('./ResetDialog'));
 const LookComparison = lazy(() => import('./LookComparison'));
+const ShootingStudio = lazy(() => import('./ShootingStudio'));
 import { preferredStudioAudio, rememberStudioAudio } from './studio-audio-preference';
 
 function lightingOptions() {
@@ -318,6 +319,9 @@ export default function App() {
   const [atelierFx, setAtelierFx] = useState(false);
   /** Palette « Dos de la main » et audio ASMR synthétique (lot 31), chargés à la demande. */
   const [mixPaletteOpen, setMixPaletteOpen] = useState(false);
+  /** Mode Shooting & « Inspire-moi » (lot 32), chargé à la demande. */
+  const [shootingTab, setShootingTab] = useState<'shooting' | 'inspire' | null>(null);
+  const [reelRequest, setReelRequest] = useState<import('./timelapse-render').ReelExportOptions | null>(null);
   const [studioAudioOn, setStudioAudioOn] = useState(preferredStudioAudio);
   const audioRef = useRef<import('./studio-audio').StudioAudio | null>(null);
   const lightingBeforeUV = useRef<StudioOptions['lighting'] | null>(null);
@@ -862,29 +866,44 @@ export default function App() {
     }
   };
   // Un style ajoute ses produits sans changer d'étape ni d'outil ; l'étude s'arrête d'elle-même à sa capacité.
-  const prepareStyle = async (label: string, ids: readonly string[]) => {
+  const prepareStyle = async (label: string, ids: readonly string[], selectId?: string) => {
     const instance = studio.current;
     if (!instance) return;
+    const owned = new Set(instance.getProducts().map(product => sourceProductId(product)));
     let added = 0,
       refusal = '';
     for (const id of ids) {
+      if (owned.has(id)) continue;
       const entry = catalogEntry(id);
       if (!entry) continue;
       try {
         await instance.addProduct(skinApplicationProduct(entry.product));
         added++;
+        owned.add(id);
       } catch (error) {
         refusal = error instanceof Error ? error.message : String(error);
         break;
       }
       if (studio.current !== instance) return;
     }
-    setProducts(instance.getProducts());
+    const nextProducts = instance.getProducts();
+    setProducts(nextProducts);
     setLayerVersion(v => v + 1);
+    if (selectId) {
+      const target = nextProducts.find(p => sourceProductId(p) === selectId || p.id === selectId);
+      if (target)
+        patchOptions({
+          productId: target.id,
+          tool: 'deposit',
+          before: false,
+          view: 'material',
+          radius: defaultRadius(target),
+        });
+    }
     setNotice(
       refusal
         ? `${label} : ${added} produit${added > 1 ? 's' : ''} sur ${ids.length} ajouté${added > 1 ? 's' : ''}. ${refusal}`
-        : `${label} : ${added} produit${added > 1 ? 's' : ''} prêt${added > 1 ? 's' : ''}. Passez à l’étape Teint.`,
+        : `${label} : ${added ? `${added} produit${added > 1 ? 's' : ''} ajouté${added > 1 ? 's' : ''}` : 'produits déjà prêts'}.`,
     );
   };
   const [confirmReset, setConfirmReset] = useState(false);
@@ -1224,6 +1243,8 @@ export default function App() {
                     { label: 'Essayer sur une photo', run: () => setPhotoOpen(true) },
                     { label: 'Comparer avec le rideau', run: () => void openComparison() },
                     { label: 'Lancer un défi', run: () => setChallenge({}) },
+                    { label: 'Mode Shooting', run: () => setShootingTab('shooting') },
+                    { label: 'Inspire-moi', run: () => setShootingTab('inspire') },
                     { label: 'Ouvrir l’Atelier FX', run: () => setAtelierFx(true) },
                     {
                       label: 'Ouvrir la Palette Dos de la main',
@@ -1293,6 +1314,8 @@ export default function App() {
           canExportJSON={!!studio.current && (!!snapshot.error || (snapshot.ready && !snapshot.busy))}
           notice={message => setNotice(message, true)}
           onLibrary={() => setLibraryOpen(true)}
+          reelRequest={reelRequest}
+          onReelDone={() => setReelRequest(null)}
           onLoaded={look => {
             setStudyTitle(look.title);
             setProducts(look.products);
@@ -1671,6 +1694,24 @@ export default function App() {
                 Essayer
               </button>
               <button
+                type="button"
+                className="compare-button"
+                disabled={!ready}
+                aria-pressed={shootingTab === 'shooting'}
+                onClick={() => setShootingTab(prev => (prev === 'shooting' ? null : 'shooting'))}
+              >
+                Shooting
+              </button>
+              <button
+                type="button"
+                className="compare-button"
+                disabled={!ready}
+                aria-pressed={shootingTab === 'inspire'}
+                onClick={() => setShootingTab(prev => (prev === 'inspire' ? null : 'inspire'))}
+              >
+                Inspire-moi
+              </button>
+              <button
                 className={`compare-button focus-button ${focus ? 'is-before' : ''}`}
                 aria-pressed={focus}
                 title="Mode focus (F)"
@@ -1927,6 +1968,29 @@ export default function App() {
                   kitProducts={products}
                   onAddProduct={product => void addProduct(product)}
                   onClose={() => setMixPaletteOpen(false)}
+                />
+              </Suspense>
+            )}
+            {shootingTab && (
+              <Suspense fallback={null}>
+                <ShootingStudio
+                  tab={shootingTab}
+                  onTab={setShootingTab}
+                  studio={studio}
+                  ready={ready}
+                  canAdd={snapshot.canAddProducts}
+                  face={options.metahumanFace}
+                  onLighting={preset => {
+                    const def = LIGHTING_PRESETS.find(p => p.id === preset);
+                    if (!def) return;
+                    const settings = { ...lightingSettings(options), preset, kelvin: def.kelvin, exposureEV: 0 };
+                    rememberLighting(settings);
+                    patchOptions({ lighting: preset, kelvin: def.kelvin, exposureEV: 0 });
+                  }}
+                  onPrepareKit={prepareStyle}
+                  onExportReel={setReelRequest}
+                  onNotice={text => setNotice(text, true)}
+                  onClose={() => setShootingTab(null)}
                 />
               </Suspense>
             )}
@@ -2237,6 +2301,7 @@ export default function App() {
                     onPrepare={prepareStyle}
                     face={options.metahumanFace}
                     onChallenge={style => setChallenge({ style })}
+                    onInspire={() => setShootingTab('inspire')}
                   />
                 </Suspense>
               }

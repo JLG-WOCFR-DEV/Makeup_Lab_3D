@@ -160,6 +160,58 @@ export const LIP_TRACKS = {
   ],
 } as const satisfies Record<string, Track>;
 
+/** Expressions déclenchables du mode Shooting (lot 32), additives sur les 16 canaux cuits de face-motion-v1. */
+export type ShootingExpressionId = 'smile' | 'wink' | 'gaze' | 'pout' | 'catwalk';
+export interface ShootingExpressionSpec {
+  readonly id: ShootingExpressionId;
+  readonly label: string;
+  readonly duration: number;
+}
+export const SHOOTING_EXPRESSIONS: readonly ShootingExpressionSpec[] = [
+  { id: 'smile', label: 'Sourire franc', duration: 2.8 },
+  { id: 'wink', label: 'Clin d’œil', duration: 1.8 },
+  { id: 'gaze', label: 'Regard caméra', duration: 2.6 },
+  { id: 'pout', label: 'Moue éditoriale', duration: 2.6 },
+  { id: 'catwalk', label: 'Tour de tête Catwalk', duration: 4 },
+];
+export interface ShootingPose {
+  readonly id: ShootingExpressionId;
+  readonly age: number;
+  readonly duration: number;
+  readonly progress: number;
+  readonly headYaw: number;
+  readonly headPitch: number;
+  readonly cameraYaw: number;
+  readonly cameraDistanceScale: number;
+}
+const env = (t: number, a: number, b: number, c: number) => smooth(t / a) * (1 - smooth((t - b) / c));
+const CW_YAW: Track = [
+  [0, 0],
+  [0.95, 0.36],
+  [1.4, 0.34],
+  [2.55, -0.36],
+  [3, -0.34],
+  [3.65, 0],
+  [4, 0],
+];
+const CW_CAM: Track = [
+  [0, 0],
+  [1.1, -0.16],
+  [2.7, 0.16],
+  [3.85, 0],
+  [4, 0],
+];
+export function catwalkPose(age: number) {
+  const t = Math.max(0, Math.min(4, age)),
+    e = env(t, 0.8, 3, 1);
+  return {
+    headYaw: sample(CW_YAW, t),
+    headPitch: e ? -0.05 * e : 0,
+    cameraYaw: sample(CW_CAM, t),
+    cameraDistanceScale: 1 - 0.07 * e,
+  };
+}
+
 /** 0 yeux ouverts, 1 paupières closes ; le pli devient visible surtout en fin de fermeture. */
 export const lidClosure = (weights: Float32Array) => {
   const { openStage } = FACE_MOTION.blink,
@@ -186,6 +238,7 @@ export class FaceMotionDirector {
   private nextExpression: number;
   private lipAge: number | null = null;
   private lipFade = 1;
+  private shooting: { id: ShootingExpressionId; age: number; duration: number } | null = null;
   constructor(seed = 1) {
     this.random = seeded(seed);
     this.nextBlink = this.gap(FACE_MOTION.blink.minimumGap, FACE_MOTION.blink.meanGap);
@@ -230,6 +283,31 @@ export class FaceMotionDirector {
     this.lipAge = 0;
     this.lipFade = 1;
   }
+  /** Expression déclenchable du mode Shooting (déterministe, additive, retour exact au repos). */
+  playExpression(id: ShootingExpressionId) {
+    const spec = SHOOTING_EXPRESSIONS.find(entry => entry.id === id);
+    if (!spec) return;
+    this.shooting = { id, age: 0, duration: spec.duration };
+    if (id === 'gaze' || id === 'wink') this.blinkAge = null;
+  }
+  clearExpression() {
+    this.shooting = null;
+  }
+  get activeExpression(): ShootingPose | null {
+    const s = this.shooting;
+    if (!s) return null;
+    const cw = s.id === 'catwalk' ? catwalkPose(s.age) : null;
+    return {
+      id: s.id,
+      age: s.age,
+      duration: s.duration,
+      progress: clamp(s.age / s.duration),
+      headYaw: cw?.headYaw ?? 0,
+      headPitch: cw?.headPitch ?? 0,
+      cameraYaw: cw?.cameraYaw ?? 0,
+      cameraDistanceScale: cw?.cameraDistanceScale ?? 1,
+    };
+  }
   /** Rendu neutre exact pour les exports et aperçus, sans perdre le fil de l'animation. */
   rest() {
     this.weights.fill(0);
@@ -237,6 +315,7 @@ export class FaceMotionDirector {
     this.lift = 0;
     this.blinkAge = null;
     this.lipAge = null;
+    this.shooting = null;
     this.gaze.x = this.gaze.y = 0;
     this.micro = 0;
     return this.weights;
@@ -265,7 +344,61 @@ export class FaceMotionDirector {
       micro * (0.09 + 0.05 * drift(this.mouthTime, 0.19, 0.29) + (expression?.channel === 'softSmile' ? shape : 0));
     w[slot.jawRelax] = micro * (0.14 + 0.08 * drift(this.mouthTime, 0.17, 0.41));
     this.stepLips(delta, input);
+    if (this.shooting) this.stepShooting(delta, input);
     return w;
+  }
+  private stepShooting(delta: number, input: FaceMotionInput) {
+    const s = this.shooting!;
+    if ((s.age += delta) >= s.duration) {
+      this.shooting = null;
+      return;
+    }
+    const w = this.weights,
+      t = s.age,
+      up = (ch: FaceMotionChannel, v: number) => {
+        w[slot[ch]] = clamp(Math.max(w[slot[ch]]!, v));
+      };
+    if (s.id === 'smile') {
+      const e = env(t, 0.35, 2.15, 0.65);
+      up('softSmile', 0.92 * e);
+      up('softSquint', 0.45 * e);
+      up('browRaise', 0.18 * e);
+      up('jawRelax', 0.12 * e);
+    } else if (s.id === 'wink') {
+      const shut = env(t, 0.18, 0.95, 0.35),
+        e = env(t, 0.25, 1.25, 0.55),
+        o = FACE_MOTION.blink.openStage;
+      if (input.pose !== 'closed') w[slot.blinkLeftOpen] = w[slot.blinkLeftClosed] = 0;
+      up('blinkRightOpen', shut / o);
+      up('blinkRightClosed', (shut - o) / (1 - o));
+      up('softSmile', 0.38 * e);
+      up('browRaise', 0.22 * e);
+      up('softSquint', 0.18 * e);
+    } else if (s.id === 'gaze') {
+      const e = env(t, 0.3, 2, 0.6),
+        k = 1 - e;
+      for (const ch of ['lookLeft', 'lookRight', 'lookDown'] as const) w[slot[ch]] = w[slot[ch]]! * k;
+      if (input.pose !== 'up') w[slot.lookUp] = w[slot.lookUp]! * k;
+      if (input.pose !== 'closed')
+        for (const ch of ['blinkLeftOpen', 'blinkRightOpen', 'blinkLeftClosed', 'blinkRightClosed'] as const)
+          w[slot[ch]] = w[slot[ch]]! * k;
+      up('softSquint', 0.24 * e);
+      up('browRaise', 0.15 * e);
+      up('softSmile', 0.12 * e);
+    } else if (s.id === 'pout') {
+      const e = env(t, 0.32, 1.95, 0.65);
+      up('lipsPout', 0.95 * e);
+      up('lipsPress', 0.22 * env(t, 0.25, 0.65, 0.35));
+      up('softSquint', 0.2 * e);
+      up('jawRelax', 0.1 * e);
+    } else {
+      const c = -catwalkPose(t).headYaw * 0.72,
+        e = env(t, 0.6, 3.2, 0.8);
+      up(c > 0 ? 'lookLeft' : 'lookRight', Math.abs(c));
+      up('softSmile', 0.42 * e);
+      up('softSquint', 0.22 * e);
+      up('browRaise', 0.16 * e);
+    }
   }
   private expressionShape(age: number) {
     const { rise, hold, fall, weight } = FACE_MOTION.expression;

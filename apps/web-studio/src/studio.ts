@@ -111,6 +111,7 @@ import {
   finishesLips,
   forcedEyePose,
   lidClosure,
+  type ShootingExpressionId,
 } from './face-motion';
 import { preloadJewelry } from './jewelry-import';
 import { JewelryMotionClock, jewelryMotionEnabled } from './jewelry-motion';
@@ -401,6 +402,10 @@ export class Studio {
   private faceZone: 'eyes' | 'mouth' | null = null;
   private facePinned: Float32Array | null = null;
   private presentedFacePose: Float32Array | null = null;
+  private catwalkBase: { offset: THREE.Vector3; target: THREE.Vector3 } | null = null;
+  private shootingTexture: THREE.Texture | null = null;
+  private flashLevel = 0;
+  private lastFlashTime = 0;
   private coarsePointer = window.matchMedia('(pointer: coarse)');
   private reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   private faceProfile: FaceProfile = neutralFaceProfile();
@@ -1733,6 +1738,49 @@ export class Studio {
     this.paintingFace.lipFinishAt = null;
     this.faceDirector.playLips();
   }
+  /** Mode Shooting (lot 32) : expressions déclenchables, décor bokeh et flash hors look/projet. */
+  playExpression(id: ShootingExpressionId) {
+    this.faceDirector.playExpression(id);
+    if (id === 'catwalk' && this.controls) {
+      this.catwalkBase = {
+        offset: this.camera.position.clone().sub(this.controls.target),
+        target: this.controls.target.clone(),
+      };
+    } else if (this.catwalkBase) {
+      this.restoreCatwalkCamera();
+    }
+    this.renderRequested = true;
+  }
+  clearExpression() {
+    this.faceDirector.clearExpression();
+    this.restoreCatwalkCamera();
+    this.headPoise.rest();
+    if (!this.facePinned && this.surface?.faceRig) this.showFace(this.faceDirector.rest());
+    this.renderRequested = true;
+  }
+  setHeadPose(yaw: number, pitch = 0) {
+    this.headPoise.pose(yaw, pitch);
+    this.renderRequested = true;
+  }
+  setShootingBackdrop(texture: THREE.Texture | null, blur = 0) {
+    if (this.shootingTexture && this.shootingTexture !== texture) this.shootingTexture.dispose();
+    this.shootingTexture = texture;
+    this.lighting?.setShootingBackdrop(texture, blur);
+    this.renderRequested = true;
+  }
+  triggerFlash(peak = 1) {
+    this.flashLevel = Math.max(0, Math.min(1, peak));
+    this.lastFlashTime = 0;
+    this.lighting?.setFlashBoost(this.flashLevel);
+    this.renderRequested = true;
+  }
+  private restoreCatwalkCamera() {
+    if (!this.catwalkBase || !this.controls) return;
+    this.camera.position.copy(this.catwalkBase.target).add(this.catwalkBase.offset);
+    this.controls.target.copy(this.catwalkBase.target);
+    this.controls.update();
+    this.catwalkBase = null;
+  }
   /** Pose figée pour les harness ; `null` rend la main au réalisateur. */
   pinFaceMotion(weights: Float32Array | null) {
     this.renderRequested = true;
@@ -1866,6 +1914,22 @@ export class Studio {
       orbiting: this.orbiting,
       keepsPose: this.keepsPose,
     });
+    const shooting = this.faceDirector.activeExpression;
+    if (shooting?.id === 'catwalk') {
+      this.headPoise.pose(shooting.headYaw, shooting.headPitch);
+      if (this.orbiting) this.catwalkBase = null;
+      else if (this.catwalkBase && this.controls) {
+        const offset = this.catwalkBase.offset
+          .clone()
+          .applyAxisAngle(THREE.Object3D.DEFAULT_UP, shooting.cameraYaw)
+          .multiplyScalar(shooting.cameraDistanceScale);
+        this.camera.position.copy(this.catwalkBase.target).add(offset);
+        this.controls.target.copy(this.catwalkBase.target);
+      }
+    } else if (this.catwalkBase) {
+      this.restoreCatwalkCamera();
+      this.headPoise.rest();
+    }
     if (weights) this.showFace(weights);
   }
   /** Capture l'image affichée juste avant qu’un réglage ne change les shaders. */
@@ -2078,6 +2142,16 @@ export class Studio {
       const movingJewelry = this.snapshot.jewelryMotionEnabled && (this.surface.jewelry?.pendantCount ?? 0) > 0;
       const jewelryTime = this.jewelryClock.step(time, movingJewelry);
       const headYaw = this.headPoise.rotation.y;
+      if (this.flashLevel > 0) {
+        const flashDt = this.lastFlashTime ? Math.min(0.1, Math.max(0, (time - this.lastFlashTime) / 1000)) : 0;
+        this.lastFlashTime = time;
+        if (flashDt > 0) {
+          this.flashLevel *= Math.exp(-flashDt / 0.11);
+          if (this.flashLevel < 0.004) this.flashLevel = 0;
+          this.lighting?.setFlashBoost(this.flashLevel);
+        }
+        this.renderRequested = true;
+      }
       // Les échéances de la pose de travail continuent même quand la micro-vie est coupée.
       this.stepFace(time);
       this.controls.update();
@@ -2124,6 +2198,8 @@ export class Studio {
         hairActive ||
         movingJewelry ||
         this.headPoise.rotation.y !== headYaw ||
+        !!this.faceDirector.activeExpression ||
+        this.flashLevel > 0 ||
         !!this.lightingPreviewCover ||
         contacts.brows !== this.presentedContacts?.brows ||
         contacts.lashes !== this.presentedContacts?.lashes;
@@ -2390,6 +2466,7 @@ export class Studio {
     (this.mirrorCursor.material as THREE.MeshBasicMaterial).opacity = allowed ? 0.55 : 0.3;
   }
   view(angle: ViewAngle) {
+    this.catwalkBase = null;
     this.renderRequested = true;
     if (!this.controls) return;
     this.cursor.visible = false;
@@ -3897,6 +3974,8 @@ export class Studio {
     this.fxScene?.dispose();
     this.gpu?.dispose();
     this.hairShadow?.dispose();
+    this.shootingTexture?.dispose();
+    this.shootingTexture = null;
     this.lighting?.dispose();
     this.keyLight.dispose();
     this.avatarTextures?.dispose();
