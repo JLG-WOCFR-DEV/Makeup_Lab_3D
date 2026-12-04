@@ -65,6 +65,7 @@
 
 /* Mode Miroir de loge : scène 3D plein écran, zéro blocage des interactions de peinture. */
 .app-shell.is-mirror > .topbar,
+.app-shell.is-mirror > .statusbar,
 .app-shell.is-mirror .step-rail,
 .app-shell.is-mirror .products-panel,
 .app-shell.is-mirror .inspector-panel,
@@ -73,6 +74,8 @@
 .app-shell.is-mirror .shelf-panel,
 .app-shell.is-mirror .shelf-rail,
 .app-shell.is-mirror .tool-overlay,
+.app-shell.is-mirror .coach-open,
+.app-shell.is-mirror .coach-card,
 .app-shell.is-mirror .focus-palette {
   display: none;
 }
