@@ -29,12 +29,12 @@ const bytes = data => Buffer.from(data.buffer, data.byteOffset, data.byteLength)
 const hash = data => createHash('sha256').update(data).digest('hex');
 const run = (...args) => execFileSync(native, args, { encoding: 'utf8' }).trim();
 const styles = ['clean-girl', 'latte', 'smoky', 'douyin', 'old-hollywood', 'soft-glam'];
-const report = { versions: 0, rejetes: 0, archives: {}, flux: {}, scores: {}, paint: {} };
+const report = { versions: 0, rejetes: 0, archives: {}, flux: {}, scores: {}, paint: {}, geometry: {} };
 try {
   const bundle = await rolldown({
     input: join(crate, 'tests/reference.ts'),
     platform: 'node',
-    external: [/^ajv\//, 'fflate'],
+    external: [/^ajv\//, 'fflate', /^three(\/|$)/],
   });
   const reference = path('reference.mjs');
   await bundle.write({ file: reference, format: 'esm' });
@@ -850,6 +850,672 @@ try {
   const v25Complete = buildCompleteV25Look();
   validate(v25Complete);
   comparePaint('complet-v025', v25Complete, { overlay: true, model: 'pigment-km-v1', checkWasm: true, reps: 5 });
+
+  // --- Lot 37c : parité croisée & benchmarks des noyaux géométriques (zone_outlines, hair_skull, bvh, face_shape) ---
+  function readF64File(file) {
+    const buf = readFileSync(file);
+    return new Float64Array(buf.buffer, buf.byteOffset, buf.byteLength / 8);
+  }
+  function readI16File(file) {
+    const buf = readFileSync(file);
+    return new Int16Array(buf.buffer, buf.byteOffset, buf.byteLength / 2);
+  }
+  function maxDiff(a, b) {
+    assert.equal(a.length, b.length, 'taille tableau');
+    let max = 0;
+    for (let i = 0; i < a.length; i++) {
+      const d = Math.abs(a[i] - b[i]);
+      if (d > max) max = d;
+    }
+    return max;
+  }
+  function benchMedian(fn, reps = 7) {
+    const times = [];
+    for (let rep = 0; rep <= reps; rep++) {
+      const t0 = performance.now();
+      fn();
+      if (rep > 0) times.push(performance.now() - t0);
+    }
+    return times.sort((a, b) => a - b)[Math.floor(times.length / 2)];
+  }
+  function prng(seed) {
+    let s = seed >>> 0;
+    return () => {
+      s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+      return s / 4294967296;
+    };
+  }
+
+  // 1. zone_outlines : synthétique 128² + canonique 1024² (mode 'all' et mode 'product')
+  {
+    const geoZones = {};
+    const synthSize = 128;
+    const synthClasses = new Int8Array(synthSize * synthSize).fill(-1);
+    for (let y = 10; y < synthSize - 10; y++) {
+      for (let x = 10; x < synthSize - 10; x++) {
+        const dx = x - 64,
+          dy = y - 64;
+        const r = Math.hypot(dx, dy);
+        if (r < 22) synthClasses[y * synthSize + x] = 3;
+        else if (r < 42) synthClasses[y * synthSize + x] = dx < 0 ? 1 : 2;
+        else if (r < 54) synthClasses[y * synthSize + x] = 0;
+      }
+    }
+    const cleanLook = JSON.parse(
+      readFileSync('apps/web-studio/src/assets/style-examples/clean-girl.look.json', 'utf8'),
+    );
+    const canonMask = regions.mask(cleanLook);
+    const canonAllClasses = ts.zoneClasses(canonMask, 1024, 'all');
+    const canonProdClasses = ts.zoneClasses(canonMask, 1024, 'product', cleanLook.products[0]);
+
+    for (const [label, classes, size, reach, reps] of [
+      ['synthetique-128', synthClasses, synthSize, 8, 9],
+      ['canonique-all-1024', canonAllClasses, 1024, 8, 7],
+      ['canonique-product-1024', canonProdClasses, 1024, 8, 7],
+    ]) {
+      let tsField;
+      const tsMs = benchMedian(() => {
+        tsField = ts.signedZoneField(classes, size, reach);
+      }, reps);
+      const outPath = path(`zone-${label}.bin`);
+      const rustMeta = JSON.parse(
+        run('zone', put(`zone-${label}.cls`, bytes(classes)), String(size), String(reach), outPath, String(reps)),
+      );
+      const rustField = readF32File(outPath);
+      const maxRust = maxDiff(rustField, tsField);
+      const exactBits = hash(bytes(rustField)) === hash(bytes(tsField));
+      assert.equal(maxRust, 0, `zone_outlines ${label}: écart Rust ${maxRust}`);
+      assert.ok(exactBits, `zone_outlines ${label}: SHA-256 Rust différent`);
+
+      const wasmField = wasm.signed_zone_field(classes, size, reach);
+      const maxWasm = maxDiff(wasmField, tsField);
+      const wasmExactBits = hash(bytes(wasmField)) === hash(bytes(tsField));
+      assert.equal(maxWasm, 0, `zone_outlines ${label}: écart WASM ${maxWasm}`);
+      assert.ok(wasmExactBits, `zone_outlines ${label}: SHA-256 WASM différent`);
+
+      geoZones[label] = {
+        size,
+        maxFloat32: maxRust,
+        exactBits,
+        wasmExactBits,
+        sha256: hash(bytes(tsField)),
+        tsMs,
+        rustMs: rustMeta.ms,
+        gain: tsMs / rustMeta.ms,
+      };
+    }
+    report.geometry.zoneOutlines = geoZones;
+  }
+
+  // 2. hair_skull : resolveSkullExclusion (256 points dont centre/interne/plafond) + fitFibreBuffers (10 000 sections F32 + 256 sections Int16)
+  {
+    const rng = prng(20261204);
+    const columns = 48,
+      rows = 24,
+      maxPolar = 1.85;
+    const nodes = columns * (rows + 1);
+    const envelope = new Float64Array(nodes);
+    const offsets = new Float64Array(nodes * 3);
+    for (let r = 0; r <= rows; r++) {
+      for (let c = 0; c < columns; c++) {
+        const i = r * columns + c;
+        envelope[i] = 0.088 + 0.008 * Math.sin((c / columns) * Math.PI * 2) * Math.cos((r / rows) * 1.4);
+        offsets[i * 3] = (rng() - 0.5) * 0.004;
+        offsets[i * 3 + 1] = (rng() - 0.5) * 0.004;
+        offsets[i * 3 + 2] = (rng() - 0.5) * 0.004;
+      }
+    }
+    // 4 ellipsoïdes (oreilles G/D + pommettes G/D)
+    const exclusions = Float64Array.from([
+      0.082, -0.015, -0.01, 0.018, 0.032, 0.016, 1, -0.082, -0.015, -0.01, 0.018, 0.032, 0.016, -1, 0.056, -0.025,
+      0.055, 0.022, 0.02, 0.018, 1, -0.056, -0.025, 0.055, 0.022, 0.02, 0.018, -1,
+    ]);
+    const centre = [0, 0.01, -0.015];
+    const toRoot = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0.002, -0.003, 0.001, 1];
+    const fromRootLinear = [1, 0, 0, 0, 1, 0, 0, 0, 1];
+    const guard = {
+      centre,
+      columns,
+      rows,
+      maxPolar,
+      envelope,
+      offsets,
+      exclusions,
+      exclusionCount: 4,
+      toRoot,
+      fromRootLinear,
+      clearance: 0.0012,
+      maximumPush: 0.012,
+    };
+
+    // Points de test : cas critiques d'ellipsoïde + 248 points aléatoires autour du crâne
+    const criticalPoints = [
+      // Centre exact oreille droite (d2 = 0 < 1e-12, side = +1)
+      [0.082, -0.015, -0.01],
+      // Centre exact oreille gauche (d2 = 0 < 1e-12, side = -1)
+      [-0.082, -0.015, -0.01],
+      // Quasi-centre (d2 < 1e-12)
+      [0.082 + 1e-9, -0.015, -0.01],
+      // Interne oreille droite côté crâne (redirection hors tête + intersection exacte)
+      [0.072, -0.01, -0.008],
+      // Interne oreille gauche côté crâne
+      [-0.072, -0.01, -0.008],
+      // Cumul crâne + pommette dépassant maximumPush
+      [0.052, -0.024, 0.05],
+      // Zone de fondu polaire (1.72..2.05)
+      [0.03, -0.06, 0.02],
+      // Hors enveloppe (aucune poussée)
+      [0.2, 0.2, 0.2],
+    ];
+    const pointCount = 256;
+    const points = new Float64Array(pointCount * 3);
+    for (let i = 0; i < criticalPoints.length; i++) points.set(criticalPoints[i], i * 3);
+    for (let i = criticalPoints.length; i < pointCount; i++) {
+      points[i * 3] = (rng() - 0.5) * 0.22;
+      points[i * 3 + 1] = (rng() - 0.5) * 0.22;
+      points[i * 3 + 2] = (rng() - 0.5) * 0.22;
+    }
+
+    const sourceVerts = 256;
+    const sourceRest = new Float32Array(sourceVerts * 3);
+    const source = new Float32Array(sourceVerts * 3);
+    const rotations = new Float32Array(sourceVerts * 4);
+    for (let i = 0; i < sourceVerts; i++) {
+      sourceRest[i * 3] = (rng() - 0.5) * 0.16;
+      sourceRest[i * 3 + 1] = (rng() - 0.5) * 0.16;
+      sourceRest[i * 3 + 2] = (rng() - 0.5) * 0.16;
+      source[i * 3] = sourceRest[i * 3] + (rng() - 0.5) * 0.01;
+      source[i * 3 + 1] = sourceRest[i * 3 + 1] + (rng() - 0.5) * 0.01;
+      source[i * 3 + 2] = sourceRest[i * 3 + 2] + (rng() - 0.5) * 0.01;
+      const ax = rng() - 0.5,
+        ay = rng() - 0.5,
+        az = rng() - 0.5,
+        aw = 1 + rng();
+      const l = Math.hypot(ax, ay, az, aw);
+      rotations[i * 4] = ax / l;
+      rotations[i * 4 + 1] = ay / l;
+      rotations[i * 4 + 2] = az / l;
+      rotations[i * 4 + 3] = aw / l;
+    }
+
+    function runHairSkullCase(label, sections, packedTangents, reps) {
+      const bIndices = new Uint32Array(sections * 3);
+      const bWeights = new Float32Array(sections * 3);
+      const rest = new Float32Array(sections * 9);
+      const normals = new Float32Array(sections * 9);
+      const tangents = new Float32Array(sections * 12);
+      for (let s = 0; s < sections; s++) {
+        const w0 = rng(),
+          w1 = rng(),
+          w2 = rng(),
+          ws = w0 + w1 + w2;
+        bIndices[s * 3] = Math.floor(rng() * sourceVerts);
+        bIndices[s * 3 + 1] = Math.floor(rng() * sourceVerts);
+        bIndices[s * 3 + 2] = Math.floor(rng() * sourceVerts);
+        bWeights[s * 3] = w0 / ws;
+        bWeights[s * 3 + 1] = w1 / ws;
+        bWeights[s * 3 + 2] = w2 / ws;
+        const cx = (rng() - 0.5) * 0.19,
+          cy = (rng() - 0.5) * 0.19,
+          cz = (rng() - 0.5) * 0.19;
+        for (let k = 0; k < 3; k++) {
+          const p = (s * 3 + k) * 3;
+          const q = (s * 3 + k) * 4;
+          rest[p] = cx + (k - 1) * 0.0005;
+          rest[p + 1] = cy + (k === 1 ? 0.0005 : 0);
+          rest[p + 2] = cz;
+          const nx = rng() - 0.5,
+            ny = rng() - 0.5,
+            nz = rng() - 0.5,
+            nl = Math.hypot(nx, ny, nz) || 1;
+          normals[p] = nx / nl;
+          normals[p + 1] = ny / nl;
+          normals[p + 2] = nz / nl;
+          const tx = rng() - 0.5,
+            ty = rng() - 0.5,
+            tz = rng() - 0.5,
+            tl = Math.hypot(tx, ty, tz) || 1;
+          tangents[q] = tx / tl;
+          tangents[q + 1] = ty / tl;
+          tangents[q + 2] = tz / tl;
+          tangents[q + 3] = 1;
+        }
+      }
+      const tsExcl = new Float64Array(pointCount * 4);
+      const tsExclMs = benchMedian(() => {
+        const out = [0, 0, 0];
+        for (let p = 0; p < pointCount; p++) {
+          const ok = ts.resolveSkullExclusion(points[p * 3], points[p * 3 + 1], points[p * 3 + 2], guard, out);
+          tsExcl[p * 4] = ok ? 1 : 0;
+          tsExcl[p * 4 + 1] = out[0];
+          tsExcl[p * 4 + 2] = out[1];
+          tsExcl[p * 4 + 3] = out[2];
+        }
+      }, reps);
+      const tsOutPos = new Float32Array(rest.length);
+      const tsOutNorm = new Float32Array(normals.length);
+      const tsOutTan = packedTangents ? new Int16Array(tangents.length) : new Float32Array(tangents.length);
+      let tsPushed = 0;
+      const tsFitMs = benchMedian(() => {
+        tsPushed = ts.fitFibreBuffers(
+          { indices: bIndices, weights: bWeights },
+          source,
+          sourceRest,
+          rotations,
+          rest,
+          normals,
+          tangents,
+          tsOutPos,
+          tsOutNorm,
+          tsOutTan,
+          guard,
+        );
+      }, reps);
+
+      const prefix = path(`hs-${label}`);
+      const outPrefix = path(`hs-out-${label}`);
+      put(`hs-${label}.envelope.bin`, bytes(envelope));
+      put(`hs-${label}.offsets.bin`, bytes(offsets));
+      put(`hs-${label}.exclusions.bin`, bytes(exclusions));
+      put(`hs-${label}.points.bin`, bytes(points));
+      put(`hs-${label}.indices.bin`, bytes(bIndices));
+      put(`hs-${label}.weights.bin`, bytes(bWeights));
+      put(`hs-${label}.source.bin`, bytes(source));
+      put(`hs-${label}.source_rest.bin`, bytes(sourceRest));
+      put(`hs-${label}.rotations.bin`, bytes(rotations));
+      put(`hs-${label}.rest.bin`, bytes(rest));
+      put(`hs-${label}.normals.bin`, bytes(normals));
+      put(`hs-${label}.tangents.bin`, bytes(tangents));
+      const metaPath = putJSON(`hs-${label}.json`, {
+        centre,
+        columns,
+        rows,
+        maxPolar,
+        exclusionCount: 4,
+        toRoot,
+        fromRootLinear,
+        clearance: guard.clearance,
+        maximumPush: guard.maximumPush,
+        packedTangents,
+      });
+      const rustMeta = JSON.parse(run('hair-skull', metaPath, prefix, outPrefix, String(reps)));
+      const rustExcl = readF64File(`${outPrefix}.excl.bin`);
+      const rustPos = readF32File(`${outPrefix}.pos.bin`);
+      const rustNorm = readF32File(`${outPrefix}.norm.bin`);
+      const rustTan = packedTangents ? readI16File(`${outPrefix}.tan.bin`) : readF32File(`${outPrefix}.tan.bin`);
+
+      const maxExclF64 = maxDiff(rustExcl, tsExcl);
+      const maxPosF32 = maxDiff(rustPos, tsOutPos);
+      const maxNormF32 = maxDiff(rustNorm, tsOutNorm);
+      const maxTan = maxDiff(rustTan, tsOutTan);
+      assert.equal(rustMeta.pushedSections, tsPushed, `hair_skull ${label}: pushedSections`);
+      assert.ok(maxExclF64 <= 1e-12, `hair_skull ${label}: écart resolveSkullExclusion ${maxExclF64}`);
+      assert.ok(maxPosF32 <= 1e-6, `hair_skull ${label}: écart positions ${maxPosF32}`);
+      assert.ok(maxNormF32 <= 1e-6, `hair_skull ${label}: écart normales ${maxNormF32}`);
+      assert.ok(maxTan <= (packedTangents ? 0 : 1e-6), `hair_skull ${label}: écart tangentes ${maxTan}`);
+
+      let wasmMaxExclF64 = null,
+        wasmMaxPosF32 = null;
+      if (!packedTangents) {
+        const exclCfg = Float64Array.from([...centre, columns, rows, maxPolar, 4, guard.clearance, guard.maximumPush]);
+        const wasmExcl = new Float64Array(pointCount * 4);
+        for (let p = 0; p < pointCount; p++) {
+          const r = wasm.resolve_skull_exclusion(
+            points[p * 3],
+            points[p * 3 + 1],
+            points[p * 3 + 2],
+            exclCfg,
+            envelope,
+            offsets,
+            exclusions,
+          );
+          wasmExcl.set(r, p * 4);
+        }
+        wasmMaxExclF64 = maxDiff(wasmExcl, tsExcl);
+        assert.ok(wasmMaxExclF64 <= 1e-12, `hair_skull ${label}: WASM resolveSkullExclusion ${wasmMaxExclF64}`);
+
+        const fullCfg = Float64Array.from([...exclCfg, ...toRoot, ...fromRootLinear]);
+        const wPos = new Float32Array(rest.length);
+        const wNorm = new Float32Array(normals.length);
+        const wTan = new Float32Array(tangents.length);
+        const wPushed = wasm.fit_fibre_buffers(
+          bIndices,
+          bWeights,
+          source,
+          sourceRest,
+          rotations,
+          rest,
+          normals,
+          tangents,
+          wPos,
+          wNorm,
+          wTan,
+          fullCfg,
+          envelope,
+          offsets,
+          exclusions,
+        );
+        assert.equal(wPushed, tsPushed, `hair_skull ${label}: WASM pushedSections`);
+        wasmMaxPosF32 = Math.max(maxDiff(wPos, tsOutPos), maxDiff(wNorm, tsOutNorm), maxDiff(wTan, tsOutTan));
+        assert.ok(wasmMaxPosF32 <= 1e-6, `hair_skull ${label}: WASM fitFibreBuffers ${wasmMaxPosF32}`);
+      }
+
+      return {
+        sections,
+        pushedSections: tsPushed,
+        maxExclF64,
+        maxPosF32,
+        maxNormF32,
+        maxTan,
+        ...(wasmMaxExclF64 !== null ? { wasmMaxExclF64, wasmMaxPosF32 } : {}),
+        tsExclMs,
+        rustExclMs: rustMeta.exclMs,
+        gainExcl: tsExclMs / rustMeta.exclMs,
+        tsFitMs,
+        rustFitMs: rustMeta.fitMs,
+        gainFit: tsFitMs / rustMeta.fitMs,
+      };
+    }
+
+    report.geometry.hairSkull = {
+      fibres10kF32: runHairSkullCase('10k-f32', 10000, false, 7),
+      fibres256I16: runHairSkullCase('256-i16', 256, true, 7),
+    };
+  }
+
+  // 3. bvh : comparaison HairPicker (Three.js Raycaster) vs Rust Bvh vs WASM GeometryBvh sur 20 000 triangles et 512 rayons
+  {
+    const { THREE } = ts;
+    const grid = 100;
+    const verts = (grid + 1) * (grid + 1);
+    const positions = new Float32Array(verts * 3);
+    for (let y = 0; y <= grid; y++) {
+      for (let x = 0; x <= grid; x++) {
+        const i = (y * (grid + 1) + x) * 3;
+        const fx = x / grid - 0.5;
+        const fy = y / grid - 0.5;
+        positions[i] = fx;
+        positions[i + 1] = fy;
+        positions[i + 2] = 0.08 * Math.sin(fx * 9) * Math.cos(fy * 7) + 0.02 * Math.cos((fx + fy) * 14);
+      }
+    }
+    const indices = new Uint32Array(grid * grid * 6);
+    let idxCursor = 0;
+    for (let y = 0; y < grid; y++) {
+      for (let x = 0; x < grid; x++) {
+        const i0 = y * (grid + 1) + x;
+        const i1 = i0 + 1;
+        const i2 = i0 + grid + 1;
+        const i3 = i2 + 1;
+        indices[idxCursor++] = i0;
+        indices[idxCursor++] = i1;
+        indices[idxCursor++] = i3;
+        indices[idxCursor++] = i0;
+        indices[idxCursor++] = i3;
+        indices[idxCursor++] = i2;
+      }
+    }
+    const geom = new THREE.BufferGeometry();
+    geom.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geom.setIndex(new THREE.BufferAttribute(indices, 1));
+    const mesh = new THREE.Mesh(geom, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+    mesh.updateMatrixWorld(true);
+
+    const rng = prng(37003);
+    const rayCount = 512;
+    const rays = new Float64Array(rayCount * 8);
+    for (let r = 0; r < rayCount; r++) {
+      const o = r * 8;
+      // 85 % sur la grille, 15 % hors grille pour tester aussi les rayons manqués
+      const spread = r % 7 === 0 ? 1.4 : 0.96;
+      const ox = (rng() - 0.5) * spread;
+      const oy = (rng() - 0.5) * spread;
+      const fromBack = r % 5 === 0;
+      const oz = fromBack ? -1.2 : 1.2;
+      const dx = (rng() - 0.5) * 0.14;
+      const dy = (rng() - 0.5) * 0.14;
+      const dz = fromBack ? 1 : -1;
+      const l = Math.hypot(dx, dy, dz);
+      rays[o] = ox;
+      rays[o + 1] = oy;
+      rays[o + 2] = oz;
+      rays[o + 3] = dx / l;
+      rays[o + 4] = dy / l;
+      rays[o + 5] = dz / l;
+      rays[o + 6] = 0;
+      rays[o + 7] = 10;
+    }
+
+    let picker;
+    const tsBuildMs = benchMedian(() => {
+      picker = new ts.HairPicker(geom);
+    }, 5);
+
+    const raycaster = new THREE.Raycaster();
+    const v0 = new THREE.Vector3(),
+      v1 = new THREE.Vector3(),
+      v2 = new THREE.Vector3(),
+      bary = new THREE.Vector3();
+    const tsResults = new Array(rayCount);
+    let tsHits = 0;
+    const tsRaycastMs = benchMedian(() => {
+      tsHits = 0;
+      for (let r = 0; r < rayCount; r++) {
+        const o = r * 8;
+        raycaster.ray.origin.set(rays[o], rays[o + 1], rays[o + 2]);
+        raycaster.ray.direction.set(rays[o + 3], rays[o + 4], rays[o + 5]);
+        raycaster.near = rays[o + 6];
+        raycaster.far = rays[o + 7];
+        const hits = [];
+        picker.raycast(mesh, raycaster, hits);
+        if (hits.length) {
+          hits.sort((a, b) => a.distance - b.distance);
+          const h = hits[0];
+          const t = h.faceIndex;
+          v0.fromArray(positions, indices[t * 3] * 3);
+          v1.fromArray(positions, indices[t * 3 + 1] * 3);
+          v2.fromArray(positions, indices[t * 3 + 2] * 3);
+          THREE.Triangle.getBarycoord(h.point, v0, v1, v2, bary);
+          tsResults[r] = {
+            hit: true,
+            tri: t,
+            dist: h.distance,
+            point: [h.point.x, h.point.y, h.point.z],
+            bary: [bary.x, bary.y, bary.z],
+          };
+          tsHits++;
+        } else {
+          tsResults[r] = { hit: false };
+        }
+      }
+    }, 5);
+
+    const bvhOutPath = path('bvh-out.bin');
+    const rustMeta = JSON.parse(
+      run(
+        'bvh',
+        put('bvh-pos.bin', bytes(positions)),
+        put('bvh-idx.bin', bytes(indices)),
+        put('bvh-rays.bin', bytes(rays)),
+        'double',
+        '1e-7',
+        bvhOutPath,
+        '5',
+      ),
+    );
+    const rustRaw = readF64File(bvhOutPath);
+    let maxDistDiff = 0,
+      maxPointDiff = 0,
+      maxBaryDiff = 0;
+    assert.equal(rustMeta.hits, tsHits, 'bvh: nombre de hits');
+    for (let r = 0; r < rayCount; r++) {
+      const d = r * 10;
+      const rHit = rustRaw[d] > 0.5;
+      assert.equal(rHit, tsResults[r].hit, `bvh rayon ${r}: hit/miss`);
+      if (!rHit) continue;
+      assert.equal(rustRaw[d + 1], tsResults[r].tri, `bvh rayon ${r}: triangle`);
+      maxDistDiff = Math.max(maxDistDiff, Math.abs(rustRaw[d + 2] - tsResults[r].dist));
+      for (let a = 0; a < 3; a++) {
+        maxPointDiff = Math.max(maxPointDiff, Math.abs(rustRaw[d + 3 + a] - tsResults[r].point[a]));
+        maxBaryDiff = Math.max(maxBaryDiff, Math.abs(rustRaw[d + 6 + a] - tsResults[r].bary[a]));
+      }
+    }
+    assert.ok(maxDistDiff <= 1e-6, `bvh: écart distance ${maxDistDiff}`);
+    assert.ok(maxPointDiff <= 1e-6, `bvh: écart point ${maxPointDiff}`);
+    assert.ok(maxBaryDiff <= 1e-6, `bvh: écart barycentriques ${maxBaryDiff}`);
+
+    // Contrôle WASM GeometryBvh sur les 64 premiers rayons
+    const wasmBvh = new wasm.GeometryBvh(positions, indices, 1e-7);
+    let wasmMaxDiff = 0;
+    for (let r = 0; r < 64; r++) {
+      const res = wasmBvh.raycast(positions, indices, rays.subarray(r * 8, r * 8 + 8), 2, false);
+      assert.equal(res.length > 0, tsResults[r].hit, `bvh WASM rayon ${r}`);
+      if (res.length > 0) {
+        assert.equal(res[0], tsResults[r].tri, `bvh WASM triangle ${r}`);
+        wasmMaxDiff = Math.max(wasmMaxDiff, Math.abs(res[1] - tsResults[r].dist));
+        for (let a = 0; a < 3; a++) wasmMaxDiff = Math.max(wasmMaxDiff, Math.abs(res[5 + a] - tsResults[r].bary[a]));
+      }
+    }
+    wasmBvh.free();
+    assert.ok(wasmMaxDiff <= 1e-6, `bvh WASM: écart ${wasmMaxDiff}`);
+
+    report.geometry.bvh = {
+      triangles: indices.length / 3,
+      rays: rayCount,
+      hits: tsHits,
+      nodes: rustMeta.nodes,
+      maxDistDiff,
+      maxPointDiff,
+      maxBaryDiff,
+      wasmMaxDiff,
+      tsBuildMs,
+      rustBuildMs: rustMeta.buildMs,
+      gainBuild: tsBuildMs / rustMeta.buildMs,
+      tsRaycastMs,
+      rustRaycastMs: rustMeta.raycastMs,
+      gainRaycast: tsRaycastMs / rustMeta.raycastMs,
+    };
+
+    // 4. face_shape : deformFaceBuffers (10 201 sommets × 6 champs) + recompute_smooth_normals (20 000 triangles)
+    const rngFs = prng(37004);
+    const activeCount = 6;
+    const baseNormals = new Float32Array(verts * 3);
+    const baseTangents = new Float32Array(verts * 4);
+    for (let i = 0; i < verts; i++) {
+      baseNormals[i * 3] = 0;
+      baseNormals[i * 3 + 1] = 0;
+      baseNormals[i * 3 + 2] = 1;
+      baseTangents[i * 4] = 1;
+      baseTangents[i * 4 + 1] = 0;
+      baseTangents[i * 4 + 2] = 0;
+      baseTangents[i * 4 + 3] = i % 2 === 0 ? 1 : -1;
+    }
+    const fields = [];
+    const packedFields = new Float32Array(activeCount * verts * 12);
+    for (let f = 0; f < activeCount; f++) {
+      const arr = new Float32Array(verts * 12);
+      for (let i = 0; i < verts; i++) {
+        const o = i * 12;
+        arr[o] = (rngFs() - 0.5) * 0.02;
+        arr[o + 1] = (rngFs() - 0.5) * 0.02;
+        arr[o + 2] = (rngFs() - 0.5) * 0.02;
+        for (let j = 0; j < 9; j++) arr[o + 3 + j] = (rngFs() - 0.5) * 0.15;
+      }
+      fields.push(arr);
+      packedFields.set(arr, f * verts * 12);
+    }
+    const weights = [0.6, -0.45, 0.8, 0.3, -0.25, 0.5];
+    const active = weights.map((weight, index) => ({ index, weight }));
+    const m4 = new THREE.Matrix4().compose(
+      new THREE.Vector3(0.01, -0.02, 0.005),
+      new THREE.Quaternion().setFromEuler(new THREE.Euler(0.08, -0.12, 0.04)),
+      new THREE.Vector3(1.03, 0.98, 1.01),
+    );
+    const nm3 = new THREE.Matrix3().getNormalMatrix(m4);
+    const toLocal = Array.from(m4.elements);
+    const normalToLocal = Array.from(nm3.elements);
+
+    const tsDefPos = new Float32Array(positions.length);
+    const tsDefNorm = new Float32Array(baseNormals.length);
+    const tsDefTan = new Float32Array(baseTangents.length);
+    const tsDeformMs = benchMedian(() => {
+      ts.deformFaceBuffers(
+        tsDefPos,
+        tsDefNorm,
+        tsDefTan,
+        { position: positions, normal: baseNormals, tangent: baseTangents, fields },
+        active,
+        toLocal,
+        normalToLocal,
+      );
+    }, 7);
+
+    const smoothGeom = new THREE.BufferGeometry();
+    smoothGeom.setAttribute('position', new THREE.BufferAttribute(tsDefPos, 3));
+    smoothGeom.setIndex(new THREE.BufferAttribute(indices, 1));
+    const tsNormalsMs = benchMedian(() => {
+      smoothGeom.computeVertexNormals();
+    }, 7);
+    const tsSmoothNormals = smoothGeom.getAttribute('normal').array;
+
+    const fsPrefix = path('fs-in');
+    const fsOut = path('fs-out');
+    put('fs-in.pos.bin', bytes(positions));
+    put('fs-in.norm.bin', bytes(baseNormals));
+    put('fs-in.tan.bin', bytes(baseTangents));
+    put('fs-in.fields.bin', bytes(packedFields));
+    put('fs-in.indices.bin', bytes(indices));
+    const fsMeta = JSON.parse(
+      run('face-shape', putJSON('fs-meta.json', { weights, toLocal, normalToLocal }), fsPrefix, fsOut, '7'),
+    );
+    const rPos = readF32File(`${fsOut}.pos.bin`);
+    const rNorm = readF32File(`${fsOut}.norm.bin`);
+    const rTan = readF32File(`${fsOut}.tan.bin`);
+    const rSmooth = readF32File(`${fsOut}.smooth.bin`);
+    const maxDefPos = maxDiff(rPos, tsDefPos);
+    const maxDefNorm = maxDiff(rNorm, tsDefNorm);
+    const maxDefTan = maxDiff(rTan, tsDefTan);
+    const maxSmooth = maxDiff(rSmooth, tsSmoothNormals);
+    assert.ok(maxDefPos <= 1e-6, `face_shape: écart positions ${maxDefPos}`);
+    assert.ok(maxDefNorm <= 1e-6, `face_shape: écart normales ${maxDefNorm}`);
+    assert.ok(maxDefTan <= 1e-6, `face_shape: écart tangentes ${maxDefTan}`);
+    assert.ok(maxSmooth <= 1e-6, `face_shape: écart normales lisses ${maxSmooth}`);
+
+    // Contrôle WASM deform_face_buffers + recompute_smooth_normals
+    const wDefPos = new Float32Array(positions.length);
+    const wDefNorm = new Float32Array(baseNormals.length);
+    const wDefTan = new Float32Array(baseTangents.length);
+    const params = Float64Array.from([...toLocal, ...normalToLocal, ...weights]);
+    wasm.deform_face_buffers(wDefPos, wDefNorm, wDefTan, positions, baseNormals, baseTangents, packedFields, params);
+    const wSmooth = new Float32Array(positions.length);
+    wasm.recompute_smooth_normals(wDefPos, indices, wSmooth);
+    const wasmMaxDeform = Math.max(
+      maxDiff(wDefPos, tsDefPos),
+      maxDiff(wDefNorm, tsDefNorm),
+      maxDiff(wDefTan, tsDefTan),
+    );
+    const wasmMaxSmooth = maxDiff(wSmooth, tsSmoothNormals);
+    assert.ok(wasmMaxDeform <= 1e-6, `face_shape WASM deform: ${wasmMaxDeform}`);
+    assert.ok(wasmMaxSmooth <= 1e-6, `face_shape WASM smooth: ${wasmMaxSmooth}`);
+
+    report.geometry.faceShape = {
+      vertices: verts,
+      activeFields: activeCount,
+      triangles: indices.length / 3,
+      maxDefPos,
+      maxDefNorm,
+      maxDefTan,
+      maxSmooth,
+      wasmMaxDeform,
+      wasmMaxSmooth,
+      tsDeformMs,
+      rustDeformMs: fsMeta.deformMs,
+      gainDeform: tsDeformMs / fsMeta.deformMs,
+      tsNormalsMs,
+      rustNormalsMs: fsMeta.normalsMs,
+      gainNormals: tsNormalsMs / fsMeta.normalsMs,
+    };
+  }
 
   console.log(JSON.stringify(report, null, 2));
 } finally {

@@ -14,3 +14,8 @@ export { parseCanonicalOBJ, regionCode } from '../../../packages/face-canonical/
 export { RegionMasks } from '../../../apps/web-studio/src/region-masks';
 export { lookPrefix } from '../../../apps/web-studio/src/style-replay';
 export { encodeProject, decodeProject } from '../../../packages/project-io/src/archive';
+export { signedZoneField, zoneFields, zoneClasses, ZONE_OUTLINES } from '../../../apps/web-studio/src/zone-outlines';
+export { resolveSkullExclusion, fitFibreBuffers } from '../../../apps/web-studio/src/hair-skull-kernel';
+export { HairPicker } from '../../../apps/web-studio/src/hair-picking';
+export { deformFaceBuffers } from '../../../apps/web-studio/src/face-shape-kernel';
+export * as THREE from 'three/webgpu';

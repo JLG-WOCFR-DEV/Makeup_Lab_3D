@@ -3,14 +3,15 @@
 set -eu
 cd "$(dirname "$0")"
 target_dir=$(cargo metadata --format-version 1 --no-deps | python3 -c 'import json,sys; print(json.load(sys.stdin)["target_directory"])')
-cargo build --locked --target wasm32-unknown-unknown --release --features wasm
+cargo_flags="${RUSTFLAGS:-} -C opt-level=z"
+RUSTFLAGS="$cargo_flags" cargo build --locked --target wasm32-unknown-unknown --release --features wasm
 raw="$target_dir/wasm32-unknown-unknown/release/makeup_core.wasm"
 out="$target_dir/web"
 mkdir -p "$out"
 wasm-bindgen --target web --out-dir "$out" "$raw"
 module="$out/makeup_core_bg.wasm"
 if command -v wasm-opt >/dev/null; then
-    wasm-opt -Oz "$module" -o "$module.opt"
+    wasm-opt -Oz --converge "$module" -o "$module.opt"
     mv "$module.opt" "$module"
 fi
 for file in "$raw" "$module" "$out/makeup_core.js"; do
