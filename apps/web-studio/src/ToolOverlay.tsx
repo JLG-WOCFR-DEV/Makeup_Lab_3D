@@ -1,23 +1,48 @@
-import type { RefObject } from 'react';
-import {
-  Palette,
-  Brush,
-  FlipHorizontal2,
-  Focus,
-  Hand,
-  RotateCcw,
-  Sparkles,
-  SquareDashed,
-  type LucideIcon,
-} from 'lucide-react';
+import type { ComponentType, RefObject } from 'react';
+import { Palette, Brush, FlipHorizontal2, Focus, Hand, RotateCcw, Sparkles, SquareDashed } from 'lucide-react';
 import type { Tool } from './studio-types';
 import { TOOL_KEYS } from './shortcuts';
 import type { ZoneOutlineMode } from './zone-outlines';
 
-/** Les quatre gestes, dans l'ordre de la barre flottante. */
-export const TOOL_CHOICES: readonly { id: Tool; label: string; icon: LucideIcon }[] = [
+type ToolIcon = ComponentType<{ size?: number; 'aria-hidden'?: boolean | 'true' | 'false' }>;
+
+const svgProps = (size: number) => ({
+  width: size,
+  height: size,
+  viewBox: '0 0 24 24',
+  fill: 'none',
+  stroke: 'currentColor',
+  strokeWidth: 2,
+  strokeLinecap: 'round' as const,
+  strokeLinejoin: 'round' as const,
+  'aria-hidden': true as const,
+});
+
+export const CottonIcon: ToolIcon = ({ size = 19 }) => (
+  <svg {...svgProps(size)}>
+    <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" />
+  </svg>
+);
+
+const MixIcon: ToolIcon = ({ size = 19 }) => (
+  <svg {...svgProps(size)}>
+    <circle cx="9" cy="9" r="7" />
+    <circle cx="15" cy="15" r="7" />
+  </svg>
+);
+
+const AudioIcon = ({ on, size = 19 }: { on: boolean; size?: number }) => (
+  <svg {...svgProps(size)}>
+    <path d="M11 5L6 9H2v6h4l5 4V5z" />
+    {on ? <path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14" /> : <path d="M22 9l-6 6M16 9l6 6" />}
+  </svg>
+);
+
+/** Les gestes, dans l'ordre de la barre flottante. */
+export const TOOL_CHOICES: readonly { id: Tool; label: string; icon: ToolIcon }[] = [
   { id: 'deposit', label: 'Déposer', icon: Brush },
   { id: 'smudge', label: 'Estomper', icon: Hand },
+  { id: 'cotton', label: 'Coton micellaire', icon: CottonIcon },
   { id: 'orbit', label: 'Rotation', icon: Focus },
   { id: 'erase', label: 'Effacer', icon: RotateCcw },
 ];
@@ -42,6 +67,10 @@ export function ToolOverlay({
   onSymmetry,
   fx,
   onFx,
+  mix,
+  onMix,
+  audio,
+  onAudio,
 }: {
   menuRef: RefObject<HTMLButtonElement | null>;
   menuOpen: boolean;
@@ -61,6 +90,12 @@ export function ToolOverlay({
   /** Atelier FX (lot 30) : panneau ouvert ou strass / pochoir actif ; absent sans `onFx`. */
   fx?: boolean;
   onFx?: () => void;
+  /** Palette « Dos de la main » (lot 31) : mélange Kubelka-Munk ; absent sans `onMix`. */
+  mix?: boolean;
+  onMix?: () => void;
+  /** Audio ASMR synthétique optionnel (lot 31) ; absent sans `onAudio`. */
+  audio?: boolean;
+  onAudio?: () => void;
 }) {
   const shown = (outlines ?? 'off') !== 'off';
   return (
@@ -97,7 +132,9 @@ export function ToolOverlay({
               <Icon size={19} aria-hidden="true" />
             </button>
           ))}
-          {(onSymmetry || onOutlines || onFx) && <span className="tool-overlay-separator" aria-hidden="true" />}
+          {(onSymmetry || onOutlines || onFx || onMix || onAudio) && (
+            <span className="tool-overlay-separator" aria-hidden="true" />
+          )}
           {onSymmetry && (
             <button
               type="button"
@@ -137,6 +174,33 @@ export function ToolOverlay({
               onClick={onFx}
             >
               <Sparkles size={19} aria-hidden="true" />
+            </button>
+          )}
+          {onMix && (
+            <button
+              type="button"
+              className="tool-overlay-mix"
+              disabled={disabled}
+              aria-pressed={!!mix}
+              aria-label="Palette Dos de la main : mélanger des teintes"
+              title="Palette Dos de la main · mélangeur Kubelka-Munk"
+              onClick={onMix}
+            >
+              <MixIcon size={19} />
+            </button>
+          )}
+          {onAudio && (
+            <button
+              type="button"
+              className="tool-overlay-audio"
+              aria-pressed={!!audio}
+              aria-label="Sons ASMR du studio"
+              title={
+                audio ? 'Couper les sons ASMR synthétiques' : 'Activer les sons ASMR synthétiques (pinceau, coton)'
+              }
+              onClick={onAudio}
+            >
+              <AudioIcon on={!!audio} size={19} />
             </button>
           )}
         </>

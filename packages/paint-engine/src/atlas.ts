@@ -17,6 +17,7 @@ import { atlasMasks, type AtlasMasks, type RegionGridSource } from './density';
 import { flowCoefficients, flowEvents, flowGrid, flowSpans } from './flow';
 import { advanceFlowKernel, flowKernelWorkspaceBytes } from './flow-kernel';
 import { pickupStamp, pickupSurfaceStamp, pickupDuration, cleanTool } from './pickup';
+import { isMicellarCottonStroke, MICELLAR_COTTON } from './micellar-cotton';
 import { kmCoefficients, kmLayer, kmOver, type PigmentModel } from './optics';
 import { browGelCoverage, isBrowGelLayer } from './brow-cosmetics';
 import { sparkleProfile } from './sparkle';
@@ -173,7 +174,8 @@ export class PaintAtlas {
         if (!entry) throw new Error('Calque absent de la surface continue.');
         return entry;
       });
-      if (stroke.pickup) {
+      if (stroke.pickup || isMicellarCottonStroke(stroke)) {
+        const model = isMicellarCottonStroke(stroke) ? MICELLAR_COTTON.model : stroke.pickup!.model;
         const surfaces = layers.map(entry => {
           if (!this.materialFields.has(entry.id)) {
             this.materialFields.set(entry.id, this.film(entry.id));
@@ -195,7 +197,7 @@ export class PaintAtlas {
             product,
             pickupDuration(stamps, i),
             stroke.contact,
-            stroke.pickup.model,
+            model,
           );
         this.lastTransfer = null;
         return;
@@ -227,7 +229,8 @@ export class PaintAtlas {
           );
       return;
     }
-    if (stroke.pickup) {
+    if (stroke.pickup || isMicellarCottonStroke(stroke)) {
+      const model = isMicellarCottonStroke(stroke) ? MICELLAR_COTTON.model : stroke.pickup!.model;
       const region = REGION_IDS.indexOf(layer.region) + 1;
       if (!allowsPaintRegion(product, layer.region)) return;
       const tool = this.tool(product.id);
@@ -254,6 +257,7 @@ export class PaintAtlas {
           pickupDuration(stamps, i),
           grid,
           stroke.contact,
+          model,
         );
       this.lastTransfer = null;
       return;

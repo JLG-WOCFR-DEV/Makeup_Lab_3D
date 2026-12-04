@@ -71,3 +71,4 @@ export function LookComparison({ state, onClose }: { state: ComparisonState; onC
     </dialog>
   );
 }
+export default LookComparison;

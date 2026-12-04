@@ -1,0 +1,168 @@
+/* Palette « Dos de la main » (lot 31) : panneau non modal chargé à la demande, cibles >= 44 px. */
+.mix-palette-card {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(360px, calc(100% - 24px));
+  max-height: calc(100% - 96px);
+  overflow-y: auto;
+  padding: 10px 12px 12px;
+  background: #fffdf8f7;
+  border: 1px solid #ffffffcc;
+  border-radius: 10px;
+  box-shadow:
+    0 2px 4px #00000008,
+    0 10px 26px #00000014;
+  font-size: 12px;
+}
+.mix-palette-card > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.mix-palette-card h2 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 14px;
+}
+.mix-palette-card .close-button {
+  position: static;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+}
+.mix-palette-preview {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+  border-radius: 8px;
+  background: #f5efe6;
+  border: 1px solid #e4dbcf;
+}
+.mix-palette-swatch {
+  position: relative;
+  flex-shrink: 0;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  border: 2px solid #ffffff;
+  box-shadow: 0 2px 8px #0000001f;
+}
+.mix-palette-swatch.is-shiny::after {
+  content: '';
+  position: absolute;
+  inset: 6px 10px auto auto;
+  width: 14px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ffffff99;
+  transform: rotate(-25deg);
+}
+.mix-palette-swatch.is-satin::after {
+  content: '';
+  position: absolute;
+  inset: 8px 12px auto auto;
+  width: 12px;
+  height: 6px;
+  border-radius: 50%;
+  background: #ffffff52;
+  transform: rotate(-25deg);
+}
+.mix-palette-metrics {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.mix-palette-metrics strong {
+  font-size: 13px;
+  line-height: 1.2;
+}
+.mix-palette-metrics small {
+  color: #6b6259;
+  font-size: 11px;
+}
+.mix-slot {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px;
+  border: 1px solid #e4dbcf;
+  border-radius: 8px;
+  background: #fff;
+}
+.mix-slot-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.mix-slot select {
+  flex: 1;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 1px solid #d9d2c8;
+  border-radius: 6px;
+  background: #fff;
+  font: inherit;
+}
+.mix-slot-ratio {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.mix-slot-ratio input[type='range'] {
+  flex: 1;
+  min-height: 36px;
+}
+.mix-slot-ratio output {
+  min-width: 38px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.mix-palette-label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.mix-palette-label input {
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid #d9d2c8;
+  border-radius: 6px;
+  background: #fff;
+  font: inherit;
+}
+.mix-palette-actions {
+  display: flex;
+  gap: 6px;
+}
+.mix-palette-actions button {
+  min-height: 44px;
+  flex: 1;
+  border-radius: 6px;
+  font: inherit;
+  cursor: pointer;
+}
+.mix-slot-remove {
+  width: 44px;
+  min-height: 44px;
+  flex-shrink: 0;
+  border: 1px solid #d9d2c8;
+  border-radius: 6px;
+  background: #fff;
+  cursor: pointer;
+}
+.is-mobile .mix-palette-card {
+  top: 8px;
+  right: 8px;
+  width: calc(100% - 16px);
+}

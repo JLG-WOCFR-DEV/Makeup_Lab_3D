@@ -26,6 +26,7 @@ import type { Stamp } from '../../../packages/paint-engine/src/stamps';
 import type { ToolCheckpoint } from '../../../packages/paint-engine/src/checkpoint';
 import { filmProfile } from '../../../packages/paint-engine/src/film';
 import { pickupProfile } from '../../../packages/paint-engine/src/pickup';
+import { isMicellarCottonStroke, micellarProfile } from '../../../packages/paint-engine/src/micellar-cotton';
 import { brushCapacity } from '../../../packages/paint-engine/src/brush-transfer';
 import type StorageBufferNode from 'three/src/nodes/accessors/StorageBufferNode.js';
 
@@ -41,6 +42,7 @@ export class GPUPickup {
   private profile = uniform(new THREE.Vector4());
   private capacity = uniform(0);
   private dryMobility = uniform(0.1);
+  private micellar = uniform(0);
   private footprint = uniform(0);
   private region = uniform(0, 'uint');
   private toolIndex = uniform(0, 'uint');
@@ -128,7 +130,7 @@ export class GPUPickup {
     const fraction = (field: THREE.Node<'vec4'>, weight: THREE.Node<'float'>) => {
       const wet = field.w.div(max(field.yzw.dot(vec3(1)).mul(this.profile.w), 1e-20)).clamp(0, 1);
       const dry = select(
-        this.footprint.greaterThan(0),
+        this.footprint.greaterThan(0).or(this.micellar.greaterThan(0)),
         wet.mul(float(1).sub(this.dryMobility)).add(this.dryMobility),
         wet.mul(0.9).add(0.1),
       );
@@ -225,10 +227,13 @@ export class GPUPickup {
     const y0 = Math.max(tile.y, Math.floor(cy - radius)),
       y1 = Math.min(tile.y + tile.height - 1, Math.ceil(cy + radius));
     if (x1 < x0 || y1 < y0) return { cells: 0, blocks: 0 };
-    const profile = pickupProfile(product, stroke.pickup?.model),
+    const cotton = isMicellarCottonStroke(stroke),
+      micellar = cotton ? micellarProfile(product) : null,
+      profile = micellar ?? pickupProfile(product, stroke.pickup?.model),
       film = filmProfile(product);
     const modern = stroke.pickup?.model === 'brush-pickup-v2';
-    this.footprint.value = modern ? this.area1024(stamp, stroke, product) : 0;
+    this.micellar.value = cotton ? 1 : 0;
+    this.footprint.value = modern || (cotton && !!stroke.surface) ? this.area1024(stamp, stroke, product) : 0;
     this.dryMobility.value = profile.dryMobility;
     this.crop.value.set(x0, y0, x1 - x0 + 1, y1 - y0 + 1);
     this.tile.value.set(tile.x, tile.y, tile.width, tile.offset);
@@ -238,10 +243,10 @@ export class GPUPickup {
     this.profile.value.set(
       1 - Math.exp(-profile.pickupRate * stamp.pressure * dt),
       Math.min(0.5, 1 - Math.exp(-profile.releaseRate * stamp.pressure * dt)),
-      modern ? Math.max(0.6, film.smudgeMobility) : film.smudgeMobility,
+      micellar ? micellar.mobility : modern ? Math.max(0.6, film.smudgeMobility) : film.smudgeMobility,
       film.vehicle,
     );
-    this.capacity.value = brushCapacity(product);
+    this.capacity.value = micellar ? micellar.capacity : brushCapacity(product);
     this.powder.value = product.family === 'powder' ? 1 : 0;
     const cells = (x1 - x0 + 1) * (y1 - y0 + 1),
       blocks = Math.ceil(cells / 64);

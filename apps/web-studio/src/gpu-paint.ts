@@ -46,6 +46,7 @@ import { FLOW_NEIGHBORS, flowEvents, flowIntervals, flowProfile } from '../../..
 import { GPUPickup } from './gpu-pickup';
 import { GPUMaterialTotals } from './gpu-material-totals';
 import { pickupDuration } from '../../../packages/paint-engine/src/pickup';
+import { isMicellarCottonStroke } from '../../../packages/paint-engine/src/micellar-cotton';
 import { KM_MAX_DEPTH, kmCoefficients, type PigmentModel } from '../../../packages/paint-engine/src/optics';
 import { sparkleProfile } from '../../../packages/paint-engine/src/sparkle';
 import { fxProfile } from '../../../packages/paint-engine/src/makeup-fx';
@@ -1151,7 +1152,7 @@ export class GPUPaintAtlas {
     });
     const tile = this.tiles.get(stroke.layerId)!;
     if (!allowsPaintRegion(product, layer.region)) return 0;
-    if (stroke.pickup) {
+    if (stroke.pickup || isMicellarCottonStroke(stroke)) {
       if (!this.pickup) throw new Error('Moteur de prélèvement absent.');
       for (let i = Math.max(fromStamp, stroke.surface?.continuation ? 1 : 0); i < end; i++) {
         for (const target of stroke.surface ? tiles : [tile]) this.markStamp(stroke, stamps[i]!, target);
