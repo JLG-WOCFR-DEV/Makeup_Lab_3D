@@ -2,6 +2,7 @@ import { lazy, Suspense, useRef, useState, type ChangeEvent, type ReactNode, typ
 import { ArrowDownToLine, ArrowUpFromLine, Folders, Save } from 'lucide-react';
 import type { MakeupLook } from '../../../packages/domain/src';
 import type { Studio } from './studio';
+import type { ReelExportOptions } from './timelapse-render';
 import { writeLocalProject } from './project-storage';
 import { IconButton } from './controls';
 import { drawLookSheet, encodeLookPNG } from './look-images';
@@ -14,6 +15,9 @@ interface Props {
   notice: (text: string) => void;
   onLoaded: (look: MakeupLook) => void;
   onLibrary: () => void;
+  /** Déclenchement d'un export Reel 9:16 depuis le mode Shooting. */
+  reelRequest?: ReelExportOptions | null;
+  onReelDone?: () => void;
   /** Bouton placé en tête des actions (accueil). */ leading?: ReactNode;
 }
 const TimelapseExport = lazy(() => import('./TimelapseExport'));
@@ -26,10 +30,22 @@ function downloadFile(name: string, blob: Blob) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export function ProjectFiles({ exampleId, studio, ready, canExportJSON, notice, onLoaded, onLibrary, leading }: Props) {
+export function ProjectFiles({
+  exampleId,
+  studio,
+  ready,
+  canExportJSON,
+  notice,
+  onLoaded,
+  onLibrary,
+  reelRequest,
+  onReelDone,
+  leading,
+}: Props) {
   const input = useRef<HTMLInputElement>(null);
   const exportButton = useRef<HTMLButtonElement>(null);
-  const [video, setVideo] = useState(false);
+  const [video, setVideo] = useState<'timelapse' | 'reel' | null>(null);
+  const activeVideo = reelRequest ? 'reel' : video;
   const exportJSON = () => {
     const look = studio.current!.exportLook();
     downloadFile('makeup-lab.look.json', new Blob([JSON.stringify(look, null, 2)], { type: 'application/json' }));
@@ -173,22 +189,30 @@ export function ProjectFiles({ exampleId, studio, ready, canExportJSON, notice, 
           <strong>Fiche look PNG</strong>
           <small>Avant, après et produits visibles</small>
         </button>
-        <button disabled={!ready} onClick={() => setVideo(true)}>
+        <button disabled={!ready} onClick={() => setVideo('timelapse')}>
           <strong>Timelapse WebM</strong>
           <small>Du visage nu au look final · 576 × 720 px</small>
         </button>
+        <button disabled={!ready} onClick={() => setVideo('reel')}>
+          <strong>Reel / Story 9:16 WebM</strong>
+          <small>Visage nu, étapes, flash et tour de tête · 720 × 1 280 px</small>
+        </button>
       </div>
-      {video && studio.current && (
+      {activeVideo && studio.current && (
         <Suspense fallback={null}>
           <TimelapseExport
             studio={studio.current}
+            mode={activeVideo}
+            reelOptions={reelRequest ?? undefined}
             finish={file => {
-              setVideo(false);
+              const kind = activeVideo;
+              setVideo(null);
+              onReelDone?.();
               if (file) {
-                downloadFile('makeup-lab-timelapse.webm', file);
-                notice('Timelapse WebM exporté.');
+                downloadFile(kind === 'reel' ? 'makeup-lab-reel-9x16.webm' : 'makeup-lab-timelapse.webm', file);
+                notice(kind === 'reel' ? 'Reel 9:16 WebM exporté.' : 'Timelapse WebM exporté.');
               }
-              requestAnimationFrame(() => exportButton.current?.focus({ preventScroll: true }));
+              if (!reelRequest) requestAnimationFrame(() => exportButton.current?.focus({ preventScroll: true }));
             }}
           />
         </Suspense>

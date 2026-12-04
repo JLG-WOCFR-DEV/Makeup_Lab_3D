@@ -22,10 +22,12 @@ interface Props {
   onMeasure: () => Promise<CheekReading[]>;
   /** Mode Défi (lot 29) : ouvre le défi, avec ce style pour cible. */
   onChallenge?: (style?: string) => void;
+  /** Mode « Inspire-moi » (lot 32) : palette photo et roulette créative. */
+  onInspire?: () => void;
 }
 
 /** Styles connus : une explication derrière « ? », la liste des produits, et un bouton qui les ajoute à l'étude. */
-export function StylesPanel({ products, ready, canAdd, onPrepare, face, onMeasure, onChallenge }: Props) {
+export function StylesPanel({ products, ready, canAdd, onPrepare, face, onMeasure, onChallenge, onInspire }: Props) {
   const [explained, setExplained] = useState<string | null>(null),
     [busy, setBusy] = useState<string | null>(null);
   const [enlarged, setEnlarged] = useState<string | null>(null),
@@ -48,6 +50,11 @@ export function StylesPanel({ products, ready, canAdd, onPrepare, face, onMeasur
       {onChallenge && (
         <button type="button" className="primary-button" disabled={!ready} onClick={() => onChallenge()}>
           <Flame size={15} aria-hidden="true" /> Lancer un défi
+        </button>
+      )}
+      {onInspire && (
+        <button type="button" className="secondary-button" disabled={!ready} onClick={onInspire}>
+          Inspire-moi · Palette photo & roulette
         </button>
       )}
       <KitReview open={review} onToggle={() => setReview(value => !value)} products={products} face={face} />

@@ -49,18 +49,23 @@ export class HeadPoise extends Group {
     this.turn(Math.abs(yaw) <= step ? 0 : yaw - Math.sign(yaw) * step);
   }
   get centred() {
-    return this.rotation.y === 0;
+    return this.rotation.y === 0 && this.rotation.x === 0;
   }
   hold() {
     this.velocity = 0;
   }
+  /** Pose directe (Catwalk / Reel 9:16), hors ressort de regard. */
+  pose(yaw: number, pitch = 0) {
+    this.velocity = 0;
+    this.turn(yaw, pitch);
+  }
   rest() {
     this.velocity = 0;
-    this.turn(0);
+    this.turn(0, 0);
   }
-  private turn(yaw: number) {
-    if (yaw === this.rotation.y) return;
-    this.rotation.set(0, yaw, -yaw * 0.55);
+  private turn(yaw: number, pitch = 0) {
+    if (yaw === this.rotation.y && pitch === this.rotation.x) return;
+    this.rotation.set(pitch, yaw, -yaw * 0.55);
     this.position.copy(this.neck).applyQuaternion(this.quaternion).negate().add(this.neck);
     this.updateMatrixWorld(true);
   }

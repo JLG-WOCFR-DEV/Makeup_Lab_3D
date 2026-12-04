@@ -1,8 +1,12 @@
-import recipes from './data/look-templates.json';
-import { isEyelashStyle, type EyelashSettings } from './eyelash-styles';
+import type { EyelashSettings } from './eyelash-styles';
 import { catalogEntry } from '../../../packages/domain/src/catalog';
+import { CARNATION_NAMES, CARNATION_SUBSTITUTES, faceCarnation, type Carnation } from './carnation-advice';
 
-/** Styles de maquillage connus : explication, et produits du catalogue dans l'ordre de la recette. Guide d'interface, hors look et hors projet. */
+/**
+ * Styles de maquillage connus : explication, et produits du catalogue dans l'ordre de la recette.
+ * Copie légère des métadonnées utiles de `data/look-templates.json` (71 Ko réservés aux scripts de génération),
+ * vérifiée bit à bit contre `look-templates.json` par `tests/lot32-shooting-inspire.test.ts`.
+ */
 export interface LookStyle {
   eyelashes?: EyelashSettings;
   id: string;
@@ -93,38 +97,112 @@ const TEXTS: Record<string, Pick<LookStyle, 'summary' | 'points'>> = {
     ],
   },
 };
-export const LOOK_STYLES: readonly LookStyle[] = recipes.templates.map(template => {
-  const upper = template.eyelashes?.upper;
-  return {
-    ...(upper && isEyelashStyle(upper.style) && { eyelashes: { upper: { ...upper, style: upper.style } } }),
-    id: template.id,
-    label: template.label,
-    ...TEXTS[template.id]!,
-    // Un produit sert parfois à plusieurs gestes : il n'apparaît qu'une fois, à sa première étape.
-    products: [...new Set(template.steps.map(step => step.product))].filter(id => !!catalogEntry(id)),
-    steps: template.steps.map(step => ({
-      product: step.product,
-      ...('shades' in step && { shades: step.shades as Record<string, string> }),
-    })),
-  };
-});
+
+const RECIPES: readonly { id: string; label: string; eyelashes?: EyelashSettings; products: readonly string[] }[] = [
+  {
+    id: 'clean-girl',
+    label: 'Clean girl',
+    products: [
+      'anticernes-moyen',
+      'bronzer-creme-chaud',
+      'blush-creme-rose',
+      'highlighter-champagne',
+      'mascara-brun',
+      'baume-teinte-rose',
+      'gloss-clear',
+    ],
+  },
+  {
+    id: 'smoky',
+    label: 'Smoky classique',
+    products: ['fard-chocolat', 'fard-noir', 'fard-beige-rose', 'khol-noir', 'mascara-noir', 'rouge-nude'],
+  },
+  {
+    id: 'old-hollywood',
+    label: 'Old Hollywood',
+    products: [
+      'fond-teint-dore',
+      'poudre-libre-transparente',
+      'contour-creme-froid',
+      'blush-rose',
+      'fard-beige-rose',
+      'fard-taupe',
+      'crayon-sourcils-brun-fonce',
+      'eyeliner-creme-noir',
+      'fard-noir',
+      'mascara-noir',
+      'crayon-levres-rouge',
+      'lipstick-carmin',
+    ],
+  },
+  {
+    id: 'latte',
+    label: 'Latte',
+    products: [
+      'bronzer-creme-chaud',
+      'fard-caramel',
+      'fard-chocolat',
+      'fard-bronze',
+      'bronzer-poudre-terre',
+      'highlighter-dore',
+      'mascara-brun',
+      'crayon-levres-brun',
+      'rouge-brun-cacao',
+      'gloss-clear',
+    ],
+  },
+  {
+    id: 'soft-glam',
+    label: 'Soft glam',
+    products: [
+      'fond-teint-dore',
+      'anticernes-moyen',
+      'contour-creme-froid',
+      'blush-creme-baie',
+      'highlighter-champagne',
+      'fard-chocolat',
+      'fard-or-rose',
+      'eyeliner-creme-noir',
+      'mascara-noir',
+      'crayon-levres-nude',
+      'rouge-nude',
+      'gloss-clear',
+    ],
+  },
+  {
+    id: 'douyin',
+    label: 'Douyin',
+    eyelashes: { upper: { style: 'wispy', density: 0.7, length: 1.05, curl: 1.15 } },
+    products: [
+      'fond-teint-clair',
+      'blush-rose',
+      'fard-beige-rose',
+      'fard-prune',
+      'anticernes-clair',
+      'fard-or-rose',
+      'eyeliner-creme-brun',
+      'rouge-nude',
+      'encre-levres-baie',
+      'gloss-clear',
+    ],
+  },
+];
+
+export const LOOK_STYLES: readonly LookStyle[] = RECIPES.map(recipe => ({
+  ...(recipe.eyelashes && { eyelashes: recipe.eyelashes }),
+  id: recipe.id,
+  label: recipe.label,
+  ...TEXTS[recipe.id]!,
+  products: recipe.products.filter(id => !!catalogEntry(id)),
+  steps: recipe.products.map(product => ({ product })),
+}));
 export const styleProductLabel = (id: string) => catalogEntry(id)!.product.label;
 
-/** Carnation d'un visage, mesurée au rendu (clarté de la pommette nue) ; table dans look-templates.json. */
-export type Carnation = 'claire' | 'moyenne' | 'foncee' | 'tres-foncee';
-const CARNATIONS = recipes.carnations as {
-  faces: Record<string, Carnation>;
-  substitutes: Partial<Record<Carnation, Record<string, string>>>;
-};
-export const CARNATION_LABELS: Record<Carnation, string> = {
-  claire: 'peau claire',
-  moyenne: 'peau moyenne',
-  foncee: 'peau foncée',
-  'tres-foncee': 'peau très foncée',
-};
-export const carnationOf = (face: string | undefined): Carnation => CARNATIONS.faces[face ?? ''] ?? 'moyenne';
+export type { Carnation };
+export const CARNATION_LABELS: Record<Carnation, string> = CARNATION_NAMES;
+export const carnationOf = faceCarnation;
 /** Produit de la recette remplacé par sa teinte pour la carnation (fond de teint, fards, contour, blush, nude…). */
-export const carnationProduct = (id: string, carnation: Carnation) => CARNATIONS.substitutes[carnation]?.[id] ?? id;
+export const carnationProduct = (id: string, carnation: Carnation) => CARNATION_SUBSTITUTES[carnation]?.[id] ?? id;
 /** Produits d'un style pour un visage, sans doublon, dans l'ordre de la recette ; la teinte propre d'une étape passe avant la table. */
 export const styleProducts = (style: LookStyle, face: string | undefined) => {
   const carnation = carnationOf(face);

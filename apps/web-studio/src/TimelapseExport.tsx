@@ -1,15 +1,22 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Studio } from './studio';
-import type { RenderTimelapse } from './timelapse-render';
+import type { ReelExportOptions, RenderReel, RenderTimelapse } from './timelapse-render';
 
-interface Props {
+export default function TimelapseExport({
+  studio,
+  mode = 'timelapse',
+  reelOptions,
+  finish,
+}: {
   studio: Studio;
+  mode?: 'timelapse' | 'reel';
+  reelOptions?: ReelExportOptions;
   finish: (file?: Blob) => void;
-}
-export default function TimelapseExport({ studio, finish }: Props) {
-  const dialog = useRef<HTMLDialogElement>(null),
+}) {
+  const isReel = mode === 'reel',
+    dialog = useRef<HTMLDialogElement>(null),
     task = useRef<AbortController | null>(null);
-  const [message, setMessage] = useState('Préparation du portrait…'),
+  const [message, setMessage] = useState(isReel ? 'Préparation du Reel 9:16…' : 'Préparation du portrait…'),
     [failed, setFailed] = useState(false);
   useEffect(() => {
     dialog.current?.showModal();
@@ -21,53 +28,61 @@ export default function TimelapseExport({ studio, finish }: Props) {
   };
   const start = async (frame: HTMLIFrameElement) => {
     if (task.current) return;
-    const controller = new AbortController();
-    task.current = controller;
+    const c = (task.current = new AbortController());
     try {
-      const render = (frame.contentWindow as (Window & { renderMakeupTimelapse?: RenderTimelapse }) | null)
-        ?.renderMakeupTimelapse;
-      if (!render) throw new Error('Le moteur vidéo n’a pas pu être chargé.');
+      const win = frame.contentWindow as
+        | (Window & { renderMakeupTimelapse?: RenderTimelapse; renderMakeupReel?: RenderReel })
+        | null;
+      const fn = isReel ? win?.renderMakeupReel : win?.renderMakeupTimelapse;
+      if (!fn) throw new Error('Le moteur vidéo n’a pas pu être chargé.');
       const source = await studio.captureTimelapseSource();
-      controller.signal.throwIfAborted();
-      const file = await render(source, controller.signal, text => {
-        if (!controller.signal.aborted) setMessage(text);
-      });
-      if (!controller.signal.aborted) finish(file);
+      c.signal.throwIfAborted();
+      const report = (text: string) => {
+        if (!c.signal.aborted) setMessage(text);
+      };
+      const file = isReel
+        ? await (fn as RenderReel)(source, reelOptions ?? {}, c.signal, report)
+        : await (fn as RenderTimelapse)(source, c.signal, report);
+      if (!c.signal.aborted) finish(file);
     } catch (error) {
-      if (!controller.signal.aborted) {
+      if (!c.signal.aborted) {
         setMessage(error instanceof Error ? error.message : String(error));
         setFailed(true);
       }
     }
   };
-  const query = new URLSearchParams();
-  const current = new URLSearchParams(location.search);
+  const query = new URLSearchParams(),
+    current = new URLSearchParams(location.search);
   for (const key of ['backend', 'paint']) {
-    const value = current.get(key);
-    if (value) query.set(key, value);
+    const v = current.get(key);
+    if (v) query.set(key, v);
   }
   return (
     <dialog
       ref={dialog}
       className="reset-dialog"
       aria-labelledby="video-title"
-      onCancel={event => {
-        event.preventDefault();
+      onCancel={e => {
+        e.preventDefault();
         close();
       }}
-      onKeyDown={event => event.stopPropagation()}
+      onKeyDown={e => e.stopPropagation()}
     >
-      <h3 id="video-title">Timelapse du maquillage</h3>
+      <h3 id="video-title">{isReel ? 'Export Reel / Story 9:16' : 'Timelapse du maquillage'}</h3>
       {!failed && (
         <iframe
           src={`/timelapse.html?${query}`}
           title="Aperçu vidéo du portrait"
           tabIndex={-1}
           inert
-          style={{ display: 'block', border: 0, width: 'min(100%, 32vh, 288px)', aspectRatio: '4 / 5', margin: 'auto' }}
-          onLoad={event => {
-            void start(event.currentTarget);
+          style={{
+            display: 'block',
+            border: 0,
+            width: isReel ? 'min(100%, 24vh, 216px)' : 'min(100%, 32vh, 288px)',
+            aspectRatio: isReel ? '9 / 16' : '4 / 5',
+            margin: 'auto',
           }}
+          onLoad={e => void start(e.currentTarget)}
         />
       )}
       <p className="microcopy" role="status">
