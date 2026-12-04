@@ -1,9 +1,9 @@
-//! Preuve d'intégration bout en bout sur Apple M4 Metal + fenêtre GPUI masquée (`render_to_image`).
+//! Preuve d'intégration bout en bout sur Apple M4 Metal + fenêtre GPUI masquée (`render_to_image`) — Lot 39b.
 //!
 //! Exécutée sur le thread principal macOS (`harness = false`) pendant `cargo test --locked`.
 //! Vérifie sans ouvrir de fenêtre visible :
-//! 1. Le rendu hors-écran `makeup-render` Metal + composition GPUI du studio Liquid Glass ;
-//! 2. La présence des pixels peau PBR + chrome Liquid Glass dans la capture GPUI ;
+//! 1. Le chargement de la vraie tête MetaHuman `.glb` + 5 pipelines Metal (`Skin`, `Eye`, `Eyelash`, `Hair` MSAA 4×, `Jewelry`) ;
+//! 2. La composition GPUI du studio Liquid Glass `1280×800` (tête MetaHuman + panneau matériaux + dock pinceaux) ;
 //! 3. L'ouverture du menu contextuel clic droit façon Photoshop (différence pixel mesurée).
 #![forbid(unsafe_code)]
 
@@ -16,7 +16,12 @@ use makeup_desktop_gpui::{
 
 fn main() {
     let start = Instant::now();
-    let renderer = MakeupViewportRenderer::new().expect("initialisation Metal makeup-render");
+    let renderer =
+        MakeupViewportRenderer::new().expect("initialisation Metal 5 pipelines MetaHuman");
+    assert!(
+        renderer.avatar_source().is_metahuman(),
+        "la capture GPUI doit utiliser la vraie tête MetaHuman (.glb)"
+    );
     let shell = NativeShellProfile::for_surface_mode(SurfaceMode::LiquidGlass);
     #[cfg(target_os = "macos")]
     {
@@ -33,7 +38,7 @@ fn main() {
         })
         .expect("ouverture fenêtre masquée GPUI");
 
-        // Passe 1 : Studio Liquid Glass + viewport Metal PBR
+        // Passe 1 : Studio Liquid Glass + tête MetaHuman 5 pipelines Metal
         let baseline = window
             .update(cx, |_, window, cx| {
                 window.draw(cx).clear(cx);
@@ -52,7 +57,7 @@ fn main() {
 
         let warm_skin_pixels = baseline
             .pixels()
-            .filter(|p| p[0] > 70 && p[0] > p[1] && p[1] > p[2])
+            .filter(|p| p[0] > 55 && p[0] > p[1] && p[1] > p[2])
             .count();
         let dark_glass_pixels = baseline
             .pixels()
@@ -61,7 +66,7 @@ fn main() {
 
         assert!(
             warm_skin_pixels > 10_000,
-            "viewport Metal peau absent dans la composition GPUI : {warm_skin_pixels} px"
+            "tête MetaHuman peau absente dans la composition GPUI : {warm_skin_pixels} px"
         );
         assert!(
             dark_glass_pixels > 50_000,
@@ -96,15 +101,19 @@ fn main() {
             "menu contextuel clic droit invisible dans la capture GPUI : {changed_pixels} px modifiés"
         );
 
-        let gpu_ms = view.read(cx).last_frame().render_ms;
+        let frame = view.read(cx).last_frame().clone();
         println!(
-            "gpui_capture_ok={}x{} skin_px={} glass_px={} menu_diff_px={} gpu_ms={:.3} total_ms={:.3}",
+            "gpui_capture_ok={}x{} avatar=\"{}\" skin_verts={} skin_tris={} pipelines={} skin_px={} glass_px={} menu_diff_px={} gpu_ms={:.3} total_ms={:.3}",
             baseline.width(),
             baseline.height(),
+            frame.avatar_label,
+            frame.skin_vertices,
+            frame.skin_triangles,
+            frame.active_pipelines,
             warm_skin_pixels,
             dark_glass_pixels,
             changed_pixels,
-            gpu_ms,
+            frame.render_ms,
             start.elapsed().as_secs_f64() * 1000.0
         );
         cx.quit();

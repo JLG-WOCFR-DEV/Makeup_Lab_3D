@@ -1,20 +1,21 @@
 //! Interface GPUI en overlays « Liquid Glass » (TitleBar custom 34 px, panneau gauche
-//! d'options graphiques repliable, dock vertical d'outils pinceaux, menu contextuel clic droit
-//! façon Photoshop et viewport plein écran `wgpu` Metal).
+//! d'options graphiques & matériaux Lot 38b repliable, dock vertical d'outils pinceaux,
+//! caméra orbitale clic droit + molette, clic droit bref Photoshop et peinture 3D BVH).
 
 use std::sync::Arc;
+use std::time::Instant;
 
 use gpui_kit::{
     App, Context, Div, FocusHandle, IntoElement, KeyDownEvent, MouseButton, MouseDownEvent,
-    ObjectFit, Render, RenderImage, SharedString, Stateful, Window, base::StyledExt, div, img,
-    prelude::*, px,
+    MouseMoveEvent, MouseUpEvent, ObjectFit, Render, RenderImage, ScrollDelta, ScrollWheelEvent,
+    SharedString, Stateful, Window, base::StyledExt, div, img, prelude::*, px,
 };
 
 use crate::{
     shell::NativeShellProfile,
     state::{
-        BrushTool, CONTEXT_MENU_WIDTH_PX, GraphicsSection, LightingPreset, StudioState,
-        ToneMappingChoice,
+        BrushTool, CONTEXT_MENU_WIDTH_PX, GraphicsSection, JewelryChoice, LightingPreset,
+        RightClickOutcome, StudioState, ToneMappingChoice,
     },
     theme::{LiquidGlassPalette, TITLEBAR_HEIGHT_PX},
     viewport::{MakeupViewportRenderer, RenderedFrame, rgba_to_render_image},
@@ -23,7 +24,9 @@ use crate::{
 /// Largeur du dock vertical d'outils pinceaux flottant à gauche.
 const DOCK_WIDTH_PX: f32 = 76.0;
 /// Largeur du panneau gauche d'options graphiques.
-const LEFT_PANEL_WIDTH_PX: f32 = 274.0;
+const LEFT_PANEL_WIDTH_PX: f32 = 278.0;
+/// Espacement minimal (px) entre deux empreintes lors d'un glisser de peinture continue.
+const PAINT_DRAG_SPACING_PX: f32 = 5.0;
 
 /// Vue principale du studio natif GPUI.
 pub struct StudioView {
@@ -32,16 +35,23 @@ pub struct StudioView {
     frame: RenderedFrame,
     frame_image: Arc<RenderImage>,
     focus_handle: FocusHandle,
+    clock_origin: Instant,
+    painting_active: bool,
+    last_paint_pos: Option<(f32, f32)>,
 }
 
 impl StudioView {
-    /// Initialise la vue avec un premier rendu Metal prêt à être composé.
+    /// Initialise la vue avec un premier rendu Metal 5 pipelines prêt à être composé.
     pub fn new(
         mut renderer: MakeupViewportRenderer,
         cx: &mut Context<Self>,
     ) -> Result<Self, String> {
-        let state = StudioState::default();
+        let mut state = StudioState::default();
         let frame = renderer.render_frame(&state.render)?;
+        state.status_line = format!(
+            "{} · {} tri · {:.1} ms",
+            frame.avatar_label, frame.total_triangles, frame.render_ms
+        );
         let frame_image = rgba_to_render_image(frame.width, frame.height, &frame.rgba)?;
         let focus_handle = cx.focus_handle();
         Ok(Self {
@@ -50,6 +60,9 @@ impl StudioView {
             frame,
             frame_image,
             focus_handle,
+            clock_origin: Instant::now(),
+            painting_active: false,
+            last_paint_pos: None,
         })
     }
 
@@ -79,6 +92,10 @@ impl StudioView {
         cx.notify();
     }
 
+    fn now_ms(&self) -> u64 {
+        self.clock_origin.elapsed().as_millis() as u64
+    }
+
     fn rerender_viewport(&mut self) {
         match self.renderer.render_frame(&self.state.render) {
             Ok(frame) => match rgba_to_render_image(frame.width, frame.height, &frame.rgba) {
@@ -96,7 +113,68 @@ impl StudioView {
         }
     }
 
-    fn apply_viewport_click(
+    /// Convertit une position fenêtre `(x, y)` vers les NDC `[-1, 1] × [-1, 1]` de l'image carrée
+    /// rendue dans le `viewport-stage` (`ObjectFit::Contain`).
+    fn window_pos_to_viewport_ndc(
+        x: f32,
+        y: f32,
+        window_w: f32,
+        window_h: f32,
+    ) -> Option<(f32, f32)> {
+        let stage_w = window_w.max(1.0);
+        let stage_h = (window_h - TITLEBAR_HEIGHT_PX).max(1.0);
+        let img_side = stage_w.min(stage_h);
+        let offset_x = (stage_w - img_side) * 0.5;
+        let offset_y = TITLEBAR_HEIGHT_PX + (stage_h - img_side) * 0.5;
+        let local_x = (x - offset_x) / img_side;
+        let local_y = (y - offset_y) / img_side;
+        if !(0.0..=1.0).contains(&local_x) || !(0.0..=1.0).contains(&local_y) {
+            return None;
+        }
+        let ndc_x = local_x * 2.0 - 1.0;
+        let ndc_y = 1.0 - local_y * 2.0;
+        Some((ndc_x, ndc_y))
+    }
+
+    fn apply_paint_at_window_pos(
+        &mut self,
+        x: f32,
+        y: f32,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let vp = window.viewport_size();
+        let Some((ndc_x, ndc_y)) =
+            Self::window_pos_to_viewport_ndc(x, y, f32::from(vp.width), f32::from(vp.height))
+        else {
+            return;
+        };
+
+        match self.renderer.paint_at_ndc(ndc_x, ndc_y, &self.state) {
+            Ok(Some(hit)) if hit.on_face_atlas => {
+                self.state.brush.consume_stamp();
+                self.last_paint_pos = Some((x, y));
+                self.rerender_viewport();
+                self.state.status_line = format!(
+                    "{} UV({:.2},{:.2}) · {} dépôts",
+                    self.state.brush.tool.dock_label(),
+                    hit.uv_canonical[0],
+                    hit.uv_canonical[1],
+                    self.state.brush.stroke_count
+                );
+            }
+            Ok(Some(_)) => {
+                self.state.status_line = "Zone hors atlas facial canonique".to_owned();
+            }
+            Ok(None) => {}
+            Err(err) => {
+                self.state.status_line = format!("Erreur pinceau GPU : {err}");
+            }
+        }
+        cx.notify();
+    }
+
+    fn handle_left_down(
         &mut self,
         event: &MouseDownEvent,
         window: &mut Window,
@@ -107,23 +185,105 @@ impl StudioView {
             cx.notify();
             return;
         }
-        let vp = window.viewport_size();
-        let w = f32::from(vp.width).max(1.0);
-        let h = f32::from(vp.height).max(1.0);
-        let u = (f32::from(event.position.x) / w).clamp(0.05, 0.95);
-        let v = (1.0 - f32::from(event.position.y) / h).clamp(0.05, 0.95);
-        if let Err(err) = self.renderer.apply_brush_at_uv([u, v], &self.state) {
-            self.state.status_line = format!("Erreur pinceau GPU : {err}");
-        } else {
-            self.state.brush.consume_stamp();
-            self.state.status_line = format!(
-                "{} appliqué ({:.0} px · {:.0} %)",
-                self.state.brush.tool.dock_label(),
-                self.state.brush.radius_px,
-                self.state.brush.opacity * 100.0
-            );
-            self.rerender_viewport();
+        self.painting_active = true;
+        self.last_paint_pos = None;
+        self.apply_paint_at_window_pos(
+            f32::from(event.position.x),
+            f32::from(event.position.y),
+            window,
+            cx,
+        );
+    }
+
+    fn handle_left_up(&mut self) {
+        self.painting_active = false;
+        self.last_paint_pos = None;
+    }
+
+    fn handle_right_down(&mut self, event: &MouseDownEvent) {
+        let now = self.now_ms();
+        self.state.right_click.begin(
+            f32::from(event.position.x),
+            f32::from(event.position.y),
+            now,
+        );
+    }
+
+    fn handle_right_up(
+        &mut self,
+        event: &MouseUpEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let now = self.now_ms();
+        let outcome = self.state.right_click.finish(
+            f32::from(event.position.x),
+            f32::from(event.position.y),
+            now,
+        );
+        if let RightClickOutcome::OpenContextMenu { x, y } = outcome {
+            let vp = window.viewport_size();
+            self.state
+                .open_context_menu(x, y, f32::from(vp.width), f32::from(vp.height));
+            cx.notify();
         }
+    }
+
+    fn handle_mouse_move(
+        &mut self,
+        event: &MouseMoveEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let x = f32::from(event.position.x);
+        let y = f32::from(event.position.y);
+
+        // 1. Clic droit maintenu : orbite dès >= 5 px ou >= 350 ms.
+        if self.state.right_click.active {
+            let now = self.now_ms();
+            if let Some((dx, dy)) = self.state.right_click.on_move(x, y, now) {
+                if self.state.context_menu.open {
+                    self.state.close_context_menu();
+                }
+                if dx.abs() > 0.01 || dy.abs() > 0.01 {
+                    self.state.render.camera.orbit(dx, dy);
+                    self.rerender_viewport();
+                    self.state.status_line = format!(
+                        "Orbite {:.0}° / {:.0}° · d={:.2}",
+                        self.state.render.camera.azimuth_rad.to_degrees(),
+                        self.state.render.camera.elevation_rad.to_degrees(),
+                        self.state.render.camera.distance
+                    );
+                    cx.notify();
+                }
+            }
+            return;
+        }
+
+        // 2. Clic gauche maintenu : peinture 3D continue le long du curseur.
+        if self.painting_active {
+            let should_stamp = match self.last_paint_pos {
+                Some((lx, ly)) => (x - lx).hypot(y - ly) >= PAINT_DRAG_SPACING_PX,
+                None => true,
+            };
+            if should_stamp {
+                self.apply_paint_at_window_pos(x, y, window, cx);
+            }
+        }
+    }
+
+    fn handle_scroll_wheel(&mut self, event: &ScrollWheelEvent, cx: &mut Context<Self>) {
+        let delta_steps = match event.delta {
+            ScrollDelta::Pixels(pt) => f32::from(pt.y) / 48.0,
+            ScrollDelta::Lines(pt) => pt.y * 0.65,
+        };
+        if delta_steps.abs() < 1e-4 {
+            return;
+        }
+        self.state.render.camera.zoom(delta_steps);
+        self.rerender_viewport();
+        self.state.status_line =
+            format!("Zoom orbital · d={:.2}", self.state.render.camera.distance);
         cx.notify();
     }
 
@@ -134,9 +294,10 @@ impl StudioView {
         cx: &mut Context<Self>,
     ) -> Stateful<Div> {
         let gpu_badge = format!(
-            "{} · {} · wgpu 30.0.1",
-            self.frame.adapter_name, self.frame.backend_label
+            "{} · {} · {} pipelines",
+            self.frame.adapter_name, self.frame.backend_label, self.frame.active_pipelines
         );
+        let deposits_badge = format!("{} dépôts", self.state.brush.stroke_count);
         let mirror_active = self.state.render.dressing_mirror;
         let glass_active = self.state.render.surface_mode.is_glass();
         let panel_open = self.state.left_panel_open;
@@ -162,7 +323,7 @@ impl StudioView {
                     .flex()
                     .flex_row()
                     .items_center()
-                    .gap(px(10.0))
+                    .gap(px(8.0))
                     .child(
                         div()
                             .text_xs()
@@ -170,7 +331,9 @@ impl StudioView {
                             .text_color(palette.text_primary())
                             .child("Makeup Lab 3D"),
                     )
+                    .child(pill_badge(palette, self.frame.avatar_label.clone()))
                     .child(pill_badge(palette, gpu_badge))
+                    .child(pill_badge(palette, deposits_badge))
                     .child(pill_badge(palette, shell.badge_label())),
             )
             .child(
@@ -179,6 +342,15 @@ impl StudioView {
                     .flex_row()
                     .items_center()
                     .gap(px(6.0))
+                    .child(
+                        action_chip("tb-reframe", "Recadrer (R)", false, palette).on_click(
+                            cx.listener(|view, _, _, cx| {
+                                view.state.reset_camera();
+                                view.rerender_viewport();
+                                cx.notify();
+                            }),
+                        ),
+                    )
                     .child(
                         action_chip("tb-options", "Options", panel_open, palette).on_click(
                             cx.listener(|view, _, _, cx| {
@@ -227,7 +399,7 @@ impl StudioView {
             .p(px(6.0))
             .flex()
             .flex_col()
-            .gap(px(6.0))
+            .gap(px(5.0))
             .rounded(px(14.0))
             .bg(palette.dock_bg())
             .border_1()
@@ -310,10 +482,22 @@ impl StudioView {
             .child(
                 dock_button("dock-undo", "↶", "Annuler", false, palette).on_click(cx.listener(
                     |view, _, _, cx| {
-                        if view.state.undo_stroke() {
-                            let _ = view.renderer.reset_demo_look();
+                        if let Ok(true) = view.renderer.undo_last_stroke() {
+                            view.state.undo_stroke();
                             view.rerender_viewport();
+                        } else {
+                            view.state.status_line = "Aucun geste à annuler".to_owned();
                         }
+                        cx.notify();
+                    },
+                )),
+            )
+            .child(
+                dock_button("dock-reset", "↺", "Réinit.", false, palette).on_click(cx.listener(
+                    |view, _, _, cx| {
+                        let _ = view.renderer.reset_demo_look();
+                        view.state.reset_makeup();
+                        view.rerender_viewport();
                         cx.notify();
                     },
                 )),
@@ -332,10 +516,10 @@ impl StudioView {
         div()
             .id("graphics-panel")
             .w(px(LEFT_PANEL_WIDTH_PX))
-            .p(px(12.0))
+            .p(px(11.0))
             .flex()
             .flex_col()
-            .gap(px(10.0))
+            .gap(px(8.0))
             .rounded(px(14.0))
             .bg(palette.panel_bg())
             .border_1()
@@ -357,11 +541,169 @@ impl StudioView {
                         div()
                             .text_xs()
                             .text_color(palette.text_secondary())
-                            .child(format!("{}²", r.render_resolution)),
+                            .child(format!(
+                                "{}² · {:.1} ms",
+                                r.render_resolution, self.frame.render_ms
+                            )),
                     ),
             )
             .child(divider(palette))
-            // Section 1 : Rendu & Peau PBR
+            // Section 1 : Matériaux & Avatar (Lot 38b / 39b)
+            .child(
+                section_header(
+                    "sec-materials",
+                    "Matériaux & Avatar",
+                    sections.is_open(GraphicsSection::MaterialsAvatar),
+                    palette,
+                )
+                .on_click(cx.listener(|view, _, _, cx| {
+                    view.state.toggle_section(GraphicsSection::MaterialsAvatar);
+                    cx.notify();
+                })),
+            )
+            .when(
+                sections.is_open(GraphicsSection::MaterialsAvatar),
+                |panel| {
+                    let mut jewelry_row = div().flex().flex_row().flex_wrap().gap(px(4.0));
+                    for choice in JewelryChoice::ALL {
+                        let id = format!("jewel-{choice:?}");
+                        jewelry_row = jewelry_row.child(
+                            action_chip(id, choice.label(), r.jewelry_mode == choice, palette)
+                                .on_click(cx.listener(move |view, _, _, cx| {
+                                    view.state.render.jewelry_mode = choice;
+                                    view.state.status_line = format!("Bijoux : {}", choice.label());
+                                    view.rerender_viewport();
+                                    cx.notify();
+                                })),
+                        );
+                    }
+
+                    panel.child(
+                        div()
+                            .flex()
+                            .flex_col()
+                            .gap(px(5.0))
+                            .pl(px(4.0))
+                            .child(setting_toggle_row(
+                                "opt-heterochromia",
+                                "Hétérochromie (+X / −X)",
+                                r.heterochromia,
+                                palette,
+                                cx.listener(|view, _, _, cx| {
+                                    view.state.render.toggle_heterochromia();
+                                    view.rerender_viewport();
+                                    cx.notify();
+                                }),
+                            ))
+                            .child(
+                                div()
+                                    .flex()
+                                    .flex_row()
+                                    .items_center()
+                                    .justify_between()
+                                    .gap(px(6.0))
+                                    .child(
+                                        action_chip(
+                                            "opt-eye-left",
+                                            &format!("G (+X) : {}", r.left_eye_color.label()),
+                                            r.heterochromia,
+                                            palette,
+                                        )
+                                        .on_click(
+                                            cx.listener(|view, _, _, cx| {
+                                                view.state.render.cycle_left_eye_color();
+                                                view.rerender_viewport();
+                                                cx.notify();
+                                            }),
+                                        ),
+                                    )
+                                    .child(
+                                        action_chip(
+                                            "opt-eye-right",
+                                            &format!("D (−X) : {}", r.right_eye_color.label()),
+                                            r.heterochromia,
+                                            palette,
+                                        )
+                                        .on_click(
+                                            cx.listener(|view, _, _, cx| {
+                                                view.state.render.cycle_right_eye_color();
+                                                view.rerender_viewport();
+                                                cx.notify();
+                                            }),
+                                        ),
+                                    ),
+                            )
+                            .child(
+                                div()
+                                    .flex()
+                                    .flex_row()
+                                    .items_center()
+                                    .justify_between()
+                                    .gap(px(4.0))
+                                    .child(
+                                        action_chip("opt-hair", "Cheveux", r.show_hair, palette)
+                                            .on_click(cx.listener(|view, _, _, cx| {
+                                                view.state.render.show_hair =
+                                                    !view.state.render.show_hair;
+                                                view.rerender_viewport();
+                                                cx.notify();
+                                            })),
+                                    )
+                                    .child(
+                                        action_chip(
+                                            "opt-hair-tint",
+                                            r.hair_tint.label(),
+                                            false,
+                                            palette,
+                                        )
+                                        .on_click(
+                                            cx.listener(|view, _, _, cx| {
+                                                view.state.render.hair_tint =
+                                                    view.state.render.hair_tint.next();
+                                                view.rerender_viewport();
+                                                cx.notify();
+                                            }),
+                                        ),
+                                    )
+                                    .child(
+                                        action_chip(
+                                            "opt-lashes",
+                                            "Cils",
+                                            r.show_eyelashes,
+                                            palette,
+                                        )
+                                        .on_click(
+                                            cx.listener(|view, _, _, cx| {
+                                                view.state.render.show_eyelashes =
+                                                    !view.state.render.show_eyelashes;
+                                                view.rerender_viewport();
+                                                cx.notify();
+                                            }),
+                                        ),
+                                    )
+                                    .child(
+                                        action_chip(
+                                            "opt-jewelry",
+                                            "Bijoux",
+                                            r.show_jewelry,
+                                            palette,
+                                        )
+                                        .on_click(
+                                            cx.listener(|view, _, _, cx| {
+                                                view.state.render.show_jewelry =
+                                                    !view.state.render.show_jewelry;
+                                                view.rerender_viewport();
+                                                cx.notify();
+                                            }),
+                                        ),
+                                    ),
+                            )
+                            .child(jewelry_row),
+                    )
+                },
+            )
+            .child(divider(palette))
+            // Section 2 : Rendu & Peau PBR
             .child(
                 section_header(
                     "sec-skin",
@@ -379,7 +721,7 @@ impl StudioView {
                     div()
                         .flex()
                         .flex_col()
-                        .gap(px(6.0))
+                        .gap(px(5.0))
                         .pl(px(4.0))
                         .child(setting_toggle_row(
                             "opt-skin-details",
@@ -422,7 +764,7 @@ impl StudioView {
                 )
             })
             .child(divider(palette))
-            // Section 2 : Éclairage & Tone Mapping
+            // Section 3 : Éclairage & Tone Mapping
             .child(
                 section_header(
                     "sec-lighting",
@@ -455,7 +797,7 @@ impl StudioView {
                     div()
                         .flex()
                         .flex_col()
-                        .gap(px(6.0))
+                        .gap(px(5.0))
                         .pl(px(4.0))
                         .child(preset_row)
                         .child(
@@ -512,7 +854,7 @@ impl StudioView {
                 )
             })
             .child(divider(palette))
-            // Section 3 : Visage vivant & Salon
+            // Section 4 : Visage vivant & Salon
             .child(
                 section_header(
                     "sec-salon",
@@ -532,7 +874,7 @@ impl StudioView {
                         div()
                             .flex()
                             .flex_col()
-                            .gap(px(6.0))
+                            .gap(px(5.0))
                             .pl(px(4.0))
                             .child(setting_toggle_row(
                                 "opt-living-face",
@@ -559,7 +901,7 @@ impl StudioView {
                 },
             )
             .child(divider(palette))
-            // Section 4 : Performance
+            // Section 5 : Performance
             .child(
                 section_header(
                     "sec-perf",
@@ -577,11 +919,16 @@ impl StudioView {
                     div()
                         .flex()
                         .flex_col()
-                        .gap(px(5.0))
+                        .gap(px(4.0))
                         .pl(px(4.0))
                         .child(metric_row(
                             "Temps GPU Metal",
                             format!("{:.2} ms", self.frame.render_ms),
+                            palette,
+                        ))
+                        .child(metric_row(
+                            "Maillage actif",
+                            format!("{} sommets", self.frame.skin_vertices),
                             palette,
                         ))
                         .child(metric_row(
@@ -665,6 +1012,9 @@ impl StudioView {
             .on_mouse_down(MouseButton::Right, |_, _, cx| {
                 cx.stop_propagation();
             })
+            .on_mouse_up(MouseButton::Right, |_, _, cx| {
+                cx.stop_propagation();
+            })
             .child(
                 div()
                     .flex()
@@ -686,7 +1036,6 @@ impl StudioView {
                     ),
             )
             .child(divider(palette))
-            // Outil : Déposer / Estomper / Gommer
             .child(
                 div()
                     .flex()
@@ -729,7 +1078,6 @@ impl StudioView {
                         })),
                     ),
             )
-            // Taille - / +
             .child(setting_stepper_row(
                 "ctx-radius",
                 "Taille",
@@ -744,7 +1092,6 @@ impl StudioView {
                     cx.notify();
                 }),
             ))
-            // Opacité - / +
             .child(setting_stepper_row(
                 "ctx-opacity",
                 "Opacité",
@@ -759,10 +1106,9 @@ impl StudioView {
                     cx.notify();
                 }),
             ))
-            // Symétrie
             .child(setting_toggle_row(
                 "ctx-symmetry",
-                "Symétrie",
+                "Symétrie (1 − u)",
                 brush.symmetry,
                 palette,
                 cx.listener(|view, _, _, cx| {
@@ -771,7 +1117,6 @@ impl StudioView {
                 }),
             ))
             .child(divider(palette))
-            // Recharger + Fermer
             .child(
                 div()
                     .flex()
@@ -824,6 +1169,11 @@ impl Render for StudioView {
                             cx.notify();
                         }
                     }
+                    "r" => {
+                        view.state.reset_camera();
+                        view.rerender_viewport();
+                        cx.notify();
+                    }
                     "[" => {
                         view.state.step_radius(-4.0);
                         cx.notify();
@@ -832,7 +1182,7 @@ impl Render for StudioView {
                         view.state.step_radius(4.0);
                         cx.notify();
                     }
-                    "m" => {
+                    "m" | "h" => {
                         view.state.toggle_mirror();
                         view.rerender_viewport();
                         cx.notify();
@@ -842,7 +1192,7 @@ impl Render for StudioView {
             }))
             // TitleBar Sillage / NSH 34 px
             .child(self.render_titlebar(palette, &shell, cx))
-            // Zone principale plein écran avec viewport Metal + overlays flottants
+            // Zone principale plein écran avec viewport Metal 5 pipelines + overlays flottants
             .child(
                 div()
                     .id("viewport-stage")
@@ -852,24 +1202,47 @@ impl Render for StudioView {
                     .overflow_hidden()
                     .on_mouse_down(
                         MouseButton::Right,
-                        cx.listener(|view, event: &MouseDownEvent, window, cx| {
-                            let vp = window.viewport_size();
-                            view.state.open_context_menu(
-                                f32::from(event.position.x),
-                                f32::from(event.position.y),
-                                f32::from(vp.width),
-                                f32::from(vp.height),
-                            );
-                            cx.notify();
+                        cx.listener(|view, event: &MouseDownEvent, _, _| {
+                            view.handle_right_down(event);
+                        }),
+                    )
+                    .on_mouse_up(
+                        MouseButton::Right,
+                        cx.listener(|view, event: &MouseUpEvent, window, cx| {
+                            view.handle_right_up(event, window, cx);
+                        }),
+                    )
+                    .on_mouse_up_out(
+                        MouseButton::Right,
+                        cx.listener(|view, event: &MouseUpEvent, window, cx| {
+                            view.handle_right_up(event, window, cx);
                         }),
                     )
                     .on_mouse_down(
                         MouseButton::Left,
                         cx.listener(|view, event: &MouseDownEvent, window, cx| {
-                            view.apply_viewport_click(event, window, cx);
+                            view.handle_left_down(event, window, cx);
                         }),
                     )
-                    // Rendu 3D Peau PBR + maquillage KM (Metal offscreen -> BGRA RenderImage)
+                    .on_mouse_up(
+                        MouseButton::Left,
+                        cx.listener(|view, _, _, _| {
+                            view.handle_left_up();
+                        }),
+                    )
+                    .on_mouse_up_out(
+                        MouseButton::Left,
+                        cx.listener(|view, _, _, _| {
+                            view.handle_left_up();
+                        }),
+                    )
+                    .on_mouse_move(cx.listener(|view, event: &MouseMoveEvent, window, cx| {
+                        view.handle_mouse_move(event, window, cx);
+                    }))
+                    .on_scroll_wheel(cx.listener(|view, event: &ScrollWheelEvent, _, cx| {
+                        view.handle_scroll_wheel(event, cx);
+                    }))
+                    // Rendu 3D MetaHuman 5 pipelines (Metal offscreen -> BGRA RenderImage)
                     .child(
                         div()
                             .inset_0()
@@ -888,8 +1261,8 @@ impl Render for StudioView {
                         stage.child(
                             div()
                                 .absolute()
-                                .top(px(14.0))
-                                .left(px(14.0))
+                                .top(px(12.0))
+                                .left(px(12.0))
                                 .flex()
                                 .flex_row()
                                 .items_start()
@@ -898,6 +1271,12 @@ impl Render for StudioView {
                                     cx.stop_propagation();
                                 })
                                 .on_mouse_down(MouseButton::Right, |_, _, cx| {
+                                    cx.stop_propagation();
+                                })
+                                .on_mouse_up(MouseButton::Right, |_, _, cx| {
+                                    cx.stop_propagation();
+                                })
+                                .on_scroll_wheel(|_, _, cx| {
                                     cx.stop_propagation();
                                 })
                                 .child(self.render_brush_dock(palette, cx))
@@ -921,7 +1300,7 @@ impl Render for StudioView {
                             .text_xs()
                             .text_color(palette.text_secondary())
                             .child(format!(
-                                "{} · Clic droit : pinceau rapide",
+                                "{} · Clic droit glisser : orbite · Clic droit bref : pinceau · Molette : zoom · R : recadrer",
                                 self.state.status_line
                             )),
                     ),
@@ -974,8 +1353,8 @@ fn action_chip(
     div()
         .id(id.into())
         .cursor_pointer()
-        .px(px(8.0))
-        .py(px(4.0))
+        .px(px(7.0))
+        .py(px(3.0))
         .rounded(px(8.0))
         .bg(bg)
         .border_1()
@@ -1021,7 +1400,7 @@ fn dock_button(
         .w_full()
         .min_h(px(44.0))
         .px(px(4.0))
-        .py(px(5.0))
+        .py(px(4.0))
         .rounded(px(10.0))
         .flex()
         .flex_col()
@@ -1143,7 +1522,7 @@ fn setting_stepper_row(
                 .child(action_chip(dec_id, "−", false, palette).on_click(on_dec))
                 .child(
                     div()
-                        .min_w(px(44.0))
+                        .min_w(px(42.0))
                         .text_xs()
                         .text_color(palette.text_primary())
                         .child(value),

@@ -12,9 +12,10 @@ default = []
 capture = ["gpui-kit/test-support"]
 
 [dependencies]
+gltf = { version = "=1.4.1", default-features = false, features = ["names", "utils"] }
 gpui-fast = { version = "=0.1.10", default-features = false }
 gpui-kit = { version = "=0.8.0", default-features = false, features = ["gpui-fast", "component"] }
-image = { version = "0.25", default-features = false }
+image = { version = "0.25", default-features = false, features = ["png"] }
 makeup-core = { path = "../../crates/makeup-core", default-features = false }
 makeup-render = { path = "../../crates/makeup-render", default-features = false }
 nsh-platform-macos = { version = "=0.7.2", default-features = false }
