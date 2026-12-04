@@ -17,18 +17,48 @@ export const EYE_COLORS = [
   EYE_COLORS_V1[5],
 ] as const;
 export type EyeColorId = (typeof EYE_COLORS)[number]['id'];
+export type EyeSide = 'left' | 'right';
 export function isEyeColor(value: unknown): value is EyeColorId {
   return EYE_COLORS.some(color => color.id === value);
 }
 
-const tint = uniform(new THREE.Color(EYE_COLORS[0].srgb)),
-  amount = uniform(1);
-/** Shared by every eye material, like the hair tint. */
-export function setEyeColor(id: EyeColorId, model: EyeColorModel = EYE_COLOR.model) {
+const tints = {
+  left: uniform(new THREE.Color(EYE_COLORS[0].srgb)),
+  right: uniform(new THREE.Color(EYE_COLORS[0].srgb)),
+};
+const amounts = { left: uniform(1), right: uniform(1) };
+
+function applySide(side: EyeSide, id: EyeColorId, model: EyeColorModel) {
   const palette = model === 'eye-color-v1' ? EYE_COLORS_V1 : model === 'eye-color-v2' ? EYE_COLORS_V2 : EYE_COLORS;
   const { srgb } = palette.find(color => color.id === id)!;
-  amount.value = srgb ? 1 : 0;
-  if (srgb) tint.value.set(srgb);
+  amounts[side].value = srgb ? 1 : 0;
+  if (srgb) tints[side].value.set(srgb);
+}
+
+/** Shared by every eye material, like the hair tint. Sets both eyes identically for full compatibility. */
+export function setEyeColor(id: EyeColorId, model: EyeColorModel = EYE_COLOR.model) {
+  setEyeColors(id, id, model);
+}
+
+/** Hétérochromie (lot 33) : teinte indépendante pour l'œil gauche et l'œil droit du personnage. */
+export function setEyeColors(left: EyeColorId, right: EyeColorId = left, model: EyeColorModel = EYE_COLOR.model) {
+  applySide('left', left, model);
+  applySide('right', right, model);
+}
+
+/** Résout la paire gauche/droite ; sans œil droit explicite, les deux yeux partagent la teinte historique. */
+export function resolveEyeColors(eyeColor?: EyeColorId, eyeColorRight?: EyeColorId | null) {
+  const left: EyeColorId = isEyeColor(eyeColor) ? eyeColor : 'blue';
+  const right: EyeColorId = isEyeColor(eyeColorRight) ? eyeColorRight : left;
+  return { left, right, heterochromia: right !== left };
+}
+
+/** Lecture des uniformes actifs pour les tests et diagnostics. */
+export function eyeColorUniformState() {
+  return {
+    left: { amount: amounts.left.value, color: tints.left.value.getHexString() },
+    right: { amount: amounts.right.value, color: tints.right.value.getHexString() },
+  };
 }
 
 const toLinear = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
@@ -64,10 +94,17 @@ export function irisLuminance(map: THREE.Texture) {
 }
 
 /** `base` is the linear texture colour read at `irisUV`; `meanLuminance` comes from irisLuminance(). */
-export function eyeColorNode(base: THREE.Node<'vec3'>, irisUV: THREE.Node<'vec2'>, meanLuminance: number) {
+export function eyeColorNode(
+  base: THREE.Node<'vec3'>,
+  irisUV: THREE.Node<'vec2'>,
+  meanLuminance: number,
+  side: EyeSide = 'left',
+) {
   const { edge, rimOuter, maxDetail } = EYE_COLOR;
   const radius = irisUV.sub(0.5).length(),
     grey = luminance(base);
+  const amount = amounts[side],
+    tint = tints[side];
   const iris = float(1)
     .sub(smoothstep(edge.inner, edge.outer, radius))
     .mul(amount);

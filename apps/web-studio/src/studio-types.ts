@@ -1,4 +1,4 @@
-import type { SkinSubsurfaceModel } from './skin-shading';
+import type { LashShadowModel, LipMicrofoldModel, SkinSebumModel, SkinSubsurfaceModel } from './skin-shading';
 import type { TearModel } from './eye-surround';
 import type { SparkleModel } from '../../../packages/paint-engine/src/sparkle';
 import type { MascaraContactModel } from './mascara-picking';
@@ -81,6 +81,12 @@ export interface StudioOptions {
   pigmentModel?: PigmentModel;
   /** skin-sss-v2 : diffusion selon la courbure ; absent = skin-shading-v1. */
   skinSubsurface?: SkinSubsurfaceModel;
+  /** lip-microfold-v1 (lot 33) : micro-plis dynamiques des lèvres ; absent ou `off` = rendu historique. */
+  lipMicrofold?: LipMicrofoldModel;
+  /** skin-sebum-v1 (lot 33) : brillance zone T matifiable ; absent ou `off` = rendu historique. */
+  skinSebum?: SkinSebumModel;
+  /** lash-shadow-v1 (lot 33) : ombre douce des cils sur la paupière ; absent ou `off` = rendu historique. */
+  lashShadow?: LashShadowModel;
   /** tear-meniscus-v1 : ménisque lacrymal ; absent = bande humide eye-surround-v1. */
   tearModel?: TearModel;
   /** makeup-sparkle-v1 : reflets des paillettes et micro-nacres ; absent ou `off` = rendu historique. */
@@ -105,6 +111,8 @@ export interface StudioOptions {
   eyeShading?: boolean;
   /** eye-color-v3 iris colour of the MetaHuman eyes; `native` keeps the Epic texture. Display only. */
   eyeColor?: EyeColorId;
+  /** Hétérochromie (lot 33) : couleur indépendante de l'œil droit ; absent/null = identique à `eyeColor`. */
+  eyeColorRight?: EyeColorId | null;
   /** hair-shading-v1 (fibre BSDF, deep opacity shadows) or the historical cards. Display only. */
   hairShading?: HairShadingModel;
   /** Melanin preset of hair-shading-v1. Display only. */
@@ -200,6 +208,7 @@ export interface StudioSnapshot {
   eyeShadingAvailable: boolean;
   eyeShadingEnabled: boolean;
   eyeColor: EyeColorId;
+  eyeColorRight?: EyeColorId | null;
   browStyle: BrowStyleId;
   browLoading: boolean;
   browError: string | null;

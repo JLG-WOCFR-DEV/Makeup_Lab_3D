@@ -33,8 +33,16 @@ import {
   parseFaceProfile,
   type FaceProfile,
 } from '../../../packages/domain/src/face-profile';
-import { SkinNodeMaterial, applySkinShading, type MakeupSkinInfluence, type SkinSubsurfaceModel } from './skin-shading';
-import { EyeNodeMaterial, applyEyeShading, eyeFrame } from './eye-shading';
+import {
+  SkinNodeMaterial,
+  applySkinShading,
+  type LashShadowModel,
+  type LipMicrofoldModel,
+  type MakeupSkinInfluence,
+  type SkinSebumModel,
+  type SkinSubsurfaceModel,
+} from './skin-shading';
+import { EyeNodeMaterial, applyEyeShading, eyeFrame, eyeMeshSide } from './eye-shading';
 import {
   EYE_SURROUND_SURFACES,
   applyEyeSurround,
@@ -248,7 +256,9 @@ export class AvatarSurface {
       skinMaterial.specularColorNode = vec3(
         mix(float(1), texture(skinMaterial.roughnessMap!, uv()).r.mul(2), this.details),
       );
-      skinMaterial.aoNode = scalpOcclusion();
+      const baseAo = scalpOcclusion();
+      skinMaterial.aoNode = baseAo;
+      if (skinMaterial instanceof SkinNodeMaterial) skinMaterial.skinBaseAoNode = baseAo;
       this.setSkinDetails(true);
     }
     this.skinShadingAvailable = this.skinDetailsAvailable && skinMaterial instanceof SkinNodeMaterial;
@@ -273,7 +283,13 @@ export class AvatarSurface {
           !(mesh.material as THREE.MeshPhysicalNodeMaterial).map
         )
           return;
-        applyEyeShading(mesh.material as EyeNodeMaterial, eyeFrame(mesh), this.eyeShading, !this.eyeSurroundAvailable);
+        applyEyeShading(
+          mesh.material as EyeNodeMaterial,
+          eyeFrame(mesh),
+          this.eyeShading,
+          !this.eyeSurroundAvailable,
+          eyeMeshSide(mesh),
+        );
         mesh.receiveShadow = true;
         eyes++;
       });
@@ -532,10 +548,24 @@ export class AvatarSurface {
   setEyeShading(enabled: boolean) {
     this.eyeShading.value = enabled && this.eyeShadingAvailable ? 1 : 0;
   }
+  private get skinNodeMaterial() {
+    return this.skinShadingAvailable && this.paintMesh.material instanceof SkinNodeMaterial
+      ? this.paintMesh.material
+      : null;
+  }
   /** skin-sss-v2 ou diffusion de skin-shading-v1 ; renvoie vrai si le shader de peau doit être reconstruit. */
   setSkinSubsurface(model: SkinSubsurfaceModel) {
-    const material = this.paintMesh.material;
-    return this.skinShadingAvailable && material instanceof SkinNodeMaterial ? material.setSubsurface(model) : false;
+    return this.skinNodeMaterial?.setSubsurface(model) ?? false;
+  }
+  /** lip-microfold-v1, skin-sebum-v1 et lash-shadow-v1 : commutés par uniforme, sans recompiler le shader. */
+  setLipMicrofold(model: LipMicrofoldModel) {
+    this.skinNodeMaterial?.setLipMicrofold(model);
+  }
+  setSkinSebum(model: SkinSebumModel) {
+    this.skinNodeMaterial?.setSkinSebum(model);
+  }
+  setLashShadow(model: LashShadowModel) {
+    this.skinNodeMaterial?.setLashShadow(model);
   }
   /** tear-meniscus-v1 ou bande humide eye-surround-v1 ; renvoie vrai si un matériau a changé. */
   setTearModel(model: TearModel) {

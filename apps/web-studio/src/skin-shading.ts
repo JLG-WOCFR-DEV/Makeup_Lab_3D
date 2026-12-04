@@ -18,12 +18,15 @@ import {
   positionView,
   positionViewDirection,
   roughness,
+  select,
   smoothstep,
   specularColor,
   specularColorBlended,
   specularF90,
   texture,
+  uniform,
   uv,
+  vec2,
   vec3,
   vec4,
 } from 'three/tsl';
@@ -104,6 +107,104 @@ export type SkinSubsurfaceModel = 'skin-sss-v1' | typeof SKIN_SSS_V2.model;
  * claire garde à peu près son éclat poudré (albédo 0,38 ≈ 0,6). Les constantes de `SKIN_SHADING` restent inchangées.
  */
 export const MAKEUP_FUZZ_TINT = { model: 'makeup-fuzz-tint-v1', gain: 0.6 } as const;
+
+/**
+ * lip-microfold-v1 (lot 33) : micro-relief vertical procédural des lèvres en TSL (0 texture, 0 attribut, commutable
+ * par uniforme). Accentué sous un fini mat/velours et lissé dynamiquement sous un film gloss/véhicule épais.
+ */
+export const LIP_MICROFOLD = {
+  model: 'lip-microfold-v1',
+  centerU: 0.5,
+  centerV: 0.3055,
+  halfWidth: 0.118,
+  halfHeight: 0.043,
+  frequency: 165,
+  depth: 0.0055,
+  warpFrequency: 38,
+  warpAmplitude: 1.4,
+  matteBoost: 0.65,
+  glossStart: 0.08,
+  glossFull: 0.58,
+  glossSmooth: 0.85,
+  fade: [0.3, 0.85],
+} as const;
+export type LipMicrofoldModel = 'off' | typeof LIP_MICROFOLD.model;
+
+/**
+ * skin-sebum-v1 (lot 33) : brillance spéculaire naturelle sur la zone T (front, nez, menton) via masque UV canonique
+ * procédural (0 texture, 0 attribut, désactivé par défaut), matifiée en temps réel par la poudre ou un teint mat.
+ */
+export const SKIN_SEBUM = {
+  model: 'skin-sebum-v1',
+  forehead: { u: 0.5, v: 0.785, rx: 0.16, ry: 0.075, weight: 0.85 },
+  noseBridge: { u: 0.5, v: 0.54, rx: 0.046, ry: 0.125, weight: 1.0 },
+  noseTip: { u: 0.5, v: 0.455, rx: 0.068, ry: 0.042, weight: 0.95 },
+  chin: { u: 0.5, v: 0.155, rx: 0.075, ry: 0.055, weight: 0.78 },
+  roughnessDrop: 0.34,
+  minRoughness: 0.24,
+  specularBoost: 0.42,
+  powderMatte: 1.0,
+  matteCoverMatte: 0.92,
+  matteRoughness: [0.5, 0.78],
+} as const;
+export type SkinSebumModel = 'off' | typeof SKIN_SEBUM.model;
+
+/**
+ * lash-shadow-v1 (lot 33) : ombre douce procédurale des cils supérieurs sur la paupière en UV canonique
+ * (0 texture, 0 attribut, commutable par uniforme, désactivée par défaut).
+ */
+export const LASH_SHADOW = {
+  model: 'lash-shadow-v1',
+  eyeOffsetU: 0.15,
+  eyeHalfWidth: 0.072,
+  vPeak: 0.645,
+  archDrop: 0.026,
+  bandBelow: 0.005,
+  bandAbove: 0.024,
+  outerBoost: 0.3,
+  strength: 0.28,
+  aoWeight: 0.85,
+} as const;
+export type LashShadowModel = 'off' | typeof LASH_SHADOW.model;
+
+const smoothstepCPU = (edge0: number, edge1: number, x: number) => {
+  const t = Math.min(1, Math.max(0, (x - edge0) / (edge1 - edge0)));
+  return t * t * (3 - 2 * t);
+};
+const gaussianCPU = (u: number, v: number, lobe: { u: number; v: number; rx: number; ry: number; weight: number }) =>
+  Math.exp(-2 * (((u - lobe.u) / lobe.rx) ** 2 + ((v - lobe.v) / lobe.ry) ** 2)) * lobe.weight;
+
+/** Évaluation CPU exacte des masques UV procéduraux (parité de géométrie et tests unitaires). */
+export function lipMicrofoldMaskAt(u: number, v: number) {
+  if (u < 0 || u > 1 || v < 0 || v > 1) return 0;
+  const ru = Math.abs(u - LIP_MICROFOLD.centerU) / LIP_MICROFOLD.halfWidth;
+  const taper = Math.max(0, 1 - ru * ru) ** 0.7;
+  const vSpan = Math.max(0.003, taper * LIP_MICROFOLD.halfHeight);
+  const rv = Math.abs(v - LIP_MICROFOLD.centerV) / vSpan;
+  return (1 - smoothstepCPU(0.55, 1.02, ru)) * (1 - smoothstepCPU(0.58, 1.02, rv));
+}
+export function tZoneSebumMaskAt(u: number, v: number) {
+  if (u < 0 || u > 1 || v < 0 || v > 1) return 0;
+  return Math.max(
+    gaussianCPU(u, v, SKIN_SEBUM.forehead),
+    gaussianCPU(u, v, SKIN_SEBUM.noseBridge),
+    gaussianCPU(u, v, SKIN_SEBUM.noseTip),
+    gaussianCPU(u, v, SKIN_SEBUM.chin),
+  );
+}
+export function lashShadowMaskAt(u: number, v: number) {
+  if (u < 0 || u > 1 || v < 0 || v > 1) return 0;
+  const su = Math.abs(u - 0.5);
+  const t = (su - LASH_SHADOW.eyeOffsetU) / LASH_SHADOW.eyeHalfWidth;
+  const along = 1 - smoothstepCPU(0.75, 1.05, Math.abs(t));
+  const vArch = LASH_SHADOW.vPeak - LASH_SHADOW.archDrop * t * t;
+  const dv = v - vArch;
+  const vertical =
+    smoothstepCPU(-LASH_SHADOW.bandBelow, 0.002, dv) * (1 - smoothstepCPU(0.003, LASH_SHADOW.bandAbove, dv));
+  const outerBias = 1 + Math.max(-1, Math.min(1, t)) * LASH_SHADOW.outerBoost;
+  return Math.min(1, along * vertical * outerBias) * LASH_SHADOW.strength;
+}
+
 /** Makeup seen by the skin, per fragment: pores filled by creams/gloss, powder coverage, total pigment coverage. */
 export interface MakeupSkinInfluence {
   poreFill: THREE.Node<'float'>;
@@ -112,6 +213,14 @@ export interface MakeupSkinInfluence {
   fuzz?: THREE.Node<'vec4'>;
   /** Albédo composé du maquillage sur la peau (makeup-fuzz-tint-v1) ; absent : éclat historique. */
   film?: THREE.Node<'vec3'>;
+  /** Coordonnées UV canoniques déjà portées par la peau (0 attribut/texture ajouté). */
+  canonicalUV?: THREE.Node<'vec2'>;
+  /** Poids de bord de la zone peinte (pour éviter toute fuite hors visage). */
+  edgeWeight?: THREE.Node<'float'>;
+  /** Couche gloss/véhicule (clearcoat déjà calculé), rugosité et spéculaire composés. */
+  gloss?: THREE.Node<'float'>;
+  roughness?: THREE.Node<'float'>;
+  specularIntensity?: THREE.Node<'float'>;
 }
 
 const v3 = (values: readonly number[]) => vec3(values[0]!, values[1]!, values[2]!);
@@ -201,6 +310,8 @@ class SkinLightingModel extends THREE.PhysicalLightingModel {
     directDiffuse.addAssign(
       v3(tint).mul(back).mul(material.skinTranslucencyNode).mul(unshadowed).mul(diffuseContribution),
     );
+    // lash-shadow-v1 : ombre douce des cils sur la paupière supérieure (nulle quand désactivée).
+    directDiffuse.mulAssign(float(1).sub(material.skinLashShadowNode));
   }
 }
 
@@ -230,8 +341,30 @@ export class SkinNodeMaterial extends THREE.MeshPhysicalNodeMaterial {
   skinScatterNode: THREE.Node<'float'> = float(0);
   skinTranslucencyNode: THREE.Node<'float'> = float(0);
   skinEnabledNode: THREE.Node<'float'> = float(0);
+  skinLashShadowNode: THREE.Node<'float'> = float(0);
+  skinBaseAoNode: THREE.Node<'float'> | null = null;
   /** skin-sss-v2 : poids de courbure 0–1 ; `null` = diffusion de skin-shading-v1, code inchangé. */
   skinSubsurfaceNode: THREE.Node<'float'> | null = null;
+  private readonly macro = { lip: uniform(0), sebum: uniform(0), lash: uniform(0) };
+  get lipMicrofoldNode(): THREE.Node<'float'> {
+    return this.macro.lip;
+  }
+  get skinSebumNode(): THREE.Node<'float'> {
+    return this.macro.sebum;
+  }
+  get lashShadowNode(): THREE.Node<'float'> {
+    return this.macro.lash;
+  }
+  /** Commutation par uniforme uniquement : 0 recompilation et 0/255 quand désactivé. */
+  setLipMicrofold(model: LipMicrofoldModel) {
+    this.macro.lip.value = model === LIP_MICROFOLD.model ? 1 : 0;
+  }
+  setSkinSebum(model: SkinSebumModel) {
+    this.macro.sebum.value = model === SKIN_SEBUM.model ? 1 : 0;
+  }
+  setLashShadow(model: LashShadowModel) {
+    this.macro.lash.value = model === LASH_SHADOW.model ? 1 : 0;
+  }
   /** Choisit le modèle de diffusion ; renvoie vrai si le shader doit être reconstruit. */
   setSubsurface(model: SkinSubsurfaceModel) {
     const wanted = model === SKIN_SSS_V2.model;
@@ -294,11 +427,110 @@ export function applySkinShading(
     .mul(float(1).sub(poreFill.mul(0.9)))
     .mul(details)
     .mul(enabled);
-  const height = pores.add(fine).mul(-depth).mul(visibility);
+  const poreHeight = pores.add(fine).mul(-depth).mul(visibility);
+
+  const canonical = makeup?.canonicalUV ?? null;
+  const edgeWeight = makeup?.edgeWeight ?? float(1);
+  const gloss = makeup?.gloss ?? float(0);
+  const matRoughness = makeup?.roughness ?? float(0.55);
+  let totalHeight: THREE.Node<'float'> = poreHeight;
+
+  if (canonical) {
+    const cu = canonical.x,
+      cv = canonical.y,
+      inv = (x: THREE.Node<'float'>) => float(1).sub(x);
+    const inCanon = select(
+      cu.greaterThanEqual(0).and(cu.lessThanEqual(1)).and(cv.greaterThanEqual(0)).and(cv.lessThanEqual(1)),
+      float(1),
+      float(0),
+    );
+    // lip-microfold-v1 : plis verticaux procéduraux des lèvres, renforcés en mat et lissés par le gloss.
+    const lm = LIP_MICROFOLD,
+      lipRu = cu.sub(lm.centerU).abs().div(lm.halfWidth),
+      lipRv = cv
+        .sub(lm.centerV)
+        .abs()
+        .div(inv(lipRu.mul(lipRu)).max(0).pow(0.7).mul(lm.halfHeight).max(0.003)),
+      lipMask = inv(smoothstep(0.55, 1.02, lipRu))
+        .mul(inv(smoothstep(0.58, 1.02, lipRv)))
+        .mul(inCanon),
+      lipPhase = cu
+        .mul(lm.frequency)
+        .add(mx_noise_float(vec2(cu.mul(lm.warpFrequency), cv.mul(18))).mul(lm.warpAmplitude)),
+      lipFold = lipPhase
+        .mul(Math.PI * 2)
+        .cos()
+        .mul(0.5)
+        .add(0.5)
+        .add(
+          lipPhase
+            .mul(Math.PI * 4.2)
+            .cos()
+            .mul(0.22),
+        ),
+      lipFade = inv(smoothstep(lm.fade[0], lm.fade[1], fwidth(cu.mul(lm.frequency)))),
+      matteWeight = cover
+        .mul(inv(gloss))
+        .mul(smoothstep(0.42, 0.82, matRoughness))
+        .add(powder.mul(0.5))
+        .clamp(0, 1),
+      foldGain = inv(smoothstep(lm.glossStart, lm.glossFull, gloss).mul(lm.glossSmooth)).mul(
+        matteWeight.mul(lm.matteBoost).add(1),
+      );
+    totalHeight = poreHeight.add(
+      lipFold
+        .mul(-lm.depth)
+        .mul(lipMask)
+        .mul(foldGain)
+        .mul(lipFade)
+        .mul(details)
+        .mul(enabled)
+        .mul(material.lipMicrofoldNode),
+    );
+
+    // skin-sebum-v1 : brillance zone T (front, nez, menton) matifiée par poudre ou fond de teint mat.
+    const sb = SKIN_SEBUM;
+    let tZone: THREE.Node<'float'> = float(0);
+    for (const s of [sb.forehead, sb.noseBridge, sb.noseTip, sb.chin])
+      tZone = tZone.max(cu.sub(s.u).div(s.rx).pow(2).add(cv.sub(s.v).div(s.ry).pow(2)).mul(-2).exp().mul(s.weight));
+    const matified = powder
+      .mul(sb.powderMatte)
+      .add(cover.mul(smoothstep(sb.matteRoughness[0], sb.matteRoughness[1], matRoughness)).mul(sb.matteCoverMatte))
+      .clamp(0, 1);
+    const activeSebum = tZone.mul(inCanon).mul(edgeWeight).mul(inv(matified)).mul(enabled).mul(material.skinSebumNode);
+    if (makeup?.roughness)
+      material.roughnessNode = mix(
+        makeup.roughness,
+        makeup.roughness.mul(1 - sb.roughnessDrop).max(sb.minRoughness),
+        activeSebum,
+      );
+    if (makeup?.specularIntensity)
+      material.specularIntensityNode = makeup.specularIntensity.add(activeSebum.mul(sb.specularBoost));
+
+    // lash-shadow-v1 : ombre douce des cils supérieurs sur la paupière.
+    const ls = LASH_SHADOW,
+      eyeT = cu.sub(0.5).abs().sub(ls.eyeOffsetU).div(ls.eyeHalfWidth),
+      dv = cv.sub(float(ls.vPeak).sub(eyeT.mul(eyeT).mul(ls.archDrop))),
+      lashShadow = inv(smoothstep(0.75, 1.05, eyeT.abs()))
+        .mul(smoothstep(-ls.bandBelow, 0.002, dv))
+        .mul(inv(smoothstep(0.003, ls.bandAbove, dv)))
+        .mul(eyeT.clamp(-1, 1).mul(ls.outerBoost).add(1))
+        .clamp(0, 1)
+        .mul(ls.strength)
+        .mul(inCanon)
+        .mul(enabled)
+        .mul(material.lashShadowNode);
+    material.skinLashShadowNode = lashShadow;
+    if (material.skinBaseAoNode) material.aoNode = material.skinBaseAoNode.mul(inv(lashShadow.mul(ls.aoWeight)));
+  } else {
+    material.skinLashShadowNode = float(0);
+    if (material.skinBaseAoNode) material.aoNode = material.skinBaseAoNode;
+  }
+
   // ao-prepass-v1 : l'occlusion lit des normales à demi-résolution, où un pore n'est plus distinct ; sa pré-passe garde la
   // normale Epic et n'évalue ni le bruit des pores ni les calques de maquillage qui les comblent.
   const smooth = asVec3(normalMap(texture(normalTexture), normalScale)),
-    detailed = perturb(smooth, height);
+    detailed = perturb(smooth, totalHeight);
   material.normalNode = Fn((builder: THREE.NodeBuilder) =>
     (builder.context as { aoPrepass?: boolean }).aoPrepass ? smooth : detailed,
   )();

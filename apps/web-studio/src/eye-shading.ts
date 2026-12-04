@@ -21,7 +21,7 @@ import {
   vec2,
   vec3,
 } from 'three/tsl';
-import { eyeColorNode, irisLuminance } from './eye-color';
+import { eyeColorNode, irisLuminance, type EyeSide } from './eye-color';
 
 /**
  * Historical eye-shading-v1 constants, kept for comparison. The current shader is v2 below.
@@ -140,6 +140,7 @@ export function applyEyeShading(
   { frontAxis, upV }: EyeFrame,
   enabled: THREE.Node<'float'>,
   fixedLid = true,
+  side: EyeSide = 'left',
 ) {
   const map = material.map;
   if (!map) return;
@@ -180,7 +181,7 @@ export function applyEyeShading(
     .mul(enabled);
   const irisUV = uv().add(offset);
   // Recolour the iris where the refracted ray reads it, with or without corneal shading.
-  const base = eyeColorNode(texture(map, irisUV).rgb, irisUV, irisLuminance(map));
+  const base = eyeColorNode(texture(map, irisUV).rgb, irisUV, irisLuminance(map), side);
 
   const r = radius.div(corneaRadiusUV);
   const ring = smoothstep(limbus.inner, limbus.peak, r).mul(float(1).sub(smoothstep(limbus.peak, limbus.outer, r)));
@@ -232,4 +233,11 @@ export function eyeFrame(mesh: THREE.Mesh): EyeFrame {
   const above =
     nearest(0.5, 0.62).applyMatrix4(mesh.matrixWorld).y > nearest(0.5, 0.38).applyMatrix4(mesh.matrixWorld).y;
   return { frontAxis: nearest(0.5, 0.5).sub(geometry.boundingSphere!.center).normalize(), upV: above ? 1 : -1 };
+}
+
+/** Côté anatomique d'un globe oculaire (+X = gauche du personnage, -X = droite). */
+export function eyeMeshSide(mesh: THREE.Mesh): EyeSide {
+  mesh.geometry.computeBoundingSphere();
+  const centerX = mesh.geometry.boundingSphere?.center.x ?? mesh.geometry.getAttribute('position').getX(0);
+  return centerX >= 0 ? 'left' : 'right';
 }
