@@ -54,3 +54,10 @@ Note d’environnement : lors des mesures, le serveur HTTP interne de `Portly.ap
 - Le disque de coton n’a pas encore de maillage 3D dédié sur le curseur `LiveBrush` (prévu dans l’évolution pinceau vivant du Lot 33) : la teinte et la saturation sont affichées en direct dans le panneau `BlenderSupply`.
 - Le mélangeur Kubelka-Munk ne propage pas les finis créatifs `fx` (duochrome/paillettes/fluorescence) des produits de l’Atelier FX : un mélange reste un produit beauté standard compatible avec toutes les versions d’étude récentes.
 - Relancer `npm run check:performance` via Portly une fois `Portly.app` redémarré pour confirmer l’exécution intégrée du wrapper.
+
+## Corrections suite à la revue indépendante (Gemini 4 Neon)
+
+- **Bloquant 1 — Capacité coton micellaire vs `paint-f32-v2` / `crates/makeup-core`** : `MICELLAR_COTTON.capacityMultiplier` ramené à `1` (`brushCapacity(product)`) dans `micellar-cotton.ts` et suppression de `micellarCapacity` dans `studio.ts`. Un coton saturé reste désormais 100 % valide pour `validateCheckpoint()` (TS) et `project_io.rs` (Rust), sans saut de jauge au passage `cotton` ↔ `smudge`.
+- **Bloquant 2 — Régions sourcils dans le mélangeur KM** : `rightEyebrow` et `leftEyebrow` ajoutées à `EXCLUDED_REGIONS` et filtrées du repli `SKIN_APPLICATION_REGIONS` dans `km-mix.ts`. Mélanger des produits peau issus de la trousse (`skinApplicationProduct()`) produit un `CosmeticProduct` accepté par `parseLook()` et `crates/makeup-core`.
+- **Audio ASMR** : `StudioAudio` suspend l’`AudioContext` à la coupure (`setEnabled(false)`) et sur `visibilitychange` (onglet masqué, nettoyé dans `dispose()`), protège `playClick()` par `try/catch` + déconnexion dans `osc.onended` ; `App.tsx` élimine l’appel redondant et la course asynchrone de `bindAudio()`.
+- **Palette KM & accessibilité** : déduplication du sélecteur par `sourceProductId`, contrôle de la limite de 32 produits (`kitFull`) avant fermeture, fermeture de `AtelierFxPanel` depuis la commande `⌘K`, et cibles tactiles ≥ 44 px sur `.mix-slot-ratio input[type='range']`. Factorisation de `srgbByte` entre `micellar-cotton.ts` et `km-mix.ts`.

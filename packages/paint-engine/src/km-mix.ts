@@ -1,5 +1,6 @@
 import type { CosmeticProduct, FaceRegion } from '../../domain/src';
 import { SKIN_APPLICATION_REGIONS } from '../../domain/src/skin-application';
+import { srgbByte } from './micellar-cotton';
 import { kmCoefficients } from './optics';
 
 type Vec3 = [number, number, number];
@@ -26,13 +27,16 @@ export interface KmMixResult {
   proportions: number[];
 }
 
-const EXCLUDED_REGIONS = new Set<FaceRegion>(['outerSkin', 'rightEyelashes', 'leftEyelashes']);
+const EXCLUDED_REGIONS = new Set<FaceRegion>([
+  'outerSkin',
+  'rightEyelashes',
+  'leftEyelashes',
+  'rightEyebrow',
+  'leftEyebrow',
+]);
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 const round4 = (v: number) => Math.round(clamp01(v) * 10_000) / 10_000;
 const round6 = (v: number) => Math.round(clamp01(v) * 1_000_000) / 1_000_000;
-
-const srgbByte = (linear: number) =>
-  Math.round(255 * clamp01(linear <= 0.0031308 ? linear * 12.92 : 1.055 * Math.pow(linear, 1 / 2.4) - 0.055));
 
 function fnv1a(text: string): number {
   let hash = 0x811c9dc5;
@@ -126,7 +130,8 @@ export function mixKubelkaMunkProducts(ingredients: readonly MixIngredient[], op
       if (!EXCLUDED_REGIONS.has(region)) regionSet.add(region);
     }
   }
-  const allowedRegions: FaceRegion[] = regionSet.size > 0 ? [...regionSet] : [...SKIN_APPLICATION_REGIONS];
+  const allowedRegions: FaceRegion[] =
+    regionSet.size > 0 ? [...regionSet] : SKIN_APPLICATION_REGIONS.filter(region => !EXCLUDED_REGIONS.has(region));
 
   const signature = active
     .map(item => `${item.product.id}:${Math.round(item.w * 1000)}`)

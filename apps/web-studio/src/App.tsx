@@ -723,31 +723,34 @@ export default function App() {
     audioRef.current?.playClick(tool === 'cotton' ? 'cotton' : 'tool');
     patchOptions({ tool, before: false, view: 'material' });
   };
-  const bindAudio = (click?: boolean) => {
-    void import('./studio-audio').then(({ createStudioAudio }) => {
-      const audio = (audioRef.current ??= createStudioAudio());
-      audio.setEnabled(true);
-      if (click) audio.playClick('case');
-      studio.current?.setAudioSink(event => audio.handleEvent(event));
-    });
-  };
+  const audioClickPending = useRef(false);
   const toggleStudioAudio = () => {
     const next = !studioAudioOn;
     rememberStudioAudio(next);
+    audioClickPending.current = next;
     setStudioAudioOn(next);
-    if (next) bindAudio(true);
-    else {
-      audioRef.current?.setEnabled(false);
-      studio.current?.setAudioSink(null);
-    }
     setNotice(next ? 'Sons ASMR synthétiques activés.' : 'Sons ASMR coupés.');
   };
   useEffect(() => {
-    if (studioAudioOn) bindAudio();
-    else {
+    if (!studioAudioOn) {
       audioRef.current?.setEnabled(false);
       studio.current?.setAudioSink(null);
+      return;
     }
+    let cancelled = false;
+    void import('./studio-audio').then(({ createStudioAudio }) => {
+      if (cancelled) return;
+      const audio = (audioRef.current ??= createStudioAudio());
+      audio.setEnabled(true);
+      if (audioClickPending.current) {
+        audioClickPending.current = false;
+        audio.playClick('case');
+      }
+      studio.current?.setAudioSink(event => audio.handleEvent(event));
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [studioAudioOn, snapshot.ready]);
   useEffect(() => () => audioRef.current?.dispose(), []);
   /** Calque touché : son produit passe au pinceau avec son applicateur ; Estomper et Effacer restent, Rotation repasse à Déposer. */
@@ -1222,7 +1225,13 @@ export default function App() {
                     { label: 'Comparer avec le rideau', run: () => void openComparison() },
                     { label: 'Lancer un défi', run: () => setChallenge({}) },
                     { label: 'Ouvrir l’Atelier FX', run: () => setAtelierFx(true) },
-                    { label: 'Ouvrir la Palette Dos de la main', run: () => setMixPaletteOpen(true) },
+                    {
+                      label: 'Ouvrir la Palette Dos de la main',
+                      run: () => {
+                        setAtelierFx(false);
+                        setMixPaletteOpen(true);
+                      },
+                    },
                     { label: 'Outil · Coton micellaire', run: () => chooseTool('cotton') },
                     {
                       label: studioAudioOn ? 'Couper les sons ASMR' : 'Activer les sons ASMR',

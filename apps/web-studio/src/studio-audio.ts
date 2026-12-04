@@ -73,8 +73,16 @@ export class StudioAudio {
   private filter: BiquadFilterNode | null = null;
   private gain: GainNode | null = null;
   private idleTimer: ReturnType<typeof setTimeout> | null = null;
+  private onVisibility: (() => void) | null = null;
 
-  constructor(private readonly audioCtor: AudioCtor | null = resolveAudioContext()) {}
+  constructor(private readonly audioCtor: AudioCtor | null = resolveAudioContext()) {
+    if (typeof document !== 'undefined') {
+      this.onVisibility = () => {
+        if (document.hidden) this.suspend();
+      };
+      document.addEventListener('visibilitychange', this.onVisibility);
+    }
+  }
 
   isAvailable(): boolean {
     return this.audioCtor !== null;
@@ -90,7 +98,14 @@ export class StudioAudio {
 
   setEnabled(enabled: boolean): void {
     this.enabled = enabled;
-    if (!enabled) this.silence();
+    if (!enabled) this.suspend();
+  }
+
+  private suspend(): void {
+    this.silence();
+    if (this.ctx && this.ctx.state === 'running' && typeof this.ctx.suspend === 'function') {
+      void this.ctx.suspend().catch(() => {});
+    }
   }
 
   /** Démarre paresseusement le graphe Web Audio sur un geste utilisateur explicite. */
@@ -151,22 +166,30 @@ export class StudioAudio {
   /** Clic doux synthétique (changement d'outil, ouverture boîtier/palette, nouveau coton). */
   playClick(kind: StudioClickKind = 'tool'): void {
     if (!this.enabled || !this.unlock() || !this.ctx) return;
-    const now = this.ctx.currentTime;
-    const osc = this.ctx.createOscillator();
-    const env = this.ctx.createGain();
-    osc.type = kind === 'cotton' ? 'sine' : 'triangle';
-    const startHz = kind === 'case' ? 520 : kind === 'cotton' ? 380 : 680;
-    const endHz = kind === 'case' ? 240 : kind === 'cotton' ? 210 : 320;
-    const duration = kind === 'case' ? 0.028 : 0.018;
-    osc.frequency.setValueAtTime(startHz, now);
-    osc.frequency.exponentialRampToValueAtTime(endHz, now + duration);
-    env.gain.setValueAtTime(0.0001, now);
-    env.gain.linearRampToValueAtTime(kind === 'cotton' ? 0.028 : 0.036, now + 0.003);
-    env.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-    osc.connect(env);
-    env.connect(this.ctx.destination);
-    osc.start(now);
-    osc.stop(now + duration + 0.004);
+    try {
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const env = this.ctx.createGain();
+      osc.type = kind === 'cotton' ? 'sine' : 'triangle';
+      const startHz = kind === 'case' ? 520 : kind === 'cotton' ? 380 : 680;
+      const endHz = kind === 'case' ? 240 : kind === 'cotton' ? 210 : 320;
+      const duration = kind === 'case' ? 0.028 : 0.018;
+      osc.frequency.setValueAtTime(startHz, now);
+      osc.frequency.exponentialRampToValueAtTime(endHz, now + duration);
+      env.gain.setValueAtTime(0.0001, now);
+      env.gain.linearRampToValueAtTime(kind === 'cotton' ? 0.028 : 0.036, now + 0.003);
+      env.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+      osc.connect(env);
+      env.connect(this.ctx.destination);
+      osc.onended = () => {
+        osc.disconnect();
+        env.disconnect();
+      };
+      osc.start(now);
+      osc.stop(now + duration + 0.004);
+    } catch {
+      /* AudioContext fermé ou bloqué */
+    }
   }
 
   silence(): void {
@@ -188,6 +211,10 @@ export class StudioAudio {
   }
 
   dispose(): void {
+    if (this.onVisibility && typeof document !== 'undefined') {
+      document.removeEventListener('visibilitychange', this.onVisibility);
+      this.onVisibility = null;
+    }
     this.silence();
     try {
       this.source?.stop();

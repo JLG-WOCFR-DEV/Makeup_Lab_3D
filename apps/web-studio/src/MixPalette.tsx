@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { X } from 'lucide-react';
-import { CATALOG, type CosmeticProduct } from '../../../packages/domain/src';
+import { CATALOG, sourceProductId, type CosmeticProduct } from '../../../packages/domain/src';
 import { mixKubelkaMunkProducts } from '../../../packages/paint-engine/src/km-mix';
 import { productSwatch } from './kit';
 import './mix-palette.css';
@@ -59,11 +59,11 @@ export default function MixPalette({
   }, []);
 
   const pool = useMemo(() => {
-    const byId = new Map<string, CosmeticProduct>();
-    for (const product of kitProducts) if (isMixable(product)) byId.set(product.id, product);
+    const bySource = new Map<string, CosmeticProduct>();
+    for (const product of kitProducts) if (isMixable(product)) bySource.set(sourceProductId(product), product);
     for (const entry of CATALOG.entries)
-      if (isMixable(entry.product) && !byId.has(entry.product.id)) byId.set(entry.product.id, entry.product);
-    return [...byId.values()];
+      if (isMixable(entry.product) && !bySource.has(entry.product.id)) bySource.set(entry.product.id, entry.product);
+    return [...bySource.values()];
   }, [kitProducts]);
 
   const [slots, setSlots] = useState<SlotState[]>(() => {
@@ -94,6 +94,7 @@ export default function MixPalette({
     }
   }, [resolved, customLabel]);
 
+  const kitFull = kitProducts.length >= 32 && (!mixed || !kitProducts.some(p => p.id === mixed.product.id));
   const meanK = mixed ? (mixed.absorption[0] + mixed.absorption[1] + mixed.absorption[2]) / 3 : 0;
   const meanS = mixed ? (mixed.scattering[0] + mixed.scattering[1] + mixed.scattering[2]) / 3 : 0;
 
@@ -207,9 +208,9 @@ export default function MixPalette({
         <button
           type="button"
           className="primary-button"
-          disabled={!ready || !canAddProducts || !mixed}
+          disabled={!ready || !canAddProducts || kitFull || !mixed}
           onClick={() => {
-            if (!mixed) return;
+            if (!mixed || kitFull) return;
             onAddProduct(mixed.product);
             onClose();
           }}
@@ -217,8 +218,12 @@ export default function MixPalette({
           Ajouter à la trousse
         </button>
       </div>
-      {!canAddProducts && (
-        <p className="microcopy">Ouvrez une étude récente pour ajouter des produits sur mesure à la trousse.</p>
+      {(!canAddProducts || kitFull) && (
+        <p className="microcopy">
+          {kitFull
+            ? 'Trousse complète (32 produits maximum).'
+            : 'Ouvrez une étude récente pour ajouter des produits sur mesure à la trousse.'}
+        </p>
       )}
     </section>
   );

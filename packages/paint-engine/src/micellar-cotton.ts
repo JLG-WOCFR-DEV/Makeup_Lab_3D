@@ -10,7 +10,8 @@ import { brushCapacity } from './brush-transfer';
 export const MICELLAR_COTTON = {
   model: 'micellar-cotton-v1',
   strokeIdPrefix: 'micellar-cotton-',
-  capacityMultiplier: 2.5,
+  /** Partage la borne `brushCapacity(product)` de `paint-f32-v2` (compatibilité stricte checkpoints & crates/makeup-core). */
+  capacityMultiplier: 1,
 } as const;
 
 export const isMicellarCottonStroke = (stroke: Pick<BrushStroke, 'id' | 'mode'>): boolean =>
@@ -47,7 +48,7 @@ export function micellarProfile(product: CosmeticProduct): MicellarProfile {
   };
 }
 
-const srgbByte = (linear: number) =>
+export const srgbByte = (linear: number) =>
   Math.round(
     255 * Math.min(1, Math.max(0, linear <= 0.0031308 ? linear * 12.92 : 1.055 * Math.pow(linear, 1 / 2.4) - 0.055)),
   );

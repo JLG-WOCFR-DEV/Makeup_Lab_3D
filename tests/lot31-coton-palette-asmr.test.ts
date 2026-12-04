@@ -4,7 +4,9 @@ import {
   CATALOG,
   catalogEntry,
   createPickupLook,
+  createStudyLook,
   regionsLook,
+  skinApplicationProduct,
   type BrushStroke,
   type CosmeticProduct,
   type FaceRegion,
@@ -13,6 +15,8 @@ import {
 import { parseLook } from '../packages/domain/src/parse-look';
 import { buildMask, parseCanonicalOBJ, regionCode } from '../packages/face-canonical/src/model';
 import { PaintAtlas } from '../packages/paint-engine/src/atlas';
+import { brushCapacity } from '../packages/paint-engine/src/brush-transfer';
+import { validateCheckpoint } from '../packages/paint-engine/src/checkpoint';
 import { FILM_HZ } from '../packages/paint-engine/src/film';
 import { toolAmount } from '../packages/paint-engine/src/pickup';
 import {
@@ -240,6 +244,60 @@ describe('Lot 31 — Palette « Dos de la main » (mélange Kubelka-Munk)', () =
     expect(sameBits(decoded.checkpoint.material, checkpoint.material)).toBe(true);
     expect(decoded.checkpoint.brush && checkpoint.brush).toBeTruthy();
     expect(sameBits(decoded.checkpoint.brush!.values, checkpoint.brush!.values)).toBe(true);
+  });
+
+  it('exclut les régions sourcils lors du mélange de produits peau passés par skinApplicationProduct()', () => {
+    const blush = skinApplicationProduct(productOf('blush-rose'));
+    const bronzer = skinApplicationProduct(productOf('poudre-bronzante'));
+    expect(blush.allowedRegions).toContain('rightEyebrow');
+    const mixed = mixKubelkaMunkProducts([
+      { product: blush, weight: 60 },
+      { product: bronzer, weight: 40 },
+    ]);
+    expect(mixed.product.allowedRegions).not.toContain('rightEyebrow');
+    expect(mixed.product.allowedRegions).not.toContain('leftEyebrow');
+    const look = createStudyLook([mixed.product]);
+    expect(parseLook(JSON.stringify(look)).products[0]!.id).toBe(mixed.product.id);
+  });
+
+  it('borne la saturation du coton à brushCapacity(product) pour rester valide en checkpoint et .makeup', () => {
+    const powder = productOf('blush-rose');
+    expect(micellarCapacity(powder)).toBe(brushCapacity(powder));
+    const [cu, cv] = regionCenter('leftCheek');
+    const { look, layer } = makeSimpleLook(powder, 'leftCheek');
+    const atlas = new PaintAtlas(size, mask);
+    atlas.configureSimulation(look);
+    for (let k = 0; k < 6; k++) {
+      const dep = depositStroke(
+        `dep-heavy-${k}`,
+        layer.id,
+        powder,
+        [
+          [cu - 0.04, cv],
+          [cu + 0.04, cv],
+        ],
+        k,
+        0.07,
+      );
+      atlas.applyStroke(dep, powder, layer);
+      look.strokes.push(dep);
+    }
+    const wipe = cottonStroke(
+      layer.id,
+      powder,
+      [
+        [cu - 0.04, cv],
+        [cu + 0.04, cv],
+      ],
+      6,
+      0.07,
+    );
+    atlas.applyStroke(wipe, powder, layer);
+    look.strokes.push(wipe);
+    const carried = toolAmount(atlas.brushFields.get(powder.id)!);
+    expect(carried).toBeGreaterThan(0);
+    expect(carried).toBeLessThanOrEqual(brushCapacity(powder) + 1e-8);
+    expect(() => validateCheckpoint(atlas.checkpoint(look), look)).not.toThrow();
   });
 });
 

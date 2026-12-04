@@ -126,7 +126,6 @@ import {
 } from './hair-shading';
 import { setEyeColor } from './eye-color';
 import { toolAmount } from '../../../packages/paint-engine/src/pickup';
-import { micellarCapacity } from '../../../packages/paint-engine/src/micellar-cotton';
 import { neutralFaceProfile, parseFaceProfile, type FaceProfile } from '../../../packages/domain/src/face-profile';
 import { lightingPreset, lightingSettings } from './lighting';
 import {
@@ -3810,8 +3809,8 @@ export class Studio {
       tool = this.gpu
         ? this.inspectedTools.subarray(productIndex * 8, productIndex * 8 + 8)
         : this.atlas?.brushFields.get(product.id);
-    const toolCap = this.options.tool === 'cotton' ? micellarCapacity(product) : brushCapacity(product);
-    this.snapshot.blenderReserve = tool?.length === 8 ? Math.min(1, Math.max(0, toolAmount(tool) / toolCap)) : 0;
+    this.snapshot.blenderReserve =
+      tool?.length === 8 ? Math.min(1, Math.max(0, toolAmount(tool) / brushCapacity(product))) : 0;
     this.snapshot.blenderRemoved = tool?.length === 8 ? toolAmount(tool, 4) : 0;
     this.snapshot.gpuInspectionPending =
       !!this.gpu && (this.inspectionPending || this.inspectedRevision !== this.gpuRevision);
