@@ -21,6 +21,8 @@ interface PaintingFrame {
   eyeApproach: boolean;
   orbiting: boolean;
   keepsPose: boolean;
+  /** Discussion au salon muette (`face-talk-v1`) autorisée sur cette trame. */
+  salonTalk?: boolean;
 }
 
 /** Les échéances suivent l’horloge du visage, suspendue pendant le dépôt et les allocations. */
@@ -70,6 +72,7 @@ export class PaintingFaceMotion {
       keepOpen: settings.eyes === 'open',
       holdEyes: zone === 'eyes' || (painting && (frame.eyeApproach || (!!pose && frame.keepsPose))),
       holdMouth: zone === 'mouth',
+      salonTalk: !!frame.salonTalk && !frame.stroking && zone !== 'mouth',
     });
     if (
       this.lipFinishAt !== null &&
@@ -84,7 +87,12 @@ export class PaintingFaceMotion {
     else if (painting && (pose || frame.keepsPose)) head.recentre(delta);
     else if (approaching || frame.orbiting) head.hold();
     else if (now >= this.headFollowsAt)
-      head.followGaze(director.horizontalGaze, delta, director.glancing ? WORK_POSE.glanceYaw : WORK_POSE.idleYaw);
+      head.followGaze(
+        director.horizontalGaze,
+        delta,
+        director.glancing ? WORK_POSE.glanceYaw : WORK_POSE.idleYaw,
+        director.salonNod,
+      );
     return weights;
   }
 }

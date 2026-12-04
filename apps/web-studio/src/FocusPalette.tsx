@@ -2,7 +2,7 @@ import { Brush, Focus, Hand, Minimize2, RotateCcw, Sparkles } from 'lucide-react
 import type { CosmeticProduct } from '../../../packages/domain/src';
 import type { StudioOptions, Tool } from './studio';
 import { TOOL_KEYS } from './shortcuts';
-import { productSwatch } from './kit';
+import { productSwatch, swatchClass } from './kit';
 import { CottonIcon } from './ToolOverlay';
 
 interface Props {
@@ -33,7 +33,7 @@ export function FocusPalette({ ready, products, options, onProduct, onTool, onEx
             aria-pressed={product.id === options.productId}
             title={index < 9 ? `${product.label} (${index + 1})` : product.label}
             aria-label={product.label}
-            className={`focus-swatch swatch-${product.family} ${product.id === options.productId ? 'selected' : ''}`}
+            className={`${swatchClass('focus-swatch', product)} ${product.id === options.productId ? 'selected' : ''}`}
             style={{ background: productSwatch(product) }}
             onClick={() => onProduct(product.id)}
           >

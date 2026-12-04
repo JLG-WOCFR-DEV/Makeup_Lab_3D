@@ -1,5 +1,98 @@
-import * as THREE from 'three/webgpu';
+import type * as THREE from 'three/webgpu';
 import { projectContactKernel } from './fiber-contact-kernel';
+
+/** Vecteur 3D léger pour le worker de collisions sans charger `three.core.js` ; compatible structurellement avec `THREE.Vector3`. */
+export class ContactVec3 {
+  constructor(
+    public x = 0,
+    public y = 0,
+    public z = 0,
+  ) {}
+  set(x: number, y: number, z: number) {
+    this.x = x;
+    this.y = y;
+    this.z = z;
+    return this;
+  }
+  clone() {
+    return new ContactVec3(this.x, this.y, this.z);
+  }
+  sub(v: THREE.Vector3Like) {
+    this.x -= v.x;
+    this.y -= v.y;
+    this.z -= v.z;
+    return this;
+  }
+  cross(v: THREE.Vector3Like) {
+    const ax = this.x,
+      ay = this.y,
+      az = this.z;
+    this.x = ay * v.z - az * v.y;
+    this.y = az * v.x - ax * v.z;
+    this.z = ax * v.y - ay * v.x;
+    return this;
+  }
+  lengthSq() {
+    return this.x * this.x + this.y * this.y + this.z * this.z;
+  }
+  normalize() {
+    const len = Math.sqrt(this.lengthSq()) || 1;
+    return this.divideScalar(len);
+  }
+  dot(v: THREE.Vector3Like) {
+    return this.x * v.x + this.y * v.y + this.z * v.z;
+  }
+  distanceToSquared(v: THREE.Vector3Like) {
+    const dx = this.x - v.x,
+      dy = this.y - v.y,
+      dz = this.z - v.z;
+    return dx * dx + dy * dy + dz * dz;
+  }
+  distanceTo(v: THREE.Vector3Like) {
+    return Math.hypot(this.x - v.x, this.y - v.y, this.z - v.z);
+  }
+  equals(v: THREE.Vector3Like) {
+    return this.x === v.x && this.y === v.y && this.z === v.z;
+  }
+  lerp(v: THREE.Vector3Like, alpha: number) {
+    this.x += (v.x - this.x) * alpha;
+    this.y += (v.y - this.y) * alpha;
+    this.z += (v.z - this.z) * alpha;
+    return this;
+  }
+  addScaledVector(v: THREE.Vector3Like, s: number) {
+    this.x += v.x * s;
+    this.y += v.y * s;
+    this.z += v.z * s;
+    return this;
+  }
+  divideScalar(s: number) {
+    const inv = 1 / s;
+    this.x *= inv;
+    this.y *= inv;
+    this.z *= inv;
+    return this;
+  }
+  fromArray(array: ArrayLike<number>, offset = 0) {
+    this.x = array[offset]!;
+    this.y = array[offset + 1]!;
+    this.z = array[offset + 2]!;
+    return this;
+  }
+  toArray(array: number[] | Float64Array | Float32Array = [], offset = 0) {
+    array[offset] = this.x;
+    array[offset + 1] = this.y;
+    array[offset + 2] = this.z;
+    return array;
+  }
+}
+const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
+const smoothstep = (x: number, min: number, max: number) => {
+  if (x <= min) return 0;
+  if (x >= max) return 1;
+  const t = (x - min) / (max - min);
+  return t * t * (3 - 2 * t);
+};
 
 /** Contraintes géométriques normalisées ; distances dérivées du diamètre et de la longueur des brins. */
 export const FIBER_CONTACT = {
@@ -88,18 +181,18 @@ export function closestSegments(a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vec
     ee = vx * wx + vy * wy + vz * wz;
   let s = 0,
     t = 0;
-  if (aa < 1e-30) t = cc > 1e-30 ? THREE.MathUtils.clamp(ee / cc, 0, 1) : 0;
-  else if (cc < 1e-30) s = THREE.MathUtils.clamp(-dd / aa, 0, 1);
+  if (aa < 1e-30) t = cc > 1e-30 ? clamp(ee / cc, 0, 1) : 0;
+  else if (cc < 1e-30) s = clamp(-dd / aa, 0, 1);
   else {
     const denominator = aa * cc - bb * bb;
-    s = denominator > aa * cc * 1e-12 ? THREE.MathUtils.clamp((bb * ee - cc * dd) / denominator, 0, 1) : 0;
+    s = denominator > aa * cc * 1e-12 ? clamp((bb * ee - cc * dd) / denominator, 0, 1) : 0;
     t = (bb * s + ee) / cc;
     if (t < 0) {
       t = 0;
-      s = THREE.MathUtils.clamp(-dd / aa, 0, 1);
+      s = clamp(-dd / aa, 0, 1);
     } else if (t > 1) {
       t = 1;
-      s = THREE.MathUtils.clamp((bb - dd) / aa, 0, 1);
+      s = clamp((bb - dd) / aa, 0, 1);
     }
   }
   const x = wx + s * ux - t * vx,
@@ -366,7 +459,7 @@ export function solveFiberContacts(
       const f = fibers[i]!;
       for (let j = 2; j < f.points.length; j++) {
         const t = j / (f.points.length - 1),
-          centre = new THREE.Vector3();
+          centre = new ContactVec3() as unknown as THREE.Vector3;
         let sum = 0,
           neighbours = 0;
         for (const k of members) {
@@ -380,8 +473,8 @@ export function solveFiberContacts(
           adhesion = Math.min(local, neighbours / (members.length - 1));
         const strength =
           FIBER_CONTACT.clumpStrength *
-          THREE.MathUtils.smoothstep(adhesion, 0.02, 0.9) *
-          THREE.MathUtils.smoothstep(t, 0.15, 0.88) *
+          smoothstep(adhesion, 0.02, 0.9) *
+          smoothstep(t, 0.15, 0.88) *
           (0.85 + 0.15 * f.dry[j]!);
         f.points[j]!.lerp(centre, strength);
       }

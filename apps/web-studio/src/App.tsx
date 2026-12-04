@@ -34,7 +34,14 @@ import { BROW_STYLES, preferredBrows, preferredBrowTint } from './brows';
 import { preferredEyelashes } from './render-preferences';
 import { preferredJewelry } from './jewelry';
 import { preferredJewelryMotion } from './jewelry-motion';
-import { faceMotionSettings, preferredFaceMotion, rememberFaceMotion, type ForcedEyes } from './face-motion';
+import {
+  faceMotionSettings,
+  preferredFaceMotion,
+  preferredSalonTalk,
+  rememberFaceMotion,
+  rememberSalonTalk,
+  type ForcedEyes,
+} from './face-motion';
 import {
   lazy,
   Suspense,
@@ -81,9 +88,6 @@ import {
 } from '../../../packages/domain/src';
 import { Studio, type StudioOptions, type StudioSnapshot, type Tool } from './studio';
 import { StudioInspector } from './StudioInspector';
-import { portraitAppearancePatch, rememberPortraitAppearance } from './portrait-appearance';
-import { applyPortrait, rememberPortraitSelection } from './portrait-selection';
-import { FACE_PORTRAITS } from '../../../packages/domain/src/face-portraits';
 import { GraphicsStatus } from './GraphicsStatus';
 import { EyesToggle, FORCED_EYES_LABEL, NEXT_FORCED_EYES } from './EyesToggle';
 import { IconButton } from './controls';
@@ -115,9 +119,26 @@ import {
   rememberMetaHumanFace,
   type MetaHumanFaceId,
 } from './metahuman-faces';
-import { preferredHairMotion } from './hair-motion';
+import { preferredHairMotion, rememberHairMotion } from './hair-motion';
 import { preferredHairAppearance, preferredHairFibres, preferredHairFibreMode } from './render-preferences';
-import { DEFAULT_LIGHTING, LIGHTING_PRESETS, lightingSettings, preferredLighting, rememberLighting } from './lighting';
+import {
+  DEFAULT_LIGHTING,
+  LIGHTING_PRESETS,
+  lightingPreset,
+  lightingSettings,
+  preferredLighting,
+  rememberLighting,
+} from './lighting';
+import {
+  directionToDirectLight,
+  isBriefRightClick,
+  preferredLiquidGlass,
+  rememberLiquidGlass,
+  shouldUseSolidUi,
+  type DirectLightAngles,
+  type LiquidGlassMode,
+  type RightClickSample,
+} from './liquid-glass';
 import { preferredGraphics } from './graphics-quality';
 import { preferredVitiligo } from './render-preferences';
 import {
@@ -148,13 +169,22 @@ import {
 } from './shortcuts';
 import { ToolOverlay, TOOL_CHOICES } from './ToolOverlay';
 import { preferredZoneOutlines, rememberZoneOutlines } from './zone-outlines';
-import { applicationKit, defaultRadius, preferredKit, productKind, productSwatch, rememberKit } from './kit';
+import {
+  applicationKit,
+  defaultRadius,
+  preferredKit,
+  productKind,
+  productSwatch,
+  rememberKit,
+  swatchClass,
+} from './kit';
 // Mise en page du rail d'étapes, de l'en-tête d'étape et du corps du studio : doit rester chargée au démarrage,
 // même si l'étagère (ShelfPanel) est chargée à la demande. Avant style.css, comme lorsque ShelfPanel était importé directement.
 import './shelf.css';
 import './style.css';
 import './mobile-studio.css';
 import './canvas-overlays.css';
+import './liquid-glass.css';
 
 const ShelfPanel = lazy(() => import('./ShelfPanel'));
 const StylesPanel = lazy(() => import('./StylesPanel'));
@@ -175,6 +205,10 @@ const FocusPalette = lazy(() => import('./FocusPalette'));
 const ResetDialog = lazy(() => import('./ResetDialog'));
 const LookComparison = lazy(() => import('./LookComparison'));
 const ShootingStudio = lazy(() => import('./ShootingStudio'));
+const LiquidGlassOverlay = lazy(() => import('./LiquidGlassOverlay'));
+const BrushContextMenu = lazy(() => import('./BrushContextMenu'));
+const RadialBrushMenu = lazy(() => import('./RadialBrushMenu'));
+const DirectLightPad = lazy(() => import('./DirectLightPad'));
 import { preferredStudioAudio, rememberStudioAudio } from './studio-audio-preference';
 
 function lightingOptions() {
@@ -229,7 +263,7 @@ const INITIAL_OPTIONS: StudioOptions = {
   eyelashes: preferredEyelashes(),
   jewelry: preferredJewelry(),
   jewelryMotion: preferredJewelryMotion(),
-  faceMotion: preferredFaceMotion(),
+  faceMotion: { ...preferredFaceMotion(), salonTalk: preferredSalonTalk() },
   ...preferredHairAppearance(),
   hairFibres: preferredHairFibres(),
   hairFibreMode: preferredHairFibreMode(),
@@ -370,6 +404,33 @@ export default function App() {
   }, []);
   const [products, setProducts] = useState(PRODUCTS);
   const [focus, setFocus] = useState(false);
+  const [mirrorMode, setMirrorMode] = useState(false);
+  const [glassMode, setGlassMode] = useState<LiquidGlassMode>(preferredLiquidGlass);
+  const reducedTransparency = useSyncExternalStore(
+    onStoreChange => {
+      if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return () => {};
+      const mq = window.matchMedia('(prefers-reduced-transparency: reduce)');
+      mq.addEventListener('change', onStoreChange);
+      return () => mq.removeEventListener('change', onStoreChange);
+    },
+    () =>
+      typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+        ? window.matchMedia('(prefers-reduced-transparency: reduce)').matches
+        : false,
+    () => false,
+  );
+  const solidUi = shouldUseSolidUi(glassMode, reducedTransparency);
+  const [brushMenu, setBrushMenu] = useState<{ x: number; y: number } | null>(null);
+  const [radialMenu, setRadialMenu] = useState<{ x: number; y: number; openedAt: number } | null>(null);
+  const radialHoverAction = useRef<(() => void) | null>(null);
+  const [directLightOpen, setDirectLightOpen] = useState(false);
+  const [directLightState, setDirectLightState] = useState<{ preset: string; angles: DirectLightAngles } | null>(null);
+  const directLightOverride = directLightState?.preset === options.lighting;
+  const directLightAngles = directLightOverride
+    ? directLightState.angles
+    : directionToDirectLight(lightingPreset(options.lighting).key.direction);
+  const lastPointer = useRef({ x: 640, y: 400 });
+  const rightClickStart = useRef<RightClickSample | null>(null);
   const [shelf, setShelf] = useState<{ open: boolean; category: string | null }>({ open: false, category: null });
   const shelfAvailable = useShelfAvailable();
   const [step, setStep] = useState<WorkflowStepId>(initialWorkflowStep);
@@ -408,7 +469,17 @@ export default function App() {
   const [collectionProduct, setCollectionProduct] = useState<string | undefined>();
   const [viewAngle, setViewAngle] = useState<ViewAngle>('front');
   // Keyboard handlers are bound once and read the latest state from here.
-  const latest = useRef({ options, products, ready: false, viewAngle });
+  const latest = useRef({
+    options,
+    products,
+    ready: false,
+    viewAngle,
+    mobile: false,
+    mirrorMode: false,
+    brushMenu: null as { x: number; y: number } | null,
+    radialMenu: null as { x: number; y: number; openedAt: number } | null,
+    directLightOpen: false,
+  });
   const selectedProduct = products.find(p => p.id === options.productId) ?? products[0]!;
 
   const restoreProducts = useEffectEvent((kit: MakeupLook['products']) => {
@@ -626,11 +697,62 @@ export default function App() {
         return;
       }
       if (event.key === 'Escape') {
+        if (latest.current.brushMenu) {
+          event.preventDefault();
+          setBrushMenu(null);
+          return;
+        }
+        if (latest.current.directLightOpen) {
+          event.preventDefault();
+          setDirectLightOpen(false);
+          return;
+        }
+        if (latest.current.radialMenu) {
+          event.preventDefault();
+          setRadialMenu(null);
+          return;
+        }
+        if (latest.current.mirrorMode) {
+          event.preventDefault();
+          setMirrorMode(false);
+          return;
+        }
         if (guideSection.current?.contains(document.activeElement)) guideButton.current?.focus();
         setHelp(false);
         setShowDiagnostics(false);
         setFocus(false);
         return;
+      }
+      if (
+        event.key === 'Tab' &&
+        !event.shiftKey &&
+        !event.metaKey &&
+        !event.ctrlKey &&
+        !event.altKey &&
+        latest.current.ready &&
+        !latest.current.mobile &&
+        !document.querySelector('dialog[open]')
+      ) {
+        const target = event.target;
+        const onScene =
+          target === document.body ||
+          target === document.documentElement ||
+          (target instanceof HTMLElement &&
+            (target.tagName === 'CANVAS' ||
+              !!target.closest('.stage, .lg-radial-wheel, .lg-overlay-root') ||
+              latest.current.mirrorMode));
+        if (onScene) {
+          event.preventDefault();
+          if (!event.repeat) {
+            if (latest.current.radialMenu) setRadialMenu(null);
+            else {
+              setBrushMenu(null);
+              const { x, y } = lastPointer.current;
+              setRadialMenu({ x, y, openedAt: performance.now() });
+            }
+          }
+          return;
+        }
       }
       // Space on a focused control keeps its native activation.
       if (isSpace(event)) {
@@ -644,7 +766,16 @@ export default function App() {
       const { options: current, products: kit, ready: canPaint, viewAngle: angle } = latest.current;
       if (action.type === 'help') setHelp(open => !open);
       else if (action.type === 'focus') setFocus(open => !open);
-      else if (!canPaint) return;
+      else if (action.type === 'mirror') {
+        if (!latest.current.mobile) {
+          setFocus(false);
+          setBrushMenu(null);
+          setRadialMenu(null);
+          setMirrorMode(open => !open);
+        }
+      } else if (action.type === 'directLight') {
+        if (canPaint && !latest.current.mobile) setDirectLightOpen(open => !open);
+      } else if (!canPaint) return;
       else if (action.type === 'tool')
         setOptions(previous => ({ ...previous, tool: action.tool, before: false, view: 'material' }));
       else if (action.type === 'product') {
@@ -702,6 +833,13 @@ export default function App() {
     };
     const onKeyUp = (event: KeyboardEvent) => {
       if (isSpace(event)) studio.current?.setTemporaryOrbit(false);
+      if (event.key === 'Tab' && latest.current.radialMenu) {
+        if (performance.now() - latest.current.radialMenu.openedAt >= 180) {
+          radialHoverAction.current?.();
+          radialHoverAction.current = null;
+          setRadialMenu(null);
+        }
+      }
     };
     const release = () => studio.current?.setTemporaryOrbit(false);
     window.addEventListener('keydown', onKey);
@@ -781,8 +919,9 @@ export default function App() {
     }));
     setNotice(`${product.label} au pinceau, pour retoucher ${REGION_LABELS[layer.region].toLowerCase()}.`);
   };
-  const choosePortraitAppearance = (id: string) => {
+  const choosePortraitAppearance = async (id: string) => {
     if (!studio.current?.diagnostics().interactive) return;
+    const { portraitAppearancePatch, rememberPortraitAppearance } = await import('./portrait-appearance');
     const patch = portraitAppearancePatch(id, latest.current.options);
     if (!patch) return;
     rememberPortraitAppearance(patch);
@@ -791,6 +930,10 @@ export default function App() {
   const choosePortrait = async (id: string) => {
     const instance = studio.current;
     if (!instance) return;
+    const [{ FACE_PORTRAITS }, { applyPortrait, rememberPortraitSelection }] = await Promise.all([
+      import('../../../packages/domain/src/face-portraits'),
+      import('./portrait-selection'),
+    ]);
     const label = FACE_PORTRAITS.find(p => p.id === id)?.label ?? 'Forme d’origine';
     setNotice(`Préparation de ${label}…`);
     try {
@@ -1031,8 +1174,92 @@ export default function App() {
   // Synced after each commit, never during render (a render can be replayed or dropped); the radius and view
   // shortcuts also advance it themselves when key repeat outruns React.
   useLayoutEffect(() => {
-    latest.current = { options, products, ready, viewAngle };
-  }, [options, products, ready, viewAngle]);
+    latest.current = {
+      options,
+      products,
+      ready,
+      viewAngle,
+      mobile,
+      mirrorMode,
+      brushMenu,
+      radialMenu,
+      directLightOpen,
+    };
+  }, [options, products, ready, viewAngle, mobile, mirrorMode, brushMenu, radialMenu, directLightOpen]);
+  const toggleMirrorMode = useCallback(() => {
+    if (mobile) return;
+    setFocus(false);
+    setBrushMenu(null);
+    setRadialMenu(null);
+    setMirrorMode(open => !open);
+  }, [mobile]);
+  const toggleDirectLight = useCallback(() => {
+    if (mobile) return;
+    setDirectLightOpen(open => !open);
+  }, [mobile]);
+  const updateDirectLight = useCallback((angles: DirectLightAngles) => {
+    studio.current?.setDirectLight(angles);
+    setDirectLightState({ preset: latest.current.options.lighting, angles });
+  }, []);
+  const resetDirectLight = useCallback(() => {
+    studio.current?.setDirectLight(null);
+    setDirectLightState(null);
+  }, []);
+  const updateGlassMode = useCallback((mode: LiquidGlassMode) => {
+    rememberLiquidGlass(mode);
+    setGlassMode(mode);
+  }, []);
+  const toggleSymmetry = useCallback(
+    (enabled: boolean) => {
+      rememberBrushSymmetry(enabled);
+      setOptions(previous => ({ ...previous, brushSymmetry: enabled }));
+      setNotice(enabled ? 'Symétrie miroir activée (gauche ↔ droite).' : 'Symétrie miroir désactivée.');
+    },
+    [setNotice],
+  );
+  const toggleSalonTalk = useCallback((enabled: boolean) => {
+    rememberSalonTalk(enabled);
+    const faceMotion = faceMotionSettings({
+      ...faceMotionSettings(latest.current.options.faceMotion),
+      salonTalk: enabled,
+    });
+    rememberFaceMotion(faceMotion);
+    setOptions(previous => ({ ...previous, faceMotion }));
+  }, []);
+  const toggleHairMotion = useCallback((enabled: boolean) => {
+    rememberHairMotion(enabled);
+    setOptions(previous => ({ ...previous, hairMotion: enabled }));
+  }, []);
+  const rechargeBrush = useCallback(() => {
+    if (studio.current?.refillBrush()) setNotice('Pinceau rechargé. Le maquillage déjà posé est conservé.');
+  }, [setNotice]);
+  const undoStroke = useCallback(() => {
+    if (!studio.current?.canMutate()) return;
+    void studio.current
+      .undo()
+      .catch(error => setNotice(`Historique indisponible : ${error instanceof Error ? error.message : String(error)}`));
+  }, [setNotice]);
+  const redoStroke = useCallback(() => {
+    if (!studio.current?.canMutate()) return;
+    void studio.current
+      .redo()
+      .catch(error => setNotice(`Historique indisponible : ${error instanceof Error ? error.message : String(error)}`));
+  }, [setNotice]);
+  const cycleNextProduct = useCallback(() => {
+    const kit = latest.current.products;
+    if (kit.length < 2) return;
+    const index = kit.findIndex(item => item.id === latest.current.options.productId);
+    const next = kit[(index + 1) % kit.length]!;
+    setOptions(previous => ({
+      ...previous,
+      ...productBrushOptions(next),
+      productId: next.id,
+      tool: previous.tool === 'orbit' ? 'deposit' : previous.tool,
+      before: false,
+      view: 'material',
+    }));
+    setNotice(`${next.label} sélectionné.`);
+  }, [setNotice]);
   const showView = (angle: ViewAngle) => {
     studio.current?.view(angle);
     setViewAngle(angle);
@@ -1200,7 +1427,7 @@ export default function App() {
 
   return (
     <div
-      className={`app-shell${focus && !mobile ? ' is-focus' : ''}${mobile ? ' is-mobile' : ''}`}
+      className={`app-shell${focus && !mobile ? ' is-focus' : ''}${mirrorMode && !mobile ? ' is-mirror' : ''}${solidUi ? ' solid-ui' : ''}${mobile ? ' is-mobile' : ''}`}
       data-guide={help}
       data-mobile-panel={visibleMobilePanel ?? 'none'}
     >
@@ -1246,6 +1473,8 @@ export default function App() {
                 : []),
               { label: 'Ouvrir le Guide', run: () => setHelp(true) },
               { label: 'Mode focus', run: () => setFocus(v => !v) },
+              { label: 'Miroir de loge (H)', run: toggleMirrorMode },
+              { label: 'Lumière directe (L)', run: toggleDirectLight },
               ...(ready
                 ? [
                     { label: 'Essayer sur une photo', run: () => setPhotoOpen(true) },
@@ -1456,7 +1685,7 @@ export default function App() {
                     }}
                   >
                     <span
-                      className={`product-swatch swatch-${product.family}`}
+                      className={swatchClass('product-swatch', product)}
                       style={{ background: productSwatch(product) }}
                       aria-hidden="true"
                     >
@@ -1650,7 +1879,7 @@ export default function App() {
                   />
                   <div className="material-note">
                     <span
-                      className={`tiny-swatch swatch-${selectedProduct.family}`}
+                      className={swatchClass('tiny-swatch', selectedProduct)}
                       style={{ background: productSwatch(selectedProduct) }}
                     />
                     <p>
@@ -1719,6 +1948,19 @@ export default function App() {
               >
                 Inspire-moi
               </button>
+              {!mobile && (
+                <button
+                  type="button"
+                  className={`compare-button focus-button ${mirrorMode ? 'is-before' : ''}`}
+                  aria-pressed={mirrorMode}
+                  title="Miroir de loge plein écran (H)"
+                  aria-keyshortcuts="H"
+                  onClick={toggleMirrorMode}
+                >
+                  {mirrorMode ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
+                  Miroir
+                </button>
+              )}
               <button
                 className={`compare-button focus-button ${focus ? 'is-before' : ''}`}
                 aria-pressed={focus}
@@ -1744,7 +1986,33 @@ export default function App() {
                 </button>
               )}
             </div>
-            <div className="stage" ref={host} data-testid="stage" />
+            <div
+              className="stage"
+              ref={host}
+              data-testid="stage"
+              onPointerMoveCapture={e => {
+                lastPointer.current = { x: e.clientX, y: e.clientY };
+              }}
+              onPointerDownCapture={e => {
+                if (e.button === 2) {
+                  rightClickStart.current = { x: e.clientX, y: e.clientY, time: performance.now() };
+                }
+              }}
+              onPointerUpCapture={e => {
+                if (e.button === 2) {
+                  const brief = isBriefRightClick(rightClickStart.current, {
+                    x: e.clientX,
+                    y: e.clientY,
+                    time: performance.now(),
+                  });
+                  rightClickStart.current = null;
+                  if (brief && ready && !mobile) {
+                    setRadialMenu(null);
+                    setBrushMenu({ x: e.clientX, y: e.clientY });
+                  }
+                }
+              }}
+            />
             {overlay && (
               <div
                 className="canvas-menu-dismiss"
@@ -1800,7 +2068,7 @@ export default function App() {
               />
             )}
             {ready && options.tool !== 'orbit' && <HoverRegion store={hoverStore} product={selectedProduct.label} />}
-            {focus && !mobile && (
+            {focus && !mobile && !mirrorMode && (
               <Suspense fallback={null}>
                 <FocusPalette
                   ready={ready}
@@ -1816,6 +2084,95 @@ export default function App() {
                   }
                   onTool={painting && hasStepProduct ? undefined : chooseTool}
                   onExit={() => setFocus(false)}
+                />
+              </Suspense>
+            )}
+            {mirrorMode && !mobile && (
+              <Suspense fallback={null}>
+                <LiquidGlassOverlay
+                  ready={ready}
+                  solidUi={solidUi}
+                  glassMode={glassMode}
+                  onGlassMode={updateGlassMode}
+                  options={options}
+                  snapshot={snapshot}
+                  selectedProduct={selectedProduct}
+                  directLightOpen={directLightOpen}
+                  onToggleDirectLight={toggleDirectLight}
+                  onOpenRadial={() => {
+                    setBrushMenu(null);
+                    setRadialMenu({
+                      x: typeof window !== 'undefined' ? window.innerWidth / 2 : 640,
+                      y: typeof window !== 'undefined' ? window.innerHeight / 2 : 400,
+                      openedAt: performance.now(),
+                    });
+                  }}
+                  onPatchOptions={patchOptions}
+                  onChooseTool={chooseTool}
+                  onSymmetry={toggleSymmetry}
+                  onRecharge={rechargeBrush}
+                  onUndo={undoStroke}
+                  onRedo={redoStroke}
+                  onSalonTalk={toggleSalonTalk}
+                  onHairMotion={toggleHairMotion}
+                  onExit={() => setMirrorMode(false)}
+                />
+              </Suspense>
+            )}
+            {brushMenu && !mobile && (
+              <Suspense fallback={null}>
+                <BrushContextMenu
+                  x={brushMenu.x}
+                  y={brushMenu.y}
+                  solidUi={solidUi}
+                  ready={ready}
+                  canUndo={snapshot.canUndo}
+                  options={options}
+                  selectedProduct={selectedProduct}
+                  onPatchOptions={patchOptions}
+                  onChooseTool={chooseTool}
+                  onSymmetry={toggleSymmetry}
+                  onRecharge={rechargeBrush}
+                  onUndo={undoStroke}
+                  onClose={() => setBrushMenu(null)}
+                />
+              </Suspense>
+            )}
+            {radialMenu && !mobile && (
+              <Suspense fallback={null}>
+                <RadialBrushMenu
+                  x={radialMenu.x}
+                  y={radialMenu.y}
+                  solidUi={solidUi}
+                  ready={ready}
+                  mirrorMode={mirrorMode}
+                  directLightOpen={directLightOpen}
+                  options={options}
+                  products={products}
+                  selectedProduct={selectedProduct}
+                  onChooseTool={chooseTool}
+                  onSymmetry={toggleSymmetry}
+                  onToggleDirectLight={toggleDirectLight}
+                  onToggleMirror={toggleMirrorMode}
+                  onNextProduct={cycleNextProduct}
+                  onHoverAction={fn => {
+                    radialHoverAction.current = fn;
+                  }}
+                  onClose={() => setRadialMenu(null)}
+                />
+              </Suspense>
+            )}
+            {directLightOpen && !mobile && (
+              <Suspense fallback={null}>
+                <DirectLightPad
+                  solidUi={solidUi}
+                  ready={ready}
+                  angles={directLightAngles}
+                  hasOverride={directLightOverride}
+                  presetLabel={lightingPreset(options.lighting).label}
+                  onChange={updateDirectLight}
+                  onReset={resetDirectLight}
+                  onClose={() => setDirectLightOpen(false)}
                 />
               </Suspense>
             )}
@@ -2134,7 +2491,7 @@ export default function App() {
                       aria-expanded={mobilePanel === 'tools'}
                     >
                       <span
-                        className={`tiny-swatch swatch-${selectedProduct.family}`}
+                        className={swatchClass('tiny-swatch', selectedProduct)}
                         style={{ background: productSwatch(selectedProduct) }}
                       />
                       <ChevronDown size={12} aria-hidden="true" />

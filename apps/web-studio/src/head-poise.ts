@@ -26,7 +26,7 @@ export class HeadPoise extends Group {
   private velocity = 0;
 
   /** La tête suit le regard avec une inertie : départ et arrêt progressifs, sans dépassement. */
-  followGaze(horizontal: number, delta: number, degrees: number = WORK_POSE.idleYaw) {
+  followGaze(horizontal: number, delta: number, degrees: number = WORK_POSE.idleYaw, pitchTarget = 0) {
     const target = MathUtils.clamp(horizontal / 0.3, -1, 1) * MathUtils.degToRad(degrees),
       w = WORK_POSE.stiffness;
     let yaw = this.rotation.y;
@@ -39,14 +39,21 @@ export class HeadPoise extends Group {
       yaw = target;
       this.velocity = 0;
     }
-    this.turn(yaw);
+    const clampedPitch = MathUtils.clamp(pitchTarget, -0.08, 0.08);
+    let pitch = this.rotation.x + (clampedPitch - this.rotation.x) * (1 - Math.exp(-Math.min(delta, 0.1) / 0.14));
+    if (Math.abs(clampedPitch - pitch) < 1e-6) pitch = clampedPitch;
+    this.turn(yaw, pitch);
   }
   /** Retour à la pose de travail, en même temps que la paupière se ferme : chaque touche repart du même endroit. */
   recentre(delta: number, haste = 1) {
     this.velocity = 0;
     const step = MathUtils.degToRad(WORK_POSE.recentre) * haste * delta,
-      yaw = this.rotation.y;
-    this.turn(Math.abs(yaw) <= step ? 0 : yaw - Math.sign(yaw) * step);
+      yaw = this.rotation.y,
+      pitch = this.rotation.x;
+    this.turn(
+      Math.abs(yaw) <= step ? 0 : yaw - Math.sign(yaw) * step,
+      Math.abs(pitch) <= step ? 0 : pitch - Math.sign(pitch) * step,
+    );
   }
   get centred() {
     return this.rotation.y === 0 && this.rotation.x === 0;

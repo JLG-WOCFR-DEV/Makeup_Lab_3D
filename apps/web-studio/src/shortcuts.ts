@@ -5,6 +5,8 @@ export type ShortcutAction =
   | { type: 'product'; index: number }
   | { type: 'radius'; direction: 1 | -1 }
   | { type: 'focus' }
+  | { type: 'mirror' }
+  | { type: 'directLight' }
   | { type: 'compare' }
   | { type: 'outlines' }
   | { type: 'symmetry' }
@@ -34,6 +36,10 @@ export const SHORTCUTS: readonly { keys: string[]; label: string }[] = [
   { keys: ['Z'], label: 'Contours des zones' },
   { keys: ['O'], label: 'Yeux ouverts / fermés' },
   { keys: ['F'], label: 'Mode focus' },
+  { keys: ['H'], label: 'Miroir de loge (plein écran)' },
+  { keys: ['Tab'], label: 'Menu radial des outils' },
+  { keys: ['L'], label: 'Lumière directe' },
+  { keys: ['Clic droit'], label: 'Réglages rapides du pinceau' },
   { keys: ['?'], label: 'Aide' },
   { keys: ['⌘Z'], label: 'Annuler' },
   { keys: ['⇧⌘Z'], label: 'Rétablir' },
@@ -53,7 +59,9 @@ export function shortcutAction(event: KeyLike): ShortcutAction | null {
   const key = event.key.toLowerCase();
   if (key === '[' || key === '-' || key === '_') return { type: 'radius', direction: -1 };
   if (key === ']' || key === '+' || key === '=') return { type: 'radius', direction: 1 };
-  if (key === '?' || key === 'h') return { type: 'help' };
+  if (key === '?') return { type: 'help' };
+  if (key === 'h') return { type: 'mirror' };
+  if (key === 'l') return { type: 'directLight' };
   const tool = (Object.entries(TOOL_KEYS) as [Tool, string][]).find(([, letter]) => letter.toLowerCase() === key)?.[0];
   if (tool) return { type: 'tool', tool };
   if (key === 'f') return { type: 'focus' };
