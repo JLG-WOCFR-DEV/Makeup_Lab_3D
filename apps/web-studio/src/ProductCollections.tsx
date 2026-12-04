@@ -23,7 +23,7 @@ import { sourceProductId, type CosmeticProduct } from '../../../packages/domain/
 import { PRODUCT_COLLECTIONS, type CollectionItem, type ProductCollection } from './product-collections';
 import { HelpTooltip } from './HelpTooltip';
 import { COLLECTION_HELP, productHelp } from './novice-help';
-import { productSwatch } from './kit';
+import { productSwatch, swatchClass } from './kit';
 import { eyelashSettings, type EyelashSettings, type EyelashStyleId } from './eyelash-styles';
 import { CARNATION_NAMES, shadeFit, suggestedShade, type Carnation } from './carnation-advice';
 import { catalogEntry } from '../../../packages/domain/src/catalog';
@@ -171,7 +171,7 @@ export function ProductCollections(props: Props) {
                       onClick={() => pick(id)}
                     >
                       <span
-                        className={`collection-swatch swatch-${item.product!.family}`}
+                        className={swatchClass('collection-swatch', item.product!)}
                         style={{ background: productSwatch(item.product!) }}
                         aria-hidden="true"
                       />
@@ -329,7 +329,7 @@ export function CollectionBrowser({
           >
             {candidate.product && (
               <span
-                className={`collection-swatch swatch-${candidate.product.family}`}
+                className={swatchClass('collection-swatch', candidate.product)}
                 style={{ background: productSwatch(candidate.product) }}
                 aria-hidden="true"
               />

@@ -7,7 +7,7 @@ import { BROW_STYLES, BROW_TINTS, isBrowStyle, isBrowTint, rememberBrows, rememb
 import { DialRoot, useDialKitController, type DialConfig } from 'dialkit';
 import dialkitStyles from 'dialkit/styles.css?raw';
 import type { StudioOptions, StudioSnapshot } from './studio';
-import { HairGallery } from './HairGallery';
+const HairGallery = lazy(() => import('./HairGallery').then(m => ({ default: m.HairGallery })));
 import { LightingPreview } from './LightingPreview';
 const LightingGuide = lazy(() => import('./LightingGuide'));
 import type { CaptureLightingPreviews } from './lighting-previews';
@@ -91,7 +91,13 @@ import {
 import { EYELASH_COLORS, eyelashColorChoice, eyelashPickerColor } from './eyelash-color';
 import { jewelrySettings, rememberJewelry } from './jewelry';
 import { rememberJewelryMotion } from './jewelry-motion';
-import { FACE_MOTION_INTENSITY, faceMotionSettings, rememberFaceMotion, type FaceMotionSettings } from './face-motion';
+import {
+  FACE_MOTION_INTENSITY,
+  faceMotionSettings,
+  rememberFaceMotion,
+  rememberSalonTalk,
+  type FaceMotionSettings,
+} from './face-motion';
 import { JEWELRY_PATH, JEWELRY_PATHS, editJewelryDial, jewelryDialConfig, jewelryDialValues } from './jewelry-dials';
 import { ZONE_OUTLINE_MODES, isZoneOutlineMode, rememberZoneOutlines } from './zone-outlines';
 import { advancedDialCount, isAdvancedDial, simpleDialConfig, type RenderDetail } from './render-detail';
@@ -139,6 +145,7 @@ const PATH = {
   toneMapping: 'Éclairage.Rendu des couleurs',
   ambientOcclusion: 'Éclairage.Ombres de contact',
   faceMotion: 'Visage vivant.Animer le visage',
+  faceSalonTalk: 'Visage vivant.Discussion au salon',
   faceIntensity: 'Visage vivant.Intensité · %',
   faceEyes: 'Visage vivant.Fermer les yeux aux étapes',
   faceLips: 'Visage vivant.Moue après les lèvres',
@@ -206,7 +213,8 @@ const HAIR_COLOR_FIELDS = new Map<string, 'melanin' | 'redness' | 'dyeAmount' | 
   [PATH.hairRandomRoughness, 'randomRoughness'],
 ]);
 for (const path of [...HAIR_COLOR_FIELDS.keys(), PATH.hairDye]) GUARDED.add(path);
-for (const path of [PATH.faceMotion, PATH.faceIntensity, PATH.faceEyes, PATH.faceLips]) GUARDED.add(path);
+for (const path of [PATH.faceMotion, PATH.faceSalonTalk, PATH.faceIntensity, PATH.faceEyes, PATH.faceLips])
+  GUARDED.add(path);
 const FRECKLE_FIELDS = new Map<string, 'density' | 'intensity' | 'size' | 'spread'>([
   [PATH.freckleDensity, 'density'],
   [PATH.freckleIntensity, 'intensity'],
@@ -414,6 +422,7 @@ export function RenderDials({
     ...(metahuman && { ...jewelryDialValues(jewelry), [JEWELRY_PATH.motion]: snapshot.jewelryMotionEnabled }),
     ...(snapshot.faceMotionAvailable && {
       [PATH.faceMotion]: snapshot.faceMotionEnabled,
+      [PATH.faceSalonTalk]: !!face.salonTalk,
       [PATH.faceIntensity]: Math.round(face.intensity * 100),
       [PATH.faceEyes]: face.eyeSteps,
       [PATH.faceLips]: face.lipFinish,
@@ -628,6 +637,7 @@ export function RenderDials({
       'Visage vivant': {
         _collapsed: true,
         [leaf(PATH.faceMotion)]: snapshot.faceMotionEnabled,
+        [leaf(PATH.faceSalonTalk)]: !!face.salonTalk,
         [leaf(PATH.faceIntensity)]: [
           Math.round(face.intensity * 100),
           FACE_MOTION_INTENSITY.min * 100,
@@ -758,7 +768,10 @@ export function RenderDials({
         rememberJewelryMotion(edited === true);
         patch.jewelryMotion = edited === true;
       } else if (path === PATH.faceMotion) facePatch.enabled = edited === true;
-      else if (path === PATH.faceIntensity && typeof edited === 'number' && Number.isFinite(edited))
+      else if (path === PATH.faceSalonTalk) {
+        facePatch.salonTalk = edited === true;
+        rememberSalonTalk(edited === true);
+      } else if (path === PATH.faceIntensity && typeof edited === 'number' && Number.isFinite(edited))
         facePatch.intensity = edited / 100;
       else if (path === PATH.faceEyes) facePatch.eyeSteps = edited === true;
       else if (path === PATH.faceLips) facePatch.lipFinish = edited === true;
@@ -933,14 +946,16 @@ export function RenderDials({
         </div>
       )}
       {metahuman && shows('Cheveux') && (
-        <HairGallery
-          ready={ready}
-          style={hairStyle}
-          shown={snapshot.hairShown}
-          loading={snapshot.hairLoading}
-          error={snapshot.hairError}
-          onChange={style => patchOptions({ hairStyle: style })}
-        />
+        <Suspense fallback={null}>
+          <HairGallery
+            ready={ready}
+            style={hairStyle}
+            shown={snapshot.hairShown}
+            loading={snapshot.hairLoading}
+            error={snapshot.hairError}
+            onChange={style => patchOptions({ hairStyle: style })}
+          />
+        </Suspense>
       )}
       {/* Le menu parent reçoit Échap depuis un bouton. DialKit garde les touches de saisie et de navigation. */}
       <div

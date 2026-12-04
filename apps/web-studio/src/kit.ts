@@ -23,6 +23,19 @@ export function productSwatch(product: CosmeticProduct): string | undefined {
   return `rgb(${product.parameters.opticalTintLinear.map(encode).join(' ')})`;
 }
 
+/** Fini visuel du nuancier vivant (lot 34), déduit des seuls paramètres optiques du produit (zéro texture GPU). */
+export type SwatchFinish = 'matte' | 'satin' | 'gloss' | 'glitter';
+export function swatchFinish(product: CosmeticProduct): SwatchFinish {
+  if (product.fx?.glitter || product.fx?.duochrome) return 'glitter';
+  if (product.family === 'gloss' || (product.parameters.roughness <= 0.25 && product.parameters.specular >= 0.45))
+    return 'gloss';
+  if (product.parameters.roughness <= 0.58) return 'satin';
+  return 'matte';
+}
+export function swatchClass(base: string, product: CosmeticProduct): string {
+  return `${base} swatch-${product.family} swatch-finish-${swatchFinish(product)}`;
+}
+
 const STORAGE_KEY = 'makeup-lab.kit.v1';
 /** Per-viewer convenience for new studies; a saved look always keeps its own products. */
 export function preferredKit(): string[] {

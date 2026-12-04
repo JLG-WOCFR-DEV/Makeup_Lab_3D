@@ -19,6 +19,7 @@ import { HairTemporalNode, HairTemporalState } from './hair-temporal';
 import { HairCameraState, HairCameraTemporalNode } from './hair-camera-temporal';
 import { StudioShadowCache } from './studio-shadow-cache';
 import { ao } from 'three/addons/tsl/display/GTAONode.js';
+import { clampDirectLight, directLightDirection, directionToDirectLight, type DirectLightAngles } from './liquid-glass';
 import {
   illuminantMultiplier,
   lightingPreset,
@@ -202,6 +203,8 @@ export class StudioLighting {
   private withoutCameraAO: THREE.Node;
   private shadowCache = new StudioShadowCache();
   private applied: LightingSettings | null = null;
+  /** Orientation directe de la keyLight (lot 34) ; remise à null à chaque changement de préréglage. */
+  private directLight: DirectLightAngles | null = null;
   /** Profondeur d'appel du rendu de la pré-passe, imbriqué dans la passe principale ; relevée à chaque rendu réel. */
   private prepassDepth = 3;
   /** Idem pour la passe principale, rendue depuis le quad de sortie. */
@@ -332,6 +335,7 @@ export class StudioLighting {
     const previous = this.applied;
     const preset = lightingPreset(settings.preset);
     if (previous?.preset !== preset.id) {
+      this.directLight = null;
       this.scene.environment = this.environment(preset);
       this.scene.environmentIntensity = preset.environmentIntensity;
       this.keyLight.color.setRGB(...(preset.key.tint ?? [1, 1, 1]));
@@ -346,6 +350,29 @@ export class StudioLighting {
     this.temporalState.reset();
     this.cameraState.reset();
     this.hairResolve.forEach(node => node.reset());
+  }
+
+  /** Orientation directe de la keyLight (degrés) ; `null` rétablit exactement le préréglage courant. */
+  setDirectLight(angles: DirectLightAngles | null) {
+    const preset = lightingPreset(this.applied?.preset ?? 'neutral');
+    this.directLight = angles ? clampDirectLight(angles) : null;
+    const direction = this.directLight
+      ? directLightDirection(this.directLight.azimuth, this.directLight.elevation)
+      : normalize(preset.key.direction);
+    this.keyLight.position.set(...direction).multiplyScalar(30);
+    this.temporalState.reset();
+    this.cameraState.reset();
+    this.hairResolve.forEach(node => node.reset());
+  }
+
+  getDirectLightAngles(): DirectLightAngles {
+    if (this.directLight) return { ...this.directLight };
+    const preset = lightingPreset(this.applied?.preset ?? 'neutral');
+    return directionToDirectLight(preset.key.direction);
+  }
+
+  get hasDirectLightOverride(): boolean {
+    return this.directLight !== null;
   }
 
   /** Décor procédural du mode Shooting (lot 32) : `null` rétablit exactement le fond neutre du studio (`0/255`). */

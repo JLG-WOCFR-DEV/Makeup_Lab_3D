@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { ChevronRight, Eye, EyeOff, Layers, Trash2 } from 'lucide-react';
 import { REGION_LABELS, type CosmeticProduct, type MakeupLayer } from '../../../packages/domain/src';
-import { productSwatch } from './kit';
+import { productSwatch, swatchClass } from './kit';
 import { shadeAlternatives } from './shade-alternatives';
 
 export interface LayerClearTarget {
@@ -79,7 +79,7 @@ export function LayersPanel({ layers, products, ready, onToggle, activeProductId
               <ChevronRight size={13} className="fold-mark" aria-hidden="true" />
               {product && (
                 <i
-                  className={`layer-swatch swatch-${product.family}`}
+                  className={swatchClass('layer-swatch', product)}
                   style={{ background: productSwatch(product) }}
                   aria-hidden="true"
                 />
@@ -288,7 +288,7 @@ function ShadeSwap({
               onClick={() => onSwap(product.id, shade)}
             >
               <i
-                className={`layer-swatch swatch-${shade.family}`}
+                className={swatchClass('layer-swatch', shade)}
                 style={{ background: productSwatch(shade) }}
                 aria-hidden="true"
               />

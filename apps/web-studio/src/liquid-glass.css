@@ -1,0 +1,500 @@
+/* Lot 34 : Surfaces « Liquid Glass » (Miroir de loge), overlays, clic droit pinceau, menu radial, lumière directe & nuanciers vivants. */
+
+.lg-surface {
+  --lg-tint: #0d0e14b3;
+  color: #f4f3ee;
+  background:
+    radial-gradient(130% 90% at 12% -20%, #ffffff2b, transparent 52%),
+    linear-gradient(160deg, #ffffff14, #ffffff04 40%, #ffffff02 64%, #ffffff0e), var(--lg-tint);
+  border: 1px solid #ffffff2b;
+  -webkit-backdrop-filter: blur(18px) saturate(1.8) brightness(0.9);
+  backdrop-filter: blur(18px) saturate(1.8) brightness(0.9);
+  box-shadow:
+    inset 0 1px 0 #ffffff52,
+    inset 0 -1px 0 #ffffff12,
+    inset 1px 0 0 #ffffff1c,
+    inset -1px 0 0 #ffffff0d,
+    0 10px 34px #0007;
+}
+
+.lg-dock,
+.lg-exit-button {
+  --lg-tint: #10121a6b;
+}
+
+.lg-panel,
+.lg-radial-wheel,
+.lg-light-pad {
+  --lg-tint: #0d0e14b3;
+}
+
+.lg-context-menu {
+  --lg-tint: #0d0e14c4;
+}
+
+.solid-ui .lg-surface,
+.lg-surface.solid-ui {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: #14161f;
+  border-color: #ffffff40;
+  box-shadow:
+    inset 0 1px 0 #ffffff24,
+    0 10px 30px #0009;
+}
+.solid-ui .lg-context-menu,
+.solid-ui .lg-panel {
+  background: #0e1017;
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  .lg-surface {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: #12141c;
+    border-color: #ffffff48;
+  }
+}
+
+.lg-surface :is(button, select, input):focus-visible,
+.lg-exit-button:focus-visible,
+.lg-light-dome:focus-visible {
+  outline: 2px solid #fff3a7;
+  outline-offset: 3px;
+}
+
+/* Mode Miroir de loge : scène 3D plein écran, zéro blocage des interactions de peinture. */
+.app-shell.is-mirror {
+  grid-template-rows: 1fr;
+}
+.app-shell.is-mirror > .topbar,
+.app-shell.is-mirror .step-rail,
+.app-shell.is-mirror .products-panel,
+.app-shell.is-mirror .inspector-panel,
+.app-shell.is-mirror .panel-resizer,
+.app-shell.is-mirror .stage-header,
+.app-shell.is-mirror .tool-overlay,
+.app-shell.is-mirror .focus-palette {
+  display: none;
+}
+.app-shell.is-mirror .studio-layout,
+.app-shell.is-mirror .workspace {
+  grid-template-columns: 1fr;
+  width: 100vw;
+  height: 100vh;
+}
+.app-shell.is-mirror .stage-panel {
+  width: 100%;
+  height: 100%;
+  padding: 0;
+}
+
+/* Conteneur d'overlays non bloquant : la toile 3D reste libre partout hors contrôles. */
+.lg-overlay-root {
+  position: fixed;
+  inset: 0;
+  z-index: 42;
+  pointer-events: none;
+  font-family: inherit;
+}
+.lg-overlay-root > * {
+  pointer-events: auto;
+}
+
+.lg-exit-button {
+  position: fixed;
+  top: 14px;
+  right: 14px;
+  z-index: 46;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 14px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.lg-exit-button:hover {
+  background: #e7e8d8;
+  color: #16171b;
+}
+
+/* Rail gauche : dock vertical pinceaux + tiroir d'options graphiques en verre liquide. */
+.lg-left-stack {
+  position: fixed;
+  top: 14px;
+  left: 14px;
+  bottom: 14px;
+  z-index: 44;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  pointer-events: none;
+}
+.lg-left-stack > * {
+  pointer-events: auto;
+}
+
+.lg-dock {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 6px;
+  border-radius: 22px;
+  max-height: 100%;
+  overflow-y: auto;
+}
+
+.lg-btn {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: 14px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #f4f3ee;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background 0.14s ease,
+    color 0.14s ease,
+    border-color 0.14s ease;
+}
+.lg-btn:hover:not(:disabled) {
+  background: #ffffff1f;
+}
+.lg-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.lg-btn[aria-pressed='true'],
+.lg-btn.is-active {
+  background: #e7e8d8;
+  color: #16171b;
+  border-color: #ffffff88;
+}
+
+.lg-dock-sep {
+  width: 28px;
+  height: 1px;
+  background: #ffffff24;
+  margin: 2px 0;
+  flex-shrink: 0;
+}
+
+.lg-tool-badge {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+}
+.lg-swatch-dot {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1.5px solid #ffffff88;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.lg-panel {
+  width: 264px;
+  max-height: calc(100vh - 28px);
+  overflow-y: auto;
+  border-radius: 20px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.lg-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.lg-panel-head h3 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+.lg-section-title {
+  margin: 0 0 6px;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #f4f3ee99;
+}
+.lg-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+}
+.lg-slider-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.lg-slider-group input[type='range'] {
+  width: 100%;
+  min-height: 32px;
+  accent-color: #e7e8d8;
+}
+.lg-select {
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 10px;
+  border-radius: 12px;
+  border: 1px solid #ffffff2b;
+  background: #0d0e14cc;
+  color: #f4f3ee;
+  font-size: 12px;
+}
+.lg-chip-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.lg-chip {
+  min-height: 44px;
+  padding: 6px 8px;
+  border-radius: 12px;
+  border: 1px solid #ffffff22;
+  background: #ffffff0c;
+  color: #f4f3ee;
+  font-size: 12px;
+  text-align: center;
+  cursor: pointer;
+}
+.lg-chip[aria-pressed='true'] {
+  background: #e7e8d8;
+  color: #16171b;
+  border-color: #ffffff88;
+}
+
+/* Popover contextuel clic droit pinceau façon Photoshop. */
+.lg-context-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: transparent;
+}
+.lg-context-menu {
+  position: fixed;
+  z-index: 51;
+  width: 288px;
+  border-radius: 20px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.lg-context-tools {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.lg-context-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+/* Menu radial Tab. */
+.lg-radial-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 52;
+  background: #05060a26;
+}
+.lg-radial-wheel {
+  position: fixed;
+  z-index: 53;
+  width: 272px;
+  height: 272px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+.lg-radial-hub {
+  width: 82px;
+  height: 82px;
+  border-radius: 50%;
+  border: 1px solid #ffffff30;
+  background: #10121ab8;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  text-align: center;
+  padding: 6px;
+  font-size: 11px;
+  pointer-events: none;
+}
+.lg-radial-item {
+  position: absolute;
+  width: 62px;
+  height: 62px;
+  margin-left: -31px;
+  margin-top: -31px;
+  border-radius: 50%;
+  border: 1px solid #ffffff26;
+  background: #10121a99;
+  color: #f4f3ee;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font-size: 10px;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    transform 0.12s ease,
+    background 0.12s ease,
+    color 0.12s ease;
+}
+.lg-radial-item:hover:not(:disabled),
+.lg-radial-item[aria-pressed='true'] {
+  background: #e7e8d8;
+  color: #16171b;
+  transform: scale(1.06);
+}
+
+/* Pad interactif Lumière directe. */
+.lg-light-pad {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 48;
+  width: 244px;
+  border-radius: 20px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.lg-light-dome {
+  position: relative;
+  width: 176px;
+  height: 176px;
+  margin: 0 auto;
+  border-radius: 50%;
+  border: 1px solid #ffffff38;
+  background: radial-gradient(circle at var(--lx, 58%) var(--ly, 34%), #fff8decc 0%, #fff0c444 26%, #141722e6 74%);
+  box-shadow:
+    inset 0 0 24px #00000080,
+    0 6px 18px #0006;
+  touch-action: none;
+  cursor: crosshair;
+}
+.lg-light-dome::before,
+.lg-light-dome::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  background: #ffffff1f;
+}
+.lg-light-dome::before {
+  left: 50%;
+  top: 10px;
+  bottom: 10px;
+  width: 1px;
+}
+.lg-light-dome::after {
+  top: 50%;
+  left: 10px;
+  right: 10px;
+  height: 1px;
+}
+.lg-light-handle {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  margin: -9px 0 0 -9px;
+  border-radius: 50%;
+  background: #fff9e6;
+  border: 2px solid #16171b;
+  box-shadow: 0 0 12px #fff3a7cc;
+  pointer-events: none;
+}
+.lg-light-readout {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: #f4f3eebb;
+}
+
+/* Nuanciers vivants : lecture immédiate du fini matière (mat, satin, gloss, paillettes) sans texture GPU. */
+.swatch-finish-matte,
+.swatch-finish-satin,
+.swatch-finish-gloss,
+.swatch-finish-glitter {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.swatch-finish-matte::after,
+.swatch-finish-satin::after,
+.swatch-finish-gloss::after,
+.swatch-finish-glitter::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+}
+/* Mat velouté : diffusion poudrée douce, sans point spéculaire vif. */
+.swatch-finish-matte::after {
+  background:
+    radial-gradient(circle at 32% 28%, rgb(255 255 255 / 16%), transparent 62%),
+    radial-gradient(circle at 74% 78%, rgb(0 0 0 / 22%), transparent 64%);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 16%);
+}
+/* Satin doux : bandeau soyeux souple. */
+.swatch-finish-satin::after {
+  background:
+    linear-gradient(132deg, rgb(255 255 255 / 34%) 6%, transparent 48%, rgb(0 0 0 / 18%) 96%),
+    radial-gradient(ellipse at 30% 24%, rgb(255 255 255 / 26%), transparent 56%);
+}
+/* Gloss spéculaire : reflet miroir franc et courbure de goutte. */
+.swatch-finish-gloss::after {
+  background:
+    radial-gradient(ellipse 42% 24% at 32% 24%, rgb(255 255 255 / 88%) 0%, rgb(255 255 255 / 25%) 55%, transparent 72%),
+    radial-gradient(circle at 72% 76%, rgb(255 255 255 / 28%) 0%, transparent 42%),
+    linear-gradient(155deg, rgb(255 255 255 / 22%), transparent 46%, rgb(0 0 0 / 14%));
+  box-shadow: inset 0 1px 1px rgb(255 255 255 / 65%);
+}
+/* Paillettes / shimmer / duochrome : micro-éclats scintillants et irisation. */
+.swatch-finish-glitter::after {
+  background:
+    radial-gradient(circle 1.5px at 28% 30%, #fff 0%, transparent 100%),
+    radial-gradient(circle 1.3px at 66% 24%, #fff6cc 0%, transparent 100%),
+    radial-gradient(circle 1.6px at 54% 62%, #fff 0%, transparent 100%),
+    radial-gradient(circle 1.2px at 32% 72%, #e6f4ff 0%, transparent 100%),
+    radial-gradient(circle 1.4px at 76% 68%, #fff 0%, transparent 100%),
+    linear-gradient(135deg, rgb(255 255 255 / 32%) 0%, rgb(180 220 255 / 16%) 48%, rgb(255 190 230 / 22%) 100%);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 34%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lg-btn,
+  .lg-radial-item {
+    transition: none;
+  }
+}

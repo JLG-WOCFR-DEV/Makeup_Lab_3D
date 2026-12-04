@@ -70,6 +70,8 @@ export interface FaceMotionSettings {
   eyeSteps: boolean;
   lipFinish: boolean;
   eyes: ForcedEyes;
+  /** « Discussion au salon » muette au repos (`face-talk-v1`), additive et désactivée par défaut hors studio. */
+  salonTalk?: boolean;
 }
 export const DEFAULT_FACE_MOTION: FaceMotionSettings = { intensity: 1, eyeSteps: true, lipFinish: true, eyes: 'auto' };
 export const FACE_MOTION_INTENSITY = { min: 0, max: 1.5, step: 0.05 } as const;
@@ -83,9 +85,22 @@ export function faceMotionSettings(input?: Partial<FaceMotionSettings> | null): 
     eyeSteps: typeof input?.eyeSteps === 'boolean' ? input.eyeSteps : true,
     lipFinish: typeof input?.lipFinish === 'boolean' ? input.lipFinish : true,
     eyes: FORCED_EYES.includes(input?.eyes as ForcedEyes) ? (input!.eyes as ForcedEyes) : 'auto',
+    ...(typeof input?.salonTalk === 'boolean' ? { salonTalk: input.salonTalk } : {}),
   };
 }
 const KEY = 'makeup-lab.face-motion.v1';
+export const SALON_TALK_KEY = 'makeup-lab.salon-talk.v1';
+/** « Discussion au salon » muette au repos (lot 34), additive sur les canaux cuits de face-motion-v1. */
+export const FACE_TALK = {
+  model: 'face-talk-v1',
+  fadeInTau: 0.22,
+  fadeOutTau: 0.03,
+  speakMin: 2.2,
+  speakMean: 1.8,
+  listenMin: 1.6,
+  listenMean: 1.3,
+  maxNodRad: 0.026,
+} as const;
 export function preferredFaceMotion(): FaceMotionSettings {
   return readJSONPreference(
     KEY,
@@ -96,8 +111,20 @@ export function preferredFaceMotion(): FaceMotionSettings {
 export function rememberFaceMotion(settings: FaceMotionSettings) {
   writeJSONPreference(KEY, faceMotionSettings(settings));
 }
+export function preferredSalonTalk(): boolean {
+  return readJSONPreference(
+    SALON_TALK_KEY,
+    value => (typeof value === 'boolean' ? value : true),
+    () => true,
+  );
+}
+export function rememberSalonTalk(enabled: boolean) {
+  writeJSONPreference(SALON_TALK_KEY, !!enabled);
+}
 export const faceMotionEnabled = (settings: FaceMotionSettings | undefined, reducedMotion: boolean) =>
   !!settings && (settings.enabled ?? !reducedMotion);
+export const salonTalkEnabled = (settings: FaceMotionSettings | undefined, reducedMotion: boolean) =>
+  !reducedMotion && faceMotionEnabled(settings, reducedMotion) && settings?.salonTalk === true;
 
 export interface FaceMotionInput {
   /** Micro-vie, clignements et regard. La pose fonctionnelle des yeux reste active sans elle. */
@@ -109,6 +136,8 @@ export interface FaceMotionInput {
   holdMouth: boolean;
   /** Yeux forcés ouverts : aucun clignement. */
   keepOpen?: boolean;
+  /** Discussion silencieuse au repos (`face-talk-v1`), suspendue immédiatement dès que `holdMouth` ou un trait commence. */
+  salonTalk?: boolean;
 }
 /** Pose des yeux retenue : les yeux forcés passent avant la pose d'étape. Forcés ouverts, le regard levé reste permis. */
 export const forcedEyePose = (eyes: ForcedEyes, step: FacePose | null): FacePose | null =>
@@ -239,11 +268,38 @@ export class FaceMotionDirector {
   private lipAge: number | null = null;
   private lipFade = 1;
   private shooting: { id: ShootingExpressionId; age: number; duration: number } | null = null;
+  private talkRandom: () => number;
+  private talkFade = 0;
+  private talkPhase: 'speak' | 'listen' = 'speak';
+  private talkAge = 0;
+  private talkDuration = 3.1;
+  private talkRate = 3.1;
+  private talkAccent = 0.5;
+  private talkBias = 0;
+  private talkNod = 0;
   constructor(seed = 1) {
     this.random = seeded(seed);
+    this.talkRandom = seeded((seed ^ 0x51a7b3c9) | 0);
     this.nextBlink = this.gap(FACE_MOTION.blink.minimumGap, FACE_MOTION.blink.meanGap);
     this.gaze.next = this.gap(FACE_MOTION.saccade.minimumGap, FACE_MOTION.saccade.meanGap);
     this.nextExpression = this.gap(FACE_MOTION.expression.minimumGap, FACE_MOTION.expression.meanGap);
+    this.nextTalkPhase('speak');
+  }
+  private nextTalkPhase(phase: 'speak' | 'listen') {
+    this.talkPhase = phase;
+    this.talkAge = 0;
+    const min = phase === 'speak' ? FACE_TALK.speakMin : FACE_TALK.listenMin;
+    const mean = phase === 'speak' ? FACE_TALK.speakMean : FACE_TALK.listenMean;
+    this.talkDuration = min - mean * Math.log(1 - this.talkRandom() * 0.9);
+    this.talkRate = 2.6 + this.talkRandom() * 1.5;
+    this.talkAccent = 0.35 + this.talkRandom() * 0.5;
+    this.talkBias = this.talkRandom() * 2 - 1;
+  }
+  get salonNod() {
+    return this.talkNod;
+  }
+  get salonTalkLevel() {
+    return this.talkFade;
   }
   private gap(minimum: number, mean: number) {
     return minimum - mean * Math.log(1 - this.random() * 0.95);
@@ -318,6 +374,8 @@ export class FaceMotionDirector {
     this.shooting = null;
     this.gaze.x = this.gaze.y = 0;
     this.micro = 0;
+    this.talkFade = 0;
+    this.talkNod = 0;
     return this.weights;
   }
   /** `haste` accélère seulement la mise en place des yeux, jamais la micro-vie. */
@@ -344,8 +402,63 @@ export class FaceMotionDirector {
       micro * (0.09 + 0.05 * drift(this.mouthTime, 0.19, 0.29) + (expression?.channel === 'softSmile' ? shape : 0));
     w[slot.jawRelax] = micro * (0.14 + 0.08 * drift(this.mouthTime, 0.17, 0.41));
     this.stepLips(delta, input);
+    this.stepSalonTalk(delta, input);
     if (this.shooting) this.stepShooting(delta, input);
     return w;
+  }
+  /** « Discussion au salon » muette (`face-talk-v1`) : cycles syllabiques doux, pauses d'écoute et coupure rapide sur holdMouth. */
+  private stepSalonTalk(delta: number, input: FaceMotionInput) {
+    const active = !!input.salonTalk && input.live && !input.holdMouth && !this.shooting && this.lipAge === null;
+    this.talkFade = approach(this.talkFade, active ? 1 : 0, delta, active ? FACE_TALK.fadeInTau : FACE_TALK.fadeOutTau);
+    if (!active && this.talkFade < 0.002) {
+      this.talkFade = 0;
+      this.talkNod = 0;
+      return;
+    }
+    if (this.talkFade <= 0) {
+      this.talkNod = 0;
+      return;
+    }
+    this.talkAge += delta;
+    if (this.talkAge >= this.talkDuration) {
+      this.nextTalkPhase(this.talkPhase === 'speak' ? 'listen' : 'speak');
+    }
+    const w = this.weights,
+      gain = this.talkFade * Math.min(1.25, Math.max(0.25, input.intensity)),
+      t = this.talkAge,
+      phrase = smooth(t / 0.35) * (1 - smooth((t - (this.talkDuration - 0.4)) / 0.4));
+    const add = (ch: FaceMotionChannel, amount: number) => {
+      if (amount > 0) w[slot[ch]] = clamp(w[slot[ch]]! + amount);
+    };
+    if (this.talkPhase === 'speak') {
+      const syl = t * this.talkRate * Math.PI * 2;
+      const carrier = 0.5 + 0.5 * Math.sin(syl);
+      const sub = 0.5 + 0.5 * Math.sin(syl * 0.53 + 1.1);
+      const open = Math.pow(carrier, 1.3) * (0.45 + 0.55 * sub) * phrase;
+      const round = Math.pow(0.5 + 0.5 * Math.sin(syl * 0.72 + 2.2), 1.6) * phrase;
+      const press = Math.pow(1 - carrier, 2.6) * (0.35 + 0.65 * (1 - sub)) * phrase;
+      const accent = Math.pow(0.5 + 0.5 * Math.sin(t * 2.1 + this.talkAccent * 4), 2) * phrase;
+      add('jawRelax', 0.34 * open * gain);
+      add('lipsPout', 0.24 * round * gain);
+      add('lipsPress', 0.2 * press * gain);
+      add('softSmile', (0.12 + 0.08 * accent) * phrase * gain);
+      add('browRaise', 0.14 * accent * gain);
+      add('softSquint', 0.08 * phrase * gain);
+      if (!input.holdEyes && input.pose !== 'closed') {
+        const glance = Math.sin(t * 1.15 + this.talkBias * 3) * 0.09 * phrase * gain;
+        if (glance > 0) add('lookLeft', glance);
+        else add('lookRight', -glance);
+      }
+      this.talkNod = Math.sin(t * 2.4 + 0.4) * FACE_TALK.maxNodRad * (0.45 + 0.55 * accent) * phrase * gain;
+    } else {
+      // Pause d'écoute attentive : sourire complice et léger hochement approbateur, bouche calme.
+      const listenEnv = smooth(t / 0.45) * (1 - smooth((t - (this.talkDuration - 0.5)) / 0.5));
+      const nodPulse = Math.sin(Math.min(t, 1.4) * Math.PI * 1.4) * (1 - smooth((t - 1.1) / 0.45));
+      add('softSmile', 0.2 * listenEnv * gain);
+      add('softSquint', 0.11 * listenEnv * gain);
+      add('browRaise', 0.08 * Math.max(0, nodPulse) * gain);
+      this.talkNod = nodPulse * FACE_TALK.maxNodRad * 0.85 * gain;
+    }
   }
   private stepShooting(delta: number, input: FaceMotionInput) {
     const s = this.shooting!;

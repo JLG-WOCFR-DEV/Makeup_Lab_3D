@@ -111,8 +111,10 @@ import {
   finishesLips,
   forcedEyePose,
   lidClosure,
+  salonTalkEnabled,
   type ShootingExpressionId,
 } from './face-motion';
+import type { DirectLightAngles } from './liquid-glass';
 import { preloadJewelry } from './jewelry-import';
 import { JewelryMotionClock, jewelryMotionEnabled } from './jewelry-motion';
 import {
@@ -1979,6 +1981,7 @@ export class Studio {
       eyeApproach: this.eyeApproach,
       orbiting: this.orbiting,
       keepsPose: this.keepsPose,
+      salonTalk: salonTalkEnabled(settings, this.reducedMotion.matches),
     });
     const shooting = this.faceDirector.activeExpression;
     if (shooting?.id === 'catwalk') {
@@ -1997,6 +2000,18 @@ export class Studio {
       this.headPoise.rest();
     }
     if (weights) this.showFace(weights);
+  }
+  /** Orientation directe de la keyLight (lot 34) ; `null` rétablit le préréglage d'éclairage courant. */
+  setDirectLight(angles: DirectLightAngles | null) {
+    if (!this.lighting) return;
+    this.lighting.setDirectLight(angles);
+    this.renderRequested = true;
+  }
+  getDirectLight(): DirectLightAngles {
+    return this.lighting?.getDirectLightAngles() ?? { azimuth: 20, elevation: 25 };
+  }
+  get hasDirectLightOverride(): boolean {
+    return this.lighting?.hasDirectLightOverride ?? false;
   }
   /** Capture l'image affichée juste avant qu’un réglage ne change les shaders. */
   private retainStageFrame() {

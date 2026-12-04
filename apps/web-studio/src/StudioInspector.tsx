@@ -1,19 +1,20 @@
 import type { StudioReadings } from './studio-readings';
 import { ChevronDown, RotateCcw, SlidersHorizontal } from 'lucide-react';
 import { ATLAS, type CosmeticProduct, type MakeupLayer } from '../../../packages/domain/src';
-import { useLayoutEffect, useRef, type RefObject, type ReactNode } from 'react';
+import { lazy, Suspense, useLayoutEffect, useRef, type RefObject, type ReactNode } from 'react';
 import type { StudioOptions, StudioSnapshot } from './studio';
-import { FaceEditor } from './FaceEditor';
 import type { FaceProfile } from '../../../packages/domain/src/face-profile';
 import { RenderDials } from './RenderDials';
 import { LayersPanel, type LayerControls } from './LayersPanel';
 import type { CaptureLightingPreviews } from './lighting-previews';
-import { FaceGallery } from './FaceGallery';
 import type { MetaHumanFaceId } from './metahuman-faces';
 import { StepHeader } from './StepRail';
 import { paintsAt, workflowStep, type WorkflowStepId } from './workflow-steps';
 import type { TutorialAction } from './step-tutorials';
 import type { RenderDetail } from './render-detail';
+
+const FaceEditor = lazy(() => import('./FaceEditor').then(m => ({ default: m.FaceEditor })));
+const FaceGallery = lazy(() => import('./FaceGallery').then(m => ({ default: m.FaceGallery })));
 
 interface Props {
   layersOnly?: boolean;
@@ -112,7 +113,11 @@ export function StudioInspector({
         </div>
       )}
       <div className="render-settings" hidden={layersOnly}>
-        {on('face') && <FaceGallery ready={ready} face={snapshot.metahumanFace} onChange={onMetaHumanFaceChange} />}
+        {on('face') && (
+          <Suspense fallback={null}>
+            <FaceGallery ready={ready} face={snapshot.metahumanFace} onChange={onMetaHumanFaceChange} />
+          </Suspense>
+        )}
         {on('render') && expert && (
           <>
             <label className="select-label" htmlFor="view-mode">
@@ -149,19 +154,21 @@ export function StudioInspector({
       </div>
       {on('render') && expert && diagnosticsControl}
       {on('face') && (
-        <FaceEditor
-          ready={ready}
-          profile={snapshot.faceProfile}
-          canUndo={snapshot.canUndoFace}
-          canRedo={snapshot.canRedoFace}
-          onChange={onFaceChange}
-          onCommit={onFaceCommit}
-          onUndo={onFaceUndo}
-          onRedo={onFaceRedo}
-          onPortraitAppearance={onPortraitAppearance}
-          onPortraitChange={onPortraitChange}
-          portraitContext={snapshot}
-        />
+        <Suspense fallback={null}>
+          <FaceEditor
+            ready={ready}
+            profile={snapshot.faceProfile}
+            canUndo={snapshot.canUndoFace}
+            canRedo={snapshot.canRedoFace}
+            onChange={onFaceChange}
+            onCommit={onFaceCommit}
+            onUndo={onFaceUndo}
+            onRedo={onFaceRedo}
+            onPortraitAppearance={onPortraitAppearance}
+            onPortraitChange={onPortraitChange}
+            portraitContext={snapshot}
+          />
+        </Suspense>
       )}
       {/* Le canevas de l'atlas appartient au studio dès son montage : il reste dans le document, masqué hors de l'étape Rendu. */}
       <section className="atlas-section" hidden={!on('render') || !expert}>

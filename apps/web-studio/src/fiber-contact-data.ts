@@ -1,5 +1,5 @@
-import * as THREE from 'three/webgpu';
-import type { ContactFiber, ContactReport } from './fiber-contact';
+import type * as THREE from 'three/webgpu';
+import { ContactVec3, type ContactFiber, type ContactReport } from './fiber-contact';
 
 export interface ContactPacket {
   values: Float64Array;
@@ -32,7 +32,11 @@ export function unpackContacts(packet: ContactPacket): ContactFiber[] {
     const fiber: ContactFiber = { points: [], radii: [], mascara: [], dry: [], group: packet.names[i]! };
     for (let j = 0; j < size; j++) {
       fiber.points.push(
-        new THREE.Vector3(packet.values[cursor]!, packet.values[cursor + 1]!, packet.values[cursor + 2]!),
+        new ContactVec3(
+          packet.values[cursor]!,
+          packet.values[cursor + 1]!,
+          packet.values[cursor + 2]!,
+        ) as unknown as THREE.Vector3,
       );
       fiber.radii.push(packet.values[cursor + 3]!);
       fiber.mascara.push(packet.values[cursor + 4]!);
