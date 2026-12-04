@@ -20,6 +20,9 @@ pub const COLOR_TARGET_FORMAT: TextureFormat = TextureFormat::Rgba8Unorm;
 /// Format du tampon de profondeur des passes de rendu 3D.
 pub const DEPTH_TARGET_FORMAT: TextureFormat = TextureFormat::Depth32Float;
 
+/// Nombre d'échantillons MSAA par défaut pour l'alpha-to-coverage (cheveux, cils).
+pub const MSAA_SAMPLE_COUNT: u32 = 4;
+
 /// Contexte GPU partagé entre les pipelines compute de peinture et le rendu Peau PBR.
 pub struct RenderContext {
     pub instance: Instance,
@@ -410,6 +413,170 @@ impl DynamicRenderTarget {
     #[cfg(not(target_arch = "wasm32"))]
     pub fn read_active_rgba8_blocking(&self, ctx: &RenderContext) -> Result<Vec<u8>, String> {
         ctx.read_texture_rgba8_blocking(&self.color_texture, self.active_width, self.active_height)
+    }
+}
+
+/// Cible de rendu hors-écran MSAA 4× (couleur + profondeur) résolue vers une texture RGBA8 1×
+/// lisible par le CPU, pré-allouée une seule fois à taille max (viewport dynamique sans réallocation).
+/// Indispensable pour tester et exécuter **alpha-to-coverage** sans fenêtre (cheveux et cils).
+pub struct MsaaRenderTarget {
+    max_width: u32,
+    max_height: u32,
+    active_width: u32,
+    active_height: u32,
+    sample_count: u32,
+    allocation_count: u32,
+    msaa_color_texture: Texture,
+    msaa_color_view: TextureView,
+    resolve_texture: Texture,
+    resolve_view: TextureView,
+    msaa_depth_texture: Texture,
+    msaa_depth_view: TextureView,
+}
+
+impl MsaaRenderTarget {
+    /// Alloue une cible MSAA 4× (couleur + profondeur) et sa texture de résolution 1× RGBA8.
+    pub fn new(device: &Device, max_width: u32, max_height: u32) -> Result<Self, String> {
+        if max_width == 0 || max_height == 0 {
+            return Err("Les dimensions maximales MSAA doivent être strictement positives".into());
+        }
+        let sample_count = MSAA_SAMPLE_COUNT;
+        let size = Extent3d {
+            width: max_width,
+            height: max_height,
+            depth_or_array_layers: 1,
+        };
+        let msaa_color_texture = device.create_texture(&TextureDescriptor {
+            label: Some("makeup-render-msaa4-color"),
+            size,
+            mip_level_count: 1,
+            sample_count,
+            dimension: TextureDimension::D2,
+            format: COLOR_TARGET_FORMAT,
+            usage: TextureUsages::RENDER_ATTACHMENT,
+            view_formats: &[],
+        });
+        let msaa_color_view = msaa_color_texture.create_view(&Default::default());
+
+        let resolve_texture = device.create_texture(&TextureDescriptor {
+            label: Some("makeup-render-msaa4-resolve"),
+            size,
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: TextureDimension::D2,
+            format: COLOR_TARGET_FORMAT,
+            usage: TextureUsages::RENDER_ATTACHMENT
+                | TextureUsages::COPY_SRC
+                | TextureUsages::TEXTURE_BINDING,
+            view_formats: &[],
+        });
+        let resolve_view = resolve_texture.create_view(&Default::default());
+
+        let msaa_depth_texture = device.create_texture(&TextureDescriptor {
+            label: Some("makeup-render-msaa4-depth"),
+            size,
+            mip_level_count: 1,
+            sample_count,
+            dimension: TextureDimension::D2,
+            format: DEPTH_TARGET_FORMAT,
+            usage: TextureUsages::RENDER_ATTACHMENT,
+            view_formats: &[],
+        });
+        let msaa_depth_view = msaa_depth_texture.create_view(&Default::default());
+
+        Ok(Self {
+            max_width,
+            max_height,
+            active_width: max_width,
+            active_height: max_height,
+            sample_count,
+            allocation_count: 1,
+            msaa_color_texture,
+            msaa_color_view,
+            resolve_texture,
+            resolve_view,
+            msaa_depth_texture,
+            msaa_depth_view,
+        })
+    }
+
+    /// Redimensionne le viewport actif dans la cible MSAA pré-allouée sans réallocation.
+    pub fn set_viewport(&mut self, width: u32, height: u32) -> Result<(), String> {
+        if width == 0 || height == 0 || width > self.max_width || height > self.max_height {
+            return Err(format!(
+                "Viewport MSAA {width}×{height} hors limites de la cible {}×{}",
+                self.max_width, self.max_height
+            ));
+        }
+        self.active_width = width;
+        self.active_height = height;
+        Ok(())
+    }
+
+    #[must_use]
+    pub fn max_dimensions(&self) -> (u32, u32) {
+        (self.max_width, self.max_height)
+    }
+
+    #[must_use]
+    pub fn active_dimensions(&self) -> (u32, u32) {
+        (self.active_width, self.active_height)
+    }
+
+    #[must_use]
+    pub fn sample_count(&self) -> u32 {
+        self.sample_count
+    }
+
+    #[must_use]
+    pub fn allocation_count(&self) -> u32 {
+        self.allocation_count
+    }
+
+    #[must_use]
+    pub fn msaa_color_texture(&self) -> &Texture {
+        &self.msaa_color_texture
+    }
+
+    #[must_use]
+    pub fn msaa_color_view(&self) -> &TextureView {
+        &self.msaa_color_view
+    }
+
+    #[must_use]
+    pub fn resolve_texture(&self) -> &Texture {
+        &self.resolve_texture
+    }
+
+    #[must_use]
+    pub fn resolve_view(&self) -> &TextureView {
+        &self.resolve_view
+    }
+
+    #[must_use]
+    pub fn msaa_depth_texture(&self) -> &Texture {
+        &self.msaa_depth_texture
+    }
+
+    #[must_use]
+    pub fn msaa_depth_view(&self) -> &TextureView {
+        &self.msaa_depth_view
+    }
+
+    /// Relit la sous-région active `(0, 0, active_width, active_height)` résolue en RGBA8.
+    pub async fn read_active_rgba8(&self, ctx: &RenderContext) -> Result<Vec<u8>, String> {
+        ctx.read_texture_rgba8(&self.resolve_texture, self.active_width, self.active_height)
+            .await
+    }
+
+    /// Version synchrone de `read_active_rgba8`.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn read_active_rgba8_blocking(&self, ctx: &RenderContext) -> Result<Vec<u8>, String> {
+        ctx.read_texture_rgba8_blocking(
+            &self.resolve_texture,
+            self.active_width,
+            self.active_height,
+        )
     }
 }
 

@@ -353,6 +353,7 @@ dependencies = [
 name = "makeup-render"
 version = "0.1.0"
 dependencies = [
+ "bytemuck",
  "futures-channel",
  "makeup-core",
  "pollster",

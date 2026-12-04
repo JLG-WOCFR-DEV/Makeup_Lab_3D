@@ -15,6 +15,7 @@ default = ["wasm"]
 wasm = ["dep:wasm-bindgen", "dep:wasm-bindgen-futures"]
 
 [dependencies]
+bytemuck = { version = "1.25", features = ["derive"] }
 futures-channel = "0.3"
 makeup-core = { path = "../makeup-core", default-features = false }
 wgpu = { version = "=30.0.1", default-features = false, features = ["std", "wgsl", "metal", "webgpu"] }
