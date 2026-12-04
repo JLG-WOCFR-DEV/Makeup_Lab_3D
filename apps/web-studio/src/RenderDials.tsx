@@ -558,25 +558,20 @@ export function RenderDials({
         },
       },
     }),
-    ...(has(PATH.eyeShading) && {
-      Yeux: {
-        [leaf(PATH.eyeColor)]: {
-          type: 'select',
-          options: EYE_COLORS.map(({ id, label }) => ({ value: id, label })),
-          default: eyeColor,
-        },
-        ...(has(PATH.eyeHeterochromia) && { [leaf(PATH.eyeHeterochromia)]: eyeHeterochromia }),
-        ...(has(PATH.eyeColorRight) && {
-          [leaf(PATH.eyeColorRight)]: {
-            type: 'select',
-            options: EYE_COLORS.map(({ id, label }) => ({ value: id, label })),
-            default: eyeColorRight!,
-          },
-        }),
-        [leaf(PATH.eyeShading)]: snapshot.eyeShadingEnabled,
-        ...(has(PATH.tearModel) && { [leaf(PATH.tearModel)]: current[PATH.tearModel] as boolean }),
-        ...(has(PATH.lashShadow) && { [leaf(PATH.lashShadow)]: current[PATH.lashShadow] as boolean }),
-      },
+    ...(has(PATH.eyeColor) && {
+      Yeux: (() => {
+        const eyeColorOptions = EYE_COLORS.map(({ id, label }) => ({ value: id, label }));
+        return {
+          [leaf(PATH.eyeColor)]: { type: 'select' as const, options: eyeColorOptions, default: eyeColor },
+          ...(has(PATH.eyeHeterochromia) && { [leaf(PATH.eyeHeterochromia)]: eyeHeterochromia }),
+          ...(has(PATH.eyeColorRight) && {
+            [leaf(PATH.eyeColorRight)]: { type: 'select' as const, options: eyeColorOptions, default: eyeColorRight! },
+          }),
+          [leaf(PATH.eyeShading)]: snapshot.eyeShadingEnabled,
+          [leaf(PATH.tearModel)]: (options.tearModel ?? 'tear-line-v1') !== 'tear-line-v1',
+          ...(snapshot.skinShadingAvailable && { [leaf(PATH.lashShadow)]: (options.lashShadow ?? 'off') !== 'off' }),
+        };
+      })(),
     }),
     ...(metahuman &&
       shows('Cils') && {

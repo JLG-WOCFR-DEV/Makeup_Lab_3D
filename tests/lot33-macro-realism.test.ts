@@ -21,7 +21,7 @@ import {
 } from '../apps/web-studio/src/eye-color';
 import { eyeMeshSide } from '../apps/web-studio/src/eye-shading';
 import { STORAGE_KEYS } from '../apps/web-studio/src/storage-keys';
-import { isAdvancedDial } from '../apps/web-studio/src/render-detail';
+import { isAdvancedDial, simpleDialConfig } from '../apps/web-studio/src/render-detail';
 import {
   preferredEyeColorRight,
   preferredLashShadow,
@@ -268,5 +268,25 @@ describe('Lot 33 · Hétérochromie et registre des préférences', () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+
+  it('conserve Yeux (Couleur, Hétérochromie, Œil droit) en mode Simple et masque les options avancées', () => {
+    const full = {
+      Yeux: {
+        Couleur: { type: 'select', options: [], default: 'blue' },
+        Hétérochromie: true,
+        'Œil droit': { type: 'select', options: [], default: 'green' },
+        'Cornée et larmes': true,
+        'Ménisque lacrymal': true,
+        'Ombre douce des cils': false,
+      },
+    };
+    const filtered = simpleDialConfig(full) as { Yeux?: Record<string, unknown> };
+    expect(Object.keys(filtered.Yeux ?? {})).toEqual(['Couleur', 'Hétérochromie', 'Œil droit']);
+
+    const brush = new LiveBrush();
+    brush.setBrush('powder');
+    brush.dispose();
+    expect(() => brush.dispose()).not.toThrow();
   });
 });

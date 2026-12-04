@@ -1231,6 +1231,7 @@ export class Studio {
           this.touchPointers.size < 2 &&
           this.options.view === 'material' &&
           !this.options.before;
+        if (!this.liveBrush.root.visible) this.liveBrush.resetDynamics();
       }
     } else {
       this.mirrorCursor.visible = false;

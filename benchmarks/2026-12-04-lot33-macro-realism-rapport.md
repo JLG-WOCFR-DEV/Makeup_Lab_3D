@@ -47,3 +47,12 @@
 - **Mesuré** : compilation réelle des 66 modules WGSL (`660 Ko`) et 39 pipelines WebGPU sur Metal headless (`check:performance`, `erreurs: []`), taille exacte des chunks gzip, comportement dynamique/amortissement/teintage de `LiveBrush` v2, parité des masques UV procéduraux et persistance `localStorage` en Vitest.
 - **Déduit / non mesuré dans ce lot** : captures macro comparatives A/B multi-moteurs (CPU-WebGPU et WebGL2) et chronométrage fin en gros plan yeux/lèvres (`≤ 0,8 ms`) à confirmer lors de la passe de qualification dédiée.
 - **Approximations assumées** : `lip-microfold-v1`, `skin-sebum-v1` et `lash-shadow-v1` sont des approximations visuelles procédurales non calibrées (constantes versionnées), dépendant uniquement de l’UV canonique et des signaux déjà calculés (`clearcoat`, `roughness`, `powder`, `cover`).
+
+## Corrections suite à la revue indépendante (Gemini 4 Neon)
+
+- **`skin-sebum-v1` (`skin-shading.ts`)** : remplacement de `.pow(2)` sur `cu.sub(s.u)` / `cv.sub(s.v)` par `du.mul(du).add(dv.mul(dv))` pour éliminer le comportement indéfini WGSL/GLSL (`pow(x < 0, 2.0)`) et préserver la symétrie et l’invariant `0/255`.
+- **`lip-microfold-v1` (`skin-shading.ts`)** : `.max(0).pow(0.7)` remplacé par `.max(1e-5).pow(0.7)` afin d’éviter `pow(0.0, y)` hors lèvres.
+- **`lash-shadow-v1` (`skin-shading.ts`)** : isolation de la contribution `directDiffuse` par lumière (`previousDiffuse`) pour éviter le sur-assombrissement quadratique en multi-lumières.
+- **Groupe `Yeux` en mode Simple (`RenderDials.tsx`)** : conditionnement du groupe sur `has(PATH.eyeColor)` au lieu de `has(PATH.eyeShading)` afin de conserver `Couleur`, `Hétérochromie` et `Œil droit` visibles en mode Simple par défaut tout en maintenant `advancedDialCount(fullConfig)` exact ; factorisation de `eyeColorOptions`.
+- **`LiveBrush` (`studio.ts`, `live-brush.ts`)** : réinitialisation de la dynamique lorsque `hover()` masque le pinceau sur une zone interdite et remise à `null` de `this.model` dans `dispose()` (idempotent).
+- **Budget `check:performance` final** : JS initial gzip `799 981 / 800 000 o`, JS total gzip `1 939 617 / 1 940 000 o`, `39/42` pipelines.

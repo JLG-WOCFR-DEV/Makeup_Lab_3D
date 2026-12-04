@@ -274,7 +274,10 @@ export class LiveBrush {
   }
 
   dispose() {
-    if (this.model) disposeBrushModel(this.model);
+    if (this.model) {
+      disposeBrushModel(this.model);
+      this.model = null;
+    }
     this.root.removeFromParent();
   }
 }

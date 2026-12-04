@@ -232,11 +232,12 @@ class SkinLightingModel extends THREE.PhysicalLightingModel {
   // Adds to the physical model: the difference between soft and Lambert diffuse, the dual lobe
   // minus the single lobe, and translucency. Clearcoat (gloss) and sheen (fuzz) stay those of Three.
   direct(input: THREE.LightingModelDirectInput, builder: THREE.NodeBuilder) {
+    const directDiffuse = asVec3(input.reflectedLight.directDiffuse),
+      directSpecular = asVec3(input.reflectedLight.directSpecular),
+      previousDiffuse = directDiffuse.toVar();
     super.direct(input, builder);
     const lightDirection = asVec3(input.lightDirection),
       lightColor = asVec3(input.lightColor);
-    const directDiffuse = asVec3(input.reflectedLight.directDiffuse),
-      directSpecular = asVec3(input.reflectedLight.directSpecular);
     const material = builder.material as SkinNodeMaterial,
       scatter = material.skinScatterNode;
     const [softR, softG, softB] = SKIN_SHADING.normalSoftening,
@@ -310,8 +311,10 @@ class SkinLightingModel extends THREE.PhysicalLightingModel {
     directDiffuse.addAssign(
       v3(tint).mul(back).mul(material.skinTranslucencyNode).mul(unshadowed).mul(diffuseContribution),
     );
-    // lash-shadow-v1 : ombre douce des cils sur la paupière supérieure (nulle quand désactivée).
-    directDiffuse.mulAssign(float(1).sub(material.skinLashShadowNode));
+    // lash-shadow-v1 : ombre douce des cils sur la paupière supérieure, isolée par lumière (nulle quand désactivée).
+    directDiffuse.assign(
+      previousDiffuse.add(directDiffuse.sub(previousDiffuse).mul(float(1).sub(material.skinLashShadowNode))),
+    );
   }
 }
 
@@ -450,7 +453,7 @@ export function applySkinShading(
       lipRv = cv
         .sub(lm.centerV)
         .abs()
-        .div(inv(lipRu.mul(lipRu)).max(0).pow(0.7).mul(lm.halfHeight).max(0.003)),
+        .div(inv(lipRu.mul(lipRu)).max(1e-5).pow(0.7).mul(lm.halfHeight).max(0.003)),
       lipMask = inv(smoothstep(0.55, 1.02, lipRu))
         .mul(inv(smoothstep(0.58, 1.02, lipRv)))
         .mul(inCanon),
@@ -491,8 +494,11 @@ export function applySkinShading(
     // skin-sebum-v1 : brillance zone T (front, nez, menton) matifiée par poudre ou fond de teint mat.
     const sb = SKIN_SEBUM;
     let tZone: THREE.Node<'float'> = float(0);
-    for (const s of [sb.forehead, sb.noseBridge, sb.noseTip, sb.chin])
-      tZone = tZone.max(cu.sub(s.u).div(s.rx).pow(2).add(cv.sub(s.v).div(s.ry).pow(2)).mul(-2).exp().mul(s.weight));
+    for (const s of [sb.forehead, sb.noseBridge, sb.noseTip, sb.chin]) {
+      const du = cu.sub(s.u).div(s.rx),
+        dv = cv.sub(s.v).div(s.ry);
+      tZone = tZone.max(du.mul(du).add(dv.mul(dv)).mul(-2).exp().mul(s.weight));
+    }
     const matified = powder
       .mul(sb.powderMatte)
       .add(cover.mul(smoothstep(sb.matteRoughness[0], sb.matteRoughness[1], matRoughness)).mul(sb.matteCoverMatte))
