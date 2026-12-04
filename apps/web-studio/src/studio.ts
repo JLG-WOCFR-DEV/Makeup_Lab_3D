@@ -2226,6 +2226,7 @@ export class Studio {
       const movingJewelry = this.snapshot.jewelryMotionEnabled && (this.surface.jewelry?.pendantCount ?? 0) > 0;
       const jewelryTime = this.jewelryClock.step(time, movingJewelry);
       const headYaw = this.headPoise.rotation.y;
+      const headPitch = this.headPoise.rotation.x;
       if (this.flashLevel > 0) {
         const flashDt = this.lastFlashTime ? Math.min(0.1, Math.max(0, (time - this.lastFlashTime) / 1000)) : 0;
         this.lastFlashTime = time;
@@ -2292,6 +2293,7 @@ export class Studio {
         movingJewelry ||
         brushActive ||
         this.headPoise.rotation.y !== headYaw ||
+        this.headPoise.rotation.x !== headPitch ||
         !!this.faceDirector.activeExpression ||
         this.flashLevel > 0 ||
         !!this.lightingPreviewCover ||

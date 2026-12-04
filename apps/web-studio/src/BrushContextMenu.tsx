@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Brush, FlipHorizontal2, Hand, RefreshCw, RotateCcw, Undo2, X } from 'lucide-react';
 import type { CosmeticProduct } from '../../../packages/domain/src';
 import type { StudioOptions, Tool } from './studio';
@@ -31,7 +31,7 @@ export interface BrushContextMenuProps {
 }
 
 const MENU_WIDTH = 288;
-const MENU_HEIGHT = 410;
+const MENU_HEIGHT = 530;
 
 /**
  * Menu contextuel clic droit pinceau façon Photoshop (lot 34), ancré au curseur et recadré dans le viewport.
@@ -52,11 +52,23 @@ export default function BrushContextMenu({
   onClose,
 }: BrushContextMenuProps) {
   const menuRef = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState({ width: MENU_WIDTH, height: MENU_HEIGHT });
   const viewportW = typeof window !== 'undefined' ? window.innerWidth : 1280;
   const viewportH = typeof window !== 'undefined' ? window.innerHeight : 800;
-  const pos = clampPopoverPosition(x, y, MENU_WIDTH, MENU_HEIGHT, viewportW, viewportH, 12);
+  const pos = clampPopoverPosition(x, y, size.width, size.height, viewportW, viewportH, 12);
   const angleDeg = Math.round(((options.brushAngle ?? 0) * 180) / Math.PI);
-  const flow = options.flow ?? 0.65;
+  const flow = options.flow ?? 1;
+
+  useLayoutEffect(() => {
+    const rect = menuRef.current?.getBoundingClientRect();
+    if (rect && rect.width > 0 && rect.height > 0) {
+      setSize(prev =>
+        Math.abs(prev.width - rect.width) < 1 && Math.abs(prev.height - rect.height) < 1
+          ? prev
+          : { width: Math.ceil(rect.width), height: Math.ceil(rect.height) },
+      );
+    }
+  }, [x, y]);
 
   useEffect(() => {
     menuRef.current?.focus({ preventScroll: true });
@@ -73,7 +85,6 @@ export default function BrushContextMenu({
         }}
         onContextMenu={e => {
           e.preventDefault();
-          onClose();
         }}
       />
       <div
@@ -145,15 +156,15 @@ export default function BrushContextMenu({
 
         <div className="lg-slider-group">
           <label className="lg-row" htmlFor="lg-ctx-flow">
-            <span>Dureté / Débit</span>
-            <span>{Math.round(flow * 100)} %</span>
+            <span>Débit</span>
+            <span>{flow.toFixed(1).replace('.', ',')} ×</span>
           </label>
           <input
             id="lg-ctx-flow"
             type="range"
             min={0.1}
-            max={1}
-            step={0.05}
+            max={2}
+            step={0.1}
             value={flow}
             disabled={!ready}
             onChange={e => onPatchOptions({ flow: Number(e.target.value) })}

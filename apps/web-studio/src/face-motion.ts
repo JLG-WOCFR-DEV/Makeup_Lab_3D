@@ -424,7 +424,7 @@ export class FaceMotionDirector {
       this.nextTalkPhase(this.talkPhase === 'speak' ? 'listen' : 'speak');
     }
     const w = this.weights,
-      gain = this.talkFade * Math.min(1.25, Math.max(0.25, input.intensity)),
+      gain = this.talkFade * Math.min(1.25, Math.max(0, input.intensity)),
       t = this.talkAge,
       phrase = smooth(t / 0.35) * (1 - smooth((t - (this.talkDuration - 0.4)) / 0.4));
     const add = (ch: FaceMotionChannel, amount: number) => {

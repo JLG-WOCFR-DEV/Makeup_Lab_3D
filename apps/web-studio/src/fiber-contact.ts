@@ -49,7 +49,7 @@ export class ContactVec3 {
     return dx * dx + dy * dy + dz * dz;
   }
   distanceTo(v: THREE.Vector3Like) {
-    return Math.hypot(this.x - v.x, this.y - v.y, this.z - v.z);
+    return Math.sqrt(this.distanceToSquared(v));
   }
   equals(v: THREE.Vector3Like) {
     return this.x === v.x && this.y === v.y && this.z === v.z;

@@ -423,6 +423,9 @@ export default function App() {
   const [brushMenu, setBrushMenu] = useState<{ x: number; y: number } | null>(null);
   const [radialMenu, setRadialMenu] = useState<{ x: number; y: number; openedAt: number } | null>(null);
   const radialHoverAction = useRef<(() => void) | null>(null);
+  const handleRadialHover = useCallback((fn: (() => void) | null) => {
+    radialHoverAction.current = fn;
+  }, []);
   const [directLightOpen, setDirectLightOpen] = useState(false);
   const [directLightState, setDirectLightState] = useState<{ preset: string; angles: DirectLightAngles } | null>(null);
   const directLightOverride = directLightState?.preset === options.lighting;
@@ -678,7 +681,36 @@ export default function App() {
       target instanceof HTMLElement && (!!target.closest('input, select, textarea') || target.isContentEditable);
     const isSpace = (event: KeyboardEvent) => event.code === 'Space' || event.key === ' ';
     const onKey = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || isTyping(event.target)) return;
+      if (event.defaultPrevented) return;
+      if (event.key === 'Escape' && !document.querySelector('dialog[open]')) {
+        if (latest.current.radialMenu) {
+          event.preventDefault();
+          setRadialMenu(null);
+          return;
+        }
+        if (latest.current.brushMenu) {
+          event.preventDefault();
+          setBrushMenu(null);
+          return;
+        }
+        if (latest.current.directLightOpen) {
+          event.preventDefault();
+          setDirectLightOpen(false);
+          return;
+        }
+        if (latest.current.mirrorMode) {
+          event.preventDefault();
+          setMirrorMode(false);
+          return;
+        }
+        if (isTyping(event.target)) return;
+        if (guideSection.current?.contains(document.activeElement)) guideButton.current?.focus();
+        setHelp(false);
+        setShowDiagnostics(false);
+        setFocus(false);
+        return;
+      }
+      if (isTyping(event.target)) return;
       if (
         (event.metaKey || event.ctrlKey) &&
         event.key.toLowerCase() === 'k' &&
@@ -696,33 +728,6 @@ export default function App() {
         );
         return;
       }
-      if (event.key === 'Escape') {
-        if (latest.current.brushMenu) {
-          event.preventDefault();
-          setBrushMenu(null);
-          return;
-        }
-        if (latest.current.directLightOpen) {
-          event.preventDefault();
-          setDirectLightOpen(false);
-          return;
-        }
-        if (latest.current.radialMenu) {
-          event.preventDefault();
-          setRadialMenu(null);
-          return;
-        }
-        if (latest.current.mirrorMode) {
-          event.preventDefault();
-          setMirrorMode(false);
-          return;
-        }
-        if (guideSection.current?.contains(document.activeElement)) guideButton.current?.focus();
-        setHelp(false);
-        setShowDiagnostics(false);
-        setFocus(false);
-        return;
-      }
       if (
         event.key === 'Tab' &&
         !event.shiftKey &&
@@ -734,22 +739,14 @@ export default function App() {
         !document.querySelector('dialog[open]')
       ) {
         const target = event.target;
-        const onScene =
-          target === document.body ||
-          target === document.documentElement ||
-          (target instanceof HTMLElement &&
-            (target.tagName === 'CANVAS' ||
-              !!target.closest('.stage, .lg-radial-wheel, .lg-overlay-root') ||
-              latest.current.mirrorMode));
-        if (onScene) {
+        const onCanvas =
+          target instanceof HTMLCanvasElement && !!target.closest('.stage') && !latest.current.radialMenu;
+        if (onCanvas) {
           event.preventDefault();
           if (!event.repeat) {
-            if (latest.current.radialMenu) setRadialMenu(null);
-            else {
-              setBrushMenu(null);
-              const { x, y } = lastPointer.current;
-              setRadialMenu({ x, y, openedAt: performance.now() });
-            }
+            setBrushMenu(null);
+            const { x, y } = lastPointer.current;
+            setRadialMenu({ x, y, openedAt: performance.now() });
           }
           return;
         }
@@ -765,16 +762,21 @@ export default function App() {
       if (!action) return;
       const { options: current, products: kit, ready: canPaint, viewAngle: angle } = latest.current;
       if (action.type === 'help') setHelp(open => !open);
-      else if (action.type === 'focus') setFocus(open => !open);
-      else if (action.type === 'mirror') {
-        if (!latest.current.mobile) {
+      else if (action.type === 'focus') {
+        setFocus(open => {
+          if (!open) setMirrorMode(false);
+          return !open;
+        });
+      } else if (action.type === 'mirror') {
+        if (!latest.current.mobile && !document.querySelector('dialog[open]')) {
           setFocus(false);
           setBrushMenu(null);
           setRadialMenu(null);
           setMirrorMode(open => !open);
         }
       } else if (action.type === 'directLight') {
-        if (canPaint && !latest.current.mobile) setDirectLightOpen(open => !open);
+        if (canPaint && !latest.current.mobile && !document.querySelector('dialog[open]'))
+          setDirectLightOpen(open => !open);
       } else if (!canPaint) return;
       else if (action.type === 'tool')
         setOptions(previous => ({ ...previous, tool: action.tool, before: false, view: 'material' }));
@@ -862,6 +864,9 @@ export default function App() {
     }));
   };
   const patchOptions = (patch: Partial<StudioOptions>) => {
+    if (patch.lighting !== undefined && patch.lighting !== latest.current.options.lighting) {
+      setDirectLightState(null);
+    }
     const product = patch.productId
       ? (products.find(item => item.id === patch.productId) ??
         studio.current?.getProducts().find(item => item.id === patch.productId))
@@ -920,8 +925,10 @@ export default function App() {
     setNotice(`${product.label} au pinceau, pour retoucher ${REGION_LABELS[layer.region].toLowerCase()}.`);
   };
   const choosePortraitAppearance = async (id: string) => {
-    if (!studio.current?.diagnostics().interactive) return;
+    const instance = studio.current;
+    if (!instance?.diagnostics().interactive) return;
     const { portraitAppearancePatch, rememberPortraitAppearance } = await import('./portrait-appearance');
+    if (studio.current !== instance) return;
     const patch = portraitAppearancePatch(id, latest.current.options);
     if (!patch) return;
     rememberPortraitAppearance(patch);
@@ -930,13 +937,14 @@ export default function App() {
   const choosePortrait = async (id: string) => {
     const instance = studio.current;
     if (!instance) return;
-    const [{ FACE_PORTRAITS }, { applyPortrait, rememberPortraitSelection }] = await Promise.all([
-      import('../../../packages/domain/src/face-portraits'),
-      import('./portrait-selection'),
-    ]);
-    const label = FACE_PORTRAITS.find(p => p.id === id)?.label ?? 'Forme d’origine';
-    setNotice(`Préparation de ${label}…`);
     try {
+      const [{ FACE_PORTRAITS }, { applyPortrait, rememberPortraitSelection }] = await Promise.all([
+        import('../../../packages/domain/src/face-portraits'),
+        import('./portrait-selection'),
+      ]);
+      if (studio.current !== instance) return;
+      const label = FACE_PORTRAITS.find(p => p.id === id)?.label ?? 'Forme d’origine';
+      setNotice(`Préparation de ${label}…`);
       const selection = await applyPortrait(instance, id, () => latest.current.options);
       if (studio.current !== instance) return;
       rememberPortraitSelection(selection);
@@ -1473,8 +1481,8 @@ export default function App() {
                 : []),
               { label: 'Ouvrir le Guide', run: () => setHelp(true) },
               { label: 'Mode focus', run: () => setFocus(v => !v) },
-              { label: 'Miroir de loge (H)', run: toggleMirrorMode },
-              { label: 'Lumière directe (L)', run: toggleDirectLight },
+              ...(!mobile ? [{ label: 'Miroir de loge (H)', run: toggleMirrorMode }] : []),
+              ...(!mobile && ready ? [{ label: 'Lumière directe (L)', run: toggleDirectLight }] : []),
               ...(ready
                 ? [
                     { label: 'Essayer sur une photo', run: () => setPhotoOpen(true) },
@@ -2012,6 +2020,9 @@ export default function App() {
                   }
                 }
               }}
+              onPointerCancelCapture={() => {
+                rightClickStart.current = null;
+              }}
             />
             {overlay && (
               <div
@@ -2155,9 +2166,7 @@ export default function App() {
                   onToggleDirectLight={toggleDirectLight}
                   onToggleMirror={toggleMirrorMode}
                   onNextProduct={cycleNextProduct}
-                  onHoverAction={fn => {
-                    radialHoverAction.current = fn;
-                  }}
+                  onHoverAction={handleRadialHover}
                   onClose={() => setRadialMenu(null)}
                 />
               </Suspense>

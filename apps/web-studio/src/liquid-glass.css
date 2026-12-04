@@ -64,26 +64,25 @@
 }
 
 /* Mode Miroir de loge : scène 3D plein écran, zéro blocage des interactions de peinture. */
-.app-shell.is-mirror {
-  grid-template-rows: 1fr;
-}
 .app-shell.is-mirror > .topbar,
 .app-shell.is-mirror .step-rail,
 .app-shell.is-mirror .products-panel,
 .app-shell.is-mirror .inspector-panel,
 .app-shell.is-mirror .panel-resizer,
-.app-shell.is-mirror .stage-header,
+.app-shell.is-mirror .viewport-heading,
+.app-shell.is-mirror .shelf-panel,
+.app-shell.is-mirror .shelf-rail,
 .app-shell.is-mirror .tool-overlay,
 .app-shell.is-mirror .focus-palette {
   display: none;
 }
 .app-shell.is-mirror .studio-layout,
-.app-shell.is-mirror .workspace {
-  grid-template-columns: 1fr;
-  width: 100vw;
-  height: 100vh;
+.app-shell.is-mirror .studio-layout.is-setup-step:not(.is-shelf-open) {
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+  height: 100%;
 }
-.app-shell.is-mirror .stage-panel {
+.app-shell.is-mirror .viewport-section {
   width: 100%;
   height: 100%;
   padding: 0;
@@ -250,7 +249,7 @@
 }
 .lg-slider-group input[type='range'] {
   width: 100%;
-  min-height: 32px;
+  min-height: 44px;
   accent-color: #e7e8d8;
 }
 .lg-select {
@@ -296,6 +295,8 @@
   position: fixed;
   z-index: 51;
   width: 288px;
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
   border-radius: 20px;
   padding: 12px 14px;
   display: flex;

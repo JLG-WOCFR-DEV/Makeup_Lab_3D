@@ -64,8 +64,9 @@ export default function RadialBrushMenu({
 
   useEffect(() => {
     wheelRef.current?.focus({ preventScroll: true });
-    return () => onHoverAction?.(null);
-  }, [onHoverAction]);
+  }, []);
+
+  useEffect(() => () => onHoverAction?.(null), [onHoverAction]);
 
   const slices = [
     {
@@ -153,6 +154,17 @@ export default function RadialBrushMenu({
         className={`lg-surface lg-radial-wheel${solidUi ? ' solid-ui' : ''}`}
         style={{ left: pos.left, top: pos.top }}
         onPointerLeave={() => onHoverAction?.(null)}
+        onKeyDown={e => {
+          const step =
+            e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
+          if (!step) return;
+          const items = Array.from(wheelRef.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]') ?? []);
+          if (!items.length) return;
+          e.preventDefault();
+          const current = items.indexOf(document.activeElement as HTMLButtonElement);
+          const next = current < 0 ? (step > 0 ? 0 : items.length - 1) : (current + step + items.length) % items.length;
+          items[next]?.focus();
+        }}
       >
         <div className="lg-radial-hub" aria-hidden="true">
           <span className={swatchClass('lg-swatch-dot', selectedProduct)} style={{ background: swatch }} />
