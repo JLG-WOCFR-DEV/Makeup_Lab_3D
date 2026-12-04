@@ -32,6 +32,7 @@ export const ADVANCED_DIALS: readonly string[] = [
   'Peau.',
   'Yeux.Cornée et larmes',
   'Yeux.Ménisque lacrymal',
+  'Yeux.Ombre douce des cils',
   // Modèle de composition des pigments (Kubelka-Munk ou alpha historique).
   'Pigments.Composition',
   'Vitiligo.Douceur des bords · %',

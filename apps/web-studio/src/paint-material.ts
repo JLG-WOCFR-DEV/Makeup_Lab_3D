@@ -75,6 +75,16 @@ export function bindPaintMaterial(
   // skin-shading-v1 reads the makeup over the skin: GPU nodes, or the alpha channels of the CPU overlay.
   // makeup-fuzz-tint-v1 : le duvet poudré lit la couleur finale du matériau, sur les deux chemins.
   const film = nativeSkin && sources.view === 'material' ? (material.colorNode as THREE.Node<'vec3'>) : undefined;
+  const macroContext =
+    nativeSkin && sources.view === 'material'
+      ? {
+          canonicalUV: surface.coordinates,
+          edgeWeight: surface.paintEdgeWeight,
+          gloss: material.clearcoatNode as THREE.Node<'float'>,
+          roughness: material.roughnessNode as THREE.Node<'float'>,
+          specularIntensity: material.specularIntensityNode as THREE.Node<'float'>,
+        }
+      : undefined;
   if (nativeSkin)
     surface.setMakeupInfluence(
       nodes
@@ -84,6 +94,7 @@ export function bindPaintMaterial(
             cover: nodes.skin.z.mul(surface.paintEdgeWeight),
             fuzz: gpu!.fuzzNode(surface.coordinates),
             film,
+            ...macroContext,
           }
         : {
             poreFill: texture(cpu!.surfaceTex, coordinates).a.mul(surface.paintEdgeWeight),
@@ -91,6 +102,7 @@ export function bindPaintMaterial(
             cover: texture(cpu!.colorTex, coordinates).a.mul(surface.paintEdgeWeight),
             fuzz: texture(cpu!.fuzzTex, surface.coordinates),
             film,
+            ...macroContext,
           },
     );
   // Le survol ne doit pas modifier la couleur perçue du maquillage. Les régions

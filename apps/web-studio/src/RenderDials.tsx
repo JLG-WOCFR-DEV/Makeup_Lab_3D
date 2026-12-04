@@ -36,10 +36,14 @@ import {
   HAIR_SHADING_LABELS,
   PIGMENT_MODEL_LABELS,
   rememberEyeColor,
+  rememberEyeColorRight,
   rememberEyeShading,
   rememberHairShading,
   rememberHairTint,
+  rememberLashShadow,
+  rememberLipMicrofold,
   rememberPigmentModel,
+  rememberSkinSebum,
   rememberSkinShading,
 } from './render-preferences';
 import {
@@ -68,7 +72,7 @@ import {
   rememberTearModel,
   rememberVitiligo,
 } from './render-preferences';
-import { SKIN_SSS_V2 } from './skin-shading';
+import { LASH_SHADOW, LIP_MICROFOLD, SKIN_SEBUM, SKIN_SSS_V2 } from './skin-shading';
 import { TEAR_MENISCUS } from './eye-surround';
 import { MAKEUP_SPARKLE } from '../../../packages/paint-engine/src/sparkle';
 import { DEFAULT_VITILIGO, VITILIGO, vitiligoSettings, type VitiligoSettings } from './vitiligo';
@@ -142,9 +146,14 @@ const PATH = {
   skinDetails: 'Peau.Détails de peau',
   skinShading: 'Peau.Peau vivante',
   skinSubsurface: 'Peau.Diffusion selon la courbure',
+  lipMicrofold: 'Peau.Plis des lèvres dynamiques',
+  skinSebum: 'Peau.Sébum zone T et matification',
   tearModel: 'Yeux.Ménisque lacrymal',
   eyeColor: 'Yeux.Couleur',
+  eyeHeterochromia: 'Yeux.Hétérochromie',
+  eyeColorRight: 'Yeux.Œil droit',
   eyeShading: 'Yeux.Cornée et larmes',
+  lashShadow: 'Yeux.Ombre douce des cils',
   pigmentModel: 'Pigments.Composition',
   sparkle: 'Pigments.Paillettes et nacres',
   freckles: 'Taches de rousseur.Activer',
@@ -169,13 +178,18 @@ const PATH = {
 const GUARDED = new Set<string>([
   PATH.sparkle,
   PATH.skinSubsurface,
+  PATH.lipMicrofold,
+  PATH.skinSebum,
   PATH.tearModel,
+  PATH.lashShadow,
   PATH.hairMotion,
   PATH.hairShading,
   PATH.hairTint,
   PATH.skinDetails,
   PATH.skinShading,
   PATH.eyeColor,
+  PATH.eyeHeterochromia,
+  PATH.eyeColorRight,
   PATH.eyeShading,
   PATH.pigmentModel,
 ]);
@@ -304,7 +318,9 @@ export function RenderDials({
   const metahuman = snapshot.avatar === 'metahuman',
     hairStyle = options.hairStyle ?? 'bob';
   const pigmentModel = options.pigmentModel ?? 'pigment-km-v1',
-    eyeColor = options.eyeColor ?? 'blue';
+    eyeColor = options.eyeColor ?? 'blue',
+    eyeColorRight = options.eyeColorRight ?? null,
+    eyeHeterochromia = eyeColorRight !== null;
   const hairShading = options.hairShading ?? 'hair-shading-v12',
     hairTint = options.hairTint ?? 'brown';
   const hair = hairAppearance(options.hairDensity, options.hairRoughness);
@@ -348,6 +364,8 @@ export function RenderDials({
     ...(snapshot.skinShadingAvailable && {
       [PATH.skinShading]: snapshot.skinShadingEnabled,
       [PATH.skinSubsurface]: (options.skinSubsurface ?? 'skin-sss-v1') !== 'skin-sss-v1',
+      [PATH.lipMicrofold]: (options.lipMicrofold ?? 'off') !== 'off',
+      [PATH.skinSebum]: (options.skinSebum ?? 'off') !== 'off',
     }),
     ...(metahuman && {
       [PATH.freckles]: freckles.enabled,
@@ -368,8 +386,11 @@ export function RenderDials({
     [PATH.zoneOutlines]: zoneOutlines,
     ...(snapshot.eyeShadingAvailable && {
       [PATH.eyeColor]: eyeColor,
+      [PATH.eyeHeterochromia]: eyeHeterochromia,
+      ...(eyeHeterochromia && { [PATH.eyeColorRight]: eyeColorRight }),
       [PATH.eyeShading]: snapshot.eyeShadingEnabled,
       [PATH.tearModel]: (options.tearModel ?? 'tear-line-v1') !== 'tear-line-v1',
+      ...(snapshot.skinShadingAvailable && { [PATH.lashShadow]: (options.lashShadow ?? 'off') !== 'off' }),
     }),
     ...(metahuman && { [PATH.brows]: browStyle, [PATH.browTint]: browTint }),
     ...(metahuman && {
@@ -484,6 +505,8 @@ export function RenderDials({
         ...(has(PATH.skinDetails) && { [leaf(PATH.skinDetails)]: snapshot.skinDetailsEnabled }),
         ...(has(PATH.skinShading) && { [leaf(PATH.skinShading)]: snapshot.skinShadingEnabled }),
         ...(has(PATH.skinSubsurface) && { [leaf(PATH.skinSubsurface)]: current[PATH.skinSubsurface] as boolean }),
+        ...(has(PATH.lipMicrofold) && { [leaf(PATH.lipMicrofold)]: current[PATH.lipMicrofold] as boolean }),
+        ...(has(PATH.skinSebum) && { [leaf(PATH.skinSebum)]: current[PATH.skinSebum] as boolean }),
       },
     }),
     ...(metahuman &&
@@ -542,8 +565,17 @@ export function RenderDials({
           options: EYE_COLORS.map(({ id, label }) => ({ value: id, label })),
           default: eyeColor,
         },
+        ...(has(PATH.eyeHeterochromia) && { [leaf(PATH.eyeHeterochromia)]: eyeHeterochromia }),
+        ...(has(PATH.eyeColorRight) && {
+          [leaf(PATH.eyeColorRight)]: {
+            type: 'select',
+            options: EYE_COLORS.map(({ id, label }) => ({ value: id, label })),
+            default: eyeColorRight!,
+          },
+        }),
         [leaf(PATH.eyeShading)]: snapshot.eyeShadingEnabled,
         ...(has(PATH.tearModel) && { [leaf(PATH.tearModel)]: current[PATH.tearModel] as boolean }),
+        ...(has(PATH.lashShadow) && { [leaf(PATH.lashShadow)]: current[PATH.lashShadow] as boolean }),
       },
     }),
     ...(metahuman &&
@@ -783,6 +815,13 @@ export function RenderDials({
       else if (path === PATH.eyeColor && isEyeColor(edited)) {
         rememberEyeColor(edited);
         patch.eyeColor = edited;
+      } else if (path === PATH.eyeHeterochromia && typeof edited === 'boolean') {
+        const nextRight = edited ? (eyeColor === 'blue' ? 'green' : 'blue') : null;
+        rememberEyeColorRight(nextRight);
+        patch.eyeColorRight = nextRight;
+      } else if (path === PATH.eyeColorRight && isEyeColor(edited)) {
+        rememberEyeColorRight(edited);
+        patch.eyeColorRight = edited;
       } else if (path === PATH.eyeShading) {
         rememberEyeShading(edited === true);
         patch.eyeShading = edited === true;
@@ -790,6 +829,12 @@ export function RenderDials({
         const model = edited ? SKIN_SSS_V2.model : 'skin-sss-v1';
         rememberSkinSubsurface(model);
         patch.skinSubsurface = model;
+      } else if (path === PATH.lipMicrofold && typeof edited === 'boolean') {
+        rememberLipMicrofold((patch.lipMicrofold = edited ? LIP_MICROFOLD.model : 'off'));
+      } else if (path === PATH.skinSebum && typeof edited === 'boolean') {
+        rememberSkinSebum((patch.skinSebum = edited ? SKIN_SEBUM.model : 'off'));
+      } else if (path === PATH.lashShadow && typeof edited === 'boolean') {
+        rememberLashShadow((patch.lashShadow = edited ? LASH_SHADOW.model : 'off'));
       } else if (path === PATH.tearModel && typeof edited === 'boolean') {
         const model = edited ? TEAR_MENISCUS.model : 'tear-line-v1';
         rememberTearModel(model);

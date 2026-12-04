@@ -1,4 +1,13 @@
-import { SKIN_SSS_V2, type SkinSubsurfaceModel } from './skin-shading';
+import {
+  LASH_SHADOW,
+  LIP_MICROFOLD,
+  SKIN_SEBUM,
+  SKIN_SSS_V2,
+  type LashShadowModel,
+  type LipMicrofoldModel,
+  type SkinSebumModel,
+  type SkinSubsurfaceModel,
+} from './skin-shading';
 import { TEAR_MENISCUS, type TearModel } from './eye-surround';
 import { MAKEUP_SPARKLE, type SparkleModel } from '../../../packages/paint-engine/src/sparkle';
 import { isPigmentModel, type PigmentModel } from '../../../packages/paint-engine/src/optics';
@@ -114,7 +123,8 @@ export function rememberEyeShading(enabled: boolean) {
   writePreference(EYE_KEY, enabled ? 'on' : 'off');
 }
 
-const EYE_COLOR_KEY = 'makeup-lab.eye-color.v1';
+const EYE_COLOR_KEY = 'makeup-lab.eye-color.v1',
+  EYE_COLOR_RIGHT_KEY = 'makeup-lab.eye-color-right.v1';
 /** eye-color-v3, blue by default; the stored colour ID keeps the v1 preference format. */
 export function preferredEyeColor(): EyeColorId {
   return readChoice(EYE_COLOR_KEY, isEyeColor, 'blue');
@@ -122,6 +132,27 @@ export function preferredEyeColor(): EyeColorId {
 export function rememberEyeColor(color: EyeColorId) {
   writePreference(EYE_COLOR_KEY, color);
 }
+/** Hétérochromie (lot 33) : absent ou `same` = même couleur que l'œil gauche (100 % rétrocompatible). */
+export function preferredEyeColorRight(): EyeColorId | null {
+  const saved = readPreference(EYE_COLOR_RIGHT_KEY);
+  return isEyeColor(saved) ? saved : null;
+}
+export function rememberEyeColorRight(color: EyeColorId | null) {
+  writePreference(EYE_COLOR_RIGHT_KEY, color ?? 'same');
+}
+
+const LIP_MICROFOLD_KEY = 'makeup-lab.lip-microfold.v1',
+  SKIN_SEBUM_KEY = 'makeup-lab.skin-sebum.v1',
+  LASH_SHADOW_KEY = 'makeup-lab.lash-shadow.v1';
+const readToggle = <T extends string>(key: string, model: T): 'off' | T =>
+  readPreference(key) === model ? model : 'off';
+/** Options macro lot 33, toutes désactivées par défaut pour garder 0/255 au démarrage. Hors look et projet. */
+export const preferredLipMicrofold = (): LipMicrofoldModel => readToggle(LIP_MICROFOLD_KEY, LIP_MICROFOLD.model);
+export const rememberLipMicrofold = (model: LipMicrofoldModel) => writePreference(LIP_MICROFOLD_KEY, model);
+export const preferredSkinSebum = (): SkinSebumModel => readToggle(SKIN_SEBUM_KEY, SKIN_SEBUM.model);
+export const rememberSkinSebum = (model: SkinSebumModel) => writePreference(SKIN_SEBUM_KEY, model);
+export const preferredLashShadow = (): LashShadowModel => readToggle(LASH_SHADOW_KEY, LASH_SHADOW.model);
+export const rememberLashShadow = (model: LashShadowModel) => writePreference(LASH_SHADOW_KEY, model);
 
 const HAIR_SHADING_KEY = 'makeup-lab.hair-shading.v1',
   HAIR_TINT_KEY = 'makeup-lab.hair-tint.v1';
