@@ -320,4 +320,25 @@ describe('hair-physics-v1', () => {
     plane.geometry.dispose();
     hair.dispose();
   });
+
+  it('s’endort à l’équilibre gravitationnel statique (breeze = 0), ignore NaN et suspend les sauts de vue < 0,6 rad', () => {
+    const physics = new HairPhysics('long-straight');
+    physics.breeze = 0;
+    for (let i = 0; i < 900; i++) physics.step(1 / 60, { roll: -0.08, pitch: 0.04 });
+    expect(physics.active).toBe(false);
+    expect(physics.maxDisplacement).toBeGreaterThan(1e-4);
+
+    const tracker = new HairMotionTracker();
+    tracker.sample(1 / 60, 0.04, 0, -0.08, 0, 0, 0, 0, 0, 1);
+    // Roulis/tangage statique inchangé : le tracker ne réveille pas la boucle.
+    expect(tracker.sample(1 / 60, 0.04, 0, -0.08, 0, 0, 0, 0, 0, 1)).toBe(false);
+    // Une entrée NaN est ignorée sans empoisonner la suite.
+    expect(tracker.sample(1 / 60, Number.NaN, 0, -0.08, 0, 0, 0, 0, 0, 1)).toBe(false);
+    expect(tracker.sample(1 / 60, 0.04, 0.05, -0.08, 0, 0, 0, 0, 0, 1)).toBe(true);
+    // Suspension avant un saut de vue prédéfini < 0,6 rad (ex. front → under-chin) : aucune impulsion caméra.
+    tracker.suspend();
+    tracker.sample(1 / 60, 0, 0, 0, 0, 0, 0, 0, -0.48, 0.88);
+    expect(tracker.camera.pitchVelocity).toBe(0);
+    expect(tracker.camera.yawVelocity).toBe(0);
+  });
 });

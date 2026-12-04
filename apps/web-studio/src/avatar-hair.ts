@@ -482,7 +482,8 @@ export class AvatarHair {
     return this.physics?.active ?? false;
   }
   get hasAmbientBreeze() {
-    return (this.physics?.breeze ?? 0) > 0;
+    const breeze = this.physics?.breeze ?? 0;
+    return Number.isFinite(breeze) && breeze > 0;
   }
   animate(seconds: number) {
     if (seconds === 0) {
@@ -509,8 +510,10 @@ export class AvatarHair {
     const weights = this.physics.step(dt, headMotion, cameraImpulse);
     const moved = applyHairMotionWeights(this.movingMeshes, weights);
     const nextTime = seconds ?? this.physics.seconds;
-    if (moved || (this.physics.active && nextTime !== this.motionSeconds)) {
+    if (moved) {
       this.shadowRevision++;
+      this.motionSeconds = nextTime;
+    } else if (this.physics.active) {
       this.motionSeconds = nextTime;
     }
     this.jewelryContact.apply();

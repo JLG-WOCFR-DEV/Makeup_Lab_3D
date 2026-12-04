@@ -236,6 +236,9 @@ export class HairPhysics {
   private time = 0;
   private _settled = true;
   private _collisionHits = 0;
+  private lastPitch = 0;
+  private lastRoll = 0;
+  private readonly prevPos = new Float64Array(12);
 
   constructor(style: CardStyle | HairGroupId = 'bob', options?: { breeze?: number }) {
     this.group = hairPhysicsGroup(style);
@@ -268,8 +271,11 @@ export class HairPhysics {
   reset(): Float32Array {
     this.pos.fill(0);
     this.vel.fill(0);
+    this.prevPos.fill(0);
     this.weights.fill(0);
     this.time = 0;
+    this.lastPitch = 0;
+    this.lastRoll = 0;
     this._settled = true;
     this._collisionHits = 0;
     return this.weights;
@@ -329,16 +335,20 @@ export class HairPhysics {
     const gy = HAIR_PHYSICS.gravity * (1 - cosP * cosR) * p.gravityGain;
     const gz = HAIR_PHYSICS.gravity * sinP * p.gravityGain;
 
-    const hasExternal =
+    const hasDynamic =
       breezeScale > 0 ||
       Math.abs(wx) + Math.abs(wy) + Math.abs(wz) > 1e-6 ||
       Math.abs(ax) + Math.abs(ay) + Math.abs(az) > 1e-6 ||
       Math.abs(lax) + Math.abs(lay) + Math.abs(laz) > 1e-6 ||
-      Math.abs(pitch) + Math.abs(roll) > 1e-6 ||
       Math.abs(expr) > 1e-6 ||
       Math.abs(camYaw) + Math.abs(camPitch) > 1e-6;
+    const gravityChanged = Math.abs(pitch - this.lastPitch) > 1e-6 || Math.abs(roll - this.lastRoll) > 1e-6;
+    const hasGravity = Math.abs(pitch) + Math.abs(roll) > 1e-6;
 
-    if (this._settled && !hasExternal) return this.weights;
+    if (this._settled && !hasDynamic && !gravityChanged) return this.weights;
+    this.lastPitch = pitch;
+    this.lastRoll = roll;
+    this.prevPos.set(this.pos);
 
     const pos = this.pos,
       vel = this.vel;
@@ -521,22 +531,41 @@ export class HairPhysics {
       }
     }
 
-    // Détection d'amortissement complet : retour exact à 0 sans consommation GPU résiduelle.
-    let energy = 0;
+    // Détection d'amortissement complet : retour exact à 0 sans gravité, ou équilibre statique sous inclinaison fixe.
+    let energy = 0,
+      maxVel = 0,
+      maxDelta = 0;
     for (let g = 0; g < 4; g++) {
       const o = g * 3;
-      const e = Math.hypot(pos[o]!, pos[o + 1]!, pos[o + 2]!) + 0.1 * Math.hypot(vel[o]!, vel[o + 1]!, vel[o + 2]!);
+      const vm = Math.hypot(vel[o]!, vel[o + 1]!, vel[o + 2]!);
+      const dm = Math.hypot(
+        pos[o]! - this.prevPos[o]!,
+        pos[o + 1]! - this.prevPos[o + 1]!,
+        pos[o + 2]! - this.prevPos[o + 2]!,
+      );
+      const e = Math.hypot(pos[o]!, pos[o + 1]!, pos[o + 2]!) + 0.1 * vm;
       if (e > energy) energy = e;
+      if (vm > maxVel) maxVel = vm;
+      if (dm > maxDelta) maxDelta = dm;
     }
 
-    if (!hasExternal && energy < HAIR_PHYSICS.restEpsilon) {
-      this.pos.fill(0);
-      this.vel.fill(0);
-      this.weights.fill(0);
-      this._settled = true;
-      return this.weights;
+    if (!hasDynamic && !gravityChanged) {
+      if (!hasGravity && energy < HAIR_PHYSICS.restEpsilon) {
+        this.pos.fill(0);
+        this.vel.fill(0);
+        this.weights.fill(0);
+        this._settled = true;
+        return this.weights;
+      }
+      if (hasGravity && maxVel < HAIR_PHYSICS.restEpsilon * 2 && maxDelta < HAIR_PHYSICS.restEpsilon * 0.25) {
+        this.vel.fill(0);
+        this._settled = true;
+      } else {
+        this._settled = false;
+      }
+    } else {
+      this._settled = false;
     }
-    this._settled = false;
 
     // Projection des 4 mèches guides sur les 4 morph targets signés existants (déphasage latéral + frontal/queue).
     const u0x = pos[0]!,
@@ -667,13 +696,28 @@ export class HairMotionTracker {
     camDz: number,
     faceWeights?: ArrayLike<number> | null,
   ): boolean {
+    if (
+      !Number.isFinite(headRx) ||
+      !Number.isFinite(headRy) ||
+      !Number.isFinite(headRz) ||
+      !Number.isFinite(headPx) ||
+      !Number.isFinite(headPy) ||
+      !Number.isFinite(headPz) ||
+      !Number.isFinite(camDx) ||
+      !Number.isFinite(camDy) ||
+      !Number.isFinite(camDz)
+    )
+      return false;
     const camR = Math.max(1e-6, Math.hypot(camDx, camDy, camDz));
     const az = Math.atan2(camDx, camDz);
     const pol = Math.acos(Math.max(-1, Math.min(1, camDy / camR)));
     let expr = 0;
     if (faceWeights) {
       // Canaux expressifs de FaceMotionDirector : lèvres (8..10), sourcils/sourire/respiration/mâchoire (11..15).
-      for (let i = 8; i < faceWeights.length; i++) expr += Math.abs(faceWeights[i]!);
+      for (let i = 8; i < faceWeights.length; i++) {
+        const w = faceWeights[i]!;
+        if (Number.isFinite(w)) expr += Math.abs(w);
+      }
     }
 
     if (!this.primed || !(dt > 0) || !Number.isFinite(dt) || dt > 0.1) {
@@ -698,7 +742,7 @@ export class HairMotionTracker {
       return Math.abs(headRx) + Math.abs(headRz) > 1e-6;
     }
 
-    const invDt = 1 / dt;
+    const invDt = 1 / Math.max(dt, 1 / 240);
     const dRx = wrapAngle(headRx - this.hx),
       dRy = wrapAngle(headRy - this.hy),
       dRz = wrapAngle(headRz - this.hz);
@@ -751,8 +795,17 @@ export class HairMotionTracker {
       Math.abs(wx) +
         Math.abs(wy) +
         Math.abs(wz) +
-        Math.abs(headRx) +
-        Math.abs(headRz) +
+        Math.abs(vx) +
+        Math.abs(vy) +
+        Math.abs(vz) +
+        Math.abs(this.head.angularAccelerationX) +
+        Math.abs(this.head.angularAccelerationY) +
+        Math.abs(this.head.angularAccelerationZ) +
+        Math.abs(this.head.linearAccelerationX) +
+        Math.abs(this.head.linearAccelerationY) +
+        Math.abs(this.head.linearAccelerationZ) +
+        Math.abs(dRx) +
+        Math.abs(dRz) +
         Math.abs(this.head.expressionImpulse) >
         1e-5 || Math.abs(this.camera.yawVelocity) + Math.abs(this.camera.pitchVelocity) > 1e-5
     );

@@ -2400,6 +2400,7 @@ export class Studio {
     this.camera.position.copy(placement.position);
     this.controls.target.copy(placement.target);
     this.controls.update();
+    this.surface?.visibleHair?.tracker?.suspend();
   }
   private async withHistory(action: 'undo' | 'redo', work: () => Promise<void>) {
     this.historyAction = action;

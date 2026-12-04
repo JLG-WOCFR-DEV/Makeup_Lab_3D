@@ -45,3 +45,9 @@ Impulsion de rotation horizontale de tête (`ω_y = +2,5 rad/s`, `α_y = +22 rad
 | `check:performance` — JS total gzip | **1 934 807 / 1 940 000 o** (marge **+5 193 o** ; `main` : 1 930 201 o) |
 | Chunk à la demande `hair-physics.js` | **9,98 Ko** minifié / **3,98 Ko** gzip (hors bundle initial) |
 | `check:performance` — Pipelines WebGPU au chargement | **39 / 42** (+0 pipeline, 3 inutilisés / 4 max, 0 doublon, 0 erreur WebGPU) |
+
+## Corrections suite à la revue indépendante (Gemini 4 Neon)
+
+- **Sauts de vue prédéfinis (`Studio.view()`)** : appel à `this.surface?.visibleHair?.tracker?.suspend()` dans `studio.ts` pour éviter toute impulsion caméra parasite sur les transitions `< 0,6 rad` (`front → under-chin`, `front → mouth-front`).
+- **Endormissement à l’équilibre gravitationnel statique (`breeze = 0`)** : `HairPhysics.step()` distingue l’excitation dynamique de l’inclinaison statique (`lastPitch`/`lastRoll`), s’endort (`_settled = true`) dès que vitesse et déplacement entre pas sont sous seuil tout en conservant l’équilibre statique ; `HairMotionTracker.sample()` filtre `NaN`/`Infinity`, borne `invDt` à `240 Hz` et ne réveille plus la boucle sur un roulis/tangage constant ; `AvatarHair.stepPhysics()` n’incrémente `shadowRevision` que lorsque `moved` est vrai.
+- **Changement de coupe depuis le cache LRU** : `AvatarSurface.showHair()` appelle `resetMotion()` sur la coupe quittée et la coupe restaurée afin de réinitialiser les poids et suspendre le tracker.

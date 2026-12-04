@@ -327,8 +327,10 @@ export class AvatarSurface {
   private showHair(hair: AvatarHair | null) {
     if (this.hair !== hair) {
       this.onBeforeHairChange?.();
+      this.hair?.resetMotion();
       this.hair?.root.removeFromParent();
       this.hair = hair;
+      hair?.resetMotion();
       hair?.setShading(this.hairShading);
       if (hair) {
         this.root.add(hair.root);
