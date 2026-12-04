@@ -141,7 +141,7 @@ export class HairSkullSurface {
         rz = p.getZ(i) - cz;
       const s = rx < 0 ? 0 : 1,
         ax = Math.abs(rx);
-      if (earMax[s]! > 0.068 && ax > earMax[s]! * 0.86 && ry > -0.068 && ry < 0.012 && rz > -0.052 && rz < 0.006) {
+      if (earMax[s]! > 0.068 && ax > earMax[s]! * 0.86 && ry > -0.068 && ry < 0.012 && rz > -0.052 && rz < 0.008) {
         const z = zones[s]!;
         z.minX = Math.min(z.minX, rx);
         z.maxX = Math.max(z.maxX, rx);
@@ -217,6 +217,7 @@ export class HairSkullSurface {
       for (let j = 0; j < 3; j++)
         difference = Math.max(difference, Math.abs(next[i * 3 + j]! - this.offsets[i * 3 + j]!));
     }
+    const nextExclusions = new Float64Array(this.exclusionCount * 3);
     for (let k = 0; k < this.exclusionCount; k++) {
       const anchor = this.exclusionAnchors[k]!;
       point
@@ -229,11 +230,13 @@ export class HairSkullSurface {
       for (let axis = 0; axis < 3; axis++) {
         const value = this.exclusionNeutral[k * 3 + axis]! + point.getComponent(axis);
         difference = Math.max(difference, Math.abs(value - this.exclusionLive[k * 7 + axis]!));
-        this.exclusionLive[k * 7 + axis] = value;
+        nextExclusions[k * 3 + axis] = value;
       }
     }
     if (difference < 1e-7) return;
     this.offsets = next;
+    for (let k = 0; k < this.exclusionCount; k++)
+      for (let axis = 0; axis < 3; axis++) this.exclusionLive[k * 7 + axis] = nextExclusions[k * 3 + axis]!;
     this.revision++;
   }
   private exclusionNeutral = new Float64Array(4 * 3);
@@ -241,7 +244,8 @@ export class HairSkullSurface {
   sample(at: THREE.Vector3) {
     const direction = at.clone().sub(this.centre),
       radius = direction.length();
-    const polar = Math.acos(THREE.MathUtils.clamp(direction.y / radius, -1, 1));
+    const safeRadius = Math.max(radius, 1e-6);
+    const polar = Math.acos(THREE.MathUtils.clamp(direction.y / safeRadius, -1, 1));
     const azimuth = Math.atan2(direction.x, direction.z),
       absAz = Math.abs(azimuth);
     const u = (((azimuth + Math.PI) / (2 * Math.PI)) % 1) * columns;

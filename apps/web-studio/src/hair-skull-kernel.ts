@@ -99,23 +99,43 @@ export function resolveSkullExclusion(
       uy = ly / ery,
       uz = lz / erz;
     const d2 = ux * ux + uy * uy + uz * uz;
-    if (d2 >= 1 || d2 < 1e-12) continue;
-    const d = Math.sqrt(d2);
+    if (d2 >= 1) continue;
     // Direction vers l'extérieur de l'ellipsoïde, orientée hors de la tête (jamais vers l'intérieur du crâne).
-    let gx = ux / erx,
-      gy = uy / ery,
+    let gx: number, gy: number, gz: number;
+    if (d2 < 1e-12) {
+      gx = side || 1;
+      gy = 0;
+      gz = 0;
+    } else {
+      gx = ux / erx;
+      gy = uy / ery;
       gz = uz / erz;
-    if (side !== 0 && gx * side < 0.35 * Math.hypot(gx, gy, gz))
-      gx = side * Math.max(Math.abs(gx), 0.5 * Math.hypot(gy, gz, 1e-4));
-    const gl = Math.hypot(gx, gy, gz) || 1;
-    gx /= gl;
-    gy /= gl;
-    gz /= gl;
-    const scale = (1 / d - 1) * Math.hypot(lx, ly, lz);
-    const push = Math.min(guard.maximumPush, scale);
+      if (side !== 0 && gx * side < 0.35 * Math.hypot(gx, gy, gz))
+        gx = side * Math.max(Math.abs(gx), 0.5 * Math.hypot(gy, gz, 1e-4));
+      const gl = Math.hypot(gx, gy, gz) || 1;
+      gx /= gl;
+      gy /= gl;
+      gz /= gl;
+    }
+    // Intersection exacte du rayon l + t·g avec l'ellipsoïde (a·t² + 2b·t + d² − 1 = 0).
+    const vx = gx / erx,
+      vy = gy / ery,
+      vz = gz / erz;
+    const a = vx * vx + vy * vy + vz * vz;
+    if (a <= 1e-12) continue;
+    const b = ux * vx + uy * vy + uz * vz;
+    const t = (-b + Math.sqrt(Math.max(0, b * b - a * (d2 - 1)))) / a;
+    const push = Math.min(guard.maximumPush, t);
     px += gx * push;
     py += gy * push;
     pz += gz * push;
+  }
+  const totalPush = Math.hypot(px, py, pz);
+  if (totalPush > guard.maximumPush) {
+    const cap = guard.maximumPush / totalPush;
+    px *= cap;
+    py *= cap;
+    pz *= cap;
   }
   out[0] = px;
   out[1] = py;

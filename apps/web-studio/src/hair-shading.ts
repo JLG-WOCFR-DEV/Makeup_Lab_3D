@@ -1105,14 +1105,15 @@ export function createHairMaterial(
   const threshold = interleavedGradientNoise(screenCoordinate.xy.add(attrs.b.mul(131).add(17)));
   const layered = fraction.sub(threshold).div(minified.mul(next.ramp).max(1e-3)).add(0.5).clamp();
   const ramp = float(HAIR_ANTIALIAS.coverageRamp).add(tipAA),
-    halfRamp = ramp.mul(0.5);
-  const centre = fraction.lessThan(halfRamp).select(
+    halfRamp = ramp.mul(0.5),
+    rampEdge = float(0.5).div(ramp);
+  const centre = fraction.lessThan(rampEdge).select(
     sqrt(fraction.mul(ramp).mul(2)).sub(halfRamp),
-    fraction.greaterThan(float(1).sub(halfRamp)).select(
+    fraction.greaterThan(float(1).sub(rampEdge)).select(
       float(1)
         .add(halfRamp)
         .sub(sqrt(fraction.oneMinus().mul(ramp).mul(2))),
-      fraction,
+      float(0.5).add(fraction.sub(0.5).mul(ramp)),
     ),
   );
   const stable = geometric

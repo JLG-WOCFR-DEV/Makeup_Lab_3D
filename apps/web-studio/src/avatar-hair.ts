@@ -519,7 +519,7 @@ export class AvatarHair {
       const mesh = this.movingMeshes[i]!,
         matrix = root.matrixWorld.clone().invert().multiply(mesh.matrixWorld);
       const margin =
-        (Math.max(HAIR_SKULL_FIT.maximumPush, HAIR_SKULL_FIT.maximumExclusionPush) + HAIR_SKULL_FIT.maximumResidual) *
+        (HAIR_SKULL_FIT.maximumPush + HAIR_SKULL_FIT.maximumResidual + HAIR_SKULL_FIT.maximumExclusionPush * 2) *
         matrix.invert().getMaxScaleOnAxis();
       this.skullMargins.set(mesh, margin);
       const g = mesh.geometry;

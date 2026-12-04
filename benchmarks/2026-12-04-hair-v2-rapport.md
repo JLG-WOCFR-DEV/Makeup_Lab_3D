@@ -34,3 +34,9 @@ Coupe `long-straight` avec 40 fibres denses par carte, au neutre et sous éditio
 | `check:performance` — JS initial gzip | **795 872 / 800 000 o** (marge +4 128 o ; `main` : 799 516 o) |
 | `check:performance` — JS total gzip | **1 929 934 / 1 940 000 o** (marge +10 066 o ; `main` : 1 939 841 o) |
 | `check:performance` — Pipelines WebGPU au chargement | **39 / 42** (3 inutilisés / 4 max, 0 doublon, 0 erreur WebGPU) |
+
+## Corrections suite à la revue indépendante (Gemini 4 Neon)
+
+- **Bloquant 1 — Inversion de rampe de couverture `hair-shading-v16`** : remplacement du seuil `halfRamp` par `edge = 0.5 / ramp` et branche médiane `0.5 + (fraction - 0.5) * ramp` dans `hair-shading.ts`, garantissant une inversion `C¹`-continue et non biaisée pour `ramp > 1` (identique pour `ramp = 1` sur `v11`–`v15`).
+- **Bloquant 2 — Ellipsoïdes d’exclusion** : résolution de l’intersection exacte du rayon `l + t·g` avec l’ellipsoïde dans `hair-skull-kernel.ts`, prise en charge du centre exact (`d2 < 1e-12`), et plafond global de norme `guard.maximumPush`.
+- **Moyens & mineurs** : tampon temporaire `nextExclusions` avant court-circuit `difference < 1e-7` et garde `safeRadius` dans `hair-skull-fit.ts` ; alignement de la borne `rz < 0.008` pour la détection des oreilles ; élargissement de `skullMargins` dans `avatar-hair.ts` ; décodage little-endian explicite via `DataView` dans `hair-scalp-radii.ts` ; tests de régression ajoutés (intersection ellipsoïde centre/interne, retour neutre bit à bit, `sample(centre)`).

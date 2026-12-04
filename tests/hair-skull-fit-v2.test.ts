@@ -20,6 +20,7 @@ import {
   setHairShadingModel,
 } from '../apps/web-studio/src/hair-shading';
 import { HairSkullBinding, HairSkullSurface, HAIR_SKULL_FIT } from '../apps/web-studio/src/hair-skull-fit';
+import { resolveSkullExclusion } from '../apps/web-studio/src/hair-skull-kernel';
 import {
   HAIR_SHADING_LABELS,
   preferredHairShading,
@@ -190,17 +191,28 @@ describe('hair-skull-fit-v2 : enveloppe anatomique, oreilles/pommettes, volume e
       // Volume externe préservé sur les coupes volumineuses / bouclées (pas d'aplatissement).
       if (outerBefore > 0) expect(outerRadius()).toBeGreaterThanOrEqual(outerBefore - 0.0005);
 
-      // Édition morphologique combinée (tempes + largeur visage + pommettes) : zéro pénétration et retour exact.
+      // Édition morphologique combinée (tempes + largeur visage + pommettes) : zéro pénétration et retour exact au neutre.
       const wide = withFaceParameter(
         withFaceParameter(withFaceParameter(neutralFaceProfile(), 'templeWidth', 1), 'faceWidth', 1),
         'cheekVolume',
         1,
       );
+      const neutralPositions = cards.map(m => new Float32Array(m.geometry.getAttribute('position').array));
       avatar.setFaceProfile(wide);
       cage.update(avatar['shape']!.hairMatrix(wide));
       binding.apply();
       expect(checkPenetrations()).toEqual({ cardPen: 0, fibrePen: 0 });
       expect(binding.stats.maximumOffset).toBeLessThan(0.03);
+      // Retour au neutre : positions bit à bit identiques.
+      avatar.setFaceProfile(neutralFaceProfile());
+      cage.update(avatar['shape']!.hairMatrix(neutralFaceProfile()));
+      binding.apply();
+      cards.forEach((m, idx) =>
+        expect(sameBits(m.geometry.getAttribute('position').array as Float32Array, neutralPositions[idx]!)).toBe(true),
+      );
+      // Sécurité dégénérée : sample() exactement au centre du crâne reste fini (aucun NaN).
+      const atCentre = cage.sample(centre.clone());
+      expect(Number.isFinite(atCentre.gap) && Number.isFinite(atCentre.fade)).toBe(true);
 
       // Aucun attribut ni texture ajouté à la peau par hair-skull-fit-v2.
       expect(Object.keys(skin.geometry.attributes).sort()).toEqual(skinAttrsBefore);
@@ -210,6 +222,38 @@ describe('hair-skull-fit-v2 : enveloppe anatomique, oreilles/pommettes, volume e
       avatar.dispose();
     },
   );
+
+  it('repousse intégralement un sommet au centre ou côté interne d’un ellipsoïde (intersection exacte et plafond)', () => {
+    const guard = {
+      centre: [0, 0, 0] as const,
+      columns: 4,
+      rows: 4,
+      maxPolar: 1.85,
+      envelope: new Float64Array(20).fill(0.01),
+      offsets: new Float64Array(60),
+      exclusions: new Float64Array([0.08, 0, 0, 0.01, 0.015, 0.015, 1]),
+      exclusionCount: 1,
+      toRoot: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1],
+      fromRootLinear: [1, 0, 0, 0, 1, 0, 0, 0, 1],
+      clearance: 0.001,
+      maximumPush: 0.02,
+    };
+    const out: [number, number, number] = [0, 0, 0];
+    // Centre exact de l'ellipsoïde (d2 = 0) : repoussé vers +x jusqu'à la surface (+0,01 m).
+    expect(resolveSkullExclusion(0.08, 0, 0, guard, out)).toBe(true);
+    expect(out[0]).toBeCloseTo(0.01, 6);
+    expect(out[1]).toBe(0);
+    expect(out[2]).toBe(0);
+
+    // Côté interne orienté vers le crâne (lx = -0,5 * erx = -0,005, side = +1) : doit sortir jusqu'à +0,01 m (soit +0,015 m).
+    expect(resolveSkullExclusion(0.075, 0, 0, guard, out)).toBe(true);
+    const fx = 0.075 + out[0] - 0.08,
+      fy = out[1],
+      fz = out[2];
+    const finalD2 = (fx / 0.01) ** 2 + (fy / 0.015) ** 2 + (fz / 0.015) ** 2;
+    expect(finalD2).toBeGreaterThanOrEqual(0.999);
+    expect(Math.hypot(out[0], out[1], out[2])).toBeLessThanOrEqual(guard.maximumPush + 1e-9);
+  });
 });
 
 describe('hair-shading-v16 : optique soyeuse, préférences et compatibilité v11–v15', () => {

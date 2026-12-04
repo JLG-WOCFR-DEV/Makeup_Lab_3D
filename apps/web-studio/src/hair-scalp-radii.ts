@@ -11,7 +11,10 @@ function decodeScalpRadii(): number[] {
     n = s.length / 8,
     bytes = new Uint8Array(s.length);
   for (let b = 0; b < 8; b++) for (let i = 0; i < n; i++) bytes[i * 8 + b] = s.charCodeAt(b * n + i);
-  return Array.from(new Float64Array(bytes.buffer));
+  const view = new DataView(bytes.buffer),
+    out = new Array<number>(n);
+  for (let i = 0; i < n; i++) out[i] = view.getFloat64(i * 8, true);
+  return out;
 }
 
 export const SCALP_RADII: readonly number[] = decodeScalpRadii();
