@@ -1,7 +1,8 @@
 import { readPreference, writePreference } from './preference-store';
 import * as THREE from 'three/webgpu';
 import type { CardStyle } from './avatar-hair';
-import profile from './hair-profile.json';
+import { HAIR_PROFILE_GRID as profile, SCALP_RADII } from './hair-scalp-radii';
+export { SCALP_RADII };
 
 /**
  * Base amplitude in metres before face normalization. `firm` damps a tied mass,
@@ -38,14 +39,6 @@ const STYLE_MOTION: Record<CardStyle, StyleMotion> = {
 };
 /** Head centre of MakeupNeutral in the fitted hair space (scripts/prepare-hair-cards.py). */
 export const HEAD_CENTRE = new THREE.Vector3(0, 1.632, 0.021);
-/** Neutral scalp radius per node of the hair-profile.json grid. */
-export const SCALP_RADII = Array.from({ length: profile.points.length / 3 }, (_, i) =>
-  Math.hypot(
-    profile.points[i * 3]! - HEAD_CENTRE.x,
-    profile.points[i * 3 + 1]! - HEAD_CENTRE.y,
-    profile.points[i * 3 + 2]! - HEAD_CENTRE.z,
-  ),
-);
 export function headRadius(point: THREE.Vector3) {
   return Math.hypot(point.x - HEAD_CENTRE.x, point.y - HEAD_CENTRE.y, point.z - HEAD_CENTRE.z);
 }

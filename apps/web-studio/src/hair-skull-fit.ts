@@ -1,26 +1,33 @@
-import { fitFibreBuffers } from './hair-skull-kernel';
+import { fitFibreBuffers, resolveSkullExclusion, type FibreSkullGuard } from './hair-skull-kernel';
 import * as THREE from 'three/webgpu';
 import { HairPicker } from './hair-picking';
 import type { HairCardBinding } from './hair-fibres';
 
 /** Mètres natifs de l'avatar. Les longueurs éloignées du crâne gardent leur volume. */
 export const HAIR_SKULL_FIT = {
-  model: 'hair-skull-fit-v1',
+  model: 'hair-skull-fit-v2',
   columns: 48,
   rows: 24,
   maxPolar: 1.85,
-  clearance: 0.001,
+  clearance: 0.0012,
+  fibreClearance: 0.0006,
+  babyClearance: 0.00012,
   seatRange: 0.006,
   maximumSeat: 0.003,
-  maximumPush: 0.01,
+  templeSeatRange: 0.013,
+  maximumTempleSeat: 0.008,
+  maximumPush: 0.012,
+  maximumExclusionPush: 0.014,
   maximumResidual: 0.018,
+  earClearance: 0.0018,
+  cheekClearance: 0.0012,
 } as const;
 const { columns, rows, maxPolar } = HAIR_SKULL_FIT;
 const count = columns * (rows + 1);
 const smooth = THREE.MathUtils.smoothstep;
 const point = new THREE.Vector3();
 
-/** Cage échantillonnée sur la vraie peau neutre, avant la première édition du visage.
+/** Cage échantillonnée sur la vraie peau neutre + enveloppes locales oreilles/pommettes.
  * Chaque nœud reste attaché au même triangle ; aucun raycast pendant les réglages. */
 export class HairSkullSurface {
   readonly centre = new THREE.Vector3();
@@ -32,6 +39,10 @@ export class HairSkullSurface {
   private rest = new Float64Array(count * 3);
   private offsets = new Float64Array(count * 3);
   private radii = new Float64Array(count);
+  private exclusionAnchors = new Int32Array(4).fill(-1);
+  private exclusionRest = new Float64Array(4 * 3);
+  private exclusionLive = new Float64Array(4 * 7);
+  exclusionCount = 0;
   private ready = false;
   revision = 0;
   hits = 0;
@@ -96,6 +107,95 @@ export class HairSkullSurface {
     material.dispose();
     // Le profil se limite au crâne fermé : une liaison partielle serait une couture visible.
     if (this.hits !== count) throw new Error(`Ajustement au crâne incomplet (${this.hits}/${count}).`);
+    this.buildAnatomicalEnvelopes(p);
+  }
+  /** Ellipsoïdes d'exclusion oreilles et pommettes mesurés sur la peau neutre réelle. */
+  private buildAnatomicalEnvelopes(p: THREE.BufferAttribute | THREE.InterleavedBufferAttribute) {
+    const cx = this.centre.x,
+      cy = this.centre.y,
+      cz = this.centre.z;
+    const earMax = [0, 0];
+    for (let i = 0; i < p.count; i++) {
+      const rx = p.getX(i) - cx,
+        ry = p.getY(i) - cy,
+        rz = p.getZ(i) - cz;
+      if (ry > -0.068 && ry < 0.012 && rz > -0.052 && rz < 0.008 && Math.abs(rx) > 0.068) {
+        const s = rx < 0 ? 0 : 1;
+        if (Math.abs(rx) > earMax[s]!) earMax[s] = Math.abs(rx);
+      }
+    }
+    const zones = Array.from({ length: 4 }, () => ({
+      minX: Infinity,
+      maxX: -Infinity,
+      minY: Infinity,
+      maxY: -Infinity,
+      minZ: Infinity,
+      maxZ: -Infinity,
+      peak: -Infinity,
+      anchor: -1,
+      n: 0,
+    }));
+    for (let i = 0; i < p.count; i++) {
+      const rx = p.getX(i) - cx,
+        ry = p.getY(i) - cy,
+        rz = p.getZ(i) - cz;
+      const s = rx < 0 ? 0 : 1,
+        ax = Math.abs(rx);
+      if (earMax[s]! > 0.068 && ax > earMax[s]! * 0.86 && ry > -0.068 && ry < 0.012 && rz > -0.052 && rz < 0.006) {
+        const z = zones[s]!;
+        z.minX = Math.min(z.minX, rx);
+        z.maxX = Math.max(z.maxX, rx);
+        z.minY = Math.min(z.minY, ry);
+        z.maxY = Math.max(z.maxY, ry);
+        z.minZ = Math.min(z.minZ, rz);
+        z.maxZ = Math.max(z.maxZ, rz);
+        z.n++;
+        if (ax > z.peak) {
+          z.peak = ax;
+          z.anchor = i;
+        }
+      }
+      if (ax > 0.046 && ax < 0.076 && ry > -0.072 && ry < -0.036 && rz > 0.042 && rz < 0.084) {
+        const z = zones[s + 2]!;
+        z.minX = Math.min(z.minX, rx);
+        z.maxX = Math.max(z.maxX, rx);
+        z.minY = Math.min(z.minY, ry);
+        z.maxY = Math.max(z.maxY, ry);
+        z.minZ = Math.min(z.minZ, rz);
+        z.maxZ = Math.max(z.maxZ, rz);
+        z.n++;
+        const score = ax * 0.65 + rz * 0.76;
+        if (score > z.peak) {
+          z.peak = score;
+          z.anchor = i;
+        }
+      }
+    }
+    this.exclusionCount = 0;
+    const v = new THREE.Vector3();
+    for (let k = 0; k < 4; k++) {
+      const z = zones[k]!;
+      if (z.n < 8 || z.anchor < 0) continue;
+      const side = k % 2 === 0 ? -1 : 1,
+        isEar = k < 2;
+      const pad = isEar ? HAIR_SKULL_FIT.earClearance : HAIR_SKULL_FIT.cheekClearance;
+      // Ancrer le centre à la base de l'oreille / pommette pour pousser uniquement vers l'extérieur.
+      const baseX = isEar ? Math.min(Math.abs(z.minX), Math.abs(z.maxX)) - 0.004 : 0;
+      const centerX = isEar ? side * baseX : (z.minX + z.maxX) * 0.5 - side * 0.003;
+      const centerY = (z.minY + z.maxY) * 0.5;
+      const centerZ = isEar ? (z.minZ + z.maxZ) * 0.5 : (z.minZ + z.maxZ) * 0.5 - 0.003;
+      const erx = Math.max(0.008, (isEar ? earMax[k]! - baseX : (z.maxX - z.minX) * 0.5 + 0.003) + pad);
+      const ery = Math.max(0.01, (z.maxY - z.minY) * 0.5 + pad);
+      const erz = Math.max(0.008, (z.maxZ - z.minZ) * 0.5 + (isEar ? 0 : 0.003) + pad);
+      const slot = this.exclusionCount++;
+      this.exclusionAnchors[slot] = z.anchor;
+      v.fromArray(this.original, z.anchor * 3).applyMatrix4(this.skinToRoot);
+      this.exclusionRest[slot * 3] = v.x;
+      this.exclusionRest[slot * 3 + 1] = v.y;
+      this.exclusionRest[slot * 3 + 2] = v.z;
+      this.exclusionNeutral.set([cx + centerX, cy + centerY, cz + centerZ], slot * 3);
+      this.exclusionLive.set([cx + centerX, cy + centerY, cz + centerZ, erx, ery, erz, side], slot * 7);
+    }
   }
   update(headMatrix: THREE.Matrix4) {
     const matrix = headMatrix.clone().invert().multiply(this.skinToRoot),
@@ -117,17 +217,35 @@ export class HairSkullSurface {
       for (let j = 0; j < 3; j++)
         difference = Math.max(difference, Math.abs(next[i * 3 + j]! - this.offsets[i * 3 + j]!));
     }
+    for (let k = 0; k < this.exclusionCount; k++) {
+      const anchor = this.exclusionAnchors[k]!;
+      point
+        .fromBufferAttribute(p, anchor)
+        .applyMatrix4(matrix)
+        .sub(vertex.fromArray(this.exclusionRest, k * 3));
+      if (point.lengthSq() < 1e-14) point.set(0, 0, 0);
+      if (point.length() > HAIR_SKULL_FIT.maximumResidual) point.setLength(HAIR_SKULL_FIT.maximumResidual);
+      // Recalcul exact depuis le centre neutre + résidu de l'ancre (retour bit-identique au neutre).
+      for (let axis = 0; axis < 3; axis++) {
+        const value = this.exclusionNeutral[k * 3 + axis]! + point.getComponent(axis);
+        difference = Math.max(difference, Math.abs(value - this.exclusionLive[k * 7 + axis]!));
+        this.exclusionLive[k * 7 + axis] = value;
+      }
+    }
     if (difference < 1e-7) return;
     this.offsets = next;
     this.revision++;
   }
-  /** Indices et poids bilinéaires, avec couture azimutale périodique. */
+  private exclusionNeutral = new Float64Array(4 * 3);
+  /** Indices et poids bilinéaires, avec couture azimutale périodique et zones anatomiques. */
   sample(at: THREE.Vector3) {
     const direction = at.clone().sub(this.centre),
       radius = direction.length();
     const polar = Math.acos(THREE.MathUtils.clamp(direction.y / radius, -1, 1));
-    const u = (((Math.atan2(direction.x, direction.z) + Math.PI) / (2 * Math.PI)) % 1) * columns;
-    const v = Math.min(rows - 1e-8, (polar / maxPolar) * rows),
+    const azimuth = Math.atan2(direction.x, direction.z),
+      absAz = Math.abs(azimuth);
+    const u = (((azimuth + Math.PI) / (2 * Math.PI)) % 1) * columns;
+    const v = Math.min(rows - 1e-8, (Math.min(polar, maxPolar) / maxPolar) * rows),
       x = Math.floor(u),
       y = Math.floor(v),
       dx = u - x,
@@ -140,11 +258,21 @@ export class HairSkullSurface {
     ];
     const weights = [(1 - dx) * (1 - dy), dx * (1 - dy), (1 - dx) * dy, dx * dy];
     const scalp = ids.reduce((s, id, j) => s + this.radii[id]! * weights[j]!, 0);
+    // Zones réelles du crâne : ligne frontale, tempes et nuque.
+    const hairline = (1 - smooth(absAz, 0.35, 0.75)) * smooth(polar, 0.65, 0.9) * (1 - smooth(polar, 1.35, 1.58));
+    const temple =
+      smooth(absAz, 0.42, 0.72) *
+      (1 - smooth(absAz, 1.25, 1.52)) *
+      smooth(polar, 0.75, 1.02) *
+      (1 - smooth(polar, 1.55, 1.82));
+    const nape = smooth(absAz, 2.05, 2.35) * smooth(polar, 1.15, 1.4) * (1 - smooth(polar, 1.72, 2.02));
     return {
       ids,
       weights,
       gap: radius - scalp,
       fade: 1 - smooth(polar, 1.6, maxPolar),
+      pushFade: 1 - smooth(polar, 1.72, 2.05),
+      seatZone: Math.max(hairline * 0.85, temple, nape * 0.7),
       direction: direction.normalize(),
     };
   }
@@ -158,6 +286,27 @@ export class HairSkullSurface {
       target.z += this.offsets[id + 2]! * w;
     }
     return target;
+  }
+  guard(
+    toRoot: readonly number[],
+    fromRootLinear: readonly number[],
+    clearance: number,
+    maximumPush: number,
+  ): FibreSkullGuard {
+    return {
+      centre: [this.centre.x, this.centre.y, this.centre.z],
+      columns,
+      rows,
+      maxPolar,
+      envelope: this.radii,
+      offsets: this.offsets,
+      exclusions: this.exclusionLive,
+      exclusionCount: this.exclusionCount,
+      toRoot,
+      fromRootLinear,
+      clearance,
+      maximumPush,
+    };
   }
   dispose() {
     this.neutral.dispose();
@@ -177,6 +326,9 @@ interface Card extends Rest {
   ids: Uint16Array;
   weights: Float32Array;
   base: Float32Array;
+  proximity: Float32Array;
+  outward: Float32Array;
+  toRootMatrix: THREE.Matrix4;
   inverse: THREE.Matrix3;
   toRoot: THREE.Matrix3;
   scratch: THREE.BufferGeometry;
@@ -200,12 +352,18 @@ const snapshot = (mesh: THREE.Mesh): Rest => {
     outputTangent: (mesh.geometry.getAttribute('tangent')?.array as Float32Array | Int16Array) ?? null,
   };
 };
-type Strand = { mesh: THREE.Mesh; source: THREE.Mesh; data: { binding: HairCardBinding } };
+type Strand = { mesh: THREE.Mesh; source: THREE.Mesh; data: { binding: HairCardBinding }; mode?: string };
 
-/** Géométrie au repos immuable ; les fibres héritent de leurs cartes, jamais d'un second ajustement. */
+/** Géométrie au repos immuable ; cartes et fibres respectent l'enveloppe crâne/oreilles/pommettes. */
 export class HairSkullBinding {
   private cards: Card[];
-  private fibres: (Rest & { source: Card; binding: HairCardBinding })[];
+  private fibres: (Rest & {
+    source: Card;
+    binding: HairCardBinding;
+    toRootMatrix: THREE.Matrix4;
+    inverse: THREE.Matrix3;
+    clearance: number;
+  })[];
   private revision = -1;
   readonly stats = {
     model: HAIR_SKULL_FIT.model,
@@ -213,6 +371,8 @@ export class HairSkullBinding {
     following: 0,
     seated: 0,
     pushed: 0,
+    excluded: 0,
+    fibresPushed: 0,
     maximumBase: 0,
     maximumOffset: 0,
     applyMs: 0,
@@ -234,24 +394,27 @@ export class HairSkullBinding {
         direction = new THREE.Vector3();
       const ids = new Uint16Array(p.count * 4),
         weights = new Float32Array(p.count * 4),
-        base = new Float32Array(p.count * 3);
+        base = new Float32Array(p.count * 3),
+        proximity = new Float32Array(p.count),
+        outward = new Float32Array(p.count * 3);
       for (let i = 0; i < p.count; i++) {
         point.fromBufferAttribute(p, i).applyMatrix4(matrix);
         const sample = surface.sample(point),
-          { gap, fade } = sample;
+          { gap, fade, pushFade, seatZone } = sample;
         ids.set(sample.ids, i * 4);
-        // Prolongement du déplacement du crâne : une boucle volumineuse garde son
-        // écart au cuir chevelu, sans être aplatie ni laissée immobile au-dessus.
         const follow = fade;
         if (follow > 0.01) this.stats.following++;
         for (let j = 0; j < 4; j++) weights[i * 4 + j] = sample.weights[j]! * follow;
+        proximity[i] = 1 - smooth(Math.max(0, gap), 0.004, 0.032);
+        sample.direction.toArray(outward, i * 3);
         const pinned = bends.length > 0 && bends.every(b => b.getX(i) === 0 && b.getY(i) === 0 && b.getZ(i) === 0);
-        const push = Math.min(HAIR_SKULL_FIT.maximumPush, Math.max(0, HAIR_SKULL_FIT.clearance - gap)) * fade;
+        const push = Math.min(HAIR_SKULL_FIT.maximumPush, Math.max(0, HAIR_SKULL_FIT.clearance - gap)) * pushFade;
+        const seatRange = THREE.MathUtils.lerp(HAIR_SKULL_FIT.seatRange, HAIR_SKULL_FIT.templeSeatRange, seatZone);
+        const maxSeat = THREE.MathUtils.lerp(HAIR_SKULL_FIT.maximumSeat, HAIR_SKULL_FIT.maximumTempleSeat, seatZone);
+        const seatStart = THREE.MathUtils.lerp(0.003, seatRange * 0.72, seatZone);
         const seat =
-          pinned && gap > HAIR_SKULL_FIT.clearance
-            ? Math.min(HAIR_SKULL_FIT.maximumSeat, gap - HAIR_SKULL_FIT.clearance) *
-              (1 - smooth(gap, 0.003, HAIR_SKULL_FIT.seatRange)) *
-              fade
+          pinned && gap > HAIR_SKULL_FIT.clearance && gap < seatRange
+            ? Math.min(maxSeat, gap - HAIR_SKULL_FIT.clearance) * (1 - smooth(gap, seatStart, seatRange)) * fade
             : 0;
         direction
           .copy(sample.direction)
@@ -272,18 +435,30 @@ export class HairSkullBinding {
         ids,
         weights,
         base,
-        inverse: new THREE.Matrix3().setFromMatrix4(inverse),
+        proximity,
+        outward,
+        toRootMatrix: matrix,
+        inverse: inverseLinear,
         toRoot: new THREE.Matrix3().setFromMatrix4(matrix),
         scratch,
         geometricNormals: new Float32Array(scratch.getAttribute('normal').array),
         rotations: new Float32Array(p.count * 4),
       };
     });
-    this.fibres = strands.map(({ mesh, source, data }) => ({
-      ...snapshot(mesh),
-      source: this.cards.find(s => s.mesh === source)!,
-      binding: data.binding,
-    }));
+    this.fibres = strands.map(({ mesh, source, data, mode }) => {
+      const card = this.cards.find(s => s.mesh === source)!;
+      return {
+        ...snapshot(mesh),
+        source: card,
+        binding: data.binding,
+        toRootMatrix: card.toRootMatrix,
+        inverse: card.inverse,
+        clearance:
+          mode === 'baby' || mesh.name.endsWith('_hair_baby_v1')
+            ? HAIR_SKULL_FIT.babyClearance
+            : HAIR_SKULL_FIT.fibreClearance,
+      };
+    });
   }
   get needsUpdate() {
     return this.revision !== this.surface.revision;
@@ -292,17 +467,43 @@ export class HairSkullBinding {
     if (!this.needsUpdate) return false;
     const started = performance.now(),
       delta = new THREE.Vector3(),
+      dir = new THREE.Vector3(),
       before = new THREE.Vector3(),
       after = new THREE.Vector3(),
-      q = new THREE.Quaternion();
+      q = new THREE.Quaternion(),
+      push: [number, number, number] = [0, 0, 0];
     this.stats.maximumOffset = 0;
+    this.stats.excluded = 0;
+    this.stats.fibresPushed = 0;
     for (const s of this.cards) {
       const p = s.mesh.geometry.getAttribute('position') as THREE.BufferAttribute;
+      const guard = this.surface.guard(
+        s.toRootMatrix.elements,
+        s.inverse.elements,
+        HAIR_SKULL_FIT.clearance,
+        HAIR_SKULL_FIT.maximumExclusionPush,
+      );
+      const m = s.toRootMatrix.elements,
+        inv = s.inverse.elements;
       for (let i = 0; i < p.count; i++) {
-        this.surface
-          .offset(s.ids, s.weights, i, delta)
-          .applyMatrix3(s.inverse)
-          .add(point.fromArray(s.base, i * 3));
+        this.surface.offset(s.ids, s.weights, i, delta);
+        // Conservation du volume : contraction radiale atténuée loin du crâne, expansion conservée.
+        dir.fromArray(s.outward, i * 3);
+        const radial = delta.dot(dir);
+        if (radial < 0) delta.addScaledVector(dir, radial * (0.35 + 0.65 * s.proximity[i]! - 1));
+        delta.applyMatrix3(s.inverse).add(point.fromArray(s.base, i * 3));
+        const lx = s.position[i * 3]! + delta.x,
+          ly = s.position[i * 3 + 1]! + delta.y,
+          lz = s.position[i * 3 + 2]! + delta.z;
+        const rx = m[0]! * lx + m[4]! * ly + m[8]! * lz + m[12]!;
+        const ry = m[1]! * lx + m[5]! * ly + m[9]! * lz + m[13]!;
+        const rz = m[2]! * lx + m[6]! * ly + m[10]! * lz + m[14]!;
+        if (resolveSkullExclusion(rx, ry, rz, guard, push)) {
+          delta.x += inv[0]! * push[0] + inv[3]! * push[1] + inv[6]! * push[2];
+          delta.y += inv[1]! * push[0] + inv[4]! * push[1] + inv[7]! * push[2];
+          delta.z += inv[2]! * push[0] + inv[5]! * push[1] + inv[8]! * push[2];
+          this.stats.excluded++;
+        }
         this.stats.maximumOffset = Math.max(
           this.stats.maximumOffset,
           point.copy(delta).applyMatrix3(s.toRoot).length(),
@@ -324,7 +525,13 @@ export class HairSkullBinding {
       this.dirty(s);
     }
     for (const s of this.fibres) {
-      fitFibreBuffers(
+      const guard = this.surface.guard(
+        s.toRootMatrix.elements,
+        s.inverse.elements,
+        s.clearance,
+        HAIR_SKULL_FIT.maximumExclusionPush,
+      );
+      this.stats.fibresPushed += fitFibreBuffers(
         s.binding,
         s.source.outputPosition,
         s.source.position,
@@ -335,6 +542,7 @@ export class HairSkullBinding {
         s.outputPosition,
         s.outputNormal,
         s.outputTangent,
+        guard,
       );
       this.dirty(s);
     }

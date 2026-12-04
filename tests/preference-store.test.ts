@@ -92,7 +92,7 @@ describe('preference-store', () => {
     expect(() => writeJSONPreference('k', {})).not.toThrow();
     expect(preferredSparkle()).toBe('off');
     expect(preferredSkinShading()).toBe(true);
-    expect(preferredHairShading()).toBe('hair-shading-v15');
+    expect(preferredHairShading()).toBe('hair-shading-v16');
     expect(preferredEyelashes()).toEqual(eyelashSettings());
     expect(preferredHairAppearance()).toEqual(preferredHairAppearance());
   });
@@ -122,7 +122,7 @@ describe('preference-store', () => {
         'makeup-lab.hair-color.v1': '"texte"',
       }),
     );
-    expect(preferredHairShading()).toBe('hair-shading-v15');
+    expect(preferredHairShading()).toBe('hair-shading-v16');
     expect(preferredSkinShading()).toBe(false);
     expect(preferredHairColor('brown')).toEqual(preferredHairColor('brown'));
   });

@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import profile from './hair-profile.json';
+import { HAIR_PROFILE_GRID as profile } from './hair-scalp-radii';
 import { SCALP_POLAR, SCALP_RADII, headPolar, headRadius, profileSample, HEAD_CENTRE } from './hair-motion';
 
 /**
