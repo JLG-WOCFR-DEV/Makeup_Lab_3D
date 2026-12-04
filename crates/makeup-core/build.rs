@@ -1,8 +1,8 @@
-//! Compile les 24 schémas du dépôt en un graphe acyclique commun.
+//! Compile les 25 schémas du dépôt en un graphe acyclique commun et embarque face-subzones-v1.
 //! Tout mot-clé nouveau doit recevoir une implémentation explicite.
 #![forbid(unsafe_code)]
 use serde_json::{Value, json};
-use std::{collections::BTreeMap, env, fs, path::Path};
+use std::{collections::BTreeMap, env, fmt::Write as _, fs, path::Path};
 
 #[derive(Default)]
 struct Compiler {
@@ -69,10 +69,28 @@ impl Compiler {
         json!(index)
     }
 }
+fn emit_subzones(out_dir: &Path) {
+    let path = "../../packages/domain/catalog/face-subzones.v1.json";
+    println!("cargo:rerun-if-changed={path}");
+    let zones: Value = serde_json::from_slice(&fs::read(path).unwrap()).unwrap();
+    let mut code = String::from("pub(crate) const FACE_SUBZONES: &[(&str, &[[f64; 2]])] = &[\n");
+    for zone in zones.as_array().unwrap() {
+        let id = zone["id"].as_str().unwrap();
+        let _ = write!(code, "    ({id:?}, &[");
+        for pt in zone["polygon"].as_array().unwrap() {
+            let u = pt[0].as_f64().unwrap();
+            let v = pt[1].as_f64().unwrap();
+            let _ = write!(code, "[{u:?}, {v:?}], ");
+        }
+        code.push_str("]),\n");
+    }
+    code.push_str("];\n");
+    fs::write(out_dir.join("subzones.rs"), code).unwrap();
+}
 fn main() {
     let mut compiler = Compiler::default();
     let mut roots = vec![];
-    for minor in 1..=24 {
+    for minor in 1..=25 {
         let path = if minor == 1 {
             "../../02_DOSSIER_TECHNIQUE/contracts/makeup-look.schema.json".into()
         } else {
@@ -82,9 +100,11 @@ fn main() {
         let schema: Value = serde_json::from_slice(&fs::read(path).unwrap()).unwrap();
         roots.push(compiler.intern(&schema, &schema["$defs"]));
     }
+    let out_dir = Path::new(&env::var("OUT_DIR").unwrap()).to_owned();
     fs::write(
-        Path::new(&env::var("OUT_DIR").unwrap()).join("schemas.json"),
+        out_dir.join("schemas.json"),
         json!([roots, compiler.nodes]).to_string(),
     )
     .unwrap();
+    emit_subzones(&out_dir);
 }

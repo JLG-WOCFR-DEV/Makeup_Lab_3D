@@ -72,12 +72,34 @@ pub struct ShadeSwap {
     pub from: Product,
     pub to: Product,
 }
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq)]
+pub struct Uv {
+    pub u: f64,
+    pub v: f64,
+}
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct FaceGem {
+    pub model: String,
+    pub id: String,
+    pub kind: String,
+    pub size: String,
+    pub uv: Uv,
+    pub twist: f64,
+    pub group: u32,
+    pub after_stroke_id: Option<String>,
+    pub clean_count: usize,
+    pub swap_count: usize,
+}
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Layer {
     pub id: String,
     pub product_id: String,
     pub region: String,
+    pub order: i32,
+    pub visible: bool,
+    pub opacity: f64,
     #[serde(flatten)]
     pub attributes: Attributes,
 }
@@ -89,6 +111,8 @@ pub struct Stroke {
     pub mode: String,
     #[serde(rename = "radiusUV")]
     pub radius_uv: f64,
+    pub load: f64,
+    pub seed: u32,
     pub samples: Vec<Sample>,
     #[serde(flatten)]
     pub attributes: Attributes,
@@ -96,6 +120,9 @@ pub struct Stroke {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Sample {
+    pub uv: Uv,
+    pub pressure: f64,
+    pub angle_rad: f64,
     pub t_ms: f64,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub simulation_tick: Option<u32>,
@@ -128,4 +155,6 @@ pub struct LookData {
     pub shade_swaps: Option<Vec<ShadeSwap>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub paint_mapping: Option<Model>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub face_gems: Option<Vec<FaceGem>>,
 }

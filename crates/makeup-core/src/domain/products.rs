@@ -24,14 +24,22 @@ pub(super) fn surface_group(name: &str) -> &str {
     }
 }
 impl Product {
-    pub(super) fn surface(&self) -> &Value {
+    pub(crate) fn surface(&self) -> &Value {
         &field(&self.attributes, "surfaceCosmetic")["kind"]
     }
-    pub(super) fn brow(&self) -> &Value {
+    pub(crate) fn brow(&self) -> &Value {
         &field(&self.attributes, "browCosmetic")["kind"]
     }
-    fn application(&self) -> &Value {
+    pub(crate) fn brow_model(&self) -> &Value {
+        &field(&self.attributes, "browCosmetic")["model"]
+    }
+    pub(crate) fn application(&self) -> &Value {
         field(&self.attributes, "application")
+    }
+    pub(crate) fn source_product_id(&self) -> &str {
+        self.application()["sourceProductId"]
+            .as_str()
+            .unwrap_or(self.id.as_str())
     }
     pub(super) fn extended(&self) -> bool {
         !self.surface().is_null()
@@ -40,7 +48,7 @@ impl Product {
                 .iter()
                 .any(|r| r == "neck" || LASHES.contains(&r.as_str()))
     }
-    pub(super) fn allows(&self, region: &str) -> bool {
+    pub(crate) fn allows(&self, region: &str) -> bool {
         if region == "outerSkin" {
             return self.application()["zone"] == "skin"
                 && self.surface().is_null()

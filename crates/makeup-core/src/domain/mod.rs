@@ -71,7 +71,7 @@ impl MakeupLook {
             "Look supérieur à 5 Mo",
         )?;
         let mut v: Value = serde_json::from_str(text).map_err(|e| e.to_string())?;
-        let minor = (1..=24)
+        let minor = (1..=25)
             .find(|n| v["schemaVersion"] == format!("0.{n}.0"))
             .ok_or("Version de look inconnue")?;
         integer_numbers(&mut v);
@@ -118,6 +118,14 @@ impl MakeupLook {
             19 => 6,
             20 => 7,
             24 if mask == "p1-regions-v9" => 9,
+            25 if self
+                .paint_mapping
+                .as_ref()
+                .is_some_and(|m| m.model == "skin-uv1-repair-v1")
+                && mask == "p1-regions-v9" =>
+            {
+                9
+            }
             _ => 8,
         };
         let name = if expected == 1 {
@@ -163,6 +171,10 @@ impl MakeupLook {
         )?;
         for p in &self.products {
             p.validate()?;
+            require(
+                v == 25 || !p.attributes.contains_key("fx"),
+                "Fini FX incompatible avec le format",
+            )?;
             require(
                 !(v >= 11 && mask < 4 && p.extended()),
                 "Masque incompatible avec le produit",
@@ -232,6 +244,18 @@ impl MakeupLook {
                     && (get("contact").is_null() || (material && (s.mode != "smudge" || pickup))),
                 "Transfert ou contact incompatible",
             )?;
+            let contact = get("contact");
+            if contact["model"] == "brush-contact-v3" {
+                require(
+                    v == 25 && !contact["stencil"].is_null() && s.mode != "smudge",
+                    "Pochoir graphique incompatible avec le format",
+                )?;
+            } else {
+                require(
+                    contact["stencil"].is_null(),
+                    "Pochoir graphique sans contact v3",
+                )?;
+            }
             if material {
                 require(
                     v >= 3 && (s.mode != "deposit" || transfer),
@@ -313,10 +337,11 @@ impl MakeupLook {
                 }
             }
         }
-        self.history(&strokes, &products)
+        self.history(v, &strokes, &products)
     }
     fn history(
         &self,
+        v: usize,
         strokes: &HashMap<&str, usize>,
         products: &HashMap<&str, &Product>,
     ) -> Result<(), String> {
@@ -357,6 +382,7 @@ impl MakeupLook {
             prev = (a, tick)
         }
         let swaps = self.shade_swaps.as_deref().unwrap_or_default();
+        let mut swap_anchors = Vec::with_capacity(swaps.len());
         let mut previous = (0, 0);
         for e in swaps {
             let a = anchor(e.after_stroke_id.as_deref())?;
@@ -368,10 +394,52 @@ impl MakeupLook {
                     && count <= anchors.partition_point(|i| *i <= a),
                 "Chronologie du changement de teinte invalide",
             )?;
+            swap_anchors.push((a, count));
             previous = (a, count)
         }
         if !swaps.is_empty() {
             products::validate_swaps(&self.products, swaps)?
+        }
+        if v == 25 {
+            let gems = self.face_gems.as_deref().ok_or("Strass absents")?;
+            require(gems.len() <= 400, "Trop de strass dans cette étude")?;
+            let mut prev_gem = (0usize, 0usize, 0usize);
+            let mut prev_group: Option<u32> = None;
+            for gem in gems {
+                require(
+                    ids.insert(gem.id.as_str()),
+                    "Identifiants d’historique dupliqués",
+                )?;
+                let a = anchor(gem.after_stroke_id.as_deref())?;
+                let before_cleans = anchors.iter().filter(|&&at| at < a).count();
+                let up_to_cleans = anchors.iter().filter(|&&at| at <= a).count();
+                let before_swaps = swap_anchors
+                    .iter()
+                    .filter(|&&(sa, sc)| sa < a || (sa == a && sc < gem.clean_count))
+                    .count();
+                let up_to_swaps = swap_anchors
+                    .iter()
+                    .filter(|&&(sa, sc)| sa < a || (sa == a && sc <= gem.clean_count))
+                    .count();
+                let same_group_mismatch = prev_group == Some(gem.group)
+                    && (a != prev_gem.0
+                        || gem.clean_count != prev_gem.1
+                        || gem.swap_count != prev_gem.2);
+                require(
+                    gem.clean_count >= before_cleans
+                        && gem.clean_count <= up_to_cleans
+                        && gem.swap_count >= before_swaps
+                        && gem.swap_count <= up_to_swaps
+                        && a >= prev_gem.0
+                        && (a > prev_gem.0 || gem.clean_count >= prev_gem.1)
+                        && gem.swap_count >= prev_gem.2
+                        && prev_group.is_none_or(|pg| gem.group >= pg)
+                        && !same_group_mismatch,
+                    "Chronologie des strass invalide",
+                )?;
+                prev_gem = (a, gem.clean_count, gem.swap_count);
+                prev_group = Some(gem.group);
+            }
         }
         Ok(())
     }

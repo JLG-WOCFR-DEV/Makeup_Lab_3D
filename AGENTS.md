@@ -19,7 +19,7 @@
 
 ## Prochain développement
 
-- Lot 37a — le domaine v0.1 à v0.24, les archives, le flux et le score partagés vivent dans `crates/makeup-core/`. Rejouer `node scripts/verify-makeup-core-parity.mjs` via Portly après toute évolution de ces contrats. [Mesures et protocole Rust/TypeScript](benchmarks/2026-12-03-lot37a-makeup-core-rapport.md).
+- Lot 37a/37b — le domaine v0.1 à v0.25, les archives, le flux, le score et le moteur de peinture CPU (`paint_engine`, bit à bit avec `packages/paint-engine`) vivent dans `crates/makeup-core/` (`#![forbid(unsafe_code)]`, WASM livré à `245 601` o gzip). Rejouer `node scripts/verify-makeup-core-parity.mjs` via Portly après toute évolution de ces contrats. [Lot 37a](benchmarks/2026-12-03-lot37a-makeup-core-rapport.md) · [Lot 37b `paint_engine` et v0.25](benchmarks/2026-12-04-lot37b-paint-engine-rapport.md).
 - Lot 36 — conserver le workspace Cargo et ses preuves hors du build npm dans `experimental/rust-spike/`. Lire [la décision Rust, GPUI et wgpu](benchmarks/2026-12-02-lot36-spike-rust-gpui.md) avant de choisir une interface Web ou de réutiliser le correctif expérimental de cache Metal.
 - Avant d’implémenter, lire les ADR et les contrats dans `02_DOSSIER_TECHNIQUE`.
 - Valider d’abord le backend GPU et la correspondance UV/régions faciales. Garder le format de look indépendant de l’avatar.
