@@ -214,20 +214,26 @@ function recordReelFrames(
       recorder.start();
       let cursor = 0;
       timer = window.setInterval(() => {
-        const spec = plan.frames[Math.min(cursor, plan.frames.length - 1)]!;
-        const frame =
-          spec.segment === 'reveal' && spec.revealIndex >= 0
-            ? revealFrames[spec.revealIndex]!
-            : stepFrames[spec.stepIndex]!;
-        drawReelFrame(context, frame, width, height, {
-          title,
-          shades,
-          flashAlpha: flash ? spec.flashAlpha : 0,
-          bannerAlpha: spec.bannerAlpha,
-        });
-        if (++cursor >= plan.frames.length) {
-          clearInterval(timer);
-          recorder!.stop();
+        try {
+          const spec = plan.frames[Math.min(cursor, plan.frames.length - 1)]!;
+          const frame =
+            spec.segment === 'reveal' && spec.revealIndex >= 0
+              ? revealFrames[spec.revealIndex]!
+              : stepFrames[spec.stepIndex]!;
+          drawReelFrame(context, frame, width, height, {
+            title,
+            shades,
+            flashAlpha: flash ? spec.flashAlpha : 0,
+            bannerAlpha: spec.bannerAlpha,
+          });
+          if (++cursor >= plan.frames.length) {
+            clearInterval(timer);
+            timer = 0;
+            if (recorder && recorder.state === 'recording') recorder.stop();
+          }
+        } catch (error) {
+          cleanup();
+          reject(error);
         }
       }, 1000 / fps);
     } catch (error) {
@@ -257,7 +263,8 @@ const renderReel: RenderReel = async (source, options, signal, report) => {
       const texture = createShootingBackdropTexture(backdropSpec.id);
       if (texture) studio.setShootingBackdrop(texture, backdropSpec.blur);
     }
-    const captureMode = resolution === '1080p' ? 'photo' : 'video';
+    // Capture haute définition ('photo') dans les deux résolutions : évite l'étirement 405 × 720 → 720 × 1280 en 9:16.
+    const captureMode = 'photo';
     for (let i = 0; i < plan.captureCounts.length; i++) {
       signal.throwIfAborted();
       const count = plan.captureCounts[i]!;

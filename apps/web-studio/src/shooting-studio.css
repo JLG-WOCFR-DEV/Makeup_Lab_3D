@@ -145,6 +145,11 @@
     opacity: 0;
   }
 }
+@media (prefers-reduced-motion: reduce) {
+  .shooting-flash-veil {
+    display: none;
+  }
+}
 .is-mobile .shooting-card {
   top: 8px;
   right: 8px;

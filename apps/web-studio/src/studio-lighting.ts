@@ -353,6 +353,9 @@ export class StudioLighting {
     this.scene.backgroundNode = texture ? null : this.backdrop;
     this.scene.background = texture;
     this.scene.backgroundBlurriness = texture ? blur : 0;
+    this.temporalState.reset();
+    this.cameraState.reset();
+    this.hairResolve.forEach(node => node.reset());
   }
 
   /** Éclat spéculaire bref du flash appareil photo (0 = aucun écart sur la lumière ni l'exposition). */

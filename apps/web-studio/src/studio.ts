@@ -923,6 +923,7 @@ export class Studio {
     const wasPlaying = this.simulationPlaying;
     this.simulationPlaying = false;
     this.finishStroke();
+    this.clearExpression();
     this.hideChallengeHeatmap();
     this.pointerId = null;
     this.cursor.visible = false;
@@ -1114,6 +1115,11 @@ export class Studio {
     this.renderRequested = true;
     this.pendingHover = null;
     if (active) {
+      if (this.faceDirector.activeExpression?.id === 'catwalk') {
+        this.catwalkBase = null;
+        this.faceDirector.clearExpression();
+        this.headPoise.rest();
+      }
       if (this.cursor.visible || this.mirrorCursor.visible || this.liveBrush.root.visible || this.snapshot.hover) {
         this.cursor.visible = false;
         this.mirrorCursor.visible = false;
@@ -1740,35 +1746,45 @@ export class Studio {
   }
   /** Mode Shooting (lot 32) : expressions déclenchables, décor bokeh et flash hors look/projet. */
   playExpression(id: ShootingExpressionId) {
+    if (this.disposed || this.facePinned || !this.surface?.faceRig || !this.options.faceMotion) return;
     this.faceDirector.playExpression(id);
     if (id === 'catwalk' && this.controls) {
-      this.catwalkBase = {
-        offset: this.camera.position.clone().sub(this.controls.target),
-        target: this.controls.target.clone(),
-      };
+      if (!this.catwalkBase) {
+        this.catwalkBase = {
+          offset: this.camera.position.clone().sub(this.controls.target),
+          target: this.controls.target.clone(),
+        };
+      }
     } else if (this.catwalkBase) {
       this.restoreCatwalkCamera();
     }
     this.renderRequested = true;
   }
   clearExpression() {
-    this.faceDirector.clearExpression();
+    if (this.disposed) return;
+    this.faceDirector?.clearExpression();
     this.restoreCatwalkCamera();
-    this.headPoise.rest();
+    this.headPoise?.rest();
     if (!this.facePinned && this.surface?.faceRig) this.showFace(this.faceDirector.rest());
     this.renderRequested = true;
   }
   setHeadPose(yaw: number, pitch = 0) {
+    if (this.disposed) return;
     this.headPoise.pose(yaw, pitch);
     this.renderRequested = true;
   }
   setShootingBackdrop(texture: THREE.Texture | null, blur = 0) {
+    if (this.disposed) {
+      texture?.dispose();
+      return;
+    }
     if (this.shootingTexture && this.shootingTexture !== texture) this.shootingTexture.dispose();
     this.shootingTexture = texture;
     this.lighting?.setShootingBackdrop(texture, blur);
     this.renderRequested = true;
   }
   triggerFlash(peak = 1) {
+    if (this.disposed) return;
     this.flashLevel = Math.max(0, Math.min(1, peak));
     this.lastFlashTime = 0;
     this.lighting?.setFlashBoost(this.flashLevel);
@@ -2098,6 +2114,7 @@ export class Studio {
       this.suspendHairMotion();
       this.jewelryClock.suspend();
       this.faceClock.suspend();
+      this.restoreCatwalkCamera();
       this.headPoise.rest();
       if (!this.facePinned && this.surface.faceRig?.active) this.surface.animateFace(this.faceDirector.rest(), 0);
       const pending = this.lightingPreviewFrame;
@@ -2388,6 +2405,7 @@ export class Studio {
       }
       this.connectPaintMaterial();
     }
+    this.flashLevel = 0;
     this.lighting?.apply(this.shownLighting());
     if (uiOnly) this.emit();
     else if (!brushSelectionOnly) {
@@ -2466,7 +2484,11 @@ export class Studio {
     (this.mirrorCursor.material as THREE.MeshBasicMaterial).opacity = allowed ? 0.55 : 0.3;
   }
   view(angle: ViewAngle) {
-    this.catwalkBase = null;
+    if (this.faceDirector.activeExpression?.id === 'catwalk') {
+      this.catwalkBase = null;
+      this.faceDirector.clearExpression();
+      this.headPoise.rest();
+    } else this.catwalkBase = null;
     this.renderRequested = true;
     if (!this.controls) return;
     this.cursor.visible = false;
@@ -2612,6 +2634,7 @@ export class Studio {
     );
     this.paintingFace.glancePending = false;
     this.finishStroke();
+    this.clearExpression();
     this.hideChallengeHeatmap();
     this.look.strokes = [];
     this.redoStack = [];
@@ -2923,6 +2946,7 @@ export class Studio {
     if (!canUseMakeupFx(this.look))
       return 'Les strass exigent une étude récente : ouvrez une nouvelle étude pour les poser.';
     this.finishStroke();
+    this.clearExpression();
     this.hideChallengeHeatmap();
     const group = (hasMakeupFx(this.look) ? (this.look.faceGems.at(-1)?.group ?? 0) : 0) + 1;
     const gems = [faceGem(this.look, choice.kind, choice.size, uv, 0, group)];

@@ -62,9 +62,12 @@ export default function ShootingStudio({
     closeRef.current = onClose;
   }, [onClose]);
 
+  const mounted = useRef(true);
+
   useEffect(() => {
+    mounted.current = true;
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const activeStudio = studio.current;
+    const readStudio = () => studio.current;
     panel.current?.querySelector<HTMLElement>('button')?.focus({ preventScroll: true });
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || e.defaultPrevented || document.querySelector('dialog[open], :popover-open')) return;
@@ -73,10 +76,12 @@ export default function ShootingStudio({
     };
     document.addEventListener('keydown', onKey);
     return () => {
+      mounted.current = false;
       document.removeEventListener('keydown', onKey);
-      activeStudio?.setShootingBackdrop(null);
-      activeStudio?.triggerFlash(0);
-      activeStudio?.clearExpression();
+      const current = readStudio();
+      current?.setShootingBackdrop(null);
+      current?.triggerFlash(0);
+      current?.clearExpression();
       if (opener?.isConnected) opener.focus({ preventScroll: true });
     };
   }, [studio]);
@@ -111,6 +116,7 @@ export default function ShootingStudio({
       if (flashOn) applyShootingPhotoFinish(canvas, { flash: true });
       const blob = await encodeLookPNG(canvas);
       canvas.width = canvas.height = 0;
+      if (!mounted.current) return;
       const url = URL.createObjectURL(blob),
         a = document.createElement('a');
       a.href = url;
@@ -122,9 +128,9 @@ export default function ShootingStudio({
       });
       onNotice(flashOn ? 'Photo Shooting avec flash exportée.' : 'Photo Shooting exportée.');
     } catch (err) {
-      onNotice(err instanceof Error ? err.message : String(err));
+      if (mounted.current) onNotice(err instanceof Error ? err.message : String(err));
     } finally {
-      setBusy(false);
+      if (mounted.current) setBusy(false);
     }
   };
 
@@ -132,16 +138,25 @@ export default function ShootingStudio({
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
+    if (file.size > 25 * 1024 * 1024) {
+      setError('Cette image dépasse 25 Mio.');
+      return;
+    }
+    if (file.type && !file.type.startsWith('image/')) {
+      setError('Choisissez un fichier image (PNG, JPEG ou WebP).');
+      return;
+    }
     setBusy(true);
     setError('');
     try {
       const p = await extractPaletteFromPhotoFile(file, face);
+      if (!mounted.current) return;
       setPalette(p);
       if (!p.matches.length) setError('Aucune couleur détectée.');
-    } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+    } catch {
+      if (mounted.current) setError('Cette image ne peut pas être lue.');
     } finally {
-      setBusy(false);
+      if (mounted.current) setBusy(false);
     }
   };
 
@@ -166,11 +181,11 @@ export default function ShootingStudio({
             ×
           </button>
         </header>
-        <div className="shooting-tabs" role="tablist" aria-label="Modes créatifs">
-          <button type="button" role="tab" aria-pressed={tab === 'shooting'} onClick={() => onTab('shooting')}>
+        <div className="shooting-tabs" role="group" aria-label="Modes créatifs">
+          <button type="button" aria-pressed={tab === 'shooting'} onClick={() => onTab('shooting')}>
             Shooting & Reel
           </button>
-          <button type="button" role="tab" aria-pressed={tab === 'inspire'} onClick={() => onTab('inspire')}>
+          <button type="button" aria-pressed={tab === 'inspire'} onClick={() => onTab('inspire')}>
             Inspire-moi
           </button>
         </div>
@@ -277,7 +292,8 @@ export default function ShootingStudio({
             {palette && palette.matches.length > 0 && (
               <>
                 <p className="microcopy" role="status">
-                  5 couleurs ({palette.carnationLabel} · {palette.durationMs} ms).
+                  {palette.matches.length} couleur{palette.matches.length > 1 ? 's' : ''} ({palette.carnationLabel} ·{' '}
+                  {palette.durationMs} ms).
                 </p>
                 <ul className="shooting-palette">
                   {palette.matches.map(m => (
