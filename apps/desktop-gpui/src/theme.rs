@@ -55,6 +55,8 @@ pub mod hex {
     /// Menu contextuel clic droit en mode verre `#0d0e14c4` (77 %).
     pub const CONTEXT_MENU_GLASS: u32 = 0x0d0e_14c4;
     /// Surface opaque `.solid-ui` `#16171d`.
+    /// Fond d'îlot en verre liquide : quasi transparent, la teinte vient de `studio-glass-v1`.
+    pub const ISLAND_GLASS: u32 = 0x0a0c_1218;
     pub const SOLID_SURFACE: u32 = 0x1617_1dff;
 
     /// Bordure verre `#ffffff2b`.
@@ -170,6 +172,17 @@ impl LiquidGlassPalette {
     #[must_use]
     pub fn context_menu_bg(&self) -> Rgba {
         rgba(self.context_menu_bg_hex)
+    }
+
+    /// Fond des îlots flottants (Lot 40d) : quasi transparent en verre liquide (la réfraction
+    /// est composée sous l'îlot sur GPU), surface pleine en mode Opaque.
+    #[must_use]
+    pub fn island_bg(&self) -> Rgba {
+        rgba(if self.mode.is_glass() {
+            hex::ISLAND_GLASS
+        } else {
+            hex::SOLID_SURFACE
+        })
     }
 
     #[must_use]

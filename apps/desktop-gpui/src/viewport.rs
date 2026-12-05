@@ -19,10 +19,10 @@ use makeup_core::{
 use makeup_render::{
     BrushStampParams, COLOR_TARGET_FORMAT, ComposeLayerDesc, ComposeOptions, DEPTH_TARGET_FORMAT,
     DynamicRenderTarget, EyeMesh, EyePipeline, EyeTextures, EyeUniform, EyelashMesh,
-    EyelashPipeline, EyelashTextures, EyelashUniform, GpuPaintAtlas, HairMesh, HairPipeline,
-    HairTextures, HairUniform, JewelryMesh, JewelryPipeline, JewelryUniform, MsaaRenderTarget,
-    PaintPipeline, RenderContext, SkinMesh, SkinPipeline, SkinRenderParams, SkinTextures,
-    StudioCameraUniform,
+    EyelashPipeline, EyelashTextures, EyelashUniform, GlassPipeline, GlassUniform, GpuPaintAtlas,
+    HairMesh, HairPipeline, HairTextures, HairUniform, JewelryMesh, JewelryPipeline,
+    JewelryUniform, MsaaRenderTarget, PaintPipeline, RenderContext, SkinMesh, SkinPipeline,
+    SkinRenderParams, SkinTextures, StudioCameraUniform,
 };
 use serde_json::json;
 use wgpu::{
@@ -46,6 +46,7 @@ use crate::{
         AvatarRaycastHit, AvatarSource, LoadedAvatarScene, SkinRaycastMesh,
         load_default_avatar_scene,
     },
+    layout::render_extent,
     state::{BrushTool, LightingPreset, PaintStampRecord, RenderSettings, StudioState},
     theme::LiquidGlassPalette,
 };
@@ -53,7 +54,7 @@ use crate::{
 /// Taille de la grille GPU de peinture (256² pour une réponse interactive immédiate).
 const PAINT_ATLAS_SIDE: u32 = 256;
 /// Taille maximale pré-allouée des cibles hors-écran (zéro réallocation sur redimensionnement).
-const MAX_VIEWPORT_SIDE: u32 = 1024;
+pub const MAX_VIEWPORT_SIDE: u32 = 1024;
 
 /// Shader WGSL de passe profondeur opaque (`R32Float` stockant `clip_pos.z`).
 const DEPTH_OPAQUE_WGSL: &str = r#"
@@ -229,6 +230,10 @@ pub struct RenderedFrame {
     pub skin_vertices: usize,
     pub skin_triangles: usize,
     pub total_triangles: usize,
+    /// Durée GPU de la passe `studio-glass-v1` (0 si le verre est désactivé).
+    pub glass_ms: f64,
+    /// Nombre de formes de verre composées.
+    pub glass_shapes: u32,
 }
 
 /// Convertit un tampon RGBA8 (`makeup-render`) en `gpui_kit::RenderImage` BGRA.
@@ -759,6 +764,10 @@ pub struct MakeupViewportRenderer {
     eyelash_target: DynamicRenderTarget,
     hair_target: MsaaRenderTarget,
     jewelry_target: DynamicRenderTarget,
+    /// Passe de verre liquide `studio-glass-v1` et sa cible (allouée une fois, comme `target`).
+    glass: GlassPipeline,
+    glass_target: DynamicRenderTarget,
+    glass_uniform: GlassUniform,
     compositor: DepthAndCompositor,
     skin_mesh: SkinMesh,
     skin_textures: SkinTextures,
@@ -780,6 +789,9 @@ pub struct MakeupViewportRenderer {
     mask: Vec<u8>,
     stamp_seed: u32,
     stroke_history: Vec<PaintStampRecord>,
+    redo_history: Vec<PaintStampRecord>,
+    /// Nombre de rendus 3D complets (preuve : ouvrir un îlot ne rend pas la scène).
+    render_count: u64,
 }
 
 impl MakeupViewportRenderer {
@@ -811,6 +823,9 @@ impl MakeupViewportRenderer {
         let jewelry_target =
             DynamicRenderTarget::new(&ctx.device, MAX_VIEWPORT_SIDE, MAX_VIEWPORT_SIDE)?;
 
+        let glass = GlassPipeline::new(&ctx);
+        let glass_target =
+            DynamicRenderTarget::new(&ctx.device, MAX_VIEWPORT_SIDE, MAX_VIEWPORT_SIDE)?;
         let compositor = DepthAndCompositor::new(&ctx, &scene);
 
         let skin_mesh = SkinMesh::new(&ctx, &scene.skin_vertices, &scene.skin_indices)?;
@@ -880,6 +895,9 @@ impl MakeupViewportRenderer {
             eyelash_target,
             hair_target,
             jewelry_target,
+            glass,
+            glass_target,
+            glass_uniform: GlassUniform::disabled(MAX_VIEWPORT_SIDE, MAX_VIEWPORT_SIDE),
             compositor,
             skin_mesh,
             skin_textures,
@@ -901,6 +919,8 @@ impl MakeupViewportRenderer {
             mask,
             stamp_seed: 101,
             stroke_history: Vec::new(),
+            redo_history: Vec::new(),
+            render_count: 0,
         };
         renderer.seed_initial_makeup()?;
         Ok(renderer)
@@ -949,7 +969,10 @@ impl MakeupViewportRenderer {
         ndc_y: f32,
         settings: &RenderSettings,
     ) -> Option<AvatarRaycastHit> {
-        let (origin, dir) = settings.camera.ray_from_ndc(ndc_x, ndc_y, 1.0);
+        let (w, h) = view_extent(settings);
+        let (origin, dir) = settings
+            .camera
+            .ray_from_ndc(ndc_x, ndc_y, w as f32 / h.max(1) as f32);
         self.raycast_mesh.raycast(origin, dir)
     }
 
@@ -964,7 +987,7 @@ impl MakeupViewportRenderer {
         let Some(hit) = self.raycast_ndc(ndc_x, ndc_y, &state.render) else {
             return Ok(None);
         };
-        if !hit.on_face_atlas {
+        if !hit.on_face_atlas || !state.brush.tool.paints() {
             return Ok(Some(hit));
         }
         self.apply_brush_at_uv(hit.uv_canonical, state)?;
@@ -974,16 +997,39 @@ impl MakeupViewportRenderer {
     /// Réinitialise l'atlas GPU et restaure uniquement le look d'ouverture initial.
     pub fn reset_demo_look(&mut self) -> Result<(), String> {
         self.stroke_history.clear();
+        self.redo_history.clear();
         self.rebuild_atlas_from_history()
     }
 
     /// Annule le dernier geste utilisateur et rejoue fidèlement l'historique restant sur GPU.
     pub fn undo_last_stroke(&mut self) -> Result<bool, String> {
-        if self.stroke_history.pop().is_none() {
+        let Some(record) = self.stroke_history.pop() else {
             return Ok(false);
-        }
+        };
+        self.redo_history.push(record);
         self.rebuild_atlas_from_history()?;
         Ok(true)
+    }
+
+    /// Rétablit la dernière empreinte annulée (rejeu GPU exact de l'enregistrement).
+    pub fn redo_last_stroke(&mut self) -> Result<bool, String> {
+        let Some(record) = self.redo_history.pop() else {
+            return Ok(false);
+        };
+        self.execute_stamp_record(record)?;
+        self.stroke_history.push(record);
+        Ok(true)
+    }
+
+    /// Nombre de rendus 3D complets depuis la création.
+    #[must_use]
+    pub fn render_count(&self) -> u64 {
+        self.render_count
+    }
+
+    #[must_use]
+    pub fn can_redo(&self) -> bool {
+        !self.redo_history.is_empty()
     }
 
     fn rebuild_atlas_from_history(&mut self) -> Result<(), String> {
@@ -1015,9 +1061,11 @@ impl MakeupViewportRenderer {
             reserve: state.brush.reserve,
             symmetry: state.brush.symmetry,
             seed: self.stamp_seed,
+            product_id: state.active_product_id(),
         };
         self.execute_stamp_record(record)?;
         self.stroke_history.push(record);
+        self.redo_history.clear();
         Ok(())
     }
 
@@ -1025,7 +1073,7 @@ impl MakeupViewportRenderer {
         let clamped_u = rec.uv[0].clamp(0.05, 0.95);
         let clamped_v = rec.uv[1].clamp(0.05, 0.95);
         let code = region_at_uv(&self.mask, PAINT_ATLAS_SIDE as usize, clamped_u, clamped_v);
-        if code == 0 {
+        if code == 0 || !rec.tool.paints() {
             return Ok(());
         }
 
@@ -1034,6 +1082,7 @@ impl MakeupViewportRenderer {
             BrushTool::Deposit => 0.82,
             BrushTool::Blend => 0.28,
             BrushTool::Erase => 0.72,
+            BrushTool::Orbit => return Ok(()),
         };
 
         let mut points = vec![([clamped_u, clamped_v], code)];
@@ -1051,7 +1100,7 @@ impl MakeupViewportRenderer {
                 .products
                 .iter()
                 .enumerate()
-                .filter(|(_, (_, r))| *r == region)
+                .filter(|(_, (p, r))| *r == region && rec.product_id.is_none_or(|id| p.id == id))
                 .map(|(idx, (p, _))| (idx, p.clone()))
                 .collect();
 
@@ -1076,6 +1125,7 @@ impl MakeupViewportRenderer {
                     BrushTool::Erase => {
                         self.paint.erase(&self.ctx, &self.atlas, &params)?;
                     }
+                    BrushTool::Orbit => {}
                     BrushTool::Blend => {
                         self.paint.deposit(&self.ctx, &self.atlas, &params)?;
                         let side = PAINT_ATLAS_SIDE as usize;
@@ -1114,13 +1164,17 @@ impl MakeupViewportRenderer {
     /// Compose le film Kubelka-Munk et rend la scène complète (5 pipelines matériaux + composition
     /// profondeur GPU) hors-écran à la résolution active, sans aucune réallocation.
     pub fn render_frame(&mut self, settings: &RenderSettings) -> Result<RenderedFrame, String> {
-        let side = settings.render_resolution.clamp(256, MAX_VIEWPORT_SIDE);
-        self.target.set_viewport(side, side)?;
-        self.skin_target.set_viewport(side, side)?;
-        self.eye_target.set_viewport(side, side)?;
-        self.eyelash_target.set_viewport(side, side)?;
-        self.hair_target.set_viewport(side, side)?;
-        self.jewelry_target.set_viewport(side, side)?;
+        // Plein écran à îlots : même rapport que la fenêtre, dans les cibles pré-allouées
+        // (simple changement de viewport, aucune réallocation).
+        let (vw, vh) = view_extent(settings);
+        self.render_count += 1;
+        self.target.set_viewport(vw, vh)?;
+        self.skin_target.set_viewport(vw, vh)?;
+        self.eye_target.set_viewport(vw, vh)?;
+        self.eyelash_target.set_viewport(vw, vh)?;
+        self.hair_target.set_viewport(vw, vh)?;
+        self.jewelry_target.set_viewport(vw, vh)?;
+        self.glass_target.set_viewport(vw, vh)?;
 
         let compose_layers = self.build_compose_layers(settings);
         let compose_options = ComposeOptions {
@@ -1131,7 +1185,7 @@ impl MakeupViewportRenderer {
             cosmetic_surface: true,
         };
 
-        let camera_uniform = build_studio_camera_uniform(settings, 1.0);
+        let camera_uniform = build_studio_camera_uniform(settings, vw as f32 / vh as f32);
         let skin_params = build_skin_render_params(settings, &camera_uniform);
         let eye_uniform = build_eye_uniform(
             settings,
@@ -1214,8 +1268,8 @@ impl MakeupViewportRenderer {
             &mut encoder,
             &self.compositor.skin_depth_view,
             &self.compositor.skin_depth_mesh,
-            side,
-            side,
+            vw,
+            vh,
         );
 
         // Passe 2 : Yeux & Cornée (hétérochromie + ménisque lacrymal) + profondeur yeux
@@ -1233,8 +1287,8 @@ impl MakeupViewportRenderer {
             &mut encoder,
             &self.compositor.eye_depth_view,
             &self.compositor.eye_depth_mesh,
-            side,
-            side,
+            vw,
+            vh,
         );
 
         // Passe 3 : Cils (optionnel) + profondeur cils
@@ -1254,8 +1308,8 @@ impl MakeupViewportRenderer {
                 &self.compositor.lash_depth_view,
                 &self.compositor.lash_depth_mesh,
                 &self.compositor.cutout_lash_uniform,
-                side,
-                side,
+                vw,
+                vh,
             );
         }
 
@@ -1276,8 +1330,8 @@ impl MakeupViewportRenderer {
                 &self.compositor.hair_depth_view,
                 &self.compositor.hair_depth_mesh,
                 &self.compositor.cutout_hair_uniform,
-                side,
-                side,
+                vw,
+                vh,
             );
         }
 
@@ -1296,8 +1350,8 @@ impl MakeupViewportRenderer {
                 &mut encoder,
                 &self.compositor.jewelry_depth_view,
                 &self.compositor.jewelry_depth_mesh,
-                side,
-                side,
+                vw,
+                vh,
             );
         }
 
@@ -1374,8 +1428,8 @@ impl MakeupViewportRenderer {
                 occlusion_query_set: None,
                 multiview_mask: None,
             });
-            pass.set_viewport(0.0, 0.0, side as f32, side as f32, 0.0, 1.0);
-            pass.set_scissor_rect(0, 0, side, side);
+            pass.set_viewport(0.0, 0.0, vw as f32, vh as f32, 0.0, 1.0);
+            pass.set_scissor_rect(0, 0, vw, vh);
             pass.set_pipeline(&self.compositor.composite_pipeline);
             pass.set_bind_group(0, &composite_bg, &[]);
             pass.draw(0..3, 0..1);
@@ -1385,7 +1439,8 @@ impl MakeupViewportRenderer {
         self.ctx.wait_idle_blocking()?;
         let render_ms = start.elapsed().as_secs_f64() * 1000.0;
 
-        let rgba = self.target.read_active_rgba8_blocking(&self.ctx)?;
+        let (glass_ms, glass_shapes) = self.encode_glass_pass()?;
+        let rgba = self.read_presented_rgba()?;
         let totals = self
             .paint
             .reduce_totals_blocking(&self.ctx, &self.atlas, 0)?;
@@ -1395,8 +1450,8 @@ impl MakeupViewportRenderer {
             + totals.material.vehicle;
 
         Ok(RenderedFrame {
-            width: side,
-            height: side,
+            width: vw,
+            height: vh,
             rgba,
             render_ms,
             adapter_name: self.ctx.adapter_info.name.clone(),
@@ -1409,7 +1464,68 @@ impl MakeupViewportRenderer {
             skin_vertices: self.skin_vertex_count,
             skin_triangles: self.skin_triangle_count,
             total_triangles: self.total_triangle_count,
+            glass_ms,
+            glass_shapes,
         })
+    }
+
+    /// Remplace les formes du verre liquide (pixels de la cible active). Sans effet sur la
+    /// scène 3D : seule la passe de verre et la relecture sont rejouées par [`Self::recompose_glass`].
+    pub fn set_glass(&mut self, uniform: GlassUniform) {
+        self.glass_uniform = uniform;
+    }
+
+    #[must_use]
+    pub fn glass_uniform(&self) -> &GlassUniform {
+        &self.glass_uniform
+    }
+
+    fn glass_active(&self) -> bool {
+        self.glass_uniform.enabled() && self.glass_uniform.shape_count() > 0
+    }
+
+    fn encode_glass_pass(&mut self) -> Result<(f64, u32), String> {
+        if !self.glass_active() {
+            return Ok((0.0, 0));
+        }
+        let start = Instant::now();
+        let mut encoder = self.ctx.device.create_command_encoder(&Default::default());
+        self.glass.encode(
+            &self.ctx,
+            &mut encoder,
+            self.target.color_view(),
+            &self.glass_target,
+            &self.glass_uniform,
+        );
+        self.ctx.queue.submit([encoder.finish()]);
+        self.ctx.wait_idle_blocking()?;
+        Ok((
+            start.elapsed().as_secs_f64() * 1000.0,
+            self.glass_uniform.shape_count() as u32,
+        ))
+    }
+
+    fn read_presented_rgba(&self) -> Result<Vec<u8>, String> {
+        if self.glass_active() {
+            self.glass_target.read_active_rgba8_blocking(&self.ctx)
+        } else {
+            self.target.read_active_rgba8_blocking(&self.ctx)
+        }
+    }
+
+    /// Relit la scène 3D déjà composée sans la rendre de nouveau (ouverture d'un îlot,
+    /// ressort de la capsule) : seule la passe de verre est rejouée. Met à jour `frame`.
+    pub fn recompose_glass(&mut self, frame: &mut RenderedFrame) -> Result<(), String> {
+        let (glass_ms, glass_shapes) = self.encode_glass_pass()?;
+        frame.rgba = self.read_presented_rgba()?;
+        frame.glass_ms = glass_ms;
+        frame.glass_shapes = glass_shapes;
+        Ok(())
+    }
+
+    /// Image de la scène sans verre (pour les preuves d'identité hors îlots).
+    pub fn read_scene_rgba(&self) -> Result<Vec<u8>, String> {
+        self.target.read_active_rgba8_blocking(&self.ctx)
     }
 
     fn seed_initial_makeup(&mut self) -> Result<(), String> {
@@ -1458,6 +1574,14 @@ impl MakeupViewportRenderer {
             })
             .collect()
     }
+}
+
+/// Dimensions actives de la vue 3D pour des réglages donnés (rapport de la fenêtre, côté
+/// court = résolution de rendu, long côté borné à la cible pré-allouée).
+#[must_use]
+pub fn view_extent(settings: &RenderSettings) -> (u32, u32) {
+    let short = settings.render_resolution.clamp(256, MAX_VIEWPORT_SIDE);
+    render_extent(settings.view_aspect, short, MAX_VIEWPORT_SIDE)
 }
 
 /// Construit le bloc `StudioCameraUniform` partagé entre les 5 pipelines matériaux.
@@ -2135,6 +2259,95 @@ mod tests {
             orbit_diff,
             baseline.render_ms,
             frame_768.allocation_count
+        );
+    }
+
+    #[test]
+    fn fullscreen_view_and_glass_keep_scene_bit_exact_outside_islands() {
+        use crate::layout::{LayoutInputs, compute_islands, glass_uniform_for};
+        use makeup_render::GlassSpring;
+
+        let mut renderer =
+            MakeupViewportRenderer::new().expect("initialisation Metal 5 pipelines MetaHuman");
+        let mut state = StudioState::default();
+        state.render.view_aspect = 1280.0 / 800.0;
+        let (w, h) = view_extent(&state.render);
+        assert_eq!((w, h), (819, 512));
+
+        let mut inputs = LayoutInputs {
+            window_w: 1280.0,
+            window_h: 800.0,
+            mirror: false,
+            options_open: false,
+            step_menu_open: false,
+            context_menu: None,
+        };
+        let spring = GlassSpring::default();
+        let islands = compute_islands(&inputs);
+        renderer.set_glass(glass_uniform_for(
+            &islands, 1280.0, 800.0, w, h, &spring, false,
+        ));
+        let mut frame = renderer
+            .render_frame(&state.render)
+            .expect("rendu plein écran");
+        assert_eq!((frame.width, frame.height), (819, 512));
+        assert_eq!(frame.allocation_count, 1);
+        assert_eq!(frame.glass_shapes as usize, islands.len());
+        let renders = renderer.render_count();
+
+        let check = |renderer: &MakeupViewportRenderer, frame: &RenderedFrame| {
+            let scene = renderer.read_scene_rgba().expect("scène sans verre");
+            let u = renderer.glass_uniform();
+            let (mut outside_diff, mut inside_changed, mut inside) = (0usize, 0usize, 0usize);
+            for (i, (a, b)) in scene
+                .chunks_exact(4)
+                .zip(frame.rgba.chunks_exact(4))
+                .enumerate()
+            {
+                let (x, y) = (i as u32 % frame.width, i as u32 / frame.width);
+                if u.footprint_contains(x, y) {
+                    inside += 1;
+                    inside_changed += usize::from(a != b);
+                } else {
+                    outside_diff += usize::from(a != b);
+                }
+            }
+            (outside_diff, inside_changed, inside)
+        };
+        let (outside_diff, inside_changed, inside) = check(&renderer, &frame);
+        assert_eq!(outside_diff, 0, "vue 3D hors îlots modifiée par le verre");
+        assert!(inside_changed * 2 > inside, "{inside_changed}/{inside}");
+
+        // Ouvrir le tiroir et la liste d'étapes : passe de verre seule, aucun rendu 3D.
+        inputs.options_open = true;
+        inputs.step_menu_open = true;
+        let islands = compute_islands(&inputs);
+        renderer.set_glass(glass_uniform_for(
+            &islands, 1280.0, 800.0, w, h, &spring, false,
+        ));
+        let before = frame.rgba.clone();
+        renderer.recompose_glass(&mut frame).expect("verre seul");
+        assert_eq!(
+            renderer.render_count(),
+            renders,
+            "ouvrir un îlot ne rend pas la scène"
+        );
+        assert_eq!(frame.glass_shapes as usize, islands.len());
+        assert!(count_changed_rgba(&before, &frame.rgba, 2) > 10_000);
+        let (outside_diff, _, _) = check(&renderer, &frame);
+        assert_eq!(outside_diff, 0);
+        let glass_ms = frame.glass_ms;
+
+        // Repli opaque : verre désactivé, image = scène au bit près.
+        renderer.set_glass(GlassUniform::disabled(w, h));
+        renderer.recompose_glass(&mut frame).expect("repli opaque");
+        let scene = renderer.read_scene_rgba().expect("scène");
+        assert!(scene == frame.rgba);
+        assert_eq!(frame.glass_shapes, 0);
+        println!(
+            "viewport_plein_ecran_verre_ok vue={w}x{h} formes={} verre_ms={:.3} pixels_empreinte={inside} modifiés={inside_changed}",
+            islands.len(),
+            glass_ms
         );
     }
 
