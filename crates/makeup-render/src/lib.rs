@@ -1,4 +1,5 @@
-//! Moteur 3D `wgpu` + Compute shaders peinture WGSL + Pipelines matériaux PBR (Lots 38a & 38b).
+//! Moteur 3D `wgpu` + Compute shaders peinture WGSL + Pipelines matériaux PBR (Lots 38a & 38b)
+//! + verre liquide `studio-glass-v1` (Lot 40d).
 //!
 //! Strictement sans `unsafe` (`#![forbid(unsafe_code)]`) et sans dépendance DOM :
 //! partage les mêmes shaders WGSL sur Metal natif et sur WebGPU (`wasm32-unknown-unknown`).
@@ -8,6 +9,7 @@ pub mod common;
 pub mod context;
 pub mod eye_pipeline;
 pub mod eyelash_pipeline;
+pub mod glass;
 pub mod hair_pipeline;
 pub mod jewelry_pipeline;
 pub mod paint_pipeline;
@@ -25,6 +27,10 @@ pub use eye_pipeline::{
 pub use eyelash_pipeline::{
     EyelashColorPreset, EyelashMesh, EyelashPipeline, EyelashTextures, EyelashUniform,
     EyelashVertex,
+};
+pub use glass::{
+    GLASS_WGSL, GlassOptics, GlassPipeline, GlassShape, GlassShapeKind, GlassShapeUniform,
+    GlassSpring, GlassUniform, MAX_GLASS_SHAPES, STUDIO_GLASS_MODEL, SpringAxis,
 };
 pub use hair_pipeline::{
     HairMesh, HairPipeline, HairTextures, HairTintPreset, HairUniform, HairVertex,
