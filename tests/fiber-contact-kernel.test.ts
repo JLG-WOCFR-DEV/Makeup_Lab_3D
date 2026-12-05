@@ -1,8 +1,12 @@
 import * as THREE from 'three/webgpu';
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, expect, it, vi } from 'vitest';
 import { solveFiberContacts, type ContactFiber } from '../apps/web-studio/src/fiber-contact';
 import { contactPositions, packContacts, unpackContacts } from '../apps/web-studio/src/fiber-contact-data';
 import { sameBits } from './same-bits';
+import { loadContactKernel } from '../apps/web-studio/src/fiber-contact-kernel';
+
+// Le noyau est chargé à la demande hors des workers : l'attendre avant de comparer les backends.
+beforeAll(() => loadContactKernel());
 function fixture(seed: number, mascara: number): ContactFiber[] {
   let value = seed;
   const random = () => {

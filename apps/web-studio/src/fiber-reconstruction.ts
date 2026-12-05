@@ -1,5 +1,4 @@
 import * as THREE from 'three/webgpu';
-import { FIBER_RECONSTRUCTION_WASM } from './fiber-reconstruction-kernel.generated';
 
 type Attributes = { position: Float32Array; normal: Float32Array; tangent?: Float32Array };
 type Transform = {
@@ -30,12 +29,30 @@ let kernel: Kernel | null | undefined;
 // Une arène de travail partagée, bornée au plus grand maillage traité ; aucun état propre à un avatar.
 let arena = 0,
   capacity = 0;
+// Octets du noyau (base64), chargés à la demande hors du JS initial. Avant leur arrivée, le repli Three.js
+// donne les mêmes bits (attributs et bornes) : seul le diagnostic renvoyé passe de 'js' à 'wasm'.
+let source: string | null | undefined;
+let loading: Promise<void> | null = null;
+export function loadFiberReconstructionKernel() {
+  return (loading ??= import('./fiber-reconstruction-kernel.generated').then(
+    module => {
+      source ??= module.FIBER_RECONSTRUCTION_WASM;
+    },
+    () => {
+      source ??= null;
+    },
+  ));
+}
 function instance() {
   if (kernel !== undefined) return kernel;
+  if (source === undefined) {
+    void loadFiberReconstructionKernel();
+    return null;
+  }
   try {
-    kernel = new WebAssembly.Instance(
-      new WebAssembly.Module(Uint8Array.from(atob(FIBER_RECONSTRUCTION_WASM), c => c.charCodeAt(0))),
-    ).exports as Kernel;
+    if (source === null) throw new Error('Noyau de reconstruction indisponible.');
+    kernel = new WebAssembly.Instance(new WebAssembly.Module(Uint8Array.from(atob(source), c => c.charCodeAt(0))))
+      .exports as Kernel;
   } catch {
     kernel = null;
   }
@@ -51,6 +68,8 @@ export class FiberReconstruction {
   private frames: Float64Array;
   private matrices = new Float64Array(50);
   constructor(sections: readonly (readonly number[])[]) {
+    // Prépare le noyau dès qu'un maillage de fibres existe, bien avant le premier coiffage.
+    void loadFiberReconstructionKernel();
     this.ids = Uint32Array.from(sections.flat());
     this.spans = new Uint32Array(sections.length + 1);
     let cursor = 0;

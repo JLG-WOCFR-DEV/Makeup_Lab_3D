@@ -1,5 +1,4 @@
 import type { ContactFiber, ContactReport } from './fiber-contact';
-import { FIBER_CONTACT_WASM } from './fiber-contact-kernel.generated';
 
 type Kernel = {
   memory: WebAssembly.Memory;
@@ -8,11 +7,31 @@ type Kernel = {
   project(points: number, count: number, spans: number, fibers: number, lengths: number, result: number): void;
 };
 let kernel: Kernel | null | undefined;
+// Octets du noyau (base64). Le worker les fournit à l'import ; le fil principal ne les charge qu'à la demande
+// (repli sans worker), hors du JS initial. Avant leur arrivée, le solveur JS donne les mêmes bits.
+let source: string | null | undefined;
+let loading: Promise<void> | null = null;
+export function provideContactKernel(wasm: string) {
+  source ??= wasm;
+}
+export function loadContactKernel() {
+  return (loading ??= import('./fiber-contact-kernel.generated').then(
+    module => provideContactKernel(module.FIBER_CONTACT_WASM),
+    () => {
+      source ??= null;
+    },
+  ));
+}
 /** Chargement local, paresseux et unique par worker. Le solveur JS reste disponible si WASM est refusé. */
 function instance() {
   if (kernel !== undefined) return kernel;
+  if (source === undefined) {
+    void loadContactKernel();
+    return null;
+  }
   try {
-    const bytes = Uint8Array.from(atob(FIBER_CONTACT_WASM), c => c.charCodeAt(0));
+    if (source === null) throw new Error('Noyau de contacts indisponible.');
+    const bytes = Uint8Array.from(atob(source), c => c.charCodeAt(0));
     kernel = new WebAssembly.Instance(new WebAssembly.Module(bytes)).exports as Kernel;
   } catch {
     kernel = null;

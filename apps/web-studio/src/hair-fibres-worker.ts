@@ -1,7 +1,11 @@
 import { generateFibreData, type FibreSource } from './hair-fibres-data';
-self.onmessage = (event: MessageEvent<FibreSource[]>) => {
+import { provideScalpRadii } from './hair-scalp-geometry';
+
+// Les rayons du crâne arrivent avec les cartes : ils ne sont pas embarqués une seconde fois dans ce worker.
+self.onmessage = (event: MessageEvent<{ sources: FibreSource[]; scalpRadii: readonly number[] }>) => {
   try {
-    const result = generateFibreData(event.data);
+    provideScalpRadii(event.data.scalpRadii);
+    const result = generateFibreData(event.data.sources);
     const buffers = result.flatMap(data => [
       data.index.buffer,
       data.binding.indices.buffer,
