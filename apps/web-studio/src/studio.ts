@@ -46,6 +46,7 @@ import {
 } from '../../../packages/domain/src/makeup-fx';
 import type { ChallengeHeatmapGrid } from '../../../packages/paint-engine/src/challenge-score';
 import * as THREE from 'three/webgpu';
+import type { RefObject } from 'react';
 import {
   allocationRefusal,
   canAllocateLayers,
@@ -174,6 +175,7 @@ import { stageFrameCover } from './stage-frame';
 import { SparkleLight } from './makeup-sparkle';
 import {
   INITIAL_SNAPSHOT,
+  type GlassFrame,
   type ReplayReport,
   type ReplayScheduler,
   type StudioAudioEvent,
@@ -341,6 +343,8 @@ export class Studio {
   private archiveSerial = 0;
   private active: BrushStroke | null = null;
   private pointerId: number | null = null;
+  /** studio-glass-v1 (lot 40c) : crochet posé par le plein écran ; rend la passe de verre de l'image, ou `null`. */
+  private glassFrame: GlassFrame | null = null;
   private strokeStart = 0;
   private segmentStart = 0;
   private snapshot: StudioSnapshot = { ...INITIAL_SNAPSHOT };
@@ -2071,6 +2075,19 @@ export class Studio {
   get strokeCount() {
     return this.look.strokes.length;
   }
+  /**
+   * studio-glass-v1 (lot 40c) : pose (ou repose) le crochet du verre liquide et demande une image. Appelé avant chaque
+   * image présentée, il rend la passe à appliquer ; sans crochet, rendu historique au pixel près.
+   */
+  setGlass(frame: GlassFrame | null) {
+    this.glassFrame = frame;
+    this.renderRequested = true;
+    return this.renderer;
+  }
+  /** Charge le verre liquide (chunk paresseux) et le pose sur les îlots de `root` ; rend la fonction de retrait. */
+  attachGlass(host: RefObject<HTMLElement | null>, root: HTMLElement) {
+    return import('./studio-glass').then(module => module.attachStudioGlass(this, host, root));
+  }
   setCursorTint(color: string | null) {
     const tint = new THREE.Color(color ?? CURSOR_COLOR);
     if (color) {
@@ -2418,6 +2435,7 @@ export class Studio {
       this.syncMakeupFx();
       if (this.sparkleActive() || this.fxScene?.attached) this.sparkleLight.update(this.keyLight);
       this.renderHairShadow();
+      this.lighting!.glass = this.glassFrame?.(this.pointerId !== null, this.options, this.snapshot.backend) ?? null;
       this.lighting!.render();
       this.lightingPreviewCover?.remove();
       this.lightingPreviewCover = null;
@@ -2475,11 +2493,13 @@ export class Studio {
       (Object.keys({ ...this.options, ...options }) as (keyof StudioOptions)[]).every(
         key =>
           key === 'zoneOutlines' ||
+          key === 'studioGlass' ||
           key === 'brushSymmetry' ||
           key === 'brushStabilization' ||
           this.options[key] === options[key],
       ) &&
       (this.options.zoneOutlines !== options.zoneOutlines ||
+        this.options.studioGlass !== options.studioGlass ||
         this.options.brushSymmetry !== options.brushSymmetry ||
         this.options.brushStabilization !== options.brushStabilization);
     const changedHair = this.options.hairStyle !== options.hairStyle;
@@ -3887,6 +3907,8 @@ export class Studio {
         : [this.cursor, this.mirrorCursor],
       prepareView: () => {
         this.applyViewOffset(true);
+        // Les îlots ne font pas partie des images exportées.
+        this.lighting!.glass = null;
         if (displayMaterial) {
           this.options = { ...options, view: 'material' };
           this.mesh.material.wireframe = false;
@@ -3954,6 +3976,8 @@ export class Studio {
             this.host.append(cover);
             this.lightingPreviewCover = cover;
           }
+          // Les portraits ne montrent pas les îlots ; la boucle rétablit le verre à sa reprise.
+          this.lighting!.glass = null;
           // Keep camera/CSS framing, with a larger target for the two-light comparison.
           const height = this.renderer.getSize(new THREE.Vector2()).y;
           this.renderer.setPixelRatio(Math.min(pixelRatio, portraitHeight / Math.max(1, height)));

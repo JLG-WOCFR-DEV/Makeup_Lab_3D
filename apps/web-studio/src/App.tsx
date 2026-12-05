@@ -151,6 +151,7 @@ import {
   type LayoutMode,
   type StepMemory,
 } from './immersive-layout';
+import { preferredStudioGlass } from './studio-glass-preference';
 import { preferredVitiligo } from './render-preferences';
 import {
   preferredFreckles,
@@ -266,6 +267,7 @@ const INITIAL_OPTIONS: StudioOptions = {
   vitiligo: preferredVitiligo(),
   zoneOutlines: preferredZoneOutlines(),
   graphics: preferredGraphics(),
+  studioGlass: preferredStudioGlass(),
   eyeShading: preferredEyeShading(),
   eyeColor: preferredEyeColor(),
   eyeColorRight: preferredEyeColorRight(),
@@ -2229,6 +2231,7 @@ export default function App() {
             {(immersive || mobileImmersive) && (
               <Suspense fallback={null}>
                 <ImmersiveChrome
+                  glass={options.studioGlass === 'studio-glass-v1' && !solidUi}
                   mobile={mobile}
                   ready={ready}
                   step={step}

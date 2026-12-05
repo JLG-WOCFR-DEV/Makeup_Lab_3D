@@ -213,6 +213,11 @@ export class StudioLighting {
   private compiling = false;
   /** Contexte de nœuds du moteur hors de toute passe, relevé au début de chaque rendu et de chaque préparation. */
   private baseContext: THREE.WebGPURenderer['contextNode'] | null = null;
+  /**
+   * studio-glass-v1 (lot 40c) : passe de verre posée par le studio quand des îlots la demandent. `null` (défaut) rend
+   * exactement comme avant ; sinon la scène passe par sa cible avant d'atteindre le canevas.
+   */
+  glass: { render(scene: () => void): void } | null = null;
 
   constructor(
     private renderer: THREE.WebGPURenderer,
@@ -574,7 +579,8 @@ export class StudioLighting {
       pipeline.needsUpdate = true;
     }
     this.shadowCache.update(this.scene, this.keyLight);
-    pipeline.render();
+    if (this.glass) this.glass.render(() => pipeline.render());
+    else pipeline.render();
   }
 
   dispose() {

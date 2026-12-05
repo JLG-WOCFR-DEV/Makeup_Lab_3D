@@ -560,3 +560,41 @@
     display: none;
   }
 }
+
+/* Lot 40c · verre liquide (studio-glass-v1). Tant que le studio réfracte la scène sous un îlot, cet îlot perd son flou
+   CSS (le flou de fond vient de la passe) et laisse un peu plus voir la réfraction ; sans verre (WebGL2, niveau Bas,
+   option désactivée), rien ne change. Le papier reste assez couvrant pour le texte. Même liste que
+   `GLASS_ISLAND_SELECTORS` dans `studio-glass.ts`. */
+.app-shell[data-studio-glass]
+  :is(
+    .tool-capsule,
+    #studio-inspector,
+    .capsule-steps,
+    .top-actions,
+    .top-island-history,
+    .step-rail,
+    .view-angles,
+    .history-buttons,
+    .app-shell > .statusbar,
+    .studio-guide-toggle
+  ) {
+  --island-paper: rgb(253 249 246 / 66%);
+  --overlay-paper: rgb(253 249 246 / 66%);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.app-shell[data-studio-glass]
+  :is(
+    .tool-capsule,
+    #studio-inspector,
+    .capsule-steps,
+    .top-actions,
+    .top-island-history,
+    .step-rail,
+    .view-angles,
+    .history-buttons,
+    .app-shell > .statusbar,
+    .studio-guide-toggle
+  ).lg-surface {
+  --lg-tint: #0d0e1499;
+}

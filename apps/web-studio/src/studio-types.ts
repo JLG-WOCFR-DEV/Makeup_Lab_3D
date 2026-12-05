@@ -1,5 +1,6 @@
 import type { LashShadowModel, LipMicrofoldModel, SkinSebumModel, SkinSubsurfaceModel } from './skin-shading';
 import type { TearModel } from './eye-surround';
+import type { StudioGlassModel } from './studio-glass-preference';
 import type { SparkleModel } from '../../../packages/paint-engine/src/sparkle';
 import type { MascaraContactModel } from './mascara-picking';
 import type { FaceMotionSettings } from './face-motion';
@@ -101,6 +102,8 @@ export interface StudioOptions {
   zoneOutlines?: ZoneOutlineMode;
   /** graphics-quality-v1, plafonds de rendu ; absent = « Élevé », le rendu historique. */
   graphics?: GraphicsLevel;
+  /** studio-glass-v1 (lot 40c) : verre liquide sous les îlots du plein écran ; absent ou `off` = rendu historique. */
+  studioGlass?: StudioGlassModel;
   /** face-jewelry-v2 : composition de bijoux, préférence locale de rendu. */
   jewelry?: JewelrySettings;
   /** pendant-sway-v1 : choix de rendu, suit la réduction de mouvement en l'absence de choix explicite. */
@@ -307,3 +310,13 @@ export const INITIAL_SNAPSHOT: StudioSnapshot = {
   canChangeKit: true,
   canAddProducts: false,
 };
+
+/**
+ * studio-glass-v1 (lot 40c) : crochet du verre liquide, appelé avant chaque image présentée (appui en cours, options,
+ * moteur). Rend la passe à appliquer à cette image, ou `null` pour le rendu historique.
+ */
+export type GlassFrame = (
+  pressing: boolean,
+  options: StudioOptions,
+  backend: string,
+) => { render(scene: () => void): void } | null;
