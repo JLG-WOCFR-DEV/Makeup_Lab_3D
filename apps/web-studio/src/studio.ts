@@ -181,6 +181,10 @@ import {
   type StudioSnapshot,
 } from './studio-types';
 
+import { NO_VIEW_INSET, sameViewInset, stepViewInset, viewOffsetFor, type ViewInset } from './view-inset';
+
+/** Teinte historique de l'anneau du pinceau (option de teinte absente). */
+const CURSOR_COLOR = '#8b4056';
 // Ces réglages du pinceau ne changent aucun champ de peinture existant.
 const BRUSH_OPTIONS = new Set<keyof StudioOptions>([
   'productId',
@@ -357,7 +361,7 @@ export class Studio {
   private cursor = new THREE.Mesh(
     new THREE.PlaneGeometry(2, 2),
     new THREE.MeshBasicMaterial({
-      color: '#8b4056',
+      color: CURSOR_COLOR,
       depthTest: false,
       transparent: true,
       opacity: 0.9,
@@ -369,7 +373,7 @@ export class Studio {
   private mirrorCursor = new THREE.Mesh(
     new THREE.PlaneGeometry(2, 2),
     new THREE.MeshBasicMaterial({
-      color: '#8b4056',
+      color: CURSOR_COLOR,
       depthTest: false,
       transparent: true,
       opacity: 0.55,
@@ -378,6 +382,9 @@ export class Studio {
     }),
   );
   private stabilizer = new StrokeStabilizer();
+  /** studio-view-inset-v1 (lot 40) : couverture voulue et affichée de la scène, en px CSS ; vide = vue historique. */
+  private viewInsetTarget: ViewInset = NO_VIEW_INSET;
+  private viewInsetShown: ViewInset = NO_VIEW_INSET;
   private liveBrush: LiveBrush | null = null;
   private lastBrushRelaxTime = 0;
   private lastBrushPressure = 0;
@@ -1636,6 +1643,7 @@ export class Studio {
     this.renderer.setSize(width, height);
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
+    this.applyViewOffset();
     this.snapshot.dpr = this.renderer.getPixelRatio();
     this.snapshot.resolution = `${this.renderer.domElement.width} × ${this.renderer.domElement.height}`;
   }
@@ -2002,6 +2010,47 @@ export class Studio {
     if (weights) this.showFace(weights);
   }
   /** Orientation directe de la keyLight (lot 34) ; `null` rétablit le préréglage d'éclairage courant. */
+  /**
+   * studio-view-inset-v1 : part de la scène couverte par l'interface (px CSS). Le canevas garde sa taille ; le visage se
+   * recentre dans la zone libre par décalage de vue, animé entre deux gestes. `null` ou zéro = vue historique.
+   */
+  setViewInset(inset: Partial<ViewInset> | null) {
+    const next = { ...NO_VIEW_INSET, ...inset };
+    if (sameViewInset(next, this.viewInsetTarget, 0.01)) return;
+    this.viewInsetTarget = next;
+    this.renderRequested = true;
+  }
+  /** Décalage de vue en vigueur, pour les preuves : taille du canevas et fenêtre de la caméra. */
+  viewState() {
+    const size = this.renderer?.getSize(new THREE.Vector2());
+    return {
+      width: size?.x ?? 0,
+      height: size?.y ?? 0,
+      canvas: this.renderer ? [this.renderer.domElement.width, this.renderer.domElement.height] : [0, 0],
+      inset: { ...this.viewInsetShown },
+      target: { ...this.viewInsetTarget },
+      offset: this.camera.view?.enabled ? { ...this.camera.view } : null,
+    };
+  }
+  private applyViewOffset(suspended = false) {
+    if (!this.renderer) return;
+    const size = this.renderer.getSize(new THREE.Vector2());
+    const view = suspended ? null : viewOffsetFor(size.x, size.y, this.viewInsetShown);
+    if (view) this.camera.setViewOffset(view.fullWidth, view.fullHeight, view.x, view.y, view.width, view.height);
+    else if (this.camera.view?.enabled) this.camera.clearViewOffset();
+  }
+  /** Curseur parlant (lot 40) : l'anneau prend la teinte du produit, assombrie si elle se confond avec la peau. */
+  setCursorTint(color: string | null) {
+    const tint = new THREE.Color(color ?? CURSOR_COLOR);
+    if (color) {
+      const hsl = tint.getHSL({ h: 0, s: 0, l: 0 });
+      if (hsl.l > 0.42) tint.setHSL(hsl.h, Math.min(1, hsl.s * 1.1), 0.3);
+    }
+    if (tint.equals(this.cursor.material.color)) return;
+    this.cursor.material.color.copy(tint);
+    this.mirrorCursor.material.color.copy(tint);
+    this.renderRequested = true;
+  }
   setDirectLight(angles: DirectLightAngles | null) {
     if (!this.lighting) return;
     this.lighting.setDirectLight(angles);
@@ -2211,6 +2260,14 @@ export class Studio {
       if (this.sizeStale) {
         this.sizeStale = false;
         this.resize();
+        this.renderRequested = true;
+      }
+      // Recadrage d'un tiroir : jamais pendant un appui, pour que le visage ne glisse pas sous le pinceau.
+      if (this.pointerId === null && !sameViewInset(this.viewInsetShown, this.viewInsetTarget)) {
+        this.viewInsetShown = this.reducedMotion.matches
+          ? this.viewInsetTarget
+          : stepViewInset(this.viewInsetShown, this.viewInsetTarget, 0.3);
+        this.applyViewOffset();
         this.renderRequested = true;
       }
       this.frameIndex++;
@@ -3798,6 +3855,7 @@ export class Studio {
         ? [this.cursor, this.mirrorCursor, this.liveBrush.root]
         : [this.cursor, this.mirrorCursor],
       prepareView: () => {
+        this.applyViewOffset(true);
         if (displayMaterial) {
           this.options = { ...options, view: 'material' };
           this.mesh.material.wireframe = false;
@@ -3808,6 +3866,7 @@ export class Studio {
         this.challengeHeatmap?.show(false);
       },
       restoreView: () => {
+        this.applyViewOffset();
         if (!displayMaterial) return;
         this.options = options;
         this.mesh.material.wireframe = options.view === 'wireframe';

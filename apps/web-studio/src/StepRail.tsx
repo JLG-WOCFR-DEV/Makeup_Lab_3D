@@ -25,7 +25,7 @@ import { TutorialButton } from './StepTutorial';
 import type { TutorialAction } from './step-tutorials';
 import { GUIDED_STEPS, neighbourStep, workflowStep, type WorkflowStepId } from './workflow-steps';
 
-const ICONS: Record<WorkflowStepId, LucideIcon> = {
+export const STEP_ICONS: Record<WorkflowStepId, LucideIcon> = {
   face: ScanFace,
   hair: Scissors,
   lashes: Eye,
@@ -45,7 +45,7 @@ const ICONS: Record<WorkflowStepId, LucideIcon> = {
 /** Rail du parcours : chaque étape reste accessible à tout moment, changer d'étape n'efface rien. */
 export function StepRail({ step, onStep }: { step: WorkflowStepId; onStep: (id: WorkflowStepId) => void }) {
   const button = (id: WorkflowStepId, index?: number) => {
-    const Icon = ICONS[id],
+    const Icon = STEP_ICONS[id],
       { label } = workflowStep(id);
     return (
       <HelpTooltip beside label={label} text={STEP_HELP[id]}>

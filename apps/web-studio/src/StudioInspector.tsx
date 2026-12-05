@@ -18,6 +18,8 @@ const FaceGallery = lazy(() => import('./FaceGallery').then(m => ({ default: m.F
 
 interface Props {
   layersOnly?: boolean;
+  /** Lot 40 : commandes du tiroir plein écran (épingler, fermer), en tête du panneau. */
+  drawerControls?: ReactNode;
   diagnosticsControl?: ReactNode;
   collections?: ReactNode;
   /** Panneau de l'étape Styles. */
@@ -55,6 +57,7 @@ interface Props {
 }
 export function StudioInspector({
   layersOnly = false,
+  drawerControls,
   diagnosticsControl,
   collections,
   styles,
@@ -101,6 +104,7 @@ export function StudioInspector({
       className="inspector-panel"
       aria-label={layersOnly ? 'Calques de maquillage' : step ? workflowStep(step).title : 'Rendu, atlas et calques'}
     >
+      {drawerControls}
       {!layersOnly && step && onStep && (
         <StepHeader step={step} onStep={onStep} ready={ready} onTutorialAction={onTutorialAction} />
       )}
