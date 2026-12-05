@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { HEAD_CENTRE, scalpGap } from './hair-motion';
+import { HEAD_CENTRE, scalpGap } from './hair-scalp-geometry';
 
 /** Fibres géométriques guidées par les cartes, hors look et hors projet.
  * Les cartes restent le volume principal ; aucun groom Epic n'est reconstruit.

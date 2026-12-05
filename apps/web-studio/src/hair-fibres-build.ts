@@ -1,4 +1,5 @@
 import { generateFibreData, type FibreSource, type PackedFibres } from './hair-fibres-data';
+import { SCALP_RADII } from './hair-scalp-radii';
 
 let previous: Promise<unknown> = Promise.resolve();
 /** Un seul constructeur en vol : préparation hors du thread de rendu, mémoire temporaire bornée. */
@@ -32,7 +33,7 @@ export function buildDenseFibres(sources: FibreSource[], signal: AbortSignal): P
         reject(new Error('Préparation des fibres indisponible.'));
       };
       worker.postMessage(
-        sources,
+        { sources, scalpRadii: SCALP_RADII },
         sources.flatMap(s => [
           s.position.buffer,
           s.normal.buffer,

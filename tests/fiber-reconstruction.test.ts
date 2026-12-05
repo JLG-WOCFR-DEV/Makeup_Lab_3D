@@ -1,7 +1,10 @@
 import * as THREE from 'three/webgpu';
-import { afterEach, expect, it, vi } from 'vitest';
-import { FiberReconstruction } from '../apps/web-studio/src/fiber-reconstruction';
+import { afterEach, beforeAll, expect, it, vi } from 'vitest';
+import { FiberReconstruction, loadFiberReconstructionKernel } from '../apps/web-studio/src/fiber-reconstruction';
 import { sameBits } from './same-bits';
+
+// Le noyau est chargé à la demande (hors du JS initial) : l'attendre avant de comparer les backends.
+beforeAll(() => loadFiberReconstructionKernel());
 
 function fixture(count = 96, tangent = true) {
   const position = Float32Array.from({ length: count * 3 }, (_, i) => Math.sin(i * 0.37) * 0.03);
