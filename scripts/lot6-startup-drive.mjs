@@ -27,7 +27,7 @@ try {
       isMobile: mobile,
       hasTouch: mobile,
     });
-    await context.route(/\/makeup-neutral\/hair\/.+\.glb$/, async route => {
+    await context.route(/\/makeup-neutral\/hair\/.+\.glb(\.gzbin)?$/, async route => {
       await new Promise(resolve => setTimeout(resolve, DELAY));
       await route.continue();
     });

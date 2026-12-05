@@ -1,0 +1,13 @@
+{
+  "name": "Makeup Lab — Studio",
+  "short_name": "Makeup Lab",
+  "description": "Studio expérimental de maquillage sur visage 3D.",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f7f5f1",
+  "theme_color": "#f7f5f1",
+  "icons": [{ "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

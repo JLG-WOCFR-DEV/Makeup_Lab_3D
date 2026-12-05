@@ -35,7 +35,7 @@ export const SHORTCUTS: readonly { keys: string[]; label: string }[] = [
   { keys: ['M'], label: 'Symétrie miroir' },
   { keys: ['Z'], label: 'Contours des zones' },
   { keys: ['O'], label: 'Yeux ouverts / fermés' },
-  { keys: ['F'], label: 'Mode focus' },
+  { keys: ['F'], label: 'Plein écran (Atelier classique : mode focus)' },
   { keys: ['H'], label: 'Miroir de loge (plein écran)' },
   { keys: ['Tab'], label: 'Menu radial des outils' },
   { keys: ['L'], label: 'Lumière directe' },

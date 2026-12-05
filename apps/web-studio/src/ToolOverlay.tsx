@@ -58,6 +58,7 @@ export function ToolOverlay({
   swatch,
   productLabel,
   hasProduct,
+  tools = true,
   tool,
   disabled,
   onChoose,
@@ -78,6 +79,8 @@ export function ToolOverlay({
   swatch?: string;
   /** Nom de la teinte au pinceau : la pastille seule ne nomme pas la couleur. */ productLabel?: string;
   hasProduct: boolean;
+  /** Lot 40 : en plein écran, la capsule porte les outils et la symétrie ; la barre garde les accessoires. */
+  tools?: boolean;
   tool: Tool;
   disabled: boolean;
   onChoose: (tool: Tool) => void;
@@ -117,25 +120,26 @@ export function ToolOverlay({
       )}
       {hasProduct && (
         <>
-          {onMenu && <span className="tool-overlay-separator" aria-hidden="true" />}
-          {TOOL_CHOICES.map(({ id, label, icon: Icon }) => (
-            <button
-              key={id}
-              type="button"
-              disabled={disabled}
-              aria-pressed={tool === id}
-              aria-label={label}
-              title={`${label} (${TOOL_KEYS[id]})`}
-              aria-keyshortcuts={TOOL_KEYS[id]}
-              onClick={() => onChoose(id)}
-            >
-              <Icon size={19} aria-hidden="true" />
-            </button>
-          ))}
-          {(onSymmetry || onOutlines || onFx || onMix || onAudio) && (
+          {onMenu && tools && <span className="tool-overlay-separator" aria-hidden="true" />}
+          {tools &&
+            TOOL_CHOICES.map(({ id, label, icon: Icon }) => (
+              <button
+                key={id}
+                type="button"
+                disabled={disabled}
+                aria-pressed={tool === id}
+                aria-label={label}
+                title={`${label} (${TOOL_KEYS[id]})`}
+                aria-keyshortcuts={TOOL_KEYS[id]}
+                onClick={() => onChoose(id)}
+              >
+                <Icon size={19} aria-hidden="true" />
+              </button>
+            ))}
+          {tools && (onSymmetry || onOutlines || onFx || onMix || onAudio) && (
             <span className="tool-overlay-separator" aria-hidden="true" />
           )}
-          {onSymmetry && (
+          {tools && onSymmetry && (
             <button
               type="button"
               className="tool-overlay-symmetry"

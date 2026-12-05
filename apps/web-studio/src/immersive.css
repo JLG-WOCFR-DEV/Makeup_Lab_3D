@@ -1,0 +1,562 @@
+/* Lot 40 · interface plein écran à îlots (immersive-layout-v1).
+   La scène occupe toujours toute la fenêtre : les îlots, le tiroir et la capsule flottent au-dessus, en position fixe.
+   Ouvrir ou fermer un îlot ne change jamais la taille du canevas ; le visage se recadre par décalage de vue (Studio). */
+
+.app-shell.is-immersive {
+  --island-paper: var(--overlay-paper);
+  --island-edge: var(--overlay-edge);
+  --island-shadow: var(--overlay-shadow);
+  --island-filter: var(--overlay-filter);
+  --island-gap: 14px;
+  --capsule-height: 56px;
+  --capsule-bottom: max(16px, env(safe-area-inset-bottom));
+  position: relative;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--surface-stage);
+}
+.app-shell.is-immersive.solid-ui {
+  --island-paper: var(--surface-panel);
+  --island-filter: none;
+}
+
+/* La scène : plein écran, sous tous les îlots. Positionnée sans z-index ni isolation pour ne pas créer de contexte
+   d'empilement : la capsule, les menus et les îlots partagent celui de la page. */
+.is-immersive .studio-body,
+.is-immersive .studio-layout {
+  position: static;
+  display: block;
+  flex: 1;
+  min-height: 0;
+}
+.app-shell.is-immersive .viewport-section,
+.app-shell.is-immersive.is-mirror .viewport-section {
+  position: absolute;
+  inset: 0;
+  z-index: auto;
+  isolation: auto;
+  min-height: 0;
+  width: auto;
+  height: auto;
+  padding: 0;
+}
+.is-immersive .panel-resizer {
+  display: none;
+}
+
+/* Îlots clairs : même papier que les surfaces flottantes existantes, texte sombre lisible sur la scène. */
+.is-immersive :is(.top-actions, .studio-guide-toggle, .layout-toggle, .step-rail, .view-angles, .history-buttons),
+.is-immersive > .statusbar {
+  background: var(--island-paper);
+  border: 1px solid var(--island-edge);
+  box-shadow: var(--island-shadow);
+  -webkit-backdrop-filter: var(--island-filter);
+  backdrop-filter: var(--island-filter);
+}
+
+/* Haut : îlot de droite (historique, plein écran, fichiers, mise en page, Guide). */
+.is-immersive > .topbar {
+  position: fixed;
+  z-index: 30;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: auto;
+  padding: var(--island-gap);
+  padding-top: max(var(--island-gap), env(safe-area-inset-top));
+  justify-content: flex-end;
+  gap: 8px;
+  background: transparent;
+  border: 0;
+  pointer-events: none;
+}
+.is-immersive > .topbar > * {
+  pointer-events: auto;
+}
+.is-immersive .brand {
+  display: none;
+}
+.is-immersive .project-name {
+  position: absolute;
+  top: 26px;
+  left: 50%;
+  translate: -50% 0;
+  max-width: 24vw;
+  pointer-events: none;
+  color: var(--text-secondary);
+}
+.is-immersive .project-name .version-label {
+  display: none;
+}
+@media (max-width: 1500px) {
+  .is-immersive .project-name {
+    display: none;
+  }
+}
+.is-immersive .top-actions {
+  padding: 3px;
+  gap: 2px;
+  border-radius: 16px;
+}
+.is-immersive .top-actions > :is(button, .secondary-button, .primary-button) {
+  min-width: 44px;
+  min-height: 44px;
+}
+.is-immersive .top-actions > .secondary-button span,
+.is-immersive .top-actions > .primary-button span,
+.is-immersive .layout-toggle span {
+  display: none;
+}
+.is-immersive .top-actions > .secondary-button,
+.is-immersive .layout-toggle {
+  width: 44px;
+  padding: 0;
+  justify-content: center;
+  border-color: transparent;
+  background: transparent;
+}
+.is-immersive .top-actions > .secondary-button,
+.is-immersive .top-actions > .primary-button {
+  padding: 0;
+  width: 44px;
+  justify-content: center;
+}
+.is-immersive .layout-toggle,
+.is-immersive .studio-guide-toggle {
+  min-height: 50px;
+  border-radius: 16px;
+}
+.top-island-history {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding-right: 4px;
+  margin-right: 2px;
+  border-right: 1px solid var(--island-edge, var(--border));
+}
+.top-island-history .icon-button {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+}
+.top-island-history .fullscreen-toggle[aria-pressed='true'] {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+/* Sous l'îlot haut droit : avant/après, essayer, shooting, miroir et ouverture du tiroir. */
+.is-immersive .viewport-heading {
+  top: calc(var(--island-gap) + 62px);
+  left: auto;
+  right: var(--island-gap);
+  z-index: 12;
+  gap: 6px;
+}
+.is-immersive .viewport-heading .compare-button {
+  background: var(--island-paper);
+  border-color: var(--island-edge);
+  box-shadow: var(--island-shadow);
+  -webkit-backdrop-filter: var(--island-filter);
+  backdrop-filter: var(--island-filter);
+  color: var(--text-primary);
+  border-radius: 12px;
+}
+
+/* Haut gauche : vues de caméra, niveau graphique, yeux, tout effacer. */
+.is-immersive .view-toolbar {
+  top: max(var(--island-gap), env(safe-area-inset-top));
+  left: var(--island-gap);
+  right: auto;
+  bottom: auto;
+  max-width: calc(100vw - 640px);
+  min-width: 0;
+  gap: 8px;
+  z-index: 12;
+  justify-content: flex-start;
+}
+.is-immersive :is(.view-angles, .history-buttons) {
+  border-radius: 14px;
+}
+.is-immersive .history-timeline {
+  position: fixed;
+  top: calc(var(--island-gap) + 62px);
+  bottom: auto;
+  left: 50%;
+  right: auto;
+  translate: -50% 0;
+  width: min(820px, calc(100vw - 32px));
+}
+
+/* Gauche : rail des étapes en pilule verticale, icônes seules (nom en infobulle et dans le nom accessible). */
+.is-immersive .step-rail {
+  position: fixed;
+  z-index: 14;
+  left: var(--island-gap);
+  top: 50%;
+  translate: 0 -50%;
+  flex: none;
+  width: 60px;
+  max-height: calc(100dvh - 2 * var(--capsule-height) - 64px);
+  padding: 6px 0;
+  gap: 4px;
+  border-radius: 30px;
+}
+.is-immersive .step-rail .step-button {
+  width: 48px;
+  min-height: 44px;
+  padding: 4px 0;
+  border-radius: 22px;
+}
+.is-immersive .step-rail .step-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.is-immersive .step-rail hr {
+  width: 28px;
+  margin: 2px auto;
+}
+
+/* Bas gauche : accessoires de la barre d'outils (zones, Atelier FX, palette, sons) ; outils et miroir sont dans la capsule. */
+.is-immersive .canvas-tools-layout .tool-overlay,
+.is-immersive .tool-overlay {
+  top: auto;
+  left: var(--island-gap);
+  bottom: var(--capsule-bottom);
+  translate: none;
+  transform: none;
+  flex-direction: row;
+  border-radius: 16px;
+  z-index: 14;
+}
+
+/* Droite : tiroir (nuancier, calques, réglages), ouvert à la demande, replié au premier appui sur le visage. */
+.app-shell.is-immersive .canvas-tools-layout.inspector-open > .inspector-panel {
+  position: fixed;
+  z-index: 20;
+  top: calc(var(--island-gap) + 118px);
+  right: var(--island-gap);
+  bottom: calc(var(--capsule-bottom) + var(--capsule-height) + 12px);
+  width: min(380px, calc(100vw - 120px));
+  max-height: none;
+  border-radius: 18px;
+}
+.drawer-controls {
+  position: sticky;
+  top: -16px;
+  z-index: 2;
+  display: flex;
+  justify-content: flex-end;
+  gap: 2px;
+  margin: -16px -16px 4px;
+  padding: 6px;
+  background: linear-gradient(var(--overlay-list) 70%, transparent);
+  border-radius: 18px 18px 0 0;
+}
+.drawer-controls .icon-button {
+  width: 44px;
+  height: 44px;
+}
+.drawer-controls .icon-button[aria-pressed='true'] {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+/* Trousse (produits et pinceau) : au-dessus de la capsule, ouverte par son chevron. */
+.app-shell.is-immersive .canvas-tools-layout .products-panel.canvas-menu-open {
+  position: fixed;
+  z-index: 34;
+  inset: auto auto calc(var(--capsule-bottom) + var(--capsule-height) + 12px) calc(50% - min(190px, 50vw - 16px));
+  width: min(380px, calc(100vw - 32px));
+  max-height: min(62dvh, 600px);
+  border-radius: 18px;
+}
+
+/* Bas droite : nombre de gestes, moteur et Diagnostics ; le message d'état reste annoncé, sans texte permanent. */
+.is-immersive > .statusbar {
+  position: fixed;
+  z-index: 14;
+  right: var(--island-gap);
+  bottom: var(--capsule-bottom);
+  min-height: 0;
+  padding: 0 0 0 12px;
+  border-radius: 14px;
+}
+.is-immersive > .statusbar > p {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@media (max-width: 1240px) {
+  .is-immersive .status-details > span {
+    display: none;
+  }
+  .is-immersive .status-details button {
+    border-left: 0;
+    padding: 0 12px 0 0;
+  }
+}
+
+/* Aide et accueil : au-dessus de la capsule, à gauche du centre. */
+.is-immersive .help-popover {
+  position: fixed;
+  left: 90px;
+  bottom: calc(var(--capsule-bottom) + var(--capsule-height) + 16px);
+  z-index: 33;
+}
+
+/* Étagère 3D : panneau superposé à gauche, la scène ne bouge pas. */
+.is-immersive .shelf-panel {
+  position: fixed;
+  z-index: 22;
+  top: calc(var(--island-gap) + 62px);
+  left: var(--island-gap);
+  bottom: calc(var(--capsule-bottom) + var(--capsule-height) + 12px);
+  width: min(560px, calc(100vw - 2 * var(--island-gap)));
+  border-radius: 18px;
+  box-shadow: var(--island-shadow);
+}
+
+/* La capsule d'outil : toujours visible, au même endroit, en verre sombre (texte clair). */
+.tool-capsule {
+  position: fixed;
+  z-index: 40;
+  left: 50%;
+  bottom: var(--capsule-bottom, 16px);
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-height: var(--capsule-height, 56px);
+  max-width: calc(100vw - 2 * var(--island-gap, 14px));
+  padding: 4px 6px;
+  border-radius: 999px;
+  font-size: 13px;
+  white-space: nowrap;
+  touch-action: none;
+  user-select: none;
+}
+.tool-capsule > button,
+.capsule-size {
+  min-width: 44px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.tool-capsule > button:hover:not(:disabled),
+.capsule-size:hover {
+  background: #ffffff1f;
+}
+.tool-capsule > button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.tool-capsule > button[aria-pressed='true'],
+.tool-capsule > button[aria-expanded='true'] {
+  background: #e7e8d8;
+  color: #16171b;
+}
+.tool-capsule :is(button, .capsule-size):focus-visible {
+  outline: 2px solid #fff3a7;
+  outline-offset: 1px;
+}
+.capsule-step span,
+.capsule-tool span:last-child {
+  font-weight: 600;
+}
+.capsule-name {
+  max-width: 18ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.capsule-size {
+  min-width: 72px;
+  font-variant-numeric: tabular-nums;
+  cursor: ew-resize;
+  border: 1px dashed #ffffff40;
+}
+.capsule-sep {
+  width: 1px;
+  height: 26px;
+  background: #ffffff2e;
+  flex-shrink: 0;
+}
+.capsule-reserve {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.capsule-reserve[data-reserve] {
+  background: conic-gradient(#f4f3ee var(--reserve, 100%), #ffffff2a 0);
+}
+.capsule-reserve[data-reserve='empty'] {
+  background: #ffb4a8;
+}
+.capsule-swatch {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1.5px solid #ffffff99;
+  display: block;
+}
+.capsule-idle {
+  padding: 0 10px;
+  font-weight: 600;
+  color: #f4f3eecc;
+}
+.capsule-halo {
+  display: inline-grid;
+  place-items: center;
+  border-radius: 50%;
+  animation: capsule-halo 0.55s ease-out;
+}
+@keyframes capsule-halo {
+  from {
+    box-shadow: 0 0 0 0 #fff3a7cc;
+  }
+  to {
+    box-shadow: 0 0 0 12px #fff3a700;
+  }
+}
+
+/* Liste des étapes ouverte depuis la capsule (bureau) ; bandeau horizontal défilant sur mobile. */
+.capsule-steps {
+  position: fixed;
+  z-index: 41;
+  left: 50%;
+  bottom: calc(var(--capsule-bottom, 16px) + var(--capsule-height, 56px) + 10px);
+  translate: -50% 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px;
+  width: min(380px, calc(100vw - 32px));
+  max-height: calc(100dvh - 160px);
+  overflow-y: auto;
+  padding: 6px;
+  border-radius: 20px;
+}
+.capsule-steps button {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+}
+.capsule-steps button:hover {
+  background: #ffffff1f;
+}
+.capsule-steps button[aria-current='step'] {
+  background: #e7e8d8;
+  color: #16171b;
+}
+.capsule-steps button:focus-visible {
+  outline: 2px solid #fff3a7;
+  outline-offset: -2px;
+}
+
+/* Curseur parlant : glyphe d'outil teinté qui suit le pointeur au-dessus du visage. */
+.cursor-glyph {
+  position: fixed;
+  z-index: 26;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 6px 2px 2px;
+  border-radius: 999px;
+  background: #16131ad9;
+  color: #fff;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+.cursor-glyph[data-visible='true'] {
+  opacity: 1;
+}
+.cursor-glyph-swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 1px solid #ffffffaa;
+}
+
+/* Pendant un geste : îlots à 25 %, sauf la capsule. */
+.is-immersive
+  :is(
+    .topbar,
+    .step-rail,
+    .view-toolbar,
+    .viewport-heading,
+    .tool-overlay,
+    .statusbar,
+    .inspector-panel,
+    .products-panel
+  ) {
+  transition: opacity 0.18s ease;
+}
+.is-immersive.is-stroking :is(.topbar, .step-rail, .view-toolbar, .viewport-heading, .tool-overlay, .statusbar),
+.is-immersive.is-stroking .canvas-tools-layout.inspector-open > .inspector-panel {
+  opacity: 0.25;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .capsule-halo {
+    animation: none;
+  }
+  .cursor-glyph,
+  .is-immersive
+    :is(
+      .topbar,
+      .step-rail,
+      .view-toolbar,
+      .viewport-heading,
+      .tool-overlay,
+      .statusbar,
+      .inspector-panel,
+      .products-panel
+    ) {
+    transition: none;
+  }
+}
+
+/* Écran étroit de bureau (801 à 1100 px) : capsule compacte, noms raccourcis. */
+@media (max-width: 1100px) {
+  .is-immersive .view-toolbar {
+    max-width: calc(100vw - 600px);
+  }
+  .tool-capsule:not(.is-mobile) .capsule-name {
+    max-width: 10ch;
+  }
+  .tool-capsule:not(.is-mobile) .capsule-tool span:last-child,
+  .tool-capsule:not(.is-mobile) .capsule-step span {
+    display: none;
+  }
+}

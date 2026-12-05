@@ -246,13 +246,24 @@ try {
         }
       }
     } else {
-      for (const [label, tab] of [
-        ['personnage', 'Personnage'],
-        ['rendu', 'Rendu'],
+      // Lot 40b : le plein écran mobile n'a plus d'onglets ; les étapes passent par la capsule (bandeau horizontal).
+      const immersive = !(await page.locator('.mobile-nav').count());
+      for (const [label, tab, step] of [
+        ['personnage', 'Personnage', 'Visage'],
+        ['rendu', 'Rendu', 'Rendu'],
       ]) {
-        await page.locator('.mobile-nav').getByRole('button', { name: tab }).click();
+        if (immersive) {
+          await page.locator('.tool-capsule .capsule-step').click();
+          await page.locator('.capsule-steps').getByRole('button', { name: step, exact: true }).click();
+        } else await page.locator('.mobile-nav').getByRole('button', { name: tab }).click();
         await page.waitForTimeout(500);
         await audit(label);
+      }
+      if (immersive) {
+        await page.locator('.tool-capsule .capsule-step').click();
+        await page.waitForTimeout(300);
+        await audit('bandeau');
+        await page.keyboard.press('Escape');
       }
     }
     // Enregistrement : annoncé dans une région vivante (contexte jetable).
