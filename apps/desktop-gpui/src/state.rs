@@ -238,22 +238,29 @@ impl JewelryChoice {
     }
 }
 
-/// Outil de pinceau actif dans le dock vertical et le menu contextuel clic droit.
+/// Outil actif (capsule, dock et menu contextuel clic droit).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum BrushTool {
     #[default]
     Deposit,
     Blend,
     Erase,
+    /// Rotation : le clic gauche glissé fait orbiter la caméra, aucun dépôt.
+    Orbit,
 }
 
 impl BrushTool {
+    /// Outils de peinture, dans l'ordre de la capsule (la rotation suit).
+    pub const PAINT: [Self; 3] = [Self::Deposit, Self::Blend, Self::Erase];
+    pub const ALL: [Self; 4] = [Self::Deposit, Self::Blend, Self::Erase, Self::Orbit];
+
     #[must_use]
     pub fn dock_label(self) -> &'static str {
         match self {
             Self::Deposit => "Pinceau",
             Self::Blend => "Estompeur",
             Self::Erase => "Gomme",
+            Self::Orbit => "Rotation",
         }
     }
 
@@ -263,6 +270,7 @@ impl BrushTool {
             Self::Deposit => "Déposer",
             Self::Blend => "Estomper",
             Self::Erase => "Gommer",
+            Self::Orbit => "Rotation",
         }
     }
 
@@ -272,8 +280,161 @@ impl BrushTool {
             Self::Deposit => "P",
             Self::Blend => "E",
             Self::Erase => "G",
+            Self::Orbit => "↻",
         }
     }
+
+    #[must_use]
+    pub fn paints(self) -> bool {
+        !matches!(self, Self::Orbit)
+    }
+}
+
+/// Produit proposé par une étape (sous-ensemble du look de démonstration du renderer).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct StepProduct {
+    /// Identifiant du produit dans le renderer (`demo_products`).
+    pub id: &'static str,
+    pub name: &'static str,
+    pub finish: &'static str,
+    /// Pastille sRGB `0xRRGGBBAA`.
+    pub swatch_hex: u32,
+}
+
+const COMPLEXION_PRODUCTS: [StepProduct; 1] = [StepProduct {
+    id: "desktop-blush-rose",
+    name: "Blush rosé",
+    finish: "Poudre",
+    swatch_hex: 0xec91_a1ff,
+}];
+const EYE_PRODUCTS: [StepProduct; 1] = [StepProduct {
+    id: "desktop-eyeshadow-bronze",
+    name: "Fard bronze rosé",
+    finish: "Poudre",
+    swatch_hex: 0xc994_8cff,
+}];
+const LIP_PRODUCTS: [StepProduct; 2] = [
+    StepProduct {
+        id: "desktop-lip-satin",
+        name: "Rouge satiné",
+        finish: "Satiné",
+        swatch_hex: 0xe361_7bff,
+    },
+    StepProduct {
+        id: "desktop-lip-gloss",
+        name: "Gloss miroir",
+        finish: "Gloss",
+        swatch_hex: 0xf4ef_e8ff,
+    },
+];
+
+/// Étapes du parcours (rail d'étapes et capsule), dans l'ordre d'une maquilleuse.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum StudioStep {
+    Face,
+    #[default]
+    Complexion,
+    Eyes,
+    Lips,
+    Jewelry,
+    Render,
+}
+
+impl StudioStep {
+    pub const ALL: [Self; 6] = [
+        Self::Face,
+        Self::Complexion,
+        Self::Eyes,
+        Self::Lips,
+        Self::Jewelry,
+        Self::Render,
+    ];
+
+    #[must_use]
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Face => "Visage",
+            Self::Complexion => "Teint",
+            Self::Eyes => "Yeux",
+            Self::Lips => "Lèvres",
+            Self::Jewelry => "Bijoux",
+            Self::Render => "Rendu",
+        }
+    }
+
+    #[must_use]
+    pub fn glyph(self) -> &'static str {
+        match self {
+            Self::Face => "◐",
+            Self::Complexion => "●",
+            Self::Eyes => "◉",
+            Self::Lips => "◡",
+            Self::Jewelry => "◇",
+            Self::Render => "☀",
+        }
+    }
+
+    #[must_use]
+    pub fn index(self) -> usize {
+        Self::ALL.iter().position(|s| *s == self).unwrap_or(0)
+    }
+
+    /// Produits proposés ; vide pour les étapes du personnage et du rendu (« Rotation seule »).
+    #[must_use]
+    pub fn products(self) -> &'static [StepProduct] {
+        match self {
+            Self::Complexion => &COMPLEXION_PRODUCTS,
+            Self::Eyes => &EYE_PRODUCTS,
+            Self::Lips => &LIP_PRODUCTS,
+            Self::Face | Self::Jewelry | Self::Render => &[],
+        }
+    }
+
+    #[must_use]
+    pub fn paints(self) -> bool {
+        !self.products().is_empty()
+    }
+}
+
+/// Mémoire d'une étape : dernier outil et dernier produit (session, hors look et projet).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct StepMemory {
+    pub tool: BrushTool,
+    pub product: usize,
+}
+
+impl StepMemory {
+    #[must_use]
+    pub fn initial(step: StudioStep) -> Self {
+        Self {
+            tool: if step.paints() {
+                BrushTool::Deposit
+            } else {
+                BrushTool::Orbit
+            },
+            product: 0,
+        }
+    }
+}
+
+/// Interaction en cours sur la capsule d'outil (glisser de taille ou appui « ressort »).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum CapsuleDrag {
+    /// Appui sur la capsule : le verre s'enfonce et suit le glisser élastiquement.
+    Press { start_x: f32, start_y: f32 },
+    /// Glisser horizontal sur la taille : règle le rayon du pinceau.
+    Size { start_x: f32, start_radius: f32 },
+}
+
+/// État de l'habillage plein écran (îlots, plein écran système).
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct ChromeState {
+    /// Reflet de `Window::is_fullscreen()` (plein écran système macOS).
+    pub fullscreen: bool,
+    pub step_menu_open: bool,
+    /// Tiroir d'options épinglé : il ne se replie pas au premier geste sur le visage.
+    pub options_pinned: bool,
+    pub capsule_drag: Option<CapsuleDrag>,
 }
 
 /// Caméra orbitale sphérique centrée sur le visage MetaHuman.
@@ -527,6 +688,9 @@ pub struct RenderSettings {
     pub show_jewelry: bool,
     pub jewelry_mode: JewelryChoice,
     pub camera: OrbitCameraState,
+    /// Rapport largeur / hauteur de la vue 3D (fenêtre entière en plein écran à îlots).
+    /// `1.0` = cible carrée historique (harness et `--headless-check`).
+    pub view_aspect: f32,
 }
 
 impl Default for RenderSettings {
@@ -551,6 +715,7 @@ impl Default for RenderSettings {
             show_jewelry: true,
             jewelry_mode: JewelryChoice::Gold,
             camera: OrbitCameraState::default(),
+            view_aspect: 1.0,
         }
     }
 }
@@ -605,6 +770,8 @@ pub struct PaintStampRecord {
     pub reserve: f32,
     pub symmetry: bool,
     pub seed: u32,
+    /// Produit de l'étape active ; `None` = tous les produits de la région (historique 39b).
+    pub product_id: Option<&'static str>,
 }
 
 /// Réglages de l'outil pinceau actif.
@@ -745,6 +912,13 @@ pub struct StudioState {
     pub left_panel_open: bool,
     pub sections: SectionToggles,
     pub status_line: String,
+    /// Étape active du parcours (rail et capsule).
+    pub step: StudioStep,
+    /// Produit actif dans la liste de l'étape.
+    pub product_slot: usize,
+    /// Mémoire par étape du dernier outil et du dernier produit.
+    pub step_memory: [StepMemory; 6],
+    pub chrome: ChromeState,
 }
 
 impl Default for StudioState {
@@ -754,9 +928,14 @@ impl Default for StudioState {
             brush: BrushSettings::default(),
             context_menu: BrushContextMenu::default(),
             right_click: RightClickGesture::default(),
-            left_panel_open: true,
+            // Tiroir d'options à la demande : la scène occupe tout l'écran à l'ouverture.
+            left_panel_open: false,
             sections: SectionToggles::default(),
             status_line: "Prêt · 5 pipelines Metal wgpu 30.0.1".to_owned(),
+            step: StudioStep::Complexion,
+            product_slot: 0,
+            step_memory: StudioStep::ALL.map(StepMemory::initial),
+            chrome: ChromeState::default(),
         }
     }
 }
@@ -768,8 +947,105 @@ impl StudioState {
     }
 
     pub fn set_tool(&mut self, tool: BrushTool) {
+        // Une étape sans produit n'autorise que la rotation.
+        let tool = if self.step.paints() {
+            tool
+        } else {
+            BrushTool::Orbit
+        };
         self.brush.tool = tool;
+        self.step_memory[self.step.index()].tool = tool;
         self.status_line = format!("Outil actif : {}", tool.dock_label());
+    }
+
+    /// Outils proposés par l'étape active.
+    #[must_use]
+    pub fn available_tools(&self) -> &'static [BrushTool] {
+        if self.step.paints() {
+            &BrushTool::ALL
+        } else {
+            &[BrushTool::Orbit]
+        }
+    }
+
+    /// Outil suivant (`delta = 1`) ou précédent (`delta = -1`), comme la molette sur la capsule.
+    pub fn cycle_tool(&mut self, delta: i32) {
+        let tools = self.available_tools();
+        let current = tools
+            .iter()
+            .position(|t| *t == self.brush.tool)
+            .unwrap_or(0) as i32;
+        let n = tools.len() as i32;
+        let next = tools[((current + delta).rem_euclid(n)) as usize];
+        self.set_tool(next);
+    }
+
+    /// Produit actif de l'étape, s'il existe.
+    #[must_use]
+    pub fn active_product(&self) -> Option<StepProduct> {
+        let products = self.step.products();
+        products
+            .get(self.product_slot.min(products.len().saturating_sub(1)))
+            .copied()
+    }
+
+    #[must_use]
+    pub fn active_product_id(&self) -> Option<&'static str> {
+        self.active_product().map(|p| p.id)
+    }
+
+    /// Change d'étape en mémorisant l'outil et le produit quittés, puis rend ceux de l'étape.
+    pub fn select_step(&mut self, step: StudioStep) {
+        let leaving = self.step.index();
+        self.step_memory[leaving] = StepMemory {
+            tool: self.brush.tool,
+            product: self.product_slot,
+        };
+        self.step = step;
+        let memory = self.step_memory[step.index()];
+        self.product_slot = memory.product.min(step.products().len().saturating_sub(1));
+        self.brush.tool = if step.paints() {
+            memory.tool
+        } else {
+            BrushTool::Orbit
+        };
+        self.chrome.step_menu_open = false;
+        self.status_line = match self.active_product() {
+            Some(p) => format!(
+                "{} · {} · {}",
+                step.label(),
+                p.name,
+                self.brush.tool.action_label()
+            ),
+            None => format!("{} · Rotation seule", step.label()),
+        };
+    }
+
+    /// Produit suivant de l'étape (nuancier réduit de la capsule).
+    pub fn cycle_product(&mut self, delta: i32) {
+        let n = self.step.products().len() as i32;
+        if n <= 1 {
+            self.status_line = match self.active_product() {
+                Some(p) => format!("{} : seul produit de l'étape {}", p.name, self.step.label()),
+                None => format!("{} : rotation seule, aucun produit", self.step.label()),
+            };
+            return;
+        }
+        self.product_slot = ((self.product_slot as i32 + delta).rem_euclid(n)) as usize;
+        self.step_memory[self.step.index()].product = self.product_slot;
+        if let Some(p) = self.active_product() {
+            self.status_line = format!("Produit : {} ({})", p.name, p.finish);
+        }
+    }
+
+    /// Diamètre estimé du pinceau en millimètres (atlas UV1 ≈ 150 mm de visage).
+    #[must_use]
+    pub fn brush_diameter_mm(&self) -> f32 {
+        self.brush.radius_uv() * 2.0 * 150.0
+    }
+
+    pub fn toggle_step_menu(&mut self) {
+        self.chrome.step_menu_open = !self.chrome.step_menu_open;
     }
 
     pub fn step_radius(&mut self, delta_px: f32) {
@@ -974,5 +1250,56 @@ mod tests {
         assert!(state.context_menu.anchor_y + CONTEXT_MENU_HEIGHT_PX <= 800.0);
         state.close_context_menu();
         assert!(!state.context_menu.open);
+    }
+
+    #[test]
+    fn capsule_steps_remember_tool_and_product_per_step() {
+        let mut state = StudioState::default();
+        assert_eq!(state.step, StudioStep::Complexion);
+        assert_eq!(state.active_product_id(), Some("desktop-blush-rose"));
+
+        // Lèvres : gloss + estompeur, puis Yeux : gomme.
+        state.select_step(StudioStep::Lips);
+        state.cycle_product(1);
+        state.set_tool(BrushTool::Blend);
+        assert_eq!(state.active_product_id(), Some("desktop-lip-gloss"));
+        state.select_step(StudioStep::Eyes);
+        assert_eq!(state.brush.tool, BrushTool::Deposit);
+        state.set_tool(BrushTool::Erase);
+
+        // Étape du personnage : rotation seule, aucun produit, aucun outil de peinture.
+        state.select_step(StudioStep::Face);
+        assert_eq!(state.active_product(), None);
+        assert_eq!(state.brush.tool, BrushTool::Orbit);
+        state.set_tool(BrushTool::Deposit);
+        assert_eq!(state.brush.tool, BrushTool::Orbit);
+        state.cycle_tool(1);
+        assert_eq!(state.brush.tool, BrushTool::Orbit);
+
+        // Retour exact sur les étapes quittées.
+        state.select_step(StudioStep::Lips);
+        assert_eq!(state.active_product_id(), Some("desktop-lip-gloss"));
+        assert_eq!(state.brush.tool, BrushTool::Blend);
+        state.select_step(StudioStep::Eyes);
+        assert_eq!(state.brush.tool, BrushTool::Erase);
+
+        // Molette : outil suivant / précédent sur les quatre outils.
+        state.cycle_tool(1);
+        assert_eq!(state.brush.tool, BrushTool::Orbit);
+        state.cycle_tool(1);
+        assert_eq!(state.brush.tool, BrushTool::Deposit);
+        state.cycle_tool(-1);
+        assert_eq!(state.brush.tool, BrushTool::Orbit);
+
+        // Taille en millimètres estimés, bornée comme le rayon.
+        state.brush.radius_px = 36.0;
+        assert!((state.brush_diameter_mm() - 21.09).abs() < 0.05);
+        state.toggle_step_menu();
+        assert!(state.chrome.step_menu_open);
+        state.select_step(StudioStep::Render);
+        assert!(
+            !state.chrome.step_menu_open,
+            "choisir une étape ferme la liste"
+        );
     }
 }

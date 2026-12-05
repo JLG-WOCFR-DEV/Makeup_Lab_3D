@@ -28,6 +28,10 @@ pub struct NativeShellProfile {
     pub backdrop_material: &'static str,
     pub titlebar_height_px: f32,
     pub display_p3: bool,
+    /// Plein écran système (`F`, bouton ⛶) : fenêtre normale redimensionnable, donc
+    /// `NSWindowCollectionBehavior::FullScreenPrimary`, comme NSH le choisit pour une
+    /// fenêtre de niveau normal maximisable (`Limits::standalone()`).
+    pub fullscreen_primary: bool,
     pub nsh_crate_version: &'static str,
 }
 
@@ -50,6 +54,7 @@ impl NativeShellProfile {
             // `gpui-fast-apple 0.1.10` déclenche une assertion ObjC sur `-[CAMetalLayer setColorspace:]`
             // en profil debug si `use_display_p3: true` (`^v` au lieu de `^{CGColorSpace=}`).
             display_p3: false,
+            fullscreen_primary: is_macos,
             nsh_crate_version: NSH_MACOS_VERSION,
         }
     }
@@ -130,6 +135,7 @@ mod tests {
         {
             assert!(glass.vibrancy_supported);
             assert!(!glass.display_p3);
+            assert!(glass.fullscreen_primary);
             let opts = glass.build_nsh_app_options((1280, 800));
             assert_eq!(opts.app_id, APP_ID);
             assert_eq!(opts.title, WINDOW_TITLE);

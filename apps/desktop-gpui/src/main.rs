@@ -5,9 +5,14 @@ use std::time::Instant;
 
 use gpui_kit::{AppContext as _, px, size};
 use makeup_desktop_gpui::{
-    shell::NativeShellProfile, state::RenderSettings, theme::SurfaceMode, ui::StudioView,
-    viewport::MakeupViewportRenderer,
+    layout::{LayoutInputs, compute_islands, glass_uniform_for},
+    shell::NativeShellProfile,
+    state::RenderSettings,
+    theme::SurfaceMode,
+    ui::StudioView,
+    viewport::{MakeupViewportRenderer, view_extent},
 };
+use makeup_render::{GlassSpring, STUDIO_GLASS_MODEL};
 
 fn main() -> Result<(), String> {
     let args: Vec<String> = std::env::args().collect();
@@ -23,8 +28,33 @@ fn main() -> Result<(), String> {
         let _warmup = renderer.render_frame(&settings)?;
         let frame = renderer.render_frame(&settings)?;
         let shell = NativeShellProfile::for_surface_mode(SurfaceMode::LiquidGlass);
+
+        // Plein écran à îlots 1280×800 : vue 3D au rapport de la fenêtre + verre liquide sur
+        // les îlots de la disposition par défaut (statut, rail, dock, actions, capsule).
+        let mut full = settings;
+        full.view_aspect = 1280.0 / 800.0;
+        let (vw, vh) = view_extent(&full);
+        let islands = compute_islands(&LayoutInputs {
+            window_w: 1280.0,
+            window_h: 800.0,
+            mirror: false,
+            options_open: false,
+            step_menu_open: false,
+            context_menu: None,
+        });
+        renderer.set_glass(glass_uniform_for(
+            &islands,
+            1280.0,
+            800.0,
+            vw,
+            vh,
+            &GlassSpring::default(),
+            false,
+        ));
+        let _warm_glass = renderer.render_frame(&full)?;
+        let glass_frame = renderer.render_frame(&full)?;
         println!(
-            "adaptateur={} backend={} avatar=\"{}\" skin_verts={} skin_tris={} total_tris={} pipelines={} resolution={}x{} gpu_ms={:.3} allocs={} nsh={} boot_ms={:.3}",
+            "adaptateur={} backend={} avatar=\"{}\" skin_verts={} skin_tris={} total_tris={} pipelines={} resolution={}x{} gpu_ms={:.3} allocs={} nsh={} vue_plein_ecran={}x{} gpu_plein_ecran_ms={:.3} verre={} formes={} verre_ms={:.3} allocs_plein_ecran={} boot_ms={:.3}",
             frame.adapter_name,
             frame.backend_label,
             frame.avatar_label,
@@ -37,6 +67,13 @@ fn main() -> Result<(), String> {
             frame.render_ms,
             frame.allocation_count,
             shell.nsh_crate_version,
+            glass_frame.width,
+            glass_frame.height,
+            glass_frame.render_ms,
+            STUDIO_GLASS_MODEL,
+            glass_frame.glass_shapes,
+            glass_frame.glass_ms,
+            glass_frame.allocation_count,
             boot_start.elapsed().as_secs_f64() * 1000.0
         );
         return Ok(());
