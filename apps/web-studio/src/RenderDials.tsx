@@ -74,6 +74,7 @@ import {
 } from './render-preferences';
 import { LASH_SHADOW, LIP_MICROFOLD, SKIN_SEBUM, SKIN_SSS_V2 } from './skin-shading';
 import { TEAR_MENISCUS } from './eye-surround';
+import { STUDIO_GLASS_MODEL, rememberStudioGlass } from './studio-glass-preference';
 import { MAKEUP_SPARKLE } from '../../../packages/paint-engine/src/sparkle';
 import { DEFAULT_VITILIGO, VITILIGO, vitiligoSettings, type VitiligoSettings } from './vitiligo';
 import { GRAPHICS_LEVELS, isGraphicsLevel, rememberGraphics } from './graphics-quality';
@@ -179,6 +180,7 @@ const PATH = {
   vitiligoShuffle: 'Vitiligo.Disposition',
   vitiligoReset: 'Vitiligo.Rétablir',
   graphics: 'Graphismes.Niveau',
+  studioGlass: 'Graphismes.Verre liquide',
   zoneOutlines: 'Zones.Contours en pointillés',
 } as const;
 /** Controls that were disabled while the studio is busy; lighting always stays editable. */
@@ -391,6 +393,7 @@ export function RenderDials({
         Object.fromEntries([...VITILIGO_FIELDS].map(([path, key]) => [path, Math.round(vitiligo[key] * 100)]))),
     }),
     [PATH.graphics]: graphics,
+    [PATH.studioGlass]: options.studioGlass === STUDIO_GLASS_MODEL,
     [PATH.zoneOutlines]: zoneOutlines,
     ...(snapshot.eyeShadingAvailable && {
       [PATH.eyeColor]: eyeColor,
@@ -565,6 +568,7 @@ export function RenderDials({
           options: GRAPHICS_LEVELS.map(({ id, label }) => ({ value: id, label })),
           default: graphics,
         },
+        ...(has(PATH.studioGlass) && { [leaf(PATH.studioGlass)]: options.studioGlass === STUDIO_GLASS_MODEL }),
       },
     }),
     ...(has(PATH.eyeColor) && {
@@ -813,6 +817,10 @@ export function RenderDials({
       else if (path === PATH.graphics && isGraphicsLevel(edited)) {
         rememberGraphics(edited);
         patch.graphics = edited;
+      } else if (path === PATH.studioGlass && typeof edited === 'boolean') {
+        const model = edited ? STUDIO_GLASS_MODEL : 'off';
+        rememberStudioGlass(model);
+        patch.studioGlass = model;
       } else if (path === PATH.zoneOutlines && isZoneOutlineMode(edited)) {
         rememberZoneOutlines(edited);
         patch.zoneOutlines = edited;

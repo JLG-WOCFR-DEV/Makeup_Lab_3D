@@ -50,6 +50,8 @@ const toolLabel = (tool: Tool) => TOOL_CHOICES.find(choice => choice.id === tool
 const STEP_LIST: readonly WorkflowStepId[] = [...GUIDED_STEPS.map(step => step.id), 'render'];
 
 export interface ImmersiveChromeProps {
+  /** studio-glass-v1 (lot 40c) : verre liquide sous les îlots, préférence active et interface non opaque. */
+  glass?: boolean;
   mobile: boolean;
   ready: boolean;
   step: WorkflowStepId;
@@ -238,6 +240,26 @@ export default function ImmersiveChrome(props: ImmersiveChromeProps) {
     };
   }, [studio, host, drawerOpen, sheetOpen, mobile, detent, ready]);
   useEffect(() => () => studio.current?.setViewInset(null), [studio]);
+
+  // Verre liquide (lot 40c) : îlots mesurés hors geste, repli sur le flou CSS tant que le studio ne l'affiche pas.
+  // Le code du verre (mesure, modèle, shader) n'est chargé qu'une fois l'option active.
+  const glass = !!props.glass && ready,
+    shellRef = props.shell;
+  useEffect(() => {
+    const instance = studio.current,
+      root = shellRef.current;
+    if (!glass || !instance || !root) return;
+    let detach: (() => void) | undefined,
+      live = true;
+    void instance.attachGlass(host, root).then(remove => {
+      if (live) detach = remove;
+      else remove();
+    });
+    return () => {
+      live = false;
+      detach?.();
+    };
+  }, [glass, studio, host, shellRef]);
 
   // Curseur parlant : l'anneau prend la teinte du produit au pinceau ; retour à la couleur historique en quittant.
   const { tint } = props;
