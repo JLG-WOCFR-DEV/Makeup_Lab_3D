@@ -264,6 +264,14 @@ try {
         await page.waitForTimeout(300);
         await audit('bandeau');
         await page.keyboard.press('Escape');
+        // Lot 40e : menu « Plus » de la barre haute (contrastes, cibles), puis Échap rend le focus au bouton.
+        await page.locator('.top-island-history .more-toggle').click();
+        await page.locator('#mobile-more-menu').waitFor({ state: 'visible' });
+        await page.waitForTimeout(300);
+        await audit('plus');
+        await page.keyboard.press('Escape');
+        const back = await page.evaluate(() => document.activeElement?.classList.contains('more-toggle'));
+        report.states.push({ mobile, label: 'plus-focus', focus: { missing: back ? [] : ['retour au bouton Plus'] } });
       }
     }
     // Enregistrement : annoncé dans une région vivante (contexte jetable).

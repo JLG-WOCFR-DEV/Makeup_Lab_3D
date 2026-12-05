@@ -1,4 +1,6 @@
 import {
+  lazy,
+  Suspense,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -17,6 +19,7 @@ import {
   Layers,
   Maximize2,
   Minimize2,
+  MoreHorizontal,
   Palette,
   Pin,
   PinOff,
@@ -35,6 +38,9 @@ import { RADIUS_RANGE, TOOL_KEYS, stepRadius } from './shortcuts';
 import { STEP_ICONS } from './StepRail';
 import { TOOL_CHOICES } from './ToolOverlay';
 import { GUIDED_STEPS, workflowStep, type WorkflowStepId } from './workflow-steps';
+import type { MobileMoreActions } from './MobileMoreMenu';
+
+const MobileMoreMenu = lazy(() => import('./MobileMoreMenu'));
 
 /** Ordre de la molette et du glisser : Rotation ferme le cycle. */
 export const CAPSULE_TOOLS: readonly Tool[] = ['deposit', 'smudge', 'erase', 'cotton', 'orbit'];
@@ -98,6 +104,8 @@ export interface ImmersiveChromeProps {
   /** Appui long (pipette) et double tap (recadrer) sur le visage, au doigt. */
   onPipette?: (x: number, y: number) => void;
   onReframe?: () => void;
+  /** Lot 40e : entrées de l'Atelier classique reprises dans le menu « Plus » du plein écran mobile. */
+  more?: MobileMoreActions;
 }
 
 /** Crans de la feuille mobile : aperçu, moitié, plein. */
@@ -235,6 +243,23 @@ export default function ImmersiveChrome(props: ImmersiveChromeProps) {
   const { tint } = props;
   useEffect(() => studio.current?.setCursorTint(tint), [studio, tint, ready]);
   useEffect(() => () => studio.current?.setCursorTint(null), [studio]);
+  // Lot 40e (`touch-hold-v1`) : au doigt, l'appui immobile est retenu (appui long sans dépôt) et une tape attend la
+  // fenêtre du double tap avant de déposer. Les mêmes seuils servent aux gestes ci-dessous.
+  useEffect(() => {
+    const instance = studio.current;
+    if (!mobile || !instance) return;
+    instance.setTouchGestures(TOUCH_GESTURES);
+    return () => instance.setTouchGestures(null);
+  }, [studio, mobile, ready]);
+
+  // Menu « Plus » (mobile) : le bouton garde aussi la référence de l'historique pour y rendre le focus à sa fermeture.
+  const [moreOpen, setMoreOpen] = useState(false);
+  const moreButton = useRef<HTMLButtonElement | null>(null);
+  const { historyButton: historyButtonRef } = props;
+  const setMoreButton = (element: HTMLButtonElement | null) => {
+    moreButton.current = element;
+    historyButtonRef.current = element;
+  };
 
   // Glyphe qui suit le pointeur (sans rendu React) et îlots à 25 % pendant un geste, sauf la capsule.
   const glyph = useRef<HTMLDivElement>(null);
@@ -637,8 +662,24 @@ export default function ImmersiveChrome(props: ImmersiveChromeProps) {
             >
               <Redo2 size={18} aria-hidden="true" />
             </button>
+            {mobile && props.more && (
+              <button
+                ref={setMoreButton}
+                type="button"
+                className="icon-button more-toggle"
+                aria-expanded={moreOpen}
+                aria-controls={moreOpen ? 'mobile-more-menu' : undefined}
+                aria-haspopup="dialog"
+                aria-label="Plus d’actions"
+                title="Mes looks, importer, historique, vues, essayage, zones"
+                onClick={() => setMoreOpen(open => !open)}
+              >
+                <MoreHorizontal size={18} aria-hidden="true" />
+              </button>
+            )}
             <button
-              ref={props.historyButton}
+              ref={mobile && props.more ? undefined : props.historyButton}
+              hidden={mobile && !!props.more}
               type="button"
               className="icon-button"
               title="Historique visuel"
@@ -708,6 +749,19 @@ export default function ImmersiveChrome(props: ImmersiveChromeProps) {
           props.drawerSlot,
         )}
       {mobile && sheetOpen && <SheetGrabber detent={detent} onDetent={setDetent} />}
+      {mobile && props.more && moreOpen && (
+        <Suspense fallback={null}>
+          <MobileMoreMenu
+            actions={props.more}
+            ready={ready}
+            canReset={props.canUndo || props.canRedo}
+            historyOpen={props.historyOpen}
+            onHistory={props.onHistory}
+            trigger={moreButton}
+            onClose={() => setMoreOpen(false)}
+          />
+        </Suspense>
+      )}
       {!mobile && (
         <div ref={glyph} className="cursor-glyph" aria-hidden="true" data-visible="false">
           <span className={swatchClass('cursor-glyph-swatch', product)} style={{ background: swatch }} />

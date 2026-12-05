@@ -328,6 +328,24 @@ export class Studio {
   onProductPicked: ((product: CosmeticProduct | null, regionLabel: string) => void) | null = null;
   /** Nombre de gestes du look au début de l'appui en cours (`cancelPress`). */
   private pressStrokeBase = 0;
+  /**
+   * Lot 40e (`touch-hold-v1`) : gestes au doigt du plein écran mobile (`TOUCH_GESTURES`). Absent : arbitrage historique
+   * de 80 ms. Présent : un appui immobile reste retenu (appui long sans dépôt) et une tape brève attend la fenêtre du
+   * double tap avant de déposer, avec ses heures d'arrivée d'origine.
+   */
+  private touchGestures: { tapMs: number; doubleTapMs: number; slop: number; doubleTapSlop: number } | null = null;
+  private parkedTap: {
+    samples: { event: PointerEvent; at: number }[];
+    pointerId: number;
+    press: number;
+    start: number;
+    upAt: number;
+    x: number;
+    y: number;
+    timer: ReturnType<typeof setTimeout>;
+  } | null = null;
+  /** L'appui en cours a commencé près d'une tape retenue, dans la fenêtre du double tap. */
+  private tapCandidate = false;
   /** shade-swap-v1 : un produit de l'étude a changé d'identifiant (remplacement, annulation ou rétablissement d'une teinte). */
   onProductRenamed?: (from: string, to: string) => void;
   private historyAction: 'undo' | 'redo' | null = null;
@@ -1025,6 +1043,17 @@ export class Studio {
   private pointerDown(e: PointerEvent) {
     this.previewShade(null);
     this.renderRequested = true;
+    const parked = this.parkedTap,
+      gestures = this.touchGestures;
+    this.tapCandidate =
+      !!parked &&
+      !!gestures &&
+      e.pointerType === 'touch' &&
+      this.pointerId === null &&
+      performance.now() - parked.upAt < gestures.doubleTapMs &&
+      Math.hypot(e.clientX - parked.x, e.clientY - parked.y) < gestures.doubleTapSlop;
+    if (this.tapCandidate) clearTimeout(parked!.timer);
+    else this.releaseParkedTap();
     if (e.pointerType === 'touch') {
       this.touchPointers.down(e, this.canMutate() && this.pointerId === null);
       // Une courte attente laisse au second doigt le temps de rejoindre le
@@ -1037,6 +1066,9 @@ export class Studio {
         this.pointerId = null;
         this.cursor.visible = false;
         this.hideLiveBrush();
+        // Une tape retenue compte avant le geste à deux doigts (tap = annuler la dernière action).
+        this.tapCandidate = false;
+        this.releaseParkedTap();
         return;
       }
     }
@@ -1081,10 +1113,15 @@ export class Studio {
     this.renderer.domElement.setPointerCapture(e.pointerId);
     this.openPoseGate(e.clientX, e.clientY);
     if (e.pointerType === 'touch') {
-      this.pendingStroke.begin(e, this.strokeStart, () => {
-        this.touchPointers.invalidate();
-        if (!this.poseGate) this.flushTouch(true);
-      });
+      this.pendingStroke.begin(
+        e,
+        this.strokeStart,
+        () => {
+          this.touchPointers.invalidate();
+          if (!this.poseGate) this.flushTouch(true);
+        },
+        this.touchGestures?.slop,
+      );
     } else if (this.poseGate) this.pendingStroke.begin(e, this.strokeStart);
     else this.paintPointer(e);
   }
@@ -1123,8 +1160,10 @@ export class Studio {
     if (e.pointerId === this.pointerId) {
       const cancelled = e.type === 'pointercancel';
       if (cancelled) this.paintingFace.glancePending = false;
-      this.holdEnd(cancelled);
-      this.flushTouch(e.type === 'pointerup');
+      if (!this.parkTap(e)) {
+        this.holdEnd(cancelled);
+        this.flushTouch(e.type === 'pointerup');
+      }
       this.finishStroke(!!this.layerJob);
       this.pointerId = null;
       this.lastBrushPressure = 0;
@@ -1148,7 +1187,78 @@ export class Studio {
     this.snapshot.hover = null;
     this.emit();
   }
+  /**
+   * Fin d'un appui tactile retenu (`touch-hold-v1`). Une tape brève et immobile n'est pas déposée tout de suite : elle
+   * attend `doubleTapMs`. Si une seconde tape brève la rejoint, ni l'une ni l'autre ne dépose (double tap = recadrer,
+   * côté interface) ; sinon elle est rejouée avec ses heures d'arrivée. Rend vrai si l'appui ne doit pas être vidé ici.
+   */
+  private parkTap(e: PointerEvent) {
+    const gestures = this.touchGestures,
+      candidate = this.tapCandidate;
+    this.tapCandidate = false;
+    if (
+      !gestures ||
+      e.pointerType !== 'touch' ||
+      e.type !== 'pointerup' ||
+      !this.pendingStroke.still ||
+      this.poseGate ||
+      this.layerJob
+    )
+      return false;
+    const now = performance.now(),
+      quick = now - this.strokeStart < gestures.tapMs,
+      first = this.parkedTap;
+    if (quick && candidate && first && now - first.upAt < gestures.doubleTapMs) {
+      clearTimeout(first.timer);
+      this.parkedTap = null;
+      this.pendingStroke.take();
+      return true;
+    }
+    this.releaseParkedTap();
+    if (!quick) return false;
+    this.parkedTap = {
+      samples: this.pendingStroke.take() ?? [],
+      pointerId: e.pointerId,
+      press: this.press,
+      start: this.strokeStart,
+      upAt: now,
+      x: e.clientX,
+      y: e.clientY,
+      timer: setTimeout(() => this.releaseParkedTap(), gestures.doubleTapMs),
+    };
+    return true;
+  }
+  /** Rejoue la tape retenue comme un appui à part entière (son appui, son début, ses échantillons), puis la clôt. */
+  private releaseParkedTap() {
+    const tap = this.parkedTap;
+    if (!tap) return;
+    clearTimeout(tap.timer);
+    // Studio occupé (préparation des shaders, ouverture) : la tape attend au lieu d'être perdue, 10 s au plus.
+    if (this.ioBusy && !this.disposed && performance.now() - tap.upAt < 10_000) {
+      tap.timer = setTimeout(() => this.releaseParkedTap(), 50);
+      return;
+    }
+    this.parkedTap = null;
+    const saved = { pointerId: this.pointerId, press: this.press, strokeStart: this.strokeStart };
+    Object.assign(this, { pointerId: tap.pointerId, press: tap.press, strokeStart: tap.start });
+    if (!this.disposed && !this.ioBusy)
+      for (const { event, at } of tap.samples)
+        this.paintPointer(event, this.hit(event.clientX, event.clientY) ?? null, at);
+    this.finishStroke(false, true);
+    Object.assign(this, saved);
+    // L'appui en cours (pas encore déposé) ne compte pas la tape comme sienne (`cancelPress`).
+    if (this.pointerId !== null) this.pressStrokeBase = this.look.strokes.length;
+    this.renderRequested = true;
+    this.emit();
+  }
+  /** Lot 40e : active (`TOUCH_GESTURES`) ou retire (`null`) la retenue tactile ; une tape retenue est déposée. */
+  setTouchGestures(gestures: { tapMs: number; doubleTapMs: number; slop: number; doubleTapSlop: number } | null) {
+    this.touchGestures = gestures;
+    if (!gestures) this.releaseParkedTap();
+  }
   private flushTouch(deposit: boolean) {
+    // Une tape retenue précède toujours le dépôt de l'appui suivant.
+    if (deposit) this.releaseParkedTap();
     const samples = this.pendingStroke.take();
     if (this.poseGate) {
       // Appui plus court que la transition : la pose est atteinte avant que son tracé ne soit projeté.
@@ -2065,7 +2175,11 @@ export class Studio {
     this.cursor.visible = false;
     this.hideLiveBrush();
     this.renderRequested = true;
-    return this.look.strokes.length > this.pressStrokeBase;
+    const recorded = this.look.strokes.length > this.pressStrokeBase;
+    // Une tape retenue juste avant l'appui long est un vrai dépôt : elle est rejouée.
+    this.tapCandidate = false;
+    this.releaseParkedTap();
+    return recorded;
   }
   /** Nombre de gestes du look (double tap du lot 40b : recadrer seulement si les tapes n'ont rien déposé). */
   get strokeCount() {
@@ -4136,6 +4250,8 @@ export class Studio {
     this.audioSink = null;
     this.exampleReplay = undefined;
     this.flushTouch(false);
+    if (this.parkedTap) clearTimeout(this.parkedTap.timer);
+    this.parkedTap = null;
     this.disposed = true;
     this.observer.disconnect();
     this.releaseListeners.forEach(fn => fn());

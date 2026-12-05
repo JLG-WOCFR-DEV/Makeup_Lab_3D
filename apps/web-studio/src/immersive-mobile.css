@@ -58,7 +58,7 @@
 .is-mobile-immersive > .topbar > * {
   pointer-events: auto;
 }
-.is-mobile-immersive :is(.brand, .project-name, .welcome-reopen),
+.is-mobile-immersive :is(.brand, .project-name, .welcome-reopen, .layout-toggle),
 .is-mobile-immersive .top-actions > :is([aria-label='Mes looks'], [aria-label='Importer un look']),
 .is-mobile-immersive .top-island-history [aria-label='Historique visuel'] {
   display: none;
@@ -111,8 +111,26 @@
 }
 
 /* Une seule barre permanente : ni onglets, ni barre de vues, ni bandeau d'état visibles (l'état reste lu). */
-.is-mobile-immersive :is(.viewport-heading, .view-toolbar) {
+.is-mobile-immersive .viewport-heading {
   display: none;
+}
+/* Lot 40e : la barre des vues reste masquée, mais la frise d'historique et « Tout effacer » qu'elle porte s'ouvrent
+   depuis le menu Plus (un ancêtre en `display: none` empêcherait aussi le dialogue modal de s'afficher). */
+.is-mobile-immersive .view-toolbar {
+  display: contents;
+}
+.is-mobile-immersive .view-toolbar > :not(.history-timeline, dialog) {
+  display: none;
+}
+.is-mobile-immersive .history-timeline {
+  position: fixed;
+  z-index: 31;
+  top: calc(var(--topbar-height) + 6px);
+  bottom: auto;
+  left: max(8px, env(safe-area-inset-left));
+  right: max(8px, env(safe-area-inset-right));
+  max-height: calc(100dvh - var(--topbar-height) - var(--capsule-bottom) - var(--capsule-height) - 24px);
+  overflow-y: auto;
 }
 .is-mobile-immersive > .statusbar {
   position: absolute;
@@ -281,4 +299,95 @@
   .is-mobile-immersive .topbar {
     transition: none;
   }
+}
+
+/* Lot 40e · menu « Plus » : entrées de l'Atelier classique, sous la barre haute, au-dessus de la feuille et jamais
+   sur la capsule (hauteur bornée). Non modal ; le canevas n'est pas redimensionné. */
+.mobile-more-menu {
+  position: fixed;
+  z-index: 31;
+  top: calc(var(--topbar-height) + 6px);
+  left: max(8px, env(safe-area-inset-left));
+  right: max(8px, env(safe-area-inset-right));
+  max-width: 420px;
+  max-height: calc(100dvh - var(--topbar-height) - var(--capsule-bottom) - var(--capsule-height) - 24px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: grid;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 18px;
+  background: var(--island-paper);
+  border: 1px solid var(--island-edge);
+  box-shadow: var(--island-shadow);
+  -webkit-backdrop-filter: var(--island-filter);
+  backdrop-filter: var(--island-filter);
+}
+.mobile-more-menu section {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 4px;
+}
+.mobile-more-menu section + section {
+  padding-top: 6px;
+  border-top: 1px solid var(--island-edge);
+}
+.mobile-more-menu :is(.mobile-more-item, .view-angles button, select) {
+  min-height: 44px;
+  border-radius: 12px;
+}
+.mobile-more-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  border: 0;
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  text-align: left;
+}
+.mobile-more-item[aria-pressed='true'] {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.mobile-more-item:disabled {
+  opacity: 0.45;
+}
+.mobile-more-menu .mobile-more-views {
+  grid-template-columns: 1fr;
+}
+.is-mobile-immersive .mobile-more-menu .view-angles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.mobile-more-menu .view-angles button {
+  flex: 1 0 auto;
+  min-width: 64px;
+  padding: 0 10px;
+}
+.mobile-more-menu .view-angles select {
+  flex: 1 0 100%;
+}
+.top-island-history .more-toggle[aria-expanded='true'] {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+/* Carte Shooting / Inspire-moi : sous la barre haute (sa croix y était recouverte) et au-dessus de la capsule. */
+.app-shell.is-mobile-immersive .shooting-card {
+  position: fixed;
+  z-index: 25;
+  top: calc(var(--topbar-height) + 6px);
+  max-height: calc(100dvh - var(--topbar-height) - var(--capsule-bottom) - var(--capsule-height) - 24px);
+}
+
+/* Accueil rouvert depuis le menu Plus : sous la barre haute, au-dessus de la feuille et jamais sur la capsule. */
+.app-shell.is-mobile-immersive .welcome-card {
+  position: fixed;
+  z-index: 25;
+  top: calc(var(--topbar-height) + 6px);
+  bottom: auto;
+  max-height: calc(100dvh - var(--topbar-height) - var(--capsule-bottom) - var(--capsule-height) - 24px);
 }
