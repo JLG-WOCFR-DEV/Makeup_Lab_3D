@@ -6,7 +6,6 @@
 // Prérequis (via Portly) : serveur Vite du worktree, `PROOF_URL` (défaut http://127.0.0.1:5481/).
 // Profils jetables : l'étude de l'utilisateur n'est ni lue ni écrite (IndexedDB d'un contexte neuf).
 // PART=desktop|mobile|all (défaut all). Captures dans output/lot40/.
-import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { mkdir, writeFile } from 'node:fs/promises';
 
@@ -349,22 +348,258 @@ try {
   }
 
   if (PART !== 'desktop') {
+    // Lot 40b : mobile plein écran. Gestes au doigt par CDP (Input.dispatchTouchEvent), contextes tactiles jetables.
+    const touch = async (page, type, points) => {
+      const session = (page.__cdp ??= await page.context().newCDPSession(page));
+      await session.send('Input.dispatchTouchEvent', {
+        type,
+        touchPoints: points.map(([x, y], id) => ({ x, y, id, radiusX: 4, radiusY: 4, force: 1 })),
+      });
+    };
+    const tap = async (page, x, y) => {
+      await touch(page, 'touchStart', [[x, y]]);
+      await page.waitForTimeout(40);
+      await touch(page, 'touchEnd', []);
+    };
+    const swipe = async (page, [x0, y0], [x1, y1], steps = 8) => {
+      await touch(page, 'touchStart', [[x0, y0]]);
+      for (let i = 1; i <= steps; i++) {
+        await touch(page, 'touchMove', [[x0 + ((x1 - x0) * i) / steps, y0 + ((y1 - y0) * i) / steps]]);
+        await page.waitForTimeout(16);
+      }
+      await touch(page, 'touchEnd', []);
+    };
+    const closeWelcome = async page => {
+      const close = page.getByRole('button', { name: 'Fermer l’accueil' });
+      if (await close.count()) await close.click();
+      await settle(page, 500);
+    };
+    const strokeCount = page => page.evaluate(() => window.__makeupLab.strokeCount);
+    const camera = page => page.evaluate(() => window.__makeupLab.camera.position.toArray().map(v => +v.toFixed(4)));
+    const insetOf = page => page.evaluate(() => window.__makeupLab.viewState().target);
+    const status = page => page.evaluate(() => document.querySelector('.statusbar')?.textContent ?? '');
+    const box = async (page, selector) => (await page.locator(selector).first().boundingBox()) ?? null;
+    const capsuleAndCanvas = async (page, label, base) => {
+      const cap = await capsule(page);
+      check(`${label} · capsule visible`, cap.visible, cap);
+      const now = await view(page);
+      check(`${label} · canevas inchangé`, sameSize(base, now), { css: now.css, buffer: now.buffer });
+      return now;
+    };
+
     for (const [label, viewport] of [
       ['portrait', { width: 390, height: 844 }],
       ['paysage', { width: 844, height: 390 }],
     ]) {
-      const context = await browser.newContext({ viewport, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
+      const landscape = label === 'paysage';
+      const options = { viewport, isMobile: true, hasTouch: true, deviceScaleFactor: 2 };
+      // Niveau graphique fixé à Élevé : l'Auto mobile change le ratio de pixels sous charge, sans lien avec la mise en page.
+      const pinGraphics = context =>
+        context.addInitScript(() => localStorage.setItem('makeup-lab.graphics.v1', 'high'));
+      // Avant : interface mobile historique (Atelier classique), accueil fermé.
+      {
+        const context = await browser.newContext(options);
+        await pinGraphics(context);
+        const page = await openPage(context, '?layout=classic');
+        await closeWelcome(page);
+        const idle = await sceneShare(page);
+        await page.locator('.mobile-nav').getByRole('button', { name: 'Maquillage' }).click();
+        await settle(page, 700);
+        const sheet = await sceneShare(page);
+        await page.screenshot({ path: `${out}/mobile-${label}-classique.png` });
+        report[`share-${label}-classique`] = { idle, sheet };
+        await context.close();
+      }
+      const context = await browser.newContext(options);
+      await pinGraphics(context);
       const page = await openPage(context);
+      await closeWelcome(page);
       const base = await view(page);
-      const cap = await capsule(page);
-      check(`mobile ${label} · capsule visible`, cap.visible, cap);
-      const share = await sceneShare(page);
-      check(`mobile ${label} · part de l’écran au visage`, share > 0, { share });
+      const layout = await page.evaluate(() => ({
+        layout: document.querySelector('.app-shell').dataset.layout,
+        immersive: document.querySelector('.app-shell').classList.contains('is-mobile-immersive'),
+        nav: !!document.querySelector('.mobile-nav'),
+        brushbar: !!document.querySelector('.mobile-brushbar'),
+      }));
+      check(
+        `mobile ${label} · plein écran par défaut, capsule seule barre`,
+        layout.immersive && !layout.nav && !layout.brushbar,
+        layout,
+      );
+      await capsuleAndCanvas(page, `mobile ${label} · repos`, base);
+      const idle = await sceneShare(page);
       await page.screenshot({ path: `${out}/mobile-${label}.png` });
-      report[`share-${label}`] = share;
-      report[`base-${label}`] = base;
+
+      // Étapes : bandeau horizontal (portrait) ou rail (paysage) ; chaque étape ouvre sa feuille, capsule visible.
+      const stepNames = ['Visage', 'Cheveux', 'Styles', 'Teint', 'Sculpter', 'Yeux', 'Lèvres', 'Rendu'];
+      for (const name of stepNames) {
+        if (!landscape) {
+          await page.locator('.tool-capsule .capsule-step').click();
+          await settle(page, 250);
+          check(`mobile ${label} · bandeau d’étapes`, await page.locator('.capsule-steps.is-band').isVisible());
+        } else check(`mobile ${label} · rail d’étapes`, await page.locator('.capsule-steps.is-rail').isVisible());
+        await page.locator('.capsule-steps').getByRole('button', { name, exact: true }).click();
+        await settle(page, 900);
+        const open = await page.evaluate(() => document.querySelector('.app-shell').dataset.mobilePanel);
+        const target = await insetOf(page);
+        await capsuleAndCanvas(page, `mobile ${label} · ${name}`, base);
+        check(
+          `mobile ${label} · ${name} · feuille ouverte et visage recadré`,
+          open !== 'none' && (landscape ? target.right > 100 : target.bottom > 100),
+          { open, target },
+        );
+        if (name === 'Teint') {
+          report[`share-${label}-plein-ecran`] = { idle, sheet: await sceneShare(page) };
+          await page.screenshot({ path: `${out}/mobile-${label}-teint.png` });
+        }
+      }
+
+      // Crans de la feuille (portrait) : moitié → plein → aperçu, capsule toujours au-dessus.
+      if (!landscape) {
+        const detents = {};
+        for (let i = 0; i < 3; i++) {
+          const name = await page.evaluate(() => document.querySelector('.app-shell').dataset.sheet);
+          detents[name] = (await insetOf(page)).bottom;
+          const cap = await capsule(page);
+          check(`mobile ${label} · cran ${name} · capsule visible`, cap.visible, cap);
+          if (name === 'full') await page.screenshot({ path: `${out}/mobile-${label}-feuille-pleine.png` });
+          await page.locator('.sheet-grabber').click();
+          await settle(page, 700);
+        }
+        check(`mobile ${label} · trois crans`, detents.peek < detents.half && detents.half < detents.full, detents);
+      }
+      // Fermer la feuille : la vue revient sans décalage.
+      await page.getByRole('button', { name: 'Fermer les réglages' }).click();
+      await settle(page, 1200);
+      const closed = await view(page);
+      check(`mobile ${label} · feuille fermée, vue sans décalage`, !closed.offset && sameSize(base, closed), closed);
+
+      // Sculpter : un geste, puis appui long = pipette sans dépôt, glisser sur la capsule = outil / taille.
+      if (!landscape) await page.locator('.tool-capsule .capsule-step').click();
+      await page.locator('.capsule-steps').getByRole('button', { name: 'Sculpter', exact: true }).click();
+      await settle(page, 900);
+      await page.getByRole('button', { name: 'Fermer les réglages' }).click();
+      await settle(page, 1000);
+      const canvasBox = await box(page, '.stage canvas');
+      // Joue gauche : le visage est centré, plus petit en paysage.
+      const cheek = landscape
+        ? [canvasBox.x + canvasBox.width * 0.46, canvasBox.y + canvasBox.height * 0.58]
+        : [canvasBox.x + canvasBox.width * 0.4, canvasBox.y + canvasBox.height * 0.55];
+      const before = await strokeCount(page);
+      await swipe(page, cheek, [cheek[0] - 30, cheek[1] + 20]);
+      await settle(page, 600);
+      const painted = await strokeCount(page);
+      check(`mobile ${label} · geste au doigt`, painted > before, { before, painted });
+      await touch(page, 'touchStart', [cheek]);
+      await page.waitForTimeout(900);
+      await touch(page, 'touchEnd', []);
+      await page
+        .waitForFunction(n => window.__makeupLab.strokeCount === n, painted, { timeout: 15000 })
+        .catch(() => {});
+      await settle(page, 600);
+      const afterLong = await strokeCount(page);
+      const pipette = await status(page);
+      check(`mobile ${label} · appui long = pipette sans dépôt`, afterLong === painted && /Pipette/.test(pipette), {
+        afterLong,
+        painted,
+        pipette: pipette.slice(0, 120),
+      });
+      // Deux doigts : annuler (existant, conservé).
+      await touch(page, 'touchStart', [cheek, [cheek[0] + 60, cheek[1]]]);
+      await page.waitForTimeout(60);
+      await touch(page, 'touchEnd', []);
+      await page.waitForFunction(n => window.__makeupLab.strokeCount < n, painted, { timeout: 15000 }).catch(() => {});
+      check(`mobile ${label} · tap à deux doigts = annuler`, (await strokeCount(page)) < painted);
+      const capBox = await box(page, '.tool-capsule');
+      const toolBefore = await page.locator('.capsule-tool').textContent();
+      await swipe(
+        page,
+        [capBox.x + capBox.width / 2, capBox.y + capBox.height / 2],
+        [capBox.x + capBox.width / 2 + 90, capBox.y + capBox.height / 2],
+      );
+      await settle(page, 300);
+      const toolAfter = await page.locator('.capsule-tool').textContent();
+      check(`mobile ${label} · glisser horizontal sur la capsule = outil suivant`, toolAfter !== toolBefore, {
+        toolBefore,
+        toolAfter,
+      });
+      const sizeBefore = await page.locator('.capsule-size').textContent();
+      await swipe(page, [capBox.x + 30, capBox.y + capBox.height / 2], [capBox.x + 30, capBox.y - 60]);
+      await settle(page, 300);
+      const sizeAfter = await page.locator('.capsule-size').textContent();
+      check(`mobile ${label} · glisser vertical sur la capsule = taille`, sizeAfter !== sizeBefore, {
+        sizeBefore,
+        sizeAfter,
+      });
+      // Double tap hors du visage : recadrer (retour à la vue en cours).
+      await page.evaluate(() => window.__makeupLab.view('left'));
+      await settle(page, 1200);
+      const turned = await camera(page);
+      // Fond de scène, hors du visage et des barres (à droite en paysage : le rail occupe la gauche).
+      const empty = landscape
+        ? [canvasBox.x + canvasBox.width - 40, canvasBox.y + canvasBox.height * 0.45]
+        : [canvasBox.x + 24, canvasBox.y + canvasBox.height * 0.3];
+      await tap(page, ...empty);
+      await page.waitForTimeout(90);
+      await tap(page, ...empty);
+      await settle(page, 1500);
+      const reframed = await camera(page);
+      check(`mobile ${label} · double tap = recadrer`, reframed.join() !== turned.join(), { turned, reframed });
+      // Trousse depuis la capsule (feuille Produits et pinceau).
+      await page.locator('.tool-capsule').getByRole('button', { name: 'Produits et pinceau' }).click();
+      await settle(page, 700);
+      check(
+        `mobile ${label} · trousse depuis la capsule`,
+        (await page.evaluate(() => document.querySelector('.app-shell').dataset.mobilePanel)) === 'tools' &&
+          (await capsule(page)).visible,
+      );
+      await page.screenshot({ path: `${out}/mobile-${label}-trousse.png` });
+      await capsuleAndCanvas(page, `mobile ${label} · fin`, base);
+      if (!landscape) {
+        const manifest = await page.evaluate(async () => {
+          const link = document.querySelector('link[rel="manifest"]');
+          return link ? await (await fetch(link.href)).json() : null;
+        });
+        check('mobile · manifeste PWA standalone', manifest?.display === 'standalone', {
+          display: manifest?.display,
+          start: manifest?.start_url,
+        });
+        const order = await page.evaluate(() =>
+          ['.top-island-history', '.layout-toggle', '.studio-guide-toggle'].map(
+            selector => document.querySelector(selector)?.getBoundingClientRect().left ?? -1,
+          ),
+        );
+        check(
+          'mobile · barre haute : historique à gauche, Guide à droite',
+          order[0] < order[1] && order[1] < order[2],
+          {
+            order,
+          },
+        );
+        await page.locator('.layout-toggle').click();
+        await settle(page, 900);
+        const classic = await page.evaluate(() => ({
+          layout: document.querySelector('.app-shell').dataset.layout,
+          nav: !!document.querySelector('.mobile-nav'),
+          pref: localStorage.getItem('makeup-lab.layout.v1'),
+        }));
+        check(
+          'mobile · réglage Atelier classique',
+          classic.layout === 'classic' && classic.nav && classic.pref === 'classic',
+          classic,
+        );
+        // Choix explicite de mise en page : l'Atelier classique mobile garde ses barres dans le flux (canevas plus petit).
+        report.mobileClassicCanvas = (await view(page)).css;
+      }
       await context.close();
     }
+    for (const label of ['portrait', 'paysage'])
+      check(
+        `mobile ${label} · part de l’écran au visage (plein écran > classique)`,
+        report[`share-${label}-plein-ecran`]?.idle > report[`share-${label}-classique`]?.idle &&
+          report[`share-${label}-plein-ecran`]?.sheet > report[`share-${label}-classique`]?.sheet,
+        { classique: report[`share-${label}-classique`], pleinEcran: report[`share-${label}-plein-ecran`] },
+      );
   }
   report.passed = report.checks.every(entry => entry.ok) && !report.errors.length;
 } catch (error) {

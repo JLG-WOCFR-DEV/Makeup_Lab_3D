@@ -94,3 +94,13 @@ describe('immersive-layout-v1', () => {
     expect(readStepMemory()).toEqual({});
   });
 });
+
+describe('feuille mobile à crans (lot 40b)', () => {
+  it('choisit le cran le plus proche de la hauteur glissée', async () => {
+    const { nearestDetent, SHEET_DETENTS } = await import('../apps/web-studio/src/ImmersiveChrome');
+    expect(SHEET_DETENTS).toEqual(['peek', 'half', 'full']);
+    expect(nearestDetent(0.2)).toBe('peek');
+    expect(nearestDetent(0.5)).toBe('half');
+    expect(nearestDetent(0.9)).toBe('full');
+  });
+});

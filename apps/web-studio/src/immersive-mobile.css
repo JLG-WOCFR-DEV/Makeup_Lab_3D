@@ -1,0 +1,284 @@
+/* Lot 40b · plein écran mobile (immersive-layout-v1, `.is-mobile-immersive`, en plus de `.is-mobile`).
+   La scène occupe tout l'écran ; la capsule est la seule barre permanente. Une barre haute minimale (historique, calques,
+   plein écran, fichiers, Guide) flotte sous l'encoche ; la feuille du bas à trois crans (aperçu, moitié, plein) porte
+   nuancier, calques et réglages. Ouvrir la feuille ne redimensionne jamais le canevas : le visage se recadre par
+   décalage de vue (Studio). */
+
+.app-shell.is-mobile-immersive {
+  --island-paper: var(--overlay-paper);
+  --island-edge: var(--overlay-edge);
+  --island-shadow: var(--overlay-shadow);
+  --island-filter: var(--overlay-filter);
+  --island-gap: 10px;
+  --capsule-height: 56px;
+  --capsule-bottom: max(10px, env(safe-area-inset-bottom));
+  --topbar-height: calc(max(6px, env(safe-area-inset-top)) + 48px);
+  --sheet-total: 50dvh;
+  --mobile-sheet: calc(var(--sheet-total) - var(--mobile-heading));
+  position: relative;
+  background: var(--surface-stage);
+}
+.app-shell.is-mobile-immersive[data-sheet='peek'] {
+  --sheet-total: 30dvh;
+}
+.app-shell.is-mobile-immersive[data-sheet='full'] {
+  --sheet-total: calc(100dvh - var(--topbar-height) - var(--capsule-height) - 24px);
+}
+.app-shell.is-mobile-immersive.solid-ui {
+  --island-paper: var(--surface-panel);
+  --island-filter: none;
+}
+
+/* Scène plein écran, sans contexte d'empilement : capsule, feuille et barres partagent celui de la page. */
+.is-mobile-immersive .studio-body,
+.is-mobile-immersive .studio-layout {
+  position: static;
+}
+.app-shell.is-mobile-immersive .viewport-section {
+  position: absolute;
+  inset: 0;
+  z-index: auto;
+  isolation: auto;
+}
+
+/* Barre haute minimale, sous l'encoche : historique à gauche, fichiers et Guide à droite. */
+.is-mobile-immersive > .topbar {
+  position: fixed;
+  z-index: 30;
+  inset: 0 0 auto;
+  height: auto;
+  min-height: 0;
+  padding: max(6px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) 0 max(8px, env(safe-area-inset-left));
+  gap: 4px;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  pointer-events: none;
+}
+.is-mobile-immersive > .topbar > * {
+  pointer-events: auto;
+}
+.is-mobile-immersive :is(.brand, .project-name, .welcome-reopen),
+.is-mobile-immersive .top-actions > :is([aria-label='Mes looks'], [aria-label='Importer un look']),
+.is-mobile-immersive .top-island-history [aria-label='Historique visuel'] {
+  display: none;
+}
+.is-mobile-immersive .top-actions {
+  display: contents;
+}
+.is-mobile-immersive .top-island-history {
+  order: -1;
+  margin-right: auto;
+  padding: 0;
+  border: 0;
+}
+.is-mobile-immersive .top-island-history,
+.is-mobile-immersive .top-actions > :is(button, .secondary-button, .primary-button),
+.is-mobile-immersive :is(.layout-toggle, .studio-guide-toggle) {
+  min-height: 44px;
+  border-radius: 14px;
+  background: var(--island-paper);
+  border: 1px solid var(--island-edge);
+  box-shadow: var(--island-shadow);
+  -webkit-backdrop-filter: var(--island-filter);
+  backdrop-filter: var(--island-filter);
+}
+.is-mobile-immersive .top-actions > :is(button, .secondary-button, .primary-button),
+.is-mobile-immersive .layout-toggle {
+  width: 44px;
+  min-width: 44px;
+  padding: 0;
+  justify-content: center;
+}
+.is-mobile-immersive .top-actions > .primary-button {
+  background: var(--accent);
+  color: #fff;
+}
+.is-mobile-immersive :is(.layout-toggle, .top-actions > button, .top-actions > .secondary-button) span {
+  display: none;
+}
+.is-mobile-immersive .layout-toggle {
+  order: 1;
+}
+.is-mobile-immersive .studio-guide-toggle {
+  order: 2;
+  min-width: 44px;
+  padding: 0 10px;
+}
+.top-island-history .layers-toggle[aria-pressed='true'] {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+/* Une seule barre permanente : ni onglets, ni barre de vues, ni bandeau d'état visibles (l'état reste lu). */
+.is-mobile-immersive :is(.viewport-heading, .view-toolbar) {
+  display: none;
+}
+.is-mobile-immersive > .statusbar {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Feuille du bas à crans : nuancier, réglages ou calques, au-dessus de la scène, sous la capsule. */
+.is-mobile-immersive .products-panel,
+.is-mobile-immersive .inspector-panel {
+  position: fixed;
+  z-index: 20;
+  inset: auto 0 0;
+  height: var(--mobile-sheet);
+  padding-bottom: max(16px, env(safe-area-inset-bottom));
+  border-radius: 0;
+}
+.is-mobile-immersive .mobile-panel-heading {
+  position: fixed;
+  z-index: 21;
+  border-radius: 18px 18px 0 0;
+  border-top: 0;
+}
+.sheet-grabber {
+  position: fixed;
+  z-index: 22;
+  left: 50%;
+  bottom: calc(var(--mobile-sheet) + var(--mobile-heading) - 16px);
+  translate: -50% 0;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  touch-action: none;
+}
+.sheet-grabber:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -6px;
+  border-radius: 12px;
+}
+
+/* Capsule : en bas, ou juste au-dessus de la feuille ouverte (jamais recouverte). */
+.is-mobile-immersive .tool-capsule {
+  max-width: calc(100vw - 16px);
+  padding: 3px 4px;
+  gap: 0;
+}
+.is-mobile-immersive:not([data-mobile-panel='none']) {
+  --capsule-bottom: calc(var(--mobile-sheet) + var(--mobile-heading) + 14px);
+}
+.tool-capsule.is-mobile > button,
+.tool-capsule.is-mobile .capsule-size {
+  padding: 0 8px;
+  gap: 5px;
+}
+.tool-capsule.is-mobile .capsule-name {
+  max-width: 9ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tool-capsule.is-mobile .capsule-step span {
+  display: none;
+}
+@media (max-width: 400px) {
+  .tool-capsule.is-mobile .capsule-tool span:last-child {
+    display: none;
+  }
+}
+
+/* Bandeau d'étapes horizontal (portrait), au-dessus de la capsule. */
+.capsule-steps.is-band {
+  display: flex;
+  grid-template-columns: none;
+  width: calc(100vw - 16px);
+  max-height: none;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior: contain;
+  scroll-snap-type: x proximity;
+  border-radius: 18px;
+}
+.capsule-steps.is-band button {
+  flex: 0 0 auto;
+  scroll-snap-align: center;
+}
+
+/* Paysage : rail d'étapes à gauche (icônes), capsule en bas, feuille latérale à droite. */
+.capsule-steps.is-rail {
+  top: calc(var(--topbar-height) + 6px);
+  bottom: calc(var(--capsule-bottom) + 6px);
+  left: max(8px, env(safe-area-inset-left));
+  translate: none;
+  display: flex;
+  flex-direction: column;
+  width: auto;
+  max-height: none;
+  overflow-y: auto;
+  padding: 4px;
+  border-radius: 20px;
+}
+.capsule-steps.is-rail button {
+  justify-content: center;
+  width: 44px;
+  padding: 0;
+}
+.capsule-steps.is-rail button span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+@media (orientation: landscape) and (max-height: 600px) {
+  .app-shell.is-mobile-immersive {
+    --mobile-sheet-width: min(44vw, 380px);
+  }
+  .is-mobile-immersive .products-panel,
+  .is-mobile-immersive .inspector-panel {
+    inset: calc(var(--topbar-height) + var(--mobile-heading)) 0 0 auto;
+    width: var(--mobile-sheet-width);
+    height: auto;
+  }
+  .is-mobile-immersive .mobile-panel-heading {
+    inset: var(--topbar-height) 0 auto auto;
+    width: var(--mobile-sheet-width);
+    bottom: auto;
+    border-radius: 18px 0 0 0;
+  }
+  .is-mobile-immersive:not([data-mobile-panel='none']) {
+    --capsule-bottom: max(10px, env(safe-area-inset-bottom));
+  }
+  .is-mobile-immersive:not([data-mobile-panel='none']) .tool-capsule {
+    left: calc((100vw - var(--mobile-sheet-width)) / 2);
+    max-width: calc(100vw - var(--mobile-sheet-width) - 16px);
+  }
+  .is-mobile-immersive .sheet-grabber {
+    display: none;
+  }
+}
+
+/* Aides au-dessus de la capsule. */
+.is-mobile-immersive :is(.coach-open, .coach-card) {
+  bottom: calc(var(--capsule-bottom) + var(--capsule-height) + 12px);
+}
+.is-mobile-immersive .zone-chip {
+  bottom: calc(var(--capsule-bottom) + var(--capsule-height) + 10px);
+}
+
+/* Pendant un geste : barre haute à 25 %, la capsule reste opaque. */
+.is-mobile-immersive .topbar {
+  transition: opacity 0.18s ease;
+}
+.is-mobile-immersive.is-stroking .topbar {
+  opacity: 0.25;
+}
+@media (prefers-reduced-motion: reduce) {
+  .is-mobile-immersive .topbar {
+    transition: none;
+  }
+}

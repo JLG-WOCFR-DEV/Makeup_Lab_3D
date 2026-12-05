@@ -326,6 +326,8 @@ export class Studio {
   /** Pipette (Alt + clic) : renvoie le dernier produit posé sous le pointeur, sans modifier le look. */
   onHistoryTap: ((action: TouchHistoryAction) => void) | null = null;
   onProductPicked: ((product: CosmeticProduct | null, regionLabel: string) => void) | null = null;
+  /** Nombre de gestes du look au début de l'appui en cours (`cancelPress`). */
+  private pressStrokeBase = 0;
   /** shade-swap-v1 : un produit de l'étude a changé d'identifiant (remplacement, annulation ou rétablissement d'une teinte). */
   onProductRenamed?: (from: string, to: string) => void;
   private historyAction: 'undo' | 'redo' | null = null;
@@ -1038,13 +1040,8 @@ export class Studio {
         return;
       }
     }
-    if (e.altKey && e.button === 0 && this.snapshot.ready && !this.snapshot.error && !this.ioBusy) {
+    if (e.altKey && e.button === 0 && this.pickAt(e.clientX, e.clientY)) {
       e.preventDefault();
-      const hit = this.hit(e.clientX, e.clientY);
-      const uv = hit ? this.surface.paintUV(hit) : null;
-      const region = this.contactRegion(uv);
-      const picked = uv ? pickPaintedProduct(this.look, uv, region) : null;
-      this.onProductPicked?.(picked, region ? REGION_LABELS[region] : 'hors du visage');
       return;
     }
     if (this.options.faceGem && e.button === 0 && !this.temporaryOrbit && this.canMutate()) {
@@ -1079,6 +1076,7 @@ export class Studio {
     this.lastBrushPressure = this.pointerPressure(e);
     this.liveBrush?.setInteraction(this.lastBrushPressure, true, 0);
     this.press++;
+    this.pressStrokeBase = this.look.strokes.length;
     this.strokeStart = performance.now();
     this.renderer.domElement.setPointerCapture(e.pointerId);
     this.openPoseGate(e.clientX, e.clientY);
@@ -2040,6 +2038,39 @@ export class Studio {
     else if (this.camera.view?.enabled) this.camera.clearViewOffset();
   }
   /** Curseur parlant (lot 40) : l'anneau prend la teinte du produit, assombrie si elle se confond avec la peau. */
+  /**
+   * Pipette (Alt + clic, appui long tactile du lot 40b) : produit déjà posé sous le point, sans relecture GPU.
+   * Rend faux si le studio n'est pas prêt.
+   */
+  pickAt(clientX: number, clientY: number) {
+    if (!this.snapshot.ready || this.snapshot.error || this.ioBusy) return false;
+    const hit = this.hit(clientX, clientY);
+    const uv = hit ? this.surface.paintUV(hit) : null;
+    const region = this.contactRegion(uv);
+    const picked = uv ? pickPaintedProduct(this.look, uv, region) : null;
+    this.onProductPicked?.(picked, region ? REGION_LABELS[region] : 'hors du visage');
+    return true;
+  }
+  /**
+   * Abandonne l'appui tactile en cours comme l'arrivée d'un second doigt (échantillons retenus retirés, geste clos).
+   * Rend vrai si cet appui a déjà enregistré un geste : l'appelant l'annule alors par `undo()`, au bit près.
+   */
+  cancelPress() {
+    if (this.pointerId === null) return false;
+    this.paintingFace.glancePending = false;
+    this.holdEnd(true);
+    this.flushTouch(false);
+    this.finishStroke();
+    this.pointerId = null;
+    this.cursor.visible = false;
+    this.hideLiveBrush();
+    this.renderRequested = true;
+    return this.look.strokes.length > this.pressStrokeBase;
+  }
+  /** Nombre de gestes du look (double tap du lot 40b : recadrer seulement si les tapes n'ont rien déposé). */
+  get strokeCount() {
+    return this.look.strokes.length;
+  }
   setCursorTint(color: string | null) {
     const tint = new THREE.Color(color ?? CURSOR_COLOR);
     if (color) {

@@ -72,6 +72,7 @@ import {
   Undo2,
   X,
   LibraryBig,
+  PanelLeft,
 } from 'lucide-react';
 import { rememberWelcome, shouldWelcome, type WelcomeChoice } from './welcome-preferences';
 import { preferredRenderDetail, rememberRenderDetail, type RenderDetail } from './render-detail';
@@ -196,6 +197,7 @@ import './mobile-studio.css';
 import './canvas-overlays.css';
 import './liquid-glass.css';
 import './immersive.css';
+import './immersive-mobile.css';
 
 const ShelfPanel = lazy(() => import('./ShelfPanel'));
 const StylesPanel = lazy(() => import('./StylesPanel'));
@@ -477,6 +479,8 @@ export default function App() {
   const tried = useRef(new Set<string>());
   const mobile = useMobileLayout();
   const immersive = layout === 'immersive' && !mobile;
+  // Lot 40b : plein écran sur mobile, la capsule est la seule barre permanente ; feuille du bas à crans.
+  const mobileImmersive = layout === 'immersive' && mobile;
   const [mobilePanel, setMobilePanel] = useState<MobilePanel>(null);
   const [mobileLayers, setMobileLayers] = useState(false);
   const mobileTab: MobileTab = mobileLayers ? 'layers' : mobileTabFor(step);
@@ -1454,6 +1458,32 @@ export default function App() {
     if (tab === 'render') chooseStep('render');
   };
   const hasStepProduct = offered.length > 0;
+  /** Capsule (lot 40) : la pastille ouvre le nuancier, en tiroir sur bureau et en feuille sur mobile. */
+  const toggleInspectorSheet = () => {
+    if (!mobile) {
+      setCanvasMenu(inspectorOpen ? null : 'inspector');
+      return;
+    }
+    if (mobilePanel === 'inspector' && !mobileLayers) {
+      closeMobilePanel();
+      return;
+    }
+    setMobileLayers(false);
+    const trigger = document.querySelector<HTMLButtonElement>('.tool-capsule .capsule-product');
+    if (trigger) openMobilePanel('inspector', trigger);
+    else setMobilePanel('inspector');
+  };
+  /** Appui long au doigt (lot 40b) : l'appui abandonné ne laisse aucun dépôt, puis pipette au même point. */
+  const touchPipette = (x: number, y: number) => {
+    const instance = studio.current;
+    if (!instance) return;
+    if (instance.cancelPress())
+      void instance
+        .undo()
+        .catch(() => undefined)
+        .then(() => instance.pickAt(x, y));
+    else instance.pickAt(x, y);
+  };
   // Curseur parlant (lot 40) : l'anneau prend la teinte du produit au pinceau ; Atelier classique inchangé.
   const cursorTint = painting && hasStepProduct ? (productSwatch(selectedProduct) ?? null) : null;
   const visibleMobilePanel = mobilePanel === 'tools' && !hasStepProduct ? 'inspector' : mobilePanel;
@@ -1521,7 +1551,7 @@ export default function App() {
   return (
     <div
       ref={shell}
-      className={`app-shell${focus && !mobile ? ' is-focus' : ''}${mirrorMode && !mobile ? ' is-mirror' : ''}${solidUi ? ' solid-ui' : ''}${mobile ? ' is-mobile' : ''}${immersive ? ' is-immersive' : ''}`}
+      className={`app-shell${focus && !mobile ? ' is-focus' : ''}${mirrorMode && !mobile ? ' is-mirror' : ''}${solidUi ? ' solid-ui' : ''}${mobile ? ' is-mobile' : ''}${immersive ? ' is-immersive' : ''}${mobileImmersive ? ' is-mobile-immersive' : ''}`}
       data-layout={layout}
       data-guide={help}
       data-mobile-panel={visibleMobilePanel ?? 'none'}
@@ -1571,8 +1601,8 @@ export default function App() {
                 ? [{ label: 'Plein écran (F)', run: switchFullscreen }]
                 : [{ label: 'Mode focus', run: () => setFocus(v => !v) }]),
               {
-                label: immersive ? 'Mise en page · Atelier classique' : 'Mise en page · Plein écran',
-                run: () => chooseLayout(immersive ? 'classic' : 'immersive'),
+                label: layout === 'immersive' ? 'Mise en page · Atelier classique' : 'Mise en page · Plein écran',
+                run: () => chooseLayout(layout === 'immersive' ? 'classic' : 'immersive'),
               },
               ...(!mobile ? [{ label: 'Miroir de loge (H)', run: toggleMirrorMode }] : []),
               ...(!mobile && ready ? [{ label: 'Lumière directe (L)', run: toggleDirectLight }] : []),
@@ -1620,15 +1650,21 @@ export default function App() {
         <button
           type="button"
           className="secondary-button layout-toggle"
-          aria-pressed={immersive}
+          aria-pressed={layout === 'immersive'}
           title={
-            immersive ? 'Revenir à l’Atelier classique (panneaux latéraux)' : 'Passer à la mise en page plein écran'
+            layout === 'immersive'
+              ? 'Revenir à l’Atelier classique (panneaux latéraux)'
+              : 'Passer à la mise en page plein écran'
           }
-          aria-label={`Mise en page : ${immersive ? 'plein écran' : 'Atelier classique'}`}
-          onClick={() => chooseLayout(immersive ? 'classic' : 'immersive')}
+          aria-label={`Mise en page : ${layout === 'immersive' ? 'plein écran' : 'Atelier classique'}`}
+          onClick={() => chooseLayout(layout === 'immersive' ? 'classic' : 'immersive')}
         >
-          {immersive ? <Minimize2 size={16} aria-hidden="true" /> : <Maximize2 size={16} aria-hidden="true" />}
-          <span>{immersive ? 'Atelier classique' : 'Plein écran'}</span>
+          {layout === 'immersive' ? (
+            <PanelLeft size={16} aria-hidden="true" />
+          ) : (
+            <Maximize2 size={16} aria-hidden="true" />
+          )}
+          <span>{layout === 'immersive' ? 'Atelier classique' : 'Plein écran'}</span>
         </button>
         <button
           ref={guideButton}
@@ -1647,7 +1683,7 @@ export default function App() {
         <ProjectFiles
           leading={
             <>
-              {immersive && <span ref={setHistorySlot} className="top-island-slot" />}
+              {(immersive || mobileImmersive) && <span ref={setHistorySlot} className="top-island-slot" />}
               {!example && (
                 <button
                   type="button"
@@ -2190,7 +2226,7 @@ export default function App() {
                 onAudio={toggleStudioAudio}
               />
             )}
-            {immersive && (
+            {(immersive || mobileImmersive) && (
               <Suspense fallback={null}>
                 <ImmersiveChrome
                   mobile={mobile}
@@ -2203,14 +2239,26 @@ export default function App() {
                   radius={options.radius}
                   symmetry={!!options.brushSymmetry}
                   reserve={options.brushUnlimited ? null : brushReserve}
-                  drawerOpen={inspectorOpen}
-                  kitOpen={menuOpen}
+                  drawerOpen={mobile ? visibleMobilePanel === 'inspector' && !mobileLayers : inspectorOpen}
+                  kitOpen={mobile ? visibleMobilePanel === 'tools' : menuOpen}
+                  sheetOpen={mobileImmersive && !!visibleMobilePanel}
+                  layersOpen={mobileLayers && !!visibleMobilePanel}
+                  onLayers={trigger => chooseMobileTab('layers', trigger)}
+                  onPipette={touchPipette}
+                  onReframe={() => showView(viewAngle)}
                   stepsOpen={stepsOpen}
                   kitButton={menuButton}
                   onSteps={setStepsOpen}
-                  onStep={chooseStep}
-                  onProduct={() => setCanvasMenu(inspectorOpen ? null : 'inspector')}
-                  onSettings={() => setCanvasMenu(inspectorOpen ? null : 'inspector')}
+                  onStep={next => {
+                    chooseStep(next);
+                    // Mobile : l'étape choisie ouvre sa feuille (nuancier ou réglages), comme les onglets historiques.
+                    if (mobileImmersive) {
+                      setMobileLayers(false);
+                      setMobilePanel('inspector');
+                    }
+                  }}
+                  onProduct={toggleInspectorSheet}
+                  onSettings={toggleInspectorSheet}
                   onToolMenu={(x, y) => {
                     setBrushMenu(null);
                     setRadialMenu({ x, y, openedAt: performance.now() });
@@ -2218,7 +2266,15 @@ export default function App() {
                   onTool={chooseTool}
                   onRadius={radius => patchOptions({ radius })}
                   onSymmetry={toggleSymmetry}
-                  onKit={() => setCanvasMenu(menuOpen ? null : 'brush')}
+                  onKit={trigger => {
+                    if (!mobile) setCanvasMenu(menuOpen ? null : 'brush');
+                    else if (visibleMobilePanel === 'tools') closeMobilePanel();
+                    else {
+                      setMobileLayers(false);
+                      setMobileKitPage('products');
+                      openMobilePanel('tools', trigger);
+                    }
+                  }}
                   studio={studio}
                   host={host}
                   shell={shell}
@@ -2632,7 +2688,7 @@ export default function App() {
                 </Suspense>
               )}
             </div>
-            {mobile && painting && (
+            {mobile && !mobileImmersive && painting && (
               <div className={`mobile-brushbar${hasStepProduct ? ' has-product' : ''}`} aria-label="Outil actif">
                 {hasStepProduct ? (
                   <>
@@ -2890,7 +2946,9 @@ export default function App() {
         </main>
       </div>
 
-      {mobile && <MobileNavigation tab={mobileTab} panel={visibleMobilePanel} onSelect={chooseMobileTab} />}
+      {mobile && !mobileImmersive && (
+        <MobileNavigation tab={mobileTab} panel={visibleMobilePanel} onSelect={chooseMobileTab} />
+      )}
       {comparison && (
         <Suspense fallback={null}>
           <LookComparison
