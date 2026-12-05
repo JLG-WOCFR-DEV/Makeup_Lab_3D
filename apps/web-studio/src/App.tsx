@@ -385,6 +385,7 @@ export default function App() {
   const lightingBeforeUV = useRef<StudioOptions['lighting'] | null>(null);
   const [guideNotes, setGuideNotes] = useState<HTMLDivElement | null>(null);
   const tryOnButton = useRef<HTMLButtonElement>(null);
+  const importInput = useRef<HTMLInputElement>(null);
   const guideButton = useRef<HTMLButtonElement>(null);
   const wasGuideOpen = useRef(help);
   const guideSection = useRef<HTMLElement>(null);
@@ -1337,6 +1338,16 @@ export default function App() {
     studio.current?.view(angle);
     setViewAngle(angle);
   };
+  /** Avant / Après / Rideau : sélecteur de la barre des vues et menu Plus du plein écran mobile (lot 40e). */
+  const chooseCompare = (value: string) => {
+    if (value === 'curtain') void openComparison();
+    else patchOptions({ before: value === 'before', view: 'material' });
+  };
+  const toggleOutlines = () => {
+    const next = (options.zoneOutlines ?? 'off') === 'off' ? 'product' : 'off';
+    rememberZoneOutlines(next);
+    patchOptions({ zoneOutlines: next });
+  };
   // Un tutoriel prépare seulement l'affichage : cadrage ou outil Rotation, jamais de dépôt.
   const tutorialAction = (action: TutorialAction) => {
     if (action.kind === 'view') showView(action.view);
@@ -1704,6 +1715,7 @@ export default function App() {
           canExportJSON={!!studio.current && (!!snapshot.error || (snapshot.ready && !snapshot.busy))}
           notice={message => setNotice(message, true)}
           onLibrary={() => setLibraryOpen(true)}
+          importInput={importInput}
           reelRequest={reelRequest}
           onReelDone={() => setReelRequest(null)}
           onLoaded={look => {
@@ -2065,10 +2077,7 @@ export default function App() {
                 aria-label="Affichage du maquillage"
                 disabled={!ready}
                 value={options.before ? 'before' : 'after'}
-                onChange={e => {
-                  if (e.target.value === 'curtain') void openComparison();
-                  else patchOptions({ before: e.target.value === 'before', view: 'material' });
-                }}
+                onChange={e => chooseCompare(e.target.value)}
               >
                 <option value="after">Après</option>
                 <option value="curtain">Rideau</option>
@@ -2289,6 +2298,27 @@ export default function App() {
                   historyButton={historyButton}
                   onHistory={() => (historyOpen ? closeHistory() : setHistoryOpen(true))}
                   onFullscreen={switchFullscreen}
+                  more={
+                    mobileImmersive
+                      ? {
+                          library: () => setLibraryOpen(true),
+                          importInput,
+                          welcome: example ? undefined : () => setWelcome(true),
+                          view: showView,
+                          viewAngle,
+                          details: snapshot.avatar === 'metahuman',
+                          compare: chooseCompare,
+                          before: options.before,
+                          photo: () => setPhotoOpen(true),
+                          camera: () => setCameraOpen(true),
+                          shooting: setShootingTab,
+                          outlines: (options.zoneOutlines ?? 'off') !== 'off',
+                          toggleOutlines,
+                          reset: () => setConfirmReset(true),
+                          classic: () => chooseLayout('classic'),
+                        }
+                      : undefined
+                  }
                   drawerPinned={drawerPinned}
                   onPin={setDrawerPinned}
                   onCloseDrawer={closeCanvasMenu}
@@ -2627,7 +2657,7 @@ export default function App() {
                 {snapshot.faceMotionAvailable && (
                   <EyesToggle eyes={faceMotionSettings(options.faceMotion).eyes} onChange={forceEyes} />
                 )}
-                {!immersive && (
+                {!immersive && !mobileImmersive && (
                   <>
                     <button
                       ref={historyButton}
@@ -2746,11 +2776,7 @@ export default function App() {
                       disabled={!ready}
                       aria-pressed={(options.zoneOutlines ?? 'off') !== 'off'}
                       aria-label="Zones en pointillés"
-                      onClick={() => {
-                        const next = (options.zoneOutlines ?? 'off') === 'off' ? 'product' : 'off';
-                        rememberZoneOutlines(next);
-                        patchOptions({ zoneOutlines: next });
-                      }}
+                      onClick={toggleOutlines}
                     >
                       <SquareDashed size={18} aria-hidden="true" />
                     </button>

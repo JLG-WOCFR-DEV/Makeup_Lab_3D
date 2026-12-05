@@ -387,6 +387,136 @@ try {
       return now;
     };
 
+    // Lot 40e : menu « Plus » de la barre haute. Chaque entrée ouvre ce qu'ouvre l'Atelier classique ; le menu ne
+    // recouvre pas la capsule, ses cibles font 44 px, Échap le ferme et rend le focus au bouton.
+    const plus = page => page.locator('.top-island-history .more-toggle');
+    const openMore = async page => {
+      if ((await plus(page).getAttribute('aria-expanded')) !== 'true') await plus(page).click();
+      await page.locator('#mobile-more-menu').waitFor({ state: 'visible', timeout: 10000 });
+    };
+    const moreItem = (page, name) => page.locator('#mobile-more-menu').getByRole('button', { name, exact: true });
+    const closeDialog = async page => {
+      await page.keyboard.press('Escape');
+      await settle(page, 500);
+    };
+    const moreMenu = async (page, label, base) => {
+      const tag = `mobile ${label} · Plus`;
+      await openMore(page);
+      await settle(page, 300);
+      const layoutInfo = await page.evaluate(() => {
+        const menu = document.querySelector('#mobile-more-menu').getBoundingClientRect();
+        const cap = document.querySelector('.tool-capsule').getBoundingClientRect();
+        const small = [...document.querySelectorAll('#mobile-more-menu :is(button, select)')]
+          .filter(el => el.checkVisibility())
+          .map(el => [el.textContent.trim().slice(0, 24), Math.round(el.getBoundingClientRect().height)])
+          .filter(([, h]) => h < 44);
+        return {
+          menu: [Math.round(menu.top), Math.round(menu.bottom), Math.round(menu.left), Math.round(menu.right)],
+          capsuleTop: Math.round(cap.top),
+          overlap: !(
+            menu.bottom <= cap.top ||
+            menu.top >= cap.bottom ||
+            menu.right <= cap.left ||
+            menu.left >= cap.right
+          ),
+          focus: document.activeElement?.closest('#mobile-more-menu')
+            ? document.activeElement.textContent.trim()
+            : null,
+          small,
+        };
+      });
+      check(
+        `${tag} · ouvert, focus dedans, sans recouvrir la capsule`,
+        !layoutInfo.overlap && !!layoutInfo.focus,
+        layoutInfo,
+      );
+      check(`${tag} · cibles de 44 px`, layoutInfo.small.length === 0, { small: layoutInfo.small });
+      await capsuleAndCanvas(page, `${tag} ouvert`, base);
+      await page.screenshot({ path: `${out}/mobile-${label}-plus.png` });
+      await page.keyboard.press('Escape');
+      await settle(page, 300);
+      const escaped = await page.evaluate(() => ({
+        closed: !document.querySelector('#mobile-more-menu'),
+        focus: document.activeElement?.classList.contains('more-toggle'),
+      }));
+      check(`${tag} · Échap ferme et rend le focus`, escaped.closed && escaped.focus, escaped);
+
+      const dialogs = [
+        ['Mes looks', 'dialog.look-library[open]'],
+        ['Historique visuel', '#history-timeline'],
+        ['Rideau avant / après', 'dialog.comparison-dialog[open]'],
+        ['Essayer sur une photo', 'dialog.photo-tryon:not(.camera-tryon)[open]'],
+        ['Essayer à la caméra', 'dialog.camera-tryon[open]'],
+        ['Shooting', '.shooting-card'],
+        ['Inspire-moi', '.shooting-card'],
+        ['Tout effacer…', 'dialog.reset-dialog[open]'],
+        ['Revoir l’accueil', '.welcome-card'],
+      ];
+      for (const [name, selector] of dialogs) {
+        await openMore(page);
+        await moreItem(page, name).click();
+        const shown = await page
+          .locator(selector)
+          .first()
+          .waitFor({ state: 'visible', timeout: 20000 })
+          .then(() => true)
+          .catch(() => false);
+        const cap = await capsule(page);
+        const size = await view(page);
+        // Visible et non recouvert : le point haut du panneau ouvert lui appartient (pas la feuille ni la barre).
+        const onTop = await page.evaluate(sel => {
+          const el = document.querySelector(sel);
+          if (!el) return false;
+          const r = el.getBoundingClientRect();
+          const hit = document.elementFromPoint(r.left + r.width / 2, r.top + Math.min(24, r.height / 2));
+          return !!hit && el.contains(hit);
+        }, selector);
+        check(`${tag} · ${name}`, shown && onTop && sameSize(base, size), { selector, onTop, capsule: cap.visible });
+        if (name === 'Historique visuel') await page.getByRole('button', { name: 'Fermer l’historique' }).click();
+        else if (name === 'Shooting' || name === 'Inspire-moi')
+          await page.locator('.shooting-card').getByRole('button', { name: 'Fermer' }).click();
+        else if (name === 'Revoir l’accueil') await page.getByRole('button', { name: 'Fermer l’accueil' }).click();
+        else await closeDialog(page);
+        await settle(page, 500);
+      }
+      // Importer : le même sélecteur de fichier que « Importer un look » (aucun fichier choisi).
+      await openMore(page);
+      const chooser = page.waitForEvent('filechooser', { timeout: 5000 }).then(
+        () => true,
+        () => false,
+      );
+      await moreItem(page, 'Importer un look').click();
+      check(`${tag} · Importer un look`, await chooser);
+      // Vues : ¾ gauche puis Face ramènent la caméra.
+      await openMore(page);
+      const cam0 = await camera(page);
+      await page.locator('#mobile-more-menu').getByRole('button', { name: '¾ gauche', exact: true }).click();
+      await settle(page, 1200);
+      const cam1 = await camera(page);
+      check(
+        `${tag} · vue ¾ gauche`,
+        cam1.join() !== cam0.join() && !(await page.locator('#mobile-more-menu').count()),
+        {
+          cam0,
+          cam1,
+        },
+      );
+      // Avant / Après et zones en pointillés : options du studio.
+      for (const [name, read, expected] of [
+        ['Avant', () => window.__makeupLab.options.before, true],
+        ['Après', () => window.__makeupLab.options.before, false],
+        ['Zones en pointillés', () => (window.__makeupLab.options.zoneOutlines ?? 'off') !== 'off', true],
+        ['Zones en pointillés', () => (window.__makeupLab.options.zoneOutlines ?? 'off') !== 'off', false],
+      ]) {
+        await openMore(page);
+        await moreItem(page, name).click();
+        await settle(page, 400);
+        const value = await page.evaluate(read);
+        check(`${tag} · ${name} → ${expected}`, value === expected, { value });
+      }
+      await capsuleAndCanvas(page, `${tag} · fin`, base);
+    };
+
     for (const [label, viewport] of [
       ['portrait', { width: 390, height: 844 }],
       ['paysage', { width: 844, height: 390 }],
@@ -490,26 +620,69 @@ try {
       await settle(page, 600);
       const painted = await strokeCount(page);
       check(`mobile ${label} · geste au doigt`, painted > before, { before, painted });
+      // Lot 40e : l'appui long ne dépose rien, à aucun moment (relevés pendant l'appui), et n'annule rien.
       await touch(page, 'touchStart', [cheek]);
-      await page.waitForTimeout(900);
+      const during = [];
+      for (const wait of [150, 200, 250, 300]) {
+        await page.waitForTimeout(wait);
+        during.push(await strokeCount(page));
+      }
       await touch(page, 'touchEnd', []);
-      await page
-        .waitForFunction(n => window.__makeupLab.strokeCount === n, painted, { timeout: 15000 })
-        .catch(() => {});
       await settle(page, 600);
       const afterLong = await strokeCount(page);
+      const redo = await page.evaluate(() => window.__makeupLab.snapshot.canRedo);
       const pipette = await status(page);
-      check(`mobile ${label} · appui long = pipette sans dépôt`, afterLong === painted && /Pipette/.test(pipette), {
-        afterLong,
-        painted,
-        pipette: pipette.slice(0, 120),
+      check(
+        `mobile ${label} · appui long = pipette, aucun dépôt ni annulation`,
+        afterLong === painted && during.every(n => n === painted) && !redo && /Pipette/.test(pipette),
+        { afterLong, painted, during, redo, pipette: pipette.slice(0, 120) },
+      );
+      // Tape brève sur le visage : un point est bien déposé (après la fenêtre du double tap), avec ou sans attente.
+      const beforeTap = await strokeCount(page);
+      await tap(page, cheek[0] + 12, cheek[1] - 10);
+      await page
+        .waitForFunction(n => window.__makeupLab.strokeCount > n, beforeTap, { timeout: 20000 })
+        .catch(() => {});
+      const afterTap = await strokeCount(page);
+      const tapState = await page.evaluate(() => {
+        const studio = window.__makeupLab;
+        return {
+          tool: studio.options.tool,
+          product: studio.options.productId,
+          preparing: !!studio.snapshot.preparingShaders,
+          interactive: studio.diagnostics().interactive,
+        };
       });
+      check(`mobile ${label} · tape brève sur le visage = un dépôt`, afterTap === beforeTap + 1, {
+        beforeTap,
+        afterTap,
+        ...tapState,
+      });
+      // Double tap sur le visage avec un pinceau : recadre, sans dépôt ni annulation.
+      await page.evaluate(() => window.__makeupLab.view('left'));
+      await settle(page, 1200);
+      const turnedFace = await camera(page);
+      const faceBox = await box(page, '.stage canvas');
+      const center = [faceBox.x + faceBox.width * 0.5, faceBox.y + faceBox.height * (landscape ? 0.5 : 0.45)];
+      const beforeDouble = await strokeCount(page);
+      await tap(page, ...center);
+      await page.waitForTimeout(90);
+      await tap(page, center[0] + 4, center[1] + 3);
+      await settle(page, 1500);
+      const afterDouble = await strokeCount(page);
+      const reframedFace = await camera(page);
+      check(
+        `mobile ${label} · double tap sur le visage (pinceau) = recadrer sans dépôt`,
+        afterDouble === beforeDouble && reframedFace.join() !== turnedFace.join(),
+        { beforeDouble, afterDouble, turnedFace, reframedFace },
+      );
+      const painted2 = afterDouble;
       // Deux doigts : annuler (existant, conservé).
       await touch(page, 'touchStart', [cheek, [cheek[0] + 60, cheek[1]]]);
       await page.waitForTimeout(60);
       await touch(page, 'touchEnd', []);
-      await page.waitForFunction(n => window.__makeupLab.strokeCount < n, painted, { timeout: 15000 }).catch(() => {});
-      check(`mobile ${label} · tap à deux doigts = annuler`, (await strokeCount(page)) < painted);
+      await page.waitForFunction(n => window.__makeupLab.strokeCount < n, painted2, { timeout: 15000 }).catch(() => {});
+      check(`mobile ${label} · tap à deux doigts = annuler`, (await strokeCount(page)) < painted2);
       const capBox = await box(page, '.tool-capsule');
       const toolBefore = await page.locator('.capsule-tool').textContent();
       await swipe(
@@ -555,6 +728,7 @@ try {
       );
       await page.screenshot({ path: `${out}/mobile-${label}-trousse.png` });
       await capsuleAndCanvas(page, `mobile ${label} · fin`, base);
+      await moreMenu(page, label, base);
       if (!landscape) {
         const manifest = await page.evaluate(async () => {
           const link = document.querySelector('link[rel="manifest"]');
@@ -564,19 +738,23 @@ try {
           display: manifest?.display,
           start: manifest?.start_url,
         });
-        const order = await page.evaluate(() =>
-          ['.top-island-history', '.layout-toggle', '.studio-guide-toggle'].map(
+        // Lot 40e : la mise en page passe dans le menu Plus ; la barre haute tient dans 390 px, Guide compris.
+        const order = await page.evaluate(() => ({
+          lefts: ['.top-island-history', '.studio-guide-toggle'].map(
             selector => document.querySelector(selector)?.getBoundingClientRect().left ?? -1,
           ),
-        );
+          overflow: [...document.querySelectorAll('.topbar :is(button, a)')]
+            .filter(el => el.checkVisibility())
+            .filter(el => el.getBoundingClientRect().right > innerWidth + 0.5 || el.getBoundingClientRect().left < 0)
+            .map(el => el.getAttribute('aria-label') ?? el.textContent.trim()),
+        }));
         check(
-          'mobile · barre haute : historique à gauche, Guide à droite',
-          order[0] < order[1] && order[1] < order[2],
-          {
-            order,
-          },
+          'mobile · barre haute : historique à gauche, Guide à droite, rien hors de l’écran',
+          order.lefts[0] < order.lefts[1] && !order.overflow.length,
+          order,
         );
-        await page.locator('.layout-toggle').click();
+        await openMore(page);
+        await moreItem(page, 'Atelier classique').click();
         await settle(page, 900);
         const classic = await page.evaluate(() => ({
           layout: document.querySelector('.app-shell').dataset.layout,

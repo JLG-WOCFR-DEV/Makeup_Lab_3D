@@ -19,6 +19,8 @@ interface Props {
   reelRequest?: ReelExportOptions | null;
   onReelDone?: () => void;
   /** Bouton placé en tête des actions (accueil). */ leading?: ReactNode;
+  /** Champ de fichier partagé avec le menu Plus du plein écran mobile (lot 40e). */
+  importInput?: RefObject<HTMLInputElement | null>;
 }
 const TimelapseExport = lazy(() => import('./TimelapseExport'));
 function downloadFile(name: string, blob: Blob) {
@@ -41,8 +43,10 @@ export function ProjectFiles({
   reelRequest,
   onReelDone,
   leading,
+  importInput,
 }: Props) {
-  const input = useRef<HTMLInputElement>(null);
+  const ownInput = useRef<HTMLInputElement>(null),
+    input = importInput ?? ownInput;
   const exportButton = useRef<HTMLButtonElement>(null);
   const [video, setVideo] = useState<'timelapse' | 'reel' | null>(null);
   const activeVideo = reelRequest ? 'reel' : video;
