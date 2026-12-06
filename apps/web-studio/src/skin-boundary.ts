@@ -1,7 +1,16 @@
 import * as THREE from 'three/webgpu';
+import { inOuterSkinDomain } from '../../../packages/domain/src/outer-skin';
+import { SURFACE_ISLANDS } from '../../../packages/domain/src/surface-cosmetics';
 
 /** skin-boundary-v1. Geometry-local collar; source UVs, indices and morphs stay immutable. */
-export const SKIN_BOUNDARY = { inward: 0.075, outward: 0.065, foreheadV: 0.73, templeU: 0.18 } as const;
+export const SKIN_BOUNDARY = {
+  inward: 0.075,
+  outward: 0.065,
+  foreheadV: 0.73,
+  templeU: 0.18,
+  chinV: 0.24,
+  jawU: 0.34,
+} as const;
 interface Vertex {
   p: THREE.Vector3;
   uv?: THREE.Vector2;
@@ -17,10 +26,25 @@ export interface SkinBoundary {
   extended: number;
   band: number;
 }
+export interface NeckSeam {
+  coordinates: THREE.BufferAttribute;
+  sourceAttribute: THREE.BufferAttribute | THREE.InterleavedBufferAttribute;
+  ids: Uint32Array;
+  original: Float32Array;
+  chinTriangles: number;
+  lowerNeckTriangles: number;
+}
 const cache = new WeakMap<THREE.BufferGeometry, SkinBoundary>();
-const eligible = (uv: THREE.Vector2) =>
+const neckSeamCache = new WeakMap<THREE.BufferGeometry, NeckSeam>();
+/** Front et haut des tempes : portent l'atténuation progressive vers la racine des cheveux. */
+const fadeEligible = (uv: THREE.Vector2) =>
   1 - uv.y > SKIN_BOUNDARY.foreheadV ||
   ((uv.x < SKIN_BOUNDARY.templeU || uv.x > 1 - SKIN_BOUNDARY.templeU) && 1 - uv.y > 0.35);
+/** Tout le pourtour externe du visage (front, tempes, bas des joues, mâchoire et menton), hors ouvertures internes. */
+const collarEligible = (uv: THREE.Vector2) =>
+  fadeEligible(uv) ||
+  1 - uv.y < SKIN_BOUNDARY.chinV ||
+  ((uv.x < SKIN_BOUNDARY.jawU || uv.x > 1 - SKIN_BOUNDARY.jawU) && 1 - uv.y <= 0.35);
 /** Build once at neutral, before shape edits. Distances follow welded surface edges, never a screen projection. */
 export function prepareSkinBoundary(geometry: THREE.BufferGeometry): SkinBoundary {
   const cached = cache.get(geometry);
@@ -65,57 +89,63 @@ export function prepareSkinBoundary(geometry: THREE.BufferGeometry): SkinBoundar
   const height = hi - lo,
     band = height * SKIN_BOUNDARY.inward,
     reach = height * SKIN_BOUNDARY.outward;
-  const distance = new Float64Array(nodes.length).fill(Infinity),
-    owner = new Int32Array(nodes.length).fill(-1),
-    heap: { id: number; d: number }[] = [];
-  const push = (id: number, d: number) => {
-    let i = heap.length;
-    heap.push({ id, d });
-    while (i) {
-      const parent = (i - 1) >> 1;
-      if (heap[parent]!.d <= d) break;
-      heap[i] = heap[parent]!;
-      i = parent;
-    }
-    heap[i] = { id, d };
-  };
-  const pop = () => {
-    const first = heap[0]!,
-      last = heap.pop()!;
-    if (heap.length) {
-      let i = 0;
-      while (i * 2 + 1 < heap.length) {
-        let j = i * 2 + 1;
-        if (j + 1 < heap.length && heap[j + 1]!.d < heap[j]!.d) j++;
-        if (heap[j]!.d >= last.d) break;
-        heap[i] = heap[j]!;
-        i = j;
+  const runDijkstra = (seedPredicate: (uv: THREE.Vector2) => boolean, limit: number) => {
+    const distance = new Float64Array(nodes.length).fill(Infinity),
+      owner = new Int32Array(nodes.length).fill(-1),
+      heap: { id: number; d: number }[] = [];
+    const push = (id: number, d: number) => {
+      let i = heap.length;
+      heap.push({ id, d });
+      while (i) {
+        const parent = (i - 1) >> 1;
+        if (heap[parent]!.d <= d) break;
+        heap[i] = heap[parent]!;
+        i = parent;
       }
-      heap[i] = last;
-    }
-    return first;
-  };
-  let seeds = 0;
-  nodes.forEach((node, id) => {
-    if (node.uv && eligible(node.uv) && [...node.neighbours].some(n => !nodes[n]!.uv)) {
-      distance[id] = 0;
-      owner[id] = id;
-      push(id, 0);
-      seeds++;
-    }
-  });
-  while (heap.length) {
-    const { id, d } = pop();
-    if (d !== distance[id]) continue;
-    for (const other of nodes[id]!.neighbours) {
-      const next = d + nodes[id]!.p.distanceTo(nodes[other]!.p);
-      if (next < distance[other]! && next <= Math.max(band, reach)) {
-        distance[other] = next;
-        owner[other] = owner[id]!;
-        push(other, next);
+      heap[i] = { id, d };
+    };
+    const pop = () => {
+      const first = heap[0]!,
+        last = heap.pop()!;
+      if (heap.length) {
+        let i = 0;
+        while (i * 2 + 1 < heap.length) {
+          let j = i * 2 + 1;
+          if (j + 1 < heap.length && heap[j + 1]!.d < heap[j]!.d) j++;
+          if (heap[j]!.d >= last.d) break;
+          heap[i] = heap[j]!;
+          i = j;
+        }
+        heap[i] = last;
+      }
+      return first;
+    };
+    let seeds = 0;
+    nodes.forEach((node, id) => {
+      if (node.uv && seedPredicate(node.uv) && [...node.neighbours].some(n => !nodes[n]!.uv)) {
+        distance[id] = 0;
+        owner[id] = id;
+        push(id, 0);
+        seeds++;
+      }
+    });
+    while (heap.length) {
+      const { id, d } = pop();
+      if (d !== distance[id]) continue;
+      for (const other of nodes[id]!.neighbours) {
+        const next = d + nodes[id]!.p.distanceTo(nodes[other]!.p);
+        if (next < distance[other]! && next <= limit) {
+          distance[other] = next;
+          owner[other] = owner[id]!;
+          push(other, next);
+        }
       }
     }
-  }
+    return { distance, owner, seeds };
+  };
+  const fade = runDijkstra(fadeEligible, band);
+  const collar = runDijkstra(collarEligible, reach);
+  const { distance, owner, seeds } = collar;
   const gradients = new Map<
     number,
     {
@@ -189,12 +219,14 @@ export function prepareSkinBoundary(geometry: THREE.BufferGeometry): SkinBoundar
       node = nodes[id]!,
       original = uv.getX(i) >= 0 && uv.getX(i) <= 1 && uv.getY(i) >= 0 && uv.getY(i) <= 1;
     let mapped = original ? new THREE.Vector2(uv.getX(i), uv.getY(i)) : null;
-    if (!mapped && distance[id]! <= reach) mapped = node.uv ?? extrapolate(id);
+    if (!mapped && distance[id]! <= reach && node.p.z >= 0) mapped = node.uv ?? extrapolate(id);
     if (mapped && (mapped.x < 0 || mapped.x > 1 || mapped.y < 0 || mapped.y > 1)) mapped = null;
     coords[i * 2] = mapped?.x ?? -2;
     coords[i * 2 + 1] = mapped?.y ?? -2;
     if (!original && mapped) extended++;
-    weights[i] = original ? THREE.MathUtils.smoothstep(distance[id]!, 0, band) : 0;
+    // L'atténuation interne ne s'applique qu'au bord frontal/temporal (cheveux) : jamais sur la mâchoire/menton
+    // où le teint se raccorde au cou à pleine couvrance.
+    weights[i] = original ? THREE.MathUtils.smoothstep(fade.distance[id]!, 0, band) : 0;
   }
   const lid = geometry.getAttribute('lidUV');
   const result = {
@@ -211,8 +243,187 @@ export function prepareSkinBoundary(geometry: THREE.BufferGeometry): SkinBoundar
   cache.set(geometry, result);
   return result;
 }
+const validUVAttr = (uv: THREE.BufferAttribute | THREE.InterleavedBufferAttribute, i: number) =>
+  uv.getX(i) >= 0 && uv.getX(i) <= 1 && uv.getY(i) >= 0 && uv.getY(i) <= 1;
+
+/**
+ * Raccord continu menton/mâchoire/bas du cou dans l'îlot `neck` existant (lot 41a).
+ * Réutilise l'attribut entrelacé `neckUV`/`neckPaintValid` sans tampon WebGPU supplémentaire ni changement d'atlas.
+ */
+export function prepareNeckSeam(geometry: THREE.BufferGeometry): NeckSeam | null {
+  const neck = geometry.getAttribute('neckUV'),
+    neckValid = geometry.getAttribute('neckPaintValid'),
+    uv0 = geometry.getAttribute('uv'),
+    lid = geometry.getAttribute('lidUV') ?? geometry.getAttribute('uv1'),
+    index = geometry.index;
+  if (!neck || !neckValid || !uv0 || !lid || !index) return null;
+  const cached = neckSeamCache.get(geometry);
+  if (cached && cached.sourceAttribute === neck) return cached;
+
+  const count = uv0.count;
+  const samples: { u0: number; v0: number; nu: number; nv: number }[] = [];
+  const seen = new Set<string>();
+  for (let i = 0; i < count; i++) {
+    if (neckValid.getX(i) < 1 || !validUVAttr(neck, i)) continue;
+    const u0 = uv0.getX(i),
+      v0 = uv0.getY(i);
+    // Exclure la couture cylindrique arrière (u0 proche de 0 ou 1).
+    if (u0 < 0.05 || u0 > 0.95) continue;
+    const key = `${Math.round(u0 * 1e5)}/${Math.round(v0 * 1e5)}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    samples.push({ u0, v0, nu: neck.getX(i), nv: neck.getY(i) });
+  }
+  if (samples.length < 6) return null;
+
+  const selected = new Set<number>();
+  let chinTriangles = 0,
+    lowerNeckTriangles = 0;
+  for (let t = 0; t < index.count; t += 3) {
+    const ids = [index.getX(t), index.getX(t + 1), index.getX(t + 2)];
+    if (ids.every(i => validUVAttr(lid, i))) continue;
+    const validNeck =
+      ids.every(i => validUVAttr(neck, i) && neckValid.getX(i) >= 1) &&
+      Math.max(...ids.map(i => neck.getX(i))) - Math.min(...ids.map(i => neck.getX(i))) <= 0.07;
+    if (validNeck) continue;
+    if (ids.every(i => inOuterSkinDomain(uv0.getX(i), uv0.getY(i)))) continue;
+    const cu = (uv0.getX(ids[0]!) + uv0.getX(ids[1]!) + uv0.getX(ids[2]!)) / 3,
+      cv = (uv0.getY(ids[0]!) + uv0.getY(ids[1]!) + uv0.getY(ids[2]!)) / 3;
+    const isChinJaw = cv >= 0.62 && cv <= 0.72 && cu >= 0.25 && cu <= 0.75;
+    const isLowerNeck = cv >= 0.84 && cv <= 1.0 && cu >= 0.14 && cu <= 0.86;
+    if (!isChinJaw && !isLowerNeck) continue;
+    if (isChinJaw) chinTriangles++;
+    else lowerNeckTriangles++;
+    for (const id of ids) if (neckValid.getX(id) < 1) selected.add(id);
+  }
+
+  const { u0: islandU0, v0: islandV0, width: islandW, height: islandH } = SURFACE_ISLANDS.neck;
+  const minNu = islandU0 + 0.001,
+    maxNu = islandU0 + islandW - 0.001,
+    minNv = islandV0 + 0.001,
+    maxNv = islandV0 + islandH - 0.001;
+
+  const fitNeckUV = (u0: number, v0: number): [number, number] => {
+    const K = 12;
+    const best: { d2: number; s: (typeof samples)[number] }[] = [];
+    for (const s of samples) {
+      const du = s.u0 - u0,
+        dv = s.v0 - v0,
+        d2 = du * du + dv * dv;
+      if (best.length < K || d2 < best[best.length - 1]!.d2) {
+        let at = best.length;
+        while (at > 0 && best[at - 1]!.d2 > d2) at--;
+        best.splice(at, 0, { d2, s });
+        if (best.length > K) best.pop();
+      }
+    }
+    let s00 = 0,
+      s01 = 0,
+      s02 = 0,
+      s11 = 0,
+      s12 = 0,
+      s22 = 0;
+    let ru0 = 0,
+      ru1 = 0,
+      ru2 = 0,
+      rv0 = 0,
+      rv1 = 0,
+      rv2 = 0;
+    for (const { d2, s } of best) {
+      const w = 1 / (d2 + 1e-6),
+        du = s.u0 - u0,
+        dv = s.v0 - v0;
+      s00 += w;
+      s01 += w * du;
+      s02 += w * dv;
+      s11 += w * du * du;
+      s12 += w * du * dv;
+      s22 += w * dv * dv;
+      ru0 += w * s.nu;
+      ru1 += w * du * s.nu;
+      ru2 += w * dv * s.nu;
+      rv0 += w * s.nv;
+      rv1 += w * du * s.nv;
+      rv2 += w * dv * s.nv;
+    }
+    const c00 = s11 * s22 - s12 * s12,
+      c01 = -(s01 * s22 - s12 * s02),
+      c02 = s01 * s12 - s11 * s02,
+      det = s00 * c00 + s01 * c01 + s02 * c02;
+    let nu = ru0 / s00,
+      nv = rv0 / s00;
+    if (Math.abs(det) > 1e-18) {
+      const fitU = (c00 * ru0 + c01 * ru1 + c02 * ru2) / det,
+        fitV = (c00 * rv0 + c01 * rv1 + c02 * rv2) / det;
+      const near = best[0]!.s;
+      if (
+        Number.isFinite(fitU) &&
+        Number.isFinite(fitV) &&
+        Math.abs(fitU - near.nu) < 0.04 &&
+        Math.abs(fitV - near.nv) < 0.08
+      ) {
+        nu = fitU;
+        nv = fitV;
+      }
+    }
+    return [THREE.MathUtils.clamp(nu, minNu, maxNu), THREE.MathUtils.clamp(nv, minNv, maxNv)];
+  };
+
+  const coords = new Float32Array(count * 2);
+  for (let i = 0; i < count; i++) {
+    const ok = neckValid.getX(i) >= 1 && validUVAttr(neck, i);
+    coords[i * 2] = ok ? neck.getX(i) : -2;
+    coords[i * 2 + 1] = ok ? neck.getY(i) : -2;
+  }
+  const ids = Uint32Array.from(selected),
+    original = new Float32Array(ids.length * 3);
+  ids.forEach((id, k) => {
+    original[k * 3] = neck.getX(id);
+    original[k * 3 + 1] = neck.getY(id);
+    original[k * 3 + 2] = neckValid.getX(id);
+    const [nu, nv] = fitNeckUV(uv0.getX(id), uv0.getY(id));
+    coords[id * 2] = nu;
+    coords[id * 2 + 1] = nv;
+  });
+
+  const result: NeckSeam = {
+    coordinates: new THREE.BufferAttribute(coords, 2),
+    sourceAttribute: neck,
+    ids,
+    original,
+    chinTriangles,
+    lowerNeckTriangles,
+  };
+  // Attribut CPU uniquement : aucun tampon de sommet supplémentaire sur le GPU.
+  geometry.setAttribute('neckSeamUV', result.coordinates);
+  neckSeamCache.set(geometry, result);
+  return result;
+}
+
+export function setNeckSeam(geometry: THREE.BufferGeometry, enabled: boolean) {
+  const seam = prepareNeckSeam(geometry);
+  if (!seam || geometry.userData.neckSeam === enabled) return;
+  const neck = geometry.getAttribute('neckUV'),
+    neckValid = geometry.getAttribute('neckPaintValid');
+  if (!neck || !neckValid) return;
+  for (let k = 0; k < seam.ids.length; k++) {
+    const id = seam.ids[k]!;
+    neck.setXY(
+      id,
+      enabled ? seam.coordinates.getX(id) : seam.original[k * 3]!,
+      enabled ? seam.coordinates.getY(id) : seam.original[k * 3 + 1]!,
+    );
+    neckValid.setX(id, enabled ? 1 : seam.original[k * 3 + 2]!);
+  }
+  neck.needsUpdate = true;
+  neckValid.needsUpdate = true;
+  geometry.userData.neckSeam = enabled;
+}
 export function setBoundaryAccess(geometry: THREE.BufferGeometry, enabled: boolean) {
-  if (enabled) prepareSkinBoundary(geometry);
+  if (enabled) {
+    prepareSkinBoundary(geometry);
+    prepareNeckSeam(geometry);
+  }
   geometry.userData.boundaryAccess = enabled;
 }
 export function setSkinBoundary(geometry: THREE.BufferGeometry, enabled: boolean) {

@@ -2,6 +2,7 @@ import { CpuPaintTextures, paintTexture } from './cpu-paint-textures';
 import { ShadePreview } from './shade-preview';
 import { loadRingEnvironment } from './ring-environment';
 import { bindCanvasPointer } from './canvas-pointer';
+import { SURFACE_ISLANDS } from '../../../packages/domain/src/surface-cosmetics';
 import {
   allowsPaintRegion,
   canExtendSkin,
@@ -202,6 +203,15 @@ const BRUSH_OPTIONS = new Set<keyof StudioOptions>([
   'brushSymmetry',
   'brushStabilization',
 ]);
+const isNeckPoint = ({ u, v }: CanonicalUV) => {
+  const { u0, v0, width, height } = SURFACE_ISLANDS.neck;
+  return u >= u0 && u <= u0 + width && v >= v0 && v <= v0 + height;
+};
+const paintIsland = (uv: CanonicalUV): 'outerSkin' | 'neck' | 'face' =>
+  isOuterSkinPoint(uv) ? 'outerSkin' : isNeckPoint(uv) ? 'neck' : 'face';
+/** L'îlot `neck` couvre 0,14 × 0,12 en UV : ce facteur conserve la même taille 3D qu'au visage. */
+const neckRadius = (radius: number) => Math.max(0.002, radius * 0.22);
+
 /** Réglages dont le changement clôt le geste en cours, en direct comme au rejeu de la file. */
 const closesStroke = (a: StudioOptions, b: StudioOptions) =>
   a !== b &&
@@ -1366,7 +1376,7 @@ export class Studio {
    * signale aucun refus ; la réservation au contact reste le recours. Une demande n'est faite qu'une fois par jeu de zones.
    */
   private prewarmZones(uv: CanonicalUV, region: FaceRegion) {
-    if (region === 'outerSkin' && !hasOuterSkin(this.look)) return;
+    if (region === 'outerSkin' && !canExtendSkin(this.look)) return;
     if (
       this.pointerId !== null ||
       this.layerJob ||
@@ -1378,15 +1388,18 @@ export class Studio {
       return;
     const product = this.look.products.find(entry => entry.id === this.options.productId);
     if (!product || !allowsPaintRegion(product, region) || !subzoneAt(uv, this.options.faceTarget, region)) return;
-    const touched = this.usesContinuousSkin(product)
-      ? touchedSurfaceRegions(
-          ATLAS.width,
-          this.atlas.mask,
-          { uv },
-          this.options.radius,
-          compatibleSurfaceRegions(product, region),
-        )
-      : [];
+    const touched =
+      region === 'outerSkin'
+        ? [region]
+        : this.usesContinuousSkin(product)
+          ? touchedSurfaceRegions(
+              ATLAS.width,
+              this.atlas.mask,
+              { uv },
+              this.options.radius,
+              compatibleSurfaceRegions(product, region),
+            )
+          : [];
     const mirror = this.options.brushSymmetry ? mirrorCanonicalUV(uv) : null;
     const wanted = this.hoverReservations.take(
       this.look,
@@ -1422,6 +1435,20 @@ export class Studio {
       return;
     }
     const rawUV = frozenUV !== undefined ? frozenUV : hit ? this.surface.paintUV(hit) : null;
+    const previousUV = this.active?.samples.at(-1)?.uv ?? this.strokeContinuation?.sample.uv;
+    // Deux dépliages (visage, cou, peau périphérique) ou la couture arrière ne se raccordent pas dans l'atlas :
+    // fermer proprement le sous-geste avant le stabilisateur et repartir aussitôt sur la nouvelle région dans le même appui.
+    if (rawUV && previousUV) {
+      const prevIsland = paintIsland(previousUV),
+        nextIsland = paintIsland(rawUV),
+        jump = Math.hypot(rawUV.u - previousUV.u, rawUV.v - previousUV.v);
+      if (
+        prevIsland !== nextIsland ||
+        (nextIsland === 'outerSkin' && jump > 0.045) ||
+        (nextIsland === 'neck' && jump > 0.06)
+      )
+        this.finishStroke(false, true);
+    }
     let uv = rawUV;
     if (uv && frozenUV === undefined && (this.options.brushStabilization ?? 'off') !== 'off') {
       uv = (this.stabilizer ??= new StrokeStabilizer()).step(uv, this.options.brushStabilization!);
@@ -1431,16 +1458,12 @@ export class Studio {
     const product = this.look.products.find(p => p.id === this.options.productId);
     const continuous = !!product && this.usesContinuousSkin(product);
     const boundary = !!product && this.usesBoundaryFinish(product);
-    const radius = region === 'outerSkin' ? outerSkinRadius(this.options.radius) : this.options.radius;
-    const previousUV = this.active?.samples.at(-1)?.uv ?? this.strokeContinuation?.sample.uv;
-    // Deux dépliages ne se raccordent pas dans l'atlas. Fermer le geste avant de passer d'un îlot à l'autre.
-    if (
-      uv &&
-      previousUV &&
-      (isOuterSkinPoint(previousUV) !== isOuterSkinPoint(uv) ||
-        (region === 'outerSkin' && Math.hypot(uv.u - previousUV.u, uv.v - previousUV.v) > 0.045))
-    )
-      this.finishStroke();
+    const radius =
+      region === 'outerSkin'
+        ? outerSkinRadius(this.options.radius)
+        : region === 'neck'
+          ? neckRadius(this.options.radius)
+          : this.options.radius;
     const findLayer = () => this.look.layers.find(l => l.productId === product?.id && l.region === region);
     let layer = findLayer();
     if (
@@ -1564,7 +1587,8 @@ export class Studio {
       if (this.options.before) this.onPaintHidden?.();
     }
     const previous = this.active.samples.at(-1);
-    const minSampleDistance = region === 'outerSkin' ? (0.0004 * radius) / this.options.radius : 0.0004;
+    const minSampleDistance =
+      region === 'outerSkin' || region === 'neck' ? (0.0004 * radius) / this.options.radius : 0.0004;
     if (previous && Math.hypot(previous.uv.u - uv.u, previous.uv.v - uv.v) < minSampleDistance) return;
     if (this.active.samples.length >= 5000) {
       this.finishStroke();
@@ -3066,15 +3090,17 @@ export class Studio {
   private layerRefusalFor(product: CosmeticProduct, region: FaceRegion) {
     if (this.isRemovingTool() || !canAllocateLayers(this.look)) return null;
     const regions =
-      this.usesContinuousSkin(product) && this.snapshot.uv
-        ? touchedSurfaceRegions(
-            ATLAS.width,
-            this.atlas.mask,
-            { uv: this.snapshot.uv },
-            this.options.radius,
-            compatibleSurfaceRegions(product, region),
-          )
-        : [region];
+      region === 'outerSkin'
+        ? [region]
+        : this.usesContinuousSkin(product) && this.snapshot.uv
+          ? touchedSurfaceRegions(
+              ATLAS.width,
+              this.atlas.mask,
+              { uv: this.snapshot.uv },
+              this.options.radius,
+              compatibleSurfaceRegions(product, region),
+            )
+          : [region];
     return (
       this.layerFailure ??
       allocationRefusal(this.look.layers, product.id, regions, allocationTable(this.look, regions), STUDY_CAPACITY_V2)
@@ -3346,6 +3372,7 @@ export class Studio {
       }
       this.look = next;
       this.atlas.configureSimulation(next);
+      if (this.surface) this.syncSkinBoundary();
       this.dirty = true;
       this.emit();
       return Promise.resolve();
@@ -3399,6 +3426,7 @@ export class Studio {
     if (!replacement.takeOver(previous)) this.connectPaintMaterial();
     previous?.dispose();
     this.adoptMask(next);
+    if (this.surface) this.syncSkinBoundary();
     this.dirty = true;
     // Pas de préparation complète ici : elle masque le canevas, qui ne reçoit alors plus le pointeur, et un geste
     // commencé pendant ce voile était perdu. Une préparation déjà demandée ailleurs (coiffure, réglage) reste due.
