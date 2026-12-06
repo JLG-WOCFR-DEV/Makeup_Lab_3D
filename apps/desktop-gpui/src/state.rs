@@ -150,6 +150,34 @@ impl EyeColorChoice {
     }
 }
 
+/// Mode de rendu capillaire : cartes Epic ou vraies mèches 3D SAFE-Hair (Lot 42a).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum HairRenderMode {
+    #[default]
+    Cards,
+    Strands,
+}
+
+impl HairRenderMode {
+    pub const ALL: [Self; 2] = [Self::Cards, Self::Strands];
+
+    #[must_use]
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Cards => "Hair Cards (Epic)",
+            Self::Strands => "Mèches 3D (SAFE-Hair)",
+        }
+    }
+
+    #[must_use]
+    pub fn toggle(self) -> Self {
+        match self {
+            Self::Cards => Self::Strands,
+            Self::Strands => Self::Cards,
+        }
+    }
+}
+
 /// Teinte mélanique de coiffure mappée 1:1 vers `HairTintPreset`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum HairTintChoice {
@@ -683,6 +711,7 @@ pub struct RenderSettings {
     pub left_eye_color: EyeColorChoice,
     pub right_eye_color: EyeColorChoice,
     pub show_hair: bool,
+    pub hair_mode: HairRenderMode,
     pub hair_tint: HairTintChoice,
     pub show_eyelashes: bool,
     pub show_jewelry: bool,
@@ -710,6 +739,7 @@ impl Default for RenderSettings {
             left_eye_color: EyeColorChoice::Native,
             right_eye_color: EyeColorChoice::Native,
             show_hair: true,
+            hair_mode: HairRenderMode::Cards,
             hair_tint: HairTintChoice::Brown,
             show_eyelashes: true,
             show_jewelry: true,
@@ -1217,6 +1247,8 @@ mod tests {
         assert_eq!(state.brush.tool, BrushTool::Deposit);
         assert_eq!(state.render.surface_mode, SurfaceMode::LiquidGlass);
         assert_eq!(state.render.tone_mapping, ToneMappingChoice::AgX);
+        assert_eq!(state.render.hair_mode, HairRenderMode::Cards);
+        assert_eq!(state.render.hair_mode.toggle(), HairRenderMode::Strands);
         assert!(!state.render.heterochromia);
 
         state.render.toggle_heterochromia();
