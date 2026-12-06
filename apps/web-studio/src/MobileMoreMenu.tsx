@@ -1,11 +1,34 @@
 import { useEffect, useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react';
-import { ArrowDownToLine, Folders, History, House, PanelLeft, Sparkles, SquareDashed, Trash2 } from 'lucide-react';
+import {
+  ArrowDownToLine,
+  Camera,
+  Command,
+  Contrast,
+  Eye,
+  EyeClosed,
+  EyeOff,
+  Folders,
+  Gem,
+  History,
+  House,
+  Image,
+  Palette,
+  ScanEye,
+  Sparkles,
+  SquareDashed,
+  Sun,
+  Trash2,
+} from 'lucide-react';
 import { ViewAngles } from './ViewAngles';
+import { GraphicsStatus } from './GraphicsStatus';
+import type { ForcedEyes } from './face-motion';
+import type { GraphicsLevel } from './graphics-quality';
+import type { StudioReadings } from './studio-readings';
 import type { ViewAngle } from './shortcuts';
 
 /**
- * Lot 40e · actions du menu « Plus » du plein écran mobile. Chaque entrée appelle le gestionnaire déjà utilisé par
- * l'Atelier classique (App) : aucune logique n'est dupliquée ici.
+ * Lot 41d · actions du menu « Plus » du studio Liquid Glass mobile. Chaque entrée appelle le gestionnaire partagé
+ * de `App`, sans aucune perte de fonctionnalité par rapport au bureau.
  */
 export interface MobileMoreActions {
   library: () => void;
@@ -13,6 +36,7 @@ export interface MobileMoreActions {
   importInput: RefObject<HTMLInputElement | null>;
   /** Absent dans un onglet d'exemple (l'accueil n'y existe pas). */
   welcome?: () => void;
+  commands: () => void;
   view: (angle: ViewAngle) => void;
   viewAngle: ViewAngle;
   details: boolean;
@@ -21,12 +45,34 @@ export interface MobileMoreActions {
   photo: () => void;
   camera: () => void;
   shooting: (tab: 'shooting' | 'inspire') => void;
+  /** Lot 41d : accès directs Éclairage, Atelier FX, Palette Dos de la main et Mode Zen. */
+  lighting: () => void;
+  atelierFx: () => void;
+  atelierFxOpen: boolean;
+  mixPalette: () => void;
+  mixPaletteOpen: boolean;
+  zen: () => void;
+  solidUi: boolean;
+  toggleSolidUi: () => void;
+  /** Lot 41d : yeux forcés (Auto / Ouverts / Fermés), `null` si l'avatar ne supporte pas FaceMotion. */
+  eyes: ForcedEyes | null;
+  setEyes: (eyes: ForcedEyes) => void;
+  /** Lot 41d : indicateur Graphismes & FPS en direct (ouvre l'étape Rendu). */
+  graphicsLevel?: GraphicsLevel;
+  autoQuality?: number;
+  readings: StudioReadings;
+  studioReady: boolean;
+  openRender: (trigger: HTMLButtonElement) => void;
   outlines: boolean;
   toggleOutlines: () => void;
   reset: () => void;
-  /** Retour à l'Atelier classique (le bouton du bandeau ne tient pas à 390 px). */
-  classic: () => void;
 }
+
+const EYE_CHOICES: readonly { id: ForcedEyes; label: string; icon: typeof Eye }[] = [
+  { id: 'auto', label: 'Auto', icon: ScanEye },
+  { id: 'open', label: 'Ouverts', icon: Eye },
+  { id: 'closed', label: 'Fermés', icon: EyeClosed },
+];
 
 interface Props {
   actions: MobileMoreActions;
@@ -98,7 +144,7 @@ export default function MobileMoreMenu({ actions, ready, canReset, historyOpen, 
 
   return (
     <div id="mobile-more-menu" ref={panel} className="mobile-more-menu" role="dialog" aria-label="Plus d’actions">
-      <section aria-label="Fichiers">
+      <section aria-label="Fichiers et raccourcis">
         {item('Mes looks', <Folders size={18} aria-hidden="true" />, actions.library, { disabled: false })}
         {item('Importer un look', <ArrowDownToLine size={18} aria-hidden="true" />, () =>
           actions.importInput.current?.click(),
@@ -107,6 +153,7 @@ export default function MobileMoreMenu({ actions, ready, canReset, historyOpen, 
           pressed: historyOpen,
           disabled: !ready && !historyOpen,
         })}
+        {item('Commandes (⌘K)', <Command size={18} aria-hidden="true" />, actions.commands, { disabled: false })}
         {actions.welcome &&
           item('Revoir l’accueil', <House size={18} aria-hidden="true" />, actions.welcome, { disabled: false })}
       </section>
@@ -123,6 +170,19 @@ export default function MobileMoreMenu({ actions, ready, canReset, historyOpen, 
           }}
         />
       </section>
+      <section aria-label="Création et studio">
+        {item('Éclairage', <Sun size={18} aria-hidden="true" />, actions.lighting, { disabled: false })}
+        {item('Atelier FX', <Gem size={18} aria-hidden="true" />, actions.atelierFx, {
+          pressed: actions.atelierFxOpen,
+        })}
+        {item('Palette Dos de la main', <Palette size={18} aria-hidden="true" />, actions.mixPalette, {
+          pressed: actions.mixPaletteOpen,
+        })}
+        {item('Essayer sur une photo', <Image size={18} aria-hidden="true" />, actions.photo)}
+        {item('Essayer à la caméra', <Camera size={18} aria-hidden="true" />, actions.camera)}
+        {item('Shooting', null, () => actions.shooting('shooting'))}
+        {item('Inspire-moi', <Sparkles size={18} aria-hidden="true" />, () => actions.shooting('inspire'))}
+      </section>
       <section aria-label="Affichage du maquillage">
         {item('Après', null, () => actions.compare('after'), {
           pressed: !actions.before,
@@ -131,21 +191,52 @@ export default function MobileMoreMenu({ actions, ready, canReset, historyOpen, 
           pressed: actions.before,
         })}
         {item('Rideau avant / après', null, () => actions.compare('curtain'))}
-      </section>
-      <section aria-label="Essayer et photographier">
-        {item('Essayer sur une photo', null, actions.photo)}
-        {item('Essayer à la caméra', null, actions.camera)}
-        {item('Shooting', null, () => actions.shooting('shooting'))}
-        {item('Inspire-moi', <Sparkles size={18} aria-hidden="true" />, () => actions.shooting('inspire'))}
-      </section>
-      <section aria-label="Repères et effacement">
+        {item('Mode Zen · Aperçu pur', <EyeOff size={18} aria-hidden="true" />, actions.zen, { disabled: false })}
         {item('Zones en pointillés', <SquareDashed size={18} aria-hidden="true" />, actions.toggleOutlines, {
           pressed: actions.outlines,
         })}
+        {item('Interface opaque', <Contrast size={18} aria-hidden="true" />, actions.toggleSolidUi, {
+          pressed: actions.solidUi,
+          disabled: false,
+        })}
+      </section>
+      <section aria-label="Yeux et graphismes" className="mobile-more-status">
+        {actions.eyes !== null && (
+          <div className="mobile-more-eyes" role="group" aria-label="Yeux forcés">
+            <span className="mobile-more-label">Yeux</span>
+            <div className="mobile-more-segmented">
+              {EYE_CHOICES.map(({ id, label, icon: Icon }) => (
+                <button
+                  key={id}
+                  type="button"
+                  className="mobile-more-segment"
+                  aria-pressed={actions.eyes === id}
+                  onClick={() => actions.setEyes(id)}
+                >
+                  <Icon size={16} aria-hidden="true" />
+                  <span>{label}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        <div className="mobile-more-graphics">
+          <GraphicsStatus
+            level={actions.graphicsLevel}
+            autoQuality={actions.autoQuality}
+            readings={actions.readings}
+            ready={actions.studioReady}
+            onOpen={button => {
+              close.current();
+              actions.openRender(button);
+            }}
+          />
+        </div>
+      </section>
+      <section aria-label="Effacement">
         {item('Tout effacer…', <Trash2 size={18} aria-hidden="true" />, actions.reset, {
           disabled: !ready || !canReset,
         })}
-        {item('Atelier classique', <PanelLeft size={18} aria-hidden="true" />, actions.classic, { disabled: false })}
       </section>
     </div>
   );

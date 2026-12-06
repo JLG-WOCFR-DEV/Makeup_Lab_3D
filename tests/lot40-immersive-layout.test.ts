@@ -1,11 +1,14 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   LAYOUT_KEY,
+  LAYOUT_MODES,
   STEP_MEMORY_KEY,
   initialLayout,
+  preferredLayout,
   readStepMemory,
   rememberLayout,
   rememberStepChoice,
+  shouldOpenDrawerInitially,
 } from '../apps/web-studio/src/immersive-layout';
 import {
   NO_VIEW_INSET,
@@ -66,14 +69,19 @@ describe('studio-view-inset-v1', () => {
 });
 
 describe('immersive-layout-v1', () => {
-  it('plein écran par défaut, Atelier classique pour les bancs ?step=, ?layout= l’emporte', () => {
+  it('unifie la mise en page sur Liquid Glass plein écran et ouvre le tiroir pour les bancs ?step=', () => {
+    expect(LAYOUT_MODES).toEqual(['immersive']);
     expect(initialLayout('')).toBe('immersive');
-    expect(initialLayout('?step=makeup')).toBe('classic');
+    expect(initialLayout('?step=makeup')).toBe('immersive');
     expect(initialLayout('?step=makeup&layout=immersive')).toBe('immersive');
-    expect(initialLayout('?layout=classique')).toBe('classic');
-    rememberLayout('classic');
-    expect(store.get(LAYOUT_KEY)).toBe('classic');
-    expect(initialLayout('')).toBe('classic');
+    expect(initialLayout('?layout=classique')).toBe('immersive');
+    store.set(LAYOUT_KEY, 'classic');
+    expect(preferredLayout()).toBe('immersive');
+    rememberLayout('immersive');
+    expect(store.get(LAYOUT_KEY)).toBe('immersive');
+    expect(shouldOpenDrawerInitially('')).toBe(false);
+    expect(shouldOpenDrawerInitially('?step=makeup')).toBe(true);
+    expect(shouldOpenDrawerInitially('?step=lighting')).toBe(true);
   });
 
   it('mémoire par étape : outil de peinture et produit, jamais Rotation', () => {

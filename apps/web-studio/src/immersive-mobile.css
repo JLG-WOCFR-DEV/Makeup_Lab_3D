@@ -5,10 +5,10 @@
    décalage de vue (Studio). */
 
 .app-shell.is-mobile-immersive {
-  --island-paper: var(--overlay-paper);
-  --island-edge: var(--overlay-edge);
-  --island-shadow: var(--overlay-shadow);
-  --island-filter: var(--overlay-filter);
+  --island-paper: var(--glass-paper);
+  --island-edge: var(--glass-edge);
+  --island-shadow: var(--glass-shadow);
+  --island-filter: var(--glass-filter);
   --island-gap: 10px;
   --capsule-height: 56px;
   --capsule-bottom: max(10px, env(safe-area-inset-bottom));
@@ -58,7 +58,7 @@
 .is-mobile-immersive > .topbar > * {
   pointer-events: auto;
 }
-.is-mobile-immersive :is(.brand, .project-name, .welcome-reopen, .layout-toggle),
+.is-mobile-immersive :is(.brand, .project-name, .welcome-reopen),
 .is-mobile-immersive .top-actions > :is([aria-label='Mes looks'], [aria-label='Importer un look']),
 .is-mobile-immersive .top-island-history [aria-label='Historique visuel'] {
   display: none;
@@ -74,17 +74,19 @@
 }
 .is-mobile-immersive .top-island-history,
 .is-mobile-immersive .top-actions > :is(button, .secondary-button, .primary-button),
-.is-mobile-immersive :is(.layout-toggle, .studio-guide-toggle) {
+.is-mobile-immersive .studio-guide-toggle {
   min-height: 44px;
   border-radius: 14px;
-  background: var(--island-paper);
+  background-color: var(--island-paper);
+  background-image: var(--glass-sheen);
   border: 1px solid var(--island-edge);
   box-shadow: var(--island-shadow);
   -webkit-backdrop-filter: var(--island-filter);
   backdrop-filter: var(--island-filter);
+  color: var(--glass-ink-primary);
+  --accent: var(--glass-accent);
 }
-.is-mobile-immersive .top-actions > :is(button, .secondary-button, .primary-button),
-.is-mobile-immersive .layout-toggle {
+.is-mobile-immersive .top-actions > :is(button, .secondary-button, .primary-button) {
   width: 44px;
   min-width: 44px;
   padding: 0;
@@ -94,11 +96,8 @@
   background: var(--accent);
   color: #fff;
 }
-.is-mobile-immersive :is(.layout-toggle, .top-actions > button, .top-actions > .secondary-button) span {
+.is-mobile-immersive .top-actions > :is(button, .secondary-button) span {
   display: none;
-}
-.is-mobile-immersive .layout-toggle {
-  order: 1;
 }
 .is-mobile-immersive .studio-guide-toggle {
   order: 2;
@@ -294,6 +293,9 @@
   .is-mobile-immersive .sheet-grabber {
     display: none;
   }
+  .is-mobile-immersive .mobile-more-menu {
+    left: max(64px, calc(env(safe-area-inset-left) + 58px));
+  }
 }
 
 /* Aides au-dessus de la capsule. */
@@ -317,8 +319,7 @@
   }
 }
 
-/* Lot 40e · menu « Plus » : entrées de l'Atelier classique, sous la barre haute, au-dessus de la feuille et jamais
-   sur la capsule (hauteur bornée). Non modal ; le canevas n'est pas redimensionné. */
+/* Lot 41d · menu « Plus » mobile unifié Liquid Glass : sous la barre haute, au-dessus de la feuille, jamais sur la capsule. */
 .mobile-more-menu {
   position: fixed;
   z-index: 31;
@@ -330,14 +331,17 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   display: grid;
-  gap: 6px;
-  padding: 8px;
-  border-radius: 18px;
-  background: var(--island-paper);
+  gap: 8px;
+  padding: 10px;
+  border-radius: var(--glass-radius-island);
+  background-color: var(--island-paper);
+  background-image: var(--glass-sheen);
   border: 1px solid var(--island-edge);
   box-shadow: var(--island-shadow);
   -webkit-backdrop-filter: var(--island-filter);
   backdrop-filter: var(--island-filter);
+  color: var(--glass-ink-primary);
+  --accent: var(--glass-accent);
 }
 .mobile-more-menu section {
   display: grid;
@@ -345,10 +349,10 @@
   gap: 4px;
 }
 .mobile-more-menu section + section {
-  padding-top: 6px;
+  padding-top: 8px;
   border-top: 1px solid var(--island-edge);
 }
-.mobile-more-menu :is(.mobile-more-item, .view-angles button, select) {
+.mobile-more-menu :is(.mobile-more-item, .mobile-more-segment, .view-angles button, select) {
   min-height: 44px;
   border-radius: 12px;
 }
@@ -357,21 +361,82 @@
   align-items: center;
   gap: 8px;
   padding: 0 10px;
-  border: 0;
+  border: 1px solid transparent;
   background: transparent;
-  color: var(--text-primary);
+  color: var(--glass-ink-primary);
   font: inherit;
   text-align: left;
+}
+.mobile-more-item:hover:not(:disabled) {
+  background: rgb(255 255 255 / 45%);
 }
 .mobile-more-item[aria-pressed='true'] {
   color: var(--accent);
   background: var(--accent-soft);
+  border-color: var(--accent-border);
+  font-weight: 600;
 }
 .mobile-more-item:disabled {
   opacity: 0.45;
 }
-.mobile-more-menu .mobile-more-views {
+.mobile-more-menu .mobile-more-views,
+.mobile-more-menu .mobile-more-status {
   grid-template-columns: 1fr;
+}
+.mobile-more-status {
+  gap: 8px;
+}
+.mobile-more-eyes {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.mobile-more-label {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--glass-ink-secondary);
+  padding: 0 4px;
+}
+.mobile-more-segmented {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+}
+.mobile-more-segment {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 8px;
+  border: 1px solid var(--island-edge);
+  background: rgb(255 255 255 / 44%);
+  color: var(--glass-ink-primary);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+}
+.mobile-more-segment[aria-pressed='true'] {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: var(--accent-border);
+  font-weight: 600;
+}
+.mobile-more-graphics .graphics-status {
+  width: 100%;
+  min-height: 44px;
+  justify-content: space-between;
+  padding: 0 12px;
+  border: 1px solid var(--island-edge);
+  border-radius: 12px;
+  background: rgb(255 255 255 / 44%);
+  color: var(--glass-ink-primary);
+  --accent: var(--glass-accent);
+}
+.solid-ui .mobile-more-segment,
+.solid-ui .mobile-more-graphics .graphics-status {
+  background: var(--surface-canvas);
 }
 .is-mobile-immersive .mobile-more-menu .view-angles {
   display: flex;
@@ -391,19 +456,17 @@
   background: var(--accent-soft);
 }
 
-/* Carte Shooting / Inspire-moi : sous la barre haute (sa croix y était recouverte) et au-dessus de la capsule. */
-.app-shell.is-mobile-immersive .shooting-card {
-  position: fixed;
-  z-index: 25;
-  top: calc(var(--topbar-height) + 6px);
-  max-height: calc(100dvh - var(--topbar-height) - var(--capsule-bottom) - var(--capsule-height) - 24px);
-}
-
-/* Accueil rouvert depuis le menu Plus : sous la barre haute, au-dessus de la feuille et jamais sur la capsule. */
-.app-shell.is-mobile-immersive .welcome-card {
+/* Cartes créatives & accueil sur mobile : sous la barre haute et au-dessus de la capsule. */
+.app-shell.is-mobile-immersive
+  :is(.shooting-card, .atelier-fx-card, .mix-palette-card, .challenge-card, .welcome-card) {
   position: fixed;
   z-index: 25;
   top: calc(var(--topbar-height) + 6px);
   bottom: auto;
+  left: max(8px, env(safe-area-inset-left));
+  right: max(8px, env(safe-area-inset-right));
+  width: auto;
+  max-width: 420px;
+  margin-left: auto;
   max-height: calc(100dvh - var(--topbar-height) - var(--capsule-bottom) - var(--capsule-height) - 24px);
 }

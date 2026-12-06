@@ -56,6 +56,9 @@ interface Props {
   /** render-detail-v1 : « simple » masque aussi vues techniques, atlas et mesures. Absent : tout, comme avant. */
   renderDetail?: RenderDetail;
   onRenderDetail?: (detail: RenderDetail) => void;
+  /** Lot 41d : préférence Interface opaque (`.solid-ui`), hors look et hors projet. */
+  solidUiPreference?: boolean;
+  onSolidUiPreference?: (opaque: boolean) => void;
   /** Direction interactive de la lumière principale, intégrée à l'étape Éclairage (lot 41c). */
   directLight?: {
     angles: DirectLightAngles;
@@ -97,6 +100,8 @@ export function StudioInspector({
   reset,
   renderDetail,
   onRenderDetail,
+  solidUiPreference,
+  onSolidUiPreference,
   directLight,
 }: Props) {
   const expert = renderDetail !== 'simple';
@@ -162,6 +167,8 @@ export function StudioInspector({
           readings={readings}
           detail={renderDetail}
           onDetail={onRenderDetail}
+          solidUiPreference={solidUiPreference}
+          onSolidUiPreference={onSolidUiPreference}
           extraAdvanced={on('render') ? 2 + (diagnosticsControl ? 1 : 0) : 0}
           groups={step ? workflowStep(step).dials : undefined}
           ready={ready}

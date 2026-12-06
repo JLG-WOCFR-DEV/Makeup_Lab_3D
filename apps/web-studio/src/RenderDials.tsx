@@ -117,6 +117,9 @@ interface Props {
   onDetail?: (detail: RenderDetail) => void;
   /** Réglages experts hors DialKit montrés par le panneau à cette étape (vues techniques, atlas, mesures). */
   extraAdvanced?: number;
+  /** Lot 41d : bascule Interface opaque (`makeup-lab.liquid-glass.v1`) exposée dans Graphismes. */
+  solidUiPreference?: boolean;
+  onSolidUiPreference?: (opaque: boolean) => void;
 }
 type Value = string | number | boolean;
 
@@ -181,6 +184,7 @@ const PATH = {
   vitiligoReset: 'Vitiligo.Rétablir',
   graphics: 'Graphismes.Niveau',
   studioGlass: 'Graphismes.Verre liquide',
+  solidUi: 'Graphismes.Interface opaque',
   zoneOutlines: 'Zones.Contours en pointillés',
 } as const;
 /** Controls that were disabled while the studio is busy; lighting always stays editable. */
@@ -318,6 +322,8 @@ export function RenderDials({
   detail,
   onDetail,
   extraAdvanced = 0,
+  solidUiPreference,
+  onSolidUiPreference,
 }: Props) {
   const simple = detail === 'simple';
   // Groupes affichés à cette étape du parcours ; sans la liste, tous (bancs et usages historiques).
@@ -394,6 +400,7 @@ export function RenderDials({
     }),
     [PATH.graphics]: graphics,
     [PATH.studioGlass]: options.studioGlass === STUDIO_GLASS_MODEL,
+    ...(solidUiPreference !== undefined && { [PATH.solidUi]: solidUiPreference }),
     [PATH.zoneOutlines]: zoneOutlines,
     ...(snapshot.eyeShadingAvailable && {
       [PATH.eyeColor]: eyeColor,
@@ -569,6 +576,7 @@ export function RenderDials({
           default: graphics,
         },
         ...(has(PATH.studioGlass) && { [leaf(PATH.studioGlass)]: options.studioGlass === STUDIO_GLASS_MODEL }),
+        ...(has(PATH.solidUi) && { [leaf(PATH.solidUi)]: solidUiPreference! }),
       },
     }),
     ...(has(PATH.eyeColor) && {
@@ -821,6 +829,8 @@ export function RenderDials({
         const model = edited ? STUDIO_GLASS_MODEL : 'off';
         rememberStudioGlass(model);
         patch.studioGlass = model;
+      } else if (path === PATH.solidUi && typeof edited === 'boolean') {
+        onSolidUiPreference?.(edited);
       } else if (path === PATH.zoneOutlines && isZoneOutlineMode(edited)) {
         rememberZoneOutlines(edited);
         patch.zoneOutlines = edited;

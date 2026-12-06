@@ -684,11 +684,12 @@ h1 {
 .view-angles button {
   border: 0;
   background: transparent;
-  font-size: 10px;
-  color: var(--text-secondary);
-  min-height: 36px;
-  padding: 0 12px;
-  border-radius: 4px;
+  font-size: 11px;
+  color: var(--glass-ink-secondary, var(--text-secondary));
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 11px;
+  border-radius: 10px;
 }
 .view-angles .view-detail {
   width: 83px;

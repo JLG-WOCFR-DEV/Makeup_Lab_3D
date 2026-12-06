@@ -32,6 +32,7 @@ export default function CommandPalette({
         <input
           type="search"
           autoFocus
+          placeholder="Étape, teinte, éclairage, vue, Mode Zen…"
           value={query}
           onChange={e => setQuery(e.target.value)}
           onKeyDown={e => {

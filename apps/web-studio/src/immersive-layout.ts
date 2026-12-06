@@ -2,29 +2,29 @@ import { readChoice, readJSONPreference, writeJSONPreference, writePreference } 
 import type { Tool } from './studio-types';
 
 /**
- * Lot 40 · interface plein écran (`immersive-layout-v1`). Préférences d'interface, hors MakeupLook et hors projet.
+ * Lot 41d · interface plein écran Liquid Glass unifiée (`immersive-layout-v1`).
  *
- * - Mise en page : `immersive` (plein écran à îlots, défaut) ou `classic` (Atelier classique, gardé pendant la
- *   transition). `?layout=classic|immersive` l'emporte ; sans lui, `?step=` (bancs de preuve historiques) garde
- *   l'Atelier classique, comme il passe déjà l'accueil.
+ * - Mise en page unique : `immersive` (plein écran Liquid Glass, bureau et mobile). L'ancien design « Atelier
+ *   classique » a disparu.
+ * - Bancs `?step=` : ouvrent directement l'étape demandée dans l'interface Liquid Glass unifiée, avec le tiroir ouvert.
  * - Mémoire par étape : dernier outil et dernier produit (identifiant source du catalogue) de chaque étape.
  * - Plein écran réel : choix mémorisé ; l'API Fullscreen exige un geste, il ne revient donc qu'au premier appui.
  */
 export const LAYOUT_KEY = 'makeup-lab.layout.v1';
-export const LAYOUT_MODES = ['immersive', 'classic'] as const;
+export const LAYOUT_MODES = ['immersive'] as const;
 export type LayoutMode = (typeof LAYOUT_MODES)[number];
 export const isLayoutMode = (value: unknown): value is LayoutMode => LAYOUT_MODES.includes(value as LayoutMode);
 export const preferredLayout = (): LayoutMode => readChoice(LAYOUT_KEY, isLayoutMode, 'immersive');
-export const rememberLayout = (mode: LayoutMode) => writePreference(LAYOUT_KEY, mode);
+export const rememberLayout = (mode: LayoutMode = 'immersive') => writePreference(LAYOUT_KEY, mode);
 
-/** `?layout=` explicite, sinon Atelier classique pour les bancs `?step=`, sinon la préférence (défaut plein écran). */
-export function initialLayout(search = globalThis.location?.search ?? ''): LayoutMode {
-  const params = new URLSearchParams(search),
-    asked = params.get('layout');
-  if (asked === 'classic' || asked === 'classique') return 'classic';
-  if (asked === 'immersive' || asked === 'plein-ecran') return 'immersive';
-  if (params.has('step')) return 'classic';
-  return preferredLayout();
+/** L'interface plein écran Liquid Glass est désormais l'unique mode d'affichage. */
+export function initialLayout(_search = globalThis.location?.search ?? ''): LayoutMode {
+  return 'immersive';
+}
+
+/** Les bancs et liens directs `?step=...` ouvrent immédiatement le tiroir sur l'étape demandée. */
+export function shouldOpenDrawerInitially(search = globalThis.location?.search ?? ''): boolean {
+  return new URLSearchParams(search).has('step');
 }
 
 export const STEP_MEMORY_KEY = 'makeup-lab.step-memory.v1';

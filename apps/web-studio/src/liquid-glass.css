@@ -1,116 +1,97 @@
-/* Lot 34 : Surfaces « Liquid Glass » (Miroir de loge), overlays, clic droit pinceau, menu radial, lumière directe & nuanciers vivants. */
+/* Lot 41d · système Liquid Glass unifié (verre fumé harmonisé, Mode Zen, popovers, modales & nuanciers vivants). */
 
 .lg-surface {
-  --lg-tint: #0d0e14b3;
-  color: #f4f3ee;
-  background:
-    radial-gradient(130% 90% at 12% -20%, #ffffff2b, transparent 52%),
-    linear-gradient(160deg, #ffffff14, #ffffff04 40%, #ffffff02 64%, #ffffff0e), var(--lg-tint);
-  border: 1px solid #ffffff2b;
-  -webkit-backdrop-filter: blur(18px) saturate(1.8) brightness(0.9);
-  backdrop-filter: blur(18px) saturate(1.8) brightness(0.9);
+  --lg-tint: rgb(28 23 27 / 80%);
+  color: #f8f4f6;
+  background-color: var(--lg-tint);
+  background-image:
+    radial-gradient(130% 90% at 12% -20%, rgba(255, 255, 255, 0.2), transparent 54%),
+    linear-gradient(160deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.02) 44%, rgba(255, 255, 255, 0.08));
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  -webkit-backdrop-filter: var(--glass-filter, blur(20px) saturate(1.8));
+  backdrop-filter: var(--glass-filter, blur(20px) saturate(1.8));
   box-shadow:
-    inset 0 1px 0 #ffffff52,
-    inset 0 -1px 0 #ffffff12,
-    inset 1px 0 0 #ffffff1c,
-    inset -1px 0 0 #ffffff0d,
-    0 10px 34px #0007;
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.12),
+    0 14px 36px rgba(18, 12, 16, 0.26);
 }
 
-.lg-dock,
-.lg-exit-button {
-  --lg-tint: #10121a6b;
-}
-
-.lg-panel,
 .lg-radial-wheel,
 .lg-light-pad {
-  --lg-tint: #0d0e14b3;
+  --lg-tint: rgb(28 23 27 / 82%);
 }
 
 .lg-context-menu {
-  --lg-tint: #0d0e14c4;
+  --lg-tint: rgb(28 23 27 / 86%);
 }
 
 .solid-ui .lg-surface,
 .lg-surface.solid-ui {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
-  background: #14161f;
-  border-color: #ffffff40;
+  background-image: none;
+  background-color: #1e191d;
+  border-color: rgba(255, 255, 255, 0.28);
   box-shadow:
-    inset 0 1px 0 #ffffff24,
-    0 10px 30px #0009;
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 12px 30px rgba(14, 10, 13, 0.45);
 }
-.solid-ui .lg-context-menu,
-.solid-ui .lg-panel {
-  background: #0e1017;
+.solid-ui .lg-context-menu {
+  background-color: #181417;
 }
 
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
   .lg-surface {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
-    background: #12141c;
-    border-color: #ffffff48;
+    background-image: none;
+    background-color: #1c181b;
+    border-color: rgba(255, 255, 255, 0.34);
   }
 }
 
 .lg-surface :is(button, select, input):focus-visible,
-.lg-exit-button:focus-visible,
+.zen-exit-button:focus-visible,
 .lg-light-dome:focus-visible {
-  outline: 2px solid #fff3a7;
-  outline-offset: 3px;
+  outline: 2px solid #f7d6e2;
+  outline-offset: 2px;
 }
 
-/* Mode Miroir de loge : scène 3D plein écran, zéro blocage des interactions de peinture. */
-.app-shell.is-mirror > .topbar,
-.app-shell.is-mirror > .statusbar,
-.app-shell.is-mirror .step-rail,
-.app-shell.is-mirror .products-panel,
-.app-shell.is-mirror .inspector-panel,
-.app-shell.is-mirror .panel-resizer,
-.app-shell.is-mirror .viewport-heading,
-.app-shell.is-mirror .shelf-panel,
-.app-shell.is-mirror .shelf-rail,
-.app-shell.is-mirror .tool-overlay,
-.app-shell.is-mirror .coach-open,
-.app-shell.is-mirror .coach-card,
-.app-shell.is-mirror .focus-palette {
+/* Mode Zen / Aperçu pur (H) : masque tous les îlots pour admirer le visage en 100 % plein écran. */
+.app-shell.is-zen > .topbar,
+.app-shell.is-zen > .statusbar,
+.app-shell.is-zen .step-rail,
+.app-shell.is-zen .products-panel,
+.app-shell.is-zen .inspector-panel,
+.app-shell.is-zen .viewport-heading,
+.app-shell.is-zen .view-toolbar,
+.app-shell.is-zen .shelf-panel,
+.app-shell.is-zen .tool-overlay,
+.app-shell.is-zen .tool-capsule,
+.app-shell.is-zen .capsule-steps,
+.app-shell.is-zen .sheet-grabber,
+.app-shell.is-zen .mobile-panel-heading,
+.app-shell.is-zen .mobile-more-menu,
+.app-shell.is-zen .help-popover,
+.app-shell.is-zen .coach-open,
+.app-shell.is-zen .coach-card,
+.app-shell.is-zen .welcome-card,
+.app-shell.is-zen .shooting-card,
+.app-shell.is-zen .atelier-fx-card,
+.app-shell.is-zen .mix-palette-card,
+.app-shell.is-zen .challenge-card,
+.app-shell.is-zen .zone-chip {
   display: none;
 }
-.app-shell.is-mirror .studio-layout,
-.app-shell.is-mirror .studio-layout.is-setup-step:not(.is-shelf-open) {
-  grid-template-columns: minmax(0, 1fr);
-  width: 100%;
-  height: 100%;
-}
-.app-shell.is-mirror .viewport-section {
-  width: 100%;
-  height: 100%;
-  padding: 0;
-}
 
-/* Conteneur d'overlays non bloquant : la toile 3D reste libre partout hors contrôles. */
-.lg-overlay-root {
+.zen-exit-button {
   position: fixed;
-  inset: 0;
-  z-index: 42;
-  pointer-events: none;
-  font-family: inherit;
-}
-.lg-overlay-root > * {
-  pointer-events: auto;
-}
-
-.lg-exit-button {
-  position: fixed;
-  top: 14px;
-  right: 14px;
+  top: max(14px, env(safe-area-inset-top));
+  right: max(14px, env(safe-area-inset-right));
   z-index: 46;
   min-height: 44px;
   min-width: 44px;
-  padding: 0 14px;
+  padding: 0 16px;
   border-radius: 999px;
   display: inline-flex;
   align-items: center;
@@ -118,47 +99,30 @@
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
+  opacity: 0.55;
+  transition:
+    opacity var(--glass-transition, 180ms ease),
+    background-color var(--glass-transition, 180ms ease),
+    color var(--glass-transition, 180ms ease);
 }
-.lg-exit-button:hover {
-  background: #e7e8d8;
-  color: #16171b;
+.zen-exit-button:hover,
+.zen-exit-button:focus-visible {
+  opacity: 1;
 }
-
-/* Rail gauche : dock vertical pinceaux + tiroir d'options graphiques en verre liquide. */
-.lg-left-stack {
-  position: fixed;
-  top: 14px;
-  left: 14px;
-  bottom: 14px;
-  z-index: 44;
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  pointer-events: none;
-}
-.lg-left-stack > * {
-  pointer-events: auto;
-}
-
-.lg-dock {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 6px;
-  border-radius: 22px;
-  max-height: 100%;
-  overflow-y: auto;
+.zen-exit-button:hover {
+  background-color: #f5e4ea;
+  background-image: none;
+  color: #221b20;
 }
 
 .lg-btn {
   min-width: 44px;
   min-height: 44px;
   padding: 0 10px;
-  border-radius: 14px;
+  border-radius: 12px;
   border: 1px solid transparent;
   background: transparent;
-  color: #f4f3ee;
+  color: #f8f4f6;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -167,58 +131,33 @@
   font-weight: 500;
   cursor: pointer;
   transition:
-    background 0.14s ease,
-    color 0.14s ease,
-    border-color 0.14s ease;
+    background-color var(--glass-transition, 150ms ease),
+    color var(--glass-transition, 150ms ease),
+    border-color var(--glass-transition, 150ms ease);
 }
 .lg-btn:hover:not(:disabled) {
-  background: #ffffff1f;
+  background: rgba(255, 255, 255, 0.16);
 }
 .lg-btn:disabled {
-  opacity: 0.4;
+  opacity: 0.42;
   cursor: not-allowed;
 }
 .lg-btn[aria-pressed='true'],
 .lg-btn.is-active {
-  background: #e7e8d8;
-  color: #16171b;
-  border-color: #ffffff88;
+  background: #f5e4ea;
+  color: #221b20;
+  border-color: rgba(255, 255, 255, 0.55);
 }
 
-.lg-dock-sep {
-  width: 28px;
-  height: 1px;
-  background: #ffffff24;
-  margin: 2px 0;
-  flex-shrink: 0;
-}
-
-.lg-tool-badge {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-}
 .lg-swatch-dot {
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  border: 1.5px solid #ffffff88;
+  border: 1.5px solid rgba(255, 255, 255, 0.65);
   display: inline-block;
   flex-shrink: 0;
 }
 
-.lg-panel {
-  width: 264px;
-  max-height: calc(100vh - 28px);
-  overflow-y: auto;
-  border-radius: 20px;
-  padding: 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
 .lg-panel-head {
   display: flex;
   align-items: center;
@@ -230,13 +169,16 @@
   font-size: 13px;
   font-weight: 600;
   letter-spacing: 0.01em;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 .lg-section-title {
   margin: 0 0 6px;
   font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: #f4f3ee99;
+  color: rgba(248, 244, 246, 0.86);
 }
 .lg-row {
   display: flex;
@@ -244,6 +186,7 @@
   justify-content: space-between;
   gap: 8px;
   font-size: 12px;
+  color: #f8f4f6;
 }
 .lg-slider-group {
   display: flex;
@@ -253,38 +196,31 @@
 .lg-slider-group input[type='range'] {
   width: 100%;
   min-height: 44px;
-  accent-color: #e7e8d8;
-}
-.lg-select {
-  width: 100%;
-  min-height: 44px;
-  padding: 6px 10px;
-  border-radius: 12px;
-  border: 1px solid #ffffff2b;
-  background: #0d0e14cc;
-  color: #f4f3ee;
-  font-size: 12px;
-}
-.lg-chip-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
+  accent-color: #f5e4ea;
 }
 .lg-chip {
   min-height: 44px;
-  padding: 6px 8px;
+  padding: 6px 10px;
   border-radius: 12px;
-  border: 1px solid #ffffff22;
-  background: #ffffff0c;
-  color: #f4f3ee;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.09);
+  color: #f8f4f6;
   font-size: 12px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   text-align: center;
   cursor: pointer;
 }
+.lg-chip:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.18);
+}
 .lg-chip[aria-pressed='true'] {
-  background: #e7e8d8;
-  color: #16171b;
-  border-color: #ffffff88;
+  background: #f5e4ea;
+  color: #221b20;
+  border-color: rgba(255, 255, 255, 0.55);
 }
 
 /* Popover contextuel clic droit pinceau façon Photoshop. */
@@ -337,8 +273,8 @@
   width: 82px;
   height: 82px;
   border-radius: 50%;
-  border: 1px solid #ffffff30;
-  background: #10121ab8;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgb(28 23 27 / 78%);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -356,9 +292,9 @@
   margin-left: -31px;
   margin-top: -31px;
   border-radius: 50%;
-  border: 1px solid #ffffff26;
-  background: #10121a99;
-  color: #f4f3ee;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgb(28 23 27 / 72%);
+  color: #f8f4f6;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -368,24 +304,24 @@
   font-weight: 500;
   cursor: pointer;
   transition:
-    transform 0.12s ease,
-    background 0.12s ease,
-    color 0.12s ease;
+    transform 0.14s ease,
+    background-color 0.14s ease,
+    color 0.14s ease;
 }
 .lg-radial-item:hover:not(:disabled),
 .lg-radial-item[aria-pressed='true'] {
-  background: #e7e8d8;
-  color: #16171b;
+  background: #f5e4ea;
+  color: #221b20;
   transform: scale(1.06);
 }
 
-/* Pad interactif Lumière directe. */
+/* Pad interactif Lumière directe : dégagé de la barre d'état et de la capsule. */
 .lg-light-pad {
   position: fixed;
-  right: 16px;
-  bottom: 16px;
+  right: var(--island-gap, 14px);
+  bottom: calc(var(--capsule-bottom, 16px) + var(--capsule-height, 56px) + 14px);
   z-index: 48;
-  width: 244px;
+  width: 248px;
   border-radius: 20px;
   padding: 14px;
   display: flex;
@@ -441,7 +377,127 @@
   justify-content: space-between;
   font-size: 11px;
   font-variant-numeric: tabular-nums;
-  color: #f4f3eebb;
+  color: rgba(248, 244, 246, 0.88);
+}
+
+/* Lot 41d · Unification 100 % Liquid Glass de toutes les modales (<dialog>), popovers et cartes flottantes. */
+.app-shell
+  :is(
+    dialog.tutorial-dialog,
+    dialog.command-palette,
+    dialog.look-library,
+    dialog.reset-dialog,
+    dialog.comparison-dialog,
+    dialog.lighting-guide,
+    dialog.brush-dialog,
+    dialog.style-reference-dialog
+  ) {
+  --text-primary: var(--glass-ink-primary);
+  --text-secondary: var(--glass-ink-secondary);
+  --accent: var(--glass-accent);
+  background-color: var(--glass-paper-strong);
+  background-image: var(--glass-sheen);
+  color: var(--glass-ink-primary);
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--glass-radius-dialog);
+  box-shadow: var(--glass-shadow-dialog);
+  -webkit-backdrop-filter: var(--glass-filter);
+  backdrop-filter: var(--glass-filter);
+}
+.app-shell dialog::backdrop {
+  background: var(--glass-backdrop);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+}
+.app-shell
+  :is(
+    .welcome-card,
+    .shooting-card,
+    .mix-palette-card,
+    .atelier-fx-card,
+    .challenge-card,
+    .export-options,
+    .history-timeline,
+    .shelf-panel,
+    .stage-message,
+    .stage-progress
+  ) {
+  --text-primary: var(--glass-ink-primary);
+  --text-secondary: var(--glass-ink-secondary);
+  --accent: var(--glass-accent);
+  background-color: var(--glass-paper);
+  background-image: var(--glass-sheen);
+  color: var(--glass-ink-primary);
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--glass-radius-island);
+  box-shadow: var(--glass-shadow);
+  -webkit-backdrop-filter: var(--glass-filter);
+  backdrop-filter: var(--glass-filter);
+}
+.app-shell .command-palette input[type='search'] {
+  min-height: 44px;
+  border-radius: var(--glass-radius-control);
+  border: 1px solid var(--glass-edge);
+  background: rgb(255 255 255 / 62%);
+  padding: 0 12px;
+}
+.app-shell .command-palette .secondary-button {
+  min-height: 44px;
+  border-radius: var(--glass-radius-control);
+  background: rgb(255 255 255 / 54%);
+  border-color: var(--glass-edge);
+}
+.app-shell .command-palette .secondary-button:hover:not(:disabled) {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+}
+.app-shell.solid-ui
+  :is(
+    dialog,
+    .welcome-card,
+    .shooting-card,
+    .mix-palette-card,
+    .atelier-fx-card,
+    .challenge-card,
+    .export-options,
+    .history-timeline,
+    .shelf-panel,
+    .stage-message,
+    .stage-progress
+  ) {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background-image: none;
+  background-color: var(--surface-panel);
+}
+.app-shell.solid-ui dialog::backdrop {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  .app-shell
+    :is(
+      dialog,
+      .welcome-card,
+      .shooting-card,
+      .mix-palette-card,
+      .atelier-fx-card,
+      .challenge-card,
+      .export-options,
+      .history-timeline,
+      .shelf-panel,
+      .stage-message,
+      .stage-progress
+    ) {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background-image: none;
+    background-color: #fff;
+  }
+  .app-shell dialog::backdrop {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
 }
 
 /* Nuanciers vivants : lecture immédiate du fini matière (mat, satin, gloss, paillettes) sans texture GPU. */
@@ -498,7 +554,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .lg-btn,
-  .lg-radial-item {
+  .lg-radial-item,
+  .zen-exit-button {
     transition: none;
   }
 }
