@@ -1,6 +1,5 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useRef } from 'react';
-import { Toolbar, ToolbarButton } from '@ui-sdk/react/toolbar';
-import { Brush, Layers, SlidersHorizontal, UserRound, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { WORKFLOW_STEPS, WORKFLOW_STEP_GROUPS, workflowStep, type WorkflowStepId } from './workflow-steps';
 import { HelpTooltip } from './HelpTooltip';
 import { TutorialButton } from './StepTutorial';
@@ -8,41 +7,6 @@ import type { TutorialAction } from './step-tutorials';
 import { STEP_HELP } from './novice-help';
 import { mobileTabFor, type MobileTab, type MobilePanel } from './mobile-layout';
 
-export function MobileNavigation({
-  tab,
-  panel,
-  onSelect,
-}: {
-  tab: MobileTab;
-  panel: MobilePanel;
-  onSelect: (tab: MobileTab, trigger: HTMLButtonElement) => void;
-}) {
-  return (
-    <nav className="mobile-nav" aria-label="Studio mobile">
-      <Toolbar aria-label="Panneaux du studio">
-        {(
-          [
-            { id: 'character', label: 'Personnage', icon: UserRound },
-            { id: 'makeup', label: 'Maquillage', icon: Brush },
-            { id: 'layers', label: 'Calques', icon: Layers },
-            { id: 'render', label: 'Rendu', icon: SlidersHorizontal },
-          ] as const
-        ).map(({ id, label, icon: Icon }) => (
-          <ToolbarButton
-            key={id}
-            aria-pressed={tab === id}
-            aria-expanded={!!panel && tab === id}
-            aria-controls={tab === id && panel === 'tools' ? 'studio-tools' : 'studio-inspector'}
-            onClick={event => onSelect(id, event.currentTarget)}
-          >
-            <Icon size={20} aria-hidden="true" />
-            <span>{label}</span>
-          </ToolbarButton>
-        ))}
-      </Toolbar>
-    </nav>
-  );
-}
 export function MobilePanelHeading({
   tab,
   step,

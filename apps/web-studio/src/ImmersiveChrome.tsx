@@ -14,6 +14,8 @@ import {
 import { createPortal } from 'react-dom';
 import {
   ChevronDown,
+  Command,
+  EyeOff,
   FlipHorizontal2,
   GripHorizontal,
   History,
@@ -97,6 +99,12 @@ export interface ImmersiveChromeProps {
   historyButton: RefObject<HTMLButtonElement | null>;
   onHistory: () => void;
   onFullscreen: () => void;
+  /** Lot 41d : Mode Zen (H) et palette de commandes (⌘K) accessibles depuis la barre haute. */
+  zenMode: boolean;
+  onZen: () => void;
+  onCommands: () => void;
+  /** Référence externe du bouton « Plus » mobile : reçoit le focus au retour de Photo ou Caméra. */
+  moreButtonRef?: RefObject<HTMLButtonElement | null>;
   drawerPinned: boolean;
   onPin: (pinned: boolean) => void;
   onCloseDrawer: () => void;
@@ -107,7 +115,7 @@ export interface ImmersiveChromeProps {
   /** Appui long (pipette) et double tap (recadrer) sur le visage, au doigt. */
   onPipette?: (x: number, y: number) => void;
   onReframe?: () => void;
-  /** Lot 40e : entrées de l'Atelier classique reprises dans le menu « Plus » du plein écran mobile. */
+  /** Lot 41d : menu « Plus » du studio Liquid Glass mobile (vues, essayage, yeux, graphismes, création). */
   more?: MobileMoreActions;
 }
 
@@ -275,13 +283,14 @@ export default function ImmersiveChrome(props: ImmersiveChromeProps) {
     return () => instance.setTouchGestures(null);
   }, [studio, mobile, ready]);
 
-  // Menu « Plus » (mobile) : le bouton garde aussi la référence de l'historique pour y rendre le focus à sa fermeture.
+  // Menu « Plus » (mobile) : le bouton garde aussi la référence de l'historique et de Photo/Caméra pour y rendre le focus.
   const [moreOpen, setMoreOpen] = useState(false);
   const moreButton = useRef<HTMLButtonElement | null>(null);
-  const { historyButton: historyButtonRef } = props;
+  const { historyButton: historyButtonRef, moreButtonRef } = props;
   const setMoreButton = (element: HTMLButtonElement | null) => {
     moreButton.current = element;
     historyButtonRef.current = element;
+    if (moreButtonRef) moreButtonRef.current = element;
   };
 
   // Glyphe qui suit le pointeur (sans rendu React) et îlots à 25 % pendant un geste, sauf la capsule.
@@ -735,6 +744,31 @@ export default function ImmersiveChrome(props: ImmersiveChromeProps) {
               >
                 <Layers size={18} aria-hidden="true" />
               </button>
+            )}
+            {!mobile && (
+              <>
+                <button
+                  type="button"
+                  className="icon-button zen-toggle"
+                  aria-pressed={props.zenMode}
+                  aria-keyshortcuts="H"
+                  aria-label="Mode Zen · Aperçu pur"
+                  title="Mode Zen · Aperçu pur (H)"
+                  onClick={props.onZen}
+                >
+                  <EyeOff size={18} aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  className="icon-button commands-toggle"
+                  aria-keyshortcuts="Control+K Meta+K"
+                  aria-label="Commandes du studio"
+                  title="Commandes du studio (⌘K)"
+                  onClick={props.onCommands}
+                >
+                  <Command size={17} aria-hidden="true" />
+                </button>
+              </>
             )}
             <button
               type="button"

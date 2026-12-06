@@ -11,7 +11,7 @@ export interface RadialBrushMenuProps {
   y: number;
   solidUi: boolean;
   ready: boolean;
-  mirrorMode: boolean;
+  zenMode: boolean;
   directLightOpen: boolean;
   options: StudioOptions;
   products: readonly CosmeticProduct[];
@@ -19,7 +19,7 @@ export interface RadialBrushMenuProps {
   onChooseTool: (tool: Tool) => void;
   onSymmetry: (enabled: boolean) => void;
   onToggleDirectLight: () => void;
-  onToggleMirror: () => void;
+  onToggleZen: () => void;
   onNextProduct: () => void;
   onHoverAction?: (run: (() => void) | null) => void;
   onClose: () => void;
@@ -36,7 +36,7 @@ export default function RadialBrushMenu({
   y,
   solidUi,
   ready,
-  mirrorMode,
+  zenMode,
   directLightOpen,
   options,
   products,
@@ -44,7 +44,7 @@ export default function RadialBrushMenu({
   onChooseTool,
   onSymmetry,
   onToggleDirectLight,
-  onToggleMirror,
+  onToggleZen,
   onNextProduct,
   onHoverAction,
   onClose,
@@ -127,11 +127,11 @@ export default function RadialBrushMenu({
           run: onNextProduct,
         }
       : {
-          id: 'mirror',
-          label: 'Miroir',
-          active: mirrorMode,
+          id: 'zen',
+          label: 'Mode Zen',
+          active: zenMode,
           icon: Maximize2,
-          run: onToggleMirror,
+          run: onToggleZen,
         },
   ];
 

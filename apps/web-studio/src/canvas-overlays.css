@@ -1,41 +1,55 @@
-/* Les surfaces flottantes gardent un fond lisible même sans filtre de composition. */
+/* Les surfaces flottantes partagent le système Liquid Glass unifié et restent lisibles sans filtre de composition. */
 .app-shell {
   --overlay-paper: #faf7f4;
   --overlay-list: #fcfaf8;
-  --overlay-ink: #292529;
-  --overlay-edge: rgb(67 48 52 / 22%);
-  --overlay-shadow: 0 6px 22px rgb(37 25 29 / 14%), inset 0 1px rgb(255 255 255 / 54%);
+  --overlay-ink: #241e23;
+  --overlay-edge: var(--glass-edge);
+  --overlay-shadow: var(--glass-shadow);
   --overlay-filter: none;
 }
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .app-shell {
-    --overlay-paper: rgb(253 249 246 / 78%);
-    --overlay-list: rgb(253 249 246 / 92%);
-    --overlay-ink: rgb(35 30 35 / 74%);
-    --overlay-filter: blur(14px);
+    --overlay-paper: var(--glass-paper);
+    --overlay-list: var(--glass-paper-strong);
+    --overlay-ink: rgb(28 23 27 / 78%);
+    --overlay-filter: var(--glass-filter);
   }
-  .app-shell.is-mobile {
-    --overlay-filter: blur(9px);
-  }
+}
+.app-shell.solid-ui {
+  --glass-paper: var(--surface-panel);
+  --glass-paper-strong: var(--surface-panel);
+  --glass-paper-refract: var(--surface-panel);
+  --glass-sheen: none;
+  --glass-filter: none;
+  --overlay-paper: var(--surface-panel);
+  --overlay-list: var(--surface-panel);
+  --overlay-ink: #1e191d;
+  --overlay-filter: none;
 }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
   .app-shell,
   .app-shell.is-mobile {
+    --glass-paper: #fff;
+    --glass-paper-strong: #fff;
+    --glass-paper-refract: #fff;
+    --glass-sheen: none;
+    --glass-filter: none;
     --overlay-paper: #fff;
     --overlay-list: #fff;
-    --overlay-ink: #201d20;
+    --overlay-ink: #1c181b;
     --overlay-filter: none;
   }
 }
 
-.app-shell :is(.tool-overlay, .focus-palette, .help-popover, .guidance-card, .guidance-reopen),
+.app-shell :is(.tool-overlay, .help-popover, .guidance-card, .guidance-reopen),
 .canvas-tools-layout .products-panel.canvas-menu-open,
 .canvas-tools-layout.inspector-open > .inspector-panel,
-.is-mobile :is(.products-panel, .inspector-panel, .mobile-panel-heading),
-.is-mobile .mobile-brushbar.has-product {
-  --text-secondary: #504a4b;
-  --accent: #79334b;
-  background: var(--overlay-paper);
+.is-mobile :is(.products-panel, .inspector-panel, .mobile-panel-heading) {
+  --text-primary: var(--glass-ink-primary);
+  --text-secondary: var(--glass-ink-secondary);
+  --accent: var(--glass-accent);
+  background-color: var(--overlay-paper);
+  background-image: var(--glass-sheen);
   border-color: var(--overlay-edge);
   box-shadow: var(--overlay-shadow);
   -webkit-backdrop-filter: var(--overlay-filter);
@@ -48,35 +62,33 @@
   background-color: var(--overlay-list);
 }
 
-/* La barre sombre détache les icônes aussi bien de la peau que des cheveux. */
-.app-shell .tool-overlay,
-.is-mobile .mobile-brushbar.has-product {
-  --text-primary: #fffaf8;
-  --text-secondary: #fff7f4;
-  --surface-hover: #51454d;
+/* La barre sombre détache les icônes aussi bien de la peau que des cheveux, en verre fumé harmonisé. */
+.app-shell .tool-overlay {
+  --text-primary: #f8f4f6;
+  --text-secondary: #f2e8ec;
+  --surface-hover: rgb(255 255 255 / 16%);
   --accent: #59283b;
-  --accent-soft: #f1d7e0;
-  background: var(--overlay-ink);
+  --accent-soft: #f5e4ea;
+  background-color: var(--overlay-ink);
+  background-image: linear-gradient(
+    160deg,
+    rgba(255, 255, 255, 0.1),
+    rgba(255, 255, 255, 0.02) 50%,
+    rgba(255, 255, 255, 0.06)
+  );
   color: var(--text-primary);
-  border-color: rgb(255 255 255 / 38%);
+  border-color: rgba(255, 255, 255, 0.22);
   box-shadow:
-    0 4px 14px rgb(31 22 28 / 20%),
-    inset 0 1px rgb(255 255 255 / 12%);
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.12),
+    0 12px 30px rgb(18 12 16 / 24%);
 }
 .app-shell .tool-overlay-separator {
-  background: rgb(255 255 255 / 27%);
+  background: rgb(255 255 255 / 24%);
 }
-.app-shell .tool-overlay button:focus-visible,
-.is-mobile .mobile-brushbar.has-product :is(button:focus-visible, .mobile-tool-picker:focus-within) {
-  outline: 2px solid currentColor;
+.app-shell .tool-overlay button:focus-visible {
+  outline: 2px solid #f7d6e2;
   outline-offset: -3px;
-}
-.is-mobile .mobile-tool-picker {
-  color: var(--text-primary);
-}
-.is-mobile .mobile-tool-picker select {
-  color-scheme: light;
-  color: #292529;
 }
 
 .is-mobile {

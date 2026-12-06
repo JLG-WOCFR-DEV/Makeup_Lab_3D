@@ -21,4 +21,28 @@
   --accent-hover: var(--rose-700);
   --accent-soft: var(--rose-100);
   --accent-border: var(--rose-300);
+
+  /* Lot 41d · système Liquid Glass unifié (verre clair studio & verre fumé harmonisé). */
+  --glass-paper: rgb(252 249 246 / 76%);
+  --glass-paper-strong: rgb(253 250 247 / 90%);
+  --glass-paper-refract: rgb(253 249 246 / 72%);
+  --glass-sheen: linear-gradient(
+    158deg,
+    rgb(255 255 255 / 44%) 0%,
+    rgb(255 255 255 / 12%) 42%,
+    rgb(255 255 255 / 26%) 100%
+  );
+  --glass-edge: rgb(67 48 52 / 16%);
+  --glass-rim: inset 0 1px 0 rgba(255, 255, 255, 0.55), inset 0 -1px 0 rgba(255, 255, 255, 0.12);
+  --glass-shadow: var(--glass-rim), 0 12px 32px rgb(31 22 28 / 12%), 0 2px 6px rgb(31 22 28 / 6%);
+  --glass-shadow-dialog: var(--glass-rim), 0 24px 64px rgb(24 17 22 / 22%), 0 4px 14px rgb(24 17 22 / 10%);
+  --glass-filter: blur(20px) saturate(1.8);
+  --glass-backdrop: rgb(28 23 27 / 28%);
+  --glass-ink-primary: #221d21;
+  --glass-ink-secondary: #3f393d;
+  --glass-accent: #722d45;
+  --glass-radius-island: 18px;
+  --glass-radius-dialog: 20px;
+  --glass-radius-control: 12px;
+  --glass-transition: 180ms cubic-bezier(0.22, 1, 0.36, 1);
 }

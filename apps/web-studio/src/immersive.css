@@ -1,12 +1,12 @@
-/* Lot 40 · interface plein écran à îlots (immersive-layout-v1).
+/* Lot 41d · interface plein écran Liquid Glass unifiée (immersive-layout-v1).
    La scène occupe toujours toute la fenêtre : les îlots, le tiroir et la capsule flottent au-dessus, en position fixe.
    Ouvrir ou fermer un îlot ne change jamais la taille du canevas ; le visage se recadre par décalage de vue (Studio). */
 
 .app-shell.is-immersive {
-  --island-paper: var(--overlay-paper);
-  --island-edge: var(--overlay-edge);
-  --island-shadow: var(--overlay-shadow);
-  --island-filter: var(--overlay-filter);
+  --island-paper: var(--glass-paper);
+  --island-edge: var(--glass-edge);
+  --island-shadow: var(--glass-shadow);
+  --island-filter: var(--glass-filter);
   --island-gap: 14px;
   --capsule-height: 56px;
   --capsule-bottom: max(16px, env(safe-area-inset-bottom));
@@ -30,8 +30,7 @@
   flex: 1;
   min-height: 0;
 }
-.app-shell.is-immersive .viewport-section,
-.app-shell.is-immersive.is-mirror .viewport-section {
+.app-shell.is-immersive .viewport-section {
   position: absolute;
   inset: 0;
   z-index: auto;
@@ -41,14 +40,15 @@
   height: auto;
   padding: 0;
 }
-.is-immersive .panel-resizer {
-  display: none;
-}
 
-/* Îlots clairs : même papier que les surfaces flottantes existantes, texte sombre lisible sur la scène. */
-.is-immersive :is(.top-actions, .studio-guide-toggle, .layout-toggle, .step-rail, .view-angles, .history-buttons),
+/* Îlots clairs Liquid Glass : bordure spéculaire unifiée, texte à contraste AA >= 4,5:1. */
+.is-immersive :is(.top-actions, .studio-guide-toggle, .step-rail, .view-angles, .history-buttons),
 .is-immersive > .statusbar {
-  background: var(--island-paper);
+  --text-primary: var(--glass-ink-primary);
+  --text-secondary: var(--glass-ink-secondary);
+  --accent: var(--glass-accent);
+  background-color: var(--island-paper);
+  background-image: var(--glass-sheen);
   border: 1px solid var(--island-edge);
   box-shadow: var(--island-shadow);
   -webkit-backdrop-filter: var(--island-filter);
@@ -104,12 +104,10 @@
   min-height: 44px;
 }
 .is-immersive .top-actions > .secondary-button span,
-.is-immersive .top-actions > .primary-button span,
-.is-immersive .layout-toggle span {
+.is-immersive .top-actions > .primary-button span {
   display: none;
 }
-.is-immersive .top-actions > .secondary-button,
-.is-immersive .layout-toggle {
+.is-immersive .top-actions > .secondary-button {
   width: 44px;
   padding: 0;
   justify-content: center;
@@ -121,8 +119,8 @@
   padding: 0;
   width: 44px;
   justify-content: center;
+  border-radius: 12px;
 }
-.is-immersive .layout-toggle,
 .is-immersive .studio-guide-toggle {
   min-height: 50px;
   border-radius: 16px;
@@ -140,12 +138,12 @@
   height: 44px;
   border-radius: 12px;
 }
-.top-island-history .fullscreen-toggle[aria-pressed='true'] {
+.top-island-history :is(.fullscreen-toggle, .zen-toggle)[aria-pressed='true'] {
   color: var(--accent);
   background: var(--accent-soft);
 }
 
-/* Sous l'îlot haut droit : avant/après, essayer, shooting, miroir et ouverture du tiroir. */
+/* Sous l'îlot haut droit : avant/après, essayer, shooting, inspire-moi et ouverture du tiroir. */
 .is-immersive .viewport-heading {
   top: calc(var(--island-gap) + 62px);
   left: auto;
@@ -154,13 +152,15 @@
   gap: 6px;
 }
 .is-immersive .viewport-heading .compare-button {
-  background: var(--island-paper);
+  background-color: var(--island-paper);
+  background-image: var(--glass-sheen);
   border-color: var(--island-edge);
   box-shadow: var(--island-shadow);
   -webkit-backdrop-filter: var(--island-filter);
   backdrop-filter: var(--island-filter);
-  color: var(--text-primary);
+  color: var(--glass-ink-primary);
   border-radius: 12px;
+  min-height: 44px;
 }
 
 /* Haut gauche : vues de caméra, niveau graphique, yeux, tout effacer. */
@@ -169,11 +169,20 @@
   left: var(--island-gap);
   right: auto;
   bottom: auto;
-  max-width: calc(100vw - 640px);
+  max-width: calc(100vw - 620px);
   min-width: 0;
   gap: 8px;
   z-index: 12;
   justify-content: flex-start;
+}
+@media (max-width: 1360px) {
+  .is-immersive .view-toolbar {
+    max-width: calc(100vw - 560px);
+    gap: 6px;
+  }
+  .is-immersive .view-angles button {
+    padding: 0 8px;
+  }
 }
 .is-immersive :is(.view-angles, .history-buttons) {
   border-radius: 14px;
@@ -207,6 +216,15 @@
   min-height: 44px;
   padding: 4px 0;
   border-radius: 22px;
+  transition:
+    background-color var(--glass-transition),
+    color var(--glass-transition),
+    box-shadow var(--glass-transition);
+}
+.is-immersive .step-rail .step-button[aria-current='step'] {
+  background: var(--accent-soft);
+  color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent-border);
 }
 .is-immersive .step-rail .step-label {
   position: absolute;
@@ -218,7 +236,8 @@
 }
 .is-immersive .step-rail hr {
   width: 28px;
-  margin: 2px auto;
+  margin: 4px auto;
+  border-top: 1px solid var(--island-edge);
 }
 .is-immersive .step-rail .step-group-label {
   display: none;
@@ -307,12 +326,27 @@
   }
 }
 
-/* Aide et accueil : au-dessus de la capsule, à gauche du centre. */
+/* Aide, accueil et cartes créatives : jamais superposés au rail, à la barre haute ni à la capsule. */
 .is-immersive .help-popover {
   position: fixed;
   left: 90px;
   bottom: calc(var(--capsule-bottom) + var(--capsule-height) + 16px);
   z-index: 33;
+}
+.is-immersive .welcome-card {
+  position: fixed;
+  z-index: 24;
+  left: calc(var(--island-gap) + 74px);
+  top: calc(var(--island-gap) + 66px);
+  max-height: calc(100dvh - var(--island-gap) - 66px - var(--capsule-bottom) - var(--capsule-height) - 16px);
+}
+.is-immersive :is(.shooting-card, .atelier-fx-card, .mix-palette-card, .challenge-card) {
+  position: fixed;
+  z-index: 24;
+  top: calc(var(--island-gap) + 118px);
+  right: var(--island-gap);
+  bottom: auto;
+  max-height: calc(100dvh - var(--island-gap) - 118px - var(--capsule-bottom) - var(--capsule-height) - 16px);
 }
 
 /* Étagère 3D : panneau superposé à gauche, la scène ne bouge pas. */
@@ -372,11 +406,11 @@
 }
 .tool-capsule > button[aria-pressed='true'],
 .tool-capsule > button[aria-expanded='true'] {
-  background: #e7e8d8;
-  color: #16171b;
+  background: #f5e4ea;
+  color: #221b20;
 }
 .tool-capsule :is(button, .capsule-size):focus-visible {
-  outline: 2px solid #fff3a7;
+  outline: 2px solid #f7d6e2;
   outline-offset: 1px;
 }
 .capsule-step span,
@@ -465,7 +499,7 @@
   font-weight: 600;
   letter-spacing: 0.07em;
   text-transform: uppercase;
-  color: #f4f3ee99;
+  color: rgba(248, 244, 246, 0.84);
   user-select: none;
 }
 .capsule-steps-group:not(:first-child) {
@@ -491,11 +525,11 @@
   background: #ffffff1f;
 }
 .capsule-steps button[aria-current='step'] {
-  background: #e7e8d8;
-  color: #16171b;
+  background: #f5e4ea;
+  color: #221b20;
 }
 .capsule-steps button:focus-visible {
-  outline: 2px solid #fff3a7;
+  outline: 2px solid #f7d6e2;
   outline-offset: -2px;
 }
 
@@ -510,8 +544,9 @@
   gap: 3px;
   padding: 2px 6px 2px 2px;
   border-radius: 999px;
-  background: #16131ad9;
-  color: #fff;
+  background: rgb(28 23 27 / 86%);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  color: #f8f4f6;
   pointer-events: none;
   opacity: 0;
   transition: opacity 0.12s ease;
@@ -579,15 +614,16 @@
   }
 }
 
-/* Lot 40c · verre liquide (studio-glass-v1). Tant que le studio réfracte la scène sous un îlot, cet îlot perd son flou
-   CSS (le flou de fond vient de la passe) et laisse un peu plus voir la réfraction ; sans verre (WebGL2, niveau Bas,
-   option désactivée), rien ne change. Le papier reste assez couvrant pour le texte. Même liste que
-   `GLASS_ISLAND_SELECTORS` dans `studio-glass.ts`. */
+/* Lot 40c / 41d · verre liquide (studio-glass-v1). Tant que le studio réfracte la scène sous un îlot, cet îlot perd son
+   flou CSS (le flou de fond vient de la passe) et laisse voir la réfraction ; sans verre (WebGL2, niveau Bas,
+   option désactivée ou mode opaque), rien ne change. Même liste que `GLASS_ISLAND_SELECTORS` dans `studio-glass.ts`. */
 .app-shell[data-studio-glass]
   :is(
+    .zen-exit-button,
     .tool-capsule,
     #studio-inspector,
     .capsule-steps,
+    .mobile-more-menu,
     .top-actions,
     .top-island-history,
     .step-rail,
@@ -596,16 +632,18 @@
     .app-shell > .statusbar,
     .studio-guide-toggle
   ) {
-  --island-paper: rgb(253 249 246 / 66%);
-  --overlay-paper: rgb(253 249 246 / 66%);
+  --island-paper: var(--glass-paper-refract);
+  --overlay-paper: var(--glass-paper-refract);
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
 .app-shell[data-studio-glass]
   :is(
+    .zen-exit-button,
     .tool-capsule,
     #studio-inspector,
     .capsule-steps,
+    .mobile-more-menu,
     .top-actions,
     .top-island-history,
     .step-rail,
@@ -614,5 +652,5 @@
     .app-shell > .statusbar,
     .studio-guide-toggle
   ).lg-surface {
-  --lg-tint: #0d0e1499;
+  --lg-tint: rgb(28 23 27 / 66%);
 }

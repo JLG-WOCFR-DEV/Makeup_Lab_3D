@@ -6,7 +6,7 @@ import { GuideNotes } from './guide-context';
 import { TutorialButton } from './StepTutorial';
 import { STEP_HELP } from './novice-help';
 import { readPreference, writePreference } from './preference-store';
-import { MobileNavigation, MobilePanelHeading } from './MobileStudio';
+import { MobilePanelHeading } from './MobileStudio';
 import { mobileTabFor, useMobileLayout, type MobilePanel, type MobileTab } from './mobile-layout';
 import { ProductCollections } from './ProductCollections';
 import { StepRail } from './StepRail';
@@ -25,8 +25,6 @@ import {
   workflowStep,
   type WorkflowStepId,
 } from './workflow-steps';
-import { PanelResizer } from './PanelResizer';
-import { restorePanelWidths } from './panel-widths';
 import { useShelfAvailable } from './use-shelf-available';
 import { rememberEyelashes } from './render-preferences';
 import { eyelashSettings, type EyelashStyleId } from './eyelash-styles';
@@ -41,7 +39,6 @@ import {
   preferredFaceMotion,
   preferredSalonTalk,
   rememberFaceMotion,
-  rememberSalonTalk,
   type ForcedEyes,
 } from './face-motion';
 import {
@@ -57,25 +54,7 @@ import {
   useSyncExternalStore,
 } from 'react';
 import type { CaptureLightingPreviews } from './lighting-previews';
-import {
-  Brush,
-  Palette,
-  ChevronDown,
-  FlipHorizontal2,
-  History,
-  House,
-  Maximize2,
-  Minimize2,
-  Paintbrush,
-  Redo2,
-  Sparkles,
-  SquareDashed,
-  Trash2,
-  Undo2,
-  X,
-  LibraryBig,
-  PanelLeft,
-} from 'lucide-react';
+import { Palette, ChevronDown, Eye, House, Paintbrush, Sparkles, Trash2, X, LibraryBig } from 'lucide-react';
 import { rememberWelcome, shouldWelcome, type WelcomeChoice } from './welcome-preferences';
 import { preferredRenderDetail, rememberRenderDetail, type RenderDetail } from './render-detail';
 import type { TutorialAction } from './step-tutorials';
@@ -123,7 +102,7 @@ import {
   rememberMetaHumanFace,
   type MetaHumanFaceId,
 } from './metahuman-faces';
-import { preferredHairMotion, rememberHairMotion } from './hair-motion';
+import { preferredHairMotion } from './hair-motion';
 import { preferredHairAppearance, preferredHairFibres, preferredHairFibreMode } from './render-preferences';
 import {
   DEFAULT_LIGHTING,
@@ -145,13 +124,11 @@ import {
 } from './liquid-glass';
 import { preferredGraphics } from './graphics-quality';
 import {
-  initialLayout,
   readStepMemory,
   rememberFullscreen,
-  rememberLayout,
   rememberStepChoice,
+  shouldOpenDrawerInitially,
   toggleFullscreen,
-  type LayoutMode,
   type StepMemory,
 } from './immersive-layout';
 import { preferredStudioGlass } from './studio-glass-preference';
@@ -182,7 +159,7 @@ import {
   stepRadius,
   type ViewAngle,
 } from './shortcuts';
-import { ToolOverlay, TOOL_CHOICES } from './ToolOverlay';
+import { ToolOverlay } from './ToolOverlay';
 import { preferredZoneOutlines, rememberZoneOutlines } from './zone-outlines';
 import {
   applicationKit,
@@ -218,11 +195,9 @@ const HistoryTimeline = lazy(() => import('./HistoryTimeline'));
 const ChallengeMode = lazy(() => import('./ChallengeMode'));
 const AtelierFxPanel = lazy(() => import('./AtelierFxPanel'));
 const MixPalette = lazy(() => import('./MixPalette'));
-const FocusPalette = lazy(() => import('./FocusPalette'));
 const ResetDialog = lazy(() => import('./ResetDialog'));
 const LookComparison = lazy(() => import('./LookComparison'));
 const ShootingStudio = lazy(() => import('./ShootingStudio'));
-const LiquidGlassOverlay = lazy(() => import('./LiquidGlassOverlay'));
 const BrushContextMenu = lazy(() => import('./BrushContextMenu'));
 const RadialBrushMenu = lazy(() => import('./RadialBrushMenu'));
 const DirectLightPad = lazy(() => import('./DirectLightPad'));
@@ -425,20 +400,13 @@ export default function App() {
     return () => stage?.removeEventListener('wheel', adjust, true);
   }, []);
   const [products, setProducts] = useState(PRODUCTS);
-  const [focus, setFocus] = useState(false);
-  const [mirrorMode, setMirrorMode] = useState(false);
-  // Lot 40 : plein écran à îlots (défaut) ou Atelier classique. La scène garde toujours la même taille.
-  const [layout, setLayout] = useState<LayoutMode>(() => initialLayout());
-  const chooseLayout = (next: LayoutMode) => {
-    rememberLayout(next);
-    setLayout(next);
-    setFocus(false);
-    setCanvasMenu(null);
-  };
+  /** Lot 41d : Mode Zen / Aperçu pur (H), masque tous les îlots hors bouton discret de retour. */
+  const [zenMode, setZenMode] = useState(false);
   const [drawerPinned, setDrawerPinned] = useState(false);
   const [stepsOpen, setStepsOpen] = useState(false);
   const stepMemory = useRef<StepMemory | null>(null);
   const shell = useRef<HTMLDivElement>(null);
+  const mobileMoreButton = useRef<HTMLButtonElement | null>(null);
   // Emplacements des portails de la capsule (lazy) : îlot haut et en-tête du tiroir.
   const [historySlot, setHistorySlot] = useState<HTMLElement | null>(null);
   const [drawerSlot, setDrawerSlot] = useState<HTMLElement | null>(null);
@@ -484,10 +452,9 @@ export default function App() {
   // Teintes essayées en cours de route : elles ne restent dans la trousse que si elles ont servi.
   const tried = useRef(new Set<string>());
   const mobile = useMobileLayout();
-  const immersive = layout === 'immersive' && !mobile;
-  // Lot 40b : plein écran sur mobile, la capsule est la seule barre permanente ; feuille du bas à crans.
-  const mobileImmersive = layout === 'immersive' && mobile;
-  const [mobilePanel, setMobilePanel] = useState<MobilePanel>(null);
+  const immersive = !mobile;
+  const mobileImmersive = mobile;
+  const [mobilePanel, setMobilePanel] = useState<MobilePanel>(() => (shouldOpenDrawerInitially() ? 'inspector' : null));
   const [mobileLayers, setMobileLayers] = useState(false);
   const mobileTab: MobileTab = mobileLayers ? 'layers' : mobileTabFor(step);
   const panelTrigger = useRef<HTMLButtonElement | null>(null);
@@ -499,7 +466,9 @@ export default function App() {
     setMobilePanel(null);
     const trigger = panelTrigger.current;
     requestAnimationFrame(() => {
-      const fallback = document.querySelector<HTMLButtonElement>('.mobile-nav button[aria-pressed="true"]');
+      const fallback = document.querySelector<HTMLButtonElement>(
+        '.tool-capsule .capsule-product, .tool-capsule .capsule-step',
+      );
       (trigger?.isConnected && trigger.getClientRects().length ? trigger : fallback)?.focus({ preventScroll: true });
     });
   }, []);
@@ -507,7 +476,9 @@ export default function App() {
   const paintTool = useRef<Tool>('deposit');
   const [kitOpen, setKitOpen] = useState(false);
   const [mobileKitPage, setMobileKitPage] = useState<'products' | 'brush'>('products');
-  const [canvasMenu, setCanvasMenu] = useState<'products' | 'brush' | 'inspector' | null>(null);
+  const [canvasMenu, setCanvasMenu] = useState<'products' | 'brush' | 'inspector' | null>(() =>
+    shouldOpenDrawerInitially() ? 'inspector' : null,
+  );
   const menuButton = useRef<HTMLButtonElement>(null);
   const inspectorButton = useRef<HTMLButtonElement>(null);
   const menuPanel = useRef<HTMLElement>(null);
@@ -525,11 +496,10 @@ export default function App() {
     ready: false,
     viewAngle,
     mobile: false,
-    mirrorMode: false,
+    zenMode: false,
     brushMenu: null as { x: number; y: number } | null,
     radialMenu: null as { x: number; y: number; openedAt: number } | null,
     directLightOpen: false,
-    immersive: false,
     stepsOpen: false,
   });
   const selectedProduct = products.find(p => p.id === options.productId) ?? products[0]!;
@@ -752,16 +722,15 @@ export default function App() {
           setStepsOpen(false);
           return;
         }
-        if (latest.current.mirrorMode) {
+        if (latest.current.zenMode) {
           event.preventDefault();
-          setMirrorMode(false);
+          setZenMode(false);
           return;
         }
         if (isTyping(event.target)) return;
         if (guideSection.current?.contains(document.activeElement)) guideButton.current?.focus();
         setHelp(false);
         setShowDiagnostics(false);
-        setFocus(false);
         return;
       }
       if (isTyping(event.target)) return;
@@ -816,20 +785,14 @@ export default function App() {
       if (!action) return;
       const { options: current, products: kit, ready: canPaint, viewAngle: angle } = latest.current;
       if (action.type === 'help') setHelp(open => !open);
-      else if (action.type === 'focus' && latest.current.immersive) {
-        // Plein écran à îlots : F passe en plein écran réel (le mode focus n'a plus de panneau à masquer).
+      else if (action.type === 'focus') {
         if (!document.querySelector('dialog[open]')) switchFullscreen();
-      } else if (action.type === 'focus') {
-        setFocus(open => {
-          if (!open) setMirrorMode(false);
-          return !open;
-        });
       } else if (action.type === 'mirror') {
-        if (!latest.current.mobile && !document.querySelector('dialog[open]')) {
-          setFocus(false);
+        if (!document.querySelector('dialog[open]')) {
           setBrushMenu(null);
           setRadialMenu(null);
-          setMirrorMode(open => !open);
+          setStepsOpen(false);
+          setZenMode(open => !open);
         }
       } else if (action.type === 'directLight') {
         if (canPaint && !latest.current.mobile && !document.querySelector('dialog[open]'))
@@ -1256,7 +1219,6 @@ export default function App() {
         : `Même étude sur ${metaHumanFaceLabel(face)}. Correspondance expérimentale.`,
     );
   };
-  useLayoutEffect(restorePanelWidths, []);
   const ready = snapshot.interactive;
   // Le visage est à l'écran : étapes, produits de la trousse et teintes se choisissent déjà, sans geste ni ajout immédiat.
   const selectable = snapshot.ready && !snapshot.error;
@@ -1304,33 +1266,19 @@ export default function App() {
       ready,
       viewAngle,
       mobile,
-      mirrorMode,
+      zenMode,
       brushMenu,
       radialMenu,
       directLightOpen,
-      immersive,
       stepsOpen,
     };
-  }, [
-    options,
-    products,
-    ready,
-    viewAngle,
-    mobile,
-    mirrorMode,
-    brushMenu,
-    radialMenu,
-    directLightOpen,
-    immersive,
-    stepsOpen,
-  ]);
-  const toggleMirrorMode = useCallback(() => {
-    if (mobile) return;
-    setFocus(false);
+  }, [options, products, ready, viewAngle, mobile, zenMode, brushMenu, radialMenu, directLightOpen, stepsOpen]);
+  const toggleZenMode = useCallback(() => {
     setBrushMenu(null);
     setRadialMenu(null);
-    setMirrorMode(open => !open);
-  }, [mobile]);
+    setStepsOpen(false);
+    setZenMode(open => !open);
+  }, []);
   const toggleDirectLight = useCallback(() => {
     if (mobile) return;
     setDirectLightOpen(open => !open);
@@ -1355,19 +1303,6 @@ export default function App() {
     },
     [setNotice],
   );
-  const toggleSalonTalk = useCallback((enabled: boolean) => {
-    rememberSalonTalk(enabled);
-    const faceMotion = faceMotionSettings({
-      ...faceMotionSettings(latest.current.options.faceMotion),
-      salonTalk: enabled,
-    });
-    rememberFaceMotion(faceMotion);
-    setOptions(previous => ({ ...previous, faceMotion }));
-  }, []);
-  const toggleHairMotion = useCallback((enabled: boolean) => {
-    rememberHairMotion(enabled);
-    setOptions(previous => ({ ...previous, hairMotion: enabled }));
-  }, []);
   const rechargeBrush = useCallback(() => {
     if (studio.current?.refillBrush()) setNotice('Pinceau rechargé. Le maquillage déjà posé est conservé.');
   }, [setNotice]);
@@ -1420,9 +1355,9 @@ export default function App() {
   const shelfOpen = !mobile && shelfAvailable && shelf.open;
   const painting = paintsAt(step),
     offered = stepProducts(products, step);
-  // Plein écran : le tiroir de droite (nuancier, calques, réglages) existe à chaque étape, par-dessus la scène.
-  const drawerMode = immersive && !mobile && !shelfOpen;
-  const canvasTools = (painting || drawerMode) && !mobile && !focus && !shelfOpen;
+  // Interface plein écran Liquid Glass unifiée : le tiroir de droite existe à chaque étape, par-dessus la scène.
+  const drawerMode = immersive && !shelfOpen;
+  const canvasTools = drawerMode;
   const overlay = canvasTools && canvasMenu ? (canvasMenu === 'inspector' ? 'inspector' : 'kit') : null;
   const wasShelfOpen = useRef(false);
   useLayoutEffect(() => {
@@ -1431,7 +1366,6 @@ export default function App() {
   }, [shelfOpen, canvasTools, overlay]);
   const menuOpen = overlay === 'kit';
   const inspectorOpen = overlay === 'inspector';
-  const ActiveToolIcon = TOOL_CHOICES.find(choice => choice.id === options.tool)?.icon ?? Brush;
   useEffect(() => {
     if (!canvasTools) setCanvasMenu(null);
   }, [canvasTools]);
@@ -1453,7 +1387,12 @@ export default function App() {
       setCanvasMenu(null);
     };
     const escape = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || event.defaultPrevented || document.querySelector('dialog[open], :popover-open'))
+      if (
+        event.key !== 'Escape' ||
+        event.defaultPrevented ||
+        latest.current.zenMode ||
+        document.querySelector('dialog[open], :popover-open')
+      )
         return;
       event.preventDefault();
       dismissCanvasMenu();
@@ -1507,9 +1446,12 @@ export default function App() {
   }, [ready, step, example, snapshot.canAddProducts]);
   // Hors maquillage : outil Rotation (navigation libre). En maquillage : outil de peinture actif + produit par défaut automatique.
   const chooseStep = (next: WorkflowStepId) => {
-    if (next === step) return;
+    if (next === step) {
+      if (!mobile && !inspectorOpen) setCanvasMenu('inspector');
+      return;
+    }
     const request = ++stepRequest.current;
-    setCanvasMenu(!mobile && !focus && (paintsAt(next) || immersive) ? 'inspector' : null);
+    setCanvasMenu(!mobile ? 'inspector' : null);
     if (options.tool !== 'orbit') paintTool.current = options.tool;
     rememberWorkflowStep(next);
     setStep(next);
@@ -1575,7 +1517,6 @@ export default function App() {
     }
     setMobileLayers(tab === 'layers');
     openMobilePanel('inspector', trigger);
-    setFocus(false);
     if (tab === 'character' && mobileTabFor(step) !== tab) chooseStep('face');
     if (tab === 'makeup' && mobileTabFor(step) !== tab) chooseStep('complexion');
     if (tab === 'render' && mobileTabFor(step) !== tab) chooseStep('render');
@@ -1607,7 +1548,12 @@ export default function App() {
         .then(() => instance.pickAt(x, y));
     else instance.pickAt(x, y);
   };
-  // Curseur parlant (lot 40) : l'anneau prend la teinte du produit au pinceau ; Atelier classique inchangé.
+  // Retour de focus après fermeture de Photo ou Caméra : bouton « Plus » sur mobile, « Essayer » sur bureau.
+  const focusTryOnTrigger = () => {
+    const target = mobile ? mobileMoreButton.current : tryOnButton.current;
+    requestAnimationFrame(() => target?.focus({ preventScroll: true }));
+  };
+  // Curseur parlant (lot 40) : l'anneau prend la teinte du produit au pinceau.
   const cursorTint = painting && hasStepProduct ? (productSwatch(selectedProduct) ?? null) : null;
   const visibleMobilePanel = mobilePanel === 'tools' && !hasStepProduct ? 'inspector' : mobilePanel;
   const kitPage = mobile && visibleMobilePanel === 'tools' ? mobileKitPage : menuOpen ? canvasMenu : null;
@@ -1678,8 +1624,8 @@ export default function App() {
   return (
     <div
       ref={shell}
-      className={`app-shell${focus && !mobile ? ' is-focus' : ''}${mirrorMode && !mobile ? ' is-mirror' : ''}${solidUi ? ' solid-ui' : ''}${mobile ? ' is-mobile' : ''}${immersive ? ' is-immersive' : ''}${mobileImmersive ? ' is-mobile-immersive' : ''}`}
-      data-layout={layout}
+      className={`app-shell${zenMode ? ' is-zen' : ''}${solidUi ? ' solid-ui' : ''}${mobile ? ' is-mobile is-mobile-immersive' : ' is-immersive'}`}
+      data-layout="immersive"
       data-guide={help}
       data-mobile-panel={visibleMobilePanel ?? 'none'}
     >
@@ -1724,18 +1670,17 @@ export default function App() {
                   }).map(([id, label]) => ({ label: 'Vue · ' + label, run: () => showView(id as ViewAngle) }))
                 : []),
               { label: 'Ouvrir le Guide', run: () => setHelp(true) },
-              ...(immersive
-                ? [{ label: 'Plein écran (F)', run: switchFullscreen }]
-                : [{ label: 'Mode focus', run: () => setFocus(v => !v) }]),
+              { label: 'Plein écran (F)', run: switchFullscreen },
+              { label: 'Mode Zen · Aperçu pur (H)', run: toggleZenMode },
               {
-                label: layout === 'immersive' ? 'Mise en page · Atelier classique' : 'Mise en page · Plein écran',
-                run: () => chooseLayout(layout === 'immersive' ? 'classic' : 'immersive'),
+                label: glassMode === 'solid' ? 'Interface · Verre liquide' : 'Interface · Opaque',
+                run: () => updateGlassMode(glassMode === 'solid' ? 'glass' : 'solid'),
               },
-              ...(!mobile ? [{ label: 'Miroir de loge (H)', run: toggleMirrorMode }] : []),
               ...(!mobile && ready ? [{ label: 'Lumière directe (L)', run: toggleDirectLight }] : []),
               ...(ready
                 ? [
                     { label: 'Essayer sur une photo', run: () => setPhotoOpen(true) },
+                    { label: 'Essayer à la caméra', run: () => setCameraOpen(true) },
                     { label: 'Comparer avec le rideau', run: () => void openComparison() },
                     { label: 'Lancer un défi', run: () => setChallenge({}) },
                     { label: 'Mode Shooting', run: () => setShootingTab('shooting') },
@@ -1775,25 +1720,6 @@ export default function App() {
           <span className="version-label">Prototype P0</span>
         </div>
         <button
-          type="button"
-          className="secondary-button layout-toggle"
-          aria-pressed={layout === 'immersive'}
-          title={
-            layout === 'immersive'
-              ? 'Revenir à l’Atelier classique (panneaux latéraux)'
-              : 'Passer à la mise en page plein écran'
-          }
-          aria-label={`Mise en page : ${layout === 'immersive' ? 'plein écran' : 'Atelier classique'}`}
-          onClick={() => chooseLayout(layout === 'immersive' ? 'classic' : 'immersive')}
-        >
-          {layout === 'immersive' ? (
-            <PanelLeft size={16} aria-hidden="true" />
-          ) : (
-            <Maximize2 size={16} aria-hidden="true" />
-          )}
-          <span>{layout === 'immersive' ? 'Atelier classique' : 'Plein écran'}</span>
-        </button>
-        <button
           ref={guideButton}
           type="button"
           className="secondary-button studio-guide-toggle"
@@ -1810,7 +1736,7 @@ export default function App() {
         <ProjectFiles
           leading={
             <>
-              {(immersive || mobileImmersive) && <span ref={setHistorySlot} className="top-island-slot" />}
+              <span ref={setHistorySlot} className="top-island-slot" />
               {!example && (
                 <button
                   type="button"
@@ -1844,8 +1770,7 @@ export default function App() {
       </header>
 
       <div className="studio-body">
-        {!focus &&
-          !mobile &&
+        {!mobile &&
           (shelfOpen ? (
             <Suspense
               fallback={
@@ -1869,20 +1794,9 @@ export default function App() {
           ) : (
             <StepRail step={step} onStep={chooseStep} />
           ))}
-        {shelfOpen && !focus && (
-          <PanelResizer panel="shelf" label="Largeur de l’étagère" target=".shelf-panel" direction={1} />
-        )}
         <main
-          className={`studio-layout${inspectorOpen ? ' inspector-open' : ''}${shelfOpen ? ' is-shelf-open' : ''}${painting || drawerMode ? (!mobile ? ' canvas-tools-layout' : '') : ' is-setup-step'}`}
+          className={`studio-layout${inspectorOpen ? ' inspector-open' : ''}${shelfOpen ? ' is-shelf-open' : ''}${!mobile ? ' canvas-tools-layout' : ''}`}
         >
-          {shelfAvailable && !shelfOpen && !focus && !canvasTools && (
-            <PanelResizer
-              panel="inspector"
-              label="Largeur du panneau des réglages"
-              target=".inspector-panel"
-              direction={-1}
-            />
-          )}
           {mobile && (
             <MobilePanelHeading
               tab={mobileTab}
@@ -2226,31 +2140,6 @@ export default function App() {
               >
                 Inspire-moi
               </button>
-              {!mobile && (
-                <button
-                  type="button"
-                  className={`compare-button focus-button ${mirrorMode ? 'is-before' : ''}`}
-                  aria-pressed={mirrorMode}
-                  title="Miroir de loge plein écran (H)"
-                  aria-keyshortcuts="H"
-                  onClick={toggleMirrorMode}
-                >
-                  {mirrorMode ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
-                  Miroir
-                </button>
-              )}
-              {!immersive && (
-                <button
-                  className={`compare-button focus-button ${focus ? 'is-before' : ''}`}
-                  aria-pressed={focus}
-                  title="Mode focus (F)"
-                  aria-keyshortcuts="F"
-                  onClick={() => setFocus(open => !open)}
-                >
-                  {focus ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
-                  {focus ? 'Quitter le focus' : 'Focus'}
-                </button>
-              )}
               {canvasTools && (
                 <button
                   ref={inspectorButton}
@@ -2296,25 +2185,14 @@ export default function App() {
                 rightClickStart.current = null;
               }}
             />
-            {overlay && !immersive && (
-              <div
-                className="canvas-menu-dismiss"
-                aria-hidden="true"
-                onPointerDown={event => {
-                  event.preventDefault();
-                  closeCanvasMenu();
-                }}
-              />
-            )}
             {!mobile && painting && (canvasTools || hasStepProduct) && (
               <ToolOverlay
                 menuRef={menuButton}
                 menuOpen={menuOpen}
                 swatch={hasStepProduct ? productSwatch(selectedProduct) : undefined}
                 productLabel={hasStepProduct ? selectedProduct.label : undefined}
-                onMenu={canvasTools && !immersive ? () => setCanvasMenu(menuOpen ? null : 'products') : undefined}
                 hasProduct={hasStepProduct}
-                tools={!immersive}
+                tools={false}
                 tool={options.tool}
                 disabled={!ready}
                 onChoose={chooseTool}
@@ -2351,148 +2229,149 @@ export default function App() {
                 onAudio={toggleStudioAudio}
               />
             )}
-            {(immersive || mobileImmersive) && (
-              <Suspense fallback={null}>
-                <ImmersiveChrome
-                  glass={options.studioGlass === 'studio-glass-v1' && !solidUi}
-                  mobile={mobile}
-                  ready={ready}
-                  step={step}
-                  canPaint={painting && hasStepProduct}
-                  needsProduct={painting && !hasStepProduct}
-                  product={selectedProduct}
-                  tool={options.tool}
-                  radius={options.radius}
-                  symmetry={!!options.brushSymmetry}
-                  reserve={options.brushUnlimited ? null : brushReserve}
-                  drawerOpen={mobile ? visibleMobilePanel === 'inspector' && !mobileLayers : inspectorOpen}
-                  kitOpen={mobile ? visibleMobilePanel === 'tools' : menuOpen}
-                  sheetOpen={mobileImmersive && !!visibleMobilePanel}
-                  layersOpen={mobileLayers && !!visibleMobilePanel}
-                  onLayers={trigger => chooseMobileTab('layers', trigger)}
-                  onPipette={touchPipette}
-                  onReframe={() => showView(viewAngle)}
-                  stepsOpen={stepsOpen}
-                  kitButton={menuButton}
-                  onSteps={setStepsOpen}
-                  onStep={next => {
-                    chooseStep(next);
-                    // Mobile : l'étape choisie ouvre sa feuille (nuancier ou réglages), comme les onglets historiques.
-                    if (mobileImmersive) {
-                      setMobileLayers(false);
-                      setMobilePanel('inspector');
-                    }
-                  }}
-                  onProduct={toggleInspectorSheet}
-                  onSettings={toggleInspectorSheet}
-                  onToolMenu={(x, y) => {
-                    setBrushMenu(null);
-                    setRadialMenu({ x, y, openedAt: performance.now() });
-                  }}
-                  onTool={chooseTool}
-                  onRadius={radius => patchOptions({ radius })}
-                  onSymmetry={toggleSymmetry}
-                  onKit={trigger => {
-                    if (!mobile) setCanvasMenu(menuOpen ? null : 'brush');
-                    else if (visibleMobilePanel === 'tools') closeMobilePanel();
-                    else {
-                      setMobileLayers(false);
-                      setMobileKitPage('products');
-                      openMobilePanel('tools', trigger);
-                    }
-                  }}
-                  studio={studio}
-                  host={host}
-                  shell={shell}
-                  tint={cursorTint}
-                  historySlot={historySlot}
-                  drawerSlot={drawerMode ? drawerSlot : null}
-                  canUndo={snapshot.canUndo}
-                  canRedo={snapshot.canRedo}
-                  onUndo={undoStroke}
-                  onRedo={redoStroke}
-                  historyOpen={historyOpen}
-                  historyButton={historyButton}
-                  onHistory={() => (historyOpen ? closeHistory() : setHistoryOpen(true))}
-                  onFullscreen={switchFullscreen}
-                  more={
-                    mobileImmersive
-                      ? {
-                          library: () => setLibraryOpen(true),
-                          importInput,
-                          welcome: example ? undefined : () => setWelcome(true),
-                          view: showView,
-                          viewAngle,
-                          details: snapshot.avatar === 'metahuman',
-                          compare: chooseCompare,
-                          before: options.before,
-                          photo: () => setPhotoOpen(true),
-                          camera: () => setCameraOpen(true),
-                          shooting: setShootingTab,
-                          outlines: (options.zoneOutlines ?? 'off') !== 'off',
-                          toggleOutlines,
-                          reset: () => setConfirmReset(true),
-                          classic: () => chooseLayout('classic'),
-                        }
-                      : undefined
+            <Suspense fallback={null}>
+              <ImmersiveChrome
+                glass={options.studioGlass === 'studio-glass-v1' && !solidUi}
+                mobile={mobile}
+                ready={ready}
+                step={step}
+                canPaint={painting && hasStepProduct}
+                needsProduct={painting && !hasStepProduct}
+                product={selectedProduct}
+                tool={options.tool}
+                radius={options.radius}
+                symmetry={!!options.brushSymmetry}
+                reserve={options.brushUnlimited ? null : brushReserve}
+                drawerOpen={mobile ? visibleMobilePanel === 'inspector' && !mobileLayers : inspectorOpen}
+                kitOpen={mobile ? visibleMobilePanel === 'tools' : menuOpen}
+                sheetOpen={mobileImmersive && !!visibleMobilePanel}
+                layersOpen={mobileLayers && !!visibleMobilePanel}
+                onLayers={trigger => chooseMobileTab('layers', trigger)}
+                onPipette={touchPipette}
+                onReframe={() => showView(viewAngle)}
+                stepsOpen={stepsOpen}
+                kitButton={menuButton}
+                onSteps={setStepsOpen}
+                onStep={next => {
+                  chooseStep(next);
+                  // Mobile : l'étape choisie ouvre sa feuille (nuancier ou réglages).
+                  if (mobileImmersive) {
+                    setMobileLayers(false);
+                    setMobilePanel('inspector');
                   }
-                  drawerPinned={drawerPinned}
-                  onPin={setDrawerPinned}
-                  onCloseDrawer={closeCanvasMenu}
-                />
-              </Suspense>
-            )}
+                }}
+                onProduct={toggleInspectorSheet}
+                onSettings={toggleInspectorSheet}
+                onToolMenu={(x, y) => {
+                  setBrushMenu(null);
+                  setRadialMenu({ x, y, openedAt: performance.now() });
+                }}
+                onTool={chooseTool}
+                onRadius={radius => patchOptions({ radius })}
+                onSymmetry={toggleSymmetry}
+                onKit={trigger => {
+                  if (!mobile) setCanvasMenu(menuOpen ? null : 'brush');
+                  else if (visibleMobilePanel === 'tools') closeMobilePanel();
+                  else {
+                    setMobileLayers(false);
+                    setMobileKitPage('products');
+                    openMobilePanel('tools', trigger);
+                  }
+                }}
+                studio={studio}
+                host={host}
+                shell={shell}
+                tint={cursorTint}
+                historySlot={historySlot}
+                drawerSlot={drawerMode ? drawerSlot : null}
+                canUndo={snapshot.canUndo}
+                canRedo={snapshot.canRedo}
+                onUndo={undoStroke}
+                onRedo={redoStroke}
+                historyOpen={historyOpen}
+                historyButton={historyButton}
+                moreButtonRef={mobileMoreButton}
+                onHistory={() => (historyOpen ? closeHistory() : setHistoryOpen(true))}
+                onFullscreen={switchFullscreen}
+                zenMode={zenMode}
+                onZen={toggleZenMode}
+                onCommands={() => setCommandsOpen(true)}
+                more={
+                  mobileImmersive
+                    ? {
+                        library: () => setLibraryOpen(true),
+                        importInput,
+                        welcome: example ? undefined : () => setWelcome(true),
+                        commands: () => setCommandsOpen(true),
+                        view: showView,
+                        viewAngle,
+                        details: snapshot.avatar === 'metahuman',
+                        compare: chooseCompare,
+                        before: options.before,
+                        photo: () => setPhotoOpen(true),
+                        camera: () => setCameraOpen(true),
+                        shooting: setShootingTab,
+                        lighting: () => {
+                          chooseStep('lighting');
+                          setMobileLayers(false);
+                          setMobilePanel('inspector');
+                        },
+                        atelierFx: () => {
+                          if (atelierFx) {
+                            setAtelierFx(false);
+                            patchOptions({ faceGem: null });
+                          } else {
+                            setMixPaletteOpen(false);
+                            setAtelierFx(true);
+                          }
+                        },
+                        atelierFxOpen: atelierFx || !!options.faceGem || !!options.stencil,
+                        mixPalette: () => {
+                          audioRef.current?.playClick('case');
+                          setMixPaletteOpen(open => {
+                            if (!open) setAtelierFx(false);
+                            return !open;
+                          });
+                        },
+                        mixPaletteOpen,
+                        zen: toggleZenMode,
+                        solidUi,
+                        toggleSolidUi: () => updateGlassMode(glassMode === 'solid' ? 'glass' : 'solid'),
+                        eyes: snapshot.faceMotionAvailable ? faceMotionSettings(options.faceMotion).eyes : null,
+                        setEyes: forceEyes,
+                        graphicsLevel: options.graphics,
+                        autoQuality: snapshot.autoQuality,
+                        readings,
+                        studioReady: snapshot.ready,
+                        openRender: trigger => {
+                          chooseStep('render');
+                          setMobileLayers(false);
+                          openMobilePanel('inspector', trigger);
+                        },
+                        outlines: (options.zoneOutlines ?? 'off') !== 'off',
+                        toggleOutlines,
+                        reset: () => setConfirmReset(true),
+                      }
+                    : undefined
+                }
+                drawerPinned={drawerPinned}
+                onPin={setDrawerPinned}
+                onCloseDrawer={closeCanvasMenu}
+              />
+            </Suspense>
             {ready && options.tool !== 'orbit' && <HoverRegion store={hoverStore} product={selectedProduct.label} />}
-            {focus && !mobile && !mirrorMode && (
-              <Suspense fallback={null}>
-                <FocusPalette
-                  ready={ready}
-                  products={products}
-                  options={options}
-                  onProduct={id =>
-                    patchOptions({
-                      productId: id,
-                      tool: options.tool === 'orbit' ? 'deposit' : options.tool,
-                      before: false,
-                      view: 'material',
-                    })
-                  }
-                  onTool={painting && hasStepProduct ? undefined : chooseTool}
-                  onExit={() => setFocus(false)}
-                />
-              </Suspense>
-            )}
-            {mirrorMode && !mobile && (
-              <Suspense fallback={null}>
-                <LiquidGlassOverlay
-                  ready={ready}
-                  solidUi={solidUi}
-                  glassMode={glassMode}
-                  onGlassMode={updateGlassMode}
-                  options={options}
-                  snapshot={snapshot}
-                  selectedProduct={selectedProduct}
-                  directLightOpen={directLightOpen}
-                  onToggleDirectLight={toggleDirectLight}
-                  onOpenRadial={() => {
-                    setBrushMenu(null);
-                    setRadialMenu({
-                      x: typeof window !== 'undefined' ? window.innerWidth / 2 : 640,
-                      y: typeof window !== 'undefined' ? window.innerHeight / 2 : 400,
-                      openedAt: performance.now(),
-                    });
-                  }}
-                  onPatchOptions={patchOptions}
-                  onChooseTool={chooseTool}
-                  onSymmetry={toggleSymmetry}
-                  onRecharge={rechargeBrush}
-                  onUndo={undoStroke}
-                  onRedo={redoStroke}
-                  onSalonTalk={toggleSalonTalk}
-                  onHairMotion={toggleHairMotion}
-                  onExit={() => setMirrorMode(false)}
-                />
-              </Suspense>
+            {zenMode && (
+              <button
+                type="button"
+                className={`lg-surface zen-exit-button${solidUi ? ' solid-ui' : ''}`}
+                aria-keyshortcuts="Escape H"
+                aria-label="Afficher les outils (H)"
+                title="Afficher les outils (H ou Échap)"
+                onClick={() => setZenMode(false)}
+              >
+                <Eye size={16} aria-hidden="true" />
+                <span>Afficher les outils (H)</span>
+              </button>
             )}
             {brushMenu && !mobile && (
               <Suspense fallback={null}>
@@ -2520,7 +2399,7 @@ export default function App() {
                   y={radialMenu.y}
                   solidUi={solidUi}
                   ready={ready}
-                  mirrorMode={mirrorMode}
+                  zenMode={zenMode}
                   directLightOpen={directLightOpen}
                   options={options}
                   products={products}
@@ -2528,7 +2407,7 @@ export default function App() {
                   onChooseTool={chooseTool}
                   onSymmetry={toggleSymmetry}
                   onToggleDirectLight={toggleDirectLight}
-                  onToggleMirror={toggleMirrorMode}
+                  onToggleZen={toggleZenMode}
                   onNextProduct={cycleNextProduct}
                   onHoverAction={handleRadialHover}
                   onClose={() => setRadialMenu(null)}
@@ -2629,7 +2508,7 @@ export default function App() {
                   }}
                   onClose={() => {
                     setPhotoOpen(false);
-                    tryOnButton.current?.focus();
+                    focusTryOnTrigger();
                   }}
                   getOverlay={() => {
                     const instance = studio.current;
@@ -2648,7 +2527,7 @@ export default function App() {
                   }}
                   onClose={() => {
                     setCameraOpen(false);
-                    tryOnButton.current?.focus();
+                    focusTryOnTrigger();
                   }}
                   getOverlay={() => {
                     const instance = studio.current;
@@ -2766,49 +2645,12 @@ export default function App() {
                   ready={snapshot.ready}
                   onOpen={trigger => {
                     chooseStep('render');
-                    setFocus(false);
                     setMobileLayers(false);
                     if (mobile) openMobilePanel('inspector', trigger);
                   }}
                 />
                 {snapshot.faceMotionAvailable && (
                   <EyesToggle eyes={faceMotionSettings(options.faceMotion).eyes} onChange={forceEyes} />
-                )}
-                {!immersive && !mobileImmersive && (
-                  <>
-                    <button
-                      ref={historyButton}
-                      type="button"
-                      className="icon-button"
-                      title="Historique visuel"
-                      aria-label="Historique visuel"
-                      aria-expanded={historyOpen}
-                      aria-controls={historyOpen ? 'history-timeline' : undefined}
-                      disabled={!ready && !historyOpen}
-                      onClick={() => (historyOpen ? closeHistory() : setHistoryOpen(true))}
-                    >
-                      <History size={18} />
-                    </button>
-                    <IconButton
-                      label="Annuler la dernière action"
-                      onClick={() => {
-                        void studio.current?.undo().catch(error => setNotice(String(error)));
-                      }}
-                      disabled={!ready || !snapshot.canUndo}
-                    >
-                      <Undo2 size={18} />
-                    </IconButton>
-                    <IconButton
-                      label="Rétablir la dernière action"
-                      onClick={() => {
-                        void studio.current?.redo().catch(error => setNotice(String(error)));
-                      }}
-                      disabled={!ready || !snapshot.canRedo}
-                    >
-                      <Redo2 size={18} />
-                    </IconButton>
-                    <span className="history-separator" aria-hidden="true" />
-                  </>
                 )}
                 <IconButton
                   label="Tout effacer…"
@@ -2835,82 +2677,6 @@ export default function App() {
                 </Suspense>
               )}
             </div>
-            {mobile && !mobileImmersive && painting && (
-              <div className={`mobile-brushbar${hasStepProduct ? ' has-product' : ''}`} aria-label="Outil actif">
-                {hasStepProduct ? (
-                  <>
-                    <label className="mobile-tool-picker">
-                      <ActiveToolIcon size={20} aria-hidden="true" />
-                      <ChevronDown size={12} aria-hidden="true" />
-                      <select
-                        aria-label="Geste tactile"
-                        disabled={!ready}
-                        value={options.tool}
-                        onChange={e => chooseTool(e.target.value as Tool)}
-                      >
-                        <option value="deposit">Peindre</option>
-                        <option value="smudge">Estomper</option>
-                        <option value="cotton">Coton micellaire</option>
-                        <option value="erase">Effacer</option>
-                        <option value="orbit">Observer</option>
-                      </select>
-                    </label>
-                    <button
-                      className="mobile-swatch-button"
-                      title={`Produits et pinceau · ${selectedProduct.label}`}
-                      aria-label={`Produits et pinceau · ${selectedProduct.label} · ${formatBrushDiameter(options.radius)}`}
-                      onClick={event => {
-                        setMobileLayers(false);
-                        setMobileKitPage('products');
-                        openMobilePanel('tools', event.currentTarget);
-                      }}
-                      aria-controls="studio-tools"
-                      aria-expanded={mobilePanel === 'tools'}
-                    >
-                      <span
-                        className={swatchClass('tiny-swatch', selectedProduct)}
-                        style={{ background: productSwatch(selectedProduct) }}
-                      />
-                      <ChevronDown size={12} aria-hidden="true" />
-                    </button>
-                    <button
-                      type="button"
-                      className="mobile-brush-toggle"
-                      disabled={!ready}
-                      aria-pressed={!!options.brushSymmetry}
-                      aria-label="Symétrie miroir"
-                      onClick={() => {
-                        const next = !options.brushSymmetry;
-                        rememberBrushSymmetry(next);
-                        patchOptions({ brushSymmetry: next });
-                      }}
-                    >
-                      <FlipHorizontal2 size={18} aria-hidden="true" />
-                    </button>
-                    <button
-                      type="button"
-                      className="mobile-brush-toggle"
-                      disabled={!ready}
-                      aria-pressed={(options.zoneOutlines ?? 'off') !== 'off'}
-                      aria-label="Zones en pointillés"
-                      onClick={toggleOutlines}
-                    >
-                      <SquareDashed size={18} aria-hidden="true" />
-                    </button>
-                  </>
-                ) : (
-                  <button
-                    aria-controls="studio-inspector"
-                    onClick={event => {
-                      setMobileLayers(false);
-                      openMobilePanel('inspector', event.currentTarget);
-                    }}
-                  >
-                    Choisir une teinte
-                  </button>
-                )}
-              </div>
-            )}
             {help && (
               <section
                 ref={guideSection}
@@ -3013,6 +2779,8 @@ export default function App() {
               readings={readings}
               renderDetail={renderDetail}
               onRenderDetail={chooseRenderDetail}
+              solidUiPreference={glassMode === 'solid'}
+              onSolidUiPreference={opaque => updateGlassMode(opaque ? 'solid' : 'glass')}
               directLight={{
                 angles: directLightAngles,
                 hasOverride: directLightOverride,
@@ -3096,9 +2864,6 @@ export default function App() {
         </main>
       </div>
 
-      {mobile && !mobileImmersive && (
-        <MobileNavigation tab={mobileTab} panel={visibleMobilePanel} onSelect={chooseMobileTab} />
-      )}
       {comparison && (
         <Suspense fallback={null}>
           <LookComparison

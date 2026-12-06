@@ -83,9 +83,11 @@ class StudioGlassPass {
  * flou CSS de ces îlots tant que le verre est affiché.
  */
 const GLASS_ISLAND_SELECTORS = [
+  '.zen-exit-button',
   '.tool-capsule',
   '#studio-inspector',
   '.capsule-steps',
+  '.mobile-more-menu',
   '.top-actions',
   '.top-island-history',
   '.step-rail',
@@ -109,7 +111,7 @@ function measureGlassIslands(canvas: Element, stroking: boolean) {
       element.checkVisibility?.({ opacityProperty: true, visibilityProperty: true }) &&
       rect.width > 4 &&
       rect.height > 4 &&
-      !/, 0\)$/.test(style.backgroundColor)
+      !style.backgroundColor.endsWith(', 0)')
     ) {
       const radius = Math.min(parseFloat(style.borderTopLeftRadius) || 0, rect.width / 2, rect.height / 2),
         capsule = element.classList.contains('tool-capsule');
