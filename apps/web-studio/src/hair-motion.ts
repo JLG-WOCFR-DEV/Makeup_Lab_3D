@@ -36,6 +36,7 @@ const STYLE_MOTION: Record<CardStyle, StyleMotion> = {
   'long-bangs': { amplitude: 0.0023, root: 'scalp' },
   'long-messy': { amplitude: 0.002, root: 'scalp' },
   'long-afro': { amplitude: 0.001, root: 'scalp' },
+  'safehair-portrait': { amplitude: 0.0021, root: 'scalp' },
   ponytail: { amplitude: 0.0018, root: 'scalp' },
   'updo-braids': { amplitude: 0.0013, root: 'scalp', firm: 0.08, free: 'Group1' },
 };

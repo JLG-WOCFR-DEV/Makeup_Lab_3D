@@ -77,6 +77,7 @@ export const HAIR_STYLES = [
   { id: 'long-bangs', label: 'Long à frange', group: 'long' },
   { id: 'long-messy', label: 'Long flou relevé', group: 'long' },
   { id: 'long-afro', label: 'Afro', group: 'long' },
+  { id: 'safehair-portrait', label: 'Long SAFE-Hair (IA)', group: 'long' },
   { id: 'bun', label: 'Chignon', group: 'tied' },
   { id: 'ponytail', label: 'Queue de cheval', group: 'tied' },
   { id: 'updo-braids', label: 'Chignons tressés', group: 'tied' },

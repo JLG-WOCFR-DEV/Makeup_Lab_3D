@@ -417,6 +417,9 @@ class GroomData:
 # ---------------------------------------------------------------------------
 
 _NPY_DTYPE_MAP: Dict[str, Tuple[str, int]] = {
+    "<f2": ("<e", 2),
+    "=f2": ("<e", 2),
+    ">f2": (">e", 2),
     "<f4": ("<f", 4),
     "=f4": ("<f", 4),
     "|f4": ("<f", 4),
@@ -439,8 +442,10 @@ _NPY_DTYPE_MAP: Dict[str, Tuple[str, int]] = {
     "<u1": ("<B", 1),
     "|u1": ("<B", 1),
     "|i1": ("<b", 1),
+    "|b1": ("<?", 1),
     "<i2": ("<h", 2),
     "=i2": ("<h", 2),
+    ">i2": (">h", 2),
 }
 
 
@@ -521,7 +526,12 @@ def _load_npz_arrays(path: Path) -> Dict[str, Tuple[Tuple[int, ...], List[Any]]]
             if not name.endswith(".npy"):
                 continue
             key = name[:-4]
-            result[key] = _read_npy_pure(zf.read(name))
+            try:
+                result[key] = _read_npy_pure(zf.read(name))
+            except ValueError:
+                # Ignore les champs auxiliaires non numériques (ex. `meta.npy` en dtype `|O` dans SAFE-Hair).
+                if key in ("points", "strands", "pts", "hair_points"):
+                    raise
     return result
 
 
@@ -586,17 +596,19 @@ def load_safehair_npz(path: Path) -> GroomData:
 
     n = len(strands)
     guide_families: Optional[List[int]] = None
-    for gf_key in ("guide_families", "family_ids", "cluster_ids", "guide_ids"):
+    for gf_key in ("guide_families", "guide_id", "family_ids", "cluster_ids", "guide_ids"):
         if gf_key in arrays and len(arrays[gf_key][1]) >= n:
             guide_families = [int(v) for v in arrays[gf_key][1][:n]]
             break
 
     follicle_ids: Optional[List[int]] = None
-    if "follicle_ids" in arrays and len(arrays["follicle_ids"][1]) >= n:
-        follicle_ids = [int(v) for v in arrays["follicle_ids"][1][:n]]
+    for fid_key in ("follicle_ids", "follicle_id"):
+        if fid_key in arrays and len(arrays[fid_key][1]) >= n:
+            follicle_ids = [int(v) for v in arrays[fid_key][1][:n]]
+            break
 
     scalp_uv: Optional[List[Tuple[float, float]]] = None
-    for uv_key in ("scalp_uv", "root_uv", "follicle_uv"):
+    for uv_key in ("scalp_uv", "uv", "root_uv", "follicle_uv"):
         if uv_key in arrays:
             uv_shape, uv_flat = arrays[uv_key]
             if len(uv_shape) == 2 and uv_shape[0] >= n and uv_shape[1] >= 2:

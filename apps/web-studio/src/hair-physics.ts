@@ -187,6 +187,7 @@ const STYLE_TO_GROUP: Readonly<Record<CardStyle, HairGroupId>> = {
   'long-bangs': 'long',
   'long-messy': 'long',
   'long-afro': 'long',
+  'safehair-portrait': 'long',
   bun: 'tied',
   ponytail: 'tied',
   'updo-braids': 'tied',
