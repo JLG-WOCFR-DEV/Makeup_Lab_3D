@@ -46,6 +46,7 @@ export function placeBrushCursor(
     return;
   }
   if (mapping.outer) radius = outerSkinRadius(radius) / OUTER_SKIN.size;
+  else if (mapping.name === 'neckUV' || mapping.name === 'neckSeamUV') radius = Math.max(0.002, radius * 0.22);
   const geometry = hit.object.geometry,
     uv = geometry.getAttribute(mapping.name),
     positions = geometry.getAttribute('position');

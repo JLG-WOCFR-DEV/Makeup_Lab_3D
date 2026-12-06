@@ -1,15 +1,14 @@
-import { OUTER_SKIN, outerSkinUV } from '../../../packages/domain/src/outer-skin';
+import { OUTER_SKIN, isOuterSkinPoint, outerSkinUV } from '../../../packages/domain/src/outer-skin';
 import * as THREE from 'three/webgpu';
 import type { CanonicalUV } from '../../../packages/domain/src';
 
 /** Un triangle entier doit appartenir à un îlot ; aucune interpolation à travers une couture. */
 export function paintUVAttribute(hit: THREE.Intersection, canonical: boolean) {
   if (!(hit.object instanceof THREE.Mesh) || !hit.face) return null;
-  const mapping = trianglePaintAttribute(hit.object, [hit.face.a, hit.face.b, hit.face.c], canonical);
-  if (mapping?.outer && hit.uv && !outerSkinUV(hit.uv.x, hit.uv.y)) return null;
-  return mapping;
+  const allowOuter = hit.uv ? !!outerSkinUV(hit.uv.x, hit.uv.y) : true;
+  return trianglePaintAttribute(hit.object, [hit.face.a, hit.face.b, hit.face.c], canonical, allowOuter);
 }
-function trianglePaintAttribute(mesh: THREE.Mesh, ids: number[], canonical: boolean) {
+function trianglePaintAttribute(mesh: THREE.Mesh, ids: number[], canonical: boolean, allowOuter = true) {
   const geometry = mesh.geometry;
   const candidates =
     (mesh.material as THREE.Material).userData?.makeupSurface === 'eyelashes'
@@ -18,14 +17,11 @@ function trianglePaintAttribute(mesh: THREE.Mesh, ids: number[], canonical: bool
         ? [{ name: 'uv', invertV: false }]
         : [
             { name: geometry.hasAttribute('lidUV') ? 'lidUV' : 'uv1', invertV: true },
-            ...(geometry.userData.boundaryAccess
-              ? [
-                  { name: 'boundaryUV', invertV: true },
-                  { name: 'alarUV', invertV: true },
-                ]
-              : []),
+            ...(geometry.userData.boundaryAccess ? [{ name: 'alarUV', invertV: true }] : []),
             { name: 'neckUV', invertV: false },
-            ...(geometry.userData.outerSkinAccess ? [{ name: 'uv', invertV: false, outer: true }] : []),
+            ...(geometry.userData.boundaryAccess ? [{ name: 'neckSeamUV', invertV: false }] : []),
+            ...(geometry.userData.outerSkinAccess && allowOuter ? [{ name: 'uv', invertV: false, outer: true }] : []),
+            ...(geometry.userData.boundaryAccess ? [{ name: 'boundaryUV', invertV: true }] : []),
           ];
   for (const candidate of candidates) {
     const uv = geometry.getAttribute(candidate.name);
@@ -33,7 +29,7 @@ function trianglePaintAttribute(mesh: THREE.Mesh, ids: number[], canonical: bool
     if (candidate.name === 'neckUV' && ids.some(i => geometry.getAttribute('neckPaintValid').getX(i) < 1)) continue;
     // La couture du cylindre arrière ne peut pas relier les deux bords de l’îlot.
     if (
-      candidate.name === 'neckUV' &&
+      (candidate.name === 'neckUV' || candidate.name === 'neckSeamUV') &&
       Math.max(...ids.map(i => uv.getX(i))) - Math.min(...ids.map(i => uv.getX(i))) > 0.07
     )
       continue;
@@ -63,7 +59,7 @@ export function surfacePaintAnchor(mesh: THREE.Mesh, point: CanonicalUV, canonic
     c = new THREE.Vector3();
   for (let offset = 0; offset < count; offset += 3) {
     const ids = [0, 1, 2].map(corner => (index ? index.getX(offset + corner) : offset + corner));
-    const mapping = trianglePaintAttribute(mesh, ids, canonical);
+    const mapping = trianglePaintAttribute(mesh, ids, canonical, isOuterSkinPoint(point));
     if (!mapping) continue;
     const coords = geometry.getAttribute(mapping.name);
     a.set(coords.getX(ids[0]!), coords.getY(ids[0]!), 0);
