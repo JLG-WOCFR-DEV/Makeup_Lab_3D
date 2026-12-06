@@ -22,7 +22,8 @@ use makeup_render::{
     EyelashPipeline, EyelashTextures, EyelashUniform, GlassPipeline, GlassUniform, GpuPaintAtlas,
     HairMesh, HairPipeline, HairTextures, HairUniform, JewelryMesh, JewelryPipeline,
     JewelryUniform, MsaaRenderTarget, PaintPipeline, RenderContext, SkinMesh, SkinPipeline,
-    SkinRenderParams, SkinTextures, StudioCameraUniform,
+    SkinRenderParams, SkinTextures, StrandHairMesh, StrandHairPipeline, StrandHairUniform,
+    StudioCameraUniform,
 };
 use serde_json::json;
 use wgpu::{
@@ -47,7 +48,9 @@ use crate::{
         load_default_avatar_scene,
     },
     layout::render_extent,
-    state::{BrushTool, LightingPreset, PaintStampRecord, RenderSettings, StudioState},
+    state::{
+        BrushTool, HairRenderMode, LightingPreset, PaintStampRecord, RenderSettings, StudioState,
+    },
     theme::LiquidGlassPalette,
 };
 
@@ -756,6 +759,7 @@ pub struct MakeupViewportRenderer {
     eye_pipeline: EyePipeline,
     eyelash_pipeline: EyelashPipeline,
     hair_pipeline: HairPipeline,
+    strand_hair_pipeline: StrandHairPipeline,
     jewelry_pipeline: JewelryPipeline,
     /// Cible finale composite (toujours `allocation_count == 1`).
     target: DynamicRenderTarget,
@@ -778,6 +782,11 @@ pub struct MakeupViewportRenderer {
     eyelashes_from_glb: bool,
     hair_mesh: HairMesh,
     hair_textures: HairTextures,
+    strand_hair_mesh: StrandHairMesh,
+    strand_count: usize,
+    strand_triangle_count: usize,
+    strand_source_label: String,
+    hair_card_triangle_count: usize,
     jewelry_mesh: JewelryMesh,
     raycast_mesh: SkinRaycastMesh,
     avatar_source: AvatarSource,
@@ -810,6 +819,7 @@ impl MakeupViewportRenderer {
         let eye_pipeline = EyePipeline::new(&ctx);
         let eyelash_pipeline = EyelashPipeline::new(&ctx);
         let hair_pipeline = HairPipeline::new(&ctx);
+        let strand_hair_pipeline = StrandHairPipeline::new(&ctx);
         let jewelry_pipeline = JewelryPipeline::new(&ctx);
 
         let target = DynamicRenderTarget::new(&ctx.device, MAX_VIEWPORT_SIDE, MAX_VIEWPORT_SIDE)?;
@@ -854,6 +864,7 @@ impl MakeupViewportRenderer {
         };
 
         let hair_mesh = HairMesh::new(&ctx, &scene.hair_vertices, &scene.hair_indices)?;
+        let hair_card_triangle_count = scene.hair_indices.len() / 3;
         let hair_textures = match &scene.hair_textures {
             Some(tex) => HairTextures::from_rgba8(
                 &ctx,
@@ -864,6 +875,10 @@ impl MakeupViewportRenderer {
             )?,
             None => HairTextures::create_synthetic_cards(&ctx, 256, 256)?,
         };
+        let strand_hair_mesh = StrandHairMesh::from_groom(&ctx, &scene.strand_groom)?;
+        let strand_count = strand_hair_mesh.strand_count() as usize;
+        let strand_triangle_count = strand_hair_mesh.triangle_count() as usize;
+        let strand_source_label = scene.strand_source_label.clone();
 
         let jewelry_mesh = JewelryMesh::new(&ctx, &scene.jewelry_vertices, &scene.jewelry_indices)?;
 
@@ -888,6 +903,7 @@ impl MakeupViewportRenderer {
             eye_pipeline,
             eyelash_pipeline,
             hair_pipeline,
+            strand_hair_pipeline,
             jewelry_pipeline,
             target,
             skin_target,
@@ -908,6 +924,11 @@ impl MakeupViewportRenderer {
             eyelashes_from_glb: scene.eyelashes_from_glb,
             hair_mesh,
             hair_textures,
+            strand_hair_mesh,
+            strand_count,
+            strand_triangle_count,
+            strand_source_label,
+            hair_card_triangle_count,
             jewelry_mesh,
             raycast_mesh: scene.raycast_mesh,
             avatar_source: scene.source,
@@ -959,6 +980,21 @@ impl MakeupViewportRenderer {
     #[must_use]
     pub fn total_triangle_count(&self) -> usize {
         self.total_triangle_count
+    }
+
+    #[must_use]
+    pub fn strand_count(&self) -> usize {
+        self.strand_count
+    }
+
+    #[must_use]
+    pub fn strand_triangle_count(&self) -> usize {
+        self.strand_triangle_count
+    }
+
+    #[must_use]
+    pub fn strand_source_label(&self) -> &str {
+        &self.strand_source_label
     }
 
     /// Lance un rayon depuis la caméra orbitale à `(ndc_x, ndc_y)` contre le BVH de la tête.
@@ -1195,6 +1231,7 @@ impl MakeupViewportRenderer {
         let lash_uniform =
             build_eyelash_uniform(settings, &camera_uniform, self.eyelashes_from_glb);
         let hair_uniform = build_hair_uniform(settings, &camera_uniform);
+        let strand_hair_uniform = StrandHairUniform::from_hair_uniform(hair_uniform, vw, vh);
         let jewelry_uniform = build_jewelry_uniform(settings, &camera_uniform);
 
         let clear_transparent = [0.0_f64, 0.0, 0.0, 0.0];
@@ -1313,26 +1350,50 @@ impl MakeupViewportRenderer {
             );
         }
 
-        // Passe 4 : Cheveux Kajiya-Kay / Marschner MSAA 4× alpha-to-coverage + profondeur cheveux
+        // Passe 4 : Cheveux (Hair Cards Epic OU vraies mèches 3D SAFE-Hair) MSAA 4× A2C + profondeur
         if settings.show_hair {
-            self.hair_pipeline.encode_render_msaa(
-                &self.ctx,
-                &self.hair_target,
-                &self.hair_mesh,
-                &self.hair_textures,
-                &hair_uniform,
-                clear_transparent,
-                &mut encoder,
-            );
-            self.compositor.encode_cutout_depth(
-                &self.ctx,
-                &mut encoder,
-                &self.compositor.hair_depth_view,
-                &self.compositor.hair_depth_mesh,
-                &self.compositor.cutout_hair_uniform,
-                vw,
-                vh,
-            );
+            match settings.hair_mode {
+                HairRenderMode::Cards => {
+                    self.hair_pipeline.encode_render_msaa(
+                        &self.ctx,
+                        &self.hair_target,
+                        &self.hair_mesh,
+                        &self.hair_textures,
+                        &hair_uniform,
+                        clear_transparent,
+                        &mut encoder,
+                    );
+                    self.compositor.encode_cutout_depth(
+                        &self.ctx,
+                        &mut encoder,
+                        &self.compositor.hair_depth_view,
+                        &self.compositor.hair_depth_mesh,
+                        &self.compositor.cutout_hair_uniform,
+                        vw,
+                        vh,
+                    );
+                }
+                HairRenderMode::Strands => {
+                    self.strand_hair_pipeline.encode_render_msaa(
+                        &self.ctx,
+                        &self.hair_target,
+                        &self.strand_hair_mesh,
+                        &strand_hair_uniform,
+                        clear_transparent,
+                        &mut encoder,
+                    );
+                    self.strand_hair_pipeline.encode_render_depth_r32(
+                        &self.ctx,
+                        &self.compositor.hair_depth_view,
+                        &self.compositor.scratch_depth_view,
+                        &self.strand_hair_mesh,
+                        &strand_hair_uniform,
+                        vw,
+                        vh,
+                        &mut encoder,
+                    );
+                }
+            }
         }
 
         // Passe 5 : Bijoux / Strass PBR (optionnel) + profondeur bijoux
@@ -1449,6 +1510,14 @@ impl MakeupViewportRenderer {
             + totals.material.binder
             + totals.material.vehicle;
 
+        let rendered_triangles = match settings.hair_mode {
+            HairRenderMode::Cards => self.total_triangle_count,
+            HairRenderMode::Strands => self
+                .total_triangle_count
+                .saturating_sub(self.hair_card_triangle_count)
+                .saturating_add(self.strand_triangle_count),
+        };
+
         Ok(RenderedFrame {
             width: vw,
             height: vh,
@@ -1463,7 +1532,7 @@ impl MakeupViewportRenderer {
             avatar_label: self.avatar_source.short_label(),
             skin_vertices: self.skin_vertex_count,
             skin_triangles: self.skin_triangle_count,
-            total_triangles: self.total_triangle_count,
+            total_triangles: rendered_triangles,
             glass_ms,
             glass_shapes,
         })
@@ -2348,6 +2417,83 @@ mod tests {
             "viewport_plein_ecran_verre_ok vue={w}x{h} formes={} verre_ms={:.3} pixels_empreinte={inside} modifiés={inside_changed}",
             islands.len(),
             glass_ms
+        );
+    }
+
+    #[test]
+    fn metal_strands_safehair_differs_from_cards_on_metahuman_ada() {
+        use crate::state::HairTintChoice;
+
+        let mut renderer =
+            MakeupViewportRenderer::new().expect("initialisation Metal MetaHuman + SAFE-Hair");
+        assert!(renderer.avatar_source().is_metahuman());
+        assert!(renderer.strand_count() >= 4_000);
+
+        let mut settings = RenderSettings {
+            render_resolution: 512,
+            show_hair: false,
+            ..RenderSettings::default()
+        };
+        let frame_no_hair = renderer
+            .render_frame(&settings)
+            .expect("rendu Ada sans cheveux");
+
+        settings.show_hair = true;
+        settings.hair_mode = HairRenderMode::Cards;
+        let frame_cards = renderer
+            .render_frame(&settings)
+            .expect("rendu Ada Hair Cards (Epic)");
+
+        settings.hair_mode = HairRenderMode::Strands;
+        settings.hair_tint = HairTintChoice::Brown;
+        let frame_strands_brown = renderer
+            .render_frame(&settings)
+            .expect("rendu Ada Mèches 3D (SAFE-Hair) Brun");
+
+        settings.hair_tint = HairTintChoice::Blond;
+        let frame_strands_blond = renderer
+            .render_frame(&settings)
+            .expect("rendu Ada Mèches 3D (SAFE-Hair) Blond");
+
+        let strands_vs_no_hair =
+            count_changed_rgba(&frame_no_hair.rgba, &frame_strands_brown.rgba, 6);
+        let cards_vs_strands = count_changed_rgba(&frame_cards.rgba, &frame_strands_brown.rgba, 6);
+        let brown_vs_blond =
+            count_changed_rgba(&frame_strands_brown.rgba, &frame_strands_blond.rgba, 6);
+        let warm_skin_pixels = frame_strands_brown
+            .rgba
+            .chunks_exact(4)
+            .filter(|px| px[0] > 55 && px[0] > px[1] && px[1] > px[2])
+            .count();
+
+        assert!(
+            strands_vs_no_hair > 12_000,
+            "les mèches 3D SAFE-Hair doivent être nettement rendues sur Ada : {strands_vs_no_hair} px"
+        );
+        assert!(
+            cards_vs_strands > 10_000,
+            "Cards vs Strands doivent différer visuellement sur Ada : {cards_vs_strands} px"
+        );
+        assert!(
+            brown_vs_blond > 10_000,
+            "la mélanine Brun vs Blond doit modifier les mèches 3D : {brown_vs_blond} px"
+        );
+        assert!(
+            warm_skin_pixels > 15_000,
+            "le visage MetaHuman doit rester visible derrière/devant les mèches : {warm_skin_pixels} px"
+        );
+        assert_eq!(frame_strands_brown.allocation_count, 1);
+
+        println!(
+            "viewport_safehair_strands_ok source=\"{}\" strands={} tris={} strands_vs_no_hair={} cards_vs_strands={} brown_vs_blond={} skin_px={} gpu_ms={:.3}",
+            renderer.strand_source_label(),
+            renderer.strand_count(),
+            renderer.strand_triangle_count(),
+            strands_vs_no_hair,
+            cards_vs_strands,
+            brown_vs_blond,
+            warm_skin_pixels,
+            frame_strands_brown.render_ms
         );
     }
 

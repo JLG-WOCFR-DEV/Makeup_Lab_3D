@@ -12,8 +12,11 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use makeup_core::geometry::bvh::{Bvh, Ray, Side};
-use makeup_render::{EyeVertex, EyelashVertex, HairVertex, JewelryVertex, SkinVertex};
+use makeup_render::{EyeVertex, EyelashVertex, HairVertex, JewelryVertex, SkinVertex, StrandGroom};
 use serde_json::Value;
+
+/// Nombre de mèches générées par défaut pour la démo procédurale bouclée SAFE-Hair (Lot 42a).
+pub const DEFAULT_DEMO_STRAND_COUNT: usize = 8_000;
 
 /// Résolution maximale cible des textures peau/yeux/cils téléversées vers Metal (compromis netteté/démarrage).
 const MAX_SKIN_TEXTURE_SIDE: u32 = 1024;
@@ -195,6 +198,9 @@ pub struct LoadedAvatarScene {
     pub hair_vertices: Vec<HairVertex>,
     pub hair_indices: Vec<u32>,
     pub hair_textures: Option<LoadedHairTextures>,
+    pub strand_groom: StrandGroom,
+    pub strand_source_label: String,
+    pub head_bounds: ([f32; 3], [f32; 3]),
     pub jewelry_vertices: Vec<JewelryVertex>,
     pub jewelry_indices: Vec<u32>,
     pub raycast_mesh: SkinRaycastMesh,
@@ -282,6 +288,113 @@ pub fn resolve_avatar_dir() -> Option<(PathBuf, Option<PathBuf>)> {
         }
     }
     None
+}
+
+/// Résout un fichier `.hair` SAFE-Hair / USC-HairSalon via `MAKEUP_SAFEHAIR_FILE`
+/// ou dans `assets-source/safehair/*.hair` (y compris depuis le dépôt principal d'un worktree).
+#[must_use]
+pub fn resolve_safehair_file() -> Option<PathBuf> {
+    if let Ok(env_file) = std::env::var("MAKEUP_SAFEHAIR_FILE") {
+        let p = PathBuf::from(env_file);
+        if p.is_file() {
+            return Some(p);
+        }
+        return None;
+    }
+
+    let mut candidate_repo_roots: Vec<PathBuf> = Vec::new();
+    let manifest_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    if let Some(repo_root) = manifest_dir.parent().and_then(Path::parent) {
+        let root_buf = repo_root.to_path_buf();
+        if let Some(main_root) = resolve_git_worktree_main_root(&root_buf) {
+            candidate_repo_roots.push(main_root);
+        }
+        candidate_repo_roots.push(root_buf);
+    }
+    if let Ok(cwd) = std::env::current_dir() {
+        for ancestor in cwd.ancestors().take(5) {
+            if let Some(main_root) = resolve_git_worktree_main_root(ancestor) {
+                candidate_repo_roots.push(main_root);
+            }
+            candidate_repo_roots.push(ancestor.to_path_buf());
+        }
+    }
+    candidate_repo_roots.push(PathBuf::from("/Volumes/Dev/Code/Makeup_Lab_3D"));
+
+    for repo_root in candidate_repo_roots {
+        let safehair_dir = repo_root.join("assets-source/safehair");
+        if !safehair_dir.is_dir() {
+            continue;
+        }
+        let Ok(entries) = fs::read_dir(&safehair_dir) else {
+            continue;
+        };
+        let mut files: Vec<PathBuf> = entries
+            .filter_map(Result::ok)
+            .map(|e| e.path())
+            .filter(|p| {
+                p.is_file()
+                    && p.extension()
+                        .and_then(|ext| ext.to_str())
+                        .is_some_and(|ext| ext.eq_ignore_ascii_case("hair"))
+            })
+            .collect();
+        files.sort();
+        if let Some(first) = files.into_iter().next() {
+            return Some(first);
+        }
+    }
+    None
+}
+
+/// Charge un groom `.hair` SAFE-Hair recalé sur `head_bounds`, ou génère la démo bouclée 3D.
+fn load_strand_groom(head_bounds: ([f32; 3], [f32; 3])) -> (StrandGroom, String) {
+    if let Some(path) = resolve_safehair_file() {
+        match StrandGroom::from_hair_file(&path) {
+            Ok(mut groom) => {
+                groom.fit_to_head_bounds(head_bounds.0, head_bounds.1);
+                let name = path
+                    .file_name()
+                    .and_then(|n| n.to_str())
+                    .unwrap_or("safehair.hair");
+                let label = format!("SAFE-Hair · {name} ({} mèches)", groom.strand_count());
+                return (groom, label);
+            }
+            Err(err) => {
+                eprintln!(
+                    "Avertissement chargeur SAFE-Hair ({}) : {err} — groom procédural activé.",
+                    path.display()
+                );
+            }
+        }
+    }
+    let groom = StrandGroom::demo_curly_waves(head_bounds, DEFAULT_DEMO_STRAND_COUNT);
+    let label = format!("SAFE-Hair démo ({} mèches)", groom.strand_count());
+    (groom, label)
+}
+
+/// Calcule la boîte englobante de la région crânienne/tête (hors buste/épaules) pour le recalage cheveux.
+fn compute_head_bounds(skin_vertices: &[SkinVertex]) -> ([f32; 3], [f32; 3]) {
+    let (all_min, all_max) = compute_skin_bounds(skin_vertices);
+    let total_h = (all_max[1] - all_min[1]).max(1e-4);
+    let head_cutoff_y = all_max[1] - 0.58 * total_h;
+    let mut min_p = [f32::INFINITY; 3];
+    let mut max_p = [f32::NEG_INFINITY; 3];
+    let mut count = 0usize;
+    for v in skin_vertices {
+        if v.position[1] >= head_cutoff_y {
+            for a in 0..3 {
+                min_p[a] = min_p[a].min(v.position[a]);
+                max_p[a] = max_p[a].max(v.position[a]);
+            }
+            count += 1;
+        }
+    }
+    if count >= 16 {
+        (min_p, max_p)
+    } else {
+        (all_min, all_max)
+    }
 }
 
 /// Résout le dépôt git principal lorsque le dossier courant est un git worktree (`.git` fichier).
@@ -461,6 +574,10 @@ pub fn load_metahuman_from_dir(
     let (hair_vertices, hair_indices, hair_textures) =
         load_hair_cards(avatar_dir, avatars_root, studio_xform);
 
+    // Mèches 3D SAFE-Hair (`.hair` local ou démo bouclée recalée sur la tête MetaHuman).
+    let head_bounds = compute_head_bounds(&skin_vertices);
+    let (strand_groom, strand_source_label) = load_strand_groom(head_bounds);
+
     // Bijoux (paire de boucles/strass aux oreilles + micro-strass pommettes alignés sur la tête).
     let (jewelry_vertices, jewelry_indices) = build_avatar_jewelry_geometry(&skin_vertices);
 
@@ -482,6 +599,9 @@ pub fn load_metahuman_from_dir(
         hair_vertices,
         hair_indices,
         hair_textures,
+        strand_groom,
+        strand_source_label,
+        head_bounds,
         jewelry_vertices,
         jewelry_indices,
         raycast_mesh,
@@ -498,6 +618,8 @@ pub fn build_procedural_fallback_scene() -> Result<LoadedAvatarScene, String> {
     let (eyelash_vertices, eyelash_indices) =
         build_procedural_eyelashes_geometry([0.0, 0.18, 0.82], 0.38);
     let (hair_vertices, hair_indices) = build_procedural_hair_crown_geometry(0.90);
+    let head_bounds = compute_head_bounds(&skin_vertices);
+    let (strand_groom, strand_source_label) = load_strand_groom(head_bounds);
     let (jewelry_vertices, jewelry_indices) = build_avatar_jewelry_geometry(&skin_vertices);
 
     Ok(LoadedAvatarScene {
@@ -515,6 +637,9 @@ pub fn build_procedural_fallback_scene() -> Result<LoadedAvatarScene, String> {
         hair_vertices,
         hair_indices,
         hair_textures: None,
+        strand_groom,
+        strand_source_label,
+        head_bounds,
         jewelry_vertices,
         jewelry_indices,
         raycast_mesh,

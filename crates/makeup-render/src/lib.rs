@@ -14,6 +14,8 @@ pub mod hair_pipeline;
 pub mod jewelry_pipeline;
 pub mod paint_pipeline;
 pub mod skin_pipeline;
+pub mod strand_hair;
+pub mod strand_pipeline;
 
 pub use common::StudioCameraUniform;
 pub use context::{
@@ -45,6 +47,14 @@ pub use paint_pipeline::{
 pub use skin_pipeline::{
     SkinMesh, SkinPipeline, SkinRenderParams, SkinTextures, SkinVertex, ToneMappingMode,
 };
+pub use strand_hair::{
+    HAIR_FLAG_COLOR, HAIR_FLAG_POINTS, HAIR_FLAG_SEGMENTS, HAIR_FLAG_THICKNESS,
+    HAIR_FLAG_TRANSPARENCY, HAIR_HEADER_SIZE, HAIR_MAGIC, HairHeader, StrandGroom, StrandSlice,
+};
+pub use strand_pipeline::{
+    StrandHairMesh, StrandHairPipeline, StrandHairUniform, StrandHairVertex,
+    build_strand_ribbon_geometry,
+};
 
 #[cfg(all(target_arch = "wasm32", feature = "wasm"))]
 mod wasm {
@@ -53,10 +63,12 @@ mod wasm {
     use crate::{
         DynamicRenderTarget, EyePipeline, EyelashPipeline, GpuPaintAtlas, HairPipeline,
         JewelryPipeline, MsaaRenderTarget, PaintPipeline, RenderContext, SkinPipeline,
+        StrandHairPipeline,
     };
 
     /// Point d'entrée WASM sans DOM : initialise WebGPU, compile les pipelines peinture, peau PBR
-    /// et matériaux (cheveux, yeux/cornée, cils, strass/bijoux) et valide les cibles 1× et MSAA 4×.
+    /// et matériaux (cheveux cartes + mèches 3D, yeux/cornée, cils, strass/bijoux) et valide les
+    /// cibles 1× et MSAA 4×.
     #[wasm_bindgen]
     pub async fn probe_webgpu_pipelines(resolution: u32) -> Result<String, String> {
         let side = resolution.clamp(64, 1024);
@@ -64,6 +76,7 @@ mod wasm {
         let paint = PaintPipeline::new(&ctx);
         let _skin = SkinPipeline::new(&ctx);
         let _hair = HairPipeline::new(&ctx);
+        let _strands = StrandHairPipeline::new(&ctx);
         let _eye = EyePipeline::new(&ctx);
         let _lash = EyelashPipeline::new(&ctx);
         let _jewelry = JewelryPipeline::new(&ctx);

@@ -7,7 +7,7 @@ use gpui_kit::{AppContext as _, px, size};
 use makeup_desktop_gpui::{
     layout::{LayoutInputs, compute_islands, glass_uniform_for},
     shell::NativeShellProfile,
-    state::RenderSettings,
+    state::{HairRenderMode, RenderSettings},
     theme::SurfaceMode,
     ui::StudioView,
     viewport::{MakeupViewportRenderer, view_extent},
@@ -24,9 +24,14 @@ fn main() -> Result<(), String> {
 
     if headless_check {
         let settings = RenderSettings::default();
-        // Passe de chauffe + passe mesurée représentative du rendu interactif 5 pipelines.
+        // Passe de chauffe + passe mesurée représentative du rendu interactif 5 pipelines (Cards).
         let _warmup = renderer.render_frame(&settings)?;
         let frame = renderer.render_frame(&settings)?;
+        // Passe mesurée en mode Mèches 3D (SAFE-Hair) sur la même tête MetaHuman.
+        let mut strands_settings = settings;
+        strands_settings.hair_mode = HairRenderMode::Strands;
+        let _warmup_strands = renderer.render_frame(&strands_settings)?;
+        let strands_frame = renderer.render_frame(&strands_settings)?;
         let shell = NativeShellProfile::for_surface_mode(SurfaceMode::LiquidGlass);
 
         // Plein écran à îlots 1280×800 : vue 3D au rapport de la fenêtre + verre liquide sur
@@ -54,7 +59,7 @@ fn main() -> Result<(), String> {
         let _warm_glass = renderer.render_frame(&full)?;
         let glass_frame = renderer.render_frame(&full)?;
         println!(
-            "adaptateur={} backend={} avatar=\"{}\" skin_verts={} skin_tris={} total_tris={} pipelines={} resolution={}x{} gpu_ms={:.3} allocs={} nsh={} vue_plein_ecran={}x{} gpu_plein_ecran_ms={:.3} verre={} formes={} verre_ms={:.3} allocs_plein_ecran={} boot_ms={:.3}",
+            "adaptateur={} backend={} avatar=\"{}\" skin_verts={} skin_tris={} total_tris={} pipelines={} resolution={}x{} gpu_ms={:.3} strands={} strands_tris={} gpu_strands_ms={:.3} allocs={} nsh={} vue_plein_ecran={}x{} gpu_plein_ecran_ms={:.3} verre={} formes={} verre_ms={:.3} allocs_plein_ecran={} boot_ms={:.3}",
             frame.adapter_name,
             frame.backend_label,
             frame.avatar_label,
@@ -65,6 +70,9 @@ fn main() -> Result<(), String> {
             frame.width,
             frame.height,
             frame.render_ms,
+            renderer.strand_count(),
+            renderer.strand_triangle_count(),
+            strands_frame.render_ms,
             frame.allocation_count,
             shell.nsh_crate_version,
             glass_frame.width,

@@ -21,7 +21,7 @@ use crate::{
     shell::NativeShellProfile,
     state::{
         BrushTool, CONTEXT_MENU_HEIGHT_PX, CONTEXT_MENU_WIDTH_PX, CapsuleDrag, GraphicsSection,
-        JewelryChoice, LightingPreset, RightClickOutcome, StudioState, StudioStep,
+        HairRenderMode, JewelryChoice, LightingPreset, RightClickOutcome, StudioState, StudioStep,
         ToneMappingChoice,
     },
     theme::LiquidGlassPalette,
@@ -1353,6 +1353,52 @@ impl StudioView {
                                         ),
                                     ),
                             )
+                            .child(
+                                div()
+                                    .flex()
+                                    .flex_row()
+                                    .flex_wrap()
+                                    .gap(px(4.0))
+                                    .child(
+                                        action_chip(
+                                            "opt-hair-mode-cards",
+                                            HairRenderMode::Cards.label(),
+                                            r.hair_mode == HairRenderMode::Cards,
+                                            palette,
+                                        )
+                                        .on_click(
+                                            cx.listener(|view, _, _, cx| {
+                                                view.state.render.hair_mode = HairRenderMode::Cards;
+                                                view.state.status_line = format!(
+                                                    "Cheveux : {}",
+                                                    HairRenderMode::Cards.label()
+                                                );
+                                                view.rerender_viewport();
+                                                cx.notify();
+                                            }),
+                                        ),
+                                    )
+                                    .child(
+                                        action_chip(
+                                            "opt-hair-mode-strands",
+                                            HairRenderMode::Strands.label(),
+                                            r.hair_mode == HairRenderMode::Strands,
+                                            palette,
+                                        )
+                                        .on_click(
+                                            cx.listener(|view, _, _, cx| {
+                                                view.state.render.hair_mode =
+                                                    HairRenderMode::Strands;
+                                                view.state.status_line = format!(
+                                                    "Cheveux : {}",
+                                                    view.renderer.strand_source_label()
+                                                );
+                                                view.rerender_viewport();
+                                                cx.notify();
+                                            }),
+                                        ),
+                                    ),
+                            )
                             .child(jewelry_row),
                     )
                 },
@@ -1584,6 +1630,16 @@ impl StudioView {
                         .child(metric_row(
                             "Maillage actif",
                             format!("{} sommets", self.frame.skin_vertices),
+                            palette,
+                        ))
+                        .child(metric_row(
+                            "Rendu cheveux",
+                            match r.hair_mode {
+                                HairRenderMode::Cards => HairRenderMode::Cards.label().to_owned(),
+                                HairRenderMode::Strands => {
+                                    format!("Mèches 3D ({})", self.renderer.strand_count())
+                                }
+                            },
                             palette,
                         ))
                         .child(metric_row(
