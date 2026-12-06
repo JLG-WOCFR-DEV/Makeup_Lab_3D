@@ -272,9 +272,19 @@
 }
 .step-list hr {
   width: 40px;
-  margin: 6px 0;
+  margin: 6px 0 4px;
   border: 0;
   border-top: 1px solid var(--border);
+}
+.step-group-label {
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+  opacity: 0.85;
+  padding: 2px 4px;
+  user-select: none;
 }
 .step-aside {
   padding-top: 10px;
@@ -401,6 +411,9 @@
     margin: 0 6px;
     border-top: 0;
     border-left: 1px solid var(--border);
+  }
+  .step-group-label {
+    display: none;
   }
   .step-aside {
     padding: 0 0 0 10px;

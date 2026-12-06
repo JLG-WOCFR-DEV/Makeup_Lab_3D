@@ -1,12 +1,11 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useRef } from 'react';
 import { Toolbar, ToolbarButton } from '@ui-sdk/react/toolbar';
 import { Brush, Layers, SlidersHorizontal, UserRound, X } from 'lucide-react';
-import { WORKFLOW_STEPS, type WorkflowStepId } from './workflow-steps';
+import { WORKFLOW_STEPS, WORKFLOW_STEP_GROUPS, workflowStep, type WorkflowStepId } from './workflow-steps';
 import { HelpTooltip } from './HelpTooltip';
 import { TutorialButton } from './StepTutorial';
 import type { TutorialAction } from './step-tutorials';
 import { STEP_HELP } from './novice-help';
-import { workflowStep } from './workflow-steps';
 import { mobileTabFor, type MobileTab, type MobilePanel } from './mobile-layout';
 
 export function MobileNavigation({
@@ -84,6 +83,7 @@ export function MobilePanelHeading({
   }, [panel]);
   if (!panel) return null;
   const steps = WORKFLOW_STEPS.filter(s => mobileTabFor(s.id) === tab && !('hidden' in s));
+  const groups = [...new Set(steps.map(s => s.group))];
   return (
     <div
       className="mobile-panel-heading"
@@ -100,17 +100,29 @@ export function MobilePanelHeading({
             tab === 'character'
               ? 'Partie du personnage'
               : tab === 'render'
-                ? 'Réglages de rendu'
+                ? 'Éclairage et rendu'
                 : 'Étape du maquillage'
           }
           value={step}
           onChange={e => onStep(e.target.value as WorkflowStepId)}
         >
-          {steps.map(s => (
-            <option key={s.id} value={s.id}>
-              {s.label}
-            </option>
-          ))}
+          {groups.length > 1
+            ? groups.map(group => (
+                <optgroup key={group} label={WORKFLOW_STEP_GROUPS[group].label}>
+                  {steps
+                    .filter(s => s.group === group)
+                    .map(s => (
+                      <option key={s.id} value={s.id}>
+                        {s.label}
+                      </option>
+                    ))}
+                </optgroup>
+              ))
+            : steps.map(s => (
+                <option key={s.id} value={s.id}>
+                  {s.label}
+                </option>
+              ))}
           {step === 'makeup' && <option value="makeup">Tous les produits</option>}
         </select>
       )}

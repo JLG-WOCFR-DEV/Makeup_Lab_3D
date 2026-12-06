@@ -12,9 +12,11 @@ import { StepHeader } from './StepRail';
 import { paintsAt, workflowStep, type WorkflowStepId } from './workflow-steps';
 import type { TutorialAction } from './step-tutorials';
 import type { RenderDetail } from './render-detail';
+import type { DirectLightAngles } from './liquid-glass';
 
 const FaceEditor = lazy(() => import('./FaceEditor').then(m => ({ default: m.FaceEditor })));
 const FaceGallery = lazy(() => import('./FaceGallery').then(m => ({ default: m.FaceGallery })));
+const LightingPanel = lazy(() => import('./LightingPanel'));
 
 interface Props {
   layersOnly?: boolean;
@@ -54,6 +56,14 @@ interface Props {
   /** render-detail-v1 : « simple » masque aussi vues techniques, atlas et mesures. Absent : tout, comme avant. */
   renderDetail?: RenderDetail;
   onRenderDetail?: (detail: RenderDetail) => void;
+  /** Direction interactive de la lumière principale, intégrée à l'étape Éclairage (lot 41c). */
+  directLight?: {
+    angles: DirectLightAngles;
+    hasOverride: boolean;
+    presetLabel: string;
+    onChange: (angles: DirectLightAngles) => void;
+    onReset: () => void;
+  };
 }
 export function StudioInspector({
   layersOnly = false,
@@ -87,6 +97,7 @@ export function StudioInspector({
   reset,
   renderDetail,
   onRenderDetail,
+  directLight,
 }: Props) {
   const expert = renderDetail !== 'simple';
   const panel = useRef<HTMLElement>(null);
@@ -117,6 +128,11 @@ export function StudioInspector({
         </div>
       )}
       <div className="render-settings" hidden={layersOnly}>
+        {on('lighting') && directLight && (
+          <Suspense fallback={null}>
+            <LightingPanel ready={ready} {...directLight} />
+          </Suspense>
+        )}
         {on('face') && (
           <Suspense fallback={null}>
             <FaceGallery ready={ready} face={snapshot.metahumanFace} onChange={onMetaHumanFaceChange} />

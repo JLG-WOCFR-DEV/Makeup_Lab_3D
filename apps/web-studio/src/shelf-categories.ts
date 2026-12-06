@@ -32,9 +32,13 @@ const findItem = (id: string) => {
     if (item) return { collection, item };
   }
 };
+const CUSTOM_SHADE_RE = /^custom-shade-(complexion|powders|blush|eyes|brows|lipstick|gloss)-[0-9a-f]{6}$/;
 /** Le rayon qui porte ce produit, pour le repérer sur l'étagère. */
-export const shelfCellOf = (product?: CosmeticProduct) =>
-  product ? findItem(sourceProductId(product))?.collection.id : undefined;
+export const shelfCellOf = (product?: CosmeticProduct) => {
+  if (!product) return undefined;
+  const source = sourceProductId(product);
+  return findItem(source)?.collection.id ?? CUSTOM_SHADE_RE.exec(source)?.[1];
+};
 
 /** La trousse se présente comme une collection : mêmes emballages, mêmes actions. */
 export function kitCollection(products: readonly CosmeticProduct[]): ProductCollection {

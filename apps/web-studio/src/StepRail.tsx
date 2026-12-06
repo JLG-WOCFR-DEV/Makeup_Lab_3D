@@ -14,6 +14,7 @@ import {
   Scissors,
   SlidersHorizontal,
   Sparkles,
+  Sun,
   Wand,
   type LucideIcon,
 } from 'lucide-react';
@@ -23,7 +24,7 @@ import { HelpTooltip } from './HelpTooltip';
 import { STEP_HELP } from './novice-help';
 import { TutorialButton } from './StepTutorial';
 import type { TutorialAction } from './step-tutorials';
-import { GUIDED_STEPS, neighbourStep, workflowStep, type WorkflowStepId } from './workflow-steps';
+import { GUIDED_STEPS, WORKFLOW_STEP_GROUPS, neighbourStep, workflowStep, type WorkflowStepId } from './workflow-steps';
 
 export const STEP_ICONS: Record<WorkflowStepId, LucideIcon> = {
   face: ScanFace,
@@ -39,6 +40,7 @@ export const STEP_ICONS: Record<WorkflowStepId, LucideIcon> = {
   mascara: Wand,
   lips: Heart,
   makeup: Palette,
+  lighting: Sun,
   render: SlidersHorizontal,
 };
 
@@ -70,12 +72,20 @@ export function StepRail({ step, onStep }: { step: WorkflowStepId; onStep: (id: 
     <nav className="step-rail" aria-label="Étapes du studio">
       <Toolbar className="step-controls" orientation="vertical" aria-label="Choisir une étape">
         <div className="step-list">
-          {GUIDED_STEPS.map((entry, index) => (
-            <Fragment key={entry.id}>
-              {entry.id === 'styles' && <hr aria-hidden="true" />}
-              {button(entry.id, index)}
-            </Fragment>
-          ))}
+          {GUIDED_STEPS.map((entry, index) => {
+            const firstOfGroup = index === 0 || GUIDED_STEPS[index - 1]!.group !== entry.group;
+            return (
+              <Fragment key={entry.id}>
+                {firstOfGroup && index > 0 && <hr aria-hidden="true" />}
+                {firstOfGroup && (
+                  <span className="step-group-label" aria-hidden="true">
+                    {WORKFLOW_STEP_GROUPS[entry.group].shortLabel}
+                  </span>
+                )}
+                {button(entry.id, index)}
+              </Fragment>
+            );
+          })}
         </div>
         <div className="step-aside">{button('render')}</div>
       </Toolbar>

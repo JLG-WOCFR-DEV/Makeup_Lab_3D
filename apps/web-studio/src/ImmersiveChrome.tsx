@@ -1,4 +1,5 @@
 import {
+  Fragment,
   lazy,
   Suspense,
   useEffect,
@@ -37,7 +38,7 @@ import { productSwatch, swatchClass } from './kit';
 import { RADIUS_RANGE, TOOL_KEYS, stepRadius } from './shortcuts';
 import { STEP_ICONS } from './StepRail';
 import { TOOL_CHOICES } from './ToolOverlay';
-import { GUIDED_STEPS, workflowStep, type WorkflowStepId } from './workflow-steps';
+import { GUIDED_STEPS, WORKFLOW_STEP_GROUPS, workflowStep, type WorkflowStepId } from './workflow-steps';
 import type { MobileMoreActions } from './MobileMoreMenu';
 
 const MobileMoreMenu = lazy(() => import('./MobileMoreMenu'));
@@ -502,22 +503,31 @@ export default function ImmersiveChrome(props: ImmersiveChromeProps) {
         }
       }}
     >
-      {STEP_LIST.map(id => {
+      {STEP_LIST.map((id, index) => {
         const Icon = STEP_ICONS[id];
+        const current = workflowStep(id);
+        const prevGroup = index > 0 ? workflowStep(STEP_LIST[index - 1]!).group : null;
+        const firstOfGroup = prevGroup !== current.group;
         return (
-          <button
-            key={id}
-            type="button"
-            aria-current={id === step ? 'step' : undefined}
-            aria-label={rail ? workflowStep(id).label : undefined}
-            onClick={() => {
-              props.onStep(id);
-              props.onSteps(false);
-            }}
-          >
-            <Icon size={18} aria-hidden="true" />
-            <span>{workflowStep(id).label}</span>
-          </button>
+          <Fragment key={id}>
+            {firstOfGroup && (
+              <span className="capsule-steps-group" role="presentation">
+                {WORKFLOW_STEP_GROUPS[current.group].label}
+              </span>
+            )}
+            <button
+              type="button"
+              aria-current={id === step ? 'step' : undefined}
+              aria-label={rail ? current.label : undefined}
+              onClick={() => {
+                props.onStep(id);
+                props.onSteps(false);
+              }}
+            >
+              <Icon size={18} aria-hidden="true" />
+              <span>{current.label}</span>
+            </button>
+          </Fragment>
         );
       })}
     </nav>

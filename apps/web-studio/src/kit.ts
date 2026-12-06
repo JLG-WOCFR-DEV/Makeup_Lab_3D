@@ -62,6 +62,9 @@ export function productGroup(product: CosmeticProduct): KitGroup {
   if (product.surfaceCosmetic?.kind === 'mascara') return 'Yeux';
   if (product.surfaceCosmetic?.kind === 'fuzz') return 'Teint';
   if (product.browCosmetic) return 'Sourcils';
+  const source = sourceProductId(product);
+  if (source.startsWith('custom-shade-eyes-')) return 'Yeux';
+  if (source.startsWith('custom-shade-blush-') || source.startsWith('custom-shade-powders-')) return 'Joues';
   const regions = product.allowedRegions;
   if (regions.some(region => region === 'upperLip' || region === 'lowerLip')) return 'Lèvres';
   if (regions.every(region => region === 'leftEyelid' || region === 'rightEyelid')) return 'Yeux';

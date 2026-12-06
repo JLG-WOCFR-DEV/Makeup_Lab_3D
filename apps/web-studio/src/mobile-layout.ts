@@ -5,7 +5,7 @@ import { paintsAt, type WorkflowStepId } from './workflow-steps';
 export type MobileTab = 'character' | 'makeup' | 'layers' | 'render';
 export type MobilePanel = 'inspector' | 'tools' | null;
 export const mobileTabFor = (step: WorkflowStepId): MobileTab =>
-  step === 'render' ? 'render' : paintsAt(step) || step === 'styles' ? 'makeup' : 'character';
+  step === 'render' || step === 'lighting' ? 'render' : paintsAt(step) || step === 'styles' ? 'makeup' : 'character';
 export function useMobileLayout() {
   const [mobile, setMobile] = useState(() => matchMedia(MOBILE_LAYOUT).matches);
   useEffect(() => {

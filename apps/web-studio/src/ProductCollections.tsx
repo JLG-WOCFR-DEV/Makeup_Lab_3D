@@ -27,9 +27,12 @@ import { productSwatch, swatchClass } from './kit';
 import { eyelashSettings, type EyelashSettings, type EyelashStyleId } from './eyelash-styles';
 import { CARNATION_NAMES, shadeFit, suggestedShade, type Carnation } from './carnation-advice';
 import { catalogEntry } from '../../../packages/domain/src/catalog';
+import type { GradientCollectionId } from './shade-gradient';
 import './product-collections.css';
 
 const Viewer = lazy(() => import('./CollectionViewer'));
+const ShadeGradientPicker = lazy(() => import('./ShadeGradientPicker'));
+const GRADIENT_COLLECTIONS = new Set<string>(['complexion', 'blush', 'powders', 'eyes', 'lipstick', 'gloss', 'brows']);
 interface Props {
   onPreview?: (product: CosmeticProduct | null) => void;
   compact?: boolean;
@@ -43,6 +46,7 @@ interface Props {
   eyelashes?: EyelashSettings;
   onProduct: (id: string) => void;
   onAdd: (id: string) => Promise<void>;
+  onCustomShade?: (collectionId: GradientCollectionId, product: CosmeticProduct) => Promise<void>;
   onCompose: (id?: string) => void;
   onLashes: (id: EyelashStyleId) => void;
   /** Collections proposées à cette étape du parcours ; toutes sans la liste. */
@@ -234,6 +238,7 @@ export function CollectionBrowser({
   eyelashes,
   onProduct,
   onAdd,
+  onCustomShade,
   onCompose,
   onLashes,
   onPreview,
@@ -312,6 +317,21 @@ export function CollectionBrowser({
         onCompose={onCompose}
         onLashes={onLashes}
       />
+      {onCustomShade && GRADIENT_COLLECTIONS.has(collection.id) && (
+        <Suspense fallback={null}>
+          <ShadeGradientPicker
+            key={collection.id}
+            collectionId={collection.id as GradientCollectionId}
+            template={item.product}
+            activeId={activeId}
+            depositing={depositing}
+            ready={ready}
+            canAddProducts={canAddProducts}
+            onPreview={onPreview}
+            onApply={onCustomShade}
+          />
+        </Suspense>
+      )}
       <Toolbar
         ref={swatches}
         className="collection-swatches"

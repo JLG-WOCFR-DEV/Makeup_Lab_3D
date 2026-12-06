@@ -393,23 +393,43 @@ const TUTORIALS: Record<WorkflowStepId, StepTutorial> = {
       undo('Un produit trop chargé se corrige plus facilement en annulant qu’en ajoutant du teint par-dessus.'),
     ],
   },
+  lighting: {
+    pages: [
+      {
+        title: 'À quoi sert cette étape',
+        text: [
+          'L’éclairage change l’ambiance et la direction de la lumière sur le visage pour vérifier vos couleurs sous différents jours, sans modifier le maquillage.',
+        ],
+      },
+      {
+        title: 'Orienter la lumière en direct',
+        text: [
+          'Glissez le point lumineux sur le dôme de direction pour déplacer la source principale en azimut et en hauteur. Le raccourci L ouvre aussi ce contrôle à tout moment.',
+          'Le bouton Rétablir revient à la direction d’origine de l’ambiance choisie.',
+        ],
+      },
+      {
+        title: 'Ambiance, température et exposition',
+        text: [
+          'Choisissez une ambiance (Ring light, plein soleil, lumière chaude ou soirée), puis ajustez la température en Kelvin et l’exposition si besoin.',
+          'Le rendu reste une approximation visuelle : il ne remplace pas une mesure colorimétrique réelle.',
+        ],
+        action: { kind: 'view', view: 'front', label: 'Voir de face' },
+      },
+    ],
+  },
   render: {
     pages: [
       {
         title: 'À quoi sert cette étape',
-        text: ['Le rendu change la façon de regarder le maquillage, jamais le maquillage lui-même.'],
-      },
-      {
-        title: 'La lumière',
         text: [
-          'Dans le groupe Éclairage, choisissez une ambiance : la Ring light, par défaut, est la plus pratique pour se maquiller. Comparez ensuite en plein soleil ou en lumière chaude pour vérifier vos couleurs.',
-          'Le rendu reste une approximation : ce n’est pas une mesure des couleurs réelles.',
+          'Le rendu règle la qualité d’affichage, les zones et les vues techniques, sans jamais modifier le maquillage.',
         ],
       },
       {
         title: 'Graphismes et pigments',
         text: [
-          'Graphismes règle la qualité de l’image : baissez-la si le studio est lent. Pigments change la façon dont les couleurs se mélangent à l’écran.',
+          'Graphismes règle la qualité de l’image : baissez-la si le studio est lent. Pigments change la façon dont les couleurs se mélangent à l’écran. Pour la lumière, utilisez l’étape dédiée Éclairage.',
         ],
       },
       {

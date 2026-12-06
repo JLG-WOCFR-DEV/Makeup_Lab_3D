@@ -13,6 +13,8 @@ import { StepRail } from './StepRail';
 import { loadStyleExample, requestedStyleExample } from './style-examples';
 import { faceCarnation } from './carnation-advice';
 import { hasCoach } from './coach-steps';
+import { defaultProductForStep, defaultToolForStep } from './step-defaults';
+import type { GradientCollectionId } from './shade-gradient';
 import {
   WORKFLOW_STEPS,
   initialWorkflowStep,
@@ -82,6 +84,7 @@ import {
   REGION_LABELS,
   catalogEntry,
   type CatalogEntry,
+  shadeSwapRefusal,
   skinApplicationProduct,
   sourceProductId,
   type MakeupLayer,
@@ -715,7 +718,7 @@ export default function App() {
     if (!product || candidates.some(item => item.id === options.productId)) return;
     patchOptions({
       productId: product.id,
-      tool: paintTool.current,
+      tool: defaultToolForStep(step, stepMemory.current?.[step]?.tool, paintTool.current),
       before: false,
       view: 'material',
       radius: defaultRadius(product),
@@ -1033,6 +1036,65 @@ export default function App() {
   };
   // Teinte choisie pendant la préparation du pinceau, ajoutée dès que possible.
   const pendingShade = useRef<{ id: string | CatalogEntry | CosmeticProduct; resolve: () => void } | null>(null);
+  // Garde anti-concurrence lors de clics rapides entre catégories (lot 41c).
+  const stepRequest = useRef(0);
+  // Teinte sur mesure issue du dégradé continu : réutilise le slot custom non peint de cette collection si possible.
+  const applyCustomShade = async (
+    collectionId: GradientCollectionId,
+    customProduct: CosmeticProduct,
+  ): Promise<void> => {
+    const instance = studio.current;
+    if (!instance) return;
+    const prepared = skinApplicationProduct(customProduct);
+    const kit = instance.getProducts();
+    const existing = kit.find(item => item.id === prepared.id);
+    if (existing) {
+      patchOptions({
+        productId: existing.id,
+        tool: 'deposit',
+        before: false,
+        view: 'material',
+        radius: defaultRadius(existing),
+      });
+      setNotice(`${existing.label} sélectionné.`);
+      return;
+    }
+    const paintedIds = instance.getPaintedLayerIds();
+    const paintedProducts = new Set(
+      instance
+        .getLayers()
+        .filter(layer => paintedIds.has(layer.id))
+        .map(layer => layer.productId),
+    );
+    const prefix = `custom-shade-${collectionId}-`;
+    const reusable = kit.find(
+      item =>
+        sourceProductId(item).startsWith(prefix) &&
+        !paintedProducts.has(item.id) &&
+        shadeSwapRefusal(item, prepared) === null,
+    );
+    if (reusable && instance.canMutate()) {
+      try {
+        await instance.swapShade(reusable.id, prepared);
+        if (studio.current !== instance) return;
+        tried.current.add(prepared.id);
+        setProducts(instance.getProducts());
+        setLayerVersion(v => v + 1);
+        patchOptions({
+          productId: prepared.id,
+          tool: 'deposit',
+          before: false,
+          view: 'material',
+          radius: defaultRadius(prepared),
+        });
+        setNotice(`${prepared.label} prêt au pinceau.`);
+        return;
+      } catch {
+        // Repli propre sur l'ajout si l'étude ouverte ne supporte pas shade-swap-v1.
+      }
+    }
+    await addProduct(prepared);
+  };
   // Identifiant du catalogue, entrée créative (Atelier FX) ou produit sur mesure (Palette Dos de la main).
   const addProduct = async (id: string | CatalogEntry | CosmeticProduct): Promise<void> => {
     const instance = studio.current;
@@ -1403,14 +1465,59 @@ export default function App() {
       document.removeEventListener('keydown', escape);
     };
   }, [overlay, immersive, drawerPinned]);
-  // Sans produit prêt pour l'étape, le clic gauche tourne le visage : aucun dépôt possible par mégarde. Rien n'est effacé en changeant d'étape.
+  // Garde anti-concurrence : ajoute et équipe le produit par défaut d'une étape de maquillage vide (lot 41c).
+  const equipStepDefault = async (
+    targetStep: WorkflowStepId,
+    request: number,
+    memoryTool?: Tool,
+    memoryProduct?: string,
+  ) => {
+    const instance = studio.current;
+    if (!instance || !instance.canMutate()) return;
+    const base = defaultProductForStep(targetStep, faceCarnation(latest.current.options.metahumanFace), memoryProduct);
+    if (!base) return;
+    const prepared = skinApplicationProduct(base);
+    const targetTool = defaultToolForStep(targetStep, memoryTool, paintTool.current);
+    try {
+      if (!instance.getProducts().some(item => item.id === prepared.id)) await instance.addProduct(prepared);
+      if (request !== stepRequest.current || studio.current !== instance) return;
+      tried.current.add(prepared.id);
+      setProducts(instance.getProducts());
+      setLayerVersion(v => v + 1);
+      patchOptions({
+        productId: prepared.id,
+        tool: targetTool,
+        before: false,
+        view: 'material',
+        radius: defaultRadius(prepared),
+      });
+      setNotice(`${prepared.label} prêt au pinceau.`);
+    } catch {
+      // L'étude peut être figée ou à capacité maximale : l'utilisateur peut toujours choisir une teinte manuellement.
+    }
+  };
+  // Dès que le studio devient interactif sur une étape de maquillage vide, équipe son produit par défaut.
+  useEffect(() => {
+    if (!ready || example || !paintsAt(step) || step === 'makeup' || !snapshot.canAddProducts) return;
+    if (stepProducts(products, step).length > 0) return;
+    const memory = (stepMemory.current ??= readStepMemory())[step];
+    const request = ++stepRequest.current;
+    void equipStepDefault(step, request, memory?.tool, memory?.product);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, step, example, snapshot.canAddProducts]);
+  // Hors maquillage : outil Rotation (navigation libre). En maquillage : outil de peinture actif + produit par défaut automatique.
   const chooseStep = (next: WorkflowStepId) => {
     if (next === step) return;
+    const request = ++stepRequest.current;
     setCanvasMenu(!mobile && !focus && (paintsAt(next) || immersive) ? 'inspector' : null);
     if (options.tool !== 'orbit') paintTool.current = options.tool;
     rememberWorkflowStep(next);
     setStep(next);
     setShelf(previous => ({ ...previous, open: false }));
+    if (!paintsAt(next)) {
+      patchOptions({ tool: 'orbit' });
+      return;
+    }
     // Mémoire par étape (lot 40) : revenir sur une étape rend le produit et l'outil quittés.
     const memory = (stepMemory.current ??= readStepMemory())[next];
     const candidates = stepProducts(products, next),
@@ -1419,11 +1526,14 @@ export default function App() {
         candidates.find(item => item.id === options.productId) ||
         candidates[0];
     if (!product) {
+      // Suspend le dépôt le temps d'équiper le produit par défaut de cette catégorie.
       patchOptions({ tool: 'orbit' });
+      if (snapshot.canAddProducts && studio.current?.canMutate())
+        void equipStepDefault(next, request, memory?.tool, memory?.product);
       return;
     }
     patchOptions({
-      tool: memory?.tool ?? paintTool.current,
+      tool: defaultToolForStep(next, memory?.tool, paintTool.current),
       before: false,
       view: 'material',
       ...(product.id !== options.productId && { productId: product.id, radius: defaultRadius(product) }),
@@ -1468,7 +1578,7 @@ export default function App() {
     setFocus(false);
     if (tab === 'character' && mobileTabFor(step) !== tab) chooseStep('face');
     if (tab === 'makeup' && mobileTabFor(step) !== tab) chooseStep('complexion');
-    if (tab === 'render') chooseStep('render');
+    if (tab === 'render' && mobileTabFor(step) !== tab) chooseStep('render');
   };
   const hasStepProduct = offered.length > 0;
   /** Capsule (lot 40) : la pastille ouvre le nuancier, en tiroir sur bureau et en feuille sur mobile. */
@@ -1522,6 +1632,10 @@ export default function App() {
     onAdd: (id: string) => {
       closeShelf();
       return addProduct(id);
+    },
+    onCustomShade: (collectionId: GradientCollectionId, product: CosmeticProduct) => {
+      closeShelf();
+      return applyCustomShade(collectionId, product);
     },
     onCompose: (id?: string) => {
       closeShelf();
@@ -2899,6 +3013,13 @@ export default function App() {
               readings={readings}
               renderDetail={renderDetail}
               onRenderDetail={chooseRenderDetail}
+              directLight={{
+                angles: directLightAngles,
+                hasOverride: directLightOverride,
+                presetLabel: lightingPreset(options.lighting).label,
+                onChange: updateDirectLight,
+                onReset: resetDirectLight,
+              }}
               diagnosticsControl={
                 mobile && (
                   <button className="secondary-button" onClick={() => setShowDiagnostics(true)}>

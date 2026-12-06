@@ -24,8 +24,10 @@ export const STEP_HELP: Record<WorkflowStepId, string> = {
   lips: 'Le crayon précise le contour, le rouge ou l’encre apporte la couleur, et le gloss ajoute de la brillance. Ces produits se posent sur les lèvres.',
   makeup:
     'Retrouvez tous les produits de l’étude et leurs outils. Choisissez un produit, puis posez-le sur la zone du visage indiquée dans son aide.',
+  lighting:
+    'Choisissez l’ambiance lumineuse, orientez la lumière principale en direct et ajustez la température (Kelvin) et l’exposition. Ces réglages changent la présentation sans modifier le maquillage.',
   render:
-    'Réglez la lumière et la qualité de l’image pour observer le maquillage. Ces choix changent sa présentation, sans ajouter de produit sur le visage.',
+    'Réglez la qualité de l’image, les contours des zones, les pigments et les vues techniques. Ces choix changent l’affichage sans ajouter de produit sur le visage.',
 };
 export const COLLECTION_HELP: Record<string, string> = {
   complexion: STEP_HELP.complexion,

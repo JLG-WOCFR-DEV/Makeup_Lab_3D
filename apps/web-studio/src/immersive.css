@@ -220,6 +220,9 @@
   width: 28px;
   margin: 2px auto;
 }
+.is-immersive .step-rail .step-group-label {
+  display: none;
+}
 
 /* Bas gauche : accessoires de la barre d'outils (zones, Atelier FX, palette, sons) ; outils et miroir sont dans la capsule. */
 .is-immersive .canvas-tools-layout .tool-overlay,
@@ -454,6 +457,21 @@
   overflow-y: auto;
   padding: 6px;
   border-radius: 20px;
+}
+.capsule-steps-group {
+  grid-column: 1 / -1;
+  padding: 6px 10px 2px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: #f4f3ee99;
+  user-select: none;
+}
+.capsule-steps-group:not(:first-child) {
+  margin-top: 4px;
+  padding-top: 8px;
+  border-top: 1px solid #ffffff1c;
 }
 .capsule-steps button {
   min-height: 44px;

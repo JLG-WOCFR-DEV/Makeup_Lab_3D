@@ -1,0 +1,121 @@
+.shade-gradient-picker {
+  margin: 12px 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-subtle, rgba(0, 0, 0, 0.025));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.shade-gradient-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.shade-gradient-swatch {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  box-shadow:
+    inset 0 0 0 1px rgba(0, 0, 0, 0.16),
+    0 2px 6px rgba(0, 0, 0, 0.12);
+}
+.shade-gradient-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.shade-gradient-meta strong {
+  font-size: 12px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.shade-gradient-meta small {
+  font-size: 10.5px;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+.shade-gradient-field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.shade-gradient-labels {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+.shade-gradient-labels label {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.shade-gradient-range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  min-height: 44px;
+  background: transparent;
+  cursor: pointer;
+  margin: 0;
+}
+.shade-gradient-range::-webkit-slider-runnable-track {
+  height: 16px;
+  border-radius: 999px;
+  background: var(--track-gradient);
+  border: 1px solid rgba(0, 0, 0, 0.18);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+.shade-gradient-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 24px;
+  height: 24px;
+  margin-top: -5px;
+  border-radius: 50%;
+  background: var(--thumb-color, #fff);
+  border: 2.5px solid #fff;
+  box-shadow:
+    0 0 0 1.5px rgba(22, 23, 27, 0.55),
+    0 2px 6px rgba(0, 0, 0, 0.28);
+}
+.shade-gradient-range::-moz-range-track {
+  height: 16px;
+  border-radius: 999px;
+  background: var(--track-gradient);
+  border: 1px solid rgba(0, 0, 0, 0.18);
+}
+.shade-gradient-range::-moz-range-thumb {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--thumb-color, #fff);
+  border: 2.5px solid #fff;
+  box-shadow:
+    0 0 0 1.5px rgba(22, 23, 27, 0.55),
+    0 2px 6px rgba(0, 0, 0, 0.28);
+}
+.shade-gradient-range:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+.shade-gradient-scale {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  color: var(--text-secondary);
+}
+.shade-gradient-apply {
+  width: 100%;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
