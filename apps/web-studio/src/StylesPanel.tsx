@@ -66,7 +66,10 @@ export function StylesPanel({ products, ready, canAdd, onPrepare, face, onMeasur
         return (
           <article key={style.id} className="style-card">
             <header>
-              <h3>{style.label}</h3>
+              <div>
+                <h3>{style.label}</h3>
+                {style.tag && <p className="microcopy">{style.tag}</p>}
+              </div>
               <HelpTooltip label={style.label} text={style.summary}>
                 {descriptionId => (
                   <button

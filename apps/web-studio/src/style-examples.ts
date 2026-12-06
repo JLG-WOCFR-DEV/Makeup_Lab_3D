@@ -21,6 +21,22 @@ export const STYLE_EXAMPLES: readonly StyleExample[] = [
   { id: 'latte', label: 'Latte' },
   { id: 'soft-glam', label: 'Soft glam' },
   { id: 'douyin', label: 'Douyin', eyelashes: { upper: { style: 'wispy', density: 0.7, length: 1.05, curl: 1.15 } } },
+  { id: 'euphoria-glitter-tears', label: 'Euphoria · Larmes pailletées' },
+  {
+    id: 'euphoria-neon-liner',
+    label: 'Euphoria · Liner graphique',
+    eyelashes: { upper: { style: 'full', density: 1.05, length: 1.15, curl: 1.1 } },
+  },
+  {
+    id: 'euphoria-rhinestone-cat',
+    label: 'Euphoria · Cat-eye & éclats',
+    eyelashes: { upper: { style: 'cat-eye', density: 1.15, length: 1.2, curl: 1.15 } },
+  },
+  {
+    id: 'euphoria-chrome-pearls',
+    label: 'Euphoria · Nuit nacrée',
+    eyelashes: { upper: { style: 'wispy', density: 0.9, length: 1.15, curl: 1.25 } },
+  },
 ];
 
 // Vite publie chaque journal séparément. Seul le style choisi est téléchargé.
