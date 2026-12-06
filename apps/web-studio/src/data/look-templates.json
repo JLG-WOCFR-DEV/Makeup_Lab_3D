@@ -3598,6 +3598,305 @@
    "pathRadii": [
     0.01
    ]
+  },
+  "euphoria_larmes_halo": {
+   "mirror": true,
+   "pose": "up",
+   "regions": [
+    "faceSkin",
+    "rightCheek",
+    "leftCheek"
+   ],
+   "paths": [
+    [
+     [
+      0.312,
+      0.594
+     ],
+     [
+      0.343,
+      0.587
+     ],
+     [
+      0.378,
+      0.591
+     ]
+    ]
+   ],
+   "pathRadii": [
+    0.011
+   ]
+  },
+  "euphoria_larmes_coulees": {
+   "mirror": true,
+   "pose": "up",
+   "regions": [
+    "faceSkin",
+    "rightCheek",
+    "leftCheek"
+   ],
+   "paths": [
+    [
+     [
+      0.345,
+      0.59
+     ],
+     [
+      0.343,
+      0.568
+     ],
+     [
+      0.341,
+      0.544
+     ],
+     [
+      0.34,
+      0.524
+     ]
+    ],
+    [
+     [
+      0.372,
+      0.591
+     ],
+     [
+      0.373,
+      0.571
+     ],
+     [
+      0.375,
+      0.55
+     ]
+    ],
+    [
+     [
+      0.318,
+      0.594
+     ],
+     [
+      0.315,
+      0.574
+     ],
+     [
+      0.313,
+      0.556
+     ]
+    ]
+   ],
+   "pathRadii": [
+    0.0085,
+    0.007,
+    0.007
+   ]
+  },
+  "euphoria_creux_graphique": {
+   "mirror": true,
+   "pose": "closed",
+   "regions": [
+    "rightEyelid",
+    "leftEyelid",
+    "faceSkin"
+   ],
+   "paths": [
+    [
+     [
+      0.402,
+      0.642
+     ],
+     [
+      0.375,
+      0.662
+     ],
+     [
+      0.342,
+      0.672
+     ],
+     [
+      0.308,
+      0.672
+     ],
+     [
+      0.276,
+      0.66
+     ]
+    ]
+   ],
+   "pathRadii": [
+    0.015
+   ]
+  },
+  "euphoria_liner_flottant": {
+   "mirror": true,
+   "pose": "open",
+   "regions": [
+    "rightEyelid",
+    "leftEyelid",
+    "faceSkin"
+   ],
+   "paths": [
+    [
+     [
+      0.394,
+      0.672
+     ],
+     [
+      0.365,
+      0.685
+     ],
+     [
+      0.332,
+      0.688
+     ],
+     [
+      0.298,
+      0.681
+     ],
+     [
+      0.268,
+      0.664
+     ]
+    ]
+   ],
+   "pathRadii": [
+    0.004
+   ]
+  },
+  "euphoria_liner_interne": {
+   "mirror": true,
+   "pose": "open",
+   "regions": [
+    "rightEyelid",
+    "leftEyelid",
+    "faceSkin"
+   ],
+   "paths": [
+    [
+     [
+      0.408,
+      0.629
+     ],
+     [
+      0.419,
+      0.614
+     ],
+     [
+      0.425,
+      0.608
+     ]
+    ]
+   ],
+   "pathRadii": [
+    0.0035
+   ]
+  },
+  "euphoria_cat_prune": {
+   "mirror": true,
+   "pose": "closed",
+   "regions": [
+    "rightEyelid",
+    "leftEyelid",
+    "faceSkin"
+   ],
+   "paths": [
+    [
+     [
+      0.37,
+      0.654
+     ],
+     [
+      0.338,
+      0.664
+     ],
+     [
+      0.305,
+      0.666
+     ],
+     [
+      0.278,
+      0.66
+     ],
+     [
+      0.258,
+      0.652
+     ]
+    ],
+    [
+     [
+      0.34,
+      0.648
+     ],
+     [
+      0.308,
+      0.652
+     ],
+     [
+      0.284,
+      0.648
+     ],
+     [
+      0.264,
+      0.646
+     ]
+    ]
+   ],
+   "pathRadii": [
+    0.018,
+    0.014
+   ]
+  },
+  "euphoria_halo_perle": {
+   "mirror": true,
+   "pose": "closed",
+   "regions": [
+    "rightEyelid",
+    "leftEyelid"
+   ],
+   "paths": [
+    [
+     [
+      0.398,
+      0.645
+     ],
+     [
+      0.372,
+      0.661
+     ],
+     [
+      0.343,
+      0.668
+     ],
+     [
+      0.314,
+      0.663
+     ],
+     [
+      0.292,
+      0.65
+     ]
+    ],
+    [
+     [
+      0.382,
+      0.658
+     ],
+     [
+      0.354,
+      0.675
+     ],
+     [
+      0.324,
+      0.676
+     ],
+     [
+      0.298,
+      0.665
+     ]
+    ]
+   ],
+   "pathRadii": [
+    0.016,
+    0.014
+   ]
   }
  },
  "templates": [
@@ -5026,6 +5325,660 @@
      "density": 0.7,
      "length": 1.05,
      "curl": 1.15
+    }
+   }
+  },
+  {
+   "id": "euphoria-glitter-tears",
+   "label": "Euphoria · Larmes pailletées",
+   "intent": "Inspiration Rue : teint frais naturel, joues légèrement rosées, larmes scintillantes or et champagne qui coulent sous les yeux, cils naturels et bouche baume + gloss clair.",
+   "expect": [
+    "teint frais et lumineux au grain naturel",
+    "larmes dorées et champagne scintillantes sous les yeux",
+    "joues légèrement rosées et fondues",
+    "cils naturels et lèvres brillantes au gloss clair"
+   ],
+   "steps": [
+    {
+     "product": "anticernes-moyen",
+     "zones": [
+      "cernes"
+     ],
+     "radius": 0.022,
+     "coats": 1,
+     "tool": "deposit",
+     "settings": {
+      "pressure": 0.34,
+      "flow": 0.5,
+      "brushLoad": 0.38
+     }
+    },
+    {
+     "product": "blush-creme-rose",
+     "zones": [
+      "pommette_haute"
+     ],
+     "radius": 0.036,
+     "coats": 1,
+     "tool": "deposit",
+     "brush": "blending",
+     "settings": {
+      "pressure": 0.42,
+      "flow": 0.6,
+      "brushLoad": 0.52
+     }
+    },
+    {
+     "product": "blush-creme-rose",
+     "zones": [
+      "joue_fondu"
+     ],
+     "radius": 0.036,
+     "coats": 1,
+     "tool": "smudge",
+     "brush": "blending",
+     "settings": {
+      "pressure": 0.38,
+      "flow": 0.52,
+      "brushLoad": 0.48
+     }
+    },
+    {
+     "product": "highlighter-champagne",
+     "zones": [
+      "haut_pommette",
+      "arete_nez",
+      "arc_cupidon"
+     ],
+     "radius": 0.015,
+     "coats": 1,
+     "tool": "deposit",
+     "brush": "fan",
+     "settings": {
+      "pressure": 0.35,
+      "flow": 0.55,
+      "brushLoad": 0.45
+     }
+    },
+    {
+     "product": "fard-or-rose",
+     "zones": [
+      "paupiere_voile",
+      "euphoria_larmes_halo"
+     ],
+     "radius": 0.015,
+     "coats": 2,
+     "tool": "deposit",
+     "brush": "shader",
+     "settings": {
+      "pressure": 0.52,
+      "flow": 0.72,
+      "brushLoad": 0.58
+     }
+    },
+    {
+     "product": "highlighter-dore",
+     "zones": [
+      "euphoria_larmes_coulees",
+      "coin_interne"
+     ],
+     "radius": 0.0085,
+     "coats": 2,
+     "tool": "deposit",
+     "brush": "shader",
+     "settings": {
+      "pressure": 0.7,
+      "flow": 0.88,
+      "brushLoad": 0.72
+     }
+    },
+    {
+     "product": "mascara-brun",
+     "zones": [
+      "cils_droits",
+      "cils_gauches"
+     ],
+     "radius": 0.01,
+     "coats": 1,
+     "tool": "deposit"
+    },
+    {
+     "product": "baume-teinte-rose",
+     "zones": [
+      "levres"
+     ],
+     "radius": 0.018,
+     "coats": 1,
+     "tool": "deposit"
+    },
+    {
+     "product": "gloss-clear",
+     "zones": [
+      "levres_gloss_court"
+     ],
+     "radius": 0.014,
+     "coats": 1,
+     "tool": "deposit"
+    }
+   ]
+  },
+  {
+   "id": "euphoria-neon-liner",
+   "label": "Euphoria · Liner graphique",
+   "intent": "Inspiration Jules : teint lumineux, fard lumineux pastel sur la paupière, liner graphique étiré au coin interne et externe avec ligne flottante, cils allongés et bouche fraîche glossy.",
+   "expect": [
+    "liner graphique net étiré au coin interne et externe",
+    "ligne flottante lumineuse dans le creux de paupière",
+    "fard lumineux pastel et éclat sous l’arcade",
+    "cils allongés et bouche fraîche glossy"
+   ],
+   "steps": [
+    {
+     "product": "anticernes-clair",
+     "zones": [
+      "cernes"
+     ],
+     "radius": 0.022,
+     "coats": 1,
+     "tool": "deposit",
+     "settings": {
+      "pressure": 0.36,
+      "flow": 0.52,
+      "brushLoad": 0.42
+     }
+    },
+    {
+     "product": "blush-peche",
+     "zones": [
+      "pommette_haute"
+     ],
+     "radius": 0.035,
+     "coats": 1,
+     "tool": "deposit",
+     "brush": "angled",
+     "settings": {
+      "pressure": 0.45,
+      "flow": 0.62,
+      "brushLoad": 0.52
+     }
+    },
+    {
+     "product": "highlighter-champagne",
+     "zones": [
+      "haut_pommette",
+      "arete_nez",
+      "arc_cupidon"
+     ],
+     "radius": 0.016,
+     "coats": 1,
+     "tool": "deposit",
+     "brush": "fan",
+     "settings": {
+      "pressure": 0.38,
+      "flow": 0.58,
+      "brushLoad": 0.48
+     }
+    },
+    {
+     "product": "fard-or-rose",
+     "zones": [
+      "paupiere_mobile",
+      "euphoria_creux_graphique"
+     ],
+     "radius": 0.016,
+     "coats": 2,
+     "tool": "deposit",
+     "brush": "shader",
+     "settings": {
+      "pressure": 0.62,
+      "flow": 0.78,
+      "brushLoad": 0.64
+     }
+    },
+    {
+     "product": "fard-ivoire",
+     "zones": [
+      "coin_interne",
+      "dy_os_sourcil"
+     ],
+     "radius": 0.011,
+     "coats": 2,
+     "tool": "deposit",
+     "brush": "shader",
+     "settings": {
+      "pressure": 0.56,
+      "flow": 0.74,
+      "brushLoad": 0.58
+     }
+    },
+    {
+     "product": "eyeliner-creme-noir",
+     "zones": [
+      "euphoria_liner_interne",
+      "hollywood_trait",
+      "hollywood_aile",
+      "euphoria_liner_flottant"
+     ],
+     "radius": 0.0045,
+     "coats": 2,
+     "tool": "deposit",
+     "brush": "liner",
+     "settings": {
+      "pressure": 0.78,
+      "flow": 0.72,
+      "brushLoad": 0.68
+     }
+    },
+    {
+     "product": "mascara-noir",
+     "zones": [
+      "cils_droits",
+      "cils_gauches"
+     ],
+     "radius": 0.01,
+     "coats": 1,
+     "tool": "deposit"
+    },
+    {
+     "product": "baume-teinte-rose",
+     "zones": [
+      "levres"
+     ],
+     "radius": 0.018,
+     "coats": 1,
+     "tool": "deposit"
+    },
+    {
+     "product": "gloss-clear",
+     "zones": [
+      "levres_gloss_court"
+     ],
+     "radius": 0.014,
+     "coats": 1,
+     "tool": "deposit"
+    }
+   ],
+   "eyelashes": {
+    "upper": {
+     "style": "full",
+     "density": 1.05,
+     "length": 1.15,
+     "curl": 1.1
+    }
+   }
+  },
+  {
+   "id": "euphoria-rhinestone-cat",
+   "label": "Euphoria · Cat-eye & éclats",
+   "intent": "Inspiration Maddy : teint sculpté velouté, fard prune fumé étiré en œil de chat, liner noir dramatique, éclats nacrés et strass en coin interne et sous l’arcade, cils intenses et lèvres dessinées.",
+   "expect": [
+    "teint sculpté velouté et pommettes structurées",
+    "dégradé prune et noir étiré en œil de chat",
+    "liner noir dramatique et éclats lumineux sous l’arcade",
+    "cils intenses œil de biche et lèvres dessinées"
+   ],
+   "steps": [
+    {
+     "product": "fond-teint-dore",
+     "zones": [
+      "teint_complet"
+     ],
+     "radius": 0.068,
+     "coats": 1,
+     "tool": "deposit",
+     "brush": "kabuki",
+     "settings": {
+      "pressure": 0.42,
+      "flow": 0.58,
+      "brushLoad": 0.52
+     }
+    },
+    {
+     "product": "contour-creme-froid",
+     "zones": [
+      "creux_joue"
+     ],
+     "radius": 0.032,
+     "coats": 1,
+     "tool": "deposit",
+     "brush": "angled",
+     "settings": {
+      "pressure": 0.5,
+      "flow": 0.65,
+      "brushLoad": 0.54
+     }
+    },
+    {
+     "product": "blush-prune",
+     "zones": [
+      "pommette_haute"
+     ],
+     "radius": 0.034,
+     "coats": 1,
+     "tool": "deposit",
+     "brush": "angled",
+     "settings": {
+      "pressure": 0.44,
+      "flow": 0.6,
+      "brushLoad": 0.48
+     }
+    },
+    {
+     "product": "highlighter-champagne",
+     "zones": [
+      "haut_pommette",
+      "arc_cupidon"
+     ],
+     "radius": 0.015,
+     "coats": 1,
+     "tool": "deposit",
+     "brush": "fan",
+     "settings": {
+      "pressure": 0.36,
+      "flow": 0.56,
+      "brushLoad": 0.46
+     }
+    },
+    {
+     "product": "fard-prune",
+     "zones": [
+      "creux_paupiere",
+      "euphoria_cat_prune",
+      "smoky_ombre_inf"
+     ],
+     "radius": 0.018,
+     "coats": 2,
+     "tool": "deposit",
+     "brush": "blending",
+     "settings": {
+      "pressure": 0.64,
+      "flow": 0.82,
+      "brushLoad": 0.65
+     }
+    },
+    {
+     "product": "fard-noir",
+     "zones": [
+      "smoky_noir_v",
+      "smoky_aile"
+     ],
+     "radius": 0.015,
+     "coats": 2,
+     "tool": "deposit",
+     "brush": "shader",
+     "settings": {
+      "pressure": 0.72,
+      "flow": 0.9,
+      "brushLoad": 0.66
+     }
+    },
+    {
+     "product": "fard-ivoire",
+     "zones": [
+      "coin_interne",
+      "dy_os_sourcil"
+     ],
+     "radius": 0.01,
+     "coats": 2,
+     "tool": "deposit",
+     "brush": "shader",
+     "settings": {
+      "pressure": 0.62,
+      "flow": 0.78,
+      "brushLoad": 0.6
+     }
+    },
+    {
+     "product": "crayon-sourcils-brun-fonce",
+     "zones": [
+      "sourcil"
+     ],
+     "radius": 0.008,
+     "coats": 1,
+     "tool": "deposit",
+     "brush": "brow-pencil"
+    },
+    {
+     "product": "eyeliner-creme-noir",
+     "zones": [
+      "dy_coin_interne",
+      "hollywood_trait",
+      "dy_aile"
+     ],
+     "radius": 0.005,
+     "coats": 2,
+     "tool": "deposit",
+     "brush": "liner",
+     "settings": {
+      "pressure": 0.82,
+      "flow": 0.76,
+      "brushLoad": 0.7
+     }
+    },
+    {
+     "product": "mascara-noir",
+     "zones": [
+      "cils_droits",
+      "cils_gauches"
+     ],
+     "radius": 0.01,
+     "coats": 1,
+     "tool": "deposit"
+    },
+    {
+     "product": "crayon-levres-brun",
+     "zones": [
+      "contour_levres"
+     ],
+     "radius": 0.008,
+     "coats": 1,
+     "tool": "deposit",
+     "brush": "lip"
+    },
+    {
+     "product": "rouge-nude",
+     "zones": [
+      "levres"
+     ],
+     "radius": 0.018,
+     "coats": 1,
+     "tool": "deposit",
+     "brush": "lip"
+    },
+    {
+     "product": "gloss-clear",
+     "zones": [
+      "levres_gloss_court"
+     ],
+     "radius": 0.014,
+     "coats": 1,
+     "tool": "deposit",
+     "brush": "lip"
+    }
+   ],
+   "eyelashes": {
+    "upper": {
+     "style": "cat-eye",
+     "density": 1.15,
+     "length": 1.2,
+     "curl": 1.15
+    }
+   }
+  },
+  {
+   "id": "euphoria-chrome-pearls",
+   "label": "Euphoria · Nuit nacrée",
+   "intent": "Inspiration Cassie : teint lumineux poupée, blush rosé haut sur les pommettes, halo fard or-rose et perle nacré sur la paupière mobile et sous l’arcade, liner fin, cils courbés wispy et lèvres rosées brillantes.",
+   "expect": [
+    "teint lumineux effet poupée et blush rosé haut",
+    "halo nacré or-rose et perle sur la paupière et l’arcade",
+    "liner fin délicat et cils courbés wispy",
+    "lèvres rosées brillantes"
+   ],
+   "steps": [
+    {
+     "product": "fond-teint-clair",
+     "zones": [
+      "teint_complet"
+     ],
+     "radius": 0.068,
+     "coats": 1,
+     "tool": "deposit",
+     "brush": "kabuki",
+     "settings": {
+      "pressure": 0.38,
+      "flow": 0.56,
+      "brushLoad": 0.48
+     }
+    },
+    {
+     "product": "blush-creme-rose",
+     "zones": [
+      "pommette_haute"
+     ],
+     "radius": 0.036,
+     "coats": 1,
+     "tool": "deposit",
+     "brush": "blending",
+     "settings": {
+      "pressure": 0.48,
+      "flow": 0.66,
+      "brushLoad": 0.58
+     }
+    },
+    {
+     "product": "blush-creme-rose",
+     "zones": [
+      "joue_fondu"
+     ],
+     "radius": 0.036,
+     "coats": 1,
+     "tool": "smudge",
+     "brush": "blending",
+     "settings": {
+      "pressure": 0.4,
+      "flow": 0.54,
+      "brushLoad": 0.48
+     }
+    },
+    {
+     "product": "highlighter-champagne",
+     "zones": [
+      "haut_pommette",
+      "arete_nez",
+      "arc_cupidon"
+     ],
+     "radius": 0.016,
+     "coats": 1,
+     "tool": "deposit",
+     "brush": "fan",
+     "settings": {
+      "pressure": 0.4,
+      "flow": 0.6,
+      "brushLoad": 0.5
+     }
+    },
+    {
+     "product": "fard-beige-rose",
+     "zones": [
+      "creux_paupiere"
+     ],
+     "radius": 0.022,
+     "coats": 1,
+     "tool": "deposit",
+     "brush": "blending",
+     "settings": {
+      "pressure": 0.46,
+      "flow": 0.64,
+      "brushLoad": 0.52
+     }
+    },
+    {
+     "product": "fard-or-rose",
+     "zones": [
+      "paupiere_mobile",
+      "euphoria_halo_perle"
+     ],
+     "radius": 0.016,
+     "coats": 2,
+     "tool": "deposit",
+     "brush": "shader",
+     "settings": {
+      "pressure": 0.62,
+      "flow": 0.8,
+      "brushLoad": 0.64
+     }
+    },
+    {
+     "product": "fard-ivoire",
+     "zones": [
+      "centre_paupiere",
+      "coin_interne",
+      "dy_os_sourcil"
+     ],
+     "radius": 0.012,
+     "coats": 2,
+     "tool": "deposit",
+     "brush": "shader",
+     "settings": {
+      "pressure": 0.6,
+      "flow": 0.78,
+      "brushLoad": 0.62
+     }
+    },
+    {
+     "product": "eyeliner-creme-brun",
+     "zones": [
+      "hollywood_trait",
+      "dy_aile"
+     ],
+     "radius": 0.004,
+     "coats": 1,
+     "tool": "deposit",
+     "brush": "liner",
+     "settings": {
+      "pressure": 0.66,
+      "flow": 0.64,
+      "brushLoad": 0.58
+     }
+    },
+    {
+     "product": "mascara-noir",
+     "zones": [
+      "cils_droits",
+      "cils_gauches"
+     ],
+     "radius": 0.01,
+     "coats": 1,
+     "tool": "deposit"
+    },
+    {
+     "product": "baume-teinte-rose",
+     "zones": [
+      "levres"
+     ],
+     "radius": 0.018,
+     "coats": 1,
+     "tool": "deposit",
+     "brush": "lip"
+    },
+    {
+     "product": "gloss-clear",
+     "zones": [
+      "levres_gloss_court"
+     ],
+     "radius": 0.014,
+     "coats": 1,
+     "tool": "deposit",
+     "brush": "lip"
+    }
+   ],
+   "eyelashes": {
+    "upper": {
+     "style": "wispy",
+     "density": 0.9,
+     "length": 1.15,
+     "curl": 1.25
     }
    }
   }

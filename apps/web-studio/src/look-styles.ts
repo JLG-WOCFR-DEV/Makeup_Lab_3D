@@ -11,6 +11,7 @@ export interface LookStyle {
   eyelashes?: EyelashSettings;
   id: string;
   label: string;
+  tag?: string;
   summary: string;
   points: readonly { title: string; text: string }[];
   products: readonly string[];
@@ -96,9 +97,71 @@ const TEXTS: Record<string, Pick<LookStyle, 'summary' | 'points'>> = {
       },
     ],
   },
+  'euphoria-glitter-tears': {
+    summary:
+      'Inspiré de Rue dans Euphoria, ce look culte associe une peau presque nue à des larmes dorées et pailletées qui coulent sous les yeux.',
+    points: [
+      {
+        title: 'Larmes scintillantes',
+        text: 'Un voile or-rose sous le ras inférieur prolongé de coulées dorées, paillettes festival et cristaux en cascade sur le haut des joues.',
+      },
+      {
+        title: 'Peau fraîche et bouche miroir',
+        text: 'Un anticernes ciblé, un blush crème rosé très fondu, des cils naturels au mascara brun et un baume rosé rehaussé de gloss clair.',
+      },
+    ],
+  },
+  'euphoria-neon-liner': {
+    summary:
+      'Inspiré de Jules dans Euphoria, ce maquillage graphique marie un fard pastel lumineux à des traits de liner néon étirés et flottants.',
+    points: [
+      {
+        title: 'Tracé graphique et néon',
+        text: 'Une pointe fine au coin interne, une aile étirée œil ouvert et une ligne flottante dans le creux, illuminées d’accents néon UV et d’étoiles.',
+      },
+      {
+        title: 'Teint frais et bouche glossy',
+        text: 'Un teint lumineux rehaussé d’un blush pêche et d’un enlumineur champagne, équilibré par des cils allongés et des lèvres rosées brillantes.',
+      },
+    ],
+  },
+  'euphoria-rhinestone-cat': {
+    summary:
+      'Inspiré de Maddy dans Euphoria, cet œil de chat dramatique mêle prune fumé, liner noir affûté et constellation de strass sous l’arcade.',
+    points: [
+      {
+        title: 'Cat-eye prune & strass',
+        text: 'Un dégradé prune et noir étiré vers la tempe, souligné d’un liner noir intense, de paillettes argent-violet et de strass cristal le long du creux.',
+      },
+      {
+        title: 'Sculpture et bouche dessinée',
+        text: 'Un teint velouté structuré au contour et au blush prune, des sourcils nets, des cils œil de biche et des lèvres dessinées au crayon brun.',
+      },
+    ],
+  },
+  'euphoria-chrome-pearls': {
+    summary:
+      'Inspiré de Cassie dans Euphoria, cette nuit nacrée combine un teint poupée lumineux, un halo or-rose chromé et des perles autour du regard.',
+    points: [
+      {
+        title: 'Halo nacré et perles',
+        text: 'Des fards or-rose et ivoire lumineux doublés d’un reflet multichrome aurore et d’un collier de perles posées au ras des cils et sous l’arcade.',
+      },
+      {
+        title: 'Fraîcheur poupée',
+        text: 'Un blush crème rosé haut sur les pommettes, un liner brun délicat, des cils courbés wispy et des lèvres rosées très brillantes.',
+      },
+    ],
+  },
 };
 
-const RECIPES: readonly { id: string; label: string; eyelashes?: EyelashSettings; products: readonly string[] }[] = [
+const RECIPES: readonly {
+  id: string;
+  label: string;
+  tag?: string;
+  eyelashes?: EyelashSettings;
+  products: readonly string[];
+}[] = [
   {
     id: 'clean-girl',
     label: 'Clean girl',
@@ -186,10 +249,82 @@ const RECIPES: readonly { id: string; label: string; eyelashes?: EyelashSettings
       'gloss-clear',
     ],
   },
+  {
+    id: 'euphoria-glitter-tears',
+    label: 'Euphoria · Larmes pailletées',
+    tag: 'Série Euphoria · inspiration Rue',
+    products: [
+      'anticernes-moyen',
+      'blush-creme-rose',
+      'highlighter-champagne',
+      'fard-or-rose',
+      'highlighter-dore',
+      'mascara-brun',
+      'baume-teinte-rose',
+      'gloss-clear',
+    ],
+  },
+  {
+    id: 'euphoria-neon-liner',
+    label: 'Euphoria · Liner graphique',
+    tag: 'Série Euphoria · inspiration Jules',
+    eyelashes: { upper: { style: 'full', density: 1.05, length: 1.15, curl: 1.1 } },
+    products: [
+      'anticernes-clair',
+      'blush-peche',
+      'highlighter-champagne',
+      'fard-or-rose',
+      'fard-ivoire',
+      'eyeliner-creme-noir',
+      'mascara-noir',
+      'baume-teinte-rose',
+      'gloss-clear',
+    ],
+  },
+  {
+    id: 'euphoria-rhinestone-cat',
+    label: 'Euphoria · Cat-eye & éclats',
+    tag: 'Série Euphoria · inspiration Maddy',
+    eyelashes: { upper: { style: 'cat-eye', density: 1.15, length: 1.2, curl: 1.15 } },
+    products: [
+      'fond-teint-dore',
+      'contour-creme-froid',
+      'blush-prune',
+      'highlighter-champagne',
+      'fard-prune',
+      'fard-noir',
+      'fard-ivoire',
+      'crayon-sourcils-brun-fonce',
+      'eyeliner-creme-noir',
+      'mascara-noir',
+      'crayon-levres-brun',
+      'rouge-nude',
+      'gloss-clear',
+    ],
+  },
+  {
+    id: 'euphoria-chrome-pearls',
+    label: 'Euphoria · Nuit nacrée',
+    tag: 'Série Euphoria · inspiration Cassie',
+    eyelashes: { upper: { style: 'wispy', density: 0.9, length: 1.15, curl: 1.25 } },
+    products: [
+      'fond-teint-clair',
+      'blush-creme-rose',
+      'highlighter-champagne',
+      'fard-beige-rose',
+      'fard-or-rose',
+      'fard-ivoire',
+      'eyeliner-creme-brun',
+      'mascara-noir',
+      'baume-teinte-rose',
+      'gloss-clear',
+    ],
+  },
 ];
 
 export const LOOK_STYLES: readonly LookStyle[] = RECIPES.map(recipe => ({
   ...(recipe.eyelashes && { eyelashes: recipe.eyelashes }),
+  ...(recipe.tag && { tag: recipe.tag }),
   id: recipe.id,
   label: recipe.label,
   ...TEXTS[recipe.id]!,
