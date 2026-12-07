@@ -1123,6 +1123,49 @@ def recalibrate_to_metahuman(
 # Construction des rubans / hair cards à partir des mèches ou guide_families
 # ---------------------------------------------------------------------------
 
+def clip_strand_length(groom: GroomData, skull: SkullReference, max_drop_cm: float, seed: int) -> GroomData:
+    """Coupe chaque mèche là où elle descend sous `centre de la tête - max_drop_cm`.
+
+    SAFE-Hair invente l'arrière de la coiffure, invisible sur le portrait : sur une coupe
+    courte, quelques mèches peuvent y pendre bien plus bas que le reste. Le seuil varie de
+    ±1 cm par mèche (graine fixe) pour garder une pointe effilée plutôt qu'une coupe droite.
+    Les mèches réduites à moins de deux points sont retirées avec leurs attributs.
+    """
+    rng = random.Random(seed)
+    base = skull.head_center_cm[1] - max_drop_cm
+    keep: List[int] = []
+    strands: List[List[Vec3]] = []
+    for i, strand in enumerate(groom.strands):
+        y_min = base + rng.uniform(-1.0, 1.0)
+        out: List[Vec3] = [strand[0]] if strand else []
+        for a, b in zip(strand, strand[1:]):
+            if b[1] >= y_min:
+                out.append(b)
+                continue
+            if a[1] > y_min:
+                t = (a[1] - y_min) / (a[1] - b[1])
+                out.append(v_lerp(a, b, t))
+            break
+        if len(out) >= 2:
+            keep.append(i)
+            strands.append(out)
+
+    def pick(values):
+        return [values[i] for i in keep] if values is not None and len(values) == len(groom.strands) else values
+
+    return GroomData(
+        strands=strands,
+        guide_families=pick(groom.guide_families),
+        follicle_ids=pick(groom.follicle_ids),
+        scalp_uv=pick(groom.scalp_uv),
+        strand_colors=pick(groom.strand_colors),
+        default_color=groom.default_color,
+        default_thickness=groom.default_thickness,
+        source_format=groom.source_format,
+        source_path=groom.source_path,
+    )
+
+
 def resample_polyline(pts: Sequence[Vec3], count: int) -> List[Vec3]:
     """Rééchantillonne une polyligne en `count` sommets espacés uniformément par abscisse curviligne."""
     if len(pts) == count:
@@ -1267,6 +1310,82 @@ def build_card_specs(
     return specs[:max_cards]
 
 
+def build_strand_card_specs(
+    groom: GroomData,
+    skull: SkullReference,
+    max_cards: int,
+    segments: int,
+) -> List[HairCardSpec]:
+    """`strand-cards-v1` : une carte par mèche réelle, choisie par répartition uniforme des racines.
+
+    Le mode « familles » moyenne les mèches d'une famille ; au sommet, les familles partent
+    des deux côtés de la raie et leur moyenne quitte le crâne, d'où un sommet dégarni.
+    Ici, aucune moyenne : chaque carte suit une vraie mèche, et les racines sont tirées
+    à tour de rôle dans des secteurs de 5° × 10° du crâne pour que tout le cuir chevelu
+    occupé par des mèches reçoive des cartes.
+    """
+    n = len(groom.strands)
+    if n == 0:
+        return []
+    sample_pts = segments + 1
+    hc = skull.head_center_cm
+
+    bins: Dict[Tuple[int, int], List[int]] = {}
+    for i, strand in enumerate(groom.strands):
+        if len(strand) < 2:
+            continue
+        r0 = strand[0]
+        dx, dy, dz = r0[0] - hc[0], r0[1] - hc[1], r0[2] - hc[2]
+        dist = max(1e-6, math.sqrt(dx * dx + dy * dy + dz * dz))
+        pol = math.degrees(math.acos(clamp(dy / dist, -1.0, 1.0)))
+        az = math.degrees(math.atan2(dx, dz)) % 360.0
+        bins.setdefault((int(pol // 5.0), int(az // 10.0)), []).append(i)
+
+    # Ordre déterministe : chaque secteur donne ses mèches espacées régulièrement, tour par tour.
+    queues: List[List[int]] = []
+    for key in sorted(bins.keys()):
+        members = bins[key]
+        count = len(members)
+        order: List[int] = []
+        stride = 1
+        while stride * 2 <= count:
+            stride *= 2
+        seen = set()
+        step = stride
+        while step >= 1:
+            for start in range(0, count, step):
+                if start not in seen:
+                    seen.add(start)
+                    order.append(members[start])
+            step //= 2
+        queues.append(order)
+
+    chosen: List[int] = []
+    depth = 0
+    while len(chosen) < max_cards:
+        progressed = False
+        for q in queues:
+            if depth < len(q):
+                chosen.append(q[depth])
+                progressed = True
+                if len(chosen) >= max_cards:
+                    break
+        if not progressed:
+            break
+        depth += 1
+
+    specs: List[HairCardSpec] = []
+    for rank, idx in enumerate(chosen):
+        line = resample_polyline(groom.strands[idx], sample_pts)
+        mid_pt = line[sample_pts // 2]
+        gap = v_len(v_sub(mid_pt, hc)) - skull.sample_radius_cm(mid_pt)[0]
+        col = 0 if gap < 1.2 else (1 if gap < 2.4 else (2 if gap < 3.6 else 3))
+        # Largeur alternée pour varier les épaisseurs de mèches.
+        half_w = 0.62 if rank % 3 else 0.8
+        specs.append(HairCardSpec(centerline=line, half_width_cm=half_w, atlas_col=col))
+    return specs
+
+
 # ---------------------------------------------------------------------------
 # Exportateur glTF 2.0 binaire (`.glb`) aligné sur `bob.glb` & `avatar-hair.ts`
 # ---------------------------------------------------------------------------
@@ -1279,6 +1398,23 @@ class GlbBuildStats:
     bounds_cm: Tuple[Vec3, Vec3]
     bytes_written: int
     sha256: str
+
+
+def _outside_skull(pos: Vec3, skull: SkullReference) -> Vec3:
+    """Les bords d'une carte s'écartent de la ligne centrale de ±largeur : sur une mèche
+    plaquée, un bord peut passer sous le profil du crâne. On le repousse radialement à la
+    même distance que les mèches (profil + clearance), sans plafond."""
+    hc = skull.head_center_cm
+    dx, dy, dz = pos[0] - hc[0], pos[1] - hc[1], pos[2] - hc[2]
+    r = math.sqrt(dx * dx + dy * dy + dz * dz)
+    if r < 1e-6:
+        return pos
+    skull_r, polar = skull.sample_radius_cm(pos)
+    target_r = skull_r + skull.clearance_cm
+    if polar >= SCALP_POLAR_MAX or r >= target_r:
+        return pos
+    k = target_r / r
+    return (hc[0] + dx * k, hc[1] + dy * k, hc[2] + dz * k)
 
 
 def build_hair_cards_glb(
@@ -1353,8 +1489,8 @@ def build_hair_cards_glb(
             taper = (0.72 + 0.28 * smoothstep(0.0, 0.18, v_coord)) * (1.0 - 0.48 * smoothstep(0.65, 1.0, v_coord))
             hw = spec.half_width_cm * taper
 
-            left = v_sub(p, v_scale(t_vec, hw))
-            right = v_add(p, v_scale(t_vec, hw))
+            left = _outside_skull(v_sub(p, v_scale(t_vec, hw)), skull)
+            right = _outside_skull(v_add(p, v_scale(t_vec, hw)), skull)
 
             for pos, u_val in ((left, u0), (right, u1)):
                 positions.extend(pos)
@@ -1802,6 +1938,20 @@ def build_arg_parser() -> argparse.ArgumentParser:
         help="Unités écrites dans le fichier <nom>.hair recalé (défaut : cm MetaHuman).",
     )
     parser.add_argument("--max-cards", type=int, default=256, help="Nombre maximal de hair cards dans le .glb (défaut : 256).")
+    parser.add_argument(
+        "--max-drop-cm",
+        type=float,
+        default=None,
+        help="Coupe les mèches sous centre de la tête - N cm (±1 cm par mèche), pour retirer "
+        "les mèches inventées qui pendent à l'arrière d'une coupe courte (défaut : aucune coupe).",
+    )
+    parser.add_argument(
+        "--card-layout",
+        choices=("families", "strands"),
+        default="families",
+        help="families : une carte moyenne par famille de guides (historique) ; "
+        "strands : strand-cards-v1, une carte par vraie mèche répartie sur tout le crâne.",
+    )
     parser.add_argument("--segments", type=int, default=12, help="Nombre de segments longitudinaux par carte (défaut : 12).")
     parser.add_argument("--tex-size", type=int, default=512, help="Résolution carrée des atlas PNG tangent/attribute (défaut : 512).")
     parser.add_argument("--demo-strands", type=int, default=480, help="Nombre de mèches en mode --demo (défaut : 480).")
@@ -1844,6 +1994,9 @@ def run_pipeline(args: argparse.Namespace) -> Dict[str, Any]:
         source_units=args.source_units,
         auto_fit_scale=not args.no_fit_scale,
     )
+    max_drop = getattr(args, "max_drop_cm", None)
+    if max_drop is not None:
+        recal_groom = clip_strand_length(recal_groom, skull, float(max_drop), seed=args.seed)
     t_recal = time.perf_counter()
 
     hair_file = f"{base_name}.hair"
@@ -1868,7 +2021,9 @@ def run_pipeline(args: argparse.Namespace) -> Dict[str, Any]:
     # 2. Génération des hair cards & export .glb glTF 2.0
     max_cards = max(1, int(args.max_cards))
     segments = max(2, int(args.segments))
-    specs = build_card_specs(recal_groom, skull, max_cards=max_cards, segments=segments)
+    card_layout = getattr(args, "card_layout", "families")
+    build_specs = build_strand_card_specs if card_layout == "strands" else build_card_specs
+    specs = build_specs(recal_groom, skull, max_cards=max_cards, segments=segments)
     glb_stats = build_hair_cards_glb(
         glb_path,
         specs,
@@ -1918,11 +2073,13 @@ def run_pipeline(args: argparse.Namespace) -> Dict[str, Any]:
             "fitScale": round(recal_stats.fit_scale, 6),
             "translationCm": [round(v, 4) for v in recal_stats.translation_cm],
             "clearanceCm": round(skull.clearance_cm, 4),
+            "maxDropCm": None if getattr(args, "max_drop_cm", None) is None else float(args.max_drop_cm),
             "pointsClamped": recal_stats.points_clamped,
             "maxPushCm": round(recal_stats.max_push_cm, 4),
             "hairFileUnits": args.hair_units,
         },
         "geometry": {
+            "cardLayout": "strand-cards-v1" if card_layout == "strands" else "family-cards-v1",
             "cards": glb_stats.cards,
             "segmentsPerCard": segments,
             "vertices": glb_stats.vertices,

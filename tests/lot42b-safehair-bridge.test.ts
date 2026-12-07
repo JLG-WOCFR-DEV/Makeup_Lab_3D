@@ -545,4 +545,67 @@ with zipfile.ZipFile(out_path, 'w', compression=zipfile.ZIP_DEFLATED) as zf:
     expect(manifest.recalibration.unitScaleToCm).toBe(0.1);
     expect(manifest.dominantColor.suggestedHairTint).toBe('auburn');
   });
+
+  it('strand-cards-v1 : une carte par mèche réelle, sommet du crâne couvert', () => {
+    const outDir = makeTempDir('lot42b-strands-');
+    const run = (layout: string, name: string) =>
+      JSON.parse(
+        execFileSync(
+          'python3',
+          [
+            CONVERTER,
+            '--demo',
+            '--out-dir',
+            outDir,
+            '--name',
+            name,
+            '--max-cards',
+            '200',
+            '--segments',
+            '8',
+            '--tex-size',
+            '64',
+            '--card-layout',
+            layout,
+          ],
+          { cwd: REPO_ROOT, encoding: 'utf8' },
+        ).trim(),
+      ) as { ok: boolean; cards: number; triangles: number };
+    const strands = run('strands', 'demo-strands');
+    expect(strands.ok).toBe(true);
+    expect(strands.cards).toBe(200);
+    expect(strands.triangles).toBe(200 * 8 * 2);
+    const manifest = JSON.parse(readFileSync(join(outDir, 'demo-strands-manifest.json'), 'utf8')) as {
+      geometry: { cardLayout: string };
+    };
+    expect(manifest.geometry.cardLayout).toBe('strand-cards-v1');
+    run('families', 'demo-families');
+    const historical = JSON.parse(readFileSync(join(outDir, 'demo-families-manifest.json'), 'utf8')) as {
+      geometry: { cardLayout: string };
+    };
+    expect(historical.geometry.cardLayout).toBe('family-cards-v1');
+  });
+
+  it('--max-drop-cm coupe les mèches sous le seuil et garde les racines', () => {
+    const outDir = makeTempDir('lot42b-drop-');
+    const run = (name: string, extra: string[]) => {
+      execFileSync(
+        'python3',
+        [CONVERTER, '--demo', '--out-dir', outDir, '--name', name, '--max-cards', '120', '--tex-size', '64', ...extra],
+        { cwd: REPO_ROOT, encoding: 'utf8' },
+      );
+      return JSON.parse(readFileSync(join(outDir, `${name}-manifest.json`), 'utf8')) as {
+        source: { strands: number };
+        recalibration: { headCenterCm: number[]; maxDropCm: number | null };
+        boundsMetaHumanCm: { strands: { min: number[] } };
+      };
+    };
+    const full = run('demo-full', []);
+    const cut = run('demo-cut', ['--max-drop-cm', '8']);
+    expect(full.recalibration.maxDropCm).toBeNull();
+    expect(cut.recalibration.maxDropCm).toBe(8);
+    const floor = cut.recalibration.headCenterCm[1]! - 8 - 1;
+    expect(full.boundsMetaHumanCm.strands.min[1]!).toBeLessThan(floor);
+    expect(cut.boundsMetaHumanCm.strands.min[1]!).toBeGreaterThanOrEqual(floor - 1e-3);
+  });
 });

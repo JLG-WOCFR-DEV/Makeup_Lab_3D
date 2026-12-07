@@ -92,6 +92,8 @@ python3 pipeline/safehair/convert_safehair.py \
 | `--source-units` | `auto` | Force les unités d’entrée (`auto`, `m`, `cm`, `mm`). |
 | `--hair-units` | `cm` | Unités des points dans `<nom>.hair` (`cm` MetaHuman ou `m`). |
 | `--max-cards` | `256` | Budget maximal de hair cards dans `<nom>.glb`. |
+| `--card-layout` | `families` | `families` : une carte moyenne par famille de guides (historique). `strands` : `strand-cards-v1`, une carte par vraie mèche, racines réparties par secteurs de 5° × 10° du crâne. Préférer `strands` pour une coupe réelle : la moyenne des familles laisse le sommet du crâne dégarni de part et d’autre de la raie. |
+| `--max-drop-cm` | aucune | Coupe chaque mèche sous « centre de la tête − N cm », seuil varié de ±1 cm par mèche pour garder des pointes effilées. SAFE-Hair invente l’arrière de la coiffure, invisible sur le portrait : sur une coupe courte, des mèches peuvent y pendre jusque dans le dos. Le shag du lot 43 utilise 16. Les bords des cartes sont aussi repoussés hors du profil du crâne, comme les mèches. |
 | `--segments` | `12` | Segments longitudinaux par carte (`2 × segments` triangles par carte). |
 | `--tex-size` | `512` | Résolution carrée des atlas PNG (`512` recommandé pour desktop, `1024` pour gros plans Web). |
 
