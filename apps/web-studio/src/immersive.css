@@ -515,7 +515,7 @@
   font-weight: 600;
   letter-spacing: 0.07em;
   text-transform: uppercase;
-  color: rgba(248, 244, 246, 0.84);
+  color: rgba(248, 244, 246, 0.92);
   user-select: none;
 }
 .capsule-steps-group:not(:first-child) {
