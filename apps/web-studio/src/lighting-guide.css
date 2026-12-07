@@ -243,7 +243,7 @@
 }
 [aria-pressed='true'] > .lighting-pair-marker {
   border-color: var(--accent);
-  background: var(--accent);
+  background: var(--accent-fill, var(--accent));
   color: white;
 }
 .lighting-guide-list button:disabled > .lighting-pair-marker {

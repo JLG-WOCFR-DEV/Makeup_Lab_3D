@@ -236,12 +236,12 @@ small {
   font-size: 12px;
 }
 .primary-button {
-  background: var(--accent);
+  background: var(--accent-fill, var(--accent));
   color: white;
   border-color: var(--accent);
 }
 .primary-button:hover:not(:disabled) {
-  background: var(--accent-hover);
+  background: var(--accent-fill-hover, var(--accent-hover));
 }
 .secondary-button {
   background: var(--surface-panel);
@@ -364,7 +364,7 @@ small {
   width: 4px;
   height: 4px;
   border-radius: 50%;
-  background: var(--accent);
+  background: var(--accent-fill, var(--accent));
   position: absolute;
   right: 7px;
 }
@@ -627,7 +627,7 @@ h1 {
   height: 44px;
   border: 2px solid var(--surface-panel);
   border-radius: 50%;
-  background: var(--accent);
+  background: var(--accent-fill, var(--accent));
   box-shadow: 0 2px 8px #292b263d;
 }
 .comparison-slider::-moz-range-thumb {
@@ -635,7 +635,7 @@ h1 {
   height: 40px;
   border: 2px solid var(--surface-panel);
   border-radius: 50%;
-  background: var(--accent);
+  background: var(--accent-fill, var(--accent));
   box-shadow: 0 2px 8px #292b263d;
 }
 .comparison-slider:focus-visible {
@@ -892,11 +892,11 @@ h1 {
   border-radius: 3px;
 }
 .brush-supply progress::-webkit-progress-value {
-  background: var(--accent);
+  background: var(--accent-fill, var(--accent));
   border-radius: 3px;
 }
 .brush-supply progress::-moz-progress-bar {
-  background: var(--accent);
+  background: var(--accent-fill, var(--accent));
   border-radius: 3px;
 }
 .refill-button {
@@ -1159,10 +1159,10 @@ h1 {
   background: var(--border);
 }
 .startup-progress progress::-webkit-progress-value {
-  background: var(--accent);
+  background: var(--accent-fill, var(--accent));
 }
 .startup-progress progress::-moz-progress-bar {
-  background: var(--accent);
+  background: var(--accent-fill, var(--accent));
 }
 .startup-progress ol {
   display: flex;
@@ -1195,7 +1195,7 @@ h1 {
   border: 1.5px solid currentColor;
 }
 .startup-progress li[data-stage='active'] .startup-step-dot {
-  background: var(--accent);
+  background: var(--accent-fill, var(--accent));
   border-color: var(--accent);
 }
 .startup-progress-hint {
@@ -1221,7 +1221,7 @@ h1 {
   width: 12px;
   height: 12px;
   margin: 0 auto 16px;
-  background: var(--accent);
+  background: var(--accent-fill, var(--accent));
   border-radius: 50%;
 }
 .help-popover,
@@ -1718,7 +1718,7 @@ h1 {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--accent);
+  background: var(--accent-fill, var(--accent));
 }
 .zone-chip.is-blocked .zone-dot {
   background: #8a8a86;

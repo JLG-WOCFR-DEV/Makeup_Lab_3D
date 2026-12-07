@@ -235,7 +235,7 @@
   width: 30px;
   height: 3px;
   border-radius: 0 0 2px 2px;
-  background: var(--accent);
+  background: var(--accent-fill, var(--accent));
 }
 .mobile-brushbar {
   position: absolute;

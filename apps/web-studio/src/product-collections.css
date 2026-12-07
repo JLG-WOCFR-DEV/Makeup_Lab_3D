@@ -196,6 +196,55 @@
   background: #f3ebe0;
   color: #7a5a2a;
 }
+/* swatch-dots-v1 : pastilles seules sous le dégradé. Cible de 44 px, anneau d'accent sur la teinte choisie. */
+.collection-swatches.is-dots {
+  grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+  gap: 2px;
+}
+.collection-swatches.is-dots button {
+  position: relative;
+  justify-content: center;
+  padding: 0;
+  border-radius: 50%;
+  aspect-ratio: 1;
+  min-height: 44px;
+}
+.collection-swatches.is-dots .collection-swatch {
+  width: 32px;
+  height: 32px;
+}
+.collection-swatches.is-dots button[aria-pressed='true'] {
+  background: transparent;
+  border-color: transparent;
+}
+.collection-swatches.is-dots button[aria-pressed='true'] .collection-swatch {
+  box-shadow:
+    inset 0 0 0 1px rgb(0 0 0 / 12%),
+    0 0 0 2px var(--surface-canvas, #fff),
+    0 0 0 4px var(--accent);
+}
+.collection-swatches.is-dots .swatch-favorite {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  color: var(--accent);
+  fill: currentColor;
+}
+.shade-dot {
+  position: absolute;
+  bottom: 5px;
+  right: 5px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1.5px solid #fff;
+}
+.shade-dot.is-fit {
+  background: #3f8a4a;
+}
+.shade-dot.is-other {
+  background: #c08a3a;
+}
 /* shade-shortcuts-v1 : favoris et teintes récentes en tête de la collection, étoile de la fiche. Cibles de 44 px. */
 .shade-shortcuts {
   margin-top: 4px;

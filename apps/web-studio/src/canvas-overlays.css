@@ -239,3 +239,149 @@
   text-transform: uppercase;
   color: var(--glass-ink-secondary, var(--text-secondary));
 }
+
+/* smoked-v1 (8 décembre 2026) : tous les menus, îlots, tiroirs et fenêtres passent au verre fumé des menus
+   contextuels (.lg-surface) : teinte sombre à 50 %, flou de 14 px, arrière-plan assombri (brightness 0,65). Le texte
+   clair garde >= 4,5:1 même sur un fond blanc. Les jetons neutres sont redéfinis pour toute l'interface flottante ;
+   l'accent se scinde en texte (rose clair) et en fond (--accent-fill, rose moyen sous texte blanc). Verre opaque
+   (.solid-ui), transparence réduite, contraste renforcé et navigateurs sans backdrop-filter gardent le verre clair. */
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .app-shell:not(.solid-ui) {
+    --glass-paper: rgb(28 23 27 / 50%);
+    --glass-paper-strong: rgb(28 23 27 / 62%);
+    --glass-paper-refract: rgb(28 23 27 / 62%);
+    --glass-sheen:
+      radial-gradient(130% 90% at 12% -20%, rgb(255 255 255 / 14%), transparent 54%),
+      linear-gradient(160deg, rgb(255 255 255 / 8%), rgb(255 255 255 / 2%) 44%, rgb(255 255 255 / 6%));
+    --glass-edge: rgb(255 255 255 / 22%);
+    --glass-rim: inset 0 1px 0 rgb(255 255 255 / 28%), inset 0 -1px 0 rgb(255 255 255 / 8%);
+    --glass-shadow: var(--glass-rim), 0 14px 36px rgb(18 12 16 / 26%);
+    --glass-shadow-dialog: var(--glass-rim), 0 24px 64px rgb(18 12 16 / 34%);
+    --glass-filter: blur(14px) saturate(1.5) brightness(0.65);
+    --glass-ink-primary: #f8f4f6;
+    --glass-ink-secondary: #f4eff1;
+    --glass-accent: #fbdde7;
+    --overlay-list: rgb(28 23 27 / 62%);
+  }
+  .app-shell:not(.solid-ui):is(.is-immersive, .is-mobile-immersive) {
+    --text-primary: #f8f4f6;
+    --text-secondary: #f4eff1;
+    --surface-panel: rgb(0 0 0 / 10%);
+    --surface-hover: rgb(255 255 255 / 7%);
+    --surface-canvas: rgb(0 0 0 / 14%);
+    --border: rgb(255 255 255 / 20%);
+    --accent: #fbdde7;
+    --accent-hover: #fff0f5;
+    --accent-soft: rgb(163 73 107 / 45%);
+    --accent-border: rgb(251 221 231 / 55%);
+    --accent-fill: #a3496b;
+    --accent-fill-hover: #b4557a;
+    --gray-200: rgb(255 255 255 / 20%);
+    --gray-600: #f4eff1;
+    --gray-900: #f8f4f6;
+    color: var(--text-primary);
+  }
+  .app-shell:not(.solid-ui) .dialkit-root[data-theme] {
+    --dial-surface: transparent;
+    --dial-surface-hover: var(--surface-hover);
+    --dial-surface-active: var(--accent-soft);
+    --dial-surface-subtle: var(--surface-hover);
+    --dial-text-root: var(--text-primary);
+    --dial-text-section: var(--text-primary);
+    --dial-text-label: var(--text-secondary);
+    --dial-text-focus: var(--text-primary);
+    --dial-text-primary: var(--text-primary);
+    --dial-text-secondary: var(--text-secondary);
+    --dial-text-tertiary: var(--text-secondary);
+    --dial-border: var(--border);
+    --dial-border-hover: var(--accent-border);
+    --dial-focus-ring: var(--accent);
+    --dial-glass-bg: var(--glass-paper-strong);
+    --dial-dropdown-bg: var(--glass-paper-strong);
+  }
+  /* Contrôles qui posaient un voile blanc fixe sur le verre clair. */
+  .app-shell:not(.solid-ui)
+    :is(
+      .mobile-more-segment,
+      .mobile-more-graphics .graphics-status,
+      .lighting-direction-card,
+      .shade-gradient-picker,
+      .command-palette input[type='search'],
+      .command-palette .secondary-button,
+      .atelier-fx-card button,
+      .shooting-card :is(button:not(.primary-button), select),
+      .shooting-palette li,
+      .shooting-surprise,
+      .mix-palette-preview,
+      .mix-slot,
+      .mix-slot select,
+      .mix-palette-label input,
+      .mix-slot-remove
+    ) {
+    background: var(--surface-panel);
+    border-color: var(--border);
+    color: var(--text-primary);
+  }
+  .app-shell:not(.solid-ui) :is(.atelier-fx-products small, .shooting-palette small, .mix-palette-metrics small) {
+    color: var(--text-secondary);
+  }
+  .app-shell:not(.solid-ui) .challenge-error {
+    color: #ffc2bb;
+  }
+  .app-shell:not(.solid-ui) :is(.mobile-more-group-trigger, .mobile-more-item):hover:not(:disabled) {
+    background: var(--surface-hover);
+  }
+  .app-shell:not(.solid-ui)
+    :is(.atelier-fx-card button, .shooting-card button, .mobile-more-segment)[aria-pressed='true'] {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .app-shell:not(.solid-ui) .view-menu {
+    color: var(--glass-ink-primary);
+  }
+  .app-shell:not(.solid-ui) .mobile-more-menu .view-angles {
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+  }
+  .app-shell:not(.solid-ui) :is(.zone-chip, .history-return) {
+    background-color: var(--glass-paper);
+    background-image: var(--glass-sheen);
+    border: 1px solid var(--glass-edge);
+    color: var(--glass-ink-primary);
+    -webkit-backdrop-filter: var(--glass-filter);
+    backdrop-filter: var(--glass-filter);
+  }
+  .app-shell:not(.solid-ui) .mobile-more-item.is-danger:not(:disabled) {
+    color: #ffc2bb;
+  }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  .app-shell:not(.solid-ui),
+  .app-shell:not(.solid-ui):is(.is-immersive, .is-mobile-immersive) {
+    --glass-paper: #fff;
+    --glass-paper-strong: #fff;
+    --glass-paper-refract: #fff;
+    --glass-sheen: none;
+    --glass-edge: rgb(67 48 52 / 16%);
+    --glass-filter: none;
+    --glass-ink-primary: #221d21;
+    --glass-ink-secondary: #3f393d;
+    --glass-accent: #722d45;
+    --overlay-list: #fff;
+    --text-primary: var(--gray-900);
+    --text-secondary: var(--gray-600);
+    --surface-panel: var(--gray-100);
+    --surface-hover: #eeeee9;
+    --border: #e4e4de;
+    --accent: var(--rose-600);
+    --accent-hover: var(--rose-700);
+    --accent-soft: var(--rose-100);
+    --accent-border: var(--rose-300);
+    --accent-fill: var(--rose-600);
+    --accent-fill-hover: var(--rose-700);
+    --gray-200: #e4e4de;
+    --gray-600: #686962;
+    --gray-900: #292b26;
+  }
+}

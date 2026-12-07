@@ -266,7 +266,13 @@ export function CollectionBrowser({
     if (focusNewPage.current) swatches.current?.querySelector('button')?.focus();
     focusNewPage.current = false;
   }, [page]);
-  const items = useMemo(() => collection.items.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE), [collection, page]);
+  // swatch-dots-v1 : sous le dégradé, toutes les teintes en pastilles seules ; le nom reste en infobulle et pour
+  // les lecteurs d'écran, la fiche au-dessus le rappelle. Sans dégradé, la liste nommée et paginée reste.
+  const dots = !!onCustomShade && GRADIENT_COLLECTIONS.has(collection.id);
+  const items = useMemo(
+    () => (dots ? collection.items : collection.items.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE)),
+    [collection, page, dots],
+  );
   const item: CollectionItem =
     items.find(item => item.id === inspected) ??
     items.find(item => products.some(product => product.id === activeId && sourceProductId(product) === item.id)) ??
@@ -275,7 +281,7 @@ export function CollectionBrowser({
   const isActive = item.lashStyle
     ? eyelashSettings(eyelashes).upper.style === item.lashStyle
     : depositing && available?.id === activeId;
-  const pages = Math.ceil(collection.items.length / PAGE_SIZE);
+  const pages = dots ? 1 : Math.ceil(collection.items.length / PAGE_SIZE);
   // Une teinte cliquée devient la teinte du pinceau : elle rejoint l'étude si besoin. Sans cela, on voyait la nouvelle
   // teinte à droite tout en continuant à poser l'ancienne. Les faux cils et les études figées gardent leur bouton.
   const select = (id: string) => {
@@ -334,7 +340,7 @@ export function CollectionBrowser({
       )}
       <Toolbar
         ref={swatches}
-        className="collection-swatches"
+        className={dots ? 'collection-swatches is-dots' : 'collection-swatches'}
         aria-label={`Teintes : ${collection.label}`}
         onKeyDownCapture={moveSwatchRow}
       >
@@ -345,6 +351,7 @@ export function CollectionBrowser({
             disabled={!ready}
             focusableWhenDisabled
             aria-pressed={candidate.id === item.id}
+            title={dots ? candidate.label : undefined}
             onClick={() => select(candidate.id)}
           >
             {candidate.product && (
@@ -354,19 +361,23 @@ export function CollectionBrowser({
                 aria-hidden="true"
               />
             )}
-            <span className="swatch-text">
+            <span className={dots ? 'swatch-text sr-only' : 'swatch-text'}>
               <span>
                 {candidate.label}
                 {favorites.includes(candidate.id) && (
                   <>
-                    <Star className="swatch-favorite" size={10} aria-hidden="true" />
+                    {!dots && <Star className="swatch-favorite" size={10} aria-hidden="true" />}
                     <span className="sr-only">, favori</span>
                   </>
                 )}
               </span>
               <ShadeBadge id={candidate.id} carnation={carnation} />
             </span>
-            {candidate.id === item.id && <Check size={12} aria-hidden="true" />}
+            {dots && favorites.includes(candidate.id) && (
+              <Star className="swatch-favorite" size={10} aria-hidden="true" />
+            )}
+            {dots && <ShadeDot id={candidate.id} carnation={carnation} />}
+            {!dots && candidate.id === item.id && <Check size={12} aria-hidden="true" />}
           </ToolbarButton>
         ))}
       </Toolbar>
@@ -416,6 +427,12 @@ function ShadeBadge({ id, carnation }: { id: string; carnation?: Carnation }) {
       autre peau<span className="sr-only"> : prévu pour une autre carnation</span>
     </span>
   );
+}
+/** Pastilles seules : le conseil de carnation devient un point de couleur ; le texte reste dans le nom accessible. */
+function ShadeDot({ id, carnation }: { id: string; carnation?: Carnation }) {
+  const fit = carnation ? shadeFit(id, carnation) : null;
+  if (!fit) return null;
+  return <span className={fit === 'adapte' ? 'shade-dot is-fit' : 'shade-dot is-other'} aria-hidden="true" />;
 }
 function shadeAdvice(id: string, carnation: Carnation | undefined) {
   const fit = carnation ? shadeFit(id, carnation) : null;
