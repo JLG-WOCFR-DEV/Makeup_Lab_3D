@@ -211,6 +211,22 @@
   gap: 4px;
   border-radius: 30px;
 }
+/* Cartes de guidage / rejeu / coaching : décalées à droite du rail vertical pour ne jamais s’y superposer. */
+.is-immersive:not(.is-mobile) .guidance-card,
+.is-immersive:not(.is-mobile) .guidance-reopen {
+  left: calc(var(--island-gap) + 72px);
+  top: calc(var(--island-gap) + 62px);
+  z-index: 15;
+}
+.is-immersive:not(.is-mobile) .guidance-card {
+  width: min(340px, calc(100% - var(--island-gap) - 88px));
+  max-height: calc(100% - var(--island-gap) - 152px);
+}
+.is-immersive:not(.is-mobile) .coach-open,
+.is-immersive:not(.is-mobile) .coach-card {
+  top: auto;
+  bottom: calc(var(--island-gap) + 72px);
+}
 .is-immersive .step-rail .step-button {
   width: 48px;
   min-height: 44px;

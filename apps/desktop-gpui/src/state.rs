@@ -742,7 +742,7 @@ impl Default for RenderSettings {
             hair_mode: HairRenderMode::Cards,
             hair_tint: HairTintChoice::Brown,
             show_eyelashes: true,
-            show_jewelry: true,
+            show_jewelry: false,
             jewelry_mode: JewelryChoice::Gold,
             camera: OrbitCameraState::default(),
             view_aspect: 1.0,

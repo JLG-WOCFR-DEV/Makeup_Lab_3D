@@ -32,7 +32,7 @@ export function StyleReplay({
   const chapters = useMemo(() => replayChapters(look), [look]);
   const [position, setPosition] = useState(chapters.length),
     [busy, setBusy] = useState(false),
-    [open, setOpen] = useState(true);
+    [open, setOpen] = useState(false);
   const [failure, setFailure] = useState('');
   const go = async (next: number) => {
     if (busy || !ready || next < 0 || next > chapters.length) return;

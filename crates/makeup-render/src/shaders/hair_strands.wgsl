@@ -109,7 +109,7 @@ fn vs_main(v: VertexIn) -> VertexOut {
     let min_half_px = max(u.screen_params.z, 0.70) * 0.5;
     let min_half_world = min_half_px * world_per_pixel;
     let expanded_half_width = max(base_half_width, min_half_world);
-    let aa_coverage_scale = clamp(base_half_width / max(expanded_half_width, 1e-6), 0.35, 1.0);
+    let aa_coverage_scale = clamp(base_half_width / max(expanded_half_width, 1e-6), 0.78, 1.0);
 
     let displaced_world = world_center + side_dir * (v.side * expanded_half_width);
     out.clip_pos = u.view_proj * vec4<f32>(displaced_world, 1.0);
@@ -270,13 +270,13 @@ fn linear_to_srgb(rgb: vec3<f32>) -> vec3<f32> {
 fn compute_strand_coverage(in: VertexOut) -> f32 {
     let across = abs(in.strand_info.x);
     let t = clamp(in.strand_info.y, 0.0, 1.0);
-    // Profil cylindrique doux sur les bords du ruban pour l'alpha-to-coverage MSAA 4×.
-    let edge_cov = 1.0 - smoothstep(0.52, 1.0, across);
-    // Fondu racine doux (évite une ligne d'implantation dure sur le cuir chevelu).
+    // Cœur opaque sur le brin (évite le tramage MSAA 4× alpha-to-coverage dans la masse) et bord lissé.
+    let edge_cov = 1.0 - smoothstep(0.74, 1.0, across);
+    // Fondu racine léger (sans rendre le cuir chevelu translucide ou pointillé).
     let root_fade_extent = u.cuticle_params.z;
     let root_fade = select(
         1.0,
-        mix(0.36, 1.0, smoothstep(0.0, root_fade_extent, t)),
+        mix(0.84, 1.0, smoothstep(0.0, root_fade_extent, t)),
         root_fade_extent > 1e-4,
     );
     // Effilement doux en toute fin de pointe.

@@ -347,12 +347,51 @@ pub fn resolve_safehair_file() -> Option<PathBuf> {
     None
 }
 
-/// Charge un groom `.hair` SAFE-Hair recalé sur `head_bounds`, ou génère la démo bouclée 3D.
-fn load_strand_groom(head_bounds: ([f32; 3], [f32; 3])) -> (StrandGroom, String) {
+/// Indique si un groom `.hair` est déjà recalé dans l'espace monde MetaHuman en mètres
+/// (ex. sortie `convert_safehair.py --target makeup-neutral`, Y ∈ [1.0, 2.1] m).
+fn is_metahuman_world_meters(groom: &StrandGroom) -> bool {
+    let Some((min_p, max_p)) = groom.bounds() else {
+        return false;
+    };
+    let dx = max_p[0] - min_p[0];
+    let dy = max_p[1] - min_p[1];
+    max_p[1] >= 1.45
+        && max_p[1] <= 2.05
+        && min_p[1] >= 0.75
+        && min_p[1] <= 1.75
+        && dx >= 0.10
+        && dx <= 0.75
+        && dy >= 0.08
+        && dy <= 0.95
+}
+
+/// Charge un groom `.hair` SAFE-Hair recalé sur la tête MetaHuman, ou génère la démo bouclée 3D.
+fn load_strand_groom(
+    head_bounds: ([f32; 3], [f32; 3]),
+    metahuman_xform: Option<([[f32; 4]; 4], StudioTransform)>,
+) -> (StrandGroom, String) {
     if let Some(path) = resolve_safehair_file() {
         match StrandGroom::from_hair_file(&path) {
             Ok(mut groom) => {
-                groom.fit_to_head_bounds(head_bounds.0, head_bounds.1);
+                if let Some((hair_fit, studio_xform)) = metahuman_xform
+                    && is_metahuman_world_meters(&groom)
+                {
+                    for p in &mut groom.points {
+                        *p = studio_xform.apply_point(transform_point(hair_fit, *p));
+                    }
+                    let head_w = (head_bounds.1[0] - head_bounds.0[0]).abs().max(1e-4);
+                    let min_thick = head_w * 0.0018;
+                    let max_thick = head_w * 0.018;
+                    groom.default_thickness =
+                        (groom.default_thickness * studio_xform.scale).clamp(min_thick, max_thick);
+                    if let Some(thick) = &mut groom.thickness {
+                        for t in thick.iter_mut() {
+                            *t = (*t * studio_xform.scale).clamp(min_thick, max_thick);
+                        }
+                    }
+                } else {
+                    groom.fit_to_head_bounds(head_bounds.0, head_bounds.1);
+                }
                 let name = path
                     .file_name()
                     .and_then(|n| n.to_str())
@@ -377,7 +416,7 @@ fn load_strand_groom(head_bounds: ([f32; 3], [f32; 3])) -> (StrandGroom, String)
 fn compute_head_bounds(skin_vertices: &[SkinVertex]) -> ([f32; 3], [f32; 3]) {
     let (all_min, all_max) = compute_skin_bounds(skin_vertices);
     let total_h = (all_max[1] - all_min[1]).max(1e-4);
-    let head_cutoff_y = all_max[1] - 0.58 * total_h;
+    let head_cutoff_y = all_max[1] - 0.45 * total_h;
     let mut min_p = [f32::INFINITY; 3];
     let mut max_p = [f32::NEG_INFINITY; 3];
     let mut count = 0usize;
@@ -574,9 +613,11 @@ pub fn load_metahuman_from_dir(
     let (hair_vertices, hair_indices, hair_textures) =
         load_hair_cards(avatar_dir, avatars_root, studio_xform);
 
-    // Mèches 3D SAFE-Hair (`.hair` local ou démo bouclée recalée sur la tête MetaHuman).
+    // Mèches 3D SAFE-Hair (`.hair` local recalé via `hair-fit.json` + `studio_xform`, ou démo bouclée).
     let head_bounds = compute_head_bounds(&skin_vertices);
-    let (strand_groom, strand_source_label) = load_strand_groom(head_bounds);
+    let hair_fit = load_hair_fit_matrix(avatar_dir).unwrap_or_else(mat4_identity);
+    let (strand_groom, strand_source_label) =
+        load_strand_groom(head_bounds, Some((hair_fit, studio_xform)));
 
     // Bijoux (paire de boucles/strass aux oreilles + micro-strass pommettes alignés sur la tête).
     let (jewelry_vertices, jewelry_indices) = build_avatar_jewelry_geometry(&skin_vertices);
@@ -619,7 +660,7 @@ pub fn build_procedural_fallback_scene() -> Result<LoadedAvatarScene, String> {
         build_procedural_eyelashes_geometry([0.0, 0.18, 0.82], 0.38);
     let (hair_vertices, hair_indices) = build_procedural_hair_crown_geometry(0.90);
     let head_bounds = compute_head_bounds(&skin_vertices);
-    let (strand_groom, strand_source_label) = load_strand_groom(head_bounds);
+    let (strand_groom, strand_source_label) = load_strand_groom(head_bounds, None);
     let (jewelry_vertices, jewelry_indices) = build_avatar_jewelry_geometry(&skin_vertices);
 
     Ok(LoadedAvatarScene {

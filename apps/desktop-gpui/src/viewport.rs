@@ -197,18 +197,18 @@ fn fs_main(@builtin(position) frag_pos: vec4<f32>) -> @location(0) vec4<f32> {
     if hair_vis && lash_vis {
         // Trie les deux couches fines de la plus lointaine vers la plus proche.
         if hd >= ld {
-            let a_h = clamp(sqrt(hc.a), 0.0, 1.0);
+            let a_h = clamp(hc.a, 0.0, 1.0);
             out_rgb = clamp(hc.rgb + out_rgb * (1.0 - a_h), vec3<f32>(0.0), vec3<f32>(1.0));
             out_rgb = mix(out_rgb, lc.rgb, clamp(lc.a, 0.0, 1.0));
         } else {
             out_rgb = mix(out_rgb, lc.rgb, clamp(lc.a, 0.0, 1.0));
-            let a_h = clamp(sqrt(hc.a), 0.0, 1.0);
+            let a_h = clamp(hc.a, 0.0, 1.0);
             out_rgb = clamp(hc.rgb + out_rgb * (1.0 - a_h), vec3<f32>(0.0), vec3<f32>(1.0));
         }
     } else if lash_vis {
         out_rgb = mix(out_rgb, lc.rgb, clamp(lc.a, 0.0, 1.0));
     } else if hair_vis {
-        let a_h = clamp(sqrt(hc.a), 0.0, 1.0);
+        let a_h = clamp(hc.a, 0.0, 1.0);
         out_rgb = clamp(hc.rgb + out_rgb * (1.0 - a_h), vec3<f32>(0.0), vec3<f32>(1.0));
     }
 
