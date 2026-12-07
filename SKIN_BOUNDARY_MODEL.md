@@ -34,3 +34,10 @@ Le Studio active l’accès au collier pour le produit de peau compatible ; il a
 Les plafonds de calques v0.16, le checkpoint `paint-f32-v2`, la disposition de l’atlas et les huit Float32 de réserve par produit restent identiques en v0.17. Les clés de préfixe hachent le marqueur et le nouveau modèle de chaque geste. Les schémas et lecteurs historiques restent disponibles.
 
 Preuves : `tests/skin-boundary.test.ts`, `tests/boundary-pickup.test.ts`, `scripts/skin-boundary-proof.ts`, rapport `benchmarks/2026-11-16-front-estompe-rapport.md`. Les essais de Studio sont isolés et n’écrivent pas l’étude courante.
+
+## Teint jusqu’aux cheveux et couture du cou — 8 décembre 2026
+
+À la demande de l’utilisateur (« le fond de teint ne pose pas sur le cou », « le haut du front aussi »). Rendu seulement : champs, masques, formats de look et de projet, marqueurs de gestes et nombre de tampons de sommet restent inchangés. Rapport : `benchmarks/2026-12-08-teint-cou-front-rapport.md`.
+
+- **`skin-boundary-fade-v2`** (`SKIN_BOUNDARY_FADE_V2`, `FOREHEAD_COLLAR_V2`) : au front, le domaine du visage garde sa pleine couvrance jusqu’à son bord. Les sommets du collier extérieur (front seulement, avant du visage, hors domaine de la peau périphérique) deviennent valides dans `lidUV` : leurs coordonnées sont celles du sommet du bord le plus proche, et leur poids vaut 1 sur la première moitié de la portée (20 % de la hauteur du domaine), puis décroît jusqu’à 0. Aux tempes, la transition interne passe de 7,5 % à 2 %. `setSkinBoundary(g, false)` restaure `lidUV` au bit près. Le picking suit : `lidUV` reste le premier candidat.
+- **`neck-seam-v2`** (`prepareNeckSeam`) : tout triangle mixte de la couture menton/cou qui touche le visage ou le cou rejoint l’îlot du cou, y compris dans le domaine de la peau périphérique, en deux passes. La peau périphérique, copie de tout l’UV0 réduite au 1/8, y rendait des marches d’escalier et des plaques. La validité du visage se lit au marqueur z de `lidUV`, comme dans le shader.

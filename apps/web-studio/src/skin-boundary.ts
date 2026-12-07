@@ -4,6 +4,7 @@ import { SURFACE_ISLANDS } from '../../../packages/domain/src/surface-cosmetics'
 
 /** skin-boundary-v1. Geometry-local collar; source UVs, indices and morphs stay immutable. */
 export const SKIN_BOUNDARY = {
+  /** Transition interne du modèle v1 (7,5 % de la hauteur du visage), gardée pour comparaison. */
   inward: 0.075,
   outward: 0.065,
   foreheadV: 0.73,
@@ -11,6 +12,18 @@ export const SKIN_BOUNDARY = {
   chinV: 0.24,
   jawU: 0.34,
 } as const;
+/**
+ * skin-boundary-fade-v2 (7 décembre 2026, à la demande de l'utilisateur) : le teint ne montait pas jusqu'à la racine
+ * des cheveux. La transition v1 démarrait 1,3 cm sous le bord du domaine et la peau au-dessus n'avait aucune
+ * coordonnée. Au front, le domaine garde sa pleine couvrance et le collier extérieur (6,5 % de la hauteur) affiche la
+ * matière du bord le plus proche, atténuée vers l'extérieur. Aux tempes, la transition interne passe à 2 %.
+ * Rendu seulement : champs, masque, format et marqueurs de gestes inchangés ; aucun tampon de sommet ajouté.
+ */
+export const SKIN_BOUNDARY_FADE_V2 = 0.02;
+/** Collier rendu du front, en fraction de la hauteur du domaine : portée et part à pleine couvrance. */
+export const FOREHEAD_COLLAR_V2 = { reach: 0.2, full: 0.5 } as const;
+/** Haut du front : graines du collier rendu (même seuil que la transition v1). */
+const foreheadEligible = (uv: THREE.Vector2) => 1 - uv.y > SKIN_BOUNDARY.foreheadV;
 interface Vertex {
   p: THREE.Vector3;
   uv?: THREE.Vector2;
@@ -20,6 +33,8 @@ interface Vertex {
 export interface SkinBoundary {
   coordinates: THREE.BufferAttribute;
   weights: Float32Array;
+  /** Collier rendu du front : sommets hors domaine, UV du bord le plus proche (repère lidUV) et poids. */
+  foreheadCollar: { ids: Uint32Array; uv: Float32Array; weights: Float32Array };
   source: Float32Array | null;
   sourceAttribute: THREE.BufferAttribute | THREE.InterleavedBufferAttribute | undefined;
   seeds: number;
@@ -87,7 +102,7 @@ export function prepareSkinBoundary(geometry: THREE.BufferGeometry): SkinBoundar
       }
   }
   const height = hi - lo,
-    band = height * SKIN_BOUNDARY.inward,
+    band = height * SKIN_BOUNDARY_FADE_V2,
     reach = height * SKIN_BOUNDARY.outward;
   const runDijkstra = (seedPredicate: (uv: THREE.Vector2) => boolean, limit: number) => {
     const distance = new Float64Array(nodes.length).fill(Infinity),
@@ -145,6 +160,9 @@ export function prepareSkinBoundary(geometry: THREE.BufferGeometry): SkinBoundar
   };
   const fade = runDijkstra(fadeEligible, band);
   const collar = runDijkstra(collarEligible, reach);
+  const foreheadReach = height * FOREHEAD_COLLAR_V2.reach,
+    forehead = runDijkstra(foreheadEligible, foreheadReach),
+    native = geometry.getAttribute('uv');
   const { distance, owner, seeds } = collar;
   const gradients = new Map<
     number,
@@ -212,7 +230,10 @@ export function prepareSkinBoundary(geometry: THREE.BufferGeometry): SkinBoundar
     return new THREE.Vector2(base.uv!.x + a * fit.au + b * fit.bu, base.uv!.y + a * fit.av + b * fit.bv);
   };
   const coords = new Float32Array(p.count * 2),
-    weights = new Float32Array(p.count).fill(1);
+    weights = new Float32Array(p.count).fill(1),
+    collarIds: number[] = [],
+    collarUV: number[] = [],
+    collarWeights: number[] = [];
   let extended = 0;
   for (let i = 0; i < p.count; i++) {
     const id = nodeOf[i]!,
@@ -226,12 +247,38 @@ export function prepareSkinBoundary(geometry: THREE.BufferGeometry): SkinBoundar
     if (!original && mapped) extended++;
     // L'atténuation interne ne s'applique qu'au bord frontal/temporal (cheveux) : jamais sur la mâchoire/menton
     // où le teint se raccorde au cou à pleine couvrance.
-    weights[i] = original ? THREE.MathUtils.smoothstep(fade.distance[id]!, 0, band) : 0;
+    const seed = fade.owner[id]!;
+    weights[i] = !original
+      ? 0
+      : seed >= 0 && foreheadEligible(nodes[seed]!.uv!)
+        ? 1
+        : THREE.MathUtils.smoothstep(fade.distance[id]!, 0, band);
+    const top = forehead.owner[id]!;
+    // Jamais dans le domaine de la peau périphérique, qui garde son propre îlot.
+    if (
+      !original &&
+      top >= 0 &&
+      forehead.distance[id]! <= foreheadReach &&
+      node.p.z >= 0 &&
+      !(native && inOuterSkinDomain(native.getX(i), native.getY(i)))
+    ) {
+      const edge = nodes[top]!.uv!;
+      collarIds.push(i);
+      collarUV.push(edge.x, edge.y);
+      collarWeights.push(
+        1 - THREE.MathUtils.smoothstep(forehead.distance[id]!, foreheadReach * FOREHEAD_COLLAR_V2.full, foreheadReach),
+      );
+    }
   }
   const lid = geometry.getAttribute('lidUV');
   const result = {
     coordinates: new THREE.BufferAttribute(coords, 2),
     weights,
+    foreheadCollar: {
+      ids: Uint32Array.from(collarIds),
+      uv: Float32Array.from(collarUV),
+      weights: Float32Array.from(collarWeights),
+    },
     source: lid ? Float32Array.from(lid.array) : null,
     sourceAttribute: lid,
     seeds,
@@ -276,26 +323,46 @@ export function prepareNeckSeam(geometry: THREE.BufferGeometry): NeckSeam | null
   }
   if (samples.length < 6) return null;
 
-  const selected = new Set<number>();
+  // Validité du fragment de visage : xy dans [0, 1] et marqueur z de lidUV (0 = sommet exclu, comme le shader).
+  const faceValid = (i: number) => validUVAttr(lid, i) && (lid.itemSize < 4 || lid.getZ(i) > 0.99999);
+  const selected = new Set<number>(),
+    counted = new Set<number>();
   let chinTriangles = 0,
     lowerNeckTriangles = 0;
-  for (let t = 0; t < index.count; t += 3) {
-    const ids = [index.getX(t), index.getX(t + 1), index.getX(t + 2)];
-    if (ids.every(i => validUVAttr(lid, i))) continue;
-    const validNeck =
-      ids.every(i => validUVAttr(neck, i) && neckValid.getX(i) >= 1) &&
-      Math.max(...ids.map(i => neck.getX(i))) - Math.min(...ids.map(i => neck.getX(i))) <= 0.07;
-    if (validNeck) continue;
-    if (ids.every(i => inOuterSkinDomain(uv0.getX(i), uv0.getY(i)))) continue;
-    const cu = (uv0.getX(ids[0]!) + uv0.getX(ids[1]!) + uv0.getX(ids[2]!)) / 3,
-      cv = (uv0.getY(ids[0]!) + uv0.getY(ids[1]!) + uv0.getY(ids[2]!)) / 3;
-    const isChinJaw = cv >= 0.62 && cv <= 0.72 && cu >= 0.25 && cu <= 0.75;
-    const isLowerNeck = cv >= 0.84 && cv <= 1.0 && cu >= 0.14 && cu <= 0.86;
-    if (!isChinJaw && !isLowerNeck) continue;
-    if (isChinJaw) chinTriangles++;
-    else lowerNeckTriangles++;
-    for (const id of ids) if (neckValid.getX(id) < 1) selected.add(id);
-  }
+  // Deux passes : le second anneau touche des sommets du cou ajoutés par la première.
+  const onNeck = (i: number) => (neckValid.getX(i) >= 1 && validUVAttr(neck, i)) || selected.has(i);
+  for (let pass = 0; pass < 2; pass++)
+    for (let t = 0; t < index.count; t += 3) {
+      if (counted.has(t)) continue;
+      const ids = [index.getX(t), index.getX(t + 1), index.getX(t + 2)];
+      if (ids.every(faceValid)) continue;
+      const validNeck =
+        ids.every(i => validUVAttr(neck, i) && neckValid.getX(i) >= 1) &&
+        Math.max(...ids.map(i => neck.getX(i))) - Math.min(...ids.map(i => neck.getX(i))) <= 0.07;
+      if (validNeck) continue;
+      const cu = (uv0.getX(ids[0]!) + uv0.getX(ids[1]!) + uv0.getX(ids[2]!)) / 3,
+        cv = (uv0.getY(ids[0]!) + uv0.getY(ids[1]!) + uv0.getY(ids[2]!)) / 3;
+      // neck-seam-v2 : un triangle mixte qui touche le visage ou le cou rejoint l'îlot du cou, même dans le domaine
+      // de la peau périphérique. Celle-ci, copie de tout l'UV0 réduite au 1/8, y dessinait des marches d'escalier.
+      // La seconde passe ne relie que les triangles qui touchent à la fois le visage et le cou déjà prolongé.
+      const touchesFace = ids.some(faceValid);
+      const seamRing =
+        cv <= 1.0 &&
+        cu >= 0.14 &&
+        cu <= 0.86 &&
+        (pass === 0
+          ? (cv >= 0.58 && ids.some(onNeck)) || (cv >= 0.62 && touchesFace)
+          : cv >= 0.58 && touchesFace && ids.some(onNeck));
+      if (pass === 1 && !seamRing) continue;
+      if (!seamRing && ids.every(i => inOuterSkinDomain(uv0.getX(i), uv0.getY(i)))) continue;
+      const isChinJaw = (cv >= 0.62 && cv <= 0.72 && cu >= 0.25 && cu <= 0.75) || (seamRing && cv < 0.84);
+      const isLowerNeck = cv >= 0.84 && cv <= 1.0 && cu >= 0.14 && cu <= 0.86;
+      if (!isChinJaw && !isLowerNeck) continue;
+      counted.add(t);
+      if (isChinJaw) chinTriangles++;
+      else lowerNeckTriangles++;
+      for (const id of ids) if (neckValid.getX(id) < 1) selected.add(id);
+    }
 
   const { u0: islandU0, v0: islandV0, width: islandW, height: islandH } = SURFACE_ISLANDS.neck;
   const minNu = islandU0 + 0.001,
@@ -433,6 +500,13 @@ export function setSkinBoundary(geometry: THREE.BufferGeometry, enabled: boolean
   if (lid && mapping.source) {
     for (let i = 0; i < lid.count; i++)
       lid.setZ(i, enabled ? mapping.source[i * 4 + 2]! * (1 + mapping.weights[i]!) : mapping.source[i * 4 + 2]!);
+    // Collier du front : le sommet devient valide (z = 1 + poids) et lit la matière du bord ; restauré au bit près.
+    const { ids, uv, weights } = mapping.foreheadCollar;
+    for (let k = 0; k < ids.length; k++) {
+      const i = ids[k]!;
+      if (enabled) lid.setXYZ(i, uv[k * 2]!, uv[k * 2 + 1]!, 1 + weights[k]!);
+      else lid.setXYZ(i, mapping.source[i * 4]!, mapping.source[i * 4 + 1]!, mapping.source[i * 4 + 2]!);
+    }
     lid.needsUpdate = true;
   }
   geometry.userData.skinBoundary = enabled;

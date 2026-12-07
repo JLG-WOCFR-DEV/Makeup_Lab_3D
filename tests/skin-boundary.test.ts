@@ -6,6 +6,7 @@ import { loadFace, type FaceId } from './anatomy-metrics';
 import { surfacePaintUV } from '../apps/web-studio/src/surface-picking';
 import { FaceMotionRig } from '../apps/web-studio/src/face-motion-rig';
 import { prepareSkinBoundary, setSkinBoundary } from '../apps/web-studio/src/skin-boundary';
+import { inOuterSkinDomain } from '../packages/domain/src/outer-skin';
 import { sameBits } from './same-bits';
 const canonical = parseCanonicalOBJ(
   readFileSync('apps/web-studio/public/assets/canonical/canonical_face_model.obj', 'utf8'),
@@ -74,6 +75,8 @@ it.each(['makeup-neutral', 'ada', 'aera', 'aoi', 'asha', 'lani', 'tuya', 'vivian
         original = Float32Array.from(lid.array);
       const uv = Float32Array.from(g.getAttribute('uv1').array);
       const mapping = prepareSkinBoundary(g);
+      // skin-boundary-fade-v2 : seul le collier rendu du front change de validité et de coordonnées.
+      const collar = new Set(mapping.foreheadCollar.ids);
       setSkinBoundary(g, true);
       let mixed = 0,
         validityChanged = 0,
@@ -83,6 +86,7 @@ it.each(['makeup-neutral', 'ada', 'aera', 'aoi', 'asha', 'lani', 'tuya', 'vivian
         const ids = [g.index!.getX(t), g.index!.getX(t + 1), g.index!.getX(t + 2)];
         const validity = ids.map(i => original[i * 4 + 2]!);
         if (Math.min(...validity) !== Math.max(...validity)) mixed++;
+        if (ids.some(i => collar.has(i))) continue;
         // Le varying TSL binaire est calculé au sommet, puis interpolé comme l'ancien z.
         const barycentric = [0.2, 0.3, 0.5];
         const before = ids.reduce((v, i, n) => v + original[i * 4 + 2]! * barycentric[n]!, 0);
@@ -92,7 +96,32 @@ it.each(['makeup-neutral', 'ada', 'aera', 'aoi', 'asha', 'lani', 'tuya', 'vivian
         if (ids.every(i => p.getZ(i) < 0 && original[i * 4] === -2) && ids.every(i => mapping.coordinates.getX(i) >= 0))
           openedBack++;
       }
+      const native = g.getAttribute('uv'),
+        position = g.getAttribute('position');
+      let collarFaults = 0;
+      for (const i of collar) {
+        const edge = [lid.getX(i), lid.getY(i)];
+        const fromFace = mapping.source!.some(
+          (_, k) =>
+            k % 4 === 0 &&
+            mapping.source![k + 2]! > 0.99999 &&
+            mapping.source![k] === edge[0] &&
+            mapping.source![k + 1] === edge[1],
+        );
+        if (
+          original[i * 4 + 2] !== 0 ||
+          lid.getZ(i) < 1 ||
+          lid.getZ(i) > 2 ||
+          position.getZ(i) < 0 ||
+          inOuterSkinDomain(native.getX(i), native.getY(i)) ||
+          !fromFace
+        )
+          collarFaults++;
+      }
+      expect(collar.size).toBeGreaterThan(100);
+      expect(collarFaults).toBe(0);
       for (let i = 0; i < lid.count; i++) {
+        if (collar.has(i)) continue;
         if (
           lid.getX(i) !== original[i * 4] ||
           lid.getY(i) !== original[i * 4 + 1] ||
