@@ -1,5 +1,5 @@
 import { readPreference, writePreference } from './preference-store';
-import type { CosmeticProduct } from '../../../packages/domain/src';
+import type { CosmeticProduct, FaceRegion } from '../../../packages/domain/src';
 import { shelfCellOf } from './shelf-categories';
 
 /** Parcours du studio : d'abord le personnage, puis le maquillage, puis l'ambiance et le rendu. Préférence d'interface, hors look et hors projet. */
@@ -199,4 +199,13 @@ export function rememberWorkflowStep(id: WorkflowStepId) {
 export function neighbourStep(id: WorkflowStepId, offset: -1 | 1): WorkflowStepId | null {
   const index = GUIDED_STEPS.findIndex(step => step.id === id);
   return index < 0 ? null : (GUIDED_STEPS[index + offset]?.id ?? null);
+}
+/** Étapes suggérées au tap sur une région du visage en mode Rotation (sans ambiguïté forcée). */
+export function suggestedStepsForRegion(region: FaceRegion): readonly WorkflowStepId[] {
+  if (region === 'upperLip' || region === 'lowerLip') return ['lips'];
+  if (region === 'leftEyelid' || region === 'rightEyelid') return ['eyes', 'mascara'];
+  if (region === 'leftEyelashes' || region === 'rightEyelashes') return ['mascara', 'lashes'];
+  if (region === 'leftEyebrow' || region === 'rightEyebrow') return ['brow-makeup', 'brows'];
+  if (region === 'leftCheek' || region === 'rightCheek') return ['sculpt', 'complexion'];
+  return ['complexion', 'sculpt'];
 }

@@ -25,7 +25,6 @@ import {
   workflowStep,
   type WorkflowStepId,
 } from './workflow-steps';
-import { useShelfAvailable } from './use-shelf-available';
 import { rememberEyelashes } from './render-preferences';
 import { eyelashSettings, type EyelashStyleId } from './eyelash-styles';
 import { FaceTargetControl } from './FaceTargetControl';
@@ -54,7 +53,7 @@ import {
   useSyncExternalStore,
 } from 'react';
 import type { CaptureLightingPreviews } from './lighting-previews';
-import { Palette, ChevronDown, Eye, House, Paintbrush, Sparkles, Trash2, X, LibraryBig } from 'lucide-react';
+import { Palette, ChevronDown, Eye, House, Paintbrush, Sparkles, Trash2, X } from 'lucide-react';
 import { rememberWelcome, shouldWelcome, type WelcomeChoice } from './welcome-preferences';
 import { preferredRenderDetail, rememberRenderDetail, type RenderDetail } from './render-detail';
 import type { TutorialAction } from './step-tutorials';
@@ -180,7 +179,6 @@ import './liquid-glass.css';
 import './immersive.css';
 import './immersive-mobile.css';
 
-const ShelfPanel = lazy(() => import('./ShelfPanel'));
 const StylesPanel = lazy(() => import('./StylesPanel'));
 const StudioDiagnostics = lazy(() => import('./StudioDiagnostics'));
 const KitEditor = lazy(() => import('./KitEditor'));
@@ -446,8 +444,6 @@ export default function App() {
     : directionToDirectLight(lightingPreset(options.lighting).key.direction);
   const lastPointer = useRef({ x: 640, y: 400 });
   const rightClickStart = useRef<RightClickSample | null>(null);
-  const [shelf, setShelf] = useState<{ open: boolean; category: string | null }>({ open: false, category: null });
-  const shelfAvailable = useShelfAvailable();
   const [step, setStep] = useState<WorkflowStepId>(initialWorkflowStep);
   // Teintes essayées en cours de route : elles ne restent dans la trousse que si elles ont servi.
   const tried = useRef(new Set<string>());
@@ -1352,18 +1348,12 @@ export default function App() {
     if (action.kind === 'view') showView(action.view);
     else patchOptions({ tool: action.tool });
   };
-  const shelfOpen = !mobile && shelfAvailable && shelf.open;
   const painting = paintsAt(step),
     offered = stepProducts(products, step);
   // Interface plein écran Liquid Glass unifiée : le tiroir de droite existe à chaque étape, par-dessus la scène.
-  const drawerMode = immersive && !shelfOpen;
+  const drawerMode = immersive;
   const canvasTools = drawerMode;
   const overlay = canvasTools && canvasMenu ? (canvasMenu === 'inspector' ? 'inspector' : 'kit') : null;
-  const wasShelfOpen = useRef(false);
-  useLayoutEffect(() => {
-    if (wasShelfOpen.current && canvasTools && !overlay) menuButton.current?.focus({ preventScroll: true });
-    wasShelfOpen.current = shelfOpen;
-  }, [shelfOpen, canvasTools, overlay]);
   const menuOpen = overlay === 'kit';
   const inspectorOpen = overlay === 'inspector';
   useEffect(() => {
@@ -1455,7 +1445,6 @@ export default function App() {
     if (options.tool !== 'orbit') paintTool.current = options.tool;
     rememberWorkflowStep(next);
     setStep(next);
-    setShelf(previous => ({ ...previous, open: false }));
     if (!paintsAt(next)) {
       patchOptions({ tool: 'orbit' });
       return;
@@ -1481,7 +1470,6 @@ export default function App() {
       ...(product.id !== options.productId && { productId: product.id, radius: defaultRadius(product) }),
     });
   };
-  const closeShelf = () => setShelf(previous => ({ ...previous, open: false }));
   // Retient le dernier outil et le dernier produit de chaque étape de maquillage (préférence locale).
   useEffect(() => {
     if (!paintsAt(step) || step === 'makeup') return;
@@ -1572,19 +1560,12 @@ export default function App() {
     canAddProducts: snapshot.canAddProducts,
     eyelashes: options.eyelashes,
     onProduct: (id: string) => {
-      closeShelf();
       patchOptions({ productId: id, tool: 'deposit', before: false, view: 'material' });
     },
-    onAdd: (id: string) => {
-      closeShelf();
-      return addProduct(id);
-    },
-    onCustomShade: (collectionId: GradientCollectionId, product: CosmeticProduct) => {
-      closeShelf();
-      return applyCustomShade(collectionId, product);
-    },
+    onAdd: (id: string) => addProduct(id),
+    onCustomShade: (collectionId: GradientCollectionId, product: CosmeticProduct) =>
+      applyCustomShade(collectionId, product),
     onCompose: (id?: string) => {
-      closeShelf();
       if (!painting || (mobile && !hasStepProduct)) chooseStep('makeup');
       if (mobile) {
         setMobileKitPage('products');
@@ -1594,7 +1575,6 @@ export default function App() {
       setKitOpen(true);
     },
     onLashes: (style: EyelashStyleId) => {
-      closeShelf();
       const current = eyelashSettings(options.eyelashes),
         eyelashes = { ...current, upper: { ...current.upper, style } };
       rememberEyelashes(eyelashes);
@@ -1770,32 +1750,9 @@ export default function App() {
       </header>
 
       <div className="studio-body">
-        {!mobile &&
-          (shelfOpen ? (
-            <Suspense
-              fallback={
-                <aside className="shelf-panel" aria-label="Étagère de maquillage">
-                  <p className="collection-loading" role="status">
-                    Chargement de l’étagère…
-                  </p>
-                </aside>
-              }
-            >
-              <ShelfPanel
-                {...collectionProps}
-                product={selectedProduct}
-                options={options}
-                category={shelf.category}
-                onCategory={category => setShelf({ open: true, category })}
-                onClose={closeShelf}
-                onOptions={patchOptions}
-              />
-            </Suspense>
-          ) : (
-            <StepRail step={step} onStep={chooseStep} />
-          ))}
+        {!mobile && <StepRail step={step} onStep={chooseStep} />}
         <main
-          className={`studio-layout${inspectorOpen ? ' inspector-open' : ''}${shelfOpen ? ' is-shelf-open' : ''}${!mobile ? ' canvas-tools-layout' : ''}`}
+          className={`studio-layout${inspectorOpen ? ' inspector-open' : ''}${!mobile ? ' canvas-tools-layout' : ''}`}
         >
           {mobile && (
             <MobilePanelHeading
@@ -1906,12 +1863,6 @@ export default function App() {
                 >
                   <Paintbrush size={15} />
                   Composer la trousse
-                </button>
-              )}
-              {shelfAvailable && !mobile && (
-                <button className="text-button kit-button" onClick={() => setShelf({ open: true, category: null })}>
-                  <LibraryBig size={15} />
-                  Parcourir l’étagère 3D
                 </button>
               )}
               {kitOpen && (
@@ -2303,6 +2254,11 @@ export default function App() {
                         importInput,
                         welcome: example ? undefined : () => setWelcome(true),
                         commands: () => setCommandsOpen(true),
+                        guide: () => {
+                          if (welcome) chooseWelcome('closed', false);
+                          setHelp(v => !v);
+                        },
+                        guideOpen: help,
                         view: showView,
                         viewAngle,
                         details: snapshot.avatar === 'metahuman',
@@ -2311,6 +2267,11 @@ export default function App() {
                         photo: () => setPhotoOpen(true),
                         camera: () => setCameraOpen(true),
                         shooting: setShootingTab,
+                        styles: () => {
+                          chooseStep('styles');
+                          setMobileLayers(false);
+                          setMobilePanel('inspector');
+                        },
                         lighting: () => {
                           chooseStep('lighting');
                           setMobileLayers(false);
@@ -2337,6 +2298,8 @@ export default function App() {
                         zen: toggleZenMode,
                         solidUi,
                         toggleSolidUi: () => updateGlassMode(glassMode === 'solid' ? 'glass' : 'solid'),
+                        audio: studioAudioOn,
+                        toggleAudio: toggleStudioAudio,
                         eyes: snapshot.faceMotionAvailable ? faceMotionSettings(options.faceMotion).eyes : null,
                         setEyes: forceEyes,
                         graphicsLevel: options.graphics,
@@ -2819,11 +2782,7 @@ export default function App() {
                   />
                 </Suspense>
               }
-              collections={
-                shelfOpen ? undefined : (
-                  <ProductCollections {...collectionProps} only={workflowStep(step).collections} />
-                )
-              }
+              collections={<ProductCollections {...collectionProps} only={workflowStep(step).collections} />}
               ready={ready}
               options={options}
               products={products}

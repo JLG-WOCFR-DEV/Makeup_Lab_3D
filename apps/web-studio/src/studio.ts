@@ -2189,6 +2189,14 @@ export class Studio {
     this.onProductPicked?.(picked, region ? REGION_LABELS[region] : 'hors du visage');
     return true;
   }
+  /** Lecture seule de la région faciale sous un point écran (suggestion contextuelle en mode Rotation). */
+  regionAtScreen(clientX: number, clientY: number): { region: FaceRegion; label: string } | null {
+    if (!this.snapshot.ready || this.snapshot.error || this.ioBusy) return null;
+    const hit = this.hit(clientX, clientY);
+    const uv = hit ? this.surface.paintUV(hit) : null;
+    const region = this.contactRegion(uv);
+    return region ? { region, label: REGION_LABELS[region] } : null;
+  }
   /**
    * Abandonne l'appui tactile en cours comme l'arrivée d'un second doigt (échantillons retenus retirés, geste clos).
    * Rend vrai si cet appui a déjà enregistré un geste : l'appelant l'annule alors par `undo()`, au bit près.

@@ -21,6 +21,19 @@
 .app-shell.is-mobile-immersive[data-sheet='peek'] {
   --sheet-total: 30dvh;
 }
+/* Cran aperçu (peek) : priorise la teinte active et les favoris/récents sans encombrer l'écran. */
+.app-shell.is-mobile-immersive[data-sheet='peek']
+  .inspector-panel
+  :is(
+    .step-header,
+    .collection-heading,
+    .collection-choice .microcopy,
+    .collection-viewer,
+    .layers-panel,
+    .reset-button
+  ) {
+  display: none;
+}
 .app-shell.is-mobile-immersive[data-sheet='full'] {
   --sheet-total: calc(100dvh - var(--topbar-height) - var(--capsule-height) - 24px);
 }
@@ -58,7 +71,7 @@
 .is-mobile-immersive > .topbar > * {
   pointer-events: auto;
 }
-.is-mobile-immersive :is(.brand, .project-name, .welcome-reopen),
+.is-mobile-immersive :is(.brand, .project-name, .welcome-reopen, .studio-guide-toggle),
 .is-mobile-immersive .top-actions > :is([aria-label='Mes looks'], [aria-label='Importer un look']),
 .is-mobile-immersive .top-island-history [aria-label='Historique visuel'] {
   display: none;
@@ -208,34 +221,49 @@
   }
 }
 
-/* Bandeau d'étapes horizontal (portrait), au-dessus de la capsule. */
+/* Bandeau d'étapes 2 niveaux (portrait) : 3 familles en haut, sous-pilules en dessous. */
 .capsule-steps.is-band {
-  display: flex;
-  grid-template-columns: none;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 6px;
   width: calc(100vw - 16px);
+  max-width: 440px;
   max-height: none;
+  padding: 8px;
+  border-radius: 18px;
+}
+.capsule-steps-families {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+}
+.capsule-steps-family {
+  min-height: 44px;
+  justify-content: center;
+  font-weight: 600;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  background: rgb(255 255 255 / 26%);
+}
+.capsule-steps-family[aria-selected='true'] {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+  color: var(--accent);
+}
+.capsule-steps-subpills {
+  display: flex;
+  gap: 4px;
   overflow-x: auto;
   overflow-y: hidden;
   overscroll-behavior: contain;
   scroll-snap-type: x proximity;
-  border-radius: 18px;
+  padding-top: 4px;
+  border-top: 1px solid var(--island-edge);
 }
-.capsule-steps.is-band button {
+.capsule-steps-subpills button {
   flex: 0 0 auto;
+  min-height: 44px;
   scroll-snap-align: center;
-}
-.capsule-steps.is-band .capsule-steps-group {
-  flex: 0 0 auto;
-  display: inline-flex;
-  align-items: center;
-  margin: 0;
-  padding: 0 8px 0 10px;
-  border-top: 0;
-  border-left: 1px solid #ffffff26;
-}
-.capsule-steps.is-band .capsule-steps-group:first-child {
-  border-left: 0;
-  padding-left: 6px;
 }
 
 /* Paysage : rail d'étapes à gauche (icônes), capsule en bas, feuille latérale à droite. */
@@ -305,6 +333,49 @@
 .is-mobile-immersive .zone-chip {
   bottom: calc(var(--capsule-bottom) + var(--capsule-height) + 10px);
 }
+/* Pastille contextuelle au tap en mode Rotation : au-dessus de la capsule, cibles 44 px. */
+.context-step-pill {
+  position: fixed;
+  z-index: 28;
+  left: 50%;
+  bottom: calc(var(--capsule-bottom) + var(--capsule-height) + 10px);
+  translate: -50% 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: calc(100vw - 16px);
+  padding: 4px 6px 4px 12px;
+  border-radius: 999px;
+}
+.context-step-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--glass-ink-secondary);
+  white-space: nowrap;
+}
+.context-step-action,
+.context-step-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  border-radius: 999px;
+  border: 1px solid var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 0 12px;
+}
+.context-step-close {
+  width: 44px;
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+  color: var(--glass-ink-secondary);
+}
 
 /* Pendant un geste : barre haute à 25 %, la capsule reste opaque. */
 .is-mobile-immersive .topbar {
@@ -343,14 +414,72 @@
   color: var(--glass-ink-primary);
   --accent: var(--glass-accent);
 }
-.mobile-more-menu section {
+.mobile-more-group {
+  display: grid;
+  gap: 6px;
+}
+.mobile-more-group + .mobile-more-group,
+.mobile-more-footer {
+  padding-top: 6px;
+  border-top: 1px solid var(--island-edge);
+}
+.mobile-more-group-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--glass-ink-primary);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+}
+.mobile-more-group-trigger:hover {
+  background: rgb(255 255 255 / 45%);
+}
+.mobile-more-group.is-open > .mobile-more-group-trigger {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+  color: var(--accent);
+}
+.mobile-more-group-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.mobile-more-group-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--glass-ink-secondary);
+  font-weight: 500;
+}
+.mobile-more-group-meta small {
+  font-size: 11px;
+}
+.mobile-more-chevron {
+  transition: transform 0.16s ease;
+}
+.mobile-more-group.is-open .mobile-more-chevron {
+  transform: rotate(90deg);
+}
+.mobile-more-group-body {
+  display: grid;
+  gap: 8px;
+  padding: 2px 2px 4px;
+}
+.mobile-more-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
   gap: 4px;
 }
-.mobile-more-menu section + section {
-  padding-top: 8px;
-  border-top: 1px solid var(--island-edge);
+.mobile-more-footer {
+  display: grid;
 }
 .mobile-more-menu :is(.mobile-more-item, .mobile-more-segment, .view-angles button, select) {
   min-height: 44px;
@@ -375,6 +504,9 @@
   background: var(--accent-soft);
   border-color: var(--accent-border);
   font-weight: 600;
+}
+.mobile-more-item.is-danger:not(:disabled) {
+  color: #9b2226;
 }
 .mobile-more-item:disabled {
   opacity: 0.45;

@@ -60,6 +60,8 @@
 }
 .app-shell :is(.render-dials, .brush-dials) .dialkit-select-dropdown {
   background-color: var(--overlay-list);
+  -webkit-backdrop-filter: var(--overlay-filter);
+  backdrop-filter: var(--overlay-filter);
 }
 
 /* La barre sombre détache les icônes aussi bien de la peau que des cheveux, en verre fumé harmonisé. */
@@ -148,4 +150,92 @@
 }
 .inspector-toggle[aria-expanded='true'] svg:last-child {
   transform: rotate(180deg);
+}
+
+/* view-menu-v1 : un bouton « Vue » remplace la rangée de cadrages ; la liste est en verre dépoli, rendue par portail. */
+.view-menu-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--glass-ink-primary, var(--text-primary));
+  font: inherit;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.view-menu-trigger:hover,
+.view-menu-trigger[aria-expanded='true'] {
+  background: var(--surface-hover);
+}
+.view-menu-caption {
+  color: var(--glass-ink-secondary, var(--text-secondary));
+}
+.view-menu-current {
+  font-weight: 600;
+}
+.view-menu-trigger[aria-expanded='true'] .view-menu-chevron {
+  transform: rotate(180deg);
+}
+.is-mobile .view-toolbar > .view-menu-trigger {
+  flex: 1;
+  max-width: 150px;
+  justify-content: space-between;
+  background: var(--overlay-paper);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  -webkit-backdrop-filter: var(--overlay-filter);
+  backdrop-filter: var(--overlay-filter);
+}
+.view-menu {
+  position: fixed;
+  z-index: 80;
+  width: 220px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  padding: 6px;
+  color: var(--overlay-ink);
+  background-color: var(--overlay-list);
+  background-image: var(--glass-sheen);
+  border: 1px solid var(--overlay-edge);
+  border-radius: var(--glass-radius-island, 14px);
+  box-shadow: var(--overlay-shadow);
+  -webkit-backdrop-filter: var(--overlay-filter);
+  backdrop-filter: var(--overlay-filter);
+}
+.view-menu-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+}
+.view-menu-item:hover,
+.view-menu-item:focus-visible {
+  background: var(--surface-hover, #0000000f);
+  outline: none;
+}
+.view-menu-item[aria-checked='true'] {
+  color: var(--glass-accent, var(--accent));
+  font-weight: 600;
+}
+.view-menu-heading {
+  padding: 10px 12px 4px;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--glass-ink-secondary, var(--text-secondary));
 }

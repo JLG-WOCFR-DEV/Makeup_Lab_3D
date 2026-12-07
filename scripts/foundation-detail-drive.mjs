@@ -125,7 +125,8 @@ try {
   await page.waitForTimeout(300);
 
   // 3. Gros plan des yeux : sourcils et frontières paupière / joue / teint.
-  await page.locator('.view-angles button', { hasText: 'Yeux' }).click();
+  await page.locator('.view-menu-trigger').click();
+  await page.getByRole('menuitemradio', { name: 'Yeux', exact: true }).click();
   await page.waitForTimeout(1500);
   report.browScan = [];
   for (let dy = -160; dy <= 40; dy += 20) report.browScan.push(`${dy}:${await hover(cx - 150, cy + dy)}`);

@@ -170,17 +170,7 @@ try {
       }
     );
   });
-  if (width > 800)
-    await phase(
-      'etagere',
-      async () => {
-        await page.getByRole('button', { name: 'Parcourir l’étagère 3D' }).click();
-        await page.locator('.shelf-cells.is-placed').waitFor({ timeout: 30000 });
-        report.shelfOpenMs = null;
-        await page.waitForTimeout(2500);
-      },
-      true,
-    );
+  report.shelfOpenMs = null;
 } finally {
   await writeFile(resolve(out, `${width}x${height}.json`), JSON.stringify(report, null, 1));
   await browser.close();

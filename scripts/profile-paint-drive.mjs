@@ -59,8 +59,9 @@ try {
     ['neck', 0.8],
     ['under-chin', 0.5],
   ]) {
-    if (angle === 'neck') await page.locator('.view-angles').getByRole('button', { name: 'Cou', exact: true }).click();
-    else await page.getByLabel('Cadrages de détail').selectOption(angle);
+    const labels = { neck: 'Cou', 'left-ear': 'Oreille gauche', 'right-ear': 'Oreille droite', 'under-chin': 'Sous le menton' };
+    await page.locator('.view-menu-trigger').click();
+    await page.getByRole('menuitemradio', { name: labels[angle], exact: true }).click();
     const box = await page.locator('.stage canvas').first().boundingBox();
     const x = Math.round(box.x + box.width / 2),
       y = Math.round(box.y + box.height * height);

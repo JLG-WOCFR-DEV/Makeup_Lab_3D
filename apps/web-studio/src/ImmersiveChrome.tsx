@@ -40,7 +40,14 @@ import { productSwatch, swatchClass } from './kit';
 import { RADIUS_RANGE, TOOL_KEYS, stepRadius } from './shortcuts';
 import { STEP_ICONS } from './StepRail';
 import { TOOL_CHOICES } from './ToolOverlay';
-import { GUIDED_STEPS, WORKFLOW_STEP_GROUPS, workflowStep, type WorkflowStepId } from './workflow-steps';
+import {
+  GUIDED_STEPS,
+  WORKFLOW_STEP_GROUPS,
+  suggestedStepsForRegion,
+  workflowStep,
+  type WorkflowStepGroup,
+  type WorkflowStepId,
+} from './workflow-steps';
 import type { MobileMoreActions } from './MobileMoreMenu';
 
 const MobileMoreMenu = lazy(() => import('./MobileMoreMenu'));
@@ -51,6 +58,7 @@ export const nextCapsuleTool = (tool: Tool, direction: 1 | -1): Tool =>
   CAPSULE_TOOLS[(CAPSULE_TOOLS.indexOf(tool) + direction + CAPSULE_TOOLS.length) % CAPSULE_TOOLS.length]!;
 const toolLabel = (tool: Tool) => TOOL_CHOICES.find(choice => choice.id === tool)?.label ?? 'Rotation';
 const STEP_LIST: readonly WorkflowStepId[] = [...GUIDED_STEPS.map(step => step.id), 'render'];
+const STEP_GROUP_ORDER: readonly WorkflowStepGroup[] = ['avatar', 'makeup', 'studio'];
 
 export interface ImmersiveChromeProps {
   /** studio-glass-v1 (lot 40c) : verre liquide sous les îlots, préférence active et interface non opaque. */
@@ -285,6 +293,20 @@ export default function ImmersiveChrome(props: ImmersiveChromeProps) {
 
   // Menu « Plus » (mobile) : le bouton garde aussi la référence de l'historique et de Photo/Caméra pour y rendre le focus.
   const [moreOpen, setMoreOpen] = useState(false);
+  // Suggestion contextuelle au tap sur une zone du visage, uniquement en mode Rotation (jamais pendant un dépôt).
+  const [zoneSuggestion, setZoneSuggestion] = useState<{ label: string; steps: readonly WorkflowStepId[] } | null>(
+    null,
+  );
+  useEffect(() => {
+    if (!zoneSuggestion) return;
+    const timer = window.setTimeout(() => setZoneSuggestion(null), 4500);
+    return () => window.clearTimeout(timer);
+  }, [zoneSuggestion]);
+  const [prevStep, setPrevStep] = useState(step);
+  if (prevStep !== step) {
+    setPrevStep(step);
+    if (zoneSuggestion) setZoneSuggestion(null);
+  }
   const moreButton = useRef<HTMLButtonElement | null>(null);
   const { historyButton: historyButtonRef, moreButtonRef } = props;
   const setMoreButton = (element: HTMLButtonElement | null) => {
@@ -370,8 +392,16 @@ export default function ImmersiveChrome(props: ImmersiveChromeProps) {
         strokes() === previous.strokes
       ) {
         lastTap = null;
+        setZoneSuggestion(null);
         latest.current.onReframe?.();
-      } else lastTap = { x: current.x, y: current.y, t: now, strokes: current.strokes };
+      } else {
+        lastTap = { x: current.x, y: current.y, t: now, strokes: current.strokes };
+        if (latest.current.mobile && latest.current.tool === 'orbit') {
+          const hit = latest.current.studio.current?.regionAtScreen(current.x, current.y);
+          const choices = hit ? suggestedStepsForRegion(hit.region).filter(id => id !== latest.current.step) : [];
+          setZoneSuggestion(hit && choices.length ? { label: hit.label, steps: choices } : null);
+        }
+      }
     };
     const down = (event: Event) => {
       if (latest.current.mobile && (event as globalThis.PointerEvent).pointerType === 'touch')
@@ -499,9 +529,19 @@ export default function ImmersiveChrome(props: ImmersiveChromeProps) {
     return () => query.removeEventListener('change', change);
   }, []);
   const rail = mobile && landscape;
+  // Portrait mobile : sélecteur 2 niveaux (3 familles -> sous-pilules) pour éviter le défilement de 14 étapes à plat.
+  const currentGroup = workflowStep(step).group;
+  const [selectedGroup, setSelectedGroup] = useState<WorkflowStepGroup>(currentGroup);
+  const [wasStepsOpen, setWasStepsOpen] = useState(props.stepsOpen);
+  if (wasStepsOpen !== props.stepsOpen) {
+    setWasStepsOpen(props.stepsOpen);
+    if (props.stepsOpen) setSelectedGroup(currentGroup);
+  }
+  const mobileBand = mobile && !rail;
+  const visibleSteps = mobileBand ? STEP_LIST.filter(id => workflowStep(id).group === selectedGroup) : STEP_LIST;
   const steps = (props.stepsOpen || rail) && (
     <nav
-      className={`capsule-steps lg-surface${rail ? ' is-rail' : mobile ? ' is-band' : ''}`}
+      className={`capsule-steps lg-surface${rail ? ' is-rail' : mobileBand ? ' is-band' : ''}`}
       aria-label="Étapes du studio"
       onKeyDown={event => {
         if (event.key === 'Escape') {
@@ -512,39 +552,116 @@ export default function ImmersiveChrome(props: ImmersiveChromeProps) {
         }
       }}
     >
-      {STEP_LIST.map((id, index) => {
-        const Icon = STEP_ICONS[id];
-        const current = workflowStep(id);
-        const prevGroup = index > 0 ? workflowStep(STEP_LIST[index - 1]!).group : null;
-        const firstOfGroup = prevGroup !== current.group;
-        return (
-          <Fragment key={id}>
-            {firstOfGroup && (
-              <span className="capsule-steps-group" role="presentation">
-                {WORKFLOW_STEP_GROUPS[current.group].label}
-              </span>
-            )}
-            <button
-              type="button"
-              aria-current={id === step ? 'step' : undefined}
-              aria-label={rail ? current.label : undefined}
-              onClick={() => {
-                props.onStep(id);
-                props.onSteps(false);
-              }}
-            >
-              <Icon size={18} aria-hidden="true" />
-              <span>{current.label}</span>
-            </button>
-          </Fragment>
-        );
-      })}
+      {mobileBand ? (
+        <>
+          <div className="capsule-steps-families" role="tablist" aria-label="Catégories d’étapes">
+            {STEP_GROUP_ORDER.map(groupId => (
+              <button
+                key={groupId}
+                type="button"
+                role="tab"
+                aria-selected={selectedGroup === groupId}
+                className="capsule-steps-family"
+                onClick={() => setSelectedGroup(groupId)}
+              >
+                {WORKFLOW_STEP_GROUPS[groupId].shortLabel}
+              </button>
+            ))}
+          </div>
+          <div
+            className="capsule-steps-subpills"
+            role="tabpanel"
+            aria-label={WORKFLOW_STEP_GROUPS[selectedGroup].label}
+          >
+            {visibleSteps.map(id => {
+              const Icon = STEP_ICONS[id];
+              const current = workflowStep(id);
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  aria-current={id === step ? 'step' : undefined}
+                  onClick={() => {
+                    props.onStep(id);
+                    props.onSteps(false);
+                  }}
+                >
+                  <Icon size={18} aria-hidden="true" />
+                  <span>{current.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </>
+      ) : (
+        STEP_LIST.map((id, index) => {
+          const Icon = STEP_ICONS[id];
+          const current = workflowStep(id);
+          const prevGroup = index > 0 ? workflowStep(STEP_LIST[index - 1]!).group : null;
+          const firstOfGroup = prevGroup !== current.group;
+          return (
+            <Fragment key={id}>
+              {firstOfGroup && (
+                <span className="capsule-steps-group" role="presentation">
+                  {WORKFLOW_STEP_GROUPS[current.group].label}
+                </span>
+              )}
+              <button
+                type="button"
+                aria-current={id === step ? 'step' : undefined}
+                aria-label={rail ? current.label : undefined}
+                onClick={() => {
+                  props.onStep(id);
+                  props.onSteps(false);
+                }}
+              >
+                <Icon size={18} aria-hidden="true" />
+                <span>{current.label}</span>
+              </button>
+            </Fragment>
+          );
+        })
+      )}
     </nav>
   );
 
   return (
     <>
       {steps}
+      {mobile && zoneSuggestion && !props.stepsOpen && (
+        <div
+          className="context-step-pill lg-surface"
+          role="region"
+          aria-label={`Zone touchée : ${zoneSuggestion.label}`}
+        >
+          <span className="context-step-label">{zoneSuggestion.label}</span>
+          {zoneSuggestion.steps.map(id => {
+            const Icon = STEP_ICONS[id];
+            return (
+              <button
+                key={id}
+                type="button"
+                className="context-step-action"
+                onClick={() => {
+                  setZoneSuggestion(null);
+                  props.onStep(id);
+                }}
+              >
+                <Icon size={16} aria-hidden="true" />
+                <span>{workflowStep(id).label}</span>
+              </button>
+            );
+          })}
+          <button
+            type="button"
+            className="context-step-close"
+            aria-label="Fermer la suggestion"
+            onClick={() => setZoneSuggestion(null)}
+          >
+            <X size={16} aria-hidden="true" />
+          </button>
+        </div>
+      )}
       <div
         ref={capsule}
         className={`tool-capsule lg-surface${mobile ? ' is-mobile' : ''}${canPaint ? '' : ' is-idle'}`}
@@ -770,18 +887,19 @@ export default function ImmersiveChrome(props: ImmersiveChromeProps) {
                 </button>
               </>
             )}
-            <button
-              type="button"
-              hidden={mobile && !canFullscreen}
-              className="icon-button fullscreen-toggle"
-              aria-pressed={fullscreen}
-              aria-keyshortcuts="F"
-              aria-label={fullscreen ? 'Quitter le plein écran' : 'Plein écran'}
-              title={fullscreen ? 'Quitter le plein écran (F ou Échap)' : 'Plein écran (F)'}
-              onClick={props.onFullscreen}
-            >
-              {fullscreen ? <Minimize2 size={18} aria-hidden="true" /> : <Maximize2 size={18} aria-hidden="true" />}
-            </button>
+            {!mobile && (
+              <button
+                type="button"
+                className="icon-button fullscreen-toggle"
+                aria-pressed={fullscreen}
+                aria-keyshortcuts="F"
+                aria-label={fullscreen ? 'Quitter le plein écran' : 'Plein écran'}
+                title={fullscreen ? 'Quitter le plein écran (F ou Échap)' : 'Plein écran (F)'}
+                onClick={props.onFullscreen}
+              >
+                {fullscreen ? <Minimize2 size={18} aria-hidden="true" /> : <Maximize2 size={18} aria-hidden="true" />}
+              </button>
+            )}
           </div>,
           props.historySlot,
         )}
@@ -818,7 +936,10 @@ export default function ImmersiveChrome(props: ImmersiveChromeProps) {
       {mobile && props.more && moreOpen && (
         <Suspense fallback={null}>
           <MobileMoreMenu
-            actions={props.more}
+            actions={{
+              ...props.more,
+              ...(canFullscreen ? { fullscreen: props.onFullscreen, fullscreenActive: fullscreen } : {}),
+            }}
             ready={ready}
             canReset={props.canUndo || props.canRedo}
             historyOpen={props.historyOpen}
