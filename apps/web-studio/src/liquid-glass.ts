@@ -1,4 +1,4 @@
-import { readChoice, writePreference } from './preference-store';
+import { readChoice, readPreference, writePreference } from './preference-store';
 
 /** Préférence d'apparence des surfaces immersives Miroir de loge (lot 34), hors look et hors projet. */
 export const LIQUID_GLASS_KEY = 'makeup-lab.liquid-glass.v1';
@@ -8,8 +8,15 @@ export const isLiquidGlassMode = (value: unknown): value is LiquidGlassMode =>
   LIQUID_GLASS_MODES.includes(value as LiquidGlassMode);
 export const preferredLiquidGlass = (): LiquidGlassMode => readChoice(LIQUID_GLASS_KEY, isLiquidGlassMode, 'glass');
 export const rememberLiquidGlass = (mode: LiquidGlassMode) => writePreference(LIQUID_GLASS_KEY, mode);
-export const shouldUseSolidUi = (mode: LiquidGlassMode, reducedTransparency: boolean) =>
-  mode === 'solid' || reducedTransparency;
+/** Vrai si l'utilisateur a déjà choisi explicitement Verre liquide ou Opaque dans le studio. */
+export const hasLiquidGlassChoice = () => readPreference(LIQUID_GLASS_KEY) !== null;
+/**
+ * Opaque si choisi, ou si le système demande moins de transparence — sauf quand l'utilisateur a explicitement
+ * choisi le verre liquide dans le studio (glass-choice-v1, 9 décembre 2026) : son choix l'emporte sur le réglage
+ * système.
+ */
+export const shouldUseSolidUi = (mode: LiquidGlassMode, reducedTransparency: boolean, explicitChoice = false) =>
+  mode === 'solid' || (reducedTransparency && !explicitChoice);
 
 /** Seuils de détection d'un clic droit bref (sans glisser : préserve le panoramique OrbitControls). */
 export const RIGHT_CLICK_MAX_MOVE_PX = 5;

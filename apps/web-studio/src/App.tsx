@@ -71,7 +71,8 @@ import {
 import { Studio, type StudioOptions, type StudioSnapshot, type Tool } from './studio';
 import { StudioInspector } from './StudioInspector';
 import { GraphicsStatus } from './GraphicsStatus';
-import { EyesToggle, FORCED_EYES_LABEL, NEXT_FORCED_EYES } from './EyesToggle';
+import { EyesToggle, FORCED_EYES_LABEL, NEXT_FORCED_EYES, ZonesToggle } from './EyesToggle';
+import { StageMenu } from './StageMenu';
 import { IconButton } from './controls';
 import { BrushSupply } from './BrushSupply';
 import { preferredBrushUnlimited, rememberBrushUnlimited } from './brush-preferences';
@@ -116,6 +117,7 @@ import {
   isBriefRightClick,
   preferredLiquidGlass,
   rememberLiquidGlass,
+  hasLiquidGlassChoice,
   shouldUseSolidUi,
   type DirectLightAngles,
   type LiquidGlassMode,
@@ -416,6 +418,7 @@ export default function App() {
     });
   }, [setNotice]);
   const [glassMode, setGlassMode] = useState<LiquidGlassMode>(preferredLiquidGlass);
+  const [glassChosen, setGlassChosen] = useState(hasLiquidGlassChoice);
   const reducedTransparency = useSyncExternalStore(
     onStoreChange => {
       if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return () => {};
@@ -429,7 +432,7 @@ export default function App() {
         : false,
     () => false,
   );
-  const solidUi = shouldUseSolidUi(glassMode, reducedTransparency);
+  const solidUi = shouldUseSolidUi(glassMode, reducedTransparency, glassChosen);
   const [brushMenu, setBrushMenu] = useState<{ x: number; y: number } | null>(null);
   const [radialMenu, setRadialMenu] = useState<{ x: number; y: number; openedAt: number } | null>(null);
   const radialHoverAction = useRef<(() => void) | null>(null);
@@ -1290,6 +1293,7 @@ export default function App() {
   const updateGlassMode = useCallback((mode: LiquidGlassMode) => {
     rememberLiquidGlass(mode);
     setGlassMode(mode);
+    setGlassChosen(true);
   }, []);
   const toggleSymmetry = useCallback(
     (enabled: boolean) => {
@@ -1342,6 +1346,22 @@ export default function App() {
     const next = (options.zoneOutlines ?? 'off') === 'off' ? 'product' : 'off';
     rememberZoneOutlines(next);
     patchOptions({ zoneOutlines: next });
+  };
+  /** zone-outlines-button-v1 : bouton permanent de la barre des vues, quel que soit l'outil (aucune → produit → toutes). */
+  const cycleOutlines = () => {
+    const current = options.zoneOutlines ?? 'off';
+    const next = current === 'off' ? 'product' : current === 'product' ? 'all' : 'off';
+    rememberZoneOutlines(next);
+    patchOptions({ zoneOutlines: next });
+  };
+  const toggleAtelierFx = () => {
+    if (atelierFx) {
+      setAtelierFx(false);
+      patchOptions({ faceGem: null });
+    } else {
+      setMixPaletteOpen(false);
+      setAtelierFx(true);
+    }
   };
   // Un tutoriel prépare seulement l'affichage : cadrage ou outil Rotation, jamais de dépôt.
   const tutorialAction = (action: TutorialAction) => {
@@ -1653,8 +1673,8 @@ export default function App() {
               { label: 'Plein écran (F)', run: switchFullscreen },
               { label: 'Mode Zen · Aperçu pur (H)', run: toggleZenMode },
               {
-                label: glassMode === 'solid' ? 'Interface · Verre liquide' : 'Interface · Opaque',
-                run: () => updateGlassMode(glassMode === 'solid' ? 'glass' : 'solid'),
+                label: solidUi ? 'Interface · Verre liquide' : 'Interface · Opaque',
+                run: () => updateGlassMode(solidUi ? 'glass' : 'solid'),
               },
               ...(!mobile && ready ? [{ label: 'Lumière directe (L)', run: toggleDirectLight }] : []),
               ...(ready
@@ -1750,7 +1770,14 @@ export default function App() {
       </header>
 
       <div className="studio-body">
-        {!mobile && <StepRail step={step} onStep={chooseStep} />}
+        {!mobile && (
+          <StepRail
+            step={step}
+            onStep={chooseStep}
+            fx={atelierFx || !!options.faceGem || !!options.stencil}
+            onFx={toggleAtelierFx}
+          />
+        )}
         <main
           className={`studio-layout${inspectorOpen ? ' inspector-open' : ''}${!mobile ? ' canvas-tools-layout' : ''}`}
         >
@@ -2053,44 +2080,16 @@ export default function App() {
 
           <section className="viewport-section" aria-label="Atelier 3D">
             <div className="viewport-heading">
-              <select
-                className="compare-button"
-                aria-label="Affichage du maquillage"
-                disabled={!ready}
-                value={options.before ? 'before' : 'after'}
-                onChange={e => chooseCompare(e.target.value)}
-              >
-                <option value="after">Après</option>
-                <option value="curtain">Rideau</option>
-                <option value="before">Avant</option>
-              </select>
-              <button
-                ref={tryOnButton}
-                className="compare-button"
-                disabled={!ready}
-                aria-haspopup="dialog"
-                onClick={() => setPhotoOpen(true)}
-              >
-                Essayer
-              </button>
-              <button
-                type="button"
-                className="compare-button"
-                disabled={!ready}
-                aria-pressed={shootingTab === 'shooting'}
-                onClick={() => setShootingTab(prev => (prev === 'shooting' ? null : 'shooting'))}
-              >
-                Shooting
-              </button>
-              <button
-                type="button"
-                className="compare-button"
-                disabled={!ready}
-                aria-pressed={shootingTab === 'inspire'}
-                onClick={() => setShootingTab(prev => (prev === 'inspire' ? null : 'inspire'))}
-              >
-                Inspire-moi
-              </button>
+              <StageMenu
+                ready={ready}
+                compare={options.before ? 'before' : 'after'}
+                onCompare={chooseCompare}
+                onPhoto={() => setPhotoOpen(true)}
+                onCamera={() => setCameraOpen(true)}
+                shooting={shootingTab}
+                onShooting={tab => setShootingTab(prev => (prev === tab ? null : tab))}
+                triggerRef={tryOnButton}
+              />
               {canvasTools && (
                 <button
                   ref={inspectorButton}
@@ -2159,15 +2158,7 @@ export default function App() {
                   patchOptions({ zoneOutlines: mode });
                 }}
                 fx={atelierFx || !!options.faceGem || !!options.stencil}
-                onFx={() => {
-                  if (atelierFx) {
-                    setAtelierFx(false);
-                    patchOptions({ faceGem: null });
-                  } else {
-                    setMixPaletteOpen(false);
-                    setAtelierFx(true);
-                  }
-                }}
+                onFx={toggleAtelierFx}
                 mix={mixPaletteOpen}
                 onMix={() => {
                   audioRef.current?.playClick('case');
@@ -2297,7 +2288,7 @@ export default function App() {
                         mixPaletteOpen,
                         zen: toggleZenMode,
                         solidUi,
-                        toggleSolidUi: () => updateGlassMode(glassMode === 'solid' ? 'glass' : 'solid'),
+                        toggleSolidUi: () => updateGlassMode(solidUi ? 'glass' : 'solid'),
                         audio: studioAudioOn,
                         toggleAudio: toggleStudioAudio,
                         eyes: snapshot.faceMotionAvailable ? faceMotionSettings(options.faceMotion).eyes : null,
@@ -2615,6 +2606,7 @@ export default function App() {
                 {snapshot.faceMotionAvailable && (
                   <EyesToggle eyes={faceMotionSettings(options.faceMotion).eyes} onChange={forceEyes} />
                 )}
+                <ZonesToggle mode={options.zoneOutlines ?? 'off'} onCycle={cycleOutlines} disabled={!ready} />
                 <IconButton
                   label="Tout effacer…"
                   onClick={() => setConfirmReset(true)}
@@ -2742,7 +2734,7 @@ export default function App() {
               readings={readings}
               renderDetail={renderDetail}
               onRenderDetail={chooseRenderDetail}
-              solidUiPreference={glassMode === 'solid'}
+              solidUiPreference={solidUi}
               onSolidUiPreference={opaque => updateGlassMode(opaque ? 'solid' : 'glass')}
               directLight={{
                 angles: directLightAngles,

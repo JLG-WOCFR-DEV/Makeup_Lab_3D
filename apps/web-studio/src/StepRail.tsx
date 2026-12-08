@@ -45,7 +45,18 @@ export const STEP_ICONS: Record<WorkflowStepId, LucideIcon> = {
 };
 
 /** Rail du parcours : chaque étape reste accessible à tout moment, changer d'étape n'efface rien. */
-export function StepRail({ step, onStep }: { step: WorkflowStepId; onStep: (id: WorkflowStepId) => void }) {
+export function StepRail({
+  step,
+  onStep,
+  fx,
+  onFx,
+}: {
+  step: WorkflowStepId;
+  onStep: (id: WorkflowStepId) => void;
+  /** Atelier FX (néons UV, paillettes, duochromes, strass, pochoirs) : bouton en fin de rail, pas une étape. */
+  fx?: boolean;
+  onFx?: () => void;
+}) {
   const button = (id: WorkflowStepId, index?: number) => {
     const Icon = STEP_ICONS[id],
       { label } = workflowStep(id);
@@ -87,7 +98,30 @@ export function StepRail({ step, onStep }: { step: WorkflowStepId; onStep: (id: 
             );
           })}
         </div>
-        <div className="step-aside">{button('render')}</div>
+        <div className="step-aside">
+          {button('render')}
+          {onFx && (
+            <HelpTooltip
+              beside
+              label="FX"
+              text="Atelier FX : néons UV, paillettes, duochromes, strass et pochoirs. Les néons brillent sous l'ambiance « Club UV »."
+            >
+              {descriptionId => (
+                <ToolbarButton
+                  aria-describedby={descriptionId}
+                  className="step-button step-fx"
+                  aria-pressed={!!fx}
+                  onClick={onFx}
+                >
+                  <span className="step-icon">
+                    <Gem size={19} aria-hidden="true" />
+                  </span>
+                  <span className="step-label">FX</span>
+                </ToolbarButton>
+              )}
+            </HelpTooltip>
+          )}
+        </div>
       </Toolbar>
     </nav>
   );
