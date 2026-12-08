@@ -430,3 +430,17 @@
   gap: 8px;
   margin-right: auto;
 }
+
+/* smoked-select-v1 : la liste native d'un <select> s'ouvre sur un fond sombre lisible, comme le verre fumé. */
+.app-shell:is(.is-immersive, .is-mobile-immersive) select {
+  color-scheme: dark;
+}
+
+.app-shell:is(.is-immersive, .is-mobile-immersive) select option {
+  background-color: #261f24;
+  color: #f6eef2;
+}
+
+.app-shell:is(.is-immersive, .is-mobile-immersive) select option:disabled {
+  color: #a8999f;
+}
