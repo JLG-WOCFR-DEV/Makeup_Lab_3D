@@ -73,7 +73,7 @@ import {
 import { Studio, type StudioOptions, type StudioSnapshot, type Tool } from './studio';
 import { StudioInspector } from './StudioInspector';
 import { GraphicsStatus } from './GraphicsStatus';
-import { EyesToggle, FORCED_EYES_LABEL, NEXT_FORCED_EYES, ZonesToggle } from './EyesToggle';
+import { EyesToggle, FORCED_EYES_LABEL, NEXT_FORCED_EYES } from './EyesToggle';
 import { StageMenu } from './StageMenu';
 import { IconButton } from './controls';
 import { BrushSupply } from './BrushSupply';
@@ -1352,13 +1352,6 @@ export default function App() {
   };
   const toggleOutlines = () => {
     const next = (options.zoneOutlines ?? 'off') === 'off' ? 'product' : 'off';
-    rememberZoneOutlines(next);
-    patchOptions({ zoneOutlines: next });
-  };
-  /** zone-outlines-button-v1 : bouton permanent de la barre des vues, quel que soit l'outil (aucune → produit → toutes). */
-  const cycleOutlines = () => {
-    const current = options.zoneOutlines ?? 'off';
-    const next = current === 'off' ? 'product' : current === 'product' ? 'all' : 'off';
     rememberZoneOutlines(next);
     patchOptions({ zoneOutlines: next });
   };
@@ -2723,7 +2716,6 @@ export default function App() {
                   {snapshot.faceMotionAvailable && (
                     <EyesToggle eyes={faceMotionSettings(options.faceMotion).eyes} onChange={forceEyes} />
                   )}
-                  <ZonesToggle mode={options.zoneOutlines ?? 'off'} onCycle={cycleOutlines} disabled={!ready} />
                   <IconButton
                     label="Tout effacer…"
                     onClick={() => setConfirmReset(true)}

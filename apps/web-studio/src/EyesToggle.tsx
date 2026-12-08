@@ -1,5 +1,4 @@
-import { Eye, EyeClosed, ScanEye, SquareDashed } from 'lucide-react';
-import type { ZoneOutlineMode } from './zone-outlines';
+import { Eye, EyeClosed, ScanEye } from 'lucide-react';
 import type { ForcedEyes } from './face-motion';
 
 /** Ordre du cycle : les paupières se travaillent yeux fermés, le liner se vérifie yeux ouverts. */
@@ -38,44 +37,6 @@ export function EyesToggle({
       disabled={disabled}
     >
       <Icon size={18} />
-    </button>
-  );
-}
-
-const ZONES_LABEL: Record<ZoneOutlineMode, string> = {
-  off: 'masquées',
-  product: 'zones du produit en main',
-  all: 'toutes les zones',
-};
-const NEXT_ZONES: Record<ZoneOutlineMode, ZoneOutlineMode> = { off: 'product', product: 'all', all: 'off' };
-
-/**
- * Contours en pointillés des zones, accessibles quel que soit l'outil (zone-outlines-button-v1). Même préférence que
- * le réglage « Zones » : masquées → zones du produit en main → toutes les zones.
- */
-export function ZonesToggle({
-  mode,
-  onCycle,
-  disabled,
-}: {
-  mode: ZoneOutlineMode;
-  onCycle: () => void;
-  disabled?: boolean;
-}) {
-  const label = `Zones en pointillés : ${ZONES_LABEL[mode]}. Passer à « ${ZONES_LABEL[NEXT_ZONES[mode]]} »`;
-  return (
-    <button
-      type="button"
-      className="icon-button zones-toggle"
-      title={label}
-      aria-label={label}
-      aria-pressed={mode !== 'off'}
-      data-zones={mode}
-      onClick={onCycle}
-      disabled={disabled}
-    >
-      <SquareDashed size={18} />
-      {mode === 'all' && <i aria-hidden="true">∗</i>}
     </button>
   );
 }

@@ -391,24 +391,6 @@
   color: #ffc2bb;
 }
 
-/* zone-outlines-button-v1 : bouton Zones permanent de la barre des vues. « ∗ » signale « toutes les zones ». */
-.zones-toggle {
-  position: relative;
-}
-.zones-toggle[aria-pressed='true'] {
-  background: var(--accent-soft);
-  color: var(--accent);
-}
-.zones-toggle i {
-  position: absolute;
-  top: 4px;
-  right: 6px;
-  font-style: normal;
-  font-size: 12px;
-  font-weight: 700;
-  line-height: 1;
-}
-
 /* stage-menu-v1 : Après / Rideau / Avant, Essayer, Shooting et Inspire-moi regroupés dans un seul menu « Aperçu ». */
 .stage-menu-trigger {
   display: inline-flex;
