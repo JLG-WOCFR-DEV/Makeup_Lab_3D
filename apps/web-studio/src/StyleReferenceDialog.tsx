@@ -44,7 +44,7 @@ export function StyleReferenceDialog({ style, onClose }: { style: LookStyle; onC
         </header>
         <figure className="style-reference">
           <img src={reference.src} alt={reference.alt} width="864" height="648" />
-          <figcaption>Illustration de référence · générée par IA</figcaption>
+          <figcaption>{reference.credit ?? 'Illustration de référence · générée par IA'}</figcaption>
         </figure>
         <p>{style.summary}</p>
       </div>

@@ -9,8 +9,11 @@ import euphoriaNeonLiner from './assets/styles/euphoria-neon-liner.webp';
 import euphoriaRhinestoneCat from './assets/styles/euphoria-rhinestone-cat.webp';
 import euphoriaChromePearls from './assets/styles/euphoria-chrome-pearls.webp';
 
-/** Illustrations pédagogiques générées, jamais des captures du résultat du Studio. */
-export const STYLE_REFERENCES: Record<string, { src: string; alt: string }> = {
+/**
+ * Références de style : illustrations générées, ou photos réelles sous licence libre (crédit affiché), jamais des
+ * captures du résultat du Studio.
+ */
+export const STYLE_REFERENCES: Record<string, { src: string; alt: string; credit?: string }> = {
   'clean-girl': {
     src: cleanGirl,
     alt: 'Clean girl : peau lumineuse, blush discret haut sur les joues, sourcils brossés et lèvres rosées brillantes.',
@@ -37,11 +40,13 @@ export const STYLE_REFERENCES: Record<string, { src: string; alt: string }> = {
   },
   'euphoria-glitter-tears': {
     src: euphoriaGlitterTears,
-    alt: 'Euphoria Larmes pailletées (inspiration Rue) : teint naturel frais, larmes dorées scintillantes et cristaux sous les yeux, bouche brillante.',
+    alt: 'Photo réelle : paillettes et feuilles dorées posées sous l’œil sur un fard rose, comme les larmes pailletées d’inspiration Euphoria.',
+    credit: 'Photo réelle · Burst (Shopify), licence libre',
   },
   'euphoria-neon-liner': {
     src: euphoriaNeonLiner,
-    alt: 'Euphoria Liner graphique (inspiration Jules) : fard pastel lumineux, double liner graphique étiré et trait flottant néon, bouche glossy.',
+    alt: 'Photo réelle : traits graphiques et points néon qui brillent sous lumière noire, à la manière des liners néon d’inspiration Euphoria.',
+    credit: 'Photo réelle · Lucas Pezeta, Pexels (licence Pexels)',
   },
   'euphoria-rhinestone-cat': {
     src: euphoriaRhinestoneCat,

@@ -1,7 +1,7 @@
 {
   "date": "2026-11-16",
   "tool": "image_gen — outil intégré",
-  "usage": "Illustrations de référence des styles, distinctes des rendus du Studio",
+  "usage": "Illustrations de référence des styles, distinctes des rendus du Studio ; deux photos réelles sous licence libre remplacent des illustrations (8 décembre 2026)",
   "images": [
     {
       "id": "clean-girl",
@@ -42,5 +42,20 @@
     "format": "WebP",
     "encoding": "q84, original conservé dans output/style-references-2026-11-16",
     "totalBytes": 263358
-  }
+  },
+  "photos": [
+    {
+      "id": "euphoria-glitter-tears",
+      "source": "https://burst.shopify.com/photos/glitter-makeup-costume",
+      "license": "Burst (Shopify) : usage libre, y compris commercial",
+      "crop": "1067×800 à partir de (40, 0), redimensionné 864×648, WebP q82"
+    },
+    {
+      "id": "euphoria-neon-liner",
+      "source": "https://www.pexels.com/photo/tranquil-woman-with-neon-paint-on-face-4336969/",
+      "author": "Lucas Pezeta",
+      "license": "Licence Pexels : usage libre, modification permise",
+      "crop": "1200×900 à partir de (0, 180), redimensionné 864×648, WebP q82"
+    }
+  ]
 }
