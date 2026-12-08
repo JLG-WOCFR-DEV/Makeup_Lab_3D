@@ -1414,6 +1414,33 @@ export default function App() {
       document.removeEventListener('keydown', escape);
     };
   }, [overlay, immersive, drawerPinned]);
+  // single-panel-v1 : un seul panneau ouvert à la fois. Le dernier ouvert (tiroir ou trousse, Atelier FX, Palette,
+  // Shooting, Défi) ferme les autres ; fermer un panneau ne rouvre rien.
+  const panelsOpen = {
+    menu: !!canvasMenu,
+    fx: atelierFx,
+    mix: mixPaletteOpen,
+    shooting: !!shootingTab,
+    challenge: !!challenge,
+  };
+  const panelsBefore = useRef(panelsOpen);
+  useLayoutEffect(() => {
+    const before = panelsBefore.current;
+    panelsBefore.current = panelsOpen;
+    const opened = (Object.keys(panelsOpen) as (keyof typeof panelsOpen)[]).find(
+      key => panelsOpen[key] && !before[key],
+    );
+    if (!opened) return;
+    if (opened !== 'menu' && canvasMenu) setCanvasMenu(null);
+    if (opened !== 'fx' && atelierFx) {
+      setAtelierFx(false);
+      if (options.faceGem) patchOptions({ faceGem: null });
+    }
+    if (opened !== 'mix' && mixPaletteOpen) setMixPaletteOpen(false);
+    if (opened !== 'shooting' && shootingTab) setShootingTab(null);
+    if (opened !== 'challenge' && challenge) setChallenge(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [!!canvasMenu, atelierFx, mixPaletteOpen, !!shootingTab, !!challenge]);
   // Garde anti-concurrence : ajoute et équipe le produit par défaut d'une étape de maquillage vide (lot 41c).
   const equipStepDefault = async (
     targetStep: WorkflowStepId,
