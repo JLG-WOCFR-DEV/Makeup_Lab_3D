@@ -1,4 +1,4 @@
-import type * as THREE from 'three/webgpu';
+import * as THREE from 'three/webgpu';
 import {
   Discard,
   Fn,
@@ -55,6 +55,54 @@ export function createBrowMaterial(attribute: THREE.Texture, tangent: THREE.Text
     })(),
   );
   material.needsUpdate = true;
+  return material;
+}
+
+/**
+ * brow-contact-v1 (8 décembre 2026) : les cartes Epic ne projettent ni ombre ni occlusion, si bien
+ * que les sourcils semblaient posés au-dessus de la peau. Une surimpression enfant de chaque carte
+ * (même géométrie, mêmes morphs) assombrit la peau autour des racines : couverture de l'atlas lue
+ * floue (biais de mip), pondérée vers la racine (Tangent.a), atténuée sur les poils eux-mêmes.
+ * Aucune texture ni attribut de sommet ajouté à la peau. Modifier ces constantes exige un nouveau modèle.
+ */
+export const BROW_CONTACT = {
+  model: 'brow-contact-v1',
+  strength: 0.42,
+  blurBias: 2.5,
+  coverage: [0.04, 0.45],
+  rootExtent: 0.75,
+  tipFloor: 0.3,
+  onHair: 0.65,
+  color: [0.035, 0.022, 0.016],
+} as const;
+
+export function createBrowContactMaterial(attribute: THREE.Texture, tangent: THREE.Texture) {
+  const { strength, blurBias, coverage, rootExtent, tipFloor, onHair, color } = BROW_CONTACT;
+  const blurred = texture(attribute, uv()).bias(float(blurBias)),
+    sharp = texture(attribute, uv()),
+    rootTip = texture(tangent, uv()).bias(float(blurBias)).a;
+  const cover = smoothstep(coverage[0], coverage[1], blurred.r);
+  const root = float(1)
+    .sub(smoothstep(0, rootExtent, rootTip))
+    .mul(1 - tipFloor)
+    .add(tipFloor);
+  const material = new THREE.MeshBasicNodeMaterial({
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+    polygonOffsetUnits: -1,
+  });
+  material.colorNode = vec3(color[0], color[1], color[2]);
+  material.opacityNode = asFloat(
+    cover
+      .mul(root)
+      .mul(float(1).sub(sharp.r.clamp().mul(onHair)))
+      .mul(strength),
+  );
+  material.toneMapped = false;
+  material.userData.browContactModel = BROW_CONTACT.model;
   return material;
 }
 

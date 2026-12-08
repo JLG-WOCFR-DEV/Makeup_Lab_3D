@@ -141,8 +141,8 @@ export interface ImmersiveChromeProps {
 }
 
 const gemDiameter = (size: FaceGemSize) => `${(FACE_GEMS.diameter[size] * 1000).toFixed(1).replace('.', ',')} mm`;
-const nextGemSize = (size: FaceGemSize) =>
-  FACE_GEMS.sizes[(FACE_GEMS.sizes.indexOf(size) + 1) % FACE_GEMS.sizes.length];
+const nextGemSize = (size: FaceGemSize): FaceGemSize =>
+  FACE_GEMS.sizes[(FACE_GEMS.sizes.indexOf(size) + 1) % FACE_GEMS.sizes.length] ?? size;
 
 /** Crans de la feuille mobile : aperçu, moitié, plein. */
 export const SHEET_DETENTS = ['peek', 'half', 'full'] as const;

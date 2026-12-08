@@ -7,6 +7,7 @@ import {
   bindBrowGel,
   createBrowMaterial,
   createBrowFiberMaterial,
+  createBrowContactMaterial,
   type BrowMelanin,
   type BrowGelSource,
 } from './brow-material';
@@ -17,7 +18,8 @@ import { buildBrowFibres } from './brow-fibres';
  * scripts/prepare-brow-fit.mjs (UV0 binding on the skin, 0.25–2.5 mm above it). Le style reste hors
  * look/projet ; brow-cosmetics-v1 peut habiller ses fibres depuis les champs du look. Shaded by
  * hair-shading-v1 with the hair tint or their own; they never
- * intercept the brush (the eyelid region reaches under the brow) and cast no shadow.
+ * intercept the brush (the eyelid region reaches under the brow) and cast no shadow ; brow-contact-v1
+ * (brow-material.ts) assombrit seulement la peau autour de leurs racines.
  */
 export const BROWS = { model: 'epic-brow-cards-v1', directory: '/assets/avatars/brows/' } as const;
 export const BROW_STYLES = [
@@ -238,6 +240,7 @@ export class AvatarBrows {
   readonly fiberMeshes: THREE.Mesh[] = [];
   private fiberMaterial: ReturnType<typeof createBrowMaterial> | null = null;
   private material: ReturnType<typeof createBrowMaterial>;
+  private contactMaterial: THREE.MeshBasicNodeMaterial;
   private disposed = false;
   constructor(
     readonly style: BrowCardStyle,
@@ -253,6 +256,21 @@ export class AvatarBrows {
       tex.needsUpdate = true;
     }
     this.material = createBrowMaterial(attribute, tangent, browMelanin);
+    this.contactMaterial = createBrowContactMaterial(attribute, tangent);
+  }
+  /** brow-contact-v1 : ombre de contact enfant de la carte, mêmes géométrie et morphs, hors ombres, picking et pré-passe. */
+  private addContact(mesh: THREE.Mesh) {
+    const contact = new THREE.Mesh(mesh.geometry, this.contactMaterial);
+    contact.name = `${mesh.name || 'brow'}_contact`;
+    Object.defineProperty(contact, 'morphTargetInfluences', { get: () => mesh.morphTargetInfluences });
+    Object.defineProperty(contact, 'morphTargetDictionary', { get: () => mesh.morphTargetDictionary });
+    contact.castShadow = false;
+    contact.receiveShadow = false;
+    contact.raycast = () => {};
+    contact.frustumCulled = mesh.frustumCulled;
+    contact.renderOrder = 1;
+    contact.userData.skipAOPrepass = true;
+    mesh.add(contact);
   }
   add(mesh: THREE.Mesh) {
     for (const material of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) material.dispose();
@@ -262,6 +280,7 @@ export class AvatarBrows {
     mesh.raycast = () => {};
     this.root.add(mesh);
     this.meshes.push(mesh);
+    this.addContact(mesh);
   }
   get triangles() {
     return [...this.meshes, ...this.fiberMeshes]
@@ -278,6 +297,7 @@ export class AvatarBrows {
       mesh.raycast = () => {};
       this.root.add(mesh);
       this.fiberMeshes.push(mesh);
+      this.addContact(mesh);
     }
   }
   setIndividual(enabled: boolean) {
@@ -310,6 +330,7 @@ export class AvatarBrows {
     for (const mesh of this.meshes) mesh.geometry.dispose();
     for (const mesh of this.fiberMeshes) mesh.geometry.dispose();
     this.fiberMaterial?.dispose();
+    this.contactMaterial.dispose();
     this.material.dispose();
     this.attribute.dispose();
     this.tangent.dispose();
