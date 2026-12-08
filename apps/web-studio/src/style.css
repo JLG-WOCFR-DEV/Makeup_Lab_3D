@@ -2073,10 +2073,26 @@ kbd {
   --dial-row-gap: 4px;
   font-family: var(--font-ui);
 }
+/* Le flou d'arrière-plan de DialKit, sans fond, assombrissait le haut et le bas du bloc en deux bandes. */
 .render-dials .dialkit-panel-inline {
   background: transparent;
   padding: 0;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
+/* Sections : un espace plutôt que des filets bord à bord, titre et chevron en retrait comme le texte des lignes. */
+.render-dials .dialkit-folder:not(.dialkit-folder-root) {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.render-dials .dialkit-folder:not(.dialkit-folder-root) + .dialkit-folder:not(.dialkit-folder-root) {
+  margin-top: 2px;
+}
+.render-dials .dialkit-folder:not(.dialkit-folder-root) > .dialkit-folder-header > .dialkit-folder-header-top {
+  padding: 0 12px 0 11px;
+}
+
 .render-dials .dialkit-panel-header {
   display: none;
 }
@@ -2157,7 +2173,7 @@ kbd {
   min-height: var(--dial-row-height);
   flex-wrap: wrap;
   row-gap: 0;
-  padding: 0 2px 0 11px;
+  padding: 0 3px 0 11px;
 }
 .render-dials .dialkit-labeled-control-label {
   flex: 1 1 auto;
