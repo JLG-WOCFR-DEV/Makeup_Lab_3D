@@ -55,7 +55,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import type { CaptureLightingPreviews } from './lighting-previews';
-import { Palette, ChevronDown, Eye, House, Paintbrush, Sparkles, Trash2, X } from 'lucide-react';
+import { Palette, ChevronDown, Eye, House, Paintbrush, RotateCcw, Sparkles, Trash2, X } from 'lucide-react';
 import { rememberWelcome, shouldWelcome, type WelcomeChoice } from './welcome-preferences';
 import { preferredRenderDetail, rememberRenderDetail, type RenderDetail } from './render-detail';
 import type { TutorialAction } from './step-tutorials';
@@ -92,7 +92,8 @@ import { BlenderSupply } from './BlenderSupply';
 import { SimulationControls } from './SimulationControls';
 import { ProjectFiles } from './ProjectFiles';
 import type { ComparisonState } from './LookComparison';
-import type { LayerClearTarget } from './LayersPanel';
+import { LayersPanel, type LayerClearTarget, type LayerControls } from './LayersPanel';
+import { LayersMenu } from './LayersMenu';
 import { restoreLocalProject } from './project-storage';
 import { useStudyRecovery } from './use-study-recovery';
 import { HAIR_STYLES, preferredHair } from './avatar-hair';
@@ -1667,6 +1668,19 @@ export default function App() {
   const viewTarget = mobile ? null : viewSlot;
   const inViewSlot = (node: ReactNode) => (viewTarget ? createPortal(node, viewTarget) : node);
   const paintedLayers = useMemo(() => instance?.getPaintedLayerIds(), [instance, snapshot.strokes, layerVersion]);
+  const toggleLayer = (id: string) => {
+    if (studio.current?.toggleLayer(id)) setLayerVersion(v => v + 1);
+  };
+  const layerControls: LayerControls = {
+    painted: paintedLayers,
+    onClear: setLayerClear,
+    onSwapShade: (id, shade) => {
+      void swapShade(id, shade);
+    },
+    onOpacity: (id, value) => {
+      if (studio.current?.setLayerOpacity(id, value)) setLayerVersion(v => v + 1);
+    },
+  };
   // La liste garde les produits de la trousse, le produit du pinceau et les teintes essayées qui ont servi.
   const used = new Set(layers.map(layer => layer.productId));
   const listed = offered.filter(
@@ -2154,7 +2168,7 @@ export default function App() {
                   onClick={() => setCanvasMenu(inspectorOpen ? null : 'inspector')}
                 >
                   <Palette size={16} aria-hidden="true" />
-                  {!painting ? 'Réglages' : hasStepProduct ? 'Teintes et calques' : 'Choisir une teinte'}
+                  {!painting ? 'Réglages' : hasStepProduct ? 'Teintes' : 'Choisir une teinte'}
                   <ChevronDown size={14} aria-hidden="true" />
                 </button>
               )}
@@ -2226,6 +2240,28 @@ export default function App() {
                 }}
                 audio={studioAudioOn}
                 onAudio={toggleStudioAudio}
+                layers={
+                  <LayersMenu count={layers.length}>
+                    <LayersPanel
+                      open
+                      layers={layers}
+                      products={products}
+                      ready={ready}
+                      onToggle={toggleLayer}
+                      activeProductId={options.productId}
+                      onSelect={selectLayer}
+                      controls={layerControls}
+                    />
+                    <button
+                      className="reset-button"
+                      onClick={() => setConfirmReset(true)}
+                      disabled={!ready || (!snapshot.canUndo && !snapshot.canRedo)}
+                    >
+                      <RotateCcw size={14} />
+                      Effacer tous les gestes
+                    </button>
+                  </LayersMenu>
+                }
               />
             )}
             <Suspense fallback={null}>
@@ -2870,22 +2906,12 @@ export default function App() {
                 void changeMetaHumanFace(face);
               }}
               reset={() => setConfirmReset(true)}
-              onToggleLayer={id => {
-                if (studio.current?.toggleLayer(id)) setLayerVersion(v => v + 1);
-              }}
+              onToggleLayer={toggleLayer}
               onSelectLayer={selectLayer}
               onFaceChange={(profile, preview) => studio.current?.setFaceProfile(profile, preview)}
               onFaceCommit={() => studio.current?.commitFaceEdit()}
-              layerControls={{
-                painted: paintedLayers,
-                onClear: setLayerClear,
-                onSwapShade: (id, shade) => {
-                  void swapShade(id, shade);
-                },
-                onOpacity: (id, value) => {
-                  if (studio.current?.setLayerOpacity(id, value)) setLayerVersion(v => v + 1);
-                },
-              }}
+              layerControls={layerControls}
+              drawerLayers={mobile}
               onPortraitAppearance={choosePortraitAppearance}
               onPortraitChange={id => {
                 void choosePortrait(id);

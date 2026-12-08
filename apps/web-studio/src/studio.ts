@@ -941,6 +941,8 @@ export class Studio {
       this.scene,
       hair && this.keyLight.castShadow && this.keyLight.shadow.intensity > 0 ? hair : null,
       isFibreModel(shading),
+      // hair-head-occlusion-v1 : la tête masque la lumière clé pour les cheveux seulement.
+      this.surface.id === 'metahuman' ? this.mesh : null,
     );
   }
   private suspendHairMotion() {

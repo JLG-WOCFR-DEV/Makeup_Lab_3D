@@ -27,13 +27,15 @@ interface Props {
   /** Prendre le produit d'un calque au pinceau, avec son applicateur (pinceau, rouge, crayon…). */
   onSelect?: (layer: MakeupLayer) => void;
   controls?: LayerControls;
+  /** Menu Calques du bureau : panneau déplié d'emblée (son propre en-tête le nomme). */
+  open?: boolean;
 }
 
 /**
  * Calques regroupés par produit ; le panneau et chaque produit sont repliés à l'ouverture pour laisser la place aux
  * réglages. Cliquer une zone prend son produit au pinceau ; l'œil à côté affiche ou masque la zone.
  */
-export function LayersPanel({ layers, products, ready, onToggle, activeProductId, onSelect, controls }: Props) {
+export function LayersPanel({ layers, products, ready, onToggle, activeProductId, onSelect, controls, open }: Props) {
   const popup = useRef<HTMLDivElement>(null);
   const [target, setTarget] = useState<MakeupLayer | null>(null);
   const openActions = (layer: MakeupLayer, anchor: HTMLElement) => {
@@ -51,7 +53,7 @@ export function LayersPanel({ layers, products, ready, onToggle, activeProductId
   const byId = new Map((products ?? []).map(product => [product.id, product]));
   const shown = layers.filter(layer => layer.visible).length;
   return (
-    <details className="layers-section">
+    <details className="layers-section" open={open}>
       <summary className="section-heading">
         <h3>
           <ChevronRight size={14} className="fold-mark" aria-hidden="true" />

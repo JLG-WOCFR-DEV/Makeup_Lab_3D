@@ -20,6 +20,8 @@ const LightingPanel = lazy(() => import('./LightingPanel'));
 
 interface Props {
   layersOnly?: boolean;
+  /** Calques dans le tiroir (mobile, bancs) ; sur bureau, ils sont dans le menu Calques du bas à gauche. */
+  drawerLayers?: boolean;
   /** Lot 40 : commandes du tiroir plein écran (épingler, fermer), en tête du panneau. */
   drawerControls?: ReactNode;
   diagnosticsControl?: ReactNode;
@@ -70,6 +72,7 @@ interface Props {
 }
 export function StudioInspector({
   layersOnly = false,
+  drawerLayers = true,
   drawerControls,
   diagnosticsControl,
   collections,
@@ -215,7 +218,7 @@ export function StudioInspector({
         </div>
         <p className="microcopy">La carte suit la peau, quel que soit l’angle du visage.</p>
       </section>
-      {(painting || layersOnly) && (
+      {((painting && drawerLayers) || layersOnly) && (
         <LayersPanel
           layers={layers}
           products={products}
@@ -226,7 +229,7 @@ export function StudioInspector({
           controls={layerControls}
         />
       )}
-      {(painting || layersOnly) && (
+      {((painting && drawerLayers) || layersOnly) && (
         <button className="reset-button" onClick={reset} disabled={!ready || (!snapshot.canUndo && !snapshot.canRedo)}>
           <RotateCcw size={14} />
           Effacer tous les gestes

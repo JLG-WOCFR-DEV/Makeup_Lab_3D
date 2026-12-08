@@ -118,7 +118,7 @@ try {
   await page.locator('.step-button').filter({ hasText: 'Teint' }).first().click();
   await panel.waitFor();
   await panel.locator('.collection-swatches button').first().click();
-  await page.getByRole('button', { name: 'Teintes et calques', exact: true }).waitFor();
+  await page.getByRole('button', { name: 'Teintes', exact: true }).waitFor();
   assert.deepEqual(await stage.boundingBox(), before);
   await page.locator('.step-button').filter({ hasText: 'Rendu' }).click();
   // Étape Rendu en mode Simple (render-detail-v1, profil vierge) : la bascule remplace les vues techniques.

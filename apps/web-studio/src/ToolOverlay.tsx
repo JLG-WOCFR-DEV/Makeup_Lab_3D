@@ -1,4 +1,4 @@
-import type { ComponentType, RefObject } from 'react';
+import type { ComponentType, ReactNode, RefObject } from 'react';
 import { Palette, Brush, FlipHorizontal2, Focus, Hand, RotateCcw, Sparkles, SquareDashed } from 'lucide-react';
 import type { Tool } from './studio-types';
 import { TOOL_KEYS } from './shortcuts';
@@ -72,6 +72,7 @@ export function ToolOverlay({
   onMix,
   audio,
   onAudio,
+  layers,
 }: {
   menuRef: RefObject<HTMLButtonElement | null>;
   menuOpen: boolean;
@@ -99,6 +100,8 @@ export function ToolOverlay({
   /** Audio ASMR synthétique optionnel (lot 31) ; absent sans `onAudio`. */
   audio?: boolean;
   onAudio?: () => void;
+  /** Bouton du menu Calques (bilan UX du 8 décembre), en tête des accessoires ; absent : calques dans le tiroir. */
+  layers?: ReactNode;
 }) {
   const shown = (outlines ?? 'off') !== 'off';
   return (
@@ -153,6 +156,7 @@ export function ToolOverlay({
               <FlipHorizontal2 size={19} aria-hidden="true" />
             </button>
           )}
+          {layers}
           {onOutlines && (
             <button
               type="button"

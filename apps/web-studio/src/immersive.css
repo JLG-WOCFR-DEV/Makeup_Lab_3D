@@ -882,3 +882,45 @@
     display: none;
   }
 }
+
+/* Bilan UX du 8 décembre (suite) : menu Calques en bas à gauche, au-dessus de la barre des accessoires. Le panneau
+   reprend le verre des menus ; son en-tête dépliable devient un simple titre (déplié d'emblée). */
+.tool-overlay-layers {
+  position: relative;
+}
+.tool-overlay-layers b {
+  position: absolute;
+  top: 4px;
+  right: 3px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 9px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 17px;
+  text-align: center;
+  pointer-events: none;
+}
+.layers-menu {
+  width: min(360px, calc(100vw - 28px));
+  max-height: min(560px, calc(100vh - 220px));
+  padding: 4px 14px 12px;
+  gap: 0;
+}
+.layers-menu .layers-section {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.layers-menu details.layers-section > summary {
+  pointer-events: none;
+}
+.layers-menu details.layers-section > summary .fold-mark {
+  display: none;
+}
+.layers-menu .reset-button {
+  margin-top: 8px;
+}

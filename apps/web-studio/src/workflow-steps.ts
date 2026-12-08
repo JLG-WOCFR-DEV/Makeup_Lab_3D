@@ -73,7 +73,7 @@ export const WORKFLOW_STEPS = [
     title: 'Le teint',
     hint: 'Base, correction, fond de teint et anticernes.',
     group: 'makeup',
-    dials: ['Zones'],
+    dials: [],
     collections: ['complexion'],
   },
   {
@@ -82,7 +82,7 @@ export const WORKFLOW_STEPS = [
     title: 'Sculpter et colorer',
     hint: 'Bronzer, contouring, blush, poudres et highlighter.',
     group: 'makeup',
-    dials: ['Zones'],
+    dials: [],
     collections: ['powders', 'blush'],
   },
   {
@@ -91,7 +91,7 @@ export const WORKFLOW_STEPS = [
     title: 'Les sourcils maquillés',
     hint: 'Crayon pour dessiner, gel au goupillon pour coiffer.',
     group: 'makeup',
-    dials: ['Zones'],
+    dials: [],
     collections: ['brows'],
   },
   {
@@ -100,7 +100,7 @@ export const WORKFLOW_STEPS = [
     title: 'Les yeux',
     hint: 'Base, fards, eyeliner et khôl.',
     group: 'makeup',
-    dials: ['Zones'],
+    dials: [],
     collections: ['eyes'],
   },
   {
@@ -109,7 +109,7 @@ export const WORKFLOW_STEPS = [
     title: 'Mascara et faux cils',
     hint: 'Mascara au goupillon, ou faux cils.',
     group: 'makeup',
-    dials: ['Zones'],
+    dials: [],
     collections: ['mascara', 'lashes'],
   },
   {
@@ -118,7 +118,7 @@ export const WORKFLOW_STEPS = [
     title: 'Les lèvres',
     hint: 'Contour, rouge, encre, baume et gloss.',
     group: 'makeup',
-    dials: ['Zones'],
+    dials: [],
     collections: ['lipstick', 'gloss'],
   },
   // Tout le maquillage sur un seul écran, comme avant le parcours : réservé aux bancs de preuve (`?step=makeup`).
@@ -128,7 +128,7 @@ export const WORKFLOW_STEPS = [
     title: 'Le maquillage',
     hint: 'Tous les produits de l’étude.',
     group: 'makeup',
-    dials: ['Zones'],
+    dials: [],
     collections: null,
     hidden: true,
   },

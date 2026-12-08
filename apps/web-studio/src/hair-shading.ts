@@ -492,7 +492,19 @@ const keyShadowFilter = Fn(
     const body = asFloat(
       (PCFShadowFilter as unknown as (inputs: object) => THREE.Node)({ depthTexture, shadowCoord, shadow, depthLayer }),
     );
-    if (builder.material instanceof HairNodeMaterial) return body;
+    if (builder.material instanceof HairNodeMaterial) {
+      // hair-head-occlusion-v1 : seuls les cheveux lisent la profondeur de la tête ; peau, yeux et bijoux l'ignorent.
+      if (!headTarget) return body;
+      const head = asFloat(
+        (PCFShadowFilter as unknown as (inputs: object) => THREE.Node)({
+          depthTexture: headTarget.depthTexture,
+          shadowCoord: vec3(shadowCoord.xy, shadowCoord.z.add(headOcclusion.bias)),
+          shadow,
+          depthLayer,
+        }),
+      );
+      return body.mul(mix(float(1), head, headOcclusion.enabled));
+    }
     const z = shadowCoord.z.sub(deep.zAtLight).div(deep.zPerUnit);
     const hair = deepShadow(
       vec3(shadowCoord.xy, z),
@@ -509,8 +521,24 @@ type ShadowWithFilter = { filterNode: unknown };
 export const HAIR_LAYER = 5;
 const shadowFromHair = new THREE.Matrix4();
 /**
+ * hair-head-occlusion-v1 (8 décembre 2026, retour utilisateur : vus de dos, les cheveux paraissent éclairés à travers
+ * le crâne). La peau ne projette rien dans la carte d'ombre de Three, qui ne contient que les bijoux : la lumière clé
+ * atteignait donc l'arrière de la chevelure comme si la tête était transparente, avec un contre-jour clair. La passe
+ * d'ombre des cheveux rend aussi la profondeur de la peau depuis la caméra d'ombre de la lumière clé ; seuls les
+ * matériaux de cheveux la lisent (même PCF que la carte de Three). La peau, les yeux et les bijoux gardent exactement
+ * leur éclairage. Biais en unités du studio, vers la lumière, pour que les racines posées sur le cuir chevelu ne
+ * s'ombrent pas elles-mêmes. Modifier ces constantes exige un nouveau modèle versionné.
+ */
+export const HAIR_HEAD_OCCLUSION = { model: 'hair-head-occlusion-v1', size: 1024, bias: 0.2 } as const;
+const HEAD_OCCLUDER_LAYER = 6;
+/** Partagée par les studios successifs, comme les uniformes `deep` : les matériaux compilés gardent sa texture. */
+let headTarget: THREE.RenderTarget | null = null;
+const headOcclusion = { enabled: uniform(0), bias: uniform(0) };
+const headMaterial = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide, colorWrite: false });
+/**
  * Renders the deep opacity map of the visible hair before each frame, from the key light's shadow camera.
- * Three's shadow map then holds the head only (hair-shading-v1 cards do not cast into it).
+ * Three's shadow map holds the jewelry only: the head is drawn into its own depth map, read by the hair alone
+ * (hair-head-occlusion-v1).
  */
 export class HairDeepShadow {
   private front: THREE.RenderTarget;
@@ -582,6 +610,14 @@ export class HairDeepShadow {
     for (const target of [this.front, this.layers]) target.texture.colorSpace = THREE.NoColorSpace;
     deep.front.value = this.front.texture;
     deep.layers.value = this.layers.texture;
+    if (!headTarget) {
+      const { size: headSize } = HAIR_HEAD_OCCLUSION;
+      const depthTexture = new THREE.DepthTexture(headSize, headSize);
+      headTarget = new THREE.RenderTarget(headSize, headSize, { depthBuffer: true, depthTexture });
+    }
+    headTarget.depthTexture!.compareFunction = renderer.reversedDepthBuffer
+      ? THREE.GreaterEqualCompare
+      : THREE.LessEqualCompare;
     (light.shadow as unknown as ShadowWithFilter).filterNode = keyShadowFilter;
 
     // Les tubes ont une vraie section : pas de lecture de l'atlas des cartes sur leurs UV racine/pointe.
@@ -625,8 +661,11 @@ export class HairDeepShadow {
       beginShadow?(full: boolean): { weight: number; restore(): void };
     } | null,
     enabled: boolean,
+    /** Peau qui masque la lumière clé pour les cheveux (hair-head-occlusion-v1) ; absente = aucun masque. */
+    head: THREE.Mesh | null = null,
   ) {
     deep.enabled.value = hair && enabled && !this.bypass ? 1 : 0;
+    headOcclusion.enabled.value = 0;
     bindHairVolume(hair?.root ? { volume: hair.volume ?? null, root: hair.root } : null);
     this.lastSubmitMs = 0;
     if (!hair || !enabled || this.bypass) {
@@ -652,16 +691,27 @@ export class HairDeepShadow {
     lockShadowCamera(light);
     light.shadow.updateMatrices(light);
     hair.root?.updateWorldMatrix(true, false);
+    head?.updateWorldMatrix(true, false);
+    const headPosition = head?.geometry.getAttribute('position') as THREE.BufferAttribute | undefined;
     const state = [
       hair.shadowRevision ?? -1,
       hair.coverage.version,
       Number(this.fullFibres),
+      // La tête suit la lumière (pose de tête) : seuls son maillage, sa géométrie et sa place relative comptent. Les
+      // expressions du visage ne déplacent pas le crâne : la carte n'est pas refaite pour elles.
+      head?.id ?? -1,
+      headPosition?.version ?? -1,
       ...(hair.root ? shadowFromHair.multiplyMatrices(light.shadow.matrix, hair.root.matrixWorld) : light.shadow.matrix)
         .elements,
+      ...(head ? shadowFromHair.multiplyMatrices(light.shadow.matrix, head.matrixWorld).elements : []),
     ];
     this.place();
-    if (!this.forceUpdate && hair.shadowRevision !== undefined && this.cache.matches(hair, state, 3)) {
+    const { near, far } = camera as THREE.OrthographicCamera;
+    headOcclusion.bias.value =
+      ((renderer.reversedDepthBuffer ? 1 : -1) * HAIR_HEAD_OCCLUSION.bias) / Math.max(1e-6, far - near);
+    if (!this.forceUpdate && hair.shadowRevision !== undefined && this.cache.matches(hair, state, 5)) {
       this.cacheHits++;
+      headOcclusion.enabled.value = head && headTarget ? 1 : 0;
       return;
     }
     deep.coverage.value = hair.coverage;
@@ -688,6 +738,20 @@ export class HairDeepShadow {
       renderer.setRenderTarget(this.layers);
       renderer.render(scene, camera);
       this.renderedPasses += 2;
+      if (head && headTarget) {
+        const headLayers = head.layers.mask;
+        head.layers.enable(HEAD_OCCLUDER_LAYER);
+        try {
+          camera.layers.set(HEAD_OCCLUDER_LAYER);
+          scene.overrideMaterial = headMaterial;
+          renderer.setRenderTarget(headTarget);
+          renderer.render(scene, camera);
+          this.renderedPasses++;
+        } finally {
+          head.layers.mask = headLayers;
+        }
+        headOcclusion.enabled.value = 1;
+      }
       this.cache.remember(hair, state);
     } finally {
       sample?.restore();
@@ -705,6 +769,7 @@ export class HairDeepShadow {
   dispose() {
     bindHairVolume(null);
     deep.enabled.value = 0;
+    headOcclusion.enabled.value = 0;
     deep.front.value = placeholder;
     deep.layers.value = placeholder;
     deep.coverage.value = placeholder;

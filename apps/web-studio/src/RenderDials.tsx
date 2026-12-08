@@ -740,13 +740,15 @@ export function RenderDials({
 
   // DialKit keeps its own values: reconcile them with the studio in both directions.
   // `synced` is the studio state last mirrored in the panel; `pending` holds user edits not yet reported back.
-  // DialKit écrit « Off / On » en dur ; le CSS affiche déjà « Non / Oui », mais les lecteurs d'écran lisaient encore
-  // l'anglais (bilan UX du 8 décembre). Le texte des boutons devient « Non / Oui » ; DialKit ne le réécrit jamais
-  // (libellés constants), et seul l'ajout de nœuds est observé.
+  // DialKit écrit « Off / On » en dur (bilan UX du 8 décembre) : le texte des boutons devient « Non / Oui », pour
+  // l'écran comme pour les lecteurs d'écran. Plus de libellé CSS en `::after`, qui doublait le texte en plein écran.
+  // DialKit ne réécrit jamais ce texte (libellés constants), et seul l'ajout de nœuds est observé.
   const dialsRoot = useRef<HTMLDivElement>(null);
+  // Une étape sans réglage ne rend pas le panneau : l'observateur se rebranche quand il réapparaît.
+  const empty = groups?.length === 0;
   useEffect(() => {
     const root = dialsRoot.current;
-    if (!root) return;
+    if (empty || !root) return;
     const relabel = () => {
       for (const button of root.querySelectorAll('.dialkit-segmented-button')) {
         const text = button.firstChild;
@@ -759,7 +761,7 @@ export function RenderDials({
     const observer = new MutationObserver(relabel);
     observer.observe(root, { childList: true, subtree: true });
     return () => observer.disconnect();
-  }, []);
+  }, [empty]);
   const synced = useRef(current),
     pending = useRef(new Map<string, Value>());
   const currentKey = JSON.stringify(current);
@@ -960,6 +962,8 @@ export function RenderDials({
   }, [dial.values, currentKey, ready]);
 
   const notesTarget = useContext(GuideNotes);
+  // Étape sans réglage (maquillage, Styles) : ni cadre DialKit vide ni bascule Simple / Avancé dans le tiroir.
+  if (empty) return null;
   return (
     <>
       {detail && onDetail && advanced > 0 && (

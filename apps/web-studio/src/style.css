@@ -2194,18 +2194,6 @@ kbd {
 .render-dials + .microcopy {
   margin-top: 10px;
 }
-/* DialKit écrit « Off / On » en dur : libellés visibles en français. */
-.render-dials .dialkit-segmented-button {
-  font-size: 0;
-}
-.render-dials .dialkit-segmented-button::after {
-  font-size: 11px;
-  content: 'Non' / '';
-}
-.render-dials .dialkit-segmented-button:last-of-type::after {
-  content: 'Oui' / '';
-}
-
 /* Galerie de coiffures : un groupe radio par longueur, vignettes hors ligne, cibles ≥ 44 px. */
 .hair-gallery {
   border-block: 1px solid var(--border);

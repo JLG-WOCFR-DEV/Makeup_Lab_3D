@@ -181,8 +181,10 @@ describe('Lot 41d — Mode Zen (H), parité Desktop + Mobile & retour de focus',
     expect(app).toContain('zen-exit-button');
     expect(app).toContain('Afficher les outils (H)');
     expect(app).toContain("className={`app-shell${zenMode ? ' is-zen' : ''}");
-    expect(chrome).toContain('zen-toggle');
-    expect(chrome).toContain('commands-toggle');
+    // Bilan UX du 8 décembre (passe 3) : sur bureau, Mode Zen et Commandes passent dans le menu « … » de la barre haute.
+    expect(chrome).toContain('desk-more-toggle');
+    expect(chrome).toContain('Mode Zen · aperçu pur');
+    expect(chrome).toContain('Commandes du studio');
     expect(liquid).toContain('.app-shell.is-zen');
     expect(liquid).toContain('opacity: 0.55;');
     expect(liquid).toContain('.zen-exit-button:hover,\n.zen-exit-button:focus-visible');

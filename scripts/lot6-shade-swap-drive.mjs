@@ -150,7 +150,7 @@ try {
 
     // Parcours d'interface : Calques → Blush → Changer de teinte → pêche.
     const section = page.locator('.layers-section');
-    // Sous 1 440 px, l'inspecteur s'ouvre depuis « Teintes et calques ».
+    // Sous 1 440 px, l'inspecteur s'ouvre depuis « Teintes ».
     if (!(await section.isVisible())) await page.locator('.inspector-toggle').click();
     await section.locator(':scope > summary').click();
     const group = section.locator('.layer-group').filter({ hasText: fixture.blush });
