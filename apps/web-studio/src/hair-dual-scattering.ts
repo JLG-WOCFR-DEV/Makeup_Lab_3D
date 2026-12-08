@@ -135,9 +135,20 @@ export interface EnvironmentInput {
   width: FloatNode;
   density: FloatNode;
   environment: THREE.Texture;
+  /** Poids du TT de l'environnement (hair-shading-v17 : ttGain) ; 1 par défaut. */
+  transmission?: FloatNode;
 }
 /** Radiance of the environment reaching the camera through the hair; `specular` and `diffuse` before occlusion by the card depth. */
-export function environmentScattering({ fibre, view, sigma, shift, width, density, environment }: EnvironmentInput) {
+export function environmentScattering({
+  fibre,
+  view,
+  sigma,
+  shift,
+  width,
+  density,
+  environment,
+  transmission,
+}: EnvironmentInput) {
   const { environment: weights, fibresPerLayer, extinction, selfLayers } = HAIR_SHADING_V10;
   const sinV = fibre.dot(view),
     perp = asVec3(view.sub(fibre.mul(sinV)).div(sqrt(float(1).sub(sinV.mul(sinV)).max(1e-4))));
@@ -185,7 +196,8 @@ export function environmentScattering({ fibre, view, sigma, shift, width, densit
   const tt = radiance(transmitted, float(weights.ttBlur))
     .mul(exp(sigma.mul(-weights.ttPath)))
     .mul(weights.transmission)
-    .mul(crossing(transmitted, 0, weights.ttExtinction));
+    .mul(crossing(transmitted, 0, weights.ttExtinction))
+    .mul(transmission ?? float(1));
   const specular = asVec3(r.add(trt).mul(crossing(reflected, selfLayers)).add(tt));
 
   // Le ciel visible depuis le fragment : quelle part de sphère est libre, et vers où (normale courbée).

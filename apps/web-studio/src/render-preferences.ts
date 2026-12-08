@@ -157,6 +157,10 @@ export const rememberLashShadow = (model: LashShadowModel) => writePreference(LA
 const HAIR_SHADING_KEY = 'makeup-lab.hair-shading.v1',
   HAIR_TINT_KEY = 'makeup-lab.hair-tint.v1';
 export const HAIR_SHADING_LABELS: Record<HairShadingModel, { label: string; hint: string }> = {
+  'hair-shading-v17': {
+    label: 'Fibres · contre-jour tempéré',
+    hint: 'Optique soyeuse, avec une transmission à contre-jour atténuée par l’épaisseur de la chevelure : la couleur reste fidèle vue de dos. Approximation non calibrée.',
+  },
   'hair-shading-v16': {
     label: 'Fibres · optique soyeuse',
     hint: 'Fondu racine doux, halo contre-jour sur les pointes fines, micro-variation par mèche et anti-aliasing en rotation. Approximation non calibrée.',
@@ -228,8 +232,9 @@ export const HAIR_SHADING_LABELS: Record<HairShadingModel, { label: string; hint
 };
 /** v8 adopte le renfort local ; une comparaison choisie dans la préférence v5
  * reste explicite. Les anciennes entrées sont lues sans être effacées ni réécrites. */
-const HAIR_SHADING_CURRENT_KEY = 'makeup-lab.hair-shading.v12';
+const HAIR_SHADING_CURRENT_KEY = 'makeup-lab.hair-shading.v13';
 const LEGACY_HAIR_SHADING: readonly (readonly [string, ...HairShadingModel[]])[] = [
+  ['makeup-lab.hair-shading.v12', 'hair-shading-v16'],
   ['makeup-lab.hair-shading.v11', 'hair-shading-v15'],
   ['makeup-lab.hair-shading.v10', 'hair-shading-v14'],
   ['makeup-lab.hair-shading.v9', 'hair-shading-v13'],
@@ -242,15 +247,15 @@ const LEGACY_HAIR_SHADING: readonly (readonly [string, ...HairShadingModel[]])[]
   ['makeup-lab.hair-shading.v2', 'hair-shading-v6'],
   [HAIR_SHADING_KEY, 'hair-shading-v4', 'hair-shading-v5'],
 ];
-/** v16 : les anciens défauts (jusqu'à v15 sous v11) adoptent l'optique soyeuse sans réécriture ; les comparaisons explicites restent. */
+/** v17 : les anciens défauts (v16 sous v12, v15 sous v11…) adoptent le contre-jour tempéré sans réécriture ; les comparaisons explicites restent. */
 export function preferredHairShading(): HairShadingModel {
   const current = readPreference(HAIR_SHADING_CURRENT_KEY);
   if (isHairShadingModel(current)) return current;
   for (const [key, ...upgraded] of LEGACY_HAIR_SHADING) {
     const saved = readPreference(key);
-    if (isHairShadingModel(saved)) return upgraded.includes(saved) ? 'hair-shading-v16' : saved;
+    if (isHairShadingModel(saved)) return upgraded.includes(saved) ? 'hair-shading-v17' : saved;
   }
-  return 'hair-shading-v16';
+  return 'hair-shading-v17';
 }
 export function rememberHairShading(model: HairShadingModel) {
   writePreference(HAIR_SHADING_CURRENT_KEY, model);

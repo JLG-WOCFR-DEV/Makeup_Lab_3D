@@ -61,6 +61,7 @@ describe('hair-shading-v1 : fibre et mélanine', () => {
   });
   it('valide les identifiants de réglage', () => {
     expect(HAIR_SHADING_MODELS).toEqual([
+      'hair-shading-v17',
       'hair-shading-v16',
       'hair-shading-v15',
       'hair-shading-v14',
@@ -83,6 +84,7 @@ describe('hair-shading-v1 : fibre et mélanine', () => {
     expect(isHairShadingModel('hair-shading-v2')).toBe(true);
     expect(isHairShadingModel('v2')).toBe(false);
     expect(HAIR_SHADING_MODELS.filter(isFibreModel)).toEqual([
+      'hair-shading-v17',
       'hair-shading-v16',
       'hair-shading-v15',
       'hair-shading-v14',

@@ -10,11 +10,13 @@ import { HEAD_CENTRE, SCALP_RADII, prepareHairMotion } from '../apps/web-studio/
 import {
   HAIR_SHADING_MODELS,
   HAIR_SHADING_V16,
+  HAIR_SHADING_V17,
   HairNodeMaterial,
   createHairMaterial,
   hasBabyHairs,
   hasBlenderHairColor,
   hasSilkyHair,
+  hasTemperedBacklight,
   hasThinnedFlyaways,
   hasVolumetricHair,
   setHairShadingModel,
@@ -259,7 +261,7 @@ describe('hair-skull-fit-v2 : enveloppe anatomique, oreilles/pommettes, volume e
 describe('hair-shading-v16 : optique soyeuse, préférences et compatibilité v11–v15', () => {
   it('expose les constantes calibrées et les prédicats de version', () => {
     expect(HAIR_SHADING_V16.model).toBe('hair-shading-v16');
-    expect(HAIR_SHADING_MODELS[0]).toBe('hair-shading-v16');
+    expect(HAIR_SHADING_MODELS[1]).toBe('hair-shading-v16');
     expect(HAIR_SHADING_LABELS['hair-shading-v16'].label).toContain('soyeuse');
     expect(hasSilkyHair('hair-shading-v16')).toBe(true);
     expect(hasSilkyHair('hair-shading-v15')).toBe(false);
@@ -272,18 +274,19 @@ describe('hair-shading-v16 : optique soyeuse, préférences et compatibilité v1
   });
 
   it('inscrit la clé versionnée et préserve les choix explicites v11 / v12 / v15', () => {
-    expect(STORAGE_KEYS['makeup-lab.hair-shading.v12']).toEqual({
+    expect(STORAGE_KEYS['makeup-lab.hair-shading.v13']).toEqual({
       owner: 'render-preferences.ts',
       kind: 'preference',
     });
+    expect(STORAGE_KEYS['makeup-lab.hair-shading.v12'].kind).toBe('legacy');
     expect(STORAGE_KEYS['makeup-lab.hair-shading.v11'].kind).toBe('legacy');
     const values = new Map<string, string>();
     vi.stubGlobal('localStorage', {
       getItem: (key: string) => values.get(key) ?? null,
       setItem: (key: string, value: string) => values.set(key, value),
     });
-    expect(preferredHairShading()).toBe('hair-shading-v16');
-    for (const explicit of ['hair-shading-v11', 'hair-shading-v12', 'hair-shading-v15'] as const) {
+    expect(preferredHairShading()).toBe('hair-shading-v17');
+    for (const explicit of ['hair-shading-v11', 'hair-shading-v12', 'hair-shading-v15', 'hair-shading-v16'] as const) {
       rememberHairShading(explicit);
       expect(preferredHairShading()).toBe(explicit);
     }
@@ -326,5 +329,47 @@ describe('hair-shading-v16 : optique soyeuse, préférences et compatibilité v1
     hair.dispose();
     cards.dispose();
     strands.dispose();
+  });
+});
+
+describe('hair-shading-v17 : contre-jour tempéré', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  it('modèle courant, prédicats et constantes', () => {
+    expect(HAIR_SHADING_MODELS[0]).toBe('hair-shading-v17');
+    expect(HAIR_SHADING_V17).toEqual({ model: 'hair-shading-v17', ttGain: 0.6, ttExtinction: 1.6 });
+    expect(HAIR_SHADING_LABELS['hair-shading-v17'].label).toContain('contre-jour');
+    expect(hasTemperedBacklight('hair-shading-v17')).toBe(true);
+    expect(hasTemperedBacklight('hair-shading-v16')).toBe(false);
+    expect(hasSilkyHair('hair-shading-v17')).toBe(true);
+    expect(hasBabyHairs('hair-shading-v17')).toBe(true);
+  });
+  it('un défaut v16 enregistré sous la clé v12 adopte v17, un choix explicite sous v13 reste', () => {
+    const values = new Map([['makeup-lab.hair-shading.v12', 'hair-shading-v16']]);
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => values.get(key) ?? null,
+      setItem: (key: string, value: string) => values.set(key, value),
+    });
+    expect(preferredHairShading()).toBe('hair-shading-v17');
+    rememberHairShading('hair-shading-v16');
+    expect(preferredHairShading()).toBe('hair-shading-v16');
+    expect(values.get('makeup-lab.hair-shading.v13')).toBe('hair-shading-v16');
+  });
+  it('bascule v16 ↔ v17 sans recréer le matériau volumétrique', () => {
+    const attribute = new THREE.Texture(),
+      tangent = new THREE.Texture();
+    const geometry = new THREE.PlaneGeometry(1, 1);
+    geometry.computeTangents();
+    const mesh = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial());
+    const hair = new AvatarHair('bob', mesh, attribute, tangent, {
+      width: 1,
+      height: 1,
+      red: new Uint8Array([255]),
+    });
+    hair.setShading('hair-shading-v16');
+    const volumetricMat = mesh.material;
+    hair.setShading('hair-shading-v17');
+    expect(mesh.material).toBe(volumetricMat);
+    expect(() => setHairShadingModel('hair-shading-v17')).not.toThrow();
+    hair.dispose();
   });
 });

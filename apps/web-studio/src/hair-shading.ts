@@ -175,7 +175,23 @@ export const HAIR_SHADING_V16 = {
   microVariation: { eumelanin: 0.08, pheomelanin: 0.12, roughness: 0.1 },
   tipAntialias: { start: 0.45, scale: 0.85, maxExtra: 0.45, soften: 0.18 },
 } as const;
+/**
+ * v17 = v16 + contre-jour tempéré (8 décembre 2026, retour utilisateur : « de derrière, une brune paraît blonde »).
+ * Le lobe TT d'une fibre brune éclairée de dos valait environ 50 fois son reflet vu de face (100 fois sur les pointes
+ * avec le renfort v16), et la masse ne l'atténuait que d'exp(−0,8 o) : toute la chevelure brillait comme une blonde.
+ * - le renfort TT des pointes v16 est retiré (corde et gain), fondu racine, micro-variation et AA restent ;
+ * - le TT direct traverse la masse avec l'extinction déjà utilisée pour le TT de l'environnement
+ *   (`HAIR_SHADING_V10.environment.ttExtinction` = 1,6), soit direct^1,6 au lieu de direct ;
+ * - le TT direct et le TT de l'environnement sont pondérés par `ttGain`.
+ * Le liseré lumineux des mèches de bord reste ; le cœur de la masse garde sa couleur. Aucune texture ni passe.
+ */
+export const HAIR_SHADING_V17 = {
+  model: 'hair-shading-v17',
+  ttGain: 0.6,
+  ttExtinction: 1.6,
+} as const;
 export const HAIR_SHADING_MODELS = [
+  'hair-shading-v17',
   'hair-shading-v16',
   'hair-shading-v15',
   'hair-shading-v14',
@@ -227,6 +243,10 @@ export function hasThinnedFlyaways(model: HairShadingModel) {
 /** Modèles avec optique soyeuse (fondu racine, TT contre-jour, micro-variation et AA pointes). */
 export function hasSilkyHair(model: HairShadingModel) {
   return hairVersion(model) >= 16;
+}
+/** Modèles dont la transmission à contre-jour est tempérée (v17). */
+export function hasTemperedBacklight(model: HairShadingModel) {
+  return hairVersion(model) >= 17;
 }
 export function hasGrazingHair(model: HairShadingModel) {
   return hairVersion(model) >= 8;
@@ -323,6 +343,7 @@ const v2 = uniform(1),
   v13 = uniform(0),
   v14 = uniform(0),
   v16 = uniform(0),
+  v17 = uniform(0),
   grazingDepth = uniform(HAIR_GRAZING_V9.depth as number);
 let temporalHair = true;
 const density = uniform(HAIR_APPEARANCE.density.default),
@@ -340,6 +361,7 @@ export function setHairShadingModel(model: HairShadingModel) {
   v13.value = ver >= 13 ? 1 : 0;
   v14.value = ver >= 14 ? 1 : 0;
   v16.value = ver >= 16 ? 1 : 0;
+  v17.value = ver >= 17 ? 1 : 0;
   grazingDepth.value = model === 'hair-shading-v8' ? HAIR_GRAZING.depth : HAIR_GRAZING_V9.depth;
 }
 export function setHairAppearance(d?: number, r?: number) {
@@ -754,7 +776,7 @@ class HairLightingModel extends THREE.LightingModel {
     const h = cosHalfPhi.mul(a.mul(cosPhi.mul(-0.8).add(0.6)).add(1));
     const fTT = fresnel(cosD.mul(sqrt(float(1).sub(h.mul(h)).clamp())));
     const tipWeight = material.volumetric
-      ? smoothstep(HAIR_SHADING_V16.tipTransmission.start, 1, material.tipNode).mul(v16)
+      ? smoothstep(HAIR_SHADING_V16.tipTransmission.start, 1, material.tipNode).mul(v16).mul(float(1).sub(v17))
       : float(0);
     const pathTT = sqrt(float(1).sub(h.mul(a).pow(2)).clamp())
       .mul(2)
@@ -791,8 +813,21 @@ class HairLightingModel extends THREE.LightingModel {
         direct: asFloat(direct),
         gaussian,
       });
+      // v17 : le TT traverse la masse avec l'extinction du TT d'environnement (direct^1,6) et reçoit ttGain.
+      const { ttGain, ttExtinction } = HAIR_SHADING_V17;
+      const ttThrough = mix(
+        float(1),
+        asFloat(direct)
+          .max(1e-6)
+          .pow(ttExtinction - 1)
+          .mul(ttGain),
+        v17,
+      );
       asVec3(reflectedLight.directSpecular).addAssign(
-        lightColor.mul(direct).mul(r.add(tt).add(trt)).mul(material.occlusionNode),
+        lightColor
+          .mul(direct)
+          .mul(r.add(tt.mul(ttThrough)).add(trt))
+          .mul(material.occlusionNode),
       );
       asVec3(reflectedLight.directDiffuse).addAssign(lightColor.mul(multiple).mul(material.occlusionNode));
       return;
@@ -831,6 +866,7 @@ class HairLightingModel extends THREE.LightingModel {
         width: material.widthNode,
         density: hairDensityNode(),
         environment,
+        transmission: asFloat(mix(float(1), float(HAIR_SHADING_V17.ttGain), v17)),
       });
       asVec3(reflectedLight.indirectDiffuse).addAssign(light.diffuse.mul(material.occlusionNode));
       asVec3(reflectedLight.indirectSpecular).addAssign(light.specular.mul(material.occlusionNode));

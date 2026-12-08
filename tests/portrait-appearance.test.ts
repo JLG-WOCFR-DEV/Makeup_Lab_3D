@@ -62,7 +62,7 @@ it.each(FACE_PORTRAITS.map(p => p.id))('%s : mémorise seulement les préférenc
     browTint: preferredBrowTint(),
     eyeColor: preferredEyeColor(),
   }).toEqual(patch);
-  expect(preferredHairShading()).toBe('hair-shading-v16');
+  expect(preferredHairShading()).toBe('hair-shading-v17');
   expect(entries.get('legacy-look')).toBe('{"preserved":true}');
   expect(entries.size).toBe(7);
 });
