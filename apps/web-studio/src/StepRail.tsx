@@ -57,7 +57,8 @@ export function StepRail({
   fx?: boolean;
   onFx?: () => void;
 }) {
-  const button = (id: WorkflowStepId, index?: number) => {
+  // Pas de numéro sur les icônes : les touches 1 à 9 choisissent un produit de la trousse, pas une étape.
+  const button = (id: WorkflowStepId) => {
     const Icon = STEP_ICONS[id],
       { label } = workflowStep(id);
     return (
@@ -71,7 +72,6 @@ export function StepRail({
           >
             <span className="step-icon">
               <Icon size={19} aria-hidden="true" />
-              {index !== undefined && <i aria-hidden="true">{index + 1}</i>}
             </span>
             <span className="step-label">{label}</span>
           </ToolbarButton>
@@ -93,7 +93,7 @@ export function StepRail({
                     {WORKFLOW_STEP_GROUPS[entry.group].shortLabel}
                   </span>
                 )}
-                {button(entry.id, index)}
+                {button(entry.id)}
               </Fragment>
             );
           })}

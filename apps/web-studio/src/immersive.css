@@ -688,3 +688,144 @@
   ).lg-surface {
   --lg-tint: rgb(28 23 27 / 66%);
 }
+
+/* Bilan UX du 8 décembre (passes 1 et 2). */
+/* Rail des étapes : plus d'espace perdu entre les boutons (cibles de 44 px conservées) ; s'il déborde encore
+   (fenêtre basse), un fondu en haut et en bas montre qu'il défile. */
+.is-immersive .step-rail,
+.is-immersive .step-rail :is(.step-list, .step-aside) {
+  gap: 0;
+}
+.is-immersive .step-rail hr {
+  margin: 3px auto;
+}
+.is-immersive .step-rail .step-aside {
+  padding-top: 3px;
+}
+@property --rail-fade-top {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@property --rail-fade-bottom {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@keyframes step-rail-fade {
+  0% {
+    --rail-fade-top: 0px;
+    --rail-fade-bottom: 32px;
+  }
+  10% {
+    --rail-fade-top: 32px;
+  }
+  90% {
+    --rail-fade-bottom: 32px;
+  }
+  100% {
+    --rail-fade-top: 32px;
+    --rail-fade-bottom: 0px;
+  }
+}
+@supports (animation-timeline: scroll()) {
+  .is-immersive .step-rail {
+    -webkit-mask-image: linear-gradient(
+      transparent,
+      #000 var(--rail-fade-top),
+      #000 calc(100% - var(--rail-fade-bottom)),
+      transparent
+    );
+    mask-image: linear-gradient(
+      transparent,
+      #000 var(--rail-fade-top),
+      #000 calc(100% - var(--rail-fade-bottom)),
+      transparent
+    );
+    animation: step-rail-fade linear both;
+    animation-timeline: scroll(self block);
+  }
+}
+/* Capsule : le nom de la teinte tient en entier quand la place le permet. */
+.tool-capsule .capsule-name {
+  max-width: 28ch;
+}
+@media (max-width: 1100px) {
+  .tool-capsule:not(.is-mobile) .capsule-name {
+    max-width: 14ch;
+  }
+}
+/* Le tiroir et la trousse reçoivent le focus pour le lecteur d'écran, sans cadre autour de tout le panneau. */
+:is(#studio-inspector, #studio-tools):focus {
+  outline: none;
+}
+/* Épingle et fermeture sur la ligne du titre de l'étape, au lieu d'un bandeau vide en tête du tiroir. Leur voile
+   n'apparaît que lorsque le contenu défile dessous. */
+.app-shell.is-immersive .inspector-panel > .drawer-controls:has(+ .step-header) {
+  width: max-content;
+  margin: -16px -16px -40px auto;
+  background: none;
+  border-radius: 0 18px 0 14px;
+}
+.app-shell.is-immersive .inspector-panel > .drawer-controls + .step-header {
+  padding-right: 92px;
+}
+@keyframes drawer-controls-veil {
+  from {
+    background-color: transparent;
+  }
+  to {
+    background-color: rgb(28 23 27 / 72%);
+  }
+}
+@supports (animation-timeline: scroll()) {
+  .app-shell.is-immersive .inspector-panel > .drawer-controls:has(+ .step-header) {
+    animation: drawer-controls-veil linear both;
+    animation-timeline: scroll(nearest block);
+    animation-range: 0 32px;
+  }
+}
+/* « Étape n sur 13 » : encre principale du verre (le gris secondaire tombait à 4:1 sur une scène claire). */
+.app-shell.is-immersive .inspector-panel .step-header > div > p {
+  color: inherit;
+  font-weight: 600;
+}
+/* Mode Simple : ni coefficients optiques ni nom du moteur graphique. */
+.app-shell[data-render-detail='simple'] :is(.shade-optics, .backend-status) {
+  display: none;
+}
+/* Lisibilité : aucun texte des îlots sous 12 px (ils descendaient à 9–11 px). */
+.app-shell:is(.is-immersive, .is-mobile-immersive)
+  :is(
+    .statusbar,
+    .compare-button,
+    .view-menu-trigger,
+    .text-button,
+    .hair-name,
+    .step-header > div > p,
+    .frame-rate small,
+    .shade-gradient-meta small,
+    .style-card :is(figcaption, li),
+    .hair-summary-text small,
+    .collection-label,
+    .collection-view-actions span,
+    .shade-gradient-labels :is(label, span),
+    .layers-section .section-heading :is(h3, span),
+    .reset-button,
+    .lighting-direction-readout span,
+    kbd
+  ),
+.app-shell:is(.is-immersive, .is-mobile-immersive)
+  .render-dials
+  :is(
+    .dialkit-select-label,
+    .dialkit-select-value,
+    .dialkit-slider-label,
+    .dialkit-slider-value,
+    .dialkit-labeled-control-label,
+    .dialkit-segmented-button,
+    .dialkit-select-option,
+    .dialkit-color-label
+  ) {
+  font-size: 12px;
+}

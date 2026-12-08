@@ -47,18 +47,6 @@ export function StylesPanel({ products, ready, canAdd, onPrepare, face, onMeasur
           {eyeShapeAdvice(face)}
         </p>
       )}
-      {onChallenge && (
-        <button type="button" className="primary-button" disabled={!ready} onClick={() => onChallenge()}>
-          <Flame size={15} aria-hidden="true" /> Lancer un défi
-        </button>
-      )}
-      {onInspire && (
-        <button type="button" className="secondary-button" disabled={!ready} onClick={onInspire}>
-          Inspire-moi · Palette photo & roulette
-        </button>
-      )}
-      <KitReview open={review} onToggle={() => setReview(value => !value)} products={products} face={face} />
-      {review && <CheekMeasurement key={face} ready={ready} onMeasure={onMeasure} />}
       {LOOK_STYLES.map(style => {
         const open = explained === style.id,
           ids = styleProducts(style, face),
@@ -160,6 +148,19 @@ export function StylesPanel({ products, ready, canAdd, onPrepare, face, onMeasur
           </article>
         );
       })}
+      {/* Les styles d'abord : défi, palette photo et bilan des teintes viennent ensuite. */}
+      {onChallenge && (
+        <button type="button" className="secondary-button" disabled={!ready} onClick={() => onChallenge()}>
+          <Flame size={15} aria-hidden="true" /> Lancer un défi
+        </button>
+      )}
+      {onInspire && (
+        <button type="button" className="secondary-button" disabled={!ready} onClick={onInspire}>
+          Inspire-moi · Palette photo & roulette
+        </button>
+      )}
+      <KitReview open={review} onToggle={() => setReview(value => !value)} products={products} face={face} />
+      {review && <CheekMeasurement key={face} ready={ready} onMeasure={onMeasure} />}
       {!canAdd && (
         <p className="microcopy">
           Cette étude garde ses produits d’origine : les styles se préparent sur une nouvelle étude.

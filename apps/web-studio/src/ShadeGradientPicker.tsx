@@ -119,7 +119,11 @@ export default function ShadeGradientPicker({
         <div className="shade-gradient-meta">
           <strong>{custom.product.label}</strong>
           <small>
-            {custom.hex.toUpperCase()} · K {meanK.toFixed(2)} / S {meanS.toFixed(2)}
+            {custom.hex.toUpperCase()}
+            <span className="shade-optics">
+              {' '}
+              · K {meanK.toFixed(2)} / S {meanS.toFixed(2)}
+            </span>
           </small>
         </div>
       </div>

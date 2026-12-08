@@ -651,8 +651,9 @@ export default function App() {
       } catch {
         if (!cancelled) setNotice('Le brouillon local ne peut pas être restauré. Vous pouvez importer un autre look.');
       }
-      // Une archive restaurée garde ses produits. La trousse locale est déjà installée au premier rendu.
-      if (!restored && !cancelled && kit) restoreProducts(kit);
+      // Une archive restaurée garde ses produits. Sinon, la trousse du studio : elle contient déjà le produit que
+      // l'étape mémorisée a pu équiper pendant la restauration (la trousse de départ seule l'effaçait de l'interface).
+      if (!restored && !cancelled && kit) restoreProducts(instance.getProducts());
       if (!cancelled) setRecoveryBaseline(instance.recoveryKey(false));
     });
     return () => {
@@ -767,6 +768,7 @@ export default function App() {
           event.preventDefault();
           if (!event.repeat) {
             setBrushMenu(null);
+            setStepsOpen(false);
             const { x, y } = lastPointer.current;
             setRadialMenu({ x, y, openedAt: performance.now() });
           }
@@ -1404,6 +1406,9 @@ export default function App() {
         document.querySelector('dialog[open], :popover-open')
       )
         return;
+      // Échap ferme d'abord le menu le plus récent (roue, menu du pinceau, étapes, lumière) ; le tiroir ensuite.
+      const { radialMenu, brushMenu, stepsOpen, directLightOpen } = latest.current;
+      if (radialMenu || brushMenu || stepsOpen || directLightOpen) return;
       event.preventDefault();
       dismissCanvasMenu();
     };
@@ -1473,6 +1478,7 @@ export default function App() {
     }
   };
   // Dès que le studio devient interactif sur une étape de maquillage vide, équipe son produit par défaut.
+  const stepEmpty = offered.length === 0;
   useEffect(() => {
     if (!ready || example || !paintsAt(step) || step === 'makeup' || !snapshot.canAddProducts) return;
     if (stepProducts(products, step).length > 0) return;
@@ -1480,9 +1486,16 @@ export default function App() {
     const request = ++stepRequest.current;
     void equipStepDefault(step, request, memory?.tool, memory?.product);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, step, example, snapshot.canAddProducts]);
+  }, [ready, step, example, snapshot.canAddProducts, stepEmpty]);
   // Hors maquillage : outil Rotation (navigation libre). En maquillage : outil de peinture actif + produit par défaut automatique.
+  /** L'accueil se retire dès qu'on se sert de l'atelier (étape, geste, historique) : il ne recouvre plus rien. */
+  const dismissWelcome = () => {
+    if (!welcome) return;
+    rememberWelcome('closed');
+    setWelcome(false);
+  };
   const chooseStep = (next: WorkflowStepId) => {
+    dismissWelcome();
     if (next === step) {
       if (!mobile && !inspectorOpen) setCanvasMenu('inspector');
       return;
@@ -1516,6 +1529,7 @@ export default function App() {
       view: 'material',
       ...(product.id !== options.productId && { productId: product.id, radius: defaultRadius(product) }),
     });
+    setNotice(`${product.label} prêt au pinceau.`);
   };
   // Retient le dernier outil et le dernier produit de chaque étape de maquillage (préférence locale).
   useEffect(() => {
@@ -1531,15 +1545,17 @@ export default function App() {
   }, [step, options.tool, options.productId, products]);
   /** Un choix de l'accueil est mémorisé : l'accueil ne revient plus seul. Il ne touche ni au look ni à l'étude. */
   const chooseWelcome = (choice: WelcomeChoice, library: boolean) => {
-    rememberWelcome(choice);
-    setWelcome(false);
     if (choice === 'style' || choice === 'free') {
       chooseStep(choice === 'style' ? 'styles' : 'complexion');
       if (mobile) {
         setMobileLayers(false);
         setMobilePanel('inspector');
       }
-    } else if (choice === 'resume') {
+    }
+    // Après chooseStep, qui retient « closed » : le choix fait l'emporte.
+    rememberWelcome(choice);
+    setWelcome(false);
+    if (choice === 'resume') {
       if (library) setLibraryOpen(true);
       else setNotice('Votre étude enregistrée est déjà ouverte : reprenez où vous en étiez.', true);
     }
@@ -1653,6 +1669,7 @@ export default function App() {
       ref={shell}
       className={`app-shell${zenMode ? ' is-zen' : ''}${solidUi ? ' solid-ui' : ''}${mobile ? ' is-mobile is-mobile-immersive' : ' is-immersive'}`}
       data-layout="immersive"
+      data-render-detail={renderDetail}
       data-guide={help}
       data-mobile-panel={visibleMobilePanel ?? 'none'}
     >
@@ -2140,6 +2157,7 @@ export default function App() {
                 lastPointer.current = { x: e.clientX, y: e.clientY };
               }}
               onPointerDownCapture={e => {
+                if (e.button === 0) dismissWelcome();
                 if (e.button === 2) {
                   rightClickStart.current = { x: e.clientX, y: e.clientY, time: performance.now() };
                 }
@@ -2154,6 +2172,7 @@ export default function App() {
                   rightClickStart.current = null;
                   if (brief && ready && !mobile) {
                     setRadialMenu(null);
+                    setStepsOpen(false);
                     setBrushMenu({ x: e.clientX, y: e.clientY });
                   }
                 }
@@ -2162,7 +2181,8 @@ export default function App() {
                 rightClickStart.current = null;
               }}
             />
-            {!mobile && painting && (canvasTools || hasStepProduct) && (
+            {/* Sans teinte, l'îlot n'a aucun bouton : il ne s'affiche pas (il restait un point vide de 8 px). */}
+            {!mobile && painting && hasStepProduct && (
               <ToolOverlay
                 menuRef={menuButton}
                 menuOpen={menuOpen}
@@ -2227,7 +2247,14 @@ export default function App() {
                 onReframe={() => showView(viewAngle)}
                 stepsOpen={stepsOpen}
                 kitButton={menuButton}
-                onSteps={setStepsOpen}
+                onSteps={open => {
+                  // Un seul menu de la capsule à la fois : la liste des étapes ferme la roue des outils.
+                  if (open) {
+                    setRadialMenu(null);
+                    setBrushMenu(null);
+                  }
+                  setStepsOpen(open);
+                }}
                 onStep={next => {
                   chooseStep(next);
                   // Mobile : l'étape choisie ouvre sa feuille (nuancier ou réglages).
@@ -2240,6 +2267,7 @@ export default function App() {
                 onSettings={toggleInspectorSheet}
                 onToolMenu={(x, y) => {
                   setBrushMenu(null);
+                  setStepsOpen(false);
                   setRadialMenu({ x, y, openedAt: performance.now() });
                 }}
                 onTool={chooseTool}
@@ -2267,7 +2295,13 @@ export default function App() {
                 historyOpen={historyOpen}
                 historyButton={historyButton}
                 moreButtonRef={mobileMoreButton}
-                onHistory={() => (historyOpen ? closeHistory() : setHistoryOpen(true))}
+                onHistory={() => {
+                  if (historyOpen) closeHistory();
+                  else {
+                    dismissWelcome();
+                    setHistoryOpen(true);
+                  }
+                }}
                 onFullscreen={switchFullscreen}
                 zenMode={zenMode}
                 onZen={toggleZenMode}
