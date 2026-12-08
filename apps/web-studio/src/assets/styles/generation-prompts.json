@@ -1,7 +1,7 @@
 {
   "date": "2026-11-16",
   "tool": "image_gen — outil intégré",
-  "usage": "Illustrations de référence des styles, distinctes des rendus du Studio ; deux photos réelles sous licence libre remplacent des illustrations (8 décembre 2026)",
+  "usage": "Illustrations de référence des styles ; deux photos réelles sous licence libre et deux captures du Studio remplacent des illustrations (8 décembre 2026)",
   "images": [
     {
       "id": "clean-girl",
@@ -56,6 +56,20 @@
       "author": "Lucas Pezeta",
       "license": "Licence Pexels : usage libre, modification permise",
       "crop": "1200×900 à partir de (0, 180), redimensionné 864×648, WebP q82"
+    }
+  ],
+  "captures": [
+    {
+      "id": "euphoria-rhinestone-cat",
+      "source": "build de l’artefact (c6f508f), ?example=euphoria-rhinestone-cat, Chrome headless WebGPU, canevas 1600×1200, ambiance par défaut",
+      "crop": "720×540 à partir de (440, 350), redimensionné 864×648, WebP q82",
+      "autorisation": "capture du visage 3D demandée par l’utilisateur le 8 décembre 2026"
+    },
+    {
+      "id": "euphoria-chrome-pearls",
+      "source": "build de l’artefact (c6f508f), ?example=euphoria-chrome-pearls, Chrome headless WebGPU, canevas 1600×1200, ambiance par défaut",
+      "crop": "720×540 à partir de (440, 350), redimensionné 864×648, WebP q82",
+      "autorisation": "capture du visage 3D demandée par l’utilisateur le 8 décembre 2026"
     }
   ]
 }

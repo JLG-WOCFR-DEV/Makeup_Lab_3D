@@ -10,8 +10,8 @@ import euphoriaRhinestoneCat from './assets/styles/euphoria-rhinestone-cat.webp'
 import euphoriaChromePearls from './assets/styles/euphoria-chrome-pearls.webp';
 
 /**
- * Références de style : illustrations générées, ou photos réelles sous licence libre (crédit affiché), jamais des
- * captures du résultat du Studio.
+ * Références de style : illustrations générées, photos réelles sous licence libre ou captures du Studio rejouant
+ * l’exemple du style ; le crédit affiché dit lequel.
  */
 export const STYLE_REFERENCES: Record<string, { src: string; alt: string; credit?: string }> = {
   'clean-girl': {
@@ -50,10 +50,12 @@ export const STYLE_REFERENCES: Record<string, { src: string; alt: string; credit
   },
   'euphoria-rhinestone-cat': {
     src: euphoriaRhinestoneCat,
-    alt: 'Euphoria Cat-eye & éclats (inspiration Maddy) : teint sculpté, dégradé prune fumé étiré, liner noir dramatique, strass cristal et lèvres dessinées.',
+    alt: 'Capture du Studio : exemple Cat-eye & éclats rejoué sur le visage 3D, dégradé prune fumé, liner noir étiré et strass cristal autour des yeux.',
+    credit: 'Capture du Studio · exemple rejoué sur le visage 3D',
   },
   'euphoria-chrome-pearls': {
     src: euphoriaChromePearls,
-    alt: 'Euphoria Nuit nacrée (inspiration Cassie) : teint poupée lumineux, blush rosé haut, halo or-rose nacré, perles autour des yeux et cils wispy.',
+    alt: 'Capture du Studio : exemple Nuit nacrée rejoué sur le visage 3D, halo or-rose nacré, perles autour des yeux et lèvres rosées.',
+    credit: 'Capture du Studio · exemple rejoué sur le visage 3D',
   },
 };
