@@ -2212,6 +2212,13 @@ export default function App() {
                 symmetry={!!options.brushSymmetry}
                 reserve={options.brushUnlimited ? null : brushReserve}
                 drawerOpen={mobile ? visibleMobilePanel === 'inspector' && !mobileLayers : inspectorOpen}
+                gem={options.faceGem ?? null}
+                onGem={faceGem => {
+                  patchOptions({ faceGem });
+                  if (!faceGem) setNotice('Pose de strass arrêtée.');
+                }}
+                stencil={options.stencil ?? null}
+                onStencil={stencil => patchOptions({ stencil })}
                 kitOpen={mobile ? visibleMobilePanel === 'tools' : menuOpen}
                 sheetOpen={mobileImmersive && !!visibleMobilePanel}
                 layersOpen={mobileLayers && !!visibleMobilePanel}

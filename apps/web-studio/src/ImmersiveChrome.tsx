@@ -17,6 +17,7 @@ import {
   Command,
   EyeOff,
   FlipHorizontal2,
+  Gem,
   GripHorizontal,
   History,
   Layers,
@@ -28,10 +29,14 @@ import {
   PinOff,
   Redo2,
   SlidersHorizontal,
+  Stamp,
   Undo2,
   X,
 } from 'lucide-react';
-import type { CosmeticProduct } from '../../../packages/domain/src';
+import type { CosmeticProduct, FaceGemKind, FaceGemSize } from '../../../packages/domain/src';
+import type { StencilShape } from '../../../packages/domain/src/brush-stencil';
+import { FACE_GEMS } from '../../../packages/domain/src/makeup-fx';
+import { FACE_GEM_LABELS, STENCIL_LABELS } from './fx-labels';
 import type { Tool } from './studio-types';
 import type { Studio } from './studio';
 import { fullscreenAvailable, preferredFullscreen, rememberFullscreen, toggleFullscreen } from './immersive-layout';
@@ -125,7 +130,19 @@ export interface ImmersiveChromeProps {
   onReframe?: () => void;
   /** Lot 41d : menu « Plus » du studio Liquid Glass mobile (vues, essayage, yeux, graphismes, création). */
   more?: MobileMoreActions;
+  /**
+   * capsule-fx-v1 : outils de l'Atelier FX en main. Pose de strass (le clic sur le visage pose une gemme) et pochoir
+   * du pinceau ; absents = capsule historique.
+   */
+  gem?: { kind: FaceGemKind; size: FaceGemSize } | null;
+  onGem?: (next: { kind: FaceGemKind; size: FaceGemSize } | null) => void;
+  stencil?: StencilShape | null;
+  onStencil?: (next: StencilShape | null) => void;
 }
+
+const gemDiameter = (size: FaceGemSize) => `${(FACE_GEMS.diameter[size] * 1000).toFixed(1).replace('.', ',')} mm`;
+const nextGemSize = (size: FaceGemSize) =>
+  FACE_GEMS.sizes[(FACE_GEMS.sizes.indexOf(size) + 1) % FACE_GEMS.sizes.length];
 
 /** Crans de la feuille mobile : aperçu, moitié, plein. */
 export const SHEET_DETENTS = ['peek', 'half', 'full'] as const;
@@ -145,6 +162,8 @@ export function nearestDetent(fraction: number): SheetDetent {
  */
 export default function ImmersiveChrome(props: ImmersiveChromeProps) {
   const { mobile, ready, step, canPaint, needsProduct, product, tool, radius, symmetry, reserve } = props;
+  const gem = props.gem ?? null,
+    stencil = canPaint ? (props.stencil ?? null) : null;
   const StepIcon = STEP_ICONS[step],
     ToolIcon = TOOL_CHOICES.find(choice => choice.id === tool)?.icon ?? STEP_ICONS.face;
   const swatch = productSwatch(product);
@@ -664,7 +683,7 @@ export default function ImmersiveChrome(props: ImmersiveChromeProps) {
       )}
       <div
         ref={capsule}
-        className={`tool-capsule lg-surface${mobile ? ' is-mobile' : ''}${canPaint ? '' : ' is-idle'}`}
+        className={`tool-capsule lg-surface${mobile ? ' is-mobile' : ''}${canPaint || gem ? '' : ' is-idle'}${gem ? ' is-fx' : ''}`}
         role="toolbar"
         aria-label="Outil en main"
         onPointerDown={mobile ? startDrag('tool') : undefined}
@@ -687,7 +706,47 @@ export default function ImmersiveChrome(props: ImmersiveChromeProps) {
           <StepIcon size={18} aria-hidden="true" />
           <span>{workflowStep(step).label}</span>
         </button>
-        {canPaint ? (
+        {gem ? (
+          <>
+            <span className="capsule-fx" title="Atelier FX : cliquez sur le visage pour poser une gemme">
+              <Gem size={18} aria-hidden="true" />
+              <span>{FACE_GEM_LABELS[gem.kind]}</span>
+            </span>
+            <span className="capsule-sep" aria-hidden="true" />
+            <button
+              type="button"
+              className="capsule-size"
+              aria-label={`Taille du strass : ${gemDiameter(gem.size)}. Taille suivante`}
+              title="Taille suivante"
+              disabled={!ready}
+              onClick={() => props.onGem?.({ kind: gem.kind, size: nextGemSize(gem.size) })}
+            >
+              {gemDiameter(gem.size)}
+            </button>
+            <span className="capsule-sep" aria-hidden="true" />
+            <button
+              type="button"
+              className="capsule-icon"
+              aria-pressed={symmetry}
+              aria-label="Symétrie miroir"
+              aria-keyshortcuts="M"
+              title="Symétrie miroir (M)"
+              disabled={!ready}
+              onClick={() => props.onSymmetry(!symmetry)}
+            >
+              <FlipHorizontal2 size={18} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              className="capsule-icon"
+              aria-label="Arrêter la pose de strass"
+              title="Arrêter la pose de strass"
+              onClick={() => props.onGem?.(null)}
+            >
+              <X size={18} aria-hidden="true" />
+            </button>
+          </>
+        ) : canPaint ? (
           <>
             <button
               type="button"
@@ -731,6 +790,20 @@ export default function ImmersiveChrome(props: ImmersiveChromeProps) {
               </span>
               <span>{toolLabel(tool)}</span>
             </button>
+            {stencil && (
+              <button
+                type="button"
+                className="capsule-fx capsule-stencil"
+                aria-label={`Pochoir : ${STENCIL_LABELS[stencil]}. Retirer le pochoir`}
+                title="Retirer le pochoir"
+                disabled={!ready}
+                onClick={() => props.onStencil?.(null)}
+              >
+                <Stamp size={16} aria-hidden="true" />
+                <span>{STENCIL_LABELS[stencil]}</span>
+                <X size={14} aria-hidden="true" />
+              </button>
+            )}
             <span className="capsule-sep" aria-hidden="true" />
             <div
               className="capsule-size"

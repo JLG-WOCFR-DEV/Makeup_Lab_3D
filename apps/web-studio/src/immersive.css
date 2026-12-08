@@ -472,6 +472,24 @@
   border: 1.5px solid #ffffff99;
   display: block;
 }
+/* capsule-fx-v1 : outil de l'Atelier FX en main (strass) et pochoir actif du pinceau. */
+.capsule-fx {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 10px;
+  font-weight: 600;
+  color: #f4f3ee;
+}
+.tool-capsule > button.capsule-stencil {
+  gap: 6px;
+  padding: 0 10px;
+  border: 1px solid #ffffff40;
+  font-weight: 500;
+}
+.tool-capsule.is-fx > button.capsule-size {
+  cursor: pointer;
+}
 .capsule-idle {
   padding: 0 10px;
   font-weight: 600;

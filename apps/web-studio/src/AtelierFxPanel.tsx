@@ -10,25 +10,9 @@ import { CREATIVE_CATALOG } from '../../../packages/domain/src/creative-catalog'
 import { FACE_GEMS } from '../../../packages/domain/src/makeup-fx';
 import { BRUSH_STENCIL, type StencilShape } from '../../../packages/domain/src/brush-stencil';
 import { productSwatch } from './kit';
+import { FACE_GEM_LABELS, GEM_SIZE_LABELS, STENCIL_LABELS } from './fx-labels';
 import './atelier-fx.css';
 
-// Libellés propres au panneau (chargé à la demande), hors du chunk de démarrage.
-const FACE_GEM_LABELS: Record<FaceGemKind, string> = {
-  crystal: 'Strass cristal',
-  pearl: 'Perle',
-  star: 'Étoile dorée',
-  heart: 'Cœur',
-};
-const STENCIL_LABELS: Record<StencilShape, string> = {
-  star: 'Étoile',
-  heart: 'Cœur',
-  crescent: 'Croissant',
-  constellation: 'Constellation de taches',
-  wing: 'Aile d’eyeliner',
-  drop: 'Goutte',
-};
-
-const SIZE_LABELS: Record<FaceGemSize, string> = { S: 'Petit', M: 'Moyen', L: 'Grand' };
 /** Produits créatifs du catalogue (makeup-fx-v1), dans l'ordre du catalogue. */
 const FX_ENTRIES = CREATIVE_CATALOG.entries;
 const fxTag = (fx: NonNullable<(typeof FX_ENTRIES)[number]['product']['fx']>) =>
@@ -135,7 +119,7 @@ export default function AtelierFxPanel({
             disabled={!ready}
             onClick={() => onGem({ kind, size: id })}
           >
-            {SIZE_LABELS[id]} · {(FACE_GEMS.diameter[id] * 1000).toFixed(1)} mm
+            {GEM_SIZE_LABELS[id]} · {(FACE_GEMS.diameter[id] * 1000).toFixed(1)} mm
           </button>
         ))}
       </div>
