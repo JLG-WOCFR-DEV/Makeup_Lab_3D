@@ -444,3 +444,10 @@
 .app-shell:is(.is-immersive, .is-mobile-immersive) select option:disabled {
   color: #a8999f;
 }
+
+/* smoked-island-hover-v1 : le Guide est un îlot à lui seul ; survolé ou ouvert, il garde son verre fumé (le survol
+   générique des boutons secondaires le remplaçait par un voile blanc, illisible sous le texte clair). */
+.app-shell:is(.is-immersive, .is-mobile-immersive) .studio-guide-toggle:is(:hover, [aria-expanded='true']):not(:disabled) {
+  background-color: var(--island-paper);
+  background-image: linear-gradient(rgb(255 255 255 / 9%), rgb(255 255 255 / 9%)), var(--glass-sheen, none);
+}

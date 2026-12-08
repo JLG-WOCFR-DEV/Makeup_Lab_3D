@@ -64,9 +64,6 @@ export function LightingComparisonExport({
   return (
     <footer className="lighting-guide-footer lighting-comparison-export">
       <div>
-        <p>
-          L’ambiance actuelle garde vos réglages. Les autres utilisent leur température et leur exposition de départ.
-        </p>
         <p role="status">{status || 'PNG · cadrage et zoom actuels, noms des deux éclairages.'}</p>
       </div>
       <button type="button" className="primary-button" disabled={!ready || busy} onClick={() => void save()}>

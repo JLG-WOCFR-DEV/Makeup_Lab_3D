@@ -125,7 +125,7 @@ describe('Lot 41d — Unification 100 % Liquid Glass, réfraction studio-glass-v
     // choix explicite du verre liquide dans le studio (glass-choice-v1) ; le contraste renforcé reste opaque en CSS.
     expect(shouldUseSolidUi('glass', false)).toBe(false);
     expect(shouldUseSolidUi('solid', false)).toBe(true);
-    expect(shouldUseSolidUi('glass', true)).toBe(true);
+    expect(shouldUseSolidUi('glass', true)).toBe(false);
     expect(shouldUseSolidUi('glass', true, true)).toBe(false);
     expect(shouldUseSolidUi('solid', true, true)).toBe(true);
     expect(liquid).toContain('.app-shell.solid-ui');

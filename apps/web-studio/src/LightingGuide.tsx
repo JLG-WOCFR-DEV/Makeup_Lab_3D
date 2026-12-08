@@ -254,10 +254,6 @@ function LightingSelectionFooter({
         <>
           <div>
             <strong className="lighting-guide-selection">{lightingPreset(selected).label}</strong>
-            <p>
-              L’ambiance actuelle garde vos réglages. Les autres utilisent leur température et leur exposition de
-              départ.
-            </p>
           </div>
           <button className="primary-button" disabled={loading} onClick={() => onApply(selected)}>
             {selected === current ? 'Garder cet éclairage' : 'Utiliser cet éclairage'}

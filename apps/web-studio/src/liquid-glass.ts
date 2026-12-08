@@ -11,12 +11,12 @@ export const rememberLiquidGlass = (mode: LiquidGlassMode) => writePreference(LI
 /** Vrai si l'utilisateur a déjà choisi explicitement Verre liquide ou Opaque dans le studio. */
 export const hasLiquidGlassChoice = () => readPreference(LIQUID_GLASS_KEY) !== null;
 /**
- * Opaque si choisi, ou si le système demande moins de transparence — sauf quand l'utilisateur a explicitement
- * choisi le verre liquide dans le studio (glass-choice-v1, 9 décembre 2026) : son choix l'emporte sur le réglage
- * système.
+ * Opaque seulement si l'utilisateur le choisit (glass-default-v2, 8 décembre 2026, à sa demande : « Interface
+ * opaque » vaut Non par défaut, même quand le système demande moins de transparence). Le verre fumé reste lisible
+ * dans les deux modes ; `reducedTransparency` et `explicitChoice` sont gardés pour les appelants existants.
  */
-export const shouldUseSolidUi = (mode: LiquidGlassMode, reducedTransparency: boolean, explicitChoice = false) =>
-  mode === 'solid' || (reducedTransparency && !explicitChoice);
+export const shouldUseSolidUi = (mode: LiquidGlassMode, _reducedTransparency = false, _explicitChoice = false) =>
+  mode === 'solid';
 
 /** Seuils de détection d'un clic droit bref (sans glisser : préserve le panoramique OrbitControls). */
 export const RIGHT_CLICK_MAX_MOVE_PX = 5;

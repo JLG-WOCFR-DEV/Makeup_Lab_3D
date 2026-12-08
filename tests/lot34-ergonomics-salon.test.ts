@@ -204,7 +204,7 @@ describe('Lot 34 — Miroir de loge, Liquid Glass, STORAGE_KEYS, raccourcis & nu
 
     expect(shouldUseSolidUi('glass', false)).toBe(false);
     expect(shouldUseSolidUi('solid', false)).toBe(true);
-    expect(shouldUseSolidUi('glass', true)).toBe(true);
+    expect(shouldUseSolidUi('glass', true)).toBe(false);
   });
 
   it('associe H au Miroir de loge, L à la Lumière directe et garde ? pour l’aide', () => {
