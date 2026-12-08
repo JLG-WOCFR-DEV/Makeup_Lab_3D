@@ -132,10 +132,10 @@ it('borne les préférences, sépare les côtés et refuse les modèles/styles i
   expect(jewelrySettings({ ...full(), size: 100 }).size).toBe(1.2);
   expect(Object.values(jewelrySettings({ ...full(), model: 'future' }).slots).every(v => v === 'none')).toBe(true);
   expect(jewelrySettings({ ...full(), slots: { septum: 'stud' } }).slots.septum).toBe('none');
-  const changed = editJewelryDial(jewelrySettings(), 'Bijoux.Lobe gauche 1.Modèle', 'hoop')!;
+  const changed = editJewelryDial(jewelrySettings(), 'Bijoux.Oreille gauche.Lobe 1.Modèle', 'hoop')!;
   expect(changed.slots.leftLobe1).toBe('hoop');
   expect(changed.slots.rightLobe1).toBe('none');
-  expect(editJewelryDial(changed, 'Bijoux.Septum.Modèle', 'stud')).toBeNull();
+  expect(editJewelryDial(changed, 'Bijoux.Nez.Septum.Modèle', 'stud')).toBeNull();
   const migrated = jewelrySettings({
     model: 'face-jewelry-v1',
     slots: { leftLobe1: 'hoop', septum: 'horseshoe' },
@@ -147,8 +147,10 @@ it('borne les préférences, sépare les côtés et refuse les modèles/styles i
   expect(migrated.slots.leftEyebrow).toBe('none');
   expect(migrated.metal).toBe('gold');
   expect(migrated.size).toBe(0.9);
-  expect(editJewelryDial(changed, 'Bijoux.Arcade gauche.Modèle', 'hoop')).toBeNull();
-  expect(editJewelryDial(changed, 'Bijoux.Arcade gauche.Modèle', 'curved-barbell')!.slots.rightEyebrow).toBe('none');
+  expect(editJewelryDial(changed, 'Bijoux.Arcades.Arcade gauche.Modèle', 'hoop')).toBeNull();
+  expect(editJewelryDial(changed, 'Bijoux.Arcades.Arcade gauche.Modèle', 'curved-barbell')!.slots.rightEyebrow).toBe(
+    'none',
+  );
 });
 
 it('migre v1 sans réécrire sa clé et mémorise les apparences indépendantes en v2', () => {

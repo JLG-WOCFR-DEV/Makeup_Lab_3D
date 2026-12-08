@@ -10,9 +10,12 @@ import {
   type PointerEvent,
   type RefObject,
   type CSSProperties,
+  type ComponentType,
 } from 'react';
 import { createPortal } from 'react-dom';
 import {
+  ArrowUpFromLine,
+  Check,
   ChevronDown,
   Command,
   EyeOff,
@@ -20,6 +23,7 @@ import {
   Gem,
   GripHorizontal,
   History,
+  House,
   Layers,
   Maximize2,
   Minimize2,
@@ -116,6 +120,9 @@ export interface ImmersiveChromeProps {
   zenMode: boolean;
   onZen: () => void;
   onCommands: () => void;
+  /** Bureau : entrées du menu « … » (le champ de fichier et l'accueil restent ceux de la barre haute). */
+  onImport?: () => void;
+  onWelcome?: () => void;
   /** Référence externe du bouton « Plus » mobile : reçoit le focus au retour de Photo ou Caméra. */
   moreButtonRef?: RefObject<HTMLButtonElement | null>;
   drawerPinned: boolean;
@@ -327,6 +334,9 @@ export default function ImmersiveChrome(props: ImmersiveChromeProps) {
     if (zoneSuggestion) setZoneSuggestion(null);
   }
   const moreButton = useRef<HTMLButtonElement | null>(null);
+  // Bureau (bilan UX du 8 décembre) : actions rares de la barre haute regroupées dans un menu « … ».
+  const [deskMoreOpen, setDeskMoreOpen] = useState(false);
+  const deskMoreButton = useRef<HTMLButtonElement | null>(null);
   const { historyButton: historyButtonRef, moreButtonRef } = props;
   const setMoreButton = (element: HTMLButtonElement | null) => {
     moreButton.current = element;
@@ -936,42 +946,46 @@ export default function ImmersiveChrome(props: ImmersiveChromeProps) {
               </button>
             )}
             {!mobile && (
-              <>
-                <button
-                  type="button"
-                  className="icon-button zen-toggle"
-                  aria-pressed={props.zenMode}
-                  aria-keyshortcuts="H"
-                  aria-label="Mode Zen · Aperçu pur"
-                  title="Mode Zen · Aperçu pur (H)"
-                  onClick={props.onZen}
-                >
-                  <EyeOff size={18} aria-hidden="true" />
-                </button>
-                <button
-                  type="button"
-                  className="icon-button commands-toggle"
-                  aria-keyshortcuts="Control+K Meta+K"
-                  aria-label="Commandes du studio"
-                  title="Commandes du studio (⌘K)"
-                  onClick={props.onCommands}
-                >
-                  <Command size={17} aria-hidden="true" />
-                </button>
-              </>
-            )}
-            {!mobile && (
               <button
+                ref={deskMoreButton}
                 type="button"
-                className="icon-button fullscreen-toggle"
-                aria-pressed={fullscreen}
-                aria-keyshortcuts="F"
-                aria-label={fullscreen ? 'Quitter le plein écran' : 'Plein écran'}
-                title={fullscreen ? 'Quitter le plein écran (F ou Échap)' : 'Plein écran (F)'}
-                onClick={props.onFullscreen}
+                className="icon-button more-toggle desk-more-toggle"
+                aria-expanded={deskMoreOpen}
+                aria-controls={deskMoreOpen ? 'desk-more-menu' : undefined}
+                aria-haspopup="menu"
+                aria-label="Plus d’actions"
+                title="Importer, accueil, commandes, Mode Zen, plein écran"
+                onClick={() => setDeskMoreOpen(open => !open)}
               >
-                {fullscreen ? <Minimize2 size={18} aria-hidden="true" /> : <Maximize2 size={18} aria-hidden="true" />}
+                <MoreHorizontal size={18} aria-hidden="true" />
               </button>
+            )}
+            {!mobile && deskMoreOpen && (
+              <DesktopMoreMenu
+                trigger={deskMoreButton}
+                onClose={() => setDeskMoreOpen(false)}
+                items={[
+                  ...(props.onImport
+                    ? [{ label: 'Importer un look…', icon: ArrowUpFromLine, disabled: !ready, run: props.onImport }]
+                    : []),
+                  ...(props.onWelcome ? [{ label: 'Revoir l’accueil', icon: House, run: props.onWelcome }] : []),
+                  { label: 'Commandes du studio', icon: Command, keys: '⌘K', run: props.onCommands },
+                  {
+                    label: 'Mode Zen · aperçu pur',
+                    icon: EyeOff,
+                    keys: 'H',
+                    checked: props.zenMode,
+                    run: props.onZen,
+                  },
+                  {
+                    label: fullscreen ? 'Quitter le plein écran' : 'Plein écran',
+                    icon: fullscreen ? Minimize2 : Maximize2,
+                    keys: 'F',
+                    checked: fullscreen,
+                    run: props.onFullscreen,
+                  },
+                ]}
+              />
             )}
           </div>,
           props.historySlot,
@@ -1076,5 +1090,123 @@ function SheetGrabber({ detent, onDetent }: { detent: SheetDetent; onDetent: (de
     >
       <GripHorizontal size={22} aria-hidden="true" />
     </button>
+  );
+}
+
+interface DesktopMoreItem {
+  label: string;
+  icon: ComponentType<{ size?: number; 'aria-hidden'?: boolean | 'true' }>;
+  keys?: string;
+  checked?: boolean;
+  disabled?: boolean;
+  run: () => void;
+}
+
+/**
+ * Menu « … » de la barre haute sur bureau (bilan UX du 8 décembre) : Importer, Revoir l'accueil, Commandes, Mode Zen et
+ * Plein écran, qui étaient des icônes seules. Menu ARIA : flèches, Début/Fin, Échap rend le focus au bouton, Tab ou un
+ * clic ailleurs le ferme. Chaque entrée appelle le même gestionnaire qu'avant.
+ */
+function DesktopMoreMenu({
+  items,
+  trigger,
+  onClose,
+}: {
+  items: readonly DesktopMoreItem[];
+  trigger: RefObject<HTMLButtonElement | null>;
+  onClose: () => void;
+}) {
+  const menu = useRef<HTMLDivElement>(null);
+  const close = useRef(onClose);
+  useLayoutEffect(() => {
+    close.current = onClose;
+  });
+  useLayoutEffect(() => {
+    menu.current?.querySelector<HTMLElement>('[role=menuitem]:not(:disabled), [role=menuitemcheckbox]')?.focus();
+  }, []);
+  useEffect(() => {
+    const key = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      event.preventDefault();
+      event.stopPropagation();
+      close.current();
+      trigger.current?.focus({ preventScroll: true });
+    };
+    const outside = (event: globalThis.PointerEvent) => {
+      const target = event.target as Node | null;
+      if (target && (menu.current?.contains(target) || trigger.current?.contains(target))) return;
+      close.current();
+    };
+    window.addEventListener('keydown', key, true);
+    window.addEventListener('pointerdown', outside, true);
+    return () => {
+      window.removeEventListener('keydown', key, true);
+      window.removeEventListener('pointerdown', outside, true);
+    };
+  }, [trigger]);
+  const move = (event: KeyboardEvent<HTMLDivElement>) => {
+    const entries = [...(menu.current?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)') ?? [])];
+    const at = entries.indexOf(document.activeElement as HTMLButtonElement);
+    const next =
+      event.key === 'ArrowDown'
+        ? (at + 1) % entries.length
+        : event.key === 'ArrowUp'
+          ? (at - 1 + entries.length) % entries.length
+          : event.key === 'Home'
+            ? 0
+            : event.key === 'End'
+              ? entries.length - 1
+              : -1;
+    if (event.key === 'Tab') close.current();
+    if (next < 0) return;
+    event.preventDefault();
+    entries[next]?.focus();
+  };
+  const rect = trigger.current?.getBoundingClientRect();
+  const host = trigger.current?.closest('.app-shell') ?? document.body;
+  if (!rect) return null;
+  return createPortal(
+    <div
+      ref={menu}
+      id="desk-more-menu"
+      className="view-menu desk-more-menu"
+      role="menu"
+      aria-label="Plus d’actions"
+      style={{
+        left: Math.max(8, Math.min(rect.right - 260, innerWidth - 268)),
+        top: rect.bottom + 6,
+        width: 260,
+        maxHeight: innerHeight - rect.bottom - 18,
+      }}
+      onKeyDown={move}
+    >
+      {items.map(({ label, icon: Icon, keys, checked, disabled, run }) => (
+        <button
+          key={label}
+          type="button"
+          role={checked === undefined ? 'menuitem' : 'menuitemcheckbox'}
+          aria-checked={checked}
+          tabIndex={-1}
+          disabled={disabled}
+          className="view-menu-item"
+          aria-keyshortcuts={keys === '⌘K' ? 'Control+K Meta+K' : keys}
+          onClick={() => {
+            close.current();
+            trigger.current?.focus({ preventScroll: true });
+            run();
+          }}
+        >
+          <span className="stage-menu-label">
+            <Icon size={16} aria-hidden="true" />
+            {label}
+          </span>
+          <span className="desk-more-end">
+            {checked && <Check size={15} aria-hidden="true" />}
+            {keys && <kbd>{keys}</kbd>}
+          </span>
+        </button>
+      ))}
+    </div>,
+    host,
   );
 }

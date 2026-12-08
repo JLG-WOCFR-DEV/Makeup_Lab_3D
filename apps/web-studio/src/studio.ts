@@ -171,7 +171,7 @@ import type { PigmentModel } from '../../../packages/paint-engine/src/optics';
 
 export * from './studio-types';
 import { cameraPlacement } from './camera-views';
-import { popPress, redoGroup } from './press-history';
+import { countPresses, popPress, redoGroup } from './press-history';
 import { stageFrameCover } from './stage-frame';
 import { SparkleLight } from './makeup-sparkle';
 import {
@@ -1788,6 +1788,7 @@ export class Studio {
     const started = performance.now();
     this.composePaintDisplay(this.options.before, true);
     this.snapshot.strokes = this.look.strokes.length;
+    this.snapshot.presses = countPresses(this.pressOf, this.look.strokes);
     this.snapshot.canUndo = this.hasHistory();
     this.snapshot.canRedo = !!this.redoStack.length;
     if (this.gpu) {

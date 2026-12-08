@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { popPress, pressTail, redoGroup } from '../apps/web-studio/src/press-history';
+import { countPresses, popPress, pressTail, redoGroup } from '../apps/web-studio/src/press-history';
 import { previewPresetOrder } from '../apps/web-studio/src/lighting-previews';
 import { LIGHTING_PRESETS } from '../apps/web-studio/src/lighting';
 import type { BrushStroke, MakeupLook, ToolCleanEvent } from '../packages/domain/src';
@@ -21,6 +21,20 @@ it('regroupe la fin du journal par appui et s’arrête sur un nettoyage ancré'
   expect(pressTail(pressOf, strokes, [clean('c')])).toBe(1);
   expect(pressTail(pressOf, [])).toBe(0);
   expect(pressTail(new Map(), strokes)).toBe(1);
+});
+
+it('compte les appuis comme Annuler : un glisser rechargé compte une fois, un geste sans appui compte pour un', () => {
+  const pressOf = new Map([
+    ['a', 1],
+    ['b', 2],
+    ['c', 2],
+    ['d', 2],
+    ['f', 3],
+  ]);
+  const strokes = ['a', 'b', 'c', 'd', 'e', 'f'].map(id => stroke(id));
+  expect(countPresses(pressOf, strokes)).toBe(4);
+  expect(countPresses(new Map(), strokes)).toBe(6);
+  expect(countPresses(pressOf, [])).toBe(0);
 });
 
 it('rétablit ensemble les gestes du même appui, jamais au-delà d’un nettoyage', () => {

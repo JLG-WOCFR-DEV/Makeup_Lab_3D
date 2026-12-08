@@ -12,8 +12,61 @@ import {
 export const JEWELRY_PATH = { reset: 'Bijoux.Retirer', motion: 'Bijoux.Physique des bijoux' };
 type Field = 'style' | 'metal' | 'size';
 const fields = { style: 'Modèle', metal: 'Métal', size: 'Taille · %' } as const;
+/**
+ * Bilan UX du 8 décembre : les 19 emplacements sont rangés par zone (dossier replié par zone), avec un nom court dans
+ * leur zone. Les identifiants, préférences et réglages ne changent pas ; seuls les chemins DialKit changent.
+ */
+const ZONES: readonly { label: string; slots: readonly (readonly [JewelrySlot, string])[] }[] = [
+  {
+    label: 'Oreille gauche',
+    slots: [
+      ['leftLobe1', 'Lobe 1'],
+      ['leftLobe2', 'Lobe 2'],
+      ['leftLobe3', 'Lobe 3'],
+      ['leftHelix', 'Hélix'],
+      ['leftTragus', 'Tragus'],
+    ],
+  },
+  {
+    label: 'Oreille droite',
+    slots: [
+      ['rightLobe1', 'Lobe 1'],
+      ['rightLobe2', 'Lobe 2'],
+      ['rightLobe3', 'Lobe 3'],
+      ['rightHelix', 'Hélix'],
+      ['rightTragus', 'Tragus'],
+    ],
+  },
+  {
+    label: 'Nez',
+    slots: [
+      ['leftNostril', 'Narine gauche'],
+      ['rightNostril', 'Narine droite'],
+      ['septum', 'Septum'],
+    ],
+  },
+  {
+    label: 'Arcades',
+    slots: [
+      ['leftEyebrow', 'Arcade gauche'],
+      ['rightEyebrow', 'Arcade droite'],
+    ],
+  },
+  {
+    label: 'Bouche',
+    slots: [
+      ['labret', 'Labret central'],
+      ['leftLip', 'Labret gauche'],
+      ['rightLip', 'Labret droit'],
+      ['medusa', 'Médusa'],
+    ],
+  },
+];
+const placeOf = new Map(
+  ZONES.flatMap(zone => zone.slots.map(([slot, label]) => [slot, `${zone.label}.${label}`] as const)),
+);
 export const jewelryPath = (slot: JewelrySlot, field: Field) =>
-  `Bijoux.${JEWELRY_SLOTS.find(value => value.id === slot)?.label}.${fields[field]}`;
+  `Bijoux.${placeOf.get(slot) ?? JEWELRY_SLOTS.find(value => value.id === slot)?.label}.${fields[field]}`;
 const controls = JEWELRY_SLOTS.flatMap(({ id }) =>
   (Object.keys(fields) as Field[]).map(field => ({ slot: id, field, path: jewelryPath(id, field) })),
 );
@@ -34,33 +87,37 @@ export function jewelryDialValues(settings: JewelrySettings) {
     }),
   );
 }
+function slotConfig(settings: JewelrySettings, id: JewelrySlot) {
+  const appearance = jewelryAppearance(settings, id);
+  return {
+    _collapsed: true,
+    Modèle: { type: 'select' as const, options: jewelryStyles(id), default: settings.slots[id] },
+    Métal: {
+      type: 'select' as const,
+      options: JEWELRY_METALS.map(({ id, label }) => ({ value: id, label })),
+      default: appearance.metal,
+    },
+    'Taille · %': [
+      Math.round(appearance.size * 100),
+      JEWELRY_SIZE.min * 100,
+      JEWELRY_SIZE.max * 100,
+      JEWELRY_SIZE.step * 100,
+    ] as [number, number, number, number],
+  };
+}
 export function jewelryDialConfig(settings: JewelrySettings, motion = false, collapsed = true): DialConfig {
   // Replié parmi d'autres groupes ; ouvert quand l'étape Bijoux le montre seul.
   return {
     _collapsed: collapsed,
     'Physique des bijoux': motion,
     ...Object.fromEntries(
-      JEWELRY_SLOTS.map(({ id, label }) => {
-        const appearance = jewelryAppearance(settings, id);
-        return [
-          label,
-          {
-            _collapsed: true,
-            Modèle: { type: 'select', options: jewelryStyles(id), default: settings.slots[id] },
-            Métal: {
-              type: 'select',
-              options: JEWELRY_METALS.map(({ id, label }) => ({ value: id, label })),
-              default: appearance.metal,
-            },
-            'Taille · %': [
-              Math.round(appearance.size * 100),
-              JEWELRY_SIZE.min * 100,
-              JEWELRY_SIZE.max * 100,
-              JEWELRY_SIZE.step * 100,
-            ],
-          },
-        ];
-      }),
+      ZONES.map(zone => [
+        zone.label,
+        {
+          _collapsed: true,
+          ...Object.fromEntries(zone.slots.map(([id, label]) => [label, slotConfig(settings, id)])),
+        },
+      ]),
     ),
     Retirer: { type: 'action', label: 'Retirer tous les bijoux' },
   };

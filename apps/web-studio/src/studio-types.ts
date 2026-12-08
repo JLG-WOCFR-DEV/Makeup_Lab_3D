@@ -167,6 +167,8 @@ export interface StudioSnapshot {
   region: string;
   uv: CanonicalUV | null;
   strokes: number;
+  /** Appuis du journal (un glisser découpé par la recharge du pinceau compte une fois) : compteur affiché. */
+  presses?: number;
   lastClosedStrokeId?: string;
   /** Mode Défi : carte thermique affichée sur la peau (affichage seul). */
   challengeHeatmap?: boolean;
@@ -249,6 +251,7 @@ export const INITIAL_SNAPSHOT: StudioSnapshot = {
   region: 'Survolez une joue',
   uv: null,
   strokes: 0,
+  presses: 0,
   canUndo: false,
   canRedo: false,
   fps: 0,

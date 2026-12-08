@@ -62,3 +62,19 @@ export function popPress(pressOf: PressIndex, look: MakeupLook) {
   }
   return removed;
 }
+
+/**
+ * Nombre d'appuis du journal, tel que l'utilisateur les compte (bilan UX du 8 décembre) : un glisser que la recharge du
+ * pinceau illimité découpe en plusieurs gestes compte une fois, comme Annuler. Un geste sans appui connu (étude ouverte,
+ * exemple, rejeu) compte pour un ; le journal et `snapshot.strokes` restent inchangés.
+ */
+export function countPresses(pressOf: PressIndex, strokes: readonly BrushStroke[]) {
+  let count = 0,
+    previous: number | undefined;
+  for (const stroke of strokes) {
+    const press = pressOf.get(stroke.id);
+    if (press === undefined || press !== previous) count++;
+    previous = press;
+  }
+  return count;
+}

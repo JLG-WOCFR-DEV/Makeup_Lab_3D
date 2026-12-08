@@ -740,6 +740,26 @@ export function RenderDials({
 
   // DialKit keeps its own values: reconcile them with the studio in both directions.
   // `synced` is the studio state last mirrored in the panel; `pending` holds user edits not yet reported back.
+  // DialKit écrit « Off / On » en dur ; le CSS affiche déjà « Non / Oui », mais les lecteurs d'écran lisaient encore
+  // l'anglais (bilan UX du 8 décembre). Le texte des boutons devient « Non / Oui » ; DialKit ne le réécrit jamais
+  // (libellés constants), et seul l'ajout de nœuds est observé.
+  const dialsRoot = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const root = dialsRoot.current;
+    if (!root) return;
+    const relabel = () => {
+      for (const button of root.querySelectorAll('.dialkit-segmented-button')) {
+        const text = button.firstChild;
+        if (text?.nodeType !== Node.TEXT_NODE) continue;
+        if (text.nodeValue === 'Off') text.nodeValue = 'Non';
+        else if (text.nodeValue === 'On') text.nodeValue = 'Oui';
+      }
+    };
+    relabel();
+    const observer = new MutationObserver(relabel);
+    observer.observe(root, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, []);
   const synced = useRef(current),
     pending = useRef(new Map<string, Value>());
   const currentKey = JSON.stringify(current);
@@ -977,6 +997,7 @@ export function RenderDials({
       )}
       {/* Le menu parent reçoit Échap depuis un bouton. DialKit garde les touches de saisie et de navigation. */}
       <div
+        ref={dialsRoot}
         className="render-dials"
         hidden={!Object.keys(config).length}
         aria-busy={!ready}

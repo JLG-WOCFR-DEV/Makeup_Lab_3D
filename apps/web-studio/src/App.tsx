@@ -51,7 +51,9 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
+  type ReactNode,
 } from 'react';
+import { createPortal } from 'react-dom';
 import type { CaptureLightingPreviews } from './lighting-previews';
 import { Palette, ChevronDown, Eye, House, Paintbrush, Sparkles, Trash2, X } from 'lucide-react';
 import { rememberWelcome, shouldWelcome, type WelcomeChoice } from './welcome-preferences';
@@ -409,6 +411,9 @@ export default function App() {
   const mobileMoreButton = useRef<HTMLButtonElement | null>(null);
   // Emplacements des portails de la capsule (lazy) : îlot haut et en-tête du tiroir.
   const [historySlot, setHistorySlot] = useState<HTMLElement | null>(null);
+  // Bureau (bilan UX du 8 décembre) : la barre des vues (haut gauche) est rendue en tête de la barre haute, pour que la
+  // tabulation suive l'ordre visuel (haut gauche, haut droit, étapes, aperçu, capsule) au lieu de passer après la capsule.
+  const [viewSlot, setViewSlot] = useState<HTMLElement | null>(null);
   const [drawerSlot, setDrawerSlot] = useState<HTMLElement | null>(null);
   const switchFullscreen = useCallback(() => {
     void toggleFullscreen().then(on => {
@@ -1657,6 +1662,10 @@ export default function App() {
             : notice;
   const instance = studio.current;
   const layers = instance?.getLayers() ?? [];
+  // Compteur affiché : les appuis, comme Annuler (la recharge du pinceau illimité découpe un glisser en plusieurs gestes).
+  const presses = snapshot.presses ?? snapshot.strokes;
+  const viewTarget = mobile ? null : viewSlot;
+  const inViewSlot = (node: ReactNode) => (viewTarget ? createPortal(node, viewTarget) : node);
   const paintedLayers = useMemo(() => instance?.getPaintedLayerIds(), [instance, snapshot.strokes, layerVersion]);
   // La liste garde les produits de la trousse, le produit du pinceau et les teintes essayées qui ont servi.
   const used = new Set(layers.map(layer => layer.productId));
@@ -1749,6 +1758,7 @@ export default function App() {
         </Suspense>
       )}
       <header className="topbar">
+        {!mobile && <span ref={setViewSlot} className="top-view-slot" />}
         <a className="brand" href="/" aria-label="Makeup Lab, accueil du studio">
           <span className="brand-symbol" aria-hidden="true">
             m.
@@ -2306,6 +2316,8 @@ export default function App() {
                 zenMode={zenMode}
                 onZen={toggleZenMode}
                 onCommands={() => setCommandsOpen(true)}
+                onImport={() => importInput.current?.click()}
+                onWelcome={example ? undefined : () => setWelcome(true)}
                 more={
                   mobileImmersive
                     ? {
@@ -2651,55 +2663,57 @@ export default function App() {
                 </button>
               </div>
             )}
-            <div className="view-toolbar">
-              <ViewAngles
-                mobile={mobile}
-                ready={ready}
-                viewAngle={viewAngle}
-                hasDetailViews={snapshot.avatar === 'metahuman'}
-                showView={showView}
-              />
-              <div className="history-buttons">
-                <GraphicsStatus
-                  level={options.graphics}
-                  autoQuality={snapshot.autoQuality}
-                  readings={readings}
-                  ready={snapshot.ready}
-                  onOpen={trigger => {
-                    chooseStep('render');
-                    setMobileLayers(false);
-                    if (mobile) openMobilePanel('inspector', trigger);
-                  }}
+            {inViewSlot(
+              <div className="view-toolbar">
+                <ViewAngles
+                  mobile={mobile}
+                  ready={ready}
+                  viewAngle={viewAngle}
+                  hasDetailViews={snapshot.avatar === 'metahuman'}
+                  showView={showView}
                 />
-                {snapshot.faceMotionAvailable && (
-                  <EyesToggle eyes={faceMotionSettings(options.faceMotion).eyes} onChange={forceEyes} />
-                )}
-                <ZonesToggle mode={options.zoneOutlines ?? 'off'} onCycle={cycleOutlines} disabled={!ready} />
-                <IconButton
-                  label="Tout effacer…"
-                  onClick={() => setConfirmReset(true)}
-                  disabled={!ready || (!snapshot.canUndo && !snapshot.canRedo)}
-                >
-                  <Trash2 size={18} />
-                </IconButton>
-              </div>
-              {historyOpen && (
-                <Suspense fallback={null}>
-                  <HistoryTimeline
-                    studio={studio}
-                    ready={ready}
-                    onClose={closeHistory}
-                    onNotice={message => setNotice(message, true)}
-                    revision={`${snapshot.strokes}|${snapshot.faceGems ?? 0}|${snapshot.canUndo}|${snapshot.canRedo}|${snapshot.historyAction ?? ''}|${layerVersion}`}
+                <div className="history-buttons">
+                  <GraphicsStatus
+                    level={options.graphics}
+                    autoQuality={snapshot.autoQuality}
+                    readings={readings}
+                    ready={snapshot.ready}
+                    onOpen={trigger => {
+                      chooseStep('render');
+                      setMobileLayers(false);
+                      if (mobile) openMobilePanel('inspector', trigger);
+                    }}
                   />
-                </Suspense>
-              )}
-              {confirmReset && (
-                <Suspense fallback={null}>
-                  <ResetDialog strokes={snapshot.strokes} onConfirm={reset} onClose={() => setConfirmReset(false)} />
-                </Suspense>
-              )}
-            </div>
+                  {snapshot.faceMotionAvailable && (
+                    <EyesToggle eyes={faceMotionSettings(options.faceMotion).eyes} onChange={forceEyes} />
+                  )}
+                  <ZonesToggle mode={options.zoneOutlines ?? 'off'} onCycle={cycleOutlines} disabled={!ready} />
+                  <IconButton
+                    label="Tout effacer…"
+                    onClick={() => setConfirmReset(true)}
+                    disabled={!ready || (!snapshot.canUndo && !snapshot.canRedo)}
+                  >
+                    <Trash2 size={18} />
+                  </IconButton>
+                </div>
+                {historyOpen && (
+                  <Suspense fallback={null}>
+                    <HistoryTimeline
+                      studio={studio}
+                      ready={ready}
+                      onClose={closeHistory}
+                      onNotice={message => setNotice(message, true)}
+                      revision={`${snapshot.strokes}|${snapshot.faceGems ?? 0}|${snapshot.canUndo}|${snapshot.canRedo}|${snapshot.historyAction ?? ''}|${layerVersion}`}
+                    />
+                  </Suspense>
+                )}
+                {confirmReset && (
+                  <Suspense fallback={null}>
+                    <ResetDialog strokes={presses} onConfirm={reset} onClose={() => setConfirmReset(false)} />
+                  </Suspense>
+                )}
+              </div>,
+            )}
             {help && (
               <section
                 ref={guideSection}
@@ -2933,8 +2947,10 @@ export default function App() {
           {toolNotice}
         </p>
         <div className="status-details">
-          <span>
-            {snapshot.strokes} geste{snapshot.strokes > 1 ? 's' : ''}
+          <span
+            title={`Un geste par appui du pinceau · ${snapshot.strokes} tracé${snapshot.strokes > 1 ? 's' : ''} enregistré${snapshot.strokes > 1 ? 's' : ''}`}
+          >
+            {presses} geste{presses > 1 ? 's' : ''}
           </span>
           <span className="backend-status">
             <i className={snapshot.backend === 'WebGPU' ? 'ok-dot' : ''} />

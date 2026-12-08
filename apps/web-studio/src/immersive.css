@@ -829,3 +829,56 @@
   ) {
   font-size: 12px;
 }
+
+/* Bilan UX du 8 décembre (passe 3). */
+/* La barre des vues est rendue en tête de la barre haute (ordre de tabulation) ; la barre haute est fixe en (0, 0) et
+   sert de bloc conteneur : mêmes coordonnées qu'avant. Pendant un geste, elle s'efface déjà avec la barre haute. */
+.is-immersive .top-view-slot {
+  display: contents;
+}
+.is-immersive.is-stroking .topbar .view-toolbar {
+  opacity: 1;
+}
+/* Actions rares dans le menu « … » de l'îlot haut droit : Importer, Revoir l'accueil (et Commandes, Zen, Plein écran). */
+.is-immersive .welcome-reopen,
+.is-immersive .top-actions > [aria-label='Importer un look'] {
+  display: none;
+}
+.desk-more-menu .view-menu-item {
+  gap: 12px;
+}
+.desk-more-menu .view-menu-item:disabled {
+  opacity: 0.5;
+}
+.desk-more-end {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--glass-ink-secondary);
+}
+.desk-more-end kbd {
+  min-width: 24px;
+  font-size: 12px;
+  text-align: center;
+}
+.top-island-history .desk-more-toggle[aria-expanded='true'] {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+/* Fichiers nommés quand la place le permet : Mes looks, Exporter, Enregistrer. */
+@media (min-width: 1280px) {
+  .is-immersive .top-actions > :is(.secondary-button, .primary-button) {
+    width: auto;
+    padding: 0 12px;
+    gap: 6px;
+  }
+  .is-immersive .top-actions > .secondary-button span,
+  .is-immersive .top-actions > .primary-button span {
+    display: inline;
+  }
+}
+@media (max-width: 1700px) {
+  .is-immersive .project-name {
+    display: none;
+  }
+}
