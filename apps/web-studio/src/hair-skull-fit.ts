@@ -5,7 +5,7 @@ import type { HairCardBinding } from './hair-fibres';
 
 /** Mètres natifs de l'avatar. Les longueurs éloignées du crâne gardent leur volume. */
 export const HAIR_SKULL_FIT = {
-  model: 'hair-skull-fit-v2',
+  model: 'hair-skull-fit-v3',
   columns: 48,
   rows: 24,
   maxPolar: 1.85,
@@ -21,6 +21,13 @@ export const HAIR_SKULL_FIT = {
   maximumResidual: 0.018,
   earClearance: 0.0018,
   cheekClearance: 0.0012,
+  /**
+   * v3 (9 décembre 2026) : une carte plane posée à `clearance` d'un crâne courbe passe sous la peau entre ses sommets
+   * (flèche L²/8R d'une arête tangentielle de longueur L sur un crâne de rayon R : jusqu'à 1,9 mm sur le carré court).
+   * Chaque sommet proche du crâne garde en plus la flèche de ses arêtes, majorée de `chordSafety`, plafonnée à `maximumChord`.
+   */
+  chordSafety: 1.25,
+  maximumChord: 0.003,
 } as const;
 const { columns, rows, maxPolar } = HAIR_SKULL_FIT;
 const count = columns * (rows + 1);
@@ -338,6 +345,44 @@ interface Card extends Rest {
   scratch: THREE.BufferGeometry;
   geometricNormals: Float32Array;
   rotations: Float32Array;
+  /** Marge de corde propre au sommet (hair-skull-fit-v3), en mètres natifs. */
+  chord: Float32Array;
+}
+/**
+ * Flèche des arêtes proches du crâne : seule la part tangentielle d'une arête s'écarte d'une sphère passant par ses
+ * extrémités. Une arête loin du crâne (au-delà de la plage d'assise) ne réclame rien.
+ */
+function chordClearance(
+  index: THREE.BufferAttribute | null,
+  samples: readonly { at: THREE.Vector3; gap: number; direction: THREE.Vector3 }[],
+  centre: THREE.Vector3,
+) {
+  const chord = new Float32Array(samples.length);
+  if (!index) return chord;
+  const edge = new THREE.Vector3(),
+    normal = new THREE.Vector3();
+  const reach = HAIR_SKULL_FIT.templeSeatRange + HAIR_SKULL_FIT.maximumChord;
+  const visit = (a: number, b: number) => {
+    const A = samples[a]!,
+      B = samples[b]!;
+    if (Math.min(A.gap, B.gap) > reach) return;
+    normal.copy(A.direction).add(B.direction).normalize();
+    edge.subVectors(B.at, A.at);
+    const tangential = edge.addScaledVector(normal, -edge.dot(normal)).lengthSq();
+    const radius = Math.max(0.03, (A.at.distanceTo(centre) - A.gap + B.at.distanceTo(centre) - B.gap) / 2);
+    const sag = Math.min(HAIR_SKULL_FIT.maximumChord, (tangential / (8 * radius)) * HAIR_SKULL_FIT.chordSafety);
+    if (sag > chord[a]!) chord[a] = sag;
+    if (sag > chord[b]!) chord[b] = sag;
+  };
+  for (let t = 0; t + 2 < index.count; t += 3) {
+    const a = index.getX(t),
+      b = index.getX(t + 1),
+      c = index.getX(t + 2);
+    visit(a, b);
+    visit(b, c);
+    visit(c, a);
+  }
+  return chord;
 }
 const snapshot = (mesh: THREE.Mesh): Rest => {
   const read = (name: string) => {
@@ -401,10 +446,15 @@ export class HairSkullBinding {
         base = new Float32Array(p.count * 3),
         proximity = new Float32Array(p.count),
         outward = new Float32Array(p.count * 3);
-      for (let i = 0; i < p.count; i++) {
+      const samples = Array.from({ length: p.count }, (_, i) => {
         point.fromBufferAttribute(p, i).applyMatrix4(matrix);
-        const sample = surface.sample(point),
-          { gap, fade, pushFade, seatZone } = sample;
+        return { at: point.clone(), ...surface.sample(point) };
+      });
+      const chord = chordClearance(mesh.geometry.index, samples, surface.centre);
+      for (let i = 0; i < p.count; i++) {
+        const sample = samples[i]!,
+          { gap, fade, pushFade, seatZone } = sample,
+          clearance = HAIR_SKULL_FIT.clearance + chord[i]!;
         ids.set(sample.ids, i * 4);
         const follow = fade;
         if (follow > 0.01) this.stats.following++;
@@ -412,13 +462,13 @@ export class HairSkullBinding {
         proximity[i] = 1 - smooth(Math.max(0, gap), 0.004, 0.032);
         sample.direction.toArray(outward, i * 3);
         const pinned = bends.length > 0 && bends.every(b => b.getX(i) === 0 && b.getY(i) === 0 && b.getZ(i) === 0);
-        const push = Math.min(HAIR_SKULL_FIT.maximumPush, Math.max(0, HAIR_SKULL_FIT.clearance - gap)) * pushFade;
+        const push = Math.min(HAIR_SKULL_FIT.maximumPush, Math.max(0, clearance - gap)) * pushFade;
         const seatRange = THREE.MathUtils.lerp(HAIR_SKULL_FIT.seatRange, HAIR_SKULL_FIT.templeSeatRange, seatZone);
         const maxSeat = THREE.MathUtils.lerp(HAIR_SKULL_FIT.maximumSeat, HAIR_SKULL_FIT.maximumTempleSeat, seatZone);
         const seatStart = THREE.MathUtils.lerp(0.003, seatRange * 0.72, seatZone);
         const seat =
-          pinned && gap > HAIR_SKULL_FIT.clearance && gap < seatRange
-            ? Math.min(maxSeat, gap - HAIR_SKULL_FIT.clearance) * (1 - smooth(gap, seatStart, seatRange)) * fade
+          pinned && gap > clearance && gap < seatRange
+            ? Math.min(maxSeat, gap - clearance) * (1 - smooth(gap, seatStart, seatRange)) * fade
             : 0;
         direction
           .copy(sample.direction)
@@ -447,6 +497,7 @@ export class HairSkullBinding {
         scratch,
         geometricNormals: new Float32Array(scratch.getAttribute('normal').array),
         rotations: new Float32Array(p.count * 4),
+        chord,
       };
     });
     this.fibres = strands.map(({ mesh, source, data, mode }) => {
@@ -490,6 +541,7 @@ export class HairSkullBinding {
       const m = s.toRootMatrix.elements,
         inv = s.inverse.elements;
       for (let i = 0; i < p.count; i++) {
+        guard.clearance = HAIR_SKULL_FIT.clearance + s.chord[i]!;
         this.surface.offset(s.ids, s.weights, i, delta);
         // Conservation du volume : contraction radiale atténuée loin du crâne, expansion conservée.
         dir.fromArray(s.outward, i * 3);

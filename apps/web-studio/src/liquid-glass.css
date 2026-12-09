@@ -431,7 +431,8 @@
     .history-timeline,
     .shelf-panel,
     .stage-message,
-    .stage-progress
+    .stage-progress,
+    .startup-progress
   ) {
   --text-primary: var(--glass-ink-primary);
   --text-secondary: var(--glass-ink-secondary);
@@ -474,7 +475,8 @@
     .history-timeline,
     .shelf-panel,
     .stage-message,
-    .stage-progress
+    .stage-progress,
+    .startup-progress
   ) {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
@@ -498,7 +500,8 @@
       .history-timeline,
       .shelf-panel,
       .stage-message,
-      .stage-progress
+      .stage-progress,
+      .startup-progress
     ) {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
@@ -509,6 +512,13 @@
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
+}
+
+/* startup-progress-v1 sur verre fumé : la carte posait un papier clair en dur sous un texte devenu clair
+   (jetons `smoked-v2` du plein écran), d'où un texte presque invisible au démarrage. La coche « prêt » s'éclaircit
+   pour rester lisible sur le fond sombre. */
+.app-shell:is(.is-immersive, .is-mobile-immersive) .startup-progress li[data-stage='done'] svg {
+  color: #9fd8ab;
 }
 
 /* Nuanciers vivants : lecture immédiate du fini matière (mat, satin, gloss, paillettes) sans texture GPU. */

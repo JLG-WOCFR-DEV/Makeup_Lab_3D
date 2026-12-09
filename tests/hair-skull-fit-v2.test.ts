@@ -105,7 +105,7 @@ describe('hair-skull-fit-v2 : enveloppe anatomique, oreilles/pommettes, volume e
       cage.prepare(centre);
       // Quatre zones anatomiques locales (oreilles gauche/droite + pommettes gauche/droite).
       expect(cage.exclusionCount).toBe(4);
-      expect(HAIR_SKULL_FIT.model).toBe('hair-skull-fit-v2');
+      expect(HAIR_SKULL_FIT.model).toBe('hair-skull-fit-v3');
 
       // Mesure du rayon moyen des couches externes avant adaptation (conservation du volume).
       const outerRadius = () => {
