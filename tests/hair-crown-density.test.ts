@@ -2,7 +2,12 @@ import { readFile } from 'node:fs/promises';
 import { expect, it } from 'vitest';
 import * as THREE from 'three/webgpu';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { densifyGeometry, densifyHairCrown, HAIR_CROWN_DENSITY } from '../apps/web-studio/src/hair-crown-density';
+import {
+  densifyGeometry,
+  densifyHairCrown,
+  HAIR_CROWN_DENSITY,
+  HAIR_CROWN_DENSITY_V2,
+} from '../apps/web-studio/src/hair-crown-density';
 import { prepareHairMotion } from '../apps/web-studio/src/hair-motion';
 import { headPolar, scalpGap } from '../apps/web-studio/src/hair-scalp-geometry';
 import { sameBits } from './same-bits';
@@ -34,13 +39,21 @@ it('constantes figées', () => {
   });
 });
 
+it('constantes v2 figées : v1 plus une copie opposée', () => {
+  expect(HAIR_CROWN_DENSITY_V2).toEqual({
+    ...HAIR_CROWN_DENSITY,
+    model: 'hair-crown-density-v2',
+    opposite: { sink: 0.0025 },
+  });
+});
+
 it('carré court : copies du dessus ajoutées après la géométrie d’origine, inchangée au bit près', async () => {
   const source = meshesOf(await load('bob'))[0]!;
   const before = Object.fromEntries(
     Object.entries(source.geometry.attributes).map(([name, a]) => [name, (a.array as Float32Array).slice()]),
   );
   const beforeIndex = source.geometry.index!.array.slice();
-  const result = densifyGeometry(source.geometry, source.matrixWorld)!;
+  const result = densifyGeometry(source.geometry, source.matrixWorld, HAIR_CROWN_DENSITY)!;
   expect(result).not.toBeNull();
   const { geometry: g, stats } = result;
   console.info('hair-crown-density bob', JSON.stringify(stats));
@@ -85,7 +98,7 @@ it('carré court : copies du dessus ajoutées après la géométrie d’origine,
 
 it('chaque copie glisse sur le côté de sa carte, à la même hauteur du crâne à l’enfoncement près', async () => {
   const source = meshesOf(await load('bob'))[0]!;
-  const { geometry: g, stats, sources } = densifyGeometry(source.geometry, source.matrixWorld)!;
+  const { geometry: g, stats, sources } = densifyGeometry(source.geometry, source.matrixWorld, HAIR_CROWN_DENSITY)!;
   const position = g.getAttribute('position'),
     a = new THREE.Vector3(),
     b = new THREE.Vector3();
@@ -158,4 +171,55 @@ it('les flexions des cartes d’origine ne changent pas ; les copies ont les leu
   for (let i = count; i < morph.count; i++) if (Math.hypot(morph.getX(i), morph.getY(i), morph.getZ(i)) > 0) moving++;
   console.info('hair-crown-density sommets copiés en mouvement', moving, 'sur', morph.count - count);
   expect(b!.geometry.userData.hairCrownDensity).toEqual(stats);
+});
+
+it('v2 : copies v1 au bit près en tête, puis une seconde copie de chaque carte de l’autre côté', async () => {
+  const source = meshesOf(await load('bob'))[0]!;
+  const one = densifyGeometry(source.geometry, source.matrixWorld, HAIR_CROWN_DENSITY)!;
+  const two = densifyGeometry(source.geometry, source.matrixWorld)!;
+  console.info('hair-crown-density-v2 bob', JSON.stringify(two.stats));
+  expect(two.stats.model).toBe('hair-crown-density-v2');
+  expect(two.stats.copied).toBe(2 * one.stats.copied);
+  expect(two.stats.addedTriangles).toBe(2 * one.stats.addedTriangles);
+  const half = one.sources.length;
+  expect(Array.from(two.sources)).toEqual([...one.sources, ...one.sources]);
+  for (const name of Object.keys(one.geometry.attributes)) {
+    const a = one.geometry.getAttribute(name).array as Float32Array;
+    expect(sameBits((two.geometry.getAttribute(name).array as Float32Array).subarray(0, a.length), a)).toBe(true);
+  }
+  const ia = one.geometry.index!.array;
+  expect(Array.from(two.geometry.index!.array.subarray(0, ia.length))).toEqual(Array.from(ia));
+  // Seconde copie : même carte, triangles décalés du nombre de sommets v1 ajoutés.
+  const ib = two.geometry.index!.array;
+  let shifted = true;
+  for (let i = one.stats.sourceIndices; i < ia.length; i++)
+    shifted &&= ib[i + ia.length - one.stats.sourceIndices] === ia[i]! + half;
+  expect(shifted).toBe(true);
+  const position = two.geometry.getAttribute('position'),
+    o = new THREE.Vector3(),
+    a = new THREE.Vector3(),
+    b = new THREE.Vector3();
+  let opposite = 0,
+    crown = 0,
+    below = 0,
+    belowBefore = 0;
+  const heights: number[] = [];
+  for (let k = 0; k < half; k++) {
+    o.fromBufferAttribute(position, one.sources[k]!).applyMatrix4(source.matrixWorld);
+    a.fromBufferAttribute(position, two.stats.sourceVertices + k).applyMatrix4(source.matrixWorld);
+    b.fromBufferAttribute(position, two.stats.sourceVertices + half + k).applyMatrix4(source.matrixWorld);
+    if (scalpGap(b) < -1e-6) below++;
+    if (scalpGap(o) < 0) belowBefore++;
+    if (headPolar(o) > 0.9) continue;
+    crown++;
+    if (a.clone().sub(o).dot(b.clone().sub(o)) < 0) opposite++;
+    const before = scalpGap(o),
+      after = scalpGap(b);
+    if (Number.isFinite(before) && Number.isFinite(after)) heights.push(before - after);
+  }
+  console.info('hair-crown-density-v2 copies opposées', opposite, 'sur', crown);
+  expect(opposite / crown).toBeGreaterThan(0.95);
+  expect(below).toBeLessThanOrEqual(belowBefore);
+  expect(Math.min(...heights)).toBeGreaterThan(-1e-6);
+  expect(Math.max(...heights)).toBeLessThan(HAIR_CROWN_DENSITY_V2.opposite.sink + 1e-6);
 });

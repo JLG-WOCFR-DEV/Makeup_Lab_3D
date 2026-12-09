@@ -13,6 +13,19 @@ import './hair-scalp-radii';
  * couverture, mèches, fibres, cuir chevelu, adaptation au crâne et au visage) les traite comme des cartes.
  * Modifier ces constantes exige un nouveau modèle versionné.
  */
+export interface CrownDensityModel {
+  model: string;
+  styles: readonly CardStyle[];
+  crownPolar: number;
+  crownGap: number;
+  shift: number;
+  fadePolar: readonly [number, number];
+  sink: number;
+  clearance: number;
+  /** v2 : seconde copie de l'autre côté de la carte, et son enfoncement. */
+  opposite?: { sink: number };
+}
+
 export const HAIR_CROWN_DENSITY = {
   model: 'hair-crown-density-v1',
   styles: ['bob'] as readonly CardStyle[],
@@ -33,7 +46,19 @@ export const HAIR_CROWN_DENSITY = {
   /** Enfoncement vers le crâne (m), sans descendre à moins de `clearance` du profil du crâne. */
   sink: 0.0015,
   clearance: 0.0015,
-} as const;
+} as const satisfies CrownDensityModel;
+
+/**
+ * hair-crown-density-v2, à la demande de l'utilisateur (« ajoute une seconde copie de l'autre côté ») : v1, plus
+ * une seconde copie de chaque carte glissée du côté opposé, d'autant, et enfoncée un peu plus (2,5 mm) pour ne
+ * pas se superposer à la même profondeur que la copie v1 de la carte voisine qui comble le même espace. Les
+ * copies v1 restent identiques au bit près et en tête ; les secondes copies suivent, dans le même ordre.
+ */
+export const HAIR_CROWN_DENSITY_V2 = {
+  ...HAIR_CROWN_DENSITY,
+  model: 'hair-crown-density-v2',
+  opposite: { sink: 0.0025 },
+} as const satisfies CrownDensityModel;
 
 export interface CrownDensityStats {
   model: string;
@@ -47,11 +72,15 @@ export interface CrownDensityStats {
 const hash = (n: number) => (Math.imul(n + 1, 2654435761) >>> 0) / 4294967296;
 
 /** Remplace la géométrie de chaque maillage par une géométrie complétée ; à appeler avant prepareHairMotion. */
-export function densifyHairCrown(scene: THREE.Object3D, style: CardStyle): CrownDensityStats | null {
-  if (!HAIR_CROWN_DENSITY.styles.includes(style)) return null;
+export function densifyHairCrown(
+  scene: THREE.Object3D,
+  style: CardStyle,
+  model: CrownDensityModel = HAIR_CROWN_DENSITY_V2,
+): CrownDensityStats | null {
+  if (!model.styles.includes(style)) return null;
   scene.updateMatrixWorld(true);
   const total: CrownDensityStats = {
-    model: HAIR_CROWN_DENSITY.model,
+    model: model.model,
     cards: 0,
     copied: 0,
     sourceVertices: 0,
@@ -61,7 +90,7 @@ export function densifyHairCrown(scene: THREE.Object3D, style: CardStyle): Crown
   scene.traverse(object => {
     const mesh = object as THREE.Mesh;
     if (!mesh.isMesh) return;
-    const result = densifyGeometry(mesh.geometry, mesh.matrixWorld);
+    const result = densifyGeometry(mesh.geometry, mesh.matrixWorld, model);
     if (!result) return;
     mesh.geometry.dispose();
     mesh.geometry = result.geometry;
@@ -80,12 +109,16 @@ interface CardCopy {
   rotation: THREE.Quaternion;
   root: THREE.Vector3;
   length: number;
+  sink: number;
+  /** 0 : copie v1 ; 1 : seconde copie, de l'autre côté. */
+  side: number;
 }
 
 /** Fonction pure : la géométrie source n'est jamais modifiée. `null` si aucune carte ne passe sur le dessus. */
 export function densifyGeometry(
   geometry: THREE.BufferGeometry,
   matrixWorld: THREE.Matrix4,
+  model: CrownDensityModel = HAIR_CROWN_DENSITY_V2,
 ): { geometry: THREE.BufferGeometry; stats: CrownDensityStats; sources: Uint32Array } | null {
   const position = geometry.getAttribute('position'),
     uv = geometry.getAttribute('uv'),
@@ -126,7 +159,7 @@ export function densifyGeometry(
     world[i * 3 + 1] = p.y;
     world[i * 3 + 2] = p.z;
   }
-  const { crownPolar, crownGap, shift } = HAIR_CROWN_DENSITY;
+  const { crownPolar, crownGap, shift } = model;
   const copies: CardCopy[] = [];
   const low = new THREE.Vector3(),
     high = new THREE.Vector3(),
@@ -197,26 +230,32 @@ export function densifyGeometry(
       rotation: new THREE.Quaternion().setFromAxisAngle(axis, (sign * shift * width) / radius),
       root,
       length,
+      sink: model.sink,
+      side: 0,
     });
   }
   if (!copies.length) return null;
+  if (model.opposite)
+    for (const copy of copies.slice())
+      copies.push({ ...copy, rotation: copy.rotation.clone().invert(), sink: model.opposite.sink, side: 1 });
   const added = copies.reduce((sum, copy) => sum + copy.vertices.length, 0);
-  const remap = new Int32Array(count).fill(-1);
+  const sides = model.opposite ? 2 : 1,
+    remaps = Array.from({ length: sides }, () => new Int32Array(count).fill(-1));
   let next = count;
-  for (const copy of copies) for (const i of copy.vertices) remap[i] = next++;
+  for (const copy of copies) for (const i of copy.vertices) remaps[copy.side]![i] = next++;
   const out = new THREE.BufferGeometry();
   const toLocal = new THREE.Matrix4().copy(matrixWorld).invert(),
     normalWorld = new THREE.Matrix3().getNormalMatrix(matrixWorld),
     normalLocal = new THREE.Matrix3().copy(normalWorld).invert(),
     direction = new THREE.Vector3();
-  const { sink, clearance } = HAIR_CROWN_DENSITY;
+  const { clearance } = model;
   // Positions monde des copies : rotation autour du centre de la tête, puis même hauteur au-dessus du profil
   // du crâne que le sommet d'origine, moins l'enfoncement, sans descendre sous la garde (ni sous l'origine).
   const moved = new Float64Array(added * 3),
     turns = new Float64Array(added * 4),
     turn = new THREE.Quaternion(),
     origin = new THREE.Vector3();
-  const [fadeFrom, fadeTo] = HAIR_CROWN_DENSITY.fadePolar;
+  const [fadeFrom, fadeTo] = model.fadePolar;
   {
     let k = 0;
     for (const copy of copies)
@@ -231,7 +270,7 @@ export function densifyGeometry(
         if (Number.isFinite(after)) {
           // Origine sous le profil connu (nuque) : la copie, qui y entre, reste seulement hors du crâne.
           const target = Number.isFinite(before)
-            ? Math.max(before - sink * THREE.MathUtils.smoothstep(along, 0, 0.25), Math.min(before, clearance))
+            ? Math.max(before - copy.sink * THREE.MathUtils.smoothstep(along, 0, 0.25), Math.min(before, clearance))
             : Math.max(after, clearance);
           p.add(
             radial
@@ -302,14 +341,16 @@ export function densifyGeometry(
   }
   out.morphTargetsRelative = geometry.morphTargetsRelative;
   // Triangles : ceux d'origine dans leur ordre, puis ceux de chaque copie dans l'ordre des cartes copiées.
+  // v2 : triangles des secondes copies ensuite, dans le même ordre.
   const copied = new Set<number>();
   for (const copy of copies) copied.add(find(copy.vertices[0]!));
   const extra: number[] = [];
-  for (let i = 0; i < indexCount; i += 3) {
-    const a = at(i);
-    if (!copied.has(find(a))) continue;
-    extra.push(remap[a]!, remap[at(i + 1)]!, remap[at(i + 2)]!);
-  }
+  for (const remap of remaps)
+    for (let i = 0; i < indexCount; i += 3) {
+      const a = at(i);
+      if (!copied.has(find(a))) continue;
+      extra.push(remap[a]!, remap[at(i + 1)]!, remap[at(i + 2)]!);
+    }
   const vertices = count + added,
     indices =
       vertices > 65535 ? new Uint32Array(indexCount + extra.length) : new Uint16Array(indexCount + extra.length);
@@ -318,7 +359,7 @@ export function densifyGeometry(
   out.setIndex(new THREE.BufferAttribute(indices, 1));
   out.name = geometry.name;
   const stats: CrownDensityStats = {
-    model: HAIR_CROWN_DENSITY.model,
+    model: model.model,
     cards: cards.size,
     copied: copies.length,
     sourceVertices: count,
