@@ -24,6 +24,8 @@ export interface CrownDensityModel {
   clearance: number;
   /** v2 : seconde copie de l'autre côté de la carte, et son enfoncement. */
   opposite?: { sink: number };
+  /** v3 : hauteur maximale (m) des copies au-dessus du crâne, sur le dessus. */
+  press?: { gap: number };
 }
 
 export const HAIR_CROWN_DENSITY = {
@@ -60,6 +62,19 @@ export const HAIR_CROWN_DENSITY_V2 = {
   opposite: { sink: 0.0025 },
 } as const satisfies CrownDensityModel;
 
+/**
+ * hair-crown-density-v3, après le diagnostic du 9 décembre (« cherche du côté de la raie et des couches
+ * au-dessus ») : le cuir chevelu vu de dessus passe surtout à l'avant du dessus, près de la raie, sous des cartes
+ * soulevées à 8 mm environ ; leurs copies v1/v2 suivent la même hauteur et laissent le même vide dessous. v3 = v2,
+ * plus chaque copie ramenée à 3 mm au plus du profil du crâne, au même poids que le glissement (plein sur le
+ * dessus, éteint vers le front, les tempes et la nuque). Une copie déjà plus basse ne remonte jamais.
+ */
+export const HAIR_CROWN_DENSITY_V3 = {
+  ...HAIR_CROWN_DENSITY_V2,
+  model: 'hair-crown-density-v3',
+  press: { gap: 0.003 },
+} as const satisfies CrownDensityModel;
+
 export interface CrownDensityStats {
   model: string;
   cards: number;
@@ -75,7 +90,7 @@ const hash = (n: number) => (Math.imul(n + 1, 2654435761) >>> 0) / 4294967296;
 export function densifyHairCrown(
   scene: THREE.Object3D,
   style: CardStyle,
-  model: CrownDensityModel = HAIR_CROWN_DENSITY_V2,
+  model: CrownDensityModel = HAIR_CROWN_DENSITY_V3,
 ): CrownDensityStats | null {
   if (!model.styles.includes(style)) return null;
   scene.updateMatrixWorld(true);
@@ -118,7 +133,7 @@ interface CardCopy {
 export function densifyGeometry(
   geometry: THREE.BufferGeometry,
   matrixWorld: THREE.Matrix4,
-  model: CrownDensityModel = HAIR_CROWN_DENSITY_V2,
+  model: CrownDensityModel = HAIR_CROWN_DENSITY_V3,
 ): { geometry: THREE.BufferGeometry; stats: CrownDensityStats; sources: Uint32Array } | null {
   const position = geometry.getAttribute('position'),
     uv = geometry.getAttribute('uv'),
@@ -261,7 +276,8 @@ export function densifyGeometry(
     for (const copy of copies)
       for (const i of copy.vertices) {
         origin.fromArray(world, i * 3);
-        turn.identity().slerp(copy.rotation, 1 - THREE.MathUtils.smoothstep(headPolar(origin), fadeFrom, fadeTo));
+        const weight = 1 - THREE.MathUtils.smoothstep(headPolar(origin), fadeFrom, fadeTo);
+        turn.identity().slerp(copy.rotation, weight);
         turn.toArray(turns, k * 4);
         p.copy(origin).sub(HEAD_CENTRE).applyQuaternion(turn).add(HEAD_CENTRE);
         const along = Math.min(1, origin.distanceTo(copy.root) / Math.max(copy.length, 1e-4));
@@ -269,9 +285,12 @@ export function densifyGeometry(
           after = scalpGap(p);
         if (Number.isFinite(after)) {
           // Origine sous le profil connu (nuque) : la copie, qui y entre, reste seulement hors du crâne.
-          const target = Number.isFinite(before)
+          let target = Number.isFinite(before)
             ? Math.max(before - copy.sink * THREE.MathUtils.smoothstep(along, 0, 0.25), Math.min(before, clearance))
             : Math.max(after, clearance);
+          // v3 : copie plaquée sous une carte soulevée, jamais remontée, jamais sous la garde.
+          if (model.press)
+            target = Math.min(target, THREE.MathUtils.lerp(target, Math.max(model.press.gap, clearance), weight));
           p.add(
             radial
               .copy(p)

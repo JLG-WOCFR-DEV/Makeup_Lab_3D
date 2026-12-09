@@ -7,6 +7,7 @@ import {
   densifyHairCrown,
   HAIR_CROWN_DENSITY,
   HAIR_CROWN_DENSITY_V2,
+  HAIR_CROWN_DENSITY_V3,
 } from '../apps/web-studio/src/hair-crown-density';
 import { prepareHairMotion } from '../apps/web-studio/src/hair-motion';
 import { headPolar, scalpGap } from '../apps/web-studio/src/hair-scalp-geometry';
@@ -44,6 +45,14 @@ it('constantes v2 figées : v1 plus une copie opposée', () => {
     ...HAIR_CROWN_DENSITY,
     model: 'hair-crown-density-v2',
     opposite: { sink: 0.0025 },
+  });
+});
+
+it('constantes v3 figées : v2 plus des copies plaquées sur le dessus', () => {
+  expect(HAIR_CROWN_DENSITY_V3).toEqual({
+    ...HAIR_CROWN_DENSITY_V2,
+    model: 'hair-crown-density-v3',
+    press: { gap: 0.003 },
   });
 });
 
@@ -176,7 +185,7 @@ it('les flexions des cartes d’origine ne changent pas ; les copies ont les leu
 it('v2 : copies v1 au bit près en tête, puis une seconde copie de chaque carte de l’autre côté', async () => {
   const source = meshesOf(await load('bob'))[0]!;
   const one = densifyGeometry(source.geometry, source.matrixWorld, HAIR_CROWN_DENSITY)!;
-  const two = densifyGeometry(source.geometry, source.matrixWorld)!;
+  const two = densifyGeometry(source.geometry, source.matrixWorld, HAIR_CROWN_DENSITY_V2)!;
   console.info('hair-crown-density-v2 bob', JSON.stringify(two.stats));
   expect(two.stats.model).toBe('hair-crown-density-v2');
   expect(two.stats.copied).toBe(2 * one.stats.copied);
@@ -222,4 +231,62 @@ it('v2 : copies v1 au bit près en tête, puis une seconde copie de chaque carte
   expect(below).toBeLessThanOrEqual(belowBefore);
   expect(Math.min(...heights)).toBeGreaterThan(-1e-6);
   expect(Math.max(...heights)).toBeLessThan(HAIR_CROWN_DENSITY_V2.opposite.sink + 1e-6);
+});
+
+it('v3 : mêmes cartes et triangles que v2, copies plaquées à 3 mm sur le dessus, jamais remontées', async () => {
+  const source = meshesOf(await load('bob'))[0]!;
+  const two = densifyGeometry(source.geometry, source.matrixWorld, HAIR_CROWN_DENSITY_V2)!;
+  const three = densifyGeometry(source.geometry, source.matrixWorld)!;
+  expect(three.stats.model).toBe('hair-crown-density-v3');
+  expect({ ...three.stats, model: '' }).toEqual({ ...two.stats, model: '' });
+  expect(Array.from(three.sources)).toEqual(Array.from(two.sources));
+  expect(Array.from(three.geometry.index!.array)).toEqual(Array.from(two.geometry.index!.array));
+  const n = two.stats.sourceVertices;
+  for (const name of Object.keys(two.geometry.attributes)) {
+    const size = two.geometry.getAttribute(name).itemSize;
+    const a = (two.geometry.getAttribute(name).array as Float32Array).subarray(0, n * size);
+    expect(sameBits((three.geometry.getAttribute(name).array as Float32Array).subarray(0, n * size), a)).toBe(true);
+  }
+  // Seule la hauteur des copies change : UV, normales et autres attributs restent ceux de v2.
+  for (const name of Object.keys(two.geometry.attributes))
+    if (name !== 'position')
+      expect(
+        sameBits(
+          three.geometry.getAttribute(name).array as Float32Array,
+          two.geometry.getAttribute(name).array as Float32Array,
+        ),
+      ).toBe(true);
+  const p2 = two.geometry.getAttribute('position'),
+    p3 = three.geometry.getAttribute('position'),
+    a = new THREE.Vector3(),
+    b = new THREE.Vector3(),
+    o = new THREE.Vector3();
+  let raised = 0,
+    lifted = 0,
+    pressed = 0,
+    edge = 0,
+    below = 0,
+    belowBefore = 0;
+  for (let k = 0; k < three.sources.length; k++) {
+    a.fromBufferAttribute(p2, n + k).applyMatrix4(source.matrixWorld);
+    b.fromBufferAttribute(p3, n + k).applyMatrix4(source.matrixWorld);
+    o.fromBufferAttribute(p2, three.sources[k]!).applyMatrix4(source.matrixWorld);
+    const gap2 = scalpGap(a),
+      gap3 = scalpGap(b);
+    if (gap3 < -1e-6) below++;
+    if (gap2 < -1e-6) belowBefore++;
+    if (gap3 > gap2 + 1e-6) raised++;
+    // Hors du dessus (après le fondu), la copie reste celle de v2.
+    if (headPolar(o) > 1.25) edge = Math.max(edge, a.distanceTo(b));
+    if (headPolar(o) < 0.9 && Number.isFinite(gap2) && gap2 > 0.003 + 1e-5) {
+      lifted++;
+      if (gap3 < 0.003 + 1e-5) pressed++;
+    }
+  }
+  console.info('hair-crown-density-v3 sommets de copie plaqués', pressed, 'sur', lifted);
+  expect(raised).toBe(0);
+  expect(below).toBeLessThanOrEqual(belowBefore);
+  expect(edge).toBeLessThan(1e-6);
+  expect(lifted).toBeGreaterThan(0);
+  expect(pressed).toBe(lifted);
 });
