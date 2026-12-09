@@ -33,6 +33,8 @@ it('réduit sous charge durable, reste stable pendant le geste, remonte avec hys
   for (let t = 14000; t < 17000; t += 100) b.sample(t, 8, false);
   expect(b.level).toBe(3);
   expect(AUTO_PROFILES.every(p => p.skinShading)).toBe(true);
+  // auto-graphics-v2 : même le cran le plus bas garde des fibres de cheveux.
+  expect(AUTO_PROFILES.every(p => p.fibres > 0)).toBe(true);
 });
 it('les pauses visibles restent dans le p95, le retour d’arrière-plan est exclu', () => {
   const stats = new FrameStats();

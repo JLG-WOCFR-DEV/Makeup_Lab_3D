@@ -1,9 +1,11 @@
 import type { GraphicsProfile } from './graphics-quality';
 
 /** auto-graphics-v1 : uniquement le rendu, jamais les atlas ou les pas de physique.
- * Du plus économique au rendu historique. Le dernier cran conserve toute la qualité. */
+ * Du plus économique au rendu historique. Le dernier cran conserve toute la qualité.
+ * auto-graphics-v2 (9 décembre 2026, à la demande de l'utilisateur) : le cran le plus bas garde 25 % des fibres de
+ * cheveux, comme le cran suivant, au lieu de n'en garder aucune ; seul le ratio de pixels les distingue désormais. */
 export const AUTO_PROFILES: readonly GraphicsProfile[] = [
-  { pixelRatio: 0.75, fibres: 0, ambientOcclusion: false, skinShading: true },
+  { pixelRatio: 0.75, fibres: 0.25, ambientOcclusion: false, skinShading: true },
   { pixelRatio: 1, fibres: 0.25, ambientOcclusion: false, skinShading: true },
   { pixelRatio: 1, fibres: 0.5, ambientOcclusion: true, skinShading: true },
   { pixelRatio: 1.25, fibres: 0.75, ambientOcclusion: true, skinShading: true },
