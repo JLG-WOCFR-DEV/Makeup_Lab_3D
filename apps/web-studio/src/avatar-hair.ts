@@ -53,6 +53,7 @@ type StrandMode = HairFibreMode | 'baby';
 import { inheritHairLocks, prepareHairLocks } from './hair-locks';
 import type { ContactProbe } from './jewelry-collision';
 import { HairSkullBinding, HAIR_SKULL_FIT, type HairSkullSurface } from './hair-skull-fit';
+import { densifyHairCrown } from './hair-crown-density';
 
 export const HAIR_GROUPS = [
   { id: 'short', label: 'Courts' },
@@ -767,6 +768,8 @@ export async function loadAvatarHair(
       attribute.dispose();
       textures[0] = gpuAttribute;
     }
+    // hair-crown-density-v1 : sous-couche de cartes sous le dessus (carré court), avant flexions et fibres.
+    densifyHairCrown(scene, style);
     const hair = new AvatarHair(
       style,
       scene,
