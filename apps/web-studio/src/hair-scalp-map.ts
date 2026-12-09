@@ -35,6 +35,24 @@ export const HAIR_SCALP = {
   },
 } as const;
 
+/**
+ * hair-scalp-v2 (9 décembre 2026, à la demande de l'utilisateur : « densifie le dessus du carré court ») : sous-couche.
+ * Les cartes du dessus d'une coupe volumineuse (carré court) passent à plus de 4 mm du crâne : v1 n'y voit aucune racine
+ * et la peau nue du MetaHuman reste visible entre les mèches, vue de dessus. Une vraie chevelure montre là d'autres
+ * cheveux, pas la peau. v2 ajoute un canal B, la sous-couche, mesuré dans le même worker :
+ * - cuir chevelu = tout ce qui est au-dessus de la ligne d'implantation : autour du centre des racines (R ≥ seuil),
+ *   chaque azimut garde l'angle polaire de ses racines les plus basses (quantile, puis minimum des azimuts voisins) ;
+ *   le sommet sans racine se remplit, le front, les oreilles et la nuque sous la lisière ne reçoivent rien ;
+ * - multiplié par le volume de cheveux au-dessus (occlusion v1 passée par `volume`).
+ * Le shader y montre la peau vue à travers deux épaisseurs de fibres. Les constantes v1 restent inchangées ; seule la
+ * sous-couche s'ajoute, à partir de hair-shading-v17. Unités du studio, comme v1.
+ */
+export const HAIR_SCALP_V2 = {
+  model: 'hair-scalp-v2',
+  underlayer: { rootThreshold: 0.3, bins: 48, quantile: 0.9, fade: 0.12, volume: [0.15, 0.6] },
+  shading: { underlayer: 0.85 },
+} as const;
+
 /** Coverage atlas of the cards (Attribute R, glTF image coordinates), as kept for picking. */
 export interface ScalpCoverage {
   width: number;
@@ -59,7 +77,9 @@ export interface ScalpMap {
   size: number;
   roots: Float32Array;
   occlusion: Float32Array;
-  ms?: Record<'sampling' | 'skin' | 'roots' | 'occlusion' | 'dilate', number>;
+  /** hair-scalp-v2 : sous-couche de cheveux sur le cuir chevelu (0 hors du crâne ou sans volume au-dessus). */
+  underlayer: Float32Array;
+  ms?: Record<'sampling' | 'skin' | 'roots' | 'occlusion' | 'underlayer' | 'dilate', number>;
 }
 
 /** Mean coverage over blocks of `block`² texels (the Epic atlas is binary: strands of 1 to 2 texels). */
@@ -183,9 +203,10 @@ export function computeScalpMap(
     return spent;
   };
   const roots2D = new Float32Array(size * size),
-    occlusion2D = new Float32Array(size * size);
+    occlusion2D = new Float32Array(size * size),
+    underlayer2D = new Float32Array(size * size);
   const bounds = cardBounds(cards, occlusion.above + occlusion.cell);
-  if (bounds.empty) return { size, roots: roots2D, occlusion: occlusion2D };
+  if (bounds.empty) return { size, roots: roots2D, occlusion: occlusion2D, underlayer: underlayer2D };
   const o = bounds.min,
     extent = Math.max(...bounds.max.map((v, axis) => v - o[axis]!));
   const inside = (x: number, y: number, z: number) =>
@@ -270,7 +291,7 @@ export function computeScalpMap(
     rootReach = Math.hypot(Math.max(roots.above, -roots.below), 3 * roots.sigma);
   near.finish(rootReach);
   far.finish(occlusion.above);
-  const ms = { sampling: lap(), skin: 0, roots: 0, occlusion: 0, dilate: 0 };
+  const ms = { sampling: lap(), skin: 0, roots: 0, occlusion: 0, underlayer: 0, dilate: 0 };
 
   // Skin texels: world position and normal, rasterized from UV0 (last triangle wins where UV0 overlaps).
   const texelPosition = new Float32Array(size * size * 3),
@@ -402,6 +423,8 @@ export function computeScalpMap(
       occlusion2D[texel] = count ? sum / count : 1 - Math.exp(-occlusion.gain * gather(far, texel, farKernel));
     }
   ms.occlusion = lap();
+  scalpUnderlayer(size, covered, texelPosition, roots2D, occlusion2D, underlayer2D);
+  ms.underlayer = lap();
 
   // Bilinear filtering across UV0 seams must not read the empty texels around the islands.
   for (let pass = 0; pass < dilate; pass++) {
@@ -412,7 +435,8 @@ export function computeScalpMap(
         if (covered[texel]) continue;
         let count = 0,
           r = 0,
-          occluded = 0;
+          occluded = 0,
+          under = 0;
         for (const [ox, oy] of [
           [1, 0],
           [-1, 0],
@@ -425,15 +449,76 @@ export function computeScalpMap(
           count++;
           r += roots2D[ny * size + nx]!;
           occluded += occlusion2D[ny * size + nx]!;
+          under += underlayer2D[ny * size + nx]!;
         }
         if (count) {
           roots2D[texel] = r / count;
           occlusion2D[texel] = occluded / count;
+          underlayer2D[texel] = under / count;
           grown.push(texel);
         }
       }
     for (const texel of grown) covered[texel] = 1;
   }
   ms.dilate = lap();
-  return { size, roots: roots2D, occlusion: occlusion2D, ms };
+  return { size, roots: roots2D, occlusion: occlusion2D, underlayer: underlayer2D, ms };
+}
+
+const smoothstep = (a: number, b: number, x: number) => {
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+/** hair-scalp-v2 : peau au-dessus de la ligne d'implantation, pondérée par le volume au-dessus (voir HAIR_SCALP_V2). */
+function scalpUnderlayer(
+  size: number,
+  covered: Uint8Array,
+  position: Float32Array,
+  roots: Float32Array,
+  occlusion: Float32Array,
+  out: Float32Array,
+) {
+  const { rootThreshold, bins, quantile, fade, volume } = HAIR_SCALP_V2.underlayer;
+  const rooted: number[] = [];
+  let cx = 0,
+    cy = 0,
+    cz = 0;
+  for (let texel = 0; texel < size * size; texel++)
+    if (covered[texel] && roots[texel]! >= rootThreshold) {
+      rooted.push(texel);
+      cx += position[texel * 3]!;
+      cy += position[texel * 3 + 1]!;
+      cz += position[texel * 3 + 2]!;
+    }
+  if (!rooted.length) return;
+  cx /= rooted.length;
+  cy /= rooted.length;
+  cz /= rooted.length;
+  const angles = (texel: number) => {
+    const dx = position[texel * 3]! - cx,
+      dy = position[texel * 3 + 1]! - cy,
+      dz = position[texel * 3 + 2]! - cz;
+    const r = Math.hypot(dx, dy, dz) || 1;
+    const bin = Math.min(bins - 1, Math.floor(((Math.atan2(dx, dz) + Math.PI) / (2 * Math.PI)) * bins));
+    return { bin, polar: Math.acos(Math.min(1, Math.max(-1, dy / r))) };
+  };
+  const perBin: number[][] = Array.from({ length: bins }, () => []);
+  for (const texel of rooted) {
+    const { bin, polar } = angles(texel);
+    perBin[bin]!.push(polar);
+  }
+  // Polar angle of the lowest roots per azimuth (robust quantile; no roots = nothing to fill).
+  const low = perBin.map(list => {
+    if (!list.length) return 0;
+    list.sort((a, b) => a - b);
+    return list[Math.floor(quantile * (list.length - 1))]!;
+  });
+  const hairline = low.map((value, bin) => Math.min(value, low[(bin + 1) % bins]!, low[(bin + bins - 1) % bins]!));
+  for (let texel = 0; texel < size * size; texel++) {
+    if (!covered[texel]) continue;
+    const { bin, polar } = angles(texel),
+      line = hairline[bin]!;
+    if (line <= 0) continue;
+    const scalp = 1 - smoothstep(line - fade, line, polar);
+    if (scalp > 0) out[texel] = scalp * smoothstep(volume[0], volume[1], occlusion[texel]!);
+  }
 }

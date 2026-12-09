@@ -364,6 +364,10 @@ export function setHairShadingModel(model: HairShadingModel) {
   v17.value = ver >= 17 ? 1 : 0;
   grazingDepth.value = model === 'hair-shading-v8' ? HAIR_GRAZING.depth : HAIR_GRAZING_V9.depth;
 }
+/** hair-scalp-v2 : la sous-couche du cuir chevelu n'apparaît qu'à partir de hair-shading-v17 (anciens modèles intacts). */
+export function hairScalpUnderlayerGate() {
+  return v17;
+}
 export function setHairAppearance(d?: number, r?: number) {
   const settings = hairAppearance(d, r);
   density.value = settings.density;

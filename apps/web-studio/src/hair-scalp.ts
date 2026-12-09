@@ -2,15 +2,16 @@ import * as THREE from 'three/webgpu';
 import { float, fwidth, mix, mx_cell_noise_float, smoothstep, texture, uniform, uv, vec2, vec3 } from 'three/tsl';
 import {
   HAIR_SCALP,
+  HAIR_SCALP_V2,
   computeScalpMap,
   type ScalpCards,
   type ScalpCoverage,
   type ScalpMap,
   type ScalpSkin,
 } from './hair-scalp-map';
-import { hairDensityCoverage, hairFibreFilter } from './hair-shading';
+import { hairDensityCoverage, hairFibreFilter, hairScalpUnderlayerGate } from './hair-shading';
 
-export { HAIR_SCALP, computeScalpMap, type ScalpMap } from './hair-scalp-map';
+export { HAIR_SCALP, HAIR_SCALP_V2, computeScalpMap, type ScalpMap } from './hair-scalp-map';
 
 /**
  * hair-scalp-v1 on the MetaHuman skin (model in `hair-scalp-map.ts`): the map is measured in a worker when a style is
@@ -46,12 +47,13 @@ export function measureScalp(skin: ScalpSkin, cards: ScalpCards[], coverage: Sca
   });
 }
 
-/** Linear RGBA8 texture of a scalp map: R roots, G occlusion, in glTF image coordinates like the Epic skin textures. */
+/** Linear RGBA8 texture of a scalp map: R roots, G occlusion, B underlayer (v2), in glTF image coordinates like the Epic skin textures. */
 export function scalpTexture(map: ScalpMap) {
   const data = new Uint8Array(map.size * map.size * 4);
   for (let i = 0; i < map.size * map.size; i++) {
     data[i * 4] = Math.round(map.roots[i]! * 255);
     data[i * 4 + 1] = Math.round(map.occlusion[i]! * 255);
+    data[i * 4 + 2] = Math.round((map.underlayer?.[i] ?? 0) * 255);
     data[i * 4 + 3] = 255;
   }
   const tex = new THREE.DataTexture(data, map.size, map.size, THREE.RGBAFormat, THREE.UnsignedByteType);
@@ -156,14 +158,22 @@ export function scalpColor(skin: THREE.Node<'vec3'>): THREE.Node<'vec3'> {
     density = rootDensity();
   const filter = hairFibreFilter(),
     through = skin.mul(mix(vec3(1), filter, density.mul(tint)));
-  return mix(through, skin.mul(filter).mul(filter), follicles().mul(opacity)) as THREE.Node<'vec3'>;
+  const rooted = mix(through, skin.mul(filter).mul(filter), follicles().mul(opacity));
+  // hair-scalp-v2 : sous la masse du dessus, d'autres cheveux plutôt que la peau (deux épaisseurs de fibres).
+  return mix(rooted, skin.mul(filter).mul(filter), underlayer()) as THREE.Node<'vec3'>;
 }
-/** Roots break the skin's sheen. */
+/** hair-scalp-v2 : poids de la sous-couche (0 avant hair-shading-v17 ou sans carte). */
+const underlayer = () =>
+  hairDensityCoverage(scalpSample().b)
+    .mul(enabled)
+    .mul(hairScalpUnderlayerGate())
+    .mul(HAIR_SCALP_V2.shading.underlayer);
+/** Roots break the skin's sheen; so does the v2 underlayer (hair, not skin, under the volume). */
 export function scalpRoughness(skin: THREE.Node<'float'>): THREE.Node<'float'> {
   return mix(
     skin,
     float(HAIR_SCALP.shading.roughness).max(skin),
-    rootDensity().mul(HAIR_SCALP.shading.roughen),
+    rootDensity().mul(HAIR_SCALP.shading.roughen).max(underlayer()),
   ) as THREE.Node<'float'>;
 }
 /** Ambient light left under the hair volume (multiplies the skin's indirect light). */

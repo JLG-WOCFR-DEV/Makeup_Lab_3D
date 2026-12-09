@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   HAIR_SCALP,
+  HAIR_SCALP_V2,
   computeScalpMap,
   type ScalpCards,
   type ScalpCoverage,
@@ -80,7 +81,9 @@ describe('hair-scalp-v1 : racines et occlusion mesurées sur les cartes', () => 
   it('donne exactement la même carte à chaque mesure', () => {
     const a = computeScalpMap(flatSkin(), [card(0.1), card(0.8)], full, SIZE),
       b = computeScalpMap(flatSkin(), [card(0.1), card(0.8)], full, SIZE);
-    expect(sameBits(a.roots, b.roots) && sameBits(a.occlusion, b.occlusion)).toBe(true);
+    expect(
+      sameBits(a.roots, b.roots) && sameBits(a.occlusion, b.occlusion) && sameBits(a.underlayer, b.underlayer),
+    ).toBe(true);
   });
   it('déborde de deux texels autour d’une île UV pour le filtrage bilinéaire', () => {
     // Same skin squeezed into the left half of UV0: texels just right of the island copy their neighbours.
@@ -92,5 +95,100 @@ describe('hair-scalp-v1 : racines et occlusion mesurées sur les cartes', () => 
     expect(map.occlusion[last + 1]!).toBeGreaterThan(0);
     expect(map.occlusion[last + 2]!).toBeGreaterThan(0);
     expect(map.occlusion[last + 4]!).toBe(0);
+  });
+});
+
+/** Sphere skin of radius 5 (a head), normals outward, UV0 = (azimuth, polar) / (2π, π). */
+function sphereSkin(columns = 48, rows = 24): ScalpSkin {
+  const positions: number[] = [],
+    normals: number[] = [],
+    uv: number[] = [],
+    index: number[] = [];
+  for (let j = 0; j <= rows; j++)
+    for (let i = 0; i <= columns; i++) {
+      const polar = (Math.PI * j) / rows,
+        azimuth = (2 * Math.PI * i) / columns;
+      const n = [Math.sin(polar) * Math.sin(azimuth), Math.cos(polar), Math.sin(polar) * Math.cos(azimuth)];
+      positions.push(5 * n[0]!, 5 * n[1]!, 5 * n[2]!);
+      normals.push(...n);
+      uv.push(i / columns, j / rows);
+    }
+  for (let j = 0; j < rows; j++)
+    for (let i = 0; i < columns; i++) {
+      const a = j * (columns + 1) + i,
+        b = a + 1,
+        c = a + columns + 1,
+        d = c + 1;
+      index.push(a, d, b, a, c, d);
+    }
+  return { positions: Float32Array.from(positions), normals: Float32Array.from(normals), uv, index };
+}
+/** Square card of half-size `half` tangent to the sphere at (polar, azimuth), `gap` above its skin. */
+function tangentCard(polar: number, azimuth: number, gap: number, half = 1): ScalpCards {
+  const n = [Math.sin(polar) * Math.sin(azimuth), Math.cos(polar), Math.sin(polar) * Math.cos(azimuth)];
+  const t = [Math.cos(azimuth), 0, -Math.sin(azimuth)],
+    b = [n[1]! * t[2]! - n[2]! * t[1]!, n[2]! * t[0]! - n[0]! * t[2]!, n[0]! * t[1]! - n[1]! * t[0]!];
+  const centre = n.map(value => value * (5 + gap));
+  const corner = (s: number, r: number) => centre.map((value, axis) => value + half * (s * t[axis]! + r * b[axis]!));
+  return {
+    positions: Float32Array.from([...corner(-1, -1), ...corner(1, -1), ...corner(1, 1), ...corner(-1, 1)]),
+    uv: [0, 0, 1, 0, 1, 1, 0, 1],
+    index: [0, 1, 2, 0, 2, 3],
+  };
+}
+/** Texel of the sphere map at (polar, azimuth) in radians. */
+const sphereTexel = (polar: number, azimuth: number) =>
+  Math.min(SIZE - 1, Math.floor((polar / Math.PI) * SIZE)) * SIZE +
+  Math.min(SIZE - 1, Math.floor((azimuth / (2 * Math.PI)) * SIZE));
+const deg = Math.PI / 180;
+
+describe('hair-scalp-v2 : cuir chevelu sous le volume, au-dessus de la ligne d’implantation', () => {
+  // A hairline of rooted cards at 70° all around the head; the crown has no roots, as on top of a short bob.
+  const hairline = Array.from({ length: 16 }, (_, k) => tangentCard(70 * deg, (2 * Math.PI * k) / 16, 0.1));
+  // The volume above the crown: cards 1 unit above the skin, without roots.
+  const volume = [0, 1, 2, 3, 4, 5]
+    .map(k => tangentCard(30 * deg, (2 * Math.PI * k) / 6, 1, 1.6))
+    .concat(tangentCard(0, 0, 1, 1.6));
+  it('fige le modèle versionné', () => {
+    expect(HAIR_SCALP_V2.model).toBe('hair-scalp-v2');
+    expect(HAIR_SCALP_V2.underlayer).toEqual({
+      rootThreshold: 0.3,
+      bins: 48,
+      quantile: 0.9,
+      fade: 0.12,
+      volume: [0.15, 0.6],
+    });
+    expect(HAIR_SCALP_V2.shading).toEqual({ underlayer: 0.85 });
+  });
+  it('remplit le sommet sans racines sous le volume', () => {
+    const map = computeScalpMap(sphereSkin(), [...hairline, ...volume], full, SIZE);
+    for (const azimuth of [10, 100, 200, 300]) {
+      const texel = sphereTexel(30 * deg, azimuth * deg);
+      expect(map.roots[texel]!).toBeLessThan(HAIR_SCALP_V2.underlayer.rootThreshold);
+      expect(map.underlayer[texel]!).toBeGreaterThan(0.5);
+    }
+  });
+  it('ne déborde pas sous la ligne d’implantation (front, oreilles, nuque)', () => {
+    // Volume hanging below the hairline too, like a fringe: the skin under it stays bare.
+    const fringe = [0, 1, 2, 3].map(k => tangentCard(95 * deg, (2 * Math.PI * k) / 4, 1, 1.6));
+    const map = computeScalpMap(sphereSkin(), [...hairline, ...volume, ...fringe], full, SIZE);
+    for (const azimuth of [0, 90, 180, 270]) {
+      expect(map.occlusion[sphereTexel(95 * deg, azimuth * deg)]!).toBeGreaterThan(0.2);
+      expect(map.underlayer[sphereTexel(95 * deg, azimuth * deg)]!).toBe(0);
+      expect(map.underlayer[sphereTexel(120 * deg, azimuth * deg)]!).toBe(0);
+    }
+  });
+  it('exige du volume au-dessus : sans cartes hautes, le sommet reste nu', () => {
+    const map = computeScalpMap(sphereSkin(), hairline, full, SIZE);
+    expect(map.underlayer[sphereTexel(20 * deg, 100 * deg)]!).toBe(0);
+  });
+  it('rien sans racines : un volume seul ne crée pas de cuir chevelu', () => {
+    const map = computeScalpMap(sphereSkin(), volume, full, SIZE);
+    expect(Math.max(...map.underlayer)).toBe(0);
+  });
+  it('laisse les racines et l’occlusion v1 inchangées', () => {
+    const map = computeScalpMap(flatSkin(), [card(0.1)], full, SIZE);
+    expect(map.roots[texelAt(0, 0)]!).toBeCloseTo(1 - Math.exp(-HAIR_SCALP.roots.gain), 1);
+    expect(map.roots[texelAt(4, 4)]!).toBe(0);
   });
 });
