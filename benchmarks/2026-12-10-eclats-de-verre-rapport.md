@@ -50,7 +50,7 @@ Sur les trois moteurs, le journal est complet (71 gestes), les 12 strass sont su
 ## Limites
 
 - **Pommette** : le glass n'y produit aucun éclat sous Ring light, seulement un voile (+0,5 à +1,7 de luminance). Sous l'œil, le même produit renvoie la boîte de lumière (plus de 1 100 éclats). Le reflet dépend de l'angle et de l'ambiance ; la vidéo montre des traînées aussi sur les pommettes.
-- **Paillettes de paupière sur les chemins CPU et WebGL2** : environ 7 fois moins d'éclats que sur WebGPU compute. L'écart existe déjà sur « Euphoria · Larmes pailletées » (132 éclats contre 9) : il ne vient pas de ce lot et reste à comprendre.
+- **Paillettes de paupière sur les chemins CPU et WebGL2** : environ 7 fois moins d'éclats que sur WebGPU compute. L'écart existe déjà sur « Euphoria · Larmes pailletées » (132 éclats contre 9) : il ne vient pas de ce lot. Cause et correction : `2026-12-10-paillettes-repli-cpu-rapport.md`.
 - **Constellation** : ses huit points sont petits (moins d'1 mm sur le visage) et brillent peu en vue de face.
 - **Non vérifié** :
   - les règles de couleur sur Neutre, Asha et Zuri, faute de passage de la recette au pilote `look-templates-drive.mjs` ;

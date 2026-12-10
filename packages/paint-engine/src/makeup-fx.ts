@@ -46,9 +46,13 @@ export const MAKEUP_FX_RENDER = {
     /** Gain d'émission par unité d'éclairement UV de l'ambiance. */
     gain: 2.4,
   },
-  /** Plafonds d'encodage RGBA8 (repli CPU) : puissance de Fresnel et taille des paillettes. */
+  /**
+   * Plafonds d'encodage RGBA8 (repli CPU) : puissance de Fresnel et taille des paillettes. La taille est codée au
+   * centième de millimètre (255 × 0,01 mm) : une taille du catalogue y est exacte, donc le repli tire les mêmes
+   * paillettes que les tables du GPU (la grille des cellules dépend de la taille).
+   */
   powerScale: 8,
-  sizeScale: 1.2,
+  sizeScale: 2.55,
 } as const;
 
 export interface FxProfile {

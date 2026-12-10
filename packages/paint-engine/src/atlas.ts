@@ -883,8 +883,13 @@ export class PaintAtlas {
           fxOut.duo[offset + 3] = byte(strength);
           fxOut.glow[offset + 3] = byte(sparkleDensity);
           fxOut.params[offset] = byte(strength > 1e-6 ? power / strength / MAKEUP_FX_RENDER.powerScale : 0);
-          // Taille pondérée par la densité : l'interpolation bilinéaire puis la division par `glow.a` au fragment alignent CPU et GPU aux bords.
-          fxOut.params[offset + 1] = byte(sparkleSize / MAKEUP_FX_RENDER.sizeScale);
+          // Taille elle-même (G) et présence de paillettes (B) : au fragment, G / B reste la taille exacte du texel, y compris
+          // entre un texel pailleté et un texel nu. L'ancien encodage (taille × densité, divisée par `glow.a`) arrondissait
+          // différemment d'un texel à l'autre : la grille des paillettes glissait de deux cellules par texel et `fwidth`
+          // éteignait les éclats (environ 7 fois moins sur les paupières qu'en WebGPU compute).
+          const pailleted = sparkleDensity > 1e-6;
+          fxOut.params[offset + 1] = pailleted ? byte(sparkleSize / sparkleDensity / MAKEUP_FX_RENDER.sizeScale) : 0;
+          fxOut.params[offset + 2] = pailleted ? 255 : 0;
           fxOut.params[offset + 3] = 255;
           fxOut.tint[offset + 3] = 255;
         }
