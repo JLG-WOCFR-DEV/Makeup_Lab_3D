@@ -282,12 +282,7 @@ export async function run(
     };
     const sink = new URLSearchParams(location.search).get('sink');
     if (sink && /^\d{4,5}$/.test(sink)) {
-      const name =
-        studio.diagnostics().backend === 'WebGL2'
-          ? 'live-webgl.json'
-          : studio.diagnostics().paintingBackend === 'WebGPU compute'
-            ? 'live-webgpu.json'
-            : 'live-cpu.json';
+      const name = studio.diagnostics().paintingBackend === 'WebGPU compute' ? 'live-webgpu.json' : 'live-cpu.json';
       await fetch(`http://127.0.0.1:${sink}/save?name=${name}`, {
         method: 'POST',
         body: JSON.stringify(report, null, 2),

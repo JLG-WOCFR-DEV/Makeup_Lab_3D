@@ -5,9 +5,9 @@ import { SkinNodeMaterial, applySkinShading } from '../apps/web-studio/src/skin-
 
 // Preuve isolée : aucun Studio, localStorage ou IndexedDB.
 const params = new URLSearchParams(location.search);
-const renderer = new THREE.WebGPURenderer({ forceWebGL: params.has('webgl'), antialias: true });
+const renderer = new THREE.WebGPURenderer({ antialias: true });
 await renderer.init();
-if (!params.has('webgl') && !(renderer.backend as any).isWebGPUBackend) throw new Error('WebGPU attendu');
+if (!(renderer.backend as any).isWebGPUBackend) throw new Error('WebGPU attendu');
 renderer.setSize(720, 720);
 renderer.setPixelRatio(1);
 renderer.toneMapping = THREE.NeutralToneMapping;

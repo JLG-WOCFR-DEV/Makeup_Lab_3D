@@ -6,7 +6,7 @@ const { chromium } = createRequire(import.meta.url)(
   '/Volumes/Dev/Caches/npm/_npx/31e32ef8478fbf80/node_modules/playwright',
 );
 const mode = process.argv[2] ?? 'gpu';
-if (!['gpu', 'gpu-cpu', 'webgl'].includes(mode)) throw new Error('Moteur inconnu');
+if (!['gpu', 'gpu-cpu'].includes(mode)) throw new Error('Moteur inconnu');
 const output = 'output/jewelry-roots-2026-11-05';
 await mkdir(output, { recursive: true });
 const browser = await chromium.launch({
@@ -24,7 +24,7 @@ page.on('response', response => {
   if (response.status() >= 400) errors.push(`${response.status()} ${response.url()}`);
 });
 try {
-  const query = mode === 'gpu' ? '' : mode === 'gpu-cpu' ? '&paint=cpu&dense' : '&paint=cpu&backend=webgl&dense';
+  const query = mode === 'gpu' ? '' : '&paint=cpu&dense';
   await page.goto('http://127.0.0.1:5230/?audit&roots&sink=5231' + query);
   const deadline = Date.now() + 300000;
   let last = '';

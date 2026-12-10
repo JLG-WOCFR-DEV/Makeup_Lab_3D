@@ -39,9 +39,7 @@ try {
       };
     }
   });
-  await page.goto(
-    `http://127.0.0.1:5396/?step=makeup${backend === 'webgl' ? '&backend=webgl' : backend === 'cpu' ? '&paint=cpu' : ''}`,
-  );
+  await page.goto(`http://127.0.0.1:5396/?step=makeup${backend === 'cpu' ? '&paint=cpu' : ''}`);
   await page.waitForFunction(() => window.__makeupLab?.snapshot.ready || window.__makeupLab?.snapshot.error, null, {
     timeout: 180000,
   });

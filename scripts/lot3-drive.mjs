@@ -1,4 +1,4 @@
-// Recette isolée sur les trois moteurs. PROOF_OUT désigne un dossier ignoré par Git.
+// Recette isolée sur WebGPU compute, CPU sur WebGPU et mobile émulé sur WebGPU. PROOF_OUT désigne un dossier ignoré par Git.
 import { selectEngines } from './proof-engines.mjs';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
@@ -14,8 +14,8 @@ const profiles = [
   { name: 'gpu', query: '', viewport: { width: 1280, height: 900 } },
   { name: 'cpu', query: '&paint=cpu', viewport: { width: 1280, height: 900 } },
   {
-    name: 'webgl',
-    query: '&backend=webgl',
+    name: 'mobile',
+    query: '',
     viewport: { width: 390, height: 844 },
     isMobile: true,
     hasTouch: true,

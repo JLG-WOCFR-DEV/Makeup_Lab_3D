@@ -2,17 +2,15 @@ async (page) => {
   const assert = (value, message) => { if (!value) throw new Error(message); };
   const report = { checks: [] };
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('http://127.0.0.1:5194/?backend=webgl&step=makeup');
-  await page.waitForFunction(() => window.__makeupLab?.diagnostics().ready);
-  report.fallback = await page.evaluate(() => { const { frameTimesMs, ...info } = window.__makeupLab.diagnostics(); return info; });
-  assert(report.fallback.backend === 'WebGL2', 'Le backend forcé doit être WebGL2.');
-  assert(report.fallback.compute.status === 'unavailable', 'WebGL2 ne doit pas prétendre exécuter du compute.');
-  const count = await page.evaluate(() => window.__makeupLab.exportLook().strokes.length);
-  const screen = await page.evaluate(() => window.__makeupLab.screenPoint({ u: .74, v: .47 }));
-  await page.mouse.click(screen.x, screen.y);
-  await page.waitForFunction(count => window.__makeupLab.diagnostics().strokes > count, count);
-  await page.screenshot({ path: 'output/playwright/08-webgl-fallback.png' });
-  report.checks.push('WebGL2 réel : rendu et dépôt CPU utilisables, compute annoncé indisponible');
+  // Sans WebGPU, le studio refuse de démarrer avec un message clair (plus de repli WebGL2 depuis le 10 décembre 2026).
+  const noGPU = await page.context().newPage();
+  await noGPU.addInitScript(() => { delete Navigator.prototype.gpu; });
+  await noGPU.goto('http://127.0.0.1:5194/?step=makeup');
+  await noGPU.waitForFunction(() => window.__makeupLab?.diagnostics().error);
+  report.noWebGPU = await noGPU.evaluate(() => window.__makeupLab.diagnostics().error);
+  assert(report.noWebGPU.includes('WebGPU'), 'Sans WebGPU, le studio doit le dire au lieu de basculer en WebGL2.');
+  await noGPU.close();
+  report.checks.push('Sans WebGPU : refus explicite, aucun repli WebGL2');
 
   await page.goto('http://127.0.0.1:5194/?step=makeup');
   await page.waitForFunction(() => window.__makeupLab?.diagnostics().ready);

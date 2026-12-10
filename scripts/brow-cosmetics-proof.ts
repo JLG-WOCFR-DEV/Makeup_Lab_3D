@@ -71,7 +71,7 @@ export async function run(
 ) {
   const params = new URLSearchParams(location.search),
     sink = params.get('sink');
-  const tag = params.get('backend') === 'webgl' ? 'webgl' : params.get('paint') === 'cpu' ? 'cpu-webgpu' : 'gpu';
+  const tag = params.get('paint') === 'cpu' ? 'cpu-webgpu' : 'gpu';
   let options: StudioOptions = {
     tool: 'orbit',
     productId: BROW_FIXTURE_PRODUCTS.pencil,

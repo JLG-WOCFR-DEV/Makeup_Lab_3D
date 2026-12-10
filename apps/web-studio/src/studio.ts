@@ -188,6 +188,8 @@ import { NO_VIEW_INSET, sameViewInset, stepViewInset, viewOffsetFor, type ViewIn
 
 /** Teinte historique de l'anneau du pinceau (option de teinte absente). */
 const CURSOR_COLOR = '#8b4056';
+const WEBGPU_REQUIRED =
+  "Ce navigateur n'expose pas WebGPU : le studio en a besoin. Ouvrez-le dans une version récente de Chrome, Edge ou Safari.";
 // Ces réglages du pinceau ne changent aucun champ de peinture existant.
 const BRUSH_OPTIONS = new Set<keyof StudioOptions>([
   'productId',
@@ -532,8 +534,8 @@ export class Studio {
       void liveBrushLoad.catch(() => {});
       this.atlas = new PaintAtlas(ATLAS.width, this.regions.mask(this.look), this.regions.gridsFor(this.look));
       this.atlas.configureSimulation(this.look);
-      const forceWebGL = new URLSearchParams(location.search).get('backend') === 'webgl';
-      this.renderer = new THREE.WebGPURenderer({ antialias: true, alpha: false, forceWebGL });
+      if (!('gpu' in navigator)) throw new Error(WEBGPU_REQUIRED);
+      this.renderer = new THREE.WebGPURenderer({ antialias: true, alpha: false });
       this.renderer.setPixelRatio(Math.min(devicePixelRatio, this.renderProfile().pixelRatio));
       this.renderer.setClearColor('#e7e7e3');
       this.renderer.shadowMap.enabled = true;
@@ -556,8 +558,10 @@ export class Studio {
         this.renderer.dispose();
         return;
       }
+      // Three bascule seul vers WebGL2 quand l'adaptateur WebGPU manque : le studio ne le prend plus en charge.
+      if (!('isWebGPUBackend' in this.renderer.backend)) throw new Error(WEBGPU_REQUIRED);
       // En parallèle du chargement du visage ; attendu avant la première compilation de la peau.
-      const ringEnvironment = loadRingEnvironment(this.renderer, this.options.lighting);
+      const ringEnvironment = loadRingEnvironment(this.options.lighting);
       const skinNoise = primeSkinNoise(this.renderer).catch(() => {});
       const compute = await probeCompute(this.renderer);
       if (this.disposed) {
@@ -637,9 +641,8 @@ export class Studio {
       this.bindEvents();
       this.observer.observe(this.host);
       this.resize();
-      const gpuBackend = 'isWebGPUBackend' in this.renderer.backend;
       let adapter = 'Informations non exposées';
-      if (gpuBackend && 'device' in this.renderer.backend) {
+      if ('device' in this.renderer.backend) {
         const device = this.renderer.backend.device as GPUDevice;
         const onGPUError = (event: GPUUncapturedErrorEvent) => {
           if (!this.disposed)
@@ -660,7 +663,7 @@ export class Studio {
           [info?.vendor, info?.architecture, info?.device, info?.description].filter(Boolean).join(' · ') ||
           'Adaptateur WebGPU';
       }
-      this.snapshot = { ...this.snapshot, backend: gpuBackend ? 'WebGPU' : 'WebGL2', compute, adapter };
+      this.snapshot = { ...this.snapshot, backend: 'WebGPU', compute, adapter };
       this.refresh();
       await this.prepareShaders('first-face');
       if (this.disposed) return;
@@ -2413,8 +2416,8 @@ export class Studio {
     }
     const gap = this.lastBudgetFrame ? time - this.lastBudgetFrame : 0;
     this.lastBudgetFrame = time;
-    // WebGL2 n'expose pas la file WebGPU : les échéances manquées restent un
-    // signal de surcharge. Le délai volontaire de 33,3 ms n'est pas un coût.
+    // Les échéances manquées restent un signal de surcharge que la file WebGPU
+    // ne mesure pas. Le délai volontaire de 33,3 ms n'est pas un coût.
     const cost = Math.max(performance.now() - start, this.gpuCost, gap > 40 ? gap : 0);
     this.snapshot.renderCostMs = cost;
     this.snapshot.autoQuality = this.autoGraphics.level + 1;

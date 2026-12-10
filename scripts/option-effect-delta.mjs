@@ -1,14 +1,12 @@
 // Effet d'une option par moteur (on − off) et écart de cet effet entre moteurs.
-// Usage : DIR=<sortie> node scripts/option-effect-delta.mjs <option> ; DIR contient off/ et <option>/ produits par perf-made-up-pixels.mjs (gpu, cpu, et webgl s'il a été rendu).
-import { existsSync } from 'node:fs';
+// Usage : DIR=<sortie> node scripts/option-effect-delta.mjs <option> ; DIR contient off/ et <option>/ produits par perf-made-up-pixels.mjs (gpu et cpu).
 import { readPNG } from './makeup-edges.mjs';
 const opt = process.argv[2],
   dir = process.env.DIR ?? 'output/lot5-qualif';
 for (const view of ['front', 'eyes']) {
   const img = (o, b) => readPNG(`${dir}/${o}/${b}-${view}.png`).data;
   const d = {};
-  const engines = ['gpu', 'cpu', 'webgl'].filter(b => existsSync(`${dir}/${opt}/${b}-${view}.png`));
-  for (const b of engines) {
+  for (const b of ['gpu', 'cpu']) {
     const on = img(opt, b),
       off = img('off', b);
     d[b] = Int16Array.from(on, (x, i) => x - off[i]);
@@ -42,7 +40,6 @@ for (const view of ['front', 'eyes']) {
       gpu: stats('gpu'),
       cpu: stats('cpu'),
       'cpu-gpu': cross('cpu', 'gpu'),
-      ...(d.webgl ? { webgl: stats('webgl'), 'webgl-gpu': cross('webgl', 'gpu') } : {}),
     }),
   );
 }

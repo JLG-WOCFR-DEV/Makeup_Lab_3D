@@ -70,11 +70,7 @@ async function waitFor(check, message) {
 
 try {
   await mkdir(out, { recursive: true });
-  await page.goto(
-    (process.env.PROOF_URL ?? 'http://127.0.0.1:5278/') +
-      '?step=makeup' +
-      (browserChoice === 'webkit' ? '&backend=webgl' : ''),
-  );
+  await page.goto((process.env.PROOF_URL ?? 'http://127.0.0.1:5278/') + '?step=makeup');
   await ready();
   await page.waitForFunction(() => window.__makeupLab.exportLook().schemaVersion === '0.21.0');
   await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();

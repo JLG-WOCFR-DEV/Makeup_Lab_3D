@@ -5,9 +5,8 @@ import * as THREE from 'three/webgpu';
 const sizes = [256, 128, 64, 32, 16, 8];
 const byteLength = 4214784;
 
-export async function loadRingEnvironment(renderer: THREE.WebGPURenderer, preset: string) {
-  if (preset !== 'ringlight' || !('isWebGPUBackend' in renderer.backend) || typeof DecompressionStream !== 'function')
-    return null;
+export async function loadRingEnvironment(preset: string) {
+  if (preset !== 'ringlight' || typeof DecompressionStream !== 'function') return null;
   try {
     const response = await fetch(new URL('./assets/ringlight-pmrem.bin.gz', import.meta.url));
     if (!response.ok || !response.body) return null;

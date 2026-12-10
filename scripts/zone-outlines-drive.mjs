@@ -1,7 +1,7 @@
 // zone-outlines-v1 : contours pointillés des zones, captures réelles du studio (bundle figé, profil Chrome vierge).
 // Jamais d'IndexedDB ni d'onglet de l'utilisateur : la préférence est posée dans le localStorage d'un contexte jetable.
 // Usage (via Portly) : URL=http://127.0.0.1:5292/ node scripts/zone-outlines-drive.mjs
-//   ENGINES=gpu,cpu,webgl (défaut : les trois) ; LAYOUTS=desktop,mobile ; OUT=output/zone-outlines
+//   ENGINES=gpu,cpu (défaut : les deux) ; LAYOUTS=desktop,mobile ; OUT=output/zone-outlines
 import { selectEngines } from './proof-engines.mjs';
 import { createRequire } from 'node:module';
 import { homedir } from 'node:os';
@@ -12,7 +12,7 @@ const { chromium } = createRequire(import.meta.url)(
 );
 const base = process.env.URL ?? 'http://127.0.0.1:5292/',
   out = resolve(process.env.OUT ?? 'output/zone-outlines');
-const engines = selectEngines(['gpu', 'cpu', 'webgl'], process.env.ENGINES, e => e),
+const engines = selectEngines(['gpu', 'cpu'], process.env.ENGINES, e => e),
   layouts = (process.env.LAYOUTS ?? 'desktop,mobile').split(',');
 await mkdir(out, { recursive: true });
 const browser = await chromium.launch({
@@ -20,7 +20,7 @@ const browser = await chromium.launch({
   executablePath: `${homedir()}/Library/Caches/ms-playwright/chromium-1248/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing`,
   args: ['--enable-unsafe-webgpu', '--use-angle=metal', '--ignore-gpu-blocklist', '--enable-features=WebGPU'],
 });
-const ENGINE_QUERY = { gpu: '', cpu: '&paint=cpu', webgl: '&backend=webgl' };
+const ENGINE_QUERY = { gpu: '', cpu: '&paint=cpu' };
 const LAYOUT = {
   desktop: { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 },
   mobile: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true },

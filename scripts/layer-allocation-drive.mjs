@@ -7,7 +7,7 @@ const { chromium } = createRequire(import.meta.url)(
   process.env.PLAYWRIGHT_MODULE ?? '/Volumes/Dev/Caches/npm/_npx/31e32ef8478fbf80/node_modules/playwright',
 );
 const mode = process.argv[2] ?? 'webgpu';
-if (!['webgpu', 'webgpu-cpu', 'webgl'].includes(mode)) throw new Error('Mode inconnu.');
+if (!['webgpu', 'webgpu-cpu'].includes(mode)) throw new Error('Mode inconnu.');
 const out = resolve('output/layer-allocation-results');
 await mkdir(out, { recursive: true });
 const errors = [];
@@ -25,9 +25,7 @@ try {
   page.on('console', message => {
     if (message.type() === 'error') errors.push(message.text());
   });
-  await page.goto(
-    `http://127.0.0.1:${process.env.LAYER_PORT ?? 5332}/${mode === 'webgpu-cpu' ? '?paint=cpu' : mode === 'webgl' ? '?backend=webgl' : ''}`,
-  );
+  await page.goto(`http://127.0.0.1:${process.env.LAYER_PORT ?? 5332}/${mode === 'webgpu-cpu' ? '?paint=cpu' : ''}`);
   let failure;
   try {
     await page.waitForFunction(

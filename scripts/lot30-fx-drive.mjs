@@ -2,7 +2,7 @@
 // 1. Étude NEUVE créée par le studio (v0.24, sans FX) : peinte au pointeur, aucune surimpression FX ni strass dans la
 //    scène ; le journal est enregistré dans `<PROOF_OUT>/look-v024.json`.
 // 2. Si REFERENCE_URL et VARIANT_URL désignent deux bundles figés (perf-qualification.vite.config.mjs), ce journal est
-//    rendu par perf-made-up-pixels.mjs sur WebGPU, CPU sur WebGPU et WebGL2 : l'écart doit valoir 0/255.
+//    rendu par perf-made-up-pixels.mjs sur WebGPU et CPU sur WebGPU : l'écart doit valoir 0/255.
 // 3. Sur la même page : produits FX ajoutés (v0.25), paillettes et néon UV peints au pointeur, puis
 //    scintillement des paillettes entre deux caméras à 5°, lueur Club UV, pochoir étoile, strass (souris, API, miroir),
 //    suivi des strass sous expressions et morphologie, annuler/rétablir, rejeu du journal.
@@ -22,7 +22,6 @@ const url = process.env.PROOF_URL ?? 'http://127.0.0.1:5383/';
 const profiles = [
   { name: 'gpu', query: '' },
   { name: 'cpu', query: '&paint=cpu' },
-  { name: 'webgl', query: '&backend=webgl' },
 ];
 const selected = selectEngines(profiles, process.env.PROOF_PROFILE);
 assert.ok(selected.length, 'profil de recette');
@@ -930,7 +929,7 @@ try {
       result.halo = haloViews;
       console.error(JSON.stringify({ halo: haloViews }));
       // Le halo reste près des éclats visibles (rien au-delà de 160 px), la vue sans halo se reproduit au pixel près, et
-      // de face il existe dès qu'il y a des éclats (WebGL2 en Ring light : 40 px pour 90 px d'éclats). Quelques pixels sombres peuvent perdre de la luminance : le pied du tone mapping
+      // de face il existe dès qu'il y a des éclats (40 px pour 90 px d'éclats en Ring light, mesuré le 10 décembre). Quelques pixels sombres peuvent perdre de la luminance : le pied du tone mapping
       // Neutral retranche le canal le plus faible, qu'un halo violet relève (rapport du 10 décembre).
       for (const [key, entry] of Object.entries(haloViews)) {
         assert.equal(entry.beyond, 0, `${key} : halo loin des éclats`);

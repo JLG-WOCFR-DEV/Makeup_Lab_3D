@@ -1,4 +1,3 @@
-import { selectEngines } from './proof-engines.mjs';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)(
@@ -10,11 +9,11 @@ const browser = await chromium.launch({
   args: ['--enable-unsafe-webgpu', '--ignore-gpu-blocklist', '--use-angle=metal'],
 });
 try {
-  for (const backend of selectEngines(['gpu', 'webgl'], '', b => b)) {
+  for (const backend of ['gpu']) {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
     const errors = [];
     page.on('pageerror', e => errors.push(String(e)));
-    await page.goto((process.env.PROOF_URL ?? 'http://127.0.0.1:5521/') + '?step=lips&backend=' + backend);
+    await page.goto((process.env.PROOF_URL ?? 'http://127.0.0.1:5521/') + '?step=lips');
     await page.waitForFunction(() => window.__makeupLab?.canMutate(), null, { timeout: 120000 });
     const panel = page.locator('#studio-inspector');
     if (!(await panel.isVisible())) await page.locator('.inspector-toggle').click();

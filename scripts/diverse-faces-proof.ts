@@ -50,7 +50,7 @@ export async function run() {
   const errors: string[] = [],
     results: object[] = [],
     portraits: { label: string; source: string }[] = [];
-  const backend = params.get('backend') === 'webgl' ? 'webgl' : params.get('paint') === 'cpu' ? 'webgpu-cpu' : 'webgpu';
+  const backend = params.get('paint') === 'cpu' ? 'webgpu-cpu' : 'webgpu';
   const post = async (name: string, body: string | Blob) => {
     if (!sink) return;
     const response = await fetch(

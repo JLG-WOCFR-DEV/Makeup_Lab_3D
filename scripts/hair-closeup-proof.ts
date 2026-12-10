@@ -16,7 +16,7 @@ const assert = (value: unknown, message: string) => {
 export async function run() {
   const params = new URLSearchParams(location.search),
     sink = params.get('sink'),
-    backend = params.get('backend') === 'webgl' ? 'webgl' : params.get('paint') === 'cpu' ? 'webgpu-cpu' : 'webgpu';
+    backend = params.get('paint') === 'cpu' ? 'webgpu-cpu' : 'webgpu';
   const host = document.querySelector<HTMLDivElement>('#stage')!,
     status = document.querySelector('#status')!;
   const options: StudioOptions = {

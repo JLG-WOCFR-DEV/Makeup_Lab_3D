@@ -6,7 +6,7 @@ const { chromium } = createRequire(import.meta.url)(
   '/Volumes/Dev/Caches/npm/_npx/31e32ef8478fbf80/node_modules/playwright',
 );
 const mode = process.argv[2] ?? 'webgpu';
-if (!['webgpu', 'webgpu-cpu', 'webgl'].includes(mode)) throw new Error('Mode inconnu.');
+if (!['webgpu', 'webgpu-cpu'].includes(mode)) throw new Error('Mode inconnu.');
 const out = resolve(process.env.PROOF_OUT ?? 'output/skin-boundary-results');
 await mkdir(out, { recursive: true });
 const browser = await chromium.launch({
@@ -23,9 +23,7 @@ try {
     if (message.type() === 'error') errors.push(message.text());
     else if (message.type() === 'log') console.log(message.text());
   });
-  await page.goto(
-    `http://127.0.0.1:${process.env.PROOF_PORT ?? 5362}/${mode === 'webgpu-cpu' ? '?paint=cpu' : mode === 'webgl' ? '?backend=webgl' : ''}`,
-  );
+  await page.goto(`http://127.0.0.1:${process.env.PROOF_PORT ?? 5362}/${mode === 'webgpu-cpu' ? '?paint=cpu' : ''}`);
   await page.waitForFunction(
     () => /^(Contrôles réussis\.|Échec :)/.test(document.querySelector('#status')?.textContent ?? ''),
     null,

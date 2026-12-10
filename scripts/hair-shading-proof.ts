@@ -9,7 +9,7 @@ import { projectFixture } from './project-fixture';
 
 /**
  * Historical cards, hair-shading-v1 and hair-shading-v2 side by side, on the real studio. Isolated runtime: never reads
- * or writes the user's saved study. `?backend=webgl` forces WebGL2; `?sink=<port>` posts PNG contact sheets and the
+ * or writes the user's saved study. `?sink=<port>` posts PNG contact sheets and the
  * JSON report to scripts/capture-sink.mjs; `?quick` limits to the bob and the front view; `?styles=`, `?lights=`, `?views=`,
  * `?zoom=` and `?lift=` frame close-ups; `?keep` leaves the studio alive (window.hairProofStudio) for inspection.
  */
@@ -30,7 +30,7 @@ export async function hairShadingProof(
   const params = new URLSearchParams(location.search),
     quick = params.has('quick'),
     sink = params.get('sink');
-  const backendName = params.get('backend') === 'webgl' ? 'webgl' : 'webgpu';
+  const backendName = 'webgpu';
   const styles = (params.get('styles')?.split(',') ?? (quick ? ['bob'] : ['bob', 'waves', 'bun'])) as (
     | 'bob'
     | 'waves'
@@ -307,7 +307,7 @@ export async function hairShadingProof(
       frameCost: {
         perStyle: costs,
         withoutHair,
-        note: 'Soumission + attente de la file GPU (WebGPU onSubmittedWorkDone, WebGL2 readPixels 1 px) : majorant du coût d’une image, pas une mesure par passe.',
+        note: 'Soumission + attente de la file GPU (WebGPU onSubmittedWorkDone) : majorant du coût d’une image, pas une mesure par passe.',
       },
       unchangedLookAndFields: true,
       opticalSha256: before.optical,

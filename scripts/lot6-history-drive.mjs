@@ -1,5 +1,5 @@
 // Lot 6 — historique visuel : frise par étape, vignettes rendues dans la scène séparée, retour groupé et rétablissable.
-// Trois moteurs (WebGL2 en mobile émulé), profils Chrome jetables, aucun accès IndexedDB. PROOF_OUT est ignoré par Git.
+// WebGPU compute, CPU sur WebGPU et mobile émulé sur WebGPU, profils Chrome jetables, aucun accès IndexedDB. PROOF_OUT est ignoré par Git.
 import { selectEngines } from './proof-engines.mjs';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
@@ -15,8 +15,8 @@ const profiles = [
   { name: 'gpu', query: '', context: { viewport: { width: 1440, height: 900 } } },
   { name: 'cpu', query: '&paint=cpu', context: { viewport: { width: 1440, height: 900 } } },
   {
-    name: 'webgl',
-    query: '&backend=webgl',
+    name: 'mobile',
+    query: '',
     context: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 3 },
   },
 ];

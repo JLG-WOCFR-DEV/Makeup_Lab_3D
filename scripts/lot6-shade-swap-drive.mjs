@@ -14,7 +14,6 @@ const url = process.env.PROOF_URL ?? 'http://127.0.0.1:5371/';
 const profiles = [
   { name: 'gpu', query: '' },
   { name: 'cpu', query: '&paint=cpu' },
-  { name: 'webgl', query: '&backend=webgl' },
 ];
 const selected = selectEngines(profiles, process.env.PROOF_PROFILE);
 assert.ok(selected.length, 'profil de recette');

@@ -22,9 +22,7 @@ try {
     if (message.type() === 'log') console.log(message.text());
     else if (message.type() === 'error') errors.push(message.text());
   });
-  await page.goto(
-    `http://127.0.0.1:5365/${mode === 'webgl' ? '?backend=webgl' : mode === 'webgpu-cpu' ? '?paint=cpu' : ''}`,
-  );
+  await page.goto(`http://127.0.0.1:5365/${mode === 'webgpu-cpu' ? '?paint=cpu' : ''}`);
   await page.waitForFunction(
     () => ['Terminé', 'Échec'].includes(document.querySelector('#status')?.textContent),
     null,

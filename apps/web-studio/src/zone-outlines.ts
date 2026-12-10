@@ -32,7 +32,7 @@ import type { CosmeticProduct, FaceRegion } from '../../../packages/domain/src';
  * signée, en texels de l'atlas, est dérivé du masque 1024² sur le CPU puis lu par le fragment de peau aux
  * mêmes coordonnées de peinture que la composition, par un maillage de surimpression qui partage la géométrie
  * de la peau (morphs, forme du visage) : le matériau de peau, déjà à la limite de 16 textures par fragment sur
- * le chemin CPU et en WebGL2, n'est jamais modifié. Le shader déduit la distance à l'écran du gradient du champ :
+ * le chemin CPU, n'est jamais modifié. Le shader déduit la distance à l'écran du gradient du champ :
  * trait et tirets gardent leur taille en pixels quel que soit le zoom. Un changement de produit ou de mode ne
  * fait que remplir de nouveau la texture.
  */

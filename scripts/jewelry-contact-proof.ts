@@ -31,7 +31,7 @@ if (blender) {
   document.title = 'Bijoux Blender — contacts';
   document.querySelector('h1')!.textContent = document.title;
 }
-const tag = params.get('backend') === 'webgl' ? 'webgl' : params.get('paint') === 'cpu' ? 'gpu-cpu' : 'gpu';
+const tag = params.get('paint') === 'cpu' ? 'gpu-cpu' : 'gpu';
 const host = document.querySelector<HTMLDivElement>('#stage')!,
   status = document.querySelector<HTMLElement>('#status')!;
 const settings = jewelrySettings({

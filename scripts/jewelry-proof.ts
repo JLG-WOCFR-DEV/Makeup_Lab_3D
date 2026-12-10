@@ -119,7 +119,7 @@ async function qualify() {
     rows: unknown[] = [],
     params = new URLSearchParams(location.search),
     sink = params.get('sink');
-  const tag = params.get('backend') === 'webgl' ? 'webgl' : params.get('paint') === 'cpu' ? 'gpu-cpu' : 'gpu';
+  const tag = params.get('paint') === 'cpu' ? 'gpu-cpu' : 'gpu';
   const check = (pass: boolean, message: string) => {
     if (!pass) failures.push(message);
   };

@@ -14,7 +14,7 @@ await loadAllJewelry();
 Object.defineProperty(document, 'hidden', { configurable: true, get: () => false });
 const params = new URLSearchParams(location.search),
   sink = params.get('sink');
-const tag = params.get('backend') === 'webgl' ? 'webgl' : params.get('paint') === 'cpu' ? 'gpu-cpu' : 'gpu';
+const tag = params.get('paint') === 'cpu' ? 'gpu-cpu' : 'gpu';
 const host = document.querySelector<HTMLDivElement>('#stage')!,
   status = document.querySelector<HTMLElement>('#status')!;
 const base = jewelrySettings({

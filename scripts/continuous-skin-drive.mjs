@@ -27,7 +27,7 @@ try {
     if (message.type() === 'error') errors.push(message.text());
   });
   await page.goto(
-    `http://127.0.0.1:${process.env.CONTINUOUS_PORT ?? 5362}/${mode === 'webgpu-cpu' ? '?paint=cpu' : mode === 'webgl' ? '?backend=webgl' : ''}`,
+    `http://127.0.0.1:${process.env.CONTINUOUS_PORT ?? 5362}/${mode === 'webgpu-cpu' ? '?paint=cpu' : ''}`,
   );
   let failure;
   try {

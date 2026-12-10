@@ -16,7 +16,7 @@ export async function run() {
     sink = params.get('sink');
   const groups = params.get('features') === 'face-nose' ? ['Visage', 'Nez'] : ['Yeux', 'Bouche'];
   const filenames: Record<string, string> = { Visage: 'face', Nez: 'nose', Yeux: 'eyes', Bouche: 'mouth' };
-  const backend = params.get('backend') === 'webgl' ? 'webgl' : params.get('paint') === 'cpu' ? 'webgpu-cpu' : 'webgpu';
+  const backend = params.get('paint') === 'cpu' ? 'webgpu-cpu' : 'webgpu';
   const studio = new Studio(
     document.querySelector<HTMLDivElement>('#stage')!,
     document.querySelector<HTMLCanvasElement>('#atlas')!,

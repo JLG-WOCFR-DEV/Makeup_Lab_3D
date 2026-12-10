@@ -2,7 +2,7 @@
 // ⌘K → « Lancer un défi » → cible → « Évaluer mon look », puis carte thermique affichée, masquée (0/255 exigé contre
 // l'image d'avant toute carte) et éteinte par la reprise du pinceau. Jamais l'onglet ni l'IndexedDB de l'utilisateur.
 // Usage (via Portly) : URL=http://127.0.0.1:5541/ node scripts/challenge-drive.mjs ; OUT=output/challenge-drive
-//   ENGINE=gpu|cpu|webgl (défaut gpu), EXAMPLE=clean-girl, OTHER=smoky
+//   ENGINE=gpu|cpu (défaut gpu), EXAMPLE=clean-girl, OTHER=smoky
 import { createRequire } from 'node:module';
 import { homedir } from 'node:os';
 import { mkdir, writeFile } from 'node:fs/promises';
@@ -15,7 +15,7 @@ const base = process.env.URL ?? 'http://127.0.0.1:5541/',
   engine = process.env.ENGINE ?? 'gpu',
   example = process.env.EXAMPLE ?? 'clean-girl',
   other = process.env.OTHER ?? 'smoky';
-const ENGINE_QUERY = { gpu: '', cpu: '&paint=cpu', webgl: '&backend=webgl' };
+const ENGINE_QUERY = { gpu: '', cpu: '&paint=cpu' };
 const LABELS = {
   'clean-girl': 'Clean girl',
   smoky: 'Smoky classique',

@@ -157,7 +157,7 @@ et limites natives, et `benchmarks/2026-10-24-avatar-studio-rapport.md` pour
 l’intégration web. La référence LPS sous CC BY 3.0 reste un essai distinct.
 
 `scripts/avatar-paint-proof.html` teste le vrai Studio : ouvrir avec `?paint=cpu`
-ou `?backend=webgl` pour les replis. Le rapport JSON visible inclut le manifest
+pour le repli CPU (WebGL2 n’est plus pris en charge depuis le 10 décembre 2026). Le rapport JSON visible inclut le manifest
 d’avatar et ses hashes. Les rapports enregistrés ont le préfixe
 `pipeline/metahuman/browser-skin-paint-`. Le build et les 43 tests passent ;
 MediaPipe demeure une dépendance d’outillage, absente du bundle de production.

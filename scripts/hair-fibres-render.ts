@@ -15,8 +15,8 @@ import type { HairStyleId } from '../apps/web-studio/src/avatar-hair';
 const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 export async function run() {
   const params = new URLSearchParams(location.search),
-    backend = params.get('backend') === 'webgl' ? 'webgl' : 'webgpu';
-  const renderer = new THREE.WebGPURenderer({ antialias: true, forceWebGL: backend === 'webgl' });
+    backend = 'webgpu';
+  const renderer = new THREE.WebGPURenderer({ antialias: true });
   renderer.setPixelRatio(1.5);
   renderer.setSize(960, 800);
   renderer.shadowMap.enabled = true;

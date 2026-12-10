@@ -1,5 +1,4 @@
 // Exécuter sur un bundle de qualification, dans un contexte vierge sans étude enregistrée.
-import { selectEngines } from './proof-engines.mjs';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
@@ -18,14 +17,7 @@ const browser = await chromium.launch({
   args: ['--enable-unsafe-webgpu', '--ignore-gpu-blocklist', '--use-angle=metal'],
 });
 try {
-  for (const [backend, query] of selectEngines(
-    [
-      ['WebGPU', ''],
-      ['WebGL2', '&backend=webgl'],
-    ],
-    '',
-    ([name]) => name,
-  )) {
+  for (const [backend, query] of [['WebGPU', '']]) {
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));

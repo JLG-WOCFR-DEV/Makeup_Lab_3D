@@ -162,7 +162,7 @@ async function sampleWeights(ms: number, ids: readonly FaceMotionChannel[]) {
   }
   return { peak, blinks };
 }
-/** Temps réel jusqu'à une condition : WebGL2 compile ses shaders à chaque nouveau matériau et ralentit l'horloge. */
+/** Temps réel jusqu'à une condition : une compilation de shader peut ralentir l'horloge. */
 async function until(condition: () => boolean, ms: number) {
   const start = performance.now();
   while (!condition() && performance.now() - start < ms) await wait(16);
@@ -354,7 +354,7 @@ async function qualify() {
   report.failures = failures;
   report.errors = (window as unknown as { __errors: string[] }).__errors;
   report.error = studio.diagnostics().error;
-  const tag = params.get('backend') === 'webgl' ? 'webgl' : params.get('paint') === 'cpu' ? 'cpu' : 'gpu';
+  const tag = params.get('paint') === 'cpu' ? 'cpu' : 'gpu';
   await save(`report-${tag}.json`, JSON.stringify(report, null, 2));
   Object.assign(window, { __report: report, __done: 'qualify' });
 }

@@ -3,7 +3,7 @@ import { StudioLighting } from '../apps/web-studio/src/studio-lighting';
 import { lightingSettings } from '../apps/web-studio/src/lighting';
 const params = new URLSearchParams(location.search),
   status = document.querySelector('#status')!;
-const renderer = new THREE.WebGPURenderer({ antialias: true, forceWebGL: params.has('webgl') });
+const renderer = new THREE.WebGPURenderer({ antialias: true });
 status.textContent = 'Initialisation du renderer';
 renderer.setSize(128, 128);
 document.body.append(renderer.domElement);
@@ -52,7 +52,7 @@ try {
   document.querySelector('#report')!.textContent = JSON.stringify(results);
   const sink = params.get('sink');
   if (sink)
-    await fetch(`http://127.0.0.1:${sink}/save?name=frame-${params.has('webgl') ? 'webgl' : 'webgpu'}.json`, {
+    await fetch(`http://127.0.0.1:${sink}/save?name=frame-webgpu.json`, {
       method: 'POST',
       body: JSON.stringify(results),
     });

@@ -2,12 +2,11 @@
 // - WebGPU, plein écran : le verre s'affiche sous les îlots, les îlots retenus perdent leur flou CSS ;
 // - hors de l'empreinte conservatrice (formes + ombre), l'image est identique au bit près à l'image sans verre ;
 // - option désactivée : aucun verre, module jamais chargé, flou CSS conservé ;
-// - WebGL2 : repli sur le flou CSS ; niveau graphique Bas : aucun verre ;
+// - niveau graphique Bas : aucun verre ;
 // - tiroir ouvert : une forme de plus, canevas jamais redimensionné ;
 // - coût GPU en 1080p (rendu + attente de la file, verre / sans verre alternés).
 // Prérequis (via Portly) : serveur Vite du worktree, `PROOF_URL` (défaut http://127.0.0.1:5491/).
-// Profils jetables : l'étude de l'utilisateur n'est ni lue ni écrite. PART=all|pixels|off|webgl|low|cost.
-import { withWebGL } from './proof-engines.mjs';
+// Profils jetables : l'étude de l'utilisateur n'est ni lue ni écrite. PART=all|pixels|off|low|cost.
 import { createRequire } from 'node:module';
 import { mkdir, writeFile } from 'node:fs/promises';
 
@@ -241,15 +240,6 @@ if (PART === 'all' || PART === 'off') {
     state,
   );
   check('option-off-no-errors', errors.length === 0, { errors: errors.slice(0, 5) });
-  await context.close();
-}
-
-if ((PART === 'all' && withWebGL) || PART === 'webgl') {
-  const { context, page, errors } = await open('?layout=immersive&backend=webgl');
-  await page.waitForTimeout(1500);
-  const state = await glassState(page);
-  check('webgl-fallback-css-blur', !state.active && !state.shell && state.capsuleFilter !== 'none', state);
-  check('webgl-no-errors', errors.length === 0, { errors: errors.slice(0, 5) });
   await context.close();
 }
 

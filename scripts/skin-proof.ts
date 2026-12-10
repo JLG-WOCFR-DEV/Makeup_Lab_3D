@@ -10,8 +10,7 @@ const check = (ok: boolean, message: string) => {
 };
 
 async function shaderControl(face: ReturnType<typeof parseCanonicalOBJ>) {
-  const forceWebGL = new URLSearchParams(location.search).get('backend') === 'webgl';
-  const renderer = new THREE.WebGPURenderer({ forceWebGL });
+  const renderer = new THREE.WebGPURenderer();
   await renderer.init();
   renderer.toneMapping = THREE.NoToneMapping;
   const geometry = new THREE.PlaneGeometry(2, 2);

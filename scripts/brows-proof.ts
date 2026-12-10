@@ -41,7 +41,7 @@ export async function run(
   const failures: string[] = [],
     rows: unknown[] = [];
   const sink = new URLSearchParams(location.search).get('sink'),
-    tag = new URLSearchParams(location.search).get('backend') === 'webgl' ? 'webgl' : 'gpu';
+    tag = 'gpu';
   let captures = 0;
   const post = async (name: string, body: Blob | string) => {
     if (sink && /^\d{4,5}$/.test(sink)) {

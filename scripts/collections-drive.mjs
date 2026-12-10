@@ -7,7 +7,7 @@ const { chromium } = createRequire(import.meta.url)(
   process.env.PLAYWRIGHT_MODULE ?? '/Volumes/Dev/Caches/npm/_npx/31e32ef8478fbf80/node_modules/playwright',
 );
 const mode = process.argv[2] ?? 'webgpu';
-if (!['webgpu', 'webgpu-cpu', 'webgl'].includes(mode)) throw new Error('Mode inconnu.');
+if (!['webgpu', 'webgpu-cpu'].includes(mode)) throw new Error('Mode inconnu.');
 const out = resolve(process.env.COLLECTIONS_OUTPUT ?? 'output/collections-webgpu-2026-11-05', mode);
 await mkdir(out, { recursive: true });
 const errors = [],
@@ -55,7 +55,7 @@ try {
       }
     }).observe(document, { childList: true, subtree: true, characterData: true });
   });
-  const query = mode === 'webgpu-cpu' ? '?paint=cpu' : mode === 'webgl' ? '?backend=webgl' : '';
+  const query = mode === 'webgpu-cpu' ? '?paint=cpu' : '';
   await page.goto(`http://127.0.0.1:${process.env.COLLECTIONS_PORT ?? 5329}/${query}`);
   let failure;
   try {
@@ -80,7 +80,7 @@ try {
     /* L'échec peut contenir une pile d'appels. */
   }
   const expected = mode === 'webgpu' ? 'WebGPU compute' : 'CPU reference';
-  const expectedRenderer = mode === 'webgl' ? 'WebGL2' : 'WebGPU';
+  const expectedRenderer = 'WebGPU';
   result = {
     mode,
     passed:

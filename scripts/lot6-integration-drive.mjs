@@ -1,6 +1,6 @@
 // Lot 6 — parcours combiné après fusion des quatre branches, sur une étude NEUVE créée par le studio (v0.24, peau dépliée) :
 // peindre au pointeur → remplacer la teinte du produit posé → annuler / rétablir → frise d'historique → archive .makeup →
-// rechargement de la page puis réouverture de l'archive. Trois moteurs (PROOF_PROFILE=gpu|cpu|webgl pour un seul).
+// rechargement de la page puis réouverture de l'archive. WebGPU compute et CPU sur WebGPU (PROOF_PROFILE=gpu|cpu pour un seul).
 // Prérequis : serveur Vite de ce worktree via Portly (PROOF_URL ; les modules du domaine sont importés par /@fs).
 // Profils Chrome jetables, aucun accès à l'étude IndexedDB de l'utilisateur ; PROOF_OUT est ignoré par Git.
 import { selectEngines } from './proof-engines.mjs';
@@ -16,7 +16,6 @@ const url = process.env.PROOF_URL ?? 'http://127.0.0.1:5486/';
 const profiles = [
   { name: 'gpu', query: '' },
   { name: 'cpu', query: '&paint=cpu' },
-  { name: 'webgl', query: '&backend=webgl' },
 ];
 const selected = selectEngines(profiles, process.env.PROOF_PROFILE);
 assert.ok(selected.length, 'profil de recette');

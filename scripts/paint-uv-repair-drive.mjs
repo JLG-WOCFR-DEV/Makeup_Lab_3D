@@ -3,8 +3,7 @@
 // l'UV de peinture réellement chargé (lidUV, raccord alaire inactif puis actif), retour au bit près vers une étude
 // historique, gros plans avant/après sur le même journal (smoky v0.21 puis sa copie marquée v0.24), annuler/rétablir
 // exacts contre le rejeu complet, et aller-retour de projet.
-// Usage : FACE=makeup-neutral OUT=output/lot6-uv1/drive node scripts/paint-uv-repair-drive.mjs <url> [webgpu|cpu|webgl …]
-import { selectEngines } from './proof-engines.mjs';
+// Usage : FACE=makeup-neutral OUT=output/lot6-uv1/drive node scripts/paint-uv-repair-drive.mjs <url> [webgpu|cpu …]
 import { createRequire } from 'node:module';
 import { homedir, loadavg } from 'node:os';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -16,7 +15,7 @@ const [url, ...variants] = process.argv.slice(2),
   out = process.env.OUT ?? 'output/lot6-uv1/drive',
   face = process.env.FACE ?? 'makeup-neutral';
 await mkdir(out, { recursive: true });
-const query = { webgpu: '', cpu: 'paint=cpu', webgl: 'backend=webgl' };
+const query = { webgpu: '', cpu: 'paint=cpu' };
 const smoky = JSON.parse(await readFile('apps/web-studio/src/assets/style-examples/smoky.look.json', 'utf8'));
 const mapped = { ...smoky, schemaVersion: '0.24.0', shadeSwaps: [], paintMapping: { model: 'skin-uv1-repair-v1' } };
 const decode = b64 => {
@@ -45,7 +44,7 @@ function measure({ lid, index, index16, position }) {
 }
 const report = { url, face, load: loadavg()[0], variants: {} };
 let failed = false;
-for (const variant of variants.length ? variants : selectEngines(['webgpu', 'cpu', 'webgl'], '', v => v)) {
+for (const variant of variants.length ? variants : ['webgpu', 'cpu']) {
   const browser = await chromium.launch({
     headless: true,
     executablePath: `${homedir()}/Library/Caches/ms-playwright/chromium-1248/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing`,

@@ -8,8 +8,6 @@ export interface ComputeProbe {
 }
 
 export async function probeCompute(renderer: THREE.WebGPURenderer): Promise<ComputeProbe> {
-  if (!('isWebGPUBackend' in renderer.backend))
-    return { status: 'unavailable', detail: 'Backend WebGL2 : calcul GPU indisponible. Dépôt de référence CPU.' };
   const started = performance.now();
   const tex = new THREE.StorageTexture(16, 16);
   const target = new THREE.RenderTarget(16, 16, { type: THREE.UnsignedByteType, depthBuffer: false });
