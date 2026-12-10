@@ -1,5 +1,6 @@
 // Lot 6 — changer la teinte d'un produit posé (shade-swap-v1, MakeupLook v0.23), sur les trois moteurs.
 // Serveur Vite de ce worktree via Portly (PROOF_URL), profils Chrome jetables, aucun accès IndexedDB. PROOF_OUT est ignoré par Git.
+import { selectEngines } from './proof-engines.mjs';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { mkdir, writeFile } from 'node:fs/promises';
@@ -15,7 +16,7 @@ const profiles = [
   { name: 'cpu', query: '&paint=cpu' },
   { name: 'webgl', query: '&backend=webgl' },
 ];
-const selected = profiles.filter(profile => !process.env.PROOF_PROFILE || profile.name === process.env.PROOF_PROFILE);
+const selected = selectEngines(profiles, process.env.PROOF_PROFILE);
 assert.ok(selected.length, 'profil de recette');
 await mkdir(output, { recursive: true });
 const browser = await chromium.launch({

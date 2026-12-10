@@ -3,6 +3,7 @@
 // rechargement de la page puis réouverture de l'archive. Trois moteurs (PROOF_PROFILE=gpu|cpu|webgl pour un seul).
 // Prérequis : serveur Vite de ce worktree via Portly (PROOF_URL ; les modules du domaine sont importés par /@fs).
 // Profils Chrome jetables, aucun accès à l'étude IndexedDB de l'utilisateur ; PROOF_OUT est ignoré par Git.
+import { selectEngines } from './proof-engines.mjs';
 import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
@@ -17,9 +18,7 @@ const profiles = [
   { name: 'cpu', query: '&paint=cpu' },
   { name: 'webgl', query: '&backend=webgl' },
 ];
-const selected = profiles.filter(
-  profile => !process.env.PROOF_PROFILE || process.env.PROOF_PROFILE.split(',').includes(profile.name),
-);
+const selected = selectEngines(profiles, process.env.PROOF_PROFILE);
 assert.ok(selected.length, 'profil de recette');
 await mkdir(output, { recursive: true });
 const browser = await chromium.launch({

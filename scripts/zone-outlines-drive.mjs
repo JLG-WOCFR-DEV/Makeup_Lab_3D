@@ -2,6 +2,7 @@
 // Jamais d'IndexedDB ni d'onglet de l'utilisateur : la préférence est posée dans le localStorage d'un contexte jetable.
 // Usage (via Portly) : URL=http://127.0.0.1:5292/ node scripts/zone-outlines-drive.mjs
 //   ENGINES=gpu,cpu,webgl (défaut : les trois) ; LAYOUTS=desktop,mobile ; OUT=output/zone-outlines
+import { selectEngines } from './proof-engines.mjs';
 import { createRequire } from 'node:module';
 import { homedir } from 'node:os';
 import { mkdir, writeFile } from 'node:fs/promises';
@@ -11,7 +12,7 @@ const { chromium } = createRequire(import.meta.url)(
 );
 const base = process.env.URL ?? 'http://127.0.0.1:5292/',
   out = resolve(process.env.OUT ?? 'output/zone-outlines');
-const engines = (process.env.ENGINES ?? 'gpu,cpu,webgl').split(','),
+const engines = selectEngines(['gpu', 'cpu', 'webgl'], process.env.ENGINES, e => e),
   layouts = (process.env.LAYOUTS ?? 'desktop,mobile').split(',');
 await mkdir(out, { recursive: true });
 const browser = await chromium.launch({

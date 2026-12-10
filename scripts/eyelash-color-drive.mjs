@@ -1,4 +1,5 @@
 // Qualification locale sans écran ; ne visite que la preuve, jamais le studio ou son étude.
+import { selectEngines } from './proof-engines.mjs';
 import { createRequire } from 'node:module';
 import { homedir } from 'node:os';
 import { mkdir, writeFile } from 'node:fs/promises';
@@ -16,11 +17,15 @@ const browser = await chromium.launch({
 const reports = {},
   errors = [];
 try {
-  for (const [tag, query] of [
-    ['gpu', ''],
-    ['cpu', '&paint=cpu'],
-    ['webgl', '&paint=cpu&backend=webgl'],
-  ]) {
+  for (const [tag, query] of selectEngines(
+    [
+      ['gpu', ''],
+      ['cpu', '&paint=cpu'],
+      ['webgl', '&paint=cpu&backend=webgl'],
+    ],
+    '',
+    ([name]) => name,
+  )) {
     const context = await browser.newContext({ viewport: { width: 1320, height: 900 }, deviceScaleFactor: 1 });
     const page = await context.newPage();
     page.on('pageerror', error => errors.push({ tag, error: String(error) }));

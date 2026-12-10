@@ -7,6 +7,7 @@
 // - coût GPU en 1080p (rendu + attente de la file, verre / sans verre alternés).
 // Prérequis (via Portly) : serveur Vite du worktree, `PROOF_URL` (défaut http://127.0.0.1:5491/).
 // Profils jetables : l'étude de l'utilisateur n'est ni lue ni écrite. PART=all|pixels|off|webgl|low|cost.
+import { withWebGL } from './proof-engines.mjs';
 import { createRequire } from 'node:module';
 import { mkdir, writeFile } from 'node:fs/promises';
 
@@ -243,7 +244,7 @@ if (PART === 'all' || PART === 'off') {
   await context.close();
 }
 
-if (PART === 'all' || PART === 'webgl') {
+if ((PART === 'all' && withWebGL) || PART === 'webgl') {
   const { context, page, errors } = await open('?layout=immersive&backend=webgl');
   await page.waitForTimeout(1500);
   const state = await glassState(page);

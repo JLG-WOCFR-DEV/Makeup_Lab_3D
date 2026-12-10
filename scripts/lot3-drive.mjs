@@ -1,4 +1,5 @@
 // Recette isolée sur les trois moteurs. PROOF_OUT désigne un dossier ignoré par Git.
+import { selectEngines } from './proof-engines.mjs';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -21,7 +22,7 @@ const profiles = [
     deviceScaleFactor: 3,
   },
 ];
-const selected = profiles.filter(profile => !process.env.PROOF_PROFILE || profile.name === process.env.PROOF_PROFILE);
+const selected = selectEngines(profiles, process.env.PROOF_PROFILE);
 assert.ok(selected.length, 'profil de recette');
 await mkdir(output, { recursive: true });
 const browser = await chromium.launch({

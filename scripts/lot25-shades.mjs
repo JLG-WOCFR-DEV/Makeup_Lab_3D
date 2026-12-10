@@ -1,3 +1,4 @@
+import { selectEngines } from './proof-engines.mjs';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)(
@@ -9,7 +10,7 @@ const browser = await chromium.launch({
   args: ['--enable-unsafe-webgpu', '--ignore-gpu-blocklist', '--use-angle=metal'],
 });
 try {
-  for (const backend of ['gpu', 'webgl']) {
+  for (const backend of selectEngines(['gpu', 'webgl'], '', b => b)) {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
     const errors = [];
     page.on('pageerror', e => errors.push(String(e)));

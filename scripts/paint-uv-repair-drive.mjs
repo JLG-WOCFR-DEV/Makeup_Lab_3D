@@ -4,6 +4,7 @@
 // historique, gros plans avant/après sur le même journal (smoky v0.21 puis sa copie marquée v0.24), annuler/rétablir
 // exacts contre le rejeu complet, et aller-retour de projet.
 // Usage : FACE=makeup-neutral OUT=output/lot6-uv1/drive node scripts/paint-uv-repair-drive.mjs <url> [webgpu|cpu|webgl …]
+import { selectEngines } from './proof-engines.mjs';
 import { createRequire } from 'node:module';
 import { homedir, loadavg } from 'node:os';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -44,7 +45,7 @@ function measure({ lid, index, index16, position }) {
 }
 const report = { url, face, load: loadavg()[0], variants: {} };
 let failed = false;
-for (const variant of variants.length ? variants : ['webgpu', 'cpu', 'webgl']) {
+for (const variant of variants.length ? variants : selectEngines(['webgpu', 'cpu', 'webgl'], '', v => v)) {
   const browser = await chromium.launch({
     headless: true,
     executablePath: `${homedir()}/Library/Caches/ms-playwright/chromium-1248/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing`,

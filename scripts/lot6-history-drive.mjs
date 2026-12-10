@@ -1,5 +1,6 @@
 // Lot 6 — historique visuel : frise par étape, vignettes rendues dans la scène séparée, retour groupé et rétablissable.
 // Trois moteurs (WebGL2 en mobile émulé), profils Chrome jetables, aucun accès IndexedDB. PROOF_OUT est ignoré par Git.
+import { selectEngines } from './proof-engines.mjs';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { mkdir, writeFile } from 'node:fs/promises';
@@ -19,7 +20,7 @@ const profiles = [
     context: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 3 },
   },
 ];
-const selected = profiles.filter(profile => !process.env.PROOF_PROFILE || profile.name === process.env.PROOF_PROFILE);
+const selected = selectEngines(profiles, process.env.PROOF_PROFILE);
 assert.ok(selected.length, 'profil de recette');
 await mkdir(output, { recursive: true });
 const browser = await chromium.launch({
