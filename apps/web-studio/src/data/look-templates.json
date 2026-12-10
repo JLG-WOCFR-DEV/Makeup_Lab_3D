@@ -3689,6 +3689,24 @@
     0.007
    ]
   },
+  "eclats_pochoir": {
+   "mirror": true,
+   "pose": "up",
+   "regions": [
+    "faceSkin"
+   ],
+   "paths": [
+    [
+     [
+      0.205,
+      0.74
+     ]
+    ]
+   ],
+   "pathRadii": [
+    0.028
+   ]
+  },
   "euphoria_creux_graphique": {
    "mirror": true,
    "pose": "closed",
@@ -5981,6 +5999,124 @@
      "curl": 1.25
     }
    }
+  },
+  {
+   "id": "eclats-de-verre",
+   "label": "Éclats de verre",
+   "intent": "Inspiration paillettes de studio : peau fraîche, paupières pailletées argent-violet, reflet glass irisé mouillé sous les yeux et sur les pommettes, constellation dorée au pochoir au-dessus de la queue du sourcil, strass cristal autour du regard et bouche baume + gloss clair.",
+   "expect": [
+    "teint frais à peine retouché",
+    "paupières lumineuses prêtes pour les paillettes",
+    "pommettes rosées et éclat champagne fondu",
+    "cils noirs et lèvres rosées brillantes"
+   ],
+   "steps": [
+    {
+     "product": "anticernes-clair",
+     "zones": [
+      "cernes"
+     ],
+     "radius": 0.022,
+     "coats": 1,
+     "tool": "deposit",
+     "settings": {
+      "pressure": 0.34,
+      "flow": 0.5,
+      "brushLoad": 0.38
+     }
+    },
+    {
+     "product": "blush-creme-rose",
+     "zones": [
+      "pommette_haute"
+     ],
+     "radius": 0.036,
+     "coats": 1,
+     "tool": "deposit",
+     "brush": "blending",
+     "settings": {
+      "pressure": 0.42,
+      "flow": 0.6,
+      "brushLoad": 0.52
+     }
+    },
+    {
+     "product": "blush-creme-rose",
+     "zones": [
+      "joue_fondu"
+     ],
+     "radius": 0.036,
+     "coats": 1,
+     "tool": "smudge",
+     "brush": "blending",
+     "settings": {
+      "pressure": 0.38,
+      "flow": 0.52,
+      "brushLoad": 0.48
+     }
+    },
+    {
+     "product": "highlighter-champagne",
+     "zones": [
+      "haut_pommette",
+      "arete_nez"
+     ],
+     "radius": 0.015,
+     "coats": 1,
+     "tool": "deposit",
+     "brush": "fan",
+     "settings": {
+      "pressure": 0.35,
+      "flow": 0.55,
+      "brushLoad": 0.45
+     }
+    },
+    {
+     "product": "fard-beige-rose",
+     "zones": [
+      "paupiere_mobile"
+     ],
+     "radius": 0.016,
+     "coats": 1,
+     "tool": "deposit",
+     "brush": "shader",
+     "settings": {
+      "pressure": 0.48,
+      "flow": 0.68,
+      "brushLoad": 0.54
+     }
+    },
+    {
+     "product": "mascara-noir",
+     "zones": [
+      "cils_droits",
+      "cils_gauches"
+     ],
+     "radius": 0.01,
+     "coats": 1,
+     "tool": "deposit"
+    },
+    {
+     "product": "baume-teinte-rose",
+     "zones": [
+      "levres"
+     ],
+     "radius": 0.018,
+     "coats": 1,
+     "tool": "deposit",
+     "brush": "lip"
+    },
+    {
+     "product": "gloss-clear",
+     "zones": [
+      "levres_gloss_court"
+     ],
+     "radius": 0.014,
+     "coats": 1,
+     "tool": "deposit",
+     "brush": "lip"
+    }
+   ]
   }
  ],
  "carnations": {

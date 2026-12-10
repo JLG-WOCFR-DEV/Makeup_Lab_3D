@@ -1,6 +1,7 @@
-// Génère les quatre exemples 3D Euphoria (MakeupLook v0.25.0 + Atelier FX + strass face-gems-v1)
-// depuis `apps/web-studio/src/data/look-templates.json` et vérifie chaque fichier par `parseLook`,
-// rejeu `PaintAtlas` (`replayFilmTimelineAsync` + `compose`) et chapitres `style-replay`.
+// Génère les exemples 3D de l'Atelier FX (quatre looks Euphoria et « Éclats de verre » ; MakeupLook v0.25.0 +
+// Atelier FX + strass face-gems-v1 + pochoirs brush-stencil-v1) depuis `apps/web-studio/src/data/look-templates.json`
+// et vérifie chaque fichier par `parseLook`, rejeu `PaintAtlas` (`replayFilmTimelineAsync` + `compose`) et chapitres
+// `style-replay`. `STYLES=id1,id2` limite la génération à ces exemples (les autres fichiers restent intacts).
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import {
@@ -24,6 +25,7 @@ import {
   type FaceGemSize,
   type FaceRegion,
   type MakeupLook,
+  type StencilShape,
   type StrokeSample,
 } from '../packages/domain/src';
 import { creativeEntry } from '../packages/domain/src/creative-catalog';
@@ -56,6 +58,8 @@ interface RecipeStep {
   tool: 'deposit' | 'smudge';
   brush?: string;
   settings?: { pressure?: number; flow?: number; brushLoad?: number };
+  /** Pochoir graphique (brush-contact-v3) : retourné sur les chemins miroirs. */
+  stencil?: StencilShape;
 }
 interface Template {
   id: string;
@@ -75,14 +79,16 @@ interface FxEnhancement {
   gems: GemSpec[];
 }
 
-const EUPHORIA_IDS = [
+const STYLE_IDS = [
   'euphoria-glitter-tears',
   'euphoria-neon-liner',
   'euphoria-rhinestone-cat',
   'euphoria-chrome-pearls',
+  'eclats-de-verre',
 ] as const;
+type StyleId = (typeof STYLE_IDS)[number];
 
-const FX_ENHANCEMENTS: Record<(typeof EUPHORIA_IDS)[number], FxEnhancement> = {
+const FX_ENHANCEMENTS: Record<StyleId, FxEnhancement> = {
   'euphoria-glitter-tears': {
     steps: [
       {
@@ -227,6 +233,50 @@ const FX_ENHANCEMENTS: Record<(typeof EUPHORIA_IDS)[number], FxEnhancement> = {
       { kind: 'pearl', size: 'S', u: 0.308, v: 0.705, twist: 0, mirror: true },
     ],
   },
+  // Paillettes de studio (vidéo Three.js WebGPU) : paillettes fines sur la paupière, glass irisé mouillé sous l'œil et
+  // sur la pommette (duochrome-gloss-v1), constellation dorée au pochoir au-dessus de la queue du sourcil, strass cristal.
+  'eclats-de-verre': {
+    steps: [
+      {
+        product: 'paillettes-galaxie',
+        zones: ['paupiere_mobile', 'paupiere_voile', 'coin_interne'],
+        radius: 0.012,
+        coats: 2,
+        tool: 'deposit',
+        brush: 'shader',
+        settings: { pressure: 0.68, flow: 0.84, brushLoad: 0.72 },
+      },
+      {
+        product: 'highlighter-glass-irise',
+        zones: ['euphoria_larmes_halo', 'haut_pommette'],
+        radius: 0.014,
+        coats: 2,
+        tool: 'deposit',
+        brush: 'shader',
+        settings: { pressure: 0.62, flow: 0.8, brushLoad: 0.66 },
+      },
+      {
+        product: 'paillettes-festival-or',
+        zones: ['eclats_pochoir'],
+        radius: 0.028,
+        coats: 2,
+        tool: 'deposit',
+        brush: 'shader',
+        stencil: 'constellation',
+        settings: { pressure: 0.8, flow: 0.9, brushLoad: 0.8 },
+      },
+    ],
+    gems: [
+      // Éclat au coin interne et rappel sous le centre de l'œil
+      { kind: 'crystal', size: 'M', u: 0.421, v: 0.613, twist: 0, mirror: true },
+      { kind: 'crystal', size: 'S', u: 0.345, v: 0.588, twist: 0.2, mirror: true },
+      // Arc de strass sous le coin externe, remontant vers la tempe
+      { kind: 'crystal', size: 'S', u: 0.3, v: 0.6, twist: -0.1, mirror: true },
+      { kind: 'crystal', size: 'S', u: 0.284, v: 0.612, twist: 0.15, mirror: true },
+      { kind: 'crystal', size: 'M', u: 0.271, v: 0.628, twist: 0, mirror: true },
+      { kind: 'crystal', size: 'S', u: 0.262, v: 0.646, twist: -0.2, mirror: true },
+    ],
+  },
 };
 
 const recipes = JSON.parse(readFileSync(resolve('apps/web-studio/src/data/look-templates.json'), 'utf8')) as {
@@ -321,7 +371,7 @@ function regionsTouchedByPath(product: CosmeticProduct, path: readonly UV[], zon
   return [...found];
 }
 
-async function generateLook(id: (typeof EUPHORIA_IDS)[number]) {
+async function generateLook(id: StyleId) {
   const template = recipes.templates.find(entry => entry.id === id);
   if (!template) throw new Error(`Template absent : ${id}`);
   const enhancement = FX_ENHANCEMENTS[id];
@@ -360,6 +410,7 @@ async function generateLook(id: (typeof EUPHORIA_IDS)[number]) {
             0.002,
             Math.min(0.12, zone.pathRadii?.[pathIdx % zone.paths.length] ?? step.radius),
           );
+          const mirrored = pathIdx >= zone.paths.length;
           const touched = regionsTouchedByPath(product, path, zone);
           if (!touched.length) continue;
 
@@ -476,11 +527,18 @@ async function generateLook(id: (typeof EUPHORIA_IDS)[number]) {
               samples,
               material: { model: 'surface-film-v1' },
               surface,
-              contact: {
-                model: 'brush-contact-v2',
-                brush: brush.id,
-                target: 'all',
-              },
+              contact: step.stencil
+                ? {
+                    model: 'brush-contact-v3',
+                    brush: brush.id,
+                    target: 'all',
+                    stencil: { model: 'brush-stencil-v1', shape: step.stencil, flip: mirrored },
+                  }
+                : {
+                    model: 'brush-contact-v2',
+                    brush: brush.id,
+                    target: 'all',
+                  },
               transfer: {
                 model: 'finite-brush-v2',
                 flow,
@@ -584,6 +642,7 @@ async function generateLook(id: (typeof EUPHORIA_IDS)[number]) {
   );
 }
 
-for (const id of EUPHORIA_IDS) {
-  await generateLook(id);
+const only = process.env.STYLES?.split(',').filter(Boolean);
+for (const id of STYLE_IDS) {
+  if (!only || only.includes(id)) await generateLook(id);
 }

@@ -8,6 +8,7 @@ import euphoriaGlitterTears from './assets/styles/euphoria-glitter-tears.webp';
 import euphoriaNeonLiner from './assets/styles/euphoria-neon-liner.webp';
 import euphoriaRhinestoneCat from './assets/styles/euphoria-rhinestone-cat.webp';
 import euphoriaChromePearls from './assets/styles/euphoria-chrome-pearls.webp';
+import eclatsDeVerre from './assets/styles/eclats-de-verre.webp';
 
 /**
  * Références de style : illustrations générées, photos réelles sous licence libre ou captures du Studio rejouant
@@ -57,5 +58,10 @@ export const STYLE_REFERENCES: Record<string, { src: string; alt: string; credit
     src: euphoriaChromePearls,
     alt: 'Capture du Studio : exemple Nuit nacrée rejoué sur le visage 3D, halo or-rose nacré, perles autour des yeux et lèvres rosées.',
     credit: 'Capture du Studio · exemple rejoué sur le visage 3D',
+  },
+  'eclats-de-verre': {
+    src: eclatsDeVerre,
+    alt: 'Carte d’ambiance sans visage : fond sombre argent, rose et ambre, bokeh, paillettes, reflet irisé, arc de strass cristal et constellation dorée.',
+    credit: 'Carte d’ambiance dessinée par le studio · sans visage',
   },
 };

@@ -153,6 +153,20 @@ const TEXTS: Record<string, Pick<LookStyle, 'summary' | 'points'>> = {
       },
     ],
   },
+  'eclats-de-verre': {
+    summary:
+      'Inspiré des paillettes rendues en temps réel, ce look fait briller la peau comme du verre : éclats fins, reflet irisé mouillé et strass.',
+    points: [
+      {
+        title: 'Éclats et reflet de verre',
+        text: 'Des paillettes argent-violet sur la paupière, un glass irisé sous l’œil et sur la pommette, un arc de strass cristal vers la tempe.',
+      },
+      {
+        title: 'Motif et fraîcheur',
+        text: 'Une constellation dorée au pochoir au-dessus du sourcil, une peau à peine retouchée, des cils noirs et une bouche baume + gloss.',
+      },
+    ],
+  },
 };
 
 const RECIPES: readonly {
@@ -315,6 +329,20 @@ const RECIPES: readonly {
       'fard-or-rose',
       'fard-ivoire',
       'eyeliner-creme-brun',
+      'mascara-noir',
+      'baume-teinte-rose',
+      'gloss-clear',
+    ],
+  },
+  {
+    id: 'eclats-de-verre',
+    label: 'Éclats de verre',
+    tag: 'Atelier FX · paillettes et glass irisé',
+    products: [
+      'anticernes-clair',
+      'blush-creme-rose',
+      'highlighter-champagne',
+      'fard-beige-rose',
       'mascara-noir',
       'baume-teinte-rose',
       'gloss-clear',

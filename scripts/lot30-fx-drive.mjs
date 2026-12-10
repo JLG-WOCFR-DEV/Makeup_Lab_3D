@@ -10,7 +10,7 @@
 // Profils Chrome jetables, aucun accès à l'étude IndexedDB de l'utilisateur ; PROOF_OUT est ignoré par Git.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)(
@@ -249,6 +249,104 @@ try {
       result = (report[name] = {});
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
     try {
+      if (process.env.EXAMPLE) {
+        // Exemple rejouable de l'Atelier FX (« Éclats de verre ») ouvert par `?example=` : journal complet, strass sur la
+        // peau affichée, surimpression et halo actifs, puis éclats ajoutés par la surimpression (avec / sans) par zone,
+        // vue de face, sans puis avec l'ambiance Ambre.
+        const id = process.env.EXAMPLE;
+        const journal = JSON.parse(await readFile(`apps/web-studio/src/assets/style-examples/${id}.look.json`, 'utf8'));
+        const { page: examplePage, errors: exampleErrors } = await open(context, `${query}&example=${id}`);
+        step(name, `exemple ${id}`);
+        result.example = await examplePage.evaluate(
+          async ({ strokes, gems }) => {
+            const tools = window.__lot30,
+              lab = window.__makeupLab;
+            for (
+              let i = 0;
+              i < 1500 && (lab.exportLook().strokes.length !== strokes || lab.exportLook().faceGems?.length !== gems);
+              i++
+            )
+              await tools.wait(40);
+            await tools.calm();
+            await tools.freeze();
+            lab.view('front');
+            await tools.calm();
+            await tools.render(30);
+            const look = lab.exportLook();
+            const diagnostics = lab.faceGemDiagnostics();
+            const zones = {
+              paupiere: { u: 0.355, v: 0.66 },
+              sousOeil: { u: 0.345, v: 0.59 },
+              pommette: { u: 0.26, v: 0.6 },
+              pochoir: { u: 0.205, v: 0.74 },
+            };
+            // En vue de face une paillette couvre moins d'un pixel : gros plan sur chaque zone du côté droit, paupière
+            // mesurée yeux fermés (pose figée par le réalisateur du visage), les autres zones yeux ouverts.
+            const closed = lab.faceDirector
+              .settle(0, { live: false, intensity: 1, pose: 'closed', holdEyes: false, holdMouth: false })
+              .slice();
+            // Le reflet mouillé dépend de l'angle : la pommette se mesure aussi caméra tournée de 30° de chaque côté.
+            const count = async () => {
+              const out = {};
+              for (const [key, uv] of Object.entries(zones))
+                for (const degrees of key === 'pommette' ? [0, -30, 30] : [0]) {
+                  lab.pinFaceMotion(key === 'paupiere' ? closed : lab.faceDirector.rest());
+                  lab.view('front');
+                  await tools.render(30);
+                  tools.orbit(degrees);
+                  tools.closeUp(uv, 8);
+                  await tools.render(12);
+                  const p = lab.screenPoint(uv, 'skin');
+                  const name = degrees ? `${key}${degrees}` : key;
+                  if (!p) {
+                    out[name] = null;
+                    continue;
+                  }
+                  const pair = await tools.overlayPair();
+                  const found = await tools.glints(pair, { x0: p.x - 80, x1: p.x + 80, y0: p.y - 80, y1: p.y + 80 });
+                  // Éclats (luminance ajoutée > 24) et luminance moyenne ajoutée par la surimpression dans la boîte.
+                  const [r, g, b] = found.mean;
+                  out[name] = [found.set.size, +(0.2126 * r + 0.7152 * g + 0.0722 * b).toFixed(2)];
+                }
+              lab.pinFaceMotion(lab.faceDirector.rest());
+              return out;
+            };
+            const neutral = await count();
+            const moodUrl =
+              performance
+                .getEntriesByType('resource')
+                .map(entry => entry.name)
+                .filter(entry => entry.includes('/src/fx-mood.ts'))
+                .pop() ?? '/src/fx-mood.ts';
+            const { applyFxMood, FX_MOOD_GLINT } = await import(moodUrl);
+            applyFxMood(lab, 1);
+            lab.fxOverlay.moodGlint.value.copy(FX_MOOD_GLINT.value);
+            const amber = await count();
+            applyFxMood(lab, null);
+            lab.fxOverlay.moodGlint.value.copy(FX_MOOD_GLINT.value);
+            return {
+              schemaVersion: look.schemaVersion,
+              strokes: look.strokes.length,
+              gems: diagnostics.count,
+              onShownSkin: diagnostics.onShownSkin,
+              overlay: !!lab.fxOverlay?.mesh.visible,
+              halo: !!lab.scene.userData.makeupFxHalo,
+              glints: { neutral, amber },
+            };
+          },
+          { strokes: journal.strokes.length, gems: journal.faceGems.length },
+        );
+        console.error(JSON.stringify(result.example));
+        assert.deepEqual(exampleErrors, []);
+        assert.equal(result.example.schemaVersion, '0.25.0');
+        assert.equal(result.example.strokes, journal.strokes.length);
+        assert.equal(result.example.gems, journal.faceGems.length);
+        assert.ok(result.example.onShownSkin && result.example.overlay && result.example.halo);
+        const lit = result.example.glints.neutral;
+        for (const key of ['paupiere', 'sousOeil', 'pochoir']) assert.ok(lit[key][0] > 0, `éclats ${key}`);
+        assert.ok(Math.max(lit.pommette[1], lit['pommette-30'][1], lit.pommette30[1]) > 0, 'reflet de la pommette');
+        throw new Error('mesure EXAMPLE terminée');
+      }
       const { page, errors } = await open(context, query);
 
       step(name, '1. Étude neuve');
