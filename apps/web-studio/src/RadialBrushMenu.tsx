@@ -1,9 +1,8 @@
 import { useEffect, useRef } from 'react';
-import { Brush, FlipHorizontal2, Focus, Hand, Maximize2, RotateCcw, Sun, SwatchBook } from 'lucide-react';
+import { Brush, Focus, Hand, Maximize2, RotateCcw, Sun, SwatchBook } from 'lucide-react';
 import type { CosmeticProduct } from '../../../packages/domain/src';
 import type { StudioOptions, Tool } from './studio';
 import { clampPopoverPosition } from './liquid-glass';
-import { productSwatch, swatchClass } from './kit';
 import { CottonIcon } from './ToolOverlay';
 
 export interface RadialBrushMenuProps {
@@ -15,9 +14,11 @@ export interface RadialBrushMenuProps {
   directLightOpen: boolean;
   options: StudioOptions;
   products: readonly CosmeticProduct[];
-  selectedProduct: CosmeticProduct;
+  /** Ignoré depuis le 10 décembre : le produit courant est déjà dans la capsule et le menu Outils. */
+  selectedProduct?: CosmeticProduct;
   onChooseTool: (tool: Tool) => void;
-  onSymmetry: (enabled: boolean) => void;
+  /** Ignoré depuis le 10 décembre : la symétrie est déjà dans la barre d'outils. */
+  onSymmetry?: (enabled: boolean) => void;
   onToggleDirectLight: () => void;
   onToggleZen: () => void;
   onNextProduct: () => void;
@@ -29,7 +30,8 @@ const WHEEL_SIZE = 272;
 const RADIUS = 98;
 
 /**
- * Menu radial `Tab` (lot 34) en verre liquide : bascule rapide d'outil, symétrie, lumière, miroir ou teinte.
+ * Menu radial `Tab` (lot 34) en verre liquide : bascule rapide d'outil, lumière ou teinte. Symétrie et produit
+ * courant n'y figurent plus (10 décembre) : ils sont déjà dans la barre d'outils.
  */
 export default function RadialBrushMenu({
   x,
@@ -40,9 +42,7 @@ export default function RadialBrushMenu({
   directLightOpen,
   options,
   products,
-  selectedProduct,
   onChooseTool,
-  onSymmetry,
   onToggleDirectLight,
   onToggleZen,
   onNextProduct,
@@ -105,13 +105,6 @@ export default function RadialBrushMenu({
       run: () => onChooseTool('orbit'),
     },
     {
-      id: 'symmetry',
-      label: 'Symétrie',
-      active: !!options.brushSymmetry,
-      icon: FlipHorizontal2,
-      run: () => onSymmetry(!options.brushSymmetry),
-    },
-    {
       id: 'light',
       label: 'Lumière',
       active: directLightOpen,
@@ -135,7 +128,6 @@ export default function RadialBrushMenu({
         },
   ];
 
-  const swatch = productSwatch(selectedProduct);
   return (
     <div className={solidUi ? 'solid-ui' : undefined}>
       <div
@@ -166,10 +158,6 @@ export default function RadialBrushMenu({
           items[next]?.focus();
         }}
       >
-        <div className="lg-radial-hub" aria-hidden="true">
-          <span className={swatchClass('lg-swatch-dot', selectedProduct)} style={{ background: swatch }} />
-          <span>{selectedProduct.label.slice(0, 12)}</span>
-        </div>
         {slices.map((slice, index) => {
           const angle = -Math.PI / 2 + (index / slices.length) * Math.PI * 2;
           const cx = WHEEL_SIZE / 2 + Math.cos(angle) * RADIUS;

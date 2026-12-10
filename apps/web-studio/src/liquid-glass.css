@@ -280,22 +280,6 @@
   display: grid;
   place-items: center;
 }
-.lg-radial-hub {
-  width: 82px;
-  height: 82px;
-  border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  background: rgb(28 23 27 / 78%);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  text-align: center;
-  padding: 6px;
-  font-size: 11px;
-  pointer-events: none;
-}
 .lg-radial-item {
   position: absolute;
   width: 62px;
@@ -432,7 +416,8 @@
     .shelf-panel,
     .stage-message,
     .stage-progress,
-    .startup-progress
+    .startup-progress,
+    .diagnostics-panel
   ) {
   --text-primary: var(--glass-ink-primary);
   --text-secondary: var(--glass-ink-secondary);
@@ -508,7 +493,8 @@
     .shelf-panel,
     .stage-message,
     .stage-progress,
-    .startup-progress
+    .startup-progress,
+    .diagnostics-panel
   ) {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
@@ -533,7 +519,8 @@
       .shelf-panel,
       .stage-message,
       .stage-progress,
-      .startup-progress
+      .startup-progress,
+      .diagnostics-panel
     ) {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
@@ -544,6 +531,12 @@
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
+}
+
+/* Diagnostics : panneau de lecture dense, toujours sur le verre le plus couvrant (le papier `--surface-panel` du
+   plein écran ne voile qu'à 10 %, d'où un texte clair sur fond clair). */
+.app-shell .diagnostics-panel {
+  background-color: var(--glass-paper-strong);
 }
 
 /* startup-progress-v1 sur verre fumé : la carte posait un papier clair en dur sous un texte devenu clair
