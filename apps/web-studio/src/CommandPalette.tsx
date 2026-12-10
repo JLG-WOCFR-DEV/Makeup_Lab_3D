@@ -44,12 +44,14 @@ export default function CommandPalette({
           }}
         />
       </label>
-      {matches.map(command => (
-        <button type="button" className="secondary-button" key={command.label} onClick={() => run(command)}>
-          {command.label}
-        </button>
-      ))}
-      {!matches.length && <p role="status">Aucune commande trouvée.</p>}
+      <div className="command-list">
+        {matches.map(command => (
+          <button type="button" className="secondary-button" key={command.label} onClick={() => run(command)}>
+            {command.label}
+          </button>
+        ))}
+        {!matches.length && <p role="status">Aucune commande trouvée.</p>}
+      </div>
       <button type="button" className="text-button" onClick={() => ref.current?.requestClose()}>
         Fermer
       </button>

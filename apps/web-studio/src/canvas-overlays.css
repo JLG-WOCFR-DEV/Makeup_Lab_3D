@@ -58,6 +58,22 @@
 .app-shell .canvas-menu-heading {
   background: var(--overlay-list);
 }
+/* En-tête de la trousse sur toute la largeur du panneau : plus de bande coupée par les marges. */
+.canvas-tools-layout .products-panel.canvas-menu-open .canvas-menu-heading {
+  margin: 0 -16px 10px;
+  padding: 8px 8px 8px 10px;
+  gap: 8px;
+  border-bottom: 1px solid var(--overlay-edge);
+  border-radius: 11px 11px 0 0;
+}
+.canvas-tools-layout .products-panel.canvas-menu-open .canvas-menu-heading > [role='group'] {
+  display: flex;
+  flex: 1;
+  gap: 4px;
+}
+.canvas-tools-layout .products-panel.canvas-menu-open .canvas-menu-heading > [role='group'] button {
+  flex: 1;
+}
 .app-shell :is(.render-dials, .brush-dials) .dialkit-select-dropdown {
   background-color: var(--overlay-list);
   -webkit-backdrop-filter: var(--overlay-filter);
@@ -429,7 +445,8 @@
 
 /* smoked-island-hover-v1 : le Guide est un îlot à lui seul ; survolé ou ouvert, il garde son verre fumé (le survol
    générique des boutons secondaires le remplaçait par un voile blanc, illisible sous le texte clair). */
-.app-shell:is(.is-immersive, .is-mobile-immersive) .studio-guide-toggle:is(:hover, [aria-expanded='true']):not(:disabled) {
+.app-shell:is(.is-immersive, .is-mobile-immersive)
+  .studio-guide-toggle:is(:hover, [aria-expanded='true']):not(:disabled) {
   background-color: var(--island-paper);
   background-image: linear-gradient(rgb(255 255 255 / 9%), rgb(255 255 255 / 9%)), var(--glass-sheen, none);
 }

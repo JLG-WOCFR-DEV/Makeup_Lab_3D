@@ -446,6 +446,38 @@
   -webkit-backdrop-filter: var(--glass-filter);
   backdrop-filter: var(--glass-filter);
 }
+/* Palette : champ fixe en tête, seule la liste défile, marges régulières. */
+.app-shell dialog.command-palette[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  overflow: hidden;
+  padding: 22px;
+}
+.app-shell .command-palette label {
+  display: grid;
+  flex: none;
+  gap: 8px;
+  font-weight: 600;
+}
+.app-shell .command-palette > .text-button {
+  flex: none;
+}
+.app-shell .command-palette .command-list {
+  display: grid;
+  flex: 0 1 auto;
+  align-content: start;
+  gap: 6px;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* Laisse respirer les contours de focus sans les couper. */
+  margin: -4px;
+  padding: 4px;
+}
+.app-shell .command-palette .command-list p {
+  margin: 0;
+}
 .app-shell .command-palette input[type='search'] {
   min-height: 44px;
   border-radius: var(--glass-radius-control);
