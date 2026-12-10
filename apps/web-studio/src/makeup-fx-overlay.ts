@@ -14,6 +14,7 @@ import {
   normalWorld,
   normalize,
   pmremTexture,
+  positionView,
   positionWorld,
   pow,
   select,
@@ -28,6 +29,7 @@ import {
 } from 'three/tsl';
 import { DUOCHROME_GLOSS, GLITTER_BRDF_V3, MAKEUP_FX_RENDER } from '../../../packages/paint-engine/src/makeup-fx';
 import type { CpuFxTextures } from './cpu-fx-textures';
+import { MAKEUP_FX_HALO, MakeupFxHalo } from './makeup-fx-halo';
 import type { SparkleLight } from './makeup-sparkle';
 
 type F = THREE.Node<'float'>;
@@ -346,6 +348,8 @@ export class MakeupFxOverlay {
   private last: Parameters<MakeupFxOverlay['attach']> | null = null;
   /** Reflet mouillé des duochromes (duochrome-gloss-v1), actif par défaut depuis le 10 décembre. */
   private gloss = true;
+  /** makeup-fx-halo-v1 : halo des éclats, actif par défaut depuis le 10 décembre ; `halo.enabled = false` pour les bancs. */
+  readonly halo = new MakeupFxHalo(() => !!this.overlay?.visible && !!this.overlay.parent);
   get glitterModel() {
     return this.glitter;
   }
@@ -426,8 +430,18 @@ export class MakeupFxOverlay {
     const glints = (this.glitter === 'glitter-brdf-v3' ? glitterV3 : glitterV2)(fx, coordinates, light).mul(gate);
     const glow = fx.fluorescence.mul(this.ultraviolet).mul(MAKEUP_FX_RENDER.fluorescence.gain).mul(gate);
     const gloss = this.gloss ? duochromeGloss(fx).mul(gate) : vec3(0);
-    material.colorNode = duochrome.add(glints).add(glow).add(gloss);
-    material.opacityNode = weight;
+    // Passe du halo (contexte `fxHalo`) : la seule partie spéculaire au-delà du seuil, cachée derrière une surface plus
+    // proche, ajoutée sans masquer ce qui est déjà dans l'image.
+    const inHalo = (builder: THREE.NodeBuilder) => (builder.context as { fxHalo?: boolean }).fxHalo === true;
+    material.colorNode = Fn((builder: THREE.NodeBuilder) => {
+      if (!inHalo(builder)) return duochrome.add(glints).add(glow).add(gloss);
+      const bright = max(glints.add(gloss).sub(this.halo.threshold), vec3(0));
+      const sceneZ = this.halo.sceneViewZ as F | null;
+      return sceneZ
+        ? select(positionView.z.greaterThanEqual(sceneZ.sub(MAKEUP_FX_HALO.occlusion)), bright, vec3(0))
+        : bright;
+    })();
+    material.opacityNode = Fn((builder: THREE.NodeBuilder) => (inHalo(builder) ? float(0) : weight))();
     material.name = MAKEUP_FX_RENDER.model;
     const overlay = new THREE.Mesh(skin.geometry, material);
     overlay.name = MAKEUP_FX_RENDER.model;
@@ -437,6 +451,7 @@ export class MakeupFxOverlay {
     overlay.castShadow = overlay.receiveShadow = false;
     overlay.userData.skipAOPrepass = true;
     overlay.raycast = () => {};
+    overlay.layers.enable(MAKEUP_FX_HALO.layer);
     overlay.morphTargetInfluences = skin.morphTargetInfluences;
     overlay.morphTargetDictionary = skin.morphTargetDictionary;
     skin.add(overlay);
@@ -469,5 +484,6 @@ export class MakeupFxOverlay {
   }
   dispose() {
     this.detach();
+    this.halo.dispose();
   }
 }

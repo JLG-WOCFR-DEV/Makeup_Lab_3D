@@ -315,6 +315,10 @@ try {
       step(name, '3. Scintillement');
       // 3. Scintillement : deux caméras à 5° d'écart autour du centre des paillettes.
       await page.evaluate(() => window.__lot30.freeze());
+      // Les critères historiques des paillettes se mesurent sans halo (makeup-fx-halo-v1, mesuré à part plus bas).
+      await page.evaluate(() => {
+        window.__makeupLab.fxOverlay.halo.enabled = false;
+      });
       const glitterUVs = glitterLines.flat();
       const centre = { u: 0.271, v: 0.49 };
       // En vue de face une paillette de 0,6 mm couvre moins d'un pixel : gros plan sur la joue (≈ 0,04 mm par pixel).
@@ -538,6 +542,197 @@ try {
       await glitterModel('glitter-brdf-v3');
       result.sparkleV3 = sparkleV3;
       result.front = front;
+      // makeup-fx-halo-v1 : lumière ajoutée par le halo (avec / sans), sur toute l'image, en vue de face puis de profil.
+      // Énergie des éclats = luminance ajoutée par la surimpression sans halo ; énergie du halo = ajout du halo seul.
+      // De profil, la joue pailletée tournée vers l'arrière ne doit pas rayonner à travers la tête.
+      const haloMeasure = (view, orbit = 0) =>
+        page.evaluate(
+          async ({ view, orbit, reach, frames }) => {
+            const tools = window.__lot30,
+              lab = window.__makeupLab;
+            if (view) {
+              lab.view(view);
+              await tools.calm();
+              await tools.render(30);
+            }
+            if (orbit) tools.orbit(orbit);
+            const halo = lab.fxOverlay.halo;
+            halo.enabled = false;
+            await tools.render(12);
+            const pair = await tools.overlayPair();
+            halo.enabled = true;
+            await tools.render(frames);
+            const glowing = lab.screenshot();
+            halo.enabled = false;
+            await tools.render(12);
+            // Témoin : la même vue sans halo, capturée de nouveau (bruit d'une capture à l'autre).
+            const again = lab.screenshot();
+            if (orbit) tools.orbit(-orbit);
+            await tools.render(12);
+            const [a, b, c, d] = await Promise.all([glowing, pair.withFx, pair.withoutFx, again].map(tools.pixels));
+            const lum = (data, i) => 0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2];
+            const width = a.width,
+              count = a.data.length / 4;
+            const glint = new Uint8Array(count);
+            let glintEnergy = 0,
+              haloEnergy = 0,
+              haloPixels = 0,
+              strongHalo = 0,
+              peak = 0,
+              lowest = 0,
+              glintPixels = 0;
+            const added = new Float32Array(count);
+            for (let p = 0; p < count; p++) {
+              const i = p * 4,
+                fx = lum(b.data, i) - lum(c.data, i);
+              if (fx > 0) glintEnergy += fx;
+              if (fx > 8) {
+                glint[p] = 1;
+                glintPixels++;
+              }
+              const h = (added[p] = lum(a.data, i) - lum(b.data, i));
+              haloEnergy += h;
+              if (h > 2) haloPixels++;
+              if (h > 8) strongHalo++;
+              peak = Math.max(peak, h);
+              lowest = Math.min(lowest, h);
+            }
+            // Distance (pixels, 8-connexe) au plus proche éclat, bornée : halo au-delà de `reach` = fuite.
+            const distance = new Uint16Array(count).fill(65535);
+            let frontier = [];
+            for (let p = 0; p < count; p++)
+              if (glint[p]) {
+                distance[p] = 0;
+                frontier.push(p);
+              }
+            for (let d = 1; d <= reach && frontier.length; d++) {
+              const next = [];
+              for (const p of frontier) {
+                const x = p % width,
+                  y = (p - x) / width;
+                for (let oy = -1; oy <= 1; oy++)
+                  for (let ox = -1; ox <= 1; ox++) {
+                    const nx = x + ox,
+                      ny = y + oy;
+                    if (nx < 0 || ny < 0 || nx >= width || ny >= count / width) continue;
+                    const q = ny * width + nx;
+                    if (distance[q] > d) {
+                      distance[q] = d;
+                      next.push(q);
+                    }
+                  }
+              }
+              frontier = next;
+            }
+            let beyond = 0,
+              beyondPeak = 0,
+              dimmed = 0,
+              dimmedFar = 0,
+              noise = 0;
+            for (let p = 0; p < count; p++) {
+              if (Math.abs(lum(d.data, p * 4) - lum(b.data, p * 4)) > 2) noise++;
+              if (distance[p] > reach && added[p] > 2) {
+                beyond++;
+                beyondPeak = Math.max(beyondPeak, added[p]);
+              }
+              if (added[p] < -2) {
+                dimmed++;
+                if (distance[p] > reach) dimmedFar++;
+              }
+            }
+            return {
+              view: `${view ?? 'courante'}${orbit ? `${orbit > 0 ? '+' : ''}${orbit}°` : ''}`,
+              scale: +(a.width / lab.renderer.domElement.getBoundingClientRect().width).toFixed(2),
+              glintPixels,
+              glintEnergy: Math.round(glintEnergy),
+              haloEnergy: Math.round(haloEnergy),
+              haloRatio: +(haloEnergy / Math.max(glintEnergy, 1)).toFixed(3),
+              haloPixels,
+              strongHalo,
+              peakAdded: +peak.toFixed(1),
+              lowestAdded: +lowest.toFixed(1),
+              beyond,
+              beyondPeak: +beyondPeak.toFixed(1),
+              dimmed,
+              dimmedFar,
+              noise,
+            };
+          },
+          {
+            view,
+            orbit,
+            reach: 160,
+            frames: Number(process.env.HALO_FRAMES ?? 12),
+          },
+        );
+      const haloViews = {};
+      // HALO_SWEEP='[{"threshold":0.2,"strength":2},…]' : vue de face seulement, une mesure par réglage et ambiance.
+      const haloSweep = process.env.HALO_SWEEP ? JSON.parse(process.env.HALO_SWEEP) : [null];
+      for (const lighting of lightings) {
+        if (lighting)
+          await page.evaluate(async lighting => {
+            const lab = window.__makeupLab,
+              tools = window.__lot30;
+            if (lab.options.lighting === lighting) return;
+            lab.setOptions({ ...lab.options, lighting });
+            await tools.render(2);
+            await tools.calm();
+            await tools.render(16);
+          }, lighting);
+        for (const setting of haloSweep) {
+          if (setting)
+            await page.evaluate(setting => {
+              const halo = window.__makeupLab.fxOverlay.halo;
+              halo.threshold.value = setting.threshold;
+              halo.strength.value = setting.strength;
+            }, setting);
+          // De face, de trois quarts (le nez masque une partie de la joue opposée) et de profil.
+          const views = setting ? [['front']] : [['front'], ['front', 40], ['front', -40], ['left'], ['right']];
+          for (const [view, orbit] of views) {
+            const measured = await haloMeasure(view, orbit);
+            haloViews[
+              `${lighting ?? 'courante'}/${measured.view}${setting ? `/${setting.threshold}x${setting.strength}` : ''}`
+            ] = measured;
+          }
+        }
+      }
+      await page.evaluate(async () => {
+        window.__makeupLab.view('front');
+        await window.__lot30.calm();
+        await window.__lot30.render(30);
+      });
+      result.halo = haloViews;
+      console.error(JSON.stringify({ halo: haloViews }));
+      // Le halo reste près des éclats visibles (rien au-delà de 160 px), la vue sans halo se reproduit au pixel près, et
+      // de face il existe dès qu'il y a des éclats (WebGL2 en Ring light : 40 px pour 90 px d'éclats). Quelques pixels sombres peuvent perdre de la luminance : le pied du tone mapping
+      // Neutral retranche le canal le plus faible, qu'un halo violet relève (rapport du 10 décembre).
+      for (const [key, entry] of Object.entries(haloViews)) {
+        assert.equal(entry.beyond, 0, `${key} : halo loin des éclats`);
+        assert.equal(entry.noise, 0, `${key} : capture sans halo reproductible`);
+        if (entry.view === 'front' && entry.glintPixels >= 20)
+          assert.ok(entry.haloPixels > 0, `${key} : halo ${entry.haloPixels} px`);
+      }
+      if (process.env.HALO) {
+        // Coût par image (vue de face, images présentées puis attendues sur la file GPU), séries alternées.
+        result.haloTiming = await page.evaluate(async () => {
+          const tools = window.__lot30,
+            halo = window.__makeupLab.fxOverlay.halo,
+            times = { sans: [], avec: [] };
+          for (let round = 0; round < 6; round++)
+            for (const key of round % 2 ? ['avec', 'sans'] : ['sans', 'avec']) {
+              halo.enabled = key === 'avec';
+              await tools.render(6);
+              const start = performance.now();
+              await tools.render(30);
+              times[key].push((performance.now() - start) / 30);
+            }
+          halo.enabled = false;
+          const median = list => +list.sort((a, b) => a - b)[list.length >> 1].toFixed(2);
+          return { sans: median(times.sans), avec: median(times.avec) };
+        });
+        console.error(JSON.stringify({ haloTiming: result.haloTiming }));
+        throw new Error('mesure HALO terminée');
+      }
       if (process.env.GLOSS) {
         // duochrome-gloss-v1 : glass irisé sur la joue droite, reflet ajouté (avec / sans) en vue de face.
         const glassLines = [0.53, 0.55, 0.57].map(v => line(0.7, v));

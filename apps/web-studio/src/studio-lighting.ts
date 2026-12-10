@@ -31,6 +31,16 @@ import {
   type ToneMappingId,
 } from './lighting';
 
+/**
+ * makeup-fx-halo-v1 : posée sur `scene.userData.makeupFxHalo` par la scène FX (chargée à la demande) quand l'étude porte
+ * un fini FX visible. Sans elle, la sortie reste exactement celle d'avant. `node()` reçoit la scène, la caméra et la pré-passe
+ * d'occlusion (sa profondeur cache les éclats derrière une surface plus proche) et rend le halo linéaire, ajouté avant l'illuminant et le tone mapping.
+ */
+export interface FxHaloSource {
+  active: boolean;
+  node(scene: THREE.Scene, camera: THREE.Camera, prepass: THREE.PassNode): ReturnType<typeof vec4>;
+}
+
 const TONE_MAPPING: Record<ToneMappingId, THREE.ToneMapping> = {
   neutral: THREE.NeutralToneMapping,
   agx: THREE.AgXToneMapping,
@@ -218,6 +228,9 @@ export class StudioLighting {
    * exactement comme avant ; sinon la scène passe par sa cible avant d'atteindre le canevas.
    */
   glass: { render(scene: () => void): void } | null = null;
+  /** makeup-fx-halo-v1 : sorties avec le halo des éclats FX, par sortie de base, pour la source courante. */
+  private haloed = new Map<THREE.Node, THREE.Node>();
+  private haloSource: FxHaloSource | null = null;
 
   constructor(
     private renderer: THREE.WebGPURenderer,
@@ -572,8 +585,24 @@ export class StudioLighting {
     const nodes = (this.renderer as unknown as { _nodes: { nodeFrame: THREE.NodeFrame } })._nodes;
     this.baseContext = this.renderer.contextNode;
     nodes.nodeFrame.update();
-    const pipeline = this.pipelines[ao ? 1 : 0],
-      output = this.outputFor(this.hairTemporal, ao);
+    const pipeline = this.pipelines[ao ? 1 : 0];
+    let output = this.outputFor(this.hairTemporal, ao);
+    const halo = this.scene.userData?.makeupFxHalo as FxHaloSource | undefined;
+    if (halo?.active) {
+      if (halo !== this.haloSource) {
+        this.haloed.clear();
+        this.haloSource = halo;
+      }
+      let lit = this.haloed.get(output);
+      if (!lit) {
+        const glow = halo.node(this.scene, this.camera, this.basePasses[0]!);
+        this.haloed.set(
+          output,
+          (lit = vec4((output as ReturnType<typeof vec4>).rgb.add(glow.mul(this.illuminant)), 1)),
+        );
+      }
+      output = lit;
+    }
     if (pipeline.outputNode !== output) {
       pipeline.outputNode = output;
       pipeline.needsUpdate = true;

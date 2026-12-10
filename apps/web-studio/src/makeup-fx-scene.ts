@@ -38,6 +38,8 @@ export class MakeupFxScene {
   /** Peau sur laquelle les gemmes ont été résolues : un changement de visage, d'avatar ou de repère UV les résout de nouveau. */
   private gemsSkin: THREE.Mesh | null = null;
   private gemsUvVersion = -1;
+  /** Scène où le halo des éclats (makeup-fx-halo-v1) est posé pour l'éclairage du studio. */
+  private haloScene: THREE.Object3D | null = null;
 
   sync(state: FxSceneState) {
     const { mesh, surface, gpu, gems } = state;
@@ -60,6 +62,7 @@ export class MakeupFxScene {
       fx.ultraviolet.value = state.ultraviolet;
       fx.show(!state.before);
     }
+    this.placeHalo(mesh);
     if (!gems.length) {
       if (this.gems) {
         this.gems.dispose();
@@ -82,6 +85,16 @@ export class MakeupFxScene {
       this.gemsUvVersion = uvVersion;
     } else placed.update();
     placed.show(!state.before && !state.wireframe);
+  }
+  /** Pose la source du halo sur la scène qui affiche la surimpression, et la retire sans surimpression. */
+  private placeHalo(mesh: THREE.Object3D | null) {
+    let root = mesh;
+    while (root?.parent) root = root.parent;
+    const scene = this.overlay?.attached && (root as THREE.Scene | null)?.isScene ? root : null;
+    if (scene === this.haloScene) return;
+    if (this.haloScene) delete this.haloScene.userData.makeupFxHalo;
+    if (scene) scene.userData.makeupFxHalo = this.overlay!.halo;
+    this.haloScene = scene;
   }
   /** Textures du repli CPU : recopiées seulement après une nouvelle composition, libérées hors FX. */
   private syncCpu(state: FxSceneState) {
@@ -114,6 +127,7 @@ export class MakeupFxScene {
     };
   }
   dispose() {
+    this.placeHalo(null);
     this.overlay?.dispose();
     this.gems?.dispose();
     this.cpuTextures?.dispose();
