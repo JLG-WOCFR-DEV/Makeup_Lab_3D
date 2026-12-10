@@ -8,10 +8,12 @@ import {
   fract,
   fwidth,
   int,
+  materialEnvIntensity,
   max,
   mix,
   normalWorld,
   normalize,
+  pmremTexture,
   positionWorld,
   pow,
   select,
@@ -24,7 +26,7 @@ import {
   vec2,
   vec3,
 } from 'three/tsl';
-import { MAKEUP_FX_RENDER } from '../../../packages/paint-engine/src/makeup-fx';
+import { GLITTER_BRDF_V3, MAKEUP_FX_RENDER } from '../../../packages/paint-engine/src/makeup-fx';
 import type { CpuFxTextures } from './cpu-fx-textures';
 import type { SparkleLight } from './makeup-sparkle';
 
@@ -169,6 +171,113 @@ export function glitterV2(inputs: FxInputs, coordinates: V2, light: SparkleLight
   })();
 }
 
+/** Modèles d'éclairage des paillettes : v2 (lumière clé seule) et v3 (clé + environnement + irisation). */
+export type GlitterModel = 'glitter-brdf-v2' | 'glitter-brdf-v3';
+
+/**
+ * glitter-brdf-v3 : mêmes paillettes et même lobe de lumière clé que `glitterV2()` (mêmes hachages, même cellule,
+ * même facette) tant qu'une cellule couvre au moins un pixel, plus le reflet miroir de l'environnement de la scène
+ * (`scene.environment`, lu par PMREM comme les cheveux v10) et une irisation par paillette. Sans environnement, seul
+ * le lobe de la clé reste. Plus loin, les paillettes passent par niveaux de détail au lieu du lobe moyen de v2 : voir
+ * `GLITTER_BRDF_V3.lodTarget`.
+ */
+export function glitterV3(inputs: FxInputs, coordinates: V2, light: SparkleLight): V3 {
+  const G = MAKEUP_FX_RENDER.glitter,
+    E = GLITTER_BRDF_V3;
+  return Fn(builder => {
+    const environment = (builder as unknown as { scene: THREE.Scene | null }).scene?.environment ?? null;
+    const result = vec3(0).toVar();
+    If(inputs.density.greaterThan(1e-3), () => {
+      const n = normalize(normalWorld).toVar(),
+        l = normalize(light.direction).toVar();
+      const v = normalize(cameraPosition.sub(positionWorld)).toVar(),
+        h = normalize(l.add(v)).toVar();
+      const lit = smoothstep(0, 0.15, n.dot(l))
+        .mul(max(n.dot(l), 0))
+        .toVar();
+      const helper = select(n.y.abs().lessThan(0.9), vec3(0, 1, 0), vec3(1, 0, 0));
+      const t = normalize(cross(helper, n)).toVar(),
+        b = cross(n, t).toVar();
+      const tint = mix(vec3(1), inputs.tint, G.tint).toVar();
+      const radiance = (direction: V3) =>
+        environment
+          ? (pmremTexture as unknown as (...inputs: unknown[]) => V3)(environment, direction, float(E.envRoughness))
+              .mul(materialEnvIntensity)
+              .mul(smoothstep(0, E.horizon, direction.dot(n)))
+          : vec3(0);
+      const cells = float(G.faceMm).div(inputs.sizeMm.max(0.05)).toVar();
+      const fine = coordinates.mul(cells);
+      // Niveau de détail : cellules regroupées par 2^niveau jusqu'à `lodTarget` cellule par pixel, fondu entre deux niveaux.
+      const lod = max(fwidth(fine.x), fwidth(fine.y)).max(1e-5).div(E.lodTarget).max(1).log2().toVar();
+      const level = lod.floor().toVar();
+      /** Reflets d'une grille de paillettes `scale` fois plus grossière que la vraie (scale = 1 : glitter-brdf-v2). */
+      const flakes = (scale: F) => {
+        const p = coordinates.mul(cells.div(scale)).toVar(),
+          base = p.floor().toVar();
+        const best = float(1e9).toVar(),
+          cell = vec2(base).toVar();
+        for (let dy = -1; dy <= 1; dy++)
+          for (let dx = -1; dx <= 1; dx++) {
+            const candidate = base.add(vec2(dx, dy)).toVar();
+            const seed = candidate.add(vec2(hash(candidate, 22), hash(candidate, 23)));
+            const d = p.sub(seed).dot(p.sub(seed)).toVar();
+            If(d.lessThan(best), () => {
+              best.assign(d);
+              cell.assign(candidate);
+            });
+          }
+        const distance = sqrt(best);
+        const present = select(hash(cell, 21).lessThan(inputs.density), float(1), float(0));
+        const footprint = max(fwidth(p.x), fwidth(p.y)).max(1e-5);
+        // Couverture du pixel par le disque de la paillette : une paillette plus petite qu'un pixel garde son énergie.
+        const disc = float(1)
+          .sub(smoothstep(float(G.radius).sub(footprint.mul(0.5)), float(G.radius).add(footprint.mul(0.5)), distance))
+          .mul(
+            float(2 * G.radius)
+              .div(footprint)
+              .pow(2)
+              .min(1),
+          )
+          .mul(present);
+        const azimuth = hash(cell, 24).mul(Math.PI * 2),
+          tilt = sqrt(hash(cell, 25)).mul(G.tilt);
+        const facet = normalize(
+          n.mul(cos(tilt)).add(
+            t
+              .mul(cos(azimuth))
+              .add(b.mul(sin(azimuth)))
+              .mul(sin(tilt)),
+          ),
+        ).toVar();
+        // Lumière clé : lobe GGX de glitter-brdf-v2.
+        const c = max(facet.dot(h), 0),
+          a2 = G.alpha * G.alpha;
+        const dd = c
+          .mul(c)
+          .mul(a2 - 1)
+          .add(1);
+        const key = light.radiance.mul(float(a2).div(dd.mul(dd).mul(Math.PI)).mul(G.gain).mul(lit));
+        // Environnement : radiance dans la direction miroir du regard sur la facette.
+        const mv = max(facet.dot(v), 0).toVar();
+        const mirror = facet.mul(mv.mul(2)).sub(v);
+        const reflected = radiance(mirror).mul(E.reflectance);
+        // Irisation : teinte tirée par paillette, qui tourne avec l'angle de vue ; moyenne 1 sur les trois canaux.
+        const hue = hash(cell, 26)
+          .add(mv.mul(E.hueTurns))
+          .mul(Math.PI * 2);
+        const rainbow = vec3(cos(hue), cos(hue.add((4 * Math.PI) / 3)), cos(hue.add((2 * Math.PI) / 3)))
+          .mul(hash(cell, 27).mul(E.iridescence))
+          .add(1);
+        return rainbow.mul(key.add(reflected)).mul(disc);
+      };
+      const near = flakes(level.exp2()),
+        far = flakes(level.add(1).exp2());
+      result.assign(tint.mul(mix(near, far, lod.sub(level))));
+    });
+    return result;
+  })();
+}
+
 /**
  * makeup-fx-v1 : surimpression enfant de la peau, comme `challenge-heatmap-v1` et `zone-outlines-v1`. Elle partage la
  * géométrie et les morphs de la peau, lit les coordonnées de peinture et n'existe que si l'étude ouverte porte un calque
@@ -182,6 +291,23 @@ export class MakeupFxOverlay {
   readonly ambient = uniform(0.35);
   private overlay: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicNodeMaterial> | null = null;
   private key: readonly unknown[] = [];
+  /** Éclairage des paillettes : glitter-brdf-v3 par défaut depuis le 10 décembre ; v2 reste disponible pour comparer. */
+  private glitter: GlitterModel = 'glitter-brdf-v3';
+  private last: Parameters<MakeupFxOverlay['attach']> | null = null;
+  get glitterModel() {
+    return this.glitter;
+  }
+  /** Change le modèle d'éclairage des paillettes et reconstruit la surimpression si elle est affichée (bancs). */
+  setGlitterModel(model: GlitterModel) {
+    if (model === this.glitter) return;
+    this.glitter = model;
+    const last = this.last,
+      visible = this.overlay?.visible ?? true;
+    if (!this.overlay || !last) return;
+    this.detach();
+    this.attach(...last);
+    this.show(visible);
+  }
   attach(
     skin: THREE.Mesh,
     coordinates: V2,
@@ -198,6 +324,7 @@ export class MakeupFxOverlay {
     )
       return this.overlay;
     this.detach();
+    this.last = [skin, coordinates, inputs, edge, light, key];
     const fx = inputs();
     const material = new THREE.MeshBasicNodeMaterial({
       transparent: true,
@@ -232,7 +359,7 @@ export class MakeupFxOverlay {
         .mul(1 / Math.PI),
     );
     const duochrome = fx.shift.mul(irradiance).mul(weight);
-    const glints = glitterV2(fx, coordinates, light).mul(gate);
+    const glints = (this.glitter === 'glitter-brdf-v3' ? glitterV3 : glitterV2)(fx, coordinates, light).mul(gate);
     const glow = fx.fluorescence.mul(this.ultraviolet).mul(MAKEUP_FX_RENDER.fluorescence.gain).mul(gate);
     material.colorNode = duochrome.add(glints).add(glow);
     material.opacityNode = weight;
@@ -273,6 +400,7 @@ export class MakeupFxOverlay {
     this.overlay.material.dispose();
     this.overlay = null;
     this.key = [];
+    this.last = null;
   }
   dispose() {
     this.detach();

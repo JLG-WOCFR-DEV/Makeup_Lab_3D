@@ -476,12 +476,71 @@ try {
         result.sweep = sweep;
         throw new Error('balayage GLITTER_SWEEP terminé');
       }
+      // glitter-brdf-v2 garde ses critères historiques ; glitter-brdf-v3 (modèle par défaut depuis le 10 décembre) est
+      // mesuré ensuite sur la même caméra, puis les deux sont comparés en vue de face.
+      const glitterModel = model =>
+        page.evaluate(async model => {
+          window.__makeupLab.fxOverlay.setGlitterModel(model);
+          await window.__lot30.render(12);
+        }, model);
+      await glitterModel('glitter-brdf-v2');
       const sparkle = await measureSparkle(null);
+      await glitterModel('glitter-brdf-v3');
+      const sparkleV3 = await measureSparkle(null);
+      for (const [i, png] of sparkleV3.images.entries())
+        await writeFile(
+          `${output}/${name}-paillettes-v3-${['0deg', '5deg', 'sans'][i]}.png`,
+          Buffer.from(png.split(',')[1], 'base64'),
+        );
+      delete sparkleV3.images;
       await page.evaluate(async () => {
         window.__makeupLab.controls.minDistance = 14;
         window.__makeupLab.view('front');
         await window.__lot30.render(30);
       });
+      // Vue de face (cadrage de la vidéo de référence) : pixels de reflet ajoutés par la surimpression, par modèle.
+      const frontBox = await boxOf(page, glitterUVs, 40);
+      const front = {};
+      // GLITTER_LIGHTINGS=ringlight,softbox,… : même mesure sous plusieurs ambiances (défaut : l'ambiance ouverte).
+      const lightings = process.env.GLITTER_LIGHTINGS?.split(',') ?? [null];
+      for (const lighting of lightings)
+        for (const model of ['glitter-brdf-v2', 'glitter-brdf-v3']) {
+          if (lighting)
+            await page.evaluate(async lighting => {
+              const lab = window.__makeupLab,
+                tools = window.__lot30;
+              if (lab.options.lighting === lighting) return;
+              lab.setOptions({ ...lab.options, lighting });
+              await tools.render(2);
+              await tools.calm();
+              await tools.render(16);
+            }, lighting);
+          await glitterModel(model);
+          front[lighting ? `${lighting}/${model}` : model] = await page.evaluate(
+            async ({ frontBox }) => {
+              const tools = window.__lot30;
+              const pair = await tools.overlayPair();
+              const strong = await tools.glints(pair, frontBox),
+                faint = await tools.glints(pair, frontBox, 8);
+              const values = [...strong.set.values()];
+              return {
+                pixels: strong.pixels,
+                glintPixels: strong.set.size,
+                faintPixels: faint.set.size,
+                glintShare: +(strong.set.size / Math.max(strong.pixels, 1)).toFixed(4),
+                meanAdded: strong.mean,
+                peakAdded: values.length ? +Math.max(...values).toFixed(1) : 0,
+              };
+            },
+            { frontBox },
+          );
+        }
+      await glitterModel('glitter-brdf-v3');
+      result.sparkleV3 = sparkleV3;
+      result.front = front;
+      console.error(
+        JSON.stringify({ v2: sparkle.fiveDegrees, v3: sparkleV3.fiveDegrees, v3control: sparkleV3.control, front }),
+      );
       for (const [i, png] of sparkle.images.entries())
         await writeFile(
           `${output}/${name}-paillettes-${i ? '5deg' : '0deg'}.png`,
@@ -503,6 +562,8 @@ try {
         `scintillement à 5° : ${sparkle.fiveDegrees.brightnessChange}`,
       );
       result.sparkle = sparkle;
+      // GLITTER_ONLY=1 : s'arrêter après la mesure des paillettes (comparaison v2 / v3).
+      if (process.env.GLITTER_ONLY) throw new Error('mesure GLITTER_ONLY terminée');
 
       step(name, '4. Club UV');
       // 4. Club UV : la lueur du néon n'apparaît que sous l'ambiance ultraviolette.

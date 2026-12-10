@@ -191,3 +191,82 @@ export function glitterResponse(
   const nh = (shape.normal[0] * h[0]! + shape.normal[1] * h[1]! + shape.normal[2] * h[2]!) / length;
   return ggx(nh) * MAKEUP_FX_RENDER.glitter.gain * Math.max(l[2], 0);
 }
+
+/**
+ * glitter-brdf-v3 (10 décembre 2026, à la demande de l'utilisateur, d'après une vidéo de paillettes en Three.js
+ * WebGPU) : mêmes paillettes que glitter-brdf-v2 (cellules, hachages, présence, micro-normales, rayon, lobe de la
+ * lumière clé), éclairées aussi par l'environnement. Chaque paillette est un petit miroir : elle renvoie la radiance
+ * de l'environnement dans la direction miroir du regard sur sa facette. Sous les boîtes à lumière d'un studio, une
+ * part des paillettes reflète une zone claire quelle que soit la vue, d'où un semis allumé en permanence, qui change
+ * quand la tête ou la caméra tourne. Plus petites qu'un pixel, les paillettes passent par niveaux de détail (`lodTarget`)
+ * au lieu d'un lobe moyen, donc scintillent aussi en vue de face. Chaque paillette reçoit aussi une légère irisation : une teinte tirée par cellule
+ * qui tourne avec l'angle de vue (holographique), d'amplitude propre à la paillette.
+ *
+ * Rendu seulement : le produit déclare toujours ses paillettes en glitter-brdf-v2 (répartition, densité, taille), le
+ * format des looks et les champs ne changent pas. glitter-brdf-v2 reste disponible (`MAKEUP_FX_RENDER.glitter`).
+ * Modifier une constante exige un nouveau modèle versionné.
+ */
+export const GLITTER_BRDF_V3 = {
+  model: 'glitter-brdf-v3',
+  /** Réflectance d'une paillette métallisée (film PET aluminisé). */
+  reflectance: 0.7,
+  /** Rugosité de la lecture de l'environnement (PMREM) pour une paillette résolue : reflet presque net. */
+  envRoughness: 0.06,
+  /** Reflet bloqué quand la direction miroir passe sous la peau : fondu sur cos θ ∈ [0 ; horizon]. */
+  horizon: 0.2,
+  /** Amplitude maximale de l'irisation (couleur = 1 + a·cos(2π(teinte + décalages)), a tiré par paillette). */
+  iridescence: 0.45,
+  /** Tours de teinte par unité de variation de cos(facette, vue). */
+  hueTurns: 2.5,
+  /**
+   * Niveaux de détail, en cellules par pixel. glitter-brdf-v2 fondait vers un lobe moyen dès 0,7 cellule par pixel : en
+   * vue de face chaque paillette devenait une moyenne floue et les éclats disparaissaient (1 pixel de reflet sur 13 158
+   * dans la joue). v3 regroupe les cellules par 2^niveau pour garder environ `lodTarget` cellule par pixel : chaque
+   * paillette représente alors celles de sa cellule, avec la même énergie moyenne (même densité, même rayon relatif),
+   * et les éclats restent ponctuels. Fondu linéaire entre deux niveaux pour éviter les sauts au zoom.
+   */
+  lodTarget: 1,
+} as const;
+
+/** Irisation d'une paillette : multiplicateur RGB de moyenne 1, selon sa cellule et cos(facette, vue). */
+export function glitterIridescence(cellX: number, cellY: number, facetDotView: number): [number, number, number] {
+  const amplitude = GLITTER_BRDF_V3.iridescence * cellHash(cellX, cellY, 27);
+  const hue = cellHash(cellX, cellY, 26) + GLITTER_BRDF_V3.hueTurns * facetDotView;
+  return [0, 2 / 3, 1 / 3].map(offset => 1 + amplitude * Math.cos(2 * Math.PI * (hue + offset))) as [
+    number,
+    number,
+    number,
+  ];
+}
+
+/**
+ * Référence CPU de glitter-brdf-v3 en repère tangent (normale de peau = +z), au centre d'une paillette résolue :
+ * `key` = lobe de la lumière clé (identique à glitter-brdf-v2), `environment` = radiance renvoyée par le miroir de la
+ * paillette, lue par `radiance(direction)` (environnement déjà filtré). Les couleurs sont laissées au shader ; seule
+ * l'irisation est rendue pour les tests.
+ */
+export function glitterResponseV3(
+  u: number,
+  v: number,
+  density: number,
+  sizeMm: number,
+  l: readonly [number, number, number],
+  view: readonly [number, number, number],
+  radiance: (direction: readonly [number, number, number]) => number,
+) {
+  const cells = MAKEUP_FX_RENDER.glitter.faceMm / sizeMm;
+  const flake = nearestFlake(u * cells, v * cells);
+  const shape = glitterFlake(flake.x, flake.y, density);
+  if (!shape.present || flake.distance > MAKEUP_FX_RENDER.glitter.radius)
+    return { key: 0, environment: 0, iridescence: [1, 1, 1] as [number, number, number] };
+  const m = shape.normal;
+  const mv = m[0] * view[0] + m[1] * view[1] + m[2] * view[2];
+  const r: [number, number, number] = [2 * mv * m[0] - view[0], 2 * mv * m[1] - view[1], 2 * mv * m[2] - view[2]];
+  const t = Math.min(Math.max(r[2] / GLITTER_BRDF_V3.horizon, 0), 1),
+    above = t * t * (3 - 2 * t);
+  return {
+    key: glitterResponse(u, v, density, sizeMm, l, view),
+    environment: mv > 0 ? GLITTER_BRDF_V3.reflectance * radiance(r) * above : 0,
+    iridescence: glitterIridescence(flake.x, flake.y, Math.max(mv, 0)),
+  };
+}
