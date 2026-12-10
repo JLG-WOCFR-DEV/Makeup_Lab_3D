@@ -270,3 +270,49 @@ export function glitterResponseV3(
     iridescence: glitterIridescence(flake.x, flake.y, Math.max(mv, 0)),
   };
 }
+
+/**
+ * duochrome-gloss-v1 (10 décembre 2026, étape 2 d'après la même vidéo) : reflet net et mouillé des produits duochrome.
+ * Un pigment interférentiel renvoie surtout une réflexion spéculaire colorée : en plus du voile coloré de
+ * makeup-fx-v1 (`duochromeShiftColor` × Fresnel), la surimpression ajoute le reflet de l'environnement dans la
+ * direction miroir de la peau, net (boîtes à lumière visibles en traînées), coloré par la teinte décalée et une
+ * irisation qui tourne avec l'angle de vue, d'intensité Schlick × intensité composée du duochrome.
+ * Rendu seulement : catalogue, looks et champs inchangés. Modifier une constante exige un nouveau modèle versionné.
+ */
+export const DUOCHROME_GLOSS = {
+  model: 'duochrome-gloss-v1',
+  /** Réflectance du film de face (Schlick), avant le gain. */
+  f0: 0.25,
+  /** Gain appliqué à Fresnel × intensité composée du duochrome (shiftStrength × couverture). */
+  gain: 2.5,
+  /** Rugosité de la lecture de l'environnement (PMREM) : film mouillé, reflets nets. */
+  roughness: 0.1,
+  /** Reflet éteint quand la direction miroir passe sous la peau : fondu sur cos θ ∈ [0 ; horizon]. */
+  horizon: 0.15,
+  /** Part de la teinte décalée dans la couleur du reflet (le reste est blanc). */
+  tint: 0.6,
+  /**
+   * Irisation : teinte (en tours) = huePhase + hueTurns × N·V, appliquée en 1 + a·cos(2π(teinte + décalages RGB)).
+   * Violet de face (0,83 tour), bleu vers N·V = 0,4 (0,67), cyan au bord : un premier essai à 1,5 tour par unité de
+   * N·V passait par le vert de face (reflet ajouté vert dominant sous Neutre).
+   */
+  iridescence: 0.35,
+  huePhase: 0.55,
+  hueTurns: 0.28,
+} as const;
+
+/** Poids du reflet duochrome-gloss-v1 : Schlick(N·V) × intensité composée × gain. */
+export function duochromeGlossWeight(nDotV: number, strength: number) {
+  const { f0, gain } = DUOCHROME_GLOSS;
+  const c = 1 - Math.min(Math.max(nDotV, 0), 1);
+  return (f0 + (1 - f0) * c ** 5) * strength * gain;
+}
+/** Couleur du reflet duochrome-gloss-v1 : teinte décalée ramenée à un maximum de 1, mêlée de blanc et irisée. */
+export function duochromeGlossColour(shift: readonly number[], nDotV: number): [number, number, number] {
+  const peak = Math.max(shift[0]!, shift[1]!, shift[2]!, 1e-3);
+  const { tint, iridescence, huePhase, hueTurns } = DUOCHROME_GLOSS;
+  const hue = huePhase + hueTurns * Math.min(Math.max(nDotV, 0), 1);
+  return [0, 2 / 3, 1 / 3].map(
+    (offset, i) => (1 - tint + (tint * shift[i]!) / peak) * (1 + iridescence * Math.cos(2 * Math.PI * (hue + offset))),
+  ) as [number, number, number];
+}

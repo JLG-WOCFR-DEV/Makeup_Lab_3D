@@ -26,7 +26,7 @@ import {
   vec2,
   vec3,
 } from 'three/tsl';
-import { GLITTER_BRDF_V3, MAKEUP_FX_RENDER } from '../../../packages/paint-engine/src/makeup-fx';
+import { DUOCHROME_GLOSS, GLITTER_BRDF_V3, MAKEUP_FX_RENDER } from '../../../packages/paint-engine/src/makeup-fx';
 import type { CpuFxTextures } from './cpu-fx-textures';
 import type { SparkleLight } from './makeup-sparkle';
 
@@ -279,6 +279,56 @@ export function glitterV3(inputs: FxInputs, coordinates: V2, light: SparkleLight
 }
 
 /**
+ * duochrome-gloss-v1 : reflet net de l'environnement dans la direction miroir de la peau, coloré par la teinte décalée
+ * du duochrome et irisé avec l'angle, pondéré par Schlick × intensité composée. Sans environnement : rien. Voir
+ * `DUOCHROME_GLOSS` (référence CPU `duochromeGlossWeight`, `duochromeGlossColour`).
+ */
+export function duochromeGloss(inputs: FxInputs): V3 {
+  const D = DUOCHROME_GLOSS;
+  return Fn(builder => {
+    const environment = (builder as unknown as { scene: THREE.Scene | null }).scene?.environment ?? null;
+    if (!environment) return vec3(0);
+    const result = vec3(0).toVar();
+    If(inputs.strength.greaterThan(1e-3), () => {
+      const n = normalize(normalWorld).toVar(),
+        v = normalize(cameraPosition.sub(positionWorld)).toVar();
+      const nv = n.dot(v).clamp(0, 1).toVar();
+      const mirror = n.mul(nv.mul(2)).sub(v).toVar();
+      const fresnel = float(1)
+        .sub(nv)
+        .pow(5)
+        .mul(1 - D.f0)
+        .add(D.f0);
+      const peak = max(max(inputs.shift.x, inputs.shift.y), max(inputs.shift.z, 1e-3));
+      const hue = nv
+        .mul(D.hueTurns)
+        .add(D.huePhase)
+        .mul(Math.PI * 2);
+      const rainbow = vec3(cos(hue), cos(hue.add((4 * Math.PI) / 3)), cos(hue.add((2 * Math.PI) / 3)))
+        .mul(D.iridescence)
+        .add(1);
+      const colour = inputs.shift
+        .div(peak)
+        .mul(D.tint)
+        .add(1 - D.tint)
+        .mul(rainbow);
+      const radiance = (pmremTexture as unknown as (...inputs: unknown[]) => V3)(
+        environment,
+        mirror,
+        float(D.roughness),
+      ).mul(materialEnvIntensity);
+      result.assign(
+        radiance
+          .mul(colour)
+          .mul(fresnel.mul(inputs.strength).mul(D.gain))
+          .mul(smoothstep(0, D.horizon, mirror.dot(n))),
+      );
+    });
+    return result;
+  })();
+}
+
+/**
  * makeup-fx-v1 : surimpression enfant de la peau, comme `challenge-heatmap-v1` et `zone-outlines-v1`. Elle partage la
  * géométrie et les morphs de la peau, lit les coordonnées de peinture et n'existe que si l'étude ouverte porte un calque
  * FX : sans elle, la scène et les pipelines restent ceux d'avant (0/255). Mélange prémultiplié (ONE, 1 − α) :
@@ -294,13 +344,27 @@ export class MakeupFxOverlay {
   /** Éclairage des paillettes : glitter-brdf-v3 par défaut depuis le 10 décembre ; v2 reste disponible pour comparer. */
   private glitter: GlitterModel = 'glitter-brdf-v3';
   private last: Parameters<MakeupFxOverlay['attach']> | null = null;
+  /** Reflet mouillé des duochromes (duochrome-gloss-v1), actif par défaut depuis le 10 décembre. */
+  private gloss = true;
   get glitterModel() {
     return this.glitter;
+  }
+  get duochromeGloss() {
+    return this.gloss;
   }
   /** Change le modèle d'éclairage des paillettes et reconstruit la surimpression si elle est affichée (bancs). */
   setGlitterModel(model: GlitterModel) {
     if (model === this.glitter) return;
     this.glitter = model;
+    this.rebuild();
+  }
+  /** Active ou retire duochrome-gloss-v1 et reconstruit la surimpression si elle est affichée (bancs). */
+  setDuochromeGloss(enabled: boolean) {
+    if (enabled === this.gloss) return;
+    this.gloss = enabled;
+    this.rebuild();
+  }
+  private rebuild() {
     const last = this.last,
       visible = this.overlay?.visible ?? true;
     if (!this.overlay || !last) return;
@@ -361,7 +425,8 @@ export class MakeupFxOverlay {
     const duochrome = fx.shift.mul(irradiance).mul(weight);
     const glints = (this.glitter === 'glitter-brdf-v3' ? glitterV3 : glitterV2)(fx, coordinates, light).mul(gate);
     const glow = fx.fluorescence.mul(this.ultraviolet).mul(MAKEUP_FX_RENDER.fluorescence.gain).mul(gate);
-    material.colorNode = duochrome.add(glints).add(glow);
+    const gloss = this.gloss ? duochromeGloss(fx).mul(gate) : vec3(0);
+    material.colorNode = duochrome.add(glints).add(glow).add(gloss);
     material.opacityNode = weight;
     material.name = MAKEUP_FX_RENDER.model;
     const overlay = new THREE.Mesh(skin.geometry, material);

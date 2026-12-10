@@ -538,6 +538,70 @@ try {
       await glitterModel('glitter-brdf-v3');
       result.sparkleV3 = sparkleV3;
       result.front = front;
+      if (process.env.GLOSS) {
+        // duochrome-gloss-v1 : glass irisé sur la joue droite, reflet ajouté (avec / sans) en vue de face.
+        const glassLines = [0.53, 0.55, 0.57].map(v => line(0.7, v));
+        await selectProduct(page, 'highlighter-glass-irise', { radius: 0.04 });
+        for (const uvs of glassLines) await drag(page, uvs);
+        await page.evaluate(async () => {
+          window.__makeupLab.view('front');
+          await window.__lot30.calm();
+          await window.__lot30.render(30);
+        });
+        const glassBox = await boxOf(page, glassLines.flat(), 30);
+        const glossMeasure = (enabled, orbit = 0) =>
+          page.evaluate(
+            async ({ glassBox, enabled, orbit }) => {
+              const tools = window.__lot30,
+                lab = window.__makeupLab;
+              lab.fxOverlay.setDuochromeGloss(enabled);
+              if (orbit) tools.orbit(orbit);
+              await tools.render(12);
+              const pair = await tools.overlayPair();
+              const strong = await tools.glints(pair, glassBox),
+                faint = await tools.glints(pair, glassBox, 8);
+              if (orbit) {
+                tools.orbit(-orbit);
+                await tools.render(12);
+              }
+              const values = [...strong.set.values()];
+              return {
+                pixels: strong.pixels,
+                strong: strong.set.size,
+                faint: faint.set.size,
+                meanAdded: strong.mean,
+                peakAdded: values.length ? +Math.max(...values).toFixed(1) : 0,
+                keys: [...strong.set.keys()],
+              };
+            },
+            { glassBox, enabled, orbit },
+          );
+        const gloss = {};
+        for (const lighting of lightings) {
+          if (lighting)
+            await page.evaluate(async lighting => {
+              const lab = window.__makeupLab,
+                tools = window.__lot30;
+              if (lab.options.lighting === lighting) return;
+              lab.setOptions({ ...lab.options, lighting });
+              await tools.render(2);
+              await tools.calm();
+              await tools.render(16);
+            }, lighting);
+          const off = await glossMeasure(false),
+            on = await glossMeasure(true),
+            turned = await glossMeasure(true, 10);
+          const a = new Set(on.keys),
+            b = new Set(turned.keys);
+          const union = new Set([...a, ...b]);
+          const moved = union.size ? [...union].filter(key => a.has(key) !== b.has(key)).length / union.size : 0;
+          for (const entry of [off, on, turned]) delete entry.keys;
+          gloss[lighting ?? 'courante'] = { off, on, turned10: turned, movedAt10: +moved.toFixed(3) };
+        }
+        result.gloss = gloss;
+        console.error(JSON.stringify({ gloss }));
+        throw new Error('mesure GLOSS terminée');
+      }
       console.error(
         JSON.stringify({ v2: sparkle.fiveDegrees, v3: sparkleV3.fiveDegrees, v3control: sparkleV3.control, front }),
       );

@@ -293,6 +293,49 @@
       "base": "pressed-powder",
       "finish": "satin",
       "coverage": "buildable"
+    },
+    {
+      "product": {
+        "id": "highlighter-glass-irise",
+        "label": "Highlighter · glass irisé",
+        "family": "cream",
+        "allowedRegions": [
+          "rightCheek",
+          "leftCheek",
+          "rightEyelid",
+          "leftEyelid",
+          "faceSkin"
+        ],
+        "parameters": {
+          "viscosity": 0.45,
+          "adhesion": 0.7,
+          "grain": 0,
+          "pigmentStrength": 0.3,
+          "spread": 0.6,
+          "wetness": 0.55,
+          "roughness": 0.08,
+          "specular": 0.85,
+          "opticalTintLinear": [
+            0.66,
+            0.6,
+            0.8
+          ],
+          "seed": 90127
+        },
+        "fx": {
+          "model": "makeup-fx-v1",
+          "duochrome": {
+            "shiftHue": -70,
+            "shiftStrength": 0.8,
+            "fresnelPower": 2
+          }
+        }
+      },
+      "kind": "Highlighter",
+      "description": "Atelier FX : gloss mouillé lilas, reflets irisés bleu-violet qui suivent les lumières, effet peau de verre.",
+      "base": "water-silicone",
+      "finish": "shiny",
+      "coverage": "sheer"
     }
   ]
 }

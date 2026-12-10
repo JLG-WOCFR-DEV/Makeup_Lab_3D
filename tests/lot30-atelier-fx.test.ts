@@ -285,9 +285,9 @@ describe('finis optiques makeup-fx-v1', () => {
     expect(LIGHTING_ORDER.at(-1)).toBe('clubuv');
     expect(lightingPreset('clubuv').ultraviolet).toBe(1);
     for (const id of LIGHTING_ORDER.slice(0, -1)) expect(lightingPreset(id).ultraviolet ?? 0).toBe(0);
-    // makeup-catalog-fx-v1 : sept produits créatifs, tous à fini FX, dans un fichier séparé du catalogue principal.
+    // makeup-catalog-fx-v1 : huit produits créatifs (dont le glass irisé du 10 décembre), tous à fini FX, dans un fichier séparé du catalogue principal.
     const creative = CREATIVE_CATALOG.entries;
-    expect(creative.length).toBe(7);
+    expect(creative.length).toBe(8);
     expect(creative.every(entry => !!entry.product.fx)).toBe(true);
     expect(CATALOG.entries.some(entry => entry.product.fx)).toBe(false);
     expect(creative.some(entry => catalogEntry(entry.product.id))).toBe(false);
