@@ -449,6 +449,8 @@ export class Studio {
   private presentedFacePose: Float32Array | null = null;
   private catwalkBase: { offset: THREE.Vector3; target: THREE.Vector3 } | null = null;
   private shootingTexture: THREE.Texture | null = null;
+  /** fx-mood-v1 : décor de l'ambiance de l'Atelier FX, montré quand le Shooting n'impose pas le sien. */
+  private fxMoodBackdrop: { texture: THREE.Texture; blur: number } | null = null;
   private flashLevel = 0;
   private lastFlashTime = 0;
   private coarsePointer = window.matchMedia('(pointer: coarse)');
@@ -1979,7 +1981,23 @@ export class Studio {
     }
     if (this.shootingTexture && this.shootingTexture !== texture) this.shootingTexture.dispose();
     this.shootingTexture = texture;
-    this.lighting?.setShootingBackdrop(texture, blur);
+    const mood = texture ? null : this.fxMoodBackdrop;
+    this.lighting?.setShootingBackdrop(texture ?? mood?.texture ?? null, mood ? mood.blur : blur);
+    this.renderRequested = true;
+  }
+  /**
+   * fx-mood-v1 : ambiance de l'Atelier FX (lumière teintée, décor), hors look et projet. Le studio devient propriétaire
+   * de la texture du décor ; `null` rend l'illuminant et le fond du préréglage à l'identique.
+   */
+  setFxMood(mood: { light: readonly [number, number, number]; backdrop: THREE.Texture; blur: number } | null) {
+    if (this.disposed) {
+      mood?.backdrop.dispose();
+      return;
+    }
+    if (this.fxMoodBackdrop && this.fxMoodBackdrop.texture !== mood?.backdrop) this.fxMoodBackdrop.texture.dispose();
+    this.fxMoodBackdrop = mood ? { texture: mood.backdrop, blur: mood.blur } : null;
+    this.lighting?.setMoodLight(mood?.light ?? null);
+    if (!this.shootingTexture) this.lighting?.setShootingBackdrop(mood?.backdrop ?? null, mood?.blur ?? 0);
     this.renderRequested = true;
   }
   triggerFlash(peak = 1) {
@@ -4348,6 +4366,8 @@ export class Studio {
     this.hairShadow?.dispose();
     this.shootingTexture?.dispose();
     this.shootingTexture = null;
+    this.fxMoodBackdrop?.texture.dispose();
+    this.fxMoodBackdrop = null;
     this.lighting?.dispose();
     this.keyLight.dispose();
     this.avatarTextures?.dispose();

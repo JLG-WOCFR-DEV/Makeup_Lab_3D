@@ -215,6 +215,9 @@ export class StudioLighting {
   private applied: LightingSettings | null = null;
   /** Orientation directe de la keyLight (lot 34) ; remise à null à chaque changement de préréglage. */
   private directLight: DirectLightAngles | null = null;
+  /** fx-mood-v1 : teinte de l'ambiance de l'Atelier FX, appliquée à l'illuminant ; `null` = éclairage du préréglage. */
+  private moodLight: readonly [number, number, number] | null = null;
+  private flash = 0;
   /** Profondeur d'appel du rendu de la pré-passe, imbriqué dans la passe principale ; relevée à chaque rendu réel. */
   private prepassDepth = 3;
   /** Idem pour la passe principale, rendue depuis le quad de sortie. */
@@ -403,14 +406,23 @@ export class StudioLighting {
     this.hairResolve.forEach(node => node.reset());
   }
 
+  /** fx-mood-v1 : multiplie la lumière par la teinte de l'ambiance (luminance 1) ; `null` rend l'illuminant du préréglage. */
+  setMoodLight(light: readonly [number, number, number] | null) {
+    this.moodLight = light ? [light[0], light[1], light[2]] : null;
+    this.setFlashBoost(this.flash);
+  }
+
   /** Éclat spéculaire bref du flash appareil photo (0 = aucun écart sur la lumière ni l'exposition). */
   setFlashBoost(amount: number) {
     const settings = this.applied;
     if (!settings) return;
     const preset = lightingPreset(settings.preset),
       boost = Math.max(0, Math.min(1, amount)),
-      [r, g, b] = illuminantMultiplier(settings.kelvin),
+      white = illuminantMultiplier(settings.kelvin),
+      mood = this.moodLight,
+      [r, g, b] = mood ? [white[0] * mood[0], white[1] * mood[1], white[2] * mood[2]] : white,
       exposure = 2 ** (preset.exposureEV + settings.exposureEV) * (1 + boost * 0.42);
+    this.flash = boost;
     this.illuminant.value.set(r, g, b);
     this.keyLight.intensity = preset.key.intensity * (1 + boost * 1.45);
     this.renderer.toneMappingExposure = exposure;

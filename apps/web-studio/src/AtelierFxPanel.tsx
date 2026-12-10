@@ -1,5 +1,5 @@
-import { useEffect, useRef } from 'react';
-import { Gem, Moon, Sparkles, X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Gem, Moon, Palette, Sparkles, X } from 'lucide-react';
 import {
   skinApplicationProduct,
   type CatalogEntry,
@@ -11,6 +11,7 @@ import { FACE_GEMS } from '../../../packages/domain/src/makeup-fx';
 import { BRUSH_STENCIL, type StencilShape } from '../../../packages/domain/src/brush-stencil';
 import { productSwatch } from './kit';
 import { FACE_GEM_LABELS, GEM_SIZE_LABELS, STENCIL_LABELS } from './fx-labels';
+import { applyFxMood, FX_MOOD, fxMood, fxMoodAt, type FxMoodTarget } from './fx-mood';
 import './atelier-fx.css';
 
 /** Produits créatifs du catalogue (makeup-fx-v1), dans l'ordre du catalogue. */
@@ -33,6 +34,7 @@ export default function AtelierFxPanel({
   activeProductId,
   onTakeProduct,
   gems,
+  onFxMood,
   onClose,
 }: {
   ready: boolean;
@@ -46,6 +48,8 @@ export default function AtelierFxPanel({
   /** Entrée du catalogue créatif (makeup-catalog-fx-v1), hors du catalogue principal. */
   onTakeProduct: (entry: CatalogEntry) => void;
   gems: number;
+  /** fx-mood-v1 : pose ou retire l'ambiance sur le studio (`Studio.setFxMood`). */
+  onFxMood: FxMoodTarget['setFxMood'];
   onClose: () => void;
 }) {
   const panel = useRef<HTMLElement>(null);
@@ -68,6 +72,20 @@ export default function AtelierFxPanel({
       if (opener?.isConnected) opener.focus({ preventScroll: true });
     };
   }, []);
+  // Ambiance de session (fx-mood-v1) : gardée par le module quand le panneau se ferme. Le curseur redessine le décor au
+  // plus une fois par image.
+  const [mood, setMood] = useState(fxMood);
+  const moodFrame = useRef(0);
+  const onFxMoodRef = useRef(onFxMood);
+  useEffect(() => {
+    onFxMoodRef.current = onFxMood;
+  }, [onFxMood]);
+  useEffect(() => () => cancelAnimationFrame(moodFrame.current), []);
+  const chooseMood = (t: number | null) => {
+    setMood(t);
+    cancelAnimationFrame(moodFrame.current);
+    moodFrame.current = requestAnimationFrame(() => applyFxMood({ setFxMood: onFxMoodRef.current }, t));
+  };
   const kind = gem?.kind ?? 'crystal',
     size = gem?.size ?? 'M';
   return (
@@ -177,6 +195,49 @@ export default function AtelierFxPanel({
         onClick={() => onClubUV(!clubUV)}
       >
         <Moon size={16} aria-hidden="true" /> {clubUV ? 'Quitter le Club UV' : 'Ambiance Club UV · lumière noire'}
+      </button>
+
+      <h3>
+        <Palette size={14} aria-hidden="true" /> Ambiance des éclats
+      </h3>
+      <p className="microcopy">
+        Teinte la lumière et les paillettes, et pose un décor sombre. Réglage de rendu : il ne change pas votre look.
+      </p>
+      <div className="atelier-fx-grid three" role="group" aria-label="Ambiance des éclats">
+        {FX_MOOD.stops.map((stop, i) => {
+          const t = i / (FX_MOOD.stops.length - 1);
+          return (
+            <button
+              key={stop.label}
+              type="button"
+              aria-pressed={mood === t}
+              disabled={!ready}
+              onClick={() => chooseMood(t)}
+            >
+              {stop.label}
+            </button>
+          );
+        })}
+      </div>
+      <input
+        type="range"
+        className="atelier-fx-mood"
+        min={0}
+        max={100}
+        step={1}
+        value={Math.round((mood ?? 0.5) * 100)}
+        disabled={!ready}
+        aria-label="Ambiance, d’argent à ambre"
+        aria-valuetext={mood === null ? 'Sans ambiance' : `${fxMoodAt(mood).label} · ${Math.round(mood * 100)} %`}
+        onChange={event => chooseMood(Number(event.currentTarget.value) / 100)}
+      />
+      <button
+        type="button"
+        className="atelier-fx-toggle"
+        disabled={!ready || mood === null}
+        onClick={() => chooseMood(null)}
+      >
+        Retirer l’ambiance
       </button>
     </section>
   );

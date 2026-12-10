@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { context, pass, screenUV, uniform, vec3 } from 'three/tsl';
+import { context, float, pass, screenUV, uniform, vec3 } from 'three/tsl';
 import type { FxHaloSource } from './studio-lighting';
 
 /**
@@ -74,10 +74,10 @@ export class MakeupFxHalo implements FxHaloSource {
       }
     };
     const image = glowPass.getTextureNode();
-    let halo = vec3(0);
-    levels.forEach((weight, level) => {
-      halo = halo.add(image.sample(screenUV).level(level).rgb.mul(weight));
-    });
+    const halo = levels.reduce<THREE.Node<'vec3'>>(
+      (sum, weight, level) => sum.add(image.sample(screenUV).level(float(level)).rgb.mul(weight)),
+      vec3(0),
+    );
     this.glow = {
       pass: glowPass,
       node: halo.mul(this.strength) as unknown as ReturnType<FxHaloSource['node']>,

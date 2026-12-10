@@ -665,6 +665,135 @@ try {
             frames: Number(process.env.HALO_FRAMES ?? 12),
           },
         );
+      if (process.env.MOOD) {
+        // fx-mood-v1 : vue de face, halo actif. Couleur moyenne du décor (coins), du centre de l'image et de la lumière
+        // ajoutée par les éclats (avec / sans surimpression), puis retour sans ambiance comparé au pixel près.
+        result.mood = await page.evaluate(async debug => {
+          const tools = window.__lot30,
+            lab = window.__makeupLab;
+          // Même instance que l'application : après une modification, Vite sert le module avec un suffixe `?t=`.
+          const moodUrl =
+            performance
+              .getEntriesByType('resource')
+              .map(entry => entry.name)
+              .filter(name => name.includes('/src/fx-mood.ts'))
+              .pop() ?? '/src/fx-mood.ts';
+          const { applyFxMood: apply, fxMoodAt, FX_MOOD, FX_MOOD_GLINT } = await import(moodUrl);
+          // Après un rechargement à chaud, la surimpression garde sa propre copie de la teinte : on la lui recopie.
+          const sameModule = lab.fxOverlay.moodGlint === FX_MOOD_GLINT;
+          const applyFxMood = (target, t) => {
+            apply(target, t);
+            lab.fxOverlay.moodGlint.value.copy(FX_MOOD_GLINT.value);
+          };
+          lab.fxOverlay.halo.enabled = true;
+          lab.view('front');
+          await tools.calm();
+          await tools.render(30);
+          const capture = async () => {
+            await tools.render(12);
+            return tools.pixels(lab.screenshot());
+          };
+          const mean = (image, x0, y0, size) => {
+            const sum = [0, 0, 0];
+            for (let y = y0; y < y0 + size; y++)
+              for (let x = x0; x < x0 + size; x++)
+                for (let c = 0; c < 3; c++) sum[c] += image.data[(y * image.width + x) * 4 + c];
+            return sum.map(v => Math.round(v / (size * size)));
+          };
+          const describe = async () => {
+            const image = await capture(),
+              w = image.width,
+              h = image.data.length / 4 / w,
+              size = 24;
+            const corners = [
+              mean(image, 0, 0, size),
+              mean(image, w - size, 0, size),
+              mean(image, 0, h - size, size),
+              mean(image, w - size, h - size, size),
+            ];
+            const pair = await tools.overlayPair();
+            const [a, b] = await Promise.all([pair.withFx, pair.withoutFx].map(tools.pixels));
+            const added = [0, 0, 0];
+            let glints = 0;
+            for (let i = 0; i < a.data.length; i += 4) {
+              const d = [0, 1, 2].map(c => a.data[i + c] - b.data[i + c]);
+              if (0.2126 * d[0] + 0.7152 * d[1] + 0.0722 * d[2] <= 8) continue;
+              glints++;
+              for (let c = 0; c < 3; c++) added[c] += d[c];
+            }
+            return {
+              image,
+              background: [0, 1, 2].map(c => Math.round(corners.reduce((s, v) => s + v[c], 0) / 4)),
+              centre: mean(image, (w >> 1) - 20, Math.round(h * 0.45) - 20, 40),
+              glints,
+              glintRG: +(added[0] / Math.max(added[1], 1)).toFixed(3),
+              glintBG: +(added[2] / Math.max(added[1], 1)).toFixed(3),
+            };
+          };
+          const { image: base, ...off } = await describe();
+          const moods = { sans: off };
+          for (const t of [0, 0.5, 1]) {
+            applyFxMood(lab, t);
+            const { image: _image, ...entry } = await describe();
+            moods[`${fxMoodAt(t).label}`] = { t, ...entry };
+            if (debug) {
+              const scene = lab.lighting.scene,
+                texture = lab.fxMoodBackdrop?.texture;
+              const row = texture.image.getContext('2d').getImageData(0, 256, 1024, 1).data,
+                canvas = [0, 0, 0];
+              for (let i = 0; i < row.length; i += 4) for (let c = 0; c < 3; c++) canvas[c] += row[i + c] / 1024;
+              lab.fxOverlay.halo.enabled = false;
+              const { background: withoutHalo } = await describe();
+              lab.fxOverlay.halo.enabled = true;
+              moods[`${fxMoodAt(t).label}`].debug = {
+                lighting: lab.options.lighting,
+                sameTexture: scene.background === texture,
+                backgroundNode: !!scene.backgroundNode,
+                blurriness: scene.backgroundBlurriness,
+                canvas: canvas.map(Math.round),
+                glint: FX_MOOD_GLINT.value.toArray().map(v => +v.toFixed(3)),
+                withoutHalo,
+              };
+            }
+          }
+          // Coût d'un déplacement du curseur : décor redessiné et teintes posées (hors rendu).
+          const times = [];
+          for (let i = 0; i < 10; i++) {
+            const start = performance.now();
+            applyFxMood(lab, i / 9);
+            times.push(performance.now() - start);
+          }
+          applyFxMood(lab, null);
+          const back = await capture();
+          let changed = 0,
+            maxDiff = 0;
+          for (let i = 0; i < back.data.length; i += 4) {
+            let diff = 0;
+            for (let c = 0; c < 3; c++) diff = Math.max(diff, Math.abs(back.data[i + c] - base.data[i + c]));
+            if (diff) changed++;
+            maxDiff = Math.max(maxDiff, diff);
+          }
+          lab.fxOverlay.halo.enabled = false;
+          return {
+            moodUrl: moodUrl.replace(location.origin, ''),
+            sameModule,
+            blur: FX_MOOD.blur,
+            moods,
+            sliderMs: +times.sort((a, b) => a - b)[5].toFixed(2),
+            restored: { changed, maxDiff },
+          };
+        }, !!process.env.MOOD_DEBUG);
+        console.error(JSON.stringify({ mood: result.mood }));
+        const { moods, restored } = result.mood;
+        assert.equal(restored.changed, 0, `retour sans ambiance : ${restored.changed} px changés`);
+        assert.ok(moods.Argent.background[2] > moods.Argent.background[0], 'décor argent froid');
+        assert.ok(moods.Ambre.background[0] > moods.Ambre.background[2], 'décor ambre chaud');
+        if (moods.sans.glints >= 20) {
+          assert.ok(moods.Rose.glintRG > moods.Argent.glintRG, 'éclats roses plus rouges que les argentés');
+          assert.ok(moods.Ambre.glintBG < moods.Argent.glintBG, 'éclats ambrés moins bleus que les argentés');
+        }
+        throw new Error('mesure MOOD terminée');
+      }
       const haloViews = {};
       // HALO_SWEEP='[{"threshold":0.2,"strength":2},…]' : vue de face seulement, une mesure par réglage et ambiance.
       const haloSweep = process.env.HALO_SWEEP ? JSON.parse(process.env.HALO_SWEEP) : [null];

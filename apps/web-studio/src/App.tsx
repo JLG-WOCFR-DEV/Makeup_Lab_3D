@@ -2633,6 +2633,7 @@ export default function App() {
                   activeProductId={options.productId}
                   onTakeProduct={entry => void addProduct(entry)}
                   gems={snapshot.faceGems ?? 0}
+                  onFxMood={mood => studio.current?.setFxMood(mood)}
                   onClose={() => {
                     setAtelierFx(false);
                     patchOptions({ faceGem: null });

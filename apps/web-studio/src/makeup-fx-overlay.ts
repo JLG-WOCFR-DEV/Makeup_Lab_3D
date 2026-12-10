@@ -29,6 +29,7 @@ import {
 } from 'three/tsl';
 import { DUOCHROME_GLOSS, GLITTER_BRDF_V3, MAKEUP_FX_RENDER } from '../../../packages/paint-engine/src/makeup-fx';
 import type { CpuFxTextures } from './cpu-fx-textures';
+import { FX_MOOD_GLINT } from './fx-mood';
 import { MAKEUP_FX_HALO, MakeupFxHalo } from './makeup-fx-halo';
 import type { SparkleLight } from './makeup-sparkle';
 
@@ -349,6 +350,8 @@ export class MakeupFxOverlay {
   /** Reflet mouillé des duochromes (duochrome-gloss-v1), actif par défaut depuis le 10 décembre. */
   private gloss = true;
   /** makeup-fx-halo-v1 : halo des éclats, actif par défaut depuis le 10 décembre ; `halo.enabled = false` pour les bancs. */
+  /** fx-mood-v1 : teinte des éclats partagée par toutes les surimpressions (lue par les bancs). */
+  readonly moodGlint = FX_MOOD_GLINT;
   readonly halo = new MakeupFxHalo(() => !!this.overlay?.visible && !!this.overlay.parent);
   get glitterModel() {
     return this.glitter;
@@ -427,7 +430,9 @@ export class MakeupFxOverlay {
         .mul(1 / Math.PI),
     );
     const duochrome = fx.shift.mul(irradiance).mul(weight);
-    const glints = (this.glitter === 'glitter-brdf-v3' ? glitterV3 : glitterV2)(fx, coordinates, light).mul(gate);
+    const glints = (this.glitter === 'glitter-brdf-v3' ? glitterV3 : glitterV2)(fx, coordinates, light)
+      .mul(gate)
+      .mul(FX_MOOD_GLINT);
     const glow = fx.fluorescence.mul(this.ultraviolet).mul(MAKEUP_FX_RENDER.fluorescence.gain).mul(gate);
     const gloss = this.gloss ? duochromeGloss(fx).mul(gate) : vec3(0);
     // Passe du halo (contexte `fxHalo`) : la seule partie spéculaire au-delà du seuil, cachée derrière une surface plus

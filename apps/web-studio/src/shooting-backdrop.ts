@@ -84,11 +84,28 @@ export function createShootingBackdropTexture(id: ShootingBackdropId): THREE.Can
   c.height = h;
   const ctx = c.getContext('2d');
   if (!ctx) return null;
+  drawBokehBackdrop(ctx, w, h, spec.stops, spec.bokeh, spec.seed);
+  const tex = new THREE.CanvasTexture(c);
+  tex.mapping = THREE.EquirectangularReflectionMapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/** Dégradé vertical puis orbes de bokeh déterministes ; partagé par les décors du Shooting et l'ambiance de l'Atelier FX. */
+export function drawBokehBackdrop(
+  ctx: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  stops: readonly string[],
+  bokeh: readonly string[],
+  seed: number,
+) {
   const g = ctx.createLinearGradient(0, 0, 0, h);
-  spec.stops.forEach((col, i) => g.addColorStop(i / Math.max(1, spec.stops.length - 1), col));
+  stops.forEach((col, i) => g.addColorStop(i / Math.max(1, stops.length - 1), col));
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, w, h);
-  let s = spec.seed | 0;
+  let s = seed | 0;
   const next = () => {
     s = (Math.imul(s, 1664525) + 1013904223) | 0;
     return (s >>> 0) / 4294967296;
@@ -98,7 +115,7 @@ export function createShootingBackdropTexture(id: ShootingBackdropId): THREE.Can
     const x = next() * w,
       y = (0.14 + next() * 0.72) * h,
       r = (i < 12 ? 42 + next() * 54 : 10 + next() * 26) * (0.85 + 0.3 * next()),
-      col = spec.bokeh[i % spec.bokeh.length]!;
+      col = bokeh[i % bokeh.length]!;
     const orb = ctx.createRadialGradient(x, y, r * 0.15, x, y, r);
     orb.addColorStop(0, col);
     orb.addColorStop(0.72, col);
@@ -111,11 +128,6 @@ export function createShootingBackdropTexture(id: ShootingBackdropId): THREE.Can
   }
   ctx.globalAlpha = 1;
   ctx.globalCompositeOperation = 'source-over';
-  const tex = new THREE.CanvasTexture(c);
-  tex.mapping = THREE.EquirectangularReflectionMapping;
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.needsUpdate = true;
-  return tex;
 }
 
 /** Éclat spéculaire de flash + grain argentique subtil déterministe sur une capture photo. */
