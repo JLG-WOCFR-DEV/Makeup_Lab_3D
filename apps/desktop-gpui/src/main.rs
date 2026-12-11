@@ -93,43 +93,57 @@ fn main() -> Result<(), String> {
     gpui_kit::application().run(move |cx| {
         gpui_kit::init(cx);
         let options = shell.build_gpui_window_options(size(px(1280.0), px(800.0)), visible, cx);
-        let (window, view) = gpui_kit::open_window(options, cx, move |_, cx| {
+        // gpui-kit 0.13 : la fenêtre s'ouvre de façon asynchrone ; la tâche est détachée pour ne pas
+        // annuler l'ouverture, puis la suite reprend sur le fil principal une fois la fenêtre prête.
+        let opening = gpui_kit::open_window(options, cx, move |_, cx| {
             cx.new(|cx| StudioView::new(renderer, cx).expect("initialisation StudioView"))
+        });
+        cx.spawn(async move |cx| {
+            let (window, view) = opening.await.expect("création fenêtre GPUI Studio");
+            cx.update(|cx| on_window_opened(cx, window, view, capture_mode));
         })
-        .expect("création fenêtre GPUI Studio");
-
-        if capture_mode {
-            let _ = &view;
-            let compose_start = Instant::now();
-            window
-                .update(cx, |_, window, cx| {
-                    window.draw(cx).clear(cx);
-                    #[cfg(feature = "capture")]
-                    {
-                        let rendered = window
-                            .render_to_image()
-                            .expect("rendu GPUI hors écran (capture)");
-                        println!(
-                            "capture_gpui={}x{} compose_ms={:.3}",
-                            rendered.width(),
-                            rendered.height(),
-                            compose_start.elapsed().as_secs_f64() * 1000.0
-                        );
-                    }
-                    #[cfg(not(feature = "capture"))]
-                    {
-                        println!(
-                            "compose_sans_capture_ms={:.3}",
-                            compose_start.elapsed().as_secs_f64() * 1000.0
-                        );
-                    }
-                })
-                .expect("composition fenêtre masquée");
-            cx.quit();
-        } else {
-            let _ = (&window, &view);
-        }
+        .detach();
     });
 
     Ok(())
+}
+
+/// Suite du démarrage une fois la fenêtre ouverte : composition masquée en mode `--capture`.
+fn on_window_opened(
+    cx: &mut gpui_kit::App,
+    window: gpui_kit::AnyWindowHandle,
+    view: gpui_kit::Entity<StudioView>,
+    capture_mode: bool,
+) {
+    if capture_mode {
+        let _ = &view;
+        let compose_start = Instant::now();
+        window
+            .update(cx, |_, window, cx| {
+                window.draw(cx).clear(cx);
+                #[cfg(feature = "capture")]
+                {
+                    let rendered = window
+                        .render_to_image()
+                        .expect("rendu GPUI hors écran (capture)");
+                    println!(
+                        "capture_gpui={}x{} compose_ms={:.3}",
+                        rendered.width(),
+                        rendered.height(),
+                        compose_start.elapsed().as_secs_f64() * 1000.0
+                    );
+                }
+                #[cfg(not(feature = "capture"))]
+                {
+                    println!(
+                        "compose_sans_capture_ms={:.3}",
+                        compose_start.elapsed().as_secs_f64() * 1000.0
+                    );
+                }
+            })
+            .expect("composition fenêtre masquée");
+        cx.quit();
+    } else {
+        let _ = (&window, &view);
+    }
 }

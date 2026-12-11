@@ -60,7 +60,7 @@ impl Render for View {
 
 fn convert(mut frame: crate::Frame) -> Arc<RenderImage> {
     // Le contrat RenderImage de GPUI attend l'ordre BGRA.
-    for pixel in frame.rgba.chunks_exact_mut(4) {
+    for pixel in frame.rgba.as_chunks_mut::<4>().0 {
         pixel.swap(0, 2);
     }
     let bitmap = image::RgbaImage::from_raw(crate::SIDE, crate::SIDE, frame.rgba).unwrap();
@@ -78,41 +78,50 @@ pub fn open(frame: crate::Frame, visible: bool) {
             focus: visible,
             ..Default::default()
         };
-        let (window, _) = gpui_kit::open_window(options, cx, move |_, cx| {
+        // gpui-kit 0.13 : ouverture asynchrone ; la tâche est détachée pour ne pas annuler l'ouverture.
+        let opening = gpui_kit::open_window(options, cx, move |_, cx| {
             cx.new(|_| View {
                 image,
                 visible: true,
             })
+        });
+        cx.spawn(async move |cx| {
+            let (window, _) = opening.await.expect("création de la fenêtre GPUI");
+            if !visible {
+                cx.update(|cx| compose_hidden(cx, window, start));
+            }
         })
-        .expect("création de la fenêtre GPUI");
-        if !visible {
-            window
-                .update(cx, |_, window, cx| {
-                    window.draw(cx).clear(cx);
-                    #[cfg(feature = "capture")]
-                    {
-                        let rendered = window.render_to_image().expect("rendu GPUI hors écran");
-                        let pink = rendered
-                            .pixels()
-                            .filter(|p| {
-                                p[0] > 220 && (70..160).contains(&p[1]) && (90..180).contains(&p[2])
-                            })
-                            .count();
-                        assert!(
-                            pink > 200,
-                            "géométrie absente dans la composition GPUI : {pink}"
-                        );
-                        println!("gpui_pixels_rose={pink}");
-                    }
-                })
-                .expect("composition de la fenêtre masquée");
-            println!(
-                "gpui_ouverture_composition_ms={:.3}",
-                start.elapsed().as_secs_f64() * 1000.
-            );
-            cx.quit();
-        }
+        .detach();
     });
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn compose_hidden(cx: &mut App, window: AnyWindowHandle, start: std::time::Instant) {
+    window
+        .update(cx, |_, window, cx| {
+            window.draw(cx).clear(cx);
+            #[cfg(feature = "capture")]
+            {
+                let rendered = window.render_to_image().expect("rendu GPUI hors écran");
+                let pink = rendered
+                    .pixels()
+                    .filter(|p| {
+                        p[0] > 220 && (70..160).contains(&p[1]) && (90..180).contains(&p[2])
+                    })
+                    .count();
+                assert!(
+                    pink > 200,
+                    "géométrie absente dans la composition GPUI : {pink}"
+                );
+                println!("gpui_pixels_rose={pink}");
+            }
+        })
+        .expect("composition de la fenêtre masquée");
+    println!(
+        "gpui_ouverture_composition_ms={:.3}",
+        start.elapsed().as_secs_f64() * 1000.
+    );
+    cx.quit();
 }
 
 #[cfg(target_arch = "wasm32")]
@@ -125,13 +134,14 @@ pub async fn open_ui(font: Vec<u8>) -> Result<(), String> {
         cx.text_system()
             .add_fonts(vec![font.into()])
             .expect("police du panneau GPUI");
+        // gpui-fast 0.1.22 : ouverture asynchrone ; une tâche abandonnée annulerait l'ouverture.
         cx.open_window(WindowOptions::default(), move |_, cx| {
             cx.new(|_| View {
                 image,
                 visible: true,
             })
         })
-        .expect("création de la fenêtre GPUI Web");
+        .detach_and_log_err(cx);
     });
     Ok(())
 }

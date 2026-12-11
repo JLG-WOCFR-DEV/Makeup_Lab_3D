@@ -359,10 +359,8 @@ fn is_metahuman_world_meters(groom: &StrandGroom) -> bool {
         && max_p[1] <= 2.05
         && min_p[1] >= 0.75
         && min_p[1] <= 1.75
-        && dx >= 0.10
-        && dx <= 0.75
-        && dy >= 0.08
-        && dy <= 0.95
+        && (0.10..=0.75).contains(&dx)
+        && (0.08..=0.95).contains(&dy)
 }
 
 /// Charge un groom `.hair` SAFE-Hair recalé sur la tête MetaHuman, ou génère la démo bouclée 3D.

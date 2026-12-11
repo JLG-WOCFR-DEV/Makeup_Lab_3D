@@ -1,4 +1,4 @@
-//! Intégration Native Shell (`nsh-platform-macos = 0.7.2`) pour la fenêtre macOS.
+//! Intégration Native Shell (`nsh-platform-macos = 0.9.0`) pour la fenêtre macOS.
 //!
 //! Expose les métadonnées et capacités de la fenêtre native macOS (Vibrancy / backdrop,
 //! transparence, apparence sombre, politique d'activation) sans code `unsafe`, et construit
@@ -16,7 +16,7 @@ pub const APP_ID: &str = "fr.makeuplab.studio.desktop";
 /// Titre par défaut de la fenêtre.
 pub const WINDOW_TITLE: &str = "Makeup Lab 3D — Studio Natif";
 /// Version verrouillée de `nsh-platform-macos`.
-pub const NSH_MACOS_VERSION: &str = "0.7.2";
+pub const NSH_MACOS_VERSION: &str = "0.9.0";
 
 /// Profil de fenêtre native partagé entre la configuration GPUI et `nsh-platform-macos`.
 #[derive(Clone, Debug, PartialEq)]
@@ -85,7 +85,7 @@ impl NativeShellProfile {
         cx: &App,
     ) -> WindowOptions {
         WindowOptions {
-            window_bounds: Some(WindowBounds::centered(window_size, cx)),
+            window_bounds: Some(WindowBounds::centered(None, window_size, cx)),
             titlebar: Some(TitlebarOptions {
                 title: Some(self.title.clone().into()),
                 appears_transparent: true,
@@ -129,7 +129,7 @@ mod tests {
         let glass = NativeShellProfile::for_surface_mode(SurfaceMode::LiquidGlass);
         assert_eq!(glass.app_id, APP_ID);
         assert!((glass.titlebar_height_px - 34.0).abs() < f32::EPSILON);
-        assert_eq!(glass.nsh_crate_version, "0.7.2");
+        assert_eq!(glass.nsh_crate_version, "0.9.0");
 
         #[cfg(target_os = "macos")]
         {

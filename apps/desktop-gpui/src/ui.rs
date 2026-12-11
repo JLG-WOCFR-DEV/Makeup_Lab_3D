@@ -11,7 +11,7 @@ use std::time::Instant;
 
 use gpui_kit::{
     App, Context, Div, FocusHandle, IntoElement, KeyDownEvent, MouseButton, MouseDownEvent,
-    MouseMoveEvent, MouseUpEvent, ObjectFit, Render, RenderImage, ScrollDelta, ScrollWheelEvent,
+    MouseMoveEvent, MouseUpEvent, ObjectFit, Render, RenderImage, ScrollDelta, ScrollEvent,
     SharedString, Stateful, Window, base::StyledExt, div, img, prelude::*, px, rgba,
 };
 use makeup_render::{GlassSpring, GlassUniform};
@@ -246,7 +246,13 @@ impl StudioView {
             inside_changed: 0,
             inside_total: 0,
         };
-        for (i, (a, b)) in scene.chunks_exact(4).zip(shown.chunks_exact(4)).enumerate() {
+        for (i, (a, b)) in scene
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .zip(shown.as_chunks::<4>().0.iter())
+            .enumerate()
+        {
             let x = i as u32 % w;
             let y = i as u32 / w;
             let same = a == b;
@@ -589,7 +595,7 @@ impl StudioView {
         }
     }
 
-    fn handle_scroll_wheel(&mut self, event: &ScrollWheelEvent, cx: &mut Context<Self>) {
+    fn handle_scroll_wheel(&mut self, event: &ScrollEvent, cx: &mut Context<Self>) {
         let delta_steps = match event.delta {
             ScrollDelta::Pixels(pt) => f32::from(pt.y) / 48.0,
             ScrollDelta::Lines(pt) => pt.y * 0.65,
@@ -604,7 +610,7 @@ impl StudioView {
         cx.notify();
     }
 
-    fn handle_capsule_wheel(&mut self, event: &ScrollWheelEvent, cx: &mut Context<Self>) {
+    fn handle_capsule_wheel(&mut self, event: &ScrollEvent, cx: &mut Context<Self>) {
         let px_delta = match event.delta {
             ScrollDelta::Pixels(pt) => f32::from(pt.y) + f32::from(pt.x),
             ScrollDelta::Lines(pt) => (pt.y + pt.x) * CAPSULE_WHEEL_STEP_PX,
@@ -960,7 +966,7 @@ impl StudioView {
                     cx.notify();
                 }),
             )
-            .on_scroll_wheel(cx.listener(|view, event: &ScrollWheelEvent, _, cx| {
+            .on_scroll(cx.listener(|view, event: &ScrollEvent, _, cx| {
                 cx.stop_propagation();
                 view.handle_capsule_wheel(event, cx);
             }))
@@ -1922,7 +1928,7 @@ impl Render for StudioView {
             .on_mouse_move(cx.listener(|view, event: &MouseMoveEvent, _, cx| {
                 view.handle_mouse_move(event, cx);
             }))
-            .on_scroll_wheel(cx.listener(|view, event: &ScrollWheelEvent, _, cx| {
+            .on_scroll(cx.listener(|view, event: &ScrollEvent, _, cx| {
                 view.handle_scroll_wheel(event, cx);
             }))
             // Vue 3D plein écran : même rapport que la fenêtre, verre déjà composé sur GPU.
@@ -2001,7 +2007,7 @@ fn island_shell(
         .on_mouse_up(MouseButton::Right, |_, _, cx| {
             cx.stop_propagation();
         })
-        .on_scroll_wheel(|_, _, cx| {
+        .on_scroll(|_, _, cx| {
             cx.stop_propagation();
         })
 }

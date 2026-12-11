@@ -188,7 +188,12 @@ pub async fn draw(instance: Instance, surface: Option<Surface<'_>>) -> Result<Fr
         .get_mapped_range(..)
         .map_err(|e| e.to_string())?
         .to_vec();
-    let covered = rgba.chunks_exact(4).filter(|pixel| pixel[0] != 0).count();
+    let covered = rgba
+        .as_chunks::<4>()
+        .0
+        .iter()
+        .filter(|pixel| pixel[0] != 0)
+        .count();
     let center = 4 * (SIDE * SIDE / 2 + SIDE / 2) as usize;
     if !(16_000..19_000).contains(&covered)
         || rgba[center..center + 4] != [255, 102, 128, 255]

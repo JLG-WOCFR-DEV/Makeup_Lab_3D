@@ -257,7 +257,7 @@ pub fn rgba_to_render_image(
     }
     let mut bgra = rgba.to_vec();
     // Le contrat GPUI `RenderImage` attend l'ordre BGRA.
-    for pixel in bgra.chunks_exact_mut(4) {
+    for pixel in bgra.as_chunks_mut::<4>().0 {
         pixel.swap(0, 2);
     }
     let bitmap = image::RgbaImage::from_raw(width, height, bgra)
@@ -2250,7 +2250,9 @@ mod tests {
 
         let warm_skin_pixels = baseline
             .rgba
-            .chunks_exact(4)
+            .as_chunks::<4>()
+            .0
+            .iter()
             .filter(|px| px[0] > 55 && px[0] > px[1] && px[1] > px[2])
             .count();
         assert!(
@@ -2369,8 +2371,10 @@ mod tests {
             let u = renderer.glass_uniform();
             let (mut outside_diff, mut inside_changed, mut inside) = (0usize, 0usize, 0usize);
             for (i, (a, b)) in scene
-                .chunks_exact(4)
-                .zip(frame.rgba.chunks_exact(4))
+                .as_chunks::<4>()
+                .0
+                .iter()
+                .zip(frame.rgba.as_chunks::<4>().0.iter())
                 .enumerate()
             {
                 let (x, y) = (i as u32 % frame.width, i as u32 / frame.width);
@@ -2462,7 +2466,9 @@ mod tests {
             count_changed_rgba(&frame_strands_brown.rgba, &frame_strands_blond.rgba, 6);
         let warm_skin_pixels = frame_strands_brown
             .rgba
-            .chunks_exact(4)
+            .as_chunks::<4>()
+            .0
+            .iter()
             .filter(|px| px[0] > 55 && px[0] > px[1] && px[1] > px[2])
             .count();
 
@@ -2498,8 +2504,10 @@ mod tests {
     }
 
     fn count_changed_rgba(a: &[u8], b: &[u8], threshold: u8) -> usize {
-        a.chunks_exact(4)
-            .zip(b.chunks_exact(4))
+        a.as_chunks::<4>()
+            .0
+            .iter()
+            .zip(b.as_chunks::<4>().0.iter())
             .filter(|(p, q)| {
                 p[0].abs_diff(q[0]) > threshold
                     || p[1].abs_diff(q[1]) > threshold

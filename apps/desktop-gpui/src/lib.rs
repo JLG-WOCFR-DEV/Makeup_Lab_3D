@@ -5,7 +5,7 @@
 //! - le thème « Liquid Glass » / Sillage (`theme`), avec bascule verre liquide / opaque (`.solid-ui`) ;
 //! - l'état synchronisé du studio, la caméra orbitale, la distinction clic droit bref / orbite
 //!   et les réglages des 5 pipelines matériaux (`state`) ;
-//! - le profil Native Shell macOS (`shell`) adossé à `nsh-platform-macos 0.7.2` ;
+//! - le profil Native Shell macOS (`shell`) adossé à `nsh-platform-macos 0.9.0` ;
 //! - le pont de rendu Metal multi-pipelines (`viewport`) sur `crates/makeup-render` (`wgpu 30.0.1`)
 //!   et `crates/makeup-core` ;
 //! - la mise en page plein écran à îlots et le verre liquide `studio-glass-v1` (`layout`, Lot 40d) ;
