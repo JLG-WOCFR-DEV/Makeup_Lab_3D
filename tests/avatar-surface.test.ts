@@ -13,6 +13,18 @@ import {
 } from '../apps/web-studio/src/avatar-hair';
 import { parseCanonicalOBJ, regionAt } from '../packages/face-canonical/src/model';
 import { sameBits } from './same-bits';
+// @ts-expect-error module JavaScript des scripts, sans déclaration de types.
+import { readPNG } from '../scripts/makeup-edges.mjs';
+
+/** Canal rouge de l'atlas Attribute, tel que le studio le lit dans le navigateur (`getImageData`, alpha opaque). */
+function browserCoverage(file: string) {
+  const image = readPNG(file) as { width: number; height: number; data: Uint8Array };
+  const red = new Uint8Array(image.width * image.height);
+  for (let i = 0; i < red.length; i++) red[i] = image.data[i * 4]!;
+  return { width: image.width, height: image.height, red };
+}
+/** Coupes dont le chargeur doit échouer, pour le cas « ressource absente ». */
+const missingStyles = new Set<CardStyle>();
 
 describe('Surface MetaHuman réelle et atlas canonique', () => {
   let surface: AvatarSurface, face: ReturnType<typeof parseCanonicalOBJ>, eyes: THREE.Object3D;
@@ -46,19 +58,24 @@ describe('Surface MetaHuman réelle et atlas canonique', () => {
         batch?: string;
         textureStats: { attribute: { size: number[] } };
       };
+      if (missingStyles.has(style)) throw new Error(`ENOENT: no such file or directory, open '${entry.geometry}'`);
       const hairBuffer = await readFile(resolve(directory, 'hair', entry.geometry));
       const hairScene = (await new GLTFLoader().parseAsync(new Uint8Array(hairBuffer).buffer, '')).scene;
-      // Le masque suit l'atlas : long-side-waves partage celui de long-straight.
-      const mask = await readFile(
-        `assets-source/metahuman/hair-cards-${entry.batch ?? '20261024'}/${entry.attribute.replace(/-attribute\.png$/, '')}-coverage.r8`,
+      // Le masque suit l'atlas : long-side-waves partage celui de long-straight. Les coupes Epic ont un
+      // extrait hors ligne (prepare-hair-cards.py) ; SAFE-Hair n'en a pas : on lit alors le PNG comme le studio.
+      const fixture = `assets-source/metahuman/hair-cards-${entry.batch ?? '20261024'}/${entry.attribute.replace(/-attribute\.png$/, '')}-coverage.r8`;
+      const mask = await readFile(fixture).then(
+        red => {
+          const width = entry.textureStats.attribute.size[0]!;
+          expect(red.length).toBe(width * width);
+          return { width, height: width, red: new Uint8Array(red) };
+        },
+        (error: NodeJS.ErrnoException) => {
+          if (error.code !== 'ENOENT' || !style.startsWith('safehair-')) throw error;
+          return browserCoverage(resolve(directory, 'hair', entry.attribute));
+        },
       );
-      const width = entry.textureStats.attribute.size[0]!;
-      expect(mask.length).toBe(width * width);
-      return new AvatarHair(style, hairScene, new THREE.Texture(), new THREE.Texture(), {
-        width,
-        height: width,
-        red: mask,
-      });
+      return new AvatarHair(style, hairScene, new THREE.Texture(), new THREE.Texture(), mask);
     });
     surface = new AvatarSurface('metahuman', scene, skin, face, buffer.length, [], library);
   });
@@ -109,6 +126,34 @@ describe('Surface MetaHuman réelle et atlas canonique', () => {
     anchors.forEach(anchor => surface.worldPoint(anchor.uv));
     expect(Array.from({ length: uv0.count }, (_, i) => [uv0.getX(i), uv0.getY(i)])).toEqual(native);
     expect(surface.worldPoint({ u: -1, v: 0.48 })).toBeNull();
+  });
+
+  it('lit dans l’extrait hors ligne le même canal rouge que le navigateur', async () => {
+    const directory = resolve('apps/web-studio/public/assets/avatars/makeup-neutral/hair');
+    const fixture = await readFile('assets-source/metahuman/hair-cards-20261024/bob-coverage.r8');
+    const browser = browserCoverage(resolve(directory, 'bob-attribute.png'));
+    expect(browser.red.length).toBe(fixture.length);
+    expect(sameBits(browser.red, new Uint8Array(fixture)), 'bob').toBe(true);
+  });
+
+  it('signale une coupe indisponible sans retirer la coupe affichée', async () => {
+    await surface.setHair('bob');
+    expect(surface.hairError).toBeNull();
+    const triangles = surface.hairTriangles;
+    missingStyles.add('pixie');
+    try {
+      await surface.setHair('pixie');
+      expect(surface.hairError).toMatch(/ENOENT/);
+      expect(surface.hairStyle).toBe('bob');
+      expect(surface.hairTriangles).toBe(triangles);
+      expect(surface.root.children.filter(child => child.name.startsWith('MakeupNeutral_hair_'))).toHaveLength(1);
+    } finally {
+      missingStyles.delete('pixie');
+    }
+    await surface.setHair('pixie');
+    expect(surface.hairError).toBeNull();
+    expect(surface.hairStyle).toBe('pixie');
+    await surface.setHair('none');
   });
 
   it.each(HAIR_STYLES.map(style => style.id).filter(style => style !== 'none'))(

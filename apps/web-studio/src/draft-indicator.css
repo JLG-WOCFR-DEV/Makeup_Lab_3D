@@ -1,0 +1,39 @@
+/* draft-status-v1 : état du brouillon dans la barre d'état, jamais dans la capsule. */
+.draft-status {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  white-space: nowrap;
+}
+.draft-status[data-state='failed'],
+.draft-status[data-state='conflict'] {
+  color: #9b2c2c;
+  font-weight: 600;
+}
+.draft-status[data-state='failed'] button,
+.draft-status[data-state='conflict'] button {
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* Plein écran à îlots : l'état prend son propre îlot au-dessus de la barre d'état, pour ne jamais s'étendre vers
+   la capsule d'outil au centre. */
+.is-immersive > .statusbar .draft-status {
+  position: absolute;
+  right: 0;
+  /* La barre d'état est posée à la hauteur de la capsule : l'îlot commence au-dessus du sommet de celle-ci. */
+  bottom: calc(var(--capsule-height) + 8px);
+  min-height: 36px;
+  padding: 0 4px 0 12px;
+  border-radius: 14px;
+  background-color: var(--island-paper);
+  box-shadow: var(--island-shadow);
+}
+.is-immersive > .statusbar .draft-status:not(:has(button)) {
+  padding-right: 12px;
+}
+.is-immersive > .statusbar .draft-status button {
+  border-left: 0;
+  padding: 0 8px;
+}

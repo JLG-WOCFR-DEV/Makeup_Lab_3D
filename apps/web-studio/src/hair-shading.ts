@@ -944,19 +944,21 @@ class HairLightingModel extends THREE.LightingModel {
     }
     const { radiance, iblIrradiance, irradiance, reflectedLight } = builder.context as unknown as {
       radiance: Vec3Node;
-      iblIrradiance: Vec3Node;
+      iblIrradiance?: Vec3Node;
       irradiance: Vec3Node;
       reflectedLight: THREE.LightingModelReflectedLight;
     };
     const { specular, diffuse } = HAIR_SHADING.ambient,
       f0 = ((1 - HAIR_SHADING.ior) / (1 + HAIR_SHADING.ior)) ** 2;
     const albedo = material.backwardAlbedoNode;
+    // Three r187 séparait l'éclairement de l'environnement (`iblIrradiance`, × π) de celui des lumières ambiantes
+    // (`irradiance`). r188 additionne l'environnement × π dans `irradiance`. Le studio n'a aucune lumière ambiante :
+    // `irradiance / π` redonne alors exactement l'ancien `iblIrradiance / π + irradiance`.
+    const ambient = iblIrradiance
+      ? asVec3(iblIrradiance.mul(1 / Math.PI)).add(irradiance)
+      : irradiance.mul(1 / Math.PI);
     asVec3(reflectedLight.indirectDiffuse).addAssign(
-      asVec3(iblIrradiance.mul(1 / Math.PI))
-        .add(irradiance)
-        .mul(albedo)
-        .mul(diffuse)
-        .mul(material.occlusionNode),
+      asVec3(ambient).mul(albedo).mul(diffuse).mul(material.occlusionNode),
     );
     // Cuticle reflection plus the tinted TRT highlight, from the environment along the view-facing normal.
     const tint = asVec3(exp(material.absorptionNode.mul(-3.3)))

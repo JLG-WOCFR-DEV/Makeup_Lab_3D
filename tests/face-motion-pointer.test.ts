@@ -6,7 +6,8 @@ import { FaceMotionDirector, lidClosure } from '../apps/web-studio/src/face-moti
 import { WorkPoseGate } from '../apps/web-studio/src/work-pose-gate';
 import { HeadPoise, WORK_POSE } from '../apps/web-studio/src/head-poise';
 
-function fixture() {
+/** `reduced` simule `prefers-reduced-motion`, lu par `stepFace` via `this.reducedMotion.matches` (MediaQueryList). */
+function fixture(reduced = false) {
   let lastPose: number[] = [];
   const clock = {
     seconds: 0,
@@ -40,6 +41,7 @@ function fixture() {
       },
     },
     coarsePointer: { matches: false },
+    reducedMotion: { matches: reduced },
     headPoise: new HeadPoise(),
     poseGate: null,
     pendingStroke: new PendingPointerStroke(),
@@ -69,8 +71,13 @@ function fixture() {
 describe('pose immobile pendant le geste de peinture', () => {
   beforeEach(() => vi.stubGlobal('document', { hidden: false }));
   afterEach(() => vi.unstubAllGlobals());
-  it.each(['appui', 'allocation'])('ne déplace pas la paupière pendant %s et reprend ensuite', mode => {
-    const { studio, director, pose } = fixture();
+  it.each([
+    ['appui', false],
+    ['allocation', false],
+    ['appui', true],
+    ['allocation', true],
+  ] as const)('ne déplace pas la paupière pendant %s et reprend ensuite (mouvement réduit : %s)', (mode, reduced) => {
+    const { studio, director, pose } = fixture(reduced);
     if (mode === 'allocation') {
       studio.pointerId = null;
       studio.layerJob = new Promise(() => {});
@@ -114,12 +121,17 @@ describe('work-pose-v1', () => {
     expect(studio.headPoise.centred).toBe(true);
   });
   it('garde la pose entre deux contacts tactiles et la rend à la souris après son retrait', () => {
-    for (const direct of [true, false]) {
-      const { studio, director } = fixture();
+    for (const [direct, reduced] of [
+      [true, false],
+      [false, false],
+      [true, true],
+      [false, true],
+    ]) {
+      const { studio, director } = fixture(reduced);
       Object.assign(studio, { pointerId: null, hovering: false, directPointer: direct });
       studio.paintingFace.strokeReleased = 0;
       for (let i = 0; i < 300; i++) studio.stepFace((i * 1000) / 60);
-      expect(lidClosure(director.weights), String(direct)).toBe(direct ? 1 : 0);
+      expect(lidClosure(director.weights), `${direct} ${reduced}`).toBe(direct ? 1 : 0);
     }
   });
   it('tourne la tête sans dépassement et revient exactement au repos', () => {

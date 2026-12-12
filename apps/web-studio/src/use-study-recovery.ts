@@ -1,52 +1,49 @@
-import { useEffect, type RefObject } from 'react';
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import type { Studio } from './studio';
+import { StudyRecovery, type DraftStatus } from './study-recovery';
 
-/** Un brouillon exact après une période calme. L’archive explicite est gérée par ProjectFiles. */
+const OFF: DraftStatus = { state: 'idle', savedAt: null, unsaved: false };
+
+/**
+ * Un brouillon exact après une période calme (`draft-status-v1`). L’archive explicite est gérée par ProjectFiles.
+ * Renvoie l’état du brouillon et une nouvelle tentative immédiate.
+ */
 export function useStudyRecovery(studio: RefObject<Studio | null>, initialKey: string | null) {
+  const [status, setStatus] = useState<DraftStatus>(OFF);
+  const recovery = useRef<StudyRecovery | null>(null);
   useEffect(() => {
     const instance = studio.current;
     if (!initialKey || !instance) return;
-    const controller = new AbortController();
-    let lastSaved = initialKey,
-      observed: string | null = null,
-      observedAt = 0;
-    let disposed = false,
-      saving = false,
-      retryAfter = 0;
-    const check = async () => {
-      if (saving || document.hidden || performance.now() < retryAfter) return;
-      const key = instance.recoveryKey();
-      if (key !== observed) {
-        observed = key;
-        observedAt = performance.now();
-        return;
-      }
-      if (!key || key === lastSaved || performance.now() - observedAt < 2000) return;
-      const startedAt = Date.now();
-      saving = true;
-      try {
+    const draft = new StudyRecovery(initialKey, {
+      key: () => instance.recoveryKey(),
+      hidden: () => document.hidden,
+      now: () => performance.now(),
+      clock: () => Date.now(),
+      capture: async signal => {
         const { encodeStudyInWorker } = await import('./study-encoding');
-        if (disposed || document.hidden || instance.recoveryKey() !== key) return;
         const project = await instance.captureProject();
-        const bytes = await encodeStudyInWorker(project, controller.signal);
+        return { title: project.look.title, bytes: await encodeStudyInWorker(project, signal) };
+      },
+      store: async (title, bytes, startedAt) => {
         const { saveRecoveryLook } = await import('./look-library-storage');
-        if (disposed || instance.recoveryKey() !== key) return;
-        await saveRecoveryLook(project.look.title, bytes, startedAt);
-        lastSaved = key;
-      } catch {
-        // Un quota ou un stockage indisponible doit laisser le pinceau utilisable.
-        retryAfter = performance.now() + 60_000;
-      } finally {
-        saving = false;
-      }
-    };
+        return saveRecoveryLook(title, bytes, startedAt);
+      },
+    });
+    recovery.current = draft;
+    const unsubscribe = draft.subscribe(() => setStatus(draft.status));
     const interval = window.setInterval(() => {
-      void check();
+      void draft.tick();
     }, 1000);
     return () => {
-      disposed = true;
-      controller.abort();
       window.clearInterval(interval);
+      unsubscribe();
+      draft.dispose();
+      recovery.current = null;
+      setStatus(OFF);
     };
   }, [studio, initialKey]);
+  const retry = useCallback(() => {
+    void recovery.current?.retry();
+  }, []);
+  return { status, retry, active: !!initialKey };
 }

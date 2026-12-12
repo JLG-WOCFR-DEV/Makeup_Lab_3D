@@ -1,4 +1,4 @@
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 import type { BrushPreset } from './brush-presets';
 
 /** Géométries originales procédurales. Aucune image ni asset externe. Dimensions d’aperçu uniquement. */

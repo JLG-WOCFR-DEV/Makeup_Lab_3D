@@ -32,6 +32,15 @@ function downloadFile(name: string, blob: Blob) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+/** Télécharge le projet .makeup exact (visage, gestes, temps, champs), sans passer par le stockage du navigateur. */
+export async function downloadProjectFile(instance: Studio, name = 'makeup-lab.makeup') {
+  await instance.withProjectIO(async () => {
+    const { encodeProject } = await import('../../../packages/project-io/src/archive');
+    const bytes = await encodeProject(await instance.captureProject());
+    downloadFile(name, new Blob([bytes.slice().buffer], { type: 'application/zip' }));
+  });
+}
+
 export function ProjectFiles({
   exampleId,
   studio,
@@ -60,19 +69,15 @@ export function ProjectFiles({
     if (!instance) return;
     notice(destination === 'local' ? 'Enregistrement de l’étude…' : 'Préparation du projet .makeup…');
     try {
+      if (destination === 'file') {
+        await downloadProjectFile(instance, exampleId ? `${exampleId}.makeup` : undefined);
+        notice('Projet .makeup exporté : visage, gestes, temps et champs conservés.');
+        return;
+      }
       await instance.withProjectIO(async () => {
         const { encodeProject } = await import('../../../packages/project-io/src/archive');
-        const bytes = await encodeProject(await instance.captureProject());
-        if (destination === 'local') {
-          await writeLocalProject(bytes);
-          notice('Étude et champs enregistrés sur ce navigateur. Ils seront restaurés à la prochaine ouverture.');
-        } else {
-          downloadFile(
-            exampleId ? `${exampleId}.makeup` : 'makeup-lab.makeup',
-            new Blob([bytes.slice().buffer], { type: 'application/zip' }),
-          );
-          notice('Projet .makeup exporté : visage, gestes, temps et champs conservés.');
-        }
+        await writeLocalProject(await encodeProject(await instance.captureProject()));
+        notice('Étude et champs enregistrés sur ce navigateur. Ils seront restaurés à la prochaine ouverture.');
       });
     } catch (error) {
       notice(

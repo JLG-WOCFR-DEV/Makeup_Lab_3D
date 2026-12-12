@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RotateCcw, RotateCw } from 'lucide-react';
@@ -8,35 +8,50 @@ import { disposeBrushModel } from './brush-model';
 import type { CollectionItem } from './product-collections';
 
 class CollectionScene {
-  private renderer: THREE.WebGLRenderer;
+  private renderer: THREE.WebGPURenderer;
   private scene = new THREE.Scene();
   private camera = new THREE.PerspectiveCamera(34, 1, 0.1, 30);
   private controls: OrbitControls;
   private observer: ResizeObserver;
   private models = new THREE.Group();
-  private environment: THREE.WebGLRenderTarget;
+  private environment: THREE.RenderTarget | null = null;
+  private ready = false;
+  private disposed = false;
   private start: { x: number; y: number } | null = null;
   constructor(
     private host: HTMLDivElement,
     private select: (id: string) => void,
     private lost: () => void,
   ) {
-    this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    this.renderer = new THREE.WebGPURenderer({ antialias: true, alpha: true });
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    const pmrem = new THREE.PMREMGenerator(this.renderer),
-      room = new RoomEnvironment();
-    this.environment = pmrem.fromScene(room, 0.04);
-    this.scene.environment = this.environment.texture;
-    room.dispose();
-    pmrem.dispose();
+    // Même moteur que le studio (WebGPU) : aucun WebGLRenderer dans le bundle. Rendu dès que l'appareil est prêt.
+    this.renderer.onDeviceLost = () => {
+      if (!this.disposed) this.lost();
+    };
+    this.renderer.init().then(
+      () => {
+        if (this.disposed) return;
+        const pmrem = new THREE.PMREMGenerator(this.renderer),
+          room = new RoomEnvironment();
+        this.environment = pmrem.fromScene(room, 0.04);
+        this.scene.environment = this.environment.texture;
+        room.dispose();
+        pmrem.dispose();
+        this.ready = true;
+        this.render();
+      },
+      () => {
+        if (!this.disposed) this.lost();
+      },
+    );
     this.scene.add(new THREE.HemisphereLight('#ffffff', '#938582', 2));
     const key = new THREE.DirectionalLight('#ffffff', 3);
     key.position.set(2, 5, 4);
     this.scene.add(key, this.models);
     this.host.append(this.renderer.domElement);
     this.renderer.domElement.setAttribute('aria-hidden', 'true');
-    this.renderer.domElement.addEventListener('webglcontextlost', this.onLost);
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
     this.controls.enablePan = false;
     this.controls.enableZoom = false;
@@ -51,10 +66,6 @@ class CollectionScene {
     this.observer.observe(host);
     this.resize();
   }
-  private onLost = (event: Event) => {
-    event.preventDefault();
-    this.lost();
-  };
   private down = (event: PointerEvent) => {
     this.start = { x: event.clientX, y: event.clientY };
   };
@@ -82,7 +93,9 @@ class CollectionScene {
     this.renderer.setSize(width, height);
     this.render();
   };
-  private render = () => this.renderer.render(this.scene, this.camera);
+  private render = () => {
+    if (this.ready) this.renderer.render(this.scene, this.camera);
+  };
   reset = () => {
     this.camera.position.set(2.2, 3.8, 6.5);
     this.controls.target.set(0, 0.25, 0);
@@ -130,49 +143,88 @@ class CollectionScene {
     this.controls.dispose();
     this.renderer.domElement.removeEventListener('pointerdown', this.down);
     this.renderer.domElement.removeEventListener('pointerup', this.up);
-    this.renderer.domElement.removeEventListener('webglcontextlost', this.onLost);
+    this.disposed = true;
     disposeBrushModel(this.models);
-    this.environment.dispose();
+    this.environment?.dispose();
     this.renderer.dispose();
-    this.renderer.forceContextLoss();
     this.renderer.domElement.remove();
   }
 }
+
+/** Durée pendant laquelle le studio doit rester interactif avant que le présentoir ouvre son appareil. */
+const STARTUP_SETTLE_MS = 1000;
 
 export default function CollectionViewer({
   items,
   selected,
   onSelect,
+  active = true,
 }: {
   items: readonly CollectionItem[];
   selected: string;
   onSelect: (id: string) => void;
+  /** Faux tant que le studio démarre : le présentoir n'ouvre son propre appareil WebGPU qu'ensuite. */
+  active?: boolean;
 }) {
   const host = useRef<HTMLDivElement>(null),
     scene = useRef<CollectionScene | null>(null),
-    select = useRef(onSelect);
+    select = useRef(onSelect),
+    shown = useRef({ items, selected });
   const [error, setError] = useState(false);
   useEffect(() => {
     select.current = onSelect;
   }, [onSelect]);
   useEffect(() => {
-    try {
-      scene.current = new CollectionScene(
-        host.current!,
-        id => select.current(id),
-        () => setError(true),
-      );
-    } catch {
-      setError(true);
-    }
-    return () => {
-      scene.current?.dispose();
-      scene.current = null;
-    };
-  }, []);
-  useEffect(() => {
+    shown.current = { items, selected };
     scene.current?.setItems(items, selected);
   }, [items, selected]);
+  // Créé une seule fois, quand le studio est interactif depuis une seconde (il retombe brièvement à faux pendant la
+  // dernière préparation des shaders) et que le présentoir est visible : sur la mise en page qui le masque, aucun
+  // appareil WebGPU n'est ouvert. Il reste ensuite ouvert jusqu'au démontage.
+  useEffect(() => {
+    const element = host.current;
+    if (!active || scene.current || !element) return;
+    let visible = false,
+      elapsed = false;
+    const open = () => {
+      if (scene.current || !visible || !elapsed) return;
+      try {
+        scene.current = new CollectionScene(
+          element,
+          id => select.current(id),
+          () => setError(true),
+        );
+        scene.current.setItems(shown.current.items, shown.current.selected);
+      } catch {
+        setError(true);
+      }
+    };
+    const settled = window.setTimeout(() => {
+      elapsed = true;
+      open();
+    }, STARTUP_SETTLE_MS);
+    // Sans IntersectionObserver, le présentoir est tenu pour visible.
+    const observer =
+      typeof IntersectionObserver === 'function'
+        ? new IntersectionObserver(entries => {
+            visible = entries.some(entry => entry.isIntersecting);
+            open();
+          })
+        : null;
+    if (observer) observer.observe(element);
+    else visible = true;
+    return () => {
+      window.clearTimeout(settled);
+      observer?.disconnect();
+    };
+  }, [active]);
+  useEffect(
+    () => () => {
+      scene.current?.dispose();
+      scene.current = null;
+    },
+    [],
+  );
   return (
     <div className="collection-viewer">
       <div ref={host} className="collection-canvas" />

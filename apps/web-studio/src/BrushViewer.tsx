@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RotateCcw, RotateCw, ZoomIn, ZoomOut } from 'lucide-react';
@@ -7,28 +7,44 @@ import { createBrushModel, disposeBrushModel } from './brush-model';
 import type { BrushPreset } from './brush-presets';
 
 class Preview {
-  private renderer: THREE.WebGLRenderer;
+  private renderer: THREE.WebGPURenderer;
   private scene = new THREE.Scene();
   private camera = new THREE.PerspectiveCamera(32, 1, 0.05, 30);
   private controls: OrbitControls;
   private observer: ResizeObserver;
   private model: THREE.Group | null = null;
   private brushId: string | null = null;
-  private environment: THREE.WebGLRenderTarget;
+  private environment: THREE.RenderTarget | null = null;
+  private ready = false;
+  private disposed = false;
   constructor(
     private host: HTMLDivElement,
     private lost: () => void,
   ) {
-    this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    this.renderer = new THREE.WebGPURenderer({ antialias: true, alpha: true });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.2;
-    const pmrem = new THREE.PMREMGenerator(this.renderer),
-      room = new RoomEnvironment();
-    this.environment = pmrem.fromScene(room, 0.04);
-    this.scene.environment = this.environment.texture;
-    room.dispose();
-    pmrem.dispose();
+    // Même moteur que le studio (WebGPU) : aucun WebGLRenderer dans le bundle. Rendu dès que l'appareil est prêt.
+    this.renderer.onDeviceLost = () => {
+      if (!this.disposed) this.lost();
+    };
+    this.renderer.init().then(
+      () => {
+        if (this.disposed) return;
+        const pmrem = new THREE.PMREMGenerator(this.renderer),
+          room = new RoomEnvironment();
+        this.environment = pmrem.fromScene(room, 0.04);
+        this.scene.environment = this.environment.texture;
+        room.dispose();
+        pmrem.dispose();
+        this.ready = true;
+        this.render();
+      },
+      () => {
+        if (!this.disposed) this.lost();
+      },
+    );
     this.scene.add(new THREE.HemisphereLight('#fff3e2', '#78747f', 2));
     const key = new THREE.DirectionalLight('#fff7ed', 3);
     key.position.set(3, 5, 5);
@@ -38,7 +54,6 @@ class Preview {
     this.scene.add(rim);
     this.host.append(this.renderer.domElement);
     this.renderer.domElement.setAttribute('aria-hidden', 'true');
-    this.renderer.domElement.addEventListener('webglcontextlost', this.onLost);
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
     this.controls.enablePan = false;
     this.controls.enableDamping = false;
@@ -50,10 +65,6 @@ class Preview {
     this.observer.observe(host);
     this.resize();
   }
-  private onLost = (event: Event) => {
-    event.preventDefault();
-    this.lost();
-  };
   private resize = () => {
     const { width, height } = this.host.getBoundingClientRect();
     if (!width || !height) return;
@@ -62,7 +73,9 @@ class Preview {
     this.renderer.setSize(width, height);
     this.render();
   };
-  private render = () => this.renderer.render(this.scene, this.camera);
+  private render = () => {
+    if (this.ready) this.renderer.render(this.scene, this.camera);
+  };
   setBrush(preset: BrushPreset, angle: number) {
     if (this.model && this.brushId === preset.id) {
       this.model.rotation.y = -angle;
@@ -105,11 +118,10 @@ class Preview {
     this.observer.disconnect();
     this.controls.removeEventListener('change', this.render);
     this.controls.dispose();
-    this.renderer.domElement.removeEventListener('webglcontextlost', this.onLost);
+    this.disposed = true;
     if (this.model) disposeBrushModel(this.model);
-    this.environment.dispose();
+    this.environment?.dispose();
     this.renderer.dispose();
-    this.renderer.forceContextLoss();
     this.renderer.domElement.remove();
   }
 }

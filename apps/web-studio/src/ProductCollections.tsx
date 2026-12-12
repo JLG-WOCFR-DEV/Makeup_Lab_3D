@@ -53,6 +53,8 @@ interface Props {
   only?: readonly string[] | null;
   /** Carnation du visage ouvert : badges « adapté » / « autre carnation » sur les teintes (`carnation-advice-v1`). */
   carnation?: Carnation;
+  /** Studio interactif : le présentoir 3D attend ce signal pour ne pas concurrencer le démarrage. Vrai par défaut. */
+  interactive?: boolean;
 }
 const PAGE_SIZE = 6;
 const useShades = () => useSyncExternalStore(subscribeShades, shadeShortcuts, shadeShortcuts);
@@ -245,6 +247,7 @@ export function CollectionBrowser({
   compact = false,
   carnation,
   initialId,
+  interactive = true,
 }: Props & {
   collection: ProductCollection;
   /** Teinte à montrer à l'ouverture (favoris et récents) : sa page et sa fiche. */ initialId?: string;
@@ -306,7 +309,7 @@ export function CollectionBrowser({
             </p>
           }
         >
-          <Viewer items={items} selected={item.id} onSelect={select} />
+          <Viewer items={items} selected={item.id} onSelect={select} active={interactive} />
         </Suspense>
       )}
       <CollectionChoice

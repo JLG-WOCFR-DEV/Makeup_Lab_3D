@@ -90,12 +90,13 @@ import {
 import { BrushPalette } from './BrushPalette';
 import { BlenderSupply } from './BlenderSupply';
 import { SimulationControls } from './SimulationControls';
-import { ProjectFiles } from './ProjectFiles';
+import { downloadProjectFile, ProjectFiles } from './ProjectFiles';
 import type { ComparisonState } from './LookComparison';
 import { LayersPanel, type LayerClearTarget, type LayerControls } from './LayersPanel';
 import { LayersMenu } from './LayersMenu';
 import { restoreLocalProject } from './project-storage';
 import { useStudyRecovery } from './use-study-recovery';
+import { DraftIndicator } from './DraftIndicator';
 import { HAIR_STYLES, preferredHair } from './avatar-hair';
 import { StartupProgress, startupSteps } from './StartupProgress';
 import { StudioAnnouncer } from './StudioAnnouncer';
@@ -347,7 +348,7 @@ export default function App() {
     setRenderDetail(detail);
   };
   const [recoveryBaseline, setRecoveryBaseline] = useState<string | null>(null);
-  useStudyRecovery(studio, recoveryBaseline);
+  const draft = useStudyRecovery(studio, recoveryBaseline);
   const compareRequest = useRef(0);
   const [showDiagnostics, setShowDiagnostics] = useState(false);
   const [layerVersion, setLayerVersion] = useState(0);
@@ -1618,6 +1619,7 @@ export default function App() {
     products,
     activeId: options.productId,
     ready: selectable,
+    interactive: ready,
     canChangeKit: snapshot.canChangeKit,
     canAddProducts: snapshot.canAddProducts,
     eyelashes: options.eyelashes,
@@ -2966,6 +2968,22 @@ export default function App() {
           {toolNotice}
         </p>
         <div className="status-details">
+          {draft.active && (
+            <DraftIndicator
+              status={draft.status}
+              onRetry={draft.retry}
+              onExport={() => {
+                const instance = studio.current;
+                if (!instance) return;
+                setNotice('Préparation du projet .makeup…');
+                void downloadProjectFile(instance).then(
+                  () => setNotice('Projet .makeup exporté : visage, gestes, temps et champs conservés.', true),
+                  error =>
+                    setNotice(`Export impossible : ${error instanceof Error ? error.message : String(error)}`, true),
+                );
+              }}
+            />
+          )}
           <span
             title={`Un geste par appui du pinceau · ${snapshot.strokes} tracé${snapshot.strokes > 1 ? 's' : ''} enregistré${snapshot.strokes > 1 ? 's' : ''}`}
           >

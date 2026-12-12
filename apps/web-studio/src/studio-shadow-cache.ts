@@ -28,7 +28,9 @@ export class StudioShadowCache {
       shadow.camera.layers.mask,
       shadow.mapSize.x,
       shadow.mapSize.y,
-      shadow.map?.texture.id ?? -1,
+      // Three r188 crée des cartes d'ombre en profondeur seule (aucune texture de couleur, `texture` indéfini) :
+      // la carte s'identifie par sa profondeur, sa couleur éventuelle sinon.
+      (shadow.map?.depthTexture ?? shadow.map?.textures[0])?.id ?? -1,
       ...shadow.camera.projectionMatrix.elements,
     ];
     const placed: number[] = [],
