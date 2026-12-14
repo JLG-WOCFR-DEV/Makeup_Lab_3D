@@ -196,6 +196,56 @@ describe('draft-status-v1', () => {
     expect(recovery.status.state).toBe('idle');
   });
 
+  it('rendu interrompu : dernier brouillon validé conservé, plus aucune capture ni nouvelle tentative', async () => {
+    const { world, recovery, step } = harness();
+    world.key = 'k1';
+    await step();
+    await step(RECOVERY_CALM_MS);
+    const savedAt = world.stored[0]!.startedAt;
+    world.key = 'k2'; // gestes postérieurs au brouillon
+    await step();
+    recovery.halt();
+    expect(recovery.status).toEqual({ state: 'interrupted', savedAt, unsaved: true });
+    expect(draftLabel(recovery.status)?.text).toMatch(/^Dernier brouillon à \d\d:\d\d$/);
+    expect(draftLabel(recovery.status)?.detail).toContain('Les gestes suivants n’y sont pas.');
+    await step(RECOVERY_RETRY_MS + RECOVERY_CALM_MS);
+    await recovery.retry();
+    expect(world.captures).toBe(1);
+    expect(recovery.status.state).toBe('interrupted');
+  });
+
+  it('rendu interrompu pendant un appui : l’état n’est jamais déclaré à jour', async () => {
+    const { world, recovery, step } = harness();
+    world.key = 'k1';
+    await step();
+    await step(RECOVERY_CALM_MS);
+    world.key = null; // appui en cours au moment de la perte
+    recovery.halt();
+    expect(recovery.status).toEqual({ state: 'interrupted', savedAt: world.stored[0]!.startedAt, unsaved: true });
+  });
+
+  it('rendu interrompu pendant une écriture : une transaction validée ensuite avance l’heure, une capture en cours est abandonnée', async () => {
+    const { world, recovery, step } = harness();
+    world.key = 'k1';
+    world.slow = true;
+    await step();
+    const saving = step(RECOVERY_CALM_MS);
+    await Promise.resolve();
+    recovery.halt();
+    world.release();
+    await saving;
+    expect(recovery.status).toEqual({ state: 'interrupted', savedAt: world.stored[0]!.startedAt, unsaved: false });
+
+    const other = harness();
+    other.world.key = 'k1';
+    other.world.duringCapture = () => other.recovery.halt();
+    await other.step();
+    await other.step(RECOVERY_CALM_MS);
+    expect(other.world.stored).toHaveLength(0);
+    expect(other.recovery.status).toEqual({ state: 'interrupted', savedAt: null, unsaved: true });
+    expect(draftLabel(other.recovery.status)?.text).toBe('Aucun brouillon de cette séance');
+  });
+
   it('libéré : plus aucune écriture ni notification', async () => {
     const { world, recovery, step, states } = harness();
     world.key = 'k1';

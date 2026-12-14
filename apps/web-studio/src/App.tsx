@@ -90,13 +90,13 @@ import {
 import { BrushPalette } from './BrushPalette';
 import { BlenderSupply } from './BlenderSupply';
 import { SimulationControls } from './SimulationControls';
-import { downloadProjectFile, ProjectFiles } from './ProjectFiles';
+import { downloadLookJSON, downloadProjectFile, ProjectFiles } from './ProjectFiles';
 import type { ComparisonState } from './LookComparison';
 import { LayersPanel, type LayerClearTarget, type LayerControls } from './LayersPanel';
 import { LayersMenu } from './LayersMenu';
 import { restoreLocalProject } from './project-storage';
 import { useStudyRecovery } from './use-study-recovery';
-import { DraftIndicator } from './DraftIndicator';
+import { DraftIndicator, draftLabel } from './DraftIndicator';
 import { strokeBudgetStatus, workingCopyTitle, type StrokeBudgetLevel } from './stroke-budget';
 import { HAIR_STYLES, preferredHair } from './avatar-hair';
 import { StartupProgress, startupSteps } from './StartupProgress';
@@ -351,6 +351,11 @@ export default function App() {
   };
   const [recoveryBaseline, setRecoveryBaseline] = useState<string | null>(null);
   const draft = useStudyRecovery(studio, recoveryBaseline);
+  // Après une interruption du rendu, une capture n'est plus fiable : le brouillon garde son dernier état validé.
+  const haltDraft = draft.halt;
+  useEffect(() => {
+    if (snapshot.error) haltDraft();
+  }, [snapshot.error, haltDraft]);
   const compareRequest = useRef(0);
   const [showDiagnostics, setShowDiagnostics] = useState(false);
   const [layerVersion, setLayerVersion] = useState(0);
@@ -1664,6 +1669,35 @@ export default function App() {
             ? 'Pinceau vide. Utilisez Recharger pour continuer.'
             : notice;
   const instance = studio.current;
+  const exportDiagnosticReport = async () => {
+    const { buildDiagnosticReport } = await import('./diagnostic-report');
+    let rawDiagnostics = null;
+    let lookSchemaVersion: string | null = null;
+    if (instance) {
+      try {
+        rawDiagnostics = instance.diagnostics();
+      } catch {
+        rawDiagnostics = null;
+      }
+      try {
+        lookSchemaVersion = instance.exportLook().schemaVersion;
+      } catch {
+        lookSchemaVersion = null;
+      }
+    }
+    const report = buildDiagnosticReport({
+      snapshot,
+      rawDiagnostics,
+      step,
+      mobile,
+      graphics: options.graphics ?? 'high',
+      pigmentModel: options.pigmentModel ?? 'pigment-km-v1',
+      lookSchemaVersion,
+      draft: draft.status,
+    });
+    download('makeup-lab-diagnostic.json', JSON.stringify(report, null, 2));
+    setNotice('Diagnostic local expurgé exporté (sans portrait ni contenu du look).', true);
+  };
   const layers = instance?.getLayers() ?? [];
   const strokeBudget = strokeBudgetStatus(snapshot.strokes);
   const exportCurrentProject = () => {
@@ -1865,6 +1899,9 @@ export default function App() {
           notice={message => setNotice(message, true)}
           onLibrary={() => setLibraryOpen(true)}
           importInput={importInput}
+          currentTitle={studyTitle ?? example?.label ?? 'Étude de maquillage'}
+          currentStrokes={snapshot.strokes}
+          hasUnsavedDraft={draft.status.unsaved}
           reelRequest={reelRequest}
           onReelDone={() => setReelRequest(null)}
           onLoaded={look => {
@@ -2749,9 +2786,38 @@ export default function App() {
               <div className="stage-message error">
                 <strong>Le rendu est interrompu</strong>
                 <p>{snapshot.error}</p>
-                <button className="secondary-button" onClick={() => location.reload()}>
-                  Recharger le studio
-                </button>
+                {draft.active && (
+                  <p className="stage-error-draft" data-draft-state={draft.status.state}>
+                    {draftLabel(draft.status)?.detail ?? 'Aucun brouillon de cette séance.'}{' '}
+                    {draft.status.savedAt !== null && 'Après rechargement, il se rouvre depuis Mes looks.'}
+                  </p>
+                )}
+                <div className="stage-error-actions">
+                  <button type="button" className="secondary-button" onClick={() => location.reload()}>
+                    Recharger le studio
+                  </button>
+                  {studio.current && (
+                    <button
+                      type="button"
+                      className="secondary-button"
+                      onClick={() => {
+                        downloadLookJSON(studio.current!);
+                        setNotice('Gestes JSON exportés : ils se rejouent après rechargement.', true);
+                      }}
+                    >
+                      Exporter les gestes
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="secondary-button"
+                    onClick={() => {
+                      void exportDiagnosticReport();
+                    }}
+                  >
+                    Exporter le diagnostic
+                  </button>
+                </div>
               </div>
             )}
             {inViewSlot(
@@ -3029,20 +3095,7 @@ export default function App() {
         </p>
         <div className="status-details">
           {draft.active && (
-            <DraftIndicator
-              status={draft.status}
-              onRetry={draft.retry}
-              onExport={() => {
-                const instance = studio.current;
-                if (!instance) return;
-                setNotice('Préparation du projet .makeup…');
-                void downloadProjectFile(instance).then(
-                  () => setNotice('Projet .makeup exporté : visage, gestes, temps et champs conservés.', true),
-                  error =>
-                    setNotice(`Export impossible : ${error instanceof Error ? error.message : String(error)}`, true),
-                );
-              }}
-            />
+            <DraftIndicator status={draft.status} onRetry={draft.retry} onExport={exportCurrentProject} />
           )}
           <span
             title={`Un geste par appui du pinceau · ${snapshot.strokes} tracé${snapshot.strokes > 1 ? 's' : ''} enregistré${snapshot.strokes > 1 ? 's' : ''}`}
@@ -3067,9 +3120,9 @@ export default function App() {
           <StudioDiagnostics
             readings={readings}
             onClose={() => setShowDiagnostics(false)}
-            onExport={() =>
-              download('makeup-lab-diagnostics.json', JSON.stringify(studio.current?.diagnostics(), null, 2))
-            }
+            onExport={() => {
+              void exportDiagnosticReport();
+            }}
           />
         </Suspense>
       )}

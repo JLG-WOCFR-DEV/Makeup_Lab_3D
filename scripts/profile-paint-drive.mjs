@@ -59,7 +59,12 @@ try {
     ['neck', 0.8],
     ['under-chin', 0.5],
   ]) {
-    const labels = { neck: 'Cou', 'left-ear': 'Oreille gauche', 'right-ear': 'Oreille droite', 'under-chin': 'Sous le menton' };
+    const labels = {
+      neck: 'Cou',
+      'left-ear': 'Oreille gauche',
+      'right-ear': 'Oreille droite',
+      'under-chin': 'Sous le menton',
+    };
     await page.locator('.view-menu-trigger').click();
     await page.getByRole('menuitemradio', { name: labels[angle], exact: true }).click();
     const box = await page.locator('.stage canvas').first().boundingBox();
@@ -140,6 +145,7 @@ try {
   await page
     .getByLabel('Fichier de look à importer')
     .setInputFiles({ name: 'profil.json', mimeType: 'application/json', buffer });
+  await page.locator('dialog.import-preview-dialog').getByRole('button', { name: 'Importer ce projet' }).click();
   await page.waitForFunction(() => document.querySelector('.statusbar')?.textContent.includes('importé'), null, {
     timeout: 90000,
   });

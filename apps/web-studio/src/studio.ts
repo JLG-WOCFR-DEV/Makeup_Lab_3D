@@ -3884,11 +3884,12 @@ export class Studio {
         target,
         prefix => (replacement ? replacement.checkpoint(prefix) : cpu!.checkpoint(prefix)),
         pause,
-        () => this.disposed,
+        () => this.disposed || !!this.snapshot.error,
       );
       this.replayCaptureErrors += failures;
-      if (this.disposed) {
+      if (this.disposed || this.snapshot.error) {
         replacement?.dispose();
+        if (this.snapshot.error) throw new Error(this.refusal());
         return;
       }
       if (this.snapshot.error) throw new Error(this.refusal());
@@ -3970,6 +3971,7 @@ export class Studio {
         throw new Error('Le rendu doit être disponible pour enregistrer ses champs. Exportez les gestes JSON.');
       const look = this.exportLook();
       const checkpoint = this.gpu ? await this.gpu.checkpoint(look) : this.atlas.checkpoint(look);
+      if (this.disposed || this.snapshot.error) throw new Error(this.refusal());
       const { sha256 } = await import('../../../packages/project-io/src/archive');
       return {
         look,
@@ -4039,6 +4041,28 @@ export class Studio {
       this.faceProfile,
     ]);
   }
+  /** Vérifie en lecture seule qu'un projet ouvert est compatible avec le masque et la disposition du studio. */
+  async checkProjectCompatibility(project: OpenedProject): Promise<string | null> {
+    if (!project.checkpoint) return null;
+    try {
+      const { sha256 } = await import('../../../packages/project-io/src/archive');
+      const mask = this.regions.mask(project.look);
+      if (project.maskSha256 !== (await sha256(mask))) return 'Ce checkpoint utilise un autre masque anatomique.';
+      validateCheckpoint(
+        project.checkpoint,
+        project.look,
+        buildPaintLayout(
+          ATLAS.width,
+          mask,
+          project.look.layers,
+          atlasMasks(project.look, ATLAS.width, mask, this.regions.gridsFor(project.look)).density,
+        ),
+      );
+      return null;
+    } catch (error) {
+      return error instanceof Error ? error.message : String(error);
+    }
+  }
   async loadProject(project: OpenedProject) {
     this.cancelDeferredStartupPress('Geste annulé pendant le chargement : projet ouvert.');
     const profile = project.faceProfile
@@ -4080,8 +4104,9 @@ export class Studio {
           throw error;
         }
       }
-      if (this.disposed) {
+      if (this.disposed || this.snapshot.error) {
         replacement?.dispose();
+        if (this.snapshot.error) throw new Error(this.refusal());
         return;
       }
       try {

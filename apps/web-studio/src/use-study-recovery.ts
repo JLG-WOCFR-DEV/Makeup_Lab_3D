@@ -45,5 +45,9 @@ export function useStudyRecovery(studio: RefObject<Studio | null>, initialKey: s
   const retry = useCallback(() => {
     void recovery.current?.retry();
   }, []);
-  return { status, retry, active: !!initialKey };
+  /** Rendu interrompu : plus de capture, l'heure du dernier brouillon validé reste affichée. */
+  const halt = useCallback(() => {
+    recovery.current?.halt();
+  }, []);
+  return { status, retry, halt, active: !!initialKey };
 }

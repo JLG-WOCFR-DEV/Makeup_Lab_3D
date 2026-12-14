@@ -3,6 +3,7 @@ import { ArrowDownToLine, ArrowUpFromLine, Folders, Save } from 'lucide-react';
 import type { MakeupLook } from '../../../packages/domain/src';
 import type { Studio } from './studio';
 import type { ReelExportOptions } from './timelapse-render';
+import type { ImportInspection } from './import-summary';
 import { writeLocalProject } from './project-storage';
 import { IconButton } from './controls';
 import { drawLookSheet, encodeLookPNG } from './look-images';
@@ -21,8 +22,12 @@ interface Props {
   /** Bouton placé en tête des actions (accueil). */ leading?: ReactNode;
   /** Champ de fichier partagé avec le menu Plus du plein écran mobile (lot 40e). */
   importInput?: RefObject<HTMLInputElement | null>;
+  currentTitle?: string;
+  currentStrokes?: number;
+  hasUnsavedDraft?: boolean;
 }
 const TimelapseExport = lazy(() => import('./TimelapseExport'));
+const ImportPreviewDialog = lazy(() => import('./ImportPreviewDialog'));
 function downloadFile(name: string, blob: Blob) {
   const url = URL.createObjectURL(blob),
     link = document.createElement('a');
@@ -30,6 +35,12 @@ function downloadFile(name: string, blob: Blob) {
   link.download = name;
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/** Gestes JSON : lus dans le journal, sans GPU ni IndexedDB, donc encore possibles après une perte du rendu. */
+export function downloadLookJSON(instance: Studio) {
+  const look = instance.exportLook();
+  downloadFile('makeup-lab.look.json', new Blob([JSON.stringify(look, null, 2)], { type: 'application/json' }));
 }
 
 /** Télécharge le projet .makeup exact (visage, gestes, temps, champs), sans passer par le stockage du navigateur. */
@@ -53,15 +64,19 @@ export function ProjectFiles({
   onReelDone,
   leading,
   importInput,
+  currentTitle = 'Étude de maquillage',
+  currentStrokes = 0,
+  hasUnsavedDraft = false,
 }: Props) {
   const ownInput = useRef<HTMLInputElement>(null),
     input = importInput ?? ownInput;
   const exportButton = useRef<HTMLButtonElement>(null);
   const [video, setVideo] = useState<'timelapse' | 'reel' | null>(null);
+  const [pendingImport, setPendingImport] = useState<ImportInspection | null>(null);
+  const [importing, setImporting] = useState(false);
   const activeVideo = reelRequest ? 'reel' : video;
   const exportJSON = () => {
-    const look = studio.current!.exportLook();
-    downloadFile('makeup-lab.look.json', new Blob([JSON.stringify(look, null, 2)], { type: 'application/json' }));
+    downloadLookJSON(studio.current!);
     notice('Gestes JSON exportés. Pour conserver la forme du visage et les champs exacts, utilisez Projet .makeup.');
   };
   const preserve = async (destination: 'local' | 'file') => {
@@ -115,18 +130,50 @@ export function ProjectFiles({
       return;
     }
     try {
-      await instance.withProjectIO(async () => {
-        const { openProject, MAX_PROJECT_BYTES } = await import('../../../packages/project-io/src/archive');
-        if (file.size > MAX_PROJECT_BYTES) throw new Error('Le fichier dépasse 32 Mio.');
-        const project = await openProject(new Uint8Array(await file.arrayBuffer()));
-        await instance.loadProject(project);
-        onLoaded(project.look);
-        notice(
-          `« ${project.look.title} » importé : ${project.look.strokes.length} gestes${project.checkpoint ? ', champs restaurés sans rejeu' : ' rejoués'}.`,
-        );
+      if (file.size > 96 * 1024 * 1024) {
+        setPendingImport({
+          ok: false,
+          fileName: file.name,
+          fileBytes: file.size,
+          error: 'Le fichier dépasse 96 Mio.',
+        });
+        return;
+      }
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      const { inspectImportedProject } = await import('./import-summary');
+      const inspection = await inspectImportedProject({
+        fileName: file.name,
+        bytes,
+        current: { title: currentTitle, strokes: currentStrokes, hasUnsavedDraft },
+        checkCompatibility: project => instance.checkProjectCompatibility(project),
       });
+      setPendingImport(inspection);
     } catch (error) {
       notice(`Import impossible : ${error instanceof Error ? error.message : String(error)}`);
+    }
+  };
+  const confirmImport = async () => {
+    if (!pendingImport || !pendingImport.ok || !pendingImport.canImport || !studio.current) return;
+    const instance = studio.current;
+    if (!instance.canMutate()) {
+      setPendingImport(null);
+      notice(`Import impossible : ${instance.refusal()}`);
+      return;
+    }
+    const { project } = pendingImport;
+    setImporting(true);
+    try {
+      await instance.withProjectIO(() => instance.loadProject(project));
+      setPendingImport(null);
+      onLoaded(project.look);
+      notice(
+        `« ${project.look.title} » importé : ${project.look.strokes.length} gestes${project.checkpoint ? ', champs restaurés sans rejeu' : ' rejoués'}.`,
+      );
+    } catch (error) {
+      setPendingImport(null);
+      notice(`Import impossible : ${error instanceof Error ? error.message : String(error)}`);
+    } finally {
+      setImporting(false);
     }
   };
   return (
@@ -248,6 +295,20 @@ export function ProjectFiles({
           void importFile(event);
         }}
       />
+      {pendingImport && (
+        <Suspense fallback={null}>
+          <ImportPreviewDialog
+            inspection={pendingImport}
+            busy={importing}
+            onConfirm={() => {
+              void confirmImport();
+            }}
+            onClose={() => {
+              if (!importing) setPendingImport(null);
+            }}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }

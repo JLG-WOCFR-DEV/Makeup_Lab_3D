@@ -38,6 +38,87 @@
   padding: 0 8px;
 }
 
+/* OP-05 : carte « Le rendu est interrompu », dernier état certain et actions. */
+.stage-error-draft {
+  font-size: 0.875rem;
+}
+.stage-error-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+}
+
+/* C08 · Dialogue de résumé avant import (`import-preview-v1`). */
+.import-preview-dialog {
+  width: min(440px, calc(100vw - 24px));
+  display: grid;
+  gap: 14px;
+  padding: 20px;
+}
+.import-preview-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.import-preview-head h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 16px;
+}
+.import-preview-summary {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 14px;
+  margin: 0;
+  font-size: 13px;
+}
+.import-preview-summary dt {
+  color: var(--text-secondary);
+}
+.import-preview-summary dd {
+  margin: 0;
+  font-weight: 500;
+  word-break: break-word;
+}
+.import-preview-warnings {
+  margin: 0;
+  padding: 10px 12px 10px 26px;
+  border-radius: 10px;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+  font-size: 12.5px;
+  line-height: 1.45;
+  display: grid;
+  gap: 4px;
+}
+.import-preview-refusal {
+  display: grid;
+  gap: 6px;
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid #9b2c2c40;
+  background: #9b2c2c12;
+  color: #7b1e1e;
+  font-size: 13px;
+}
+.import-preview-refusal p {
+  margin: 0;
+}
+.import-preview-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.import-preview-actions button,
+.import-preview-head button {
+  min-height: 44px;
+}
+
 /* E02 · Bannière progressive avant la limite de 2 000 tracés. */
 .stroke-budget-banner {
   position: fixed;
