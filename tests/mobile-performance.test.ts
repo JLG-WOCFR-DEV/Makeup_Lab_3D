@@ -1,6 +1,8 @@
 import { expect, it } from 'vitest';
 import * as THREE from 'three/webgpu';
 import { HairPicker } from '../apps/web-studio/src/hair-picking';
+import { createStudioReadings } from '../apps/web-studio/src/studio-readings';
+import { INITIAL_SNAPSHOT } from '../apps/web-studio/src/studio-types';
 import { closestSurfaceHit } from '../apps/web-studio/src/closest-surface-hit';
 import { AutoGraphics, AUTO_PROFILES } from '../apps/web-studio/src/auto-graphics';
 import { FrameStats } from '../apps/web-studio/src/frame-stats';
@@ -35,6 +37,30 @@ it('réduit sous charge durable, reste stable pendant le geste, remonte avec hys
   expect(AUTO_PROFILES.every(p => p.skinShading)).toBe(true);
   // auto-graphics-v2 : même le cran le plus bas garde des fibres de cheveux.
   expect(AUTO_PROFILES.every(p => p.fibres > 0)).toBe(true);
+});
+it('évite l’oscillation par backoff progressif et remonte au repos si déverrouillé', () => {
+  const b = new AutoGraphics();
+  b.reset(0);
+  expect(b.promoteDelayMs).toBe(10_000);
+  // Descente au cran 3 dès la fin du cooldown initial (t >= 2000)
+  for (let t = 2000; t <= 3300; t += 100) b.sample(t, 40, false);
+  expect(b.level).toBe(3);
+  // Calme 10 s après t=3200 (cooldown terminé à t=5200 sans aucun vieux pic 40 dans la fenêtre de 1,6 s) -> remontée au cran 4
+  for (let t = 3400; t <= 13_500; t += 200) b.sample(t, 10, false);
+  expect(b.level).toBe(4);
+  const promotedAt = 13_200;
+  // Rechute rapide < 15 s après remontée (après cooldown 15_200) -> rechute au cran 3 et backoff 10 s -> 20 s
+  for (let t = 15_300; t <= 17_000; t += 100) b.sample(t, 45, false);
+  expect(b.level).toBe(3);
+  expect(b.promoteDelayMs).toBe(20_000);
+  // Verrouillé au repos : aucune remontée
+  expect(b.sampleRest(promotedAt + 50_000, true)).toBe(false);
+  // Repos déverrouillé : attend promoteDelayMs (20 s) puis remonte au cran 4 sans dépasser le max
+  expect(b.sampleRest(20_000, false)).toBe(false);
+  expect(b.sampleRest(39_000, false)).toBe(false);
+  expect(b.sampleRest(40_500, false)).toBe(true);
+  expect(b.level).toBe(4);
+  expect(b.sampleRest(90_000, false)).toBe(false);
 });
 it('les pauses visibles restent dans le p95, le retour d’arrière-plan est exclu', () => {
   const stats = new FrameStats();
@@ -137,4 +163,88 @@ it('invalide les bornes des attributs entrelacés après une édition de forme',
     expect(hits.length).toBe(1);
     expect(hits[0]!.distance).toBe(3);
   }
+});
+
+it('BVH spatial sur maillage entrelacé 60 000 triangles : parité bit-à-bit avec Three.js et filtrage rapide hors cible', () => {
+  const geometry = new THREE.SphereGeometry(1.5, 200, 150);
+  const srcPos = geometry.getAttribute('position');
+  const triCount = (geometry.index?.count ?? srcPos.count) / 3;
+  expect(triCount).toBeGreaterThanOrEqual(59_000);
+
+  // Conversion en attribut entrelacé à la façon des hair cards glTF.
+  const stride = 6;
+  const interleaved = new THREE.InterleavedBuffer(new Float32Array(srcPos.count * stride), stride);
+  const position = new THREE.InterleavedBufferAttribute(interleaved, 3, 0);
+  for (let i = 0; i < srcPos.count; i++) {
+    position.setXYZ(i, srcPos.getX(i), srcPos.getY(i), srcPos.getZ(i));
+  }
+  geometry.setAttribute('position', position);
+  geometry.morphTargetsRelative = true;
+  geometry.morphAttributes.position = [
+    new THREE.Float32BufferAttribute(
+      Array.from({ length: srcPos.count * 3 }, (_, i) => Math.cos(i * 0.17) * 0.08),
+      3,
+    ),
+  ];
+
+  const mesh = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+  mesh.morphTargetInfluences![0] = 0.75;
+  mesh.position.set(0.1, -0.2, 0.05);
+  mesh.rotation.y = 0.25;
+  mesh.updateMatrixWorld(true);
+  geometry.computeBoundingBox();
+  geometry.computeBoundingSphere();
+
+  const picker = new HairPicker(geometry);
+  let discrepancies = 0;
+  const pack = (hits: THREE.Intersection[]) =>
+    hits
+      .sort((a, b) => a.distance - b.distance || (a.faceIndex ?? 0) - (b.faceIndex ?? 0))
+      .map(h => [h.distance, h.faceIndex, h.uv?.x, h.uv?.y, ...h.point.toArray()]);
+
+  for (let k = 0; k < 40; k++) {
+    const miss = k % 2 === 0;
+    const ray = new THREE.Raycaster(
+      new THREE.Vector3(miss ? 3.5 : Math.sin(k * 1.3) * 0.9, Math.cos(k * 1.9) * 0.9, 6),
+      new THREE.Vector3(0.02, -0.01, -1).normalize(),
+    );
+    const native: THREE.Intersection[] = [];
+    const fast: THREE.Intersection[] = [];
+    THREE.Mesh.prototype.raycast.call(mesh, ray, native);
+    picker.raycast(mesh, ray, fast);
+    if (JSON.stringify(pack(native)) !== JSON.stringify(pack(fast))) discrepancies++;
+  }
+  expect(discrepancies).toBe(0);
+
+  // Mesure dédiée hors cible (simule des rayons visant la joue en présence d'une chevelure dense).
+  const missRay = new THREE.Raycaster(new THREE.Vector3(4, 0, 5), new THREE.Vector3(0, 0, -1));
+  const t0 = performance.now();
+  const sink: THREE.Intersection[] = [];
+  for (let i = 0; i < 200; i++) picker.raycast(mesh, missRay, sink);
+  const perRayMs = (performance.now() - t0) / 200;
+  expect(sink.length).toBe(0);
+  expect(perRayMs).toBeLessThan(0.5);
+});
+
+it('createStudioReadings isole hoverOnly=true pour éviter un re-rendu panneau pendant un tracé actif', () => {
+  const readings = createStudioReadings();
+  let notifications = 0;
+  const unsub = readings.subscribe(() => {
+    notifications++;
+  });
+  const initialPanels = readings.panels();
+
+  // Pendant un tracé actif (emit(true)), snapshot est à jour pour les abonnés fins mais panels() reste figé jusqu’au relâchement.
+  const midStroke = { ...INITIAL_SNAPSHOT, strokes: 1, presses: 1, canUndo: true, brushReserve: 0.42 };
+  readings.publish(midStroke, true);
+  expect(notifications).toBe(1);
+  expect(readings.read()).toBe(midStroke);
+  expect(readings.panels()).toBe(initialPanels);
+
+  // Au relâchement (emit(false)), panels() se met à jour dès qu’une clé panneau change.
+  const onRelease = { ...midStroke };
+  readings.publish(onRelease, false);
+  expect(notifications).toBe(2);
+  expect(readings.panels()).toBe(onRelease);
+  unsub();
 });

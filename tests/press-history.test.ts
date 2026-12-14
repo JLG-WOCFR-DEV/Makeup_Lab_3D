@@ -71,6 +71,49 @@ it('retire le dernier appui et rend sa charge au pinceau', () => {
   expect((look as unknown as { brushReserves: Record<string, number> }).brushReserves.p).toBe(0.4);
 });
 
+it('retire d’un seul Annuler un appui fond de teint découpé par 25 recharges REDIP et son miroir, puis les rétablit ensemble', () => {
+  const pressOf = new Map<string, number>();
+  const base = stroke('init', { transfer: {}, load: 0.5 } as never);
+  pressOf.set('init', 1);
+  const redipSegments: BrushStroke[] = [];
+  for (let i = 0; i < 25; i++) {
+    const seg = stroke(`redip-${i}`, { transfer: {}, load: i === 0 ? 0.65 : 0.64 } as never);
+    const mirror = stroke(`mirror-${i}`, { transfer: {}, load: 0.64 } as never);
+    pressOf.set(seg.id, 2);
+    pressOf.set(mirror.id, 2);
+    redipSegments.push(seg, mirror);
+  }
+  const look = {
+    schemaVersion: '0.25.0',
+    layers: [{ id: 'L', productId: 'p' }],
+    brushReserves: { p: 0.12 },
+    toolCleanEvents: [],
+    strokes: [base, ...redipSegments],
+  } as unknown as MakeupLook;
+
+  expect(countPresses(pressOf, look.strokes)).toBe(2);
+  const undone = popPress(pressOf, look);
+  expect(undone.length).toBe(50);
+  expect(look.strokes.map(s => s.id)).toEqual(['init']);
+  expect((look as unknown as { brushReserves: Record<string, number> }).brushReserves.p).toBe(0.65);
+
+  const restored = redoGroup(pressOf, undone);
+  expect(restored.length).toBe(50);
+  expect(restored[0]!.id).toBe('redip-0');
+  expect(restored.at(-1)!.id).toBe('mirror-24');
+
+  // Un journal hérité (sans entrée dans pressOf) reste annulé tracé par tracé.
+  const legacyLook = {
+    schemaVersion: '0.4.0',
+    layers: [{ id: 'L', productId: 'p' }],
+    brushReserves: { p: 0.1 },
+    toolCleanEvents: [],
+    strokes: [stroke('legacy-1'), stroke('legacy-2')],
+  } as unknown as MakeupLook;
+  expect(countPresses(new Map(), legacyLook.strokes)).toBe(2);
+  expect(popPress(new Map(), legacyLook).map(s => s.id)).toEqual(['legacy-2']);
+});
+
 it('visite l’ambiance courante en premier, sans en perdre', () => {
   const current = LIGHTING_PRESETS[3]!.id,
     order = previewPresetOrder(current);

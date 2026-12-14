@@ -61,3 +61,76 @@ export class PendingPointerStroke {
     return samples;
   }
 }
+
+export interface DeferredStartupPressState {
+  pointerId: number;
+  startedAt: number;
+  contextKey: string;
+  samples: { event: PointerEvent; at: number }[];
+  ended: boolean;
+}
+
+const MAX_DEFERRED_STARTUP_SAMPLES = 256;
+
+/**
+ * B04 : retient au plus un appui primaire reçu pendant la préparation de démarrage
+ * (`completingStartup` / `preparingShaders`) pour le rejouer en un seul geste exact ou l'annuler explicitement.
+ */
+export class DeferredStartupPress {
+  private state: DeferredStartupPressState | null = null;
+
+  get active() {
+    return this.state !== null;
+  }
+  get pointerId() {
+    return this.state?.pointerId ?? null;
+  }
+
+  begin(event: PointerEvent, at: number, contextKey: string) {
+    this.state = {
+      pointerId: event.pointerId,
+      startedAt: at,
+      contextKey,
+      samples: [{ event, at }],
+      ended: false,
+    };
+  }
+
+  append(event: PointerEvent, at: number) {
+    if (!this.state || this.state.ended || event.pointerId !== this.state.pointerId) return false;
+    if (this.state.samples.length < MAX_DEFERRED_STARTUP_SAMPLES) {
+      this.state.samples.push({ event, at });
+    }
+    return true;
+  }
+
+  end(event: PointerEvent): 'ended' | 'cancelled' | 'ignored' {
+    if (!this.state || event.pointerId !== this.state.pointerId) return 'ignored';
+    if (event.type === 'pointercancel') {
+      this.state = null;
+      return 'cancelled';
+    }
+    this.state.ended = true;
+    return 'ended';
+  }
+
+  matchesContext(contextKey: string) {
+    return this.state !== null && this.state.contextKey === contextKey;
+  }
+
+  isExpired(now: number, maxAgeMs = 10_000) {
+    return this.state !== null && now - this.state.startedAt > maxAgeMs;
+  }
+
+  take() {
+    const captured = this.state;
+    this.state = null;
+    return captured;
+  }
+
+  cancel() {
+    if (!this.state) return false;
+    this.state = null;
+    return true;
+  }
+}

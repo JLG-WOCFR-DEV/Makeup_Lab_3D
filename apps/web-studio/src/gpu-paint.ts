@@ -1,7 +1,7 @@
 import { validateRanges } from '../../../packages/paint-engine/src/sparse-checkpoint';
 import { allowsPaintRegion } from '../../../packages/domain/src/outer-skin';
 import { isFuzzCoating } from '../../../packages/domain/src/surface-cosmetics';
-import { GPUContact } from './gpu-contact';
+import { GPUContact, tileGeometryKey } from './gpu-contact';
 import * as THREE from 'three/webgpu';
 import { hasPickup, hasCosmeticSurface } from '../../../packages/domain/src';
 import {
@@ -27,8 +27,15 @@ import {
   mix,
   step,
 } from 'three/tsl';
-import { buildPaintLayout, cellMask, tileResolution, type LayerTile } from '../../../packages/paint-engine/src/layout';
-import { atlasMasks, type RegionGridSource } from '../../../packages/paint-engine/src/density';
+import {
+  buildPaintLayout,
+  cellMask,
+  tileResolution,
+  type LayerTile,
+  type PaintLayout,
+} from '../../../packages/paint-engine/src/layout';
+import { atlasMasks, type AtlasMasks, type RegionGridSource } from '../../../packages/paint-engine/src/density';
+import { REGION_IDS } from '../../../packages/face-canonical/src/model';
 import type { LayerGrid } from '../../../packages/paint-engine/src/grid';
 import { strokeStamps, type Stamp } from '../../../packages/paint-engine/src/atlas';
 import { FiniteBrushPlan, type BrushTransferReport } from '../../../packages/paint-engine/src/brush-transfer';
@@ -51,6 +58,42 @@ import { KM_MAX_DEPTH, kmCoefficients, type PigmentModel } from '../../../packag
 import { sparkleProfile } from '../../../packages/paint-engine/src/sparkle';
 import { fxProfile } from '../../../packages/paint-engine/src/makeup-fx';
 import { BROW_COSMETICS, isBrowGelLayer } from '../../../packages/paint-engine/src/brow-cosmetics';
+
+function buildCellCodesIncremental(
+  layout: PaintLayout,
+  masks: AtlasMasks,
+  previousLayout: PaintLayout,
+  previousCodes: Uint8Array,
+): Uint8Array {
+  const cells = new Uint8Array(layout.count);
+  const byKey = new Map<string, { source: Uint8Array; tile: LayerTile }>();
+  for (const tile of previousLayout.tiles) {
+    const key = tileGeometryKey(tile);
+    if (!byKey.has(key)) byKey.set(key, { source: previousCodes, tile });
+  }
+  for (const tile of layout.tiles) {
+    const key = tileGeometryKey(tile);
+    const reused = byKey.get(key);
+    const length = tile.width * tile.height;
+    if (reused) {
+      cells.set(reused.source.subarray(reused.tile.offset, reused.tile.offset + length), tile.offset);
+      continue;
+    }
+    if (tile.resolution === undefined) {
+      for (let y = 0; y < tile.height; y++)
+        for (let x = 0; x < tile.width; x++)
+          cells[tile.offset + y * tile.width + x] = masks.mask[(tile.y + y) * layout.size + tile.x + x]!;
+    } else {
+      const region = REGION_IDS[tile.regionCode - 1]!,
+        grid = masks.density!.grid(region, tile.resolution);
+      if (grid.x0 !== tile.x || grid.y0 !== tile.y || grid.width !== tile.width || grid.height !== tile.height)
+        throw new Error('Grille de région incompatible avec la disposition.');
+      cells.set(grid.mask, tile.offset);
+    }
+    byKey.set(key, { source: cells, tile });
+  }
+  return cells;
+}
 
 const scalarUniform = () => uniform(0);
 const colorUniform = () => uniform(new THREE.Color());
@@ -175,15 +218,20 @@ export class GPUPaintAtlas {
       return regionGrids(region, resolution);
     });
     this.layout = buildPaintLayout(size, mask, look.layers, masks.density);
+    const canReusePrevious = !!previous && !previous.disposed && previous.mask === mask;
     const twin =
-      previous &&
-      !previous.disposed &&
-      previous.mask === mask &&
-      JSON.stringify(previous.layout) === JSON.stringify(this.layout)
-        ? previous
-        : undefined;
-    this.cellCodes = twin ? twin.cellCodes : cellMask(this.layout, masks);
-    this.contact = new GPUContact(this.layout, this.cellCodes, twin?.contact);
+      canReusePrevious && JSON.stringify(previous.layout) === JSON.stringify(this.layout) ? previous : undefined;
+    this.cellCodes = twin
+      ? twin.cellCodes
+      : canReusePrevious && previous.layout.tiles.length > 0
+        ? buildCellCodesIncremental(this.layout, masks, previous.layout, previous.cellCodes)
+        : cellMask(this.layout, masks);
+    this.contact = new GPUContact(
+      this.layout,
+      this.cellCodes,
+      twin ? twin.contact : canReusePrevious ? previous.contact : undefined,
+      twin || !canReusePrevious ? undefined : previous.layout,
+    );
     this.cellAttribute = new THREE.StorageBufferAttribute(Float32Array.from(this.cellCodes), 1);
     this.cells = storage(this.cellAttribute, 'float', this.layout.count).toReadOnly();
     if (checkpoint) validateCheckpoint(checkpoint, look, this.layout);
@@ -200,10 +248,15 @@ export class GPUPaintAtlas {
       4,
     );
     this.materialState = storage(this.materialAttribute, 'vec4', this.layout.count);
-    const pixels = new Uint8Array(size * size * 4);
-    for (let i = 0; i < mask.length; i++) {
-      pixels[i * 4] = mask[i]!;
-      pixels[i * 4 + 3] = 255;
+    let pixels: Uint8Array;
+    if (canReusePrevious && (previous.maskTexture.image as { data?: Uint8Array } | undefined)?.data) {
+      pixels = new Uint8Array((previous.maskTexture.image as { data: Uint8Array }).data);
+    } else {
+      pixels = new Uint8Array(size * size * 4);
+      for (let i = 0; i < mask.length; i++) {
+        pixels[i * 4] = mask[i]!;
+        pixels[i * 4 + 3] = 255;
+      }
     }
     this.maskTexture = new THREE.DataTexture(pixels, size, size, THREE.RGBAFormat);
     this.maskTexture.minFilter = this.maskTexture.magFilter = THREE.NearestFilter;
@@ -1003,14 +1056,22 @@ export class GPUPaintAtlas {
       await this.renderer.compileComputeAsync([this.zeroKernel, ...(this.pickup?.reserveKernels ?? [])]);
       return;
     }
-    await this.renderer.compileComputeAsync([
-      this.zeroKernel,
-      this.depositKernel,
-      this.smudgeKernel,
-      this.dryKernel,
+    const yieldTurn = () => new Promise<void>(resolve => setTimeout(resolve, 0));
+    await this.renderer.compileComputeAsync([this.zeroKernel, this.depositKernel, this.smudgeKernel, this.dryKernel]);
+    await yieldTurn();
+    if (this.disposed) return;
+    const secondary = [
       ...(this.flowKernel && this.flowCopyKernel ? [this.flowKernel, this.flowCopyKernel] : []),
-      ...(this.pickup?.kernels ?? []),
-    ]);
+      ...(this.pickup?.kernels.slice(0, 4) ?? []),
+    ];
+    if (secondary.length) {
+      await this.renderer.compileComputeAsync(secondary);
+    }
+    if (this.pickup && this.pickup.kernels.length > 4) {
+      await yieldTurn();
+      if (this.disposed) return;
+      await this.renderer.compileComputeAsync(this.pickup.kernels.slice(4));
+    }
   }
   /** Un effacement ciblé conserve les champs et les réserves autoritaires des autres produits. */
   keepUneditedProducts(previous: GPUPaintAtlas, edited: ReadonlySet<string>) {

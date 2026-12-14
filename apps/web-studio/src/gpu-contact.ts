@@ -5,8 +5,11 @@ import { BRUSH_STENCIL, stencilCode } from '../../../packages/domain/src/brush-s
 import { stencilDistanceNode } from './gpu-stencil';
 import { faceTarget } from '../../../packages/domain/src/face-subzones';
 import { subzoneCells } from '../../../packages/paint-engine/src/contact';
-import { tileResolution, type PaintLayout } from '../../../packages/paint-engine/src/layout';
+import { tileResolution, type LayerTile, type PaintLayout } from '../../../packages/paint-engine/src/layout';
 import type { BrushStroke, BrushSample } from '../../../packages/domain/src';
+
+export const tileGeometryKey = (tile: LayerTile) =>
+  `${tile.regionCode}|${tile.x}|${tile.y}|${tile.width}|${tile.height}|${tile.resolution ?? 0}`;
 
 /** Shared contact kernel for deposition, erasing and all pickup passes. */
 export class GPUContact {
@@ -19,22 +22,43 @@ export class GPUContact {
   private flip = uniform(1);
   private attribute: THREE.StorageBufferAttribute;
   private zones;
-  /** `same` : contact d'un moteur de même disposition et de même masque, dont les cellules sont reprises. */
-  constructor(layout: PaintLayout, mask: Uint8Array, same?: GPUContact) {
-    const cells = same ? (same.attribute.array as Uint32Array).slice() : new Uint32Array(layout.count);
-    if (!same)
-      for (const tile of layout.tiles)
-        cells.set(
-          subzoneCells({
-            resolution: tileResolution(tile, layout.size),
-            x0: tile.x,
-            y0: tile.y,
-            width: tile.width,
-            height: tile.height,
-            mask: mask.subarray(tile.offset, tile.offset + tile.width * tile.height),
-          }),
-          tile.offset,
-        );
+  /** `same` : contact d'un moteur compatible, dont les cellules inchangées sont reprises tuile par tuile. */
+  constructor(layout: PaintLayout, mask: Uint8Array, same?: GPUContact, previousLayout?: PaintLayout) {
+    let cells: Uint32Array;
+    if (same && !previousLayout) {
+      cells = (same.attribute.array as Uint32Array).slice();
+    } else {
+      cells = new Uint32Array(layout.count);
+      const prevByKey = new Map<string, { source: Uint32Array; tile: LayerTile }>();
+      if (same && previousLayout) {
+        const prevCells = same.attribute.array as Uint32Array;
+        for (const tile of previousLayout.tiles) {
+          const key = tileGeometryKey(tile);
+          if (!prevByKey.has(key)) prevByKey.set(key, { source: prevCells, tile });
+        }
+      }
+      for (const tile of layout.tiles) {
+        const key = tileGeometryKey(tile);
+        const reused = prevByKey.get(key);
+        const length = tile.width * tile.height;
+        if (reused) {
+          cells.set(reused.source.subarray(reused.tile.offset, reused.tile.offset + length), tile.offset);
+        } else {
+          cells.set(
+            subzoneCells({
+              resolution: tileResolution(tile, layout.size),
+              x0: tile.x,
+              y0: tile.y,
+              width: tile.width,
+              height: tile.height,
+              mask: mask.subarray(tile.offset, tile.offset + length),
+            }),
+            tile.offset,
+          );
+          prevByKey.set(key, { source: cells, tile });
+        }
+      }
+    }
     this.attribute = new THREE.StorageBufferAttribute(cells, 1);
     this.zones = storage(this.attribute, 'uint', cells.length).toReadOnly();
   }

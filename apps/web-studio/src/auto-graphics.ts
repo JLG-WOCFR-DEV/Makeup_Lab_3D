@@ -17,14 +17,31 @@ export class AutoGraphics {
   private samples: { time: number; cost: number }[] = [];
   private stableSince = 0;
   private cooldown = 0;
+  private promoteWindowMs = 10_000;
+  private lastPromoteAt = -Infinity;
+  private lastPromotedLevel = -1;
+  private idleSince: number | null = null;
   get profile() {
     return AUTO_PROFILES[this.level]!;
   }
+  get promoteDelayMs() {
+    return this.promoteWindowMs;
+  }
   reset(time = 0) {
+    this.promoteWindowMs = 10_000;
+    this.lastPromoteAt = -Infinity;
+    this.lastPromotedLevel = -1;
+    this.resetWindow(time);
+  }
+  resume(time = 0) {
+    this.resetWindow(time);
+  }
+  private resetWindow(time = 0) {
     this.samples = [];
     this.stableSince = time;
     this.cooldown = time + 2000;
     this.next = 0;
+    this.idleSince = null;
   }
   /** Garde la cadence sur écrans 60/90/120 Hz, sans rafales après un retard. */
   due(time: number) {
@@ -36,6 +53,7 @@ export class AutoGraphics {
   /** Coût CPU + achèvement GPU asynchrone, pas l'intervalle volontaire de 33 ms. */
   sample(time: number, cost: number, locked: boolean) {
     if (!Number.isFinite(cost) || cost < 0) return false;
+    this.idleSince = null;
     this.samples.push({ time, cost });
     while (this.samples[0] && time - this.samples[0].time > 1600) this.samples.shift();
     // Observer la charge du geste, mais attendre son relâchement pour changer
@@ -48,16 +66,41 @@ export class AutoGraphics {
     const sorted = this.samples.map(s => s.cost).sort((a, b) => a - b);
     const p80 = sorted[Math.floor(sorted.length * 0.8)]!;
     if (p80 > 29 && this.level > 0) {
+      if (this.level === this.lastPromotedLevel && time - this.lastPromoteAt <= 15_000) {
+        this.promoteWindowMs = Math.min(60_000, this.promoteWindowMs * 2);
+      }
       this.level--;
-      this.reset(time);
+      this.resetWindow(time);
       return true;
     }
     if (p80 >= 20) this.stableSince = time;
-    if (p80 < 20 && time - this.stableSince >= 10000 && this.level < AUTO_PROFILES.length - 1) {
+    if (p80 < 20 && time - this.stableSince >= this.promoteWindowMs && this.level < AUTO_PROFILES.length - 1) {
+      if (time - this.lastPromoteAt >= this.promoteWindowMs * 2) {
+        this.promoteWindowMs = Math.max(10_000, Math.floor(this.promoteWindowMs / 2));
+      }
       this.level++;
-      this.reset(time);
+      this.lastPromoteAt = time;
+      this.lastPromotedLevel = this.level;
+      this.resetWindow(time);
       return true;
     }
     return false;
+  }
+  /** Restaure progressivement les détails au repos (renderIdle), sans boucle ni oscillation. */
+  sampleRest(time: number, locked: boolean) {
+    if (locked || this.level >= AUTO_PROFILES.length - 1) {
+      this.idleSince = null;
+      return false;
+    }
+    if (this.idleSince === null) {
+      this.idleSince = time;
+      return false;
+    }
+    if (time < this.cooldown || time - this.idleSince < this.promoteWindowMs) return false;
+    this.level++;
+    this.lastPromoteAt = time;
+    this.lastPromotedLevel = this.level;
+    this.resetWindow(time);
+    return true;
   }
 }

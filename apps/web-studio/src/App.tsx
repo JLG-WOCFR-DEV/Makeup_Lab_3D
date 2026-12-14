@@ -97,6 +97,7 @@ import { LayersMenu } from './LayersMenu';
 import { restoreLocalProject } from './project-storage';
 import { useStudyRecovery } from './use-study-recovery';
 import { DraftIndicator } from './DraftIndicator';
+import { strokeBudgetStatus, workingCopyTitle, type StrokeBudgetLevel } from './stroke-budget';
 import { HAIR_STYLES, preferredHair } from './avatar-hair';
 import { StartupProgress, startupSteps } from './StartupProgress';
 import { StudioAnnouncer } from './StudioAnnouncer';
@@ -206,6 +207,7 @@ const BrushContextMenu = lazy(() => import('./BrushContextMenu'));
 const RadialBrushMenu = lazy(() => import('./RadialBrushMenu'));
 const DirectLightPad = lazy(() => import('./DirectLightPad'));
 const ImmersiveChrome = lazy(() => import('./ImmersiveChrome'));
+const StrokeBudgetBanner = lazy(() => import('./StrokeBudgetBanner'));
 import { preferredStudioAudio, rememberStudioAudio } from './studio-audio-preference';
 
 function lightingOptions() {
@@ -325,8 +327,6 @@ export default function App() {
   const [readings] = useState(createStudioReadings);
   const snapshot = useSyncExternalStore(readings.subscribe, readings.panels);
   const brushEmpty = useStudioReading(readings, value => value.brushReserve === 0);
-  // Réserve arrondie au pour cent : la capsule ne se redessine pas à chaque échantillon.
-  const brushReserve = useStudioReading(readings, value => Math.round(value.brushReserve * 100) / 100);
   // Le parcours peut s'ouvrir hors du maquillage : le clic gauche y tourne le visage.
   const [options, setOptions] = useState<StudioOptions>(() =>
     initialWorkflowStep() === 'makeup' ? INITIAL_OPTIONS : { ...INITIAL_OPTIONS, tool: 'orbit' },
@@ -342,6 +342,8 @@ export default function App() {
   // welcome-v1 : accueil de la première ouverture, jamais modal ; rouvert par le bouton Accueil.
   const [welcome, setWelcome] = useState(() => !example && shouldWelcome());
   const [restoredStudy, setRestoredStudy] = useState(false);
+  const [dismissedBudgetLevel, setDismissedBudgetLevel] = useState<StrokeBudgetLevel | null>(null);
+  const lastStartupCancel = useRef<string | null>(null);
   const [renderDetail, setRenderDetail] = useState<RenderDetail>(preferredRenderDetail);
   const chooseRenderDetail = (detail: RenderDetail) => {
     rememberRenderDetail(detail);
@@ -528,6 +530,10 @@ export default function App() {
   const publishSnapshot = useEffectEvent((next: StudioSnapshot, hoverOnly?: boolean) => {
     hoverStore.update(next.hover);
     readings.publish(next, hoverOnly ?? false);
+    if (next.region.startsWith('Geste annulé pendant le chargement') && lastStartupCancel.current !== next.region) {
+      lastStartupCancel.current = next.region;
+      setNotice(next.region, true);
+    }
   });
 
   useEffect(() => {
@@ -1168,6 +1174,7 @@ export default function App() {
       setNotice(`Gestes conservés. ${instance.refusal()}`);
       return;
     }
+    setDismissedBudgetLevel(null);
     patchOptions({ before: false });
     setNotice('Tous les gestes ont été effacés. Le fichier enregistré reste disponible.');
   };
@@ -1658,6 +1665,43 @@ export default function App() {
             : notice;
   const instance = studio.current;
   const layers = instance?.getLayers() ?? [];
+  const strokeBudget = strokeBudgetStatus(snapshot.strokes);
+  const exportCurrentProject = () => {
+    const active = studio.current;
+    if (!active) return;
+    setNotice('Préparation du projet .makeup…');
+    void downloadProjectFile(active).then(
+      () => setNotice('Projet .makeup exporté : visage, gestes, temps et champs conservés.', true),
+      error => setNotice(`Export impossible : ${error instanceof Error ? error.message : String(error)}`, true),
+    );
+  };
+  const saveWorkingCopy = async () => {
+    const active = studio.current;
+    if (!active) return;
+    setNotice('Enregistrement d’une copie de travail dans Mes looks…');
+    try {
+      const [{ project, thumbnail }, { encodeStudyInWorker }, { encodeLookPNG }, { saveLibraryLook }] =
+        await Promise.all([
+          active.captureLibraryProject(),
+          import('./study-encoding'),
+          import('./look-images'),
+          import('./look-library-storage'),
+        ]);
+      const copyName = workingCopyTitle(
+        project.look.title || studyTitle || example?.label || 'Étude',
+        project.look.strokes.length,
+      );
+      project.look.title = copyName;
+      const [bytes, preview] = await Promise.all([
+        encodeStudyInWorker(project),
+        thumbnail ? encodeLookPNG(thumbnail).catch(() => undefined) : undefined,
+      ]);
+      await saveLibraryLook(copyName, bytes, preview);
+      setNotice(`Copie « ${copyName} » enregistrée dans Mes looks.`, true);
+    } catch (error) {
+      setNotice(`Copie impossible : ${error instanceof Error ? error.message : String(error)}`, true);
+    }
+  };
   // Compteur affiché : les appuis, comme Annuler (la recharge du pinceau illimité découpe un glisser en plusieurs gestes).
   const presses = snapshot.presses ?? snapshot.strokes;
   const viewTarget = mobile ? null : viewSlot;
@@ -1824,6 +1868,7 @@ export default function App() {
           reelRequest={reelRequest}
           onReelDone={() => setReelRequest(null)}
           onLoaded={look => {
+            setDismissedBudgetLevel(null);
             setStudyTitle(look.title);
             setProducts(look.products);
             patchOptions({ productId: look.products[0]!.id, before: false });
@@ -2271,7 +2316,8 @@ export default function App() {
                 tool={options.tool}
                 radius={options.radius}
                 symmetry={!!options.brushSymmetry}
-                reserve={options.brushUnlimited ? null : brushReserve}
+                readings={readings}
+                brushUnlimited={!!options.brushUnlimited}
                 drawerOpen={mobile ? visibleMobilePanel === 'inspector' && !mobileLayers : inspectorOpen}
                 gem={options.faceGem ?? null}
                 onGem={faceGem => {
@@ -2531,6 +2577,19 @@ export default function App() {
                         : 'Opération en cours…'}
                 </div>
               )}
+            {strokeBudget && (strokeBudget.blocking || dismissedBudgetLevel !== strokeBudget.level) && (
+              <Suspense fallback={null}>
+                <StrokeBudgetBanner
+                  status={strokeBudget}
+                  busy={!snapshot.ready || snapshot.busy}
+                  onExport={exportCurrentProject}
+                  onSaveCopy={() => {
+                    void saveWorkingCopy();
+                  }}
+                  onDismiss={strokeBudget.blocking ? undefined : () => setDismissedBudgetLevel(strokeBudget.level)}
+                />
+              </Suspense>
+            )}
             {example && exampleLook && !mobileRecipe && (
               <Suspense fallback={null}>
                 <StyleReplay
@@ -2945,6 +3004,7 @@ export default function App() {
                 before: false,
               });
               if (!example) setRecoveryBaseline(studio.current?.recoveryKey(false) ?? null);
+              setDismissedBudgetLevel(null);
               setNotice(`« ${look.title} » ouvert depuis Mes looks.`, true);
             }}
           />

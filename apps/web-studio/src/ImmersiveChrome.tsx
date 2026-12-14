@@ -58,6 +58,7 @@ import {
   type WorkflowStepId,
 } from './workflow-steps';
 import type { MobileMoreActions } from './MobileMoreMenu';
+import { useStudioReading, type StudioReadings } from './studio-readings';
 
 const MobileMoreMenu = lazy(() => import('./MobileMoreMenu'));
 
@@ -84,7 +85,10 @@ export interface ImmersiveChromeProps {
   radius: number;
   symmetry: boolean;
   /** Réserve affichée en anneau quand le pinceau illimité est désactivé (`null` sinon). */
-  reserve: number | null;
+  reserve?: number | null;
+  /** Souscription locale du bouton produit à `brushReserve`, évite de réveiller `<App />` pendant le tracé. */
+  readings?: StudioReadings;
+  brushUnlimited?: boolean;
   drawerOpen: boolean;
   kitOpen: boolean;
   /** Feuille mobile : étapes déroulées en bandeau horizontal. */
@@ -160,6 +164,62 @@ export const TOUCH_GESTURES = { longPressMs: 520, tapMs: 280, doubleTapMs: 320, 
 /** Cran le plus proche d'une hauteur de feuille (fraction de la hauteur visible), pour le glisser de la poignée. */
 export function nearestDetent(fraction: number): SheetDetent {
   return fraction < 0.38 ? 'peek' : fraction < 0.72 ? 'half' : 'full';
+}
+
+interface CapsuleProductButtonProps {
+  product: CosmeticProduct;
+  swatch?: string | null;
+  drawerOpen: boolean;
+  ready: boolean;
+  mobile: boolean;
+  readings?: StudioReadings;
+  brushUnlimited?: boolean;
+  fallbackReserve?: number | null;
+  onProduct: () => void;
+}
+
+/** Bouton produit de la capsule : lit la réserve directement sans réveiller `<App />` à chaque échantillon. */
+function CapsuleProductButton({
+  product,
+  swatch,
+  drawerOpen,
+  ready,
+  mobile,
+  readings,
+  brushUnlimited,
+  fallbackReserve,
+  onProduct,
+}: CapsuleProductButtonProps) {
+  const liveReserve = useStudioReading(readings, value =>
+    brushUnlimited ? null : Math.round(value.brushReserve * 100) / 100,
+  );
+  const reserve = readings ? liveReserve : (fallbackReserve ?? null);
+  return (
+    <button
+      type="button"
+      className="capsule-product"
+      aria-expanded={drawerOpen}
+      aria-controls="studio-inspector"
+      aria-label={`Teinte au pinceau : ${product.label}${reserve === 0 ? ' (pinceau vide)' : ''}. Ouvrir le nuancier`}
+      title="Nuancier de l’étape"
+      disabled={!ready && !mobile}
+      onClick={onProduct}
+    >
+      <span
+        className="capsule-reserve"
+        data-reserve={reserve === null ? undefined : reserve === 0 ? 'empty' : 'finite'}
+        style={reserve === null ? undefined : ({ '--reserve': `${Math.round(reserve * 100)}%` } as CSSProperties)}
+        title={reserve === null ? undefined : `Réserve du pinceau : ${Math.round(reserve * 100)} %`}
+        aria-hidden="true"
+      >
+        <span
+          className={swatchClass('capsule-swatch', product)}
+          style={{ background: swatch ?? 'linear-gradient(135deg, #fff8, #fff2)' }}
+        />
+      </span>
+      <span className="capsule-name">{product.label}</span>
+    </button>
+  );
 }
 
 /**
@@ -758,32 +818,17 @@ export default function ImmersiveChrome(props: ImmersiveChromeProps) {
           </>
         ) : canPaint ? (
           <>
-            <button
-              type="button"
-              className="capsule-product"
-              aria-expanded={props.drawerOpen}
-              aria-controls="studio-inspector"
-              aria-label={`Teinte au pinceau : ${product.label}${reserve === 0 ? ' (pinceau vide)' : ''}. Ouvrir le nuancier`}
-              title="Nuancier de l’étape"
-              disabled={!ready && !mobile}
-              onClick={props.onProduct}
-            >
-              <span
-                className="capsule-reserve"
-                data-reserve={reserve === null ? undefined : reserve === 0 ? 'empty' : 'finite'}
-                style={
-                  reserve === null ? undefined : ({ '--reserve': `${Math.round(reserve * 100)}%` } as CSSProperties)
-                }
-                title={reserve === null ? undefined : `Réserve du pinceau : ${Math.round(reserve * 100)} %`}
-                aria-hidden="true"
-              >
-                <span
-                  className={swatchClass('capsule-swatch', product)}
-                  style={{ background: swatch ?? 'linear-gradient(135deg, #fff8, #fff2)' }}
-                />
-              </span>
-              <span className="capsule-name">{product.label}</span>
-            </button>
+            <CapsuleProductButton
+              product={product}
+              swatch={swatch}
+              drawerOpen={props.drawerOpen}
+              ready={ready}
+              mobile={mobile}
+              readings={props.readings}
+              brushUnlimited={props.brushUnlimited}
+              fallbackReserve={reserve}
+              onProduct={props.onProduct}
+            />
             <span className="capsule-sep" aria-hidden="true" />
             <button
               ref={toolButton}
