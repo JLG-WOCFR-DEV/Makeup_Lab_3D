@@ -14,6 +14,7 @@ export interface StorageKey {
   kind: StorageKind;
 }
 export const STORAGE_KEYS = {
+  'makeup-lab.mobile-paint.v1': { owner: 'mobile-paint.ts', kind: 'preference' },
   'makeup-lab.guide.v1': { owner: 'App.tsx', kind: 'preference' },
   'makeup-lab.brow-tint.v1': { owner: 'brows.ts', kind: 'preference' },
   'makeup-lab.challenges.v1': { owner: 'challenge-records.ts', kind: 'preference' },

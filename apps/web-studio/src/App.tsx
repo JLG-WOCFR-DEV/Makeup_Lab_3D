@@ -493,6 +493,8 @@ export default function App() {
   // Outil de peinture en vigueur avant de quitter le maquillage : il revient avec l'étape.
   const paintTool = useRef<Tool>('deposit');
   const [kitOpen, setKitOpen] = useState(false);
+  const pipette = useRef<HTMLDialogElement>(null);
+  const quickBrush = useRef<((button: HTMLButtonElement) => void) | null>(null);
   const [mobileKitPage, setMobileKitPage] = useState<'products' | 'brush'>('products');
   const [canvasMenu, setCanvasMenu] = useState<'products' | 'brush' | 'inspector' | null>(() =>
     shouldOpenDrawerInitially() ? 'inspector' : null,
@@ -1787,6 +1789,12 @@ export default function App() {
       if (studio.current?.setLayerOpacity(id, value)) setLayerVersion(v => v + 1);
     },
   };
+  // Ces actions ont les mêmes libellés et les mêmes effets dans Plus et la palette de commandes.
+  const touchActions = {
+    pipette: { label: 'Pipette', run: () => pipette.current?.showModal() },
+    reframe: { label: 'Recadrer la vue', run: () => showView(viewAngle) },
+    variant: { label: 'Essayer une variante', run: () => startVariant(null) },
+  };
   // La liste garde les produits de la trousse, le produit du pinceau et les teintes essayées qui ont servi.
   const used = new Set(layers.map(layer => layer.productId));
   const listed = offered.filter(
@@ -1802,11 +1810,29 @@ export default function App() {
       data-guide={help}
       data-mobile-panel={visibleMobilePanel ?? 'none'}
     >
+      {mobile && (
+        <dialog
+          ref={pipette}
+          className="mobile-pipette"
+          aria-label="Pipette"
+          onClose={() => mobileMoreButton.current?.focus({ preventScroll: true })}
+          onClick={e => {
+            if (e.target !== e.currentTarget) return;
+            if (!studio.current?.pickAt(e.clientX, e.clientY)) setNotice('Pipette indisponible pendant le chargement.');
+            e.currentTarget.close();
+          }}
+        >
+          <button type="button" className="secondary-button" onClick={() => pipette.current?.close()}>
+            Touchez une teinte · Annuler
+          </button>
+        </dialog>
+      )}
       {commandsOpen && (
         <Suspense fallback={null}>
           <CommandPalette
             onClose={() => setCommandsOpen(false)}
             commands={[
+              ...(mobile && ready ? Object.values(touchActions) : []),
               ...WORKFLOW_STEPS.filter(s => !('hidden' in s && s.hidden)).map(s => ({
                 label: 'Étape · ' + s.label,
                 run: () => chooseStep(s.id),
@@ -2094,7 +2120,13 @@ export default function App() {
                     disabled={!ready}
                     onChange={faceTarget => patchOptions({ faceTarget })}
                   />
-                  <BrushPalette product={selectedProduct} options={options} ready={ready} onOptions={patchOptions} />
+                  <BrushPalette
+                    quickBrush={quickBrush}
+                    product={selectedProduct}
+                    options={options}
+                    ready={ready}
+                    onOptions={patchOptions}
+                  />
                   <section className="tools-section">
                     <h3>Tracé</h3>
                     <label className="range-label" htmlFor="brush-size">
@@ -2402,7 +2434,7 @@ export default function App() {
                 layersOpen={mobileLayers && !!visibleMobilePanel}
                 onLayers={trigger => chooseMobileTab('layers', trigger)}
                 onPipette={touchPipette}
-                onReframe={() => showView(viewAngle)}
+                onReframe={touchActions.reframe.run}
                 stepsOpen={stepsOpen}
                 kitButton={menuButton}
                 onSteps={open => {
@@ -2431,6 +2463,7 @@ export default function App() {
                 onTool={chooseTool}
                 onRadius={radius => patchOptions({ radius })}
                 onSymmetry={toggleSymmetry}
+                onQuickBrush={button => quickBrush.current?.(button)}
                 onKit={trigger => {
                   if (!mobile) setCanvasMenu(menuOpen ? null : 'brush');
                   else if (visibleMobilePanel === 'tools') closeMobilePanel();
@@ -2469,6 +2502,7 @@ export default function App() {
                 more={
                   mobileImmersive
                     ? {
+                        touchActions,
                         library: () => setLibraryOpen(true),
                         importInput,
                         welcome: example ? undefined : () => setWelcome(true),

@@ -109,9 +109,22 @@ export function StudioInspector({
 }: Props) {
   const expert = renderDetail !== 'simple';
   const panel = useRef<HTMLElement>(null);
-  // Une nouvelle étape commence par son titre ; les interactions dans l'étape gardent leur position.
+  const positions = useRef(new Map<string, number>());
+  // Mémoriser pendant le défilement, avant le remplacement du contenu par une étape plus courte.
   useLayoutEffect(() => {
-    if (panel.current) panel.current.scrollTop = 0;
+    const node = panel.current;
+    if (!node) return;
+    if (!node.closest('.is-mobile-immersive')) {
+      node.scrollTop = 0;
+      return;
+    }
+    const key = layersOnly ? 'layers' : (step ?? 'all');
+    node.scrollTop = positions.current.get(key) ?? 0;
+    const remember = () => {
+      if (node.clientHeight) positions.current.set(key, node.scrollTop);
+    };
+    node.addEventListener('scroll', remember);
+    return () => node.removeEventListener('scroll', remember);
   }, [step, layersOnly]);
   const on = (...steps: WorkflowStepId[]) => !layersOnly && (!step || steps.includes(step)),
     painting = !layersOnly && (!step || paintsAt(step));

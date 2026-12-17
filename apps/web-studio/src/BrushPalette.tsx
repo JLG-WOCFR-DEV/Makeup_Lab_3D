@@ -1,6 +1,7 @@
 import { isContactBrush } from '../../../packages/domain/src/brush-contact';
 import { ContactPreview } from './ContactPreview';
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { useImperativeHandle, type RefObject, lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Check, Paintbrush, X } from 'lucide-react';
 import { Slider } from 'dialkit';
 import type { CosmeticProduct } from '../../../packages/domain/src';
@@ -21,21 +22,35 @@ import './brush-palette.css';
 
 const BrushViewer = lazy(() => import('./BrushViewer'));
 interface Props {
+  quickBrush?: RefObject<((button: HTMLButtonElement) => void) | null>;
   product: CosmeticProduct;
   options: StudioOptions;
   ready: boolean;
   onOptions: (patch: Partial<StudioOptions>) => void;
 }
 
-export function BrushPalette({ product, options, ready, onOptions }: Props) {
+export function BrushPalette({ product, options, ready, onOptions, quickBrush }: Props) {
   const trigger = useRef<HTMLButtonElement>(null),
     wasOpen = useRef(false);
-  const [open, setOpen] = useState(false);
+  const [portal, setPortal] = useState<Element | null>(null);
+  const open = !!portal;
+  const returnTo = useRef<HTMLButtonElement | null>(null);
+  useImperativeHandle(
+    quickBrush,
+    () => button => {
+      returnTo.current = button;
+      setPortal(button.closest('.app-shell') ?? document.body);
+    },
+    [],
+  );
   const [remembered, setRemembered] = useState(savedBrushSettings);
   const candidate = options.brush ? brushPreset(options.brush) : undefined;
   const chosen = candidate && brushCompatible(candidate, product) ? candidate : undefined;
   useEffect(() => {
-    if (wasOpen.current && !open) trigger.current?.focus();
+    if (wasOpen.current && !open) {
+      (returnTo.current?.isConnected ? returnTo.current : trigger.current)?.focus({ preventScroll: true });
+      returnTo.current = null;
+    }
     wasOpen.current = open;
   }, [open]);
   const currentSettings = chosen
@@ -56,38 +71,40 @@ export function BrushPalette({ product, options, ready, onOptions }: Props) {
         className="secondary-button brush-palette-launch"
         aria-haspopup="dialog"
         aria-expanded={open}
-        onClick={() => setOpen(true)}
+        onClick={e => setPortal(e.currentTarget.closest('.app-shell') ?? document.body)}
       >
         <Paintbrush size={17} />
         <span>
           Pinceaux 3D<small>{chosen ? chosen.label : 'Choisir un applicateur'}</small>
         </span>
       </button>
-      {open && (
-        <PaletteDialog
-          product={product}
-          ready={ready}
-          initial={chosen ?? recommendedBrush(product)}
-          remembered={currentSettings}
-          initialAngle={chosen ? (options.brushAngle ?? 0) : (savedBrushAngles()[recommendedBrush(product).id] ?? 0)}
-          onClose={() => setOpen(false)}
-          onApply={(brush, settings, angle) => {
-            if (!ready || !brushCompatible(brush, product) || !isContactBrush(brush.id)) return;
-            rememberBrushSettings(brush.id, settings);
-            rememberBrushAngle(brush.id, angle);
-            setRemembered(previous => ({ ...previous, [brush.id]: settings }));
-            onOptions({
-              ...settings,
-              brush: brush.id,
-              brushAngle: angle,
-              tool: options.tool === 'orbit' ? 'deposit' : options.tool,
-              before: false,
-              view: 'material',
-            });
-            setOpen(false);
-          }}
-        />
-      )}
+      {portal &&
+        createPortal(
+          <PaletteDialog
+            product={product}
+            ready={ready}
+            initial={chosen ?? recommendedBrush(product)}
+            remembered={currentSettings}
+            initialAngle={chosen ? (options.brushAngle ?? 0) : (savedBrushAngles()[recommendedBrush(product).id] ?? 0)}
+            onClose={() => setPortal(null)}
+            onApply={(brush, settings, angle) => {
+              if (!ready || !brushCompatible(brush, product) || !isContactBrush(brush.id)) return;
+              rememberBrushSettings(brush.id, settings);
+              rememberBrushAngle(brush.id, angle);
+              setRemembered(previous => ({ ...previous, [brush.id]: settings }));
+              onOptions({
+                ...settings,
+                brush: brush.id,
+                brushAngle: angle,
+                tool: options.tool === 'orbit' ? 'deposit' : options.tool,
+                before: false,
+                view: 'material',
+              });
+              setPortal(null);
+            }}
+          />,
+          portal,
+        )}
     </div>
   );
 }

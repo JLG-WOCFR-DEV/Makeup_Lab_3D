@@ -1,3 +1,4 @@
+import type { MobilePaintOptions } from './mobile-paint';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import {
   ArrowDownToLine,
@@ -14,6 +15,11 @@ import {
   GitCompareArrows,
   HelpCircle,
   History,
+  Hand,
+  Paintbrush,
+  Pipette,
+  Focus,
+  ZoomIn,
   House,
   Image,
   Maximize2,
@@ -40,6 +46,7 @@ import type { ViewAngle } from './shortcuts';
  * (+ « Tout effacer… » isolé) pour garder le menu court sans perdre aucune fonction.
  */
 export interface MobileMoreActions {
+  touchActions: Record<'pipette' | 'reframe' | 'variant', { label: string; run: () => void }>;
   library: () => void;
   /** Champ de fichier de `ProjectFiles` : le menu ouvre le même sélecteur que « Importer un look ». */
   importInput: RefObject<HTMLInputElement | null>;
@@ -92,6 +99,8 @@ const EYE_CHOICES: readonly { id: ForcedEyes; label: string; icon: typeof Eye }[
 ];
 
 interface Props {
+  paintOptions: MobilePaintOptions;
+  onPaintOption: (key: keyof MobilePaintOptions) => void;
   actions: MobileMoreActions;
   ready: boolean;
   canReset: boolean;
@@ -106,7 +115,17 @@ interface Props {
  * Panneau non modal sous la barre haute, organisé en 4 sous-menus accordéon (Vues & Comparer, Looks & Historique,
  * Créer & Essayer, Réglages & Aide) + « Tout effacer… ». Ne recouvre jamais la capsule ni ne redimensionne le canevas.
  */
-export default function MobileMoreMenu({ actions, ready, canReset, historyOpen, onHistory, trigger, onClose }: Props) {
+export default function MobileMoreMenu({
+  paintOptions,
+  onPaintOption,
+  actions,
+  ready,
+  canReset,
+  historyOpen,
+  onHistory,
+  trigger,
+  onClose,
+}: Props) {
   const panel = useRef<HTMLDivElement>(null);
   const close = useRef(onClose);
   const [openGroup, setOpenGroup] = useState<MoreGroupId | null>('views');
@@ -221,8 +240,20 @@ export default function MobileMoreMenu({ actions, ready, canReset, historyOpen, 
               { pressed: actions.before },
             )}
             {item('Rideau avant / après', <ScanEye size={18} aria-hidden="true" />, () => actions.compare('curtain'))}
-            {item('Essayer une variante', <GitCompareArrows size={18} aria-hidden="true" />, () =>
-              actions.compare('variant'),
+            {item(
+              actions.touchActions.variant.label,
+              <GitCompareArrows size={18} aria-hidden="true" />,
+              actions.touchActions.variant.run,
+            )}
+            {item(
+              actions.touchActions.pipette.label,
+              <Pipette size={18} aria-hidden="true" />,
+              actions.touchActions.pipette.run,
+            )}
+            {item(
+              actions.touchActions.reframe.label,
+              <Focus size={18} aria-hidden="true" />,
+              actions.touchActions.reframe.run,
             )}
             {item('Mode Zen · Aperçu pur', <EyeOff size={18} aria-hidden="true" />, actions.zen, { disabled: false })}
           </div>
@@ -304,6 +335,25 @@ export default function MobileMoreMenu({ actions, ready, canReset, historyOpen, 
             />
           </div>
           <div className="mobile-more-grid">
+            {(
+              [
+                ['brushes', 'Accès direct aux pinceaux', Paintbrush],
+                ['left', 'Main gauche', Hand],
+                ['loupe', 'Loupe au doigt ×2', ZoomIn],
+              ] as const
+            ).map(([key, label, Icon]) => (
+              <button
+                key={key}
+                type="button"
+                className="mobile-more-item"
+                aria-pressed={paintOptions[key]}
+                onClick={() => onPaintOption(key)}
+              >
+                <Icon size={18} aria-hidden="true" />
+                <span>{label}</span>
+                {paintOptions[key] && <span aria-hidden="true">✓</span>}
+              </button>
+            ))}
             {item('Éclairage', <Sun size={18} aria-hidden="true" />, actions.lighting, { disabled: false })}
             {item('Zones en pointillés', <SquareDashed size={18} aria-hidden="true" />, actions.toggleOutlines, {
               pressed: actions.outlines,

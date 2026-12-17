@@ -603,3 +603,82 @@
   margin-left: auto;
   max-height: calc(100dvh - var(--topbar-height) - var(--capsule-bottom) - var(--capsule-height) - 24px);
 }
+
+/* OP-09 · La loupe n'intercepte aucun contact et ne déplace ni la caméra ni le pinceau. */
+.touch-loupe {
+  position: fixed;
+  inset: 0 auto auto 0;
+  z-index: 45;
+  width: 104px;
+  height: 104px;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 2px #fff,
+    0 3px 14px #0005;
+  background: #292b30;
+  pointer-events: none;
+}
+.tool-capsule.is-mobile[data-left] {
+  flex-direction: row-reverse;
+}
+.tool-capsule.is-mobile[data-quick] .capsule-name,
+.tool-capsule.is-mobile[data-quick] .capsule-tool span:last-child {
+  display: none;
+}
+.tool-capsule.is-mobile .capsule-product {
+  min-width: 44px;
+  padding-inline: 5px;
+}
+.tool-capsule.is-mobile .capsule-size {
+  min-width: 44px;
+  padding-inline: 3px;
+  font-size: 12px;
+}
+.tool-capsule.is-mobile .capsule-step[hidden] {
+  display: none;
+}
+@media (max-width: 359px) {
+  .tool-capsule.is-mobile .capsule-name,
+  .tool-capsule.is-mobile .capsule-sep,
+  .tool-capsule.is-mobile .capsule-stencil span,
+  .tool-capsule.is-mobile .capsule-stencil svg:last-child {
+    display: none;
+  }
+  .tool-capsule.is-mobile[data-quick],
+  .tool-capsule.is-mobile:has(.capsule-stencil) {
+    max-width: calc(100vw - 4px);
+    padding-inline: 2px;
+  }
+  .tool-capsule.is-mobile .capsule-size {
+    white-space: normal;
+    text-align: center;
+    line-height: 1.15;
+  }
+}
+/* La pipette intercepte exactement la prochaine touche, sans initier de geste de peinture. */
+.app-shell.is-mobile-immersive dialog.mobile-pipette {
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: none;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  cursor: crosshair;
+}
+.app-shell.is-mobile-immersive dialog.mobile-pipette::backdrop {
+  background: transparent;
+  backdrop-filter: none;
+}
+.mobile-pipette button {
+  position: absolute;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  left: 50%;
+  translate: -50% 0;
+  min-height: 44px;
+  white-space: nowrap;
+}

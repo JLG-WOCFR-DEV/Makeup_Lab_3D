@@ -28,6 +28,7 @@ import {
   Maximize2,
   Minimize2,
   MoreHorizontal,
+  Paintbrush,
   Palette,
   Pin,
   PinOff,
@@ -57,6 +58,7 @@ import {
   type WorkflowStepGroup,
   type WorkflowStepId,
 } from './workflow-steps';
+import { drawLoupe, readMobilePaint, saveMobilePaint } from './mobile-paint';
 import type { MobileMoreActions } from './MobileMoreMenu';
 import { useStudioReading, type StudioReadings } from './studio-readings';
 
@@ -101,6 +103,7 @@ export interface ImmersiveChromeProps {
   onTool: (tool: Tool) => void;
   onRadius: (radius: number) => void;
   onSymmetry: (enabled: boolean) => void;
+  onQuickBrush?: (button: HTMLButtonElement) => void;
   onKit: (trigger: HTMLButtonElement) => void;
   onSettings: () => void;
   /** Studio, scène et racine : recadrage par décalage de vue, teinte du curseur, effacement des îlots pendant un geste. */
@@ -273,20 +276,21 @@ export default function ImmersiveChrome(props: ImmersiveChromeProps) {
     };
   }, []);
 
-  // Feuille mobile à crans (`data-sheet` sur la racine : la CSS en tire la hauteur ; moitié à chaque ouverture).
-  const [detent, setDetent] = useState<SheetDetent>('half');
+  const [paintOptions, setPaintOptions] = useState(readMobilePaint);
+  const lens = useRef<HTMLCanvasElement>(null);
+  const showBrush = mobile && paintOptions.brushes && !stencil && !!props.onQuickBrush;
+  // Conserver les crans par étape, indépendamment des calques et de la trousse.
   const sheetOpen = !!props.sheetOpen;
-  const [wasOpen, setWasOpen] = useState(sheetOpen);
-  if (wasOpen !== sheetOpen) {
-    setWasOpen(sheetOpen);
-    if (!sheetOpen) setDetent('half');
-  }
+  const panelKey = props.layersOpen ? 'layers' : props.kitOpen ? 'tools' : step;
+  const [detents, setDetents] = useState<Record<string, SheetDetent>>({});
+  const detent = detents[panelKey] ?? 'half';
+  const setDetent = (next: SheetDetent) => setDetents(prev => ({ ...prev, [panelKey]: next }));
   useLayoutEffect(() => {
     const root = props.shell.current;
     if (!root || !mobile) return;
-    root.setAttribute('data-sheet', detent);
+    root.setAttribute('data-sheet', sheetOpen ? detent : 'half');
     return () => root.removeAttribute('data-sheet');
-  }, [props.shell, mobile, detent]);
+  }, [props.shell, mobile, detent, sheetOpen]);
 
   // iPhone : Safari ne met pas un élément en plein écran ; le manifeste `standalone` (écran d'accueil) en tient lieu.
   const [canFullscreen] = useState(fullscreenAvailable);
@@ -421,12 +425,27 @@ export default function ImmersiveChrome(props: ImmersiveChromeProps) {
       if (glyph.current) glyph.current.dataset.visible = 'false';
     };
     // Gestes au doigt (mobile) : appui long immobile = pipette, double tap qui n'a rien déposé = recadrer.
-    let press: { id: number; x: number; y: number; t: number; strokes: number; moved: boolean; timer: number } | null =
-      null;
+    let press: {
+      id: number;
+      x: number;
+      y: number;
+      t: number;
+      strokes: number;
+      moved: boolean;
+      track?: (event: globalThis.PointerEvent) => void;
+      timer: number;
+    } | null = null;
     let lastTap: { x: number; y: number; t: number; strokes: number } | null = null;
     const touches = new Set<number>();
     const strokes = () => latest.current.studio.current?.strokeCount ?? 0;
+    let previewStudio: Studio | null = null;
+    const stopLoupe = () => {
+      if (previewStudio) previewStudio.touchPreview = null;
+      previewStudio = null;
+      if (lens.current) lens.current.hidden = true;
+    };
     const touchDown = (pointer: globalThis.PointerEvent) => {
+      stopLoupe();
       touches.add(pointer.pointerId);
       if (press) window.clearTimeout(press.timer);
       if (touches.size > 1) {
@@ -442,11 +461,38 @@ export default function ImmersiveChrome(props: ImmersiveChromeProps) {
         strokes: strokes(),
         moved: false,
         timer: 0,
+        track: undefined as ((event: globalThis.PointerEvent) => void) | undefined,
       };
+      const active = latest.current;
+      if (
+        lens.current &&
+        active.canPaint &&
+        active.ready &&
+        active.tool !== 'orbit' &&
+        !active.gem &&
+        active.studio.current
+      ) {
+        previewStudio = active.studio.current;
+        let x = pointer.clientX,
+          y = pointer.clientY;
+        previewStudio.touchPreview = source => {
+          if (!lens.current) return;
+          try {
+            drawLoupe(lens.current, source, x, y, paintOptions.left);
+          } catch {
+            stopLoupe();
+          }
+        };
+        current.track = event => {
+          x = event.clientX;
+          y = event.clientY;
+        };
+      }
       current.timer = window.setTimeout(() => {
         if (press !== current || current.moved) return;
         press = null;
         lastTap = null;
+        stopLoupe();
         latest.current.onPipette?.(current.x, current.y);
         navigator.vibrate?.(12);
       }, TOUCH_GESTURES.longPressMs);
@@ -455,6 +501,7 @@ export default function ImmersiveChrome(props: ImmersiveChromeProps) {
     const touchMove = (event: Event) => {
       const pointer = event as globalThis.PointerEvent;
       if (!press || pointer.pointerId !== press.id) return;
+      press.track?.(pointer);
       if (Math.hypot(pointer.clientX - press.x, pointer.clientY - press.y) > TOUCH_GESTURES.slop) {
         press.moved = true;
         window.clearTimeout(press.timer);
@@ -463,7 +510,7 @@ export default function ImmersiveChrome(props: ImmersiveChromeProps) {
     const touchEnd = (event: Event) => {
       const pointer = event as globalThis.PointerEvent;
       if (pointer.pointerType !== 'touch') return;
-      touches.delete(pointer.pointerId);
+      if (touches.delete(pointer.pointerId)) stopLoupe();
       const current = press;
       if (!current || pointer.pointerId !== current.id) return;
       window.clearTimeout(current.timer);
@@ -506,6 +553,14 @@ export default function ImmersiveChrome(props: ImmersiveChromeProps) {
       window.addEventListener('pointerup', release, true);
       window.addEventListener('pointercancel', release, true);
     };
+    const resetTouches = () => {
+      if (press) window.clearTimeout(press.timer);
+      press = null;
+      lastTap = null;
+      touches.clear();
+      stopLoupe();
+    };
+    window.addEventListener('blur', resetTouches);
     stage.addEventListener('pointermove', move, true);
     stage.addEventListener('pointerleave', leave);
     stage.addEventListener('pointerdown', down, true);
@@ -514,7 +569,8 @@ export default function ImmersiveChrome(props: ImmersiveChromeProps) {
     window.addEventListener('pointerup', touchEnd);
     window.addEventListener('pointercancel', touchEnd);
     return () => {
-      if (press) window.clearTimeout(press.timer);
+      resetTouches();
+      window.removeEventListener('blur', resetTouches);
       window.removeEventListener('pointermove', touchMove, true);
       window.removeEventListener('pointerup', touchEnd);
       window.removeEventListener('pointercancel', touchEnd);
@@ -523,7 +579,7 @@ export default function ImmersiveChrome(props: ImmersiveChromeProps) {
       stage.removeEventListener('pointerdown', down, true);
       shellElement?.classList.remove('is-stroking');
     };
-  }, [props.host, props.shell]);
+  }, [props.host, props.shell, mobile, paintOptions]);
   useEffect(() => {
     const element = capsule.current;
     if (!element) return;
@@ -716,6 +772,12 @@ export default function ImmersiveChrome(props: ImmersiveChromeProps) {
 
   return (
     <>
+      {mobile && (
+        <span className="sr-only" role="status" aria-atomic="true">
+          {workflowStep(step).title}
+          {canPaint ? ' · ' + product.label + ' · ' + toolLabel(tool) : ''}
+        </span>
+      )}
       {steps}
       {mobile && zoneSuggestion && !props.stepsOpen && (
         <div
@@ -751,7 +813,12 @@ export default function ImmersiveChrome(props: ImmersiveChromeProps) {
           </button>
         </div>
       )}
+      {mobile && paintOptions.loupe && (
+        <canvas className="touch-loupe" width={208} height={208} hidden ref={lens} aria-hidden="true" />
+      )}
       <div
+        data-left={(mobile && paintOptions.left) || undefined}
+        data-quick={(showBrush && canPaint && !gem) || undefined}
         ref={capsule}
         className={`tool-capsule lg-surface${mobile ? ' is-mobile' : ''}${canPaint || gem ? '' : ' is-idle'}${gem ? ' is-fx' : ''}`}
         role="toolbar"
@@ -892,6 +959,18 @@ export default function ImmersiveChrome(props: ImmersiveChromeProps) {
             >
               <FlipHorizontal2 size={18} aria-hidden="true" />
             </button>
+            {showBrush && (
+              <button
+                className="quick-brush"
+                type="button"
+                aria-label="Choisir un pinceau"
+                aria-haspopup="dialog"
+                disabled={!ready}
+                onClick={e => props.onQuickBrush?.(e.currentTarget)}
+              >
+                <Paintbrush size={18} aria-hidden="true" />
+              </button>
+            )}
             <button
               ref={props.kitButton}
               type="button"
@@ -1068,6 +1147,12 @@ export default function ImmersiveChrome(props: ImmersiveChromeProps) {
       {mobile && props.more && moreOpen && (
         <Suspense fallback={null}>
           <MobileMoreMenu
+            paintOptions={paintOptions}
+            onPaintOption={key => {
+              const next = { ...paintOptions, [key]: !paintOptions[key] };
+              setPaintOptions(next);
+              saveMobilePaint(next);
+            }}
             actions={{
               ...props.more,
               ...(canFullscreen ? { fullscreen: props.onFullscreen, fullscreenActive: fullscreen } : {}),

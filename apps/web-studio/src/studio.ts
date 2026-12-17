@@ -302,6 +302,8 @@ export class Studio {
   private lastPointer: { x: number; y: number } | null = null;
   private frameIndex = 0;
   /** Une modification de présentation ne demande aucune recomposition de l’atlas. */
+  /** Aperçu tactile temporaire, prélevé avant que WebGPU ne présente la trame. */
+  touchPreview: ((source: HTMLCanvasElement) => void) | null = null;
   private renderRequested = true;
   private settleHair = false;
   private lastPresentation = 0;
@@ -2871,6 +2873,7 @@ export class Studio {
       this.renderHairShadow();
       this.lighting!.glass = this.glassFrame?.(this.pointerId !== null, this.options, this.snapshot.backend) ?? null;
       this.lighting!.render();
+      this.touchPreview?.(this.renderer.domElement);
       this.lightingPreviewCover?.remove();
       this.lightingPreviewCover = null;
       // A change made during the readback throttle window must still be inspected later.
