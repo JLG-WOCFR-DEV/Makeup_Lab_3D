@@ -18,13 +18,16 @@ export function buildBrowFibres(mesh: THREE.Mesh) {
   const source = mesh.geometry,
     p = source.getAttribute('position'),
     uv = source.getAttribute('uv'),
-    mapped = source.getAttribute('browCanonicalUV');
+    mapped = source.getAttribute('browCanonicalUV'),
+    // brow-mapping-v2 : point de la bande lu par le gel, interpolé comme les autres attributs ; absent = v1.
+    reach = source.getAttribute('browCosmeticUV');
   if (!mapped) throw new Error('Les fibres exigent le mapping neutre des sourcils.');
   const positions: number[] = [],
     normals: number[] = [],
     tangents: number[] = [],
     native: number[] = [],
     makeup: number[] = [],
+    cosmetic: number[] = [],
     along: number[] = [],
     indices: number[] = [];
   let count = 0;
@@ -64,7 +67,8 @@ export function buildBrowFibres(mesh: THREE.Mesh) {
       const points = path(p, 3),
         curve = new THREE.CatmullRomCurve3(points),
         texture = new THREE.CatmullRomCurve3(path(uv, 2)),
-        canonical = new THREE.CatmullRomCurve3(path(mapped, 2));
+        canonical = new THREE.CatmullRomCurve3(path(mapped, 2)),
+        gel = reach ? new THREE.CatmullRomCurve3(path(reach, 2)) : null;
       const base = positions.length / 3,
         extent = 0.94 + 0.06 * seed;
       const normal = new THREE.Vector3(),
@@ -75,7 +79,8 @@ export function buildBrowFibres(mesh: THREE.Mesh) {
           at = t * extent,
           point = curve.getPoint(at),
           tex = texture.getPoint(at),
-          paint = canonical.getPoint(at);
+          paint = canonical.getPoint(at),
+          reached = gel?.getPoint(at);
         tangent.copy(curve.getTangent(at)).normalize();
         across.set(0, 0, 1).addScaledVector(tangent, -tangent.z).normalize();
         if (across.lengthSq() < 0.1) across.set(0, 1, 0).addScaledVector(tangent, -tangent.y).normalize();
@@ -92,6 +97,7 @@ export function buildBrowFibres(mesh: THREE.Mesh) {
             paint.x + (radius * (normal.x * map.vy - normal.y * map.vx)) / determinant,
             paint.y + (radius * (normal.y * map.ux - normal.x * map.uy)) / determinant,
           );
+          if (reached) cosmetic.push(reached.x, reached.y);
           along.push(t);
           if (ring < BROW_FIBRES.sections) {
             const a = base + ring * BROW_FIBRES.sides + spoke,
@@ -113,6 +119,7 @@ export function buildBrowFibres(mesh: THREE.Mesh) {
     ['fiberT', along, 1],
   ] as const)
     geometry.setAttribute(name, new THREE.Float32BufferAttribute(data, size));
+  if (reach) geometry.setAttribute('browCosmeticUV', new THREE.Float32BufferAttribute(cosmetic, 2));
   geometry.setIndex(indices);
   geometry.computeBoundingBox();
   geometry.computeBoundingSphere();

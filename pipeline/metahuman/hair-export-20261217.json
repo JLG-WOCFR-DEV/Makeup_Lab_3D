@@ -1,0 +1,774 @@
+{
+  "saved": true,
+  "source": "Epic MetaHuman Creator Core Data / UE 5.8.4",
+  "cloud_requested": false,
+  "batch": "20261217",
+  "styles": {
+    "dense": {
+      "name": "Eyebrows_M_Dense",
+      "meshes": [
+        {
+          "asset": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Dense/Eyebrows_M_Dense_CardMesh_Group0_LOD0.Eyebrows_M_Dense_CardMesh_Group0_LOD0",
+          "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/hair-cards-20261217/dense-group0.fbx",
+          "bytes": 378288,
+          "sha256": "c92444f842cc697f88a3412b66a0e2283648de572ad4ed6fe356ecfeea3f7348",
+          "lod": 0
+        }
+      ],
+      "textures": [
+        {
+          "asset": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Dense/Eyebrows_M_Dense_CardsAtlas_Attribute.Eyebrows_M_Dense_CardsAtlas_Attribute",
+          "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/hair-cards-20261217/dense-CardsAtlas_Attribute.png",
+          "bytes": 2524499,
+          "sha256": "6ce52b03ff259ec9f34d6a1bfeee4238ae4ac047f90035f08a152cf268fe8d1d",
+          "srgb": false
+        },
+        {
+          "asset": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Dense/Eyebrows_M_Dense_CardsAtlas_Tangent.Eyebrows_M_Dense_CardsAtlas_Tangent",
+          "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/hair-cards-20261217/dense-CardsAtlas_Tangent.png",
+          "bytes": 90340,
+          "sha256": "3aa8b954fe4f0323671e807a5811f94f24f5619073b04d3c4dc944da2968bc49",
+          "srgb": false
+        }
+      ],
+      "cards": [
+        {
+          "group": 0,
+          "lod": 0,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Dense/Eyebrows_M_Dense_CardsAtlas_Tangent.Eyebrows_M_Dense_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Dense/Eyebrows_M_Dense_CardsAtlas_Attribute.Eyebrows_M_Dense_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 0,
+          "lod": 1,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Dense/Eyebrows_M_Dense_CardsAtlas_Tangent.Eyebrows_M_Dense_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Dense/Eyebrows_M_Dense_CardsAtlas_Attribute.Eyebrows_M_Dense_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 0,
+          "lod": 2,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Dense/Eyebrows_M_Dense_CardsAtlas_Tangent.Eyebrows_M_Dense_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Dense/Eyebrows_M_Dense_CardsAtlas_Attribute.Eyebrows_M_Dense_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 0,
+          "lod": 3,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Dense/Eyebrows_M_Dense_CardsAtlas_Tangent.Eyebrows_M_Dense_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Dense/Eyebrows_M_Dense_CardsAtlas_Attribute.Eyebrows_M_Dense_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 0,
+          "lod": 4,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Dense/Eyebrows_M_Dense_CardsAtlas_Tangent.Eyebrows_M_Dense_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Dense/Eyebrows_M_Dense_CardsAtlas_Attribute.Eyebrows_M_Dense_CardsAtlas_Attribute",
+            null
+          ]
+        }
+      ]
+    },
+    "messy": {
+      "name": "Eyebrows_M_Messy",
+      "meshes": [
+        {
+          "asset": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Messy/Eyebrows_M_Messy_CardsMesh_Group0_LOD0.Eyebrows_M_Messy_CardsMesh_Group0_LOD0",
+          "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/hair-cards-20261217/messy-group0.fbx",
+          "bytes": 372176,
+          "sha256": "9179ada9975d4ba06e76a61d15be4606fc93ae43c037d3376ae5b9f0d2fa88dd",
+          "lod": 0
+        }
+      ],
+      "textures": [
+        {
+          "asset": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Messy/Eyebrows_M_Messy_CardsAtlas_Attribute.Eyebrows_M_Messy_CardsAtlas_Attribute",
+          "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/hair-cards-20261217/messy-CardsAtlas_Attribute.png",
+          "bytes": 3496703,
+          "sha256": "677c0a049b7a3fef8d2ebbfe0dbf5c7fb309818ef7341b6df07c66c0ac1e0aa8",
+          "srgb": false
+        },
+        {
+          "asset": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Messy/Eyebrows_M_Messy_CardsAtlas_Tangent.Eyebrows_M_Messy_CardsAtlas_Tangent",
+          "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/hair-cards-20261217/messy-CardsAtlas_Tangent.png",
+          "bytes": 97052,
+          "sha256": "fa4fa00d2c2071638e8dfd708dacb6102535d18ff13698118c30c2b94bcac05d",
+          "srgb": false
+        }
+      ],
+      "cards": [
+        {
+          "group": 0,
+          "lod": 0,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Messy/Eyebrows_M_Messy_CardsAtlas_Tangent.Eyebrows_M_Messy_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Messy/Eyebrows_M_Messy_CardsAtlas_Attribute.Eyebrows_M_Messy_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 0,
+          "lod": 1,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Messy/Eyebrows_M_Messy_CardsAtlas_Tangent.Eyebrows_M_Messy_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Messy/Eyebrows_M_Messy_CardsAtlas_Attribute.Eyebrows_M_Messy_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 0,
+          "lod": 2,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Messy/Eyebrows_M_Messy_CardsAtlas_Tangent.Eyebrows_M_Messy_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Messy/Eyebrows_M_Messy_CardsAtlas_Attribute.Eyebrows_M_Messy_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 0,
+          "lod": 3,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Messy/Eyebrows_M_Messy_CardsAtlas_Tangent.Eyebrows_M_Messy_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Messy/Eyebrows_M_Messy_CardsAtlas_Attribute.Eyebrows_M_Messy_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 0,
+          "lod": 4,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Messy/Eyebrows_M_Messy_CardsAtlas_Tangent.Eyebrows_M_Messy_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Messy/Eyebrows_M_Messy_CardsAtlas_Attribute.Eyebrows_M_Messy_CardsAtlas_Attribute",
+            null
+          ]
+        }
+      ]
+    },
+    "scraggly": {
+      "name": "Eyebrows_M_Scraggly/Eyebrows_L_Scraggly",
+      "meshes": [
+        {
+          "asset": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Scraggly/Eyebrows_L_Scraggly_CardsMesh_Group0_LOD0.Eyebrows_L_Scraggly_CardsMesh_Group0_LOD0",
+          "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/hair-cards-20261217/scraggly-group0.fbx",
+          "bytes": 391936,
+          "sha256": "9e7195621a37a492100398af1a2f2467d203defc39f221725130295b006a2872",
+          "lod": 0
+        }
+      ],
+      "textures": [
+        {
+          "asset": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Scraggly/Eyebrows_L_Scraggly_CardsAtlas_Attribute.Eyebrows_L_Scraggly_CardsAtlas_Attribute",
+          "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/hair-cards-20261217/scraggly-CardsAtlas_Attribute.png",
+          "bytes": 3964270,
+          "sha256": "a4270c51c2b9abfa1e70866247dd2acde0c2eec2e344d59d94f52ce2d6d7eb55",
+          "srgb": false
+        },
+        {
+          "asset": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Scraggly/Eyebrows_L_Scraggly_CardsAtlas_Tangent.Eyebrows_L_Scraggly_CardsAtlas_Tangent",
+          "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/hair-cards-20261217/scraggly-CardsAtlas_Tangent.png",
+          "bytes": 86460,
+          "sha256": "8b65d8a0f6e4c94b3e9ad6b5025b29f805ca4bd33412759c65b18a35eefe2ef5",
+          "srgb": false
+        }
+      ],
+      "cards": [
+        {
+          "group": 0,
+          "lod": 0,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Scraggly/Eyebrows_L_Scraggly_CardsAtlas_Tangent.Eyebrows_L_Scraggly_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Scraggly/Eyebrows_L_Scraggly_CardsAtlas_Attribute.Eyebrows_L_Scraggly_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 0,
+          "lod": 1,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Scraggly/Eyebrows_L_Scraggly_CardsAtlas_Tangent.Eyebrows_L_Scraggly_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Scraggly/Eyebrows_L_Scraggly_CardsAtlas_Attribute.Eyebrows_L_Scraggly_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 0,
+          "lod": 2,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Scraggly/Eyebrows_L_Scraggly_CardsAtlas_Tangent.Eyebrows_L_Scraggly_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Scraggly/Eyebrows_L_Scraggly_CardsAtlas_Attribute.Eyebrows_L_Scraggly_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 0,
+          "lod": 3,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Scraggly/Eyebrows_L_Scraggly_CardsAtlas_Tangent.Eyebrows_L_Scraggly_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Scraggly/Eyebrows_L_Scraggly_CardsAtlas_Attribute.Eyebrows_L_Scraggly_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 0,
+          "lod": 4,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Scraggly/Eyebrows_L_Scraggly_CardsAtlas_Tangent.Eyebrows_L_Scraggly_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Scraggly/Eyebrows_L_Scraggly_CardsAtlas_Attribute.Eyebrows_L_Scraggly_CardsAtlas_Attribute",
+            null
+          ]
+        }
+      ]
+    },
+    "swept": {
+      "name": "Eyebrows_M_Swept",
+      "meshes": [
+        {
+          "asset": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Swept/Eyebrows_M_Swept_CardsMesh_Group0_LOD0.Eyebrows_M_Swept_CardsMesh_Group0_LOD0",
+          "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/hair-cards-20261217/swept-group0.fbx",
+          "bytes": 300848,
+          "sha256": "9ff8634486846f86e0efc9d8e2b9591ccffa687c259433096637c6fb850d33f7",
+          "lod": 0
+        }
+      ],
+      "textures": [
+        {
+          "asset": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Swept/Eyebrows_M_Swept_CardsAtlas_Attribute.Eyebrows_M_Swept_CardsAtlas_Attribute",
+          "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/hair-cards-20261217/swept-CardsAtlas_Attribute.png",
+          "bytes": 3284966,
+          "sha256": "e563a5a40cbb838b1b6e6d1a25e1f6540a2e15c1d63f684180cee12882a0724e",
+          "srgb": false
+        },
+        {
+          "asset": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Swept/Eyebrows_M_Swept_CardsAtlas_Tangent.Eyebrows_M_Swept_CardsAtlas_Tangent",
+          "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/hair-cards-20261217/swept-CardsAtlas_Tangent.png",
+          "bytes": 157806,
+          "sha256": "edd78501b843d43ebfbd9785b2a0facfe89c732c3b0483a316928703b8c17f6b",
+          "srgb": false
+        }
+      ],
+      "cards": [
+        {
+          "group": 0,
+          "lod": 0,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Swept/Eyebrows_M_Swept_CardsAtlas_Tangent.Eyebrows_M_Swept_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Swept/Eyebrows_M_Swept_CardsAtlas_Attribute.Eyebrows_M_Swept_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 0,
+          "lod": 1,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Swept/Eyebrows_M_Swept_CardsAtlas_Tangent.Eyebrows_M_Swept_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Swept/Eyebrows_M_Swept_CardsAtlas_Attribute.Eyebrows_M_Swept_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 0,
+          "lod": 2,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Swept/Eyebrows_M_Swept_CardsAtlas_Tangent.Eyebrows_M_Swept_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Swept/Eyebrows_M_Swept_CardsAtlas_Attribute.Eyebrows_M_Swept_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 0,
+          "lod": 3,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Swept/Eyebrows_M_Swept_CardsAtlas_Tangent.Eyebrows_M_Swept_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Swept/Eyebrows_M_Swept_CardsAtlas_Attribute.Eyebrows_M_Swept_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 0,
+          "lod": 4,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Swept/Eyebrows_M_Swept_CardsAtlas_Tangent.Eyebrows_M_Swept_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Swept/Eyebrows_M_Swept_CardsAtlas_Attribute.Eyebrows_M_Swept_CardsAtlas_Attribute",
+            null
+          ]
+        }
+      ]
+    },
+    "unruly": {
+      "name": "Eyebrows_M_Unruly",
+      "meshes": [
+        {
+          "asset": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Unruly/Eyebrows_M_Unruly_CardsMesh_Group0_LOD0.Eyebrows_M_Unruly_CardsMesh_Group0_LOD0",
+          "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/hair-cards-20261217/unruly-group0.fbx",
+          "bytes": 390896,
+          "sha256": "06decf142e926f52f40d89796898fc64ddd472e2c052aee10f7955482233ab19",
+          "lod": 0
+        }
+      ],
+      "textures": [
+        {
+          "asset": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Unruly/Eyebrows_M_Unruly_CardsAtlas_Attribute.Eyebrows_M_Unruly_CardsAtlas_Attribute",
+          "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/hair-cards-20261217/unruly-CardsAtlas_Attribute.png",
+          "bytes": 4444451,
+          "sha256": "0376882451192b3d57a7d7884b84f9c123430d16065ef83ea26a50cfda655f9a",
+          "srgb": false
+        },
+        {
+          "asset": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Unruly/Eyebrows_M_Unruly_CardsAtlas_Tangent.Eyebrows_M_Unruly_CardsAtlas_Tangent",
+          "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/hair-cards-20261217/unruly-CardsAtlas_Tangent.png",
+          "bytes": 176286,
+          "sha256": "9fcbfc8ca20d1b31b0d84eb6e16a8c32b1bb85caf6a5bb5392fc3d75b174a76b",
+          "srgb": false
+        }
+      ],
+      "cards": [
+        {
+          "group": 0,
+          "lod": 0,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Unruly/Eyebrows_M_Unruly_CardsAtlas_Tangent.Eyebrows_M_Unruly_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Unruly/Eyebrows_M_Unruly_CardsAtlas_Attribute.Eyebrows_M_Unruly_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 0,
+          "lod": 1,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Unruly/Eyebrows_M_Unruly_CardsAtlas_Tangent.Eyebrows_M_Unruly_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Unruly/Eyebrows_M_Unruly_CardsAtlas_Attribute.Eyebrows_M_Unruly_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 0,
+          "lod": 2,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Unruly/Eyebrows_M_Unruly_CardsAtlas_Tangent.Eyebrows_M_Unruly_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Unruly/Eyebrows_M_Unruly_CardsAtlas_Attribute.Eyebrows_M_Unruly_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 0,
+          "lod": 3,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Unruly/Eyebrows_M_Unruly_CardsAtlas_Tangent.Eyebrows_M_Unruly_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Unruly/Eyebrows_M_Unruly_CardsAtlas_Attribute.Eyebrows_M_Unruly_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 0,
+          "lod": 4,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Unruly/Eyebrows_M_Unruly_CardsAtlas_Tangent.Eyebrows_M_Unruly_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Unruly/Eyebrows_M_Unruly_CardsAtlas_Attribute.Eyebrows_M_Unruly_CardsAtlas_Attribute",
+            null
+          ]
+        }
+      ]
+    },
+    "wide": {
+      "name": "Eyebrows_M_Wide",
+      "meshes": [
+        {
+          "asset": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Wide/Eyebrows_M_Wide_CardsMesh_Group0_LOD0.Eyebrows_M_Wide_CardsMesh_Group0_LOD0",
+          "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/hair-cards-20261217/wide-group0.fbx",
+          "bytes": 331712,
+          "sha256": "addfed4f0d9f4abcdc8abef4d85e9fadc9ccea09393dee2b575fed939692de68",
+          "lod": 0
+        }
+      ],
+      "textures": [
+        {
+          "asset": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Wide/Eyebrows_M_Wide_CardsAtlas_Attribute.Eyebrows_M_Wide_CardsAtlas_Attribute",
+          "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/hair-cards-20261217/wide-CardsAtlas_Attribute.png",
+          "bytes": 4104612,
+          "sha256": "c248e48a8f092349b511eda2838c0b4cfe639fa00af807d157ee7ada92f44043",
+          "srgb": false
+        },
+        {
+          "asset": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Wide/Eyebrows_M_Wide_CardsAtlas_Tangent.Eyebrows_M_Wide_CardsAtlas_Tangent",
+          "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/hair-cards-20261217/wide-CardsAtlas_Tangent.png",
+          "bytes": 178652,
+          "sha256": "b64840e56e04769e905065cf1d0e6cdc7a6c479e53077d14221e47c84a8fd7e0",
+          "srgb": false
+        }
+      ],
+      "cards": [
+        {
+          "group": 0,
+          "lod": 0,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Wide/Eyebrows_M_Wide_CardsAtlas_Tangent.Eyebrows_M_Wide_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Wide/Eyebrows_M_Wide_CardsAtlas_Attribute.Eyebrows_M_Wide_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 0,
+          "lod": 1,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Wide/Eyebrows_M_Wide_CardsAtlas_Tangent.Eyebrows_M_Wide_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Wide/Eyebrows_M_Wide_CardsAtlas_Attribute.Eyebrows_M_Wide_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 0,
+          "lod": 2,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Wide/Eyebrows_M_Wide_CardsAtlas_Tangent.Eyebrows_M_Wide_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Wide/Eyebrows_M_Wide_CardsAtlas_Attribute.Eyebrows_M_Wide_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 0,
+          "lod": 3,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Wide/Eyebrows_M_Wide_CardsAtlas_Tangent.Eyebrows_M_Wide_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Wide/Eyebrows_M_Wide_CardsAtlas_Attribute.Eyebrows_M_Wide_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 0,
+          "lod": 4,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Wide/Eyebrows_M_Wide_CardsAtlas_Tangent.Eyebrows_M_Wide_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Wide/Eyebrows_M_Wide_CardsAtlas_Attribute.Eyebrows_M_Wide_CardsAtlas_Attribute",
+            null
+          ]
+        }
+      ]
+    },
+    "slit": {
+      "name": "Eyebrows_M_Slit",
+      "meshes": [
+        {
+          "asset": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Slit/Eyebrows_M_Slit_CardsMesh_Group0_LOD0.Eyebrows_M_Slit_CardsMesh_Group0_LOD0",
+          "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/hair-cards-20261217/slit-group0.fbx",
+          "bytes": 313072,
+          "sha256": "f905872ca88242408be5904ca19ae9f11a55aa78f56a561a513aef1b1971bf76",
+          "lod": 0
+        }
+      ],
+      "textures": [
+        {
+          "asset": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Slit/Eyebrows_M_Slit_CardsAtlas_Attribute.Eyebrows_M_Slit_CardsAtlas_Attribute",
+          "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/hair-cards-20261217/slit-CardsAtlas_Attribute.png",
+          "bytes": 9625144,
+          "sha256": "73b2253bea3af91c6341361ee0775dba83b62e292e85be9aea470b351682e9d7",
+          "srgb": false
+        },
+        {
+          "asset": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Slit/Eyebrows_M_Slit_CardsAtlas_Tangent.Eyebrows_M_Slit_CardsAtlas_Tangent",
+          "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/hair-cards-20261217/slit-CardsAtlas_Tangent.png",
+          "bytes": 549123,
+          "sha256": "a23e09b96daba976e406b4e593d2dc73c780e8dcb71c76575b8a8ebad8bee33e",
+          "srgb": false
+        }
+      ],
+      "cards": [
+        {
+          "group": 0,
+          "lod": 0,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Slit/Eyebrows_M_Slit_CardsAtlas_Tangent.Eyebrows_M_Slit_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Slit/Eyebrows_M_Slit_CardsAtlas_Attribute.Eyebrows_M_Slit_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 0,
+          "lod": 1,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Slit/Eyebrows_M_Slit_CardsAtlas_Tangent.Eyebrows_M_Slit_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Slit/Eyebrows_M_Slit_CardsAtlas_Attribute.Eyebrows_M_Slit_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 0,
+          "lod": 2,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Slit/Eyebrows_M_Slit_CardsAtlas_Tangent.Eyebrows_M_Slit_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Slit/Eyebrows_M_Slit_CardsAtlas_Attribute.Eyebrows_M_Slit_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 0,
+          "lod": 3,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Slit/Eyebrows_M_Slit_CardsAtlas_Tangent.Eyebrows_M_Slit_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Slit/Eyebrows_M_Slit_CardsAtlas_Attribute.Eyebrows_M_Slit_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 0,
+          "lod": 4,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Slit/Eyebrows_M_Slit_CardsAtlas_Tangent.Eyebrows_M_Slit_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Slit/Eyebrows_M_Slit_CardsAtlas_Attribute.Eyebrows_M_Slit_CardsAtlas_Attribute",
+            null
+          ]
+        }
+      ]
+    },
+    "flat-thick": {
+      "name": "Eyebrows_M_FlatThick",
+      "meshes": [
+        {
+          "asset": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_FlatThick/Eyebrows_M_FlatThick_CardsMesh_Group0_LOD0.Eyebrows_M_FlatThick_CardsMesh_Group0_LOD0",
+          "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/hair-cards-20261217/flat-thick-group0.fbx",
+          "bytes": 736272,
+          "sha256": "cccfc211e1523d66f8613b2f494250e9ca56466a9a87cffaf8caa707ea2e7c37",
+          "lod": 0
+        }
+      ],
+      "textures": [
+        {
+          "asset": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_FlatThick/Eyebrows_M_FlatThick_CardsAtlas_Attribute.Eyebrows_M_FlatThick_CardsAtlas_Attribute",
+          "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/hair-cards-20261217/flat-thick-CardsAtlas_Attribute.png",
+          "bytes": 3574432,
+          "sha256": "cfe60915a02cf8321fabf20b017e826df1bebefe3ff5ccb3d6024a9e4a957e9f",
+          "srgb": false
+        },
+        {
+          "asset": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_FlatThick/Eyebrows_M_FlatThick_CardsAtlas_Tangent.Eyebrows_M_FlatThick_CardsAtlas_Tangent",
+          "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/hair-cards-20261217/flat-thick-CardsAtlas_Tangent.png",
+          "bytes": 91555,
+          "sha256": "3263b4278037689f22b5f8405f44008e34d1f7bc1e3f4c703cd1f57e49d247be",
+          "srgb": false
+        }
+      ],
+      "cards": [
+        {
+          "group": 0,
+          "lod": 0,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_FlatThick/Eyebrows_M_FlatThick_CardsAtlas_Tangent.Eyebrows_M_FlatThick_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_FlatThick/Eyebrows_M_FlatThick_CardsAtlas_Attribute.Eyebrows_M_FlatThick_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 0,
+          "lod": 1,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_FlatThick/Eyebrows_M_FlatThick_CardsAtlas_Tangent.Eyebrows_M_FlatThick_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_FlatThick/Eyebrows_M_FlatThick_CardsAtlas_Attribute.Eyebrows_M_FlatThick_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 0,
+          "lod": 2,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_FlatThick/Eyebrows_M_FlatThick_CardsAtlas_Tangent.Eyebrows_M_FlatThick_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_FlatThick/Eyebrows_M_FlatThick_CardsAtlas_Attribute.Eyebrows_M_FlatThick_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 0,
+          "lod": 3,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_FlatThick/Eyebrows_M_FlatThick_CardsAtlas_Tangent.Eyebrows_M_FlatThick_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_FlatThick/Eyebrows_M_FlatThick_CardsAtlas_Attribute.Eyebrows_M_FlatThick_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 0,
+          "lod": 4,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_FlatThick/Eyebrows_M_FlatThick_CardsAtlas_Tangent.Eyebrows_M_FlatThick_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_FlatThick/Eyebrows_M_FlatThick_CardsAtlas_Attribute.Eyebrows_M_FlatThick_CardsAtlas_Attribute",
+            null
+          ]
+        }
+      ]
+    },
+    "flat-thin": {
+      "name": "Eyebrows_S_FlatThin",
+      "meshes": [
+        {
+          "asset": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_S_FlatThin/Eyebrows_S_FlatThin_CardsMesh_Group0_LOD0.Eyebrows_S_FlatThin_CardsMesh_Group0_LOD0",
+          "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/hair-cards-20261217/flat-thin-group0.fbx",
+          "bytes": 458576,
+          "sha256": "69042efb03425866556c8e92edea129932b2df82e870171917781ea9ffe63a3d",
+          "lod": 0
+        }
+      ],
+      "textures": [
+        {
+          "asset": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_S_FlatThin/Eyebrows_S_FlatThin_CardsAtlas_Attribute.Eyebrows_S_FlatThin_CardsAtlas_Attribute",
+          "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/hair-cards-20261217/flat-thin-CardsAtlas_Attribute.png",
+          "bytes": 3398709,
+          "sha256": "6f364de8c7f6efee389a4a5b199f2a9e0a5183bd604462a0d5afa785df6567e4",
+          "srgb": false
+        },
+        {
+          "asset": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_S_FlatThin/Eyebrows_S_FlatThin_CardsAtlas_Tangent.Eyebrows_S_FlatThin_CardsAtlas_Tangent",
+          "file": "/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/metahuman/hair-cards-20261217/flat-thin-CardsAtlas_Tangent.png",
+          "bytes": 87469,
+          "sha256": "0a40a96a52f161bf17de89842b5c4f975688e81e1c1538acb48060c8372a9ff1",
+          "srgb": false
+        }
+      ],
+      "cards": [
+        {
+          "group": 0,
+          "lod": 0,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_S_FlatThin/Eyebrows_S_FlatThin_CardsAtlas_Tangent.Eyebrows_S_FlatThin_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_S_FlatThin/Eyebrows_S_FlatThin_CardsAtlas_Attribute.Eyebrows_S_FlatThin_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 0,
+          "lod": 1,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_S_FlatThin/Eyebrows_S_FlatThin_CardsAtlas_Tangent.Eyebrows_S_FlatThin_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_S_FlatThin/Eyebrows_S_FlatThin_CardsAtlas_Attribute.Eyebrows_S_FlatThin_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 0,
+          "lod": 2,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_S_FlatThin/Eyebrows_S_FlatThin_CardsAtlas_Tangent.Eyebrows_S_FlatThin_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_S_FlatThin/Eyebrows_S_FlatThin_CardsAtlas_Attribute.Eyebrows_S_FlatThin_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 0,
+          "lod": 3,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_S_FlatThin/Eyebrows_S_FlatThin_CardsAtlas_Tangent.Eyebrows_S_FlatThin_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_S_FlatThin/Eyebrows_S_FlatThin_CardsAtlas_Attribute.Eyebrows_S_FlatThin_CardsAtlas_Attribute",
+            null
+          ]
+        },
+        {
+          "group": 0,
+          "lod": 4,
+          "invertUV": "not exposed by Python",
+          "layout": "<HairTextureLayout.LAYOUT2: 2>",
+          "textures": [
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_S_FlatThin/Eyebrows_S_FlatThin_CardsAtlas_Tangent.Eyebrows_S_FlatThin_CardsAtlas_Tangent",
+            "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_S_FlatThin/Eyebrows_S_FlatThin_CardsAtlas_Attribute.Eyebrows_S_FlatThin_CardsAtlas_Attribute",
+            null
+          ]
+        }
+      ]
+    }
+  },
+  "completed_at": "2026-12-16T23:27:27.260508+00:00"
+}

@@ -44,7 +44,7 @@ afterEach(() => {
 });
 
 it('refuse les conventions, chemins, tailles et hashes incompatibles avant le chargement', () => {
-  expect(Object.keys(cards().styles)).toHaveLength(6);
+  expect(Object.keys(cards().styles)).toHaveLength(15);
   for (const field of ['version', 'atlasLayout', 'textureColorSpace', 'uvConvention', 'geometry']) {
     const invalid = rawCards();
     invalid[field] = 'incorrect';
@@ -98,7 +98,7 @@ it('vérifie les octets réels, y compris les textures et le GLB', async () => {
   await expect(verifyBrowBytes(bytes.slice(0, -4), expected)).rejects.toThrow('incomplets');
 });
 
-it('retrouve les six styles et les ajustements des cinq visages avec leurs tailles et hashes', async () => {
+it('retrouve les quinze styles et les ajustements des neuf visages avec leurs tailles et hashes', async () => {
   const manifest = cards();
   expect(Object.keys(manifest.styles).sort()).toEqual(
     BROW_STYLES.filter(style => style.id !== 'none')

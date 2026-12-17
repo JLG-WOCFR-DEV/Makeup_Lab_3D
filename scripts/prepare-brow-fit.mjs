@@ -317,7 +317,11 @@ for (const [style, entry] of Object.entries(browManifest.styles)) {
     const positions = new Float32Array(binding.length * 3);
     let worst = 0;
     binding.forEach(({ u, v, height }, i) => {
-      const hit = locate(skin, triangles, u, v);
+      // Les poils épars d'un groom large (Clairsemés) se lient parfois près du bord de la zone des sourcils
+      // du neutre, hors de celle d'un visage plus étroit : chercher alors dans toute sa peau. Les styles déjà
+      // posés trouvaient tous leur point dans la zone : leurs positions ne changent pas.
+      let hit = locate(skin, triangles, u, v);
+      if (hit.outside > 1e-3) hit = locate(skin, skin.triangles, u, v);
       worst = Math.max(worst, hit.outside);
       const w = hit.w.map(x => Math.max(0, x)),
         sum = w[0] + w[1] + w[2];

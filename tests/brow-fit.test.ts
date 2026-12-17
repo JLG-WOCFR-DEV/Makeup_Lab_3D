@@ -131,12 +131,49 @@ it('sur MakeupNeutral, la rangée racine de chaque carte touche la peau (v3) et 
   console.info('brow-fit, rangées racines à plus de 0,4 mm :', JSON.stringify(report));
 }, 180_000);
 
+// Lot 20261217 : ces trois grooms Epic dépassent la bande des sourcils (0,41 à 0,46 de leurs sommets dedans) ; leur gel
+// passe par brow-mapping-v2 (test suivant). Le placement des douze autres styles reste exigé tel quel.
+const WIDER_THAN_BAND = new Set<BrowCardStyle>(['dense', 'scraggly', 'flat-thick']);
+
 it('la v3 couvre plus de la moitié des sommets dans la bande des sourcils du masque v8 des études neuves', async () => {
   const face = parseCanonicalOBJ(
     readFileSync('apps/web-studio/public/assets/canonical/canonical_face_model.obj', 'utf8'),
   );
   const classify = regionClassifier(face, 'p1-regions-v8');
   for (const { id } of METAHUMAN_FACES.slice(0, 2)) {
+    const head = readJSON(`${root}${id}/manifest.json`),
+      fit = readJSON(`${root}${id}/brows/brows.v3.json`);
+    const { scene } = await new GLTFLoader().parseAsync(buffer(`${root}${id}/${head.geometry}`), '');
+    const meshes: THREE.Mesh[] = [];
+    scene.traverse(o => {
+      if ((o as THREE.Mesh).isMesh) meshes.push(o as THREE.Mesh);
+    });
+    const skin = meshes.find(m => (m.material as THREE.Material).userData.makeupSurface === 'skin')!,
+      mapper = new BrowMapping(scene, skin, face);
+    for (const style of styles.filter(style => !WIDER_THAN_BAND.has(style))) {
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute(
+        'position',
+        new THREE.BufferAttribute(new Float32Array(buffer(`${root}${id}/brows/${fit.styles[style].file}`)), 3),
+      );
+      mapper.bind([new THREE.Mesh(geometry)]);
+      const uv = geometry.getAttribute('browCanonicalUV');
+      let covered = 0;
+      for (let i = 0; i < uv.count; i++) if (classify({ u: uv.getX(i), v: uv.getY(i) })?.endsWith('Eyebrow')) covered++;
+      expect(covered / uv.count, `${id}/${style}`).toBeGreaterThan(0.5);
+      geometry.dispose();
+    }
+  }
+}, 300_000);
+
+it('brow-mapping-v2 rattache au gel les poils hors bande des quinze styles, sans toucher browCanonicalUV', async () => {
+  const face = parseCanonicalOBJ(
+    readFileSync('apps/web-studio/public/assets/canonical/canonical_face_model.obj', 'utf8'),
+  );
+  const classify = regionClassifier(face, 'p1-regions-v8'),
+    inBand = (u: number, v: number) => !!classify({ u, v })?.endsWith('Eyebrow');
+  const report: Record<string, string> = {};
+  for (const { id } of METAHUMAN_FACES) {
     const head = readJSON(`${root}${id}/manifest.json`),
       fit = readJSON(`${root}${id}/brows/brows.v3.json`);
     const { scene } = await new GLTFLoader().parseAsync(buffer(`${root}${id}/${head.geometry}`), '');
@@ -153,11 +190,29 @@ it('la v3 couvre plus de la moitié des sommets dans la bande des sourcils du ma
         new THREE.BufferAttribute(new Float32Array(buffer(`${root}${id}/brows/${fit.styles[style].file}`)), 3),
       );
       mapper.bind([new THREE.Mesh(geometry)]);
-      const uv = geometry.getAttribute('browCanonicalUV');
-      let covered = 0;
-      for (let i = 0; i < uv.count; i++) if (classify({ u: uv.getX(i), v: uv.getY(i) })?.endsWith('Eyebrow')) covered++;
-      expect(covered / uv.count, `${id}/${style}`).toBeGreaterThan(0.5);
+      const canonical = geometry.getAttribute('browCanonicalUV'),
+        cosmetic = geometry.getAttribute('browCosmeticUV'),
+        { model, snapped, unreached } = geometry.userData.browMapping;
+      expect(model).toBe('brow-mapping-v2');
+      let before = 0,
+        after = 0,
+        moved = 0;
+      for (let i = 0; i < canonical.count; i++) {
+        const inside = inBand(canonical.getX(i), canonical.getY(i));
+        if (inside) before++;
+        if (inBand(cosmetic.getX(i), cosmetic.getY(i))) after++;
+        // Un sommet déjà dans la bande garde exactement son point.
+        if (inside) expect(cosmetic.getX(i) === canonical.getX(i) && cosmetic.getY(i) === canonical.getY(i)).toBe(true);
+        else moved++;
+      }
+      expect(snapped + unreached, `${id}/${style}`).toBe(moved);
+      // Seuil proposé (17 décembre) : au moins 99 % des sommets lisent le gel dans la bande.
+      expect(after / canonical.count, `${id}/${style}`).toBeGreaterThanOrEqual(0.99);
+      if (id === 'makeup-neutral')
+        report[style] =
+          `${(before / canonical.count).toFixed(2)} → ${(after / canonical.count).toFixed(4)} (${unreached})`;
       geometry.dispose();
     }
   }
-}, 300_000);
+  console.info('brow-mapping-v2, part des sommets dans la bande (neutre) :', JSON.stringify(report));
+}, 600_000);

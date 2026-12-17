@@ -1,4 +1,4 @@
-"""Export installed Epic hair cards only. No character mutation, save, cloud or download."""
+"""Export installed Epic groom cards (hair, eyebrows) only. No character mutation, save, cloud or download."""
 from pathlib import Path
 from datetime import datetime, timezone
 import hashlib
@@ -19,9 +19,22 @@ BATCHES = {
         'braids': 'Hair_M_TwistedBraids', 'long-straight': 'Hair_L_Straight', 'long-bangs': 'Hair_L_StraightBangs',
         'long-messy': 'Hair_L_MessyClumps', 'long-afro': 'Hair_L_AfroCurly'},
         'lods': [0, 1], 'report': 'hair-export-20261026.json'},
+    # Eyebrow cards for epic-brow-cards-v1: same atlases (Attribute, Tangent) as the hair cards.
+    '20261030': {'base': '/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows', 'styles': {
+        'natural': 'Eyebrows_M_Natural', 'fine': 'Eyebrows_M_Fine', 'thin': 'Eyebrows_M_Thin',
+        'arch': 'Eyebrows_M_SlightArch', 'full': 'Eyebrows_M_Full', 'thick': 'Eyebrows_M_Thick'},
+        'lods': [0], 'report': 'hair-export-20261030.json'},
+    # 17 décembre : les autres grooms de sourcils à cartes du plugin. Les « Shaded » (S/M/L) sont exclus :
+    # leur aspect vient surtout d'une texture de maquillage de peau que le studio ne reproduit pas.
+    '20261217': {'base': '/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows', 'styles': {
+        'dense': 'Eyebrows_M_Dense', 'messy': 'Eyebrows_M_Messy', 'scraggly': 'Eyebrows_M_Scraggly/Eyebrows_L_Scraggly',
+        'swept': 'Eyebrows_M_Swept', 'unruly': 'Eyebrows_M_Unruly', 'wide': 'Eyebrows_M_Wide',
+        'slit': 'Eyebrows_M_Slit', 'flat-thick': 'Eyebrows_M_FlatThick', 'flat-thin': 'Eyebrows_S_FlatThin'},
+        'lods': [0], 'report': 'hair-export-20261217.json'},
 }
 batch_id = os.environ.get('MAKEUP_HAIR_BATCH', '20261024')
 batch = BATCHES[batch_id]
+base = batch.get('base', base)
 styles = batch['styles']
 destination = root / f'assets-source/metahuman/hair-cards-{batch_id}'
 destination.mkdir(parents=True, exist_ok=True)
@@ -50,7 +63,9 @@ try:
     for style, name in styles.items():
         record = {'name': name, 'meshes': [], 'textures': []}
         report['styles'][style] = record
-        groom = unreal.load_asset(f'{base}/{name}/{name}')
+        # « dossier/préfixe » quand le groom ne porte pas le nom de son dossier (Eyebrows_M_Scraggly).
+        folder, prefix = name.split('/') if '/' in name else (name, name)
+        groom = unreal.load_asset(f'{base}/{folder}/{prefix}')
         if groom:
             record['cards'] = []
             for card in groom.get_editor_property('hair_groups_cards'):
@@ -69,7 +84,10 @@ try:
         options.collision = False
         for lod in batch['lods']:
             for group in range(4):
-                asset_path = f'{base}/{name}/{name}_CardsMesh_Group{group}_LOD{lod}'
+                asset_path = f'{base}/{folder}/{prefix}_CardsMesh_Group{group}_LOD{lod}'
+                if not unreal.EditorAssetLibrary.does_asset_exist(asset_path):
+                    # Eyebrows_M_Dense nomme ses maillages « CardMesh ».
+                    asset_path = f'{base}/{folder}/{prefix}_CardMesh_Group{group}_LOD{lod}'
                 if not unreal.EditorAssetLibrary.does_asset_exist(asset_path):
                     continue
                 mesh = unreal.load_asset(asset_path)
@@ -80,7 +98,7 @@ try:
         if not record['meshes']:
             raise RuntimeError('Aucun maillage de mèches : ' + name)
         for suffix in ['CardsAtlas_Attribute', 'CardsAtlas_Tangent']:
-            texture = unreal.load_asset(f'{base}/{name}/{name}_{suffix}')
+            texture = unreal.load_asset(f'{base}/{folder}/{prefix}_{suffix}')
             if not texture:
                 raise RuntimeError('Texture de mèches absente : ' + name + '/' + suffix)
             result = export(texture, destination / f'{style}-{suffix}.png', unreal.TextureExporterPNG())

@@ -1,5 +1,22 @@
 import * as THREE from 'three/webgpu';
-import type { CanonicalFace } from '../../../packages/face-canonical/src/model';
+import type { CanonicalUV } from '../../../packages/domain/src';
+import { regionClassifier, regionGrid, type CanonicalFace } from '../../../packages/face-canonical/src/model';
+
+/**
+ * brow-mapping-v2 (17 décembre, à la demande de l'utilisateur) : les grands sourcils (Denses, Clairsemés, Droits
+ * épais) dépassent la bande des sourcils du masque ; leurs poils hors bande ne lisaient aucun gel. Chaque sommet
+ * hors bande reçoit, dans un attribut à part (`browCosmeticUV`), le centre de cellule de la bande le plus proche
+ * (grille des sourcils, 2048², cellules classées comme le masque : par leur centre). Seul le gel (GPU et CPU) lit
+ * cet attribut ; `browCanonicalUV` reste celui de la v1, que le coiffage, les brins et les interactions rejouent
+ * depuis le journal. La bande est celle du masque le plus large (queues de sourcils v8/v9) : une étude plus ancienne
+ * garde au moins la couverture de la v1. Au-delà de `reach` en UV, un sommet n'est pas rattaché.
+ * Modifier ces constantes exige un nouveau modèle versionné.
+ */
+export const BROW_MAPPING_V2 = { model: 'brow-mapping-v2', mask: 'p1-regions-v9', cells: 2048, reach: 0.05 } as const;
+/** Côté des paniers de recherche, en UV. */
+const BUCKET = 0.01;
+/** Centres de cellules de la bande par visage canonique : partagés entre avatars et styles. */
+const BAND_CELLS = new WeakMap<CanonicalFace, Map<number, number[]>>();
 
 interface Triangle {
   triangle: THREE.Triangle;
@@ -38,7 +55,12 @@ function build(triangles: Triangle[]): Branch {
  */
 export class BrowMapping {
   private tree: Branch;
+  private inBand: (uv: CanonicalUV) => boolean;
+  private face: CanonicalFace;
   constructor(root: THREE.Object3D, skin: THREE.Mesh, face: CanonicalFace) {
+    const classify = regionClassifier(face, BROW_MAPPING_V2.mask);
+    this.inBand = uv => !!classify(uv)?.endsWith('Eyebrow');
+    this.face = face;
     root.updateMatrixWorld(true);
     const transform = root.matrixWorld.clone().invert().multiply(skin.matrixWorld);
     const geometry = skin.geometry,
@@ -116,19 +138,82 @@ export class BrowMapping {
       distance: Math.sqrt(distance),
     };
   }
+  /** Centres des cellules de la bande (grilles de région du masque), rangés par panier ; construits au premier rattachement d'un visage. */
+  private bandCells() {
+    const cached = BAND_CELLS.get(this.face);
+    if (cached) return cached;
+    const buckets = new Map<number, number[]>(),
+      n = BROW_MAPPING_V2.cells;
+    for (const region of ['rightEyebrow', 'leftEyebrow'] as const) {
+      const grid = regionGrid(this.face, BROW_MAPPING_V2.mask, region, n);
+      for (let y = 0; y < grid.height; y++)
+        for (let x = 0; x < grid.width; x++) {
+          if (!grid.mask[y * grid.width + x]) continue;
+          const u = (grid.x0 + x + 0.5) / n,
+            v = 1 - (grid.y0 + y + 0.5) / n,
+            key = Math.floor(u / BUCKET) * 4096 + Math.floor(v / BUCKET);
+          const bucket = buckets.get(key);
+          if (bucket) bucket.push(u, v);
+          else buckets.set(key, [u, v]);
+        }
+    }
+    BAND_CELLS.set(this.face, buckets);
+    return buckets;
+  }
+  /** brow-mapping-v2 : le centre de cellule de la bande le plus proche, ou `null` au-delà de `reach`. */
+  snap(uv: CanonicalUV): CanonicalUV | null {
+    if (this.inBand(uv)) return uv;
+    const buckets = this.bandCells(),
+      bu = Math.floor(uv.u / BUCKET),
+      bv = Math.floor(uv.v / BUCKET);
+    let best: CanonicalUV | null = null,
+      distance = BROW_MAPPING_V2.reach ** 2;
+    // Anneaux de paniers : on s'arrête dès qu'aucun panier plus lointain ne peut battre le meilleur point.
+    for (let ring = 0; ring * BUCKET <= BROW_MAPPING_V2.reach + BUCKET; ring++) {
+      if (best && ((ring - 1) * BUCKET) ** 2 > distance) break;
+      for (let du = -ring; du <= ring; du++)
+        for (let dv = -ring; dv <= ring; dv++) {
+          if (Math.max(Math.abs(du), Math.abs(dv)) !== ring) continue;
+          const bucket = buckets.get((bu + du) * 4096 + bv + dv);
+          if (!bucket) continue;
+          for (let k = 0; k < bucket.length; k += 2) {
+            const d = (bucket[k]! - uv.u) ** 2 + (bucket[k + 1]! - uv.v) ** 2;
+            if (d < distance) {
+              distance = d;
+              best = { u: bucket[k]!, v: bucket[k + 1]! };
+            }
+          }
+        }
+    }
+    return best;
+  }
   bind(meshes: THREE.Mesh[]) {
     let maxDistance = 0;
     for (const mesh of meshes) {
       const positions = mesh.geometry.getAttribute('position'),
         coordinates = new Float32Array(positions.count * 2),
+        cosmetic = new Float32Array(positions.count * 2),
         point = new THREE.Vector3();
+      let snapped = 0,
+        unreached = 0;
       for (let i = 0; i < positions.count; i++) {
         const mapped = this.project(point.fromBufferAttribute(positions, i));
         coordinates[i * 2] = mapped.u;
         coordinates[i * 2 + 1] = mapped.v;
         maxDistance = Math.max(maxDistance, mapped.distance);
+        // Classer le point tel qu'il est stocké (Float32), comme le lisent le gel et les tests.
+        const stored = { u: coordinates[i * 2]!, v: coordinates[i * 2 + 1]! },
+          reach = this.snap(stored);
+        if (reach !== stored) {
+          if (reach) snapped++;
+          else unreached++;
+        }
+        cosmetic[i * 2] = reach?.u ?? stored.u;
+        cosmetic[i * 2 + 1] = reach?.v ?? stored.v;
       }
       mesh.geometry.setAttribute('browCanonicalUV', new THREE.BufferAttribute(coordinates, 2));
+      mesh.geometry.setAttribute('browCosmeticUV', new THREE.BufferAttribute(cosmetic, 2));
+      mesh.geometry.userData.browMapping = { model: BROW_MAPPING_V2.model, snapped, unreached };
     }
     return maxDistance;
   }

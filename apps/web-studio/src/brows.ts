@@ -22,14 +22,25 @@ import { buildBrowFibres } from './brow-fibres';
  * (brow-material.ts) assombrit seulement la peau autour de leurs racines.
  */
 export const BROWS = { model: 'epic-brow-cards-v1', directory: '/assets/avatars/brows/' } as const;
+// Lot 20261217 (17 décembre) : les neuf autres grooms Epic à cartes, rangés parmi les six premiers par famille.
+// Les identifiants sont mémorisés (makeup-lab.brows.v1) : ne jamais en renommer un.
 export const BROW_STYLES = [
   { id: 'none', label: 'Sans sourcils' },
   { id: 'natural', label: 'Naturels' },
   { id: 'fine', label: 'Fins' },
   { id: 'thin', label: 'Très fins' },
+  { id: 'flat-thin', label: 'Droits fins' },
   { id: 'arch', label: 'Légèrement arqués' },
+  { id: 'swept', label: 'Brossés vers le haut' },
   { id: 'full', label: 'Fournis' },
+  { id: 'dense', label: 'Denses' },
+  { id: 'wide', label: 'Larges' },
   { id: 'thick', label: 'Épais' },
+  { id: 'flat-thick', label: 'Droits épais' },
+  { id: 'messy', label: 'En bataille' },
+  { id: 'unruly', label: 'Indisciplinés' },
+  { id: 'scraggly', label: 'Clairsemés' },
+  { id: 'slit', label: 'Avec une fente' },
 ] as const;
 export type BrowStyleId = (typeof BROW_STYLES)[number]['id'];
 export type BrowCardStyle = Exclude<BrowStyleId, 'none'>;
@@ -307,12 +318,17 @@ export class AvatarBrows {
   setGel(source: BrowGelSource | null) {
     if (source && this.meshes.some(mesh => !mesh.geometry.getAttribute('browCanonicalUV')))
       throw new Error('Sourcils sans UV de maquillage.');
+    // brow-mapping-v2 : le gel se lit au point de la bande le plus proche (browCosmeticUV) ; un maillage lié par
+    // l'ancienne correspondance garde browCanonicalUV.
+    const name = this.meshes.every(mesh => mesh.geometry.getAttribute('browCosmeticUV'))
+      ? 'browCosmeticUV'
+      : 'browCanonicalUV';
     bindBrowGel(
       this.material,
       this.attribute,
       this.tangent,
       browMelanin,
-      source ? source(attributeNode('browCanonicalUV', 'vec2')) : null,
+      source ? source(attributeNode(name, 'vec2')) : null,
     );
     if (this.fiberMaterial)
       bindBrowGel(
@@ -320,7 +336,7 @@ export class AvatarBrows {
         this.attribute,
         this.tangent,
         browMelanin,
-        source ? source(attributeNode('browCanonicalUV', 'vec2')) : null,
+        source ? source(attributeNode(name, 'vec2')) : null,
       );
   }
   dispose() {

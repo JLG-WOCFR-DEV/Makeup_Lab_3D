@@ -98,7 +98,7 @@ describe.each(ADDED)('Assets du visage %s', id => {
     }
   });
 
-  it('possède un ajustement de coiffure et les six styles de sourcils pour son GLB', () => {
+  it('possède un ajustement de coiffure et les quinze styles de sourcils pour son GLB', () => {
     expect(parseFaceHairFit(json(root + 'hair-fit.json'), manifest.sha256).model).toBe('face-hair-fit-v1');
     const shared = json(directory('brows') + 'manifest.json'),
       fitted = json(root + 'brows/brows.json');

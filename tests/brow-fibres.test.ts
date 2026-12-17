@@ -131,7 +131,7 @@ it.each(METAHUMAN_FACES)('$id : poils distincts déterministes, racines fixes et
 });
 
 it.each(BROW_STYLES.filter(style => style.id !== 'none'))(
-  '$id : les six styles gardent des tubes finis et des pointes effilées',
+  '$id : les quinze styles gardent des tubes finis et des pointes effilées',
   async ({ id }) => {
     const f = await fixture('makeup-neutral', id);
     try {
