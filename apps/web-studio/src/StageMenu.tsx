@@ -1,6 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type Ref } from 'react';
 import { createPortal } from 'react-dom';
-import { Camera, Check, ChevronDown, Image, Lightbulb, Sparkles } from 'lucide-react';
+import { Camera, Check, ChevronDown, GitCompareArrows, Image, Lightbulb, Sparkles } from 'lucide-react';
 
 type Place = { left: number; top?: number; bottom?: number; maxHeight: number };
 export type CompareMode = 'after' | 'curtain' | 'before';
@@ -20,6 +20,7 @@ export function StageMenu({
   ready,
   compare,
   onCompare,
+  onVariant,
   onPhoto,
   onCamera,
   shooting,
@@ -29,6 +30,8 @@ export function StageMenu({
   ready: boolean;
   compare: CompareMode;
   onCompare: (mode: CompareMode) => void;
+  /** Essayer une variante (OP-08) ; absent : entrée masquée. */
+  onVariant?: () => void;
   onPhoto: () => void;
   onCamera: () => void;
   shooting: 'shooting' | 'inspire' | null;
@@ -178,6 +181,20 @@ export function StageMenu({
             <div className="view-menu-heading" role="presentation">
               Essayer
             </div>
+            {onVariant && (
+              <button
+                type="button"
+                role="menuitem"
+                tabIndex={-1}
+                className="view-menu-item"
+                onClick={() => run(onVariant)}
+              >
+                <span className="stage-menu-label">
+                  <GitCompareArrows size={16} aria-hidden="true" />
+                  Une variante du look
+                </span>
+              </button>
+            )}
             <button type="button" role="menuitem" tabIndex={-1} className="view-menu-item" onClick={() => run(onPhoto)}>
               <span className="stage-menu-label">
                 <Image size={16} aria-hidden="true" />

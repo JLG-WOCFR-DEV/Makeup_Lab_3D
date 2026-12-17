@@ -8,6 +8,15 @@ export interface LibraryLook {
   title: string;
   savedAt: number;
   thumbnail?: ArrayBuffer | Blob;
+  /** variant-compare-v1 (OP-08) : parenté locale entre l'original et ses variantes, hors projet `.makeup`. */
+  lineage?: LibraryLineage;
+}
+export interface LibraryLineage {
+  /** Identifiant commun à l'original et à ses variantes (celui de l'original). */
+  family: string;
+  role: 'original' | 'variant';
+  /** Pour une variante : l'entrée de l'original. */
+  parentId?: string;
 }
 type LibraryEntry = LibraryLook | { id: typeof RECOVERY_ID; savedAt: number; deleted: true };
 
@@ -72,14 +81,21 @@ export function listLibraryLooks() {
   });
 }
 
-export async function saveLibraryLook(title: string, bytes: Uint8Array, thumbnail?: Blob) {
+export async function saveLibraryLook(
+  title: string,
+  bytes: Uint8Array,
+  thumbnail?: Blob,
+  lineage?: LibraryLineage | ((id: string) => LibraryLineage),
+) {
   const name = libraryTitle(title);
+  const id = crypto.randomUUID();
   // Les octets PNG évitent le stockage externe des Blob exigé par certaines versions de WebKit.
   const look: LibraryLook = {
-    id: crypto.randomUUID(),
+    id,
     title: name,
     savedAt: Date.now(),
     thumbnail: await thumbnail?.arrayBuffer(),
+    ...(lineage ? { lineage: typeof lineage === 'function' ? lineage(id) : lineage } : {}),
   };
   return libraryTransaction<LibraryLook>('readwrite', (entries, archives, result) => {
     entries.add(look);
@@ -150,7 +166,9 @@ export function duplicateLibraryLook(look: LibraryLook) {
           result(false);
           return;
         }
-        entries.add({ ...request.result, id, title, savedAt: Date.now() });
+        // Une copie n'hérite pas de la parenté : elle n'est ni l'original ni la variante d'un essai.
+        const { lineage: _lineage, ...copied } = request.result as LibraryLook;
+        entries.add({ ...copied, id, title, savedAt: Date.now() });
         archives.add(file.result, id);
         result(true);
       };

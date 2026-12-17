@@ -1,9 +1,10 @@
-import { History, RotateCcw, X } from 'lucide-react';
+import { GitCompareArrows, History, RotateCcw, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import type { MakeupLook } from '../../../packages/domain/src';
 import { historyPoints, type HistoryPoint } from './history-points';
 import type { Studio } from './studio';
 import type { RenderThumbnails } from './timelapse-render';
+import './look-variant.css';
 
 /** Vignettes déjà rendues, par point (préfixe du journal) : rouvrir la frise ne les recalcule pas. Au plus 64. */
 const rendered = new Map<string, string>();
@@ -20,6 +21,8 @@ interface Props {
   revision: string;
   onClose: () => void;
   onNotice: (message: string) => void;
+  /** Essayer une variante depuis un point (OP-08) : l'état actuel est d'abord gardé comme original. */
+  onVariant?: (point: { count: number; label: string }) => void;
 }
 
 /**
@@ -28,7 +31,7 @@ interface Props {
  * pose ni les champs de l'atelier n'avancent. Choisir un point revient à plusieurs annulations regroupées, qu'un seul
  * Rétablir rend. Panneau non modal : l'atelier reste utilisable pendant le rendu des vignettes.
  */
-export default function HistoryTimeline({ studio, ready, revision, onClose, onNotice }: Props) {
+export default function HistoryTimeline({ studio, ready, revision, onClose, onNotice, onVariant }: Props) {
   const panel = useRef<HTMLElement>(null),
     frame = useRef<HTMLIFrameElement>(null);
   const [look, setLook] = useState<MakeupLook | null>(null);
@@ -189,6 +192,22 @@ export default function HistoryTimeline({ studio, ready, revision, onClose, onNo
                   <small>{point.detail}</small>
                   {!here && <RotateCcw size={12} aria-hidden="true" className="history-return" />}
                 </button>
+                {!here && onVariant && (
+                  <button
+                    type="button"
+                    className="history-variant"
+                    aria-disabled={!ready || busy}
+                    aria-label={`Essayer une variante ${point.count ? `après ${point.label}` : 'depuis le visage nu'} (l’état actuel est gardé comme original)`}
+                    title="Variante depuis ce point"
+                    onClick={() => {
+                      if (!ready || busy) onNotice('L’atelier est occupé : réessayez dans un instant.');
+                      else onVariant({ count: point.count, label: point.label });
+                    }}
+                  >
+                    <GitCompareArrows size={14} aria-hidden="true" />
+                    Variante
+                  </button>
+                )}
               </li>
             );
           })}

@@ -18,6 +18,17 @@ import { encodeLookPNG } from './look-images';
 import './look-library.css';
 
 const dateFormat = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'short', timeStyle: 'short' });
+/** variant-compare-v1 : parenté locale affichée sous le titre, sans changer l'ouverture ni l'archive. */
+function lineageText(look: LibraryLook, looks: readonly LibraryLook[]) {
+  const lineage = look.lineage;
+  if (!lineage) return null;
+  if (lineage.role === 'original') {
+    const count = looks.filter(other => other.lineage?.parentId === look.id).length;
+    return count ? `Original · ${count} variante${count > 1 ? 's' : ''}` : 'Original d’un essai de variante';
+  }
+  const parent = looks.find(other => other.id === lineage.parentId);
+  return parent ? `Variante de « ${parent.title} »` : 'Variante (original supprimé)';
+}
 type Action = { kind: 'open' | 'rename' | 'delete'; look: LibraryLook };
 
 function Thumbnail({ image }: { image?: LibraryLook['thumbnail'] }) {
@@ -316,6 +327,7 @@ export default function LookLibrary({
                 >
                   <strong>{look.title}</strong>
                   <small>{dateFormat.format(look.savedAt)}</small>
+                  {look.lineage && <small className="library-lineage">{lineageText(look, saved)}</small>}
                 </button>
                 <button
                   type="button"

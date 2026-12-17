@@ -92,6 +92,7 @@ import { BlenderSupply } from './BlenderSupply';
 import { SimulationControls } from './SimulationControls';
 import { downloadLookJSON, downloadProjectFile, ProjectFiles } from './ProjectFiles';
 import type { ComparisonState } from './LookComparison';
+import type { VariantRequest } from './LookVariant';
 import { LayersPanel, type LayerClearTarget, type LayerControls } from './LayersPanel';
 import { LayersMenu } from './LayersMenu';
 import { restoreLocalProject } from './project-storage';
@@ -202,6 +203,7 @@ const AtelierFxPanel = lazy(() => import('./AtelierFxPanel'));
 const MixPalette = lazy(() => import('./MixPalette'));
 const ResetDialog = lazy(() => import('./ResetDialog'));
 const LookComparison = lazy(() => import('./LookComparison'));
+const LookVariant = lazy(() => import('./LookVariant'));
 const ShootingStudio = lazy(() => import('./ShootingStudio'));
 const BrushContextMenu = lazy(() => import('./BrushContextMenu'));
 const RadialBrushMenu = lazy(() => import('./RadialBrushMenu'));
@@ -338,6 +340,9 @@ export default function App() {
   const setNotice = useCallback((message: string, priority = false) => updateNotice({ message, priority }), []);
   const [comparison, setComparison] = useState<ComparisonState | null>(null);
   const [libraryOpen, setLibraryOpen] = useState(false);
+  // Essai de variante (OP-08) : une seule demande à la fois, son composant est chargé à la demande.
+  const [variant, setVariant] = useState<VariantRequest | null>(null);
+  const variantSerial = useRef(0);
   const [studyTitle, setStudyTitle] = useState<string>();
   // welcome-v1 : accueil de la première ouverture, jamais modal ; rouvert par le bouton Accueil.
   const [welcome, setWelcome] = useState(() => !example && shouldWelcome());
@@ -1359,8 +1364,22 @@ export default function App() {
     setViewAngle(angle);
   };
   /** Avant / Après / Rideau : sélecteur de la barre des vues et menu Plus du plein écran mobile (lot 40e). */
+  const startVariant = (point: { count: number; label: string } | null) => {
+    if (variant) {
+      setNotice('Un essai de variante est déjà en cours : comparez, gardez ou revenez à l’original d’abord.', true);
+      return;
+    }
+    if (!ready) {
+      setNotice('L’atelier se prépare : essayez une variante dans un instant.', true);
+      return;
+    }
+    const id = ++variantSerial.current;
+    if (point) setHistoryOpen(false);
+    setVariant(point ? { id, from: 'point', ...point } : { id, from: 'current' });
+  };
   const chooseCompare = (value: string) => {
-    if (value === 'curtain') void openComparison();
+    if (value === 'variant') startVariant(null);
+    else if (value === 'curtain') void openComparison();
     else patchOptions({ before: value === 'before', view: 'material' });
   };
   const toggleOutlines = () => {
@@ -1700,6 +1719,20 @@ export default function App() {
   };
   const layers = instance?.getLayers() ?? [];
   const strokeBudget = strokeBudgetStatus(snapshot.strokes);
+  /** Après une ouverture depuis Mes looks ou un retour à l'original : trousse, pinceau et brouillon suivent l'étude. */
+  const openedLook = (look: MakeupLook, message: string) => {
+    setStudyTitle(look.title);
+    setProducts(look.products);
+    setLayerVersion(v => v + 1);
+    patchOptions({
+      ...productBrushOptions(look.products[0]!),
+      productId: look.products[0]!.id,
+      before: false,
+    });
+    if (!example) setRecoveryBaseline(studio.current?.recoveryKey(false) ?? null);
+    setDismissedBudgetLevel(null);
+    setNotice(message, true);
+  };
   const exportCurrentProject = () => {
     const active = studio.current;
     if (!active) return;
@@ -2229,6 +2262,7 @@ export default function App() {
                 ready={ready}
                 compare={options.before ? 'before' : 'after'}
                 onCompare={chooseCompare}
+                onVariant={() => startVariant(null)}
                 onPhoto={() => setPhotoOpen(true)}
                 onCamera={() => setCameraOpen(true)}
                 shooting={shootingTab}
@@ -2859,6 +2893,7 @@ export default function App() {
                       ready={ready}
                       onClose={closeHistory}
                       onNotice={message => setNotice(message, true)}
+                      onVariant={point => startVariant(point)}
                       revision={`${snapshot.strokes}|${snapshot.faceGems ?? 0}|${snapshot.canUndo}|${snapshot.canRedo}|${snapshot.historyAction ?? ''}|${layerVersion}`}
                     />
                   </Suspense>
@@ -3060,18 +3095,24 @@ export default function App() {
             studio={studio}
             ready={ready}
             onClose={() => setLibraryOpen(false)}
-            onOpened={look => {
-              setStudyTitle(look.title);
-              setProducts(look.products);
-              setLayerVersion(v => v + 1);
-              patchOptions({
-                ...productBrushOptions(look.products[0]!),
-                productId: look.products[0]!.id,
-                before: false,
-              });
-              if (!example) setRecoveryBaseline(studio.current?.recoveryKey(false) ?? null);
-              setDismissedBudgetLevel(null);
-              setNotice(`« ${look.title} » ouvert depuis Mes looks.`, true);
+            onOpened={look => openedLook(look, `« ${look.title} » ouvert depuis Mes looks.`)}
+          />
+        </Suspense>
+      )}
+      {variant && (
+        <Suspense fallback={null}>
+          <LookVariant
+            key={variant.id}
+            studio={studio}
+            ready={ready}
+            request={variant}
+            onEnd={() => setVariant(null)}
+            onNotice={setNotice}
+            onOpened={openedLook}
+            onExport={exportCurrentProject}
+            onRestoreLight={({ directLight, ...light }) => {
+              patchOptions(light);
+              studio.current?.setDirectLight(directLight);
             }}
           />
         </Suspense>

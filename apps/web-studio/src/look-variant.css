@@ -1,0 +1,91 @@
+/* variant-compare-v1 (OP-08) : bandeau d'essai de variante et bascule du rideau. Chargé avec ces composants. */
+.variant-bar {
+  position: fixed;
+  z-index: 25;
+  top: calc(max(14px, env(safe-area-inset-top)) + 62px);
+  left: 50%;
+  translate: -50% 0;
+  width: min(560px, calc(100vw - 24px));
+  display: grid;
+  gap: 6px;
+  padding: 8px 10px 10px 14px;
+  background: #fffdf8f2;
+  border: 1px solid #ffffffb3;
+  border-radius: 8px;
+  box-shadow:
+    0 2px 3px #00000006,
+    0 8px 24px #0000000f;
+}
+.variant-bar > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.variant-bar h2 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 13px;
+}
+.variant-bar .icon-button {
+  width: 44px;
+  height: 44px;
+}
+.variant-bar .microcopy,
+.variant-bar p {
+  margin: 0;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.variant-actions,
+.comparison-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.variant-actions :is(button),
+.comparison-actions button {
+  min-height: 44px;
+}
+.variant-mismatch,
+.variant-failure {
+  display: grid;
+  gap: 8px;
+}
+.comparison-actions {
+  justify-content: center;
+  margin-top: 8px;
+}
+.comparison-actions kbd {
+  padding: 1px 6px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font: inherit;
+  font-size: 11px;
+}
+.variant-confirm .variant-actions {
+  margin-top: 14px;
+  justify-content: flex-end;
+}
+/* L'historique ouvert pendant un essai passe sous le bandeau. */
+.app-shell:has(.variant-bar) .history-timeline {
+  top: calc(max(14px, env(safe-area-inset-top)) + 62px + var(--variant-bar-height, 132px));
+}
+@media (max-width: 520px) {
+  .variant-bar {
+    top: calc(max(8px, env(safe-area-inset-top)) + 58px);
+  }
+  .variant-actions button {
+    flex: 1 1 auto;
+  }
+}
+/* Frise : « Variante » sous chaque point antérieur, cible de 44 px. */
+.history-points .history-variant {
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 4px;
+}

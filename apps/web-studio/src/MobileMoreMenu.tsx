@@ -11,6 +11,7 @@ import {
   EyeOff,
   Folders,
   Gem,
+  GitCompareArrows,
   HelpCircle,
   History,
   House,
@@ -52,7 +53,7 @@ export interface MobileMoreActions {
   view: (angle: ViewAngle) => void;
   viewAngle: ViewAngle;
   details: boolean;
-  compare: (value: 'after' | 'before' | 'curtain') => void;
+  compare: (value: 'after' | 'before' | 'curtain' | 'variant') => void;
   before: boolean;
   photo: () => void;
   camera: () => void;
@@ -220,6 +221,9 @@ export default function MobileMoreMenu({ actions, ready, canReset, historyOpen, 
               { pressed: actions.before },
             )}
             {item('Rideau avant / après', <ScanEye size={18} aria-hidden="true" />, () => actions.compare('curtain'))}
+            {item('Essayer une variante', <GitCompareArrows size={18} aria-hidden="true" />, () =>
+              actions.compare('variant'),
+            )}
             {item('Mode Zen · Aperçu pur', <EyeOff size={18} aria-hidden="true" />, actions.zen, { disabled: false })}
           </div>
           {actions.eyes !== null && (

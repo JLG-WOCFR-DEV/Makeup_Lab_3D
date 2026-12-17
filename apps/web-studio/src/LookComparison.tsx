@@ -1,6 +1,7 @@
-import { useEffect, useLayoutEffect, useRef } from 'react';
-import { X } from 'lucide-react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { ArrowLeftRight, X } from 'lucide-react';
 import { ComparisonCurtain } from './ComparisonCurtain';
+import './look-variant.css';
 import type { LookImagePair } from './look-images';
 
 export type ComparisonState =
@@ -19,10 +20,24 @@ function ComparisonImage({ image, before = false }: { image: HTMLCanvasElement; 
   );
 }
 
-export function LookComparison({ state, onClose }: { state: ComparisonState; onClose: () => void }) {
+export function LookComparison({
+  state,
+  onClose,
+  title = 'Comparer avant et après',
+  labels = ['Avant', 'Après'],
+}: {
+  state: ComparisonState;
+  onClose: () => void;
+  title?: string;
+  /** Côté gauche (image `before`), côté droit (image `after`). */
+  labels?: readonly [string, string];
+}) {
   const dialog = useRef<HTMLDialogElement>(null),
     slider = useRef<HTMLInputElement>(null),
     close = useRef<HTMLButtonElement>(null);
+  const [split, setSplit] = useState(50);
+  // Bascule instantanée (F08) : tout l'un, puis tout l'autre, au même cadrage.
+  const toggle = () => setSplit(value => (value < 50 ? 100 : 0));
   useEffect(() => {
     if (!dialog.current?.open) dialog.current?.showModal();
   }, []);
@@ -36,10 +51,22 @@ export function LookComparison({ state, onClose }: { state: ComparisonState; onC
       className="comparison-dialog"
       aria-labelledby="comparison-title"
       onClose={onClose}
-      onKeyDown={event => event.stopPropagation()}
+      onKeyDown={event => {
+        event.stopPropagation();
+        if (
+          state.phase === 'ready' &&
+          event.key.toLowerCase() === 'b' &&
+          !event.metaKey &&
+          !event.ctrlKey &&
+          !event.altKey
+        ) {
+          event.preventDefault();
+          toggle();
+        }
+      }}
     >
       <header className="reset-heading">
-        <h3 id="comparison-title">Comparer avant et après</h3>
+        <h3 id="comparison-title">{title}</h3>
         <button
           ref={close}
           type="button"
@@ -63,9 +90,18 @@ export function LookComparison({ state, onClose }: { state: ComparisonState; onC
       {state.phase === 'ready' && (
         <div className="comparison-viewport">
           <ComparisonImage image={state.images.after} />
-          <ComparisonCurtain slider={slider}>
+          <ComparisonCurtain slider={slider} labels={labels} position={{ value: split, onChange: setSplit }}>
             <ComparisonImage image={state.images.before} before />
           </ComparisonCurtain>
+        </div>
+      )}
+      {state.phase === 'ready' && (
+        <div className="comparison-actions">
+          <button type="button" className="secondary-button" aria-keyshortcuts="B" onClick={toggle}>
+            <ArrowLeftRight size={16} aria-hidden="true" />
+            {split < 50 ? `Voir tout « ${labels[0]} »` : `Voir tout « ${labels[1]} »`}
+            <kbd>B</kbd>
+          </button>
         </div>
       )}
     </dialog>

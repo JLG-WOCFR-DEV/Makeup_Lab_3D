@@ -164,6 +164,13 @@ import {
 } from '../../../packages/domain/src';
 import type { ShadeSwapEvent } from '../../../packages/domain/src';
 import { captureLookScene } from './look-capture';
+import {
+  createVariantLock,
+  variantMismatches,
+  VariantLockError,
+  type VariantRenderState,
+  type VariantViewLock,
+} from './variant-lock';
 import type { LookImageMode, LookImagePair } from './look-images';
 import { FaceProfileHistory } from './face-history';
 import { bindPaintMaterial } from './paint-material';
@@ -4464,6 +4471,60 @@ export class Studio {
         this.lighting!.render();
       },
       canRender: () => !this.snapshot.error,
+    });
+  }
+  private variantRenderState(): VariantRenderState {
+    const size = this.renderer.getSize(new THREE.Vector2());
+    return {
+      options: this.options,
+      directLight: this.hasDirectLightOverride ? this.getDirectLight() : null,
+      quality: (this.options.graphics ?? 'high') === 'auto' ? (this.snapshot.autoQuality ?? null) : null,
+      backdrop: (this.shootingTexture ?? this.fxMoodBackdrop?.texture)?.uuid ?? null,
+      width: size.x,
+      height: size.y,
+    };
+  }
+  /**
+   * variant-compare-v1 (OP-08) : image du look courant sous un verrou de vue. Sans verrou, en prend un depuis la caméra
+   * actuelle ; avec un verrou, refuse (`VariantLockError`) si le personnage, la lumière, le rendu ou la taille ont
+   * changé. Dans la même tâche : caméra du verrou, pose de repos (visage, tête, mèches), puis tout est rendu. Ni le look
+   * ni les champs ne changent ; la physique des mèches repart du repos après la capture.
+   */
+  async captureVariantImage(lock: VariantViewLock | null) {
+    if (!this.canMutate()) throw new Error(this.refusal());
+    return this.withProjectIO(async () => {
+      if (this.surface.hairLoading || this.surface.browLoading)
+        throw new Error('Attendez la fin du chargement du personnage.');
+      if (!this.controls) throw new Error(this.refusal());
+      const state = this.variantRenderState();
+      if (lock) {
+        const reasons = variantMismatches(lock, state);
+        if (reasons.length) throw new VariantLockError(reasons);
+      }
+      const locked = lock ?? createVariantLock(state, this.camera.position.toArray(), this.controls.target.toArray());
+      const position = this.camera.position.clone(),
+        quaternion = this.camera.quaternion.clone(),
+        pitch = this.headPoise.rotation.x,
+        yaw = this.headPoise.rotation.y,
+        shown = this.facePinned ?? this.presentedFacePose?.slice() ?? null,
+        rig = this.surface.faceRig?.active ?? false;
+      try {
+        this.camera.position.fromArray(locked.position);
+        this.camera.lookAt(new THREE.Vector3().fromArray(locked.target));
+        this.camera.updateMatrixWorld(true);
+        this.headPoise.rest();
+        if (rig) this.surface.animateFace(this.faceDirector.rest(), 0);
+        if (this.snapshot.hairMotionEnabled) this.surface.resetHairMotion();
+        const image = this.renderLookImages('variant') as HTMLCanvasElement;
+        return { image, lock: locked };
+      } finally {
+        this.camera.position.copy(position);
+        this.camera.quaternion.copy(quaternion);
+        this.camera.updateMatrixWorld(true);
+        this.headPoise.pose(yaw, pitch);
+        if (rig && shown) this.surface.animateFace(shown, lidClosure(shown));
+        this.renderRequested = true;
+      }
     });
   }
   /** Transient portraits of the authoritative scene, with no replay, asset copy or persistence. */
