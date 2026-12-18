@@ -13,13 +13,13 @@ import {
 
 const luminance = (c: readonly number[]) => 0.2126 * c[0]! + 0.7152 * c[1]! + 0.0722 * c[2]!;
 
-describe('fx-mood-v3', () => {
+describe('fx-mood-v4', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
   });
 
   it('passe d’argent à rose, or, bleu nuit puis rubis sans changer la luminance', () => {
-    expect(FX_MOOD.model).toBe('fx-mood-v3');
+    expect(FX_MOOD.model).toBe('fx-mood-v4');
     expect([0, 0.25, 0.5, 0.75, 1].map(t => fxMoodAt(t).label)).toEqual(['Argent', 'Rose', 'Or', 'Bleu nuit', 'Rubis']);
     for (let t = 0; t <= 1.0001; t += 0.05) {
       const mood = fxMoodAt(t);
@@ -59,9 +59,9 @@ describe('fx-mood-v3', () => {
   it('remplace l’éclairage par un portrait de soirée : clé de trois quarts, contre-jours teintés, sources devant', () => {
     const rig = moodRig(0.251);
     // Clé de cache au centième : le curseur ne crée pas un environnement par pixel.
-    expect(rig.id).toBe('fx-mood-v3:0.25');
+    expect(rig.id).toBe('fx-mood-v4:0.25');
     expect(moodRig(0.2549).id).toBe(rig.id);
-    expect(moodRig(-3).id).toBe('fx-mood-v3:0');
+    expect(moodRig(-3).id).toBe('fx-mood-v4:0');
     expect(rig.exposureEV).toBe(MOOD_RIG.exposureEV);
     expect(rig.key.direction).toEqual([...MOOD_RIG.key.direction]);
     expect(rig.panels).toHaveLength(2 + MOOD_RIG.rims.length + MOOD_RIG.sparks.length + MOOD_RIG.tubes.length);
@@ -88,10 +88,19 @@ describe('fx-mood-v3', () => {
     }
     // Salle presque noire : le visage n'est plus éclairé de face par les murs.
     expect(rig.room.walls).toBeLessThan(0.05);
+    // fx-mood-v4 : vrai contre-jour directionnel, derrière la tête, en hauteur, teinté comme les contre-jours
+    // de l'environnement (les cheveux lisent l'environnement vers la caméra et ne voyaient pas ces panneaux).
+    expect(rig.back.direction).toEqual([...MOOD_RIG.back.direction]);
+    expect(rig.back.direction[2]).toBeLessThan(0);
+    expect(rig.back.direction[1]).toBeGreaterThan(0);
+    expect(rig.back.intensity).toBe(1);
+    expect(rig.back.tint).toEqual([...rim]);
     // Copie indépendante : modifier un éclairage ne touche ni les constantes ni un autre éclairage.
     rig.panels[0]!.direction[0] = 9;
     expect(MOOD_RIG.softbox.direction[0]).not.toBe(9);
     expect(moodRig(0.25).panels[0]!.direction[0]).not.toBe(9);
+    rig.back.direction[0] = 9;
+    expect(MOOD_RIG.back.direction[0]).not.toBe(9);
   });
 
   it('pose puis retire l’ambiance sur le studio, avec une nouvelle texture de décor sur la même toile', () => {
@@ -123,7 +132,7 @@ describe('fx-mood-v3', () => {
     expect(rose!.blur).toBe(FX_MOOD.blur);
     expect(amber!.light).toEqual(fxMoodAt(1).light);
     expect(rose!.rig).toEqual(moodRig(0.5));
-    expect(amber!.rig!.id).toBe('fx-mood-v3:1');
+    expect(amber!.rig!.id).toBe('fx-mood-v4:1');
     expect(FX_MOOD_GLINT.value.toArray()).toEqual([...fxMoodAt(1).glint]);
     expect(fxMood()).toBe(1);
     expect(drawn).toContain(FX_MOOD.stops[2]!.stops[0]);

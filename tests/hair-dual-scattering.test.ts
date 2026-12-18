@@ -42,6 +42,7 @@ it('couvre chaque teinte, garde leur ordre de clarté et sort le blond du kaki',
     const [r, g, b] = colour(id);
     return 0.2126 * r + 0.7152 * g + 0.0722 * b;
   };
+  expect(luminance('platinum')).toBeGreaterThan(luminance('blond'));
   expect(luminance('blond')).toBeGreaterThan(luminance('chestnut'));
   expect(luminance('chestnut')).toBeGreaterThan(luminance('brown'));
   expect(luminance('brown')).toBeGreaterThan(luminance('black'));

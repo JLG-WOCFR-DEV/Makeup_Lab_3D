@@ -48,6 +48,8 @@ export const HAIR_TINTS_V13: Record<HairTint, { melanin: number; redness: number
   auburn: { melanin: 0.72, redness: 0.88 },
   blond: { melanin: 0.081, redness: 0.513 },
   'beige-blond': { melanin: 0.072, redness: 0.22 },
+  /** Platine : mélanine 0,006, rousseur 0,05 (choix visuel, ambiances de soirée et Ring light). */
+  platinum: { melanin: 0.006, redness: 0.05 },
 };
 
 const clamp01 = (value: unknown, fallback: number) =>

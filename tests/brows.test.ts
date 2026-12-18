@@ -253,7 +253,7 @@ it('valide les préférences locales sans écrire le look', () => {
   values.set('makeup-lab.brow-tint.v1', 'invalid');
   expect(preferredBrows()).toBe('natural');
   expect(preferredBrowTint()).toBe('hair');
-  expect(HAIR_TINTS).toHaveLength(6);
+  expect(HAIR_TINTS).toHaveLength(7);
 });
 
 it('libère le GLB et la texture tardive si l’autre décodage échoue', async () => {

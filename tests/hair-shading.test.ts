@@ -58,6 +58,7 @@ describe('hair-shading-v1 : fibre et mélanine', () => {
     expect(luminance('black')).toBeLessThan(luminance('brown'));
     expect(luminance('brown')).toBeLessThan(luminance('chestnut'));
     expect(luminance('chestnut')).toBeLessThan(luminance('blond'));
+    expect(luminance('blond')).toBeLessThan(luminance('platinum'));
   });
   it('valide les identifiants de réglage', () => {
     expect(HAIR_SHADING_MODELS).toEqual([

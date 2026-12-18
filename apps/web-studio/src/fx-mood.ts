@@ -28,10 +28,17 @@ interface MoodStop {
  * d'autre de la caméra (`MOOD_RIG.tubes`). Sur la vidéo, les traînées mouillées des pommettes sont le reflet de sources
  * hautes et fines placées devant le visage ; en v2, la direction miroir des pommettes ne voyait qu'une salle noire, et
  * le film mouillé (`duochrome-gloss`) restait invisible.
+ *
+ * fx-mood-v4 (même jour, cheveux) : plus un contre-jour réel (`MOOD_RIG.back`, lumière directionnelle sans ombre,
+ * teinte `rim`), derrière et au-dessus de la tête. Les bandes de contre-jour de v2 n'existent que dans l'environnement :
+ * les cheveux lisent l'environnement dans la direction de la vue (vers la caméra) et ne les voyaient jamais. Sur la
+ * vidéo, la chevelure prend la couleur de l'ambiance en reflets marqués d'un côté. La lumière n'est ajoutée à la scène
+ * que pendant une ambiance : présente et éteinte, elle coûtait 0,95 ms par image (12,4 → 13,4 ms en 3 200 × 2 000) à
+ * tous les matériaux ; l'ajout ou le retrait recompile une image (≈ 0,12 à 0,16 s).
  * Modifier ces constantes exige un nouveau modèle versionné.
  */
 export const FX_MOOD = {
-  model: 'fx-mood-v3',
+  model: 'fx-mood-v4',
   stops: [
     {
       label: 'Argent',
@@ -118,6 +125,12 @@ export const MOOD_RIG = {
     { direction: [-0.7, 0.08, 0.71], width: 0.6, height: 10, intensity: 12 },
     { direction: [0.7, 0.08, 0.71], width: 0.6, height: 10, intensity: 12 },
   ],
+  /**
+   * fx-mood-v4 : contre-jour réel, sans ombre, derrière la tête, au-dessus et du côté droit du sujet (gauche de l'image),
+   * teinte `rim`. Intensité 1 retenue parmi 4 ; 1,6 et 4 saturaient une chevelure platine de la couleur de l'ambiance.
+   * Il ourle aussi la joue et la mâchoire de ce côté.
+   */
+  back: { direction: [-0.78, 0.45, -0.44], intensity: 1 },
 } as const;
 
 type Mutable<T> = { -readonly [K in keyof T]: Mutable<T[K]> };
@@ -128,6 +141,8 @@ export interface MoodRig {
   environmentIntensity: number;
   room: { walls: number; floor: number };
   key: { direction: [number, number, number]; intensity: number; tint?: [number, number, number] };
+  /** Contre-jour réel (fx-mood-v4), sans ombre. */
+  back: { direction: [number, number, number]; intensity: number; tint: [number, number, number] };
   panels: {
     direction: [number, number, number];
     width: number;
@@ -149,6 +164,7 @@ export function moodRig(t: number): MoodRig {
     environmentIntensity: MOOD_RIG.environmentIntensity,
     room: copy(MOOD_RIG.room),
     key: copy(MOOD_RIG.key),
+    back: { ...copy(MOOD_RIG.back), tint: [...rim] as [number, number, number] },
     panels: [
       copy(MOOD_RIG.softbox),
       ...MOOD_RIG.rims.map(panel => ({ ...copy(panel), tint: [...rim] as [number, number, number] })),

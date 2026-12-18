@@ -44,6 +44,15 @@ describe('hair-color-v1', () => {
     expect(auburn.pheomelanin[1]!).toBeGreaterThan(4 * auburn.eumelanin[1]!);
     expect(auburn.pheomelanin[1]!).toBeGreaterThan(2 * (HAIR_TINTS_V10.auburn.pheomelanin * 0.4));
     expect(Object.keys(HAIR_TINTS_V13).sort()).toEqual(HAIR_TINTS.map(t => t.id).sort());
+    // Platine : presque sans mélanine ni rousseur, plus clair que le blond sur chaque canal et presque neutre.
+    const sigma = (id: 'blond' | 'platinum') => {
+      const s = hairColorAbsorption(hairColorSettings(null, id));
+      return [0, 1, 2].map(i => s.eumelanin[i]! + s.pheomelanin[i]!);
+    };
+    const platinum = sigma('platinum'),
+      blondSigma = sigma('blond');
+    for (let i = 0; i < 3; i++) expect(platinum[i]!).toBeLessThan(blondSigma[i]! / 5);
+    expect(platinum[2]! - platinum[0]!).toBeLessThan(0.05);
   });
   it('inverse la couleur directe de Chiang : blanc sans absorption, couleur retrouvée par exp(−f √σ)', () => {
     expect(directColorAbsorption([1, 1, 1])).toEqual([0, 0, 0]);

@@ -268,6 +268,8 @@ export const HAIR_TINTS = [
   { id: 'auburn', label: 'Auburn', eumelanin: 0.3, pheomelanin: 1.4 },
   { id: 'blond', label: 'Blond', eumelanin: 0.12, pheomelanin: 0.25 },
   { id: 'beige-blond', label: 'Blond beige', eumelanin: 0.22, pheomelanin: 0.18 },
+  // Platine (18 décembre, d'après la vidéo de cl0ne2k) : presque sans mélanine, la fibre garde la teinte de la lumière.
+  { id: 'platinum', label: 'Platine', eumelanin: 0.04, pheomelanin: 0.06 },
 ] as const;
 export type HairTint = (typeof HAIR_TINTS)[number]['id'];
 /** Concentrations de hair-shading-v10 : la diffusion n'est plus calée sur le brun historique. Mêmes identifiants, aucune préférence modifiée. */
@@ -278,6 +280,7 @@ export const HAIR_TINTS_V10: Record<HairTint, { eumelanin: number; pheomelanin: 
   auburn: { eumelanin: 0.08, pheomelanin: 1 },
   blond: { eumelanin: 0.05, pheomelanin: 0.08 },
   'beige-blond': { eumelanin: 0.07, pheomelanin: 0.03 },
+  platinum: { eumelanin: 0.015, pheomelanin: 0.01 },
 };
 export function isHairTint(value: unknown): value is HairTint {
   return HAIR_TINTS.some(tint => tint.id === value);

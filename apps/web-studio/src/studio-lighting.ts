@@ -224,6 +224,11 @@ export class StudioLighting {
   private rig: MoodRig | null = null;
   /** Environnements des ambiances, par `rig.id` (au centième de curseur), les plus récents en dernier. */
   private rigEnvironments = new Map<string, THREE.RenderTarget>();
+  /**
+   * fx-mood-v4 : contre-jour réel de l'ambiance, sans ombre. Ajouté à la scène seulement pendant une ambiance : une
+   * lumière de plus coûte à tous les matériaux, même éteinte.
+   */
+  private backLight: THREE.DirectionalLight | null = null;
   private flash = 0;
   /** Profondeur d'appel du rendu de la pré-passe, imbriqué dans la passe principale ; relevée à chaque rendu réel. */
   private prepassDepth = 3;
@@ -393,6 +398,26 @@ export class StudioLighting {
       ? directLightDirection(this.directLight.azimuth, this.directLight.elevation)
       : normalize(source.key.direction);
     this.keyLight.position.set(...direction).multiplyScalar(30);
+    this.placeBackLight(this.rig?.back ?? null);
+  }
+
+  private placeBackLight(back: MoodRig['back'] | null) {
+    if (!back) {
+      this.backLight?.target.removeFromParent();
+      this.backLight?.removeFromParent();
+      return;
+    }
+    if (!this.backLight) {
+      this.backLight = new THREE.DirectionalLight(0xffffff, 0);
+      this.backLight.name = 'fx-mood-back-light';
+    }
+    const light = this.backLight,
+      parent = this.keyLight.parent ?? this.scene;
+    // Même repère que la lumière clé (tête), cible à l'origine comme elle.
+    if (light.parent !== parent) parent.add(light, light.target);
+    light.color.setRGB(...back.tint);
+    light.intensity = back.intensity;
+    light.position.set(...normalize(back.direction)).multiplyScalar(30);
   }
 
   apply(settings: LightingSettings) {
@@ -684,6 +709,8 @@ export class StudioLighting {
     this.environments.clear();
     for (const target of this.rigEnvironments.values()) target.dispose();
     this.rigEnvironments.clear();
+    this.placeBackLight(null);
+    this.backLight?.dispose();
     this.scene.environment = null;
     this.scene.background = null;
     this.scene.backgroundBlurriness = 0;
