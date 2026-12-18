@@ -15,6 +15,11 @@
   background: var(--surface-canvas);
   box-shadow: none;
 }
+.lighting-mood-hint {
+  margin: 0;
+  font-size: 11px;
+  color: var(--text-secondary);
+}
 .lighting-direction-head {
   display: flex;
   align-items: center;

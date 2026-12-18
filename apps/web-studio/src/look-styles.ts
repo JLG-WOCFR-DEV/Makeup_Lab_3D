@@ -167,6 +167,20 @@ const TEXTS: Record<string, Pick<LookStyle, 'summary' | 'points'>> = {
       },
     ],
   },
+  'larmes-de-verre': {
+    summary:
+      'Un gros plan de paillettes de studio : un semis holographique argent qui s’allume sous les yeux, des reflets mouillés irisés et des perles en piercing.',
+    points: [
+      {
+        title: 'Semis de paillettes',
+        text: 'Un gel à grosses paillettes holographiques sous les yeux et des paillettes fines sur la paupière : elles scintillent quand la tête ou la lumière bouge.',
+      },
+      {
+        title: 'Verre et perles',
+        text: 'Des traînées de glass irisé sur les pommettes, des perles au sourcil, au coin de l’œil et sur l’arête du nez. Essayez-le avec une ambiance de soirée.',
+      },
+    ],
+  },
 };
 
 const RECIPES: readonly {
@@ -338,6 +352,20 @@ const RECIPES: readonly {
     id: 'eclats-de-verre',
     label: 'Éclats de verre',
     tag: 'Atelier FX · paillettes et glass irisé',
+    products: [
+      'anticernes-clair',
+      'blush-creme-rose',
+      'highlighter-champagne',
+      'fard-beige-rose',
+      'mascara-noir',
+      'baume-teinte-rose',
+      'gloss-clear',
+    ],
+  },
+  {
+    id: 'larmes-de-verre',
+    label: 'Larmes de verre',
+    tag: 'Atelier FX · semis de paillettes',
     products: [
       'anticernes-clair',
       'blush-creme-rose',

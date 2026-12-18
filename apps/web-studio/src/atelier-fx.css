@@ -108,11 +108,3 @@
   right: 8px;
   width: calc(100% - 16px);
 }
-
-/* fx-mood-v1 : curseur d'ambiance, cible de 44 px. */
-.atelier-fx-mood {
-  width: 100%;
-  min-height: 44px;
-  margin: 0;
-  accent-color: #6f3a5c;
-}

@@ -85,6 +85,7 @@ const STYLE_IDS = [
   'euphoria-rhinestone-cat',
   'euphoria-chrome-pearls',
   'eclats-de-verre',
+  'larmes-de-verre',
 ] as const;
 type StyleId = (typeof STYLE_IDS)[number];
 
@@ -275,6 +276,48 @@ const FX_ENHANCEMENTS: Record<StyleId, FxEnhancement> = {
       { kind: 'crystal', size: 'S', u: 0.284, v: 0.612, twist: 0.15, mirror: true },
       { kind: 'crystal', size: 'M', u: 0.271, v: 0.628, twist: 0, mirror: true },
       { kind: 'crystal', size: 'S', u: 0.262, v: 0.646, twist: -0.2, mirror: true },
+    ],
+  },
+  // Paillettes de studio en gros plan (vidéo de cl0ne2k, 18 décembre) : semis dense de paillettes argent-violet sous les
+  // yeux et sur le haut des pommettes, paupières pailletées, reflets irisés mouillés en traînées (duochrome-gloss-v1),
+  // perles posées comme des piercings.
+  'larmes-de-verre': {
+    steps: [
+      {
+        product: 'paillettes-holo-argent',
+        zones: ['verre_larmes'],
+        radius: 0.012,
+        coats: 2,
+        tool: 'deposit',
+        // Pinceau rond : le pinceau plat (« shader », aspect 0,37) laissait une rayure par passage.
+        brush: 'blending',
+        settings: { pressure: 0.78, flow: 0.9, brushLoad: 0.8 },
+      },
+      {
+        product: 'paillettes-galaxie',
+        zones: ['paupiere_mobile', 'paupiere_voile', 'coin_interne'],
+        radius: 0.012,
+        coats: 2,
+        tool: 'deposit',
+        brush: 'blending',
+        settings: { pressure: 0.68, flow: 0.84, brushLoad: 0.72 },
+      },
+      {
+        product: 'highlighter-glass-irise',
+        zones: ['verre_reflet', 'euphoria_larmes_halo'],
+        radius: 0.01,
+        coats: 2,
+        tool: 'deposit',
+        brush: 'shader',
+        settings: { pressure: 0.62, flow: 0.8, brushLoad: 0.66 },
+      },
+    ],
+    gems: [
+      // Perles au-dessus de la queue du sourcil, au coin interne, sous le coin externe et sur l'arête du nez.
+      { kind: 'pearl', size: 'S', u: 0.292, v: 0.742, twist: 0, mirror: true },
+      { kind: 'pearl', size: 'S', u: 0.421, v: 0.613, twist: 0, mirror: true },
+      { kind: 'pearl', size: 'S', u: 0.292, v: 0.606, twist: 0, mirror: true },
+      { kind: 'pearl', size: 'S', u: 0.5, v: 0.6, twist: 0 },
     ],
   },
 };

@@ -27,7 +27,12 @@ import {
   vec2,
   vec3,
 } from 'three/tsl';
-import { DUOCHROME_GLOSS, GLITTER_BRDF_V3, MAKEUP_FX_RENDER } from '../../../packages/paint-engine/src/makeup-fx';
+import {
+  DUOCHROME_GLOSS,
+  GLITTER_BRDF_V3,
+  GLITTER_BRDF_V4,
+  MAKEUP_FX_RENDER,
+} from '../../../packages/paint-engine/src/makeup-fx';
 import type { CpuFxTextures } from './cpu-fx-textures';
 import { FX_MOOD_GLINT } from './fx-mood';
 import { MAKEUP_FX_HALO, MakeupFxHalo } from './makeup-fx-halo';
@@ -174,8 +179,35 @@ export function glitterV2(inputs: FxInputs, coordinates: V2, light: SparkleLight
   })();
 }
 
-/** Modèles d'éclairage des paillettes : v2 (lumière clé seule) et v3 (clé + environnement + irisation). */
-export type GlitterModel = 'glitter-brdf-v2' | 'glitter-brdf-v3';
+/**
+ * Modèles d'éclairage des paillettes : v2 (lumière clé seule), v3 (clé + environnement + irisation) et v4 (facettes
+ * moins miroir : lobe de la clé élargi, environnement lu plus flou).
+ */
+export type GlitterModel = 'glitter-brdf-v2' | 'glitter-brdf-v3' | 'glitter-brdf-v4';
+
+/** Paramètres d'éclairage partagés par glitter-brdf-v3 et v4 ; les paillettes elles-mêmes ne changent pas. */
+export interface GlitterLighting {
+  /** Inclinaison maximale de la micro-normale (radians). */
+  tilt: number;
+  keyAlpha: number;
+  keyGain: number;
+  reflectance: number;
+  envRoughness: number;
+  horizon: number;
+  iridescence: number;
+  hueTurns: number;
+  lodTarget: number;
+}
+const V3_LIGHTING: GlitterLighting = {
+  ...GLITTER_BRDF_V3,
+  tilt: MAKEUP_FX_RENDER.glitter.tilt,
+  keyAlpha: MAKEUP_FX_RENDER.glitter.alpha,
+  keyGain: MAKEUP_FX_RENDER.glitter.gain,
+};
+const V4_LIGHTING: GlitterLighting = {
+  ...GLITTER_BRDF_V4,
+  reflectance: GLITTER_BRDF_V4.reflectance * GLITTER_BRDF_V4.envGain,
+};
 
 /**
  * glitter-brdf-v3 : mêmes paillettes et même lobe de lumière clé que `glitterV2()` (mêmes hachages, même cellule,
@@ -185,8 +217,19 @@ export type GlitterModel = 'glitter-brdf-v2' | 'glitter-brdf-v3';
  * `GLITTER_BRDF_V3.lodTarget`.
  */
 export function glitterV3(inputs: FxInputs, coordinates: V2, light: SparkleLight): V3 {
-  const G = MAKEUP_FX_RENDER.glitter,
-    E = GLITTER_BRDF_V3;
+  return litGlitter(inputs, coordinates, light, V3_LIGHTING);
+}
+
+/**
+ * glitter-brdf-v4 : paillettes de v3, éclairées par un lobe de clé élargi et un environnement lu plus flou. Voir
+ * `GLITTER_BRDF_V4`.
+ */
+export function glitterV4(inputs: FxInputs, coordinates: V2, light: SparkleLight): V3 {
+  return litGlitter(inputs, coordinates, light, V4_LIGHTING);
+}
+
+function litGlitter(inputs: FxInputs, coordinates: V2, light: SparkleLight, E: GlitterLighting): V3 {
+  const G = MAKEUP_FX_RENDER.glitter;
   return Fn(builder => {
     const environment = (builder as unknown as { scene: THREE.Scene | null }).scene?.environment ?? null;
     const result = vec3(0).toVar();
@@ -243,7 +286,7 @@ export function glitterV3(inputs: FxInputs, coordinates: V2, light: SparkleLight
           )
           .mul(present);
         const azimuth = hash(cell, 24).mul(Math.PI * 2),
-          tilt = sqrt(hash(cell, 25)).mul(G.tilt);
+          tilt = sqrt(hash(cell, 25)).mul(E.tilt);
         const facet = normalize(
           n.mul(cos(tilt)).add(
             t
@@ -254,12 +297,12 @@ export function glitterV3(inputs: FxInputs, coordinates: V2, light: SparkleLight
         ).toVar();
         // Lumière clé : lobe GGX de glitter-brdf-v2.
         const c = max(facet.dot(h), 0),
-          a2 = G.alpha * G.alpha;
+          a2 = E.keyAlpha * E.keyAlpha;
         const dd = c
           .mul(c)
           .mul(a2 - 1)
           .add(1);
-        const key = light.radiance.mul(float(a2).div(dd.mul(dd).mul(Math.PI)).mul(G.gain).mul(lit));
+        const key = light.radiance.mul(float(a2).div(dd.mul(dd).mul(Math.PI)).mul(E.keyGain).mul(lit));
         // Environnement : radiance dans la direction miroir du regard sur la facette.
         const mv = max(facet.dot(v), 0).toVar();
         const mirror = facet.mul(mv.mul(2)).sub(v);
@@ -344,8 +387,11 @@ export class MakeupFxOverlay {
   readonly ambient = uniform(0.35);
   private overlay: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicNodeMaterial> | null = null;
   private key: readonly unknown[] = [];
-  /** Éclairage des paillettes : glitter-brdf-v3 par défaut depuis le 10 décembre ; v2 reste disponible pour comparer. */
-  private glitter: GlitterModel = 'glitter-brdf-v3';
+  /**
+   * Éclairage des paillettes : glitter-brdf-v4 par défaut depuis le 18 décembre (v3 depuis le 10) ; v2 et v3 restent
+   * disponibles pour comparer.
+   */
+  private glitter: GlitterModel = 'glitter-brdf-v4';
   private last: Parameters<MakeupFxOverlay['attach']> | null = null;
   /** Reflet mouillé des duochromes (duochrome-gloss-v1), actif par défaut depuis le 10 décembre. */
   private gloss = true;
@@ -353,6 +399,12 @@ export class MakeupFxOverlay {
   /** fx-mood-v1 : teinte des éclats partagée par toutes les surimpressions (lue par les bancs). */
   readonly moodGlint = FX_MOOD_GLINT;
   readonly halo = new MakeupFxHalo(() => !!this.overlay?.visible && !!this.overlay.parent);
+  /** Réglage d'essai de l'éclairage des paillettes (bancs seulement) ; `null` rend les constantes du modèle. */
+  private tuning: Partial<GlitterLighting> | null = null;
+  setGlitterTuning(tuning: Partial<GlitterLighting> | null) {
+    this.tuning = tuning;
+    this.rebuild();
+  }
   get glitterModel() {
     return this.glitter;
   }
@@ -430,9 +482,13 @@ export class MakeupFxOverlay {
         .mul(1 / Math.PI),
     );
     const duochrome = fx.shift.mul(irradiance).mul(weight);
-    const glints = (this.glitter === 'glitter-brdf-v3' ? glitterV3 : glitterV2)(fx, coordinates, light)
-      .mul(gate)
-      .mul(FX_MOOD_GLINT);
+    const tuning = this.tuning;
+    const shade =
+      this.glitter === 'glitter-brdf-v2'
+        ? glitterV2
+        : (fx: FxInputs, uv: V2, key: SparkleLight) =>
+            litGlitter(fx, uv, key, { ...(this.glitter === 'glitter-brdf-v3' ? V3_LIGHTING : V4_LIGHTING), ...tuning });
+    const glints = shade(fx, coordinates, light).mul(gate).mul(FX_MOOD_GLINT);
     const glow = fx.fluorescence.mul(this.ultraviolet).mul(MAKEUP_FX_RENDER.fluorescence.gain).mul(gate);
     const gloss = this.gloss ? duochromeGloss(fx).mul(gate) : vec3(0);
     // Passe du halo (contexte `fxHalo`) : la seule partie spéculaire au-delà du seuil, cachée derrière une surface plus

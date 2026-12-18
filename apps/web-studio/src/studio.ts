@@ -186,6 +186,7 @@ import { cameraPlacement } from './camera-views';
 import { countPresses, popPress, redoGroup } from './press-history';
 import { stageFrameCover } from './stage-frame';
 import { SparkleLight } from './makeup-sparkle';
+import type { FxMoodTarget } from './fx-mood';
 import {
   INITIAL_SNAPSHOT,
   type GlassFrame,
@@ -2230,17 +2231,17 @@ export class Studio {
     this.renderRequested = true;
   }
   /**
-   * fx-mood-v1 : ambiance de l'Atelier FX (lumière teintée, décor), hors look et projet. Le studio devient propriétaire
+   * fx-mood : ambiance de l'Atelier FX (lumière teintée, décor), hors look et projet. Le studio devient propriétaire
    * de la texture du décor ; `null` rend l'illuminant et le fond du préréglage à l'identique.
    */
-  setFxMood(mood: { light: readonly [number, number, number]; backdrop: THREE.Texture; blur: number } | null) {
+  setFxMood(mood: Parameters<FxMoodTarget['setFxMood']>[0]) {
     if (this.disposed) {
       mood?.backdrop.dispose();
       return;
     }
     if (this.fxMoodBackdrop && this.fxMoodBackdrop.texture !== mood?.backdrop) this.fxMoodBackdrop.texture.dispose();
     this.fxMoodBackdrop = mood ? { texture: mood.backdrop, blur: mood.blur } : null;
-    this.lighting?.setMoodLight(mood?.light ?? null);
+    this.lighting?.setMoodLight(mood?.light ?? null, mood?.rig ?? null);
     if (!this.shootingTexture) this.lighting?.setShootingBackdrop(mood?.backdrop ?? null, mood?.blur ?? 0);
     this.renderRequested = true;
   }

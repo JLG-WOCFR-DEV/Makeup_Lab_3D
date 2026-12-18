@@ -12,8 +12,8 @@ describe('aides pour débuter', () => {
     expect(CATALOG.entries.filter(entry => !productHelp(entry.product.id)).map(entry => entry.kind)).toEqual([]);
   });
   it('associe les onze styles à des références distinctes avec une description', () => {
-    expect(LOOK_STYLES).toHaveLength(11);
-    expect(new Set(LOOK_STYLES.map(style => STYLE_REFERENCES[style.id]!.src)).size).toBe(11);
+    expect(LOOK_STYLES).toHaveLength(12);
+    expect(new Set(LOOK_STYLES.map(style => STYLE_REFERENCES[style.id]!.src)).size).toBe(12);
     expect(LOOK_STYLES.every(style => STYLE_REFERENCES[style.id]!.alt.length > 70)).toBe(true);
   });
 });

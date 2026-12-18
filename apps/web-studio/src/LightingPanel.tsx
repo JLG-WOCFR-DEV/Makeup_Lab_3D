@@ -1,7 +1,10 @@
-import { useRef, type KeyboardEvent, type PointerEvent } from 'react';
-import { RotateCcw, Sun } from 'lucide-react';
+import { lazy, Suspense, useRef, type KeyboardEvent, type PointerEvent } from 'react';
+import { Palette, RotateCcw, Sun } from 'lucide-react';
+import type { FxMoodTarget } from './fx-mood';
 import { clampDirectLight, DIRECT_LIGHT_LIMITS, type DirectLightAngles } from './liquid-glass';
 import './lighting-panel.css';
+
+const FxMoodControls = lazy(() => import('./FxMoodControls'));
 
 export interface LightingPanelProps {
   ready: boolean;
@@ -10,6 +13,8 @@ export interface LightingPanelProps {
   presetLabel: string;
   onChange: (angles: DirectLightAngles) => void;
   onReset: () => void;
+  /** fx-mood-v2 : ambiance de soirée (contre-jour teinté, décor sombre) ; absente, la carte n'est pas montrée. */
+  onFxMood?: FxMoodTarget['setFxMood'];
 }
 
 const toPct = (value: number, min: number, max: number) => ((value - min) / (max - min)) * 100;
@@ -25,6 +30,7 @@ export default function LightingPanel({
   presetLabel,
   onChange,
   onReset,
+  onFxMood,
 }: LightingPanelProps) {
   const domeRef = useRef<HTMLDivElement>(null);
   const dragging = useRef(false);
@@ -56,59 +62,77 @@ export default function LightingPanel({
   const ly = 100 - toPct(angles.elevation, DIRECT_LIGHT_LIMITS.elevation.min, DIRECT_LIGHT_LIMITS.elevation.max);
 
   return (
-    <section className="lighting-direction-card" aria-label="Direction de la lumière principale">
-      <div className="lighting-direction-head">
-        <h3>
-          <Sun size={15} aria-hidden="true" /> Direction de la lumière
-        </h3>
-        <span className="lighting-direction-shortcut" title="Raccourci partout dans le studio">
-          <kbd>L</kbd>
-        </span>
-      </div>
-      <div
-        ref={domeRef}
-        role="slider"
-        tabIndex={ready ? 0 : -1}
-        aria-label="Orientation de la lumière principale (azimut et élévation)"
-        aria-valuemin={DIRECT_LIGHT_LIMITS.azimuth.min}
-        aria-valuemax={DIRECT_LIGHT_LIMITS.azimuth.max}
-        aria-valuenow={Math.round(angles.azimuth)}
-        aria-valuetext={`Azimut ${Math.round(angles.azimuth)}°, hauteur ${Math.round(angles.elevation)}°`}
-        aria-disabled={!ready || undefined}
-        className="lighting-direction-dome"
-        style={{ '--lx': `${lx}%`, '--ly': `${ly}%` } as Record<string, string>}
-        onPointerDown={e => {
-          if (!ready || e.button !== 0) return;
-          dragging.current = true;
-          e.currentTarget.setPointerCapture(e.pointerId);
-          updateFromPointer(e);
-        }}
-        onPointerMove={e => {
-          if (dragging.current) updateFromPointer(e);
-        }}
-        onPointerUp={e => {
-          dragging.current = false;
-          if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
-        }}
-        onPointerCancel={() => {
-          dragging.current = false;
-        }}
-        onKeyDown={onKeyDown}
-      >
-        <span className="lighting-direction-handle" style={{ left: `${lx}%`, top: `${ly}%` }} aria-hidden="true" />
-      </div>
-      <div className="lighting-direction-readout">
-        <span>Azimut : {Math.round(angles.azimuth)}°</span>
-        <span>Hauteur : {Math.round(angles.elevation)}°</span>
-      </div>
-      <button
-        type="button"
-        className="secondary-button lighting-direction-reset"
-        disabled={!ready || !hasOverride}
-        onClick={onReset}
-      >
-        <RotateCcw size={14} aria-hidden="true" /> Rétablir ({presetLabel})
-      </button>
-    </section>
+    <>
+      <section className="lighting-direction-card" aria-label="Direction de la lumière principale">
+        <div className="lighting-direction-head">
+          <h3>
+            <Sun size={15} aria-hidden="true" /> Direction de la lumière
+          </h3>
+          <span className="lighting-direction-shortcut" title="Raccourci partout dans le studio">
+            <kbd>L</kbd>
+          </span>
+        </div>
+        <div
+          ref={domeRef}
+          role="slider"
+          tabIndex={ready ? 0 : -1}
+          aria-label="Orientation de la lumière principale (azimut et élévation)"
+          aria-valuemin={DIRECT_LIGHT_LIMITS.azimuth.min}
+          aria-valuemax={DIRECT_LIGHT_LIMITS.azimuth.max}
+          aria-valuenow={Math.round(angles.azimuth)}
+          aria-valuetext={`Azimut ${Math.round(angles.azimuth)}°, hauteur ${Math.round(angles.elevation)}°`}
+          aria-disabled={!ready || undefined}
+          className="lighting-direction-dome"
+          style={{ '--lx': `${lx}%`, '--ly': `${ly}%` } as Record<string, string>}
+          onPointerDown={e => {
+            if (!ready || e.button !== 0) return;
+            dragging.current = true;
+            e.currentTarget.setPointerCapture(e.pointerId);
+            updateFromPointer(e);
+          }}
+          onPointerMove={e => {
+            if (dragging.current) updateFromPointer(e);
+          }}
+          onPointerUp={e => {
+            dragging.current = false;
+            if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
+          }}
+          onPointerCancel={() => {
+            dragging.current = false;
+          }}
+          onKeyDown={onKeyDown}
+        >
+          <span className="lighting-direction-handle" style={{ left: `${lx}%`, top: `${ly}%` }} aria-hidden="true" />
+        </div>
+        <div className="lighting-direction-readout">
+          <span>Azimut : {Math.round(angles.azimuth)}°</span>
+          <span>Hauteur : {Math.round(angles.elevation)}°</span>
+        </div>
+        <button
+          type="button"
+          className="secondary-button lighting-direction-reset"
+          disabled={!ready || !hasOverride}
+          onClick={onReset}
+        >
+          <RotateCcw size={14} aria-hidden="true" /> Rétablir ({presetLabel})
+        </button>
+      </section>
+      {onFxMood && (
+        <section className="lighting-direction-card" aria-label="Ambiance de soirée">
+          <div className="lighting-direction-head">
+            <h3>
+              <Palette size={15} aria-hidden="true" /> Ambiance de soirée
+            </h3>
+          </div>
+          <p className="lighting-mood-hint">
+            Contre-jour teinté, paillettes accordées et décor sombre. Remplace l’éclairage {presetLabel} tant qu’elle
+            est posée.
+          </p>
+          <Suspense fallback={null}>
+            <FxMoodControls ready={ready} onFxMood={onFxMood} />
+          </Suspense>
+        </section>
+      )}
+    </>
   );
 }

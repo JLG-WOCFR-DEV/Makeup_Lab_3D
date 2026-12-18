@@ -166,6 +166,49 @@
     },
     {
       "product": {
+        "id": "paillettes-holo-argent",
+        "label": "Gel pailleté · holographique argent",
+        "family": "cream",
+        "allowedRegions": [
+          "rightEyelid",
+          "leftEyelid",
+          "rightCheek",
+          "leftCheek",
+          "faceSkin"
+        ],
+        "parameters": {
+          "viscosity": 0.45,
+          "adhesion": 0.7,
+          "grain": 0,
+          "pigmentStrength": 0.12,
+          "spread": 0.6,
+          "wetness": 0.5,
+          "roughness": 0.1,
+          "specular": 0.85,
+          "opticalTintLinear": [
+            0.6,
+            0.6,
+            0.64
+          ],
+          "seed": 90131
+        },
+        "fx": {
+          "model": "makeup-fx-v1",
+          "glitter": {
+            "model": "glitter-brdf-v2",
+            "density": 0.5,
+            "sizeMm": 0.7
+          }
+        }
+      },
+      "kind": "Gel pailleté visage",
+      "description": "Atelier FX : gel transparent chargé de grosses paillettes holographiques (0,7 mm), lisibles en plan visage, avec un reflet mouillé.",
+      "base": "water-silicone",
+      "finish": "shiny",
+      "coverage": "sheer"
+    },
+    {
+      "product": {
         "id": "paillettes-festival-or",
         "label": "Paillettes · festival or",
         "family": "powder",

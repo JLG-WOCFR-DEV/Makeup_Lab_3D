@@ -3915,6 +3915,144 @@
     0.016,
     0.014
    ]
+  },
+  "verre_larmes": {
+   "mirror": true,
+   "pose": "up",
+   "regions": [
+    "faceSkin",
+    "rightCheek",
+    "leftCheek"
+   ],
+   "paths": [
+    [
+     [
+      0.304,
+      0.588
+     ],
+     [
+      0.35,
+      0.578
+     ],
+     [
+      0.404,
+      0.586
+     ]
+    ],
+    [
+     [
+      0.298,
+      0.577
+     ],
+     [
+      0.346,
+      0.566
+     ],
+     [
+      0.4,
+      0.574
+     ]
+    ],
+    [
+     [
+      0.292,
+      0.566
+     ],
+     [
+      0.342,
+      0.555
+     ],
+     [
+      0.394,
+      0.562
+     ]
+    ],
+    [
+     [
+      0.288,
+      0.555
+     ],
+     [
+      0.337,
+      0.544
+     ],
+     [
+      0.387,
+      0.55
+     ]
+    ],
+    [
+     [
+      0.287,
+      0.544
+     ],
+     [
+      0.333,
+      0.533
+     ],
+     [
+      0.378,
+      0.538
+     ]
+    ],
+    [
+     [
+      0.292,
+      0.533
+     ],
+     [
+      0.33,
+      0.524
+     ],
+     [
+      0.366,
+      0.527
+     ]
+    ]
+   ],
+   "pathRadii": [
+    0.018,
+    0.02,
+    0.02,
+    0.02,
+    0.02,
+    0.018
+   ]
+  },
+  "verre_reflet": {
+   "mirror": true,
+   "pose": "up",
+   "regions": [
+    "faceSkin",
+    "rightCheek",
+    "leftCheek"
+   ],
+   "paths": [
+    [
+     [
+      0.36,
+      0.548
+     ],
+     [
+      0.33,
+      0.585
+     ]
+    ],
+    [
+     [
+      0.288,
+      0.58
+     ],
+     [
+      0.262,
+      0.612
+     ]
+    ]
+   ],
+   "pathRadii": [
+    0.008,
+    0.009
+   ]
   }
  },
  "templates": [
@@ -6084,6 +6222,124 @@
       "pressure": 0.48,
       "flow": 0.68,
       "brushLoad": 0.54
+     }
+    },
+    {
+     "product": "mascara-noir",
+     "zones": [
+      "cils_droits",
+      "cils_gauches"
+     ],
+     "radius": 0.01,
+     "coats": 1,
+     "tool": "deposit"
+    },
+    {
+     "product": "baume-teinte-rose",
+     "zones": [
+      "levres"
+     ],
+     "radius": 0.018,
+     "coats": 1,
+     "tool": "deposit",
+     "brush": "lip"
+    },
+    {
+     "product": "gloss-clear",
+     "zones": [
+      "levres_gloss_court"
+     ],
+     "radius": 0.014,
+     "coats": 1,
+     "tool": "deposit",
+     "brush": "lip"
+    }
+   ]
+  },
+  {
+   "id": "larmes-de-verre",
+   "label": "Larmes de verre",
+   "intent": "Inspiration paillettes de studio en gros plan : semis dense de paillettes argent-violet sous les yeux et sur le haut des pommettes, paupières pailletées, reflets irisés mouillés en traînées sur les pommettes, perles posées comme des piercings, peau fraîche et bouche rosée brillante.",
+   "expect": [
+    "teint frais à peine retouché",
+    "pommettes rosées prêtes pour les paillettes",
+    "paupières claires",
+    "cils noirs et lèvres rosées brillantes"
+   ],
+   "steps": [
+    {
+     "product": "anticernes-clair",
+     "zones": [
+      "cernes"
+     ],
+     "radius": 0.022,
+     "coats": 1,
+     "tool": "deposit",
+     "settings": {
+      "pressure": 0.34,
+      "flow": 0.5,
+      "brushLoad": 0.38
+     }
+    },
+    {
+     "product": "blush-creme-rose",
+     "zones": [
+      "pommette_haute"
+     ],
+     "radius": 0.034,
+     "coats": 1,
+     "tool": "deposit",
+     "brush": "blending",
+     "settings": {
+      "pressure": 0.36,
+      "flow": 0.55,
+      "brushLoad": 0.46
+     }
+    },
+    {
+     "product": "blush-creme-rose",
+     "zones": [
+      "joue_fondu"
+     ],
+     "radius": 0.034,
+     "coats": 1,
+     "tool": "smudge",
+     "brush": "blending",
+     "settings": {
+      "pressure": 0.34,
+      "flow": 0.5,
+      "brushLoad": 0.44
+     }
+    },
+    {
+     "product": "highlighter-champagne",
+     "zones": [
+      "haut_pommette",
+      "arete_nez"
+     ],
+     "radius": 0.015,
+     "coats": 1,
+     "tool": "deposit",
+     "brush": "fan",
+     "settings": {
+      "pressure": 0.35,
+      "flow": 0.55,
+      "brushLoad": 0.45
+     }
+    },
+    {
+     "product": "fard-beige-rose",
+     "zones": [
+      "paupiere_mobile"
+     ],
+     "radius": 0.016,
+     "coats": 1,
+     "tool": "deposit",
+     "brush": "shader",
+     "settings": {
+      "pressure": 0.42,
+      "flow": 0.62,
+      "brushLoad": 0.5
      }
     },
     {

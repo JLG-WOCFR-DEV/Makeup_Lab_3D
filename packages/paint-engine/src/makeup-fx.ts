@@ -134,11 +134,16 @@ export function cellHash(x: number, y: number, seed: number) {
   return value - Math.floor(value);
 }
 /** Paillette d'une cellule de Voronoï : point de germe, présence et micro-normale (repère tangent local). */
-export function glitterFlake(cellX: number, cellY: number, density: number) {
+export function glitterFlake(
+  cellX: number,
+  cellY: number,
+  density: number,
+  maxTilt: number = MAKEUP_FX_RENDER.glitter.tilt,
+) {
   const present = cellHash(cellX, cellY, 21) < density;
   const seed: [number, number] = [cellHash(cellX, cellY, 22), cellHash(cellX, cellY, 23)];
   const azimuth = cellHash(cellX, cellY, 24) * Math.PI * 2,
-    tilt = Math.sqrt(cellHash(cellX, cellY, 25)) * MAKEUP_FX_RENDER.glitter.tilt;
+    tilt = Math.sqrt(cellHash(cellX, cellY, 25)) * maxTilt;
   return {
     present,
     seed,
@@ -168,7 +173,7 @@ export function nearestFlake(px: number, py: number) {
   return { x: bx, y: by, distance: Math.sqrt(best) };
 }
 /** Distribution GGX normalisée D(m·h) d'une paillette. */
-export function ggx(nDotH: number, alpha = MAKEUP_FX_RENDER.glitter.alpha) {
+export function ggx(nDotH: number, alpha: number = MAKEUP_FX_RENDER.glitter.alpha) {
   const c = Math.max(nDotH, 0),
     a2 = alpha * alpha,
     d = c * c * (a2 - 1) + 1;
@@ -232,10 +237,57 @@ export const GLITTER_BRDF_V3 = {
   lodTarget: 1,
 } as const;
 
+/**
+ * glitter-brdf-v4 (18 décembre 2026, à la demande de l'utilisateur, d'après la vidéo de maquillage pailleté de
+ * cl0ne2k) : mêmes paillettes que v3 (cellules, hachages, présence, micro-normales, rayon, niveaux de détail,
+ * irisation tirée par cellule), posées plus à plat et moins parfaitement miroir.
+ *
+ * Mesure de départ (look « Larmes de verre », Ring light, `scripts/glitter-v4-drive.mjs`) : en vue de face, v3 n'ajoute
+ * que 96 pixels d'éclat franc sous les yeux. Une facette au lobe α 0,025, inclinée jusqu'à 40°, ne voit la lumière clé
+ * que dans un cône de quelques dixièmes de degré, et l'environnement presque net (0,06) ne renvoie que les panneaux
+ * exactement dans sa direction miroir. Sur la vidéo de référence, une grande part du semis reste allumée à la fois.
+ *
+ * - Paillettes plus à plat (`tilt` 0,45 rad ≈ 26°) : une paillette cosmétique posée dans un gel suit la peau. Les
+ *   présences, positions, azimuts et tirages restent ceux de v2 ; seul l'angle maximal change.
+ * - Lumière clé vue comme une boîte à lumière : lobe GGX élargi à `keyAlpha` (la taille angulaire de la source s'ajoute
+ *   à la rugosité de la facette). Le gain suit le rapport des aires des lobes, `0,03 × (keyAlpha / 0,025)²` : le pic
+ *   d'une paillette alignée reste celui de v2 (≈ 15 × la radiance de la clé), seule la part des paillettes allumées grandit.
+ * - Environnement lu plus flou (`envRoughness`) : chaque facette moyenne une zone plus large de la pièce, donc plus de
+ *   paillettes touchent une boîte à lumière ; `envGain` compense la dilution de la radiance des panneaux.
+ * - Irisation un peu plus marquée, comme les paillettes holographiques de la vidéo.
+ *
+ * Réglage retenu parmi quatre essais (même banc) : 1 990 pixels d'éclat francs en vue de face (×21 sur v3), 15 738 en
+ * gros plan (×4,9). Rendu seulement, comme v3 : produits, looks, champs et compositions CPU/GPU inchangés. v3 et v2
+ * restent disponibles pour les bancs. Modifier une constante exige un nouveau modèle versionné.
+ */
+export const GLITTER_BRDF_V4 = {
+  model: 'glitter-brdf-v4',
+  /** Inclinaison maximale de la micro-normale (radians) ; v2 et v3 : `MAKEUP_FX_RENDER.glitter.tilt` (0,7). */
+  tilt: 0.45,
+  /** Rugosité GGX effective de la facette vue par la clé (facette + taille angulaire de la boîte à lumière). */
+  keyAlpha: 0.15,
+  /** Gain de la clé : `MAKEUP_FX_RENDER.glitter.gain × (keyAlpha / alpha)²`, même pic qu'en v2. */
+  keyGain: 1.08,
+  reflectance: GLITTER_BRDF_V3.reflectance,
+  /** Rugosité de la lecture de l'environnement (PMREM) pour une paillette résolue. */
+  envRoughness: 0.24,
+  /** Gain de l'environnement, qui compense la dilution des panneaux par la lecture plus floue. */
+  envGain: 3,
+  horizon: GLITTER_BRDF_V3.horizon,
+  iridescence: 0.6,
+  hueTurns: GLITTER_BRDF_V3.hueTurns,
+  lodTarget: GLITTER_BRDF_V3.lodTarget,
+} as const;
+
 /** Irisation d'une paillette : multiplicateur RGB de moyenne 1, selon sa cellule et cos(facette, vue). */
-export function glitterIridescence(cellX: number, cellY: number, facetDotView: number): [number, number, number] {
-  const amplitude = GLITTER_BRDF_V3.iridescence * cellHash(cellX, cellY, 27);
-  const hue = cellHash(cellX, cellY, 26) + GLITTER_BRDF_V3.hueTurns * facetDotView;
+export function glitterIridescence(
+  cellX: number,
+  cellY: number,
+  facetDotView: number,
+  model: { iridescence: number; hueTurns: number } = GLITTER_BRDF_V3,
+): [number, number, number] {
+  const amplitude = model.iridescence * cellHash(cellX, cellY, 27);
+  const hue = cellHash(cellX, cellY, 26) + model.hueTurns * facetDotView;
   return [0, 2 / 3, 1 / 3].map(offset => 1 + amplitude * Math.cos(2 * Math.PI * (hue + offset))) as [
     number,
     number,
@@ -272,6 +324,40 @@ export function glitterResponseV3(
     key: glitterResponse(u, v, density, sizeMm, l, view),
     environment: mv > 0 ? GLITTER_BRDF_V3.reflectance * radiance(r) * above : 0,
     iridescence: glitterIridescence(flake.x, flake.y, Math.max(mv, 0)),
+  };
+}
+
+/**
+ * Référence CPU de glitter-brdf-v4, comme `glitterResponseV3()` : `key` = lobe élargi de la clé, `environment` =
+ * radiance renvoyée par le miroir de la paillette × réflectance × gain. `radiance(direction)` lit l'environnement
+ * déjà filtré à `GLITTER_BRDF_V4.envRoughness`.
+ */
+export function glitterResponseV4(
+  u: number,
+  v: number,
+  density: number,
+  sizeMm: number,
+  l: readonly [number, number, number],
+  view: readonly [number, number, number],
+  radiance: (direction: readonly [number, number, number]) => number,
+) {
+  const V4 = GLITTER_BRDF_V4;
+  const cells = MAKEUP_FX_RENDER.glitter.faceMm / sizeMm;
+  const flake = nearestFlake(u * cells, v * cells);
+  const shape = glitterFlake(flake.x, flake.y, density, V4.tilt);
+  if (!shape.present || flake.distance > MAKEUP_FX_RENDER.glitter.radius)
+    return { key: 0, environment: 0, iridescence: [1, 1, 1] as [number, number, number] };
+  const m = shape.normal;
+  const lengthH = Math.hypot(l[0] + view[0], l[1] + view[1], l[2] + view[2]) || 1;
+  const nh = Math.max(0, (m[0] * (l[0] + view[0]) + m[1] * (l[1] + view[1]) + m[2] * (l[2] + view[2])) / lengthH);
+  const mv = m[0] * view[0] + m[1] * view[1] + m[2] * view[2];
+  const r: [number, number, number] = [2 * mv * m[0] - view[0], 2 * mv * m[1] - view[1], 2 * mv * m[2] - view[2]];
+  const t = Math.min(Math.max(r[2] / V4.horizon, 0), 1),
+    above = t * t * (3 - 2 * t);
+  return {
+    key: ggx(nh, V4.keyAlpha) * V4.keyGain * Math.max(l[2], 0),
+    environment: mv > 0 ? V4.reflectance * V4.envGain * radiance(r) * above : 0,
+    iridescence: glitterIridescence(flake.x, flake.y, Math.max(mv, 0), V4),
   };
 }
 

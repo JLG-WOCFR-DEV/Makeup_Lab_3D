@@ -68,6 +68,8 @@ interface Props {
     presetLabel: string;
     onChange: (angles: DirectLightAngles) => void;
     onReset: () => void;
+    /** fx-mood-v2 : ambiance de soirée, aussi proposée dans l'Atelier FX. */
+    onFxMood?: import('./fx-mood').FxMoodTarget['setFxMood'];
   };
 }
 export function StudioInspector({

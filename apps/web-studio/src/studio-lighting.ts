@@ -1,4 +1,5 @@
 import { ringEnvironmentTarget } from './ring-environment';
+import type { MoodRig } from './fx-mood';
 import * as THREE from 'three/webgpu';
 import {
   builtinAOContext,
@@ -50,6 +51,8 @@ const ROOM_SIZE = 40,
   PANEL_DISTANCE = 14;
 /** Backdrop of the stage, in linear sRGB; kept stable whatever the light or exposure. */
 const BACKDROP = new THREE.Color('#e7e7e3');
+/** fx-mood-v2 : environnements d'ambiance gardés en mémoire (un PMREM chacun). */
+const RIG_ENVIRONMENTS = 4;
 
 /** État privé de Three lu par la précompilation ; vérifié par le compteur de pipelines inutilisés du pilote de chargement. */
 const internals = (renderer: THREE.Renderer) => renderer as unknown as { _callDepth: number };
@@ -159,7 +162,7 @@ function panelObject(panel: EnvironmentPanel) {
 }
 
 /** Procedural studio environment: walls, floor and emissive sources, rendered in relative white. */
-export function environmentScene(preset: LightingDefinition) {
+export function environmentScene(preset: Pick<LightingDefinition, 'room' | 'panels'>) {
   const scene = new THREE.Scene();
   const tint = preset.room.tint ?? [1, 1, 1];
   const half = ROOM_SIZE / 2;
@@ -217,6 +220,10 @@ export class StudioLighting {
   private directLight: DirectLightAngles | null = null;
   /** fx-mood-v1 : teinte de l'ambiance de l'Atelier FX, appliquée à l'illuminant ; `null` = éclairage du préréglage. */
   private moodLight: readonly [number, number, number] | null = null;
+  /** fx-mood-v2 : éclairage de soirée qui remplace celui du préréglage tant qu'une ambiance est posée. */
+  private rig: MoodRig | null = null;
+  /** Environnements des ambiances, par `rig.id` (au centième de curseur), les plus récents en dernier. */
+  private rigEnvironments = new Map<string, THREE.RenderTarget>();
   private flash = 0;
   /** Profondeur d'appel du rendu de la pré-passe, imbriqué dans la passe principale ; relevée à chaque rendu réel. */
   private prepassDepth = 3;
@@ -352,18 +359,50 @@ export class StudioLighting {
     return target.texture;
   }
 
+  private rigEnvironment(rig: MoodRig) {
+    let target = this.rigEnvironments.get(rig.id);
+    if (target) this.rigEnvironments.delete(rig.id);
+    else {
+      const scene = environmentScene(rig);
+      target = this.pmrem.fromScene(scene, 0.02, 0.1, 100);
+      disposeScene(scene);
+    }
+    this.rigEnvironments.set(rig.id, target);
+    // Le curseur d'ambiance produit un environnement par centième : n'en garder que quelques-uns.
+    for (const [id, old] of this.rigEnvironments) {
+      if (this.rigEnvironments.size <= RIG_ENVIRONMENTS) break;
+      old.dispose();
+      this.rigEnvironments.delete(id);
+    }
+    return target.texture;
+  }
+
+  /** Éclairage effectif : celui de l'ambiance fx-mood-v2 si elle est posée, sinon celui du préréglage. */
+  private lit(): Pick<LightingDefinition, 'exposureEV' | 'key' | 'environmentIntensity'> {
+    return this.rig ?? lightingPreset(this.applied?.preset ?? 'neutral');
+  }
+
+  private placeKey() {
+    const source = this.lit();
+    this.scene.environment = this.rig
+      ? this.rigEnvironment(this.rig)
+      : this.environment(lightingPreset(this.applied?.preset ?? 'neutral'));
+    this.scene.environmentIntensity = source.environmentIntensity;
+    this.keyLight.color.setRGB(...(source.key.tint ?? [1, 1, 1]));
+    const direction = this.directLight
+      ? directLightDirection(this.directLight.azimuth, this.directLight.elevation)
+      : normalize(source.key.direction);
+    this.keyLight.position.set(...direction).multiplyScalar(30);
+  }
+
   apply(settings: LightingSettings) {
     const previous = this.applied;
     const preset = lightingPreset(settings.preset);
+    this.applied = { ...settings };
     if (previous?.preset !== preset.id) {
       this.directLight = null;
-      this.scene.environment = this.environment(preset);
-      this.scene.environmentIntensity = preset.environmentIntensity;
-      this.keyLight.color.setRGB(...(preset.key.tint ?? [1, 1, 1]));
-      this.keyLight.intensity = preset.key.intensity;
-      this.keyLight.position.set(...normalize(preset.key.direction)).multiplyScalar(30);
+      this.placeKey();
     }
-    this.applied = { ...settings };
     this.setFlashBoost(0);
     if (this.renderer.toneMapping !== TONE_MAPPING[settings.toneMapping]) {
       this.renderer.toneMapping = TONE_MAPPING[settings.toneMapping];
@@ -375,11 +414,10 @@ export class StudioLighting {
 
   /** Orientation directe de la keyLight (degrés) ; `null` rétablit exactement le préréglage courant. */
   setDirectLight(angles: DirectLightAngles | null) {
-    const preset = lightingPreset(this.applied?.preset ?? 'neutral');
     this.directLight = angles ? clampDirectLight(angles) : null;
     const direction = this.directLight
       ? directLightDirection(this.directLight.azimuth, this.directLight.elevation)
-      : normalize(preset.key.direction);
+      : normalize(this.lit().key.direction);
     this.keyLight.position.set(...direction).multiplyScalar(30);
     this.temporalState.reset();
     this.cameraState.reset();
@@ -388,8 +426,7 @@ export class StudioLighting {
 
   getDirectLightAngles(): DirectLightAngles {
     if (this.directLight) return { ...this.directLight };
-    const preset = lightingPreset(this.applied?.preset ?? 'neutral');
-    return directionToDirectLight(preset.key.direction);
+    return directionToDirectLight(this.lit().key.direction);
   }
 
   get hasDirectLightOverride(): boolean {
@@ -406,9 +443,21 @@ export class StudioLighting {
     this.hairResolve.forEach(node => node.reset());
   }
 
-  /** fx-mood-v1 : multiplie la lumière par la teinte de l'ambiance (luminance 1) ; `null` rend l'illuminant du préréglage. */
-  setMoodLight(light: readonly [number, number, number] | null) {
+  /**
+   * fx-mood : multiplie la lumière par la teinte de l'ambiance (luminance 1) et, avec `rig` (fx-mood-v2), remplace
+   * l'environnement, la lumière clé et l'exposition du préréglage. `null` rend exactement l'éclairage du préréglage
+   * (une orientation directe de la lumière clé reste prioritaire dans les deux cas).
+   */
+  setMoodLight(light: readonly [number, number, number] | null, rig: MoodRig | null = null) {
     this.moodLight = light ? [light[0], light[1], light[2]] : null;
+    const next = light ? rig : null;
+    if (next?.id !== this.rig?.id) {
+      this.rig = next;
+      if (this.applied) this.placeKey();
+      this.temporalState.reset();
+      this.cameraState.reset();
+      this.hairResolve.forEach(node => node.reset());
+    }
     this.setFlashBoost(this.flash);
   }
 
@@ -416,15 +465,15 @@ export class StudioLighting {
   setFlashBoost(amount: number) {
     const settings = this.applied;
     if (!settings) return;
-    const preset = lightingPreset(settings.preset),
+    const source = this.lit(),
       boost = Math.max(0, Math.min(1, amount)),
       white = illuminantMultiplier(settings.kelvin),
       mood = this.moodLight,
       [r, g, b] = mood ? [white[0] * mood[0], white[1] * mood[1], white[2] * mood[2]] : white,
-      exposure = 2 ** (preset.exposureEV + settings.exposureEV) * (1 + boost * 0.42);
+      exposure = 2 ** (source.exposureEV + settings.exposureEV) * (1 + boost * 0.42);
     this.flash = boost;
     this.illuminant.value.set(r, g, b);
-    this.keyLight.intensity = preset.key.intensity * (1 + boost * 1.45);
+    this.keyLight.intensity = source.key.intensity * (1 + boost * 1.45);
     this.renderer.toneMappingExposure = exposure;
     this.backdrop.value.set(BACKDROP.r / (r * exposure), BACKDROP.g / (g * exposure), BACKDROP.b / (b * exposure));
   }
@@ -633,6 +682,8 @@ export class StudioLighting {
     this.pmrem.dispose();
     for (const target of this.environments.values()) target.dispose();
     this.environments.clear();
+    for (const target of this.rigEnvironments.values()) target.dispose();
+    this.rigEnvironments.clear();
     this.scene.environment = null;
     this.scene.background = null;
     this.scene.backgroundBlurriness = 0;

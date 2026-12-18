@@ -38,6 +38,7 @@ export const STYLE_EXAMPLES: readonly StyleExample[] = [
     eyelashes: { upper: { style: 'wispy', density: 0.9, length: 1.15, curl: 1.25 } },
   },
   { id: 'eclats-de-verre', label: 'Éclats de verre' },
+  { id: 'larmes-de-verre', label: 'Larmes de verre' },
 ];
 
 // Vite publie chaque journal séparément. Seul le style choisi est téléchargé.

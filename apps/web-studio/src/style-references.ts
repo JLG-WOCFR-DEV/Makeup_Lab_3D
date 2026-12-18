@@ -9,6 +9,7 @@ import euphoriaNeonLiner from './assets/styles/euphoria-neon-liner.webp';
 import euphoriaRhinestoneCat from './assets/styles/euphoria-rhinestone-cat.webp';
 import euphoriaChromePearls from './assets/styles/euphoria-chrome-pearls.webp';
 import eclatsDeVerre from './assets/styles/eclats-de-verre.webp';
+import larmesDeVerre from './assets/styles/larmes-de-verre.webp';
 
 /**
  * Références de style : illustrations générées, photos réelles sous licence libre ou captures du Studio rejouant
@@ -63,5 +64,10 @@ export const STYLE_REFERENCES: Record<string, { src: string; alt: string; credit
     src: eclatsDeVerre,
     alt: 'Carte d’ambiance sans visage : fond sombre argent, rose et ambre, bokeh, paillettes, reflet irisé, arc de strass cristal et constellation dorée.',
     credit: 'Carte d’ambiance dessinée par le studio · sans visage',
+  },
+  'larmes-de-verre': {
+    src: larmesDeVerre,
+    alt: 'Capture du Studio : exemple Larmes de verre rejoué sur le visage 3D en ambiance de soirée rose, semis de paillettes holographiques sous les yeux, paupières pailletées et perles.',
+    credit: 'Capture du Studio · exemple rejoué sur le visage 3D',
   },
 };

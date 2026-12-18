@@ -3049,6 +3049,7 @@ export default function App() {
                 presetLabel: lightingPreset(options.lighting).label,
                 onChange: updateDirectLight,
                 onReset: resetDirectLight,
+                onFxMood: mood => studio.current?.setFxMood(mood),
               }}
               diagnosticsControl={
                 mobile && (

@@ -71,8 +71,8 @@ const templatesData = JSON.parse(readFileSync('apps/web-studio/src/data/look-tem
 describe('Lot 41b — Looks & recettes inspirés d’Euphoria', () => {
   it('déclare les 4 looks Euphoria de façon synchronisée entre look-styles, style-examples, style-references et look-templates', () => {
     // Dix styles jusqu'au lot 41b, puis « Éclats de verre » (tests/eclats-de-verre-style.test.ts).
-    expect(LOOK_STYLES).toHaveLength(11);
-    expect(STYLE_EXAMPLES).toHaveLength(11);
+    expect(LOOK_STYLES).toHaveLength(12);
+    expect(STYLE_EXAMPLES).toHaveLength(12);
 
     for (const spec of EUPHORIA_SPECS) {
       const style = LOOK_STYLES.find(entry => entry.id === spec.id);
