@@ -54,6 +54,8 @@ describe('style « Larmes de verre »', () => {
     }
     const gel = creativeEntry('paillettes-holo-argent')!.product;
     expect(gel.family).toBe('cream');
+    // Gel de verre : film clair (duochrome presque incolore, reflet duochrome-gloss) chargé de paillettes.
+    expect(gel.fx!.duochrome).toBeDefined();
     expect(gel.fx!.glitter!.sizeMm).toBeGreaterThan(creativeEntry('paillettes-galaxie')!.product.fx!.glitter!.sizeMm);
     expect(look.layers.length).toBeLessThanOrEqual(studyCapacity(look).layers);
 

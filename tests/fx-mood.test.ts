@@ -13,13 +13,13 @@ import {
 
 const luminance = (c: readonly number[]) => 0.2126 * c[0]! + 0.7152 * c[1]! + 0.0722 * c[2]!;
 
-describe('fx-mood-v2', () => {
+describe('fx-mood-v3', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
   });
 
   it('passe d’argent à rose, or, bleu nuit puis rubis sans changer la luminance', () => {
-    expect(FX_MOOD.model).toBe('fx-mood-v2');
+    expect(FX_MOOD.model).toBe('fx-mood-v3');
     expect([0, 0.25, 0.5, 0.75, 1].map(t => fxMoodAt(t).label)).toEqual(['Argent', 'Rose', 'Or', 'Bleu nuit', 'Rubis']);
     for (let t = 0; t <= 1.0001; t += 0.05) {
       const mood = fxMoodAt(t);
@@ -59,12 +59,12 @@ describe('fx-mood-v2', () => {
   it('remplace l’éclairage par un portrait de soirée : clé de trois quarts, contre-jours teintés, sources devant', () => {
     const rig = moodRig(0.251);
     // Clé de cache au centième : le curseur ne crée pas un environnement par pixel.
-    expect(rig.id).toBe('fx-mood-v2:0.25');
+    expect(rig.id).toBe('fx-mood-v3:0.25');
     expect(moodRig(0.2549).id).toBe(rig.id);
-    expect(moodRig(-3).id).toBe('fx-mood-v2:0');
+    expect(moodRig(-3).id).toBe('fx-mood-v3:0');
     expect(rig.exposureEV).toBe(MOOD_RIG.exposureEV);
     expect(rig.key.direction).toEqual([...MOOD_RIG.key.direction]);
-    expect(rig.panels).toHaveLength(2 + MOOD_RIG.rims.length + MOOD_RIG.sparks.length);
+    expect(rig.panels).toHaveLength(2 + MOOD_RIG.rims.length + MOOD_RIG.sparks.length + MOOD_RIG.tubes.length);
     const { rim, glint } = fxMoodAt(0.25);
     const rims = rig.panels.filter(panel => panel.direction[2] < 0);
     expect(rims).toHaveLength(MOOD_RIG.rims.length);
@@ -74,6 +74,17 @@ describe('fx-mood-v2', () => {
     for (const panel of sparks) {
       expect(panel.tint).toEqual([...glint]);
       expect(panel.direction[2]).toBeGreaterThan(0.7);
+    }
+    // fx-mood-v3 : deux tubes blancs, hauts et fins, de part et d'autre de la caméra, que le film mouillé des
+    // pommettes (normale à ~45° de côté) renvoie vers la caméra.
+    const tubes = rig.panels.filter(panel => panel.height >= 5 * panel.width && panel.direction[2] > 0);
+    expect(tubes).toHaveLength(2);
+    expect(tubes.map(panel => Math.sign(panel.direction[0])).sort()).toEqual([-1, 1]);
+    for (const panel of tubes) {
+      expect(panel.tint).toBeUndefined();
+      const [x, y, z] = panel.direction;
+      expect(Math.abs(Math.atan2(Math.abs(x), z) - Math.PI / 4)).toBeLessThan(0.1);
+      expect(Math.abs(y)).toBeLessThan(0.15);
     }
     // Salle presque noire : le visage n'est plus éclairé de face par les murs.
     expect(rig.room.walls).toBeLessThan(0.05);
@@ -112,7 +123,7 @@ describe('fx-mood-v2', () => {
     expect(rose!.blur).toBe(FX_MOOD.blur);
     expect(amber!.light).toEqual(fxMoodAt(1).light);
     expect(rose!.rig).toEqual(moodRig(0.5));
-    expect(amber!.rig!.id).toBe('fx-mood-v2:1');
+    expect(amber!.rig!.id).toBe('fx-mood-v3:1');
     expect(FX_MOOD_GLINT.value.toArray()).toEqual([...fxMoodAt(1).glint]);
     expect(fxMood()).toBe(1);
     expect(drawn).toContain(FX_MOOD.stops[2]!.stops[0]);

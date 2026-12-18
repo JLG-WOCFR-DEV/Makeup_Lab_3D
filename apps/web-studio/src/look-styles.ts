@@ -173,7 +173,7 @@ const TEXTS: Record<string, Pick<LookStyle, 'summary' | 'points'>> = {
     points: [
       {
         title: 'Semis de paillettes',
-        text: 'Un gel à grosses paillettes holographiques sous les yeux et des paillettes fines sur la paupière : elles scintillent quand la tête ou la lumière bouge.',
+        text: 'Un gel de verre à grosses paillettes holographiques sous les yeux, qui renvoie les lumières en traînées mouillées, et des paillettes fines sur la paupière : elles scintillent quand la tête ou la lumière bouge.',
       },
       {
         title: 'Verre et perles',

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { creativeEntry } from '../packages/domain/src/creative-catalog';
 import {
   DUOCHROME_GLOSS,
+  DUOCHROME_GLOSS_V2,
   duochromeGlossColour,
   duochromeGlossWeight,
   duochromeShiftColor,
@@ -51,5 +52,35 @@ describe('duochrome-gloss-v1', () => {
     expect(shifted[2] - shifted[0]).toBeGreaterThan(
       entry.product.parameters.opticalTintLinear[2]! - entry.product.parameters.opticalTintLinear[0]!,
     );
+  });
+});
+
+describe('duochrome-gloss-v2', () => {
+  it('garde le poids de v1 et rend un reflet plus blanc, moins irisé et plus net', () => {
+    expect(DUOCHROME_GLOSS_V2.model).toBe('duochrome-gloss-v2');
+    for (const nv of [0, 0.3, 0.7, 1])
+      expect(duochromeGlossWeight(nv, 0.4, DUOCHROME_GLOSS_V2)).toBe(duochromeGlossWeight(nv, 0.4));
+    expect(DUOCHROME_GLOSS_V2.roughness).toBeLessThan(DUOCHROME_GLOSS.roughness);
+    // Écart au blanc (max − min) : plus faible en v2 pour toutes les teintes décalées et tous les angles.
+    const spread = (c: readonly number[]) => Math.max(...c) - Math.min(...c);
+    for (const shift of [
+      [0.2, 0.35, 0.9],
+      [0.58, 0.6, 0.65],
+      [0.9, 0.3, 0.5],
+    ])
+      for (let nv = 0; nv <= 1; nv += 0.1)
+        expect(spread(duochromeGlossColour(shift, nv, DUOCHROME_GLOSS_V2))).toBeLessThan(
+          spread(duochromeGlossColour(shift, nv)),
+        );
+  });
+
+  it('donne au gel pailleté un film clair qui porte le reflet en plus des paillettes', () => {
+    const entry = creativeEntry('paillettes-holo-argent')!;
+    const profile = fxProfile(entry.product);
+    expect(profile.glitter).toBeGreaterThan(0);
+    expect(profile.strength).toBeGreaterThan(0);
+    // Film presque incolore : la teinte décalée reste proche du gris.
+    const shift = profile.shift;
+    expect(Math.max(...shift) - Math.min(...shift)).toBeLessThan(0.1);
   });
 });

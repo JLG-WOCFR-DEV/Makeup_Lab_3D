@@ -29,6 +29,8 @@ import {
 } from 'three/tsl';
 import {
   DUOCHROME_GLOSS,
+  DUOCHROME_GLOSS_V2,
+  type DuochromeGlossModel,
   GLITTER_BRDF_V3,
   GLITTER_BRDF_V4,
   MAKEUP_FX_RENDER,
@@ -325,12 +327,12 @@ function litGlitter(inputs: FxInputs, coordinates: V2, light: SparkleLight, E: G
 }
 
 /**
- * duochrome-gloss-v1 : reflet net de l'environnement dans la direction miroir de la peau, coloré par la teinte décalée
- * du duochrome et irisé avec l'angle, pondéré par Schlick × intensité composée. Sans environnement : rien. Voir
- * `DUOCHROME_GLOSS` (référence CPU `duochromeGlossWeight`, `duochromeGlossColour`).
+ * duochrome-gloss : reflet net de l'environnement dans la direction miroir de la peau (normale lisse : le film couvre
+ * les pores), coloré par la teinte décalée du duochrome et irisé avec l'angle, pondéré par Schlick × intensité composée.
+ * Sans environnement : rien. Constantes `DUOCHROME_GLOSS` (v1) ou `DUOCHROME_GLOSS_V2` (référence CPU
+ * `duochromeGlossWeight`, `duochromeGlossColour`).
  */
-export function duochromeGloss(inputs: FxInputs): V3 {
-  const D = DUOCHROME_GLOSS;
+export function duochromeGloss(inputs: FxInputs, D: DuochromeGlossModel = DUOCHROME_GLOSS_V2): V3 {
   return Fn(builder => {
     const environment = (builder as unknown as { scene: THREE.Scene | null }).scene?.environment ?? null;
     if (!environment) return vec3(0);
@@ -393,8 +395,8 @@ export class MakeupFxOverlay {
    */
   private glitter: GlitterModel = 'glitter-brdf-v4';
   private last: Parameters<MakeupFxOverlay['attach']> | null = null;
-  /** Reflet mouillé des duochromes (duochrome-gloss-v1), actif par défaut depuis le 10 décembre. */
-  private gloss = true;
+  /** Reflet mouillé des duochromes : duochrome-gloss-v2 par défaut depuis le 18 décembre (v1 depuis le 10). */
+  private gloss: DuochromeGlossModel | null = DUOCHROME_GLOSS_V2;
   /** makeup-fx-halo-v1 : halo des éclats, actif par défaut depuis le 10 décembre ; `halo.enabled = false` pour les bancs. */
   /** fx-mood-v1 : teinte des éclats partagée par toutes les surimpressions (lue par les bancs). */
   readonly moodGlint = FX_MOOD_GLINT;
@@ -409,7 +411,10 @@ export class MakeupFxOverlay {
     return this.glitter;
   }
   get duochromeGloss() {
-    return this.gloss;
+    return this.gloss !== null;
+  }
+  get duochromeGlossModel() {
+    return this.gloss?.model ?? null;
   }
   /** Change le modèle d'éclairage des paillettes et reconstruit la surimpression si elle est affichée (bancs). */
   setGlitterModel(model: GlitterModel) {
@@ -417,10 +422,14 @@ export class MakeupFxOverlay {
     this.glitter = model;
     this.rebuild();
   }
-  /** Active ou retire duochrome-gloss-v1 et reconstruit la surimpression si elle est affichée (bancs). */
-  setDuochromeGloss(enabled: boolean) {
-    if (enabled === this.gloss) return;
-    this.gloss = enabled;
+  /**
+   * Active (`true` = v2, ou le modèle nommé) ou retire le reflet duochrome-gloss et reconstruit la surimpression si elle
+   * est affichée (bancs).
+   */
+  setDuochromeGloss(enabled: boolean | DuochromeGlossModel['model']) {
+    const next = enabled === false ? null : enabled === 'duochrome-gloss-v1' ? DUOCHROME_GLOSS : DUOCHROME_GLOSS_V2;
+    if (next === this.gloss) return;
+    this.gloss = next;
     this.rebuild();
   }
   private rebuild() {
@@ -490,7 +499,7 @@ export class MakeupFxOverlay {
             litGlitter(fx, uv, key, { ...(this.glitter === 'glitter-brdf-v3' ? V3_LIGHTING : V4_LIGHTING), ...tuning });
     const glints = shade(fx, coordinates, light).mul(gate).mul(FX_MOOD_GLINT);
     const glow = fx.fluorescence.mul(this.ultraviolet).mul(MAKEUP_FX_RENDER.fluorescence.gain).mul(gate);
-    const gloss = this.gloss ? duochromeGloss(fx).mul(gate) : vec3(0);
+    const gloss = this.gloss ? duochromeGloss(fx, this.gloss).mul(gate) : vec3(0);
     // Passe du halo (contexte `fxHalo`) : la seule partie spéculaire au-delà du seuil, cachée derrière une surface plus
     // proche, ajoutée sans masquer ce qui est déjà dans l'image.
     const inHalo = (builder: THREE.NodeBuilder) => (builder.context as { fxHalo?: boolean }).fxHalo === true;

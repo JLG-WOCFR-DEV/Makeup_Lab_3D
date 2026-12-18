@@ -391,16 +391,40 @@ export const DUOCHROME_GLOSS = {
   hueTurns: 0.28,
 } as const;
 
-/** Poids du reflet duochrome-gloss-v1 : Schlick(N·V) × intensité composée × gain. */
-export function duochromeGlossWeight(nDotV: number, strength: number) {
-  const { f0, gain } = DUOCHROME_GLOSS;
+/**
+ * duochrome-gloss-v2 (18 décembre 2026, d'après la vidéo de cl0ne2k) : même reflet que v1, pour un film plus clair et
+ * plus net. Sur la vidéo, les traînées mouillées des pommettes sont presque blanches, avec un liseré lilas. En v1, la
+ * teinte décalée et l'irisation « violet de face », multipliées par la teinte de l'ambiance, donnaient des traînées
+ * roses à magenta sur le gel pailleté.
+ * - `tint` 0,35 (au lieu de 0,6) : le reflet garde surtout la couleur de la source ;
+ * - `iridescence` 0,2 (au lieu de 0,35) : liseré irisé discret ;
+ * - `roughness` 0,06 (au lieu de 0,1) : tubes et panneaux restent des traînées nettes.
+ * Poids (Schlick × intensité × gain), horizon et phase d'irisation inchangés. Modifier une constante exige un nouveau
+ * modèle versionné.
+ */
+export const DUOCHROME_GLOSS_V2 = {
+  ...DUOCHROME_GLOSS,
+  model: 'duochrome-gloss-v2',
+  roughness: 0.06,
+  tint: 0.35,
+  iridescence: 0.2,
+} as const;
+export type DuochromeGlossModel = typeof DUOCHROME_GLOSS | typeof DUOCHROME_GLOSS_V2;
+
+/** Poids du reflet duochrome-gloss (v1 et v2) : Schlick(N·V) × intensité composée × gain. */
+export function duochromeGlossWeight(nDotV: number, strength: number, model: DuochromeGlossModel = DUOCHROME_GLOSS) {
+  const { f0, gain } = model;
   const c = 1 - Math.min(Math.max(nDotV, 0), 1);
   return (f0 + (1 - f0) * c ** 5) * strength * gain;
 }
-/** Couleur du reflet duochrome-gloss-v1 : teinte décalée ramenée à un maximum de 1, mêlée de blanc et irisée. */
-export function duochromeGlossColour(shift: readonly number[], nDotV: number): [number, number, number] {
+/** Couleur du reflet duochrome-gloss : teinte décalée ramenée à un maximum de 1, mêlée de blanc et irisée. */
+export function duochromeGlossColour(
+  shift: readonly number[],
+  nDotV: number,
+  model: DuochromeGlossModel = DUOCHROME_GLOSS,
+): [number, number, number] {
   const peak = Math.max(shift[0]!, shift[1]!, shift[2]!, 1e-3);
-  const { tint, iridescence, huePhase, hueTurns } = DUOCHROME_GLOSS;
+  const { tint, iridescence, huePhase, hueTurns } = model;
   const hue = huePhase + hueTurns * Math.min(Math.max(nDotV, 0), 1);
   return [0, 2 / 3, 1 / 3].map(
     (offset, i) => (1 - tint + (tint * shift[i]!) / peak) * (1 + iridescence * Math.cos(2 * Math.PI * (hue + offset))),

@@ -167,7 +167,7 @@
     {
       "product": {
         "id": "paillettes-holo-argent",
-        "label": "Gel pailleté · holographique argent",
+        "label": "Gel de verre · paillettes holographiques",
         "family": "cream",
         "allowedRegions": [
           "rightEyelid",
@@ -194,6 +194,11 @@
         },
         "fx": {
           "model": "makeup-fx-v1",
+          "duochrome": {
+            "shiftHue": -25,
+            "shiftStrength": 0.4,
+            "fresnelPower": 3
+          },
           "glitter": {
             "model": "glitter-brdf-v2",
             "density": 0.5,
@@ -202,7 +207,7 @@
         }
       },
       "kind": "Gel pailleté visage",
-      "description": "Atelier FX : gel transparent chargé de grosses paillettes holographiques (0,7 mm), lisibles en plan visage, avec un reflet mouillé.",
+      "description": "Atelier FX : gel transparent qui renvoie les lumières en traînées mouillées, chargé de grosses paillettes holographiques (0,7 mm).",
       "base": "water-silicone",
       "finish": "shiny",
       "coverage": "sheer"

@@ -23,10 +23,15 @@ interface MoodStop {
  * lumière principale de trois quarts, deux bandes de contre-jour teintées par l'ambiance, salle presque noire.
  * fx-mood-v1 ne faisait que teinter l'éclairage du préréglage (souvent frontal) : le visage restait plat sur un décor
  * sombre. Réglage de rendu de session : hors look, projet et préférences.
+ *
+ * fx-mood-v3 (même jour, reflet « glass ») : mêmes arrêts et même éclairage, plus deux tubes LED verticaux de part et
+ * d'autre de la caméra (`MOOD_RIG.tubes`). Sur la vidéo, les traînées mouillées des pommettes sont le reflet de sources
+ * hautes et fines placées devant le visage ; en v2, la direction miroir des pommettes ne voyait qu'une salle noire, et
+ * le film mouillé (`duochrome-gloss`) restait invisible.
  * Modifier ces constantes exige un nouveau modèle versionné.
  */
 export const FX_MOOD = {
-  model: 'fx-mood-v2',
+  model: 'fx-mood-v3',
   stops: [
     {
       label: 'Argent',
@@ -79,7 +84,7 @@ export const FX_MOOD = {
 } as const;
 
 /**
- * Éclairage de portrait de soirée de fx-mood-v2, dans le repère des préréglages (`EnvironmentPanel`, +z vers le
+ * Éclairage de portrait de soirée de fx-mood-v2 et v3, dans le repère des préréglages (`EnvironmentPanel`, +z vers le
  * visage) : boîte à lumière de trois quarts portée par la lumière clé (ombres), deux bandes verticales derrière la tête
  * (teinte `rim` de l'ambiance), un débouchage très faible et une salle presque noire.
  */
@@ -103,6 +108,15 @@ export const MOOD_RIG = {
     { direction: [0.12, 0.62, 0.78], width: 0.9, height: 0.9, intensity: 22 },
     { direction: [0.42, -0.32, 0.85], width: 0.9, height: 0.9, intensity: 18 },
     { direction: [-0.2, -0.45, 0.87], width: 0.8, height: 0.8, intensity: 16 },
+  ],
+  /**
+   * fx-mood-v3 : tubes LED verticaux à 45° de part et d'autre de la caméra, blancs (l'illuminant de l'ambiance les
+   * teinte). Fins (≈ 2,5°) et hauts (≈ 40°) : la pommette, dont la normale regarde à 45° de côté, les renvoie vers la
+   * caméra en traînées nettes dans le film mouillé. Ils éclairent peu le visage.
+   */
+  tubes: [
+    { direction: [-0.7, 0.08, 0.71], width: 0.6, height: 10, intensity: 12 },
+    { direction: [0.7, 0.08, 0.71], width: 0.6, height: 10, intensity: 12 },
   ],
 } as const;
 
@@ -144,6 +158,7 @@ export function moodRig(t: number): MoodRig {
         shape: 'disc' as const,
         tint: [...glint] as [number, number, number],
       })),
+      ...MOOD_RIG.tubes.map(panel => copy(panel)),
     ],
   };
 }
