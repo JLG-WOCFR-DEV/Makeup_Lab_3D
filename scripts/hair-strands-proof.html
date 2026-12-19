@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="fr">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Makeup Lab : cartes ou vraies mèches</title>
+  <style>
+    body { margin: 0; font: 15px/1.5 system-ui; background: #1b1c1a; color: #f2f1ec; }
+    #stage { position: fixed; inset: 0; }
+    #atlas { display: none; }
+    form { position: fixed; left: 16px; bottom: 16px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center;
+      box-sizing: border-box;
+      max-width: calc(100vw - 32px); padding: 10px 14px; border-radius: 16px; background: #1b1c1aee; }
+    button, select { min-height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid #77786f; background: #2c2d2a;
+      color: inherit; font: inherit; }
+    button[aria-pressed='true'] { background: #f2f1ec; color: #1b1c1a; }
+    label { display: flex; gap: 8px; align-items: center; min-height: 44px; }
+    #status { position: fixed; left: 16px; top: 12px; margin: 0; padding: 4px 10px; border-radius: 8px; background: #1b1c1aee; }
+  </style>
+  <div id="stage"></div>
+  <canvas id="atlas" width="1024" height="1024"></canvas>
+  <p id="status" role="status">Chargement…</p>
+  <form hidden>
+    <button type="button" data-mode="cards">Cartes actuelles</button>
+    <button type="button" data-mode="strands">Vraies mèches</button>
+    <label>Coupe <select name="style"></select></label>
+    <label>Mèches <select name="count"><option>5000</option><option>10000</option><option selected>20000</option></select></label>
+    <label>Épaisseur <input name="width" type="range" min="0.1" max="0.6" step="0.05" value="0.35" /></label>
+    <label>Vue <select name="view"><option value="three">Trois quarts</option><option value="face">Face</option><option value="back">Dos</option><option value="profile">Profil</option><option value="close">Gros plan</option></select></label>
+    <label>Lumière <select name="light"><option value="ringlight">Ring light</option><option value="softbox">Softbox</option><option value="backlight">Contre-jour</option></select></label>
+    <label>Teinte <select name="tint"><option value="brown">Brun</option><option value="black">Noir</option><option value="blond">Blond</option></select></label>
+  </form>
+  <script type="module" src="./hair-strands-proof.ts"></script>
+</html>

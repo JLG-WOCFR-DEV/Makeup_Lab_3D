@@ -7,6 +7,8 @@ Ce dossier fournit le pont autonome hors ligne permettant de convertir un groom 
 
 Aucun Blender ni dépendance lourde n’est exigé : le script tourne en **Python 3 standard** sur **macOS Apple Silicon** et **Windows** (NumPy est utilisé automatiquement s’il est installé, avec un lecteur `.npy`/`.npz` et un encodeur PNG `zlib` intégrés en repli pur Python).
 
+> **Licence** — SAFE-Hair et les grooms qu'il reconstruit sont réservés à la recherche non commerciale. Les fichiers `.npz`, `.hair`, `.glb` et leurs atlas restent locaux : ne jamais les versionner, les mettre en ligne ni les livrer dans un produit. Dans le studio, ces coupes ne sont proposées que sur option (« Coupes IA »).
+
 ---
 
 ## 1. Génération du groom sur la station GPU (`JEJE_12900K`)

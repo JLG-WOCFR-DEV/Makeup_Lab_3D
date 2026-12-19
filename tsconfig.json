@@ -55,6 +55,8 @@
     "scripts/hair-camera-proof.ts",
     "scripts/studio-frame-proof.ts",
     "scripts/hair-underside-proof.ts",
+    "scripts/hair-strands-proof.ts",
+    "scripts/hair-strands",
     "scripts/hair-fibres-render.ts",
     "scripts/normal-convention.ts",
     "scripts/skin-proof.ts",
