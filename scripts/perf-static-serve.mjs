@@ -17,6 +17,7 @@ const types = {
   '.glb': 'model/gltf-binary',
   '.bin': 'application/octet-stream',
   '.wasm': 'application/wasm',
+  '.ktx': 'image/ktx',
   '.ktx2': 'image/ktx2',
 };
 createServer((req, res) => {

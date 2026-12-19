@@ -589,9 +589,10 @@ export class Studio {
         this.fail(`Connexion au GPU perdue : ${info.message}. Exportez vos gestes puis rechargez le studio.`);
       const rendererReady = this.renderer.init();
       const textureOptions = new URLSearchParams(location.search);
-      const colors = textureOptions.get('textures') === 'ktx2';
+      const textureMode = textureOptions.get('textures');
+      const colors = textureMode === 'astc8x8' ? 'astc8x8' : textureMode === 'ktx2' ? 'ktx2' : 'off';
       const hair = textureOptions.get('hairTextures') === 'ktx2';
-      if (colors || hair) this.avatarTextures = new AvatarKtx2(this.renderer, rendererReady, colors, hair);
+      if (colors !== 'off' || hair) this.avatarTextures = new AvatarKtx2(this.renderer, rendererReady, colors, hair);
       await rendererReady;
       if (this.disposed) {
         this.renderer.dispose();
