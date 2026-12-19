@@ -2,7 +2,7 @@ import type { Tool } from './studio';
 
 export type ShortcutAction =
   | { type: 'tool'; tool: Tool } | { type: 'product'; index: number } | { type: 'radius'; direction: 1 | -1 }
-  | { type: 'focus' } | { type: 'compare' } | { type: 'help' } | { type: 'cycleView' };
+  | { type: 'focus' } | { type: 'compare' } | { type: 'help' } | { type: 'cycleView' } | { type: 'freeCamera' };
 
 export const TOOL_KEYS: Record<Tool, string> = { deposit: 'B', smudge: 'S', erase: 'E', orbit: 'R' };
 
@@ -10,7 +10,7 @@ export const TOOL_KEYS: Record<Tool, string> = { deposit: 'B', smudge: 'S', eras
 export const SHORTCUTS: readonly { keys: string[]; label: string }[] = [
   { keys: ['B'], label: 'Déposer' }, { keys: ['S'], label: 'Estomper' }, { keys: ['E'], label: 'Effacer' }, { keys: ['R'], label: 'Outil Rotation' },
   { keys: ['Espace'], label: 'Maintenir pour tourner' }, { keys: ['1', '2', '3'], label: 'Choisir un produit' },
-  { keys: ['−', '+'], label: 'Diamètre (ou [ et ])' }, { keys: ['V'], label: 'Vue suivante' },
+  { keys: ['−', '+'], label: 'Diamètre (ou [ et ])' }, { keys: ['V'], label: 'Vue suivante' }, { keys: ['C'], label: 'Caméra libre' },
   { keys: ['A'], label: 'Avant / après' }, { keys: ['F'], label: 'Mode focus' }, { keys: ['?'], label: 'Aide' },
   { keys: ['⌘Z'], label: 'Annuler' }, { keys: ['⇧⌘Z'], label: 'Rétablir' },
 ];
@@ -29,6 +29,7 @@ export function shortcutAction(event: KeyLike): ShortcutAction | null {
   if (key === 'f') return { type: 'focus' };
   if (key === 'a') return { type: 'compare' };
   if (key === 'v') return { type: 'cycleView' };
+  if (key === 'c') return { type: 'freeCamera' };
   const digit = /^(?:Digit|Numpad)([1-9])$/.exec(event.code);
   if (digit) return { type: 'product', index: Number(digit[1]) - 1 };
   return null;

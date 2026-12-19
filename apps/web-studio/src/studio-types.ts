@@ -27,7 +27,9 @@ export interface StudioOptions { tool: Tool; productId: string; radius: number; 
   /** Melanin preset of hair-shading-v1. Display only. */
   hairTint?: HairTint;
   /** MetaHuman face loaded with the MetaHuman avatar; outside the look and the project. */
-  metahumanFace?: MetaHumanFaceId }
+  metahumanFace?: MetaHumanFaceId;
+  /** Free camera: pan, zoom towards the pointer, full turn. Not stored; leaving it returns to the last preset view. */
+  freeCamera?: boolean }
 export interface StudioSnapshot {
   /** `ready && !busy && !error`: the look may change. After a GPU loss only the gesture export stays available. */
   ready: boolean; busy: boolean; error: string | null; interactive: boolean; backend: string; compute: ComputeProbe; region: string; uv: CanonicalUV | null;

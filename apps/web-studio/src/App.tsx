@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Brush, CircleHelp, Eye, Focus, Hand, Maximize2, Minimize2, Paintbrush, Redo2, RotateCcw, Sparkles, Undo2, X } from 'lucide-react';
+import { Brush, CircleHelp, Eye, Focus, Hand, Maximize2, Minimize2, Move3d, Paintbrush, Redo2, RotateCcw, Sparkles, Undo2, X } from 'lucide-react';
 import { CATALOG, PRODUCTS, kitFrom } from '../../../packages/domain/src';
 import { INITIAL_SNAPSHOT, Studio, type StudioOptions, type StudioSnapshot, type Tool } from './studio';
 import { StudioInspector } from './StudioInspector';
@@ -28,6 +28,8 @@ function lightingOptions() {
 const INITIAL_OPTIONS: StudioOptions = { tool: 'deposit', productId: PRODUCTS[0]!.id, radius: .045, pressure: .6, before: false, view: 'material', ...lightingOptions(), brushLoad: .65, flow: 1, hairStyle: preferredHair(), hairMotion: preferredHairMotion(), pigmentModel: preferredPigmentModel(), skinShading: preferredSkinShading(), eyeShading: preferredEyeShading(), hairShading: preferredHairShading(), hairTint: preferredHairTint(), metahumanFace: preferredMetaHumanFace() };
 
 declare global { interface Window { __makeupLab?: Studio } }
+
+const FREE_CAMERA_NOTICE = 'Caméra libre : clic droit pour tourner, molette pour zoomer vers le pointeur, clic molette ou Maj + clic droit pour déplacer le point visé.';
 
 function download(name: string, content: string, type = 'application/json') {
   const url = URL.createObjectURL(new Blob([content], { type }));
@@ -113,6 +115,7 @@ export default function App() {
         latest.current.options = { ...current, radius };
         setOptions(previous => ({ ...previous, radius })); setNotice(`Diamètre : ${Math.round(radius * 2000)} UV.`);
       } else if (action.type === 'compare') setOptions(previous => ({ ...previous, before: !previous.before, view: 'material' }));
+      else if (action.type === 'freeCamera') toggleFreeCamera(!current.freeCamera);
       else { const next = nextView(angle); latest.current.viewAngle = next; studio.current?.view(next); setViewAngle(next); }
       event.preventDefault();
     };
@@ -123,6 +126,12 @@ export default function App() {
   }, []);
 
   const patchOptions = (patch: Partial<StudioOptions>) => setOptions(previous => ({ ...previous, ...patch }));
+  // Reads no render state: also called from the keyboard handler, whose closure is created once.
+  function toggleFreeCamera(free: boolean) {
+    latest.current.options = { ...latest.current.options, freeCamera: free };
+    setOptions(previous => ({ ...previous, freeCamera: free }));
+    setNotice(free ? FREE_CAMERA_NOTICE : 'Caméra cadrée : retour à la dernière vue.');
+  }
   const chooseTool = (tool: Tool) => patchOptions({ tool, before: false, view: 'material' });
   const applyKit = async (ids: string[]) => {
     try {
@@ -217,10 +226,11 @@ export default function App() {
         <div className="view-toolbar">
           <div className="view-angles" role="group" aria-label="Vues du visage">
             <button disabled={!ready} onClick={() => showView('front')}>Face</button><button disabled={!ready} onClick={() => showView('right')}>¾ droit</button><button disabled={!ready} onClick={() => showView('left')}>¾ gauche</button><button disabled={!ready} onClick={() => showView('lips')}>Lèvres</button>
+            <button className={`free-camera-button ${options.freeCamera ? 'active' : ''}`} disabled={!ready} aria-pressed={!!options.freeCamera} title="Caméra libre (C)" aria-keyshortcuts="C" onClick={() => toggleFreeCamera(!options.freeCamera)}><Move3d size={15} aria-hidden="true" /><span>Libre</span></button>
           </div>
           <div className="history-buttons"><IconButton label="Annuler la dernière action" onClick={() => { void studio.current?.undo().catch(error => setNotice(String(error))); }} disabled={!ready || !snapshot.canUndo}><Undo2 size={18} /></IconButton><IconButton label="Rétablir la dernière action" onClick={() => { void studio.current?.redo().catch(error => setNotice(String(error))); }} disabled={!ready || !snapshot.canRedo}><Redo2 size={18} /></IconButton></div>
         </div>
-        {help && <section id="studio-help" className="help-popover" aria-label="Aide du studio"><button className="close-button" aria-label="Fermer l’aide" onClick={() => setHelp(false)}><X size={16} /></button><h2>Quelques gestes suffisent.</h2><p>Glissez sur une joue avec le blush, puis approchez les lèvres pour le rouge et le gloss. Au survol, la zone autorisée pour le produit s’éclaire.</p><p>Pour tourner sans changer d’outil : clic droit, Espace maintenu, ou deux doigts. La molette zoome. Les boutons Face et ¾ remettent le cadrage en place.</p>
+        {help && <section id="studio-help" className="help-popover" aria-label="Aide du studio"><button className="close-button" aria-label="Fermer l’aide" onClick={() => setHelp(false)}><X size={16} /></button><h2>Quelques gestes suffisent.</h2><p>Glissez sur une joue avec le blush, puis approchez les lèvres pour le rouge et le gloss. Au survol, la zone autorisée pour le produit s’éclaire.</p><p>Pour tourner sans changer d’outil : clic droit, Espace maintenu, ou deux doigts. La molette zoome. Les boutons Face et ¾ remettent le cadrage en place.</p><p>Caméra libre (bouton Libre ou C) : tour complet, dessus et arrière de la tête, zoom de très près vers le pointeur ; clic molette ou Maj + clic droit déplacent le point visé. Les vues restent disponibles ; quitter le mode revient à la dernière.</p>
           <dl className="shortcut-list">{SHORTCUTS.map(({ keys, label }) => <div key={label}><dt>{keys.map(key => <kbd key={key}>{key}</kbd>)}</dt><dd>{label}</dd></div>)}</dl>
           <p className="microcopy">Enregistrer conserve le look sur ce navigateur ; Exporter crée un fichier portable. Gauche et droite désignent celles du sujet. La correspondance anatomique du MetaHuman reste expérimentale.</p></section>}
       </section>

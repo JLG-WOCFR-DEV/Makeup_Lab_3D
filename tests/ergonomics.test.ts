@@ -1,6 +1,8 @@
 import { expect, it } from 'vitest';
 import { allowedCoverage, easeHighlight } from '../apps/web-studio/src/region-highlight';
 import { RADIUS_RANGE, nextView, shortcutAction, stepRadius } from '../apps/web-studio/src/shortcuts';
+import { FRAMED_CAMERA, FREE_CAMERA, cameraLimits, pointerBindings } from '../apps/web-studio/src/camera-modes';
+import { MOUSE, TOUCH } from 'three';
 
 const key = (k: string, code = '', mods: Partial<{ metaKey: boolean; ctrlKey: boolean; altKey: boolean }> = {}) =>
   shortcutAction({ key: k, code, metaKey: false, ctrlKey: false, altKey: false, ...mods });
@@ -20,6 +22,8 @@ it('associe les raccourcis aux outils, produits et réglages en AZERTY comme en 
   expect(key('f')).toEqual({ type: 'focus' });
   expect(key('a')).toEqual({ type: 'compare' });
   expect(key('v')).toEqual({ type: 'cycleView' });
+  expect(key('c')).toEqual({ type: 'freeCamera' });
+  expect(key('C')).toEqual({ type: 'freeCamera' });
   expect(key('?')).toEqual({ type: 'help' });
   expect(key('z', 'KeyZ', { metaKey: true })).toBeNull();
   expect(key('b', 'KeyB', { ctrlKey: true })).toBeNull();
@@ -31,6 +35,29 @@ it('borne le diamètre et fait tourner les vues', () => {
   expect(stepRadius(RADIUS_RANGE.max, 1)).toBe(RADIUS_RANGE.max);
   expect(stepRadius(RADIUS_RANGE.min, -1)).toBe(RADIUS_RANGE.min);
   expect(nextView('front')).toBe('right'); expect(nextView('lips')).toBe('front');
+});
+
+it('élargit la caméra libre sans changer le cadrage historique ni le clic gauche', () => {
+  // Limites historiques du portrait, inchangées.
+  expect(cameraLimits(false)).toBe(FRAMED_CAMERA);
+  expect(FRAMED_CAMERA).toMatchObject({ minDistance: 14, maxDistance: 65, enablePan: false, zoomToCursor: false });
+  expect(FRAMED_CAMERA.maxAzimuthAngle).toBeCloseTo(Math.PI * .49, 12);
+  const free = cameraLimits(true);
+  expect(free.minDistance).toBeLessThan(FRAMED_CAMERA.minDistance); expect(free.maxDistance).toBeGreaterThan(FRAMED_CAMERA.maxDistance);
+  expect([free.minPolarAngle, free.maxPolarAngle, free.minAzimuthAngle, free.maxAzimuthAngle]).toEqual([0, Math.PI, -Infinity, Infinity]);
+  expect(free).toMatchObject({ enablePan: true, zoomToCursor: true });
+  // Le buste MetaHuman (28,1 unités au plus de l’origine, mesuré dans le studio) reste devant le plan lointain (150).
+  expect(FREE_CAMERA.maxDistance + FREE_CAMERA.maxTargetRadius + 28.1).toBeLessThanOrEqual(150);
+  for (const free of [false, true]) {
+    const paint = pointerBindings({ orbitTool: false, temporaryOrbit: false, free });
+    expect(paint.mouseButtons.LEFT).toBeNull(); expect(paint.touches.ONE).toBeNull();
+    expect(paint.mouseButtons.RIGHT).toBe(MOUSE.ROTATE); expect(paint.touches.TWO).toBe(TOUCH.DOLLY_ROTATE);
+    expect(pointerBindings({ orbitTool: false, temporaryOrbit: true, free }).mouseButtons.LEFT).toBe(MOUSE.ROTATE);
+    expect(pointerBindings({ orbitTool: true, temporaryOrbit: false, free }).touches.ONE).toBe(TOUCH.ROTATE);
+  }
+  expect(pointerBindings({ orbitTool: false, temporaryOrbit: false, free: false }).mouseButtons.MIDDLE).toBe(MOUSE.DOLLY);
+  expect(pointerBindings({ orbitTool: false, temporaryOrbit: false, free: true }).mouseButtons.MIDDLE).toBe(MOUSE.PAN);
+  expect(pointerBindings({ orbitTool: true, temporaryOrbit: false, free: true }).touches.TWO).toBe(TOUCH.DOLLY_PAN);
 });
 
 it('construit une couverture douce des seules régions autorisées, sans toucher au masque', () => {

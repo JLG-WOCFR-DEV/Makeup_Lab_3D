@@ -88,6 +88,8 @@ h1 { font-size: clamp(20px, 2.2vw, 29px); line-height: 1.2; letter-spacing: -1px
 .view-angles, .history-buttons { background: #fffdf8eb; box-shadow: 0 2px 3px #00000004, 0 5px 15px #00000004; border: 1px solid #ffffffb3; border-radius: 7px; display: flex; padding: 3px; }
 .view-angles button { border: 0; background: transparent; font-size: 10px; color: var(--text-secondary); min-height: 36px; padding: 0 12px; border-radius: 4px; }
 .view-angles button:hover { background: var(--surface-hover); color: var(--text-primary); }
+.view-angles .free-camera-button { display: inline-flex; align-items: center; gap: 5px; min-height: 44px; margin-left: 3px; border-left: 1px solid var(--border); border-radius: 0 4px 4px 0; }
+.view-angles .free-camera-button.active { background: var(--accent-soft); color: var(--accent); }
 .history-buttons .icon-button { width: 36px; height: 36px; }
 .select-label { font-size: 11px; display: block; margin: 21px 0 7px; }
 .select-wrap { position: relative; }

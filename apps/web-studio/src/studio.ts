@@ -10,6 +10,8 @@ import { brushCapacity } from '../../../packages/paint-engine/src/brush-transfer
 import { FILM_HZ, advanceTimelineAsync, sumMaterialTiles, sumScalarTiles } from '../../../packages/paint-engine/src/film';
 import { flowEnabled, flowEvents } from '../../../packages/paint-engine/src/flow';
 import { probeCompute } from './compute-probe';
+import { cameraLimits, pointerBindings } from './camera-modes';
+import type { ViewAngle } from './shortcuts';
 import { GPUPaintAtlas } from './gpu-paint';
 import { loadAvatarSurface, type AvatarId, type AvatarSurface } from './avatar-surface';
 import { validateCheckpoint } from '../../../packages/paint-engine/src/checkpoint';
@@ -62,6 +64,8 @@ export class Studio {
   private highlightStrength = uniform(0);
   private hovering = false;
   private temporaryOrbit = false;
+  /** Last preset view: leaving the free camera returns to it. */
+  private presetView: ViewAngle = 'front';
   private touchPointers = new Set<number>();
   private atlasCanvas: HTMLCanvasElement;
   private atlasImage = new ImageData(ATLAS.width, ATLAS.height);
@@ -163,10 +167,7 @@ export class Studio {
       this.cursor.visible = false; this.cursor.renderOrder = 10; this.scene.add(this.cursor);
       this.camera.position.set(0, -.6, 39); this.camera.lookAt(0, -.6, 2);
       this.controls = new OrbitControls(this.camera, this.renderer.domElement);
-      this.controls.target.set(0, -.6, 2); this.controls.minDistance = 14; this.controls.maxDistance = 65;
-      this.controls.minPolarAngle = Math.PI * .2; this.controls.maxPolarAngle = Math.PI * .8;
-      this.controls.minAzimuthAngle = -Math.PI * .49; this.controls.maxAzimuthAngle = Math.PI * .49;
-      this.controls.enablePan = false; this.controls.enableDamping = false;
+      this.controls.target.set(0, -.6, 2); this.controls.enableDamping = false;
       this.updateControls();
       this.view('front');
       this.bindEvents(); this.observer.observe(this.host); this.resize();
@@ -470,6 +471,7 @@ export class Studio {
     if (this.options.tool !== options.tool || this.options.productId !== options.productId || this.options.flow !== options.flow) this.finishStroke();
     const changedView = this.options.view !== options.view;
     const changedHair = this.options.hairStyle !== options.hairStyle;
+    const leftFreeCamera = !!this.options.freeCamera && !options.freeCamera;
     this.options = options;
     this.updateHairMotionPreference();
     if (!this.mesh) return;
@@ -479,6 +481,8 @@ export class Studio {
     this.updateHairShading();
     if (changedHair) { this.finishStroke(); this.updateHair(); this.cursor.visible = false; }
     this.updateControls();
+    // The framed limits would clamp a free position abruptly: go back to the last preset instead.
+    if (leftFreeCamera) this.view(this.presetView);
     this.updateHighlightMask();
     if (options.tool === 'orbit') { this.cursor.visible = false; this.hovering = false; this.snapshot.hover = null; }
     this.mesh.material.wireframe = options.view === 'wireframe';
@@ -493,13 +497,12 @@ export class Studio {
     this.dirty = true;
   }
   private pigmentModel(): PigmentModel { return this.options.pigmentModel ?? 'pigment-km-v1'; }
-  /** Left drag paints; right drag, two fingers or a held Space key always rotate; the wheel zooms. */
+  /** Left drag paints; right drag, two fingers or a held Space key always rotate; the wheel zooms. See camera-modes.ts. */
   private updateControls() {
     if (!this.controls) return;
-    const orbit = this.options.tool === 'orbit' || this.temporaryOrbit;
+    const free = !!this.options.freeCamera;
+    Object.assign(this.controls, cameraLimits(free), pointerBindings({ orbitTool: this.options.tool === 'orbit', temporaryOrbit: this.temporaryOrbit, free }));
     this.controls.enableRotate = true;
-    this.controls.mouseButtons = { LEFT: orbit ? THREE.MOUSE.ROTATE : null, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.ROTATE };
-    this.controls.touches = { ONE: orbit ? THREE.TOUCH.ROTATE : null, TWO: THREE.TOUCH.DOLLY_ROTATE };
     this.renderer.domElement.style.cursor = this.temporaryOrbit ? 'grab' : '';
   }
   setTemporaryOrbit(active: boolean) {
@@ -528,8 +531,9 @@ export class Studio {
     (this.cursor.material as THREE.MeshBasicMaterial).color.set(empty ? '#b7791f' : allowed ? '#8b4056' : '#8a8a86');
     (this.cursor.material as THREE.MeshBasicMaterial).opacity = allowed ? .9 : .55;
   }
-  view(angle: 'front' | 'left' | 'right' | 'lips') {
+  view(angle: ViewAngle) {
     if (!this.controls) return;
+    this.presetView = angle;
     this.cursor.visible = false;
     this.finishStroke();
     const lips = this.surface.worldPoint({ u: .5, v: .30 });
