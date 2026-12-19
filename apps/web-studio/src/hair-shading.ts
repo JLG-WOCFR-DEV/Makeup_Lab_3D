@@ -10,7 +10,8 @@ import { bindHairVolume, type HairVolumeTextures } from './hair-volume';
 import { hairLockFactors, noHairLocks } from './hair-locks';
 import { hairFlowView } from './hair-volume';
 import { HAIR_FLOW } from './hair-flow-map';
-import { hairColorAbsorption, hairColorSettings, type HairColorSettings } from './hair-color';
+import { hairColorAbsorption, hairColorSettings, hairRootAbsorption, type HairColorSettings } from './hair-color';
+import { hairRootWeight } from './hair-roots';
 import {
   Discard,
   Fn,
@@ -325,6 +326,11 @@ const eumelaninV13 = uniform(new THREE.Vector3(...initialColor.eumelanin)),
 const dyeV13 = uniform(new THREE.Vector3(...initialColor.dye));
 const randomColorV13 = uniform(hairColorSettings().randomColor),
   randomRoughnessV13 = uniform(hairColorSettings().randomRoughness);
+/** hair-root-v1 : pigments de la racine, longueur et fondu en mètres ; longueur 0, la racine n'a aucun effet. */
+const rootEumelanin = uniform(new THREE.Vector3()),
+  rootPheomelanin = uniform(new THREE.Vector3()),
+  rootPigmentLength = uniform(0),
+  rootPigmentFade = uniform(0.02);
 export function setHairColor(value?: Partial<HairColorSettings> | null, tint?: HairTint) {
   const settings = hairColorSettings(value, tint),
     sigma = hairColorAbsorption(settings);
@@ -333,6 +339,11 @@ export function setHairColor(value?: Partial<HairColorSettings> | null, tint?: H
   dyeV13.value.set(...sigma.dye);
   randomColorV13.value = settings.randomColor;
   randomRoughnessV13.value = settings.randomRoughness;
+  const root = hairRootAbsorption(settings);
+  rootEumelanin.value.set(...root.eumelanin);
+  rootPheomelanin.value.set(...root.pheomelanin);
+  rootPigmentLength.value = settings.rootLength / 1000;
+  rootPigmentFade.value = settings.rootFade / 1000;
   return settings;
 }
 /** 1 for hair-shading-v2; shared by every fibre material, switched without recompiling (v1 keeps its exact nodes). */
@@ -1093,21 +1104,31 @@ export function createHairMaterial(
           .mul(rootDarken),
       ),
     );
-  const sigma = volumetric
-    ? asVec3(
-        v13.greaterThan(0.5).select(
-          eumelaninV13
-            .mul(locks.eumelanin)
-            .mul(micro.mul(HAIR_SHADING_V16.microVariation.eumelanin).add(1))
-            .add(
-              pheomelaninV13.mul(locks.pheomelanin).mul(micro.mul(-HAIR_SHADING_V16.microVariation.pheomelanin).add(1)),
-            )
-            .mul(melaninV13)
-            .add(dyeV13),
-          sigmaV12,
-        ),
-      )
-    : sigmaV12;
+  const pigmentsV13 = (eu: Vec3Node, ph: Vec3Node) =>
+    asVec3(
+      eu
+        .mul(locks.eumelanin)
+        .mul(micro.mul(HAIR_SHADING_V16.microVariation.eumelanin).add(1))
+        .add(ph.mul(locks.pheomelanin).mul(micro.mul(-HAIR_SHADING_V16.microVariation.pheomelanin).add(1)))
+        .mul(melaninV13),
+    );
+  let sigma = sigmaV12;
+  if (volumetric) {
+    const lengths = asVec3(
+      v13.greaterThan(0.5).select(pigmentsV13(asVec3(eumelaninV13), asVec3(pheomelaninV13)).add(dyeV13), sigmaV12),
+    );
+    // hair-root-v1 : fondu sur √σa, proportionnel au logarithme de la couleur (Chiang §4.2). À longueur nulle, le terme
+    // ajouté vaut exactement zéro : mêmes pixels, sans recompilation.
+    const roots = pigmentsV13(asVec3(rootEumelanin), asVec3(rootPheomelanin)),
+      weight = hairRootWeight(
+        rootPigmentLength as unknown as FloatNode,
+        rootPigmentFade as unknown as FloatNode,
+        asFloat(seed),
+      ),
+      blended = mix(sqrt(lengths.max(0)), sqrt(roots.max(0)), weight);
+    const active = v13.greaterThan(0.5).and(rootPigmentLength.greaterThan(0)).select(float(1), float(0));
+    sigma = asVec3(lengths.add(blended.mul(blended).sub(lengths).mul(active)));
+  }
   material.absorptionNode = sigma;
   if (volumetric) material.tipNode = asFloat(atlas.a);
   const roughnessSpread = volumetric

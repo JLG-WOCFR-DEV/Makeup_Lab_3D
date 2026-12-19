@@ -20,6 +20,33 @@ export const HAIR_COLOR = {
   defaults: { randomColor: 0.35, randomRoughness: 0.15, dye: '#ffffff', dyeAmount: 0 },
 } as const;
 
+/**
+ * hair-root-v1 (lu par hair-shading-v13 et suivants) : repousse d'une autre couleur à la racine, en millimètres.
+ * Réglage de rendu seulement, hors MakeupLook et hors projet ; à longueur nulle, le shader rend les mêmes pixels.
+ *
+ * Chaque sommet de carte reçoit dans le canal w de `hairLock`, libre jusqu'ici, sa distance au cuir chevelu mesurée le
+ * long de la mèche. Aucun tampon de sommet n'est ajouté. La racine est le côté « V minimal » de la carte : les atlas
+ * Epic et SAFE-Hair le confirment sur toutes les coupes, sauf `long-messy`, faite de fragments dont le sens n'est pas
+ * constant ; là, c'est l'extrémité la plus proche du crâne. Une carte qui commence loin du crâne (couche du dessus,
+ * queue de cheval) part de cet écart : elle ne montre pas de fausse racine au milieu des longueurs.
+ *
+ * Le décalage par mèche et par brin évite une ligne droite. Principe repris d'Humanoit (pigment de racine séparé),
+ * récrit ici ; l'amplitude est un choix visuel, non mesuré.
+ */
+export const HAIR_ROOTS = {
+  model: 'hair-root-v1',
+  /** Distance représentée par l'octet signé du canal w, en mètres (pas de 0,63 mm). */
+  range: 0.16,
+  /** Décalage de la limite par mèche (`hairLock.x`) et par brin (graine de l'atlas), en fraction de la longueur. */
+  offset: { lock: 0.16, strand: 0.075 },
+  /** Sous le crâne, une racine à plus de `near` du cou n'est pas une racine de nuque : l'écart compte `steep` fois plus. */
+  nape: { near: 0.004, steep: 8 },
+  /** Fragments de long-messy : longueur parcourue par unité d'altitude, pour une mèche inclinée d'environ 20° (choix). */
+  fragmentPath: 3,
+  length: { min: 0, max: 100, default: 0 },
+  fade: { min: 4, max: 60, default: 20 },
+} as const;
+
 export interface HairColorSettings {
   /**
    * Teinte dont mélanine et rousseur sont l'ajustement. Si la teinte change ailleurs (portrait, autre réglage),
@@ -34,6 +61,10 @@ export interface HairColorSettings {
   dyeAmount: number;
   randomColor: number;
   randomRoughness: number;
+  /** hair-root-v1 : repousse naturelle, jamais colorée. Longueur et fondu en millimètres ; longueur 0 : aucune. */
+  rootTint: HairTint;
+  rootLength: number;
+  rootFade: number;
 }
 
 /**
@@ -54,6 +85,8 @@ export const HAIR_TINTS_V13: Record<HairTint, { melanin: number; redness: number
 
 const clamp01 = (value: unknown, fallback: number) =>
   typeof value === 'number' && Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : fallback;
+const bounded = (value: unknown, { min, max, default: fallback }: { min: number; max: number; default: number }) =>
+  typeof value === 'number' && Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : fallback;
 const HEX = /^#[0-9a-f]{6}$/;
 export const isHairDye = (value: unknown): value is string =>
   typeof value === 'string' && HEX.test(value.toLowerCase());
@@ -74,9 +107,12 @@ export function hairColorSettings(
     dyeAmount: clamp01(value?.dyeAmount, defaults.dyeAmount),
     randomColor: clamp01(value?.randomColor, defaults.randomColor),
     randomRoughness: clamp01(value?.randomRoughness, defaults.randomRoughness),
+    rootTint: value?.rootTint && Object.hasOwn(HAIR_TINTS_V13, value.rootTint) ? value.rootTint : 'brown',
+    rootLength: bounded(value?.rootLength, HAIR_ROOTS.length),
+    rootFade: bounded(value?.rootFade, HAIR_ROOTS.fade),
   };
 }
-/** Un préréglage de teinte remplace mélanine et rousseur ; coloration et variations restent. */
+/** Un préréglage de teinte remplace mélanine et rousseur ; coloration, variations et racines restent. */
 export function hairColorForTint(settings: HairColorSettings, tint: HairTint): HairColorSettings {
   return { ...settings, tint, ...HAIR_TINTS_V13[tint] };
 }
@@ -105,6 +141,16 @@ export function dyeAbsorption(dye: string, amount: number): [number, number, num
     a = Math.min(1, Math.max(0, amount));
   const rgb = [1, 3, 5].map(i => 1 + (linear(parseInt(hex.slice(i, i + 2), 16)) - 1) * a) as [number, number, number];
   return directColorAbsorption(rgb);
+}
+
+/** σa par pigment de la racine : celle du préréglage choisi, sans coloration. */
+export function hairRootAbsorption(settings: HairColorSettings) {
+  const { melanin, redness } = HAIR_TINTS_V13[settings.rootTint];
+  const { eumelanin, pheomelanin } = melaninQuantities(melanin, redness);
+  return {
+    eumelanin: HAIR_COLOR.eumelaninSigma.map(s => s * eumelanin) as [number, number, number],
+    pheomelanin: HAIR_COLOR.pheomelaninSigma.map(s => s * pheomelanin) as [number, number, number],
+  };
 }
 
 /** σa par pigment, à multiplier par les facteurs de mèche dans le shader, plus la coloration. */

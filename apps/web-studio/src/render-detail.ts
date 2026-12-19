@@ -23,6 +23,7 @@ export const ADVANCED_DIALS: readonly string[] = [
   'Cheveux.Répartition des fibres',
   'Cheveux.Quantité de fibres · %',
   'Cheveux.Douceur des reflets',
+  'Cheveux.Racines · fondu en mm',
   'Cheveux.Variation de couleur · %',
   'Cheveux.Variation des reflets · %',
   // Rendu des couleurs et occlusion : réglages de pipeline.

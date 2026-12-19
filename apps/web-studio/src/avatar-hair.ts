@@ -51,6 +51,7 @@ import { HAIR_BABY_HAIRS, buildBabyHairs } from './hair-baby-hairs';
 /** Fibres de lisière v1, fibres denses v2, ou cheveux courts de lisière (hair-baby-hairs-v1). */
 type StrandMode = HairFibreMode | 'baby';
 import { inheritHairLocks, prepareHairLocks } from './hair-locks';
+import { inheritHairRoots, prepareHairRoots } from './hair-roots';
 import type { ContactProbe } from './jewelry-collision';
 import { HairSkullBinding, HAIR_SKULL_FIT, type HairSkullSurface } from './hair-skull-fit';
 import { densifyHairCrown } from './hair-crown-density';
@@ -245,6 +246,8 @@ export class AvatarHair {
       prepareHairMotion(mesh, style);
       prepareHairCoverage(mesh.geometry);
       prepareHairLocks(mesh);
+      // Les cartes de long-messy sont des fragments de mèche, sans sens constant dans l'atlas.
+      prepareHairRoots(mesh, style === 'long-messy');
       this.movingMeshes.push(mesh);
       triangles += (mesh.geometry.index?.count ?? mesh.geometry.getAttribute('position').count) / 3;
       const picker = new HairPicker(mesh.geometry);
@@ -303,6 +306,7 @@ export class AvatarHair {
   }
   private mountFibres(source: THREE.Mesh, data: FibreGeometry, mode: StrandMode) {
     inheritHairLocks(data.geometry, source.geometry, data.binding.indices, HAIR_FIBRES.sides);
+    inheritHairRoots(data.geometry, source.geometry, data.binding, HAIR_FIBRES.sides);
     const mesh = new THREE.Mesh(
       data.geometry,
       hasVolumetricHair(this.shading) ? this.volumetricMaterials.strands : this.strandMaterial,

@@ -19,7 +19,7 @@ import {
   rememberHairFibres,
   rememberHairFibreMode,
 } from './render-preferences';
-import { hairColorForTint, hairColorSettings, type HairColorSettings } from './hair-color';
+import { HAIR_ROOTS, hairColorForTint, hairColorSettings, type HairColorSettings } from './hair-color';
 import { fibreAmount, isHairFibreMode } from './hair-fibres';
 import {
   KELVIN_RANGE,
@@ -139,6 +139,9 @@ const PATH = {
   hairRedness: 'Cheveux.Rousseur · %',
   hairDye: 'Cheveux.Coloration',
   hairDyeAmount: 'Cheveux.Intensité de coloration · %',
+  hairRootLength: 'Cheveux.Racines · longueur en mm',
+  hairRootTint: 'Cheveux.Racines · couleur',
+  hairRootFade: 'Cheveux.Racines · fondu en mm',
   hairRandomColor: 'Cheveux.Variation de couleur · %',
   hairRandomRoughness: 'Cheveux.Variation des reflets · %',
   preset: 'Éclairage.Ambiance',
@@ -218,7 +221,13 @@ const HAIR_COLOR_FIELDS = new Map<string, 'melanin' | 'redness' | 'dyeAmount' | 
   [PATH.hairRandomColor, 'randomColor'],
   [PATH.hairRandomRoughness, 'randomRoughness'],
 ]);
-for (const path of [...HAIR_COLOR_FIELDS.keys(), PATH.hairDye]) GUARDED.add(path);
+/** hair-root-v1 : champs en millimètres. */
+const HAIR_ROOT_FIELDS = new Map<string, 'rootLength' | 'rootFade'>([
+  [PATH.hairRootLength, 'rootLength'],
+  [PATH.hairRootFade, 'rootFade'],
+]);
+for (const path of [...HAIR_COLOR_FIELDS.keys(), ...HAIR_ROOT_FIELDS.keys(), PATH.hairDye, PATH.hairRootTint])
+  GUARDED.add(path);
 for (const path of [PATH.faceMotion, PATH.faceSalonTalk, PATH.faceIntensity, PATH.faceEyes, PATH.faceLips])
   GUARDED.add(path);
 const FRECKLE_FIELDS = new Map<string, 'density' | 'intensity' | 'size' | 'spread'>([
@@ -296,6 +305,7 @@ const normalize = (path: string, value: Value) =>
           path === PATH.hairRoughness ||
           path === PATH.hairFibres ||
           HAIR_COLOR_FIELDS.has(path) ||
+          HAIR_ROOT_FIELDS.has(path) ||
           LASH_FIELDS.has(path) ||
           LASH_INTENSITIES.has(path)
         ? Math.round(Number(value))
@@ -363,6 +373,8 @@ export function RenderDials({
         ...(blenderColor && {
           [PATH.hairDye]: hairColor.dye,
           ...Object.fromEntries([...HAIR_COLOR_FIELDS].map(([path, key]) => [path, Math.round(hairColor[key] * 100)])),
+          [PATH.hairRootTint]: hairColor.rootTint,
+          ...Object.fromEntries([...HAIR_ROOT_FIELDS].map(([path, key]) => [path, Math.round(hairColor[key])])),
         }),
         ...(hasHairAppearance(hairShading) && {
           [PATH.hairFibreMode]: options.hairFibreMode ?? 'full',
@@ -471,6 +483,18 @@ export function RenderDials({
           [leaf(PATH.hairRedness)]: [Math.round(hairColor.redness * 100), 0, 100, 1],
           [leaf(PATH.hairDye)]: { type: 'color', default: hairColor.dye },
           [leaf(PATH.hairDyeAmount)]: [Math.round(hairColor.dyeAmount * 100), 0, 100, 5],
+          [leaf(PATH.hairRootLength)]: [
+            Math.round(hairColor.rootLength),
+            HAIR_ROOTS.length.min,
+            HAIR_ROOTS.length.max,
+            1,
+          ],
+          [leaf(PATH.hairRootTint)]: {
+            type: 'select',
+            options: HAIR_TINTS.map(({ id, label }) => ({ value: id, label })),
+            default: hairColor.rootTint,
+          },
+          [leaf(PATH.hairRootFade)]: [Math.round(hairColor.rootFade), HAIR_ROOTS.fade.min, HAIR_ROOTS.fade.max, 1],
           [leaf(PATH.hairRandomColor)]: [Math.round(hairColor.randomColor * 100), 0, 100, 5],
           [leaf(PATH.hairRandomRoughness)]: [Math.round(hairColor.randomRoughness * 100), 0, 100, 5],
         }),
@@ -820,6 +844,10 @@ export function RenderDials({
       } else if (HAIR_COLOR_FIELDS.has(path) && typeof edited === 'number' && Number.isFinite(edited)) {
         colorPatch.tint ??= hairTint;
         colorPatch[HAIR_COLOR_FIELDS.get(path)!] = edited / 100;
+      } else if (HAIR_ROOT_FIELDS.has(path) && typeof edited === 'number' && Number.isFinite(edited)) {
+        colorPatch[HAIR_ROOT_FIELDS.get(path)!] = edited;
+      } else if (path === PATH.hairRootTint && isHairTint(edited)) {
+        colorPatch.rootTint = edited;
       } else if (path === PATH.hairDye && eyelashPickerColor(edited)) colorPatch.dye = eyelashPickerColor(edited)!;
       else if (path === PATH.hairDensity) patch.hairDensity = hairAppearance(Number(edited) / 100).density;
       else if (path === PATH.hairFibres) {
@@ -1155,7 +1183,8 @@ export function RenderDials({
               <p className="microcopy">
                 Couleur des cheveux comme dans Blender : la mélanine fonce, la rousseur réchauffe, la coloration teint
                 par-dessus et se voit peu sur des cheveux foncés, comme en réalité. Une teinte choisie remplace mélanine
-                et rousseur.
+                et rousseur. Les racines gardent leur propre couleur, sans coloration ; à 0 mm, elles suivent les
+                longueurs.
               </p>
             )}
             {has(PATH.hairFibres) && (
