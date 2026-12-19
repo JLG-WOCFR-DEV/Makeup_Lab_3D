@@ -3448,7 +3448,8 @@ export class Studio {
   }
   /** Starts a fresh study with another kit. Only on an empty study: saved products are never rewritten. */
   async setKit(products: CosmeticProduct[]) {
-    if (!this.snapshot.ready || this.snapshot.error || this.ioLocks) return;
+    // Un refus muet laissait l'appelant croire la trousse changée (constat d'OP-07).
+    if (!this.canMutate()) throw new Error(this.refusal());
     if (!this.canChangeKit()) throw new Error('Effacez l’étude avant de changer de trousse.');
     await this.load(this.emptyStudy(products));
     this.emit();

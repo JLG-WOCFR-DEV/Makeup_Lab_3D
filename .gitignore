@@ -25,3 +25,7 @@ __pycache__/
 
 # Essayage photo : copies locales du modèle MediaPipe et du wasm (scripts/prepare-photo-tryon.mjs).
 apps/web-studio/public/assets/photo-tryon/
+
+# Espaces de travail et caches des outils d’assistance.
+.claude/
+.impeccable/

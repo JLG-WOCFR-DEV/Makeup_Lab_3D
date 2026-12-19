@@ -40,7 +40,13 @@ export function ViewAngles({ mobile, ready, viewAngle, hasDetailViews, showView,
       </div>
     );
   const menu = (
-    <ViewMenu ready={ready} viewAngle={viewAngle} hasDetailViews={hasDetailViews} showView={showView} compact={mobile} />
+    <ViewMenu
+      ready={ready}
+      viewAngle={viewAngle}
+      hasDetailViews={hasDetailViews}
+      showView={showView}
+      compact={mobile}
+    />
   );
   // Sur le layout mobile classique, le bouton remplace l'ancien `<select>` directement dans `.view-toolbar`.
   return mobile ? menu : <div className="view-angles">{menu}</div>;

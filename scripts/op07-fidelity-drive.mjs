@@ -233,7 +233,7 @@ async function install(page) {
       /** Étude vide, un seul produit libre, outil de dépôt et pose demandée. */
       study: async (id, brush, radius, eyes) => {
         const product = domain.skinApplicationProduct(domain.catalogEntry(id).product);
-        // clear() et setKit() refusent sans erreur pendant une réservation de calques (préchauffage du produit
+        // clear() rend false et setKit() lève une erreur pendant une réservation de calques (préchauffage du produit
         // précédent, ou celui du démarrage) : on vérifie l'étude obtenue et on recommence au calme.
         let attempts = 0;
         for (;;) {
@@ -241,7 +241,7 @@ async function install(page) {
           await calm();
           lab.clear();
           await calm();
-          await lab.setKit([product]);
+          await lab.setKit([product]).catch(() => {});
           await calm();
           const look = lab.exportLook();
           if (look.strokes.length === 0 && look.products.length === 1 && look.products[0].id === product.id) break;
