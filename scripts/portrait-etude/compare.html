@@ -1,0 +1,8 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><title>Banc portrait</title><style>body{font:15px system-ui;margin:16px;background:#f6f6f4}#stage{width:900px;height:900px}#atlas{display:none}pre{white-space:pre-wrap}</style>
+<p id="status">Préparation…</p><div id="stage"></div><canvas id="atlas" width="1024" height="1024"></canvas><pre id="report"></pre>
+<script>window.requestAnimationFrame=cb=>setTimeout(()=>cb(performance.now()),16);window.cancelAnimationFrame=id=>clearTimeout(id)</script>
+<script type="module">
+const {compare}=await import(`./compare.ts?t=${Date.now()}`);
+try{const r=await compare();document.getElementById('report').textContent=JSON.stringify(r,null,1);document.getElementById('status').textContent='Terminé.'}
+catch(e){document.getElementById('report').textContent=String(e?.stack??e);document.getElementById('status').textContent='Échec : '+e.message}
+</script></html>

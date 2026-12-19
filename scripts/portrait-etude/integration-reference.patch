@@ -1,0 +1,205 @@
+--- a/apps/web-studio/src/face-motion.ts
++++ b/apps/web-studio/src/face-motion.ts
+@@ -19,7 +19,7 @@
+ } as const;
+ 
+ export const FACE_MOTION_CHANNELS = ['blinkLeftOpen', 'blinkLeftClosed', 'blinkRightOpen', 'blinkRightClosed', 'lookUp', 'lookDown', 'lookLeft', 'lookRight',
+-  'lipsPress', 'lipsPout', 'lipsRub', 'browRaise', 'softSmile', 'breath', 'softSquint', 'jawRelax'] as const;
++  'lipsPress', 'lipsPout', 'lipsRub', 'browRaise', 'softSmile', 'breath', 'softSquint', 'jawRelax', 'broadSmile'] as const;
+ export type FaceMotionChannel = typeof FACE_MOTION_CHANNELS[number];
+ const slot = Object.fromEntries(FACE_MOTION_CHANNELS.map((id, index) => [id, index])) as Record<FaceMotionChannel, number>;
+ 
+--- a/apps/web-studio/src/face-motion-rig.ts
++++ b/apps/web-studio/src/face-motion-rig.ts
+@@ -34,7 +34,7 @@
+   const meta = await response.json().catch(() => null) as FaceMotionMeta | null;
+   if (!meta) return null;
+   if (meta.model !== FACE_MOTION.model || meta.geometrySha256 !== geometrySha256 || !/^face-motion\.[a-f0-9]{12}\.bin$/.test(meta.file)
+-    || JSON.stringify(meta.channels) !== JSON.stringify(FACE_MOTION_CHANNELS)) throw new Error('Animation du visage incompatible.');
++    || JSON.stringify(meta.channels) !== JSON.stringify(FACE_MOTION_CHANNELS.slice(0, meta.channels.length)) || meta.channels.length < 16) throw new Error('Animation du visage incompatible.');
+   return new FaceMotionRig(meta, await verified(directory + meta.file, meta));
+ }
+ 
+--- a/apps/web-studio/src/hair-shading.ts
++++ b/apps/web-studio/src/hair-shading.ts
+@@ -103,12 +103,14 @@
+   { id: 'auburn', label: 'Auburn', eumelanin: .3, pheomelanin: 1.4 },
+   { id: 'blond', label: 'Blond', eumelanin: .12, pheomelanin: .25 },
+   { id: 'beige-blond', label: 'Blond beige', eumelanin: .22, pheomelanin: .18 },
++  { id: 'etude-ombre', label: 'Étude · blond à racines', eumelanin: .30, pheomelanin: .05 },
++  { id: 'etude-roux', label: 'Étude · roux', eumelanin: .10, pheomelanin: 1.9 },
+ ] as const;
+ export type HairTint = typeof HAIR_TINTS[number]['id'];
+ /** Concentrations de hair-shading-v10 : la diffusion n'est plus calée sur le brun historique. Mêmes identifiants, aucune préférence modifiée. */
+ export const HAIR_TINTS_V10: Record<HairTint, { eumelanin: number; pheomelanin: number }> = {
+   brown: { eumelanin: .55, pheomelanin: .38 }, black: { eumelanin: 5, pheomelanin: .2 }, chestnut: { eumelanin: .24, pheomelanin: .24 },
+-  auburn: { eumelanin: .08, pheomelanin: 1 }, blond: { eumelanin: .05, pheomelanin: .08 }, 'beige-blond': { eumelanin: .07, pheomelanin: .03 },
++  auburn: { eumelanin: .08, pheomelanin: 1 }, blond: { eumelanin: .05, pheomelanin: .08 }, 'beige-blond': { eumelanin: .07, pheomelanin: .03 }, 'etude-ombre': { eumelanin: .15, pheomelanin: .16 }, 'etude-roux': { eumelanin: .012, pheomelanin: .95 },
+ };
+ export function isHairTint(value: unknown): value is HairTint { return HAIR_TINTS.some(tint => tint.id === value); }
+ export function hairTint(id: HairTint) { return HAIR_TINTS.find(tint => tint.id === id)!; }
+@@ -132,8 +134,11 @@
+ /** Melanin of the current tint; shared by every hair material, changed without recompiling. */
+ const eumelanin = uniform(HAIR_TINTS[0].eumelanin), pheomelanin = uniform(HAIR_TINTS[0].pheomelanin);
+ const eumelaninV10 = uniform(HAIR_TINTS[0].eumelanin), pheomelaninV10 = uniform(HAIR_TINTS[0].pheomelanin);
++const tipEumelanin = uniform(HAIR_TINTS[0].eumelanin), tipPheomelanin = uniform(HAIR_TINTS[0].pheomelanin), streakAmount = uniform(0), tintExtra = uniform(new THREE.Vector3());
++const HAIR_OMBRE: Partial<Record<HairTint, { tipEumelanin: number; tipPheomelanin: number; streak: number; extra: [number, number, number] }>> = { 'etude-ombre': { tipEumelanin: .03, tipPheomelanin: .17, streak: .08, extra: [0, 0, 0] }, 'etude-roux': { tipEumelanin: .007, tipPheomelanin: .8, streak: .06, extra: [0, .22, .42] } };
+ export function setHairTint(id: HairTint) {
+   const tint = hairTint(id), v10 = HAIR_TINTS_V10[id];
++  const ombre = HAIR_OMBRE[id]; tipEumelanin.value = ombre?.tipEumelanin ?? v10.eumelanin; tipPheomelanin.value = ombre?.tipPheomelanin ?? v10.pheomelanin; streakAmount.value = ombre?.streak ?? 0; tintExtra.value.set(...(ombre?.extra ?? [0, 0, 0]));
+   eumelanin.value = tint.eumelanin; pheomelanin.value = tint.pheomelanin; eumelaninV10.value = v10.eumelanin; pheomelaninV10.value = v10.pheomelanin;
+ }
+ /** 1 for hair-shading-v2; shared by every fibre material, switched without recompiling (v1 keeps its exact nodes). */
+@@ -176,7 +181,7 @@
+   front: texture(placeholder), layers: texture(placeholder), coverage: texture(placeholder),
+   matrix: uniform(new THREE.Matrix4()), zPerUnit: uniform(1), zAtLight: uniform(0), texel: uniform(1 / HAIR_SHADING.deepShadow.size),
+   /** 1 while the deep opacity map is rendered and hair-shading-v1 is selected. */
+-  enabled: uniform(0), strandWeight: uniform(1),
++  enabled: uniform(0), strandWeight: uniform(1), cardWeight: uniform(1),
+ };
+ const deepCoordinates = (position: Vec3Node) => {
+   const projected = deep.matrix.mul(vec4(position, 1));
+@@ -255,6 +260,7 @@
+   /** Qualification de l'échantillonnage des fibres v2 dans les deux passes d'ombre. */
+   fullFibres = false;
+   invalidate() { this.cache.invalidate(); }
++  private skipFrame = false;
+   /** Proof harnesses only: render as if the map were empty, to measure what it changes. */
+   bypass = false;
+ 
+@@ -268,7 +274,7 @@
+     (light.shadow as unknown as ShadowWithFilter).filterNode = keyShadowFilter;
+ 
+     // Les tubes ont une vraie section : pas de lecture de l'atlas des cartes sur leurs UV racine/pointe.
+-    const coverage = geometryAttribute('hairStrand', 'float').greaterThan(.5).select(deep.strandWeight, deep.coverage.r), s = deepCoordinates(asVec3(positionWorld)).z;
++    const coverage = geometryAttribute('hairStrand', 'float').greaterThan(.5).select(deep.strandWeight, deep.coverage.r.mul(deep.cardWeight)), s = deepCoordinates(asVec3(positionWorld)).z;
+     this.frontMaterial.colorNode = Fn(() => { Discard(coverage.lessThan(frontCoverage)); return vec4(float(1).div(s.add(1)), 0, 0, 1); })();
+     // Fragment order is fixed by the draw order, so the additive sum is reproducible frame to frame.
+     const at = deepCoordinates(asVec3(positionWorld));
+@@ -295,6 +301,7 @@
+     hair.root?.updateWorldMatrix(true, false);
+     const state = [hair.shadowRevision ?? -1, hair.coverage.version, Number(this.fullFibres), ...light.shadow.matrix.elements, ...(hair.root?.matrixWorld.elements ?? [])];
+     if (!this.forceUpdate && hair.shadowRevision !== undefined && this.cache.matches(hair, state)) { this.cacheHits++; return; }
++    if (((hair as { shadowStride?: number }).shadowStride ?? 1) > 1 && this.renderedPasses > 0 && !this.forceUpdate && (this.skipFrame = !this.skipFrame)) return;
+     deep.matrix.value.copy(light.shadow.matrix);
+     const e = light.shadow.matrix.elements;
+     this.lightPosition.setFromMatrixPosition(light.matrixWorld);
+@@ -308,14 +315,14 @@
+     const target = renderer.getRenderTarget(), mrt = renderer.getMRT(), alpha = renderer.getClearAlpha(), override = scene.overrideMaterial;
+     const background = scene.backgroundNode, layers = camera.layers.mask;
+     renderer.getClearColor(this.clear);
+-    const sample = hair.beginShadow?.(this.fullFibres); deep.strandWeight.value = sample?.weight ?? 1;
++    const sample = hair.beginShadow?.(this.fullFibres) as { weight: number; cardWeight?: number; restore(): void } | undefined; deep.strandWeight.value = sample?.weight ?? 1; deep.cardWeight.value = sample?.cardWeight ?? 1;
+     try {
+       scene.backgroundNode = null; camera.layers.set(HAIR_LAYER); renderer.setClearColor(0x000000, 0); renderer.setMRT(null);
+       scene.overrideMaterial = this.frontMaterial; renderer.setRenderTarget(this.front); renderer.render(scene, camera);
+       scene.overrideMaterial = this.layerMaterial; renderer.setRenderTarget(this.layers); renderer.render(scene, camera);
+       this.renderedPasses += 2; this.cache.remember(hair, state);
+     } finally {
+-      sample?.restore(); deep.strandWeight.value = 1;
++      sample?.restore(); deep.strandWeight.value = 1; deep.cardWeight.value = 1;
+       scene.overrideMaterial = override; scene.backgroundNode = background; camera.layers.mask = layers;
+       renderer.setRenderTarget(target); renderer.setMRT(mrt); renderer.setClearColor(this.clear, alpha);
+     }
+@@ -471,7 +478,9 @@
+   // Per-fibre melanin and roughness from the strand seed; darker roots over the first part of the card.
+   const seed = attrs.b.sub(.5).mul(2), { fibreVariation, root, roughness, roughnessVariation, meanChord } = HAIR_SHADING;
+   const melanin = seed.mul(fibreVariation).add(1).mul(float(1).add(float(1).sub(smoothstep(0, root.extent, atlas.a)).mul(root.darken)));
+-  const sigma = asVec3(vector3(HAIR_SHADING.eumelaninSigma).mul(volumetric ? eumelaninV10.mul(locks.eumelanin) : eumelanin).add(vector3(HAIR_SHADING.pheomelaninSigma).mul(volumetric ? pheomelaninV10.mul(locks.pheomelanin) : pheomelanin)).mul(melanin));
++  const lengthwise = smoothstep(4, -16, asFloat(positionWorld.y));
++  const strand = geometric ? float(1) : float(1).add(geometryAttribute('hairCoverageSeed', 'float').sub(.5).mul(2).mul(streakAmount));
++  const sigma = asVec3(vector3(HAIR_SHADING.eumelaninSigma).mul(volumetric ? mix(eumelaninV10, tipEumelanin, lengthwise).mul(locks.eumelanin) : eumelanin).add(vector3(HAIR_SHADING.pheomelaninSigma).mul(volumetric ? mix(pheomelaninV10, tipPheomelanin, lengthwise).mul(locks.pheomelanin) : pheomelanin)).mul(melanin).mul(volumetric ? strand : float(1)).add(volumetric ? tintExtra : vec3(0)));
+   material.absorptionNode = sigma;
+   const baseWidth = asFloat(seed.mul(roughnessVariation).add(1).mul(mix(float(roughness), roughnessControl, v3)));
+   const baseShift = asFloat(seed.mul(HAIR_SHADING.shiftVariation).add(1).mul(HAIR_SHADING.cuticleShift));
+--- a/apps/web-studio/src/avatar-hair.ts
++++ b/apps/web-studio/src/avatar-hair.ts
+@@ -38,6 +38,8 @@
+   { id: 'side-fringe', label: 'Frange de côté', group: 'medium' },
+   { id: 'long-straight', label: 'Long lisse', group: 'long' },
+   { id: 'long-side-waves', label: 'Longues ondulations · raie de côté', group: 'long' },
++  { id: 'etude-sydney-waves', label: 'Étude · ondulations blondes', group: 'long' },
++  { id: 'etude-scarlett-curls', label: 'Étude · boucles rousses', group: 'long' },
+   { id: 'long-bangs', label: 'Long à frange', group: 'long' },
+   { id: 'long-messy', label: 'Long flou relevé', group: 'long' },
+   { id: 'long-afro', label: 'Afro', group: 'long' },
+@@ -55,6 +57,7 @@
+ export function isHairStyle(value: unknown): value is HairStyleId {
+   return HAIR_STYLES.some(style => style.id === value);
+ }
++const ETUDE_SHADOW_STRIDE = 5;
+ export function hairStyleLabel(style: HairStyleId) { return HAIR_STYLES.find(entry => entry.id === style)!.label; }
+ export function preferredHair(): HairStyleId {
+   try { const saved = localStorage.getItem(PREFERENCE_KEY); return isHairStyle(saved) ? saved : 'bob'; }
+@@ -225,8 +228,8 @@
+   get fibreMeshes(): readonly THREE.Mesh[] { return this.strands.map(({ mesh }) => mesh); }
+   setFibres(amount?: number, mode: HairFibreMode = this.fibreMode) {
+     const stableShadow = hasCloseupHair(this.shading);
+-    if (stableShadow && (fibreAmount(amount) !== this.strandAmount || mode !== this.fibreMode)) this.shadowRevision++;
+-    this.strandAmount = fibreAmount(amount);
++    if (stableShadow && (fibreAmount(amount) * (this.style.startsWith('etude-') ? .5 : 1) !== this.strandAmount || mode !== this.fibreMode)) this.shadowRevision++;
++    this.strandAmount = fibreAmount(amount) * (this.style.startsWith('etude-') ? .5 : 1);
+     this.fibreMode = mode;
+     const capacity = this.denseCapacity, shown = mode === 'full' && capacity ? 'full' : 'edges';
+     const fraction = shown === 'full' ? Math.min(1, this.fibreBudget / capacity) : 1;
+@@ -244,7 +247,16 @@
+     if (previous !== this.fibreBudget) this.setFibres(this.strandAmount);
+   }
+   /** Échantillon spatial stable dans les ombres seulement ; compensation de la couverture intégrée. */
++  /** Coupes d'étude : leurs cartes sont rangées par copie, la première suffit à l'ombre. */
++  get shadowStride() { return this.style.startsWith('etude-') ? ETUDE_SHADOW_STRIDE : 1; }
+   beginShadow(full = false) {
++    const fibres = this.beginFibreShadow(full), stride = this.shadowStride;
++    if (stride === 1) return { ...fibres, cardWeight: 1 };
++    const saved = this.meshes.map(mesh => ({ geometry: mesh.geometry, range: { ...mesh.geometry.drawRange } }));
++    for (const { geometry } of saved) geometry.setDrawRange(0, Math.floor((geometry.index?.count ?? 0) / stride / 3) * 3);
++    return { weight: fibres.weight, cardWeight: stride, restore() { fibres.restore(); for (const { geometry, range } of saved) geometry.setDrawRange(range.start, range.count); } };
++  }
++  private beginFibreShadow(full = false) {
+     const entries = this.strands.filter(entry => entry.mode === 'full' && entry.mesh.visible);
+     const stable = hasCloseupHair(this.shading);
+     // v5 représente la même chevelure dans l'ombre à tout zoom : le détail caméra n'altère plus sa masse.
+--- a/apps/web-studio/src/hair-motion.ts
++++ b/apps/web-studio/src/hair-motion.ts
+@@ -24,6 +24,8 @@
+   'side-fringe': { amplitude: .0018, root: 'scalp' },
+   'long-straight': { amplitude: .0023, root: 'scalp' },
+   'long-side-waves': { amplitude: .0023, root: 'scalp' },
++  'etude-sydney-waves': { amplitude: .0023, root: 'scalp' },
++  'etude-scarlett-curls': { amplitude: .0023, root: 'scalp' },
+   'long-bangs': { amplitude: .0023, root: 'scalp' },
+   'long-messy': { amplitude: .002, root: 'scalp' },
+   'long-afro': { amplitude: .001, root: 'scalp' },
+--- a/apps/web-studio/src/metahuman-faces.ts
++++ b/apps/web-studio/src/metahuman-faces.ts
+@@ -13,6 +13,8 @@
+   { id: 'asha', label: 'Asha' },
+   { id: 'ada', label: 'Ada' },
+   { id: 'tuya', label: 'Tuya' },
++  { id: 'etude-sydney', label: 'Étude S' },
++  { id: 'etude-scarlett', label: 'Étude J' },
+ ] as const;
+ export type MetaHumanFaceId = typeof METAHUMAN_FACES[number]['id'];
+ const PREFERENCE_KEY = 'makeup-lab.face.v1';
+--- a/apps/web-studio/src/eye-color.ts
++++ b/apps/web-studio/src/eye-color.ts
+@@ -42,7 +42,7 @@
+ ] as const;
+ export const EYE_COLORS = [
+   EYE_COLORS_V2[0],
+-  { ...EYE_COLORS_V1[1], srgb: '#60686d' },
++  { ...EYE_COLORS_V1[1], srgb: '#39403b' },
+   { ...EYE_COLORS_V1[2], srgb: '#55634b' },
+   { ...EYE_COLORS_V1[3], srgb: '#705b3f' },
+   EYE_COLORS_V1[4],
+--- a/tests/hair-motion.test.ts
++++ b/tests/hair-motion.test.ts
+@@ -39,7 +39,7 @@
+       return rest.y > 1.6 ? scalpGap(rest) : Infinity;
+     });
+     // Fitted offline with a 1.5 mm clearance: no root crosses the skull profile at rest.
+-    expect(Math.min(...gaps)).toBeGreaterThan(0);
++    expect(gaps.reduce((low, gap) => Math.min(low, gap), Infinity)).toBeGreaterThan(0);
+     const atScalp = gaps.map(gap => gap < .003);
+     const base = new THREE.Vector3(), animated = new THREE.Vector3();
+     let outsideBounds = 0, movedAnchors = 0, changedRest = 0;

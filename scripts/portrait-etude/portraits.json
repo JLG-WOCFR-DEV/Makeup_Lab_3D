@@ -1,0 +1,146 @@
+{
+ "sydney": {
+  "ridge": 1.5,
+  "smooth": 12,
+  "small": 0.3,
+  "depthPrior": 1,
+  "lidDropMm": {
+   "upper": 0,
+   "lower": 0
+  },
+  "views": [
+   {
+    "id": "a4646c18",
+    "closeLips": true,
+    "expression": "lips-parted"
+   },
+   {
+    "id": "25c9fbc7",
+    "expression": "neutral"
+   },
+   {
+    "id": "14f0b75d",
+    "expression": "neutral"
+   },
+   {
+    "id": "4fdd1ddf",
+    "expression": "neutral"
+   },
+   {
+    "id": "1144ee22",
+    "use": "upper",
+    "weight": 0.3,
+    "expression": "smile"
+   },
+   {
+    "id": "f28e6d7c",
+    "use": "upper",
+    "weight": 0.3,
+    "expression": "smile"
+   },
+   {
+    "id": "592df7b6",
+    "use": "upper",
+    "weight": 0.3,
+    "expression": "smile"
+   },
+   {
+    "id": "060cfeea",
+    "use": "upper",
+    "weight": 0.3,
+    "expression": "smile"
+   },
+   {
+    "id": "1e34425d",
+    "use": "upper",
+    "weight": 0.3,
+    "expression": "smile"
+   }
+  ],
+  "lidClose": 0.22,
+  "ignoreContour": true,
+  "eyeBackMm": 2.0
+ },
+ "scarlett": {
+  "ridge": 1.5,
+  "smooth": 12,
+  "small": 0.3,
+  "depthPrior": 1,
+  "lidDropMm": {
+   "upper": 0,
+   "lower": 0
+  },
+  "views": [
+   {
+    "id": "3caa3f65",
+    "closeLips": true,
+    "expression": "neutral"
+   },
+   {
+    "id": "32fb4825",
+    "closeLips": true,
+    "expression": "neutral"
+   },
+   {
+    "id": "2b246c5a",
+    "closeLips": true,
+    "expression": "lips-parted"
+   },
+   {
+    "id": "9c70aa89",
+    "closeLips": true,
+    "expression": "lips-parted"
+   },
+   {
+    "id": "39f8f065",
+    "use": "upper",
+    "weight": 0.3,
+    "expression": "smile"
+   },
+   {
+    "id": "f5dab3d3",
+    "use": "upper",
+    "weight": 0.3,
+    "expression": "smile"
+   },
+   {
+    "id": "92ca2ccf",
+    "use": "upper",
+    "weight": 0.3,
+    "expression": "smile"
+   },
+   {
+    "id": "be69cd47",
+    "use": "upper",
+    "weight": 0.3,
+    "expression": "smile"
+   },
+   {
+    "id": "1ad172b6",
+    "use": "upper",
+    "weight": 0.3,
+    "expression": "smile"
+   },
+   {
+    "id": "ab08c790",
+    "use": "upper",
+    "weight": 0.3,
+    "expression": "smile"
+   },
+   {
+    "id": "d5562d0a",
+    "use": "upper",
+    "weight": 0.3,
+    "expression": "smile"
+   },
+   {
+    "id": "5d4f4768",
+    "use": "upper",
+    "weight": 0.3,
+    "expression": "smile"
+   }
+  ],
+  "lidClose": 0.5,
+  "eyeBackMm": 2.76
+ }
+}

@@ -1,0 +1,54 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><title>Repères des références</title><pre id="report">…</pre><canvas id="view"></canvas><script type="module">
+// Repères MediaPipe sur chaque référence : détection large, puis seconde passe sur le visage recadré.
+const root=location.pathname.replace('/scripts/portrait-etude/landmarks.html',''), main=root;
+const { FaceLandmarker, FilesetResolver } = await import(root+'/node_modules/@mediapipe/tasks-vision/vision_bundle.mjs');
+const query=new URLSearchParams(location.search), person=query.get('person'), sink=query.get('sink')??'5225';
+const report=document.querySelector('#report');
+const files=await FilesetResolver.forVisionTasks(main+'/node_modules/@mediapipe/tasks-vision/wasm');
+const detector=await FaceLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:main+'/assets-source/models/mediapipe-face-landmarker/face_landmarker-v1-float16.task',delegate:'CPU'},runningMode:'IMAGE',numFaces:4,minFaceDetectionConfidence:.2,minFacePresenceConfidence:.2,minTrackingConfidence:.2,outputFaceBlendshapes:true,outputFacialTransformationMatrixes:true});
+const canvas=document.querySelector('#view'), ctx=canvas.getContext('2d',{willReadFrequently:true});
+const load=src=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=src;});
+function crop(image,x,y,w,h,size=1280){canvas.width=Math.round(size*Math.min(1,w/h));canvas.height=Math.round(size*Math.min(1,h/w));ctx.drawImage(image,x,y,w,h,0,0,canvas.width,canvas.height);return ctx.getImageData(0,0,canvas.width,canvas.height);}
+function largest(result){let best=null,area=0;result.faceLandmarks.forEach((f,i)=>{const xs=f.map(p=>p.x),ys=f.map(p=>p.y),a=(Math.max(...xs)-Math.min(...xs))*(Math.max(...ys)-Math.min(...ys));if(a>area){area=a;best=i;}});return best;}
+function locate(image){
+ // Tout l'image est parcourue : le sujet est le plus grand visage, pas le premier trouvé (arrière-plans de tapis rouge).
+ const W=image.naturalWidth,H=image.naturalHeight,side=Math.min(W,H);let best=null,area=0;
+ for(const scale of [1,.6,.36,.22]){
+  const s=side*scale,stepX=W<=s?1:Math.ceil((W-s)/(s*.5))+1,stepY=H<=s?1:Math.ceil((H-s)/(s*.5))+1;
+  for(let j=0;j<stepY;j++)for(let i=0;i<stepX;i++){
+   const x=stepX>1?(W-s)*i/(stepX-1):0,y=stepY>1?(H-s)*j/(stepY-1):0;
+   const result=detector.detect(crop(image,x,y,s,s));
+   result.faceLandmarks.forEach(f=>{const xs=f.map(p=>p.x*s),ys=f.map(p=>p.y*s),a=(Math.max(...xs)-Math.min(...xs))*(Math.max(...ys)-Math.min(...ys));if(a>area){area=a;best=f.map(p=>({x:x+p.x*s,y:y+p.y*s}));}});
+  }
+  if(best&&area>(side*.08)**2)break;
+ }
+ return best;
+}
+// Boucle de contrôle : mêmes repères sur les rendus bruts, pour les comparer à la photo.
+const rendersTag=query.get('renders'), renderIds=query.get('ids')?.split(',')??[];
+const list=rendersTag?{[person]:renderIds.map(id=>({id,file:`${rendersTag}-${id}-raw.png`,sha256:'x'}))}:await (await fetch(`${root}/output/portraits/refs/sources.json`)).json();
+const out={person,views:[]},failed=[];
+for(const row of list[person]){
+ if(!row.sha256)continue;
+ const image=await load(rendersTag?`${root}/output/portraits/captures/${row.file}`:`${root}/output/portraits/refs/${person}/${row.file}`);
+ const rough=locate(image);
+ if(!rough){failed.push(row.id);report.textContent=`échec ${row.id}`;continue;}
+ let points=rough,blend=null,matrix=null;
+ for(let pass=0;pass<2;pass++){
+  const xs=points.map(p=>p.x),ys=points.map(p=>p.y),cx=(Math.min(...xs)+Math.max(...xs))/2,cy=(Math.min(...ys)+Math.max(...ys))/2,span=Math.max(Math.max(...xs)-Math.min(...xs),Math.max(...ys)-Math.min(...ys))*1.7;
+  const x=cx-span/2,y=cy-span/2;
+  const result=detector.detect(crop(image,x,y,span,span,1024));
+  const n=largest(result);if(n===null)break;
+  points=result.faceLandmarks[n].map(p=>({x:x+p.x*span,y:y+p.y*span,z:p.z*span}));
+  blend=Object.fromEntries((result.faceBlendshapes[n]?.categories??[]).filter(c=>c.score>.08).map(c=>[c.categoryName,Math.round(c.score*100)/100]));
+  matrix=result.facialTransformationMatrixes[n]?.data?Array.from(result.facialTransformationMatrixes[n].data):null;
+ }
+ const W=image.naturalWidth,H=image.naturalHeight;
+ out.views.push({id:row.id,file:row.file,width:W,height:H,landmarks:points.map(p=>[p.x/W,p.y/H,(p.z??0)/W]),blendshapes:blend,matrix});
+ report.textContent=`${row.id} ok`;
+}
+detector.close();
+await fetch(`http://127.0.0.1:${sink}/save?name=${rendersTag??person}-landmarks.json`,{method:'POST',body:JSON.stringify(out)});
+report.textContent=JSON.stringify({views:out.views.length,failed});
+window.__done=JSON.stringify({views:out.views.length,failed});
+</script></html>

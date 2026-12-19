@@ -1,0 +1,7 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><title>Banc de performances</title><style>html,body{margin:0;background:#111}#stage{width:1920px;height:1080px}#atlas{display:none}#status,#report{position:fixed;left:8px;top:8px;color:#fff;font:12px system-ui;margin:0}#report{top:28px}</style>
+<div id="stage"></div><canvas id="atlas" width="1024" height="1024"></canvas><p id="status">Préparation…</p><pre id="report"></pre>
+<script type="module">
+const {perf}=await import(`./perf.ts?t=${Date.now()}`);
+try{const r=await perf();document.getElementById('report').textContent=JSON.stringify(r);document.getElementById('status').textContent='Terminé.'}
+catch(e){document.getElementById('report').textContent=String(e?.stack??e);document.getElementById('status').textContent='Échec : '+e.message}
+</script></html>
