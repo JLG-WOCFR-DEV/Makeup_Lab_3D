@@ -152,6 +152,7 @@ import {
 } from './lighting-previews';
 import { StudioLighting } from './studio-lighting';
 import { paintedLayerIds, withoutLayerPaint } from './layer-edits';
+import { LayerSession, type LayerLock } from './layer-session';
 import { replayGroup, rewindJournal, type HistoryAction } from './history-rewind';
 import {
   applyShadeSwap,
@@ -326,6 +327,8 @@ export class Studio {
   private layerJob: Promise<void> | null = null;
   private idlePrewarmTimer: ReturnType<typeof setTimeout> | null = null;
   private layerFailure: string | null = null;
+  /** layer-session-v1 : isolement, essai de teinte, verrous et réglages d'opacité annulables ; jamais enregistrés. */
+  private layerSession = new LayerSession();
   private strokeContinuation: { sample: BrushSample; at: number; press: number; productId: string } | null = null;
   /**
    * Événements reçus pendant la préparation d'un calque, rejoués dans l'ordre avec leur heure d'arrivée.
@@ -1287,6 +1290,8 @@ export class Studio {
     this.stabilizer.reset();
     this.directPointer = e.pointerType !== 'mouse';
     this.pointerId = e.pointerId;
+    // Peindre reprend l'étude entière : un geste ne se pose jamais sur un aperçu.
+    this.endLayerPreview();
     this.lastBrushPressure = this.pointerPressure(e);
     this.liveBrush?.setInteraction(this.lastBrushPressure, true, 0);
     this.press++;
@@ -1711,6 +1716,12 @@ export class Studio {
           ? neckRadius(this.options.radius)
           : this.options.radius;
     const findLayer = () => this.look.layers.find(l => l.productId === product?.id && l.region === region);
+    if (product && region && this.layerSession.refusal(product.id, region)) {
+      this.finishStroke();
+      this.updateHover(region);
+      this.emit();
+      return;
+    }
     let layer = findLayer();
     if (
       uv &&
@@ -1740,7 +1751,9 @@ export class Studio {
               )
             : [region];
       const missing = touched.filter(
-        zone => !this.look.layers.some(entry => entry.productId === product.id && entry.region === zone),
+        zone =>
+          !this.layerSession.refusal(product.id, zone) &&
+          !this.look.layers.some(entry => entry.productId === product.id && entry.region === zone),
       );
       if (missing.length) {
         const refusal = allocationRefusal(
@@ -1808,7 +1821,7 @@ export class Studio {
         this.emit();
         return;
       }
-      this.redoStack = [];
+      this.clearRedo();
       this.segmentStart = (continuation?.at ?? at) - this.strokeStart;
       const { look: next, stroke } = createPointerStroke(this.look, this.options, {
         product,
@@ -1819,6 +1832,7 @@ export class Studio {
         boundary,
         grooming,
         previous: continuation?.sample,
+        locked: entry => this.layerSession.isLocked(entry),
       });
       if (next.schemaVersion !== this.look.schemaVersion) {
         this.gpu?.configureSimulation(next);
@@ -1992,6 +2006,7 @@ export class Studio {
               prev,
             )
         : undefined,
+      entry => this.layerSession.isLocked(entry),
     );
     if (plan.kind === 'skip') return;
     if (plan.kind === 'missing') {
@@ -2048,8 +2063,7 @@ export class Studio {
     this.composePaintDisplay(this.options.before, true);
     this.snapshot.strokes = this.look.strokes.length;
     this.snapshot.presses = countPresses(this.pressOf, this.look.strokes);
-    this.snapshot.canUndo = this.hasHistory();
-    this.snapshot.canRedo = !!this.redoStack.length;
+    this.syncHistoryState();
     if (this.gpu) {
       this.snapshot.textureBytes = this.gpu.bytes;
     } else {
@@ -2067,17 +2081,18 @@ export class Studio {
     if (this.gpu) this.inspectGPU();
   }
   private composePaintDisplay(before: boolean, preview = false) {
+    const shown = this.layerSession.display(this.look);
     this.syncSkinBoundary(before);
-    this.surface.setGroom(this.look, before);
+    this.surface.setGroom(shown, before);
     if (this.gpu) {
-      this.gpu.sync(this.look, before, this.pigmentModel());
+      this.gpu.sync(shown, before, this.pigmentModel());
       this.syncMakeupFx(before);
       return;
     }
-    if (hasIndividualGroom(this.look)) this.surface.setGroomCoating(cpuGroomCoating(this.look, this.atlas));
+    if (hasIndividualGroom(shown)) this.surface.setGroomCoating(cpuGroomCoating(shown, this.atlas));
     const overlay = this.surface.id === 'metahuman';
     const composed = this.atlas.compose(
-      before ? { ...this.look, layers: [] } : this.look,
+      before ? { ...shown, layers: [] } : shown,
       undefined,
       undefined,
       overlay,
@@ -3107,7 +3122,7 @@ export class Studio {
     if (uiOnly) this.emit();
     else if (!brushSelectionOnly) {
       if (this.gpu) {
-        this.gpu.sync(this.look, options.before, this.pigmentModel());
+        this.gpu.sync(this.layerSession.display(this.look), options.before, this.pigmentModel());
         this.markPaintChanged();
       }
       this.dirty = true;
@@ -3221,6 +3236,8 @@ export class Studio {
     this.cancelDeferredStartupPress('Geste annulé pendant le chargement : historique modifié.');
     this.hideChallengeHeatmap();
     this.paintingFace.glancePending = false;
+    this.endLayerPreview();
+    if (this.restoreLayerOpacity('undo')) return;
     this.simulationPlaying = false;
     if (hasMakeupFx(this.look) && lastActionIsFaceGem(this.look)) {
       // face-gems-v1 : aucun solveur ne lit les gemmes, l'annulation ne rejoue rien.
@@ -3272,6 +3289,8 @@ export class Studio {
     this.cancelDeferredStartupPress('Geste annulé pendant le chargement : historique modifié.');
     this.hideChallengeHeatmap();
     this.paintingFace.glancePending = false;
+    this.endLayerPreview();
+    if (this.restoreLayerOpacity('redo')) return;
     this.simulationPlaying = false;
     if (hasFlow(this.look)) {
       const action = this.redoStack.at(-1);
@@ -3347,7 +3366,8 @@ export class Studio {
     this.clearExpression();
     this.hideChallengeHeatmap();
     this.look.strokes = [];
-    this.redoStack = [];
+    this.clearRedo();
+    this.layerSession.reset();
     this.replayCache.clear();
     this.atlas.reset();
     this.syncSkinBoundary();
@@ -3396,7 +3416,8 @@ export class Studio {
       return this.withProjectIO(async () => {
         this.replayCache.clear();
         await this.replaceFlowJournal(look, 'load', undefined, chapterCache);
-        this.redoStack = [];
+        this.clearRedo();
+        this.layerSession.reset();
         this.simulationPlaying = false;
         this.simulationRemainder = 0;
         this.archiveSerial++;
@@ -3404,7 +3425,8 @@ export class Studio {
     this.finishStroke();
     this.replayCache.clear();
     this.look = structuredClone(look);
-    this.redoStack = [];
+    this.clearRedo();
+    this.layerSession.reset();
     this.inspectedTools = new Float32Array();
     this.simulationPlaying = false;
     this.simulationRemainder = 0;
@@ -3479,6 +3501,8 @@ export class Studio {
   }
   /** Why this region cannot receive a new layer; null when it has one or can get one. An eraser finds nothing to remove. */
   private layerRefusalFor(product: CosmeticProduct, region: FaceRegion) {
+    const lock = this.layerSession.refusal(product.id, region);
+    if (lock) return lock;
     if (this.isRemovingTool() || !canAllocateLayers(this.look)) return null;
     const regions =
       region === 'outerSkin'
@@ -3660,20 +3684,26 @@ export class Studio {
     if (!this.canMutate()) return this.refusal();
     if (!canUseMakeupFx(this.look))
       return 'Les strass exigent une étude récente : ouvrez une nouvelle étude pour les poser.';
+    const gemLock = (at: CanonicalUV) => {
+      const region = regionAt(this.face, at, this.regions.version(this.look));
+      return region && this.layerSession.refusal('', region);
+    };
+    const locked = gemLock(uv);
+    if (locked) return locked;
     this.finishStroke();
     this.clearExpression();
     this.hideChallengeHeatmap();
     const group = (hasMakeupFx(this.look) ? (this.look.faceGems.at(-1)?.group ?? 0) : 0) + 1;
     const gems = [faceGem(this.look, choice.kind, choice.size, uv, 0, group)];
     const mirror = this.options.brushSymmetry ? mirrorCanonicalUV(uv) : null;
-    if (mirror && Math.abs(mirror.u - uv.u) > 0.004)
+    if (mirror && Math.abs(mirror.u - uv.u) > 0.004 && !gemLock(mirror))
       gems.push(faceGem(this.look, choice.kind, choice.size, mirror, 0, group));
     try {
       this.look = addFaceGems(this.look, gems);
     } catch (error) {
       return error instanceof Error ? error.message : String(error);
     }
-    this.redoStack = [];
+    this.clearRedo();
     this.archiveSerial++;
     this.renderRequested = true;
     this.emit();
@@ -4197,7 +4227,8 @@ export class Studio {
       }
       this.look = structuredClone(look);
       this.hideChallengeHeatmap();
-      this.redoStack = [];
+      this.clearRedo();
+      this.layerSession.reset();
       this.replayCache.clear();
       this.simulationPlaying = false;
       this.simulationRemainder = 0;
@@ -4313,9 +4344,18 @@ export class Studio {
         this.markPaintChanged();
       } else this.atlas.cleanTool(product.id);
       this.look.toolCleanEvents.push(event);
-      this.redoStack = [];
+      this.clearRedo();
       this.dirty = true;
     });
+  }
+  private clearRedo() {
+    this.redoStack = [];
+    this.layerSession.clearRedo(this.look);
+  }
+  private syncHistoryState() {
+    this.snapshot.canUndo = this.hasHistory() || this.layerSession.canUndo(this.look);
+    this.snapshot.canRedo = !!this.redoStack.length || this.layerSession.canRedo(this.look);
+    this.snapshot.layerSession = this.layerSession.view();
   }
   private hasHistory() {
     return (
@@ -4343,25 +4383,76 @@ export class Studio {
   }
   toggleLayer(id: string) {
     if (!this.canMutate()) return false;
+    // L'œil agit sur l'étude : une zone isolée est d'abord rendue à son ensemble.
+    this.endLayerPreview();
     const layer = this.look.layers.find(l => l.id === id);
     if (layer) layer.visible = !layer.visible;
     if (this.gpu) this.markPaintChanged();
     this.dirty = true;
     return true;
   }
+  /** Règle un calque, et son jumeau de l'autre côté quand ils sont liés. Annulable ; un côté verrouillé reste intact. */
   setLayerOpacity(id: string, opacity: number) {
     if (!this.canMutate() || !Number.isFinite(opacity)) return false;
     const layer = this.look.layers.find(entry => entry.id === id);
     if (!layer) return false;
-    const value = THREE.MathUtils.clamp(opacity, 0, 1);
-    if (layer.opacity === value) return true;
-    layer.opacity = value;
-    if (this.gpu) this.markPaintChanged(this.look.products.find(product => product.id === layer.productId));
-    this.dirty = true;
+    const changed = this.layerSession.setOpacity(this.look, id, THREE.MathUtils.clamp(opacity, 0, 1));
+    if (changed.length) this.layersChanged(this.look.products.find(product => product.id === layer.productId));
     return true;
+  }
+  /** Fin d'un glisser d'opacité : le réglage suivant s'annulera à part. */
+  commitLayerEdit() {
+    this.layerSession.commit();
+  }
+  setLayersLinked(linked: boolean) {
+    this.layerSession.linked = linked;
+    this.emit();
+  }
+  setLayerLock(target: LayerLock, locked: boolean) {
+    this.finishStroke();
+    this.layerSession.lock(target, locked);
+    this.emit();
+  }
+  /** N'affiche que ces calques, sans toucher à leur visibilité ; `null` rend l'étude entière. */
+  isolateLayers(ids: readonly string[] | null) {
+    if (!this.canMutate()) return false;
+    this.layerSession.isolate(this.look, ids);
+    this.layersChanged();
+    return true;
+  }
+  /** Affiche les gestes posés avec une autre teinte de la même sorte : mêmes champs, aucun rejeu, étude intacte. */
+  previewLayerShade(productId: string, shade: CosmeticProduct | null) {
+    if (!this.canMutate()) return false;
+    const current = this.look.products.find(product => product.id === productId);
+    if (!current) return false;
+    if (shade && shadeSwapRefusal(current, current.application ? skinApplicationProduct(shade) : shade)) return false;
+    this.layerSession.tryShade(productId, shade);
+    this.layersChanged();
+    return true;
+  }
+  private endLayerPreview() {
+    if (this.layerSession.endPreview()) this.layersChanged();
+  }
+  private restoreLayerOpacity(action: 'undo' | 'redo') {
+    if (!this.layerSession[action](this.look)) return false;
+    this.finishStroke();
+    this.layersChanged();
+    return true;
+  }
+  private layersChanged(product?: CosmeticProduct) {
+    if (this.gpu) this.markPaintChanged(product);
+    this.dirty = true;
+    this.emit();
+  }
+  private lockedRefusal(layers: readonly MakeupLook['layers'][number][]) {
+    const layer = layers.find(entry => this.layerSession.isLocked(entry));
+    return layer && `${layer.label} : verrouillé. Déverrouillez-le dans Calques.`;
   }
   async clearLayerPaint(ids: readonly string[]) {
     if (!this.canMutate()) throw new Error(this.refusal());
+    const lock = this.lockedRefusal(this.look.layers.filter(layer => ids.includes(layer.id)));
+    if (lock) throw new Error(lock);
+    this.endLayerPreview();
     return this.withProjectIO(async () => {
       const selected = new Set(ids),
         next = withoutLayerPaint(this.look, selected);
@@ -4369,7 +4460,7 @@ export class Studio {
       const editedProducts = new Set(next.layers.filter(layer => selected.has(layer.id)).map(layer => layer.productId));
       await this.replaceFlowJournal(next, 'layer-clear', editedProducts);
       if (this.disposed || this.snapshot.error) throw new Error(this.refusal());
-      this.redoStack = [];
+      this.clearRedo();
       this.simulationPlaying = false;
       this.archiveSerial++;
       return true;
@@ -4382,6 +4473,9 @@ export class Studio {
    */
   async swapShade(productId: string, shade: CosmeticProduct) {
     if (!this.canMutate()) throw new Error(this.refusal());
+    const lock = this.lockedRefusal(this.look.layers.filter(layer => layer.productId === productId));
+    if (lock) throw new Error(lock);
+    this.endLayerPreview();
     return this.withProjectIO(async () => {
       const current = this.look.products.find(product => product.id === productId);
       if (!current) throw new Error('Ce produit n’est plus dans l’étude.');
@@ -4395,7 +4489,7 @@ export class Studio {
       const next = applyShadeSwap(base, shadeSwapEvent(base, productId, to));
       await this.replaceFlowJournal(next, 'shade-swap', new Set([to.id]));
       if (this.disposed || this.snapshot.error) throw new Error(this.refusal());
-      this.redoStack = [];
+      this.clearRedo();
       this.simulationPlaying = false;
       this.archiveSerial++;
       this.productRenamed(current.id, to.id);
@@ -4409,6 +4503,7 @@ export class Studio {
    */
   async rewindTo(count: number) {
     if (!this.canMutate()) throw new Error(this.refusal());
+    this.endLayerPreview();
     if (!hasFlow(this.look)) throw new Error('Cette étude ancienne revient en arrière geste par geste (Annuler).');
     let removed = 0;
     await this.withHistory('undo', async () => {
@@ -4428,6 +4523,7 @@ export class Studio {
   }
   /** Un produit a changé d'identifiant (teinte remplacée, annulée ou rétablie) : le pinceau le suit. */
   private productRenamed(from: string, to: string) {
+    this.layerSession.rename(from, to);
     if (this.options.productId === from) this.options = { ...this.options, productId: to };
     this.onProductRenamed?.(from, to);
   }
@@ -4478,6 +4574,19 @@ export class Studio {
     mode: LookImageMode,
   ): HTMLCanvasElement | LookImagePair | (LookImagePair & { title: string; products: string[] });
   private renderLookImages(mode: LookImageMode) {
+    // Vignettes, fiches et comparaisons montrent l'étude ; une photo garde l'aperçu que l'on a sous les yeux.
+    const preview = mode === 'photo' || mode === 'video' ? null : this.layerSession.endPreview();
+    if (!preview) return this.renderLookScene(mode);
+    this.dirty = true;
+    try {
+      return this.renderLookScene(mode);
+    } finally {
+      this.layerSession.resume(preview);
+      this.dirty = true;
+      this.renderRequested = true;
+    }
+  }
+  private renderLookScene(mode: LookImageMode) {
     this.previewShade(null);
     this.renderRequested = true;
     if (this.sizeStale) {
@@ -4766,8 +4875,7 @@ export class Studio {
     this.snapshot.lastClosedStrokeId = (tail && tail === this.active ? this.look.strokes.at(-2) : tail)?.id;
     this.snapshot.strokes = this.look.strokes.length;
     this.snapshot.presses = countPresses(this.pressOf, this.look.strokes);
-    this.snapshot.canUndo = this.hasHistory();
-    this.snapshot.canRedo = !!this.redoStack.length;
+    this.syncHistoryState();
     this.snapshot.faceGems = hasMakeupFx(this.look) ? this.look.faceGems.length : 0;
     this.snapshot.retainingFrame = !!this.retainedStageFrame;
     this.snapshot.completingStartup = this.startupPending;

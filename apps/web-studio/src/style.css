@@ -2653,6 +2653,7 @@ details[open] > summary .fold-mark {
   align-items: center;
 }
 .layer-list .layer-select {
+  min-height: 44px;
   flex: 1;
   min-width: 0;
   padding-left: 4px;
@@ -2766,6 +2767,126 @@ details[open] > summary .fold-mark {
 }
 .layer-group.is-active > summary {
   color: var(--accent);
+}
+/* layer-session-v1 (OP-10) : lier, isoler, verrouiller et essayer une teinte ; cibles de 44 px. */
+.layer-link,
+.layer-tools button,
+.shade-swap-list .shade-preview {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  font-size: 11.5px;
+  color: var(--text-primary);
+}
+.layer-link {
+  width: 100%;
+  text-align: start;
+}
+.layer-link > span {
+  flex: 1;
+}
+.layer-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding-left: 17px;
+}
+.layer-settings {
+  display: flex;
+  align-items: center;
+}
+.layer-settings .layer-opacity {
+  flex: 1;
+  min-width: 0;
+}
+.layer-list .layer-settings button {
+  flex-shrink: 0;
+  width: 44px;
+  min-height: 44px;
+  justify-content: center;
+  border-radius: 6px;
+}
+.layer-list .layer-settings button[aria-pressed='false'] {
+  opacity: 1;
+}
+:is(.layer-link, .layer-tools button, .layer-list .layer-settings button, .shade-preview)[aria-pressed='true'] {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.layer-list .layer-settings button[aria-pressed='true'] svg {
+  color: var(--accent);
+}
+:is(.layer-link, .layer-tools button, .layer-settings button, .shade-preview):hover:not(
+    :disabled,
+    [aria-pressed='true']
+  ) {
+  background: var(--surface-hover);
+}
+:is(.layer-link, .layer-tools button, .layer-settings button, .shade-preview):disabled {
+  opacity: 0.45;
+}
+.layer-list li.is-linked {
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+.layer-linked-to {
+  margin: 0;
+  padding: 0 8px 6px;
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+.shade-swap-list li {
+  display: flex;
+}
+.shade-swap-list li > button:first-child {
+  flex: 1;
+  min-width: 0;
+}
+.shade-swap-list .shade-preview {
+  flex-shrink: 0;
+  width: auto;
+}
+/* Bandeau d'aperçu : reste visible panneau fermé, au même endroit que l'essai de variante. */
+.layer-preview {
+  position: fixed;
+  z-index: 24;
+  top: calc(max(14px, env(safe-area-inset-top)) + 62px);
+  left: 50%;
+  translate: -50% 0;
+  max-width: min(560px, calc(100vw - 24px));
+  width: max-content;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  padding: 6px 8px 6px 14px;
+  background: #fffdf8f2;
+  border: 1px solid #ffffffb3;
+  border-radius: 8px;
+  box-shadow:
+    0 2px 3px #00000006,
+    0 8px 24px #0000000f;
+}
+.layer-preview p {
+  flex: 1 1 180px;
+  margin: 0;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.layer-preview button {
+  min-height: 44px;
+}
+.app-shell:has(.variant-bar) .layer-preview {
+  top: calc(max(14px, env(safe-area-inset-top)) + 70px + var(--variant-bar-height, 132px));
+}
+@media (max-width: 520px) {
+  .layer-preview {
+    top: calc(max(8px, env(safe-area-inset-top)) + 58px);
+  }
 }
 .layers-hint {
   margin: 4px 0 8px;

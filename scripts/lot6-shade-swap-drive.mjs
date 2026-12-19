@@ -150,9 +150,9 @@ try {
 
     // Parcours d'interface : Calques → Blush → Changer de teinte → pêche.
     const section = page.locator('.layers-section');
-    // Sous 1 440 px, l'inspecteur s'ouvre depuis « Teintes ».
-    if (!(await section.isVisible())) await page.locator('.inspector-toggle').click();
-    await section.locator(':scope > summary').click();
+    // Depuis le 8 décembre, les calques sont dans le menu du bas à gauche, déplié d'emblée.
+    if (!(await section.isVisible())) await page.locator('.tool-overlay-layers').click();
+    if (!(await section.evaluate(node => node.open))) await section.locator(':scope > summary').click();
     const group = section.locator('.layer-group').filter({ hasText: fixture.blush });
     await group.locator(':scope > summary').click();
     await group.locator('.shade-swap > summary').click();

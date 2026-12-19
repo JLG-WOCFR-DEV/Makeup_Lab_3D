@@ -93,7 +93,7 @@ import { SimulationControls } from './SimulationControls';
 import { downloadLookJSON, downloadProjectFile, ProjectFiles } from './ProjectFiles';
 import type { ComparisonState } from './LookComparison';
 import type { VariantRequest } from './LookVariant';
-import { LayersPanel, type LayerClearTarget, type LayerControls } from './LayersPanel';
+import { LayerPreviewBar, LayersPanel, type LayerClearTarget, type LayerControls } from './LayersPanel';
 import { LayersMenu } from './LayersMenu';
 import { restoreLocalProject } from './project-storage';
 import { useStudyRecovery } from './use-study-recovery';
@@ -1208,6 +1208,9 @@ export default function App() {
       setNotice(`Effacement impossible. ${error instanceof Error ? error.message : String(error)}`, true);
     }
   };
+  /** Aperçus de calques en cours (layer-session-v1) : ce que le bandeau nomme et la teinte qu'il propose de garder. */
+  const isolatedLabel = useRef(''),
+    triedShade = useRef<{ productId: string; shade: MakeupLook['products'][number] } | null>(null);
   const swapShade = async (productId: string, shade: MakeupLook['products'][number]) => {
     const instance = studio.current;
     if (!instance) return;
@@ -1789,6 +1792,18 @@ export default function App() {
     },
     onOpacity: (id, value) => {
       if (studio.current?.setLayerOpacity(id, value)) setLayerVersion(v => v + 1);
+    },
+    onOpacityEnd: () => studio.current?.commitLayerEdit(),
+    session: snapshot.layerSession,
+    onIsolate: (ids, label) => {
+      isolatedLabel.current = label;
+      if (studio.current?.isolateLayers(ids)) patchOptions({ before: false, view: 'material' });
+    },
+    onLock: (target, locked) => studio.current?.setLayerLock(target, locked),
+    onLink: linked => studio.current?.setLayersLinked(linked),
+    onPreviewShade: (productId, shade) => {
+      triedShade.current = shade && { productId, shade };
+      if (studio.current?.previewLayerShade(productId, shade)) patchOptions({ before: false, view: 'material' });
     },
   };
   // Ces actions ont les mêmes libellés et les mêmes effets dans Plus et la palette de commandes.
@@ -3137,6 +3152,20 @@ export default function App() {
           />
         </Suspense>
       )}
+      <LayerPreviewBar
+        session={snapshot.layerSession}
+        label={isolatedLabel.current}
+        ready={ready}
+        onKeep={() => {
+          const tried = triedShade.current;
+          if (tried) void swapShade(tried.productId, tried.shade);
+        }}
+        onLeave={() => {
+          const shade = snapshot.layerSession?.shade;
+          if (shade) studio.current?.previewLayerShade(shade.productId, null);
+          studio.current?.isolateLayers(null);
+        }}
+      />
       {variant && (
         <Suspense fallback={null}>
           <LookVariant

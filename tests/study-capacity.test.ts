@@ -2,6 +2,7 @@ import { expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { PendingPointerStroke } from '../apps/web-studio/src/pending-pointer-stroke';
 import { Studio } from '../apps/web-studio/src/studio';
+import { LayerSession } from '../apps/web-studio/src/layer-session';
 import {
   CATALOG,
   catalogEntry,
@@ -39,6 +40,7 @@ const face = parseCanonicalOBJ(
 it.each(recipes.templates)('prépare tous les produits de $label sans réserver de surface inutilisée', async recipe => {
   const look = primaryLayersLook(createStudyLook(applicationKit(CATALOG.defaultKit)));
   const studio = Object.assign(Object.create(Studio.prototype), {
+    layerSession: new LayerSession(),
     pendingStroke: new PendingPointerStroke(),
     look,
     snapshot: { ready: true },
@@ -112,6 +114,7 @@ it('conserve des plafonds explicites aux cellules, calques et produits', async (
   expect(studyCapacity(look).cells).toBe(2_000_000);
   expect(expandedStudyLook(look)).toBe(look);
   const studio = Object.assign(Object.create(Studio.prototype), {
+    layerSession: new LayerSession(),
     pendingStroke: new PendingPointerStroke(),
     look: { ...look, products: Array(32).fill(look.products[0]) },
     snapshot: { ready: true },
@@ -132,6 +135,7 @@ it('conserve des plafonds explicites aux cellules, calques et produits', async (
 it.each(recipes.templates)('peut réserver les régions traversées de $label', async recipe => {
   const look = deferredLayersLook(createStudyLook(applicationKit(CATALOG.defaultKit)));
   const studio = Object.assign(Object.create(Studio.prototype), {
+    layerSession: new LayerSession(),
     pendingStroke: new PendingPointerStroke(),
     look,
     snapshot: { ready: true },

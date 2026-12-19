@@ -185,6 +185,7 @@ export function buildMirrorStroke(
   tick: number,
   supply: number,
   touchedFor?: (uv: CanonicalUV, region: FaceRegion, previous?: CanonicalUV) => FaceRegion[],
+  locked: (layer: Pick<MakeupLayer, 'productId' | 'region'>) => boolean = () => false,
 ): MirrorStrokePlan {
   if (!source.samples.length) return { kind: 'skip' };
   const mapped: { sample: BrushSample; region: FaceRegion }[] = [];
@@ -193,6 +194,8 @@ export function buildMirrorStroke(
     if (!uv) continue;
     const region = regionOf(uv);
     if (!region || !allowsPaintRegion(product, region) || !subzoneAt(uv, faceTargetId, region)) continue;
+    // layer-session-v1 : le miroir n'entre pas dans un côté verrouillé.
+    if (locked({ productId: product.id, region })) continue;
     mapped.push({ sample: { ...sample, uv, angleRad: mirrorBrushAngle(sample.angleRad) }, region });
   }
   if (!mapped.length) return { kind: 'skip' };
@@ -208,7 +211,9 @@ export function buildMirrorStroke(
     for (const { region } of mapped) needed.add(region);
   }
   const missing = [...needed].filter(
-    zone => !look.layers.some(layer => layer.productId === product.id && layer.region === zone),
+    zone =>
+      !locked({ productId: product.id, region: zone }) &&
+      !look.layers.some(layer => layer.productId === product.id && layer.region === zone),
   );
   if (missing.length) return { kind: 'missing', regions: missing };
   const layer = look.layers.find(entry => entry.productId === product.id && entry.region === firstRegion);
@@ -240,7 +245,9 @@ export function buildMirrorStroke(
       ? {
           surface: {
             ...source.surface,
-            layerIds: compatibleSurfaceLayers(look, product, firstRegion).map(entry => entry.id),
+            layerIds: compatibleSurfaceLayers(look, product, firstRegion)
+              .filter(entry => !locked(entry))
+              .map(entry => entry.id),
             continuation: undefined,
           },
         }

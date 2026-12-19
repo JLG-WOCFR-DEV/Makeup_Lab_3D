@@ -33,6 +33,7 @@ import { surfacePaintPoint, surfacePaintUV } from '../apps/web-studio/src/surfac
 import { HairPicker } from '../apps/web-studio/src/hair-picking';
 import { applicationKit } from '../apps/web-studio/src/kit';
 import { Studio } from '../apps/web-studio/src/studio';
+import { LayerSession } from '../apps/web-studio/src/layer-session';
 import { PendingPointerStroke } from '../apps/web-studio/src/pending-pointer-stroke';
 import { HoverReservations } from '../apps/web-studio/src/hover-reservations';
 import { RegionMasks } from '../apps/web-studio/src/region-masks';
@@ -373,6 +374,7 @@ function makeStudio(mesh: THREE.Mesh, products: CosmeticProduct[]) {
   const atlas = new PaintAtlas(ATLAS_SIZE, regions.mask(look), regions.gridsFor(look));
   atlas.configureSimulation(look);
   const studio = Object.assign(Object.create(Studio.prototype), {
+    layerSession: new LayerSession(),
     face: canonical,
     regions,
     atlas,

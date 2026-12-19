@@ -28,6 +28,8 @@ interface PointerContact {
   boundary: boolean;
   grooming: boolean;
   previous?: BrushSample;
+  /** layer-session-v1 : calques verrouillés, exclus des participants d'un geste continu. */
+  locked?: (layer: MakeupLayer) => boolean;
 }
 
 /** Choisit le format du look et les modèles inscrits dans un nouveau geste au premier contact. */
@@ -75,7 +77,9 @@ export function createPointerStroke(look: MakeupLook, options: StudioOptions, co
     stroke.surface = {
       model: 'continuous-skin-v1',
       response: 'cosmetic-surface-v1',
-      layerIds: compatibleSurfaceLayers(next, product, layer.region).map(entry => entry.id),
+      layerIds: compatibleSurfaceLayers(next, product, layer.region)
+        .filter(entry => !contact.locked?.(entry))
+        .map(entry => entry.id),
     };
     if (contact.boundary) stroke.surface.boundary = 'skin-boundary-v1';
     if (previous) stroke.surface.continuation = true;

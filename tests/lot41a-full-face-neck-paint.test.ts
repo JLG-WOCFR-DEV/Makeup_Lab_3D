@@ -37,6 +37,7 @@ import { parseLook } from '../packages/domain/src/parse-look';
 import { buildMask, parseCanonicalOBJ, regionAt, regionGrid } from '../packages/face-canonical/src/model';
 import { PaintAtlas } from '../packages/paint-engine/src/atlas';
 import { Studio } from '../apps/web-studio/src/studio';
+import { LayerSession } from '../apps/web-studio/src/layer-session';
 import { PendingPointerStroke } from '../apps/web-studio/src/pending-pointer-stroke';
 import { HoverReservations } from '../apps/web-studio/src/hover-reservations';
 import { RegionMasks } from '../apps/web-studio/src/region-masks';
@@ -424,6 +425,7 @@ describe('Lot 41a — Couverture intégrale visage, menton, mâchoire et cou', (
     const atlas = new PaintAtlas(1024, regions.mask(look), regions.gridsFor(look));
     atlas.configureSimulation(look);
     const studio = Object.assign(Object.create(Studio.prototype), {
+      layerSession: new LayerSession(),
       face: canonical,
       regions,
       atlas,

@@ -97,6 +97,10 @@ function buildCellCodesIncremental(
 
 const scalarUniform = () => uniform(0);
 const colorUniform = () => uniform(new THREE.Color());
+const productOptics = (product: CosmeticProduct) => ({
+  profile: filmProfile(product),
+  optics: kmCoefficients(product),
+});
 /**
  * Table des calques lue par la composition de la peau : le shader boucle sur ses lignes au lieu d'écrire chaque calque
  * en dur. Ajouter une zone ou un produit ne change donc plus le shader de la peau, que la carte graphique mettait
@@ -1133,6 +1137,12 @@ export class GPUPaintAtlas {
   readbackTools() {
     return this.pickup ? this.pickup.readback() : Promise.resolve(new Float32Array());
   }
+  private opticsCache = new WeakMap<CosmeticProduct, ReturnType<typeof productOptics>>();
+  private opticsOf(product: CosmeticProduct) {
+    let known = this.opticsCache.get(product);
+    if (!known) this.opticsCache.set(product, (known = productOptics(product)));
+    return known;
+  }
   sync(look: MakeupLook, before: boolean, model: PigmentModel = 'alpha') {
     this.view.cosmeticSurface.value = hasCosmeticSurface(look) ? 1 : 0;
     this.view.before.value = before ? 1 : 0;
@@ -1147,10 +1157,18 @@ export class GPUPaintAtlas {
       }
     };
     for (const layer of look.layers) {
-      const product = this.products.get(layer.productId)!,
+      // L'étude affichée peut porter une teinte essayée (layer-session-v1) : toute l'optique vient d'elle, pas du moteur.
+      const product = look.products.find(entry => entry.id === layer.productId) ?? this.products.get(layer.productId)!,
         base = this.layerSlot.get(layer.id)! * LAYER_ROWS * 4,
-        opacity = layer.visible ? layer.opacity : 0;
+        opacity = layer.visible ? layer.opacity : 0,
+        { profile, optics } = this.opticsOf(product);
       write(base + 7, opacity);
+      write(base + 12, profile.absorption);
+      write(base + 13, profile.vehicle);
+      write(base + 14, profile.dryRoughness);
+      write(base + 15, product.parameters.specular);
+      optics.absorption.forEach((value, index) => write(base + 20 + index, value));
+      optics.scattering.forEach((value, index) => write(base + 24 + index, value));
       write(base + 19, product.parameters.roughness);
       write(base + 23, sparkleProfile(product).glitter);
       write(base + 27, sparkleProfile(product).pearl);

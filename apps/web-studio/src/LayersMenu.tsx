@@ -37,7 +37,7 @@ export function LayersMenu({ count, children }: { count: number; children: React
     const onDown = (e: PointerEvent) => {
       const target = e.target as Element | null;
       if (!target || panel.current?.contains(target) || button.current?.contains(target)) return;
-      if (target.closest('dialog, [popover]')) return;
+      if (target.closest('dialog, [popover], .layer-preview')) return;
       close(false);
     };
     addEventListener('keydown', onKey, true);

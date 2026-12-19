@@ -23,6 +23,7 @@ import type { HairFibreMode } from './hair-fibres';
 import type { EyeColorId } from './eye-color';
 import type { LightingPreset, ToneMappingId } from './lighting';
 import type { FreckleSettings } from './freckles';
+import type { LayerSessionView } from './layer-session';
 import type { TshirtModel } from './avatar-tshirt';
 import type { VitiligoSettings } from './vitiligo';
 import type { ZoneOutlineMode } from './zone-outlines';
@@ -165,6 +166,8 @@ export interface StudioSnapshot {
   interactive: boolean;
   /** Annulation ou rétablissement en cours : l'interface l'annonce au lieu du message de chargement. */
   historyAction?: 'undo' | 'redo' | null;
+  /** layer-session-v1 : isolement, essai de teinte, verrous et liaison gauche/droite du moment. */
+  layerSession?: LayerSessionView;
   backend: string;
   compute: ComputeProbe;
   region: string;
