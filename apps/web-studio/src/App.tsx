@@ -156,6 +156,7 @@ import {
   preferredSkinSubsurface,
   preferredSparkle,
   preferredTearModel,
+  preferredTshirt,
 } from './render-preferences';
 import {
   DETAIL_VIEWS,
@@ -248,6 +249,7 @@ const INITIAL_OPTIONS: StudioOptions = {
   skinSebum: preferredSkinSebum(),
   lashShadow: preferredLashShadow(),
   tearModel: preferredTearModel(),
+  tshirt: preferredTshirt(),
   skinShading: preferredSkinShading(),
   freckles: preferredFreckles(),
   vitiligo: preferredVitiligo(),

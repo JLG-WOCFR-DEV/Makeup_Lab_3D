@@ -1020,6 +1020,7 @@ export class Studio {
     this.surface.setSkinSebum(options.skinSebum ?? 'off');
     this.surface.setLashShadow(options.lashShadow ?? 'off');
     this.surface.setTearModel(options.tearModel ?? 'tear-line-v1');
+    if (this.surface.setTshirt(options.tshirt ?? 'off')) this.snapshot.triangles = this.surface.triangles;
   }
   private connectPaintMaterial() {
     this.needsShaderPreparation = true;
@@ -1650,7 +1651,17 @@ export class Studio {
       !!product && canExtendSkin(this.look) && supportsOuterSkin(product),
     );
     const spoolie = this.options.brush === 'spoolie' && product?.surfaceCosmetic?.kind === 'mascara';
-    return brushContact(this.raycaster, this.camera, rect, x, y, this.surface, spoolie, this.options.mascaraContact);
+    const contact = brushContact(
+      this.raycaster,
+      this.camera,
+      rect,
+      x,
+      y,
+      this.surface,
+      spoolie,
+      this.options.mascaraContact,
+    );
+    return contact && this.surface.underTshirt(contact.point) ? undefined : contact;
   }
   /** `frozenUV` : coordonnée lue à la réception d'un échantillon retenu, avec les autorisations de surface de ce moment. */
   private paintPointer(
@@ -2971,6 +2982,7 @@ export class Studio {
           'sparkle',
           'skinSubsurface',
           'tearModel',
+          'tshirt',
         ] as const
       ).some(key => this.options[key] !== options[key]) ||
       changedGraphics ||

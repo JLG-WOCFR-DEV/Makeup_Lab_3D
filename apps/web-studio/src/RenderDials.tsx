@@ -70,6 +70,7 @@ import {
   rememberSkinSubsurface,
   rememberSparkle,
   rememberTearModel,
+  rememberTshirt,
   rememberVitiligo,
 } from './render-preferences';
 import { LASH_SHADOW, LIP_MICROFOLD, SKIN_SEBUM, SKIN_SSS_V2 } from './skin-shading';
@@ -163,6 +164,7 @@ const PATH = {
   lipMicrofold: 'Peau.Plis des lèvres dynamiques',
   skinSebum: 'Peau.Sébum zone T et matification',
   tearModel: 'Yeux.Ménisque lacrymal',
+  tshirt: 'Vêtement.T-shirt',
   eyeColor: 'Yeux.Couleur',
   eyeHeterochromia: 'Yeux.Hétérochromie',
   eyeColorRight: 'Yeux.Œil droit',
@@ -197,6 +199,7 @@ const GUARDED = new Set<string>([
   PATH.lipMicrofold,
   PATH.skinSebum,
   PATH.tearModel,
+  PATH.tshirt,
   PATH.lashShadow,
   PATH.hairMotion,
   PATH.hairShading,
@@ -423,6 +426,7 @@ export function RenderDials({
       ...(snapshot.skinShadingAvailable && { [PATH.lashShadow]: (options.lashShadow ?? 'off') !== 'off' }),
     }),
     ...(metahuman && { [PATH.brows]: browStyle, [PATH.browTint]: browTint }),
+    ...(metahuman && { [PATH.tshirt]: (options.tshirt ?? 'off') !== 'off' }),
     ...(metahuman && {
       ...Object.fromEntries([...LASH_STYLES].map(([path, row]) => [path, eyelashes[row].style])),
       ...Object.fromEntries(
@@ -618,6 +622,7 @@ export function RenderDials({
         };
       })(),
     }),
+    ...(has(PATH.tshirt) && { Vêtement: { [leaf(PATH.tshirt)]: (options.tshirt ?? 'off') !== 'off' } }),
     ...(metahuman &&
       shows('Cils') && {
         Cils: Object.fromEntries(
@@ -911,6 +916,8 @@ export function RenderDials({
         rememberSkinSebum((patch.skinSebum = edited ? SKIN_SEBUM.model : 'off'));
       } else if (path === PATH.lashShadow && typeof edited === 'boolean') {
         rememberLashShadow((patch.lashShadow = edited ? LASH_SHADOW.model : 'off'));
+      } else if (path === PATH.tshirt && typeof edited === 'boolean') {
+        rememberTshirt((patch.tshirt = edited ? 'avatar-tshirt-v1' : 'off'));
       } else if (path === PATH.tearModel && typeof edited === 'boolean') {
         const model = edited ? TEAR_MENISCUS.model : 'tear-line-v1';
         rememberTearModel(model);

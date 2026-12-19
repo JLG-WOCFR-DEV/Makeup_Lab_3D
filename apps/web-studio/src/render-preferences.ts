@@ -10,6 +10,7 @@ import {
 } from './skin-shading';
 import { TEAR_MENISCUS, type TearModel } from './eye-surround';
 import { MAKEUP_SPARKLE, type SparkleModel } from '../../../packages/paint-engine/src/sparkle';
+import type { TshirtModel } from './avatar-tshirt';
 import { isPigmentModel, type PigmentModel } from '../../../packages/paint-engine/src/optics';
 import { isHairShadingModel, isHairTint, type HairShadingModel, type HairTint } from './hair-shading';
 import { hairAppearance } from './hair-appearance';
@@ -103,6 +104,15 @@ export function preferredTearModel(): TearModel {
 }
 export function rememberTearModel(model: TearModel) {
   writePreference(TEAR_KEY, model);
+}
+
+const TSHIRT_KEY = 'makeup-lab.tshirt.v1';
+/** Le studio habille le buste à la première ouverture ; un choix « sans » est respecté. Hors look et projet. */
+export function preferredTshirt(): TshirtModel {
+  return readPreference(TSHIRT_KEY) === 'off' ? 'off' : 'avatar-tshirt-v1';
+}
+export function rememberTshirt(model: TshirtModel) {
+  writePreference(TSHIRT_KEY, model);
 }
 
 const SKIN_KEY = 'makeup-lab.skin-shading.v1';

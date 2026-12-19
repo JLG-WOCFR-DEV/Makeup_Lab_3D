@@ -92,6 +92,10 @@ export class FaceShape {
       if (!bounds.isEmpty()) bounds.getCenter(eye);
     }
   }
+  /** Positions et normales neutres de ce maillage, s'il a déjà été figé ; à lire seulement. */
+  restOf(mesh: THREE.Mesh) {
+    return this.bases.find(basis => basis.mesh === mesh)?.rest;
+  }
   /** A separate geometry follows exactly the same neutral landmarks and globe centres. */
   forMeshes(meshes: THREE.Mesh[]) {
     return new FaceShape(this.root, meshes, this.anchor, this.eyes);

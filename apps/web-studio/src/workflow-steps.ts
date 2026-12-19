@@ -33,7 +33,7 @@ export const WORKFLOW_STEPS = [
     title: 'Le visage',
     hint: 'Choisissez un personnage, puis ajustez ses traits.',
     group: 'avatar',
-    dials: ['Yeux', 'Peau', 'Taches de rousseur', 'Vitiligo', 'Visage vivant'],
+    dials: ['Yeux', 'Peau', 'Taches de rousseur', 'Vitiligo', 'Visage vivant', 'Vêtement'],
   },
   {
     id: 'hair',

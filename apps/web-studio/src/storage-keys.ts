@@ -70,6 +70,7 @@ export const STORAGE_KEYS = {
   'makeup-lab.sparkle.v1': { owner: 'render-preferences.ts', kind: 'preference' },
   'makeup-lab.skin-sebum.v1': { owner: 'render-preferences.ts', kind: 'preference' },
   'makeup-lab.skin-sss.v1': { owner: 'render-preferences.ts', kind: 'preference' },
+  'makeup-lab.tshirt.v1': { owner: 'render-preferences.ts', kind: 'preference' },
   'makeup-lab.tear-meniscus.v1': { owner: 'render-preferences.ts', kind: 'preference' },
   'makeup-lab.skin-shading.v1': { owner: 'render-preferences.ts', kind: 'preference' },
   'makeup-lab.step.v1': { owner: 'workflow-steps.ts', kind: 'preference' },

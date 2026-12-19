@@ -23,6 +23,7 @@ import type { HairFibreMode } from './hair-fibres';
 import type { EyeColorId } from './eye-color';
 import type { LightingPreset, ToneMappingId } from './lighting';
 import type { FreckleSettings } from './freckles';
+import type { TshirtModel } from './avatar-tshirt';
 import type { VitiligoSettings } from './vitiligo';
 import type { ZoneOutlineMode } from './zone-outlines';
 import type { StrokeStabilization } from './brush-assist';
@@ -98,6 +99,8 @@ export interface StudioOptions {
   freckles?: FreckleSettings;
   /** skin-vitiligo-v1, plages dépigmentées ajoutées à la peau avant le maquillage. Affichage uniquement. */
   vitiligo?: VitiligoSettings;
+  /** avatar-tshirt-v1 : buste habillé ; absent ou `off` = buste nu, le rendu historique. Affichage uniquement. */
+  tshirt?: TshirtModel;
   /** zone-outlines-v1 : contours pointillés des zones maquillables ; absent = « off », le rendu historique. Affichage uniquement. */
   zoneOutlines?: ZoneOutlineMode;
   /** graphics-quality-v1, plafonds de rendu ; absent = « Élevé », le rendu historique. */

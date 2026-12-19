@@ -1,4 +1,5 @@
 import { losslessBytes, losslessTexture } from './lossless-assets';
+import { createTshirt, tshirtCovers, type TshirtFit, type TshirtModel } from './avatar-tshirt';
 import { OUTER_SKIN } from '../../../packages/domain/src/outer-skin';
 import { prepareAlarMapping, setAlarMapping } from './alar-mapping';
 import { prepareNeckSeam, prepareSkinBoundary, setBoundaryAccess, setNeckSeam, setSkinBoundary } from './skin-boundary';
@@ -99,6 +100,8 @@ export class AvatarSurface {
   private groomLook: MakeupLook | null = null;
   private groomBefore = false;
   private brows: BrowController;
+  /** avatar-tshirt-v1, créé à la première demande ; sa morphologie reprend les repères de la peau. */
+  private tshirt: { mesh: THREE.Mesh; shape: FaceShape | null } | null = null;
   private browMapping: BrowMapping | null = null;
   /** Hash of the neutral head used to fit the eyebrow cards. */
   geometrySha256 = '';
@@ -113,7 +116,7 @@ export class AvatarSurface {
     return structuredClone(this.profile);
   }
   get shapeBytes() {
-    return (this.shape?.bytes ?? 0) + this.brows.shapeBytes + this.lashes.shapeBytes;
+    return (this.shape?.bytes ?? 0) + this.brows.shapeBytes + this.lashes.shapeBytes + (this.tshirt?.shape?.bytes ?? 0);
   }
   get triangles() {
     return (
@@ -121,6 +124,7 @@ export class AvatarSurface {
       this.lashes.triangles -
       this.lashes.initialTriangles +
       this.hairTriangles +
+      (this.tshirt?.mesh.visible ? this.tshirt.mesh.geometry.index!.count / 3 : 0) +
       this.brows.triangles +
       (this.jewelry?.triangles ?? 0)
     );
@@ -399,6 +403,7 @@ export class AvatarSurface {
     this.updateHairShape(profile);
     this.lashes.setProfile(profile);
     this.brows.setProfile(profile);
+    this.shapeTshirt(profile);
     this.jewelry?.update(true);
     this.profile = profile;
     if (this.groomLook) this.setGroom(this.groomLook, this.groomBefore);
@@ -578,6 +583,34 @@ export class AvatarSurface {
       if (mesh.isMesh && mesh.userData.tearLine) changed = setTearModel(mesh, model) || changed;
     });
     return changed;
+  }
+  /** Habille ou découvre le buste ; renvoie vrai si l'image change. */
+  setTshirt(model: TshirtModel) {
+    const worn = model !== 'off' && this.id === 'metahuman';
+    if (!worn || this.tshirt) {
+      if (!this.tshirt || this.tshirt.mesh.visible === worn) return false;
+      this.tshirt.mesh.visible = worn;
+      return true;
+    }
+    // Sans édition du visage, `shape` n'existe pas encore : la peau affichée est le neutre.
+    const mesh = createTshirt(this.paintMesh, this.shape?.restOf(this.paintMesh));
+    if (!mesh) return false;
+    (this.paintMesh.parent ?? this.root).add(mesh);
+    mesh.updateMatrixWorld(true);
+    this.tshirt = { mesh, shape: null };
+    if (this.shape) this.shapeTshirt(this.profile);
+    return true;
+  }
+  private shapeTshirt(profile: FaceProfile) {
+    if (!this.tshirt) return;
+    this.tshirt.shape ??= this.shape!.forMeshes([this.tshirt.mesh]);
+    this.tshirt.shape.apply(profile);
+  }
+  /** Vrai si ce point de la peau (monde) est sous le vêtement porté : rien ne s'y voit, rien ne s'y pose. */
+  underTshirt(point: THREE.Vector3) {
+    if (!this.tshirt?.mesh.visible) return false;
+    const { x, y, z } = this.paintMesh.worldToLocal(point.clone());
+    return tshirtCovers(x, y, z, this.tshirt.mesh.userData.tshirtFit as TshirtFit);
   }
   setFreckles(settings?: FreckleSettings) {
     this.freckles.set(settings);
