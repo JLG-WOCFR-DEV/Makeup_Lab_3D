@@ -16,6 +16,7 @@ import {
 import { hasPaintMapping, paintMappingLook } from '../../../packages/domain/src/paint-mapping';
 import type { ViewAngle } from './shortcuts';
 import type { LiveBrush } from './live-brush';
+import type { HairProbe } from './hair-probe';
 import { allocationTable, HoverReservations } from './hover-reservations';
 import { createPointerStroke } from './pointer-stroke';
 import { cpuGroomCoating, gpuGroomCoating, hasMascaraFilm } from './groom-coating';
@@ -444,6 +445,10 @@ export class Studio {
   private viewInsetTarget: ViewInset = NO_VIEW_INSET;
   private viewInsetShown: ViewInset = NO_VIEW_INSET;
   private liveBrush: LiveBrush | null = null;
+  /** hair-probe-v1 : sphère de test des cheveux (étape Cheveux), chargée à la demande. */
+  private hairProbe: HairProbe | null = null;
+  private hairProbeJob = 0;
+  private probedHair: { setProbe(center: THREE.Vector3 | null, radius?: number): void } | null = null;
   private lastBrushRelaxTime = 0;
   private lastBrushPressure = 0;
   private cursorBrush: string | undefined;
@@ -2196,6 +2201,39 @@ export class Studio {
     const product = this.look.products.find(entry => entry.id === id);
     return product ? sourceProductId(product) : '';
   }
+  /**
+   * hair-probe-v1 : affiche ou retire la sphère de test des cheveux. Elle ne touche ni le look ni le projet ;
+   * tant qu'elle est présente, la physique des mèches tourne même si « Animer les mèches » est coupé.
+   * Rend `false` sans coiffure affichée.
+   */
+  async setHairProbe(active: boolean): Promise<boolean> {
+    const job = ++this.hairProbeJob;
+    if (!active) {
+      this.removeHairProbe();
+      return false;
+    }
+    if (this.hairProbe) return true;
+    const hair = this.surface?.visibleHair;
+    const placement = hair?.probePlacement([0.2, 1.53, 0.03], 0.035);
+    if (!placement) return false;
+    const { HairProbe } = await import('./hair-probe');
+    if (job !== this.hairProbeJob || this.disposed) return false;
+    this.hairProbe = new HairProbe(this.renderer.domElement, this.camera, placement.center, placement.radius, () => {
+      this.renderRequested = true;
+    });
+    this.scene.add(this.hairProbe.mesh);
+    this.renderRequested = true;
+    return true;
+  }
+  private removeHairProbe() {
+    if (!this.hairProbe) return;
+    this.hairProbe.dispose();
+    this.hairProbe = null;
+    this.surface?.visibleHair?.setProbe(null);
+    this.probedHair?.setProbe(null);
+    this.probedHair = null;
+    this.renderRequested = true;
+  }
   /** Rejoue la fin de lèvres à la demande ; hors look, comme toute l'animation du visage. */
   playLipFinish() {
     this.paintingFace.lipFinishAt = null;
@@ -2759,7 +2797,12 @@ export class Studio {
         this.emit(true);
       }
       const hair = this.surface.visibleHair;
-      const hairEnabled = !!hair && this.snapshot.hairMotionEnabled;
+      const probe = this.hairProbe;
+      // Une coupe gardée en cache ne doit pas rester écartée par la sphère.
+      if (this.probedHair && this.probedHair !== hair) this.probedHair.setProbe(null);
+      this.probedHair = probe ? hair : null;
+      hair?.setProbe(probe ? probe.center : null, probe?.radius ?? 0);
+      const hairEnabled = !!hair && (this.snapshot.hairMotionEnabled || !!probe);
       const movingJewelry = this.snapshot.jewelryMotionEnabled && (this.surface.jewelry?.pendantCount ?? 0) > 0;
       const jewelryTime = this.jewelryClock.step(time, movingJewelry);
       const headYaw = this.headPoise.rotation.y;
@@ -2799,7 +2842,7 @@ export class Studio {
             camPos.z - target.z,
             this.faceDirector.weights,
           ) ?? false;
-        const shouldStep = hair.hasAmbientBreeze || hair.physicsActive || impulse;
+        const shouldStep = hair.hasAmbientBreeze || hair.physicsActive || impulse || hair.hasProbe;
         if (shouldStep && hairDt > 0)
           hairActive = this.surface.stepHairPhysics(hairDt, tracker?.head, tracker?.camera, hairTime);
         else if (shouldStep) hairActive = true;
@@ -4768,6 +4811,8 @@ export class Studio {
   dispose() {
     this.clearPrewarmTimer();
     this.deferredStartupPress.cancel();
+    this.hairProbeJob++;
+    this.removeHairProbe();
     this.audioSink?.({ type: 'end' });
     this.audioSink = null;
     this.exampleReplay = undefined;

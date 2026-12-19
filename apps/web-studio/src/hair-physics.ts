@@ -244,6 +244,8 @@ export class HairPhysics {
   private lastPitch = 0;
   private lastRoll = 0;
   private readonly prevPos = new Float64Array(12);
+  /** hair-probe-v1 : sphère de test (centre x, y, z et rayon, mètres, repère avatar) ; rayon 0 = absente. */
+  private readonly probe = new Float64Array(4);
 
   constructor(style: CardStyle | HairGroupId = 'bob', options?: { breeze?: number }) {
     this.group = hairPhysicsGroup(style);
@@ -284,6 +286,25 @@ export class HairPhysics {
     this._settled = true;
     this._collisionHits = 0;
     return this.weights;
+  }
+
+  /**
+   * hair-probe-v1 : sphère de test que l'utilisateur passe dans les cheveux (repère avatar, mètres).
+   * Les segments racine → pointe des 4 guides en sont repoussés ; `null` la retire.
+   */
+  setProbe(probe: { x: number; y: number; z: number; radius: number } | null) {
+    if (!probe || !(probe.radius > 0) || ![probe.x, probe.y, probe.z].every(Number.isFinite)) {
+      this.probe[3] = 0;
+      return;
+    }
+    this.probe[0] = probe.x;
+    this.probe[1] = probe.y;
+    this.probe[2] = probe.z;
+    this.probe[3] = Math.min(probe.radius, 0.2);
+  }
+
+  get hasProbe(): boolean {
+    return this.probe[3]! > 0;
   }
 
   /** Position courante (mètres, repère avatar) d'une mèche guide `0..3` (gauche, droite, front, arrière). */
@@ -346,7 +367,8 @@ export class HairPhysics {
       Math.abs(ax) + Math.abs(ay) + Math.abs(az) > 1e-6 ||
       Math.abs(lax) + Math.abs(lay) + Math.abs(laz) > 1e-6 ||
       Math.abs(expr) > 1e-6 ||
-      Math.abs(camYaw) + Math.abs(camPitch) > 1e-6;
+      Math.abs(camYaw) + Math.abs(camPitch) > 1e-6 ||
+      this.probe[3]! > 0;
     const gravityChanged = Math.abs(pitch - this.lastPitch) > 1e-6 || Math.abs(roll - this.lastRoll) > 1e-6;
     const hasGravity = Math.abs(pitch) + Math.abs(roll) > 1e-6;
 
@@ -480,6 +502,43 @@ export class HairPhysics {
           ux = px - tip[0];
           uy = py - tip[1];
           uz = pz - tip[2];
+        }
+
+        // hair-probe-v1 : le point du segment racine → pointe le plus proche du centre sort de la sphère ;
+        // la pointe reçoit le déplacement amplifié par le bras de levier (1 / t), borné par la portée.
+        const probeR = this.probe[3]!;
+        if (probeR > 0) {
+          const cx = this.probe[0]!,
+            cy = this.probe[1]!,
+            cz = this.probe[2]!;
+          const sx = px - root[0],
+            sy = py - root[1],
+            sz = pz - root[2];
+          const s2 = sx * sx + sy * sy + sz * sz;
+          const t =
+            s2 > 1e-12
+              ? Math.max(0.2, Math.min(1, ((cx - root[0]) * sx + (cy - root[1]) * sy + (cz - root[2]) * sz) / s2))
+              : 1;
+          const dx = root[0] + sx * t - cx,
+            dy = root[1] + sy * t - cy,
+            dz = root[2] + sz * t - cz;
+          const d = Math.hypot(dx, dy, dz);
+          if (d < probeR) {
+            const nx = d > 1e-9 ? dx / d : 0,
+              ny = d > 1e-9 ? dy / d : 0,
+              nz = d > 1e-9 ? dz / d : 1;
+            const push = Math.min((probeR - d) / t, p.maxReach * 2);
+            px += nx * push;
+            py += ny * push;
+            pz += nz * push;
+            const vn = vx * nx + vy * ny + vz * nz;
+            if (vn < 0) {
+              vx -= vn * nx;
+              vy -= vn * ny;
+              vz -= vn * nz;
+            }
+            this._collisionHits++;
+          }
         }
 
         // Projection exacte hors des capsules tête / cou / épaules (glissement tangentiel sans rebond).

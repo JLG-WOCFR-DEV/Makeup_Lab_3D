@@ -1,10 +1,11 @@
 import type { AvatarKtx2 } from './avatar-ktx2';
-import { readChoice, writePreference } from './preference-store';
+import { readChoice, readPreference, writePreference } from './preference-store';
 import { losslessBytes, losslessTexture } from './lossless-assets';
 import * as THREE from 'three/webgpu';
 import { color, mix, texture, uv, vec2 } from 'three/tsl';
 import { animateHairMotion, applyHairMotionWeights, prepareHairMotion } from './hair-motion';
 import type { HairCameraImpulse, HairHeadMotion, HairMotionTracker, HairPhysics } from './hair-physics';
+import type { HairProbeDeform } from './hair-probe-deform';
 import {
   HAIR_LAYER,
   createHairMaterial,
@@ -91,6 +92,9 @@ export const HAIR_STYLES = [
 export type HairStyleId = (typeof HAIR_STYLES)[number]['id'];
 export type CardStyle = Exclude<HairStyleId, 'none'>;
 const ZERO_WEIGHTS = [0, 0, 0, 0] as const;
+const PROBE_POINT = new THREE.Vector3();
+const PROBE_CENTER = new THREE.Vector3();
+const PROBE_SCALE = new THREE.Vector3();
 const PREFERENCE_KEY = 'makeup-lab-hair-v1';
 export const HAIR_ALPHA_TEST = 0.06;
 export const HAIR_DIRECTORY = '/assets/avatars/makeup-neutral/hair/';
@@ -103,7 +107,20 @@ export function hairStyleLabel(style: HairStyleId) {
   return HAIR_STYLES.find(entry => entry.id === style)!.label;
 }
 export function preferredHair(): HairStyleId {
-  return readChoice(PREFERENCE_KEY, isHairStyle, 'bob');
+  const style = readChoice(PREFERENCE_KEY, isHairStyle, 'bob');
+  return isAIHairStyle(style) && !aiHairEnabled() ? 'bob' : style;
+}
+/** Coupes générées par SAFE-Hair (lot 42b/43), proposées seulement sur option. */
+export function isAIHairStyle(style: HairStyleId) {
+  return style.startsWith('safehair-');
+}
+const AI_HAIR_KEY = 'makeup-lab.hair-ai.v1';
+/** Option « Coupes IA » de la galerie : désactivée par défaut, hors look et projet. */
+export function aiHairEnabled() {
+  return readPreference(AI_HAIR_KEY) === 'on';
+}
+export function rememberAIHair(enabled: boolean) {
+  writePreference(AI_HAIR_KEY, enabled ? 'on' : 'off');
 }
 export function rememberHair(style: HairStyleId) {
   writePreference(PREFERENCE_KEY, style);
@@ -165,6 +182,9 @@ export class AvatarHair {
   shadowRevision = 0;
   private motionSeconds = 0;
   physics: HairPhysics | null = null;
+  private probe: { center: THREE.Vector3; radius: number } | null = null;
+  private probeDeform: HairProbeDeform | null = null;
+  private probeDeformJob: Promise<void> | null = null;
   tracker: HairMotionTracker | null = null;
   denseBuildMs = 0;
   private material: THREE.MeshPhysicalNodeMaterial;
@@ -485,6 +505,51 @@ export class AvatarHair {
     this.physics = physics;
     if (tracker) this.tracker = tracker;
   }
+  /**
+   * hair-probe-v1 : sphère de test en coordonnées monde, convertie dans le repère des cartes
+   * (MakeupNeutral, mètres) où vivent les mèches guides. `null` la retire.
+   */
+  setProbe(center: THREE.Vector3 | null, radius = 0) {
+    const physics = this.physics;
+    if (!center || !(radius > 0)) {
+      physics?.setProbe(null);
+      this.probe = null;
+      if (this.probeDeform?.restore()) this.shadowRevision++;
+      return;
+    }
+    this.probe = { center: PROBE_CENTER.copy(center), radius };
+    // hair-probe-deform-v1 : chargé à la première sphère, hors du chunk initial.
+    this.probeDeformJob ??= import('./hair-probe-deform').then(({ HairProbeDeform }) => {
+      if (!this.released) this.probeDeform = new HairProbeDeform();
+    });
+    if (!physics) return;
+    // La racine porte le repère de MakeupNeutral en mètres, celui des mèches guides.
+    this.root.updateWorldMatrix(true, false);
+    const local = this.root.worldToLocal(PROBE_POINT.copy(center));
+    physics.setProbe({ x: local.x, y: local.y, z: local.z, radius: radius / this.rootScale() });
+  }
+  /** Écarte localement cartes et fibres autour de la sphère, après les flexions de l'image. */
+  private deformAroundProbe() {
+    const probe = this.probe,
+      deform = this.probeDeform;
+    if (!probe || !deform) return false;
+    if (!deform.apply(this.movingMeshes, probe.center, probe.radius)) return false;
+    this.shadowRevision++;
+    return true;
+  }
+  private rootScale() {
+    const scale = PROBE_SCALE.setFromMatrixScale(this.root.matrixWorld);
+    return (Math.abs(scale.x) + Math.abs(scale.y) + Math.abs(scale.z)) / 3 || 1;
+  }
+  /** Point de départ de la sphère de test (repère des cartes, mètres) converti en monde, avec son rayon. */
+  probePlacement(local: readonly [number, number, number], radiusMetres: number) {
+    this.root.updateWorldMatrix(true, false);
+    const center = this.root.localToWorld(new THREE.Vector3(...local));
+    return { center, radius: radiusMetres * this.rootScale() };
+  }
+  get hasProbe() {
+    return this.physics?.hasProbe ?? false;
+  }
   get animationTime() {
     return this.motionSeconds;
   }
@@ -527,7 +592,8 @@ export class AvatarHair {
       this.motionSeconds = nextTime;
     }
     this.jewelryContact.apply();
-    return moved || this.physics.active;
+    const parted = this.deformAroundProbe();
+    return moved || parted || this.physics.active;
   }
   resetMotion() {
     const wasActive = (this.physics?.active ?? false) || this.motionSeconds !== 0;

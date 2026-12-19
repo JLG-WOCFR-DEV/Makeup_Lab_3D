@@ -2296,6 +2296,54 @@ kbd {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
+.hair-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-height: 44px;
+  padding: 8px 2px;
+  cursor: pointer;
+}
+.hair-option input {
+  width: 20px;
+  height: 20px;
+  margin: 2px 0 0;
+  flex: none;
+}
+.hair-option span {
+  display: grid;
+  gap: 2px;
+}
+.hair-option span {
+  font-size: 13px;
+}
+.hair-option small {
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+.hair-probe {
+  display: grid;
+  gap: 4px;
+  padding: 4px 0;
+}
+.hair-probe button {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.hair-probe button[aria-pressed='true'] {
+  border-color: currentColor;
+  font-weight: 600;
+}
+.hair-probe button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
 .hair-gallery fieldset:disabled .hair-tile {
   cursor: default;
   opacity: 0.55;

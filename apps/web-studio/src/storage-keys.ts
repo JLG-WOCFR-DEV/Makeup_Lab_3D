@@ -35,6 +35,7 @@ export const STORAGE_KEYS = {
   'makeup-lab.face.v1': { owner: 'metahuman-faces.ts', kind: 'preference' },
   'makeup-lab.freckles.v1': { owner: 'render-preferences.ts', kind: 'preference' },
   'makeup-lab.graphics.v1': { owner: 'graphics-quality.ts', kind: 'preference' },
+  'makeup-lab.hair-ai.v1': { owner: 'avatar-hair.ts', kind: 'preference' },
   'makeup-lab.hair-appearance.v1': { owner: 'render-preferences.ts', kind: 'preference' },
   'makeup-lab.hair-color.v1': { owner: 'render-preferences.ts', kind: 'preference' },
   'makeup-lab.hair-fibres.v1': { owner: 'render-preferences.ts', kind: 'preference' },

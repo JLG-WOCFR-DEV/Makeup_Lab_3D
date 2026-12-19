@@ -3094,6 +3094,7 @@ export default function App() {
               patchOptions={patchOptions}
               captureLightingPreviews={captureLightingPreviews}
               playLips={() => studio.current?.playLipFinish()}
+              hairProbe={async active => (await studio.current?.setHairProbe(active)) ?? false}
               onMetaHumanFaceChange={face => {
                 void changeMetaHumanFace(face);
               }}

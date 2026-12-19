@@ -43,6 +43,7 @@ interface Props {
   patchOptions: (patch: Partial<StudioOptions>) => void;
   captureLightingPreviews: CaptureLightingPreviews;
   playLips: () => void;
+  hairProbe?: (active: boolean) => Promise<boolean>;
   onToggleLayer: (id: string) => void;
   reset: () => void;
   layerControls?: LayerControls;
@@ -92,6 +93,7 @@ export function StudioInspector({
   patchOptions,
   captureLightingPreviews,
   playLips,
+  hairProbe,
   onToggleLayer,
   onSelectLayer,
   layerControls,
@@ -195,6 +197,7 @@ export function StudioInspector({
           patchOptions={patchOptions}
           captureLightingPreviews={captureLightingPreviews}
           playLips={playLips}
+          hairProbe={hairProbe}
         />
       </div>
       {on('render') && expert && diagnosticsControl}

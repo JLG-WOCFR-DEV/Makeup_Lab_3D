@@ -112,6 +112,8 @@ interface Props {
   patchOptions: (patch: Partial<StudioOptions>) => void;
   captureLightingPreviews: CaptureLightingPreviews;
   playLips?: () => void;
+  /** hair-probe-v1 : sphère de test des cheveux (galerie Coiffure). */
+  hairProbe?: (active: boolean) => Promise<boolean>;
   groups?: readonly string[];
   /** render-detail-v1 : « simple » masque les réglages experts. Absent : tout, comme avant (bancs). */
   detail?: RenderDetail;
@@ -331,6 +333,7 @@ export function RenderDials({
   patchOptions,
   captureLightingPreviews,
   playLips,
+  hairProbe,
   groups,
   detail,
   onDetail,
@@ -1031,6 +1034,7 @@ export function RenderDials({
             loading={snapshot.hairLoading}
             error={snapshot.hairError}
             onChange={style => patchOptions({ hairStyle: style })}
+            onProbe={hairProbe}
           />
         </Suspense>
       )}
