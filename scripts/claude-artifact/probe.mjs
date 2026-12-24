@@ -1,6 +1,6 @@
 // Essai sans écran du studio en ligne avant l'envoi : seuls les fichiers prévus au plan existent, les modèles passent par /_blob/.
 // PROBE=1 npx vite build --config scripts/claude-artifact/build.vite.config.mjs && node scripts/claude-artifact/probe.mjs
-// PART=start,hair,faces,brows,example  SITE=site|probe (start seulement)  NOTABLE=1 : contrôle négatif, sans le relais. Aucune image n'est écrite.
+// PART=start,hair,faces,brows,example  FACE=aoi,lani (faces seulement, avec tous leurs sourcils)  SITE=site|probe (start seulement)  NOTABLE=1 : contrôle négatif, sans le relais. Aucune image n'est écrite.
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { homedir } from 'node:os';
@@ -119,8 +119,16 @@ const wear = (style, face) =>
       await wait(() => lab.canMutate());
       lab.setOptions({ ...lab.options, hairStyle: id });
       await wait(() => lab.canMutate() && !lab.snapshot.hairLoading && lab.snapshot.hairShown === id);
-      const { hairShown, hairRender, browStyle, error } = lab.snapshot;
-      return { face: lab.surface.metahumanFace, hairShown, hairRender, browStyle, error };
+      const { hairShown, hairRender, browStyle, paintMapping, error } = lab.snapshot;
+      return {
+        face: lab.surface.metahumanFace,
+        hairShown,
+        hairRender,
+        browStyle,
+        paintMapping,
+        motion: !!lab.surface.faceRig,
+        error,
+      };
     },
     [style, face],
   );
@@ -160,20 +168,29 @@ try {
       const render = DRAWN.includes(style) ? 'strands' : 'cards';
       check(style, r.hairShown === style && r.hairRender === render && !r.error, r.hairRender);
     }
+  const brows = style =>
+    page.evaluate(async id => {
+      const lab = window.__makeupLab;
+      lab.setOptions({ ...lab.options, brows: id });
+      for (let i = 0; i < 400 && !(lab.surface.browStyle === id && !lab.snapshot.browLoading); i++)
+        await new Promise(r => setTimeout(r, 50));
+      return lab.surface.browStyle;
+    }, style);
   if (parts.includes('faces'))
-    for (const [i, face] of FACES.entries()) {
+    for (const [i, face] of (process.env.FACE?.split(',') ?? FACES).entries()) {
       const r = await wear(i % 2 ? CARDS[0] : DRAWN[0], face);
-      check(`visage ${face}`, r.face === face && !r.error, r);
+      check(`visage ${face}`, r.face === face && r.paintMapping === 'applied' && r.motion && !r.error, r);
+      if (!process.env.FACE) continue;
+      const styles = Object.keys(
+          JSON.parse(readFileSync(`apps/web-studio/public/assets/avatars/${face}/brows/brows.v3.json`)).styles,
+        ),
+        wrong = [];
+      for (const id of styles) if ((await brows(id)) !== id) wrong.push(id);
+      check(`${styles.length} sourcils sur ${face}`, !wrong.length, wrong);
     }
   if (parts.includes('brows'))
     for (const id of BROWS) {
-      const shown = await page.evaluate(async style => {
-        const lab = window.__makeupLab;
-        lab.setOptions({ ...lab.options, brows: style });
-        for (let i = 0; i < 400 && !(lab.surface.browStyle === style && !lab.snapshot.browLoading); i++)
-          await new Promise(r => setTimeout(r, 50));
-        return lab.surface.browStyle;
-      }, id);
+      const shown = await brows(id);
       check(`sourcils ${id}`, shown === id, shown);
     }
   if (parts.includes('example')) {

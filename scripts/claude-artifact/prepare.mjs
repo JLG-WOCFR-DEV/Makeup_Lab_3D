@@ -3,10 +3,11 @@
 // node scripts/claude-artifact/prepare.mjs record <liste.json> réponse de list_assets → adresses dans hosted.v2.json
 // node scripts/claude-artifact/prepare.mjs plan <fichiers.json> après le build, réponse de list_files → plan.json (publish_files)
 import { createHash } from 'node:crypto';
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { basename, join, relative, resolve } from 'node:path';
-import { CARDS, DRAWN } from './selection.mjs';
-import { fromGltf, toGltf } from './strands-gltf.mjs';
+import { dataToGltf, faceData } from './data-gltf.mjs';
+import { CARDS, DRAWN, FACES, RELAYED_CARDS, RELAYED_FACES, RELAYED_IMAGES } from './selection.mjs';
+import { fromGltf, openGltf, toGltf } from './strands-gltf.mjs';
 
 const PUBLIC = 'apps/web-studio/public/assets/',
   HAIR = 'avatars/makeup-neutral/hair/',
@@ -16,6 +17,20 @@ const PUBLIC = 'apps/web-studio/public/assets/',
   json = path => JSON.parse(readFileSync(path, 'utf8')),
   save = (path, value) => writeFileSync(path, JSON.stringify(value, null, 1) + '\n'),
   hosted = json(TABLE),
+  /** Modèles d'un visage relayé : tête, contour des yeux, cils. */
+  faceModels = face => {
+    const manifest = json(`${PUBLIC}avatars/${face}/manifest.json`);
+    return [
+      { file: manifest.geometry, sha256: manifest.sha256 },
+      manifest.eyeDetails,
+      json(`${PUBLIC}avatars/${face}/eyelashes.json`).geometry,
+    ];
+  },
+  dataOf = face =>
+    faceData(
+      file => json(`${PUBLIC}avatars/${face}/${file}`),
+      file => existsSync(`${PUBLIC}avatars/${face}/${file}`),
+    ),
   walk = folder =>
     readdirSync(folder, { withFileTypes: true }).flatMap(e =>
       e.isDirectory() ? walk(join(folder, e.name)) : [join(folder, e.name)],
@@ -30,7 +45,7 @@ if (step === 'models') {
   const add = (key, kind, bytes) => {
     const hash = sha(bytes),
       path = resolve(
-        `${models}${basename(key).replace(/\.(glb|[0-9a-f]{12}\.bin)$/, '')}-${kind}.${hash.slice(0, 12)}.glb`,
+        `${models}${basename(key).replace(/(\.[0-9a-f]{12})?\.(glb|bin|lossless\.webp)$/, '')}-${kind}.${hash.slice(0, 12)}.${kind === 'image' ? 'webp' : 'glb'}`,
       );
     writeFileSync(path, bytes);
     wanted[key] = { kind, sha256: hash, bytes: bytes.length, path };
@@ -44,6 +59,33 @@ if (step === 'models') {
       throw Error(`${style} : mèches altérées par la conversion.`);
     add(`${HAIR}strands/${file}`, 'strands', model);
   }
+  for (const style of RELAYED_CARDS) add(`${HAIR}${style}.glb`, 'glb', readFileSync(`${PUBLIC}${HAIR}${style}.glb`));
+  for (const face of RELAYED_FACES) {
+    const folder = `avatars/${face}/`,
+      exact = (file, sha256) => {
+        const bytes = readFileSync(`${PUBLIC}${folder}${file}`);
+        if (sha(bytes) !== sha256) throw Error(`${folder}${file} : empreinte inattendue.`);
+        return bytes;
+      };
+    for (const { file, sha256 } of faceModels(face)) add(folder + file, 'glb', exact(file, sha256));
+    for (const [file, { sha256, arrays, points }] of Object.entries(dataOf(face))) {
+      const model = dataToGltf(exact(file, sha256), basename(file), arrays, points),
+        { head, body } = openGltf(model.buffer);
+      if (sha(new Uint8Array(body, 0, head.buffers[0].byteLength)) !== sha256)
+        throw Error(`${folder}${file} : altéré.`);
+      add(folder + file, 'data', model);
+    }
+  }
+  // Le studio contrôle l'empreinte de ces jumeaux : une image recompressée par l'hébergement serait refusée.
+  for (const face of FACES)
+    for (const [source, { file, sha256 }] of Object.entries(json(`${PUBLIC}avatars/${face}/lossless.v1.json`).files)) {
+      const key = `avatars/${face}/${file}`,
+        card = /^hair\/([\w-]+)-attribute\.png$/.exec(source)?.[1];
+      if (!RELAYED_IMAGES.test(key) || (card && !CARDS.includes(card))) continue;
+      const bytes = readFileSync(PUBLIC + key);
+      if (sha(bytes) !== sha256) throw Error(`${key} : empreinte inattendue.`);
+      add(key, 'image', bytes);
+    }
   save(
     `${OUT}models.json`,
     Object.entries(wanted).map(([key, { path }]) => ({ key, path })),
@@ -58,13 +100,13 @@ if (step === 'models') {
 } else if (step === 'record') {
   const online = new Map(json(input).assets.map(asset => [asset.sha256, asset.url])),
     uploads = json(`${OUT}uploads.json`);
-  // Une coupe redessinée change de nom de fichier : son ancienne adresse ne sert plus.
-  const styleOf = key => key.replace(/\.[0-9a-f]{12}\.bin$/, '');
+  // Un modèle refait change de nom de fichier : son ancienne adresse ne sert plus.
+  const styleOf = key => key.replace(/\.[0-9a-f]{12}\.(bin|glb|lossless\.webp)$/, '.$1');
   for (const { key, kind, sha256 } of uploads) {
     const url = online.get(sha256);
     if (!url) throw Error(`Pas encore en ligne : ${key}`);
     for (const old of Object.keys(hosted.files))
-      if (old !== key && old.startsWith(HAIR) && styleOf(old) === styleOf(key)) delete hosted.files[old];
+      if (old !== key && styleOf(old) === styleOf(key)) delete hosted.files[old];
     hosted.files[key] = { url, kind, sha256 };
   }
   for (const [key, { sha256, url }] of Object.entries(hosted.files))
@@ -106,27 +148,79 @@ if (step === 'models') {
   for (const file of ['favicon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'manifest.webmanifest'])
     cpSync(`apps/web-studio/public/${file}`, extra + file);
 
+  for (const id of RELAYED_CARDS) {
+    const { attribute, tangent } = styles[id],
+      twin = attribute.replace(/\.png$/, '.lossless.webp');
+    for (const file of [existsSync(`${PUBLIC}${HAIR}${twin}`) ? twin : attribute, tangent, `thumb-${id}.webp`])
+      cpSync(`${PUBLIC}${HAIR}${file}`, `${extra}assets/${HAIR}${file}`);
+  }
+  // Jumeaux gzip : l'hébergement ne les sert pas comme ressources, le studio lit donc l'original par le relais.
+  const lossless = (face, dropped) => {
+    const index = json(`${PUBLIC}avatars/${face}/lossless.v1.json`);
+    index.files = Object.fromEntries(Object.entries(index.files).filter(([file]) => !dropped(file)));
+    write(`assets/avatars/${face}/lossless.v1.json`, index);
+    return index.files;
+  };
+  lossless('makeup-neutral', file => RELAYED_CARDS.some(id => file === `hair/${id}.glb`));
+  for (const face of RELAYED_FACES) {
+    const folder = `avatars/${face}/`,
+      index = lossless(face, file => /\.(glb|bin)$/.test(file)),
+      images = [
+        ...Object.values(json(`${PUBLIC}${folder}manifest.json`).textures),
+        json(`${PUBLIC}${folder}eyelashes.json`).texture,
+      ].map(({ file }) => index[file]?.file ?? file);
+    for (const file of [
+      ...images,
+      'thumb.webp',
+      'brows/brows.v3.json',
+      ...['manifest', 'eyelashes', 'face-motion', 'hair-fit', 'neck-mapping', 'paint-uv-repair', 'skin-thickness']
+        .map(name => `${name}.json`)
+        .filter(name => existsSync(`${PUBLIC}${folder}${name}`)),
+    ])
+      cpSync(`${PUBLIC}${folder}${file}`, `${extra}assets/${folder}${file}`);
+  }
+  // Le studio lit le placement v3 des sourcils ; les versions 1 et 2 ne servent qu'en son absence.
+  const oldBrows = new Set(
+    FACES.filter(face => !RELAYED_FACES.includes(face)).flatMap(face => {
+      const folder = `${PUBLIC}avatars/${face}/brows/`,
+        kept = new Set(Object.values(json(`${folder}brows.v3.json`).styles).map(style => style.file));
+      return ['brows.json', 'brows.v2.json']
+        .flatMap(name => [name, ...Object.values(json(folder + name).styles).map(style => style.file)])
+        .filter(file => !kept.has(file))
+        .map(file => `assets/avatars/${face}/brows/${file}`);
+    }),
+  );
+
   const online = new Map(json(input).files.map(f => [f.path, f.sha256])),
-    next = new Map([site, extra].flatMap(root => walk(root).map(path => [relative(root, path), resolve(path)]))),
+    relayed = path => path.startsWith('assets/') && path.slice(7) in hosted.files,
+    next = new Map(
+      [site, extra]
+        .flatMap(root => walk(root).map(path => [relative(root, path), resolve(path)]))
+        .filter(([as]) => !relayed(as)),
+    ),
     files = [...next]
       .filter(([as, path]) => online.get(as) !== sha(readFileSync(path)))
       .map(([as, path]) => ({ as, path })),
-    // Morceaux de code des versions passées, et l'ancienne table des sourcils, reprise par le relais.
+    // Morceaux de code des versions passées, anciens placements de sourcils, fichiers désormais relayés.
     remove = [...online.keys()].filter(
-      path => (/^assets\/[^/]+$/.test(path) && !next.has(path)) || path === 'assets/avatars/brows/hosted.v1.json',
+      path => (/^assets\/[^/]+$/.test(path) && !next.has(path)) || oldBrows.has(path) || relayed(path),
     ),
     after = new Set([...online.keys(), ...next.keys()].filter(path => !remove.includes(path)));
-  // Chaque fichier déjà en ligne et gardé doit être celui du studio local, sauf les sourcils v1/v2, que l'app ne lit plus.
+  // Chaque fichier déjà en ligne et gardé doit être celui du studio local.
   const stale = [...after].filter(
     path =>
       !next.has(path) &&
-      !/brows\.(v2\.)?json$|lossless\.v1\.json$/.test(path) &&
+      !path.endsWith('lossless.v1.json') &&
       existsSync(`apps/web-studio/public/${path}`) &&
       online.get(path) !== sha(readFileSync(`apps/web-studio/public/${path}`)),
   );
   if (stale.length) throw Error(`Fichiers en ligne périmés : ${stale.join(', ')}`);
+  const sizes = new Map(json(input).files.map(f => [f.path, f.size])),
+    weight = [...after].reduce((n, path) => n + (next.has(path) ? statSync(next.get(path)).size : sizes.get(path)), 0);
+  if (after.size > 512 || weight > 256 * 2 ** 20)
+    throw Error(`Trop pour une version : ${after.size} fichiers, ${(weight / 2 ** 20).toFixed(0)} Mio.`);
   save(`${OUT}plan.json`, { files, remove, after: [...after].sort() });
   console.log(
-    `${files.length} fichiers à envoyer, ${remove.length} à retirer, ${after.size} en ligne ensuite (512 au plus)`,
+    `${files.length} fichiers à envoyer, ${remove.length} à retirer, ${after.size} en ligne ensuite (512 au plus), ${(weight / 2 ** 20).toFixed(0)} Mio (256 au plus)`,
   );
 } else throw Error('Étape attendue : models, record ou plan.');

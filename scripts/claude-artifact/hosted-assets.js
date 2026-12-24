@@ -4,8 +4,17 @@
 import { fromGltf, openGltf } from './strands-gltf.mjs';
 
 const native = globalThis.fetch.bind(globalThis),
-  /** `glb` : tel quel. `bin` : positions seules. `strands` : mèches d'une coupe. */
-  original = { glb: buffer => buffer, bin: buffer => openGltf(buffer).body, strands: fromGltf };
+  /** `glb`, `image` : tel quel. `bin` : positions seules. `data` : données d'un visage, sans l'alignement. `strands` : mèches d'une coupe. */
+  original = {
+    glb: buffer => buffer,
+    image: buffer => buffer,
+    bin: buffer => openGltf(buffer).body,
+    data: buffer => {
+      const { head, body } = openGltf(buffer);
+      return body.slice(0, head.buffers[0].byteLength);
+    },
+    strands: fromGltf,
+  };
 globalThis.fetch = async (input, init) => {
   const address = new URL(input instanceof Request ? input.url : input, document.baseURI),
     at = address.pathname.indexOf('/assets/'),
