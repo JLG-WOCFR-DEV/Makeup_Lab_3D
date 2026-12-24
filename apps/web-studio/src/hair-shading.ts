@@ -46,6 +46,7 @@ import {
   vec4,
   vogelDiskSample,
   varying,
+  varyingProperty,
 } from 'three/tsl';
 
 /**
@@ -1103,6 +1104,9 @@ export class HairNodeMaterial extends THREE.MeshStandardNodeMaterial {
   }
 }
 
+/** Rubans (hair-strands.ts) : direction de la fibre une fois la mèche déplacée, écrite par leur nœud de position. */
+export const strandTangent = varyingProperty('vec3', 'strandTangent') as unknown as Vec3Node;
+
 /**
  * Builds the hair-shading-v1 material of one style. Tangent atlas: RGB fibre direction in the card's tangent space,
  * A root (0) to tip (1); the bitangent component is negated once for glTF's flipped V, as in the historical material.
@@ -1129,7 +1133,7 @@ export function createHairMaterial(
   });
   material.volumetric = volumetric;
   material.ribbons = ribbons;
-  const tangentView = modelViewMatrix.mul(vec4(tangentGeometry.xyz, 0)).xyz.normalize();
+  const tangentView = modelViewMatrix.mul(vec4(ribbons ? strandTangent : tangentGeometry.xyz, 0)).xyz.normalize();
   const bitangentView = modelViewMatrix
     .mul(vec4(normalLocal.cross(tangentGeometry.xyz).mul(tangentGeometry.w), 0))
     .xyz.normalize();

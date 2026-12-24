@@ -10,7 +10,7 @@ import {
   type SalonSettings,
   type SalonTouch,
 } from '../apps/web-studio/src/hair-salon';
-import { SkinField } from '../apps/web-studio/src/hair-salon-skin';
+import { SkinField, measureSkin } from '../apps/web-studio/src/hair-salon-skin';
 import { encodeStrands } from '../apps/web-studio/src/hair-salon-store';
 import { sameBits } from './same-bits';
 
@@ -18,7 +18,7 @@ const C = HEAD_CENTRE,
   RADIUS = 0.09;
 /** Tête ronde de 9 cm de rayon : assez pour juger les gestes sans lire les visages Epic. */
 const ball = new THREE.SphereGeometry(RADIUS, 48, 32).translate(C.x, C.y, C.z),
-  skin = new SkinField(ball.getAttribute('position').array, ball.getIndex()!.array);
+  skin = new SkinField(measureSkin(ball.getAttribute('position').array, ball.getIndex()!.array));
 /** Cheveux raides qui tombent sur cette tête : racines régulières, longueur donnée. */
 function head(length = 0.2, count = 600, points = 12): StrandSet {
   const values: number[] = [];

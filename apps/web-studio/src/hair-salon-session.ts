@@ -6,7 +6,7 @@ import { HEAD_CENTRE, profileSample } from './hair-scalp-geometry';
 import type { HairSkullSurface } from './hair-skull-fit';
 import { loadStrandSet } from './hair-strands';
 import { SalonGroom, SALON_DEFAULTS, type SalonPreset, type SalonSettings, type SalonZone } from './hair-salon';
-import { SkinField } from './hair-salon-skin';
+import { SkinField, measureSkin, shirtThickness } from './hair-salon-skin';
 import { DRAFT_ID, hairstylesChanged, listHairstyles, loadHairstyle, saveHairstyle } from './hair-salon-store';
 
 /**
@@ -61,12 +61,7 @@ function salonSkin(surface: HairSkullSurface, frame: THREE.Matrix4, fit: FaceHai
       d.subVectors(p, HEAD_CENTRE).normalize();
       p.addScaledVector(d, -profileSample(fit.radialOffsetMetres, p)).toArray(positions, i);
     }
-  // Sous l'encolure, les cheveux reposent sur le t-shirt.
-  const field = new SkinField(
-    positions,
-    skin.getIndex()!.array,
-    y => 0.0085 * (1 - THREE.MathUtils.smoothstep(y, 1.47, 1.505)),
-  );
+  const field = new SkinField(measureSkin(positions, skin.getIndex()!.array, shirtThickness));
   skin.dispose();
   return field;
 }
@@ -153,6 +148,8 @@ export class HairSalonSession {
       },
       options,
     );
+    // Coiffer se fait sur la coupe au repos : ni balancement, ni écart autour des bijoux.
+    hair.strandMotion?.hold(true);
     // Les points du salon sont régulièrement espacés : l'affichage prend les mêmes.
     hair.tailor(groom.set);
     host.render();
@@ -467,6 +464,7 @@ export class HairSalonSession {
       clearTimeout(this.saving);
       await this.draft();
     }
+    this.hair.strandMotion?.hold(false);
     const { surface } = this.host;
     if (!this.edited && surface.visibleHair === this.hair) await surface.reloadStrands();
   }

@@ -48,8 +48,12 @@ export function measureScalp(skin: ScalpSkin, cards: ScalpCards[], coverage: Sca
 }
 
 /** hair-scalp-v1 mesuré sur les vraies mèches (hair-strands-v1), en bandes opaques dans le repère de leur coupe. */
-export function measureStrandScalp(skinMesh: THREE.Mesh, ribbons: Float32Array, root: THREE.Object3D) {
-  return measureScalp(scalpInputs(skinMesh, [])[0], [worldRibbons(ribbons, root)], OPAQUE_COVERAGE);
+export function measureStrandScalp(
+  skinMesh: THREE.Mesh,
+  { ribbons, hanging }: { ribbons: Float32Array; hanging: Uint8Array },
+  root: THREE.Object3D,
+) {
+  return measureScalp(scalpInputs(skinMesh, [])[0], [{ ...worldRibbons(ribbons, root), hanging }], OPAQUE_COVERAGE);
 }
 /** Bandes passées du repère de la coupe au monde, sur place. */
 export function worldRibbons(ribbons: Float32Array, root: THREE.Object3D): ScalpCards {

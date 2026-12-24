@@ -58,6 +58,8 @@ import type { ContactProbe } from './jewelry-collision';
 import { HairSkullBinding, HAIR_SKULL_FIT, type HairSkullSurface } from './hair-skull-fit';
 import { densifyHairCrown } from './hair-crown-density';
 import type { HairStrands, StrandSet } from './hair-strands';
+import type { HairStrandMotion, HairWearer } from './hair-strand-motion';
+import type { CardMotion } from './hair-card-motion';
 
 export const HAIR_GROUPS = [
   { id: 'short', label: 'Courts' },
@@ -238,6 +240,16 @@ export class AvatarHair {
   private movingMeshes: THREE.Mesh[] = [];
   /** hair-strands-v1 : chargées à la demande, rendues avec la coupe ; les cartes cachées servent encore au pinceau. */
   private strandHair: HairStrands | null = null;
+  /** Guides simulés des mèches (hair-dynamics-v1) et bijoux qui les écartent. */
+  strandMotion: HairStrandMotion | null = null;
+  /** Les mêmes guides pour les cartes et leurs fibres (hair-card-motion-v1) ; null dans les bancs synchrones. */
+  cardMotion: CardMotion | null = null;
+  /** Passage des petites flexions communes (0) aux guides (1), une fois ceux-ci prêts. */
+  private handover = 0;
+  /** Distance à la racine de chaque sommet de carte, en mètres. */
+  readonly rootDistances: Float32Array[] = [];
+  /** Visage qui porte la coupe, posé quand elle est montrée. */
+  wearer: HairWearer | null = null;
   private strandsWanted = false;
   /** Vrai quand cette coupe n'a pas de mèches : elle reste en cartes, sans nouvel essai. */
   strandsMissing = false;
@@ -322,7 +334,7 @@ export class AvatarHair {
       prepareHairCoverage(mesh.geometry);
       prepareHairLocks(mesh);
       // Les cartes de long-messy sont des fragments de mèche, sans sens constant dans l'atlas.
-      prepareHairRoots(mesh, style === 'long-messy');
+      this.rootDistances.push(prepareHairRoots(mesh, style === 'long-messy'));
       this.movingMeshes.push(mesh);
       triangles += (mesh.geometry.index?.count ?? mesh.geometry.getAttribute('position').count) / 3;
       const picker = new HairPicker(mesh.geometry);
@@ -400,6 +412,7 @@ export class AvatarHair {
     if (mode === 'baby')
       mesh.visible = hasBabyHairs(this.shading) && hasHairAppearance(this.shading) && this.strandAmount > 0;
     const entry = { mesh, data, mode, source };
+    this.cardMotion?.adopt(mesh);
     this.strands.push(entry);
     this.movingMeshes.push(mesh);
     if (this.physics?.active) applyHairMotionWeights([mesh], this.physics.weights);
@@ -421,10 +434,28 @@ export class AvatarHair {
     };
   }
   private get volumetricMaterials() {
-    return (this.volumetric ??= {
-      cards: createHairMaterial(this.attribute, this.tangent, false, true, true),
-      strands: createHairMaterial(this.attribute, this.tangent, true, true, true),
-    });
+    if (!this.volumetric) {
+      this.volumetric = {
+        cards: createHairMaterial(this.attribute, this.tangent, false, true, true),
+        strands: createHairMaterial(this.attribute, this.tangent, true, true, true),
+      };
+      // Le même nœud pour les deux : les passes d'ombre gardent un seul pipeline.
+      if (this.cardMotion)
+        this.volumetric.cards.positionNode = this.volumetric.strands.positionNode = this.cardMotion.node;
+    }
+    return this.volumetric;
+  }
+  /** Avant la première compilation : les matériaux volumiques naissent avec leur déplacement. */
+  attachCardMotion(motion: CardMotion) {
+    this.cardMotion = motion;
+    for (const mesh of this.movingMeshes) motion.adopt(mesh);
+  }
+  /** Cartes et fibres dont une fibre lit l'attache (sommets de carte et poids par section). */
+  get cardFibres(): readonly { mesh: THREE.Mesh; data: FibreGeometry; source: THREE.Mesh }[] {
+    return this.strands;
+  }
+  get cardsMoving() {
+    return !this.strandsShown && !!this.cardMotion && hasVolumetricHair(this.shading);
   }
   /** Avant face-hair-fit : le worker reçoit une copie du profil neutre. Le chargement reste asynchrone. */
   prepareDenseFibres() {
@@ -528,7 +559,10 @@ export class AvatarHair {
   async loadStrands(directory = `${HAIR_DIRECTORY}strands/`) {
     if (this.strandHair || this.strandsMissing) return;
     try {
-      const module = await import('./hair-strands'),
+      const [module, { HairStrandMotion }] = await Promise.all([
+          import('./hair-strands'),
+          import('./hair-strand-motion'),
+        ]),
         worn = wornHairstyle(this.style),
         own = worn
           ? await import('./hair-salon-store').then(store => store.loadHairstyle(worn)).catch(() => null)
@@ -547,7 +581,6 @@ export class AvatarHair {
         createHairMaterial(this.attribute, this.tangent, true, true, true, true),
         {
           fit: this.faceFit,
-          amplitude: hairMotionAmplitude(this.style),
           back: isDrawnHair(this.style),
           closeNape: CLOSE_NAPES.has(this.style),
         },
@@ -556,8 +589,9 @@ export class AvatarHair {
       strands.blocking = this.tailored;
       this.root.add(strands.mesh);
       this.strandHair = strands;
+      // 1,7 mm : flexion d'une longueur souple ; les boucles serrées et les attaches en ont moins.
+      this.strandMotion = new HairStrandMotion(strands.motion, strands, this, hairMotionAmplitude(this.style) / 0.0017);
       if (this.skullFrame) strands.place(this.skullFrame.matrix, this.skullFrame.surface);
-      this.bendStrands();
       this.syncStrands();
     } catch {
       this.strandsMissing = true;
@@ -572,8 +606,9 @@ export class AvatarHair {
   }
   /** Une coupe qui n'est plus affichée rend la mémoire de ses mèches (environ 35 Mo). */
   releaseStrands() {
+    this.strandMotion?.dispose();
     this.strandHair?.dispose();
-    this.strandHair = null;
+    this.strandHair = this.strandMotion = null;
     this.tailored = false;
     this.syncStrands();
   }
@@ -591,12 +626,32 @@ export class AvatarHair {
     if (!strands) return;
     this.tailored = strands.blocking = true;
     if (only) strands.retouch(set, only);
-    else strands.adopt(set);
+    else {
+      // Les attaches suivent l'ancien découpage : elles seront refaites.
+      this.strandMotion?.drop();
+      strands.adopt(set);
+    }
     this.shadowRevision++;
+  }
+  /** Cartes que les bijoux doivent éviter : aucune quand la coupe est en mèches, qui s'écartent d'elles-mêmes. */
+  get contactCards(): readonly THREE.Mesh[] {
+    return this.strandsShown ? [] : this.cards;
+  }
+  /** Mèches autour d'un point du monde, de 0 (libre) à 1 (masse) : elles freinent un bijou qui pend là. */
+  cushion(point: THREE.Vector3) {
+    if (!this.strandsShown) return 0;
+    const { points } = this.strandHair!.set,
+      { x, y, z } = this.root.worldToLocal(PROBE_POINT.copy(point));
+    let near = 0;
+    for (let i = 0; i < points.length; i += 3)
+      if ((points[i]! - x) ** 2 + (points[i + 1]! - y) ** 2 + (points[i + 2]! - z) ** 2 < 1.44e-4) near++;
+    return Math.min(1, near / 200);
   }
   /** Mèches affichées en bandes au repos (repère de la coupe), pour la mesure du cuir chevelu ; null en cartes. */
   strandRibbons() {
-    return this.strandsShown ? this.strandHair!.ribbons() : null;
+    if (!this.strandsShown) return null;
+    const strands = this.strandHair!;
+    return { ribbons: strands.ribbons(), hanging: strands.hanging() };
   }
   /** Encombrement des mèches affichées (repère de la coupe) : la carte d'ombre doit les contenir en entier. */
   get shadowReach() {
@@ -622,10 +677,6 @@ export class AvatarHair {
     strands.mesh.visible = shown;
     if (shown && strands.show(Math.max(STRAND_COUNTS.least, STRAND_COUNTS.full * this.strandAmount), this.density))
       this.shadowRevision++;
-  }
-  private bendStrands() {
-    const weights = this.meshes[0]?.morphTargetInfluences;
-    if (weights) this.strandHair?.bend(weights);
   }
   updateDetail(camera: THREE.PerspectiveCamera, height: number) {
     const previous = this.fibreBudget;
@@ -688,10 +739,12 @@ export class AvatarHair {
     if (!center || !(radius > 0)) {
       physics?.setProbe(null);
       this.probe = null;
+      if (this.strandMotion) this.strandMotion.probe = null;
       if (this.probeDeform?.restore()) this.shadowRevision++;
       return;
     }
     this.probe = { center: PROBE_CENTER.copy(center), radius };
+    if (this.strandMotion) this.strandMotion.probe = this.probe;
     // hair-probe-deform-v1 : chargé à la première sphère, hors du chunk initial.
     this.probeDeformJob ??= import('./hair-probe-deform').then(({ HairProbeDeform }) => {
       if (!this.released) this.probeDeform = new HairProbeDeform();
@@ -706,7 +759,7 @@ export class AvatarHair {
   private deformAroundProbe() {
     const probe = this.probe,
       deform = this.probeDeform;
-    if (!probe || !deform) return false;
+    if (!probe || !deform || this.strandsShown) return false;
     if (!deform.apply(this.movingMeshes, probe.center, probe.radius)) return false;
     this.shadowRevision++;
     return true;
@@ -744,7 +797,6 @@ export class AvatarHair {
       this.motionSeconds = seconds;
     }
     animateHairMotion(this.movingMeshes, seconds);
-    this.bendStrands();
     this.jewelryContact.apply();
   }
   stepPhysics(
@@ -757,9 +809,13 @@ export class AvatarHair {
       this.animate(seconds ?? this.motionSeconds + dt);
       return true;
     }
-    const weights = this.physics.step(dt, headMotion, cameraImpulse);
-    const moved = applyHairMotionWeights(this.movingMeshes, weights);
-    this.bendStrands();
+    const weights = this.physics.step(dt, headMotion, cameraImpulse),
+      motion = this.cardsMoving ? this.cardMotion!.motion : this.strandMotion;
+    // Les guides reprennent le mouvement des cartes en une demi-seconde, sans à-coup.
+    if (this.cardsMoving && this.cardMotion!.motion.dynamics) this.handover = Math.min(1, this.handover + dt * 2);
+    const left = 1 - this.handover,
+      moved = applyHairMotionWeights(this.movingMeshes, left < 1 ? weights.map(weight => weight * left) : weights);
+    const flowing = motion?.step(dt, headMotion, cameraImpulse, this.physics.breeze) ?? false;
     const nextTime = seconds ?? this.physics.seconds;
     if (moved) {
       this.shadowRevision++;
@@ -769,14 +825,15 @@ export class AvatarHair {
     }
     this.jewelryContact.apply();
     const parted = this.deformAroundProbe();
-    return moved || parted || this.physics.active;
+    return moved || parted || flowing || this.physics.active;
   }
   resetMotion() {
     const wasActive = (this.physics?.active ?? false) || this.motionSeconds !== 0;
     this.physics?.reset();
     this.tracker?.suspend();
     const changed = applyHairMotionWeights(this.movingMeshes, ZERO_WEIGHTS);
-    this.bendStrands();
+    this.strandMotion?.reset();
+    this.cardMotion?.motion.reset();
     if (wasActive || changed) {
       this.shadowRevision++;
       this.motionSeconds = 0;
@@ -786,6 +843,7 @@ export class AvatarHair {
   }
   applyJewelryContact() {
     this.jewelryContact.apply();
+    this.strandMotion?.follow();
   }
   get jewelryContactStats() {
     return this.jewelryContact.stats;
@@ -800,6 +858,11 @@ export class AvatarHair {
   ) {
     if (this.released) return;
     this.jewelryContact.restore();
+    // Les vraies mèches s'écartent dans leur shader ; leurs cartes cachées n'ont rien à éviter.
+    if (this.strandsShown) {
+      this.strandMotion?.follow();
+      return;
+    }
     // Réserver toutes les poses du ressort, sans reconstruire le picking à chaque frame.
     if (probes.length)
       for (let i = 0; i < this.movingMeshes.length; i++) {
@@ -897,7 +960,9 @@ export class AvatarHair {
     this.skullMargins.clear();
     this.released = true;
     this.strandHair?.dispose();
-    this.strandHair = null;
+    this.strandMotion?.dispose();
+    this.cardMotion?.dispose();
+    this.strandHair = this.strandMotion = this.cardMotion = null;
     this.denseAbort.abort();
     this.root.removeFromParent();
     this.root.traverse(object => {
@@ -981,9 +1046,10 @@ export async function loadAvatarHair(
     !/^[\w.-]+\.png$/.test(entry.tangent)
   )
     throw new Error('Asset de coiffure incompatible.');
-  const [{ GLTFLoader }, { HairMotionTracker, HairPhysics }] = await Promise.all([
+  const [{ GLTFLoader }, { HairMotionTracker, HairPhysics }, { CardMotion }] = await Promise.all([
     import('three/addons/loaders/GLTFLoader.js'),
     import('./hair-physics'),
+    import('./hair-card-motion'),
   ]);
   const textures: THREE.Texture[] = [];
   let scene: THREE.Object3D | undefined;
@@ -1035,6 +1101,7 @@ export async function loadAvatarHair(
       readTangentAtlas(tangent.image as HTMLImageElement),
     );
     hair.attachPhysics(new HairPhysics(style), new HairMotionTracker());
+    if (!isDrawnHair(style)) hair.attachCardMotion(new CardMotion(hair));
     try {
       await hair.prepareDenseFibres();
       return hair;

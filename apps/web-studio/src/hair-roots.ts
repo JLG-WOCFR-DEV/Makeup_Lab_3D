@@ -106,7 +106,9 @@ export const decodeRootDistance = (value: number) => ((value / 127) * 0.5 + 0.5)
 /** Après prepareHairLocks, sur la géométrie au repos de MakeupNeutral. */
 export function prepareHairRoots(mesh: THREE.Mesh, fragments = false) {
   const lock = mesh.geometry.getAttribute('hairLock').array as Int8Array;
-  hairRootDistances(mesh, fragments).forEach((distance, i) => (lock[i * 4 + 3] = encode(distance)));
+  const distances = hairRootDistances(mesh, fragments);
+  distances.forEach((distance, i) => (lock[i * 4 + 3] = encode(distance)));
+  return distances;
 }
 
 /** Les tubes lisent la distance au point exact de la carte qui les guide (trois sommets pondérés par section). */

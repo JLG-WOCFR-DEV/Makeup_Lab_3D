@@ -1,6 +1,7 @@
 // OP-14 dans le studio : l'option « Vraies mèches » vue par ses effets, en nombres seulement (aucune image écrite).
 // Prérequis : serveur Vite via Portly (PROOF_URL) et scripts/prepare-epic-strands.mjs.
-// PART=round,motion,picking,shape,fallback,app,setting,faces,drawn,back  FACES=makeup-neutral,aera…  STYLES=bob,waves…  DRAWN=atelier-curly-crop
+// PART=round,motion,jewels,picking,shape,fallback,app,setting,faces,drawn,back  FACES=makeup-neutral,aera…  STYLES=bob,waves…  DRAWN=atelier-curly-crop
+// MODES=strands,cards : rendus contrôlés par PART=motion.
 import { createRequire } from 'node:module';
 import { homedir } from 'node:os';
 const { chromium } = createRequire(import.meta.url)(
@@ -12,6 +13,7 @@ const parts = list('PART', 'round,motion,picking,shape,fallback,app,setting'),
   styles = list('STYLES', 'bob,long-straight'),
   // Coupe dessinée ici contrôlée par PART=drawn.
   drawnStyle = process.env.DRAWN ?? 'atelier-ponytail',
+  modes = list('MODES', 'strands,cards'),
   faces = list('FACES', 'makeup-neutral,aera');
 const browser = await chromium.launch({
   headless: true,
@@ -92,41 +94,185 @@ try {
       check(`${style} : les mèches changent l'image`, r.strands > 50_000, r.strands);
     }
   if (parts.includes('motion'))
-    for (const style of styles) {
+    for (const [style, mode] of styles.flatMap(style => modes.map(mode => [style, mode]))) {
+      const r = await page.evaluate(
+        async ([id, mode]) => {
+          const lab = window.__strands,
+            { internal } = lab;
+          await lab.show({ mode, style: id });
+          lab.view('three');
+          lab.hold(true, [900, 900]);
+          const hair = internal.surface.visibleHair,
+            grab = async () => {
+              await lab.pixels();
+              return (await lab.pixels()).data.slice();
+            };
+          const delta = (a, b) => {
+            let n = 0;
+            for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) > 8) n++;
+            return n;
+          };
+          hair.resetMotion();
+          const rest = await grab(),
+            motion = hair.strandsShown ? hair.strandMotion : hair.cardMotion.motion,
+            head = { angularVelocityY: 0, pitch: 0, roll: 0 };
+          hair.physics.breeze = 1;
+          // Les guides se calculent hors du fil de rendu, à la première demande.
+          for (let i = 0; i < 400 && !motion.dynamics && !motion.stats.error; i++) {
+            hair.stepPhysics(1 / 60, head, null);
+            await new Promise(r => setTimeout(r, 25));
+          }
+          if (!motion.dynamics) return { error: motion.stats.error || 'guides absents' };
+          hair.resetMotion();
+          const ready = await grab();
+          let peak = 0,
+            cost = 0;
+          // La tête tourne de 25° en un tiers de seconde.
+          for (let f = 0; f < 24; f++) {
+            head.angularVelocityY = f < 20 ? 1.3 * (Math.PI / 2) * Math.sin((Math.PI * f) / 20) : 0;
+            hair.stepPhysics(1 / 60, head, null);
+            peak = Math.max(peak, motion.dynamics.stats.maximum);
+            cost += motion.dynamics.stats.stepMs / 24;
+          }
+          const bent = await grab(),
+            still = await grab();
+          hair.resetMotion();
+          const back = await grab();
+          lab.hold(false);
+          return {
+            bentPixels: delta(rest, bent),
+            still: delta(bent, still),
+            ready: delta(rest, ready),
+            back: delta(rest, back),
+            peakMillimetres: peak * 1000,
+            stepMs: cost,
+            ...motion.stats,
+          };
+        },
+        [style, mode],
+      );
+      check(
+        `${style} (${mode}) : la chevelure suit la tête puis repos exact`,
+        r.bentPixels > 500 && r.still === 0 && r.ready === 0 && r.back === 0 && r.peakMillimetres > 3,
+        r,
+      );
+    }
+  // Bijoux : les longueurs libres sortent toutes du métal (près de sa racine, une mèche tenue n'en sort qu'en partie),
+  // y compris sur une coupe refaite au salon.
+  if (parts.includes('jewels'))
+    for (const style of list('STYLES', 'long-straight,atelier-bob')) {
       const r = await page.evaluate(async id => {
         const lab = window.__strands,
-          { internal } = lab;
+          { internal } = lab,
+          wait = ms => new Promise(r => setTimeout(r, ms)),
+          wear = async kind => {
+            const slots = kind ? { leftLobe1: kind, rightLobe1: kind } : {};
+            lab.override({ jewelry: { model: 'face-jewelry-v2', metal: 'gold', size: 1, individual: {}, slots } });
+            for (let i = 0; i < 200 && internal.surface.jewelry.count !== (kind ? 2 : 0); i++) await wait(50);
+            await wait(100);
+          };
+        await wear(null);
         await lab.show({ mode: 'strands', style: id });
-        lab.view('three');
-        lab.hold(true, [900, 900]);
         const hair = internal.surface.visibleHair,
-          grab = async () => {
+          { buffer } = hair.strandMotion;
+        for (let i = 0; i < 400 && !hair.strandMotion.dynamics && !hair.strandMotion.stats.error; i++) {
+          hair.strandMotion.prepare();
+          await wait(25);
+        }
+        const grab = async () => {
             await lab.pixels();
             return (await lab.pixels()).data.slice();
-          };
-        const delta = (a, b) => {
-          let n = 0;
-          for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) > 8) n++;
-          return n;
+          },
+          delta = (a, b) => a.reduce((n, v, i) => n + (v !== b[i] ? 1 : 0), 0);
+        /** Points de mèche dans le métal, avant puis après l'écart du shader (hair-bodies-v1), et le plus grand écart. */
+        const inside = () => {
+          const { points } = hair.strandHair.set,
+            guide = hair.strandHair.mesh.geometry.getAttribute('hairGuide'),
+            out = { before: 0, after: 0, free: 0, most: 0 };
+          for (let i = 0; i < points.length; i += 3) {
+            const p = [points[i], points[i + 1], points[i + 2]],
+              mobility = guide.getW((i / 3) * 2);
+            for (let b = 0; b < buffer.bodyCount.value; b++) {
+              const row = k => buffer.bodies[b * 4 + k],
+                radius = q =>
+                  Math.hypot(...[0, 1, 2].map(k => row(k).x * q[0] + row(k).y * q[1] + row(k).z * q[2] + row(k).w)),
+                r = radius(p);
+              if (r >= 2.4) continue;
+              const M = [0, 1, 2].map(k => [row(k).x, row(k).y, row(k).z]),
+                dot = (u, v) => u[0] * v[0] + u[1] * v[1] + u[2] * v[2],
+                q = M.map((m, k) => dot(m, p) + row(k).w),
+                goal = r + (1 - r / 2.4) ** 2,
+                bias = Math.max(0, 1 - r),
+                lean = [q[0] + row(3).x * bias, q[1] + row(3).y * bias, q[2] + row(3).z * bias],
+                along = [0, 1, 2].map(k => M[0][k] * lean[0] + M[1][k] * lean[1] + M[2][k] * lean[2]),
+                e = M.map(m => dot(m, along)),
+                size = Math.max(dot(e, e), 1e-12),
+                half = dot(q, e) / size,
+                run = (Math.sqrt(Math.max(0, half ** 2 + (goal ** 2 - r ** 2) / size)) - half) * mobility;
+              if (r < 1) out.before++;
+              along.forEach((v, k) => (p[k] += v * run));
+              out.most = Math.max(out.most, Math.hypot(...along) * run * 1000);
+              if (r < 1 && radius(p) < 1) {
+                out.after++;
+                if (mobility > 0.99) out.free++;
+              }
+            }
+          }
+          return out;
         };
-        hair.resetMotion();
-        const rest = await grab();
-        hair.animate(2);
-        const bent = await grab(),
-          still = await grab();
-        hair.resetMotion();
-        const back = await grab();
-        // Écart entre la flexion des mèches et celle des cartes : amplitude maximale de chacune, en millimètres.
-        const bends = hair.strandHair.uniforms.amplitude.value * 1000;
+        lab.view('left');
+        lab.hold(true, [700, 700]);
+        const bare = await grab();
         lab.hold(false);
-        return {
-          bentPixels: delta(rest, bent),
-          still: delta(bent, still),
-          back: delta(rest, back),
-          amplitudeMillimetres: bends,
-        };
+        const worn = {};
+        let parted = 0;
+        for (const kind of ['large-hoop', 'atelier-pearl-chain']) {
+          await wear(kind);
+          worn[kind] = { ...inside(), bodies: buffer.bodyCount.value };
+        }
+        lab.hold(true, [700, 700]);
+        const adorned = await grab(),
+          { value } = buffer.bodyCount;
+        buffer.bodyCount.value = 0;
+        hair.shadowRevision++;
+        parted = delta(adorned, await grab());
+        buffer.bodyCount.value = value;
+        lab.hold(false);
+        const cushion = () => Math.max(...[...internal.surface.jewelry.pieces.values()].map(p => p.cushion ?? 0));
+        const long = cushion();
+        // Tout couper à 4 cm, comme au salon : le bijou ne pend plus dans la chevelure.
+        const { set } = hair.strandHair,
+          points = [],
+          starts = [0];
+        for (let s = 0; s < set.count; s++) {
+          let length = 0;
+          for (let i = set.starts[s]; i < set.starts[s + 1]; i++) {
+            const at = k => set.points[i * 3 + k];
+            if (i > set.starts[s]) length += Math.hypot(...[0, 1, 2].map(k => at(k) - at(k - 3)));
+            if (length > 0.04 && i > set.starts[s] + 1) break;
+            points.push(at(0), at(1), at(2));
+          }
+          starts.push(points.length / 3);
+        }
+        hair.tailor({ ...set, points: Float32Array.from(points), starts: Uint32Array.from(starts) });
+        internal.surface.hairTailored();
+        await wait(300);
+        const short = cushion();
+        await wear(null);
+        await internal.surface.reloadStrands();
+        await lab.show({ mode: 'strands' });
+        lab.hold(true, [700, 700]);
+        const back = delta(bare, await grab());
+        lab.hold(false);
+        return { worn, parted, cushion: { long, short }, back };
       }, style);
-      check(`${style} : flexion puis repos exact`, r.bentPixels > 500 && r.still === 0 && r.back === 0, r);
+      const all = Object.values(r.worn);
+      check(
+        `${style} : les mèches s'écartent des bijoux, et reviennent sans eux`,
+        all.every(w => w.bodies >= 2 && w.free === 0 && w.after <= w.before * 0.15) && r.parted > 0 && r.back === 0,
+        r,
+      );
+      check(`${style} : le bijou suit la coupe refaite`, r.cushion.long > 0.5 && r.cushion.short < 0.05, r.cushion);
     }
   // Le pinceau : les cartes cachées l'arrêtent toujours, sans les fibres procédurales qu'on ne voit plus.
   if (parts.includes('picking'))

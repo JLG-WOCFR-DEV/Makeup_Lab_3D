@@ -1,5 +1,6 @@
 // Planche de contrôle d'une coiffure dessinée, sur tête grise sans maquillage ni texture de peau (accord du 23 décembre).
 // GROOM=output/hair-groom/ponytail.bin (vide : mèches Epic de STYLE), VIEWS=left,…, OUT=…jpg, TINT=brown, LIGHT=ringlight,
+// MODE=cards : la coupe en cartes au lieu de ses mèches.
 // TWEAK : code d'essai exécuté dans la page avant la planche (`lab`)
 import { createRequire } from 'node:module';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -30,11 +31,11 @@ try {
   await page.goto(`${E.PROOF_URL ?? 'http://127.0.0.1:5194'}/@fs${process.cwd()}/scripts/hair-strands-proof.html`);
   await page.waitForFunction(() => window.__strands, null, { timeout: 60_000 });
   const image = await page.evaluate(
-    async ([style, groom, tint, light, views, columns, dimensions, tweak, type]) => {
+    async ([style, groom, tint, light, views, columns, dimensions, tweak, type, mode]) => {
       const lab = window.__strands;
       await lab.ready;
       lab.override({ hairTint: tint, lighting: light });
-      await lab.show({ mode: 'strands', style });
+      await lab.show({ mode, style });
       if (groom) await lab.groom(groom);
       lab.grey();
       if (tweak) await new Function('lab', `return (async () => { ${tweak} })()`)(lab);
@@ -50,6 +51,7 @@ try {
       size,
       E.TWEAK ?? '',
       out.endsWith('.webp') ? 'image/webp' : 'image/jpeg',
+      E.MODE ?? 'strands',
     ],
   );
   mkdirSync(dirname(out), { recursive: true });

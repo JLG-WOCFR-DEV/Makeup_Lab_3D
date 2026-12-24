@@ -5,6 +5,7 @@ import {
   HAIR_BACK_FIT,
   HAIR_STRANDS,
   fitStrandsToBack,
+  hangingRibbons,
   HairStrands,
   loadStrandSet,
   parseEpicStrands,
@@ -19,6 +20,8 @@ import {
   isHairRender,
 } from '../apps/web-studio/src/avatar-hair';
 import { HEAD_CENTRE } from '../apps/web-studio/src/hair-scalp-geometry';
+import { buildHairRig } from '../apps/web-studio/src/hair-dynamics';
+import { measureSkin } from '../apps/web-studio/src/hair-salon-skin';
 import type { HairSkullSurface } from '../apps/web-studio/src/hair-skull-fit';
 
 /** Mèches verticales sur le côté de la tête, de 4 à 6 points, racine en haut. */
@@ -85,7 +88,7 @@ const farthest = (a: ArrayLike<number>, b: ArrayLike<number>) => {
   for (let i = 0; i < a.length; i++) far = Math.max(far, Math.abs(a[i]! - b[i]!));
   return far;
 };
-const make = (set = strands(), amplitude = 0) => new HairStrands(set, new THREE.MeshBasicNodeMaterial(), { amplitude });
+const make = (set = strands()) => new HairStrands(set, new THREE.MeshBasicNodeMaterial());
 
 describe('hair-strands-v1', () => {
   afterEach(() => vi.unstubAllGlobals());
@@ -118,14 +121,39 @@ describe('hair-strands-v1', () => {
 
   it('fixe les racines et libère progressivement les pointes', () => {
     const set = strands(),
-      { mesh } = make(set),
-      strand = mesh.geometry.getAttribute('hairStrand');
+      hair = make(set),
+      strand = hair.mesh.geometry.getAttribute('hairStrand'),
+      guide = hair.mesh.geometry.getAttribute('hairGuide'),
+      free = (i: number) => guide.getW(i * 2);
+    // Avant ses guides, aucune mèche ne bouge ; la passe d'ombre teste hairStrand > 0,5.
+    for (let i = 0; i < guide.count; i++) expect([free(i >> 1), strand.getX(i)]).toEqual([0, 1]);
+    const ball = new THREE.SphereGeometry(0.09, 24, 16).translate(HEAD_CENTRE.x, HEAD_CENTRE.y, HEAD_CENTRE.z),
+      skin = Float32Array.from(ball.getAttribute('position').array),
+      index = Uint32Array.from(ball.getIndex()!.array),
+      rig = buildHairRig({ ...hair.chains(), skin, index, cloth: false }, measureSkin(skin, index));
+    hair.bind(rig);
     for (let s = 0; s < set.count; s++) {
-      const first = set.starts[s]! * 2,
-        last = set.starts[s + 1]! * 2 - 1;
-      expect(strand.getX(first)).toBe(1);
-      expect(strand.getX(last)).toBeGreaterThan(1.5);
-      expect(strand.getX(last)).toBeLessThanOrEqual(2);
+      let before = -1;
+      for (let i = set.starts[s]!; i < set.starts[s + 1]!; i++) {
+        expect(free(i)).toBeGreaterThanOrEqual(before);
+        before = free(i);
+        // Les deux bords du ruban suivent les mêmes guides.
+        for (const k of [0, 1, 2, 3]) expect(guide.getComponent(i * 2, k)).toBe(guide.getComponent(i * 2 + 1, k));
+      }
+      expect(free(set.starts[s]!)).toBe(0);
+      expect(free(set.starts[s + 1]! - 1)).toBe(1);
+    }
+  });
+
+  it('ne compte pas comme racines une longueur qui pend sur la joue', () => {
+    const set = strands(),
+      hanging = hangingRibbons(set);
+    expect(hanging.length).toBe(set.starts[set.count]! - set.count);
+    let at = 0;
+    for (let s = 0; s < set.count; s++) {
+      const parts = Array.from(hanging.subarray(at, (at += set.starts[s + 1]! - set.starts[s]! - 1)));
+      expect(parts.at(-1)).toBe(1);
+      expect(parts).toEqual(parts.slice().sort());
     }
   });
 

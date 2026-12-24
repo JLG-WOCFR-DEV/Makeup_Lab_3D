@@ -10,7 +10,7 @@ const root = fileURLToPath(new URL('../../', import.meta.url)),
   strands = `${root}apps/web-studio/public/assets/avatars/makeup-neutral/hair/strands/`,
   load = async name => (await runnerImport(source + name)).module;
 const { SalonGroom, SALON_DEFAULTS } = await load('hair-salon.ts'),
-  { SkinField } = await load('hair-salon-skin.ts'),
+  { SkinField, measureSkin } = await load('hair-salon-skin.ts'),
   { parseEpicStrands } = await load('hair-strands.ts'),
   { encodeStrands } = await load('hair-salon-store.ts');
 const [style, out, script = ''] = process.argv.slice(2),
@@ -24,7 +24,7 @@ const time = async (name, run) => {
   console.log(name, Math.round(performance.now() - at), 'ms', Array.isArray(value) ? `${value.length} mèches` : '');
   return value;
 };
-const field = await time('peau', () => new SkinField(mesh.positions, mesh.index)),
+const field = await time('peau', () => new SkinField(measureSkin(mesh.positions, mesh.index))),
   set = parseEpicStrands(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength)),
   groom = await time('ouverture', () => new SalonGroom(set, field));
 for (const action of script.split(';').filter(Boolean)) {

@@ -71,6 +71,8 @@ export interface ScalpCards {
   positions: Float32Array;
   uv: ArrayLike<number>;
   index: ArrayLike<number> | null;
+  /** Mèches : 1 par segment (deux triangles) qui pend loin de sa racine ; il ombre la peau sans y être planté. */
+  hanging?: Uint8Array;
 }
 /** `ms`: CPU time per stage, for reports only. */
 export interface ScalpMap {
@@ -268,7 +270,7 @@ export function computeScalpMap(
       const close = corners.some(([u, v]) =>
         skinCells.has(cellKey(ax + bx * u + cx * v, ay + by * u + cy * v, az + bz * u + cz * v)),
       );
-      for (let pass = close ? 0 : 1; pass < 2; pass++) {
+      for (let pass = close && !part.hanging?.[Math.floor(tri / 6)] ? 0 : 1; pass < 2; pass++) {
         const target = pass === 0 ? near : far,
           spacing = pass === 0 ? fine : coarse;
         const n = Math.min(maxPerTriangle, Math.max(1, Math.ceil(area / (spacing * spacing))));

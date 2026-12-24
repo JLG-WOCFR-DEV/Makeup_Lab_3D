@@ -4,15 +4,15 @@
  * vers la caméra, éclairé par hair-shading-v17. Chargé à la demande : ni look, ni projet, ni démarrage ne le connaissent.
  *
  * Les cartes de la coupe restent en place, invisibles : pinceau, bijoux, volume et physique continuent de les lire. Les
- * mèches suivent le visage et le crâne par les mêmes mesures que les cartes (face-hair-fit-v1, hair-skull-fit-v3) et les
- * mêmes quatre flexions, évaluées dans le shader.
+ * mèches suivent le visage et le crâne par les mêmes mesures que les cartes (face-hair-fit-v1, hair-skull-fit-v3). Leur
+ * mouvement vient de guides simulés (hair-dynamics-v1), lus par le shader avec les bijoux qui les écartent.
  */
 import * as THREE from 'three/webgpu';
 import {
   attribute,
   cameraProjectionMatrix,
   cameraWorldMatrix,
-  cos,
+  Fn,
   float,
   max,
   mix,
@@ -21,18 +21,19 @@ import {
   positionLocal,
   screenSize,
   select,
-  sin,
   smoothstep,
   uniform,
   uv,
-  varying,
+  varyingProperty,
   vec3,
   vec4,
 } from 'three/tsl';
-import { HEAD_CENTRE, profileSample, scalpGap } from './hair-scalp-geometry';
+import { HEAD_CENTRE, headPolar, profileSample } from './hair-scalp-geometry';
 import { HAIR_LOCKS, lockField } from './hair-locks';
 import { HAIR_ROOTS } from './hair-color';
-import { HAIR_LAYER } from './hair-shading';
+import { HAIR_LAYER, strandTangent } from './hair-shading';
+import { HairMotionBuffer } from './hair-strand-motion';
+import type { HairRig } from './hair-dynamics';
 import type { HairSkullSurface } from './hair-skull-fit';
 import type { FaceHairFit } from './face-hair-fit';
 
@@ -173,12 +174,11 @@ interface StrandArrays {
   tangent: Int16Array;
   coordinates: Uint16Array;
   lock: Int8Array;
-  strand: Float32Array;
 }
 /** Écrit les sommets d'une mèche ; la même fonction sert à la construction et aux retouches du salon. */
 function strandWriter(
   { starts, points, widths }: StrandSet,
-  { position, normal, tangent, coordinates, lock, strand }: StrandArrays,
+  { position, normal, tangent, coordinates, lock }: StrandArrays,
 ) {
   const p = new THREE.Vector3(),
     t = new THREE.Vector3(),
@@ -211,9 +211,6 @@ function strandWriter(
       // Vers l'extérieur de la masse : le crâne au-dessus de son centre, l'axe du cou en dessous.
       n.set(p.x - HEAD_CENTRE.x, Math.max(0, p.y - HEAD_CENTRE.y), p.z - HEAD_CENTRE.z);
       n.addScaledVector(t, -n.dot(t)).normalize();
-      // Mêmes ancrages que les cartes (hair-motion.ts) : premier quart, couronne et contact du crâne immobiles.
-      const free = THREE.MathUtils.clamp((along[i]! / length - 0.25) / 0.75, 0, 1),
-        bend = free && free * free * (1 - smooth(p.y, 1.68, 1.73)) * smooth(scalpGap(p), 0.003, 0.015);
       const distance = Math.round(Math.min(1, along[i]! / HAIR_ROOTS.range) * 254) - 127;
       for (let side = 0; side < 2; side++) {
         const v = (from + i) * 2 + side;
@@ -231,12 +228,11 @@ function strandWriter(
         lock[v * 4 + 1] = locks[1]!;
         lock[v * 4 + 2] = locks[2]!;
         lock[v * 4 + 3] = distance;
-        strand[v] = 1 + bend;
       }
     }
   };
 }
-/** Rubans : deux sommets par point, écartés dans le shader. `hairStrand` vaut 1 plus la part de flexion du point. */
+/** Rubans : deux sommets par point, écartés dans le shader. `hairStrand` vaut 1 : une vraie fibre, sans atlas. */
 export function buildStrands(set: StrandSet) {
   const { count, starts } = set,
     total = starts[count]!,
@@ -246,7 +242,7 @@ export function buildStrands(set: StrandSet) {
     tangent = new Int16Array(vertices * 4),
     coordinates = new Uint16Array(vertices * 2),
     lock = new Int8Array(vertices * 4),
-    strand = new Float32Array(vertices),
+    strand = new Float32Array(vertices).fill(1),
     index = new Uint32Array((total - count) * 6),
     write = strandWriter(set, {
       position,
@@ -254,7 +250,6 @@ export function buildStrands(set: StrandSet) {
       tangent,
       coordinates,
       lock,
-      strand,
     });
   for (let s = 0, quad = 0; s < count; s++) {
     write(s);
@@ -274,6 +269,8 @@ export function buildStrands(set: StrandSet) {
   geometry.setAttribute('uv', new THREE.BufferAttribute(coordinates, 2, true));
   geometry.setAttribute('hairLock', new THREE.BufferAttribute(lock, 4, true));
   geometry.setAttribute('hairStrand', new THREE.BufferAttribute(strand, 1));
+  // Guides de hair-dynamics-v1 : à zéro, la mèche ne bouge pas ; `bindMotion` les remplit.
+  geometry.setAttribute('hairGuide', new THREE.BufferAttribute(new Uint8Array(vertices * 4), 4, true));
   geometry.setIndex(new THREE.BufferAttribute(index, 1));
   geometry.computeBoundingSphere();
   geometry.computeBoundingBox();
@@ -315,67 +312,74 @@ export function scalpRibbons({ count, starts, points, width }: StrandSet, limit 
   return positions;
 }
 
+/** Descente au-delà de la racine à partir de laquelle une mèche pend, en radians autour de la tête. */
+const HANGING = 0.2;
+/**
+ * Pour chaque bande de `scalpRibbons`, 1 si elle pend plus bas que sa racine : une longueur posée sur la joue n'y a pas
+ * de racines, et le mouvement découvre cette peau.
+ */
+export function hangingRibbons({ count, starts, points }: StrandSet, limit = 12_000) {
+  const shown = Math.min(limit, count),
+    hanging = new Uint8Array(starts[shown]! - shown),
+    p = new THREE.Vector3();
+  let at = 0;
+  for (let s = 0; s < shown; s++) {
+    const root = headPolar(p.fromArray(points, starts[s]! * 3));
+    for (let i = starts[s]! + 1; i < starts[s + 1]!; i++)
+      hanging[at++] = headPolar(p.fromArray(points, i * 3)) > root + HANGING ? 1 : 0;
+  }
+  return hanging;
+}
+
 export interface StrandUniforms {
   /** Largeur réelle d'une mèche, en mètres. */
   width: { value: number };
-  /** Poids signés des quatre flexions des cartes. */
-  weights: { value: THREE.Vector4 };
-  /** Amplitude de flexion de la coupe, en mètres. */
-  amplitude: { value: number };
 }
 export const strandMinPixels = uniform(HAIR_STRANDS.minPixels as number);
 
+const strandCover = varyingProperty('float', 'strandCover') as unknown as THREE.Node<'float'>;
+
 /** Ruban orienté caméra et couverture sous le pixel, posés sur un matériau de fibres géométriques. */
-export function applyStrandNodes(material: THREE.NodeMaterial): StrandUniforms {
-  const strandWidth = uniform(0.0005),
-    weights = uniform(new THREE.Vector4()),
-    amplitude = uniform(0);
+export function applyStrandNodes(material: THREE.NodeMaterial, motion: HairMotionBuffer): StrandUniforms {
+  const strandWidth = uniform(0.0005);
   const along = uv().x,
     projection = cameraProjectionMatrix as unknown as {
       element(i: number): THREE.Node<'vec4'>;
     },
-    tangent = attribute('tangent', 'vec4') as unknown as THREE.Node<'vec4'>,
-    lock = attribute('hairLock', 'vec4') as unknown as THREE.Node<'vec4'>;
-  // Les quatre flexions de hair-motion.ts : une onde qui descend la mèche, décalée d'une mèche à l'autre.
-  const bend = (attribute('hairStrand', 'float') as unknown as THREE.Node<'float'>).sub(1).mul(amplitude),
-    lag = positionLocal.x.mul(6).add(positionLocal.z.mul(9)).add(lock.x.mul(0.325)).sub(along.mul(0.65)),
-    quick = lag.mul(1.7);
-  const direction = (x: number, y: number, z: number) => {
-    const d = new THREE.Vector3(x, y, z).normalize();
-    return vec3(d.x, d.y, d.z);
-  };
-  const bent = positionLocal
-    .add(direction(1, 0.12, 0.08).mul(bend.mul(cos(lag).mul(weights.x).add(sin(lag).mul(weights.y)))))
-    .add(direction(0.15, 0.08, 1).mul(bend.mul(0.22).mul(cos(quick).mul(weights.z).add(sin(quick).mul(weights.w)))));
+    tangent = attribute('tangent', 'vec4') as unknown as THREE.Node<'vec4'>;
   // Caméra d'ombre orthographique : largeur réelle, sans élargissement, sinon la masse s'épaissirait dans la carte.
   const perspective = projection.element(2).w.abs().greaterThan(0.5);
-  const viewPosition = modelViewMatrix.mul(vec4(bent, 1)).xyz,
-    axis = modelViewMatrix.mul(vec4(tangent.xyz, 0)).xyz.normalize(),
-    toward = select(perspective, viewPosition, vec3(0, 0, -1)).normalize();
-  const side = axis.cross(toward).normalize(),
-    scale = modelViewMatrix.mul(vec4(1, 0, 0, 0)).xyz.length();
-  const profile = mix(float(HAIR_STRANDS.root), float(1), smoothstep(0, 0.08, along)).mul(
-    mix(float(1), float(HAIR_STRANDS.tip), smoothstep(0.55, 1, along)),
-  );
-  const width = strandWidth.mul(profile).mul(scale).mul(tangent.w.abs()),
-    pixel = viewPosition.z.negate().mul(2).div(projection.element(1).y.mul(screenSize.y)),
-    least = select(perspective, pixel.mul(strandMinPixels), float(0)),
-    drawn = max(width, least);
-  const offset = side.mul(drawn.mul(0.5)).mul(tangent.w.sign());
-  material.positionNode = bent.add(
-    modelWorldMatrixInverse.mul(cameraWorldMatrix.mul(vec4(offset, 0))).xyz,
-  ) as unknown as THREE.Node<'vec3'>;
-  // Part du ruban minimal réellement couverte : 1 dès que la vraie largeur atteint `minPixels`.
-  const ratio = varying(width.div(drawn)) as unknown as THREE.Node<'float'>;
+  material.positionNode = Fn(() => {
+    const position = positionLocal.toVar(),
+      fibre = tangent.xyz.toVar();
+    motion.displace(position, fibre, along);
+    strandTangent.assign(fibre);
+    const viewPosition = modelViewMatrix.mul(vec4(position, 1)).xyz.toVar(),
+      axis = modelViewMatrix.mul(vec4(fibre, 0)).xyz.normalize(),
+      toward = select(perspective, viewPosition, vec3(0, 0, -1)).normalize();
+    const side = axis.cross(toward).normalize(),
+      scale = modelViewMatrix.mul(vec4(1, 0, 0, 0)).xyz.length();
+    const profile = mix(float(HAIR_STRANDS.root), float(1), smoothstep(0, 0.08, along)).mul(
+      mix(float(1), float(HAIR_STRANDS.tip), smoothstep(0.55, 1, along)),
+    );
+    const width = strandWidth.mul(profile).mul(scale).mul(tangent.w.abs()).toVar(),
+      pixel = viewPosition.z.negate().mul(2).div(projection.element(1).y.mul(screenSize.y)),
+      least = select(perspective, pixel.mul(strandMinPixels), float(0)),
+      drawn = max(width, least).toVar();
+    // Part du ruban minimal réellement couverte : 1 dès que la vraie largeur atteint `minPixels`.
+    strandCover.assign(width.div(drawn));
+    const offset = side.mul(drawn.mul(0.5)).mul(tangent.w.sign());
+    return position.add(modelWorldMatrixInverse.mul(cameraWorldMatrix.mul(vec4(offset, 0))).xyz);
+  })() as unknown as THREE.Node<'vec3'>;
   // Seuil stable par mèche : ni bruit d'écran ni changement d'une image à l'autre à vue fixe.
   const threshold = uv().y.mul(7919.37).fract().mul(0.9).add(0.05);
   material.opacityNode = select(
-    ratio.greaterThan(0.999),
+    strandCover.greaterThan(0.999),
     float(1),
-    ratio.sub(threshold).div(0.12).add(0.5).clamp(),
+    strandCover.sub(threshold).div(0.12).add(0.5).clamp(),
   ) as unknown as THREE.Node<'float'>;
   material.alphaToCoverage = true;
-  return { width: strandWidth, weights, amplitude } as unknown as StrandUniforms;
+  return { width: strandWidth } as unknown as StrandUniforms;
 }
 
 const backWeight = (y: number) => 1 - THREE.MathUtils.smoothstep(y, HAIR_BACK_FIT.bottom, HAIR_BACK_FIT.top);
@@ -503,6 +507,7 @@ class StrandCover {
 export class HairStrands {
   readonly mesh: THREE.Mesh;
   readonly uniforms: StrandUniforms;
+  readonly motion = new HairMotionBuffer();
   /** Mèches du salon : elles arrêtent elles-mêmes le pinceau, à la place des cartes de la coupe d'origine. */
   blocking = false;
   private cover: StrandCover | null = null;
@@ -527,12 +532,10 @@ export class HairStrands {
     readonly material: THREE.NodeMaterial,
     {
       fit = null,
-      amplitude = 0,
       back = false,
       closeNape = false,
     }: {
       fit?: FaceHairFit | null;
-      amplitude?: number;
       back?: boolean;
       closeNape?: boolean;
     } = {},
@@ -542,8 +545,7 @@ export class HairStrands {
     this.back = back;
     this.fit = fit;
     this.closeNape = closeNape;
-    this.uniforms = applyStrandNodes(material);
-    this.uniforms.amplitude.value = amplitude;
+    this.uniforms = applyStrandNodes(material, this.motion);
     const geometry = buildStrands(source);
     this.fitToFace();
     this.set = { ...source, points: this.base.slice() };
@@ -707,7 +709,6 @@ export class HairStrands {
         tangent: array('tangent'),
         coordinates: array('uv'),
         lock: array('hairLock'),
-        strand: array('hairStrand'),
       });
     for (let k = 0; k < strands.length; k++) {
       const from = starts[strands[k]!]! * 3,
@@ -728,7 +729,7 @@ export class HairStrands {
     }
     // Quelques centaines de mèches éparses : des envois partiels ; au-delà, le tampon entier coûte moins.
     this.whole ||= strands.length >= 1_500;
-    for (const name of ['position', 'normal', 'tangent', 'hairLock', 'hairStrand']) {
+    for (const name of ['position', 'normal', 'tangent', 'hairLock']) {
       const attribute = attributes[name] as THREE.BufferAttribute;
       if (this.whole) attribute.clearUpdateRanges();
       else
@@ -767,8 +768,24 @@ export class HairStrands {
     this.uniforms.width.value = width;
     return changed;
   }
-  bend(weights: ArrayLike<number>) {
-    this.uniforms.weights.value.set(weights[0] ?? 0, weights[1] ?? 0, weights[2] ?? 0, weights[3] ?? 0);
+  /** Mèches affichées, copiées pour le calcul des guides. */
+  chains() {
+    const { points, starts, count } = this.set;
+    return { points: points.slice(), starts: starts.slice(), count };
+  }
+  /** Attache chaque point à ses deux guides (hair-dynamics-v1). */
+  bind({ bind }: HairRig) {
+    const attribute = this.mesh.geometry.getAttribute('hairGuide') as THREE.BufferAttribute,
+      out = attribute.array as Uint8Array;
+    if (out.length !== bind.length * 2) return;
+    for (let i = 0; i < bind.length; i += 4)
+      for (let o = i * 2; o < i * 2 + 8; o += 4) {
+        out[o] = bind[i]! & 255;
+        out[o + 1] = bind[i]! >> 8;
+        out[o + 2] = bind[i + 1]! >> 8;
+        out[o + 3] = bind[i + 2]! >> 8;
+      }
+    attribute.needsUpdate = true;
   }
   get triangles() {
     return strandIndices(this.set, this.shown) / 3;
@@ -782,6 +799,9 @@ export class HairStrands {
   }
   ribbons() {
     return scalpRibbons(this.set);
+  }
+  hanging() {
+    return hangingRibbons(this.set);
   }
   /** Passes d'ombre profonde : un préfixe réparti, dont le poids rend l'opacité de toute la chevelure. */
   beginShadow(full = false) {
@@ -797,5 +817,6 @@ export class HairStrands {
     this.mesh.removeFromParent();
     this.mesh.geometry.dispose();
     this.material.dispose();
+    this.motion.dispose();
   }
 }

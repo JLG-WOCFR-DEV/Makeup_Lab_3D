@@ -366,6 +366,7 @@ export class AvatarSurface {
       this.hair?.releaseStrands();
       this.hair?.root.removeFromParent();
       this.hair = hair;
+      if (hair) hair.wearer = this;
       hair?.resetMotion();
       hair?.setShading(this.hairShading);
       hair?.useStrands(this.hairRender);
@@ -381,7 +382,10 @@ export class AvatarSurface {
     } else if (hair) {
       const strands = hair.strandsShown;
       if (hair.wantsStrands(this.hairRender) !== strands && !hair.strandsMissing) this.onBeforeHairChange?.();
-      if (hair.useStrands(this.hairRender)) this.prepareScalp();
+      if (hair.useStrands(this.hairRender)) {
+        this.prepareScalp();
+        this.jewelry?.setHair(hair, true);
+      }
       if (!hair.wantsStrands(this.hairRender)) hair.releaseStrands();
     }
     this.hairLibrary!.trim(hair?.style ?? null);
@@ -778,12 +782,21 @@ export class AvatarSurface {
   private drawnHair(hair: AvatarHair) {
     return (isDrawnHair(hair.style) || hair.tailored) && hair.strandsShown;
   }
+  /** Bijoux et vêtement, pour le mouvement des mèches (HairWearer). */
+  get hairBodies() {
+    return this.jewelry?.hairBodies ?? [];
+  }
+  get clothed() {
+    return !!this.tshirt?.mesh.visible;
+  }
   /** Salon : la coiffure a changé, le cuir chevelu et la grille de volume sont à remesurer. */
   hairTailored() {
     if (!this.hair) return;
     this.hair.fitRevision++;
     this.prepareScalp();
     this.prepareHairVolume();
+    // Les pendantes retombent selon la chevelure affichée.
+    this.jewelry?.setHair(this.hair, true);
   }
   /** Relit les mèches de la coupe affichée : livrées, ou sur mesure (wornHairstyle). */
   async reloadStrands() {
@@ -804,7 +817,7 @@ export class AvatarSurface {
         await this.waitForHairFit(hair);
         if (this.disposed || hair.released) return;
         const revision = hair.fitRevision;
-        const strands = this.drawnHair(hair) ? hair.strandRibbons() : null;
+        const strands = this.drawnHair(hair) ? hair.strandRibbons()!.ribbons : null;
         const volume = await (strands
           ? measureStrandVolume(this.paintMesh, strands, hair.root)
           : measureHairVolume(this.paintMesh, hair.cards, hair.coverageMask, hair.root, hair.tangentAtlas));

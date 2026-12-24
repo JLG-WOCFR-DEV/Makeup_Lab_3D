@@ -128,6 +128,8 @@ interface Piece {
   support?: THREE.Quaternion;
   probes?: ContactProbe[];
   fit?: PendantFit;
+  /** Densité de mèches autour de la pendante, de 0 à 1. */
+  cushion?: number;
   wanted?: THREE.Quaternion;
   lipContact?: { blocked: boolean; tiltDegrees: number };
   rest?: THREE.Vector3;
@@ -349,8 +351,9 @@ export class AvatarJewelry {
       return material;
     });
   }
-  setHair(hair: ContactHair | null) {
-    if (this.hair === hair) return;
+  /** `again` : même coupe, mais affichée ou coiffée autrement. */
+  setHair(hair: ContactHair | null, again = false) {
+    if (this.hair === hair && !again) return;
     this.hair?.setJewelryContact?.(this.avatarRoot, []);
     this.hair = hair;
     this.collisionDirty = true;
@@ -396,6 +399,14 @@ export class AvatarJewelry {
       if (piece.rest) piece.mesh.position.copy(piece.rest).add(piece.anchor.motion(offset));
     this.root.updateMatrixWorld(true);
   }
+  /** Pièces d'oreille que les vraies mèches contournent ; une puce tient dans le lobe. */
+  get hairBodies(): readonly THREE.Mesh[] {
+    const bodies: THREE.Mesh[] = [];
+    for (const [id, piece] of this.pieces)
+      if (id.includes('Lobe') && this.settings.slots[id] !== 'stud' && piece.mesh.visible)
+        bodies.push(...(piece.pendant ? meshes(piece).slice(1) : [piece.mesh]));
+    return bodies;
+  }
   private fitPendents() {
     if (this.released) return;
     this.hair?.resetJewelryContact?.();
@@ -431,6 +442,9 @@ export class AvatarJewelry {
         this.applyMotion(piece);
       }
     this.root.updateMatrixWorld(true);
+    // Une pendante prise dans la chevelure s'y balance moins longtemps.
+    for (const piece of this.pieces.values())
+      if (piece.pendant) piece.cushion = this.hair?.cushion?.(piece.pendant.getWorldPosition(new THREE.Vector3())) ?? 0;
     const probes: ContactProbe[] = [];
     if (this.hair?.setJewelryContact)
       for (const piece of this.pieces.values())
@@ -532,7 +546,7 @@ export class AvatarJewelry {
           basis,
           pivot: mesh.getWorldPosition(new THREE.Vector3()).divideScalar(scale),
           gravity: support ? gravity.applyQuaternion(support) : gravity,
-          damping,
+          damping: damping * (1 + 2 * (piece.cushion ?? 0)),
         };
       };
       piece.sway.advance(delta, piece.mesh.scale.x, piece.wanted!, {

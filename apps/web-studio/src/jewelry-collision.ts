@@ -46,6 +46,10 @@ interface Branch {
 export interface ContactHair {
   root: THREE.Object3D;
   cards: readonly THREE.Mesh[];
+  /** Cartes à éviter, si elles diffèrent de celles de la coupe : une coupe en mèches s'écarte d'elle-même. */
+  contactCards?: readonly THREE.Mesh[];
+  /** Densité de mèches autour d'un point du monde, de 0 à 1. */
+  cushion?(point: THREE.Vector3): number;
   coverageMask?: HairCoverage;
   resetJewelryContact?(): void;
   setJewelryContact?(
@@ -324,23 +328,24 @@ export class JewelryCollision {
     }
     // Enveloppe de toutes les flexions signées : pas de reconstruction à chaque frame.
     // La couverture alpha retire les trous ; la réserve de flexion reste conservatrice.
-    const hairKey = hair ? [hair.coverageMask, ...hair.cards] : [];
+    const cards = hair?.contactCards ?? hair?.cards ?? [];
+    const hairKey = cards.length ? [hair!.coverageMask, ...cards] : [];
     let hairSame =
       hairKey.length === this.hairKey.length &&
       hairKey.every((value, i) => value === this.hairKey[i]) &&
       region.equals(this.region);
-    for (const card of hair?.cards ?? []) {
+    for (const card of cards) {
       card.updateWorldMatrix(true, false);
       if (!this.unchanged(card, root)) hairSame = false;
     }
     if (!hairSame) {
-      const faces = hair ? facesFor(hair.cards, root, region, true, hair.coverageMask) : null;
+      const faces = cards.length ? facesFor(cards, root, region, true, hair!.coverageMask) : null;
       this.hairTree = faces ? flatten(tree(faces)) : null;
       this.hairKey = hairKey;
       this.region.copy(region);
       this.hairCells.clear();
     }
-    for (const mesh of this.sources.keys()) if (mesh !== skin && !hair?.cards.includes(mesh)) this.sources.delete(mesh);
+    for (const mesh of this.sources.keys()) if (mesh !== skin && !cards.includes(mesh)) this.sources.delete(mesh);
     if (skinStale || !hairSame) this.revision++;
     this.lastBuildMs = performance.now() - started;
   }
