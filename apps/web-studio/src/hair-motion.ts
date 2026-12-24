@@ -42,8 +42,18 @@ const STYLE_MOTION: Record<CardStyle, StyleMotion> = {
   'safehair-waves-side': { amplitude: 0.0018, root: 'scalp' },
   'safehair-shag-layered': { amplitude: 0.0016, root: 'scalp' },
   ponytail: { amplitude: 0.0018, root: 'scalp' },
+  'atelier-pixie': { amplitude: 0.0009, root: 'scalp' },
+  'atelier-bixie': { amplitude: 0.0013, root: 'scalp' },
+  'atelier-textured-crop': { amplitude: 0.0007, root: 'scalp' },
+  'atelier-curly-crop': { amplitude: 0.0009, root: 'scalp' },
+  'atelier-ponytail': { amplitude: 0.0022, root: 'scalp' },
   'updo-braids': { amplitude: 0.0013, root: 'scalp', firm: 0.08, free: 'Group1' },
 };
+/** Amplitude de flexion d'une coupe, en mètres, pour hair-strands-v1 (une masse attachée bouge d'un seul tenant). */
+export function hairMotionAmplitude(style: CardStyle) {
+  const { amplitude, firm = 1 } = STYLE_MOTION[style];
+  return amplitude * firm * 0.9;
+}
 const MODES = 4;
 const PREFERENCE_KEY = 'makeup-lab-hair-motion-v1';
 

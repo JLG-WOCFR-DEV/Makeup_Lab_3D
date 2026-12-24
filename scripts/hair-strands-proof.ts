@@ -1,5 +1,5 @@
 /**
- * Banc d'OP-14 : la même coupe en cartes (produit actuel) et en mèches une par une, dans le même studio et la même lumière.
+ * Banc des vraies mèches : la même coupe en cartes (produit actuel) et en mèches une par une, dans le même studio et la même lumière.
  * Page locale à manipuler, et fonctions `window.__strands` pour le pilote hair-strands-drive.mjs. Aucun accès à l'étude.
  */
 import * as THREE from 'three/webgpu';
@@ -7,27 +7,48 @@ import { float, vec3, attribute } from 'three/tsl';
 import { Studio, type StudioOptions } from '../apps/web-studio/src/studio';
 import type { StudioLighting } from '../apps/web-studio/src/studio-lighting';
 import type { AvatarSurface } from '../apps/web-studio/src/avatar-surface';
-import type { HairStyleId } from '../apps/web-studio/src/avatar-hair';
-import { HAIR_LAYER, createHairMaterial, type HairDeepShadow } from '../apps/web-studio/src/hair-shading';
+import { HAIR_STYLES, type HairStyleId } from '../apps/web-studio/src/avatar-hair';
+import { createHairMaterial, type HairDeepShadow } from '../apps/web-studio/src/hair-shading';
+import { scalpColor, scalpRoughness } from '../apps/web-studio/src/hair-scalp';
 import { HEAD_CENTRE, headPolar } from '../apps/web-studio/src/hair-scalp-geometry';
-import { buildStrands, parseHair, type Groom, type StrandBuild } from './hair-strands/groom';
-import { STRANDS, applyStrandNodes, strandMinPixels, strandWidth } from './hair-strands/material';
+import { withFaceParameter, type AnyFaceControl } from '../packages/domain/src/face-profile';
+import {
+  HAIR_STRANDS,
+  HairStrands,
+  parseEpicStrands,
+  strandLengths,
+  strandMinPixels,
+  type StrandSet,
+} from '../apps/web-studio/src/hair-strands';
+import { measureStrandVolume } from '../apps/web-studio/src/hair-volume-measure';
+import type { HairVolumeTextures } from '../apps/web-studio/src/hair-volume';
+import { parseHair, strandsFromHair } from './hair-strands/groom';
 
 type Mode = 'cards' | 'strands';
-const STYLES = {
-  'safehair-portrait': 'Long portrait',
-  'safehair-sleek-long': 'Long lisse',
-  'safehair-curls-long': 'Boucles longues',
-  'safehair-waves-side': 'Ondulations',
-  'safehair-shag-layered': 'Shag',
-} as const;
-type StrandStyle = keyof typeof STYLES;
+/** Coupes Epic proposées dans la page ; les reconstructions SAFE-Hair ne servent plus qu'au pilote. */
+const STYLES = HAIR_STYLES.filter(({ id }) => id !== 'none' && id !== 'long-side-waves' && !id.startsWith('safehair-'));
+type StrandStyle = HairStyleId;
 export const VIEWS: Record<string, { target: [number, number, number]; position: [number, number, number] }> = {
   three: { target: [0, 5, 2], position: [-34, 13, 34] },
   face: { target: [0, 5, 2], position: [0, 8, 52] },
   back: { target: [0, 5, 0], position: [28, 12, -38] },
   profile: { target: [0, 5, 0], position: [50, 9, 4] },
   close: { target: [-4, 12, 4], position: [-16, 14, 15] },
+  full: { target: [0, -7, -4], position: [-50, 4, -56] },
+  tail: { target: [0, -13, -9], position: [-36, -8, -58] },
+  left: { target: [0, -6, -5], position: [-78, 0, -5] },
+  thumb: { target: [0, -7, -4], position: [-80, 6, -34] },
+  behind: { target: [0, -3, -4], position: [20, 12, -126] },
+  quarter: { target: [0, -3, -4], position: [-86, 16, -92] },
+  front: { target: [0, 1, 0], position: [-26, 8, 62] },
+  right: { target: [2, 4, 0], position: [50, 10, 14] },
+  side: { target: [-2, 4, 0], position: [-50, 8, -6] },
+  swept: { target: [2, 5, 2], position: [30, 13, 38] },
+  rear: { target: [0, 4, -2], position: [-30, 14, -44] },
+  temple: { target: [-6, 3, 3], position: [-42, 6, 16] },
+  hairline: { target: [0, 11, 8], position: [4, 18, 34] },
+  nape: { target: [0, -1, -5], position: [-14, -2, -30] },
+  knot: { target: [0, 11, -6], position: [-26, 20, -28] },
   top75: {
     target: [0, 12, 0],
     position: [0, 12 + 46 * Math.sin((75 * Math.PI) / 180), 46 * Math.cos((75 * Math.PI) / 180)],
@@ -49,7 +70,7 @@ const options: StudioOptions = {
   before: false,
   view: 'material',
   lighting: 'ringlight',
-  hairStyle: 'safehair-portrait',
+  hairStyle: 'long-straight',
   hairMotion: false,
   jewelryMotion: false,
   hairShading: 'hair-shading-v17',
@@ -65,7 +86,7 @@ const internal = studio as unknown as {
   renderer: THREE.WebGPURenderer;
   scene: THREE.Scene;
   camera: THREE.PerspectiveCamera;
-  controls: { target: THREE.Vector3; update(): void };
+  controls: { target: THREE.Vector3; maxDistance: number; update(): void };
   hairShadow: HairDeepShadow;
   mesh: THREE.Mesh;
   renderRequested: boolean;
@@ -81,27 +102,97 @@ interface HairInternals {
   fibreMeshes: readonly THREE.Mesh[];
   root: THREE.Object3D;
   shadowRevision: number;
+  strandHair: HairStrands | null;
+  strandsMissing: boolean;
+  volume: HairVolumeTextures | null;
+  strandsShown: boolean;
+  useStrands(render: Mode): boolean;
+  syncStrands(): void;
 }
 const hair = () => internal.surface.visibleHair as unknown as HairInternals;
-const grooms = new Map<StrandStyle, Groom>();
 let mode: Mode = 'cards',
-  style: StrandStyle = 'safehair-portrait',
-  count = STRANDS.reference as number,
+  style: StrandStyle = 'long-straight',
+  count = HAIR_STRANDS.full as number,
   samples = 24,
-  millimetres = STRANDS.width * 1000,
-  current: { mesh: THREE.Mesh; build: StrandBuild; key: string; material: THREE.Material } | null = null;
+  thickness = 1;
 let paused = false;
 
-async function groomOf(id: StrandStyle) {
-  let groom = grooms.get(id);
-  if (!groom) {
-    const response = await fetch(`/@fs/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/safehair/converted/${id}.hair`);
-    if (!response.ok) throw Error(`Groom local absent : ${id}`);
-    groom = parseHair(await response.arrayBuffer());
-    grooms.clear();
-    grooms.set(id, groom);
+/** Mèches étrangères au studio (SAFE-Hair, coiffures dessinées ici) : elles prennent la place de celles de la coupe. */
+async function replace(owner: HairInternals, set: StrandSet, ribbons = true) {
+  owner.strandHair?.dispose();
+  owner.strandHair = new HairStrands(
+    set,
+    createHairMaterial(owner.attribute, owner.tangent, true, true, true, ribbons),
+  );
+  owner.root.add(owner.strandHair.mesh);
+  owner.strandsMissing = false;
+  owner.useStrands('strands');
+  owner.syncStrands();
+  owner.shadowRevision++;
+  (internal.surface as unknown as { prepareScalp(): void }).prepareScalp();
+  await internal.surface.scalpPending;
+  // La lumière dans la masse se mesure sur ces mèches, pas sur les cartes de la coupe hôte.
+  const volume = await measureStrandVolume(internal.mesh, owner.strandHair.ribbons(), owner.root);
+  owner.volume?.dispose();
+  owner.volume = volume;
+}
+/** Coût des ombres strand-shadow-v1 : mêmes mèches, avec la lecture et la carte de v14 si `ribbons` est faux. */
+async function shadows(ribbons: boolean) {
+  const owner = hair();
+  await replace(owner, owner.strandHair!.set, ribbons);
+  Object.defineProperty(owner, 'shadowSize', { value: ribbons ? 1024 : 512, configurable: true });
+}
+async function safeHair(owner: HairInternals, id: string) {
+  const response = await fetch(`/@fs/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/safehair/converted/${id}.hair`);
+  if (!response.ok) throw Error(`Mèches locales absentes : ${id}`);
+  // 0,35 mm pour 20 000 mèches : réglage retenu dans le rapport OP-14.
+  await replace(owner, strandsFromHair(parseHair(await response.arrayBuffer()), HAIR_STRANDS.full, 0.00035, samples));
+}
+/** Coiffure dessinée par scripts/prepare-atelier-hair.mjs, sur la coupe ouverte. */
+async function groom(path: string) {
+  const response = await fetch(path, { cache: 'no-store' });
+  if (!response.ok) throw Error(`Coiffure absente : ${path}`);
+  await replace(hair(), parseEpicStrands(await response.arrayBuffer()));
+  internal.renderRequested = true;
+}
+/** Tête grise neutre : ni peau, ni maquillage, ni sourcils, ni cils. Seuls les cheveux gardent leur matière, et le cuir chevelu l'ombre des racines. */
+function grey() {
+  const material = new THREE.MeshStandardNodeMaterial({ color: 0x9a9894, roughness: 0.8 }),
+    scalp = new THREE.MeshStandardNodeMaterial(),
+    keep = hair().root;
+  scalp.colorNode = scalpColor(vec3(0.32, 0.314, 0.296));
+  scalp.roughnessNode = scalpRoughness(float(0.8));
+  const visit = (object: THREE.Object3D) => {
+    if (object === keep) return;
+    const mesh = object as THREE.Mesh;
+    if (mesh.isMesh) {
+      const from = [mesh.material].flat()[0]!;
+      if (from.transparent || /lash|brow|cil|sourcil/i.test(mesh.name)) mesh.visible = false;
+      else mesh.material = mesh === internal.mesh ? scalp : material;
+    }
+    object.children.forEach(visit);
+  };
+  visit(internal.surface.root);
+  internal.renderRequested = true;
+}
+/** Planche de plusieurs vues, en JPEG. */
+async function sheet(names: string[], columns: number, [width, height]: [number, number], type = 'image/jpeg') {
+  hold(true, [width, height]);
+  internal.renderer.setPixelRatio(2);
+  internal.resize();
+  const canvas = document.createElement('canvas'),
+    context = canvas.getContext('2d')!;
+  canvas.width = width * columns;
+  canvas.height = height * Math.ceil(names.length / columns);
+  for (const [i, name] of names.entries()) {
+    view(name);
+    // L'historique temporel des cheveux se stabilise en quelques images.
+    for (let k = 0; k < 6; k++) await pixels();
+    const image = await pixels(2);
+    context.putImageData(image, (i % columns) * width, Math.floor(i / columns) * height);
   }
-  return groom;
+  hold(false);
+  return canvas.toDataURL(type, 0.92);
 }
 async function settle() {
   for (let i = 0; i < 400; i++) {
@@ -113,48 +204,33 @@ async function settle() {
   await internal.surface.scalpPending;
   await internal.surface.hairVolumePending;
 }
-/** Affiche les cartes du produit ou les mèches, jamais les deux. */
+/** Affiche les cartes du produit ou les mèches, par les réglages du studio. */
 async function show(
-  next: Partial<{ mode: Mode; style: StrandStyle; count: number; samples: number; width: number }> = {},
+  next: Partial<{ mode: Mode; style: StrandStyle; count: number; samples: number; thickness: number }> = {},
 ) {
   mode = next.mode ?? mode;
   style = next.style ?? style;
   count = next.count ?? count;
   samples = next.samples ?? samples;
-  millimetres = next.width ?? millimetres;
-  studio.setOptions({ ...internal.options, hairStyle: style as HairStyleId, hairFibres: mode === 'cards' ? 1 : 0 });
+  thickness = next.thickness ?? thickness;
+  studio.setOptions({
+    ...internal.options,
+    hairStyle: style,
+    hairRender: mode,
+    hairFibres: mode === 'cards' ? 1 : count / HAIR_STRANDS.full,
+    hairDensity: mode === 'cards' ? 1 : thickness,
+  });
   await settle();
-  const owner = hair(),
-    key = `${style}/${samples}/${owner.root.uuid}`;
-  if (mode === 'strands') {
-    if (current?.key !== key) {
-      current?.mesh.removeFromParent();
-      current?.build.geometry.dispose();
-      current?.material.dispose();
-      const build = buildStrands(await groomOf(style), STRANDS.reference, samples);
-      const material = applyStrandNodes(createHairMaterial(owner.attribute, owner.tangent, true, true, true));
-      const mesh = new THREE.Mesh(build.geometry, material);
-      mesh.name = STRANDS.model;
-      mesh.layers.enable(HAIR_LAYER);
-      mesh.receiveShadow = true;
-      mesh.frustumCulled = false;
-      mesh.userData.skipAOPrepass = true;
-      mesh.raycast = () => {};
-      owner.root.add(mesh);
-      current = { mesh, build, key, material };
-    }
-    const shown = Math.min(count, current.build.count);
-    current.build.geometry.setDrawRange(0, shown * current.build.indicesPerStrand);
-    // Moins de mèches, plus larges : même couverture totale.
-    strandWidth.value = (millimetres / 1000) * (STRANDS.reference / shown);
-  }
-  if (current) current.mesh.visible = mode === 'strands';
-  for (const mesh of owner.meshes) mesh.visible = mode === 'cards';
+  const owner = hair();
+  if (mode === 'strands' && style.startsWith('safehair-') && !owner.strandHair) await safeHair(owner, style);
+  if (mode === 'strands' && !owner.strandsShown) throw Error(`Mèches absentes : ${style}`);
   owner.shadowRevision++;
   internal.renderRequested = true;
 }
 function view(name: string) {
   const { target, position } = VIEWS[name]!;
+  // Les vues d'ensemble reculent plus que ne le permet le studio.
+  internal.controls.maxDistance = 400;
   internal.controls.target.set(...target);
   internal.camera.position.set(...position);
   internal.controls.update();
@@ -206,6 +282,56 @@ async function timing<T>(
       triangles,
     };
   });
+}
+/** Points de la queue passés sous le dos ou le t-shirt, vus de derrière : profondeur en millimètres, échantillon de `most` points. */
+async function buried(tshirt: boolean, most = 1500) {
+  studio.setOptions({ ...internal.options, tshirt: tshirt ? 'avatar-tshirt-v1' : 'off' });
+  internal.surface.root.updateMatrixWorld(true);
+  const { set, mesh } = hair().strandHair!,
+    ray = new THREE.Raycaster(),
+    point = new THREE.Vector3(),
+    depths: number[] = [],
+    // Où ça touche, en mètres, pour distinguer la queue des mèches courtes : x, y, profondeur (mm), longueur de la mèche.
+    where: number[][] = [],
+    unitsPerMetre = mesh.matrixWorld.getMaxScaleOnAxis(),
+    body: THREE.Object3D[] = [internal.mesh];
+  internal.surface.root.traverse(object => {
+    if (/tshirt/i.test(object.name) && object.visible) body.push(object);
+  });
+  const below = [];
+  for (let i = 0; i < set.points.length; i += 3) if (set.points[i + 1]! < HEAD_CENTRE.y - 0.09) below.push(i);
+  const step = Math.max(1, Math.floor(below.length / most));
+  for (let k = 0; k < below.length; k += step) {
+    point.fromArray(set.points, below[k]!).applyMatrix4(mesh.matrixWorld);
+    ray.set(new THREE.Vector3(point.x, point.y, point.z - 60), new THREE.Vector3(0, 0, 1));
+    // Le t-shirt refuse les lancers de rayon du studio : celui de Three est appelé directement.
+    const found: THREE.Intersection[] = [];
+    for (const object of body)
+      if (/tshirt/i.test(object.name)) THREE.Mesh.prototype.raycast.call(object, ray, found);
+      else object.raycast(ray, found);
+    const hit = found.sort((a, b) => a.distance - b.distance)[0];
+    // Seulement la queue : les mèches de tempe passent devant le cou.
+    if (hit && set.points[below[k]! + 2]! < HEAD_CENTRE.z) {
+      const depth = ((point.z - hit.point.z) / unitsPerMetre) * 1000,
+        at = below[k]!;
+      depths.push(depth);
+      if (depth > 0) {
+        const s = set.starts.findIndex(start => start * 3 > at) - 1,
+          length = strandLengths(set.points, set.starts[s]!, set.starts[s + 1]! - set.starts[s]!).at(-1)!;
+        where.push([...[0, 1, 2].map(c => set.points[at + c]!), depth, length].map(v => Math.round(v * 1000) / 1000));
+      }
+    }
+  }
+  depths.sort((a, b) => a - b);
+  return {
+    body: body.map(({ name }) => name),
+    tested: depths.length,
+    under: depths.filter(v => v > 0).length,
+    deepestMillimetres: depths.at(-1) ?? null,
+    medianMillimetres: depths[depths.length >> 1] ?? null,
+    where: where.slice(0, 12),
+    leanMillimetres: hair().strandHair!.stats.lean * 1000,
+  };
 }
 /** Fige la boucle du studio et la taille d'image pendant une mesure. */
 function hold(on: boolean, size?: number[]) {
@@ -341,31 +467,35 @@ function flatStage(isScalp: (point: THREE.Vector3) => boolean, size: number) {
     },
   };
 }
-async function coverage(names: string[], size = 700) {
-  const groom = await groomOf(style);
-  // Cuir chevelu : peau à moins de 8 mm d'une racine reconstruite.
+async function coverage(names: string[], crown = false, size = 700) {
+  const saved = mode;
+  await show({ mode: 'strands' });
+  const { count: strands, starts, points } = hair().strandHair!.set;
+  // Cuir chevelu : peau à moins de 8 mm d'une racine.
   const cell = 0.008,
     grid = new Map<string, number[]>(),
     p = new THREE.Vector3();
   const cellOf = (v: THREE.Vector3) => [v.x, v.y, v.z].map(c => Math.floor(c / cell));
-  for (let s = 0; s < groom.strands; s++) {
-    const at = cellOf(p.fromArray(groom.points, groom.starts[s]! * 3)).join();
+  for (let s = 0; s < strands; s++) {
+    const at = cellOf(p.fromArray(points, starts[s]! * 3)).join();
     (grid.get(at) ?? grid.set(at, []).get(at)!).push(s);
   }
   const stage = flatStage(point => {
+    // `crown` : dessus de la tête seulement, la zone jugée la moins belle.
+    if (crown && headPolar(point) > 0.75) return false;
     const [x, y, z] = cellOf(point);
     for (let a = -1; a <= 1; a++)
       for (let b = -1; b <= 1; b++)
         for (let c = -1; c <= 1; c++)
           for (const s of grid.get([x! + a, y! + b, z! + c].join()) ?? [])
-            if (p.fromArray(groom.points, groom.starts[s]! * 3).distanceTo(point) < cell) return true;
+            if (p.fromArray(points, starts[s]! * 3).distanceTo(point) < cell) return true;
     return false;
   }, size);
-  const saved = mode,
-    owner = hair();
+  const owner = hair();
   for (const which of ['cards', 'strands'] as const) {
     await show({ mode: which });
-    const meshes = which === 'cards' ? [...owner.meshes, ...owner.fibreMeshes.filter(m => m.visible)] : [current!.mesh];
+    const meshes =
+      which === 'cards' ? [...owner.meshes, ...owner.fibreMeshes.filter(m => m.visible)] : [owner.strandHair!.mesh];
     stage.groups.push(meshes.map(mesh => stage.add(mesh)));
   }
   const results = await stage.compare(names, 'cards', 'strands');
@@ -373,11 +503,67 @@ async function coverage(names: string[], size = 700) {
   return results;
 }
 
+/** Rayons de la caméra arrêtés par un maillage, sur une grille de 40 × 40. */
+function hits(mesh: THREE.Mesh) {
+  const ray = new THREE.Raycaster(),
+    at = new THREE.Vector2();
+  let count = 0;
+  for (let y = 0; y < 40; y++)
+    for (let x = 0; x < 40; x++) {
+      ray.setFromCamera(at.set(x / 19.5 - 1, y / 19.5 - 1), internal.camera);
+      if (ray.intersectObject(mesh, false).length) count++;
+    }
+  return count;
+}
+/**
+ * Hauteur des racines et des points au-dessus de la vraie peau du visage ouvert, en millimètres, sur le dessus et les
+ * côtés du crâne : rayon lancé depuis l'extérieur vers le centre de la tête.
+ */
+function roots(sample = 1500) {
+  const owner = hair(),
+    { set, stats } = owner.strandHair!,
+    p = new THREE.Vector3(),
+    centre = new THREE.Vector3(),
+    ray = new THREE.Raycaster(),
+    metre = 1 / owner.root.getWorldScale(new THREE.Vector3()).x,
+    gaps: number[] = [],
+    under: number[] = [];
+  owner.root.updateWorldMatrix(true, false);
+  centre.copy(HEAD_CENTRE).applyMatrix4(owner.root.matrixWorld);
+  const height = (at: number) => {
+    p.fromArray(set.points, at * 3);
+    if (headPolar(p) > 1.5) return null;
+    p.applyMatrix4(owner.root.matrixWorld);
+    const direction = p.clone().sub(centre),
+      radius = direction.length();
+    direction.normalize();
+    ray.set(centre.clone().addScaledVector(direction, radius * 3), direction.negate());
+    const hits: THREE.Intersection[] = [];
+    internal.mesh.raycast(ray, hits);
+    hits.sort((a, b) => a.distance - b.distance);
+    return hits[0] ? (radius - hits[0].point.distanceTo(centre)) * metre * 1000 : null;
+  };
+  for (let s = 0; s < Math.min(sample, set.count); s++)
+    for (let i = set.starts[s]!; i < set.starts[s + 1]!; i++) {
+      const gap = height(i);
+      if (gap === null || Math.abs(gap) > 60) continue;
+      (i === set.starts[s] ? gaps : under).push(gap);
+    }
+  gaps.sort((a, b) => a - b);
+  const at = (q: number) => gaps[Math.floor(q * (gaps.length - 1))]!;
+  return {
+    rootMillimetres: [at(0.05), at(0.5), at(0.95)],
+    belowSkin: under.filter(g => g < -0.2).length / Math.max(1, under.length),
+    placeMs: stats.placeMs,
+    pushedShare: stats.pushed / (set.points.length / 3),
+    maximumShiftMillimetres: stats.maximumShift * 1000,
+  };
+}
+
 /** Carré court : sous-couche du dessus (hair-crown-density-v3) retirée puis affichée, au repos et aux flexions extrêmes. */
 async function bob(face: 'makeup-neutral' | 'aera') {
-  if (current) current.mesh.visible = false;
   await studio.switchAvatar('metahuman', face);
-  studio.setOptions({ ...internal.options, hairStyle: 'bob', hairFibres: 1 });
+  studio.setOptions({ ...internal.options, hairStyle: 'bob', hairRender: 'cards', hairFibres: 1, hairDensity: 1 });
   await settle();
   const owner = hair(),
     manifest = await (await fetch('/assets/avatars/makeup-neutral/hair/manifest.json')).json(),
@@ -491,14 +677,14 @@ async function init() {
     status.textContent =
       mode === 'cards'
         ? 'Cartes actuelles du studio'
-        : `${Math.min(count, current!.build.count).toLocaleString('fr-FR')} mèches · ${(current!.build.bytes / 1e6).toFixed(0)} Mo`;
+        : `${hair().strandHair!.shown.toLocaleString('fr-FR')} mèches · ${(hair().strandHair!.bytes / 1e6).toFixed(0)} Mo`;
   };
   for (const button of buttons) button.onclick = () => void run({ mode: button.dataset.mode as Mode });
   const field = (name: string) => form.elements.namedItem(name) as HTMLSelectElement;
-  for (const [id, label] of Object.entries(STYLES)) field('style').add(new Option(label, id));
+  for (const { id, label } of STYLES) field('style').add(new Option(label, id));
   field('style').onchange = () => void run({ style: field('style').value as StrandStyle });
   field('count').onchange = () => void run({ count: Number(field('count').value) });
-  field('width').oninput = () => void run({ width: Number(field('width').value) });
+  field('thickness').oninput = () => void run({ thickness: Number(field('thickness').value) });
   field('view').onchange = () => view(field('view').value);
   for (const [name, option] of [
     ['light', 'lighting'],
@@ -508,6 +694,7 @@ async function init() {
       studio.setOptions({ ...internal.options, [option]: field(name).value });
       void settle().then(() => run({}));
     };
+  field('style').value = style;
   view('three');
   await run({ mode: 'strands' });
   form.hidden = false;
@@ -527,8 +714,22 @@ Object.assign(window, {
     show,
     override: (next: Partial<StudioOptions>) => studio.setOptions({ ...internal.options, ...next }),
     view,
+    groom,
+    grey,
+    sheet,
+    shadows,
     timing,
     coverage,
+    roots,
+    buried,
+    hits,
+    reshape: (values: Partial<Record<AnyFaceControl, number>>) =>
+      studio.setFaceProfile(
+        Object.entries(values).reduce(
+          (profile, [id, value]) => withFaceParameter(profile, id as AnyFaceControl, value),
+          studio.diagnostics().faceProfile,
+        ),
+      ),
     bob,
     flicker,
     pixels,
@@ -536,7 +737,8 @@ Object.assign(window, {
     strandMinPixels,
     HEAD_CENTRE,
     get build() {
-      return current?.build;
+      const strands = hair().strandHair;
+      return strands && { count: strands.set.count, bytes: strands.bytes, ...strands.stats };
     },
     get paused() {
       return paused;

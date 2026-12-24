@@ -1,0 +1,381 @@
+{
+  "model": "epic-strands-v1",
+  "settings": {
+    "model": "epic-strands-v1",
+    "strands": 20000,
+    "leastWidth": 0.0005,
+    "root": -0.0004,
+    "floor": 0.0006,
+    "fade": [
+      0.015,
+      0.06
+    ],
+    "tolerance": 0.00035,
+    "points": [
+      4,
+      32
+    ]
+  },
+  "styles": {
+    "bob": {
+      "file": "bob.3f6e3afc9faf.bin",
+      "sha256": "3f6e3afc9fafee2618112e60800071d26dff7599007d96da1be21cfedfd05bd6",
+      "bytes": 1563046,
+      "gzipBytes": 1370568,
+      "sourceStrands": 105144,
+      "strands": 20000,
+      "points": 257169,
+      "sourceWidthMillimetres": 0.5048,
+      "widthMillimetres": 0.5048,
+      "heightCorrectionMetres": -0.004,
+      "rootGapMillimetres": {
+        "before": [
+          -4.56,
+          1.25,
+          4.47
+        ],
+        "after": [
+          -0.43,
+          0,
+          0.25
+        ]
+      }
+    },
+    "waves": {
+      "file": "waves.9293345c8cb2.bin",
+      "sha256": "9293345c8cb20f58ce31f359402d64ae07ac928437d269e16f30b0dd9cce96ce",
+      "bytes": 2023060,
+      "gzipBytes": 1759616,
+      "sourceStrands": 105521,
+      "strands": 20000,
+      "points": 333838,
+      "sourceWidthMillimetres": 0.527,
+      "widthMillimetres": 0.527,
+      "heightCorrectionMetres": -0.006,
+      "rootGapMillimetres": {
+        "before": [
+          -3.97,
+          -1.21,
+          4.53
+        ],
+        "after": [
+          -0.38,
+          -0.05,
+          0.35
+        ]
+      }
+    },
+    "bun": {
+      "file": "bun.7cd67585eb06.bin",
+      "sha256": "7cd67585eb068eb4acc07dc8f3b4c93ea8a3958f1413716f61841bcf23609e7b",
+      "bytes": 1329682,
+      "gzipBytes": 1176513,
+      "sourceStrands": 82186,
+      "strands": 20000,
+      "points": 218275,
+      "sourceWidthMillimetres": 0.3455,
+      "widthMillimetres": 0.5,
+      "heightCorrectionMetres": -0.024,
+      "rootGapMillimetres": {
+        "before": [
+          -5.95,
+          0.39,
+          4.83
+        ],
+        "after": [
+          -0.48,
+          0.01,
+          0.38
+        ]
+      }
+    },
+    "pixie": {
+      "file": "pixie.78b609d8d6d9.bin",
+      "sha256": "78b609d8d6d9b5bfcf27686b61b711dcc41c5f2170e7f4ff77e7f2a2f8217633",
+      "bytes": 1132318,
+      "gzipBytes": 1012405,
+      "sourceStrands": 54394,
+      "strands": 20000,
+      "points": 185381,
+      "sourceWidthMillimetres": 0.273,
+      "widthMillimetres": 0.5,
+      "heightCorrectionMetres": -0.001,
+      "rootGapMillimetres": {
+        "before": [
+          -3.71,
+          2.53,
+          4.66
+        ],
+        "after": [
+          -0.39,
+          -0.04,
+          0.25
+        ]
+      }
+    },
+    "coils": {
+      "file": "coils.bf7427ee56a7.bin",
+      "sha256": "bf7427ee56a7584bf18777db52741aaf8288254f01a364385a3fe258aaa6b1f2",
+      "bytes": 2559238,
+      "gzipBytes": 2051551,
+      "sourceStrands": 65980,
+      "strands": 20000,
+      "points": 423201,
+      "sourceWidthMillimetres": 0.5168,
+      "widthMillimetres": 0.5168,
+      "heightCorrectionMetres": -0.001,
+      "rootGapMillimetres": {
+        "before": [
+          -5.96,
+          0.44,
+          4.77
+        ],
+        "after": [
+          -0.29,
+          0,
+          0.2
+        ]
+      }
+    },
+    "cornrows": {
+      "file": "cornrows.730c4f2e88f2.bin",
+      "sha256": "730c4f2e88f279a0d787f6bfef8e4fa1e3487d12808aea4a5485dc7193f0f113",
+      "bytes": 833530,
+      "gzipBytes": 732631,
+      "sourceStrands": 120443,
+      "strands": 20000,
+      "points": 135583,
+      "sourceWidthMillimetres": 0.534,
+      "widthMillimetres": 0.534,
+      "heightCorrectionMetres": 0,
+      "rootGapMillimetres": {
+        "before": [
+          -4.95,
+          0.46,
+          4.58
+        ],
+        "after": [
+          -0.54,
+          0.02,
+          0.33
+        ]
+      }
+    },
+    "ponytail": {
+      "file": "ponytail.4a6128750712.bin",
+      "sha256": "4a6128750712e93af0d85114ef0e53d13bc82f2ec46b548679db2a147c5146da",
+      "bytes": 1794538,
+      "gzipBytes": 1581241,
+      "sourceStrands": 112880,
+      "strands": 20000,
+      "points": 295751,
+      "sourceWidthMillimetres": 0.3745,
+      "widthMillimetres": 0.5,
+      "heightCorrectionMetres": -0.002,
+      "rootGapMillimetres": {
+        "before": [
+          -4.24,
+          1.69,
+          4.73
+        ],
+        "after": [
+          -0.45,
+          -0.04,
+          0.24
+        ]
+      }
+    },
+    "updo-braids": {
+      "file": "updo-braids.9b001dbc9553.bin",
+      "sha256": "9b001dbc95533dcc4cad85672b44b6d46ee195dd7eb8d5945d970ec263438d2e",
+      "bytes": 1181566,
+      "gzipBytes": 1040455,
+      "sourceStrands": 102587,
+      "strands": 20000,
+      "points": 193589,
+      "sourceWidthMillimetres": 0.4424,
+      "widthMillimetres": 0.5,
+      "heightCorrectionMetres": 0,
+      "rootGapMillimetres": {
+        "before": [
+          -4.3,
+          1.9,
+          4.67
+        ],
+        "after": [
+          -0.5,
+          -0.02,
+          0.41
+        ]
+      }
+    },
+    "bob-bangs": {
+      "file": "bob-bangs.b661a5a74a25.bin",
+      "sha256": "b661a5a74a254859b27f195cb8d64089019b58de36228721ce89576ba3facc1d",
+      "bytes": 1562944,
+      "gzipBytes": 1387615,
+      "sourceStrands": 92042,
+      "strands": 20000,
+      "points": 257152,
+      "sourceWidthMillimetres": 0.4711,
+      "widthMillimetres": 0.5,
+      "heightCorrectionMetres": -0.001,
+      "rootGapMillimetres": {
+        "before": [
+          -4.51,
+          1.23,
+          4.79
+        ],
+        "after": [
+          -0.42,
+          -0.01,
+          0.28
+        ]
+      }
+    },
+    "bob-curly": {
+      "file": "bob-curly.078a20cfd4e5.bin",
+      "sha256": "078a20cfd4e5be26bb57eaaa074839b85892ef8d50b3aa33c5404b9ad9cc3080",
+      "bytes": 2338204,
+      "gzipBytes": 2028975,
+      "sourceStrands": 67873,
+      "strands": 20000,
+      "points": 386362,
+      "sourceWidthMillimetres": 0.2697,
+      "widthMillimetres": 0.5,
+      "heightCorrectionMetres": -0.001,
+      "rootGapMillimetres": {
+        "before": [
+          -4.12,
+          1.6,
+          4.52
+        ],
+        "after": [
+          -0.53,
+          -0.02,
+          0.34
+        ]
+      }
+    },
+    "side-fringe": {
+      "file": "side-fringe.16646af172cc.bin",
+      "sha256": "16646af172cc83026f54acb3bc1b0daf3b4fd2086e4a2b239162d40f1cbf7029",
+      "bytes": 1718212,
+      "gzipBytes": 1492511,
+      "sourceStrands": 46900,
+      "strands": 20000,
+      "points": 283030,
+      "sourceWidthMillimetres": 0.2635,
+      "widthMillimetres": 0.5,
+      "heightCorrectionMetres": -0.003,
+      "rootGapMillimetres": {
+        "before": [
+          -3.86,
+          -0.11,
+          4.68
+        ],
+        "after": [
+          -0.4,
+          -0.01,
+          0.36
+        ]
+      }
+    },
+    "long-straight": {
+      "file": "long-straight.afcea2af65af.bin",
+      "sha256": "afcea2af65af95c1393b8774a986da0ba38fe4ac6173268ddbb7f367bab5f0b7",
+      "bytes": 2279032,
+      "gzipBytes": 1989752,
+      "sourceStrands": 75005,
+      "strands": 20000,
+      "points": 376500,
+      "sourceWidthMillimetres": 0.3274,
+      "widthMillimetres": 0.5,
+      "heightCorrectionMetres": -0.002,
+      "rootGapMillimetres": {
+        "before": [
+          -4.74,
+          1.16,
+          3.93
+        ],
+        "after": [
+          -0.41,
+          -0.03,
+          0.23
+        ]
+      }
+    },
+    "long-bangs": {
+      "file": "long-bangs.492350f77ae1.bin",
+      "sha256": "492350f77ae160e4436fb227e28aa5d79e9ffb73184a360e756519ef1e5ada49",
+      "bytes": 2576134,
+      "gzipBytes": 2218664,
+      "sourceStrands": 92525,
+      "strands": 20000,
+      "points": 426017,
+      "sourceWidthMillimetres": 0.3681,
+      "widthMillimetres": 0.5,
+      "heightCorrectionMetres": -0.001,
+      "rootGapMillimetres": {
+        "before": [
+          -4.32,
+          1.15,
+          3.96
+        ],
+        "after": [
+          -0.4,
+          -0.04,
+          0.25
+        ]
+      }
+    },
+    "long-messy": {
+      "file": "long-messy.1f403967dfc8.bin",
+      "sha256": "1f403967dfc88c7a226643292769ca5f32eb206a1d7698fdf87a1482d9387580",
+      "bytes": 2158120,
+      "gzipBytes": 1850785,
+      "sourceStrands": 57033,
+      "strands": 20000,
+      "points": 356348,
+      "sourceWidthMillimetres": 0.2666,
+      "widthMillimetres": 0.5,
+      "heightCorrectionMetres": -0.012,
+      "rootGapMillimetres": {
+        "before": [
+          -5.68,
+          -1.2,
+          5.12
+        ],
+        "after": [
+          -0.59,
+          0.05,
+          0.31
+        ]
+      }
+    },
+    "long-afro": {
+      "file": "long-afro.3af62c3b0708.bin",
+      "sha256": "3af62c3b070812f206a57f913c1b87696584fcd4e8f9e04351a4618d7d3d9c58",
+      "bytes": 3537424,
+      "gzipBytes": 2942279,
+      "sourceStrands": 51367,
+      "strands": 20000,
+      "points": 586232,
+      "sourceWidthMillimetres": 0.3457,
+      "widthMillimetres": 0.5,
+      "heightCorrectionMetres": -0.004,
+      "rootGapMillimetres": {
+        "before": [
+          -3.58,
+          -0.57,
+          4.96
+        ],
+        "after": [
+          -0.36,
+          -0.04,
+          0.36
+        ]
+      }
+    }
+  }
+}

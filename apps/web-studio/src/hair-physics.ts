@@ -194,6 +194,11 @@ const STYLE_TO_GROUP: Readonly<Record<CardStyle, HairGroupId>> = {
   'safehair-shag-layered': 'medium',
   bun: 'tied',
   ponytail: 'tied',
+  'atelier-pixie': 'short',
+  'atelier-bixie': 'short',
+  'atelier-textured-crop': 'short',
+  'atelier-curly-crop': 'short',
+  'atelier-ponytail': 'tied',
   'updo-braids': 'tied',
 };
 

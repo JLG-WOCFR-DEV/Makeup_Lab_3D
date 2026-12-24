@@ -810,6 +810,7 @@ export class Studio {
     surface.onHairMapsChange = () => {
       if (this.surface === surface) this.renderRequested = true;
     };
+    surface.hairRender = this.options.hairRender ?? 'cards';
     if (deferred) this.syncHair();
     else this.updateHair();
     this.mesh = surface.paintMesh as THREE.Mesh<THREE.BufferGeometry, THREE.MeshPhysicalNodeMaterial>;
@@ -890,6 +891,7 @@ export class Studio {
     });
   }
   private updateHair() {
+    this.surface.hairRender = this.options.hairRender ?? 'cards';
     void this.surface.setHair(this.options.hairStyle ?? 'bob');
     this.syncHair();
   }
@@ -902,6 +904,14 @@ export class Studio {
     this.snapshot.hairLoading =
       this.surface.hairLoading || (this.startupPending && (this.options.hairStyle ?? 'bob') !== 'none');
     this.snapshot.hairError = this.surface.hairError;
+    const strands = this.surface.visibleHair;
+    this.snapshot.hairRender = !strands?.wantsStrands(this.options.hairRender ?? 'cards')
+      ? 'cards'
+      : strands.strandsShown
+        ? 'strands'
+        : strands.strandsMissing
+          ? 'missing'
+          : 'cards';
     this.snapshot.hairTriangles = this.surface.hairTriangles;
     this.snapshot.triangles = this.surface.triangles;
     this.snapshot.avatarBytes = this.surface.bytes;
@@ -3023,7 +3033,9 @@ export class Studio {
         this.options.studioGlass !== options.studioGlass ||
         this.options.brushSymmetry !== options.brushSymmetry ||
         this.options.brushStabilization !== options.brushStabilization);
-    const changedHair = this.options.hairStyle !== options.hairStyle;
+    const changedHair =
+      this.options.hairStyle !== options.hairStyle ||
+      (this.options.hairRender ?? 'cards') !== (options.hairRender ?? 'cards');
     const changedGraphics = (this.options.graphics ?? 'high') !== (options.graphics ?? 'high');
     const changedBrows = (this.options.brows ?? 'none') !== (options.brows ?? 'none');
     // Le pinceau n'est pas dans cette liste : chaque produit a le sien, et une préparation complète masque le canevas

@@ -54,6 +54,16 @@ function bounds(cards: ScalpCards[]) {
   return { min, max, empty: !(min[0]! <= max[0]!) };
 }
 
+/**
+ * Chaque axe résume un sixième du ciel. Par défaut, il n'est suivi que tout droit : une tête éclairée de face est alors
+ * coupée net entre clair et noir. Avec un cône, il l'est dans neuf directions penchées de `tilt` (tangente), et ce sont
+ * les transmittances qu'on moyenne, d'extinction `extinction` par couche.
+ */
+export interface HairVolumeCone {
+  tilt: number;
+  extinction: number;
+}
+
 /** Regular barycentric deposits of a triangle: `edges` per side, weights summing to one. */
 function eachDeposit(edges: number, visit: (a: number, b: number, weight: number) => void) {
   const weight = 2 / (edges * (edges + 1));
@@ -82,7 +92,12 @@ function blur(field: Float32Array, [nx, ny, nz]: readonly [number, number, numbe
 }
 
 /** Grid of the visible style, in world units, after the face fit; bends are left at rest. */
-export function computeHairVolume(skin: HairVolumeSkin, cards: ScalpCards[], coverage: ScalpCoverage): HairVolume {
+export function computeHairVolume(
+  skin: HairVolumeSkin,
+  cards: ScalpCards[],
+  coverage: ScalpCoverage,
+  cone: HairVolumeCone | null = null,
+): HairVolume {
   const { min, max, empty } = bounds(cards);
   if (empty)
     return { size: [1, 1, 1], origin: [0, 0, 0], cell: 1, positive: new Uint8Array(4), negative: new Uint8Array(4) };
@@ -199,6 +214,50 @@ export function computeHairVolume(skin: HairVolumeSkin, cards: ScalpCards[], cov
       n2 = lengths[a2!]!,
       s1 = strides[a1!]!,
       s2 = strides[a2!]!;
+    if (cone) {
+      const slice = n1 * n2,
+        light = new Float32Array(slice),
+        next = new Float32Array(slice),
+        mean = new Float32Array(voxels);
+      for (const [out, from, by] of [
+        [negative, 0, 1],
+        [positive, length - 1, -1],
+      ] as const) {
+        mean.fill(0);
+        for (const t1 of [-1, 0, 1])
+          for (const t2 of [-1, 0, 1]) {
+            const weight = ((t1 ? 1 : 2) * (t2 ? 1 : 2)) / 16,
+              // Tranche précédente, lue en bilinéaire à l'endroit d'où vient le rayon ; dehors, ciel ouvert.
+              a = t1 * cone.tilt,
+              b = t2 * cone.tilt,
+              i0 = Math.floor(a),
+              j0 = Math.floor(b),
+              fa = a - i0,
+              fb = b - j0;
+            const read = (i: number, j: number) => (i < 0 || j < 0 || i >= n1 || j >= n2 ? 1 : light[j * n1 + i]!);
+            light.fill(1);
+            for (let k = from; k >= 0 && k < length; k += by) {
+              for (let j = 0; j < n2; j++)
+                for (let i = 0; i < n1; i++) {
+                  const at = i * s1 + j * s2 + k * stride,
+                    x = i + i0,
+                    y = j + j0,
+                    through = Math.exp((-cone.extinction * field[at]!) / 2),
+                    arrives =
+                      ((read(x, y) * (1 - fa) + read(x + 1, y) * fa) * (1 - fb) +
+                        (read(x, y + 1) * (1 - fa) + read(x + 1, y + 1) * fa) * fb) *
+                      through;
+                  mean[at]! += weight * arrives;
+                  next[j * n1 + i] = arrives * through;
+                }
+              light.set(next);
+            }
+          }
+        for (let at = 0; at < voxels; at++)
+          store(out, at, axis, Math.max(0, -Math.log(Math.max(1e-9, mean[at]!)) / cone.extinction));
+      }
+      continue;
+    }
     for (let j = 0; j < n2; j++)
       for (let i = 0; i < n1; i++) {
         const line = i * s1 + j * s2;

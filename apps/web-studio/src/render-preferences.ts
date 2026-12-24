@@ -12,6 +12,7 @@ import { TEAR_MENISCUS, type TearModel } from './eye-surround';
 import { MAKEUP_SPARKLE, type SparkleModel } from '../../../packages/paint-engine/src/sparkle';
 import type { TshirtModel } from './avatar-tshirt';
 import { isPigmentModel, type PigmentModel } from '../../../packages/paint-engine/src/optics';
+import { isHairRender, type HairRender } from './avatar-hair';
 import { isHairShadingModel, isHairTint, type HairShadingModel, type HairTint } from './hair-shading';
 import { hairAppearance } from './hair-appearance';
 import { hairColorSettings, type HairColorSettings } from './hair-color';
@@ -300,6 +301,10 @@ export function preferredHairFibreMode(): HairFibreMode {
 export function rememberHairFibreMode(mode: HairFibreMode) {
   writePreference(HAIR_FIBRE_MODE_KEY, mode);
 }
+const HAIR_RENDER_KEY = 'makeup-lab.hair-render.v1';
+/** hair-strands-v1 : essai, cartes par défaut. */
+export const preferredHairRender = (): HairRender => readChoice(HAIR_RENDER_KEY, isHairRender, 'cards');
+export const rememberHairRender = (render: HairRender) => writePreference(HAIR_RENDER_KEY, render);
 export function preferredHairFibres(): number {
   const saved = readPreference(HAIR_FIBRES_KEY);
   return saved === null ? fibreAmount() : fibreAmount(Number(saved));

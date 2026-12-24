@@ -14,7 +14,7 @@ import type { PigmentModel } from '../../../packages/paint-engine/src/optics';
 import { neutralFaceProfile, type FaceProfile } from '../../../packages/domain/src/face-profile';
 import type { ComputeProbe } from './compute-probe';
 import type { AvatarId } from './avatar-surface';
-import type { HairStyleId } from './avatar-hair';
+import type { HairRender, HairStyleId } from './avatar-hair';
 import type { MetaHumanFaceId } from './metahuman-faces';
 import type { HairShadingModel, HairTint } from './hair-shading';
 import type { HairColorSettings } from './hair-color';
@@ -130,6 +130,8 @@ export interface StudioOptions {
   hairDensity?: number;
   hairRoughness?: number;
   hairFibres?: number;
+  /** Cartes ou vraies mèches (hair-strands-v1, essai). Absent : cartes, comme les anciens bancs. */
+  hairRender?: HairRender;
   hairFibreMode?: HairFibreMode;
   /** epic-brow-cards-v1, outside the look and project. */
   brows?: BrowStyleId;
@@ -212,6 +214,8 @@ export interface StudioSnapshot {
   hairRoughness: number;
   hairFibres: number;
   hairFibreCount: number;
+  /** Rendu réellement affiché : `missing` quand la coupe n'a pas de mèches et reste en cartes. */
+  hairRender: HairRender | 'missing';
   skinDetailsAvailable: boolean;
   skinDetailsEnabled: boolean;
   skinShadingAvailable: boolean;
@@ -288,6 +292,7 @@ export const INITIAL_SNAPSHOT: StudioSnapshot = {
   hairRoughness: HAIR_APPEARANCE.roughness.default,
   hairFibres: 1,
   hairFibreCount: 0,
+  hairRender: 'cards',
   skinDetailsAvailable: false,
   skinDetailsEnabled: false,
   skinShadingAvailable: false,

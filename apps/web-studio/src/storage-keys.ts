@@ -40,6 +40,7 @@ export const STORAGE_KEYS = {
   'makeup-lab.hair-color.v1': { owner: 'render-preferences.ts', kind: 'preference' },
   'makeup-lab.hair-fibres.v1': { owner: 'render-preferences.ts', kind: 'preference' },
   'makeup-lab.hair-fibres.v2': { owner: 'render-preferences.ts', kind: 'preference' },
+  'makeup-lab.hair-render.v1': { owner: 'render-preferences.ts', kind: 'preference' },
   'makeup-lab.hair-shading.v1': { owner: 'render-preferences.ts', kind: 'legacy' },
   'makeup-lab.hair-shading.v2': { owner: 'render-preferences.ts', kind: 'legacy' },
   'makeup-lab.hair-shading.v3': { owner: 'render-preferences.ts', kind: 'legacy' },

@@ -1,7 +1,7 @@
 import * as THREE from 'three/webgpu';
-import type { ScalpCoverage } from './hair-scalp-map';
-import { scalpInputs } from './hair-scalp';
-import { computeHairVolume, type HairVolume } from './hair-volume-map';
+import type { ScalpCards, ScalpCoverage, ScalpSkin } from './hair-scalp-map';
+import { OPAQUE_COVERAGE, scalpInputs, worldRibbons } from './hair-scalp';
+import { computeHairVolume, type HairVolume, type HairVolumeCone } from './hair-volume-map';
 import { computeHairFlow, type HairFlowCards, type HairTangentAtlas } from './hair-flow-map';
 import { hairVolumeTextures } from './hair-volume';
 
@@ -38,6 +38,39 @@ interface Measured {
   volume: HairVolume;
   flow: Uint8Array | null;
 }
+/**
+ * Part de la largeur des mèches comptée dans la grille : 20 000 rubans opaques superposent bien plus de couches que les
+ * cartes dont hair-shading-v10 lit l'épaisseur, et un voxel (7 mm) mélange le dessus et le dessous de la chevelure.
+ */
+export const STRAND_VOLUME = {
+  share: 0.2,
+  /** Peau reculée d'un voxel et demi : sinon sa coque dense déborde sur les mèches plaquées et les noircit. */
+  inset: 0.85,
+  /** hair-volume-cone-v1 : sinon la lumière d'ambiance coupe net la chevelure au plus large de la tête. */
+  cone: { tilt: 0.6, extinction: 0.8 },
+};
+/** Bandes resserrées autour de leur axe : six coins par segment, comme scalpRibbons(). */
+function thinRibbons(ribbons: Float32Array, share: number) {
+  for (let i = 0; i < ribbons.length; i += 18)
+    for (let c = 0; c < 3; c++) {
+      const near = (ribbons[i + c]! + ribbons[i + 3 + c]!) / 2,
+        far = (ribbons[i + 6 + c]! + ribbons[i + 15 + c]!) / 2;
+      for (const corner of [0, 1, 4])
+        ribbons[i + corner * 3 + c]! += (near - ribbons[i + corner * 3 + c]!) * (1 - share);
+      for (const corner of [2, 3, 5])
+        ribbons[i + corner * 3 + c]! += (far - ribbons[i + corner * 3 + c]!) * (1 - share);
+    }
+  return ribbons;
+}
+/** Même mesure sur les vraies mèches (hair-strands-v1) : pas d'atlas, donc pas de champ de directions. */
+export async function measureStrandVolume(skinMesh: THREE.Mesh, ribbons: Float32Array, root: THREE.Object3D) {
+  const cards = worldRibbons(thinRibbons(ribbons, STRAND_VOLUME.share), root),
+    world = root.matrixWorld.clone(),
+    [skin] = scalpInputs(skinMesh, []);
+  for (let i = 0; i < skin.positions.length; i++) skin.positions[i]! -= skin.normals[i]! * STRAND_VOLUME.inset;
+  const { volume } = await run(skin, [cards], OPAQUE_COVERAGE, null, null, STRAND_VOLUME.cone);
+  return hairVolumeTextures(volume, world, null);
+}
 /** Mesure hors du fil de rendu, à la première présentation d'une coupe sur un visage. */
 function measure(
   skinMesh: THREE.Mesh,
@@ -45,13 +78,22 @@ function measure(
   coverage: ScalpCoverage,
   atlas: HairTangentAtlas | null,
 ): Promise<Measured> {
-  const [skin, cards] = scalpInputs(skinMesh, cardMeshes),
-    input = { positions: skin.positions, index: skin.index };
-  const frames = atlas ? flowFrames(cardMeshes) : null;
+  const [skin, cards] = scalpInputs(skinMesh, cardMeshes);
+  return run(skin, cards, coverage, atlas ? flowFrames(cardMeshes) : null, atlas);
+}
+function run(
+  skin: ScalpSkin,
+  cards: ScalpCards[],
+  coverage: ScalpCoverage,
+  frames: ReturnType<typeof flowFrames> | null,
+  atlas: HairTangentAtlas | null,
+  cone: HairVolumeCone | null = null,
+): Promise<Measured> {
+  const input = { positions: skin.positions, index: skin.index };
   if (typeof Worker === 'undefined') {
     const flowCards: HairFlowCards[] | null =
       frames && cards.map((part, i) => ({ ...part, positions: part.positions.slice(), ...frames[i]! }));
-    const volume = computeHairVolume(input, cards, coverage);
+    const volume = computeHairVolume(input, cards, coverage, cone);
     return Promise.resolve({
       volume,
       flow: flowCards && atlas ? computeHairFlow(flowCards, atlas, coverage, volume) : null,
@@ -78,7 +120,7 @@ function measure(
     };
     // Les positions sont des copies fraîches (scalpInputs) ; la couverture reste au picking, l'index aux géométries.
     // Le flux réutilise ces positions dans le worker : seules ses normales et tangentes sont ajoutées.
-    worker.postMessage({ skin: input, cards, coverage, flow: frames && atlas ? { frames, atlas } : null }, [
+    worker.postMessage({ skin: input, cards, coverage, cone, flow: frames && atlas ? { frames, atlas } : null }, [
       input.positions.buffer,
       ...cards.map(part => part.positions.buffer),
       ...(frames ?? []).flatMap(frame => [frame.normals.buffer, frame.tangents.buffer]),

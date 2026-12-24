@@ -68,6 +68,10 @@ export class HairSkullSurface {
     this.neutral.setIndex(skin.geometry.index!.clone());
     this.neutral.applyMatrix4(this.skinToRoot);
   }
+  /** Peau neutre entière, buste compris, dans le repère de l'avatar : lecture seule. */
+  get neutralSkin() {
+    return this.neutral;
+  }
   prepare(centre: THREE.Vector3) {
     if (this.ready) return;
     this.ready = true;

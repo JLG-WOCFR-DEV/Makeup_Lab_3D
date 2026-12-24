@@ -6,6 +6,35 @@ export function lockShadowCamera(light: THREE.DirectionalLight) {
   light.shadow.camera.up.set(0, 1, 0);
   if (light.parent) light.shadow.camera.up.applyQuaternion(light.parent.getWorldQuaternion(up));
 }
+/** Demi-côté du cadre d'ombre de la lumière clé, en unités du monde : la tête et une coupe mi-longue. */
+export const KEY_SHADOW_EXTENT = 16;
+const corner = new THREE.Vector3();
+/**
+ * Agrandit ce cadre pour contenir une chevelure qui en sort : au-delà, elle serait éclairée comme si rien ne l'ombrageait,
+ * avec une coupure droite. `reach` est dans le repère de `root` ; sans lui, le cadre d'origine revient, à l'identique.
+ */
+export function fitKeyShadow(light: THREE.DirectionalLight, root?: THREE.Object3D, reach?: THREE.Box3 | null) {
+  const { shadow } = light,
+    { camera } = shadow,
+    wanted = { left: -KEY_SHADOW_EXTENT, right: KEY_SHADOW_EXTENT, bottom: -KEY_SHADOW_EXTENT, top: KEY_SHADOW_EXTENT };
+  if (root && reach)
+    for (let i = 0; i < 8; i++) {
+      corner
+        .set(reach[i & 1 ? 'max' : 'min'].x, reach[i & 2 ? 'max' : 'min'].y, reach[i & 4 ? 'max' : 'min'].z)
+        .applyMatrix4(root.matrixWorld)
+        .applyMatrix4(camera.matrixWorldInverse);
+      // Entiers : une pose de tête ne refait pas les cartes d'ombre pour quelques dixièmes.
+      wanted.left = Math.min(wanted.left, Math.floor(corner.x - 0.5));
+      wanted.right = Math.max(wanted.right, Math.ceil(corner.x + 0.5));
+      wanted.bottom = Math.min(wanted.bottom, Math.floor(corner.y - 0.5));
+      wanted.top = Math.max(wanted.top, Math.ceil(corner.y + 0.5));
+    }
+  if ((Object.keys(wanted) as (keyof typeof wanted)[]).every(side => camera[side] === wanted[side])) return false;
+  Object.assign(camera, wanted);
+  camera.updateProjectionMatrix();
+  shadow.updateMatrices(light);
+  return true;
+}
 /** La carte de la tête est indépendante de la carte d'opacité animée des cheveux.
  * La conserver tant que les véritables objets projetants et la lumière ne changent pas. Les positions sont relatives au
  * parent de la lumière : quand la tête tourne avec elle, la carte reste exacte et seule sa matrice est déplacée. */

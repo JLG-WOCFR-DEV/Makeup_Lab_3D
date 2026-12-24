@@ -1,13 +1,13 @@
 // Banc d'OP-14 sans écran : cartes contre mèches une par une, en nombres seulement (aucune image écrite).
-// Prérequis : serveur Vite du studio via Portly (PROOF_URL) et grooms locaux dans assets-source/safehair/converted.
-// PART=coverage|timing|flicker, STYLE=safehair-portrait.
+// Prérequis : serveur Vite du studio via Portly (PROOF_URL) et mèches locales de scripts/prepare-epic-strands.mjs.
+// PART=coverage|timing|flicker|crown…, STYLE=long-straight, STYLES=bob,pixie pour PART=crown.
 import { createRequire } from 'node:module';
 import { homedir } from 'node:os';
 const { chromium } = createRequire(import.meta.url)(
   process.env.PLAYWRIGHT_MODULE ?? '/Volumes/Dev/Caches/npm/_npx/31e32ef8478fbf80/node_modules/playwright',
 );
 const base = process.env.PROOF_URL ?? 'http://127.0.0.1:5194',
-  style = process.env.STYLE ?? 'safehair-portrait',
+  style = process.env.STYLE ?? 'long-straight',
   parts = (process.env.PART ?? 'coverage,timing,flicker').split(',');
 const browser = await chromium.launch({
   headless: true,
@@ -45,8 +45,7 @@ try {
   line(
     'mèches',
     await page.evaluate(() => {
-      const { count, bytes, ms, insideShare } = window.__strands.build;
-      return { count, bytes, ms, insideShare };
+      return window.__strands.build;
     }),
   );
   if (parts.includes('coverage'))
@@ -54,6 +53,22 @@ try {
       window.__strands.coverage(['face', 'three', 'profile', 'back', 'top50', 'top75', 'close']),
     ))
       line('couverture', row);
+  // Dessus de la tête, coupe par coupe : part de cuir chevelu visible, cartes contre mèches.
+  if (parts.includes('crown'))
+    for (const id of (process.env.STYLES ?? style).split(','))
+      for (const thickness of (process.env.THICKNESS ?? '1').split(',').map(Number)) {
+        const rows = await page.evaluate(
+          async ([s, t]) => {
+            await window.__strands.show({ mode: 'strands', style: s, thickness: t });
+            return window.__strands.coverage(['top75', 'top50', 'back'], true);
+          },
+          [id, thickness],
+        );
+        line(
+          `dessus ${id} × ${thickness}`,
+          Object.fromEntries(rows.map(r => [r.view, [r.scalpVisible.cards, r.scalpVisible.strands, r.overlap]])),
+        );
+      }
   if (parts.includes('timing')) {
     const variants = [
       { mode: 'cards' },
@@ -74,6 +89,31 @@ try {
     const rows = await page.evaluate(v => window.__strands.timing(v, { shadow: true, blocks: 2 }), variants);
     for (const row of rows) line('coût ombre refaite', row);
   }
+  // Coupes entre elles, en mèches, dans la même session : COMPARE=ponytail,atelier-ponytail
+  if (parts.includes('styles')) {
+    const variants = (process.env.COMPARE ?? 'ponytail,atelier-ponytail')
+      .split(',')
+      .map(id => ({ mode: 'strands', style: id }));
+    for (const name of ['three', 'close', 'full'])
+      for (const row of await page.evaluate(
+        ([v, n]) => (window.__strands.view(n), window.__strands.timing(v)),
+        [variants, name],
+      ))
+        line(`coupes ${name}`, row);
+  }
+  // Ombres des vraies mèches : STYLE, lecture v14 contre strand-shadow-v1, dans la même session.
+  if (parts.includes('shadow'))
+    for (const name of ['three', 'close'])
+      for (const row of await page.evaluate(
+        async ([n, s]) => {
+          const lab = window.__strands;
+          await lab.show({ mode: 'strands', style: s });
+          lab.view(n);
+          return lab.timing([false, true], {}, lab.shadows);
+        },
+        [name, process.env.STYLE ?? 'atelier-ponytail'],
+      ))
+        line(`ombres ${name}`, row);
   if (parts.includes('floor'))
     for (const name of ['three', 'close'])
       line(
@@ -104,15 +144,15 @@ try {
       );
   // Balayage largeur réelle (mm) et largeur minimale à l'écran (pixels) : couverture et scintillement.
   if (parts.includes('sweep'))
-    for (const width of (process.env.WIDTHS ?? '0.3,0.4').split(',').map(Number))
+    for (const width of (process.env.THICKNESS ?? '1,1.5').split(',').map(Number))
       for (const least of (process.env.PIXELS ?? '0.75,1,1.5').split(',').map(Number))
         line(
-          `largeur ${width} mm, ${least} px`,
+          `épaisseur × ${width}, ${least} px`,
           await page.evaluate(
             async ([w, p]) => {
               const lab = window.__strands;
               lab.strandMinPixels.value = p;
-              await lab.show({ mode: 'strands', width: w });
+              await lab.show({ mode: 'strands', thickness: w });
               const rows = await lab.coverage(['face', 'top75']);
               return {
                 cuirVisible: rows.map(r => r.scalpVisible.strands),
@@ -144,7 +184,7 @@ try {
       await page.waitForTimeout(600);
       seen.push(await page.evaluate(() => document.querySelector('#status').textContent));
     }
-    await page.selectOption('[name=style]', 'safehair-curls-long');
+    await page.selectOption('[name=style]', 'pixie');
     await page.selectOption('[name=light]', 'backlight');
     await page.selectOption('[name=count]', '10000');
     await page.waitForFunction(() => document.querySelector('#status').textContent.startsWith('10'), null, {
@@ -159,7 +199,7 @@ try {
         return {
           form: [box.left, box.top, box.right, box.bottom].map(Math.round),
           smallest: Math.min(...targets),
-          strands: window.__strands.internal.scene.getObjectsByProperty('name', 'hair-strands-v0').length,
+          strands: window.__strands.internal.scene.getObjectsByProperty('name', 'hair-strands-v1').length,
         };
       })),
     });

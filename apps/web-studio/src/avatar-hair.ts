@@ -3,11 +3,12 @@ import { readChoice, readPreference, writePreference } from './preference-store'
 import { losslessBytes, losslessTexture } from './lossless-assets';
 import * as THREE from 'three/webgpu';
 import { color, mix, texture, uv, vec2 } from 'three/tsl';
-import { animateHairMotion, applyHairMotionWeights, prepareHairMotion } from './hair-motion';
+import { animateHairMotion, applyHairMotionWeights, hairMotionAmplitude, prepareHairMotion } from './hair-motion';
 import type { HairCameraImpulse, HairHeadMotion, HairMotionTracker, HairPhysics } from './hair-physics';
 import type { HairProbeDeform } from './hair-probe-deform';
 import {
   HAIR_LAYER,
+  STRAND_SHADOW,
   createHairMaterial,
   isFibreModel,
   hasHairAppearance,
@@ -56,6 +57,7 @@ import { inheritHairRoots, prepareHairRoots } from './hair-roots';
 import type { ContactProbe } from './jewelry-collision';
 import { HairSkullBinding, HAIR_SKULL_FIT, type HairSkullSurface } from './hair-skull-fit';
 import { densifyHairCrown } from './hair-crown-density';
+import type { HairStrands } from './hair-strands';
 
 export const HAIR_GROUPS = [
   { id: 'short', label: 'Courts' },
@@ -68,6 +70,10 @@ export type HairGroupId = (typeof HAIR_GROUPS)[number]['id'];
 export const HAIR_STYLES = [
   { id: 'none', label: 'Sans cheveux', group: 'short' },
   { id: 'pixie', label: 'Pixie', group: 'short' },
+  { id: 'atelier-pixie', label: 'Pixie balayée', group: 'short' },
+  { id: 'atelier-bixie', label: 'Bixie', group: 'short' },
+  { id: 'atelier-textured-crop', label: 'Crop texturé, côtés fondus', group: 'short' },
+  { id: 'atelier-curly-crop', label: 'Courte bouclée, nuque dégradée', group: 'short' },
   { id: 'bob', label: 'Carré court', group: 'short' },
   { id: 'coils', label: 'Boucles serrées', group: 'short' },
   { id: 'cornrows', label: 'Tresses plaquées', group: 'short' },
@@ -87,15 +93,25 @@ export const HAIR_STYLES = [
   { id: 'safehair-shag-layered', label: 'Shag dégradé (IA)', group: 'medium' },
   { id: 'bun', label: 'Chignon', group: 'tied' },
   { id: 'ponytail', label: 'Queue de cheval', group: 'tied' },
+  { id: 'atelier-ponytail', label: 'Queue haute ondulée', group: 'tied' },
   { id: 'updo-braids', label: 'Chignons tressés', group: 'tied' },
 ] as const satisfies readonly { id: string; label: string; group: HairGroupId }[];
 export type HairStyleId = (typeof HAIR_STYLES)[number]['id'];
 export type CardStyle = Exclude<HairStyleId, 'none'>;
 const ZERO_WEIGHTS = [0, 0, 0, 0] as const;
+/** Copie de HAIR_STRANDS (hair-strands.ts), chargé à la demande ; égalité contrôlée par tests/hair-strands.test.ts. */
+export const STRAND_COUNTS = { full: 20_000, least: 5_000 } as const;
 const PROBE_POINT = new THREE.Vector3();
 const PROBE_CENTER = new THREE.Vector3();
 const PROBE_SCALE = new THREE.Vector3();
 const PREFERENCE_KEY = 'makeup-lab-hair-v1';
+/** Cartes (défaut) ou vraies mèches en essai (hair-strands-v1, hair-strands.ts). Réglage de rendu, hors look et projet. */
+export const HAIR_RENDERS = [
+  { id: 'cards', label: 'Cartes' },
+  { id: 'strands', label: 'Vraies mèches (essai)' },
+] as const;
+export type HairRender = (typeof HAIR_RENDERS)[number]['id'];
+export const isHairRender = (value: unknown): value is HairRender => HAIR_RENDERS.some(({ id }) => id === value);
 export const HAIR_ALPHA_TEST = 0.06;
 export const HAIR_DIRECTORY = '/assets/avatars/makeup-neutral/hair/';
 /** Decoded styles kept at once: the visible one and the two most recently shown. */
@@ -113,6 +129,10 @@ export function preferredHair(): HairStyleId {
 /** Coupes générées par SAFE-Hair (lot 42b/43), proposées seulement sur option. */
 export function isAIHairStyle(style: HairStyleId) {
   return style.startsWith('safehair-');
+}
+/** Coupes dessinées ici mèche par mèche (scripts/hair-groom/) : leurs cartes ne servent qu'au pinceau, aux bijoux et à la physique. */
+export function isDrawnHair(style: HairStyleId) {
+  return style.startsWith('atelier-');
 }
 const AI_HAIR_KEY = 'makeup-lab.hair-ai.v1';
 /** Option « Coupes IA » de la galerie : désactivée par défaut, hors look et projet. */
@@ -194,6 +214,17 @@ export class AvatarHair {
   private density = hairAppearance().density;
   private meshes: THREE.Mesh[] = [];
   private movingMeshes: THREE.Mesh[] = [];
+  /** hair-strands-v1 : chargées à la demande, rendues avec la coupe ; les cartes cachées servent encore au pinceau. */
+  private strandHair: HairStrands | null = null;
+  private strandsWanted = false;
+  /** Vrai quand cette coupe n'a pas de mèches : elle reste en cartes, sans nouvel essai. */
+  strandsMissing = false;
+  private faceFit: FaceHairFit | null = null;
+  private skullFrame: { matrix: THREE.Matrix4; surface: HairSkullSurface } | null = null;
+  /** Rendu dont vient `scalp` : les racines des mèches ne sont pas celles des cartes. */
+  scalpStrands = false;
+  /** Vrai quand `volume` vient des mèches elles-mêmes (coupes dessinées ici). */
+  volumeStrands = false;
   /** hair-scalp-v1 map of this style on its face, measured once when first shown (hair-scalp.ts); released with the style. */
   scalp: THREE.Texture | null = null;
   /** Measurement of `scalp` in progress or done; set by the avatar surface. */
@@ -353,7 +384,7 @@ export class AvatarHair {
     const owner = this;
     mesh.raycast = function (raycaster, hits) {
       // Cheveux de lisière : posés sur la peau, le maquillage passe dessous ; ils n'interceptent jamais le pinceau.
-      if (mode === 'baby') return;
+      if (mode === 'baby' || owner.strandsShown) return;
       // v14 : les frisottis retirés du rendu ne protègent plus le visage du pinceau (même règle que le shader).
       if (!hasThinnedFlyaways(owner.shading)) {
         picker.raycast(this, raycaster, hits);
@@ -387,6 +418,7 @@ export class AvatarHair {
     return this.denseJob;
   }
   get fibreCount() {
+    if (this.strandsShown) return this.strandHair!.shown;
     return this.strands.reduce(
       (sum, { mesh, data }) =>
         sum + (mesh.visible ? Math.min(data.count, mesh.geometry.drawRange.count / (data.trianglesPerFibre * 3)) : 0),
@@ -423,6 +455,7 @@ export class AvatarHair {
       : HAIR_FIBRE_DETAIL.budgets[this.fibreDetail];
   }
   get triangles() {
+    if (this.strandsShown) return this.strandHair!.triangles;
     return (
       this.cardTriangles +
       this.strands.reduce(
@@ -456,6 +489,94 @@ export class AvatarHair {
       mesh.visible = visible;
       mesh.geometry.setDrawRange(0, count);
     }
+    this.syncStrands();
+  }
+  /** Coupe sans mèches chargées alors que le rendu choisi les demande. */
+  needsStrands(render: HairRender) {
+    return this.wantsStrands(render) && !this.strandHair && !this.strandsMissing;
+  }
+  /** Les coupes dessinées ici ignorent le réglage : elles n'existent qu'en mèches. */
+  wantsStrands(render: HairRender) {
+    return render === 'strands' || isDrawnHair(this.style);
+  }
+  /** Charge les mèches de la coupe. Une absence ou un échec garde les cartes. */
+  async loadStrands(directory = `${HAIR_DIRECTORY}strands/`) {
+    if (this.strandHair || this.strandsMissing) return;
+    try {
+      const module = await import('./hair-strands'),
+        set = await module.loadStrandSet(this.style, directory);
+      if (this.released || this.strandHair) return;
+      if (!set) {
+        this.strandsMissing = true;
+        return;
+      }
+      const strands = new module.HairStrands(
+        set,
+        createHairMaterial(this.attribute, this.tangent, true, true, true, true),
+        {
+          fit: this.faceFit,
+          amplitude: hairMotionAmplitude(this.style),
+          back: isDrawnHair(this.style),
+        },
+      );
+      strands.mesh.visible = false;
+      this.root.add(strands.mesh);
+      this.strandHair = strands;
+      if (this.skullFrame) strands.place(this.skullFrame.matrix, this.skullFrame.surface);
+      this.bendStrands();
+      this.syncStrands();
+    } catch {
+      this.strandsMissing = true;
+    }
+  }
+  /** Choisit le rendu de la coupe affichée ; vrai si l'image change. */
+  useStrands(render: HairRender) {
+    const before = this.strandsShown;
+    this.strandsWanted = this.wantsStrands(render);
+    this.syncStrands();
+    return before !== this.strandsShown;
+  }
+  /** Une coupe qui n'est plus affichée rend la mémoire de ses mèches (environ 35 Mo). */
+  releaseStrands() {
+    this.strandHair?.dispose();
+    this.strandHair = null;
+    this.syncStrands();
+  }
+  get strandsShown() {
+    return this.strandsWanted && !!this.strandHair && hasVolumetricHair(this.shading);
+  }
+  /** Mèches affichées en bandes au repos (repère de la coupe), pour la mesure du cuir chevelu ; null en cartes. */
+  strandRibbons() {
+    return this.strandsShown ? this.strandHair!.ribbons() : null;
+  }
+  /** Encombrement des mèches affichées (repère de la coupe) : la carte d'ombre doit les contenir en entier. */
+  get shadowReach() {
+    return this.strandsShown ? this.strandHair!.mesh.geometry.boundingBox : null;
+  }
+  get strandStats() {
+    return this.strandHair && { ...this.strandHair.stats, bytes: this.strandHair.bytes, shown: this.strandHair.shown };
+  }
+  private syncStrands() {
+    const shown = this.strandsShown,
+      strands = this.strandHair;
+    // Le matériau, pas le maillage : le picking lit encore les cartes invisibles.
+    for (const material of [
+      this.material,
+      this.fibreMaterial,
+      this.strandMaterial,
+      this.volumetric?.cards,
+      this.volumetric?.strands,
+    ])
+      if (material) material.visible = !shown;
+    if (!strands) return;
+    if (strands.mesh.visible !== shown) this.shadowRevision++;
+    strands.mesh.visible = shown;
+    if (shown && strands.show(Math.max(STRAND_COUNTS.least, STRAND_COUNTS.full * this.strandAmount), this.density))
+      this.shadowRevision++;
+  }
+  private bendStrands() {
+    const weights = this.meshes[0]?.morphTargetInfluences;
+    if (weights) this.strandHair?.bend(weights);
   }
   updateDetail(camera: THREE.PerspectiveCamera, height: number) {
     const previous = this.fibreBudget;
@@ -464,7 +585,11 @@ export class AvatarHair {
     if (previous !== this.fibreBudget) this.setFibres(this.strandAmount);
   }
   /** Échantillon spatial stable dans les ombres seulement ; compensation de la couverture intégrée. */
+  get shadowSize() {
+    return this.strandsShown ? STRAND_SHADOW.size : undefined;
+  }
   beginShadow(full = false) {
+    if (this.strandsShown) return this.strandHair!.beginShadow(full);
     const entries = this.strands.filter(entry => entry.mode === 'full' && entry.mesh.visible);
     const stable = hasCloseupHair(this.shading);
     // v5 représente la même chevelure dans l'ombre à tout zoom : le détail caméra n'altère plus sa masse.
@@ -570,6 +695,7 @@ export class AvatarHair {
       this.motionSeconds = seconds;
     }
     animateHairMotion(this.movingMeshes, seconds);
+    this.bendStrands();
     this.jewelryContact.apply();
   }
   stepPhysics(
@@ -584,6 +710,7 @@ export class AvatarHair {
     }
     const weights = this.physics.step(dt, headMotion, cameraImpulse);
     const moved = applyHairMotionWeights(this.movingMeshes, weights);
+    this.bendStrands();
     const nextTime = seconds ?? this.physics.seconds;
     if (moved) {
       this.shadowRevision++;
@@ -600,6 +727,7 @@ export class AvatarHair {
     this.physics?.reset();
     this.tracker?.suspend();
     const changed = applyHairMotionWeights(this.movingMeshes, ZERO_WEIGHTS);
+    this.bendStrands();
     if (wasActive || changed) {
       this.shadowRevision++;
       this.motionSeconds = 0;
@@ -648,6 +776,8 @@ export class AvatarHair {
     if (this.skull) return;
     this.jewelryContact.clear();
     this.skull = new HairSkullBinding(root, this.meshes, this.strands, surface);
+    this.skullFrame = { matrix: root.matrixWorld.clone().invert().multiply(this.root.matrixWorld), surface };
+    this.strandHair?.place(this.skullFrame.matrix, surface);
     for (let i = 0; i < this.movingMeshes.length; i++) {
       const mesh = this.movingMeshes[i]!,
         matrix = root.matrixWorld.clone().invert().multiply(mesh.matrixWorld);
@@ -665,6 +795,7 @@ export class AvatarHair {
     if (!this.skull?.needsUpdate) return false;
     this.jewelryContact.clear();
     this.skull.apply();
+    if (this.skullFrame) this.strandHair?.place(this.skullFrame.matrix, this.skullFrame.surface);
     this.fitRevision++;
     this.shadowRevision++;
     return true;
@@ -676,6 +807,7 @@ export class AvatarHair {
   fitToFace(fit: FaceHairFit) {
     this.jewelryContact.clear();
     const pushed = applyFaceHairFit(this.root, [...this.meshes, ...this.fibreMeshes], fit);
+    this.faceFit = fit;
     for (let i = 0; i < this.pickers.length; i++)
       this.pickers[i]!.rebuild(this.contactMargins.get(this.movingMeshes[i]!) ?? 0);
     this.shadowRevision++;
@@ -691,6 +823,7 @@ export class AvatarHair {
   }
   setDensity(value: number) {
     this.density = hairAppearance(value).density;
+    this.syncStrands();
   }
   /** Fibre cards shadow through the deep opacity map; the historical cards cast a binary mask into the shadow map. */
   setShading(model: HairShadingModel) {
@@ -706,6 +839,7 @@ export class AvatarHair {
       mesh.castShadow = !isFibreModel(model);
     }
     for (const { mesh } of this.strands) mesh.material = fibres.strands;
+    this.syncStrands();
   }
   dispose() {
     this.jewelryContact.clear();
@@ -713,6 +847,8 @@ export class AvatarHair {
     this.skull?.dispose();
     this.skullMargins.clear();
     this.released = true;
+    this.strandHair?.dispose();
+    this.strandHair = null;
     this.denseAbort.abort();
     this.root.removeFromParent();
     this.root.traverse(object => {

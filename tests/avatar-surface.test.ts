@@ -62,7 +62,8 @@ describe('Surface MetaHuman réelle et atlas canonique', () => {
       const hairBuffer = await readFile(resolve(directory, 'hair', entry.geometry));
       const hairScene = (await new GLTFLoader().parseAsync(new Uint8Array(hairBuffer).buffer, '')).scene;
       // Le masque suit l'atlas : long-side-waves partage celui de long-straight. Les coupes Epic ont un
-      // extrait hors ligne (prepare-hair-cards.py) ; SAFE-Hair n'en a pas : on lit alors le PNG comme le studio.
+      // extrait hors ligne (prepare-hair-cards.py) ; SAFE-Hair et les coupes dessinées ici n'en ont pas : on lit alors le PNG
+      // comme le studio.
       const fixture = `assets-source/metahuman/hair-cards-${entry.batch ?? '20261024'}/${entry.attribute.replace(/-attribute\.png$/, '')}-coverage.r8`;
       const mask = await readFile(fixture).then(
         red => {
@@ -71,7 +72,7 @@ describe('Surface MetaHuman réelle et atlas canonique', () => {
           return { width, height: width, red: new Uint8Array(red) };
         },
         (error: NodeJS.ErrnoException) => {
-          if (error.code !== 'ENOENT' || !style.startsWith('safehair-')) throw error;
+          if (error.code !== 'ENOENT' || !/^(safehair|atelier)-/.test(style)) throw error;
           return browserCoverage(resolve(directory, 'hair', entry.attribute));
         },
       );

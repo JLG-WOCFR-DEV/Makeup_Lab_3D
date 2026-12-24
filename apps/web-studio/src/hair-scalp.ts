@@ -47,6 +47,20 @@ export function measureScalp(skin: ScalpSkin, cards: ScalpCards[], coverage: Sca
   });
 }
 
+/** hair-scalp-v1 mesuré sur les vraies mèches (hair-strands-v1), en bandes opaques dans le repère de leur coupe. */
+export function measureStrandScalp(skinMesh: THREE.Mesh, ribbons: Float32Array, root: THREE.Object3D) {
+  return measureScalp(scalpInputs(skinMesh, [])[0], [worldRibbons(ribbons, root)], OPAQUE_COVERAGE);
+}
+/** Bandes passées du repère de la coupe au monde, sur place. */
+export function worldRibbons(ribbons: Float32Array, root: THREE.Object3D): ScalpCards {
+  root.updateWorldMatrix(true, false);
+  const point = new THREE.Vector3();
+  for (let i = 0; i < ribbons.length; i += 3)
+    point.fromArray(ribbons, i).applyMatrix4(root.matrixWorld).toArray(ribbons, i);
+  return { positions: ribbons, uv: new Float32Array((ribbons.length / 3) * 2), index: null };
+}
+export const OPAQUE_COVERAGE: ScalpCoverage = { width: 8, height: 8, red: new Uint8Array(64).fill(255) };
+
 /** Linear RGBA8 texture of a scalp map: R roots, G occlusion, B underlayer (v2), in glTF image coordinates like the Epic skin textures. */
 export function scalpTexture(map: ScalpMap) {
   const data = new Uint8Array(map.size * map.size * 4);

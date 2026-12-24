@@ -21,7 +21,15 @@ import type { HairCameraImpulse, HairHeadMotion } from './hair-physics';
 import { attribute, select, float, mix, texture, uniform, uv, varying, vec2, vec3 } from 'three/tsl';
 import { type CanonicalFace } from '../../../packages/face-canonical/src/model';
 import type { CanonicalUV, MakeupLook } from '../../../packages/domain/src';
-import { HairLibrary, loadAvatarHair, loadHairManifest, type AvatarHair, type HairStyleId } from './avatar-hair';
+import {
+  HairLibrary,
+  isDrawnHair,
+  loadAvatarHair,
+  loadHairManifest,
+  type AvatarHair,
+  type HairRender,
+  type HairStyleId,
+} from './avatar-hair';
 import type { AvatarKtx2 } from './avatar-ktx2';
 import { BrowController } from './brow-controller';
 import { loadBrows, type BrowStyleId } from './brows';
@@ -53,9 +61,10 @@ import {
   type TearModel,
 } from './eye-surround';
 import { hasHairAppearance, hasVolumetricHair, type HairShadingModel } from './hair-shading';
-import { measureHairVolume } from './hair-volume-measure';
+import { measureHairVolume, measureStrandVolume } from './hair-volume-measure';
 import {
   measureScalp,
+  measureStrandScalp,
   releaseScalp,
   scalpColor,
   scalpInputs,
@@ -81,6 +90,8 @@ export class AvatarSurface {
   private baseTriangles: number;
   private hair: AvatarHair | null = null;
   private wantedHair: HairStyleId = 'none';
+  /** Cartes ou vraies mèches ; lu au prochain `setHair()`. */
+  hairRender: HairRender = 'cards';
   private hairJob: Promise<void> | null = null;
   private disposed = false;
   private hairShading: HairShadingModel = 'hair-shading-v12';
@@ -320,7 +331,7 @@ export class AvatarSurface {
     this.wantedHair = style;
     this.hairError = null;
     const cached = style === 'none' ? null : this.hairLibrary.get(style);
-    if (cached !== undefined) this.showHair(cached);
+    if (cached !== undefined && !cached?.needsStrands(this.hairRender)) this.showHair(cached);
     else this.hairJob ??= this.loadWantedHair();
     return this.hairJob ?? Promise.resolve();
   }
@@ -329,6 +340,7 @@ export class AvatarSurface {
       for (let style = this.wantedHair; style !== 'none' && !this.disposed; style = this.wantedHair) {
         try {
           const hair = await this.hairLibrary!.load(style);
+          if (this.wantedHair === style && hair.needsStrands(this.hairRender)) await hair.loadStrands();
           if (this.disposed) return;
           if (this.wantedHair === style) {
             this.showHair(hair);
@@ -351,10 +363,12 @@ export class AvatarSurface {
     if (this.hair !== hair) {
       this.onBeforeHairChange?.();
       this.hair?.resetMotion();
+      this.hair?.releaseStrands();
       this.hair?.root.removeFromParent();
       this.hair = hair;
       hair?.resetMotion();
       hair?.setShading(this.hairShading);
+      hair?.useStrands(this.hairRender);
       if (hair) {
         this.root.add(hair.root);
         this.updateHairShape(this.profile);
@@ -364,6 +378,11 @@ export class AvatarSurface {
       this.prepareHairVolume();
       this.showScalp();
       this.jewelry?.setHair(hair);
+    } else if (hair) {
+      const strands = hair.strandsShown;
+      if (hair.wantsStrands(this.hairRender) !== strands && !hair.strandsMissing) this.onBeforeHairChange?.();
+      if (hair.useStrands(this.hairRender)) this.prepareScalp();
+      if (!hair.wantsStrands(this.hairRender)) hair.releaseStrands();
     }
     this.hairLibrary!.trim(hair?.style ?? null);
   }
@@ -698,7 +717,7 @@ export class AvatarSurface {
   }
   private prepareScalp() {
     const hair = this.hair;
-    if (hair && hair.scalpRevision !== hair.fitRevision)
+    if (hair && (hair.scalpRevision !== hair.fitRevision || hair.scalpStrands !== hair.strandsShown))
       hair.scalpJob ??= this.measureScalp(hair).finally(() => {
         hair.scalpJob = null;
       });
@@ -720,12 +739,16 @@ export class AvatarSurface {
         await this.waitForHairFit(hair);
         if (this.disposed || hair.released) return;
         const revision = hair.fitRevision;
-        const map = await measureScalp(...scalpInputs(this.paintMesh, hair.cards), hair.coverageMask);
+        const strands = hair.strandRibbons();
+        const map = await (strands
+          ? measureStrandScalp(this.paintMesh, strands, hair.root)
+          : measureScalp(...scalpInputs(this.paintMesh, hair.cards), hair.coverageMask));
         if (this.disposed || hair.released) return;
-        if (revision !== hair.fitRevision) continue;
+        if (revision !== hair.fitRevision || !!strands !== hair.strandsShown) continue;
         const previous = hair.scalp;
         hair.scalp = scalpTexture(map);
         hair.scalpRevision = revision;
+        hair.scalpStrands = !!strands;
         this.lastScalp = { ms: performance.now() - started, stages: map.ms };
         this.showScalp();
         previous?.dispose();
@@ -742,10 +765,18 @@ export class AvatarSurface {
   /** La grille n'est mesurée que si un modèle la lit : les comparaisons ne paient rien. */
   private prepareHairVolume() {
     const hair = this.hair;
-    if (hair && hasVolumetricHair(this.hairShading) && hair.volumeRevision !== hair.fitRevision)
+    if (
+      hair &&
+      hasVolumetricHair(this.hairShading) &&
+      (hair.volumeRevision !== hair.fitRevision || hair.volumeStrands !== this.drawnHair(hair))
+    )
       hair.volumeJob ??= this.measureHairVolume(hair).finally(() => {
         hair.volumeJob = null;
       });
+  }
+  /** Coupe dessinée ici, affichée en mèches : ses cartes ne disent rien de son épaisseur. */
+  private drawnHair(hair: AvatarHair) {
+    return isDrawnHair(hair.style) && hair.strandsShown;
   }
   private async measureHairVolume(hair: AvatarHair) {
     const started = performance.now();
@@ -754,13 +785,10 @@ export class AvatarSurface {
         await this.waitForHairFit(hair);
         if (this.disposed || hair.released) return;
         const revision = hair.fitRevision;
-        const volume = await measureHairVolume(
-          this.paintMesh,
-          hair.cards,
-          hair.coverageMask,
-          hair.root,
-          hair.tangentAtlas,
-        );
+        const strands = this.drawnHair(hair) ? hair.strandRibbons() : null;
+        const volume = await (strands
+          ? measureStrandVolume(this.paintMesh, strands, hair.root)
+          : measureHairVolume(this.paintMesh, hair.cards, hair.coverageMask, hair.root, hair.tangentAtlas));
         if (this.disposed || hair.released) {
           volume.dispose();
           return;
@@ -772,6 +800,7 @@ export class AvatarSurface {
         const previous = hair.volume;
         hair.volume = volume;
         hair.volumeRevision = revision;
+        hair.volumeStrands = !!strands;
         if (this.hair === hair) this.onHairMapsChange?.();
         previous?.dispose();
         this.lastHairVolume = { ms: performance.now() - started };
@@ -794,6 +823,7 @@ export class AvatarSurface {
   setHairShading(model: HairShadingModel) {
     this.hairShading = model;
     this.hair?.setShading(model);
+    if (this.hair && this.hair.scalpStrands !== this.hair.strandsShown) this.prepareScalp();
     this.showScalp();
     this.prepareHairVolume();
   }

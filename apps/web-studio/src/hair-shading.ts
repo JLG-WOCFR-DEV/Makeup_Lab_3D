@@ -1,7 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { HAIR_APPEARANCE, hairAppearance } from './hair-appearance';
 import { HAIR_TEMPORAL } from './hair-temporal';
-import { lockShadowCamera } from './studio-shadow-cache';
+import { fitKeyShadow, lockShadowCamera } from './studio-shadow-cache';
 import { HairShadowCache } from './hair-shadow-cache';
 import { HAIR_ANTIALIAS, HAIR_ANTIALIAS_V5 } from './hair-antialias';
 import { HAIR_GRAZING, HAIR_GRAZING_V9 } from './hair-grazing';
@@ -45,6 +45,7 @@ import {
   vec3,
   vec4,
   vogelDiskSample,
+  varying,
 } from 'three/tsl';
 
 /**
@@ -428,6 +429,8 @@ const deep = {
   zPerUnit: uniform(1),
   zAtLight: uniform(0),
   texel: uniform(1 / HAIR_SHADING.deepShadow.size),
+  /** Coordonnées de carte par unité du studio. */
+  perUnit: uniform(new THREE.Vector2()),
   /** 1 while the deep opacity map is rendered and hair-shading-v1 is selected. */
   enabled: uniform(0),
   strandWeight: uniform(1),
@@ -493,6 +496,77 @@ const deepShadow = (coord: Vec3Node, taps: number, radiusTexels: number, offset:
 };
 
 /**
+ * strand-shadow-v1 (23 décembre 2026) : ombres des vraies mèches. La carte dessinait ses cases en petits blocs sur un
+ * rideau en lumière rasante, et coupait net la chevelure entre clair et noir. Carte de 1024², lecture B-spline 3 × 3
+ * continue d'une case à l'autre, et pénombre : une source large (`spread`, tangente de son demi-angle) étale l'ombre en
+ * proportion de la distance à ce qui la fait, dans un sens propre à chaque mèche, sans bruit par pixel. Lue aux sommets
+ * des rubans (`varying`) : par pixel, elle coûtait trois fois plus et laissait encore voir des cases en gros plan. Les
+ * cartes de cheveux gardent la lecture de v14. Modifier ces constantes exige un nouveau modèle versionné.
+ */
+export const STRAND_SHADOW = { model: 'strand-shadow-v1', size: 1024, offset: 0.45, spread: 0.18, most: 2.5 } as const;
+/** Distance à la mèche la plus proche de la lumière, en unités du studio (très négative sans mèche). */
+const behindFront = (at: THREE.Node<'vec2'>, z: FloatNode) => {
+  const encoded = deep.front.sample(at).r;
+  return z.sub(encoded.greaterThan(1e-6).select(float(1).div(encoded.max(1e-6)).sub(1), float(1e5)));
+};
+/** Pénombre au point lu, en coordonnées de carte. */
+const strandPenumbra = (coord: Vec3Node) =>
+  deep.perUnit.mul(
+    behindFront(coord.xy, coord.z).sub(STRAND_SHADOW.offset).mul(STRAND_SHADOW.spread).clamp(0, STRAND_SHADOW.most),
+  );
+/** Tourne un déplacement selon la mèche. */
+const strandTurn = (x: number, y: number) => {
+  const angle = uv().y.mul(1571),
+    c = cos(angle),
+    s = cos(angle.sub(Math.PI / 2));
+  return vec2(c.mul(x).sub(s.mul(y)), s.mul(x).add(c.mul(y)));
+};
+const strandSelfOpacity = (coord: Vec3Node) => {
+  const { extinction } = HAIR_SHADING.deepShadow,
+    at = coord.xy.div(deep.texel),
+    cell = at.floor(),
+    f = at.sub(cell).sub(0.5),
+    spread = strandPenumbra(coord).toVar(),
+    even = spread.x.div(deep.texel.mul(3)).clamp();
+  const weights = [
+    f.sub(0.5).mul(f.sub(0.5)).mul(0.5),
+    f.mul(f).negate().add(0.75),
+    f.add(0.5).mul(f.add(0.5)).mul(0.5),
+  ];
+  let light: FloatNode = float(0);
+  for (let y = 0; y < 3; y++)
+    for (let x = 0; x < 3; x++) {
+      const uvAt = cell
+          .add(vec2(x - 0.5, y - 0.5))
+          .mul(deep.texel)
+          .add(strandTurn(x - 1, y - 1).mul(spread)),
+        depth = behindFront(uvAt, asFloat(coord.z)).sub(STRAND_SHADOW.offset).max(0),
+        o = layerOpacity(deep.layers.sample(uvAt), asFloat(depth)).mul(hairDensityNode());
+      light = asFloat(
+        light.add(exp(o.mul(-extinction)).mul(mix(weights[x]!.x.mul(weights[y]!.y), float(1 / 9), even))),
+      );
+    }
+  return asFloat(light.max(1e-6).log().div(-extinction).max(0));
+};
+/** Ombre de la tête sur les vraies mèches : même pénombre, cinq lectures. */
+const strandHeadShadow = (depth: THREE.DepthTexture, shadowCoord: Vec3Node) => {
+  const z = shadowCoord.z.sub(deep.zAtLight).div(deep.zPerUnit),
+    spread = strandPenumbra(vec3(shadowCoord.xy, z) as unknown as Vec3Node)
+      .add(deep.texel)
+      .toVar();
+  let lit: FloatNode = float(0);
+  for (let i = 0; i < 5; i++) {
+    const r = Math.sqrt((i + 0.5) / 5) * 1.3,
+      a = i * 2.39996,
+      tap = texture(depth, shadowCoord.xy.add(strandTurn(r * Math.cos(a), r * Math.sin(a)).mul(spread)));
+    lit = asFloat(
+      lit.add(tap.compare(shadowCoord.z.add(headOcclusion.bias) as unknown as FloatNode) as unknown as FloatNode),
+    );
+  }
+  return asFloat(lit.div(5));
+};
+
+/**
  * Shadow filter of the key light: the usual PCF on the shadow map (head and body), times the soft transmittance
  * of the hair in front of the receiver. Hair materials get the PCF only and apply their own fibre terms.
  */
@@ -513,14 +587,16 @@ const keyShadowFilter = Fn(
     if (builder.material instanceof HairNodeMaterial) {
       // hair-head-occlusion-v1 : seuls les cheveux lisent la profondeur de la tête ; peau, yeux et bijoux l'ignorent.
       if (!headTarget) return body;
-      const head = asFloat(
-        (PCFShadowFilter as unknown as (inputs: object) => THREE.Node)({
-          depthTexture: headTarget.depthTexture,
-          shadowCoord: vec3(shadowCoord.xy, shadowCoord.z.add(headOcclusion.bias)),
-          shadow,
-          depthLayer,
-        }),
-      );
+      const head = builder.material.ribbons
+        ? strandHeadShadow(headTarget.depthTexture!, shadowCoord)
+        : asFloat(
+            (PCFShadowFilter as unknown as (inputs: object) => THREE.Node)({
+              depthTexture: headTarget.depthTexture,
+              shadowCoord: vec3(shadowCoord.xy, shadowCoord.z.add(headOcclusion.bias)),
+              shadow,
+              depthLayer,
+            }),
+          );
       return body.mul(mix(float(1), head, headOcclusion.enabled));
     }
     const z = shadowCoord.z.sub(deep.zAtLight).div(deep.zPerUnit);
@@ -666,6 +742,7 @@ export class HairDeepShadow {
     const { x: dx, y: dy, z: dz } = this.lightDirection,
       { x: px, y: py, z: pz } = this.lightPosition;
     deep.zPerUnit.value = e[2]! * dx + e[6]! * dy + e[10]! * dz;
+    deep.perUnit.value.set(Math.hypot(e[0]!, e[4]!, e[8]!), Math.hypot(e[1]!, e[5]!, e[9]!));
     deep.zAtLight.value = e[2]! * px + e[6]! * py + e[10]! * pz + e[14]!;
   }
   /** Hair to project, or null for none (the map then stays clear and transmits everything). */
@@ -676,6 +753,10 @@ export class HairDeepShadow {
       root?: THREE.Object3D;
       volume?: HairVolumeTextures | null;
       shadowRevision?: number;
+      /** Encombrement à couvrir par la carte d'ombre ; absent : cadre fixe. */
+      shadowReach?: THREE.Box3 | null;
+      /** Côté des cartes d'opacité ; absent : celui du modèle de cheveux. */
+      shadowSize?: number;
       beginShadow?(full: boolean): { weight: number; restore(): void };
     } | null,
     enabled: boolean,
@@ -687,10 +768,11 @@ export class HairDeepShadow {
     bindHairVolume(hair?.root ? { volume: hair.volume ?? null, root: hair.root } : null);
     this.lastSubmitMs = 0;
     if (!hair || !enabled || this.bypass) {
+      fitKeyShadow(this.light);
       this.cache.invalidate();
       return;
     }
-    const size = temporalHair ? HAIR_TEMPORAL.shadowSize : HAIR_SHADING.deepShadow.size;
+    const size = hair.shadowSize ?? (temporalHair ? HAIR_TEMPORAL.shadowSize : HAIR_SHADING.deepShadow.size);
     if (this.front.width !== size) {
       this.front.setSize(size, size);
       this.layers.setSize(size, size);
@@ -709,6 +791,7 @@ export class HairDeepShadow {
     lockShadowCamera(light);
     light.shadow.updateMatrices(light);
     hair.root?.updateWorldMatrix(true, false);
+    fitKeyShadow(light, hair.root, hair.shadowReach);
     head?.updateWorldMatrix(true, false);
     const headPosition = head?.geometry.getAttribute('position') as THREE.BufferAttribute | undefined;
     const state = [
@@ -998,6 +1081,8 @@ export class HairNodeMaterial extends THREE.MeshStandardNodeMaterial {
   filterReflections = true;
   /** hair-shading-v10 : double diffusion et environnement par lobes, compilés à part pour laisser v1–v9 intacts. */
   volumetric = false;
+  /** Vraies mèches en rubans : ombres strand-shadow-v1. */
+  ribbons = false;
   /** Fibre direction in view space, unit length. */
   fibreNode: Vec3Node = vec3(0, 1, 0);
   /** σa of this fibre, per unit radius. */
@@ -1029,6 +1114,7 @@ export function createHairMaterial(
   geometric = false,
   filterAtlas = true,
   volumetric = false,
+  ribbons = false,
 ) {
   const sample = (map: THREE.Texture) =>
     filterAtlas ? texture(map, uv()).bias(v5.mul(HAIR_ANTIALIAS_V5.atlasBias)) : texture(map, uv());
@@ -1042,6 +1128,7 @@ export function createHairMaterial(
     alphaToCoverage: true,
   });
   material.volumetric = volumetric;
+  material.ribbons = ribbons;
   const tangentView = modelViewMatrix.mul(vec4(tangentGeometry.xyz, 0)).xyz.normalize();
   const bitangentView = modelViewMatrix
     .mul(vec4(normalLocal.cross(tangentGeometry.xyz).mul(tangentGeometry.w), 0))
@@ -1158,17 +1245,19 @@ export function createHairMaterial(
     forward.mul(forward).mul(HAIR_SHADING.volume.gain).add(HAIR_SHADING.volume.grey),
   );
   material.occlusionNode = asFloat(attrs.g.mul(HAIR_SHADING.cardDepth).add(1 - HAIR_SHADING.cardDepth));
+  if (ribbons)
+    material.opacityTowardLightNode = asFloat(varying(strandSelfOpacity(deepCoordinates(asVec3(positionWorld)))));
   const self = deepShadow(
     deepCoordinates(asVec3(positionWorld)),
     HAIR_SHADING.deepShadow.hairTaps,
     HAIR_SHADING.deepShadow.hairRadius,
     HAIR_SHADING.deepShadow.selfOffset,
   );
-  if (volumetric) {
+  if (volumetric && !ribbons) {
     const { taps, radiusTexels, offset } = HAIR_SHADING_V14.selfShadow;
     const filtered = deepShadow(deepCoordinates(asVec3(positionWorld)), taps, radiusTexels, offset, false);
     material.opacityTowardLightNode = asFloat(v14.greaterThan(0.5).select(filtered.opacity, self.opacity));
-  } else material.opacityTowardLightNode = asFloat(self.opacity);
+  } else if (!ribbons) material.opacityTowardLightNode = asFloat(self.opacity);
 
   // Silhouette: coverage sharpened to about one pixel when magnified, kept as partial coverage when minified,
   // then dithered per pixel and per strand so that stacked cards do not pick the same MSAA samples.

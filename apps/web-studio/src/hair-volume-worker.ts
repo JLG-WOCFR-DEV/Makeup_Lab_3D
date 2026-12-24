@@ -1,5 +1,5 @@
 import type { ScalpCards, ScalpCoverage } from './hair-scalp-map';
-import { computeHairVolume, type HairVolumeSkin } from './hair-volume-map';
+import { computeHairVolume, type HairVolumeCone, type HairVolumeSkin } from './hair-volume-map';
 import { computeHairFlow, type HairTangentAtlas } from './hair-flow-map';
 
 interface FlowInput {
@@ -8,11 +8,17 @@ interface FlowInput {
 }
 /** Measures hair-volume-v1 (and hair-flow-v1 on its grid) off the main thread; inputs are copies, the grids are transferred back. */
 self.onmessage = (
-  event: MessageEvent<{ skin: HairVolumeSkin; cards: ScalpCards[]; coverage: ScalpCoverage; flow?: FlowInput | null }>,
+  event: MessageEvent<{
+    skin: HairVolumeSkin;
+    cards: ScalpCards[];
+    coverage: ScalpCoverage;
+    cone?: HairVolumeCone | null;
+    flow?: FlowInput | null;
+  }>,
 ) => {
   try {
-    const { skin, cards, coverage, flow: input } = event.data,
-      volume = computeHairVolume(skin, cards, coverage);
+    const { skin, cards, coverage, cone, flow: input } = event.data,
+      volume = computeHairVolume(skin, cards, coverage, cone);
     const flow = input
       ? computeHairFlow(
           cards.map((part, i) => ({ ...part, ...input.frames[i]! })),

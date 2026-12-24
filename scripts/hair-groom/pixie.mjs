@@ -1,0 +1,48 @@
+// Pixie classique, raie de côté : frange longue balayée vers la tempe, côtés courts qui dégagent l'oreille, nuque effilée.
+import { HAIRLINE, swept } from './swept.mjs';
+
+export const PIXIE = {
+  model: 'atelier-pixie-v1',
+  seed: 20261225,
+  line: HAIRLINE,
+  /** Trait de coupe, signé : la raie est du côté positif, la frange tombe du côté négatif. */
+  cut: [
+    [-180, 2.44],
+    [-150, 2.42],
+    [-125, 2.25],
+    [-108, 1.86],
+    [-92, 1.72],
+    [-80, 1.9],
+    [-70, 1.86],
+    [-58, 1.8],
+    [-42, 1.68],
+    [-20, 1.5],
+    [0, 1.35],
+    [20, 1.2],
+    [40, 1.35],
+    [58, 1.65],
+    [70, 1.84],
+    [80, 1.9],
+    [92, 1.72],
+    [108, 1.86],
+    [125, 2.25],
+    [150, 2.42],
+  ],
+  whorl: { azimuth: 3.0, polar: 0.42 },
+  part: 30,
+  sweep: { over: 2.4, under: 1.1 },
+  temple: 0.55,
+  behind: -0.5,
+  taper: { side: 0.62, nape: 1.05 },
+  shell: { top: 0.022, side: 0.011, edge: 0.24 },
+  size: { edge: 0.013, top: 0.054, fringe: 0.034 },
+  fall: [0.12, 0.35],
+  flick: 0.0025,
+  style: { group: 0.95, split: 1, ragged: 1, wave: 0.28, loose: 0.035, layerAt: 0.018, drop: 1.4 },
+  count: 15_800,
+  locks: 620,
+  crown: 600,
+  under: 2_500,
+  baby: 420,
+};
+export const build = (P = PIXIE) => swept(P);

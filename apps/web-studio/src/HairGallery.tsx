@@ -139,7 +139,8 @@ export function HairGallery({ ready, style, shown, loading, error, onChange, onP
         {error ? `Coiffure indisponible : ${error}` : pending ? `Chargement de « ${hairStyleLabel(style)} »…` : ''}
       </p>
       <p className="microcopy">
-        Cartes de mèches Epic MetaHuman ajustées à ce visage. Choix de rendu, hors look et hors projet.
+        Coupes Epic MetaHuman ajustées à ce visage. « Queue haute ondulée » est dessinée ici, toujours mèche par mèche.
+        Choix de rendu, hors look et hors projet.
       </p>
     </details>
   );

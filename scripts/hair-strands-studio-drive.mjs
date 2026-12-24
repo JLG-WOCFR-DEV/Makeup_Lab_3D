@@ -1,0 +1,374 @@
+// OP-14 dans le studio : l'option « Vraies mèches » vue par ses effets, en nombres seulement (aucune image écrite).
+// Prérequis : serveur Vite via Portly (PROOF_URL) et scripts/prepare-epic-strands.mjs.
+// PART=round,motion,picking,shape,fallback,app,setting,faces,drawn,back  FACES=makeup-neutral,aera…  STYLES=bob,waves…  DRAWN=atelier-curly-crop
+import { createRequire } from 'node:module';
+import { homedir } from 'node:os';
+const { chromium } = createRequire(import.meta.url)(
+  process.env.PLAYWRIGHT_MODULE ?? '/Volumes/Dev/Caches/npm/_npx/31e32ef8478fbf80/node_modules/playwright',
+);
+const base = process.env.PROOF_URL ?? 'http://127.0.0.1:5194',
+  list = (name, fallback) => (process.env[name] ?? fallback).split(',');
+const parts = list('PART', 'round,motion,picking,shape,fallback,app,setting'),
+  styles = list('STYLES', 'bob,long-straight'),
+  // Coupe dessinée ici contrôlée par PART=drawn.
+  drawnStyle = process.env.DRAWN ?? 'atelier-ponytail',
+  faces = list('FACES', 'makeup-neutral,aera');
+const browser = await chromium.launch({
+  headless: true,
+  executablePath:
+    process.env.CHROME_PATH ??
+    `${homedir()}/Library/Caches/ms-playwright/chromium-1248/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing`,
+  args: ['--enable-unsafe-webgpu', '--use-angle=metal', '--ignore-gpu-blocklist', '--enable-features=WebGPU'],
+});
+const context = await browser.newContext({ viewport: { width: 1100, height: 900 }, deviceScaleFactor: 1 });
+const page = await context.newPage();
+const errors = [];
+let expected = false;
+page.on('pageerror', e => errors.push(String(e.message).slice(0, 300)));
+page.on(
+  'console',
+  m => m.type() === 'error' && !m.text().startsWith('Failed to load') && errors.push(m.text().slice(0, 400)),
+);
+page.on('response', r => {
+  if (r.status() >= 400 && !r.url().endsWith('favicon.ico') && !expected) errors.push(`${r.status()} ${r.url()}`);
+});
+let failed = 0;
+/** Un studio occupé refuse le changement de visage sans erreur : attendre, puis vérifier. */
+const openFace = async id => {
+  const shown = await page.evaluate(async face => {
+    const { studio, internal } = window.__strands;
+    for (let i = 0; i < 400 && !studio.canMutate(); i++) await new Promise(r => setTimeout(r, 50));
+    if (internal.surface.metahumanFace !== face) await studio.switchAvatar('metahuman', face);
+    return internal.surface.metahumanFace;
+  }, id);
+  if (shown !== id) throw Error(`Visage refusé : ${id}, ${shown} affiché`);
+};
+const line = (name, value) =>
+  console.log(
+    name,
+    JSON.stringify(value, (_, v) => (typeof v === 'number' ? +v.toFixed(3) : v)),
+  );
+const check = (name, ok, value) => {
+  if (!ok) failed++;
+  line(`${ok ? 'ok   ' : 'ÉCHEC'} ${name}`, value ?? null);
+};
+try {
+  await page.goto(`${base}/@fs${process.cwd()}/scripts/hair-strands-proof.html`);
+  await page.waitForFunction(() => window.__strands, null, { timeout: 60_000 });
+  await page.evaluate(() => window.__strands.ready);
+  if (parts.includes('round'))
+    for (const style of styles) {
+      const r = await page.evaluate(async id => {
+        const lab = window.__strands,
+          { internal } = lab;
+        await lab.show({ mode: 'cards', style: id });
+        lab.view('three');
+        lab.hold(true, [900, 900]);
+        const grab = async () => {
+          await lab.pixels();
+          return (await lab.pixels()).data.slice();
+        };
+        const delta = (a, b) => a.reduce((n, v, i) => n + (Math.abs(v - b[i]) > 0 ? 1 : 0), 0);
+        const first = await grab(),
+          again = await grab();
+        await lab.show({ mode: 'strands' });
+        const started = internal.surface.visibleHair.strandStats;
+        const strands = await grab(),
+          repeat = await grab();
+        // Le pinceau est arrêté par les cartes, qui restent cachées : même touche dans les deux rendus.
+        await lab.show({ mode: 'cards' });
+        const back = await grab();
+        lab.hold(false);
+        return {
+          noise: delta(first, again),
+          strands: delta(first, strands),
+          repeat: delta(strands, repeat),
+          back: delta(first, back),
+          stats: started,
+          scalp: internal.surface.lastScalp,
+        };
+      }, style);
+      check(`${style} : retour aux cartes identique`, r.back === 0 && r.noise === 0 && r.repeat === 0, r);
+      check(`${style} : les mèches changent l'image`, r.strands > 50_000, r.strands);
+    }
+  if (parts.includes('motion'))
+    for (const style of styles) {
+      const r = await page.evaluate(async id => {
+        const lab = window.__strands,
+          { internal } = lab;
+        await lab.show({ mode: 'strands', style: id });
+        lab.view('three');
+        lab.hold(true, [900, 900]);
+        const hair = internal.surface.visibleHair,
+          grab = async () => {
+            await lab.pixels();
+            return (await lab.pixels()).data.slice();
+          };
+        const delta = (a, b) => {
+          let n = 0;
+          for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) > 8) n++;
+          return n;
+        };
+        hair.resetMotion();
+        const rest = await grab();
+        hair.animate(2);
+        const bent = await grab(),
+          still = await grab();
+        hair.resetMotion();
+        const back = await grab();
+        // Écart entre la flexion des mèches et celle des cartes : amplitude maximale de chacune, en millimètres.
+        const bends = hair.strandHair.uniforms.amplitude.value * 1000;
+        lab.hold(false);
+        return {
+          bentPixels: delta(rest, bent),
+          still: delta(bent, still),
+          back: delta(rest, back),
+          amplitudeMillimetres: bends,
+        };
+      }, style);
+      check(`${style} : flexion puis repos exact`, r.bentPixels > 500 && r.still === 0 && r.back === 0, r);
+    }
+  // Le pinceau : les cartes cachées l'arrêtent toujours, sans les fibres procédurales qu'on ne voit plus.
+  if (parts.includes('picking'))
+    for (const style of styles) {
+      const r = await page.evaluate(async id => {
+        const lab = window.__strands,
+          { internal } = lab,
+          out = {};
+        for (const mode of ['cards', 'strands']) {
+          await lab.show({ mode, style: id });
+          const hair = internal.surface.visibleHair,
+            on = list => [...list].reduce((sum, mesh) => sum + lab.hits(mesh), 0);
+          out[mode] = { cards: on(hair.cards), fibres: on(hair.fibreMeshes) };
+        }
+        return out;
+      }, style);
+      check(
+        `${style} : pinceau arrêté par la coupe`,
+        r.strands.cards === r.cards.cards && r.cards.cards > 0 && r.strands.fibres === 0,
+        r,
+      );
+    }
+  // Vraie application, préférence enregistrée : démarrage en mèches, puis rechargement en cartes.
+  if (parts.includes('app'))
+    for (const render of ['strands', 'cards']) {
+      const app = await context.newPage();
+      app.on('pageerror', e => errors.push(`app : ${String(e.message).slice(0, 300)}`));
+      await app.addInitScript(value => {
+        localStorage.setItem('makeup-lab.hair-render.v1', value);
+        localStorage.setItem('makeup-lab.welcome.v1', 'closed');
+      }, render);
+      await app.goto(`${base}/?layout=immersive`);
+      await app.addStyleTag({ content: 'canvas { visibility: hidden !important }' });
+      const started = Date.now();
+      await app.waitForFunction(() => window.__makeupLab?.diagnostics().interactive, null, { timeout: 60_000 });
+      check(
+        `application en ${render}`,
+        (await app.evaluate(() => window.__makeupLab.diagnostics().hairRender)) === render,
+        await app.evaluate(ms => {
+          const d = window.__makeupLab.diagnostics();
+          return { ms, shown: d.hairShown, render: d.hairRender, fibres: d.hairFibreCount, error: d.error };
+        }, Date.now() - started),
+      );
+      await app.close();
+    }
+  // Réglage « Cheveux · Rendu » de l'interface, aller et retour, puis le repli CPU de la peinture.
+  if (parts.includes('setting'))
+    for (const query of ['', '&paint=cpu']) {
+      const app = await context.newPage();
+      app.on('pageerror', e => errors.push(`réglage : ${String(e.message).slice(0, 300)}`));
+      await app.addInitScript(() => localStorage.setItem('makeup-lab.welcome.v1', 'closed'));
+      await app.goto(`${base}/?layout=immersive&step=hair${query}`);
+      await app.addStyleTag({ content: 'canvas { visibility: hidden !important }' });
+      await app.waitForFunction(() => window.__makeupLab?.diagnostics().interactive, null, { timeout: 60_000 });
+      const seen = [];
+      for (const [label, render] of [
+        ['Vraies mèches', 'strands'],
+        ['Cartes', 'cards'],
+      ]) {
+        const row = app.locator('.render-dials .dialkit-select-row', { hasText: 'Rendu' }).first();
+        await row.locator('.dialkit-select-trigger').click({ timeout: 10_000 });
+        await app.locator('.dialkit-select-option', { hasText: label }).first().click({ timeout: 10_000 });
+        await app
+          .waitForFunction(v => window.__makeupLab.diagnostics().hairRender === v, render, { timeout: 20_000 })
+          .catch(() => {});
+        seen.push(
+          await app.evaluate(() => {
+            const d = window.__makeupLab.diagnostics();
+            return [d.hairRender, localStorage.getItem('makeup-lab.hair-render.v1'), d.backend, d.error];
+          }),
+        );
+      }
+      check(
+        `réglage ${query || 'GPU'}`,
+        seen[0][0] === 'strands' && seen[0][1] === 'strands' && seen[1][0] === 'cards' && !seen[1][3],
+        seen,
+      );
+      await app.close();
+    }
+  // Racines et points par rapport à la vraie peau, sur chaque visage, cartes invisibles.
+  if (parts.includes('faces'))
+    for (const face of faces) {
+      await openFace(face);
+      for (const style of styles)
+        line(
+          `${face} ${style}`,
+          await page.evaluate(async s => {
+            await window.__strands.show({ mode: 'strands', style: s });
+            return window.__strands.roots();
+          }, style),
+        );
+      await page.evaluate(() => window.__strands.view('top75'));
+      for (const style of styles)
+        line(
+          `  dessus ${style}`,
+          await page.evaluate(async s => {
+            await window.__strands.show({ mode: 'strands', style: s });
+            return (await window.__strands.coverage(['top75', 'back'], true)).map(r => [
+              r.view,
+              r.scalpVisible.cards,
+              r.scalpVisible.strands,
+            ]);
+          }, style),
+        );
+    }
+  // Crâne élargi puis rétabli : les mèches suivent, puis reviennent exactement.
+  if (parts.includes('shape')) {
+    const r = await page.evaluate(async style => {
+      const lab = window.__strands,
+        { studio, internal } = lab;
+      await lab.show({ mode: 'strands', style });
+      const set = () => internal.surface.visibleHair.strandHair.set.points.slice(),
+        rest = set();
+      const apply = async change => {
+        for (let i = 0; i < 100 && !studio.canMutate(); i++) await new Promise(r => setTimeout(r, 50));
+        lab.reshape(change);
+        await internal.surface.scalpPending;
+      };
+      const far = (a, b) => a.reduce((m, v, i) => Math.max(m, Math.abs(v - b[i])), 0) * 1000;
+      // Contour rond : tête plus large et moins haute, joues et mâchoire plus pleines.
+      const round = { headWidth: 0.65, headHeight: -0.65, headDepth: 0.35, faceWidth: 1, jawWidth: 1, cheekVolume: 1 };
+      await apply(round);
+      const moved = far(rest, set()),
+        gap = lab.roots();
+      await apply(Object.fromEntries(Object.keys(round).map(k => [k, 0])));
+      return { moved, back: far(rest, set()), gap };
+    }, styles[0]);
+    check('forme du visage suivie puis rétablie', r.moved > 0.2 && r.back === 0, r);
+  }
+  // La queue passe-t-elle sous le dos ou le t-shirt, visage par visage ?
+  if (parts.includes('back'))
+    for (const face of faces) {
+      await openFace(face);
+      for (const style of styles)
+        line(
+          `${face} ${style}`,
+          await page.evaluate(async s => {
+            await window.__strands.show({ mode: 'strands', style: s });
+            return [await window.__strands.buried(false), await window.__strands.buried(true)];
+          }, style),
+        );
+    }
+  // Coupe dessinée ici : toujours en mèches, carte d'ombre agrandie pour elle seule, carré court inchangé après elle.
+  if (parts.includes('drawn')) {
+    const r = await page.evaluate(async style => {
+      const lab = window.__strands,
+        { internal } = lab,
+        frame = () => ['left', 'right', 'bottom', 'top'].map(side => internal.keyLight.shadow.camera[side]);
+      const grab = async () => {
+        await lab.pixels();
+        return (await lab.pixels()).data.slice();
+      };
+      lab.view('three');
+      lab.hold(true, [900, 900]);
+      await lab.show({ mode: 'cards', style: 'bob' });
+      const before = await grab();
+      await lab.show({ mode: 'cards', style });
+      await grab();
+      const hair = internal.surface.visibleHair,
+        inside = frame(),
+        drawn = {
+          render: lab.studio.diagnostics().hairRender,
+          triangles: lab.studio.diagnostics().hairTriangles,
+          strands: hair.strandStats,
+          volumeFromStrands: hair.volumeStrands,
+          scalpFromStrands: hair.scalpStrands,
+          volume: internal.surface.lastHairVolume,
+        };
+      await lab.show({ mode: 'cards', style: 'bob' });
+      const after = await grab();
+      lab.hold(false);
+      return { drawn, inside, outside: frame(), changed: after.reduce((n, v, i) => n + (v !== before[i] ? 1 : 0), 0) };
+    }, drawnStyle);
+    check('coupe dessinée toujours en mèches', r.drawn.render === 'strands' && r.drawn.volumeFromStrands, r.drawn);
+    // Une coupe courte tient dans le cadre d'origine.
+    const wide = drawnStyle === 'atelier-ponytail';
+    check(
+      "cadre d'ombre à la taille de la coupe puis rendu",
+      Math.min(...r.inside) < -16 === wide && r.outside.every(v => Math.abs(v) === 16),
+      {
+        inside: r.inside,
+        outside: r.outside,
+      },
+    );
+    check('carré court identique après elle', r.changed === 0, r.changed);
+    const app = await context.newPage();
+    app.on('pageerror', e => errors.push(`galerie : ${String(e.message).slice(0, 300)}`));
+    await app.addInitScript(() => localStorage.setItem('makeup-lab.welcome.v1', 'closed'));
+    await app.goto(`${base}/?layout=immersive&step=hair`);
+    await app.addStyleTag({ content: 'canvas { visibility: hidden !important }' });
+    await app.waitForFunction(() => window.__makeupLab?.diagnostics().interactive, null, { timeout: 60_000 });
+    const pick = async (id, how) => {
+      const started = Date.now();
+      if (how === 'reload') await app.reload();
+      else await app.evaluate(v => document.querySelector(`input[name="hair-style"][value="${v}"]`).click(), id);
+      await app.waitForFunction(
+        v => {
+          const d = window.__makeupLab?.diagnostics();
+          return d?.interactive && d.hairShown === v && !d.hairLoading;
+        },
+        id,
+        { timeout: 60_000 },
+      );
+      return app.evaluate(ms => {
+        const d = window.__makeupLab.diagnostics();
+        return { ms, shown: d.hairShown, render: d.hairRender, error: d.error ?? d.hairError };
+      }, Date.now() - started);
+    };
+    const seen = [await pick(drawnStyle), await pick('bob'), await pick(drawnStyle), await pick(drawnStyle, 'reload')];
+    const thumb = await app.evaluate(
+      async style =>
+        (await fetch(`/assets/avatars/makeup-neutral/hair/thumb-${style}.webp`)).headers.get('content-type'),
+      drawnStyle,
+    );
+    check(
+      'galerie, aller-retour et rechargement',
+      seen.map(v => v.render).join() === 'strands,cards,strands,strands' &&
+        seen.every(v => !v.error) &&
+        thumb === 'image/webp',
+      { seen, thumb },
+    );
+    await app.close();
+  }
+  // Coupe sans mèches : elle reste en cartes, sans erreur.
+  if (parts.includes('fallback')) {
+    const r = await page.evaluate(async () => {
+      const lab = window.__strands,
+        { studio, internal } = lab;
+      studio.setOptions({ ...internal.options, hairStyle: 'long-side-waves', hairRender: 'strands' });
+      for (let i = 0; i < 200; i++) {
+        await new Promise(r => setTimeout(r, 50));
+        const d = studio.diagnostics();
+        if (!d.hairLoading && d.hairShown === 'long-side-waves' && studio.canMutate()) break;
+      }
+      const d = studio.diagnostics();
+      return { render: d.hairRender, shown: d.hairShown, error: d.error, hairError: d.hairError };
+    });
+    check('coupe sans mèches en cartes', r.render === 'missing' && !r.error && !r.hairError, r);
+  }
+} catch (error) {
+  errors.push(String(error.message).slice(0, 500));
+}
+check('erreurs', !errors.length, [...new Set(errors)].slice(0, 6));
+await browser.close();
+process.exit(failed ? 1 : 0);

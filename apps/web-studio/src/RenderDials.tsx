@@ -18,9 +18,11 @@ import {
   rememberHairColor,
   rememberHairFibres,
   rememberHairFibreMode,
+  rememberHairRender,
 } from './render-preferences';
 import { HAIR_ROOTS, hairColorForTint, hairColorSettings, type HairColorSettings } from './hair-color';
 import { fibreAmount, isHairFibreMode } from './hair-fibres';
+import { HAIR_RENDERS, isHairRender } from './avatar-hair';
 import {
   KELVIN_RANGE,
   LIGHTING_PRESETS,
@@ -51,6 +53,7 @@ import {
   HAIR_TINTS,
   hasBlenderHairColor,
   hasHairAppearance,
+  hasVolumetricHair,
   isFibreModel,
   isHairShadingModel,
   isHairTint,
@@ -131,6 +134,7 @@ const PATH = {
   brows: 'Sourcils.Style',
   browTint: 'Sourcils.Couleur',
   hairMotion: 'Cheveux.Animer les mèches',
+  hairRender: 'Cheveux.Rendu',
   hairShading: 'Cheveux.Qualité',
   hairTint: 'Cheveux.Teinte',
   hairDensity: 'Cheveux.Densité · %',
@@ -218,6 +222,7 @@ GUARDED.add(PATH.hairDensity);
 GUARDED.add(PATH.hairRoughness);
 GUARDED.add(PATH.hairFibres);
 GUARDED.add(PATH.hairFibreMode);
+GUARDED.add(PATH.hairRender);
 /** hair-color-v1 : champs en pourcentage, la coloration à part (sélecteur de couleur). */
 const HAIR_COLOR_FIELDS = new Map<string, 'melanin' | 'redness' | 'dyeAmount' | 'randomColor' | 'randomRoughness'>([
   [PATH.hairMelanin, 'melanin'],
@@ -374,6 +379,7 @@ export function RenderDials({
     ...(metahuman &&
       hairStyle !== 'none' && {
         [PATH.hairMotion]: snapshot.hairMotionEnabled,
+        ...(hasVolumetricHair(hairShading) && { [PATH.hairRender]: options.hairRender ?? 'cards' }),
         [PATH.hairShading]: hairShading,
         ...(isFibreModel(hairShading) && { [PATH.hairTint]: hairTint }),
         ...(blenderColor && {
@@ -471,6 +477,13 @@ export function RenderDials({
     ...(has(PATH.hairMotion) && {
       Cheveux: {
         [leaf(PATH.hairMotion)]: snapshot.hairMotionEnabled,
+        ...(has(PATH.hairRender) && {
+          [leaf(PATH.hairRender)]: {
+            type: 'select',
+            options: HAIR_RENDERS.map(({ id, label }) => ({ value: id, label })),
+            default: options.hairRender ?? 'cards',
+          },
+        }),
         ...(has(PATH.hairShading) && {
           [leaf(PATH.hairShading)]: {
             type: 'select',
@@ -861,6 +874,9 @@ export function RenderDials({
       else if (path === PATH.hairFibres) {
         patch.hairFibres = fibreAmount(Number(edited) / 100);
         rememberHairFibres(patch.hairFibres);
+      } else if (path === PATH.hairRender && isHairRender(edited)) {
+        patch.hairRender = edited;
+        rememberHairRender(edited);
       } else if (path === PATH.hairFibreMode && isHairFibreMode(edited)) {
         patch.hairFibreMode = edited;
         rememberHairFibreMode(edited);
@@ -1182,6 +1198,13 @@ export function RenderDials({
                 Paillettes et nacres : reflets ponctuels des fards cuivre, or rose, bronze et ivoire, et nacre fine des
                 highlighters. Ils scintillent quand la lumière ou la caméra bougent. Rendu approché, mémorisé sur cet
                 appareil.
+              </p>
+            )}
+            {has(PATH.hairRender) && snapshot.hairRender !== 'cards' && (
+              <p className="microcopy">
+                {snapshot.hairRender === 'missing'
+                  ? 'Cette coupe n’a pas de vraies mèches : elle reste en cartes.'
+                  : 'Vraies mèches : rendu à l’essai, plus lourd à charger. Les bijoux ne les écartent pas.'}
               </p>
             )}
             {has(PATH.hairDensity) && (

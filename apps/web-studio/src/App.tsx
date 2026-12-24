@@ -109,7 +109,12 @@ import {
   type MetaHumanFaceId,
 } from './metahuman-faces';
 import { preferredHairMotion } from './hair-motion';
-import { preferredHairAppearance, preferredHairFibres, preferredHairFibreMode } from './render-preferences';
+import {
+  preferredHairAppearance,
+  preferredHairFibres,
+  preferredHairFibreMode,
+  preferredHairRender,
+} from './render-preferences';
 import {
   DEFAULT_LIGHTING,
   LIGHTING_PRESETS,
@@ -271,6 +276,7 @@ const INITIAL_OPTIONS: StudioOptions = {
   ...preferredHairAppearance(),
   hairFibres: preferredHairFibres(),
   hairFibreMode: preferredHairFibreMode(),
+  hairRender: preferredHairRender(),
   metahumanFace: preferredMetaHumanFace(),
   mascaraContact: 'mascara-contact-v2',
   mascaraProfile: 'mascara-profile-v1',

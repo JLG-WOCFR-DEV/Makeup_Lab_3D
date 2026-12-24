@@ -1,0 +1,11 @@
+{
+  "FileVersion": 3,
+  "Version": 1,
+  "VersionName": "1.0",
+  "FriendlyName": "Groom Strand Export",
+  "Description": "Makeup Lab : lit les courbes d'un groom installé et les écrit dans un fichier local. Lecture seule.",
+  "Category": "Geometry",
+  "CanContainContent": false,
+  "Modules": [{ "Name": "GroomStrandExport", "Type": "Editor", "LoadingPhase": "Default" }],
+  "Plugins": [{ "Name": "HairStrands", "Enabled": true }]
+}

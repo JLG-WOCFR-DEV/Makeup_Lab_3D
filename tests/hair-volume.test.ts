@@ -76,6 +76,26 @@ describe('hair-volume-v1', () => {
     const volume = computeHairVolume({ positions: skin.positions, index: skin.index }, [plane(0), plane(4)], coverage);
     expect(layers(volume, [0, 0, 1]).positive[2]).toBeGreaterThan(HAIR_VOLUME.skinLayers / 2);
   });
+  it("suit le ciel dans un cône : le bord d'un écran devient progressif, et l'écran reste opaque au centre", () => {
+    const skin = plane(4, 6),
+      // Cartes transparentes : elles ne font que borner la grille.
+      cards = [plane(0, 14), plane(8, 14)],
+      clear = { ...coverage, red: new Uint8Array(64) },
+      input = { positions: skin.positions, index: skin.index },
+      straight = computeHairVolume(input, cards, clear),
+      cone = computeHairVolume(input, cards, clear, { tilt: 0.6, extinction: 0.8 });
+    // Lumière restante vers +z, devant l'écran, en s'éloignant de son bord (x = 6).
+    const light = (volume: typeof cone) =>
+      [0, 5, 7.5, 12].map(x => Math.exp(-0.8 * layers(volume, [x, 0, 0]).positive[2]!));
+    const a = light(straight),
+      b = light(cone);
+    expect(a[0]).toBeLessThan(0.05);
+    expect(b[0]).toBeLessThan(0.1);
+    expect(b[1]).toBeGreaterThan(a[1]! + 0.1);
+    expect(b[2]).toBeLessThan(a[2]! - 0.1);
+    expect(Math.abs(b[3]! - a[3]!)).toBeLessThan(0.05);
+    expect([...b].sort((x, y) => x - y)).toEqual(b);
+  });
   it('borne la grille et reste déterministe', () => {
     const long = plane(0, 40),
       a = computeHairVolume(noSkin, [long], coverage),

@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import * as THREE from 'three/webgpu';
-import { StudioShadowCache } from '../apps/web-studio/src/studio-shadow-cache';
+import { KEY_SHADOW_EXTENT, StudioShadowCache, fitKeyShadow } from '../apps/web-studio/src/studio-shadow-cache';
 
 it('garde l’ombre de tête pendant la flexion des cheveux, et invalide les véritables projecteurs', () => {
   const scene = new THREE.Scene(),
@@ -85,4 +85,30 @@ it('garde la carte d’ombre quand la tête tourne avec la lumière, roulis comp
   expect(cache.update(scene, light)).toBe(true);
   mesh.geometry.dispose();
   mesh.material.dispose();
+});
+
+it("agrandit le cadre d'ombre pour une longue chevelure, puis rend le cadre d'origine", () => {
+  const light = new THREE.DirectionalLight(),
+    { camera } = light.shadow,
+    root = new THREE.Object3D(),
+    sides = () => [camera.left, camera.right, camera.bottom, camera.top];
+  light.position.set(0, 0, 30);
+  light.updateMatrixWorld();
+  Object.assign(camera, { near: 0.1, far: 80 });
+  expect(fitKeyShadow(light)).toBe(true);
+  const e = KEY_SHADOW_EXTENT,
+    usual = [-e, e, -e, e],
+    projection = camera.projectionMatrix.clone();
+  expect(sides()).toEqual(usual);
+  // Une coupe contenue dans le cadre ne change rien : ni carte refaite, ni pixel.
+  const short = new THREE.Box3(new THREE.Vector3(-8, -10, -8), new THREE.Vector3(8, 12, 8));
+  expect(fitKeyShadow(light, root, short)).toBe(false);
+  const long = new THREE.Box3(new THREE.Vector3(-8, -30, -12), new THREE.Vector3(8, 12, 8));
+  expect(fitKeyShadow(light, root, long)).toBe(true);
+  expect(sides()).toEqual([-e, e, -31, e]);
+  const tip = new THREE.Vector3(0, -30, 0).applyMatrix4(light.shadow.matrix);
+  expect(tip.y).toBeGreaterThan(0);
+  expect(fitKeyShadow(light, root, long)).toBe(false);
+  expect(fitKeyShadow(light)).toBe(true);
+  expect(camera.projectionMatrix.equals(projection)).toBe(true);
 });
