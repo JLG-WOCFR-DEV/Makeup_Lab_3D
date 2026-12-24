@@ -91,6 +91,9 @@ const broken = path =>
  * en degrés en deçà duquel une mèche passe devant l'épaule, les autres derrière ; `steer` : force de ce partage ;
  * `most` : nombre de pas d'un cheveu ; `span` : pas entre deux points gardés sous la mâchoire ; `thin` : longueur de
  * l'effilé, en mètres ; `width` : largeur relative.
+ * `P.sides` (facultatif) : mèches latérales coupées net, à part de la frange et des longueurs : de la frange à l'azimut `to`
+ * (degrés), au-delà de l'angle polaire `polar`, jusqu'à la hauteur `y` ; `ahead` : élan vers l'avant, contre la frange ;
+ * `clear` : distance au milieu du visage, en mètres, sous laquelle aucune ne tombe devant l'œil.
  * `P.fringe` (facultatif) : demi-largeur en degrés, profondeur en radians, trait de coupe selon l'azimut.
  */
 export function falls(P) {
@@ -113,6 +116,9 @@ export function falls(P) {
     // Sous la mâchoire, une longue mèche suit le buste entier, plus seulement le cou.
     onNeck = D ? (q, root) => onBust(D.field, q, layerOf(above(root, 0.0008))) : offNeck,
     F = P.fringe && { ...P.fringe, cut: contour(P.fringe.hem) },
+    S = P.sides,
+    // Mèches : 0 et 1 de part et d'autre de la raie, 2 et 3 la frange, 4 et 5 les mèches latérales.
+    isBang = kind => kind === 2 || kind === 3,
     strands = [];
   const inside = d => {
     const [azimuth, polar] = angles(d);
@@ -172,6 +178,11 @@ export function falls(P) {
       : 0;
     return polar > line(azimuth) - F.depth * (1 - smooth(F.half * 0.45, F.half, a)) + loose && a < F.half;
   };
+  const inSides = d => {
+    if (!S) return false;
+    const [azimuth, polar] = angles(d);
+    return polar > S.polar && Math.abs(azimuth) < rad(S.to);
+  };
   const shell = d => {
     const [azimuth, polar] = angles(d),
       behind = smooth(1.7, 2.6, Math.abs(azimuth));
@@ -193,10 +204,14 @@ export function falls(P) {
     const out = root[0] < 0 ? -1 : 1,
       path = [above(root, -0.0004)],
       [, fromPart] = nearestPart(root),
+      grow =
+        lock.side >= 4
+          ? d => unit(add(flow(d), tangent(d, [0, -0.5, 1]), S.ahead * smooth(0.25, 0.6, angles(d)[1])))
+          : flow,
       // Ce qui naît haut recouvre ce qui naît bas.
       rise = bang ? 1 : mix(P.inner, 1, smooth(1.5, 0.35, fromPart));
     let p = above(root, 0.0008),
-      dir = bang ? tangent(root, F.turn ? [F.open * out, -0.35, 0.2] : [(F.open ?? 0) * out, -1, 0.6]) : flow(root);
+      dir = bang ? tangent(root, F.turn ? [F.open * out, -0.35, 0.2] : [(F.open ?? 0) * out, -1, 0.6]) : grow(root);
     dir = unit(add(dir, cross(root, dir), lock.veer + own.veer));
     // Racine soulevée : le cheveu sort du crâne avant de se coucher.
     dir = unit(add(dir, root, (bang ? 0.12 : P.lift) * own.grain));
@@ -216,7 +231,7 @@ export function falls(P) {
           : 0,
         touch = skin ? smooth(want + 0.012, want + 0.002, r) : 0;
       if (touch > 0 && polar < 1.9 && !bang) {
-        const field = flow(d);
+        const field = grow(d);
         dir = add(dir, unit(add(field, cross(d, field), lock.veer)), 0.32 * touch * smooth(1.9, 1.3, polar));
       }
       // Sur le front, la racine tient la mèche : la pesanteur n'agit qu'une fois la tempe atteinte.
@@ -228,7 +243,7 @@ export function falls(P) {
           far = way > 0 ? smooth(0.05, 0.02, p[2]) : smooth(-0.07, -0.03, p[2]);
         dir = add(dir, [0, 0, way], D.steer * far * smooth(1.57, 1.49, p[1]) * (STEP / 0.01));
       }
-      const stop = bang ? F.cut(azimuth) : hem(Math.atan2(v[0], v[2])),
+      const stop = bang ? F.cut(azimuth) : lock.side >= 4 ? S.y : hem(Math.atan2(v[0], v[2])),
         left = p[1] - stop;
       if (P.under && !bang && left < P.under.span && polar > 1.6) {
         const inward = unit([-v[0], 0, -v[2]]);
@@ -298,7 +313,8 @@ export function falls(P) {
     return margin > 0 && rand() < 0.4 + 0.6 * smooth(0, 0.07, margin);
   });
   // Mèches : centres espacés, guide commun. La raie et la frange séparent les mèches.
-  const side = d => (inFringe(d) ? (F.open && !F.whole && d[0] < 0 ? 3 : 2) : beside(d) > 0 ? 1 : 0),
+  const side = d =>
+      inFringe(d) ? (F.open && !F.whole && d[0] < 0 ? 3 : 2) : (inSides(d) ? 4 : 0) + (beside(d) > 0 ? 1 : 0),
     centres = [];
   for (let i = 0; i < P.locks; i++) {
     let best = null,
@@ -330,7 +346,7 @@ export function falls(P) {
     }
     if (D) lock.ahead = Math.abs(angles(best)[0]) < rad(D.front) * (1 + 0.2 * (rand() * 2 - 1));
     if (P.layers) lock.long = tier(best) * (1 + 0.16 * (rand() * 2 - 1));
-    lock.guide = walk(best, lock, { veer: 0, grain: 0.8 }, lock.side >= 2, lock.long);
+    lock.guide = walk(best, lock, { veer: 0, grain: 0.8 }, isBang(lock.side), lock.long);
     centres.push(lock);
   }
   const owner = d => {
@@ -371,10 +387,11 @@ export function falls(P) {
     );
   for (const [n, root] of picked.entries()) {
     const lock = owner(root),
-      bang = lock?.side >= 2,
+      bang = isBang(lock?.side),
+      apart = lock?.side >= 4,
       azimuth = angles(root)[0];
     // Sous le trait de coupe : nuque rase, posée plus bas.
-    if (!lock || above(root, 0)[1] < (bang ? F.cut(azimuth) : hem(azimuth)) + 0.006) {
+    if (!lock || above(root, 0)[1] < (bang ? F.cut(azimuth) : apart ? S.y : hem(azimuth)) + 0.006) {
       short.push(root);
       continue;
     }
@@ -394,7 +411,7 @@ export function falls(P) {
       trim =
         lock.trim * (bang && F.turn ? 2.5 : 1) +
         P.ragged * 1.4 * (rand() - 0.5) +
-        (rand() < (D && bang ? 0.75 : P.thin) ? (D?.thin ?? 0.05) * rand() ** 1.5 : 0),
+        (rand() < (D && bang && F.turn ? 0.75 : P.thin) ? (D?.thin ?? 0.05) * rand() ** 1.5 : 0),
       path = [self[0]];
     let frame = null;
     // Cheveu et mèche partis de part et d'autre de la raie : le mélange des deux barrerait la tête.
@@ -428,7 +445,7 @@ export function falls(P) {
         skin = skinAt(m, polar, smooth(0.005, 0.05, s)) + 0.0007;
       if (length(v) < skin) q = add(CENTRE, m, skin);
       if (polar > (D ? 2.1 : 2.3)) q = onNeck(q, root);
-      const stop = (bang ? F.cut(azimuth) : hem(Math.atan2(v[0], v[2]))) + trim;
+      const stop = (bang ? F.cut(azimuth) : apart ? S.y : hem(Math.atan2(v[0], v[2]))) + trim;
       if (q[1] < stop) {
         // Coupe nette : le dernier point est sur le trait.
         const last = path.at(-1),
@@ -453,7 +470,10 @@ export function falls(P) {
     )
       continue;
     // Hors frange, rien ne tombe devant les yeux.
-    if ((!bang || F.turn) && path.some(([x, y, z]) => y < 1.655 && z > CENTRE[2] + 0.06 && Math.abs(x) < 0.056))
+    if (
+      (!bang || F.turn) &&
+      path.some(([x, y, z]) => y < 1.655 && z > CENTRE[2] + 0.06 && Math.abs(x) < (apart ? S.clear : 0.056))
+    )
       continue;
     strands.push({
       path,

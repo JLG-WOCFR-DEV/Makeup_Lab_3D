@@ -238,7 +238,7 @@ describe('coupes dessinées', () => {
       expect(Math.abs((await wearable(make())).lowest - hem)).toBeLessThan(0.02);
     });
   });
-  it.each(['lob', 'shag', 'wolf-cut', 'rachel', 'mullet', 'long-layers', 'butterfly'])(
+  it.each(['lob', 'shag', 'wolf-cut', 'rachel', 'mullet', 'long-layers', 'butterfly', 'hime'])(
     '%s : aucun cheveu ne se plie en arrière au contact du cou',
     async name => {
       const module = await import(`../scripts/hair-groom/${name === 'lob' ? 'bob' : name}.mjs`),
@@ -553,6 +553,74 @@ describe('coupes dessinées', () => {
         before = points.slice(),
         moved: number[] = [];
       drapeStrands({ count: paths.length, starts }, points, BUTTERFLY.drape.field as never);
+      for (let i = 0; i < points.length; i += 3)
+        moved.push(
+          Math.hypot(points[i]! - before[i]!, points[i + 1]! - before[i + 1]!, points[i + 2]! - before[i + 2]!),
+        );
+      moved.sort((a, b) => a - b);
+      expect(moved[Math.floor(moved.length * 0.99)]).toBeLessThan(0.002);
+    });
+  });
+  describe('hime', () => {
+    const load = async () =>
+      (await import('../scripts/hair-groom/hime.mjs' as string)) as {
+        build: (options?: object) => Drawn;
+        HIME: {
+          fringe: object;
+          sides: { y: number };
+          drape: { field: { distance(x: number, y: number, z: number): number } };
+        };
+      };
+    it('se dessine deux fois à l’identique', async () => {
+      const { build, HIME } = await load(),
+        sparse = {
+          ...HIME,
+          count: 1_800,
+          locks: 90,
+          fill: 200,
+          baby: 60,
+          fringe: { ...HIME.fringe, extra: 200 },
+        };
+      expect(sameBits(flat(build(sparse)), flat(build(sparse)))).toBe(true);
+    });
+    it('se porte : frange droite, mèches latérales coupées net à la joue, longueurs au même trait', async () => {
+      const { build, HIME } = await load(),
+        drawn = build(),
+        seen = await wearable(drawn),
+        { field } = HIME.drape,
+        paths = drawn.map(({ path }) => path).filter(path => path.length > 6),
+        tips = paths.map(path => path.at(-1)!),
+        // Part des pointes d'un groupe à moins de 6 mm de leur trait : une coupe nette, pas un dégradé.
+        neat = (group: number[][], y: number) =>
+          group.filter(tip => Math.abs(tip[1]! - y) < 0.006).length / group.length;
+      expect(Math.abs(seen.lowest - 1.24)).toBeLessThan(0.03);
+      const fringe = tips.filter(([x, y, z]) => Math.abs(x!) < 0.045 && y! > 1.62 && y! < 1.67 && z! > 0.09);
+      expect(fringe.length).toBeGreaterThan(800);
+      expect(neat(fringe, 1.645)).toBeGreaterThan(0.85);
+      for (const side of [-1, 1]) {
+        const lock = tips.filter(([x, y, z]) => x! * side > 0.05 && y! > 1.52 && y! < 1.6 && z! > 0.02);
+        expect(lock.length).toBeGreaterThan(600);
+        expect(neat(lock, HIME.sides.y)).toBeGreaterThan(0.85);
+      }
+      // Ni la frange ni les mèches latérales ne tombent devant les yeux.
+      expect(
+        paths.some(path => path.some(([x, y, z]) => y! < 1.63 && y! > 1.57 && z! > 0.06 && Math.abs(x!) < 0.055)),
+      ).toBe(false);
+      let deepest = Infinity;
+      for (const path of paths)
+        for (const [x, y, z] of path) if (y! < 1.55) deepest = Math.min(deepest, field.distance(x!, y!, z!));
+      expect(deepest).toBeGreaterThan(0);
+    });
+    it('reste en place quand le studio la repose sur le buste d’origine', async () => {
+      const { build, HIME } = await load(),
+        { drapeStrands } = await import('../apps/web-studio/src/hair-drape'),
+        paths = build().map(({ path }) => path),
+        starts = [0];
+      for (const path of paths) starts.push(starts.at(-1)! + path.length);
+      const points = Float32Array.from(paths.flat(2)),
+        before = points.slice(),
+        moved: number[] = [];
+      drapeStrands({ count: paths.length, starts }, points, HIME.drape.field as never);
       for (let i = 0; i < points.length; i += 3)
         moved.push(
           Math.hypot(points[i]! - before[i]!, points[i + 1]! - before[i + 1]!, points[i + 2]! - before[i + 2]!),

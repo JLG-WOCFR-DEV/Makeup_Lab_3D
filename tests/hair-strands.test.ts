@@ -274,6 +274,7 @@ describe('hair-strands-v1', () => {
       'atelier-afro',
       'atelier-long-layers',
       'atelier-butterfly',
+      'atelier-hime',
       'atelier-ponytail',
       'atelier-low-bun',
     ]);
