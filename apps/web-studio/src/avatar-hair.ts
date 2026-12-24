@@ -89,6 +89,7 @@ export const HAIR_STYLES = [
   { id: 'atelier-wolf-cut', label: 'Wolf cut', group: 'medium' },
   { id: 'atelier-rachel', label: 'Dégradé « Rachel »', group: 'medium' },
   { id: 'atelier-mullet', label: 'Mulet doux', group: 'medium' },
+  { id: 'atelier-afro', label: 'Afro ronde', group: 'medium' },
   { id: 'bob-bangs', label: 'Carré à frange', group: 'medium' },
   { id: 'bob-curly', label: 'Carré bouclé', group: 'medium' },
   { id: 'waves', label: 'Mi-long souple', group: 'medium' },

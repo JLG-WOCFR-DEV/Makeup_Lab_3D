@@ -18,7 +18,7 @@ const parts = list('PART', 'round,motion,picking,shape,fallback,app,setting'),
 /** Cheveux tout attachés : rien ne pend, donc rien ne plie avec la tête ni ne touche une boucle d'oreille. */
 const TIED = new Set(['atelier-low-bun']);
 /** Lobe dégagé : la boucle pend devant la chevelure, elle n'a rien à écarter. */
-const CLEAR_LOBE = new Set([...TIED, 'atelier-mullet']);
+const CLEAR_LOBE = new Set([...TIED, 'atelier-mullet', 'atelier-afro']);
 const browser = await chromium.launch({
   headless: true,
   executablePath:
@@ -475,8 +475,8 @@ try {
       return { drawn, inside, outside: frame(), changed: after.reduce((n, v, i) => n + (v !== before[i] ? 1 : 0), 0) };
     }, drawnStyle);
     check('coupe dessinée toujours en mèches', r.drawn.render === 'strands' && r.drawn.volumeFromStrands, r.drawn);
-    // Une coupe courte tient dans le cadre d'origine.
-    const wide = drawnStyle === 'atelier-ponytail';
+    // Une coupe courte tient dans le cadre d'origine ; une queue ou une afro en dépasse.
+    const wide = ['atelier-ponytail', 'atelier-afro'].includes(drawnStyle);
     check(
       "cadre d'ombre à la taille de la coupe puis rendu",
       Math.min(...r.inside) < -16 === wide && r.outside.every(v => Math.abs(v) === 16),

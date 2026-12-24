@@ -271,6 +271,7 @@ describe('hair-strands-v1', () => {
       'atelier-wolf-cut',
       'atelier-rachel',
       'atelier-mullet',
+      'atelier-afro',
       'atelier-ponytail',
       'atelier-low-bun',
     ]);

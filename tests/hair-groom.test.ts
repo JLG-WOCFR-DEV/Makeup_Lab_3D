@@ -405,4 +405,58 @@ describe('coupes dessinées', () => {
         for (const side of [-1, 1]) expect(passing.get(side * slice) ?? 0).toBeGreaterThan(150);
     });
   });
+  describe('afro ronde', () => {
+    const load = async () =>
+      (await import('../scripts/hair-groom/afro.mjs' as string)) as {
+        build: (options?: object) => Drawn;
+        AFRO: { tufts: object; under: object; ball: { centre: number[]; radius: number } };
+      };
+    it('se dessine deux fois à l’identique', async () => {
+      const { build, AFRO } = await load(),
+        sparse = {
+          ...AFRO,
+          tufts: { ...AFRO.tufts, count: 120 },
+          under: { ...AFRO.under, count: 30 },
+          baby: 60,
+        };
+      expect(sameBits(flat(build(sparse)), flat(build(sparse)))).toBe(true);
+    });
+    it('se porte : une boule régulière, pleine partout, visage dégagé', async () => {
+      const { build, AFRO } = await load(),
+        drawn = build();
+      await wearable(drawn);
+      // Point le plus loin de chaque cheveu depuis le centre de la boule, rangé par secteur : trois étages de douze.
+      const { centre, radius } = AFRO.ball,
+        sectors = Array.from({ length: 36 }, (): number[] => []);
+      let farthest = 0;
+      for (const { path } of drawn) {
+        let far = 0,
+          way = [0, 0, 0];
+        for (const point of path) {
+          const d = point.map((v, c) => v - centre[c]!),
+            r = Math.hypot(...d);
+          if (r > far) [far, way] = [r, d];
+        }
+        farthest = Math.max(farthest, far);
+        const [x, y, z] = way.map(v => v / far) as [number, number, number],
+          row = Math.floor((1 - y) * 3);
+        // Le bas de la boule est ouvert sur le visage et le cou.
+        if (row < 3) sectors[row * 12 + Math.min(11, Math.floor((Math.atan2(x, z) / Math.PI + 1) * 6))]!.push(far);
+      }
+      const edges = sectors
+        .filter((_, i) => i < 24)
+        .map(far => far.sort((a, b) => a - b)[Math.floor(far.length * 0.9)]!);
+      expect(farthest).toBeLessThan(radius + 0.012);
+      expect(Math.min(...edges)).toBeGreaterThan(radius - 0.012);
+      expect(Math.max(...edges) - Math.min(...edges)).toBeLessThan(0.012);
+      // Sur les côtés, devant la nuque, les cheveux s'arrêtent plus haut que le lobe, qui porte les boucles.
+      let beside = Infinity;
+      for (const { path } of drawn)
+        for (const [x, y, z] of path as [number, number, number][])
+          if (z > 0.01 && Math.abs(x) > 0.05) beside = Math.min(beside, y);
+      expect(beside).toBeGreaterThan(1.6);
+      // Aucun secteur clairsemé : au moins 150 cheveux dans chacun.
+      expect(Math.min(...sectors.slice(0, 24).map(({ length }) => length))).toBeGreaterThan(150);
+    });
+  });
 });
