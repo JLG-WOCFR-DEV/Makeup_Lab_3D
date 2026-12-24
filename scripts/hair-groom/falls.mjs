@@ -52,11 +52,26 @@ const relax = path => {
   path[path.length - 1] = clear(path.at(-1));
 };
 
+/** Coude serré ou saut : le cheveu a buté sur le cou ou l'épaule. */
+const broken = path =>
+  path.some((q, k) => {
+    if (!k || k > path.length - 2) return false;
+    const a = add(q, path[k - 1], -1),
+      b = add(path[k + 1], q, -1),
+      [la, lb] = [length(a), length(b)];
+    return la > 0.015 || (la > 0.002 && lb > 0.002 && dot(a, b) < -0.15 * la * lb);
+  });
+
 /**
  * `P.part` : raie, de l'avant (azimut, angle polaire) au sommet arrière. `P.hem` : hauteur du trait de coupe en mètres
  * selon l'azimut. `P.shell` : épaisseur au sommet, sur les côtés et à l'arrière. `P.under` : pointes rentrées vers le cou.
  * `P.steady` (facultatif) : repère de mèche transporté le long du trajet, pour les longueurs qui touchent le cou ou
  * les épaules ; les carrés courts gardent leur repère d'origine, donc leurs fichiers.
+ * `P.forward` (facultatif) : les côtés tombent vers l'avant et couvrent l'oreille.
+ * `P.layers` (facultatif) : étages. `top`, `side` : longueur en mètres au sommet et sur les côtés, au-delà de quoi seul le
+ * trait de coupe compte ; `taper` : part d'effilé ; `flick` : pointes rebiquées vers l'extérieur, `span` : sur quelle longueur.
+ * `P.fringe.open` (facultatif) : la frange s'ouvre au milieu et file vers les tempes.
+ * `P.fringe.knot` (facultatif) : cheveux courts qui couvrent la jonction de la raie et de la frange.
  * `P.wave.sheet` (facultatif) : accord des ondulations entre mèches voisines, 0 à 1.
  * `P.fringe` (facultatif) : demi-largeur en degrés, profondeur en radians, trait de coupe selon l'azimut.
  */
@@ -103,20 +118,29 @@ export function falls(P) {
       away = tangent(d, scale(from, -1)),
       // Sur le front, la mèche file de côté et vers l'arrière ; elle ne descend qu'une fois la tempe passée.
       ahead = smooth(0.05, 0.75, d[2]) * smooth(1.15, 0.7, Math.abs(angles(d)[0]) * 0.9);
-    return unit(
+    const field = unit(
       add(
         add(away, tangent(d, DOWN), 0.25 * (1 - ahead * P.back)),
         tangent(d, [Math.sign(dot(normal, d)) * across, 0, -1]),
         P.back * ahead,
       ),
     );
+    if (!P.forward) return field;
+    const [azimuth, polar] = angles(d),
+      a = Math.abs(azimuth),
+      beside = smooth(0.5, 1, a) * smooth(2.5, 1.7, a) * smooth(0.6, 1.1, polar);
+    return unit(add(field, tangent(d, [0, -0.3, 1]), P.forward * beside));
   };
   const inFringe = d => {
     if (!F) return false;
     const [azimuth, polar] = angles(d),
       a = Math.abs((azimuth * 180) / Math.PI);
     // Triangle : profond au milieu, nul aux tempes.
-    return polar > line(azimuth) - F.depth * (1 - smooth(F.half * 0.45, F.half, a)) && a < F.half;
+    // Ouverte, la frange se fond dans les côtés : sa limite est irrégulière, aucune raie n'en fait le tour.
+    const loose = F.open
+      ? 0.13 * noise(d[0] * 9 + 5, d[1] * 9, d[2] * 9) + 0.06 * noise(d[0] * 30, d[1] * 30, d[2] * 30)
+      : 0;
+    return polar > line(azimuth) - F.depth * (1 - smooth(F.half * 0.45, F.half, a)) + loose && a < F.half;
   };
   const shell = d => {
     const [azimuth, polar] = angles(d),
@@ -124,18 +148,30 @@ export function falls(P) {
     return mix(P.shell.top, mix(P.shell.side, P.shell.behind, behind), smooth(0.55, 1.45, polar));
   };
 
-  /** Trajet d'un cheveu ; `lock` porte ce que partage sa mèche. */
-  const walk = (root, lock, own, bang) => {
-    const path = [above(root, -0.0004)],
+  /** Longueur d'étage d'une racine : courte au sommet, de plus en plus longue en descendant, puis libre. */
+  const tier = d => {
+    const [azimuth, polar] = angles(d),
+      { top, side, front = 1 } = P.layers,
+      down = smooth(0.15, 1.05, polar);
+    // Devant, les étages encadrent le visage.
+    return (
+      mix(top, side, down) * mix(1, front, smooth(1.3, 0.5, Math.abs(azimuth)) * down) + 0.35 * smooth(1.15, 1.6, polar)
+    );
+  };
+  /** Trajet d'un cheveu ; `lock` porte ce que partage sa mèche, `long` sa longueur s'il y a des étages. */
+  const walk = (root, lock, own, bang, long = Infinity) => {
+    const out = root[0] < 0 ? -1 : 1,
+      path = [above(root, -0.0004)],
       [, fromPart] = nearestPart(root),
       // Ce qui naît haut recouvre ce qui naît bas.
       rise = bang ? 1 : mix(P.inner, 1, smooth(1.5, 0.35, fromPart));
     let p = above(root, 0.0008),
-      dir = bang ? tangent(root, [0, -1, 0.6]) : flow(root);
+      dir = bang ? tangent(root, [(F.open ?? 0) * out, -1, 0.6]) : flow(root);
     dir = unit(add(dir, cross(root, dir), lock.veer + own.veer));
     // Racine soulevée : le cheveu sort du crâne avant de se coucher.
     dir = unit(add(dir, root, (bang ? 0.12 : P.lift) * own.grain));
-    let y0 = p[1];
+    let y0 = p[1],
+      end = long;
     for (let k = 1; k <= MOST; k++) {
       const s = k * STEP;
       let v = add(p, CENTRE, -1),
@@ -162,6 +198,13 @@ export function falls(P) {
         const inward = unit([-v[0], 0, -v[2]]);
         dir = add(dir, inward, P.under.turn * (1 - smooth(0, P.under.span, left)) * (STEP / 0.01) * lock.turn);
       }
+      // Frange ouverte : du milieu du front vers les tempes.
+      if (bang && F.open) dir = add(dir, tangent(d, [out, 0, -0.35]), 0.16 * F.open * smooth(0.02, 0.07, s));
+      if (P.layers && !bang && left < P.layers.span) end = Math.min(end, s + P.layers.span);
+      if (P.layers?.flick && !bang) {
+        const near = smooth(P.layers.span, 0, Math.min(end - s, left));
+        if (near) dir = add(dir, unit([v[0], 0.25 * r, v[2]]), P.layers.flick * near * lock.turn * (STEP / 0.01));
+      }
       dir = unit(dir);
       let q = add(p, dir, STEP);
       v = add(q, CENTRE, -1);
@@ -178,7 +221,7 @@ export function falls(P) {
       // Le crâne et la mâchoire sont déjà dégagés ; plus bas, c'est le cou.
       p = polar > 2.3 ? offNeck(q) : q;
       path.push(p);
-      if (p[1] < stop - 0.02 || (k > 12 && p[1] > y0 + 0.03)) break;
+      if (s > end || p[1] < stop - 0.02 || (k > 12 && p[1] > y0 + 0.03)) break;
     }
     return path;
   };
@@ -188,7 +231,7 @@ export function falls(P) {
     return margin > 0 && rand() < 0.4 + 0.6 * smooth(0, 0.07, margin);
   });
   // Mèches : centres espacés, guide commun. La raie et la frange séparent les mèches.
-  const side = d => (inFringe(d) ? 2 : dot(normal, d) > 0 ? 1 : 0),
+  const side = d => (inFringe(d) ? (F.open && d[0] < 0 ? 3 : 2) : dot(normal, d) > 0 ? 1 : 0),
     centres = [];
   for (let i = 0; i < P.locks; i++) {
     let best = null,
@@ -218,7 +261,8 @@ export function falls(P) {
       lock.phase = mix(lock.phase, 2.6 * noise(azimuth * 1.7 + 11, lock.side * 7) + 0.9 * best[1], P.wave.sheet);
       lock.turns = mix(lock.turns, 6.283 / P.wave.length, P.wave.sheet);
     }
-    lock.guide = walk(best, lock, { veer: 0, grain: 0.8 }, lock.side === 2);
+    if (P.layers) lock.long = tier(best) * (1 + 0.16 * (rand() * 2 - 1));
+    lock.guide = walk(best, lock, { veer: 0, grain: 0.8 }, lock.side >= 2, lock.long);
     centres.push(lock);
   }
   const owner = d => {
@@ -240,7 +284,7 @@ export function falls(P) {
   if (F) picked.push(...pick(roots.filter(inFringe), F.extra, rand));
   for (const [n, root] of picked.entries()) {
     const lock = owner(root),
-      bang = lock?.side === 2,
+      bang = lock?.side >= 2,
       azimuth = angles(root)[0];
     // Sous le trait de coupe : nuque rase, posée plus bas.
     if (!lock || above(root, 0)[1] < (bang ? F.cut(azimuth) : hem(azimuth)) + 0.006) {
@@ -253,7 +297,9 @@ export function falls(P) {
         veer: (rand() - 0.5) * (stray ? 0.6 * smooth(0.6, 0, root[2]) + 0.1 : 0.1),
         grain: 0.35 + 0.7 * rand(),
       },
-      self = walk(root, lock, own, bang),
+      // L'effilé : dans la mèche, des cheveux s'arrêtent avant les autres.
+      long = lock.long && mix(tier(root), lock.long, 0.75) * (1 - P.layers.taper * rand() ** 1.6),
+      self = walk(root, lock, own, bang, bang ? undefined : long),
       part = lock.parts[Math.floor(rand() * 4)],
       turn = rand() * 6.283,
       spread = 0.0013 * Math.sqrt(rand()),
@@ -280,7 +326,7 @@ export function falls(P) {
       goal = add(goal, out, 0.45 * body * Math.sin(part[0]) + spread * Math.sin(turn));
       let q = lerp(self[k], goal, hold * smooth(0.012, 0.11, s));
       const sway = P.wave.size * lock.sway * smooth(P.wave.from, P.wave.from + 0.07, s);
-      if (sway && !bang) {
+      if (sway && (!bang || F.open)) {
         q = add(q, across, sway * Math.sin(lock.phase + s * lock.turns));
         q = add(q, out, 0.7 * sway * Math.cos(lock.phase + s * lock.turns));
       }
@@ -304,6 +350,7 @@ export function falls(P) {
     }
     if (path.length < 4) continue;
     if (P.steady) relax(path);
+    if (P.steady && broken(path)) continue;
     // Hors frange, rien ne tombe devant les yeux.
     if (!bang && path.some(([x, y, z]) => y < 1.655 && z > CENTRE[2] + 0.06 && Math.abs(x) < 0.056)) continue;
     strands.push({
@@ -327,6 +374,19 @@ export function falls(P) {
       width: 0.75,
       steps: 7,
     });
+  }
+  // Jonction de la raie et de la frange : tout s'en éloigne, des cheveux de tous sens la couvrent au ras.
+  if (F?.knot) {
+    const middle = direction(rad(P.part.front[0]), F.knot.polar),
+      near = roots.filter(d => dot(d, middle) > Math.cos(F.knot.radius));
+    for (const root of pick(near, F.knot.count, rand))
+      lay(root, 0.018 + 0.016 * rand(), {
+        rise: 0.0006 + 0.002 * rand(),
+        kink: 0.15,
+        veer: (rand() - 0.5) * 4,
+        width: 0.8,
+        steps: 8,
+      });
   }
   // Nuque rase sous un trait de coupe haut.
   for (const root of short)

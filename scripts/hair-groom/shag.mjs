@@ -1,0 +1,61 @@
+// Shag des années 70 : étages très marqués depuis le sommet, frange ouverte qui file vers les tempes, pointes effilées qui
+// rebiquent, longueur aux épaules. Même générateur que les carrés (falls.mjs), avec ses étages.
+import { falls } from './falls.mjs';
+import { HAIRLINE } from './swept.mjs';
+
+export const SHAG = {
+  model: 'atelier-shag-v1',
+  seed: 20261233,
+  line: HAIRLINE,
+  tolerance: 0.0005,
+  back: -0.4,
+  forward: 0.55,
+  inner: 0.2,
+  lift: 0.42,
+  layerAt: 0.035,
+  supple: 0.034,
+  split: 0.95,
+  group: 0.82,
+  width: 0.0036,
+  loose: 0.018,
+  thin: 0.25,
+  locks: 420,
+  count: 17_300,
+  fill: 1_700,
+  baby: 420,
+  steady: true,
+  part: { front: [3, 0.93], crown: [178, 0.32] },
+  hem: [
+    [-180, 1.458],
+    [-110, 1.462],
+    [-60, 1.452],
+    [0, 1.45],
+    [60, 1.452],
+    [110, 1.462],
+    [180, 1.458],
+  ],
+  layers: { top: 0.15, side: 0.2, front: 0.85, taper: 0.28, flick: 0.34, span: 0.045 },
+  fringe: {
+    half: 80,
+    depth: 0.42,
+    open: 0.75,
+    knot: { polar: 0.6, radius: 0.24, count: 480 },
+    shell: 0.012,
+    extra: 1_500,
+    hem: [
+      [-80, 1.54],
+      [-62, 1.588],
+      [-42, 1.63],
+      [-20, 1.648],
+      [0, 1.655],
+      [20, 1.648],
+      [42, 1.63],
+      [62, 1.588],
+      [80, 1.54],
+    ],
+  },
+  shell: { top: 0.027, side: 0.03, behind: 0.029 },
+  ragged: 0.019,
+  wave: { size: 0.0055, length: 0.09, from: 0.03, sheet: 0.6 },
+};
+export const build = (P = SHAG) => falls(P);

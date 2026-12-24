@@ -241,12 +241,20 @@ try {
           worn[kind] = { ...inside(), bodies: buffer.bodyCount.value };
         }
         lab.hold(true, [700, 700]);
-        const adorned = await grab(),
-          { value } = buffer.bodyCount;
-        buffer.bodyCount.value = 0;
-        hair.shadowRevision++;
-        parted = delta(adorned, await grab());
-        buffer.bodyCount.value = value;
+        // De profil, des côtés épais cachent toute la boucle : la vue de face montre alors les mèches écartées.
+        const seen = {};
+        for (const view of ['left', 'front']) {
+          lab.view(view);
+          const adorned = await grab(),
+            { value } = buffer.bodyCount;
+          buffer.bodyCount.value = 0;
+          hair.shadowRevision++;
+          seen[view] = delta(adorned, await grab());
+          buffer.bodyCount.value = value;
+          hair.shadowRevision++;
+        }
+        parted = seen.left + seen.front;
+        lab.view('left');
         lab.hold(false);
         const cushion = () => Math.max(...[...internal.surface.jewelry.pieces.values()].map(p => p.cushion ?? 0));
         const long = cushion();
@@ -274,7 +282,7 @@ try {
         lab.hold(true, [700, 700]);
         const back = delta(bare, await grab());
         lab.hold(false);
-        return { worn, parted, cushion: { long, short }, back };
+        return { worn, parted, seen, cushion: { long, short }, back };
       }, style);
       const all = Object.values(r.worn);
       if (TIED.has(style)) {

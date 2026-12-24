@@ -22,7 +22,9 @@ import { encode, simplify, spread } from './hair-strands/mts1.mjs';
 
 /** Carrés : six réglages du même fichier. */
 const BOBS = ['bob', 'bob-french', 'bob-angled', 'bob-italian', 'bob-micro', 'lob'],
-  CUTS = ['ponytail', 'low-bun', 'curly-crop', 'pixie', 'bixie', 'textured-crop', ...BOBS];
+  /** Coupes qui tombent d'une raie. */
+  PARTED = [...BOBS, 'shag'],
+  CUTS = ['ponytail', 'low-bun', 'curly-crop', 'pixie', 'bixie', 'textured-crop', ...PARTED];
 
 /** Une mèche isolée (`fine`) montre ses angles : elle garde plus de points que celles d'une masse ; une boucle serrée fixe sa propre `tolerance`, une torsade son nombre de points (`most`). */
 export const PREPARE = { width: 0.00055, tolerance: 0.0007, fine: 0.00035, points: [4, 28] };
@@ -39,7 +41,7 @@ const script = BOBS.includes(cut) ? 'bob' : cut,
   WORK = 'output/hair-groom/',
   // Cartes de lecture (pinceau, bijoux, physique) : une par vraie mèche, comme les coupes strand-cards-v1.
   // `overlap` : au sommet, les cartes d'un carré commencent de l'autre côté de sa raie, sinon le pinceau y touche le crâne.
-  CARDS = { count: 1100, segments: 18, texture: 512, overlap: BOBS.includes(cut) ? 0.014 : 0 };
+  CARDS = { count: 1100, segments: 18, texture: 512, overlap: PARTED.includes(cut) ? 0.014 : 0 };
 const install = process.argv[3] === '--install',
   file = `${WORK}${cut}.bin`,
   sha = bytes => createHash('sha256').update(bytes).digest('hex');
