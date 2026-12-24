@@ -1,0 +1,450 @@
+{
+ "model": "hosted-assets-v2",
+ "files": {
+  "avatars/aera/brows/flat-thin.82cbf3800fff.bin": {
+   "url": "/_blob/9e02912c958b13b98e8b0141d77bed5f",
+   "kind": "bin",
+   "sha256": "a83208fb773e895cf0fd866afafee01aa80f2cee350fd64960979f7119f6c92b"
+  },
+  "avatars/aera/brows/swept.587a57685dd6.bin": {
+   "url": "/_blob/0fae4b683917bc87fa673841b274117f",
+   "kind": "bin",
+   "sha256": "711b63108c715af05345d05bc0928e721d6a438fdadf156e5a4e9063e7367175"
+  },
+  "avatars/aera/brows/dense.dd27ba324e1a.bin": {
+   "url": "/_blob/3c4bbd21d1a90d151de6dbbc72db1130",
+   "kind": "bin",
+   "sha256": "a09350621270459fc2358e8fe05135833919bc661d4110c10891b632195e6957"
+  },
+  "avatars/aera/brows/wide.0790be039abe.bin": {
+   "url": "/_blob/d931b125a93dff7f7d86de1f2b4755fc",
+   "kind": "bin",
+   "sha256": "e31e7981635830056ec2ea9310d456011cd38a6258fbee7befa2d32c3ac873f4"
+  },
+  "avatars/aera/brows/flat-thick.69ff97d6a0fc.bin": {
+   "url": "/_blob/70a7f771f34cadb214a98aa52c589781",
+   "kind": "bin",
+   "sha256": "05de805497e78d3b2e4e143a8293e6846c1a6d930ec2eea85c1aa70ee160ac95"
+  },
+  "avatars/aera/brows/messy.75fc33474a4b.bin": {
+   "url": "/_blob/8fe41c2ebb48f9e8851bd1d4e36fe85d",
+   "kind": "bin",
+   "sha256": "0ae92613b8ddf0f4fdc81db32b81cefd11d58a63eec090def166fc5430d587ba"
+  },
+  "avatars/aera/brows/unruly.94441ad9da80.bin": {
+   "url": "/_blob/0b84b48da964b7850a9e7cd6a3fdac77",
+   "kind": "bin",
+   "sha256": "b184e41546230d838a999515cbff1a6c0c87eec2b53fe90161f11ae82ae70240"
+  },
+  "avatars/aera/brows/scraggly.65a605a28766.bin": {
+   "url": "/_blob/87f3e2c71578ed0303fff09985b1665d",
+   "kind": "bin",
+   "sha256": "38857c8fba323c2f337585d11af0d45ef31471a40fbab2bf5d2554818a283011"
+  },
+  "avatars/aera/brows/slit.080e1bec624c.bin": {
+   "url": "/_blob/ac383bb46c083f280da7a1465c669698",
+   "kind": "bin",
+   "sha256": "dfcda326f58fcb2e0f75b33dd1b7f4863168bfe15b4ea4152d080ad9461900ea"
+  },
+  "avatars/asha/brows/flat-thin.8aa3aa83b97e.bin": {
+   "url": "/_blob/0ae11f882ec5cd6edc0bb36e357f6358",
+   "kind": "bin",
+   "sha256": "28aae1378b9d428f1c1126f9c55b1b0ea577e381d9fa2bd3cde60a1643a4a75e"
+  },
+  "avatars/asha/brows/swept.4a4e55622946.bin": {
+   "url": "/_blob/18c82b01d5ea1f89a9728898d5cab659",
+   "kind": "bin",
+   "sha256": "8a6ebd4e6529bc126eb92ab00c95d1fb61b05f161c41ceb0adcbf9790ca2ab57"
+  },
+  "avatars/asha/brows/dense.9333cb9f2dbf.bin": {
+   "url": "/_blob/5e8cbbaef9599a357d1089a065bffa84",
+   "kind": "bin",
+   "sha256": "76ea6d6509d924a410cd9f84da7556dc4ec0759fe8528c910b8b4458f5aef110"
+  },
+  "avatars/asha/brows/wide.c31e8be29de2.bin": {
+   "url": "/_blob/4829650adbf40cc2071cc9a1bb98ddaa",
+   "kind": "bin",
+   "sha256": "1b2a82ed23af81b0332b363ebc9a30f7defe26586dea6ff8fd848aa4153f21fb"
+  },
+  "avatars/asha/brows/flat-thick.deb557294966.bin": {
+   "url": "/_blob/f17aa47af12ff8e5bd7d19ebe6374b0a",
+   "kind": "bin",
+   "sha256": "5a09c6c93432ddf19f6c7fc6fc02cac540ad2dfc2eada057900c73731bcdb602"
+  },
+  "avatars/asha/brows/messy.82d7a9e16e55.bin": {
+   "url": "/_blob/3f04760172ae069de5bcb9230909a658",
+   "kind": "bin",
+   "sha256": "c583a8fc08d0b7c05b77f37de1da1ddd866dbab6adf1359deec313e77a434b22"
+  },
+  "avatars/asha/brows/unruly.8dbbf7db1f33.bin": {
+   "url": "/_blob/e9778aa786c72e5320e8d50f2ea81c93",
+   "kind": "bin",
+   "sha256": "52ecc3120e4e917843d737879feb52930653338b6aa5aeb342a55829d650ec70"
+  },
+  "avatars/asha/brows/scraggly.5a30f6442b13.bin": {
+   "url": "/_blob/a398c796d151da342e0433abfd77d327",
+   "kind": "bin",
+   "sha256": "de7f8f619324f99653420803cbe299532f2f3eaf315f4d1e04d58846c533928c"
+  },
+  "avatars/asha/brows/slit.d94ce9f612e6.bin": {
+   "url": "/_blob/7f1e8b756287bf57128b8574f167ef43",
+   "kind": "bin",
+   "sha256": "4661f188b7103b28e1426a2fefa380fec51d01da2bab9bb6e133d46aa8cdecb8"
+  },
+  "avatars/makeup-neutral/brows/flat-thin.e4db3339b691.bin": {
+   "url": "/_blob/acd64ed9e984d5aeb6c9b44782492276",
+   "kind": "bin",
+   "sha256": "6923c20fde31e86246b1a8c5581ab379317feb7f80448ed479f869cf92479dee"
+  },
+  "avatars/makeup-neutral/brows/swept.7ee364c0bf45.bin": {
+   "url": "/_blob/fed39f0b642960e27bb4619725b96721",
+   "kind": "bin",
+   "sha256": "c0eed9e4a763cd8e87e72cad160442a941b07449b9d13f9d0c27d42664ea5673"
+  },
+  "avatars/makeup-neutral/brows/dense.0742c35271e2.bin": {
+   "url": "/_blob/3eb519c31d2651d9c421c9fb40d39ca7",
+   "kind": "bin",
+   "sha256": "fbe76c1d7fee1d914c2fc0fe53b84bd65b42563f01c5dc409615f0679c2e0814"
+  },
+  "avatars/makeup-neutral/brows/wide.d702e5c36d27.bin": {
+   "url": "/_blob/1d71fd7d007887ca51172994413a0b95",
+   "kind": "bin",
+   "sha256": "4cb5042d6674bf9fc074a186cd795867eb101d71be6eb2d3a27ee6146f0f9d36"
+  },
+  "avatars/makeup-neutral/brows/flat-thick.0acbd5aa7271.bin": {
+   "url": "/_blob/f383558318ff8f0c7f834c9a59f80b3a",
+   "kind": "bin",
+   "sha256": "da73cdb97019e279c0435c811431eb4f50899b27c8f5b6ea22c583619d9ff74d"
+  },
+  "avatars/makeup-neutral/brows/messy.df8e234d22e3.bin": {
+   "url": "/_blob/a2ab1d7013781fb72f822c4dfbea711e",
+   "kind": "bin",
+   "sha256": "902a7228df904514567cdb62f9ad909ede8f7fa05a3b9287abce47c1be27c3f1"
+  },
+  "avatars/makeup-neutral/brows/unruly.61647a801c59.bin": {
+   "url": "/_blob/85e1d07a93cb12a7c03bfb0923276f6f",
+   "kind": "bin",
+   "sha256": "60faedc421f013c368b64fcdeb85fb5a3fe0fc0dd41ab156e6f45b90095d4efa"
+  },
+  "avatars/makeup-neutral/brows/scraggly.bd6b0763ebb6.bin": {
+   "url": "/_blob/ed4ee7e807d0a2a5680dcccf64472b88",
+   "kind": "bin",
+   "sha256": "e12ebd9f43dcfeb8973fe9aba3cb289e1fd0de30f0adfbe7eafe953ab02009aa"
+  },
+  "avatars/makeup-neutral/brows/slit.9a3ea3f2d31c.bin": {
+   "url": "/_blob/12dfb1e430e69355907a4e9722cb3670",
+   "kind": "bin",
+   "sha256": "3fd952e716c2d9c10eb9e8e23d09b61730fceb9924ae6d5658ba8f60ea8c1060"
+  },
+  "avatars/vivian/brows/flat-thin.18772dc4dca8.bin": {
+   "url": "/_blob/a5d66f7f3274efd0a3331577fe9d59bc",
+   "kind": "bin",
+   "sha256": "7ef03284b79d836c19d268bbc8b71fde05ea3e76917aa92ff5a3e7b6570df721"
+  },
+  "avatars/vivian/brows/swept.e3f23792280f.bin": {
+   "url": "/_blob/ccd760f15a501efea43406ab346f7f9f",
+   "kind": "bin",
+   "sha256": "c17486e6ef706b4384db82c617648d76218bff8ef5bd4ac61872ae49c6364584"
+  },
+  "avatars/vivian/brows/dense.4fb1d67f583a.bin": {
+   "url": "/_blob/cc547140f7b4e90b4954a71b0a83977f",
+   "kind": "bin",
+   "sha256": "f82d6f634ea2ee915c613a7bea04bd55b0d8fdbf6524df1a2117c56a44020641"
+  },
+  "avatars/vivian/brows/wide.4d9535c11a41.bin": {
+   "url": "/_blob/568b60b78b9af9614eac3f75329d0824",
+   "kind": "bin",
+   "sha256": "8c18d2dda7885c8340d27c703428b4a9346052cdc7ecf404aace8c33e765db1a"
+  },
+  "avatars/vivian/brows/flat-thick.c9d2bf272474.bin": {
+   "url": "/_blob/a4ac9537ce528b79a1058f2fe6e0b121",
+   "kind": "bin",
+   "sha256": "aad4850262393b1c25b56c06bfa97d28540835be91fac0f4b94c676a88d04f10"
+  },
+  "avatars/vivian/brows/messy.90f71c138584.bin": {
+   "url": "/_blob/87e47b6306eb55068245e4a0a48a4b21",
+   "kind": "bin",
+   "sha256": "a0c3bcd58fa14bb9d52bff8f6f35a880c36f5c5a76977dd7bf480c3759ba7c70"
+  },
+  "avatars/vivian/brows/unruly.c0ec2a17e3f4.bin": {
+   "url": "/_blob/58c31094f08a29a1c95f31fcf9a93fc0",
+   "kind": "bin",
+   "sha256": "7b0b91e5ce46ac7832aea1ff4ef9c18725875f4094b675537c4f7c5eca49f585"
+  },
+  "avatars/vivian/brows/scraggly.9066f6414bbb.bin": {
+   "url": "/_blob/3cfbbcaceea6cee717e97c2f995612ec",
+   "kind": "bin",
+   "sha256": "1a99fa125662fd67e59d05debeeb533d5688bdd9cc07955424bbb979cfe4cbc8"
+  },
+  "avatars/vivian/brows/slit.cae5a22d3ca7.bin": {
+   "url": "/_blob/b64e6ab7f61127d68d8f86d5baccbd70",
+   "kind": "bin",
+   "sha256": "cef2fff50445a0e3fa3e53b1041f07102c6b8f1071b12a91fbb24eec20bfc945"
+  },
+  "avatars/brows/flat-thin.glb": {
+   "url": "/_blob/36a6d434191da5418c0f74878e6bf7fb",
+   "kind": "glb",
+   "sha256": "6e753697484c6e9edca9444790cd2d24d1179ecbb1013e3895a6044e08b87bad"
+  },
+  "avatars/brows/swept.glb": {
+   "url": "/_blob/981e9e5931f7677e0bf605e9648e3f29",
+   "kind": "glb",
+   "sha256": "bf577dfcce68faee6eb539669550b22de9623fa2ae74eaa59c2b26a24a9fe17a"
+  },
+  "avatars/brows/dense.glb": {
+   "url": "/_blob/6d97e769345bb903b55047f75bc3139f",
+   "kind": "glb",
+   "sha256": "3d45c77f985d1c640776374a90b977d2666a37a504ab27b379a9083b9e6f4735"
+  },
+  "avatars/brows/wide.glb": {
+   "url": "/_blob/612ec245493e623cf8a564cb93ccac49",
+   "kind": "glb",
+   "sha256": "e2b5194f678010862fa3c8d903dfab2295e72192c1a74e7e40571a75b7bd6610"
+  },
+  "avatars/brows/flat-thick.glb": {
+   "url": "/_blob/5bdc4912228307460391fe0a2682c5df",
+   "kind": "glb",
+   "sha256": "29061544eae977f167faed06d67925f61d7b4360fbf18e279454e4559abaa8d6"
+  },
+  "avatars/brows/messy.glb": {
+   "url": "/_blob/6ff945b442ed42ad14a2b28347228073",
+   "kind": "glb",
+   "sha256": "6d83a99322f244cd002ed7103fe01cb8993d1fff9b4debf7192f47c8f6800f9e"
+  },
+  "avatars/brows/unruly.glb": {
+   "url": "/_blob/2aa917a95877ceb9ad71110b37296b2e",
+   "kind": "glb",
+   "sha256": "af88cae830fa2de4943a3a542b1c734d76adbb926eaa3e6f8ec2f5a41e04ae7f"
+  },
+  "avatars/brows/scraggly.glb": {
+   "url": "/_blob/8b9d0b5ba2f882e42c564d2d00da0013",
+   "kind": "glb",
+   "sha256": "069064a2758c5cde77b7148bb8030a14a762140706a27f387e50239d7f43c854"
+  },
+  "avatars/brows/slit.glb": {
+   "url": "/_blob/be38a71abb3bd24d82fa92282df97018",
+   "kind": "glb",
+   "sha256": "549d825ee55a0fd38c3c4327b9371671f53a70b1f22451516b6fbfb2a6349950"
+  },
+  "avatars/makeup-neutral/hair/atelier-ponytail.glb": {
+   "url": "/_blob/60e385e758e0cea1eefe337183cf5695",
+   "kind": "glb",
+   "sha256": "55fc9192402998b0576cc5135b38dc8952e868338a087c50ae938f72460e3ace"
+  },
+  "avatars/makeup-neutral/hair/strands/atelier-ponytail.7ef85c397f19.bin": {
+   "url": "/_blob/94a4f3497f712a5e775b738188f33585",
+   "kind": "strands",
+   "sha256": "4a3ce61a8023b16859ae0d993f9e9a76954251e6f43ea3ba1d14b3406509c497"
+  },
+  "avatars/makeup-neutral/hair/atelier-low-bun.glb": {
+   "url": "/_blob/439ae0ec8e629ef1b118ae8efd20d4ff",
+   "kind": "glb",
+   "sha256": "dbb482a0733b1f4730d785b6e8f97f8cb6aebcb83efff006fd00d2b583870ec0"
+  },
+  "avatars/makeup-neutral/hair/strands/atelier-low-bun.55b6c2136a60.bin": {
+   "url": "/_blob/d46b2dd0ace78105e118277ba41e1bc5",
+   "kind": "strands",
+   "sha256": "54dd243393a61da0ebee9dcb6b95adc869ce841b9811a9a9b5de8aa704bf16e9"
+  },
+  "avatars/makeup-neutral/hair/atelier-french-twist.glb": {
+   "url": "/_blob/c8ede936c1bda6d602d557f7464c00ce",
+   "kind": "glb",
+   "sha256": "1144ac2fe0f0a4b867f7355bd51f81180deac1815c0ea26601accdee83115b0b"
+  },
+  "avatars/makeup-neutral/hair/strands/atelier-french-twist.fd9bcfdc7b50.bin": {
+   "url": "/_blob/8df6343254983ee0e9751201078b06e5",
+   "kind": "strands",
+   "sha256": "8e80ee4b5425af70965b040029fde6fcae14a506bf26e7f0fa32819de9a09ccc"
+  },
+  "avatars/makeup-neutral/hair/atelier-curly-crop.glb": {
+   "url": "/_blob/2e7547bb18b0cf9e6508efdd508e0c59",
+   "kind": "glb",
+   "sha256": "05ca1f40dddc3f57ce9f98bebe1fbf3bb5d359b93995035f7b3a929852648ba6"
+  },
+  "avatars/makeup-neutral/hair/strands/atelier-curly-crop.3ae6a20e711e.bin": {
+   "url": "/_blob/8a05ac4ce086cb1de2f643847002cffa",
+   "kind": "strands",
+   "sha256": "7f1d058a9f65360298293f2f993d19c318b70971e0ef48db83c32eba7a7e65f6"
+  },
+  "avatars/makeup-neutral/hair/atelier-pixie.glb": {
+   "url": "/_blob/17b45e853968ca0b639fbbed0ddc3d88",
+   "kind": "glb",
+   "sha256": "e763894b791ef7f4273c710faeece87e0d2ee28245604c87e5b928226dfd3726"
+  },
+  "avatars/makeup-neutral/hair/strands/atelier-pixie.4aa712cf6cdd.bin": {
+   "url": "/_blob/59b3f8b0efa3f6f91596dcbf13bfbdba",
+   "kind": "strands",
+   "sha256": "5e5b755cdc720425e5d3e382c6e3f620553f8f6cab7b5ce2183bb7686209235e"
+  },
+  "avatars/makeup-neutral/hair/atelier-bixie.glb": {
+   "url": "/_blob/b8e03b0f532e63aec98a985d1f278eb1",
+   "kind": "glb",
+   "sha256": "c448265d0ac27924bc52b94c4d0a397d72b3dc86cac8c8949fcf94d4cfbd8b7d"
+  },
+  "avatars/makeup-neutral/hair/strands/atelier-bixie.1aa62d75e198.bin": {
+   "url": "/_blob/ecd7e6a9714384c83bce244ceb7b41db",
+   "kind": "strands",
+   "sha256": "5831e39ce3fa1a0b9053091ffd504fa8c0faa70ce0c88d5b433a1e0d08a30232"
+  },
+  "avatars/makeup-neutral/hair/atelier-textured-crop.glb": {
+   "url": "/_blob/d9989196251bf9f2921572e8fe5c1921",
+   "kind": "glb",
+   "sha256": "faca2766d4c4d4c5ecab6b379628e8555265b97bdc2797ef375d11ee5e7e6b29"
+  },
+  "avatars/makeup-neutral/hair/strands/atelier-textured-crop.37bf28e3bd5c.bin": {
+   "url": "/_blob/3ca412d6bb79b7bdb39e10905bb0d945",
+   "kind": "strands",
+   "sha256": "e7903a70c2f58ce2b5d410693ab482777f0ce8721c7afa8418e4c5e178241563"
+  },
+  "avatars/makeup-neutral/hair/atelier-afro.glb": {
+   "url": "/_blob/7332cfdf299a8e980d7a744ad4c51794",
+   "kind": "glb",
+   "sha256": "7634a5d7ba60ab7c6a47ee83cba090a6885607582141cb555ff052532cebe5ca"
+  },
+  "avatars/makeup-neutral/hair/strands/atelier-afro.1db3833208c4.bin": {
+   "url": "/_blob/65fa7158a54624be83a43585aa439d77",
+   "kind": "strands",
+   "sha256": "f5dae83ddce1750c66224ec1761db2a5f08713ac34675af5f5c293978b1950fa"
+  },
+  "avatars/makeup-neutral/hair/atelier-bob.glb": {
+   "url": "/_blob/e787f25c0d73339552008bc2e05cb150",
+   "kind": "glb",
+   "sha256": "64b20ad5a459cdce1539c05fbb5d547284dff09d9f7e32b6d353260eaaba1049"
+  },
+  "avatars/makeup-neutral/hair/strands/atelier-bob.40d636b81295.bin": {
+   "url": "/_blob/54399222811dbd3e560fdd140d7d5715",
+   "kind": "strands",
+   "sha256": "da8eb450716b034ec9ee0fc000a83eeb45984c6b6d2efd97475c0a1a65ceac6f"
+  },
+  "avatars/makeup-neutral/hair/atelier-bob-french.glb": {
+   "url": "/_blob/a61261c4cee5619b8a25ebf3ebc2cac7",
+   "kind": "glb",
+   "sha256": "2b074be994a8d311762c43478fbb289feead4ef1e7a4d1f8b9bea53fcc273642"
+  },
+  "avatars/makeup-neutral/hair/strands/atelier-bob-french.e2b478a1dbb5.bin": {
+   "url": "/_blob/fa311610cbdeb581480ae1cf9401589a",
+   "kind": "strands",
+   "sha256": "e154315c5b23fe9be84623438a0dcfc50a19a2776be4ad876ba537a1917465e4"
+  },
+  "avatars/makeup-neutral/hair/atelier-bob-angled.glb": {
+   "url": "/_blob/78c81ba9bc5e0054eca516ea2caae8a1",
+   "kind": "glb",
+   "sha256": "d73c2fd9dca15f383f93be942aaaae8034f8b389a9eee492808156cf7f339be3"
+  },
+  "avatars/makeup-neutral/hair/strands/atelier-bob-angled.19bbd63be66f.bin": {
+   "url": "/_blob/01efc4556c7d4d43317dd4c2de0bb93d",
+   "kind": "strands",
+   "sha256": "5870b969eb8cf939915bff4ee71e7dda41f4118a96dadd6e11b1b59bafb9cb55"
+  },
+  "avatars/makeup-neutral/hair/atelier-bob-italian.glb": {
+   "url": "/_blob/f6c833e43819b952d6376495df1fb018",
+   "kind": "glb",
+   "sha256": "94c0c1c5aa45c57a15682d25242791947af7b7e2a5844076f565ff0a253de054"
+  },
+  "avatars/makeup-neutral/hair/strands/atelier-bob-italian.815546f2590a.bin": {
+   "url": "/_blob/c04d5dbfd3d83318b429f1ee14cf69c5",
+   "kind": "strands",
+   "sha256": "057a77adaad09f771ddae04c6a63946aadd926b2a7ac535fac6286e330f7af7c"
+  },
+  "avatars/makeup-neutral/hair/atelier-bob-micro.glb": {
+   "url": "/_blob/66989de41df60b5e8701a3f15e7d6fe0",
+   "kind": "glb",
+   "sha256": "cf54e7a067b2cc9caa38fb3401f743bfd1637e200fe3c0ce0ab34c8be4414483"
+  },
+  "avatars/makeup-neutral/hair/strands/atelier-bob-micro.3e2960ca3e9c.bin": {
+   "url": "/_blob/c901d3128931c45e5ffdc2ceaf79b927",
+   "kind": "strands",
+   "sha256": "70782ea0976bdbb077abbab85b5511a717405e24692f0ba12527a2444e9a8436"
+  },
+  "avatars/makeup-neutral/hair/atelier-lob.glb": {
+   "url": "/_blob/90bf17eae9a3b3ebd8144d61ae9d3de3",
+   "kind": "glb",
+   "sha256": "89eb9b7410e9136ee535f039b1e1cbeedef9a8fff4c77e1a2f8e06e64fd1f9b9"
+  },
+  "avatars/makeup-neutral/hair/strands/atelier-lob.75a6f85ae048.bin": {
+   "url": "/_blob/a2c62095d13db5b02118a67e2379b1d7",
+   "kind": "strands",
+   "sha256": "e04cadb3b08a0e41574a7cd4816239a20dec4a9d5ef9f7b75884788e05509d05"
+  },
+  "avatars/makeup-neutral/hair/atelier-shag.glb": {
+   "url": "/_blob/c6668916cce0af691fe5a3ba2550b283",
+   "kind": "glb",
+   "sha256": "0720890ede6931672c1003fc4f228fcba8a8c568fbb8f998bf968809a428ea1f"
+  },
+  "avatars/makeup-neutral/hair/strands/atelier-shag.1a327bfb711c.bin": {
+   "url": "/_blob/febf3998474d7367809ae2e4b47e09dd",
+   "kind": "strands",
+   "sha256": "7df866dd8520ba6317d671ec1bdee68f54d831892c098853365b41e719724bd4"
+  },
+  "avatars/makeup-neutral/hair/atelier-wolf-cut.glb": {
+   "url": "/_blob/674fbe80840a9bd4a33e78f42721a7be",
+   "kind": "glb",
+   "sha256": "63ec097ebf2ac3bd9ff6ac8cc7c32972c47ebfb4ea921f1069e6c8e36ef61203"
+  },
+  "avatars/makeup-neutral/hair/strands/atelier-wolf-cut.e4b3ffb13440.bin": {
+   "url": "/_blob/d505a1d47bd1b6a429c269c80a7c6ed2",
+   "kind": "strands",
+   "sha256": "31ecf2906c8cd7e8989171bc43c9575c2f780d13ee4632901f5335a3ff160906"
+  },
+  "avatars/makeup-neutral/hair/atelier-rachel.glb": {
+   "url": "/_blob/269fa3224ec79d84a49d5dae851e47ea",
+   "kind": "glb",
+   "sha256": "0b412ce866e3e31d5f3f9070f12c3a72f2c9e1ae52d42626cd0fdfdd2e116db5"
+  },
+  "avatars/makeup-neutral/hair/strands/atelier-rachel.440534ad0d97.bin": {
+   "url": "/_blob/faceddf02d42b8434ea8c973616a09d2",
+   "kind": "strands",
+   "sha256": "941db8ed79c3b446c9116dbcf1637b73bd886d4db6d8447e7f81164ad391a455"
+  },
+  "avatars/makeup-neutral/hair/atelier-mullet.glb": {
+   "url": "/_blob/40c03f2e33d60aad2ae909b071493b1d",
+   "kind": "glb",
+   "sha256": "902400cb3ba97d658a4dc691f45313b746f00df84b64eab9a0c9caf21b839249"
+  },
+  "avatars/makeup-neutral/hair/strands/atelier-mullet.3f958cd84f7b.bin": {
+   "url": "/_blob/08760f978fee371490efb20abdeac050",
+   "kind": "strands",
+   "sha256": "80288ecc7ed3bc5577fa4db3367a3c76bd828bd101d3ec4cc015182de9fe4b76"
+  },
+  "avatars/makeup-neutral/hair/atelier-long-layers.glb": {
+   "url": "/_blob/674de17b6622ed2e94c3b59d6d54dfd2",
+   "kind": "glb",
+   "sha256": "27f1c0e139d31f5316bcb13316ada03cb9ae9a1e509eddc410e9a10120a56657"
+  },
+  "avatars/makeup-neutral/hair/strands/atelier-long-layers.b3c084d2a374.bin": {
+   "url": "/_blob/5e1ce0834785f198bcc007feeff804c0",
+   "kind": "strands",
+   "sha256": "c47e91d61419ba2f93c23697e1a733b46e4d8bddf20a7544e072cc50d71b2e20"
+  },
+  "avatars/makeup-neutral/hair/atelier-butterfly.glb": {
+   "url": "/_blob/ffacbb2d96ee38e47753021ffcc90ae0",
+   "kind": "glb",
+   "sha256": "df65f44e1113961c3de712238e580f11859c8d3120df7dd763629f8d652f924a"
+  },
+  "avatars/makeup-neutral/hair/strands/atelier-butterfly.c46d676935e0.bin": {
+   "url": "/_blob/46e541a18207210c5947812d32ff5bc8",
+   "kind": "strands",
+   "sha256": "07970bd4dbddb2ee452d49b7262c828382a02ee6569439f6127a6503f7b2062b"
+  },
+  "avatars/makeup-neutral/hair/atelier-hime.glb": {
+   "url": "/_blob/6a49c2418cd0922f441c30547d21d01c",
+   "kind": "glb",
+   "sha256": "40f5e462e4d9f3523d43cb403ced997fb5cea4b7fe825e073531f3740f2e8d89"
+  },
+  "avatars/makeup-neutral/hair/strands/atelier-hime.93d0560cf803.bin": {
+   "url": "/_blob/fa8776c8f01ac85e9e279ab619703c24",
+   "kind": "strands",
+   "sha256": "c84599fd2382c3e3d91700eacf90965a16f81fc13dcffe7f72fb2c74f1f94a2c"
+  },
+  "avatars/makeup-neutral/hair/atelier-hollywood.glb": {
+   "url": "/_blob/8a1fcc2e029a2cedb2906164a8a7744c",
+   "kind": "glb",
+   "sha256": "338234bcd0be16fd623eb5ce5c464649a4abeeda2a1f2282d95731e20e2bceff"
+  },
+  "avatars/makeup-neutral/hair/strands/atelier-hollywood.2597739b950a.bin": {
+   "url": "/_blob/ecec54a5dd40b09697303eb3ec358c80",
+   "kind": "strands",
+   "sha256": "184e27aa08d5dd7597d7e60f06906082443e93d25498498d6db7f2ce44cec5d6"
+  }
+ }
+}

@@ -1,0 +1,195 @@
+// Essai sans écran du studio en ligne avant l'envoi : seuls les fichiers prévus au plan existent, les modèles passent par /_blob/.
+// PROBE=1 npx vite build --config scripts/claude-artifact/build.vite.config.mjs && node scripts/claude-artifact/probe.mjs
+// PART=start,hair,faces,brows,example  SITE=site|probe (start seulement)  NOTABLE=1 : contrôle négatif, sans le relais. Aucune image n'est écrite.
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { homedir } from 'node:os';
+import { extname } from 'node:path';
+import { CARDS, DRAWN, FACES, HAIR } from './selection.mjs';
+
+const { chromium } = createRequire(import.meta.url)(
+  process.env.PLAYWRIGHT_MODULE ?? '/Volumes/Dev/Caches/npm/_npx/31e32ef8478fbf80/node_modules/playwright',
+);
+const OUT = 'output/claude-artifact/',
+  parts = (process.env.PART ?? 'start,hair,faces,brows,example').split(','),
+  site = process.env.SITE ?? 'probe',
+  plan = JSON.parse(readFileSync(`${OUT}plan.json`)),
+  { files: hosted } = JSON.parse(readFileSync('scripts/claude-artifact/hosted.v2.json')),
+  local = new Map(JSON.parse(readFileSync(`${OUT}models.json`)).map(model => [model.key, model.path])),
+  planned = new Set(plan.after),
+  BROWS = Object.keys(hosted).flatMap(key => /^avatars\/brows\/(.+)\.glb$/.exec(key)?.[1] ?? []),
+  // Le studio ne doit rien supposer de son adresse : il est servi sous un chemin quelconque.
+  ORIGIN = 'https://studio.test',
+  BASE = `${ORIGIN}/a/b/`,
+  TYPES = {
+    '.html': 'text/html',
+    '.js': 'text/javascript',
+    '.mjs': 'text/javascript',
+    '.css': 'text/css',
+    '.json': 'application/json',
+    '.svg': 'image/svg+xml',
+    '.png': 'image/png',
+    '.webp': 'image/webp',
+    '.wasm': 'application/wasm',
+    '.webmanifest': 'application/manifest+json',
+    '.jpg': 'image/jpeg',
+  };
+/** Positions de sourcils : même enveloppe glTF que la ressource en ligne (un seul bloc de données). */
+const wrap = bytes => {
+  const out = new Uint8Array(32 + bytes.length),
+    view = new DataView(out.buffer);
+  [0x46546c67, 2, out.length, 4, 0x4e4f534a, 0x20207d7b, bytes.length, 0x004e4942].forEach((v, i) =>
+    view.setUint32(i * 4, v, true),
+  );
+  out.set(bytes, 32);
+  return out;
+};
+const blobs = new Map(
+  Object.entries(hosted).map(([key, { url, kind }]) => {
+    const path = local.get(key) ?? `apps/web-studio/public/assets/${key}`;
+    return [url, () => (kind === 'bin' ? Buffer.from(wrap(readFileSync(path))) : readFileSync(path))];
+  }),
+);
+const missing = new Set(),
+  served = new Set(),
+  errors = [];
+const browser = await chromium.launch({
+  headless: true,
+  executablePath:
+    process.env.CHROME_PATH ??
+    `${homedir()}/Library/Caches/ms-playwright/chromium-1248/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing`,
+  args: ['--enable-unsafe-webgpu', '--use-angle=metal', '--ignore-gpu-blocklist', '--enable-features=WebGPU'],
+});
+const context = await browser.newContext({ viewport: { width: 1350, height: 900 }, serviceWorkers: 'block' });
+await context.route('**/*', async route => {
+  const url = new URL(route.request().url());
+  if (url.origin !== ORIGIN) {
+    missing.add(`hors site : ${url.origin}`);
+    return route.abort();
+  }
+  const blob = blobs.get(url.pathname);
+  if (blob) {
+    served.add(url.pathname);
+    return route.fulfill({ body: blob(), contentType: 'model/gltf-binary' });
+  }
+  const path = url.pathname.startsWith('/a/b/') ? url.pathname.slice(5) || 'index.html' : null;
+  if (path && process.env.NOTABLE && /hosted-assets-/.test(path))
+    return route.fulfill({ body: '', contentType: 'text/javascript' });
+  for (const root of path ? [`${OUT}${site}/`, `${OUT}extra/`, 'apps/web-studio/public/'] : []) {
+    // Le build d'essai a ses propres noms de code ; tout le reste doit être au plan.
+    if (root !== `${OUT}${site}/` && !planned.has(path)) break;
+    try {
+      const body = readFileSync(root + path);
+      return await route.fulfill({ body, contentType: TYPES[extname(path)] ?? 'application/octet-stream' });
+    } catch (error) {
+      if (error.code !== 'ENOENT') throw error;
+    }
+  }
+  missing.add(url.pathname);
+  return route.fulfill({ status: 404, body: '' });
+});
+await context.addInitScript(() => {
+  addEventListener('DOMContentLoaded', () => {
+    const style = document.createElement('style');
+    style.textContent = 'canvas { visibility: hidden !important }';
+    document.head.append(style);
+  });
+  localStorage.setItem('makeup-lab.welcome.v1', 'closed');
+});
+const page = await context.newPage();
+page.on('pageerror', error => errors.push(String(error.message).slice(0, 300)));
+page.on(
+  'console',
+  m => m.type() === 'error' && !m.text().startsWith('Failed to load') && errors.push(m.text().slice(0, 300)),
+);
+let failed = 0;
+const check = (name, ok, value = '') => {
+  if (!ok) failed++;
+  console.log(`${ok ? 'ok   ' : 'ÉCHEC'} ${name}`, typeof value === 'string' ? value : JSON.stringify(value));
+};
+const wear = (style, face) =>
+  page.evaluate(
+    async ([id, wanted]) => {
+      const lab = window.__makeupLab,
+        wait = async test => {
+          for (let i = 0; i < 600 && !test(); i++) await new Promise(r => setTimeout(r, 50));
+        };
+      await wait(() => lab.canMutate());
+      if (wanted && lab.surface.metahumanFace !== wanted) await lab.switchAvatar('metahuman', wanted);
+      await wait(() => lab.canMutate());
+      lab.setOptions({ ...lab.options, hairStyle: id });
+      await wait(() => lab.canMutate() && !lab.snapshot.hairLoading && lab.snapshot.hairShown === id);
+      const { hairShown, hairRender, browStyle, error } = lab.snapshot;
+      return { face: lab.surface.metahumanFace, hairShown, hairRender, browStyle, error };
+    },
+    [style, face],
+  );
+try {
+  await page.goto(BASE);
+  if (site === 'probe') {
+    await page.waitForFunction(() => window.__makeupLab?.canMutate(), null, { timeout: 60_000 });
+    check('démarrage', true, await page.evaluate(() => window.__makeupLab.snapshot.backend ?? ''));
+  } else {
+    await page.waitForFunction(() => !document.querySelector('.startup-progress, .stage-progress'), null, {
+      timeout: 60_000,
+    });
+    await page.waitForTimeout(3000);
+  }
+  if (parts.includes('start')) {
+    const open = async step => {
+      await page.goto(`${BASE}?step=${step}`);
+      const group = step === 'hair' ? 'hair-style' : 'metahuman-face';
+      await page
+        .waitForSelector(`input[type=radio][name="${group}"]`, { state: 'attached', timeout: 60_000 })
+        .catch(() => {});
+      return page.evaluate(
+        name => [...document.querySelectorAll('input[type=radio]')].filter(i => i.name === name).map(i => i.value),
+        group,
+      );
+    };
+    const cuts = await open('hair');
+    check(
+      'galerie des coiffures',
+      cuts.length === HAIR.length + 1 && HAIR.every(id => cuts.includes(id)),
+      `${cuts.length} choix`,
+    );
+  }
+  if (parts.includes('hair'))
+    for (const style of HAIR) {
+      const r = await wear(style);
+      const render = DRAWN.includes(style) ? 'strands' : 'cards';
+      check(style, r.hairShown === style && r.hairRender === render && !r.error, r.hairRender);
+    }
+  if (parts.includes('faces'))
+    for (const [i, face] of FACES.entries()) {
+      const r = await wear(i % 2 ? CARDS[0] : DRAWN[0], face);
+      check(`visage ${face}`, r.face === face && !r.error, r);
+    }
+  if (parts.includes('brows'))
+    for (const id of BROWS) {
+      const shown = await page.evaluate(async style => {
+        const lab = window.__makeupLab;
+        lab.setOptions({ ...lab.options, brows: style });
+        for (let i = 0; i < 400 && !(lab.surface.browStyle === style && !lab.snapshot.browLoading); i++)
+          await new Promise(r => setTimeout(r, 50));
+        return lab.surface.browStyle;
+      }, id);
+      check(`sourcils ${id}`, shown === id, shown);
+    }
+  if (parts.includes('example')) {
+    await page.goto(`${BASE}?example=larmes-de-verre`);
+    await page
+      .waitForFunction(() => window.__makeupLab?.snapshot.strokes > 0, null, { timeout: 60_000 })
+      .catch(() => {});
+    const strokes = await page.evaluate(() => window.__makeupLab?.snapshot.strokes ?? 0);
+    check('exemple rejoué', strokes > 0, `${strokes} gestes`);
+  }
+} catch (error) {
+  failed++;
+  console.log('ÉCHEC', String(error.message).split('\n')[0]);
+}
+check('aucun fichier absent', !missing.size, [...missing].slice(0, 12));
+check('aucune erreur', !errors.length, [...new Set(errors)].slice(0, 6));
+console.log(`${served.size} modèles lus par le relais, ${failed} échec(s)`);
+await browser.close();
+process.exit(failed ? 1 : 0);
