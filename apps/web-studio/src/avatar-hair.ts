@@ -97,6 +97,7 @@ export const HAIR_STYLES = [
   { id: 'atelier-long-layers', label: 'Long dégradé', group: 'long' },
   { id: 'atelier-butterfly', label: 'Papillon', group: 'long' },
   { id: 'atelier-hime', label: 'Hime', group: 'long' },
+  { id: 'atelier-hollywood', label: 'Ondulations Hollywood', group: 'long' },
   { id: 'long-straight', label: 'Long lisse', group: 'long' },
   { id: 'long-side-waves', label: 'Longues ondulations · raie de côté', group: 'long' },
   { id: 'long-bangs', label: 'Long à frange', group: 'long' },
@@ -597,7 +598,10 @@ export class AvatarHair {
           onShoulders: ['atelier-lob', 'atelier-shag', 'atelier-wolf-cut', 'atelier-rachel', 'atelier-mullet'].includes(
             this.style,
           ),
-          drape: ['atelier-long-layers', 'atelier-butterfly', 'atelier-hime'].includes(this.style),
+          drape:
+            this.style === 'atelier-hollywood'
+              ? 'waves'
+              : ['atelier-long-layers', 'atelier-butterfly', 'atelier-hime'].includes(this.style),
         },
       );
       strands.mesh.visible = false;

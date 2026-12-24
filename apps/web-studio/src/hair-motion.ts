@@ -58,6 +58,7 @@ const STYLE_MOTION: Record<CardStyle, StyleMotion> = {
   'atelier-long-layers': { amplitude: 0.0021, root: 'scalp' },
   'atelier-butterfly': { amplitude: 0.0021, root: 'scalp' },
   'atelier-hime': { amplitude: 0.0021, root: 'scalp' },
+  'atelier-hollywood': { amplitude: 0.0021, root: 'scalp' },
   'atelier-bob-micro': { amplitude: 0.0011, root: 'scalp' },
   'atelier-curly-crop': { amplitude: 0.0009, root: 'scalp' },
   'atelier-ponytail': { amplitude: 0.0022, root: 'scalp' },

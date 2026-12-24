@@ -32,7 +32,7 @@ import { HEAD_CENTRE, headPolar, profileSample } from './hair-scalp-geometry';
 import { HAIR_LOCKS, lockField } from './hair-locks';
 import { HAIR_ROOTS } from './hair-color';
 import { HAIR_LAYER, strandTangent } from './hair-shading';
-import { bustField, drapeStrands } from './hair-drape';
+import { HAIR_DRAPE, HAIR_DRAPE_WAVES, bustField, drapeStrands } from './hair-drape';
 import type { SkinField } from './hair-salon-skin';
 import { HairMotionBuffer } from './hair-strand-motion';
 import type { HairRig } from './hair-dynamics';
@@ -617,7 +617,7 @@ export class HairStrands {
   private bust: SkinField | null = null;
   private readonly closeNape: boolean;
   private readonly onShoulders: boolean;
-  private readonly drape: boolean;
+  private readonly drape: boolean | 'waves';
   private readonly fit: FaceHairFit | null;
   private placement: {
     frame: THREE.Matrix4;
@@ -637,8 +637,8 @@ export class HairStrands {
       back?: boolean;
       closeNape?: boolean;
       onShoulders?: boolean;
-      /** Longueurs lâchées devant et derrière : hair-drape-fit-v1 remplace l'épaule et le dos. */
-      drape?: boolean;
+      /** Longueurs lâchées devant et derrière : hair-drape-fit remplace l'épaule et le dos ; v2 pour de grandes ondulations. */
+      drape?: boolean | 'waves';
     } = {},
   ) {
     const started = performance.now();
@@ -786,7 +786,13 @@ export class HairStrands {
   /** Pose les longueurs sur le buste ouvert : d'abord sur les épaules, puis contre le dos. */
   private settle(set: StrandSet, only?: ArrayLike<number>) {
     if (this.bust) {
-      const moved = drapeStrands(set, this.base, this.bust, only);
+      const moved = drapeStrands(
+        set,
+        this.base,
+        this.bust,
+        only,
+        this.drape === 'waves' ? HAIR_DRAPE_WAVES : HAIR_DRAPE,
+      );
       this.stats.drape = only ? Math.max(this.stats.drape, moved) : moved;
       return;
     }

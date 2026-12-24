@@ -629,6 +629,83 @@ describe('coupes dessinées', () => {
       expect(moved[Math.floor(moved.length * 0.99)]).toBeLessThan(0.002);
     });
   });
+  describe('ondulations Hollywood', () => {
+    const load = async () =>
+      (await import('../scripts/hair-groom/hollywood.mjs' as string)) as {
+        build: (options?: object) => Drawn;
+        HOLLYWOOD: {
+          ears: object;
+          crown: object;
+          wave: { length: number };
+          drape: { model: never; field: { distance(x: number, y: number, z: number): number } };
+        };
+      };
+    it('se dessine deux fois à l’identique', async () => {
+      const { build, HOLLYWOOD } = await load(),
+        sparse = {
+          ...HOLLYWOOD,
+          count: 2_400,
+          locks: 90,
+          fill: 200,
+          baby: 60,
+          ears: { ...HOLLYWOOD.ears, extra: 300 },
+          crown: { ...HOLLYWOOD.crown, extra: 100 },
+        };
+      expect(sameBits(flat(build(sparse)), flat(build(sparse)))).toBe(true);
+    });
+    it('se porte : crans en phase d’un cheveu à l’autre, yeux dégagés, pointes sous l’épaule', async () => {
+      const { build, HOLLYWOOD } = await load(),
+        drawn = build(),
+        seen = await wearable(drawn),
+        { field } = HOLLYWOOD.drape,
+        paths = drawn.map(({ path }) => path).filter(path => path.length > 6);
+      expect(Math.abs(seen.lowest - 1.27)).toBeLessThan(0.03);
+      expect(
+        paths.some(path => path.some(([x, y, z]) => y! < 1.63 && y! > 1.57 && z! > 0.06 && Math.abs(x!) < 0.055)),
+      ).toBe(false);
+      let deepest = Infinity;
+      for (const path of paths)
+        for (const [x, y, z] of path) if (y! < 1.55) deepest = Math.min(deepest, field.distance(x!, y!, z!));
+      expect(deepest).toBeGreaterThan(0);
+      // Mèche du visage, de la tempe à la mâchoire : à une même hauteur, tous les cheveux tournent dans le même sens.
+      const facing = (y: number) => {
+        const turns: number[] = [];
+        for (const path of paths) {
+          const k = path.findIndex((q, i) => i > 0 && path[i - 1]![1]! >= y && q[1]! < y);
+          if (k < 2 || path[k]![0]! > -0.06 || path[k]![2]! < 0.02) continue;
+          turns.push(path[k]![2]! - path[k - 1]![2]!);
+        }
+        return { count: turns.length, ahead: turns.filter(v => v > 0).length / turns.length };
+      };
+      const half = HOLLYWOOD.wave.length / 2,
+        rows = Array.from({ length: 12 }, (_, i) => facing(1.63 - (i * half) / 6)),
+        ahead = rows.map(({ ahead }) => ahead);
+      expect(Math.min(...rows.map(({ count }) => count))).toBeGreaterThan(400);
+      // Sur un cran entier, la nappe part presque toute vers l'avant, puis presque toute vers l'arrière.
+      expect(Math.max(...ahead)).toBeGreaterThan(0.85);
+      expect(Math.min(...ahead)).toBeLessThan(0.15);
+    });
+    it('garde ses crans quand le studio la repose ; la pose v1 les redresserait', async () => {
+      const { build, HOLLYWOOD } = await load(),
+        { HAIR_DRAPE, drapeStrands } = await import('../apps/web-studio/src/hair-drape'),
+        paths = build().map(({ path }) => path),
+        starts = [0];
+      for (const path of paths) starts.push(starts.at(-1)! + path.length);
+      const before = Float32Array.from(paths.flat(2)),
+        shift = (model: never) => {
+          const points = before.slice(),
+            moved: number[] = [];
+          drapeStrands({ count: paths.length, starts }, points, HOLLYWOOD.drape.field as never, undefined, model);
+          for (let i = 0; i < points.length; i += 3)
+            moved.push(
+              Math.hypot(points[i]! - before[i]!, points[i + 1]! - before[i + 1]!, points[i + 2]! - before[i + 2]!),
+            );
+          return moved.sort((a, b) => a - b)[Math.floor(moved.length * 0.99)]!;
+        };
+      expect(shift(HOLLYWOOD.drape.model)).toBeLessThan(0.002);
+      expect(shift(HAIR_DRAPE as never)).toBeGreaterThan(0.01);
+    });
+  });
   describe('afro ronde', () => {
     const load = async () =>
       (await import('../scripts/hair-groom/afro.mjs' as string)) as {

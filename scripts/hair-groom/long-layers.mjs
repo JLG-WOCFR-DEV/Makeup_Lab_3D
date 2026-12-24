@@ -89,7 +89,8 @@ export function build(P = LONG_LAYERS) {
   for (const { path } of strands) starts.push(starts.at(-1) + path.length);
   const points = Float32Array.from(strands.flatMap(({ path }) => path.flat())),
     set = { count: strands.length, starts };
-  for (let pass = 0; pass < 2; pass++) drapeStrands(set, points, P.drape.field);
+  for (let pass = 0; pass < (P.drape.passes ?? 2); pass++)
+    drapeStrands(set, points, P.drape.field, undefined, P.drape.model);
   return strands.map((strand, s) => ({
     ...strand,
     path: strand.path.map((_, i) => [0, 1, 2].map(c => points[(starts[s] + i) * 3 + c])),

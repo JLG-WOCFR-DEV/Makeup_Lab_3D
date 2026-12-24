@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { describe, expect, it } from 'vitest';
-import { HAIR_DRAPE, bustField, drapeStrands, layerOf } from '../apps/web-studio/src/hair-drape';
+import { HAIR_DRAPE, HAIR_DRAPE_WAVES, bustField, drapeStrands, layerOf } from '../apps/web-studio/src/hair-drape';
 
 /** Buste d'essai : un bloc fermé dont le dessus est l'épaule, à la hauteur demandée. */
 function bust(top: number) {
@@ -64,5 +64,37 @@ describe('hair-drape-fit-v1', () => {
       expect(layerOf(root)).toBeGreaterThanOrEqual(0);
       expect(layerOf(root)).toBeLessThanOrEqual(1);
     }
+  });
+});
+
+describe('hair-drape-fit-v2', () => {
+  /** Grande ondulation devant le buste, à 40 mm de lui : ses crans filent presque à plat, son axe tombe d'aplomb. */
+  const waved = () =>
+    Float32Array.from(
+      Array.from({ length: 80 }, (_, i) => {
+        const y = 1.58 - i * 0.003;
+        return [0.05 + 0.02 * Math.sin((y / 0.1) * Math.PI * 2), y, 0.14];
+      }).flat(),
+    );
+  it('garde au bit près des crans que v1 redresse', () => {
+    const field = bust(1.46),
+      before = waved(),
+      kept = waved(),
+      flattened = waved();
+    expect(drapeStrands(single(kept), kept, field, undefined, HAIR_DRAPE_WAVES)).toBe(0);
+    expect(kept).toEqual(before);
+    expect(drapeStrands(single(flattened), flattened, field)).toBeGreaterThan(0.01);
+  });
+
+  it('fait retomber et glisser comme v1 une mèche vraiment couchée', () => {
+    const fallen = laid(1.47),
+      tip = fallen.at(-2)!;
+    drapeStrands(single(fallen), fallen, bust(1.38), undefined, HAIR_DRAPE_WAVES);
+    expect(fallen.at(-2)!).toBeLessThan(tip - 0.05);
+    const field = bust(1.5),
+      pushed = laid(1.47);
+    drapeStrands(single(pushed), pushed, field, undefined, HAIR_DRAPE_WAVES);
+    for (let i = 0; i < pushed.length; i += 3)
+      expect(field.distance(pushed[i]!, pushed[i + 1]!, pushed[i + 2]!)).toBeGreaterThan(HAIR_DRAPE.clearance * 0.5);
   });
 });

@@ -83,17 +83,22 @@ const broken = path =>
  * `P.fringe.flick` (facultatif) : pointes des mèches de visage rejetées en arrière et vers l'extérieur (`turn`) sur leurs
  * `span` derniers mètres.
  * `P.wave.sheet` (facultatif) : accord des ondulations entre mèches voisines, 0 à 1.
+ * `P.wave.crest` (facultatif) : crans en phase dans l'espace et non mèche par mèche, donc en lignes continues autour de la
+ * tête. `high` : hauteurs entre lesquelles ils naissent ; `lean` : tours de phase par tour de tête (entier ; 1 : les deux
+ * côtés du visage se répondent en miroir) ; `depth` : relief vers l'extérieur ; `fill` : part de ce relief
+ * gardée par les cheveux du dessous ; `stray` : désaccord d'une mèche.
  * `P.crown` (facultatif) : cheveux en plus (`extra`) au sommet, jusqu'à l'angle `polar`, et hauteur (`most`)
  * au-delà de laquelle un cheveu isolé est écarté : un dessus gonflé reste plein et net.
  * `P.ears` (facultatif) : cheveux en plus (`extra`) au-dessus de l'oreille, autour de `azimuth` ± `half` degrés et sous
  * l'angle `polar` : quand les côtés s'arrêtent à l'oreille, la mèche s'y ouvre et laisse voir le crâne.
  * `P.drape` (facultatif) : longueurs posées sur le buste (hair-drape.ts). `field` : distance à la peau ; `front` : azimut
- * en degrés en deçà duquel une mèche passe devant l'épaule, les autres derrière ; `steer` : force de ce partage ;
+ * en degrés en deçà duquel une mèche passe devant l'épaule, les autres derrière (deux valeurs : côté x < 0 de la raie, puis x > 0) ; `steer` : force de ce partage ;
  * `most` : nombre de pas d'un cheveu ; `span` : pas entre deux points gardés sous la mâchoire ; `thin` : longueur de
  * l'effilé, en mètres ; `width` : largeur relative.
  * `P.sides` (facultatif) : mèches latérales coupées net, à part de la frange et des longueurs : de la frange à l'azimut `to`
  * (degrés), au-delà de l'angle polaire `polar`, jusqu'à la hauteur `y` ; `ahead` : élan vers l'avant, contre la frange ;
  * `clear` : distance au milieu du visage, en mètres, sous laquelle aucune ne tombe devant l'œil.
+ * `P.clear` (facultatif) : même distance pour les longueurs, 0,056 m par défaut.
  * `P.fringe` (facultatif) : demi-largeur en degrés, profondeur en radians, trait de coupe selon l'azimut.
  */
 export function falls(P) {
@@ -117,6 +122,7 @@ export function falls(P) {
     onNeck = D ? (q, root) => onBust(D.field, q, layerOf(above(root, 0.0008))) : offNeck,
     F = P.fringe && { ...P.fringe, cut: contour(P.fringe.hem) },
     S = P.sides,
+    W = P.wave.crest,
     // Mèches : 0 et 1 de part et d'autre de la raie, 2 et 3 la frange, 4 et 5 les mèches latérales.
     isBang = kind => kind === 2 || kind === 3,
     strands = [];
@@ -344,7 +350,10 @@ export function falls(P) {
       lock.phase = mix(lock.phase, 2.6 * noise(azimuth * 1.7 + 11, lock.side * 7) + 0.9 * best[1], P.wave.sheet);
       lock.turns = mix(lock.turns, 6.283 / P.wave.length, P.wave.sheet);
     }
-    if (D) lock.ahead = Math.abs(angles(best)[0]) < rad(D.front) * (1 + 0.2 * (rand() * 2 - 1));
+    if (D) {
+      const front = Array.isArray(D.front) ? D.front[beside(best) * across > 0 ? 1 : 0] : D.front;
+      lock.ahead = Math.abs(angles(best)[0]) < rad(front) * (1 + 0.2 * (rand() * 2 - 1));
+    }
     if (P.layers) lock.long = tier(best) * (1 + 0.16 * (rand() * 2 - 1));
     lock.guide = walk(best, lock, { veer: 0, grain: 0.8 }, isBang(lock.side), lock.long);
     centres.push(lock);
@@ -434,7 +443,23 @@ export function falls(P) {
       let goal = add(g, across, body * Math.cos(part[0]) + spread * Math.cos(turn));
       goal = add(goal, out, 0.45 * body * Math.sin(part[0]) + spread * Math.sin(turn));
       let q = lerp(self[k], goal, hold * smooth(0.012, 0.11, s));
-      const sway = P.wave.size * lock.sway * smooth(P.wave.from, P.wave.from + 0.07, s);
+      if (W) {
+        // Le cran se lit sur l'axe lisse du cheveu : à la même hauteur, tous tournent ensemble.
+        const flat = unit([q[0] - CENTRE[0], 0, q[2] - CENTRE[2]]),
+          grow = smooth(...W.high, q[1]) * smooth(P.wave.from, P.wave.from + 0.07, s),
+          angle =
+            (6.283 * q[1]) / P.wave.length + W.lean * Math.atan2(flat[0], flat[2]) + W.phase + W.stray * lock.sway,
+          aside = unit(add([flat[2], 0, -flat[0]], along, -dot([flat[2], 0, -flat[0]], along))),
+          rise = unit(add(flat, along, -dot(flat, along)));
+        q = add(q, aside, P.wave.size * grow * Math.sin(angle));
+        // Les cheveux du dessous s'écartent moins : un cran est plein, pas creux.
+        q = add(
+          q,
+          rise,
+          W.depth * grow * (0.5 + 0.5 * Math.cos(angle)) * mix(W.fill, 1, smooth(0.35, 0.85, own.grain)),
+        );
+      }
+      const sway = W ? 0 : P.wave.size * lock.sway * smooth(P.wave.from, P.wave.from + 0.07, s);
       if (sway && (!bang || F.open)) {
         q = add(q, across, sway * Math.sin(lock.phase + s * lock.turns));
         q = add(q, out, 0.7 * sway * Math.cos(lock.phase + s * lock.turns));
@@ -472,7 +497,9 @@ export function falls(P) {
     // Hors frange, rien ne tombe devant les yeux.
     if (
       (!bang || F.turn) &&
-      path.some(([x, y, z]) => y < 1.655 && z > CENTRE[2] + 0.06 && Math.abs(x) < (apart ? S.clear : 0.056))
+      path.some(
+        ([x, y, z]) => y < 1.655 && z > CENTRE[2] + 0.06 && Math.abs(x) < (apart ? S.clear : (P.clear ?? 0.056)),
+      )
     )
       continue;
     strands.push({

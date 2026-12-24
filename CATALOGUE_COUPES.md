@@ -15,7 +15,7 @@ prendrait la place si elle est plus belle.
 | 4   | **Lob, carré long** [1]                                 | entre le menton et la clavicule                                   | clavicule | faite      | Mi-long souple     |
 | 5   | **Pixie** [3]                                           | nuque et côtés courts, dessus un peu plus long                    | courte    | faite      | Pixie              |
 | 6   | **Long dégradé** [3]                                    | long, mèches étagées qui encadrent le visage                      | longue    | faite      | Long lisse         |
-| 7   | Ondulations Hollywood [4]                               | grands crans brillants, raie de côté, mèche sur l'œil             | longue    | ★★★        | Longues ondulations |
+| 7   | **Ondulations Hollywood** [4]                           | grands crans brillants, raie de côté, œil dégagé                  | longue    | faite      | Longues ondulations |
 | 8   | **Chignon bas** [4]                                     | chignon serré sur la nuque, tempes tirées                         | attachée  | faite      | Chignon            |
 | 9   | Chignon banane [4]                                      | longueurs roulées verticalement à l'arrière                       | attachée  | ★★★        | —                  |
 
@@ -54,8 +54,8 @@ un générateur de tressage, à traiter comme un lot à part.
 4. **Lob** : fait le 24 décembre, sixième réglage du générateur de carrés. **Shag**, **wolf cut**, **« Rachel »** et **mulet doux** :
    faits le même jour, avec des étages. **Afro ronde** : faite le même jour, avec son propre générateur (`scripts/hair-groom/afro.mjs`).
 5. **Long dégradé** : fait le 24 décembre, avec des longueurs posées sur chaque buste (`hair-drape.ts`).
-6. **Papillon** et **hime** : faites le 24 décembre, sur la même pose. **Hollywood** demande d'abord un nouveau modèle de pose,
-   qui garde les grandes ondulations sous l'épaule. **Chignon banane** en dernier : il demande sa propre torsade.
+6. **Papillon** et **hime** : faites le 24 décembre, sur la même pose. **Hollywood** : faites le même jour, avec
+   `hair-drape-fit-v2`, qui garde les grandes ondulations sous l'épaule. **Chignon banane** en dernier : il demande sa propre torsade.
 
 Depuis le 24 décembre, le salon de coiffure du studio permet aussi de partir d'une coupe et de la retailler à la main :
 frange, dégradé, longueur, boucles, raie. Il ne remplace pas ce catalogue pour les nattes, chignons et torsades.

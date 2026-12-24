@@ -482,6 +482,7 @@ try {
       'atelier-long-layers',
       'atelier-butterfly',
       'atelier-hime',
+      'atelier-hollywood',
     ].includes(drawnStyle);
     check(
       "cadre d'ombre à la taille de la coupe puis rendu",

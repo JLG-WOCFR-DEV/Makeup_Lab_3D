@@ -26,6 +26,12 @@ export const HAIR_DRAPE = {
   cell: 0.006,
   margin: 6,
 } as const;
+/**
+ * hair-drape-fit-v2 : même pose pour de grandes ondulations. Un cran s'écarte du buste et file presque à plat sans
+ * être couché : la pente se juge sur la corde de `chord` mètres de part et d'autre, plus longue qu'un cran, au lieu
+ * du seul pas. v1 redresserait chaque cran sous l'épaule.
+ */
+export const HAIR_DRAPE_WAVES = { ...HAIR_DRAPE, model: 'hair-drape-fit-v2', chord: 0.055 } as const;
 type Point = [number, number, number];
 
 const smooth = (a: number, b: number, x: number) => {
@@ -73,13 +79,37 @@ export function onBust(field: SkinField, q: Point, layer: number): Point {
   return p;
 }
 
+/**
+ * Pente (cosinus vers le haut) de la corde longue de 2 × `reach` mètres autour de chaque point ; près d'un bout, elle
+ * s'allonge de l'autre côté, sinon la pointe d'un cran passerait pour couchée.
+ */
+function chordSlopes(points: Float32Array, from: number, to: number, reach: number) {
+  const n = (to - from) / 3,
+    at = new Float64Array(n),
+    slopes = new Float64Array(n),
+    gap = (a: number, b: number) =>
+      Math.hypot(...[0, 1, 2].map(c => points[from + b * 3 + c]! - points[from + a * 3 + c]!));
+  for (let i = 1; i < n; i++) at[i] = at[i - 1]! + gap(i - 1, i);
+  const long = at[n - 1]!;
+  for (let i = 0, a = 0, b = 0; i < n; i++) {
+    const low = Math.min(at[i]! - reach, long - 2 * reach),
+      high = Math.max(at[i]! + reach, 2 * reach);
+    while (a < n - 1 && at[a + 1]! <= low) a++;
+    while (b < n - 1 && at[b]! < high) b++;
+    slopes[i] = (points[from + b * 3 + 1]! - points[from + a * 3 + 1]!) / (gap(a, b) || 1e-9);
+  }
+  return slopes;
+}
+
 /** Pose en place les mèches sur ce buste ; rend le plus grand déplacement, en mètres. */
 export function drapeStrands(
   { count, starts }: { count: number; starts: ArrayLike<number> },
   points: Float32Array,
   field: SkinField,
   only?: ArrayLike<number>,
+  model: typeof HAIR_DRAPE | typeof HAIR_DRAPE_WAVES = HAIR_DRAPE,
 ) {
+  const chord = 'chord' in model ? model.chord : 0;
   const { below, clearance, pile, hang, slope, steer, bend } = HAIR_DRAPE;
   let most = 0;
   for (let n = 0; n < (only?.length ?? count); n++) {
@@ -91,7 +121,8 @@ export function drapeStrands(
     if (i >= to) continue;
     const layer = layerOf(points.subarray(from, from + 3)),
       floor = clearance + pile * layer,
-      way = Math.sign(points[to - 1]! + 0.012);
+      way = Math.sign(points[to - 1]! + 0.012),
+      trend = chord ? chordSlopes(points, from, to, chord) : null;
     // Position d'origine et position posée du point précédent.
     let [ox, oy, oz] = [points[i - 3]!, points[i - 2]!, points[i - 1]!],
       p: Point = [ox, oy, oz],
@@ -104,7 +135,8 @@ export function drapeStrands(
       const step = Math.hypot(dx, dy, dz) || 1e-9;
       [ox, oy, oz] = [points[i]!, points[i + 1]!, points[i + 2]!];
       // Plus rien sous elle : elle retombe, qu'elle ait touché ou non.
-      const loose = smooth(...hang, field.distance(...p)) * smooth(...slope, dy / step);
+      const loose =
+        smooth(...hang, field.distance(...p)) * smooth(...slope, trend ? trend[(i - from) / 3]! : dy / step);
       if (loose > 0.01) {
         moved = true;
         dy -= 2 * loose * step;

@@ -66,7 +66,14 @@ const read = () =>
     const bits = new Uint32Array(set.points.buffer, set.points.byteOffset, set.points.length);
     for (const b of bits) hash = Math.imul(hash ^ b, 16777619);
     const tips = [];
+    let sparse = 0;
     for (let s = 0; s < set.count; s++) {
+      // Assez de points pour une boucle : un tous les 8,5 mm (curlSpacing), à 20 % près comme prepare().
+      let length = 0;
+      for (let i = set.starts[s] + 1; i < set.starts[s + 1]; i++)
+        length += Math.hypot(...[0, 1, 2].map(k => set.points[i * 3 + k] - set.points[i * 3 - 3 + k]));
+      const wanted = Math.min(40, Math.max(10, Math.ceil(length / 0.0085) + 1));
+      if (length > 0.03 && set.starts[s + 1] - set.starts[s] < wanted * 0.8) sparse++;
       tips.push(set.points[(set.starts[s + 1] - 1) * 3 + 1]);
       roots = Math.imul(roots ^ Math.round(set.points[set.starts[s] * 3] * 1e6), 16777619);
     }
@@ -77,6 +84,7 @@ const read = () =>
       tailored: hair.tailored,
       count: set.count,
       points: set.points.length / 3,
+      sparse,
       hash: hash >>> 0,
       roots: roots >>> 0,
       low,
@@ -226,11 +234,19 @@ try {
     await press('Boucler');
     await page.getByRole('button', { name: 'Boucler toute la tête' }).click();
     const curled = await read();
-    check('boucle toute la tête', curled.tip > straight.tip && curled.points > straight.points, {
-      points: [straight.points, curled.points],
-      tip: [straight.tip, curled.tip],
-      end: curled.stats.endMs,
-    });
+    // Une coupe déjà ondulée a d'avance les points d'une boucle ; les autres doivent en gagner. Une mèche sur mille au plus en manque (arrondi de longueur).
+    check(
+      'boucle toute la tête',
+      curled.tip > straight.tip &&
+        curled.sparse <= curled.count / 1000 &&
+        (curled.points > straight.points || !straight.sparse),
+      {
+        points: [straight.points, curled.points],
+        sparse: [straight.sparse, curled.sparse],
+        tip: [straight.tip, curled.tip],
+        end: curled.stats.endMs,
+      },
+    );
     await page.locator('.hair-salon-card summary', { hasText: 'Coiffages' }).click();
     await press('Frange droite');
     check('frange toute prête', (await read()).hash !== curled.hash);
