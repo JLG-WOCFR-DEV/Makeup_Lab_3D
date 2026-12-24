@@ -1,6 +1,6 @@
 // OP-14 dans le studio : l'option « Vraies mèches » vue par ses effets, en nombres seulement (aucune image écrite).
 // Prérequis : serveur Vite via Portly (PROOF_URL) et scripts/prepare-epic-strands.mjs.
-// PART=round,motion,jewels,picking,shape,fallback,app,setting,faces,drawn,back  FACES=makeup-neutral,aera…  STYLES=bob,waves…  DRAWN=atelier-curly-crop
+// PART=round,motion,jewels,picking,shape,fallback,app,setting,faces,drawn,back,nape  FACES=makeup-neutral,aera…  STYLES=bob,waves…  DRAWN=atelier-curly-crop
 // MODES=strands,cards : rendus contrôlés par PART=motion.
 import { createRequire } from 'node:module';
 import { homedir } from 'node:os';
@@ -16,7 +16,7 @@ const parts = list('PART', 'round,motion,picking,shape,fallback,app,setting'),
   modes = list('MODES', 'strands,cards'),
   faces = list('FACES', 'makeup-neutral,aera');
 /** Cheveux tout attachés : rien ne pend, donc rien ne plie avec la tête ni ne touche une boucle d'oreille. */
-const TIED = new Set(['atelier-low-bun']);
+const TIED = new Set(['atelier-low-bun', 'atelier-french-twist']);
 /** Lobe dégagé : la boucle pend devant la chevelure, elle n'a rien à écarter. */
 const CLEAR_LOBE = new Set([...TIED, 'atelier-mullet', 'atelier-afro']);
 const browser = await chromium.launch({
@@ -440,6 +440,19 @@ try {
           await page.evaluate(async s => {
             await window.__strands.show({ mode: 'strands', style: s });
             return [await window.__strands.buried(false), await window.__strands.buried(true)];
+          }, style),
+        );
+    }
+  // Bande de nuque entre le crâne et le cou : rien n'y passe sous la peau.
+  if (parts.includes('nape'))
+    for (const face of faces) {
+      await openFace(face);
+      for (const style of styles)
+        line(
+          `${face} ${style}`,
+          await page.evaluate(async s => {
+            await window.__strands.show({ mode: 'strands', style: s });
+            return window.__strands.nape();
           }, style),
         );
     }

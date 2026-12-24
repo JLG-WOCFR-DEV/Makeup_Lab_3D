@@ -81,6 +81,32 @@ export const HAIR_BACK_FIT = {
   /** Nuques courtes : sur un cou plus fin, la pointe revient à cette distance de la peau ; la racine ne bouge pas. */
   close: 0.008,
 } as const;
+/**
+ * hair-nape-fit-v1 : hair-skull-fit-v3 s'éteint sous l'occiput et hair-back-fit-v1 ne garde que le cou. Entre les deux, une
+ * nuque plus pleine que celle du dessin avalait les racines. Les racines disent où était la peau d'origine : l'écart avec
+ * celle du visage ouvert, lissé, déplace toute l'épaisseur des cheveux, vers le dehors ou vers le dedans.
+ */
+export const HAIR_NAPE_FIT = {
+  model: 'hair-nape-fit-v1',
+  /** Axe vertical d'où l'on mesure la peau (z, repère des cartes), et grille : pas en radians et en mètres. */
+  axis: 0.008,
+  turn: Math.PI / 36,
+  rise: 0.006,
+  low: 1.5,
+  high: 1.656,
+  /** Angle depuis l'arrière : plein, puis nul derrière l'oreille. */
+  sides: [1.08, 1.4],
+  /** Relais avec le suivi du crâne (angle polaire), puis avec les longueurs libres du bas (hauteur). */
+  skull: [1.6, 1.85],
+  hem: [1.48, 1.54],
+  /** Profondeur d'une racine dessinée, écart ignoré, écart suivi au plus. */
+  root: 0.0005,
+  slack: 0.0005,
+  maximum: 0.012,
+  /** Une longueur qui passe loin de la nuque (queue de cheval) ne la suit pas. */
+  far: [0.04, 0.08],
+  clearance: 0.0004,
+} as const;
 /** Longueurs qui s'arrêtent aux épaules : sur un buste plus haut, elles se posent dessus au lieu d'y entrer. */
 export const HAIR_SHOULDER_FIT = {
   model: 'hair-shoulder-fit-v1',
@@ -476,6 +502,134 @@ function leanOnBack(
   return lean;
 }
 
+interface NapeField {
+  /** Rayon de la peau du visage et déplacement à suivre, par nœud (hauteur, puis angle depuis l'arrière). */
+  skin: Float64Array;
+  shift: Float64Array;
+}
+const NAPE_COLUMNS = 2 * Math.ceil(HAIR_NAPE_FIT.sides[1] / HAIR_NAPE_FIT.turn) + 1,
+  NAPE_ROWS = Math.round((HAIR_NAPE_FIT.high - HAIR_NAPE_FIT.low) / HAIR_NAPE_FIT.rise) + 1;
+/** Quatre nœuds autour d'un point de la nuque et leurs poids ; faux hors de la grille. */
+const napeCell = { at: [0, 0, 0, 0], weight: [0, 0, 0, 0], radius: 0, angle: 0 };
+function napeAt(x: number, y: number, z: number) {
+  const { axis, turn, rise, low } = HAIR_NAPE_FIT,
+    behind = axis - z;
+  if (behind <= 0) return false;
+  const angle = Math.atan2(x, behind),
+    u = angle / turn + (NAPE_COLUMNS - 1) / 2,
+    v = Math.max(0, (y - low) / rise),
+    i = Math.floor(u),
+    j = Math.floor(v);
+  if (i < 0 || i >= NAPE_COLUMNS - 1 || j >= NAPE_ROWS - 1) return false;
+  const k = j * NAPE_COLUMNS + i,
+    fu = u - i,
+    fv = v - j;
+  napeCell.at = [k, k + 1, k + NAPE_COLUMNS, k + NAPE_COLUMNS + 1];
+  napeCell.weight = [(1 - fu) * (1 - fv), fu * (1 - fv), (1 - fu) * fv, fu * fv];
+  napeCell.radius = Math.hypot(x, behind);
+  napeCell.angle = Math.abs(angle);
+  return true;
+}
+const napeRead = (map: Float64Array) => napeCell.at.reduce((sum, k, i) => sum + map[k]! * napeCell.weight[i]!, 0);
+/** Écart entre la nuque du dessin, lue aux racines, et celle du visage ouvert ; null si la coupe n'a aucune racine là. */
+function napeField({ count, starts }: StrandSet, points: Float32Array, skin: THREE.BufferGeometry): NapeField | null {
+  const { axis, turn, rise, low, high, root, slack, maximum } = HAIR_NAPE_FIT,
+    position = skin.getAttribute('position'),
+    index = skin.getIndex()!,
+    radius = new Float64Array(NAPE_COLUMNS * NAPE_ROWS).fill(Infinity),
+    rows: number[][] = Array.from({ length: NAPE_ROWS }, () => []),
+    corners = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()] as const,
+    [a, b, c] = corners,
+    ray = new THREE.Ray(),
+    hit = new THREE.Vector3();
+  for (let t = 0; t < index.count; t += 3) {
+    corners.forEach((v, k) => v.fromBufferAttribute(position, index.getX(t + k)));
+    const bottom = Math.min(a.y, b.y, c.y),
+      top = Math.max(a.y, b.y, c.y);
+    if (top < low || bottom > high || Math.min(a.z, b.z, c.z) > axis) continue;
+    for (let j = Math.max(0, Math.ceil((bottom - low) / rise)); j < NAPE_ROWS && low + j * rise <= top; j++)
+      rows[j]!.push(t);
+  }
+  // Première peau depuis l'axe : le crâne, jamais le pavillon de l'oreille.
+  rows.forEach((list, j) => {
+    for (const t of list) {
+      corners.forEach((v, k) => v.fromBufferAttribute(position, index.getX(t + k)));
+      for (let i = 0; i < NAPE_COLUMNS; i++) {
+        const angle = (i - (NAPE_COLUMNS - 1) / 2) * turn;
+        ray.origin.set(0, low + j * rise, axis);
+        ray.direction.set(Math.sin(angle), 0, -Math.cos(angle));
+        if (!ray.intersectTriangle(a, b, c, false, hit)) continue;
+        const at = j * NAPE_COLUMNS + i;
+        radius[at] = Math.min(radius[at]!, hit.distanceTo(ray.origin));
+      }
+    }
+  });
+  // Médiane par nœud : quelques mèches (attache, tempes) ne partent pas de la peau.
+  const gaps: number[][] = Array.from(radius, () => []);
+  for (let s = 0; s < count; s++) {
+    const i = starts[s]! * 3;
+    if (points[i + 1]! < low || !napeAt(points[i]!, points[i + 1]!, points[i + 2]!)) continue;
+    const gap = napeRead(radius) - napeCell.radius - root;
+    if (Number.isFinite(gap)) napeCell.at.forEach((k, n) => napeCell.weight[n]! > 0.1 && gaps[k]!.push(gap));
+  }
+  if (!gaps.some(list => list.length)) return null;
+  // Nœuds sans racine : valeur des voisins, de proche en proche ; puis deux lissages, sans marche entre les nœuds.
+  let shift = Float64Array.from(gaps, list => (list.length ? list.sort((a, b) => a - b)[list.length >> 1]! : NaN));
+  const around = (k: number) => {
+    const i = k % NAPE_COLUMNS,
+      near = [k - NAPE_COLUMNS, k + NAPE_COLUMNS];
+    if (i) near.push(k - 1);
+    if (i < NAPE_COLUMNS - 1) near.push(k + 1);
+    return near.map(n => shift[n]!).filter(v => v !== undefined && !Number.isNaN(v));
+  };
+  const mean = (list: number[]) => list.reduce((total, v) => total + v, 0) / list.length;
+  for (let pass = 0; pass < NAPE_COLUMNS + NAPE_ROWS && shift.some(Number.isNaN); pass++)
+    shift = shift.map((v, k) => {
+      const near = Number.isNaN(v) ? around(k) : [];
+      return near.length ? mean(near) : v;
+    });
+  for (let pass = 0; pass < 2; pass++) shift = shift.map((v, k) => (v + mean(around(k))) / 2);
+  return {
+    skin: radius,
+    shift: shift.map(v => Math.sign(v) * Math.min(maximum, Math.max(0, Math.abs(v) - slack)) || 0),
+  };
+}
+/** Pose en place une coupe sur cette nuque (peau dans le repère des mèches) ; rend le plus grand déplacement, en mètres. */
+export function fitStrandsToNape(set: StrandSet, points: Float32Array, skin: THREE.BufferGeometry) {
+  const field = napeField(set, points, skin);
+  return field ? followNape(set, points, field) : 0;
+}
+/** Suit la nuque du visage ouvert ; rend le plus grand déplacement, en mètres. */
+function followNape({ count, starts }: StrandSet, points: Float32Array, field: NapeField, only?: ArrayLike<number>) {
+  const { axis, sides, skull, hem, far, clearance, high } = HAIR_NAPE_FIT,
+    ease = THREE.MathUtils.smoothstep;
+  let most = 0;
+  for (let n = 0; n < (only?.length ?? count); n++) {
+    const s = only ? only[n]! : n;
+    for (let p = starts[s]!, first = p; p < starts[s + 1]!; p++) {
+      const i = p * 3,
+        [x, y, z] = [points[i]!, points[i + 1]!, points[i + 2]!];
+      if (y < hem[0] || y > high || !napeAt(x, y, z)) continue;
+      const up = y - HEAD_CENTRE.y,
+        polar = Math.acos(up / Math.hypot(x - HEAD_CENTRE.x, up, z - HEAD_CENTRE.z)),
+        weight = ease(polar, ...skull) * ease(y, ...hem) * (1 - ease(napeCell.angle, ...sides));
+      if (!weight) continue;
+      const { radius } = napeCell,
+        skin = napeRead(field.skin),
+        gap = radius - skin;
+      let move = napeRead(field.shift) * (1 - ease(gap, ...far));
+      // Reste d'écart, plus fin que la grille : le point ressort juste au-dessus de la peau.
+      if (p > first && gap + move < 0) move = clearance - gap;
+      move *= weight;
+      if (!Number.isFinite(move) || !move) continue;
+      most = Math.max(most, Math.abs(move));
+      points[i] = x + (x / radius) * move;
+      points[i + 2] = z + ((z - axis) / radius) * move;
+    }
+  }
+  return most;
+}
+
 type ShoulderTop = (x: number, z: number) => number;
 /** Dessus des épaules : hauteur à dégager, tissu compris, sous chaque point ; moins l'infini ailleurs. */
 function shoulderTop(skin: THREE.BufferGeometry): ShoulderTop {
@@ -609,10 +763,11 @@ export class HairStrands {
   set: StrandSet;
   shown = 0;
   density = 1;
-  readonly stats = { buildMs: 0, placeMs: 0, pushed: 0, maximumShift: 0, lean: 0, lift: 0, drape: 0 };
+  readonly stats = { buildMs: 0, placeMs: 0, pushed: 0, maximumShift: 0, lean: 0, lift: 0, drape: 0, nape: 0 };
   private base: Float32Array;
   private readonly back: boolean;
   private wall: BackWall | null = null;
+  private nape: NapeField | null = null;
   private shoulders: ShoulderTop | null = null;
   private bust: SkinField | null = null;
   private readonly closeNape: boolean;
@@ -697,6 +852,7 @@ export class HairStrands {
       if (this.drape) this.bust = bustField(skin.getAttribute('position').array, skin.getIndex()!.array);
       else {
         this.wall = backWall(skin);
+        this.nape = napeField(this.set, this.base, skin);
         if (this.onShoulders) this.shoulders = shoulderTop(skin);
       }
       this.settle(this.set);
@@ -795,6 +951,10 @@ export class HairStrands {
       );
       this.stats.drape = only ? Math.max(this.stats.drape, moved) : moved;
       return;
+    }
+    if (this.nape) {
+      const moved = followNape(set, this.base, this.nape, only);
+      this.stats.nape = only ? Math.max(this.stats.nape, moved) : moved;
     }
     if (this.shoulders) {
       const lift = liftOnShoulders(set, this.base, this.shoulders, only);

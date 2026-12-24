@@ -24,7 +24,7 @@ import { encode, simplify, spread } from './hair-strands/mts1.mjs';
 const BOBS = ['bob', 'bob-french', 'bob-angled', 'bob-italian', 'bob-micro', 'lob'],
   /** Coupes qui tombent d'une raie. */
   PARTED = [...BOBS, 'shag', 'wolf-cut', 'rachel', 'mullet', 'long-layers', 'butterfly', 'hime', 'hollywood'],
-  CUTS = ['ponytail', 'low-bun', 'curly-crop', 'pixie', 'bixie', 'textured-crop', 'afro', ...PARTED];
+  CUTS = ['ponytail', 'low-bun', 'french-twist', 'curly-crop', 'pixie', 'bixie', 'textured-crop', 'afro', ...PARTED];
 
 /** Une mèche isolée (`fine`) montre ses angles : elle garde plus de points que celles d'une masse ; une boucle serrée fixe sa propre `tolerance`, une torsade son nombre de points (`most`). */
 export const PREPARE = { width: 0.00055, tolerance: 0.0007, fine: 0.00035, points: [4, 28] };

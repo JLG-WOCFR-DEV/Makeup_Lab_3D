@@ -53,6 +53,7 @@ export const VIEWS: Record<string, { target: [number, number, number]; position:
   bun: { target: [0, -3, -9], position: [6, 0, -42] },
   crown: { target: [0, 5, -6], position: [-20, 14, -40] },
   knot: { target: [0, 11, -6], position: [-26, 20, -28] },
+  twist: { target: [0, 4, -5], position: [0, 8, -48] },
   top75: {
     target: [0, 12, 0],
     position: [0, 12 + 46 * Math.sin((75 * Math.PI) / 180), 46 * Math.cos((75 * Math.PI) / 180)],
@@ -577,6 +578,57 @@ function roots(sample = 1500) {
   };
 }
 
+/**
+ * Bande de nuque, entre la fin du crâne suivi (`roots`) et le haut du cou contrôlé (`buried`) : part des points sous la vraie
+ * peau (racines exclues) et profondeur des racines, en millimètres, par rayon horizontal lancé vers l'axe du cou.
+ */
+function nape(most = 2500) {
+  const owner = hair(),
+    { set } = owner.strandHair!,
+    p = new THREE.Vector3(),
+    axis = new THREE.Vector3(),
+    ray = new THREE.Raycaster(),
+    metre = 1000 / owner.root.getWorldScale(new THREE.Vector3()).x,
+    found: { root: boolean; at: number }[] = [];
+  owner.root.updateWorldMatrix(true, false);
+  for (let s = 0; s < set.count; s++)
+    for (let i = set.starts[s]!; i < set.starts[s + 1]!; i++) {
+      const [x, y, z] = [0, 1, 2].map(c => set.points[i * 3 + c]!) as [number, number, number];
+      // Derrière l'oreille seulement : azimut au-delà de 120° depuis le visage.
+      if (y > 1.54 && y < 1.645 && z < 0.008 && Math.abs(x) < -1.73 * (z - 0.008))
+        found.push({ root: i === set.starts[s], at: i });
+    }
+  const measure = (list: typeof found) => {
+    const step = Math.max(1, Math.floor(list.length / most)),
+      gaps: number[] = [];
+    for (let k = 0; k < list.length; k += step) {
+      p.fromArray(set.points, list[k]!.at * 3);
+      axis.set(0, p.y, 0.008).applyMatrix4(owner.root.matrixWorld);
+      p.applyMatrix4(owner.root.matrixWorld);
+      const way = p.clone().sub(axis),
+        radius = way.length();
+      way.normalize();
+      ray.set(axis.clone().addScaledVector(way, radius * 4), way.negate());
+      const hits: THREE.Intersection[] = [];
+      internal.mesh.raycast(ray, hits);
+      hits.sort((a, b) => a.distance - b.distance);
+      if (hits[0]) gaps.push((radius - hits[0].point.distanceTo(axis)) * metre);
+    }
+    return gaps.sort((a, b) => a - b);
+  };
+  const free = measure(found.filter(({ root }) => !root)),
+    rooted = measure(found.filter(({ root }) => root)),
+    at = (list: number[], q: number) => list[Math.floor(q * (list.length - 1))] ?? 0;
+  return {
+    tested: free.length,
+    under: free.filter(g => g < -0.3).length / Math.max(1, free.length),
+    deepestMillimetres: free[0] ?? 0,
+    movedMillimetres: owner.strandHair!.stats.nape * 1000,
+    placeMs: owner.strandHair!.stats.placeMs,
+    rootMillimetres: [at(rooted, 0.05), at(rooted, 0.5), at(rooted, 0.95)],
+  };
+}
+
 /** Carré court : sous-couche du dessus (hair-crown-density-v3) retirée puis affichée, au repos et aux flexions extrêmes. */
 async function bob(face: 'makeup-neutral' | 'aera') {
   await studio.switchAvatar('metahuman', face);
@@ -738,6 +790,7 @@ Object.assign(window, {
     timing,
     coverage,
     roots,
+    nape,
     buried,
     hits,
     reshape: (values: Partial<Record<AnyFaceControl, number>>) =>

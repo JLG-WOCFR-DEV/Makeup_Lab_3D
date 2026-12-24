@@ -3,9 +3,11 @@ import * as THREE from 'three/webgpu';
 import '../apps/web-studio/src/hair-scalp-radii';
 import {
   HAIR_BACK_FIT,
+  HAIR_NAPE_FIT,
   HAIR_SHOULDER_FIT,
   HAIR_STRANDS,
   fitStrandsToBack,
+  fitStrandsToNape,
   fitStrandsToShoulders,
   hangingRibbons,
   HairStrands,
@@ -25,6 +27,7 @@ import { createHairMaterial } from '../apps/web-studio/src/hair-shading';
 import { HEAD_CENTRE } from '../apps/web-studio/src/hair-scalp-geometry';
 import { buildHairRig } from '../apps/web-studio/src/hair-dynamics';
 import { measureSkin } from '../apps/web-studio/src/hair-salon-skin';
+import { sameBits } from './same-bits';
 import type { HairSkullSurface } from '../apps/web-studio/src/hair-skull-fit';
 
 /** Mèches verticales sur le côté de la tête, de 4 à 6 points, racine en haut. */
@@ -278,7 +281,44 @@ describe('hair-strands-v1', () => {
       'atelier-hollywood',
       'atelier-ponytail',
       'atelier-low-bun',
+      'atelier-french-twist',
     ]);
+  });
+
+  it("suit une nuque plus pleine ou plus fine en gardant l'épaisseur des cheveux, et rien d'autre", () => {
+    // Nuque cylindrique autour de l'axe du modèle ; mèches de trois points enracinées dessus, plus une queue qui passe loin.
+    const { axis } = HAIR_NAPE_FIT,
+      neck = (radius: number) =>
+        new THREE.CylinderGeometry(radius, radius, 0.3, 180, 60, true).translate(0, 1.58, axis),
+      at = (angle: number, y: number, radius: number) => [radius * Math.sin(angle), y, axis - radius * Math.cos(angle)],
+      paths: number[][][] = [];
+    for (let a = -10; a <= 10; a++)
+      for (let y = 1.55; y < 1.595; y += 0.005)
+        paths.push([at(a * 0.09, y, 0.0596), at(a * 0.09, y - 0.002, 0.062), at(a * 0.09, y - 0.004, 0.066)]);
+    paths.push([at(0, 1.64, 0.16), at(0, 1.58, 0.16), at(0, 1.5, 0.16)]);
+    const starts = Uint32Array.from({ length: paths.length + 1 }, (_, s) => s * 3),
+      before = Float32Array.from(paths.flat(2)),
+      set = { count: paths.length, starts, points: before, width: 0.001 },
+      radius = (points: Float32Array, i: number) => Math.hypot(points[i * 3]!, points[i * 3 + 2]! - axis),
+      fitted = (size: number) => {
+        const points = before.slice(),
+          moved = fitStrandsToNape(set, points, neck(size));
+        return { points, moved };
+      };
+    // La nuque du dessin : rien ne bouge, au bit près.
+    const same = fitted(0.06);
+    expect(same.moved).toBe(0);
+    expect(sameBits(same.points, before)).toBe(true);
+    for (const size of [0.066, 0.056]) {
+      const { points } = fitted(size),
+        middle = 10 * 9 + 2;
+      const [root, body, tip] = [0, 1, 2].map(k => radius(points, middle * 3 + k)) as [number, number, number];
+      // Même profondeur de racine et même épaisseur, à l'écart ignoré près ; la queue lointaine reste en place.
+      expect(Math.abs(root - (size - 0.0004))).toBeLessThan(HAIR_NAPE_FIT.slack + 0.0002);
+      expect(Math.abs(body - root - 0.0024)).toBeLessThan(0.0002);
+      expect(Math.abs(tip - root - 0.0064)).toBeLessThan(0.0004);
+      expect(sameBits(points.slice(-9), before.slice(-9))).toBe(true);
+    }
   });
 
   it('fait reculer les longueurs qui entreraient dans un dos plus fort, et elles seules', () => {

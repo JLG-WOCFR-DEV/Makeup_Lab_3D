@@ -9,7 +9,9 @@ const { chromium } = createRequire(import.meta.url)(
 const base = process.env.PROOF_URL ?? 'http://127.0.0.1:5194',
   parts = (process.env.PART ?? 'tools,store').split(','),
   style = process.env.STYLE ?? 'long-straight',
-  mobile = parts.includes('mobile');
+  mobile = parts.includes('mobile'),
+  // Cheveux tout attachés : rien ne pend sous la mâchoire, les gestes visent donc le dessus du crâne.
+  tied = ['atelier-low-bun', 'atelier-french-twist'].includes(style);
 const browser = await chromium.launch({
   headless: true,
   executablePath:
@@ -180,7 +182,9 @@ try {
   check('cibles de 44 px', !small.length, small);
   if (parts.includes('tools')) {
     // Peigne : les pointes suivent, racines et longueurs restent.
-    const during = await drag([0.08, 1.55, 0.06], [0.14, 1.6, 0.06]),
+    const during = await (tied
+        ? drag([0.038, 1.696, 0.075], [0.061, 1.682, 0.056])
+        : drag([0.08, 1.55, 0.06], [0.14, 1.6, 0.06])),
       combed = await read();
     check('peigne au pointeur', combed.hash !== start.hash && combed.roots === start.roots, {
       dab: during.stats.dabMs,
@@ -199,7 +203,9 @@ try {
     // Ciseaux : un trait horizontal devant l'épaule.
     await press('Couper');
     const before = await read();
-    await drag([0.03, 1.5, 0.08], [0.16, 1.5, 0.05], 16);
+    await (tied
+      ? drag([0.038, 1.696, 0.075], [-0.017, 1.701, 0.083], 16)
+      : drag([0.03, 1.5, 0.08], [0.16, 1.5, 0.05], 16));
     const cut = await read();
     check(
       'coupe où passe le pinceau',
@@ -229,7 +235,7 @@ try {
     await page.locator('.hair-salon-card summary', { hasText: 'Coupe au trait' }).click();
     await page.getByRole('button', { name: 'Couper au trait' }).click();
     const bob = await read();
-    check('coupe au trait au menton', bob.low > 1.5 && bob.tip < 1.6, { low: bob.low, tip: bob.tip });
+    check('coupe au trait au menton', bob.low > 1.5 && (tied || bob.tip < 1.6), { low: bob.low, tip: bob.tip });
     const straight = await read();
     await press('Boucler');
     await page.getByRole('button', { name: 'Boucler toute la tête' }).click();
@@ -237,7 +243,7 @@ try {
     // Une coupe déjà ondulée a d'avance les points d'une boucle ; les autres doivent en gagner. Une mèche sur mille au plus en manque (arrondi de longueur).
     check(
       'boucle toute la tête',
-      curled.tip > straight.tip &&
+      (tied ? curled.hash !== straight.hash : curled.tip > straight.tip) &&
         curled.sparse <= curled.count / 1000 &&
         (curled.points > straight.points || !straight.sparse),
       {
@@ -336,10 +342,7 @@ try {
           return hits.length;
         });
       }, points);
-    const seen = await probe([
-      [0.075, 1.6, 0.05],
-      [0.09, 1.44, 0.06],
-    ]);
+    const seen = await probe([tied ? [0.038, 1.696, 0.075] : [0.075, 1.6, 0.05], [0.09, 1.44, 0.06]]);
     check('le pinceau lit les mèches coupées', seen[0] > 0 && seen[1] === 0, seen);
     await until(() => localStorage.getItem('makeup-lab.hair-custom.v1')?.endsWith(':draft'));
     await page.getByRole('button', { name: 'Fermer le salon' }).click();

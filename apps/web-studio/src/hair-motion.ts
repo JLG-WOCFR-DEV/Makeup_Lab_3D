@@ -63,6 +63,7 @@ const STYLE_MOTION: Record<CardStyle, StyleMotion> = {
   'atelier-curly-crop': { amplitude: 0.0009, root: 'scalp' },
   'atelier-ponytail': { amplitude: 0.0022, root: 'scalp' },
   'atelier-low-bun': { amplitude: 0.0013, root: 'scalp', firm: 0.08 },
+  'atelier-french-twist': { amplitude: 0.0013, root: 'scalp', firm: 0.08 },
   'updo-braids': { amplitude: 0.0013, root: 'scalp', firm: 0.08, free: 'Group1' },
 };
 /** Amplitude de flexion d'une coupe, en mètres, pour hair-strands-v1 (une masse attachée bouge d'un seul tenant). */

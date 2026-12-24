@@ -140,6 +140,60 @@ describe('coupes dessinées', () => {
     expect(onEar / points).toBeLessThan(0.01);
   });
 
+  it("dessine le même chignon banane : rouleau vertical fermé, pli d'un seul côté, oreilles dégagées", async () => {
+    // @ts-expect-error script de préparation, sans types
+    const { build, FRENCH_TWIST } = await import('../scripts/hair-groom/french-twist.mjs');
+    // @ts-expect-error script de préparation, sans types
+    const { CENTRE, scalp, outer } = await import('../scripts/hair-groom/head.mjs');
+    const make = build as (options?: object) => Drawn,
+      sparse = { ...FRENCH_TWIST, main: 900, fill: 400, baby: 90 };
+    expect(sameBits(flat(make(sparse)), flat(make(sparse)))).toBe(true);
+    const drawn = make(),
+      seen = await wearable(drawn);
+    expect(seen.lowest).toBeGreaterThan(1.5);
+    // Relief à l'arrière, par tranche de hauteur : le point le plus loin de la peau et le côté où il se trouve.
+    const relief = new Float64Array(12);
+    let onEar = 0,
+      points = 0,
+      over = 0,
+      tucked = 0,
+      exposed = 0;
+    for (const { path, card, fine } of drawn) {
+      let farthest = 0,
+        last = 0;
+      for (const [x, y, z] of path as [number, number, number][]) {
+        const d = [x - CENTRE[0], y - CENTRE[1], z - CENTRE[2]],
+          r = Math.hypot(...d),
+          way = d.map(v => v / r),
+          gap = r - scalp(way);
+        points++;
+        if (way[1]! > -0.75 && outer(way) - scalp(way) > 0.01 && Math.abs(way[0]!) > 0.6) onEar++;
+        if (!card || fine) continue;
+        farthest = Math.max(farthest, gap);
+        last = gap;
+        const slot = Math.floor((y - 1.56) / 0.0125);
+        if (slot >= 0 && slot < 12 && way[2]! < -0.3) relief[slot] = Math.max(relief[slot]!, gap);
+      }
+      if (!card || fine) continue;
+      // Au-delà de 24 mm, on est sur le rouleau : seules les longueurs de +X en font le tour, les autres filent dessous.
+      if (farthest > 0.024) {
+        over++;
+        if (path[0]![0]! < -0.02) exposed++;
+      }
+      // Pointe rentrée : plus près de la peau que le dessus du rouleau.
+      if (last < 0.03) tucked++;
+    }
+    const guides = drawn.filter(({ card, fine }) => card && !fine).length;
+    expect(over).toBeGreaterThan(3_000);
+    expect(exposed).toBe(0);
+    expect(tucked).toBe(guides);
+    // Rouleau d'un bout à l'autre de l'arrière du crâne, plus gros en haut qu'à la nuque.
+    expect(Math.max(...relief)).toBeGreaterThan(0.033);
+    expect(Math.max(...relief)).toBeLessThan(0.05);
+    expect(relief[1]!).toBeLessThan(0.75 * Math.max(...relief));
+    expect(onEar / points).toBeLessThan(0.01);
+  });
+
   it('dessine la même coupe courte bouclée, racines sur le crâne, nuque plus courte que le dessus', async () => {
     // @ts-expect-error script de préparation, sans types
     const { build, CURLY_CROP } = await import('../scripts/hair-groom/curly-crop.mjs');

@@ -1,5 +1,6 @@
 // Cheveux tirés vers une attache : lisière, racines, longueurs couchées sur le crâne et cheveux courts échappés.
-// Queue de cheval (ponytail.mjs) et chignon bas (low-bun.mjs) ; seule la suite, après l'attache, leur est propre.
+// Queue de cheval (ponytail.mjs) et chignon bas (low-bun.mjs) : seule la suite, après l'attache, leur est propre. Le chignon
+// banane (french-twist.mjs) partage racines, passage au-dessus de l'oreille et duvet ; ses longueurs vont vers une ligne.
 import { outer } from './head.mjs';
 import {
   CENTRE,
@@ -83,6 +84,15 @@ export function pulledRoots(P, { inside }, rand) {
   return main;
 }
 
+/** Ce qui croiserait l'oreille passe au-dessus, au plus près de la lisière ; `free` : 0 laisse la direction en place. */
+export function overEar(P, line, d, free) {
+  if (!free) return d;
+  const [azimuth, polar] = angles(d),
+    gap = line(azimuth) - P.ear - polar,
+    soft = 0.045 * Math.log1p(Math.exp(clamp(gap / 0.045, -30, 90)));
+  return direction(azimuth, mix(polar, line(azimuth) - P.ear - soft, free));
+}
+
 /** Longueur tirée d'une racine jusqu'au bord de l'attache ; `enter` la fait entrer dans le faisceau, à sa place. */
 export function pull(P, frame, rand, order, root) {
   const { line, tie, knot, side, ringDepth, bearing, fromTie, reachAt } = frame,
@@ -112,15 +122,7 @@ export function pull(P, frame, rand, order, root) {
       (0.014 * noise(cap * 7, angle * 2.2, 3) + 0.006 * noise(cap * 60, angle * 5, 11)) *
       smooth(0, 0.3, far - angle) *
       smooth(0.15, 0.6, angle);
-  /** Attache basse : ce qui croiserait l'oreille passe au-dessus, au plus près de la lisière ; la racine reste en place. */
-  const clear = (d, angle) => {
-    const free = P.far ? smooth(0, 0.3, far - angle) * smooth(0.35, 0.8, angle) : 0;
-    if (!free) return d;
-    const [azimuth, polar] = angles(d),
-      gap = line(azimuth) - P.ear - polar,
-      soft = 0.045 * Math.log1p(Math.exp(clamp(gap / 0.045, -30, 90)));
-    return direction(azimuth, mix(polar, line(azimuth) - P.ear - soft, free));
-  };
+  const clear = (d, angle) => (P.far ? overEar(P, line, d, smooth(0, 0.3, far - angle) * smooth(0.35, 0.8, angle)) : d);
   const start = short ? Math.max(0.36, far - short) : Math.min(far * 0.75, 0.33),
     steps = Math.max(3, Math.round((far - start) * 11));
   for (let i = 0; i <= steps; i++) {
