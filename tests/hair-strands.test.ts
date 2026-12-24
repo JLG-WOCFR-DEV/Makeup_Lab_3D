@@ -256,6 +256,7 @@ describe('hair-strands-v1', () => {
       'atelier-bob-angled',
       'atelier-bob-italian',
       'atelier-ponytail',
+      'atelier-low-bun',
     ]);
   });
 

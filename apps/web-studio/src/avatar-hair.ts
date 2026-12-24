@@ -101,6 +101,7 @@ export const HAIR_STYLES = [
   { id: 'bun', label: 'Chignon', group: 'tied' },
   { id: 'ponytail', label: 'Queue de cheval', group: 'tied' },
   { id: 'atelier-ponytail', label: 'Queue haute ondulée', group: 'tied' },
+  { id: 'atelier-low-bun', label: 'Chignon bas', group: 'tied' },
   { id: 'updo-braids', label: 'Chignons tressés', group: 'tied' },
 ] as const satisfies readonly { id: string; label: string; group: HairGroupId }[];
 export type HairStyleId = (typeof HAIR_STYLES)[number]['id'];
@@ -147,6 +148,7 @@ const CLOSE_NAPES: ReadonlySet<HairStyleId> = new Set([
   'atelier-bixie',
   'atelier-textured-crop',
   'atelier-curly-crop',
+  'atelier-low-bun',
 ]);
 const AI_HAIR_KEY = 'makeup-lab.hair-ai.v1';
 /** Option « Coupes IA » de la galerie : désactivée par défaut, hors look et projet. */

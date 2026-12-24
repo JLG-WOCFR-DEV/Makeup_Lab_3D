@@ -22,9 +22,9 @@ import { encode, simplify, spread } from './hair-strands/mts1.mjs';
 
 /** Carrés : cinq réglages du même fichier. */
 const BOBS = ['bob', 'bob-french', 'bob-angled', 'bob-italian', 'bob-micro'],
-  CUTS = ['ponytail', 'curly-crop', 'pixie', 'bixie', 'textured-crop', ...BOBS];
+  CUTS = ['ponytail', 'low-bun', 'curly-crop', 'pixie', 'bixie', 'textured-crop', ...BOBS];
 
-/** Une mèche isolée (`fine`) montre ses angles : elle garde plus de points que celles d'une masse ; une boucle serrée fixe sa propre `tolerance`. */
+/** Une mèche isolée (`fine`) montre ses angles : elle garde plus de points que celles d'une masse ; une boucle serrée fixe sa propre `tolerance`, une torsade son nombre de points (`most`). */
 export const PREPARE = { width: 0.00055, tolerance: 0.0007, fine: 0.00035, points: [4, 28] };
 const cut = process.argv[2];
 if (!CUTS.includes(cut)) throw Error(`Coupe attendue : ${CUTS.join(', ')}.`);
@@ -68,8 +68,8 @@ const counts = [],
   widths = [];
 for (const s of spread({ strands: strands.length, starts, points }, strands.length)) {
   const path = strands[s].path.flat(),
-    { fine, tolerance = fine ? PREPARE.fine : PREPARE.tolerance } = strands[s],
-    keep = simplify(path, path.length / 3, { tolerance, points: fine ? [4, 40] : PREPARE.points });
+    { fine, tolerance = fine ? PREPARE.fine : PREPARE.tolerance, most = fine ? 40 : PREPARE.points[1] } = strands[s],
+    keep = simplify(path, path.length / 3, { tolerance, points: [PREPARE.points[0], most] });
   counts.push(keep.length);
   widths.push(Math.max(1, Math.round((strands[s].width ?? 1) * 255)));
   for (const i of keep) out.push(path[i * 3], path[i * 3 + 1], path[i * 3 + 2]);

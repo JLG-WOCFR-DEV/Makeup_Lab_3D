@@ -48,6 +48,8 @@ export const VIEWS: Record<string, { target: [number, number, number]; position:
   temple: { target: [-6, 3, 3], position: [-42, 6, 16] },
   hairline: { target: [0, 11, 8], position: [4, 18, 34] },
   nape: { target: [0, -1, -5], position: [-14, -2, -30] },
+  bun: { target: [0, -3, -9], position: [6, 0, -42] },
+  crown: { target: [0, 5, -6], position: [-20, 14, -40] },
   knot: { target: [0, 11, -6], position: [-26, 20, -28] },
   top75: {
     target: [0, 12, 0],

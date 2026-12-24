@@ -15,6 +15,8 @@ const parts = list('PART', 'round,motion,picking,shape,fallback,app,setting'),
   drawnStyle = process.env.DRAWN ?? 'atelier-ponytail',
   modes = list('MODES', 'strands,cards'),
   faces = list('FACES', 'makeup-neutral,aera');
+/** Cheveux tout attachés : rien ne pend, donc rien ne plie avec la tête ni ne touche une boucle d'oreille. */
+const TIED = new Set(['atelier-low-bun']);
 const browser = await chromium.launch({
   headless: true,
   executablePath:
@@ -151,11 +153,19 @@ try {
         },
         [style, mode],
       );
-      check(
-        `${style} (${mode}) : la chevelure suit la tête puis repos exact`,
-        r.bentPixels > 500 && r.still === 0 && r.ready === 0 && r.back === 0 && r.peakMillimetres > 3,
-        r,
-      );
+      const exact = r.still === 0 && r.ready === 0 && r.back === 0;
+      if (TIED.has(style))
+        check(
+          `${style} (${mode}) : la masse attachée tourne d'un bloc puis repos exact`,
+          exact && r.guides > 0 && r.peakMillimetres > 0 && r.peakMillimetres < 1,
+          r,
+        );
+      else
+        check(
+          `${style} (${mode}) : la chevelure suit la tête puis repos exact`,
+          r.bentPixels > 500 && exact && r.peakMillimetres > 3,
+          r,
+        );
     }
   // Bijoux : les longueurs libres sortent toutes du métal (près de sa racine, une mèche tenue n'en sort qu'en partie),
   // y compris sur une coupe refaite au salon.
@@ -267,6 +277,14 @@ try {
         return { worn, parted, cushion: { long, short }, back };
       }, style);
       const all = Object.values(r.worn);
+      if (TIED.has(style)) {
+        check(
+          `${style} : aucun cheveu dans les boucles, rien ne bouge autour d'elles`,
+          all.every(w => w.bodies >= 2 && !w.before && !w.after) && !r.parted && !r.back && !r.cushion.long,
+          r,
+        );
+        continue;
+      }
       check(
         `${style} : les mèches s'écartent des bijoux, et reviennent sans eux`,
         all.every(w => w.bodies >= 2 && w.free === 0 && w.after <= w.before * 0.15) && r.parted > 0 && r.back === 0,

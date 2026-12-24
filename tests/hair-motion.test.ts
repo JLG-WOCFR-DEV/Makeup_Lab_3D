@@ -119,8 +119,8 @@ it.each(CARD_STYLES)(
     }
     expect(moved).toBeGreaterThan(500);
     expect(pinned).toBeGreaterThan(500);
-    // Cornrows are a firm plaited mass: only a faint motion of the loose ends.
-    expect(maxMetres).toBeGreaterThan(style === 'cornrows' ? 0.00005 : 0.0004);
+    // Cornrows and the low bun are firm masses with no free group: only a faint motion.
+    expect(maxMetres).toBeGreaterThan(style === 'cornrows' || style === 'atelier-low-bun' ? 0.00005 : 0.0004);
     expect(maxMetres).toBeLessThan(0.003);
     // Later grooms keep every vertex lying on the scalp still; the first three keep their qualified motion.
     expect(scalpVertices).toBeGreaterThan(500);

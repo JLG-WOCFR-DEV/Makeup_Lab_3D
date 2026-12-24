@@ -2,7 +2,7 @@ import { sameBits } from './same-bits';
 import { describe, expect, it } from 'vitest';
 import { HAIR_STRANDS } from '../apps/web-studio/src/hair-strands';
 
-type Drawn = { path: number[][]; width?: number; card?: boolean }[];
+type Drawn = { path: number[][]; width?: number; card?: boolean; fine?: boolean }[];
 const flat = (strands: Drawn) => Float64Array.from(strands.flatMap(({ path }) => path.flat()));
 
 /** Racines, peau, yeux, pointes : relevés en une passe, sans allocation par point (jusqu'à 700 000 points par coupe). */
@@ -92,6 +92,52 @@ describe('coupes dessinées', () => {
     // La queue descend sous les épaules sans dépasser le buste de plus de quelques centimètres.
     expect(lowest).toBeGreaterThan(1.25);
     expect(lowest).toBeLessThan(1.35);
+  });
+
+  it('dessine le même chignon bas : serré sur la nuque, centré, bout rentré, oreilles dégagées', async () => {
+    // @ts-expect-error script de préparation, sans types
+    const { build, LOW_BUN } = await import('../scripts/hair-groom/low-bun.mjs');
+    // @ts-expect-error script de préparation, sans types
+    const { CENTRE, scalp, outer } = await import('../scripts/hair-groom/head.mjs');
+    const make = build as (options?: object) => Drawn,
+      sparse = { ...LOW_BUN, main: 900, fill: 400, baby: 90 };
+    expect(sameBits(flat(make(sparse)), flat(make(sparse)))).toBe(true);
+    const drawn = make(),
+      seen = await wearable(drawn);
+    // Rien ne pend : la mèche de nuque la plus basse s'arrête sur le cou.
+    expect(seen.lowest).toBeGreaterThan(1.5);
+    const box = [Infinity, -Infinity, Infinity, -Infinity];
+    let farthest = 0,
+      onEar = 0,
+      points = 0;
+    for (const { path, card, fine } of drawn) {
+      for (const [x, y, z] of path as [number, number, number][]) {
+        // Pavillon : là où la peau la plus lointaine dépasse le crâne de plus d'un centimètre.
+        const d = [x - CENTRE[0], y - CENTRE[1], z - CENTRE[2]],
+          r = Math.hypot(...d),
+          way = d.map(v => v / r);
+        points++;
+        if (way[1]! > -0.75 && outer(way) - scalp(way) > 0.01 && Math.abs(way[0]!) > 0.6) onEar++;
+      }
+      if (!card) continue;
+      const [x, y] = path.at(-1) as [number, number, number];
+      // Les cheveux libres du chignon (`fine`) finissent n'importe où sur la torsade.
+      if (!fine) farthest = Math.max(farthest, Math.hypot(x, y - 1.6));
+      for (const [px, py] of path.slice(-40) as [number, number, number][]) {
+        box[0] = Math.min(box[0]!, px);
+        box[1] = Math.max(box[1]!, px);
+        box[2] = Math.min(box[2]!, py);
+        box[3] = Math.max(box[3]!, py);
+      }
+    }
+    const [left, right, low, high] = box as [number, number, number, number];
+    expect(right - left).toBeGreaterThan(0.065);
+    expect(right - left).toBeLessThan(0.09);
+    expect(Math.abs(left + right) / 2).toBeLessThan(0.003);
+    expect(high - low).toBeLessThan(0.09);
+    // Les pointes finissent sous le chignon, jamais dehors.
+    expect(farthest).toBeLessThan(0.042);
+    expect(onEar / points).toBeLessThan(0.01);
   });
 
   it('dessine la même coupe courte bouclée, racines sur le crâne, nuque plus courte que le dessus', async () => {

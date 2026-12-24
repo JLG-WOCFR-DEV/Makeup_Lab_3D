@@ -16,7 +16,7 @@ prendrait la place si elle est plus belle.
 | 5   | **Pixie** [3]                                           | nuque et côtés courts, dessus un peu plus long                    | courte    | faite      | Pixie              |
 | 6   | Long dégradé [3]                                        | long, mèches étagées qui encadrent le visage                      | longue    | ★★★        | Long lisse         |
 | 7   | Ondulations Hollywood [4]                               | grands crans brillants, raie de côté, mèche sur l'œil             | longue    | ★★★        | Longues ondulations |
-| 8   | Chignon bas [4]                                         | chignon serré sur la nuque, tempes tirées                         | attachée  | ★          | Chignon            |
+| 8   | **Chignon bas** [4]                                     | chignon serré sur la nuque, tempes tirées                         | attachée  | faite      | Chignon            |
 | 9   | Chignon banane [4]                                      | longueurs roulées verticalement à l'arrière                       | attachée  | ★★★        | —                  |
 
 ## Rétro revenues à la mode
@@ -50,7 +50,7 @@ un générateur de tressage, à traiter comme un lot à part.
 1. **Bixie, pixie et crop texturé** : faites le 23 décembre, avec un générateur de coupes étagées (`scripts/hair-groom/layers.mjs`).
 2. **Carré droit, français, plongeant, italien, micro** : faits le 24 décembre, un seul générateur réglé cinq fois
    (`scripts/hair-groom/falls.mjs`).
-3. **Chignon bas** : reprend les longueurs tirées de la queue de cheval.
+3. **Chignon bas** : fait le 24 décembre ; il partage les longueurs tirées de la queue de cheval (`scripts/hair-groom/tied.mjs`).
 4. **Lob, shag, wolf cut, « Rachel », mulet, afro ronde** : étages et volume.
 5. **Longues lâchées** (long dégradé, papillon, hime, Hollywood) et **chignon banane** : elles tombent sur les épaules, devant
    comme derrière, et demandent d'abord de les faire reposer sur chaque buste.
