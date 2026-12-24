@@ -73,12 +73,15 @@ const broken = path =>
  * lesquels cet élan s'éteint, de l'arrière vers l'avant (rapprochés, un creux s'ouvre derrière l'oreille).
  * `P.layers` (facultatif) : étages. `top`, `side` : longueur en mètres au sommet et sur les côtés, au-delà de quoi seul le
  * trait de coupe compte ; `free` : angles polaires entre lesquels la longueur se libère (rapprochés, l'étage
- * décroche) ; `taper` : part d'effilé ; `flick` : pointes rebiquées vers l'extérieur, `span` : sur quelle longueur.
+ * décroche) ; `taper` : part d'effilé ; `flick` : pointes rebiquées vers l'extérieur, `span` : sur quelle longueur ;
+ * `above` : hauteurs entre lesquelles elles rebiquent de plus en plus (plus bas, la pose sur le buste les redresserait).
  * `P.fringe.open` (facultatif) : la frange s'ouvre au milieu et file vers les tempes.
  * `P.fringe.whole` (facultatif) : ouverte ou non, la frange reste d'un seul tenant, sans séparation au milieu.
  * `P.fringe.knot` (facultatif) : cheveux courts qui couvrent la jonction de la raie et de la frange.
  * `P.fringe.turn` (facultatif) : frange longue en mèches de visage, qui reviennent vers la joue sur `span` mètres et
  * laissent les yeux dégagés.
+ * `P.fringe.flick` (facultatif) : pointes des mèches de visage rejetées en arrière et vers l'extérieur (`turn`) sur leurs
+ * `span` derniers mètres.
  * `P.wave.sheet` (facultatif) : accord des ondulations entre mèches voisines, 0 à 1.
  * `P.crown` (facultatif) : cheveux en plus (`extra`) au sommet, jusqu'à l'angle `polar`, et hauteur (`most`)
  * au-delà de laquelle un cheveu isolé est écarté : un dessus gonflé reste plein et net.
@@ -243,11 +246,29 @@ export function falls(P) {
         );
       // Mèches du visage : la pointe revient vers la joue.
       if (bang && F.turn)
-        dir = add(dir, tangent(d, [-out, 0, 0.5]), F.turn * smooth(F.span, 0, left) * lock.turn * (STEP / 0.01));
+        dir = add(
+          dir,
+          tangent(d, [-out, 0, 0.5]),
+          F.turn * (F.flick ? smooth(0.06, 0.12, s) : 1) * smooth(F.span, 0, left) * lock.turn * (STEP / 0.01),
+        );
+      // Ailes : arrivée près de sa pointe, la mèche du visage repart en arrière et vers l'extérieur.
+      if (bang && F.flick && left < F.flick.span) end = Math.min(end, s + F.flick.span);
+      if (bang && F.flick)
+        dir = add(
+          dir,
+          [0.75 * out, 0.35, -0.6],
+          F.flick.turn *
+            smooth(0.06, 0.12, s) *
+            smooth(F.flick.span, 0, Math.min(end - s, left)) *
+            (0.65 + 0.35 * lock.turn) *
+            (STEP / 0.01),
+        );
       if (P.layers && !bang && left < P.layers.span) end = Math.min(end, s + P.layers.span);
       if (P.layers?.flick && !bang) {
         const near = smooth(P.layers.span, 0, Math.min(end - s, left));
-        if (near) dir = add(dir, unit([v[0], 0.25 * r, v[2]]), P.layers.flick * near * lock.turn * (STEP / 0.01));
+        const { above: high } = P.layers,
+          even = high ? (0.65 + 0.35 * lock.turn) * smooth(...high, p[1]) : lock.turn;
+        if (near) dir = add(dir, unit([v[0], 0.25 * r, v[2]]), P.layers.flick * near * even * (STEP / 0.01));
       }
       dir = unit(dir);
       let q = add(p, dir, STEP);
@@ -378,7 +399,9 @@ export function falls(P) {
     let frame = null;
     // Cheveu et mèche partis de part et d'autre de la raie : le mélange des deux barrerait la tête.
     if (P.steady && self.some((q, k) => length(add(q, lock.guide[k] ?? q, -1)) > 0.06)) continue;
-    for (let k = 1; k < self.length; k++) {
+    // Une pointe qui rebique s'arrête avec sa mèche : au-delà, elle tournerait en rond autour du bout du guide.
+    const steps = F?.flick ? Math.min(self.length, lock.guide.length + 1) : self.length;
+    for (let k = 1; k < steps; k++) {
       const s = k * STEP,
         // Même hauteur sur le guide, pour que la mèche garde un bout franc.
         j = Math.min(k, lock.guide.length - 1),

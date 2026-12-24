@@ -238,7 +238,7 @@ describe('coupes dessinées', () => {
       expect(Math.abs((await wearable(make())).lowest - hem)).toBeLessThan(0.02);
     });
   });
-  it.each(['lob', 'shag', 'wolf-cut', 'rachel', 'mullet', 'long-layers'])(
+  it.each(['lob', 'shag', 'wolf-cut', 'rachel', 'mullet', 'long-layers', 'butterfly'])(
     '%s : aucun cheveu ne se plie en arrière au contact du cou',
     async name => {
       const module = await import(`../scripts/hair-groom/${name === 'lob' ? 'bob' : name}.mjs`),
@@ -465,6 +465,94 @@ describe('coupes dessinées', () => {
         before = points.slice(),
         moved: number[] = [];
       drapeStrands({ count: paths.length, starts }, points, LONG_LAYERS.drape.field as never);
+      for (let i = 0; i < points.length; i += 3)
+        moved.push(
+          Math.hypot(points[i]! - before[i]!, points[i + 1]! - before[i + 1]!, points[i + 2]! - before[i + 2]!),
+        );
+      moved.sort((a, b) => a - b);
+      expect(moved[Math.floor(moved.length * 0.99)]).toBeLessThan(0.002);
+    });
+  });
+  describe('papillon', () => {
+    const load = async () =>
+      (await import('../scripts/hair-groom/butterfly.mjs' as string)) as {
+        build: (options?: object) => Drawn;
+        BUTTERFLY: {
+          fringe: object;
+          ears: object;
+          drape: { field: { distance(x: number, y: number, z: number): number } };
+        };
+      };
+    it('se dessine deux fois à l’identique', async () => {
+      const { build, BUTTERFLY } = await load(),
+        sparse = {
+          ...BUTTERFLY,
+          count: 1_800,
+          locks: 90,
+          fill: 200,
+          baby: 60,
+          ears: { ...BUTTERFLY.ears, extra: 100 },
+          fringe: { ...BUTTERFLY.fringe, extra: 200 },
+        };
+      expect(sameBits(flat(build(sparse)), flat(build(sparse)))).toBe(true);
+    });
+    it('se porte : étage court qui rebique à la mâchoire, longueurs gardées, posées sur le buste', async () => {
+      const { build, BUTTERFLY } = await load(),
+        drawn = build(),
+        seen = await wearable(drawn),
+        { field } = BUTTERFLY.drape,
+        paths = drawn.map(({ path }) => path).filter(path => path.length > 25);
+      expect(Math.abs(seen.lowest - 1.24)).toBeLessThan(0.04);
+      let deepest = Infinity;
+      for (const path of paths)
+        for (const [x, y, z] of path) if (y! < 1.55) deepest = Math.min(deepest, field.distance(x!, y!, z!));
+      expect(deepest).toBeGreaterThan(0);
+      // Deux longueurs franches : pointes autour de la mâchoire et pointes sous l'épaule, peu entre les deux.
+      const share = (low: number, high: number) =>
+        paths.filter(path => path.at(-1)![1]! >= low && path.at(-1)![1]! < high).length / paths.length;
+      expect(share(1.46, 1.68)).toBeGreaterThan(0.25);
+      expect(share(0, 1.4)).toBeGreaterThan(0.25);
+      // Ailes : des deux côtés, les pointes de l'étage court s'écartent du visage au lieu de tomber d'aplomb.
+      for (const side of [-1, 1]) {
+        const lean = paths
+          .filter(path => path.at(-1)![1]! > 1.52 && path.at(-1)![0]! * side > 0.05)
+          .map(path => {
+            const [tip, before] = [path.at(-1)!, path.at(-4)!],
+              step = tip.map((v, c) => v - before[c]!);
+            return (step[0]! * side) / Math.hypot(...step);
+          })
+          .sort((a, b) => a - b);
+        expect(lean.length).toBeGreaterThan(500);
+        expect(lean[lean.length >> 1]).toBeGreaterThan(0.25);
+      }
+    });
+    it('ne tourne pas en rond au bout d’une mèche', async () => {
+      let loops = 0;
+      for (const { path } of (await load()).build()) {
+        const at = [0];
+        for (let i = 1; i < path.length; i++)
+          at.push(at[i - 1]! + Math.hypot(...path[i]!.map((v, c) => v - path[i - 1]![c]!)));
+        loops += +path.some((p, i) =>
+          path.some((q, j) => {
+            const along = at[j]! - at[i]!;
+            return (
+              along > 0.007 && along < 0.09 && Math.hypot(...p.map((v, c) => v - q[c]!)) < 0.5 * along && p[1]! > 1.55
+            );
+          }),
+        );
+      }
+      expect(loops).toBe(0);
+    });
+    it('reste en place quand le studio la repose sur le buste d’origine', async () => {
+      const { build, BUTTERFLY } = await load(),
+        { drapeStrands } = await import('../apps/web-studio/src/hair-drape'),
+        paths = build().map(({ path }) => path),
+        starts = [0];
+      for (const path of paths) starts.push(starts.at(-1)! + path.length);
+      const points = Float32Array.from(paths.flat(2)),
+        before = points.slice(),
+        moved: number[] = [];
+      drapeStrands({ count: paths.length, starts }, points, BUTTERFLY.drape.field as never);
       for (let i = 0; i < points.length; i += 3)
         moved.push(
           Math.hypot(points[i]! - before[i]!, points[i + 1]! - before[i + 1]!, points[i + 2]! - before[i + 2]!),

@@ -74,9 +74,17 @@ export const LONG_LAYERS = {
   ragged: 0.03,
   wave: { size: 0.011, length: 0.2, from: 0.1, sheet: 0.75 },
 };
+/** Un cheveu court de la lisière peut replier sa pointe contre l'oreille : il est écarté. */
+const folded = ({ path }) =>
+  path.some((q, k) => {
+    if (k < 2) return false;
+    const [a, b] = [k - 1, k].map(i => path[i].map((v, c) => v - path[i - 1][c])),
+      [la, lb] = [Math.hypot(...a), Math.hypot(...b)];
+    return la > 0.002 && lb > 0.002 && a[0] * b[0] + a[1] * b[1] + a[2] * b[2] < -0.15 * la * lb;
+  });
 /** Posée deux fois sur son propre buste : le studio, qui refait la pose, ne la déplace alors plus. */
 export function build(P = LONG_LAYERS) {
-  const strands = falls(P),
+  const strands = falls(P).filter(strand => !folded(strand)),
     starts = [0];
   for (const { path } of strands) starts.push(starts.at(-1) + path.length);
   const points = Float32Array.from(strands.flatMap(({ path }) => path.flat())),
