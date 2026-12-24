@@ -1,0 +1,194 @@
+import { sameBits } from './same-bits';
+import { describe, expect, it } from 'vitest';
+import { HAIR_STRANDS } from '../apps/web-studio/src/hair-strands';
+
+type Drawn = { path: number[][]; width?: number; card?: boolean }[];
+const flat = (strands: Drawn) => Float64Array.from(strands.flatMap(({ path }) => path.flat()));
+
+/** Racines, peau, yeux, pointes : relevés en une passe, sans allocation par point (jusqu'à 700 000 points par coupe). */
+async function survey(drawn: Drawn) {
+  // @ts-expect-error script de préparation, sans types
+  const { CENTRE, scalp } = await import('../scripts/hair-groom/head.mjs');
+  const [cx, cy, cz] = CENTRE as number[],
+    way = [0, 0, 0],
+    crown: number[] = [];
+  let rooted = 0,
+    deepest = Infinity,
+    eyes = Infinity,
+    lowest = Infinity,
+    finite = true;
+  for (const { path } of drawn) {
+    let size = 0;
+    for (let i = 0; i < path.length; i++) {
+      const point = path[i]!,
+        x = point[0]! - cx!,
+        y = point[1]! - cy!,
+        z = point[2]! - cz!,
+        r = Math.hypot(x, y, z);
+      way[0] = x / r;
+      way[1] = y / r;
+      way[2] = z / r;
+      const gap = r - scalp(way);
+      finite &&= Number.isFinite(r);
+      if (!i) rooted = Math.max(rooted, Math.abs(gap));
+      else {
+        // Sous le buste modélisé, `scalp` n'a pas de valeur finie.
+        if (Number.isFinite(gap)) deepest = Math.min(deepest, gap);
+        const last = path[i - 1]!;
+        size += Math.hypot(point[0]! - last[0]!, point[1]! - last[1]!, point[2]! - last[2]!);
+      }
+      // Devant le milieu du visage : le point le plus bas de la frange.
+      if (z > 0.07 && Math.abs(x) < 0.03) eyes = Math.min(eyes, point[1]!);
+      lowest = Math.min(lowest, point[1]!);
+    }
+    if (path[0]![1]! > cy! + 0.08) crown.push(size);
+  }
+  return { rooted, deepest, eyes, lowest, finite, top: crown.sort((a, b) => a - b)[crown.length >> 1]! };
+}
+
+/** Nombre de mèches, guides pour les cartes, racines sur le crâne, rien sous la peau ni devant les yeux. */
+async function wearable(drawn: Drawn) {
+  expect(drawn.length).toBeGreaterThan(18_000);
+  expect(drawn.length).toBeLessThanOrEqual(HAIR_STRANDS.full);
+  // Assez de guides pour les cartes du pinceau et des bijoux.
+  expect(drawn.filter(({ card }) => card).length).toBeGreaterThan(1_100);
+  const seen = await survey(drawn);
+  expect(seen.finite).toBe(true);
+  expect(seen.rooted).toBeLessThan(0.0006);
+  expect(seen.deepest).toBeGreaterThan(-0.0001);
+  // Haut des globes oculaires de la tête neutre, en mètres : la frange ne couvre pas les yeux à maquiller.
+  expect(seen.eyes).toBeGreaterThan(1.6231);
+  return seen;
+}
+
+/** Coupes dessinées par `scripts/hair-groom/` : calculs lourds, joués après le reste (voir `vitest.config.ts`). */
+describe('coupes dessinées', () => {
+  it('dessine la même queue de cheval à chaque préparation, hors de la peau et attachée au crâne', async () => {
+    // @ts-expect-error script de préparation, sans types
+    const { build, PONYTAIL } = await import('../scripts/hair-groom/ponytail.mjs');
+    const make = build as (options?: object) => { path: number[][]; width?: number; card?: boolean }[];
+    // Le même tirage deux fois sur une version clairsemée ; la version complète une seule fois.
+    const sparse = { ...PONYTAIL, main: 900, fill: 400, baby: 90 },
+      once = make(sparse),
+      again = make(sparse),
+      drawn = make();
+    expect(drawn.length).toBeGreaterThan(17_000);
+    expect(drawn.length).toBeLessThanOrEqual(HAIR_STRANDS.full);
+    const same =
+      once.length === again.length &&
+      once.every(({ path }, s) => path.every((point, i) => point.every((v, c) => v === again[s]!.path[i]![c])));
+    let finite = true,
+      lowest = Infinity;
+    drawn.forEach(({ path }) =>
+      path.forEach(point =>
+        point.forEach((v, c) => {
+          finite &&= Number.isFinite(v);
+          if (c === 1) lowest = Math.min(lowest, v);
+        }),
+      ),
+    );
+    expect(same).toBe(true);
+    expect(finite).toBe(true);
+    // La queue descend sous les épaules sans dépasser le buste de plus de quelques centimètres.
+    expect(lowest).toBeGreaterThan(1.25);
+    expect(lowest).toBeLessThan(1.35);
+  });
+
+  it('dessine la même coupe courte bouclée, racines sur le crâne, nuque plus courte que le dessus', async () => {
+    // @ts-expect-error script de préparation, sans types
+    const { build, CURLY_CROP } = await import('../scripts/hair-groom/curly-crop.mjs');
+    // @ts-expect-error script de préparation, sans types
+    const { CENTRE, scalp } = await import('../scripts/hair-groom/head.mjs');
+    const make = build as (options?: object) => { path: number[][] }[],
+      radius = (point: number[]) => {
+        const d = point.map((v, c) => v - CENTRE[c]),
+          r = Math.hypot(...d);
+        return { above: r - scalp(d.map(v => v / r)), y: point[1]! };
+      },
+      size = (path: number[][]) =>
+        path.slice(1).reduce((sum, p, i) => sum + Math.hypot(...p.map((v, c) => v - path[i]![c]!)), 0);
+    const sparse = {
+        ...CURLY_CROP,
+        curls: { ...CURLY_CROP.curls, count: 60 },
+        under: 200,
+        fade: { ...CURLY_CROP.fade, strands: 600 },
+      },
+      once = make(sparse),
+      again = make(sparse);
+    const flat = (strands: typeof once) => Float64Array.from(strands.flatMap(({ path }) => path.flat()));
+    expect(sameBits(flat(once), flat(again))).toBe(true);
+    let deepest = Infinity,
+      rooted = 0;
+    const nape: number[] = [],
+      top: number[] = [];
+    for (const { path } of once) {
+      rooted = Math.max(rooted, Math.abs(radius(path[0]!).above));
+      path.slice(1).forEach(point => (deepest = Math.min(deepest, radius(point).above)));
+      const { y } = radius(path[0]!);
+      if (y < CENTRE[1] - 0.05) nape.push(size(path));
+      else if (y > CENTRE[1] + 0.06) top.push(size(path));
+    }
+    const median = (values: number[]) => values.sort((a, b) => a - b)[values.length >> 1]!;
+    expect(rooted).toBeLessThan(0.0006);
+    expect(deepest).toBeGreaterThan(-0.0001);
+    expect(nape.length).toBeGreaterThan(30);
+    expect(median(nape)).toBeLessThan(0.008);
+    expect(median(top)).toBeGreaterThan(0.04);
+  });
+  describe.each([
+    ['pixie', 0.02],
+    ['bixie', 0.045],
+    ['textured-crop', 0.02],
+  ])('coupe étagée : %s', (cut, top) => {
+    const load = async () => {
+      const module = await import(`../scripts/hair-groom/${cut}.mjs`);
+      return {
+        make: module.build as (options?: object) => Drawn,
+        full: Object.values(module).find(value => (value as { model?: string }).model) as {
+          fade?: object;
+          count: number;
+        },
+      };
+    };
+    it('se dessine deux fois à l’identique', async () => {
+      const { make, full } = await load(),
+        sparse = {
+          ...full,
+          count: 900,
+          locks: 160,
+          under: 200,
+          crown: 60,
+          baby: 60,
+          ...(full.fade && { fade: { ...full.fade, strands: 300 } }),
+        };
+      expect(sameBits(flat(make(sparse)), flat(make(sparse)))).toBe(true);
+    });
+    it('se porte, avec un dessus assez long', async () => {
+      const { make } = await load();
+      expect((await wearable(make())).top).toBeGreaterThan(top);
+    });
+  });
+
+  describe.each([
+    ['bob', 1.522],
+    ['bob-french', 1.542],
+    ['bob-angled', 1.496],
+    ['bob-italian', 1.508],
+    ['bob-micro', 1.561],
+  ])('carré : %s', (name, hem) => {
+    const load = async () => {
+      // @ts-expect-error script de préparation, sans types
+      const { cut } = await import('../scripts/hair-groom/bob.mjs');
+      return cut(name).build as (sparse?: object) => Drawn;
+    };
+    it('se dessine deux fois à l’identique', async () => {
+      const make = await load(),
+        sparse = { count: 1_600, locks: 90, fill: 200, baby: 60 };
+      expect(sameBits(flat(make(sparse)), flat(make(sparse)))).toBe(true);
+    });
+    it('se porte, coupé à sa hauteur', async () => {
+      const make = await load();
+      expect(Math.abs((await wearable(make())).lowest - hem)).toBeLessThan(0.02);
+    });
+  });
+});

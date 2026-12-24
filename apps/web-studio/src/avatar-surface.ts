@@ -776,7 +776,26 @@ export class AvatarSurface {
   }
   /** Coupe dessinée ici, affichée en mèches : ses cartes ne disent rien de son épaisseur. */
   private drawnHair(hair: AvatarHair) {
-    return isDrawnHair(hair.style) && hair.strandsShown;
+    return (isDrawnHair(hair.style) || hair.tailored) && hair.strandsShown;
+  }
+  /** Salon : la coiffure a changé, le cuir chevelu et la grille de volume sont à remesurer. */
+  hairTailored() {
+    if (!this.hair) return;
+    this.hair.fitRevision++;
+    this.prepareScalp();
+    this.prepareHairVolume();
+  }
+  /** Relit les mèches de la coupe affichée : livrées, ou sur mesure (wornHairstyle). */
+  async reloadStrands() {
+    const { hair } = this;
+    if (!hair) return;
+    this.onBeforeHairChange?.();
+    hair.releaseStrands();
+    if (hair.needsStrands(this.hairRender)) await hair.loadStrands();
+    if (this.disposed || this.hair !== hair) return;
+    hair.useStrands(this.hairRender);
+    this.hairTailored();
+    this.onHairChange?.();
   }
   private async measureHairVolume(hair: AvatarHair) {
     const started = performance.now();

@@ -1,0 +1,321 @@
+// Cheveux qui tombent (carrés, et longueurs à venir) : chaque cheveu part de la raie, glisse sur la tête, la quitte là où
+// elle se dérobe, tombe d'aplomb et s'arrête au trait de coupe. Aucune donnée de coiffure Epic.
+import {
+  CENTRE,
+  above,
+  add,
+  angles,
+  clamp,
+  cross,
+  direction,
+  dot,
+  hairline,
+  length,
+  lerp,
+  mix,
+  noise,
+  random,
+  scale,
+  scalp,
+  slerp,
+  smooth,
+  unit,
+} from './kit.mjs';
+import { NECK, neck } from './head.mjs';
+import { contour, cover, layer, pick, rad, spiral, tangent } from './layers.mjs';
+
+const DOWN = [0, -1, 0],
+  STEP = 0.0055,
+  MOST = 64;
+
+/** Garde au-dessus du cou : la pointe rentrée le frôle sans y entrer. */
+const CLEAR = 0.004;
+const offNeck = q => {
+  const skin = neck(...q),
+    [x, y, z] = [q[0], q[1], q[2] - NECK.z],
+    r = Math.hypot(x, z);
+  return skin && r < skin + CLEAR ? [(x / r) * (skin + CLEAR), y, NECK.z + (z / r) * (skin + CLEAR)] : q;
+};
+
+/**
+ * `P.part` : raie, de l'avant (azimut, angle polaire) au sommet arrière. `P.hem` : hauteur du trait de coupe en mètres
+ * selon l'azimut. `P.shell` : épaisseur au sommet, sur les côtés et à l'arrière. `P.under` : pointes rentrées vers le cou.
+ * `P.fringe` (facultatif) : demi-largeur en degrés, profondeur en radians, trait de coupe selon l'azimut.
+ */
+export function falls(P) {
+  const rand = random(P.seed),
+    line = hairline(P.line),
+    hem = contour(P.hem),
+    front = direction(rad(P.part.front[0]), P.part.front[1]),
+    crown = direction(rad(P.part.crown[0]), P.part.crown[1]),
+    normal = unit(cross(front, crown)),
+    across = Math.sign(normal[0]),
+    arc = Array.from({ length: 25 }, (_, i) => slerp(front, crown, i / 24)),
+    F = P.fringe && { ...P.fringe, cut: contour(P.fringe.hem) },
+    strands = [];
+  const inside = d => {
+    const [azimuth, polar] = angles(d);
+    return line(azimuth) - polar;
+  };
+  /**
+   * Rayon de peau à dégager dans la direction `d` ; rien sous le buste modélisé. Hors de la lisière, la mèche passe à
+   * quelques millimètres du visage et du cou : posée dessus, elle les teinterait comme un cuir chevelu.
+   */
+  const skinAt = (d, polar, blend) => {
+    const r = scalp(d);
+    if (!Number.isFinite(r) || polar >= 2.72) return 0;
+    const azimuth = Math.atan2(d[0], d[2]);
+    return mix(r, cover(d) + 0.0045 * smooth(0, 0.12, polar - line(azimuth)), blend);
+  };
+  const nearestPart = d => {
+    let best = arc[0],
+      near = -2;
+    for (const q of arc) {
+      const v = dot(q, d);
+      if (v > near) {
+        best = q;
+        near = v;
+      }
+    }
+    return [best, Math.acos(clamp(near, -1, 1))];
+  };
+  /** Sens de pousse : on s'éloigne de la raie, un peu vers l'arrière devant l'oreille pour dégager le visage. */
+  const flow = d => {
+    const [from] = nearestPart(d),
+      away = tangent(d, scale(from, -1)),
+      // Sur le front, la mèche file de côté et vers l'arrière ; elle ne descend qu'une fois la tempe passée.
+      ahead = smooth(0.05, 0.75, d[2]) * smooth(1.15, 0.7, Math.abs(angles(d)[0]) * 0.9);
+    return unit(
+      add(
+        add(away, tangent(d, DOWN), 0.25 * (1 - ahead * P.back)),
+        tangent(d, [Math.sign(dot(normal, d)) * across, 0, -1]),
+        P.back * ahead,
+      ),
+    );
+  };
+  const inFringe = d => {
+    if (!F) return false;
+    const [azimuth, polar] = angles(d),
+      a = Math.abs((azimuth * 180) / Math.PI);
+    // Triangle : profond au milieu, nul aux tempes.
+    return polar > line(azimuth) - F.depth * (1 - smooth(F.half * 0.45, F.half, a)) && a < F.half;
+  };
+  const shell = d => {
+    const [azimuth, polar] = angles(d),
+      behind = smooth(1.7, 2.6, Math.abs(azimuth));
+    return mix(P.shell.top, mix(P.shell.side, P.shell.behind, behind), smooth(0.55, 1.45, polar));
+  };
+
+  /** Trajet d'un cheveu ; `lock` porte ce que partage sa mèche. */
+  const walk = (root, lock, own, bang) => {
+    const path = [above(root, -0.0004)],
+      [, fromPart] = nearestPart(root),
+      // Ce qui naît haut recouvre ce qui naît bas.
+      rise = bang ? 1 : mix(P.inner, 1, smooth(1.5, 0.35, fromPart));
+    let p = above(root, 0.0008),
+      dir = bang ? tangent(root, [0, -1, 0.6]) : flow(root);
+    dir = unit(add(dir, cross(root, dir), lock.veer + own.veer));
+    // Racine soulevée : le cheveu sort du crâne avant de se coucher.
+    dir = unit(add(dir, root, (bang ? 0.12 : P.lift) * own.grain));
+    let y0 = p[1];
+    for (let k = 1; k <= MOST; k++) {
+      const s = k * STEP;
+      let v = add(p, CENTRE, -1),
+        r = length(v),
+        d = scale(v, 1 / r),
+        [azimuth, polar] = angles(d);
+      const skin = skinAt(d, polar, smooth(0.005, 0.05, s)),
+        want = skin
+          ? skin +
+            0.0007 +
+            (bang ? F.shell : shell(d)) * lock.lift * mix(1, own.grain, 0.4) * rise * (1 - Math.exp(-s / P.layerAt))
+          : 0,
+        touch = skin ? smooth(want + 0.012, want + 0.002, r) : 0;
+      if (touch > 0 && polar < 1.9 && !bang) {
+        const field = flow(d);
+        dir = add(dir, unit(add(field, cross(d, field), lock.veer)), 0.32 * touch * smooth(1.9, 1.3, polar));
+      }
+      // Sur le front, la racine tient la mèche : la pesanteur n'agit qu'une fois la tempe atteinte.
+      const held = bang ? 0 : touch * smooth(0.45, 0.75, d[2]) * smooth(1.75, 1.5, polar);
+      dir = add(dir, DOWN, (STEP / P.supple) * (bang ? 1.6 : 1 - 0.9 * held));
+      const stop = bang ? F.cut(azimuth) : hem(Math.atan2(v[0], v[2])),
+        left = p[1] - stop;
+      if (P.under && !bang && left < P.under.span && polar > 1.6) {
+        const inward = unit([-v[0], 0, -v[2]]);
+        dir = add(dir, inward, P.under.turn * (1 - smooth(0, P.under.span, left)) * (STEP / 0.01) * lock.turn);
+      }
+      dir = unit(dir);
+      let q = add(p, dir, STEP);
+      v = add(q, CENTRE, -1);
+      r = length(v);
+      d = scale(v, 1 / r);
+      polar = angles(d)[1];
+      const floor = skinAt(d, polar, smooth(0.005, 0.05, s));
+      if (floor && r < want) {
+        // Repoussé par la masse, sans saut : au plus un demi-pas.
+        const push = Math.min(want - r, Math.max(STEP * 0.55, floor + 0.0007 - r));
+        q = add(q, d, push);
+        dir = unit(add(dir, d, Math.max(0, -dot(dir, d))));
+      }
+      // Le crâne et la mâchoire sont déjà dégagés ; plus bas, c'est le cou.
+      p = polar > 2.3 ? offNeck(q) : q;
+      path.push(p);
+      if (p[1] < stop - 0.02 || (k > 12 && p[1] > y0 + 0.03)) break;
+    }
+    return path;
+  };
+
+  const roots = spiral(60_000, 0.012, rand).filter(d => {
+    const margin = inside(d) + 0.022 * noise(d[0] * 34, d[1] * 34, d[2] * 34);
+    return margin > 0 && rand() < 0.4 + 0.6 * smooth(0, 0.07, margin);
+  });
+  // Mèches : centres espacés, guide commun. La raie et la frange séparent les mèches.
+  const side = d => (inFringe(d) ? 2 : dot(normal, d) > 0 ? 1 : 0),
+    centres = [];
+  for (let i = 0; i < P.locks; i++) {
+    let best = null,
+      gap = -1;
+    for (let k = 0; k < 10; k++) {
+      const d = roots[Math.floor(rand() * roots.length)];
+      let near = 9;
+      for (const c of centres) near = Math.min(near, 1 - dot(c.root, d));
+      if (near > gap) [best, gap] = [d, near];
+    }
+    const lock = {
+      root: best,
+      side: side(best),
+      veer: 0.22 * P.split * (rand() * 2 - 1) + 0.2 * P.split * noise(best[0] * 6 + 3, best[1] * 6, best[2] * 6),
+      lift: 1 + 0.3 * P.split * (rand() * 2 - 1),
+      turn: 0.55 + 0.9 * rand(),
+      trim: P.ragged * (rand() * 2 - 1),
+      hold: P.group * (0.7 + 0.4 * rand()),
+      phase: rand() * 6.283,
+      turns: 6.283 / (P.wave.length * (0.75 + 0.5 * rand())),
+      sway: 0.6 + 0.8 * rand(),
+      parts: Array.from({ length: 4 }, () => [rand() * 6.283, rand()]),
+    };
+    lock.guide = walk(best, lock, { veer: 0, grain: 0.8 }, lock.side === 2);
+    centres.push(lock);
+  }
+  const owner = d => {
+    const kind = side(d);
+    let best = null,
+      near = -2;
+    for (const c of centres) {
+      const v = dot(c.root, d);
+      if (v > near && c.side === kind) {
+        best = c;
+        near = v;
+      }
+    }
+    return best;
+  };
+  const short = [],
+    picked = pick(roots, P.count - (F?.extra ?? 0), rand);
+  // Une frange est plus fournie que sa part de crâne.
+  if (F) picked.push(...pick(roots.filter(inFringe), F.extra, rand));
+  for (const [n, root] of picked.entries()) {
+    const lock = owner(root),
+      bang = lock?.side === 2,
+      azimuth = angles(root)[0];
+    // Sous le trait de coupe : nuque rase, posée plus bas.
+    if (!lock || above(root, 0)[1] < (bang ? F.cut(azimuth) : hem(azimuth)) + 0.006) {
+      short.push(root);
+      continue;
+    }
+    const stray = rand() < P.loose,
+      own = {
+        // Un cheveu fou reste hors du visage.
+        veer: (rand() - 0.5) * (stray ? 0.6 * smooth(0.6, 0, root[2]) + 0.1 : 0.1),
+        grain: 0.35 + 0.7 * rand(),
+      },
+      self = walk(root, lock, own, bang),
+      part = lock.parts[Math.floor(rand() * 4)],
+      turn = rand() * 6.283,
+      spread = 0.0013 * Math.sqrt(rand()),
+      hold = stray ? 0.12 : clamp(lock.hold),
+      trim = lock.trim + P.ragged * 1.4 * (rand() - 0.5) + (rand() < P.thin ? 0.05 * rand() ** 1.5 : 0),
+      path = [self[0]];
+    for (let k = 1; k < self.length; k++) {
+      const s = k * STEP,
+        // Même hauteur sur le guide, pour que la mèche garde un bout franc.
+        j = Math.min(k, lock.guide.length - 1),
+        g = lock.guide[j],
+        before = lock.guide[j - 1],
+        along = unit(add(g, before, -1)),
+        out = unit(add(g, CENTRE, -1)),
+        across = unit(cross(out, along)),
+        body = P.width * (0.45 + part[1]) * smooth(0.01, 0.05, s);
+      let goal = add(g, across, body * Math.cos(part[0]) + spread * Math.cos(turn));
+      goal = add(goal, out, 0.45 * body * Math.sin(part[0]) + spread * Math.sin(turn));
+      let q = lerp(self[k], goal, hold * smooth(0.012, 0.11, s));
+      const sway = P.wave.size * lock.sway * smooth(P.wave.from, P.wave.from + 0.07, s);
+      if (sway && !bang) {
+        q = add(q, across, sway * Math.sin(lock.phase + s * lock.turns));
+        q = add(q, out, 0.7 * sway * Math.cos(lock.phase + s * lock.turns));
+      }
+      const v = add(q, CENTRE, -1),
+        m = unit(v),
+        [azimuth, polar] = angles(m),
+        skin = skinAt(m, polar, smooth(0.005, 0.05, s)) + 0.0007;
+      if (length(v) < skin) q = add(CENTRE, m, skin);
+      if (polar > 2.3) q = offNeck(q);
+      const stop = (bang ? F.cut(azimuth) : hem(Math.atan2(v[0], v[2]))) + trim;
+      if (q[1] < stop) {
+        // Coupe nette : le dernier point est sur le trait.
+        const last = path.at(-1),
+          end = lerp(last, q, clamp((last[1] - stop) / (last[1] - q[1] || 1e-9))),
+          from = add(end, CENTRE, -1),
+          least = scalp(unit(from)) + 0.0007;
+        path.push(polar < 2.3 && length(from) < least ? add(CENTRE, unit(from), least) : end);
+        break;
+      }
+      path.push(q);
+    }
+    if (path.length < 4) continue;
+    // Hors frange, rien ne tombe devant les yeux.
+    if (!bang && path.some(([x, y, z]) => y < 1.655 && z > CENTRE[2] + 0.06 && Math.abs(x) < 0.056)) continue;
+    strands.push({
+      path,
+      card: n % 8 === 0 && path.length > 9,
+      fine: true,
+      tolerance: P.tolerance,
+      width: stray ? 0.55 : 0.9,
+    });
+  }
+
+  const lay = layer({ rand, flow: d => (inFringe(d) ? tangent(d, [0, -1, 0.3]) : flow(d)), strands });
+  for (const root of pick(roots, P.fill, rand)) {
+    const edge = smooth(0, 0.35, inside(root));
+    // Près de la raie, un cheveu court se verrait debout.
+    const flat = smooth(0.02, 0.2, nearestPart(root)[1]);
+    lay(root, mix(0.011, mix(0.013, 0.024, flat), edge) * (0.7 + 0.5 * rand()), {
+      rise: 0.0004 + 0.0018 * edge * flat * rand(),
+      kink: 0.06 + 0.12 * flat,
+      veer: (rand() - 0.5) * 0.6,
+      width: 0.75,
+      steps: 7,
+    });
+  }
+  // Nuque rase sous un trait de coupe haut.
+  for (const root of short)
+    lay(root, 0.005 + 0.007 * rand(), {
+      rise: 0.001 * rand(),
+      kink: 0.1,
+      veer: (rand() - 0.5) * 0.3,
+      width: 0.7,
+      steps: 5,
+    });
+  for (let i = 0; i < P.baby; i++) {
+    const a = (rand() * 2 - 1) * 1.45,
+      root = direction(a, line(a) + 0.03 * rand() ** 2 - 0.045 * rand());
+    lay(root, 0.005 + 0.012 * rand() ** 1.6, {
+      rise: 0.0008 + 0.001 * rand(),
+      kink: 0.6,
+      veer: (rand() - 0.5) * 1.1 + 0.6 * noise(a * 12, 3),
+      width: 0.4 + 0.2 * rand(),
+      steps: 7,
+    });
+  }
+  return strands;
+}

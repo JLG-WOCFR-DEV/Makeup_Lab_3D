@@ -75,6 +75,8 @@ export const HAIR_BACK_FIT = {
   /** Mèches courtes de nuque : posées sur la peau du cou, sous le crâne que suit déjà hair-skull-fit-v3. */
   neck: 0.0012,
   neckBehind: 0.02,
+  /** Nuques courtes : sur un cou plus fin, la pointe revient à cette distance de la peau ; la racine ne bouge pas. */
+  close: 0.008,
 } as const;
 
 /** Mèches prêtes à dessiner, dans l'ordre d'affichage : tout préfixe couvre la tête. Mètres, repère des cartes. */
@@ -165,23 +167,25 @@ export function strandLengths(path: ArrayLike<number>, from = 0, size = path.len
 /** Indices à dessiner pour les `shown` premières mèches. */
 export const strandIndices = ({ starts }: StrandSet, shown: number) => (starts[shown]! - shown) * 6;
 
-/** Rubans : deux sommets par point, écartés dans le shader. `hairStrand` vaut 1 plus la part de flexion du point. */
-export function buildStrands({ count, starts, points, widths }: StrandSet) {
-  const total = starts[count]!,
-    vertices = total * 2;
-  const position = new Float32Array(vertices * 3),
-    normal = new Int8Array(vertices * 4),
-    tangent = new Int16Array(vertices * 4),
-    coordinates = new Uint16Array(vertices * 2),
-    lock = new Int8Array(vertices * 4),
-    strand = new Float32Array(vertices),
-    index = new Uint32Array((total - count) * 6);
+interface StrandArrays {
+  position: Float32Array;
+  normal: Int8Array;
+  tangent: Int16Array;
+  coordinates: Uint16Array;
+  lock: Int8Array;
+  strand: Float32Array;
+}
+/** Écrit les sommets d'une mèche ; la même fonction sert à la construction et aux retouches du salon. */
+function strandWriter(
+  { starts, points, widths }: StrandSet,
+  { position, normal, tangent, coordinates, lock, strand }: StrandArrays,
+) {
   const p = new THREE.Vector3(),
     t = new THREE.Vector3(),
     n = new THREE.Vector3(),
     root = new THREE.Vector3(),
     { tone, hue } = HAIR_LOCKS.fieldSize;
-  for (let s = 0, quad = 0; s < count; s++) {
+  return (s: number) => {
     const from = starts[s]!,
       size = starts[s + 1]! - from,
       along = strandLengths(points, from, size),
@@ -229,14 +233,38 @@ export function buildStrands({ count, starts, points, widths }: StrandSet) {
         lock[v * 4 + 3] = distance;
         strand[v] = 1 + bend;
       }
-      if (i) {
-        const a = (from + i - 1) * 2,
-          q = quad++ * 6;
-        index[q] = a;
-        index[q + 1] = index[q + 4] = a + 1;
-        index[q + 2] = index[q + 3] = a + 2;
-        index[q + 5] = a + 3;
-      }
+    }
+  };
+}
+/** Rubans : deux sommets par point, écartés dans le shader. `hairStrand` vaut 1 plus la part de flexion du point. */
+export function buildStrands(set: StrandSet) {
+  const { count, starts } = set,
+    total = starts[count]!,
+    vertices = total * 2;
+  const position = new Float32Array(vertices * 3),
+    normal = new Int8Array(vertices * 4),
+    tangent = new Int16Array(vertices * 4),
+    coordinates = new Uint16Array(vertices * 2),
+    lock = new Int8Array(vertices * 4),
+    strand = new Float32Array(vertices),
+    index = new Uint32Array((total - count) * 6),
+    write = strandWriter(set, {
+      position,
+      normal,
+      tangent,
+      coordinates,
+      lock,
+      strand,
+    });
+  for (let s = 0, quad = 0; s < count; s++) {
+    write(s);
+    for (let i = starts[s]! + 1; i < starts[s + 1]!; i++) {
+      const a = (i - 1) * 2,
+        q = quad++ * 6;
+      index[q] = a;
+      index[q + 1] = index[q + 4] = a + 1;
+      index[q + 2] = index[q + 3] = a + 2;
+      index[q + 5] = a + 3;
     }
   }
   const geometry = new THREE.BufferGeometry();
@@ -303,7 +331,9 @@ export function applyStrandNodes(material: THREE.NodeMaterial): StrandUniforms {
     weights = uniform(new THREE.Vector4()),
     amplitude = uniform(0);
   const along = uv().x,
-    projection = cameraProjectionMatrix as unknown as { element(i: number): THREE.Node<'vec4'> },
+    projection = cameraProjectionMatrix as unknown as {
+      element(i: number): THREE.Node<'vec4'>;
+    },
     tangent = attribute('tangent', 'vec4') as unknown as THREE.Node<'vec4'>,
     lock = attribute('hairLock', 'vec4') as unknown as THREE.Node<'vec4'>;
   // Les quatre flexions de hair-motion.ts : une onde qui descend la mèche, décalée d'une mèche à l'autre.
@@ -349,9 +379,10 @@ export function applyStrandNodes(material: THREE.NodeMaterial): StrandUniforms {
 }
 
 const backWeight = (y: number) => 1 - THREE.MathUtils.smoothstep(y, HAIR_BACK_FIT.bottom, HAIR_BACK_FIT.top);
-/** Recule en place les longueurs qui entreraient dans ce dos (peau dans le repère des mèches) ; rend le recul, en mètres. */
-export function fitStrandsToBack({ count, starts }: StrandSet, points: Float32Array, skin: THREE.BufferGeometry) {
-  const { long: least, below, top, clearance, maximum, cell, neck, neckBehind } = HAIR_BACK_FIT,
+type BackWall = (x: number, y: number) => number;
+/** Dos et nuque vus de derrière : profondeur de la première peau (repère des mèches), l'infini là où il n'y en a pas. */
+function backWall(skin: THREE.BufferGeometry): BackWall {
+  const { top, cell } = HAIR_BACK_FIT,
     position = skin.getAttribute('position'),
     index = skin.getIndex()!,
     wall = new Map<number, number>(),
@@ -371,21 +402,45 @@ export function fitStrandsToBack({ count, starts }: StrandSet, points: Float32Ar
         wall.set(k, Math.min(wall.get(k) ?? Infinity, a.z * w + b.z * u + c.z * v));
       }
   }
-  const depth = (i: number, gap: number) =>
-    points[i + 2]! + gap - (wall.get(key(points[i]!, points[i + 1]!)) ?? Infinity);
-  const long: number[] = [];
-  let lean = 0;
-  for (let s = 0; s < count; s++) {
+  return (x, y) => wall.get(key(x, y)) ?? Infinity;
+}
+/** Recule en place les longueurs qui entreraient dans ce dos (peau dans le repère des mèches) ; rend le recul, en mètres. */
+export function fitStrandsToBack(set: StrandSet, points: Float32Array, skin: THREE.BufferGeometry, closeNape = false) {
+  return leanOnBack(set, points, backWall(skin), closeNape);
+}
+/** `only` : mèches retouchées, sur le recul `known` déjà choisi pour toute la coupe. */
+function leanOnBack(
+  { count, starts }: StrandSet,
+  points: Float32Array,
+  wall: BackWall,
+  closeNape: boolean,
+  only?: ArrayLike<number>,
+  known = 0,
+) {
+  const { long: least, below, clearance, maximum, neck, neckBehind, close } = HAIR_BACK_FIT,
+    depth = (i: number, gap: number) => points[i + 2]! + gap - wall(points[i]!, points[i + 1]!),
+    long: number[] = [];
+  let lean = known;
+  for (let n = 0; n < (only?.length ?? count); n++) {
+    const s = only ? only[n]! : n;
     const from = starts[s]! * 3,
       to = starts[s + 1]! * 3;
     if (points[to - 1]! < HEAD_CENTRE.z && strandLengths(points, starts[s]!, (to - from) / 3).at(-1)! > least) {
       long.push(s);
       for (let i = from; i < to; i += 3)
-        if (points[i + 1]! < below) lean = Math.max(lean, depth(i, clearance) / backWeight(points[i + 1]!));
-    } else
+        if (!only && points[i + 1]! < below) lean = Math.max(lean, depth(i, clearance) / backWeight(points[i + 1]!));
+    } else {
+      // Écart de la pointe au cou, en profondeur ; seules les mèches qui finissent sur la nuque sont ramenées.
+      const tip = to - 3,
+        far = closeNape && points[tip + 1]! < below + 0.04 && points[tip + 2]! < HEAD_CENTRE.z - neckBehind;
+      const pull = far ? Math.max(0, -depth(tip, close)) : 0;
+      if (pull > 0 && pull < maximum)
+        for (let i = from + 3; i < to; i += 3)
+          points[i + 2] = points[i + 2]! + pull * ((i - from) / (to - 3 - from)) ** 2;
       for (let i = from + 3; i < to; i += 3)
         if (points[i + 1]! < below + 0.04 && points[i + 2]! < HEAD_CENTRE.z - neckBehind)
           points[i + 2] = points[i + 2]! - Math.max(0, depth(i, neck));
+    }
   }
   lean = Math.min(lean, maximum);
   if (lean)
@@ -395,29 +450,102 @@ export function fitStrandsToBack({ count, starts }: StrandSet, points: Float32Ar
   return lean;
 }
 
+/** Où la chevelure est assez dense pour arrêter le pinceau : brins comptés par cases de 6 mm. */
+class StrandCover {
+  private static readonly cell = 0.006;
+  private readonly cells = new Map<number, number>();
+  private readonly box = new THREE.Box3();
+  constructor({ points, starts, count }: StrandSet) {
+    const p = new THREE.Vector3(),
+      q = new THREE.Vector3(),
+      at = new THREE.Vector3();
+    for (let s = 0; s < count; s++) {
+      let last = -1;
+      for (let i = starts[s]! + 1; i < starts[s + 1]!; i++) {
+        p.fromArray(points, (i - 1) * 3);
+        q.fromArray(points, i * 3);
+        const steps = Math.ceil(p.distanceTo(q) / StrandCover.cell) || 1;
+        for (let k = 0; k < steps; k++) {
+          const key = this.key(at.lerpVectors(p, q, k / steps));
+          if (key === last) continue;
+          last = key;
+          this.box.expandByPoint(at);
+          this.cells.set(key, (this.cells.get(key) ?? 0) + 1);
+        }
+      }
+    }
+  }
+  private key({ x, y, z }: THREE.Vector3) {
+    const { cell } = StrandCover;
+    return (Math.round(x / cell) + 512) * 1048576 + (Math.round(y / cell) + 512) * 1024 + Math.round(z / cell) + 512;
+  }
+  hit(raycaster: THREE.Raycaster, mesh: THREE.Mesh): THREE.Intersection | null {
+    const ray = raycaster.ray.clone().applyMatrix4(mesh.matrixWorld.clone().invert()),
+      point = new THREE.Vector3(),
+      inside = this.box.containsPoint(ray.origin);
+    if (!inside && !ray.intersectBox(this.box, point)) return null;
+    const start = inside ? 0 : ray.origin.distanceTo(point);
+    let seen = 0;
+    for (let t = start; t < start + 0.9; t += StrandCover.cell / 1.5) {
+      ray.at(t, point);
+      seen = seen * 0.6 + (this.cells.get(this.key(point)) ?? 0);
+      // Une mèche folle ne protège pas la peau.
+      if (seen < 5) continue;
+      point.applyMatrix4(mesh.matrixWorld);
+      const distance = raycaster.ray.origin.distanceTo(point);
+      return distance >= raycaster.near && distance <= raycaster.far ? { distance, point, object: mesh } : null;
+    }
+    return null;
+  }
+}
+
 /** Mèches d'une coupe sur le visage ouvert. Libérées avec la coupe, ou dès qu'elle n'est plus affichée. */
 export class HairStrands {
   readonly mesh: THREE.Mesh;
   readonly uniforms: StrandUniforms;
+  /** Mèches du salon : elles arrêtent elles-mêmes le pinceau, à la place des cartes de la coupe d'origine. */
+  blocking = false;
+  private cover: StrandCover | null = null;
+  /** Un tampon entier attend d'être envoyé : une retouche partielle ne doit pas le réduire. */
+  private whole = true;
   /** Points affichés, adaptés au visage et au crâne : lus par la mesure du cuir chevelu. */
-  readonly set: StrandSet;
+  set: StrandSet;
   shown = 0;
   density = 1;
   readonly stats = { buildMs: 0, placeMs: 0, pushed: 0, maximumShift: 0, lean: 0 };
   private base: Float32Array;
-  private backFitted: boolean;
+  private readonly back: boolean;
+  private wall: BackWall | null = null;
+  private closeNape: boolean;
+  private readonly fit: FaceHairFit | null;
+  private placement: {
+    frame: THREE.Matrix4;
+    surface: HairSkullSurface;
+  } | null = null;
   constructor(
     source: StrandSet,
     readonly material: THREE.NodeMaterial,
-    { fit = null, amplitude = 0, back = false }: { fit?: FaceHairFit | null; amplitude?: number; back?: boolean } = {},
+    {
+      fit = null,
+      amplitude = 0,
+      back = false,
+      closeNape = false,
+    }: {
+      fit?: FaceHairFit | null;
+      amplitude?: number;
+      back?: boolean;
+      closeNape?: boolean;
+    } = {},
   ) {
     const started = performance.now();
     this.base = source.points;
-    this.backFitted = !back;
+    this.back = back;
+    this.fit = fit;
+    this.closeNape = closeNape;
     this.uniforms = applyStrandNodes(material);
     this.uniforms.amplitude.value = amplitude;
     const geometry = buildStrands(source);
-    if (fit) this.fitToFace(fit);
+    this.fitToFace();
     this.set = { ...source, points: this.base.slice() };
     this.mesh = new THREE.Mesh(geometry, material);
     this.mesh.name = HAIR_STRANDS.model;
@@ -426,16 +554,25 @@ export class HairStrands {
     this.mesh.frustumCulled = false;
     this.mesh.userData.skipAOPrepass = true;
     // Le pinceau lit les cartes de la coupe, dont la couverture est connue sur CPU.
-    this.mesh.raycast = () => {};
+    this.mesh.raycast = (raycaster, hits) => {
+      if (!this.blocking || !this.mesh.visible) return;
+      const hit = (this.cover ??= new StrandCover(this.set)).hit(raycaster, this.mesh);
+      if (hit) hits.push(hit);
+    };
+    this.mesh.onBeforeRender = () => {
+      this.whole = false;
+    };
     this.write();
     this.show(HAIR_STRANDS.full);
     this.stats.buildMs = performance.now() - started;
   }
   /** face-hair-fit-v1 : écart radial entre les deux crânes ; la similitude est déjà portée par la racine de la coupe. */
-  private fitToFace(fit: FaceHairFit) {
+  private fitToFace(from = 0, to = this.base.length) {
+    const { fit } = this;
+    if (!fit) return;
     const point = new THREE.Vector3(),
       direction = new THREE.Vector3();
-    for (let i = 0; i < this.base.length; i += 3) {
+    for (let i = from; i < to; i += 3) {
       point.fromArray(this.base, i);
       direction.subVectors(point, HEAD_CENTRE).normalize();
       point.addScaledVector(direction, profileSample(fit.radialOffsetMetres, point)).toArray(this.base, i);
@@ -448,22 +585,36 @@ export class HairStrands {
    */
   place(frame: THREE.Matrix4, surface: HairSkullSurface) {
     const started = performance.now(),
-      fitBack = !this.backFitted;
+      fitBack = this.back && !this.wall;
+    this.placement = { frame, surface };
     if (fitBack) {
-      this.backFitted = true;
       const skin = surface.neutralSkin.clone().applyMatrix4(frame.clone().invert());
-      this.stats.lean = fitStrandsToBack(this.set, this.base, skin);
+      this.wall = backWall(skin);
+      this.stats.lean = leanOnBack(this.set, this.base, this.wall, this.closeNape);
       skin.dispose();
     }
+    const { pushed, maximumShift } = this.follow();
+    this.write();
+    if (fitBack) this.mesh.geometry.computeBoundingBox();
+    Object.assign(this.stats, {
+      placeMs: performance.now() - started,
+      pushed,
+      maximumShift,
+    });
+  }
+  /** Déplacement du crâne vivant, pour toute la coupe ou pour les mèches retouchées. */
+  private follow(only?: ArrayLike<number>) {
     const { starts, count, points } = this.set,
       { base } = this,
       { clearance, rootDepth, behind } = HAIR_STRANDS,
+      { frame, surface } = this.placement!,
       m = frame.elements,
       inverse = new THREE.Matrix3().setFromMatrix4(frame.clone().invert()).elements,
       { centre, columns, rows, maxPolar, envelope, offsets } = surface.guard(m, inverse, clearance, 0);
     let pushed = 0,
       maximum = 0;
-    for (let s = 0; s < count; s++)
+    for (let k = 0; k < (only?.length ?? count); k++) {
+      const s = only ? only[k]! : k;
       for (let i = starts[s]!, first = i; i < starts[s + 1]!; i++) {
         const x = base[i * 3]!,
           y = base[i * 3 + 1]!,
@@ -518,9 +669,78 @@ export class HairStrands {
         points[i * 3 + 1] = y + inverse[1]! * mx + inverse[4]! * my + inverse[7]! * mz;
         points[i * 3 + 2] = z + inverse[2]! * mx + inverse[5]! * my + inverse[8]! * mz;
       }
+    }
+    return { pushed, maximumShift: maximum };
+  }
+  /** Salon : la même coupe avec d'autres points (repère neutre) ; tous les tampons sont refaits. */
+  adopt(source: StrandSet) {
+    this.cover = null;
+    this.base = source.points.slice();
+    this.fitToFace();
+    if (this.wall) this.stats.lean = leanOnBack(source, this.base, this.wall, this.closeNape);
+    this.set = {
+      ...source,
+      starts: source.starts.slice(),
+      points: this.base.slice(),
+    };
+    if (this.placement) this.follow();
+    const old = this.mesh.geometry,
+      density = this.density,
+      shown = this.shown;
+    this.mesh.geometry = buildStrands(source);
     this.write();
-    if (fitBack) this.mesh.geometry.computeBoundingBox();
-    Object.assign(this.stats, { placeMs: performance.now() - started, pushed, maximumShift: maximum });
+    this.mesh.geometry.computeBoundingBox();
+    old.dispose();
+    this.show(shown, density);
+  }
+  /** Salon : mèches déplacées, coupées ou rallongées sans changer leur nombre de points. */
+  retouch(source: StrandSet, strands: ArrayLike<number>) {
+    this.cover = null;
+    const { base, set } = this,
+      { starts } = set,
+      { attributes } = this.mesh.geometry,
+      array = <T>(name: string) => (attributes[name] as THREE.BufferAttribute).array as T,
+      position = array<Float32Array>('position'),
+      write = strandWriter(source, {
+        position,
+        normal: array('normal'),
+        tangent: array('tangent'),
+        coordinates: array('uv'),
+        lock: array('hairLock'),
+        strand: array('hairStrand'),
+      });
+    for (let k = 0; k < strands.length; k++) {
+      const from = starts[strands[k]!]! * 3,
+        to = starts[strands[k]! + 1]! * 3;
+      base.set(source.points.subarray(from, to), from);
+      this.fitToFace(from, to);
+    }
+    if (this.wall) leanOnBack(set, base, this.wall, this.closeNape, strands, this.stats.lean);
+    if (this.placement) this.follow(strands);
+    for (let k = 0; k < strands.length; k++) {
+      const s = strands[k]!,
+        from = starts[s]!,
+        to = starts[s + 1]!;
+      if (!this.placement) set.points.set(base.subarray(from * 3, to * 3), from * 3);
+      write(s);
+      for (let i = from; i < to; i++)
+        for (let c = 0; c < 3; c++) position[i * 6 + c] = position[i * 6 + 3 + c] = set.points[i * 3 + c]!;
+    }
+    // Quelques centaines de mèches éparses : des envois partiels ; au-delà, le tampon entier coûte moins.
+    this.whole ||= strands.length >= 1_500;
+    for (const name of ['position', 'normal', 'tangent', 'hairLock', 'hairStrand']) {
+      const attribute = attributes[name] as THREE.BufferAttribute;
+      if (this.whole) attribute.clearUpdateRanges();
+      else
+        for (let k = 0; k < strands.length; k++) {
+          const from = starts[strands[k]!]! * 2;
+          attribute.addUpdateRange(
+            from * attribute.itemSize,
+            (starts[strands[k]! + 1]! * 2 - from) * attribute.itemSize,
+          );
+        }
+      attribute.needsUpdate = true;
+    }
   }
   private write() {
     const attribute = this.mesh.geometry.getAttribute('position') as THREE.BufferAttribute,
@@ -531,6 +751,9 @@ export class HairStrands {
       out[o + 1] = out[o + 4] = points[i + 1]!;
       out[o + 2] = out[o + 5] = points[i + 2]!;
     }
+    this.whole = true;
+    this.cover = null;
+    attribute.clearUpdateRanges();
     attribute.needsUpdate = true;
   }
   /** Affiche les `count` premières mèches, élargies pour garder la même couverture ; `density` agit sur la largeur. */

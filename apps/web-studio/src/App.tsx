@@ -206,6 +206,7 @@ const CameraTryOn = lazy(() => import('./CameraTryOn'));
 const HistoryTimeline = lazy(() => import('./HistoryTimeline'));
 const ChallengeMode = lazy(() => import('./ChallengeMode'));
 const AtelierFxPanel = lazy(() => import('./AtelierFxPanel'));
+const HairSalonPanel = lazy(() => import('./HairSalonPanel'));
 const MixPalette = lazy(() => import('./MixPalette'));
 const ResetDialog = lazy(() => import('./ResetDialog'));
 const LookComparison = lazy(() => import('./LookComparison'));
@@ -379,6 +380,8 @@ export default function App() {
   const [challenge, setChallenge] = useState<{ style?: string } | null>(null);
   /** Atelier FX (lot 30) : panneau à la demande ; l'ambiance d'avant le Club UV est rendue à la sortie. */
   const [atelierFx, setAtelierFx] = useState(false);
+  const [hairSalon, setHairSalon] = useState(false);
+  const [salonShown, setSalonShown] = useState(false);
   /** Palette « Dos de la main » et audio ASMR synthétique (lot 31), chargés à la demande. */
   const [mixPaletteOpen, setMixPaletteOpen] = useState(false);
   /** Mode Shooting & « Inspire-moi » (lot 32), chargé à la demande. */
@@ -1468,6 +1471,7 @@ export default function App() {
   const panelsOpen = {
     menu: !!canvasMenu,
     fx: atelierFx,
+    salon: hairSalon,
     mix: mixPaletteOpen,
     shooting: !!shootingTab,
     challenge: !!challenge,
@@ -1485,11 +1489,12 @@ export default function App() {
       setAtelierFx(false);
       if (options.faceGem) patchOptions({ faceGem: null });
     }
+    if (opened !== 'salon' && hairSalon) setHairSalon(false);
     if (opened !== 'mix' && mixPaletteOpen) setMixPaletteOpen(false);
     if (opened !== 'shooting' && shootingTab) setShootingTab(null);
     if (opened !== 'challenge' && challenge) setChallenge(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [!!canvasMenu, atelierFx, mixPaletteOpen, !!shootingTab, !!challenge]);
+  }, [!!canvasMenu, atelierFx, hairSalon, mixPaletteOpen, !!shootingTab, !!challenge]);
   // Garde anti-concurrence : ajoute et équipe le produit par défaut d'une étape de maquillage vide (lot 41c).
   const equipStepDefault = async (
     targetStep: WorkflowStepId,
@@ -2454,6 +2459,7 @@ export default function App() {
                 onStencil={stencil => patchOptions({ stencil })}
                 kitOpen={mobile ? visibleMobilePanel === 'tools' : menuOpen}
                 sheetOpen={mobileImmersive && !!visibleMobilePanel}
+                salonOpen={salonShown}
                 layersOpen={mobileLayers && !!visibleMobilePanel}
                 onLayers={trigger => chooseMobileTab('layers', trigger)}
                 onPipette={touchPipette}
@@ -2801,6 +2807,16 @@ export default function App() {
                 />
               </Suspense>
             )}
+            {hairSalon && step === 'hair' && (
+              <Suspense fallback={null}>
+                <HairSalonPanel
+                  studio={studio.current!}
+                  onClose={() => setHairSalon(false)}
+                  onNotice={setNotice}
+                  onShown={setSalonShown}
+                />
+              </Suspense>
+            )}
             {atelierFx && (
               <Suspense fallback={null}>
                 <AtelierFxPanel
@@ -3116,6 +3132,14 @@ export default function App() {
               captureLightingPreviews={captureLightingPreviews}
               playLips={() => studio.current?.playLipFinish()}
               hairProbe={async active => (await studio.current?.setHairProbe(active)) ?? false}
+              hairSalon={{
+                open: () => {
+                  setMobilePanel(null);
+                  patchOptions({ tool: 'orbit', before: false });
+                  setHairSalon(true);
+                },
+                wear: async (style, id) => studio.current?.wearHairstyle(style, id),
+              }}
               onMetaHumanFaceChange={face => {
                 void changeMetaHumanFace(face);
               }}

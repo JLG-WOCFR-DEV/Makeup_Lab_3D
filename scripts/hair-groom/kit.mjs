@@ -19,7 +19,7 @@ export const mix = (a, b, t) => a + (b - a) * t;
 export const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
 export const scale = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
 export const lerp = (a, b, t) => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)];
-export const length = a => Math.hypot(...a);
+export const length = a => Math.hypot(a[0], a[1], a[2]);
 export const unit = a => scale(a, 1 / (length(a) || 1e-12));
 const hash = (x, y, z) => {
   let h = Math.imul(x, 73856093) ^ Math.imul(y, 19349663) ^ Math.imul(z, 83492791);

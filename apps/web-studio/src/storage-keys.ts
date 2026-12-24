@@ -37,6 +37,7 @@ export const STORAGE_KEYS = {
   'makeup-lab.graphics.v1': { owner: 'graphics-quality.ts', kind: 'preference' },
   'makeup-lab.hair-ai.v1': { owner: 'avatar-hair.ts', kind: 'preference' },
   'makeup-lab.hair-appearance.v1': { owner: 'render-preferences.ts', kind: 'preference' },
+  'makeup-lab.hair-custom.v1': { owner: 'avatar-hair.ts', kind: 'preference' },
   'makeup-lab.hair-color.v1': { owner: 'render-preferences.ts', kind: 'preference' },
   'makeup-lab.hair-fibres.v1': { owner: 'render-preferences.ts', kind: 'preference' },
   'makeup-lab.hair-fibres.v2': { owner: 'render-preferences.ts', kind: 'preference' },
@@ -85,6 +86,7 @@ export const STORAGE_KEYS = {
   // Deux clés antérieures à la convention « makeup-lab.<nom>.v<n> », conservées telles quelles.
   'makeup-lab-hair-motion-v1': { owner: 'hair-motion.ts', kind: 'preference' },
   'makeup-lab-hair-v1': { owner: 'avatar-hair.ts', kind: 'preference' },
+  'makeup-lab-hairstyles': { owner: 'hair-salon-store.ts', kind: 'database' },
   'makeup-lab-look-library': { owner: 'look-library-storage.ts', kind: 'database' },
   'makeup-lab-projects': { owner: 'project-storage.ts', kind: 'database' },
 } as const satisfies Record<string, StorageKey>;

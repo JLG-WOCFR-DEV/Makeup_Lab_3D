@@ -16,21 +16,30 @@ import {
 } from 'node:fs';
 import { dirname } from 'node:path';
 import { gzipSync } from 'node:zlib';
+import { CENTRE, above, add, angles, scalp, unit } from './hair-groom/kit.mjs';
+import { tangent } from './hair-groom/layers.mjs';
 import { encode, simplify, spread } from './hair-strands/mts1.mjs';
 
-const CUTS = ['ponytail', 'curly-crop', 'pixie', 'bixie', 'textured-crop'];
+/** Carrés : cinq réglages du même fichier. */
+const BOBS = ['bob', 'bob-french', 'bob-angled', 'bob-italian', 'bob-micro'],
+  CUTS = ['ponytail', 'curly-crop', 'pixie', 'bixie', 'textured-crop', ...BOBS];
 
 /** Une mèche isolée (`fine`) montre ses angles : elle garde plus de points que celles d'une masse ; une boucle serrée fixe sa propre `tolerance`. */
 export const PREPARE = { width: 0.00055, tolerance: 0.0007, fine: 0.00035, points: [4, 28] };
 const cut = process.argv[2];
 if (!CUTS.includes(cut)) throw Error(`Coupe attendue : ${CUTS.join(', ')}.`);
-const module = await import(`./hair-groom/${cut}.mjs`),
-  { model } = Object.values(module).find(value => value.model),
+const script = BOBS.includes(cut) ? 'bob' : cut,
+  module = await import(`./hair-groom/${script}.mjs`),
+  { model, build } = module.cut?.(cut) ?? {
+    ...Object.values(module).find(value => value.model),
+    build: module.build,
+  },
   STYLE = `atelier-${cut}`,
   HAIR = 'apps/web-studio/public/assets/avatars/makeup-neutral/hair/',
   WORK = 'output/hair-groom/',
   // Cartes de lecture (pinceau, bijoux, physique) : une par vraie mèche, comme les coupes strand-cards-v1.
-  CARDS = { count: 1100, segments: 18, texture: 512 };
+  // `overlap` : au sommet, les cartes d'un carré commencent de l'autre côté de sa raie, sinon le pinceau y touche le crâne.
+  CARDS = { count: 1100, segments: 18, texture: 512, overlap: BOBS.includes(cut) ? 0.014 : 0 };
 const install = process.argv[3] === '--install',
   file = `${WORK}${cut}.bin`,
   sha = bytes => createHash('sha256').update(bytes).digest('hex');
@@ -40,7 +49,16 @@ const replaceFile = (path, bytes) => {
   renameSync(`${path}.tmp`, path);
 };
 
-const strands = module.build(),
+/** Carte prolongée derrière sa racine, à fleur du crâne : elle passe par-dessus la raie. */
+function overPart(path) {
+  const root = unit(add(path[0], CENTRE, -1));
+  if (angles(root)[1] > 1.1) return path;
+  const back = tangent(root, add(path[0], path[Math.min(3, path.length - 1)], -1)),
+    at = k => above(unit(add(root, back, (k * CARDS.overlap) / scalp(root))), 0.004);
+  return [at(1), at(0.5), at(0), ...path.slice(2)];
+}
+
+const strands = build(),
   starts = new Uint32Array(strands.length + 1);
 strands.forEach(({ path }, s) => (starts[s + 1] = starts[s] + path.length));
 const points = Float64Array.from(strands.flatMap(({ path }) => path.flat()));
@@ -85,7 +103,7 @@ if (install) {
   for (const old of readdirSync(folder)) if (old.startsWith(`${STYLE}.`) && old !== name) rmSync(folder + old);
 
   // Cartes : convertisseur de pipeline/safehair, sans recalage puisque la coupe est déjà sur ce crâne.
-  const guides = strands.filter(({ card }) => card).map(({ path }) => path),
+  const guides = strands.filter(({ card }) => card).map(({ path }) => (CARDS.overlap ? overPart(path) : path)),
     total = guides.reduce((sum, path) => sum + path.length, 0),
     head = Buffer.alloc(128),
     segments = Buffer.from(Uint16Array.from(guides, path => path.length - 1).buffer),
@@ -118,7 +136,7 @@ if (install) {
   const manifest = JSON.parse(readFileSync(`${HAIR}manifest.json`, 'utf8'));
   manifest.styles[STYLE] = {
     sourceName: model,
-    source: `scripts/hair-groom/${cut}.mjs`,
+    source: `scripts/hair-groom/${script}.mjs`,
     geometry: `${STYLE}.glb`,
     attribute: `${STYLE}-attribute.png`,
     tangent: `${STYLE}-tangent.png`,

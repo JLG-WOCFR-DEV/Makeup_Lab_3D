@@ -57,7 +57,7 @@ import { inheritHairRoots, prepareHairRoots } from './hair-roots';
 import type { ContactProbe } from './jewelry-collision';
 import { HairSkullBinding, HAIR_SKULL_FIT, type HairSkullSurface } from './hair-skull-fit';
 import { densifyHairCrown } from './hair-crown-density';
-import type { HairStrands } from './hair-strands';
+import type { HairStrands, StrandSet } from './hair-strands';
 
 export const HAIR_GROUPS = [
   { id: 'short', label: 'Courts' },
@@ -73,10 +73,15 @@ export const HAIR_STYLES = [
   { id: 'atelier-pixie', label: 'Pixie balayée', group: 'short' },
   { id: 'atelier-bixie', label: 'Bixie', group: 'short' },
   { id: 'atelier-textured-crop', label: 'Crop texturé, côtés fondus', group: 'short' },
+  { id: 'atelier-bob-micro', label: 'Micro-carré', group: 'short' },
   { id: 'atelier-curly-crop', label: 'Courte bouclée, nuque dégradée', group: 'short' },
   { id: 'bob', label: 'Carré court', group: 'short' },
   { id: 'coils', label: 'Boucles serrées', group: 'short' },
   { id: 'cornrows', label: 'Tresses plaquées', group: 'short' },
+  { id: 'atelier-bob', label: 'Carré droit', group: 'medium' },
+  { id: 'atelier-bob-french', label: 'Carré français', group: 'medium' },
+  { id: 'atelier-bob-angled', label: 'Carré plongeant', group: 'medium' },
+  { id: 'atelier-bob-italian', label: 'Carré italien', group: 'medium' },
   { id: 'bob-bangs', label: 'Carré à frange', group: 'medium' },
   { id: 'bob-curly', label: 'Carré bouclé', group: 'medium' },
   { id: 'waves', label: 'Mi-long souple', group: 'medium' },
@@ -134,6 +139,13 @@ export function isAIHairStyle(style: HairStyleId) {
 export function isDrawnHair(style: HairStyleId) {
   return style.startsWith('atelier-');
 }
+/** Coupes dessinées dont la nuque est posée sur le cou ; un carré, lui, tombe à distance. */
+const CLOSE_NAPES: ReadonlySet<HairStyleId> = new Set([
+  'atelier-pixie',
+  'atelier-bixie',
+  'atelier-textured-crop',
+  'atelier-curly-crop',
+]);
 const AI_HAIR_KEY = 'makeup-lab.hair-ai.v1';
 /** Option « Coupes IA » de la galerie : désactivée par défaut, hors look et projet. */
 export function aiHairEnabled() {
@@ -144,6 +156,16 @@ export function rememberAIHair(enabled: boolean) {
 }
 export function rememberHair(style: HairStyleId) {
   writePreference(PREFERENCE_KEY, style);
+}
+
+const CUSTOM_KEY = 'makeup-lab.hair-custom.v1';
+/** Coiffure sur mesure portée sur cette coupe (hair-salon-v1), ou null : la coupe telle qu'elle est livrée. */
+export function wornHairstyle(style: HairStyleId): string | null {
+  const [base, id] = (readPreference(CUSTOM_KEY) ?? '').split(':');
+  return base === style && id ? id : null;
+}
+export function wearHairstyle(style: HairStyleId, id: string | null) {
+  writePreference(CUSTOM_KEY, id ? `${style}:${id}` : '');
 }
 
 export interface HairCoverage {
@@ -219,6 +241,8 @@ export class AvatarHair {
   private strandsWanted = false;
   /** Vrai quand cette coupe n'a pas de mèches : elle reste en cartes, sans nouvel essai. */
   strandsMissing = false;
+  /** Vrai quand les mèches viennent du salon : les cartes ne décrivent plus la coiffure. */
+  tailored = false;
   private faceFit: FaceHairFit | null = null;
   private skullFrame: { matrix: THREE.Matrix4; surface: HairSkullSurface } | null = null;
   /** Rendu dont vient `scalp` : les racines des mèches ne sont pas celles des cartes. */
@@ -307,6 +331,7 @@ export class AvatarHair {
       const normalMatrix = new THREE.Matrix3(),
         normal = new THREE.Vector3();
       mesh.raycast = function (raycaster, hits) {
+        if (owner.tailored && owner.strandsShown) return;
         const candidates: THREE.Intersection[] = [];
         picker.raycast(this, raycaster, candidates);
         for (const hit of candidates)
@@ -497,15 +522,22 @@ export class AvatarHair {
   }
   /** Les coupes dessinées ici ignorent le réglage : elles n'existent qu'en mèches. */
   wantsStrands(render: HairRender) {
-    return render === 'strands' || isDrawnHair(this.style);
+    return render === 'strands' || isDrawnHair(this.style) || this.tailored || !!wornHairstyle(this.style);
   }
   /** Charge les mèches de la coupe. Une absence ou un échec garde les cartes. */
   async loadStrands(directory = `${HAIR_DIRECTORY}strands/`) {
     if (this.strandHair || this.strandsMissing) return;
     try {
       const module = await import('./hair-strands'),
-        set = await module.loadStrandSet(this.style, directory);
+        worn = wornHairstyle(this.style),
+        own = worn
+          ? await import('./hair-salon-store').then(store => store.loadHairstyle(worn)).catch(() => null)
+          : null,
+        set = own ?? (await module.loadStrandSet(this.style, directory));
       if (this.released || this.strandHair) return;
+      // Coiffure effacée entre-temps : la coupe livrée revient.
+      if (worn && !own) wearHairstyle(this.style, null);
+      this.tailored = !!own;
       if (!set) {
         this.strandsMissing = true;
         return;
@@ -517,9 +549,11 @@ export class AvatarHair {
           fit: this.faceFit,
           amplitude: hairMotionAmplitude(this.style),
           back: isDrawnHair(this.style),
+          closeNape: CLOSE_NAPES.has(this.style),
         },
       );
       strands.mesh.visible = false;
+      strands.blocking = this.tailored;
       this.root.add(strands.mesh);
       this.strandHair = strands;
       if (this.skullFrame) strands.place(this.skullFrame.matrix, this.skullFrame.surface);
@@ -540,10 +574,25 @@ export class AvatarHair {
   releaseStrands() {
     this.strandHair?.dispose();
     this.strandHair = null;
+    this.tailored = false;
     this.syncStrands();
   }
   get strandsShown() {
     return this.strandsWanted && !!this.strandHair && hasVolumetricHair(this.shading);
+  }
+  /** Salon : mèches affichées et ce qui les place sur ce visage ; null tant qu'elles ne sont pas prêtes. */
+  get tailoring() {
+    const { strandHair: strands, skullFrame: frame, faceFit: fit } = this;
+    return strands && frame && this.strandsShown ? { strands, frame, fit } : null;
+  }
+  /** Salon : `only` pour des mèches retouchées, sinon toute la coupe est refaite. */
+  tailor(set: StrandSet, only?: ArrayLike<number>) {
+    const strands = this.strandHair;
+    if (!strands) return;
+    this.tailored = strands.blocking = true;
+    if (only) strands.retouch(set, only);
+    else strands.adopt(set);
+    this.shadowRevision++;
   }
   /** Mèches affichées en bandes au repos (repère de la coupe), pour la mesure du cuir chevelu ; null en cartes. */
   strandRibbons() {

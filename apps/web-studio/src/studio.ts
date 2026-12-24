@@ -17,6 +17,8 @@ import { hasPaintMapping, paintMappingLook } from '../../../packages/domain/src/
 import type { ViewAngle } from './shortcuts';
 import type { LiveBrush } from './live-brush';
 import type { HairProbe } from './hair-probe';
+import { wearHairstyle, wornHairstyle, type HairStyleId } from './avatar-hair';
+import type { HairSalonSession } from './hair-salon-session';
 import { allocationTable, HoverReservations } from './hover-reservations';
 import { createPointerStroke } from './pointer-stroke';
 import { cpuGroomCoating, gpuGroomCoating, hasMascaraFilm } from './groom-coating';
@@ -451,6 +453,8 @@ export class Studio {
   /** hair-probe-v1 : sphère de test des cheveux (étape Cheveux), chargée à la demande. */
   private hairProbe: HairProbe | null = null;
   private hairProbeJob = 0;
+  private hairSalon: HairSalonSession | null = null;
+  private hairQueue: Promise<unknown> = Promise.resolve();
   private probedHair: { setProbe(center: THREE.Vector3 | null, radius?: number): void } | null = null;
   private lastBrushRelaxTime = 0;
   private lastBrushPressure = 0;
@@ -2251,6 +2255,54 @@ export class Studio {
     this.renderRequested = true;
     return true;
   }
+  /**
+   * hair-salon-v1 : le pointeur coiffe la coupe affichée, jusqu'à closeHairSalon(). Hors look et projet. Ouvertures et
+   * fermetures passent l'une après l'autre : le module et les mèches se chargent en différé.
+   */
+  openHairSalon(): Promise<HairSalonSession> {
+    return this.queueHair(async () => {
+      if (this.hairSalon) return this.hairSalon;
+      const { surface } = this;
+      if (!surface || !this.canMutate()) throw new Error('Le studio termine une opération. Réessayez dans un instant.');
+      this.removeHairProbe();
+      const { openHairSalon } = await import('./hair-salon-session'),
+        session = await openHairSalon({
+          canvas: this.renderer.domElement,
+          camera: this.camera,
+          scene: this.scene,
+          surface,
+          idle: () => !this.temporaryOrbit && this.canMutate(),
+          render: () => {
+            this.renderRequested = true;
+          },
+        });
+      // Les mèches se coiffent au repos : ce que lit le pointeur est ce qui s'affiche.
+      surface.resetHairMotion();
+      return (this.hairSalon = session);
+    });
+  }
+  closeHairSalon(revert = false): Promise<void> {
+    return this.queueHair(async () => {
+      const session = this.hairSalon;
+      this.hairSalon = null;
+      this.renderRequested = true;
+      await (revert ? session?.revert() : session?.close());
+    });
+  }
+  /** Porte une coiffure de Mes coiffures, ou rend la coupe livrée avec `null`. */
+  async wearHairstyle(style: HairStyleId, id: string | null): Promise<void> {
+    await this.closeHairSalon();
+    await this.queueHair(async () => {
+      if (wornHairstyle(style) === id) return;
+      wearHairstyle(style, id);
+      if (this.surface?.visibleHair?.style === style) await this.surface.reloadStrands();
+    });
+  }
+  private queueHair<T>(work: () => Promise<T>): Promise<T> {
+    const done = this.hairQueue.then(work);
+    this.hairQueue = done.catch(() => {});
+    return done;
+  }
   private removeHairProbe() {
     if (!this.hairProbe) return;
     this.hairProbe.dispose();
@@ -2828,7 +2880,8 @@ export class Studio {
       if (this.probedHair && this.probedHair !== hair) this.probedHair.setProbe(null);
       this.probedHair = probe ? hair : null;
       hair?.setProbe(probe ? probe.center : null, probe?.radius ?? 0);
-      const hairEnabled = !!hair && (this.snapshot.hairMotionEnabled || !!probe);
+      this.hairSalon?.frame(time);
+      const hairEnabled = !!hair && !this.hairSalon && (this.snapshot.hairMotionEnabled || !!probe);
       const movingJewelry = this.snapshot.jewelryMotionEnabled && (this.surface.jewelry?.pendantCount ?? 0) > 0;
       const jewelryTime = this.jewelryClock.step(time, movingJewelry);
       const headYaw = this.headPoise.rotation.y;
@@ -4935,6 +4988,7 @@ export class Studio {
     this.deferredStartupPress.cancel();
     this.hairProbeJob++;
     this.removeHairProbe();
+    void this.closeHairSalon();
     this.audioSink?.({ type: 'end' });
     this.audioSink = null;
     this.exampleReplay = undefined;

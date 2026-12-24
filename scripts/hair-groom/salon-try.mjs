@@ -1,0 +1,87 @@
+// Essai du salon hors navigateur : coupe installée → gestes → fichier de mèches, à regarder sur tête grise.
+// node scripts/hair-groom/salon-try.mjs <coupe> <sortie.bin> "part-left;curl:all:0.8;line:1.55:0"
+import { readFileSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { runnerImport } from 'vite';
+import { mesh } from './head.mjs';
+
+const root = fileURLToPath(new URL('../../', import.meta.url)),
+  source = `${root}apps/web-studio/src/`,
+  strands = `${root}apps/web-studio/public/assets/avatars/makeup-neutral/hair/strands/`,
+  load = async name => (await runnerImport(source + name)).module;
+const { SalonGroom, SALON_DEFAULTS } = await load('hair-salon.ts'),
+  { SkinField } = await load('hair-salon-skin.ts'),
+  { parseEpicStrands } = await load('hair-strands.ts'),
+  { encodeStrands } = await load('hair-salon-store.ts');
+const [style, out, script = ''] = process.argv.slice(2),
+  manifest = JSON.parse(
+    readFileSync(`${strands}${style.startsWith('atelier-') ? 'atelier' : 'manifest'}.json`, 'utf8'),
+  ),
+  file = readFileSync(strands + manifest.styles[style].file);
+const time = async (name, run) => {
+  const at = performance.now(),
+    value = run();
+  console.log(name, Math.round(performance.now() - at), 'ms', Array.isArray(value) ? `${value.length} mèches` : '');
+  return value;
+};
+const field = await time('peau', () => new SkinField(mesh.positions, mesh.index)),
+  set = parseEpicStrands(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength)),
+  groom = await time('ouverture', () => new SalonGroom(set, field));
+for (const action of script.split(';').filter(Boolean)) {
+  const [id, ...args] = action.split(':');
+  await time(action, () => {
+    if (id === 'line') {
+      groom.begin();
+      const changed = groom.cutLine(+args[0], +(args[1] ?? 0), args[2] ?? 'all');
+      groom.end();
+      return changed;
+    }
+    const settings = {
+      ...SALON_DEFAULTS,
+      tool: id,
+      zone: args[0] ?? 'all',
+      strength: +(args[1] ?? 0.6),
+    };
+    if (args[2]) settings.guard = settings.curl = +args[2];
+    groom.prepare(settings);
+    groom.begin();
+    const changed =
+      id in
+      {
+        comb: 1,
+        cut: 1,
+        clipper: 1,
+        grow: 1,
+        curl: 1,
+        straighten: 1,
+        volume: 1,
+        flatten: 1,
+        thin: 1,
+        clump: 1,
+        restore: 1,
+      }
+        ? groom.whole(settings)
+        : groom.preset(id);
+    groom.end();
+    return changed;
+  });
+}
+let under = 0,
+  deepest = 0;
+for (let s = 0; s < groom.count; s++)
+  for (let i = groom.starts[s] + 1; i < groom.starts[s + 1]; i++) {
+    const d = field.distance(...groom.points.subarray(i * 3, i * 3 + 3));
+    if (d < -0.001) under++;
+    deepest = Math.min(deepest, d);
+  }
+console.log(
+  'points',
+  groom.points.length / 3,
+  'sous la peau (> 1 mm)',
+  under,
+  'au pire',
+  (deepest * 1000).toFixed(1),
+  'mm',
+);
+writeFileSync(out, Buffer.from(encodeStrands(groom.set)));
+process.exit(0);

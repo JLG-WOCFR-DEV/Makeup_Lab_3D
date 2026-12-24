@@ -143,3 +143,37 @@ export function back(x, y) {
 function clampTo(x, most) {
   return Math.max(0, Math.min(most, x));
 }
+/** Cou, vu de son axe : rayon de la peau selon la hauteur et l'azimut, entre `NECK.low` et `NECK.high` ; 0 ailleurs. */
+export const NECK = { z: 0.008, low: 1.47, high: 1.575 };
+const RING = 120,
+  LEVELS = Math.round((NECK.high - NECK.low) / 0.0025);
+let collar = null;
+function measureNeck() {
+  const map = new Float64Array(RING * (LEVELS + 1)),
+    { positions, index } = mesh;
+  for (let t = 0; t < index.length; t += 3) {
+    const [a, b, c] = [0, 1, 2].map(k => positions.subarray(index[t + k] * 3, index[t + k] * 3 + 3));
+    if (Math.max(a[1], b[1], c[1]) < NECK.low - 0.003 || Math.min(a[1], b[1], c[1]) > NECK.high + 0.003) continue;
+    const reach = Math.max(...[a, b, c].flatMap((p, k, all) => all.map(q => Math.hypot(...p.map((v, i) => v - q[i]))))),
+      steps = Math.max(1, Math.ceil(reach / 0.0012));
+    for (let i = 0; i <= steps; i++)
+      for (let j = 0; j <= steps - i; j++) {
+        const u = i / steps,
+          v = j / steps,
+          [x, y, z] = a.map((p, k) => p * (1 - u - v) + b[k] * u + c[k] * v),
+          level = Math.round((y - NECK.low) / 0.0025);
+        if (level < 0 || level > LEVELS) continue;
+        const at = level * RING + (Math.round((Math.atan2(x, z - NECK.z) / (2 * Math.PI)) * RING + RING) % RING);
+        map[at] = Math.max(map[at], Math.hypot(x, z - NECK.z));
+      }
+  }
+  return map;
+}
+export function neck(x, y, z) {
+  if (y < NECK.low || y > NECK.high) return 0;
+  collar ??= measureNeck();
+  const u = (Math.atan2(x, z - NECK.z) / (2 * Math.PI)) * RING + RING,
+    level = Math.round((y - NECK.low) / 0.0025) * RING,
+    i = Math.floor(u);
+  return Math.max(collar[level + (i % RING)], collar[level + ((i + 1) % RING)]);
+}

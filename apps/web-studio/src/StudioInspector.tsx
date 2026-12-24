@@ -18,6 +18,7 @@ const FaceEditor = lazy(() => import('./FaceEditor').then(m => ({ default: m.Fac
 const FaceGallery = lazy(() => import('./FaceGallery').then(m => ({ default: m.FaceGallery })));
 const LightingPanel = lazy(() => import('./LightingPanel'));
 
+type HairSalonLink = import('./HairGallery').HairSalonLink;
 interface Props {
   layersOnly?: boolean;
   /** Calques dans le tiroir (mobile, bancs) ; sur bureau, ils sont dans le menu Calques du bas à gauche. */
@@ -44,6 +45,7 @@ interface Props {
   captureLightingPreviews: CaptureLightingPreviews;
   playLips: () => void;
   hairProbe?: (active: boolean) => Promise<boolean>;
+  hairSalon?: HairSalonLink;
   onToggleLayer: (id: string) => void;
   reset: () => void;
   layerControls?: LayerControls;
@@ -94,6 +96,7 @@ export function StudioInspector({
   captureLightingPreviews,
   playLips,
   hairProbe,
+  hairSalon,
   onToggleLayer,
   onSelectLayer,
   layerControls,
@@ -198,6 +201,7 @@ export function StudioInspector({
           captureLightingPreviews={captureLightingPreviews}
           playLips={playLips}
           hairProbe={hairProbe}
+          hairSalon={hairSalon}
         />
       </div>
       {on('render') && expert && diagnosticsControl}

@@ -7,6 +7,7 @@ import { BROW_STYLES, BROW_TINTS, isBrowStyle, isBrowTint, rememberBrows, rememb
 import { DialRoot, useDialKitController, type DialConfig } from 'dialkit';
 import dialkitStyles from 'dialkit/styles.css?raw';
 import type { StudioOptions, StudioSnapshot } from './studio';
+type HairSalonLink = import('./HairGallery').HairSalonLink;
 const HairGallery = lazy(() => import('./HairGallery').then(m => ({ default: m.HairGallery })));
 import { LightingPreview } from './LightingPreview';
 const LightingGuide = lazy(() => import('./LightingGuide'));
@@ -117,6 +118,7 @@ interface Props {
   playLips?: () => void;
   /** hair-probe-v1 : sphère de test des cheveux (galerie Coiffure). */
   hairProbe?: (active: boolean) => Promise<boolean>;
+  hairSalon?: HairSalonLink;
   groups?: readonly string[];
   /** render-detail-v1 : « simple » masque les réglages experts. Absent : tout, comme avant (bancs). */
   detail?: RenderDetail;
@@ -339,6 +341,7 @@ export function RenderDials({
   captureLightingPreviews,
   playLips,
   hairProbe,
+  hairSalon,
   groups,
   detail,
   onDetail,
@@ -1051,6 +1054,7 @@ export function RenderDials({
             error={snapshot.hairError}
             onChange={style => patchOptions({ hairStyle: style })}
             onProbe={hairProbe}
+            salon={hairSalon}
           />
         </Suspense>
       )}

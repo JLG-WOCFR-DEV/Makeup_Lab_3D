@@ -9,9 +9,9 @@ prendrait la place si elle est plus belle.
 
 | #   | Coupe                                                   | Forme                                                             | Longueur  | Difficulté | Remplace           |
 | --- | ------------------------------------------------------- | ----------------------------------------------------------------- | --------- | ---------- | ------------------ |
-| 1   | Carré droit [1]                                         | une seule ligne nette, sans dégradé                               | mâchoire  | ★★         | Carré court        |
-| 2   | Carré français [1][2]                                   | lèvres ou menton, frange, texture souple                          | menton    | ★★         | Carré à frange     |
-| 3   | Carré plongeant [1]                                     | plus court à la nuque, plus long devant                           | menton    | ★★         | —                  |
+| 1   | **Carré droit** [1]                                     | une seule ligne nette, sans dégradé                               | mâchoire  | faite      | Carré court        |
+| 2   | **Carré français** [1][2]                               | lèvres ou menton, frange, texture souple                          | menton    | faite      | Carré à frange     |
+| 3   | **Carré plongeant** [1]                                 | plus court à la nuque, plus long devant                           | menton    | faite      | —                  |
 | 4   | Lob, carré long [1]                                     | entre le menton et la clavicule                                   | clavicule | ★★         | Mi-long souple     |
 | 5   | **Pixie** [3]                                           | nuque et côtés courts, dessus un peu plus long                    | courte    | faite      | Pixie              |
 | 6   | Long dégradé [3]                                        | long, mèches étagées qui encadrent le visage                      | longue    | ★★★        | Long lisse         |
@@ -35,8 +35,8 @@ prendrait la place si elle est plus belle.
 | 14  | **Courte bouclée, nuque dégradée** [5] — **faite**      | boucles en volume dessus, côtés et nuque courts                   | courte    | faite      | —                  |
 | 15  | **Queue haute ondulée** — **faite**                     | queue haute, mèches de tempe libres                               | attachée  | faite      | Queue de cheval    |
 | 16  | **Bixie** [1][2][7]                                     | plus longue qu'une pixie, plus courte qu'un carré                 | courte    | faite      | —                  |
-| 17  | Micro-carré [1][2]                                      | très court, structuré, aux lèvres                                 | lèvres    | ★★         | —                  |
-| 18  | Carré italien [1][7]                                    | contour droit, intérieur souple, plus de corps                    | sous menton | ★★       | —                  |
+| 17  | **Micro-carré** [1][2]                                  | très court, structuré, aux lèvres                                 | lèvres    | faite      | —                  |
+| 18  | **Carré italien** [1][7]                                | contour droit, intérieur souple, plus de corps                    | sous menton | faite    | —                  |
 | 19  | Papillon [7]                                            | étages courts autour du visage, longueurs gardées                 | longue    | ★★★        | —                  |
 | 20  | Wolf cut court [5][7]                                   | dessus en volume, étages francs, nuque plus longue                | mi-longue | ★★         | —                  |
 | 21  | **Crop texturé, côtés fondus** [8] — mixte              | court, haché, petite frange, dégradé sur les côtés                | courte    | faite      | —                  |
@@ -48,12 +48,15 @@ un générateur de tressage, à traiter comme un lot à part.
 ## Ordre proposé
 
 1. **Bixie, pixie et crop texturé** : faites le 23 décembre, avec un générateur de coupes étagées (`scripts/hair-groom/layers.mjs`).
-2. **Carré droit, français, plongeant, italien, micro** : un seul générateur de carré, réglé cinq fois. C'est aussi là que
-   les coupes actuelles déçoivent le plus au sommet du crâne.
+2. **Carré droit, français, plongeant, italien, micro** : faits le 24 décembre, un seul générateur réglé cinq fois
+   (`scripts/hair-groom/falls.mjs`).
 3. **Chignon bas** : reprend les longueurs tirées de la queue de cheval.
 4. **Lob, shag, wolf cut, « Rachel », mulet, afro ronde** : étages et volume.
 5. **Longues lâchées** (long dégradé, papillon, hime, Hollywood) et **chignon banane** : elles tombent sur les épaules, devant
    comme derrière, et demandent d'abord de les faire reposer sur chaque buste.
+
+Depuis le 24 décembre, le salon de coiffure du studio permet aussi de partir d'une coupe et de la retailler à la main :
+frange, dégradé, longueur, boucles, raie. Il ne remplace pas ce catalogue pour les nattes, chignons et torsades.
 
 ## Sources
 

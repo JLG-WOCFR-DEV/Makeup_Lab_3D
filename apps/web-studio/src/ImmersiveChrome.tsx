@@ -137,6 +137,8 @@ export interface ImmersiveChromeProps {
   onCloseDrawer: () => void;
   /** Mobile (lot 40b) : feuille du bas ouverte (nuancier, calques, réglages), calques affichés. */
   sheetOpen?: boolean;
+  /** Le salon de coiffure est affiché : sur mobile, son panneau couvre le bas de la scène. */
+  salonOpen?: boolean;
   layersOpen?: boolean;
   onLayers?: (trigger: HTMLButtonElement) => void;
   /** Appui long (pipette) et double tap (recadrer) sur le visage, au doigt. */
@@ -297,14 +299,16 @@ export default function ImmersiveChrome(props: ImmersiveChromeProps) {
 
   // Le tiroir (bureau) ou la feuille (mobile) recadre le visage dans la zone libre par décalage de vue, sans toucher
   // au canevas : couverture à droite pour un panneau latéral, en bas pour une feuille qui prend toute la largeur.
-  const { studio, host, drawerOpen } = props;
+  const { studio, host, drawerOpen, salonOpen } = props;
   useLayoutEffect(() => {
     const instance = studio.current;
     if (!instance) return;
     const selectors = mobile
       ? sheetOpen
         ? ['.mobile-panel-heading', '#studio-inspector', '#studio-tools']
-        : []
+        : salonOpen
+          ? ['.hair-salon-card']
+          : []
       : drawerOpen
         ? ['#studio-inspector']
         : [];
@@ -345,7 +349,7 @@ export default function ImmersiveChrome(props: ImmersiveChromeProps) {
       observer.disconnect();
       window.removeEventListener('resize', update);
     };
-  }, [studio, host, drawerOpen, sheetOpen, mobile, detent, ready]);
+  }, [studio, host, drawerOpen, sheetOpen, salonOpen, mobile, detent, ready]);
   useEffect(() => () => studio.current?.setViewInset(null), [studio]);
 
   // Verre liquide (lot 40c) : îlots mesurés hors geste, repli sur le flou CSS tant que le studio ne l'affiche pas.

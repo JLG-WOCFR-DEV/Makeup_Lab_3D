@@ -1,0 +1,111 @@
+/* Salon de coiffure (hair-salon-v1) : reprend la carte de l'Atelier FX, plus compacte pour laisser voir la tête. */
+.app-shell .hair-salon-card {
+  width: min(300px, calc(100% - 24px));
+}
+.hair-salon-card:focus {
+  outline: none;
+}
+.hair-salon-history {
+  display: flex;
+  gap: 4px;
+}
+.hair-salon-card .hair-salon-history button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+}
+.hair-salon-tools {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+}
+.hair-salon-tools button {
+  padding: 0 4px;
+}
+.hair-salon-range > span,
+.hair-salon-select {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.hair-salon-range input {
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+.hair-salon-card output {
+  font-variant-numeric: tabular-nums;
+}
+.hair-salon-select select {
+  flex: 1;
+  min-width: 0;
+}
+.hair-salon-card :is(select, input[type='text']) {
+  min-height: 44px;
+  padding: 0 8px;
+  color: inherit;
+  font: inherit;
+  background: transparent;
+  border: 1px solid currentcolor;
+  border-radius: 6px;
+}
+.hair-salon-card option {
+  color: #26211c;
+}
+.hair-salon-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+.hair-salon-check input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--accent);
+}
+.hair-salon-card summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.hair-salon-card summary::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  margin: 0 8px 0 4px;
+  border: solid currentcolor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(-45deg);
+}
+.hair-salon-card details[open] > summary::before {
+  transform: rotate(45deg);
+}
+.hair-salon-save {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+/* Mobile : en bas, au-dessus de la capsule ; la tête reste visible au-dessus. */
+.app-shell.is-mobile-immersive .hair-salon-card {
+  top: auto;
+  bottom: calc(var(--capsule-bottom) + var(--capsule-height) + 10px);
+  max-height: 42dvh;
+}
+.is-mobile .hair-salon-tools {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+/* Mes coiffures, dans la galerie. */
+.hair-custom {
+  position: relative;
+}
+.hair-custom > button {
+  width: 100%;
+  min-height: 44px;
+  font-size: 12px;
+}

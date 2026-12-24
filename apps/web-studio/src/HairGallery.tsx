@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { LoaderCircle } from 'lucide-react';
+import { LoaderCircle, Scissors } from 'lucide-react';
+import { deleteHairstyle, listHairstyles, onHairstylesChange, type Hairstyle } from './hair-salon-store';
+import './hair-salon.css';
 import {
   aiHairEnabled,
   isAIHairStyle,
@@ -9,6 +11,7 @@ import {
   HAIR_STYLES,
   hairStyleLabel,
   rememberHair,
+  wornHairstyle,
   type HairStyleId,
 } from './avatar-hair';
 
@@ -22,6 +25,12 @@ interface Props {
   onChange: (style: HairStyleId) => void;
   /** hair-probe-v1 : affiche ou retire la sphère de test ; rend `false` si elle n'a pas pu apparaître. */
   onProbe?: (active: boolean) => Promise<boolean>;
+  salon?: HairSalonLink;
+}
+/** hair-salon-v1 : ouvre l'outil sur la coupe affichée, ou porte une coiffure enregistrée. */
+export interface HairSalonLink {
+  open: () => void;
+  wear: (style: HairStyleId, id: string | null) => Promise<void>;
 }
 
 /**
@@ -30,14 +39,48 @@ interface Props {
  * back to the label alone. A style that is not cached loads on demand while the
  * previous one stays on screen.
  */
-export function HairGallery({ ready, style, shown, loading, error, onChange, onProbe }: Props) {
+export function HairGallery({ ready, style, shown, loading, error, onChange, onProbe, salon }: Props) {
   const [missing, setMissing] = useState<ReadonlySet<HairStyleId>>(new Set());
   const [ai, setAI] = useState(aiHairEnabled);
   const [probe, setProbe] = useState(false);
   const pending = loading && style !== shown;
-  const choose = (next: HairStyleId) => {
+  const [mine, setMine] = useState<Hairstyle[]>([]);
+  const [deleting, setDeleting] = useState<string | null>(null);
+  const salonLink = !!salon;
+  useEffect(() => {
+    if (!salonLink) return;
+    let live = true;
+    const read = () =>
+      void listHairstyles().then(
+        list => live && setMine(list.filter(entry => HAIR_STYLES.some(known => known.id === entry.base))),
+        () => {},
+      );
+    read();
+    const stop = onHairstylesChange(read);
+    return () => {
+      live = false;
+      stop();
+    };
+  }, [salonLink]);
+  const worn = salon ? wornHairstyle(style) : null;
+  const choose = (next: HairStyleId, custom: string | null = null) => {
     rememberHair(next);
-    onChange(next);
+    if (!salon) onChange(next);
+    else
+      void salon.wear(next, custom).then(() => {
+        onChange(next);
+        setMine(list => [...list]);
+      });
+  };
+  const remove = async (entry: Hairstyle) => {
+    if (deleting !== entry.id) {
+      setDeleting(entry.id);
+      return;
+    }
+    setDeleting(null);
+    if (wornHairstyle(entry.base as HairStyleId) === entry.id) await salon!.wear(entry.base as HairStyleId, null);
+    await deleteHairstyle(entry.id);
+    setMine(await listHairstyles());
   };
   const toggleAI = (enabled: boolean) => {
     setAI(enabled);
@@ -79,6 +122,49 @@ export function HairGallery({ ready, style, shown, loading, error, onChange, onP
         </span>
         {pending && <LoaderCircle className="hair-spinner" size={16} aria-hidden="true" />}
       </summary>
+      {salon && (
+        <button
+          type="button"
+          className="hair-salon-open"
+          disabled={!ready || shown === 'none' || pending}
+          onClick={salon.open}
+        >
+          <Scissors size={16} aria-hidden="true" /> Coiffer cette coupe
+        </button>
+      )}
+      {mine.length > 0 && (
+        <fieldset disabled={!ready}>
+          <legend>Mes coiffures</legend>
+          <div className="hair-grid">
+            {mine.map(entry => (
+              <div key={entry.id} className="hair-custom">
+                <label className="hair-tile">
+                  <input
+                    className="sr-only"
+                    type="radio"
+                    name="hair-style"
+                    value={entry.id}
+                    checked={entry.base === style && worn === entry.id}
+                    onChange={() => choose(entry.base as HairStyleId, entry.id)}
+                  />
+                  <span className="hair-thumb">
+                    {entry.thumbnail && <img src={entry.thumbnail} alt="" width={96} height={96} />}
+                  </span>
+                  <span className="hair-name">{entry.name}</span>
+                </label>
+                <button
+                  type="button"
+                  aria-label={`${deleting === entry.id ? 'Confirmer la suppression de' : 'Supprimer'} « ${entry.name} »`}
+                  onBlur={() => setDeleting(null)}
+                  onClick={() => void remove(entry)}
+                >
+                  {deleting === entry.id ? 'Confirmer' : 'Supprimer'}
+                </button>
+              </div>
+            ))}
+          </div>
+        </fieldset>
+      )}
       {HAIR_GROUPS.map(group => (
         <fieldset key={group.id} disabled={!ready}>
           <legend>{group.label}</legend>
@@ -92,7 +178,7 @@ export function HairGallery({ ready, style, shown, loading, error, onChange, onP
                     type="radio"
                     name="hair-style"
                     value={entry.id}
-                    checked={entry.id === style}
+                    checked={entry.id === style && !worn}
                     onChange={() => choose(entry.id)}
                   />
                   <span className="hair-thumb">
@@ -139,8 +225,8 @@ export function HairGallery({ ready, style, shown, loading, error, onChange, onP
         {error ? `Coiffure indisponible : ${error}` : pending ? `Chargement de « ${hairStyleLabel(style)} »…` : ''}
       </p>
       <p className="microcopy">
-        Coupes Epic MetaHuman ajustées à ce visage. « Queue haute ondulée » est dessinée ici, toujours mèche par mèche.
-        Choix de rendu, hors look et hors projet.
+        Coupes Epic MetaHuman ajustées à ce visage. Les pixies, les crops, les nouveaux carrés et « Queue haute ondulée
+        » sont dessinés ici, toujours mèche par mèche. Choix de rendu, hors look et hors projet.
       </p>
     </details>
   );

@@ -1,4 +1,3 @@
-import { sameBits } from './same-bits';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three/webgpu';
 import '../apps/web-studio/src/hair-scalp-radii';
@@ -222,140 +221,14 @@ describe('hair-strands-v1', () => {
       'atelier-pixie',
       'atelier-bixie',
       'atelier-textured-crop',
+      'atelier-bob-micro',
       'atelier-curly-crop',
+      'atelier-bob',
+      'atelier-bob-french',
+      'atelier-bob-angled',
+      'atelier-bob-italian',
       'atelier-ponytail',
     ]);
-  });
-
-  it('dessine la même queue de cheval à chaque préparation, hors de la peau et attachée au crâne', async () => {
-    // @ts-expect-error script de préparation, sans types
-    const { build, PONYTAIL } = await import('../scripts/hair-groom/ponytail.mjs');
-    const make = build as (options?: object) => { path: number[][]; width?: number; card?: boolean }[];
-    // Le même tirage deux fois sur une version clairsemée ; la version complète une seule fois.
-    const sparse = { ...PONYTAIL, main: 900, fill: 400, baby: 90 },
-      once = make(sparse),
-      again = make(sparse),
-      drawn = make();
-    expect(drawn.length).toBeGreaterThan(17_000);
-    expect(drawn.length).toBeLessThanOrEqual(HAIR_STRANDS.full);
-    const same =
-      once.length === again.length &&
-      once.every(({ path }, s) => path.every((point, i) => point.every((v, c) => v === again[s]!.path[i]![c])));
-    let finite = true,
-      lowest = Infinity;
-    drawn.forEach(({ path }) =>
-      path.forEach(point =>
-        point.forEach((v, c) => {
-          finite &&= Number.isFinite(v);
-          if (c === 1) lowest = Math.min(lowest, v);
-        }),
-      ),
-    );
-    expect(same).toBe(true);
-    expect(finite).toBe(true);
-    // La queue descend sous les épaules sans dépasser le buste de plus de quelques centimètres.
-    expect(lowest).toBeGreaterThan(1.25);
-    expect(lowest).toBeLessThan(1.35);
-  });
-
-  it('dessine la même coupe courte bouclée, racines sur le crâne, nuque plus courte que le dessus', async () => {
-    // @ts-expect-error script de préparation, sans types
-    const { build, CURLY_CROP } = await import('../scripts/hair-groom/curly-crop.mjs');
-    // @ts-expect-error script de préparation, sans types
-    const { CENTRE, scalp } = await import('../scripts/hair-groom/head.mjs');
-    const make = build as (options?: object) => { path: number[][] }[],
-      radius = (point: number[]) => {
-        const d = point.map((v, c) => v - CENTRE[c]),
-          r = Math.hypot(...d);
-        return { above: r - scalp(d.map(v => v / r)), y: point[1]! };
-      },
-      size = (path: number[][]) =>
-        path.slice(1).reduce((sum, p, i) => sum + Math.hypot(...p.map((v, c) => v - path[i]![c]!)), 0);
-    const sparse = {
-        ...CURLY_CROP,
-        curls: { ...CURLY_CROP.curls, count: 60 },
-        under: 200,
-        fade: { ...CURLY_CROP.fade, strands: 600 },
-      },
-      once = make(sparse),
-      again = make(sparse);
-    const flat = (strands: typeof once) => Float64Array.from(strands.flatMap(({ path }) => path.flat()));
-    expect(sameBits(flat(once), flat(again))).toBe(true);
-    let deepest = Infinity,
-      rooted = 0;
-    const nape: number[] = [],
-      top: number[] = [];
-    for (const { path } of once) {
-      rooted = Math.max(rooted, Math.abs(radius(path[0]!).above));
-      path.slice(1).forEach(point => (deepest = Math.min(deepest, radius(point).above)));
-      const { y } = radius(path[0]!);
-      if (y < CENTRE[1] - 0.05) nape.push(size(path));
-      else if (y > CENTRE[1] + 0.06) top.push(size(path));
-    }
-    const median = (values: number[]) => values.sort((a, b) => a - b)[values.length >> 1]!;
-    expect(rooted).toBeLessThan(0.0006);
-    expect(deepest).toBeGreaterThan(-0.0001);
-    expect(nape.length).toBeGreaterThan(30);
-    expect(median(nape)).toBeLessThan(0.008);
-    expect(median(top)).toBeGreaterThan(0.04);
-  });
-
-  it.each([
-    ['pixie', 0.02],
-    ['bixie', 0.045],
-    ['textured-crop', 0.02],
-  ])('dessine la même coupe étagée : %s', async (cut, top) => {
-    // @ts-expect-error script de préparation, sans types
-    const { CENTRE, scalp } = await import('../scripts/hair-groom/head.mjs');
-    const module = await import(`../scripts/hair-groom/${cut}.mjs`),
-      make = module.build as (options?: object) => { path: number[][]; card?: boolean }[],
-      full = Object.values(module).find(value => (value as { model?: string }).model) as {
-        fade?: object;
-        count: number;
-      },
-      sparse = {
-        ...full,
-        count: 900,
-        locks: 160,
-        under: 200,
-        crown: 60,
-        baby: 60,
-        ...(full.fade && { fade: { ...full.fade, strands: 300 } }),
-      },
-      flat = (strands: ReturnType<typeof make>) => Float64Array.from(strands.flatMap(({ path }) => path.flat()));
-    expect(sameBits(flat(make(sparse)), flat(make(sparse)))).toBe(true);
-    const drawn = make();
-    expect(drawn.length).toBeGreaterThan(18_000);
-    expect(drawn.length).toBeLessThanOrEqual(HAIR_STRANDS.full);
-    // Assez de guides pour les cartes du pinceau et des bijoux.
-    expect(drawn.filter(({ card }) => card).length).toBeGreaterThan(1_100);
-    let rooted = 0,
-      deepest = Infinity,
-      eyes = Infinity,
-      finite = true;
-    const sizes: number[] = [];
-    for (const { path } of drawn) {
-      let size = 0;
-      path.forEach((point, i) => {
-        const d = point.map((v, c) => v - CENTRE[c]),
-          r = Math.hypot(...d),
-          gap = r - scalp(d.map(v => v / r));
-        finite &&= Number.isFinite(r);
-        if (i) {
-          deepest = Math.min(deepest, gap);
-          size += Math.hypot(...point.map((v, c) => v - path[i - 1]![c]!));
-        } else rooted = Math.max(rooted, Math.abs(gap));
-        // Devant le milieu du visage : le point le plus bas de la frange.
-        if (d[2]! > 0.07 && Math.abs(d[0]!) < 0.03) eyes = Math.min(eyes, point[1]!);
-      });
-      if (path[0]![1]! > CENTRE[1] + 0.08) sizes.push(size);
-    }
-    expect(finite).toBe(true);
-    expect(rooted).toBeLessThan(0.0006);
-    expect(deepest).toBeGreaterThan(-0.0001);
-    // Haut des globes oculaires de la tête neutre, en mètres : la frange ne couvre pas les yeux à maquiller.
-    expect(eyes).toBeGreaterThan(1.6231);
-    expect(sizes.sort((a, b) => a - b)[sizes.length >> 1]!).toBeGreaterThan(top);
   });
 
   it('fait reculer les longueurs qui entreraient dans un dos plus fort, et elles seules', () => {
