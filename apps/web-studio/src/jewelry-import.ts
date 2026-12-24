@@ -1,5 +1,4 @@
 import * as THREE from 'three/webgpu';
-import type pearData from './data/atelier-pear.json';
 import type { JewelrySettings, JewelryStyle } from './jewelry';
 
 /** Géométrie téléchargée, préparée par scripts/jewelry/prepare-grab3d.py. CC0-1.0. */
@@ -11,7 +10,15 @@ export const IMPORTED_JEWELRY = {
   license: 'CC0-1.0',
 } as const;
 
-type Part = typeof pearData.attachment;
+interface Part {
+  position: number[];
+  normal: number[];
+  uv: number[];
+  index: number[];
+  groups: { start: number; count: number; materialIndex: number }[];
+  roles: string[];
+}
+type Packed = Omit<Source, 'attachment' | 'pendant'> & Record<'attachment' | 'pendant', Part & { minus: number[][] }>;
 interface Source {
   model: string;
   author: string;
@@ -23,16 +30,56 @@ interface Source {
   attachment: Part;
   pendant: Part;
 }
+/** jewelry-pack-v1 : retrouve au bit près les nombres de la source (scripts/jewelry/pack-geometry.mjs). */
+function unpack({ minus, ...part }: Part & { minus: number[][] }): Part {
+  const sum = (values: number[], step: number) => {
+      const out = values.slice();
+      for (let i = step; i < out.length; i++) out[i]! += out[i - step]!;
+      return out;
+    },
+    signed = (values: number[], zeros: number[]) => {
+      for (const i of sum(zeros, 1)) values[i] = -0;
+      return values;
+    },
+    vertices = part.normal.length / 3,
+    xy = sum(part.normal.slice(0, vertices * 2), 2),
+    normal: number[] = [];
+  for (let i = 0; i < vertices; i++) {
+    const x = xy[i * 2]!,
+      y = xy[i * 2 + 1]!,
+      code = part.normal[vertices * 2 + i]!,
+      guess = Math.round(Math.sqrt(Math.max(0, 1e12 - x * x - y * y)));
+    normal.push(x / 1e6, y / 1e6, (code % 2 ? (code + 1) / 2 - guess : guess + code / 2) / 1e6);
+  }
+  return {
+    ...part,
+    position: signed(
+      sum(part.position, 3).map(v => v / 1e9),
+      minus[0]!,
+    ),
+    normal: signed(normal, minus[1]!),
+    uv: signed(
+      sum(part.uv, 2).map(v => v / 1e6),
+      minus[2]!,
+    ),
+    index: sum(part.index, 3),
+  };
+}
+export const unpackJewelry = (packed: Packed): Source => ({
+  ...packed,
+  attachment: unpack(packed.attachment),
+  pendant: unpack(packed.pendant),
+});
 /** Géométries lues à la demande, un fichier par modèle : aucune n'est dans le premier téléchargement. */
 const files = {
-  'grab3d-drop': () => import('./data/grab3d-earrings.json'),
-  'atelier-pear': () => import('./data/atelier-pear.json'),
-  'atelier-crossover': () => import('./data/atelier-crossover.json'),
-  'atelier-links': () => import('./data/atelier-links.json'),
-  'atelier-blossom': () => import('./data/atelier-blossom.json'),
-  'atelier-fan': () => import('./data/atelier-fan.json'),
-  'atelier-twist': () => import('./data/atelier-twist.json'),
-  'atelier-pearl-chain': () => import('./data/atelier-pearl-chain.json'),
+  'grab3d-drop': () => import('./data/packed/grab3d-earrings.json'),
+  'atelier-pear': () => import('./data/packed/atelier-pear.json'),
+  'atelier-crossover': () => import('./data/packed/atelier-crossover.json'),
+  'atelier-links': () => import('./data/packed/atelier-links.json'),
+  'atelier-blossom': () => import('./data/packed/atelier-blossom.json'),
+  'atelier-fan': () => import('./data/packed/atelier-fan.json'),
+  'atelier-twist': () => import('./data/packed/atelier-twist.json'),
+  'atelier-pearl-chain': () => import('./data/packed/atelier-pearl-chain.json'),
 } as const;
 type ImportedStyle = keyof typeof files;
 const isImported = (style: JewelryStyle): style is ImportedStyle => Object.hasOwn(files, style);
@@ -47,7 +94,7 @@ export function loadJewelry(style: JewelryStyle): Promise<void> {
   if (!job) {
     job = files[style]()
       .then(module => {
-        sources.set(style, module.default as Source);
+        sources.set(style, unpackJewelry(module.default as Packed));
       })
       .finally(() => {
         jobs.delete(style);

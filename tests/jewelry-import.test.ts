@@ -1,14 +1,33 @@
 import { loadAllJewelry } from '../apps/web-studio/src/jewelry-import';
 import { createHash } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import { expect, it } from 'vitest';
+import { sameBits } from './same-bits';
 import * as THREE from 'three/webgpu';
-import { importedPendant, IMPORTED_JEWELRY } from '../apps/web-studio/src/jewelry-import';
+import { importedPendant, IMPORTED_JEWELRY, unpackJewelry } from '../apps/web-studio/src/jewelry-import';
 import { AvatarJewelry } from '../apps/web-studio/src/avatar-jewelry';
 import { jewelrySettings } from '../apps/web-studio/src/jewelry';
 import source from '../apps/web-studio/src/data/grab3d-earrings.json';
 // Parcours synchrones : toutes les géométries sont lues d'abord.
 await loadAllJewelry();
+
+it('jewelry-pack-v1 : rend les nombres de la source, zéros négatifs compris', async () => {
+  const folder = 'apps/web-studio/src/data/',
+    names = (await readdir(folder)).filter(name => /^(atelier|grab3d)-.*\.json$/.test(name));
+  expect(names.length).toBe(8);
+  for (const name of names) {
+    const [kept, packed] = await Promise.all(
+      [name, `packed/${name}`].map(async file => JSON.parse(await readFile(folder + file, 'utf8'))),
+    );
+    const read = unpackJewelry(packed);
+    for (const part of ['attachment', 'pendant'] as const) {
+      for (const field of ['position', 'normal', 'uv', 'index'] as const)
+        expect(sameBits(Float64Array.from(read[part][field]), Float64Array.from(kept[part][field]))).toBe(true);
+      expect([read[part].groups, read[part].roles]).toEqual([kept[part].groups, kept[part].roles]);
+    }
+    expect({ ...read, attachment: 0, pendant: 0 }).toEqual({ ...kept, attachment: 0, pendant: 0 });
+  }
+});
 
 it('conserve la provenance et les groupes de matériaux du fichier CC0', async () => {
   expect(IMPORTED_JEWELRY.license).toBe('CC0-1.0');

@@ -11,7 +11,7 @@ beforeEach(async () => {
   imports = await import('../apps/web-studio/src/jewelry-import');
 });
 afterEach(() => {
-  vi.doUnmock('../apps/web-studio/src/data/atelier-fan.json');
+  vi.doUnmock('../apps/web-studio/src/data/packed/atelier-fan.json');
 });
 function fixture() {
   const root = new THREE.Group(),
@@ -65,7 +65,7 @@ it('n’applique que le dernier choix et ignore une lecture devenue inutile', as
 });
 it('signale un échec, garde le reste et réessaie au choix suivant', async () => {
   let broken = true;
-  vi.doMock('../apps/web-studio/src/data/atelier-fan.json', async importOriginal => {
+  vi.doMock('../apps/web-studio/src/data/packed/atelier-fan.json', async importOriginal => {
     if (broken) throw new Error('réseau');
     return importOriginal();
   });
@@ -77,7 +77,7 @@ it('signale un échec, garde le reste et réessaie au choix suivant', async () =
   expect(jewelry.count).toBe(1);
   await expect(imports.preloadJewelry(wear('atelier-fan'))).resolves.toBeUndefined();
   broken = false;
-  vi.doUnmock('../apps/web-studio/src/data/atelier-fan.json');
+  vi.doUnmock('../apps/web-studio/src/data/packed/atelier-fan.json');
   jewelry.set(wear('hoop', 'hoop'));
   expect(jewelry.error).toBeNull();
   expect(jewelry.count).toBe(2);
