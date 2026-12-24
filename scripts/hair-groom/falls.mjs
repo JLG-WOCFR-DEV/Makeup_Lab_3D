@@ -22,6 +22,7 @@ import {
   unit,
 } from './kit.mjs';
 import { NECK, neck } from './head.mjs';
+import { layerOf, onBust } from '../../apps/web-studio/src/hair-drape.ts';
 import { contour, cover, layer, pick, rad, spiral, tangent } from './layers.mjs';
 
 const DOWN = [0, -1, 0],
@@ -83,6 +84,10 @@ const broken = path =>
  * au-delà de laquelle un cheveu isolé est écarté : un dessus gonflé reste plein et net.
  * `P.ears` (facultatif) : cheveux en plus (`extra`) au-dessus de l'oreille, autour de `azimuth` ± `half` degrés et sous
  * l'angle `polar` : quand les côtés s'arrêtent à l'oreille, la mèche s'y ouvre et laisse voir le crâne.
+ * `P.drape` (facultatif) : longueurs posées sur le buste (hair-drape.ts). `field` : distance à la peau ; `front` : azimut
+ * en degrés en deçà duquel une mèche passe devant l'épaule, les autres derrière ; `steer` : force de ce partage ;
+ * `most` : nombre de pas d'un cheveu ; `span` : pas entre deux points gardés sous la mâchoire ; `thin` : longueur de
+ * l'effilé, en mètres ; `width` : largeur relative.
  * `P.fringe` (facultatif) : demi-largeur en degrés, profondeur en radians, trait de coupe selon l'azimut.
  */
 export function falls(P) {
@@ -101,6 +106,9 @@ export function falls(P) {
           return unit(add(slerp(front, crown, i / 72), normal, zigzag * smooth(0, 6, i)));
         })
       : Array.from({ length: 25 }, (_, i) => slerp(front, crown, i / 24)),
+    D = P.drape,
+    // Sous la mâchoire, une longue mèche suit le buste entier, plus seulement le cou.
+    onNeck = D ? (q, root) => onBust(D.field, q, layerOf(above(root, 0.0008))) : offNeck,
     F = P.fringe && { ...P.fringe, cut: contour(P.fringe.hem) },
     strands = [];
   const inside = d => {
@@ -113,7 +121,7 @@ export function falls(P) {
    */
   const skinAt = (d, polar, blend) => {
     const r = scalp(d);
-    if (!Number.isFinite(r) || polar >= 2.72) return 0;
+    if (!Number.isFinite(r) || polar >= (D ? 2.25 : 2.72)) return 0;
     const azimuth = Math.atan2(d[0], d[2]);
     return mix(r, cover(d) + 0.0045 * smooth(0, 0.12, polar - line(azimuth)), blend);
   };
@@ -191,7 +199,7 @@ export function falls(P) {
     dir = unit(add(dir, root, (bang ? 0.12 : P.lift) * own.grain));
     let y0 = p[1],
       end = long;
-    for (let k = 1; k <= MOST; k++) {
+    for (let k = 1; k <= (D?.most ?? MOST); k++) {
       const s = k * STEP;
       let v = add(p, CENTRE, -1),
         r = length(v),
@@ -211,6 +219,12 @@ export function falls(P) {
       // Sur le front, la racine tient la mèche : la pesanteur n'agit qu'une fois la tempe atteinte.
       const held = bang ? 0 : touch * smooth(0.45, 0.75, d[2]) * smooth(1.75, 1.5, polar);
       dir = add(dir, DOWN, (STEP / P.supple) * (bang ? 1.6 : 1 - 0.9 * held));
+      // Devant ou derrière l'épaule, jamais à cheval dessus.
+      if (D && p[1] < 1.57) {
+        const way = bang || lock.ahead ? 1 : -1,
+          far = way > 0 ? smooth(0.05, 0.02, p[2]) : smooth(-0.07, -0.03, p[2]);
+        dir = add(dir, [0, 0, way], D.steer * far * smooth(1.57, 1.49, p[1]) * (STEP / 0.01));
+      }
       const stop = bang ? F.cut(azimuth) : hem(Math.atan2(v[0], v[2])),
         left = p[1] - stop;
       if (P.under && !bang && left < P.under.span && polar > 1.6) {
@@ -249,7 +263,9 @@ export function falls(P) {
         dir = unit(add(dir, d, Math.max(0, -dot(dir, d))));
       }
       // Le crâne et la mâchoire sont déjà dégagés ; plus bas, c'est le cou.
-      p = polar > 2.3 ? offNeck(q) : q;
+      p = polar > (D ? 2.1 : 2.3) ? onNeck(q, root) : q;
+      // Posée sur l'épaule, elle la suit au lieu de la refouler.
+      if (D && p !== q) dir = unit(add(dir, unit(add(p, q, -1)), Math.max(0, -dot(dir, unit(add(p, q, -1))))));
       path.push(p);
       if (s > end || p[1] < stop - 0.02 || (k > 12 && p[1] > y0 + 0.03)) break;
     }
@@ -291,6 +307,7 @@ export function falls(P) {
       lock.phase = mix(lock.phase, 2.6 * noise(azimuth * 1.7 + 11, lock.side * 7) + 0.9 * best[1], P.wave.sheet);
       lock.turns = mix(lock.turns, 6.283 / P.wave.length, P.wave.sheet);
     }
+    if (D) lock.ahead = Math.abs(angles(best)[0]) < rad(D.front) * (1 + 0.2 * (rand() * 2 - 1));
     if (P.layers) lock.long = tier(best) * (1 + 0.16 * (rand() * 2 - 1));
     lock.guide = walk(best, lock, { veer: 0, grain: 0.8 }, lock.side >= 2, lock.long);
     centres.push(lock);
@@ -356,7 +373,7 @@ export function falls(P) {
       trim =
         lock.trim * (bang && F.turn ? 2.5 : 1) +
         P.ragged * 1.4 * (rand() - 0.5) +
-        (rand() < P.thin ? 0.05 * rand() ** 1.5 : 0),
+        (rand() < (D && bang ? 0.75 : P.thin) ? (D?.thin ?? 0.05) * rand() ** 1.5 : 0),
       path = [self[0]];
     let frame = null;
     // Cheveu et mèche partis de part et d'autre de la raie : le mélange des deux barrerait la tête.
@@ -387,7 +404,7 @@ export function falls(P) {
         [azimuth, polar] = angles(m),
         skin = skinAt(m, polar, smooth(0.005, 0.05, s)) + 0.0007;
       if (length(v) < skin) q = add(CENTRE, m, skin);
-      if (polar > 2.3) q = offNeck(q);
+      if (polar > (D ? 2.1 : 2.3)) q = onNeck(q, root);
       const stop = (bang ? F.cut(azimuth) : hem(Math.atan2(v[0], v[2]))) + trim;
       if (q[1] < stop) {
         // Coupe nette : le dernier point est sur le trait.
@@ -420,7 +437,8 @@ export function falls(P) {
       card: n % 8 === 0 && path.length > 9,
       fine: true,
       tolerance: P.tolerance,
-      width: stray ? 0.55 : 0.9,
+      ...(D && { span: D.span }),
+      width: stray ? 0.55 : (D?.width ?? 0.9),
     });
   }
 

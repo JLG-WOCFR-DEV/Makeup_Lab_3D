@@ -476,7 +476,7 @@ try {
     }, drawnStyle);
     check('coupe dessinée toujours en mèches', r.drawn.render === 'strands' && r.drawn.volumeFromStrands, r.drawn);
     // Une coupe courte tient dans le cadre d'origine ; une queue ou une afro en dépasse.
-    const wide = ['atelier-ponytail', 'atelier-afro'].includes(drawnStyle);
+    const wide = ['atelier-ponytail', 'atelier-afro', 'atelier-long-layers'].includes(drawnStyle);
     check(
       "cadre d'ombre à la taille de la coupe puis rendu",
       Math.min(...r.inside) < -16 === wide && r.outside.every(v => Math.abs(v) === 16),

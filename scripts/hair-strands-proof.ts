@@ -41,6 +41,8 @@ export const VIEWS: Record<string, { target: [number, number, number]; position:
   behind: { target: [0, -3, -4], position: [20, 12, -126] },
   quarter: { target: [0, -3, -4], position: [-86, 16, -92] },
   front: { target: [0, 1, 0], position: [-26, 8, 62] },
+  bust: { target: [0, -13, 0], position: [-34, 2, 100] },
+  flank: { target: [0, -12, 0], position: [-108, 0, 4] },
   right: { target: [2, 4, 0], position: [50, 10, 14] },
   side: { target: [-2, 4, 0], position: [-50, 8, -6] },
   swept: { target: [2, 5, 2], position: [30, 13, 38] },

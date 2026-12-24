@@ -32,6 +32,8 @@ import { HEAD_CENTRE, headPolar, profileSample } from './hair-scalp-geometry';
 import { HAIR_LOCKS, lockField } from './hair-locks';
 import { HAIR_ROOTS } from './hair-color';
 import { HAIR_LAYER, strandTangent } from './hair-shading';
+import { bustField, drapeStrands } from './hair-drape';
+import type { SkinField } from './hair-salon-skin';
 import { HairMotionBuffer } from './hair-strand-motion';
 import type { HairRig } from './hair-dynamics';
 import type { HairSkullSurface } from './hair-skull-fit';
@@ -607,13 +609,15 @@ export class HairStrands {
   set: StrandSet;
   shown = 0;
   density = 1;
-  readonly stats = { buildMs: 0, placeMs: 0, pushed: 0, maximumShift: 0, lean: 0, lift: 0 };
+  readonly stats = { buildMs: 0, placeMs: 0, pushed: 0, maximumShift: 0, lean: 0, lift: 0, drape: 0 };
   private base: Float32Array;
   private readonly back: boolean;
   private wall: BackWall | null = null;
   private shoulders: ShoulderTop | null = null;
+  private bust: SkinField | null = null;
   private readonly closeNape: boolean;
   private readonly onShoulders: boolean;
+  private readonly drape: boolean;
   private readonly fit: FaceHairFit | null;
   private placement: {
     frame: THREE.Matrix4;
@@ -627,11 +631,14 @@ export class HairStrands {
       back = false,
       closeNape = false,
       onShoulders = false,
+      drape = false,
     }: {
       fit?: FaceHairFit | null;
       back?: boolean;
       closeNape?: boolean;
       onShoulders?: boolean;
+      /** Longueurs lâchées devant et derrière : hair-drape-fit-v1 remplace l'épaule et le dos. */
+      drape?: boolean;
     } = {},
   ) {
     const started = performance.now();
@@ -640,6 +647,7 @@ export class HairStrands {
     this.fit = fit;
     this.closeNape = closeNape;
     this.onShoulders = onShoulders;
+    this.drape = drape;
     this.uniforms = applyStrandNodes(material, this.motion);
     const geometry = buildStrands(source);
     this.fitToFace();
@@ -682,17 +690,22 @@ export class HairStrands {
    */
   place(frame: THREE.Matrix4, surface: HairSkullSurface) {
     const started = performance.now(),
-      fitBack = this.back && !this.wall;
+      fitBack = this.back && !this.wall && !this.bust;
     this.placement = { frame, surface };
     if (fitBack) {
       const skin = surface.neutralSkin.clone().applyMatrix4(frame.clone().invert());
-      this.wall = backWall(skin);
-      if (this.onShoulders) this.shoulders = shoulderTop(skin);
+      if (this.drape) this.bust = bustField(skin.getAttribute('position').array, skin.getIndex()!.array);
+      else {
+        this.wall = backWall(skin);
+        if (this.onShoulders) this.shoulders = shoulderTop(skin);
+      }
       this.settle(this.set);
       skin.dispose();
     }
     const { pushed, maximumShift } = this.follow();
     this.write();
+    // Couchées sur une autre épaule, les mèches ne reçoivent plus la lumière du dessin d'origine.
+    if (fitBack && this.stats.drape > 1e-3) this.relight();
     if (fitBack) this.mesh.geometry.computeBoundingBox();
     Object.assign(this.stats, {
       placeMs: performance.now() - started,
@@ -772,6 +785,11 @@ export class HairStrands {
   }
   /** Pose les longueurs sur le buste ouvert : d'abord sur les épaules, puis contre le dos. */
   private settle(set: StrandSet, only?: ArrayLike<number>) {
+    if (this.bust) {
+      const moved = drapeStrands(set, this.base, this.bust, only);
+      this.stats.drape = only ? Math.max(this.stats.drape, moved) : moved;
+      return;
+    }
     if (this.shoulders) {
       const lift = liftOnShoulders(set, this.base, this.shoulders, only);
       this.stats.lift = only ? Math.max(this.stats.lift, lift) : lift;
@@ -795,7 +813,7 @@ export class HairStrands {
     const old = this.mesh.geometry,
       density = this.density,
       shown = this.shown;
-    this.mesh.geometry = buildStrands(source);
+    this.mesh.geometry = buildStrands(this.bust ? { ...source, points: this.base } : source);
     this.write();
     this.mesh.geometry.computeBoundingBox();
     old.dispose();
@@ -809,7 +827,7 @@ export class HairStrands {
       { attributes } = this.mesh.geometry,
       array = <T>(name: string) => (attributes[name] as THREE.BufferAttribute).array as T,
       position = array<Float32Array>('position'),
-      write = strandWriter(source, {
+      write = strandWriter(this.bust ? { ...source, points: base } : source, {
         position,
         normal: array('normal'),
         tangent: array('tangent'),
@@ -848,6 +866,23 @@ export class HairStrands {
         }
       attribute.needsUpdate = true;
     }
+  }
+  /** Tangentes et normales refaites depuis la pose au repos sur ce buste. */
+  private relight() {
+    const { attributes } = this.mesh.geometry,
+      array = <T>(name: string) => (attributes[name] as THREE.BufferAttribute).array as T,
+      write = strandWriter(
+        { ...this.set, points: this.base },
+        {
+          position: new Float32Array(this.base.length * 2),
+          normal: array('normal'),
+          tangent: array('tangent'),
+          coordinates: array('uv'),
+          lock: array('hairLock'),
+        },
+      );
+    for (let s = 0; s < this.set.count; s++) write(s);
+    for (const name of ['normal', 'tangent', 'uv', 'hairLock']) attributes[name]!.needsUpdate = true;
   }
   private write() {
     const attribute = this.mesh.geometry.getAttribute('position') as THREE.BufferAttribute,

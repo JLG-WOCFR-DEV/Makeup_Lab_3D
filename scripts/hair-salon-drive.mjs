@@ -295,8 +295,11 @@ try {
     check('la coiffure enregistrée revient', (await read()).tailored);
     await page.locator('.hair-custom', { hasText: 'Essai' }).getByRole('button').click();
     await page.locator('.hair-custom', { hasText: 'Essai' }).getByRole('button').click();
-    await page.waitForTimeout(400);
-    check('supprime après confirmation', !(await page.locator('.hair-custom', { hasText: 'Essai' }).count()));
+    // La coupe livrée revient d'abord : une coupe dessinée se charge en plus de 400 ms.
+    const erased = Date.now(),
+      left = () => page.locator('.hair-custom', { hasText: 'Essai' }).count();
+    while ((await left()) && Date.now() - erased < 5_000) await page.waitForTimeout(50);
+    check('supprime après confirmation', !(await left()), { ms: Date.now() - erased });
   }
   if (parts.includes('faces')) {
     await page.locator('.hair-salon-card summary', { hasText: 'Coupe au trait' }).click();

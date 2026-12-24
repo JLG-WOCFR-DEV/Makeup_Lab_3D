@@ -14,7 +14,7 @@ prendrait la place si elle est plus belle.
 | 3   | **Carré plongeant** [1]                                 | plus court à la nuque, plus long devant                           | menton    | faite      | —                  |
 | 4   | **Lob, carré long** [1]                                 | entre le menton et la clavicule                                   | clavicule | faite      | Mi-long souple     |
 | 5   | **Pixie** [3]                                           | nuque et côtés courts, dessus un peu plus long                    | courte    | faite      | Pixie              |
-| 6   | Long dégradé [3]                                        | long, mèches étagées qui encadrent le visage                      | longue    | ★★★        | Long lisse         |
+| 6   | **Long dégradé** [3]                                    | long, mèches étagées qui encadrent le visage                      | longue    | faite      | Long lisse         |
 | 7   | Ondulations Hollywood [4]                               | grands crans brillants, raie de côté, mèche sur l'œil             | longue    | ★★★        | Longues ondulations |
 | 8   | **Chignon bas** [4]                                     | chignon serré sur la nuque, tempes tirées                         | attachée  | faite      | Chignon            |
 | 9   | Chignon banane [4]                                      | longueurs roulées verticalement à l'arrière                       | attachée  | ★★★        | —                  |
@@ -53,8 +53,8 @@ un générateur de tressage, à traiter comme un lot à part.
 3. **Chignon bas** : fait le 24 décembre ; il partage les longueurs tirées de la queue de cheval (`scripts/hair-groom/tied.mjs`).
 4. **Lob** : fait le 24 décembre, sixième réglage du générateur de carrés. **Shag**, **wolf cut**, **« Rachel »** et **mulet doux** :
    faits le même jour, avec des étages. **Afro ronde** : faite le même jour, avec son propre générateur (`scripts/hair-groom/afro.mjs`).
-5. **Longues lâchées** (long dégradé, papillon, hime, Hollywood) et **chignon banane** : elles tombent sur les épaules, devant
-   comme derrière, et demandent d'abord de les faire reposer sur chaque buste.
+5. **Long dégradé** : fait le 24 décembre, avec des longueurs posées sur chaque buste (`hair-drape.ts`).
+6. **Papillon**, **hime** et **Hollywood** réemploient cette pose. **Chignon banane** en dernier : il demande sa propre torsade.
 
 Depuis le 24 décembre, le salon de coiffure du studio permet aussi de partir d'une coupe et de la retailler à la main :
 frange, dégradé, longueur, boucles, raie. Il ne remplace pas ce catalogue pour les nattes, chignons et torsades.

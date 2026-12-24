@@ -169,7 +169,10 @@ export class SkinField {
   static readonly cell = 0.007;
   /** Au-delà de la grille, tout est libre. */
   static readonly far = FAR;
-  constructor(readonly grid: SkinGrid) {}
+  readonly grid: SkinGrid;
+  constructor(grid: SkinGrid) {
+    this.grid = grid;
+  }
 
   /** Mètres au-dessus de la peau ; négatif à l'intérieur. */
   distance(x: number, y: number, z: number) {

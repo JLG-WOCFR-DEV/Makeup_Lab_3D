@@ -23,7 +23,7 @@ import { encode, simplify, spread } from './hair-strands/mts1.mjs';
 /** Carrés : six réglages du même fichier. */
 const BOBS = ['bob', 'bob-french', 'bob-angled', 'bob-italian', 'bob-micro', 'lob'],
   /** Coupes qui tombent d'une raie. */
-  PARTED = [...BOBS, 'shag', 'wolf-cut', 'rachel', 'mullet'],
+  PARTED = [...BOBS, 'shag', 'wolf-cut', 'rachel', 'mullet', 'long-layers'],
   CUTS = ['ponytail', 'low-bun', 'curly-crop', 'pixie', 'bixie', 'textured-crop', 'afro', ...PARTED];
 
 /** Une mèche isolée (`fine`) montre ses angles : elle garde plus de points que celles d'une masse ; une boucle serrée fixe sa propre `tolerance`, une torsade son nombre de points (`most`). */
@@ -60,6 +60,16 @@ function overPart(path) {
   return [at(1), at(0.5), at(0), ...path.slice(2)];
 }
 
+/** Longue mèche : sous la mâchoire, un point tous les `span` pas au moins, pour épouser une autre épaule. */
+const refine = (keep, { path, span }) =>
+  span
+    ? keep.flatMap((i, k) => {
+        const next = keep[k + 1] ?? i,
+          parts = path[next][1] < 1.57 ? Math.max(1, Math.ceil((next - i) / span)) : 1;
+        return Array.from({ length: parts }, (_, q) => Math.round(i + ((next - i) * q) / parts));
+      })
+    : keep;
+
 const strands = build(),
   starts = new Uint32Array(strands.length + 1);
 strands.forEach(({ path }, s) => (starts[s + 1] = starts[s] + path.length));
@@ -71,11 +81,13 @@ const counts = [],
 for (const s of spread({ strands: strands.length, starts, points }, strands.length)) {
   const path = strands[s].path.flat(),
     { fine, tolerance = fine ? PREPARE.fine : PREPARE.tolerance, most = fine ? 40 : PREPARE.points[1] } = strands[s],
-    keep = simplify(path, path.length / 3, { tolerance, points: [PREPARE.points[0], most] });
+    keep = refine(simplify(path, path.length / 3, { tolerance, points: [PREPARE.points[0], most] }), strands[s]);
   counts.push(keep.length);
   widths.push(Math.max(1, Math.round((strands[s].width ?? 1) * 255)));
   for (const i of keep) out.push(path[i * 3], path[i * 3 + 1], path[i * 3 + 2]);
 }
+if (out.some(v => !Number.isFinite(v))) throw Error('Point retenu invalide.');
+if (widths.some(v => !(v <= 255))) throw Error('Largeur relative au-dessus de 1.');
 const bytes = encode(counts, out, PREPARE.width, widths),
   report = {
     model,

@@ -238,7 +238,7 @@ describe('coupes dessinées', () => {
       expect(Math.abs((await wearable(make())).lowest - hem)).toBeLessThan(0.02);
     });
   });
-  it.each(['lob', 'shag', 'wolf-cut', 'rachel', 'mullet'])(
+  it.each(['lob', 'shag', 'wolf-cut', 'rachel', 'mullet', 'long-layers'])(
     '%s : aucun cheveu ne se plie en arrière au contact du cou',
     async name => {
       const module = await import(`../scripts/hair-groom/${name === 'lob' ? 'bob' : name}.mjs`),
@@ -403,6 +403,74 @@ describe('coupes dessinées', () => {
       }
       for (const slice of [88, 96, 104, 112, 120])
         for (const side of [-1, 1]) expect(passing.get(side * slice) ?? 0).toBeGreaterThan(150);
+    });
+  });
+  describe('long dégradé', () => {
+    const load = async () =>
+      (await import('../scripts/hair-groom/long-layers.mjs' as string)) as {
+        build: (options?: object) => Drawn;
+        LONG_LAYERS: {
+          fringe: object;
+          ears: object;
+          drape: { field: { distance(x: number, y: number, z: number): number } };
+        };
+      };
+    it('se dessine deux fois à l’identique', async () => {
+      const { build, LONG_LAYERS } = await load(),
+        sparse = {
+          ...LONG_LAYERS,
+          count: 1_800,
+          locks: 90,
+          fill: 200,
+          baby: 60,
+          ears: { ...LONG_LAYERS.ears, extra: 100 },
+          fringe: { ...LONG_LAYERS.fringe, extra: 200 },
+        };
+      expect(sameBits(flat(build(sparse)), flat(build(sparse)))).toBe(true);
+    });
+    it('se porte : longueurs sous les épaules devant comme derrière, posées sur le buste, étagées', async () => {
+      const { build, LONG_LAYERS } = await load(),
+        drawn = build(),
+        seen = await wearable(drawn),
+        { field } = LONG_LAYERS.drape,
+        paths = drawn.map(({ path }) => path),
+        size = (path: number[][]) =>
+          path.slice(1).reduce((sum, p, i) => sum + Math.hypot(...p.map((v, c) => v - path[i]![c]!)), 0),
+        middle = (values: number[]) => values.sort((a, b) => a - b)[values.length >> 1]!;
+      expect(Math.abs(seen.lowest - 1.24)).toBeLessThan(0.04);
+      // Des deux côtés, une vraie part des longueurs passe devant l'épaule, le reste derrière.
+      const low = paths.map(path => path.at(-1)!).filter(tip => tip[1]! < 1.4);
+      for (const side of [-1, 1]) {
+        const here = low.filter(([x]) => x! * side > 0.02),
+          ahead = here.filter(([, , z]) => z! > 0.05).length / here.length;
+        expect(ahead).toBeGreaterThan(0.1);
+        expect(ahead).toBeLessThan(0.6);
+      }
+      // Aucun point dans le buste.
+      let deepest = Infinity;
+      for (const path of paths)
+        for (const [x, y, z] of path) if (y! < 1.55) deepest = Math.min(deepest, field.distance(x!, y!, z!));
+      expect(deepest).toBeGreaterThan(0);
+      // Étages : à l'arrière, le sommet est plus court que les longueurs.
+      const behind = drawn.filter(({ path, card }) => card && path[0]![2]! < 0).map(({ path }) => path);
+      expect(middle(behind.filter(([root]) => root![1]! < 1.68).map(size))).toBeGreaterThan(0.3);
+    });
+    it('reste en place quand le studio la repose sur le buste d’origine', async () => {
+      const { build, LONG_LAYERS } = await load(),
+        { drapeStrands } = await import('../apps/web-studio/src/hair-drape'),
+        paths = build().map(({ path }) => path),
+        starts = [0];
+      for (const path of paths) starts.push(starts.at(-1)! + path.length);
+      const points = Float32Array.from(paths.flat(2)),
+        before = points.slice(),
+        moved: number[] = [];
+      drapeStrands({ count: paths.length, starts }, points, LONG_LAYERS.drape.field as never);
+      for (let i = 0; i < points.length; i += 3)
+        moved.push(
+          Math.hypot(points[i]! - before[i]!, points[i + 1]! - before[i + 1]!, points[i + 2]! - before[i + 2]!),
+        );
+      moved.sort((a, b) => a - b);
+      expect(moved[Math.floor(moved.length * 0.99)]).toBeLessThan(0.002);
     });
   });
   describe('afro ronde', () => {
