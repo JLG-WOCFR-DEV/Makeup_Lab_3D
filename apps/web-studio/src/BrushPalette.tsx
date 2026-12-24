@@ -3,7 +3,6 @@ import { ContactPreview } from './ContactPreview';
 import { createPortal } from 'react-dom';
 import { useImperativeHandle, type RefObject, lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Check, Paintbrush, X } from 'lucide-react';
-import { Slider } from 'dialkit';
 import type { CosmeticProduct } from '../../../packages/domain/src';
 import type { StudioOptions } from './studio-types';
 import {
@@ -20,6 +19,7 @@ import {
 } from './brush-presets';
 import './brush-palette.css';
 
+const BrushDials = lazy(() => import('./BrushDials'));
 const BrushViewer = lazy(() => import('./BrushViewer'));
 interface Props {
   quickBrush?: RefObject<((button: HTMLButtonElement) => void) | null>;
@@ -200,46 +200,9 @@ function PaletteDialog({ product, ready, initial, remembered, initialAngle, onCl
               )}
               {isContactBrush(id) && <ContactPreview brush={id} angle={angle} />}
               <div className="brush-dials dialkit-root" data-theme="light" aria-label="Réglages du pinceau">
-                <Slider
-                  label="Orientation · °"
-                  value={Math.round((angle * 180) / Math.PI)}
-                  min={-180}
-                  max={180}
-                  step={5}
-                  onChange={value => setAngle((value * Math.PI) / 180)}
-                />
-                <Slider
-                  label="Diamètre · UV"
-                  value={Math.round(settings.radius * 2000)}
-                  min={12}
-                  max={180}
-                  step={2}
-                  onChange={value => adjust({ radius: value / 2000 })}
-                />
-                <Slider
-                  label="Pression souris · %"
-                  value={Math.round(settings.pressure * 100)}
-                  min={5}
-                  max={100}
-                  step={5}
-                  onChange={value => adjust({ pressure: value / 100 })}
-                />
-                <Slider
-                  label="Débit"
-                  value={settings.flow}
-                  min={0.1}
-                  max={2}
-                  step={0.1}
-                  onChange={value => adjust({ flow: value })}
-                />
-                <Slider
-                  label="Charge à la recharge · %"
-                  value={Math.round(settings.brushLoad * 100)}
-                  min={5}
-                  max={100}
-                  step={5}
-                  onChange={value => adjust({ brushLoad: value / 100 })}
-                />
+                <Suspense fallback={null}>
+                  <BrushDials settings={settings} angle={angle} onAngle={setAngle} onAdjust={adjust} />
+                </Suspense>
               </div>
               <button
                 className="text-button"

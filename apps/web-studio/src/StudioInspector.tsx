@@ -4,7 +4,7 @@ import { ATLAS, type CosmeticProduct, type MakeupLayer } from '../../../packages
 import { lazy, Suspense, useLayoutEffect, useRef, type RefObject, type ReactNode } from 'react';
 import type { StudioOptions, StudioSnapshot } from './studio';
 import type { FaceProfile } from '../../../packages/domain/src/face-profile';
-import { RenderDials } from './RenderDials';
+import './dialkit-sheet';
 import { LayersPanel, type LayerControls } from './LayersPanel';
 import type { CaptureLightingPreviews } from './lighting-previews';
 import type { MetaHumanFaceId } from './metahuman-faces';
@@ -16,6 +16,8 @@ import type { DirectLightAngles } from './liquid-glass';
 
 const FaceEditor = lazy(() => import('./FaceEditor').then(m => ({ default: m.FaceEditor })));
 const FaceGallery = lazy(() => import('./FaceGallery').then(m => ({ default: m.FaceGallery })));
+/** Réglages DialKit : la moitié du code d'interface, chargés dès que le tiroir se dessine, hors du démarrage. */
+const RenderDials = lazy(() => import('./RenderDials').then(m => ({ default: m.RenderDials })));
 const LightingPanel = lazy(() => import('./LightingPanel'));
 
 type HairSalonLink = import('./HairGallery').HairSalonLink;
@@ -186,23 +188,25 @@ export function StudioInspector({
             </div>
           </>
         )}
-        <RenderDials
-          readings={readings}
-          detail={renderDetail}
-          onDetail={onRenderDetail}
-          solidUiPreference={solidUiPreference}
-          onSolidUiPreference={onSolidUiPreference}
-          extraAdvanced={on('render') ? 2 + (diagnosticsControl ? 1 : 0) : 0}
-          groups={step ? workflowStep(step).dials : undefined}
-          ready={ready}
-          options={options}
-          snapshot={snapshot}
-          patchOptions={patchOptions}
-          captureLightingPreviews={captureLightingPreviews}
-          playLips={playLips}
-          hairProbe={hairProbe}
-          hairSalon={hairSalon}
-        />
+        <Suspense fallback={null}>
+          <RenderDials
+            readings={readings}
+            detail={renderDetail}
+            onDetail={onRenderDetail}
+            solidUiPreference={solidUiPreference}
+            onSolidUiPreference={onSolidUiPreference}
+            extraAdvanced={on('render') ? 2 + (diagnosticsControl ? 1 : 0) : 0}
+            groups={step ? workflowStep(step).dials : undefined}
+            ready={ready}
+            options={options}
+            snapshot={snapshot}
+            patchOptions={patchOptions}
+            captureLightingPreviews={captureLightingPreviews}
+            playLips={playLips}
+            hairProbe={hairProbe}
+            hairSalon={hairSalon}
+          />
+        </Suspense>
       </div>
       {on('render') && expert && diagnosticsControl}
       {on('face') && (

@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { BROW_STYLES, BROW_TINTS, isBrowStyle, isBrowTint, rememberBrows, rememberBrowTint } from './brows';
 import { DialRoot, useDialKitController, type DialConfig } from 'dialkit';
-import dialkitStyles from 'dialkit/styles.css?raw';
+import './dialkit-styles';
 import type { StudioOptions, StudioSnapshot } from './studio';
 type HairSalonLink = import('./HairGallery').HairSalonLink;
 const HairGallery = lazy(() => import('./HairGallery').then(m => ({ default: m.HairGallery })));
@@ -293,13 +293,9 @@ for (const path of [
 for (const path of JEWELRY_PATHS) GUARDED.add(path);
 GUARDED.add(JEWELRY_PATH.motion);
 
-// The stylesheet's first rule fetches a font from Google; the studio stays local, with system fonts.
 // DialKit 2.2 photographie toute la page (environ 0,5 s) pour la vignette de sa galerie de versions, et n'offre pas d'option
 // pour l'éviter. Il s'abstient tant qu'un élément de cette classe existe ; ouvrir la galerie prend encore la photo.
 const NO_APPSHOT = { display: 'none' } as const;
-document.head.append(
-  Object.assign(document.createElement('style'), { textContent: dialkitStyles.replace(/@import url\([^)]*\);?/g, '') }),
-);
 
 const leaf = (path: string) => path.slice(path.indexOf('.') + 1);
 const read = (values: Record<string, unknown>, path: string) => {
