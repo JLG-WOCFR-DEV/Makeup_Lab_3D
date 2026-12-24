@@ -238,18 +238,22 @@ describe('coupes dessinées', () => {
       expect(Math.abs((await wearable(make())).lowest - hem)).toBeLessThan(0.02);
     });
   });
-  it.each(['lob', 'shag', 'wolf-cut'])('%s : aucun cheveu ne se plie en arrière au contact du cou', async name => {
-    const module = await import(`../scripts/hair-groom/${name === 'lob' ? 'bob' : name}.mjs`),
-      make = (module.cut?.(name).build ?? module.build) as () => Drawn;
-    let worst = 1;
-    for (const { path } of make())
-      for (let i = 1; i < path.length - 1; i++) {
-        const [a, b] = [i, i + 1].map(k => path[k]!.map((v, c) => v - path[k - 1]![c]!)),
-          [la, lb] = [Math.hypot(...a!), Math.hypot(...b!)];
-        if (la > 0.002 && lb > 0.002) worst = Math.min(worst, a!.reduce((sum, v, c) => sum + v * b![c]!, 0) / la / lb);
-      }
-    expect(worst).toBeGreaterThan(-0.2);
-  });
+  it.each(['lob', 'shag', 'wolf-cut', 'rachel'])(
+    '%s : aucun cheveu ne se plie en arrière au contact du cou',
+    async name => {
+      const module = await import(`../scripts/hair-groom/${name === 'lob' ? 'bob' : name}.mjs`),
+        make = (module.cut?.(name).build ?? module.build) as () => Drawn;
+      let worst = 1;
+      for (const { path } of make())
+        for (let i = 1; i < path.length - 1; i++) {
+          const [a, b] = [i, i + 1].map(k => path[k]!.map((v, c) => v - path[k - 1]![c]!)),
+            [la, lb] = [Math.hypot(...a!), Math.hypot(...b!)];
+          if (la > 0.002 && lb > 0.002)
+            worst = Math.min(worst, a!.reduce((sum, v, c) => sum + v * b![c]!, 0) / la / lb);
+        }
+      expect(worst).toBeGreaterThan(-0.2);
+    },
+  );
   describe('shag', () => {
     const load = async () =>
       (await import('../scripts/hair-groom/shag.mjs' as string)) as {
@@ -315,6 +319,39 @@ describe('coupes dessinées', () => {
         return ends[Math.floor(ends.length * 0.05)]!;
       };
       expect(low(long.filter(path => path.at(-1)![2]! > 0.03)) - low(behind)).toBeGreaterThan(0.03);
+    });
+  });
+  describe('rachel', () => {
+    const load = async () =>
+      (await import('../scripts/hair-groom/rachel.mjs' as string)) as {
+        build: (options?: object) => Drawn;
+        RACHEL: { fringe: object };
+      };
+    it('se dessine deux fois à l’identique', async () => {
+      const { build, RACHEL } = await load(),
+        sparse = { ...RACHEL, count: 1_800, locks: 90, fill: 200, baby: 60, fringe: { ...RACHEL.fringe, extra: 200 } };
+      expect(sameBits(flat(build(sparse)), flat(build(sparse)))).toBe(true);
+    });
+    it('se porte : aux épaules, mèches de visage de la pommette au menton, tournées vers la joue', async () => {
+      const drawn = (await load()).build(),
+        seen = await wearable(drawn),
+        // Mèches de visage : longues, nées au-dessus du front, finies devant l'oreille au-dessus de la mâchoire.
+        face = drawn
+          .map(({ path }) => path)
+          .filter(path => {
+            const [root, tip] = [path[0]!, path.at(-1)!];
+            return path.length > 9 && root[2]! > 0.04 && tip[2]! > 0.05 && tip[1]! < 1.62 && tip[1]! > 1.51;
+          });
+      expect(Math.abs(seen.lowest - 1.43)).toBeLessThan(0.03);
+      for (const side of [-1, 1]) {
+        const lock = face.filter(path => path.at(-1)![0]! * side > 0),
+          // Écart au milieu du visage : il diminue vers la pointe.
+          inward = lock.filter(
+            path => Math.abs(path.at(-1)![0]!) < Math.max(...path.map(([x]) => Math.abs(x!))) - 0.002,
+          );
+        expect(lock.length).toBeGreaterThan(300);
+        expect(inward.length / lock.length).toBeGreaterThan(0.6);
+      }
     });
   });
 });

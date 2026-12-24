@@ -24,7 +24,7 @@ prendrait la place si elle est plus belle.
 | #   | Coupe                                                   | Forme                                                             | Longueur  | Difficulté | Remplace           |
 | --- | ------------------------------------------------------- | ----------------------------------------------------------------- | --------- | ---------- | ------------------ |
 | 10  | **Shag années 70** [3][5]                               | dégradé très marqué, frange, pointes effilées                     | mi-longue | faite      | Shag dégradé (IA)  |
-| 11  | « Rachel » années 90 [4]                                | mi-long dégradé, mèches tournées vers le visage                   | mi-longue | ★★         | —                  |
+| 11  | **« Rachel » années 90** [4]                            | mi-long dégradé, mèches tournées vers le visage                   | mi-longue | faite      | —                  |
 | 12  | Hime [6]                                                | frange droite, mèches latérales à la joue, long et lisse derrière | longue    | ★★★        | Long à frange      |
 | 13  | Afro ronde                                              | boule régulière de boucles très serrées                           | volume    | ★★         | Afro               |
 
@@ -51,8 +51,8 @@ un générateur de tressage, à traiter comme un lot à part.
 2. **Carré droit, français, plongeant, italien, micro** : faits le 24 décembre, un seul générateur réglé cinq fois
    (`scripts/hair-groom/falls.mjs`).
 3. **Chignon bas** : fait le 24 décembre ; il partage les longueurs tirées de la queue de cheval (`scripts/hair-groom/tied.mjs`).
-4. **Lob** : fait le 24 décembre, sixième réglage du générateur de carrés. **Shag** et **wolf cut** : faits le même jour, avec des
-   étages. Restent **« Rachel », mulet, afro ronde** : étages et volume.
+4. **Lob** : fait le 24 décembre, sixième réglage du générateur de carrés. **Shag**, **wolf cut** et **« Rachel »** : faits le
+   même jour, avec des étages. Restent **mulet, afro ronde** : étages et volume.
 5. **Longues lâchées** (long dégradé, papillon, hime, Hollywood) et **chignon banane** : elles tombent sur les épaules, devant
    comme derrière, et demandent d'abord de les faire reposer sur chaque buste.
 

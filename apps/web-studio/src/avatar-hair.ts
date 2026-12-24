@@ -87,6 +87,7 @@ export const HAIR_STYLES = [
   { id: 'atelier-lob', label: 'Lob, carré long', group: 'medium' },
   { id: 'atelier-shag', label: 'Shag à frange rideau', group: 'medium' },
   { id: 'atelier-wolf-cut', label: 'Wolf cut', group: 'medium' },
+  { id: 'atelier-rachel', label: 'Dégradé « Rachel »', group: 'medium' },
   { id: 'bob-bangs', label: 'Carré à frange', group: 'medium' },
   { id: 'bob-curly', label: 'Carré bouclé', group: 'medium' },
   { id: 'waves', label: 'Mi-long souple', group: 'medium' },
@@ -588,7 +589,7 @@ export class AvatarHair {
           fit: this.faceFit,
           back: isDrawnHair(this.style),
           closeNape: CLOSE_NAPES.has(this.style),
-          onShoulders: ['atelier-lob', 'atelier-shag', 'atelier-wolf-cut'].includes(this.style),
+          onShoulders: ['atelier-lob', 'atelier-shag', 'atelier-wolf-cut', 'atelier-rachel'].includes(this.style),
         },
       );
       strands.mesh.visible = false;

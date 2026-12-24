@@ -52,6 +52,7 @@ const STYLE_MOTION: Record<CardStyle, StyleMotion> = {
   'atelier-lob': { amplitude: 0.0018, root: 'scalp' },
   'atelier-shag': { amplitude: 0.0018, root: 'scalp' },
   'atelier-wolf-cut': { amplitude: 0.0018, root: 'scalp' },
+  'atelier-rachel': { amplitude: 0.0018, root: 'scalp' },
   'atelier-bob-micro': { amplitude: 0.0011, root: 'scalp' },
   'atelier-curly-crop': { amplitude: 0.0009, root: 'scalp' },
   'atelier-ponytail': { amplitude: 0.0022, root: 'scalp' },

@@ -204,6 +204,7 @@ const STYLE_TO_GROUP: Readonly<Record<CardStyle, HairGroupId>> = {
   'atelier-lob': 'medium',
   'atelier-shag': 'medium',
   'atelier-wolf-cut': 'medium',
+  'atelier-rachel': 'medium',
   'atelier-bob-micro': 'short',
   'atelier-curly-crop': 'short',
   'atelier-ponytail': 'tied',

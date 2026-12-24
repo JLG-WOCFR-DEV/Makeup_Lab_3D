@@ -75,6 +75,8 @@ const broken = path =>
  * décroche) ; `taper` : part d'effilé ; `flick` : pointes rebiquées vers l'extérieur, `span` : sur quelle longueur.
  * `P.fringe.open` (facultatif) : la frange s'ouvre au milieu et file vers les tempes.
  * `P.fringe.knot` (facultatif) : cheveux courts qui couvrent la jonction de la raie et de la frange.
+ * `P.fringe.turn` (facultatif) : frange longue en mèches de visage, qui reviennent vers la joue sur `span` mètres et
+ * laissent les yeux dégagés.
  * `P.wave.sheet` (facultatif) : accord des ondulations entre mèches voisines, 0 à 1.
  * `P.crown` (facultatif) : cheveux en plus (`extra`) au sommet, jusqu'à l'angle `polar`, et hauteur (`most`)
  * au-delà de laquelle un cheveu isolé est écarté : un dessus gonflé reste plein et net.
@@ -180,7 +182,7 @@ export function falls(P) {
       // Ce qui naît haut recouvre ce qui naît bas.
       rise = bang ? 1 : mix(P.inner, 1, smooth(1.5, 0.35, fromPart));
     let p = above(root, 0.0008),
-      dir = bang ? tangent(root, [(F.open ?? 0) * out, -1, 0.6]) : flow(root);
+      dir = bang ? tangent(root, F.turn ? [F.open * out, -0.35, 0.2] : [(F.open ?? 0) * out, -1, 0.6]) : flow(root);
     dir = unit(add(dir, cross(root, dir), lock.veer + own.veer));
     // Racine soulevée : le cheveu sort du crâne avant de se coucher.
     dir = unit(add(dir, root, (bang ? 0.12 : P.lift) * own.grain));
@@ -213,7 +215,18 @@ export function falls(P) {
         dir = add(dir, inward, P.under.turn * (1 - smooth(0, P.under.span, left)) * (STEP / 0.01) * lock.turn);
       }
       // Frange ouverte : du milieu du front vers les tempes.
-      if (bang && F.open) dir = add(dir, tangent(d, [out, 0, -0.35]), 0.16 * F.open * smooth(0.02, 0.07, s));
+      if (bang && F.open)
+        dir = add(
+          dir,
+          tangent(d, [out, 0, -0.35]),
+          0.16 *
+            F.open *
+            smooth(0.02, 0.07, s) *
+            (F.turn ? smooth(0.75 + 0.3 * lock.sway, 0.3 + 0.3 * lock.sway, Math.abs(azimuth)) : 1),
+        );
+      // Mèches du visage : la pointe revient vers la joue.
+      if (bang && F.turn)
+        dir = add(dir, tangent(d, [-out, 0, 0.5]), F.turn * smooth(F.span, 0, left) * lock.turn * (STEP / 0.01));
       if (P.layers && !bang && left < P.layers.span) end = Math.min(end, s + P.layers.span);
       if (P.layers?.flick && !bang) {
         const near = smooth(P.layers.span, 0, Math.min(end - s, left));
@@ -326,7 +339,10 @@ export function falls(P) {
       turn = rand() * 6.283,
       spread = 0.0013 * Math.sqrt(rand()),
       hold = stray ? 0.12 : clamp(lock.hold),
-      trim = lock.trim + P.ragged * 1.4 * (rand() - 0.5) + (rand() < P.thin ? 0.05 * rand() ** 1.5 : 0),
+      trim =
+        lock.trim * (bang && F.turn ? 2.5 : 1) +
+        P.ragged * 1.4 * (rand() - 0.5) +
+        (rand() < P.thin ? 0.05 * rand() ** 1.5 : 0),
       path = [self[0]];
     let frame = null;
     // Cheveu et mèche partis de part et d'autre de la raie : le mélange des deux barrerait la tête.
@@ -383,7 +399,8 @@ export function falls(P) {
     )
       continue;
     // Hors frange, rien ne tombe devant les yeux.
-    if (!bang && path.some(([x, y, z]) => y < 1.655 && z > CENTRE[2] + 0.06 && Math.abs(x) < 0.056)) continue;
+    if ((!bang || F.turn) && path.some(([x, y, z]) => y < 1.655 && z > CENTRE[2] + 0.06 && Math.abs(x) < 0.056))
+      continue;
     strands.push({
       path,
       card: n % 8 === 0 && path.length > 9,
@@ -393,7 +410,11 @@ export function falls(P) {
     });
   }
 
-  const lay = layer({ rand, flow: d => (inFringe(d) ? tangent(d, [0, -1, 0.3]) : flow(d)), strands });
+  const lay = layer({
+    rand,
+    flow: d => (inFringe(d) ? tangent(d, F.turn ? [F.open * Math.sign(d[0]), -0.35, 0.2] : [0, -1, 0.3]) : flow(d)),
+    strands,
+  });
   for (const root of pick(roots, P.fill, rand)) {
     const edge = smooth(0, 0.35, inside(root));
     // Près de la raie, un cheveu court se verrait debout.
