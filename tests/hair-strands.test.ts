@@ -268,6 +268,7 @@ describe('hair-strands-v1', () => {
       'atelier-bob-italian',
       'atelier-lob',
       'atelier-shag',
+      'atelier-wolf-cut',
       'atelier-ponytail',
       'atelier-low-bun',
     ]);

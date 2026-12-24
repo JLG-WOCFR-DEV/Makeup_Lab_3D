@@ -238,7 +238,7 @@ describe('coupes dessinées', () => {
       expect(Math.abs((await wearable(make())).lowest - hem)).toBeLessThan(0.02);
     });
   });
-  it.each(['lob', 'shag'])('%s : aucun cheveu ne se plie en arrière au contact du cou', async name => {
+  it.each(['lob', 'shag', 'wolf-cut'])('%s : aucun cheveu ne se plie en arrière au contact du cou', async name => {
     const module = await import(`../scripts/hair-groom/${name === 'lob' ? 'bob' : name}.mjs`),
       make = (module.cut?.(name).build ?? module.build) as () => Drawn;
     let worst = 1;
@@ -278,6 +278,43 @@ describe('coupes dessinées', () => {
           return sizes[sizes.length >> 1]!;
         };
       expect(median(1.64, 1.68)).toBeGreaterThan(median(1.7, 2) * 1.1);
+    });
+  });
+  describe('wolf cut', () => {
+    const load = async () =>
+      (await import('../scripts/hair-groom/wolf-cut.mjs' as string)) as {
+        build: (options?: object) => Drawn;
+        WOLF_CUT: { fringe: object };
+      };
+    it('se dessine deux fois à l’identique', async () => {
+      const { build, WOLF_CUT } = await load(),
+        sparse = {
+          ...WOLF_CUT,
+          count: 1_800,
+          locks: 90,
+          fill: 200,
+          baby: 60,
+          fringe: { ...WOLF_CUT.fringe, extra: 200 },
+        };
+      expect(sameBits(flat(build(sparse)), flat(build(sparse)))).toBe(true);
+    });
+    it('se porte : calotte courte, étage qui décroche, nuque plus longue que les côtés', async () => {
+      const drawn = (await load()).build(),
+        seen = await wearable(drawn),
+        size = (path: number[][]) =>
+          path.slice(1).reduce((sum, p, i) => sum + Math.hypot(...p.map((v, c) => v - path[i]![c]!)), 0),
+        middle = (values: number[]) => values.sort((a, b) => a - b)[values.length >> 1]!,
+        long = drawn.filter(({ card }) => card).map(({ path }) => path),
+        behind = long.filter(path => path[0]![2]! < 0);
+      expect(Math.abs(seen.lowest - 1.415)).toBeLessThan(0.03);
+      // Calotte contre longueurs, à l'arrière : le décrochage est plus franc que celui du shag.
+      expect(middle(behind.filter(([root]) => root![1]! > 1.64).map(size))).toBeLessThan(0.15);
+      // Les pointes les plus basses : nuque contre côtés du visage.
+      const low = (paths: number[][][]) => {
+        const ends = paths.map(path => path.at(-1)![1]!).sort((a, b) => a - b);
+        return ends[Math.floor(ends.length * 0.05)]!;
+      };
+      expect(low(long.filter(path => path.at(-1)![2]! > 0.03)) - low(behind)).toBeGreaterThan(0.03);
     });
   });
 });

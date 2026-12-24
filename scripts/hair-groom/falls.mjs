@@ -63,16 +63,21 @@ const broken = path =>
   });
 
 /**
- * `P.part` : raie, de l'avant (azimut, angle polaire) au sommet arrière. `P.hem` : hauteur du trait de coupe en mètres
+ * `P.part` : raie, de l'avant (azimut, angle polaire) au sommet arrière ; `wander` (facultatif) : raie en zigzag, qui ne
+ * creuse pas le sommet (`size` en radians, `every` en 72es de raie). `P.hem` : hauteur du trait de coupe en mètres
  * selon l'azimut. `P.shell` : épaisseur au sommet, sur les côtés et à l'arrière. `P.under` : pointes rentrées vers le cou.
  * `P.steady` (facultatif) : repère de mèche transporté le long du trajet, pour les longueurs qui touchent le cou ou
  * les épaules ; les carrés courts gardent leur repère d'origine, donc leurs fichiers.
- * `P.forward` (facultatif) : les côtés tombent vers l'avant et couvrent l'oreille.
+ * `P.forward` (facultatif) : les côtés tombent vers l'avant et couvrent l'oreille ; `P.ahead` : azimuts entre
+ * lesquels cet élan s'éteint, de l'arrière vers l'avant (rapprochés, un creux s'ouvre derrière l'oreille).
  * `P.layers` (facultatif) : étages. `top`, `side` : longueur en mètres au sommet et sur les côtés, au-delà de quoi seul le
- * trait de coupe compte ; `taper` : part d'effilé ; `flick` : pointes rebiquées vers l'extérieur, `span` : sur quelle longueur.
+ * trait de coupe compte ; `free` : angles polaires entre lesquels la longueur se libère (rapprochés, l'étage
+ * décroche) ; `taper` : part d'effilé ; `flick` : pointes rebiquées vers l'extérieur, `span` : sur quelle longueur.
  * `P.fringe.open` (facultatif) : la frange s'ouvre au milieu et file vers les tempes.
  * `P.fringe.knot` (facultatif) : cheveux courts qui couvrent la jonction de la raie et de la frange.
  * `P.wave.sheet` (facultatif) : accord des ondulations entre mèches voisines, 0 à 1.
+ * `P.crown` (facultatif) : cheveux en plus (`extra`) au sommet, jusqu'à l'angle `polar`, et hauteur (`most`)
+ * au-delà de laquelle un cheveu isolé est écarté : un dessus gonflé reste plein et net.
  * `P.fringe` (facultatif) : demi-largeur en degrés, profondeur en radians, trait de coupe selon l'azimut.
  */
 export function falls(P) {
@@ -83,7 +88,14 @@ export function falls(P) {
     crown = direction(rad(P.part.crown[0]), P.part.crown[1]),
     normal = unit(cross(front, crown)),
     across = Math.sign(normal[0]),
-    arc = Array.from({ length: 25 }, (_, i) => slerp(front, crown, i / 24)),
+    wander = P.part.wander,
+    arc = wander
+      ? Array.from({ length: 73 }, (_, i) => {
+          const zigzag =
+            wander.size * ((i / wander.every) % 2 < 1 ? 1 : -1) * (0.6 + 0.8 * Math.abs(noise(i * 0.37, 5)));
+          return unit(add(slerp(front, crown, i / 72), normal, zigzag * smooth(0, 6, i)));
+        })
+      : Array.from({ length: 25 }, (_, i) => slerp(front, crown, i / 24)),
     F = P.fringe && { ...P.fringe, cut: contour(P.fringe.hem) },
     strands = [];
   const inside = d => {
@@ -112,6 +124,8 @@ export function falls(P) {
     }
     return [best, Math.acos(clamp(near, -1, 1))];
   };
+  /** Côté de la raie. */
+  const beside = d => dot(normal, d) - (wander ? dot(normal, nearestPart(d)[0]) : 0);
   /** Sens de pousse : on s'éloigne de la raie, un peu vers l'arrière devant l'oreille pour dégager le visage. */
   const flow = d => {
     const [from] = nearestPart(d),
@@ -121,15 +135,15 @@ export function falls(P) {
     const field = unit(
       add(
         add(away, tangent(d, DOWN), 0.25 * (1 - ahead * P.back)),
-        tangent(d, [Math.sign(dot(normal, d)) * across, 0, -1]),
+        tangent(d, [Math.sign(beside(d)) * across, 0, -1]),
         P.back * ahead,
       ),
     );
     if (!P.forward) return field;
     const [azimuth, polar] = angles(d),
       a = Math.abs(azimuth),
-      beside = smooth(0.5, 1, a) * smooth(2.5, 1.7, a) * smooth(0.6, 1.1, polar);
-    return unit(add(field, tangent(d, [0, -0.3, 1]), P.forward * beside));
+      around = smooth(0.5, 1, a) * smooth(...(P.ahead ?? [2.5, 1.7]), a) * smooth(0.6, 1.1, polar);
+    return unit(add(field, tangent(d, [0, -0.3, 1]), P.forward * around));
   };
   const inFringe = d => {
     if (!F) return false;
@@ -151,11 +165,11 @@ export function falls(P) {
   /** Longueur d'étage d'une racine : courte au sommet, de plus en plus longue en descendant, puis libre. */
   const tier = d => {
     const [azimuth, polar] = angles(d),
-      { top, side, front = 1 } = P.layers,
+      { top, side, front = 1, free = [1.15, 1.6] } = P.layers,
       down = smooth(0.15, 1.05, polar);
     // Devant, les étages encadrent le visage.
     return (
-      mix(top, side, down) * mix(1, front, smooth(1.3, 0.5, Math.abs(azimuth)) * down) + 0.35 * smooth(1.15, 1.6, polar)
+      mix(top, side, down) * mix(1, front, smooth(1.3, 0.5, Math.abs(azimuth)) * down) + 0.35 * smooth(...free, polar)
     );
   };
   /** Trajet d'un cheveu ; `lock` porte ce que partage sa mèche, `long` sa longueur s'il y a des étages. */
@@ -231,7 +245,7 @@ export function falls(P) {
     return margin > 0 && rand() < 0.4 + 0.6 * smooth(0, 0.07, margin);
   });
   // Mèches : centres espacés, guide commun. La raie et la frange séparent les mèches.
-  const side = d => (inFringe(d) ? (F.open && d[0] < 0 ? 3 : 2) : dot(normal, d) > 0 ? 1 : 0),
+  const side = d => (inFringe(d) ? (F.open && d[0] < 0 ? 3 : 2) : beside(d) > 0 ? 1 : 0),
     centres = [];
   for (let i = 0; i < P.locks; i++) {
     let best = null,
@@ -282,6 +296,14 @@ export function falls(P) {
     picked = pick(roots, P.count - (F?.extra ?? 0), rand);
   // Une frange est plus fournie que sa part de crâne.
   if (F) picked.push(...pick(roots.filter(inFringe), F.extra, rand));
+  if (P.crown)
+    picked.push(
+      ...pick(
+        roots.filter(d => !inFringe(d) && angles(d)[1] < P.crown.polar),
+        P.crown.extra,
+        rand,
+      ),
+    );
   for (const [n, root] of picked.entries()) {
     const lock = owner(root),
       bang = lock?.side >= 2,
@@ -351,6 +373,15 @@ export function falls(P) {
     if (path.length < 4) continue;
     if (P.steady) relax(path);
     if (P.steady && broken(path)) continue;
+    if (
+      P.crown &&
+      path.some(
+        q =>
+          above(unit(add(q, CENTRE, -1)), P.crown.most)[1] < q[1] &&
+          angles(unit(add(q, CENTRE, -1)))[1] < P.crown.polar,
+      )
+    )
+      continue;
     // Hors frange, rien ne tombe devant les yeux.
     if (!bang && path.some(([x, y, z]) => y < 1.655 && z > CENTRE[2] + 0.06 && Math.abs(x) < 0.056)) continue;
     strands.push({
