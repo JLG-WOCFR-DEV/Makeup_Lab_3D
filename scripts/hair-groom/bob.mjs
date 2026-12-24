@@ -1,4 +1,4 @@
-// Carrés : cinq réglages du même générateur (falls.mjs). Hauteurs en mètres ; sur la tête neutre, bas des lèvres ≈ 1,55,
+// Carrés : six réglages du même générateur (falls.mjs). Hauteurs en mètres ; sur la tête neutre, bas des lèvres ≈ 1,55,
 // menton ≈ 1,53, angle de la mâchoire ≈ 1,545, épaules sous 1,49.
 import { falls } from './falls.mjs';
 import { HAIRLINE } from './swept.mjs';
@@ -118,7 +118,34 @@ export const MICRO_BOB = {
   ragged: 0.0018,
   wave: { size: 0.0004, length: 0.09, from: 0.05 },
 };
+/** Lob, carré long : frôle les épaules, un peu plus long devant, raie décalée, ondulations souples et pointes légères. */
+export const LOB = {
+  ...COMMON,
+  model: 'atelier-lob-v1',
+  seed: 20261232,
+  tolerance: 0.0005,
+  part: { front: [16, 0.95], crown: [170, 0.32] },
+  hem: slope([
+    [0, 1.452],
+    [60, 1.455],
+    [100, 1.468],
+    [140, 1.476],
+    [180, 1.476],
+  ]),
+  shell: { top: 0.015, side: 0.021, behind: 0.022 },
+  under: { span: 0.05, turn: 0.15 },
+  steady: true,
+  lift: 0.35,
+  split: 0.5,
+  group: 0.7,
+  ragged: 0.005,
+  width: 0.0038,
+  thin: 0.12,
+  loose: 0.02,
+  wave: { size: 0.0085, length: 0.125, from: 0.07, sheet: 0.8 },
+};
 const CUTS = {
+  lob: LOB,
   bob: BOB,
   'bob-french': FRENCH_BOB,
   'bob-angled': ANGLED_BOB,

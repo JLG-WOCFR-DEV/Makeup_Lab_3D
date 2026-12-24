@@ -49,6 +49,7 @@ const STYLE_MOTION: Record<CardStyle, StyleMotion> = {
   'atelier-bob-french': { amplitude: 0.0013, root: 'scalp' },
   'atelier-bob-angled': { amplitude: 0.0014, root: 'scalp' },
   'atelier-bob-italian': { amplitude: 0.0015, root: 'scalp' },
+  'atelier-lob': { amplitude: 0.0018, root: 'scalp' },
   'atelier-bob-micro': { amplitude: 0.0011, root: 'scalp' },
   'atelier-curly-crop': { amplitude: 0.0009, root: 'scalp' },
   'atelier-ponytail': { amplitude: 0.0022, root: 'scalp' },

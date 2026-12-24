@@ -38,7 +38,8 @@ Trois critères visaient des cheveux libres. Les seuils des autres coupes n'ont 
 
 - Sur Vivian, Zuri, Ada et Tuya, au cou plus fin, les petites mèches de nuque restent à 8 à 11 mm de la peau.
 - Sous une lumière de face, vue de trois quarts arrière, une dizaine de pixels clairs apparaît au-dessus du chignon. La queue
-  de cheval les montre au même endroit de l'image : le défaut vient du rendu des mèches, pas de la coupe. Non corrigé.
+  de cheval les montre au même endroit de l'image : le défaut vient du rendu des mèches, pas de la coupe. Corrigé ensuite, voir
+  `benchmarks/2026-12-24-lob-pixels-clairs-rapport.md`.
 - Les images n'ont été regardées que sur la tête grise. Aucun essai sur téléphone.
 
 ## Retour arrière

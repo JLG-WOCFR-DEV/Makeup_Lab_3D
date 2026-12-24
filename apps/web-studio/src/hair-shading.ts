@@ -1250,7 +1250,14 @@ export function createHairMaterial(
   );
   material.occlusionNode = asFloat(attrs.g.mul(HAIR_SHADING.cardDepth).add(1 - HAIR_SHADING.cardDepth));
   if (ribbons)
-    material.opacityTowardLightNode = asFloat(varying(strandSelfOpacity(deepCoordinates(asVec3(positionWorld)))));
+    // Un ruban plus fin qu'un pixel n'en contient pas le centre : sans « centroid », la valeur y serait extrapolée, parfois
+    // négative, et l'exponentielle de l'ombre deviendrait un point blanc.
+    material.opacityTowardLightNode = asFloat(
+      varying(strandSelfOpacity(deepCoordinates(asVec3(positionWorld)))).setInterpolation(
+        THREE.InterpolationSamplingType.PERSPECTIVE,
+        THREE.InterpolationSamplingMode.CENTROID,
+      ),
+    );
   const self = deepShadow(
     deepCoordinates(asVec3(positionWorld)),
     HAIR_SHADING.deepShadow.hairTaps,

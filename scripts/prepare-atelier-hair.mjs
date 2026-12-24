@@ -20,8 +20,8 @@ import { CENTRE, above, add, angles, scalp, unit } from './hair-groom/kit.mjs';
 import { tangent } from './hair-groom/layers.mjs';
 import { encode, simplify, spread } from './hair-strands/mts1.mjs';
 
-/** Carrés : cinq réglages du même fichier. */
-const BOBS = ['bob', 'bob-french', 'bob-angled', 'bob-italian', 'bob-micro'],
+/** Carrés : six réglages du même fichier. */
+const BOBS = ['bob', 'bob-french', 'bob-angled', 'bob-italian', 'bob-micro', 'lob'],
   CUTS = ['ponytail', 'low-bun', 'curly-crop', 'pixie', 'bixie', 'textured-crop', ...BOBS];
 
 /** Une mèche isolée (`fine`) montre ses angles : elle garde plus de points que celles d'une masse ; une boucle serrée fixe sa propre `tolerance`, une torsade son nombre de points (`most`). */

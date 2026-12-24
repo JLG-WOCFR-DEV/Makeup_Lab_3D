@@ -314,7 +314,19 @@ async function buried(tshirt: boolean, most = 1500) {
     const hit = found.sort((a, b) => a.distance - b.distance)[0];
     // Seulement la queue : les mèches de tempe passent devant le cou.
     if (hit && set.points[below[k]! + 2]! < HEAD_CENTRE.z) {
-      const depth = ((point.z - hit.point.z) / unitsPerMetre) * 1000,
+      // Vue de derrière, une pointe posée sur l'épaule est cachée par le trapèze : elle est dehors si, juste dessous, cette
+      // surface lui présente encore sa face.
+      const down: THREE.Intersection[] = [],
+        behind = ((point.z - hit.point.z) / unitsPerMetre) * 1000;
+      if (behind > 0)
+        THREE.Mesh.prototype.raycast.call(
+          hit.object,
+          new THREE.Raycaster(point.clone(), new THREE.Vector3(0, -1, 0)),
+          down,
+        );
+      down.sort((a, b) => a.distance - b.distance);
+      const outside = down.length > 0 && down[0]!.face!.normal.y > 0,
+        depth = outside ? (-down[0]!.distance / unitsPerMetre) * 1000 : behind,
         at = below[k]!;
       depths.push(depth);
       if (depth > 0) {
@@ -333,6 +345,7 @@ async function buried(tshirt: boolean, most = 1500) {
     medianMillimetres: depths[depths.length >> 1] ?? null,
     where: where.slice(0, 12),
     leanMillimetres: hair().strandHair!.stats.lean * 1000,
+    liftMillimetres: hair().strandHair!.stats.lift * 1000,
   };
 }
 /** Fige la boucle du studio et la taille d'image pendant une mesure. */

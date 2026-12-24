@@ -3,8 +3,10 @@ import * as THREE from 'three/webgpu';
 import '../apps/web-studio/src/hair-scalp-radii';
 import {
   HAIR_BACK_FIT,
+  HAIR_SHOULDER_FIT,
   HAIR_STRANDS,
   fitStrandsToBack,
+  fitStrandsToShoulders,
   hangingRibbons,
   HairStrands,
   loadStrandSet,
@@ -19,6 +21,7 @@ import {
   isDrawnHair,
   isHairRender,
 } from '../apps/web-studio/src/avatar-hair';
+import { createHairMaterial } from '../apps/web-studio/src/hair-shading';
 import { HEAD_CENTRE } from '../apps/web-studio/src/hair-scalp-geometry';
 import { buildHairRig } from '../apps/web-studio/src/hair-dynamics';
 import { measureSkin } from '../apps/web-studio/src/hair-salon-skin';
@@ -91,6 +94,14 @@ const farthest = (a: ArrayLike<number>, b: ArrayLike<number>) => {
 const make = (set = strands()) => new HairStrands(set, new THREE.MeshBasicNodeMaterial());
 
 describe('hair-strands-v1', () => {
+  it('lit l’ombre dans la partie couverte du pixel, jamais extrapolée à côté d’un ruban trop fin', () => {
+    const material = createHairMaterial(new THREE.Texture(), new THREE.Texture(), true, false, true, true),
+      shadow = material.opacityTowardLightNode as unknown as THREE.VaryingNode<'float'>;
+    expect(shadow.isVaryingNode).toBe(true);
+    expect(shadow.interpolationSampling).toBe(THREE.InterpolationSamplingMode.CENTROID);
+    material.dispose();
+  });
+
   afterEach(() => vi.unstubAllGlobals());
 
   it('relit les positions du fichier à un pas près et refuse un fichier abîmé', () => {
@@ -255,6 +266,7 @@ describe('hair-strands-v1', () => {
       'atelier-bob-french',
       'atelier-bob-angled',
       'atelier-bob-italian',
+      'atelier-lob',
       'atelier-ponytail',
       'atelier-low-bun',
     ]);
@@ -282,6 +294,25 @@ describe('hair-strands-v1', () => {
     const again = points.slice();
     expect(fitStrandsToBack(set, points, skin)).toBeLessThan(1e-5);
     expect(Math.max(...points.map((v, i) => Math.abs(v - again[i]!)))).toBeLessThan(1e-5);
+  });
+
+  it('pose sur une épaule plus haute les pointes qui y entreraient, et elles seules', () => {
+    // Épaule plate à 1,46 m d'un seul côté ; une longueur la traverse, l'autre tombe à côté.
+    const shoulder = new THREE.PlaneGeometry(0.1, 0.2).rotateX(-Math.PI / 2).translate(0.09, 1.46, HEAD_CENTRE.z),
+      line = (x: number) => Array.from({ length: 24 }, (_, i) => [x, 1.68 - (0.23 * i) / 23, HEAD_CENTRE.z]),
+      points = Float32Array.from([line(0.08), line(-0.08)].flat(2)),
+      before = points.slice(),
+      set = { count: 2, starts: Uint32Array.of(0, 24, 48), points, width: 0.001 };
+    expect(fitStrandsToShoulders(set, points, shoulder)).toBeCloseTo(0.01 + HAIR_SHOULDER_FIT.clearance, 5);
+    const heights = Array.from({ length: 24 }, (_, i) => points[i * 3 + 1]!);
+    expect(heights.at(-1)).toBeCloseTo(1.46 + HAIR_SHOULDER_FIT.clearance, 5);
+    // Ni pli ni marche : la mèche descend toujours, et le haut ne bouge pas.
+    expect(heights.every((y, i) => !i || y < heights[i - 1]!)).toBe(true);
+    expect(points.slice(0, 24)).toEqual(before.slice(0, 24));
+    expect(points.slice(72)).toEqual(before.slice(72));
+    const again = points.slice();
+    expect(fitStrandsToShoulders(set, points, shoulder)).toBeLessThan(1e-6);
+    expect(Math.max(...points.map((v, i) => Math.abs(v - again[i]!)))).toBeLessThan(1e-6);
   });
 
   it('tient ses copies du démarrage à jour', () => {

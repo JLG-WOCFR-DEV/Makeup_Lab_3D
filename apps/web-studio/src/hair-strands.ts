@@ -79,6 +79,19 @@ export const HAIR_BACK_FIT = {
   /** Nuques courtes : sur un cou plus fin, la pointe revient à cette distance de la peau ; la racine ne bouge pas. */
   close: 0.008,
 } as const;
+/** Longueurs qui s'arrêtent aux épaules : sur un buste plus haut, elles se posent dessus au lieu d'y entrer. */
+export const HAIR_SHOULDER_FIT = {
+  model: 'hair-shoulder-fit-v1',
+  /** Garde au-dessus de la peau, tissu du t-shirt compris, comptée le long de la normale. */
+  clearance: 0.011,
+  /** Une épaule est une peau tournée vers le haut, sous cette hauteur. */
+  top: 1.52,
+  upward: 0.35,
+  /** Relèvement plein sous le premier contact, puis fondu sur cette longueur, en mètres. */
+  fade: 0.1,
+  maximum: 0.05,
+  cell: 0.003,
+} as const;
 
 /** Mèches prêtes à dessiner, dans l'ordre d'affichage : tout préfixe couvre la tête. Mètres, repère des cartes. */
 export interface StrandSet {
@@ -420,9 +433,16 @@ function leanOnBack(
   closeNape: boolean,
   only?: ArrayLike<number>,
   known = 0,
+  shoulders: ShoulderTop | null = null,
 ) {
   const { long: least, below, clearance, maximum, neck, neckBehind, close } = HAIR_BACK_FIT,
-    depth = (i: number, gap: number) => points[i + 2]! + gap - wall(points[i]!, points[i + 1]!),
+    // Posée sur l'épaule, une pointe est devant le trapèze sans être dedans.
+    rests = (i: number) => {
+      const y = shoulders ? shoulders(points[i]!, points[i + 2]!) : -Infinity;
+      return y > -Infinity && points[i + 1]! > y - HAIR_SHOULDER_FIT.cell;
+    },
+    depth = (i: number, gap: number) =>
+      rests(i) ? -Infinity : points[i + 2]! + gap - wall(points[i]!, points[i + 1]!),
     long: number[] = [];
   let lean = known;
   for (let n = 0; n < (only?.length ?? count); n++) {
@@ -452,6 +472,76 @@ function leanOnBack(
       for (let i = starts[s]! * 3; i < starts[s + 1]! * 3; i += 3)
         points[i + 2] = points[i + 2]! - lean * backWeight(points[i + 1]!);
   return lean;
+}
+
+type ShoulderTop = (x: number, z: number) => number;
+/** Dessus des épaules : hauteur à dégager, tissu compris, sous chaque point ; moins l'infini ailleurs. */
+function shoulderTop(skin: THREE.BufferGeometry): ShoulderTop {
+  const { clearance, top, upward, cell } = HAIR_SHOULDER_FIT,
+    position = skin.getAttribute('position'),
+    index = skin.getIndex()!,
+    floor = new Map<number, number>(),
+    key = (x: number, z: number) => Math.round(x / cell) * 4096 + Math.round(z / cell),
+    triangle = new THREE.Triangle(),
+    normal = new THREE.Vector3(),
+    { a, b, c } = triangle;
+  for (let t = 0; t < index.count; t += 3) {
+    triangle.setFromAttributeAndIndices(position, index.getX(t), index.getX(t + 1), index.getX(t + 2));
+    if (Math.min(a.y, b.y, c.y) > top || triangle.getNormal(normal).y < upward) continue;
+    const steps = Math.ceil(Math.max(a.distanceTo(b), a.distanceTo(c), b.distanceTo(c)) / (cell * 0.6)) || 1,
+      gap = clearance / normal.y;
+    for (let i = 0; i <= steps; i++)
+      for (let j = 0; j <= steps - i; j++) {
+        const u = i / steps,
+          v = j / steps,
+          w = 1 - u - v,
+          k = key(a.x * w + b.x * u + c.x * v, a.z * w + b.z * u + c.z * v);
+        floor.set(k, Math.max(floor.get(k) ?? -Infinity, a.y * w + b.y * u + c.y * v + gap));
+      }
+  }
+  return (x, z) => floor.get(key(x, z)) ?? -Infinity;
+}
+/** Relève en place les pointes qui entreraient dans l'épaule (peau dans le repère des mèches) ; rend le plus grand écart. */
+export function fitStrandsToShoulders(set: StrandSet, points: Float32Array, skin: THREE.BufferGeometry) {
+  return liftOnShoulders(set, points, shoulderTop(skin));
+}
+function liftOnShoulders(
+  { count, starts }: StrandSet,
+  points: Float32Array,
+  floor: ShoulderTop,
+  only?: ArrayLike<number>,
+) {
+  const { top, fade, maximum } = HAIR_SHOULDER_FIT;
+  let most = 0;
+  for (let n = 0; n < (only?.length ?? count); n++) {
+    const s = only ? only[n]! : n,
+      from = starts[s]! * 3,
+      to = starts[s + 1]! * 3;
+    let first = -1,
+      lift = 0;
+    for (let i = from + 3; i < to; i += 3) {
+      if (points[i + 1]! > top) continue;
+      const need = floor(points[i]!, points[i + 2]!) - points[i + 1]!;
+      if (need <= 0) continue;
+      if (first < 0) first = i;
+      lift = Math.max(lift, need);
+    }
+    if (first < 0) continue;
+    lift = Math.min(lift, maximum);
+    most = Math.max(most, lift);
+    for (let i = first; i < to; i += 3) points[i + 1] = points[i + 1]! + lift;
+    // Au-dessus du contact, la longueur se tasse un peu : ni pli ni marche. Distances mesurées avant de bouger.
+    let along = 0,
+      [x, y, z] = [points[first]!, points[first + 1]! - lift, points[first + 2]!];
+    for (let i = first - 3; i > from; i -= 3) {
+      const [px, py, pz] = [points[i]!, points[i + 1]!, points[i + 2]!];
+      along += Math.hypot(px - x, py - y, pz - z);
+      if (along >= fade) break;
+      points[i + 1] = py + lift * (1 - THREE.MathUtils.smoothstep(along, 0, fade));
+      [x, y, z] = [px, py, pz];
+    }
+  }
+  return most;
 }
 
 /** Où la chevelure est assez dense pour arrêter le pinceau : brins comptés par cases de 6 mm. */
@@ -517,11 +607,13 @@ export class HairStrands {
   set: StrandSet;
   shown = 0;
   density = 1;
-  readonly stats = { buildMs: 0, placeMs: 0, pushed: 0, maximumShift: 0, lean: 0 };
+  readonly stats = { buildMs: 0, placeMs: 0, pushed: 0, maximumShift: 0, lean: 0, lift: 0 };
   private base: Float32Array;
   private readonly back: boolean;
   private wall: BackWall | null = null;
-  private closeNape: boolean;
+  private shoulders: ShoulderTop | null = null;
+  private readonly closeNape: boolean;
+  private readonly onShoulders: boolean;
   private readonly fit: FaceHairFit | null;
   private placement: {
     frame: THREE.Matrix4;
@@ -534,10 +626,12 @@ export class HairStrands {
       fit = null,
       back = false,
       closeNape = false,
+      onShoulders = false,
     }: {
       fit?: FaceHairFit | null;
       back?: boolean;
       closeNape?: boolean;
+      onShoulders?: boolean;
     } = {},
   ) {
     const started = performance.now();
@@ -545,6 +639,7 @@ export class HairStrands {
     this.back = back;
     this.fit = fit;
     this.closeNape = closeNape;
+    this.onShoulders = onShoulders;
     this.uniforms = applyStrandNodes(material, this.motion);
     const geometry = buildStrands(source);
     this.fitToFace();
@@ -592,7 +687,8 @@ export class HairStrands {
     if (fitBack) {
       const skin = surface.neutralSkin.clone().applyMatrix4(frame.clone().invert());
       this.wall = backWall(skin);
-      this.stats.lean = leanOnBack(this.set, this.base, this.wall, this.closeNape);
+      if (this.onShoulders) this.shoulders = shoulderTop(skin);
+      this.settle(this.set);
       skin.dispose();
     }
     const { pushed, maximumShift } = this.follow();
@@ -674,12 +770,22 @@ export class HairStrands {
     }
     return { pushed, maximumShift: maximum };
   }
+  /** Pose les longueurs sur le buste ouvert : d'abord sur les épaules, puis contre le dos. */
+  private settle(set: StrandSet, only?: ArrayLike<number>) {
+    if (this.shoulders) {
+      const lift = liftOnShoulders(set, this.base, this.shoulders, only);
+      this.stats.lift = only ? Math.max(this.stats.lift, lift) : lift;
+    }
+    if (!this.wall) return;
+    if (only) leanOnBack(set, this.base, this.wall, this.closeNape, only, this.stats.lean, this.shoulders);
+    else this.stats.lean = leanOnBack(set, this.base, this.wall, this.closeNape, undefined, 0, this.shoulders);
+  }
   /** Salon : la même coupe avec d'autres points (repère neutre) ; tous les tampons sont refaits. */
   adopt(source: StrandSet) {
     this.cover = null;
     this.base = source.points.slice();
     this.fitToFace();
-    if (this.wall) this.stats.lean = leanOnBack(source, this.base, this.wall, this.closeNape);
+    this.settle(source);
     this.set = {
       ...source,
       starts: source.starts.slice(),
@@ -716,7 +822,7 @@ export class HairStrands {
       base.set(source.points.subarray(from, to), from);
       this.fitToFace(from, to);
     }
-    if (this.wall) leanOnBack(set, base, this.wall, this.closeNape, strands, this.stats.lean);
+    this.settle(set, strands);
     if (this.placement) this.follow(strands);
     for (let k = 0; k < strands.length; k++) {
       const s = strands[k]!,

@@ -26,7 +26,7 @@ import { contour, cover, layer, pick, rad, spiral, tangent } from './layers.mjs'
 
 const DOWN = [0, -1, 0],
   STEP = 0.0055,
-  MOST = 64;
+  MOST = 78;
 
 /** Garde au-dessus du cou : la pointe rentrée le frôle sans y entrer. */
 const CLEAR = 0.004;
@@ -37,9 +37,27 @@ const offNeck = q => {
   return skin && r < skin + CLEAR ? [(x / r) * (skin + CLEAR), y, NECK.z + (z / r) * (skin + CLEAR)] : q;
 };
 
+/** Au moins 0,7 mm au-dessus de la peau ; rien sous le buste modélisé. */
+const clear = q => {
+  const v = add(q, CENTRE, -1),
+    d = unit(v),
+    least = scalp(d) + 0.0007;
+  return Number.isFinite(least) && length(v) < least ? add(CENTRE, d, least) : q;
+};
+
+/** Adoucit les coudes sans bouger la racine ni les premiers points ; la pointe coupée reste sur le trait. */
+const relax = path => {
+  for (let pass = 0; pass < 3; pass++)
+    for (let k = 4; k < path.length - 1; k++) path[k] = clear(lerp(path[k], lerp(path[k - 1], path[k + 1], 0.5), 0.5));
+  path[path.length - 1] = clear(path.at(-1));
+};
+
 /**
  * `P.part` : raie, de l'avant (azimut, angle polaire) au sommet arrière. `P.hem` : hauteur du trait de coupe en mètres
  * selon l'azimut. `P.shell` : épaisseur au sommet, sur les côtés et à l'arrière. `P.under` : pointes rentrées vers le cou.
+ * `P.steady` (facultatif) : repère de mèche transporté le long du trajet, pour les longueurs qui touchent le cou ou
+ * les épaules ; les carrés courts gardent leur repère d'origine, donc leurs fichiers.
+ * `P.wave.sheet` (facultatif) : accord des ondulations entre mèches voisines, 0 à 1.
  * `P.fringe` (facultatif) : demi-largeur en degrés, profondeur en radians, trait de coupe selon l'azimut.
  */
 export function falls(P) {
@@ -194,6 +212,12 @@ export function falls(P) {
       sway: 0.6 + 0.8 * rand(),
       parts: Array.from({ length: 4 }, () => [rand() * 6.283, rand()]),
     };
+    // Mèches voisines presque en phase : la chevelure ondule en nappes au lieu de friser mèche par mèche.
+    if (P.wave.sheet) {
+      const azimuth = angles(best)[0];
+      lock.phase = mix(lock.phase, 2.6 * noise(azimuth * 1.7 + 11, lock.side * 7) + 0.9 * best[1], P.wave.sheet);
+      lock.turns = mix(lock.turns, 6.283 / P.wave.length, P.wave.sheet);
+    }
     lock.guide = walk(best, lock, { veer: 0, grain: 0.8 }, lock.side === 2);
     centres.push(lock);
   }
@@ -236,6 +260,9 @@ export function falls(P) {
       hold = stray ? 0.12 : clamp(lock.hold),
       trim = lock.trim + P.ragged * 1.4 * (rand() - 0.5) + (rand() < P.thin ? 0.05 * rand() ** 1.5 : 0),
       path = [self[0]];
+    let frame = null;
+    // Cheveu et mèche partis de part et d'autre de la raie : le mélange des deux barrerait la tête.
+    if (P.steady && self.some((q, k) => length(add(q, lock.guide[k] ?? q, -1)) > 0.06)) continue;
     for (let k = 1; k < self.length; k++) {
       const s = k * STEP,
         // Même hauteur sur le guide, pour que la mèche garde un bout franc.
@@ -243,9 +270,12 @@ export function falls(P) {
         g = lock.guide[j],
         before = lock.guide[j - 1],
         along = unit(add(g, before, -1)),
-        out = unit(add(g, CENTRE, -1)),
-        across = unit(cross(out, along)),
+        away = unit(add(g, CENTRE, -1)),
+        // Repoussé par le cou, le guide tourne d'un coup : sans transport, la mèche passerait de l'autre côté.
+        across = P.steady && frame ? unit(add(frame, along, -dot(frame, along))) : unit(cross(away, along)),
+        out = P.steady ? unit(cross(along, across)) : away,
         body = P.width * (0.45 + part[1]) * smooth(0.01, 0.05, s);
+      frame = across;
       let goal = add(g, across, body * Math.cos(part[0]) + spread * Math.cos(turn));
       goal = add(goal, out, 0.45 * body * Math.sin(part[0]) + spread * Math.sin(turn));
       let q = lerp(self[k], goal, hold * smooth(0.012, 0.11, s));
@@ -273,6 +303,7 @@ export function falls(P) {
       path.push(q);
     }
     if (path.length < 4) continue;
+    if (P.steady) relax(path);
     // Hors frange, rien ne tombe devant les yeux.
     if (!bang && path.some(([x, y, z]) => y < 1.655 && z > CENTRE[2] + 0.06 && Math.abs(x) < 0.056)) continue;
     strands.push({

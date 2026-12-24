@@ -221,6 +221,7 @@ describe('coupes dessinées', () => {
     ['bob-angled', 1.496],
     ['bob-italian', 1.508],
     ['bob-micro', 1.561],
+    ['lob', 1.45],
   ])('carré : %s', (name, hem) => {
     const load = async () => {
       // @ts-expect-error script de préparation, sans types
@@ -236,5 +237,17 @@ describe('coupes dessinées', () => {
       const make = await load();
       expect(Math.abs((await wearable(make())).lowest - hem)).toBeLessThan(0.02);
     });
+  });
+  it('lob : aucun cheveu ne se plie en arrière au contact du cou', async () => {
+    // @ts-expect-error script de préparation, sans types
+    const { cut } = await import('../scripts/hair-groom/bob.mjs');
+    let worst = 1;
+    for (const { path } of cut('lob').build() as Drawn)
+      for (let i = 1; i < path.length - 1; i++) {
+        const [a, b] = [i, i + 1].map(k => path[k]!.map((v, c) => v - path[k - 1]![c]!)),
+          [la, lb] = [Math.hypot(...a!), Math.hypot(...b!)];
+        if (la > 0.002 && lb > 0.002) worst = Math.min(worst, a!.reduce((sum, v, c) => sum + v * b![c]!, 0) / la / lb);
+      }
+    expect(worst).toBeGreaterThan(-0.2);
   });
 });
