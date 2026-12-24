@@ -238,7 +238,7 @@ describe('coupes dessinées', () => {
       expect(Math.abs((await wearable(make())).lowest - hem)).toBeLessThan(0.02);
     });
   });
-  it.each(['lob', 'shag', 'wolf-cut', 'rachel'])(
+  it.each(['lob', 'shag', 'wolf-cut', 'rachel', 'mullet'])(
     '%s : aucun cheveu ne se plie en arrière au contact du cou',
     async name => {
       const module = await import(`../scripts/hair-groom/${name === 'lob' ? 'bob' : name}.mjs`),
@@ -352,6 +352,57 @@ describe('coupes dessinées', () => {
         expect(lock.length).toBeGreaterThan(300);
         expect(inward.length / lock.length).toBeGreaterThan(0.6);
       }
+    });
+  });
+  describe('mulet', () => {
+    const load = async () =>
+      (await import('../scripts/hair-groom/mullet.mjs' as string)) as {
+        build: (options?: object) => Drawn;
+        MULLET: { fringe: object; ears: object };
+      };
+    it('se dessine deux fois à l’identique', async () => {
+      const { build, MULLET } = await load(),
+        sparse = {
+          ...MULLET,
+          count: 1_800,
+          locks: 90,
+          fill: 200,
+          baby: 60,
+          ears: { ...MULLET.ears, extra: 100 },
+          fringe: { ...MULLET.fringe, extra: 200 },
+        };
+      expect(sameBits(flat(build(sparse)), flat(build(sparse)))).toBe(true);
+    });
+    it('se porte : court devant et sur les côtés, lobe dégagé, long sur la nuque', async () => {
+      const drawn = (await load()).build(),
+        seen = await wearable(drawn),
+        paths = drawn.map(({ path }) => path),
+        ends = (keep: (tip: number[]) => boolean) =>
+          paths
+            .map(path => path.at(-1)!)
+            .filter(keep)
+            .map(([, y]) => y!)
+            .sort((a, b) => a - b),
+        low = (values: number[]) => values[Math.floor(values.length * 0.05)]!;
+      expect(Math.abs(seen.lowest - 1.415)).toBeLessThan(0.03);
+      // Devant l'oreille contre nuque : au moins dix centimètres d'écart.
+      const sides = ends(([x, , z]) => z! > 0.03 && Math.abs(x!) > 0.05),
+        nape = ends(([, , z]) => z! < -0.03);
+      expect(low(sides) - low(nape)).toBeGreaterThan(0.1);
+      // Le bas de l'oreille reste visible pour les bijoux, des deux côtés.
+      expect(low(sides)).toBeGreaterThan(1.54);
+      // Autour de l'oreille, aucune trouée où l'on verrait le crâne : cheveux qui passent à 1,61 m, par tranche de 8°.
+      const { CENTRE } = await import('../scripts/hair-groom/head.mjs' as string),
+        passing = new Map<number, number>();
+      for (const path of paths) {
+        const k = path.findIndex((q, i) => i > 0 && path[i - 1]![1]! >= 1.61 && q[1]! < 1.61);
+        if (k < 0) continue;
+        const [x, , z] = path[k]!,
+          slice = Math.round((Math.atan2(x! - CENTRE[0], z! - CENTRE[2]) * 180) / Math.PI / 8) * 8;
+        passing.set(slice, (passing.get(slice) ?? 0) + 1);
+      }
+      for (const slice of [88, 96, 104, 112, 120])
+        for (const side of [-1, 1]) expect(passing.get(side * slice) ?? 0).toBeGreaterThan(150);
     });
   });
 });

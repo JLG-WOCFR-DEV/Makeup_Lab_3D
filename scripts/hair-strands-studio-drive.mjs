@@ -17,6 +17,8 @@ const parts = list('PART', 'round,motion,picking,shape,fallback,app,setting'),
   faces = list('FACES', 'makeup-neutral,aera');
 /** Cheveux tout attachés : rien ne pend, donc rien ne plie avec la tête ni ne touche une boucle d'oreille. */
 const TIED = new Set(['atelier-low-bun']);
+/** Lobe dégagé : la boucle pend devant la chevelure, elle n'a rien à écarter. */
+const CLEAR_LOBE = new Set([...TIED, 'atelier-mullet']);
 const browser = await chromium.launch({
   headless: true,
   executablePath:
@@ -285,7 +287,7 @@ try {
         return { worn, parted, seen, cushion: { long, short }, back };
       }, style);
       const all = Object.values(r.worn);
-      if (TIED.has(style)) {
+      if (CLEAR_LOBE.has(style)) {
         check(
           `${style} : aucun cheveu dans les boucles, rien ne bouge autour d'elles`,
           all.every(w => w.bodies >= 2 && !w.before && !w.after) && !r.parted && !r.back && !r.cushion.long,

@@ -40,7 +40,7 @@ prendrait la place si elle est plus belle.
 | 19  | Papillon [7]                                            | étages courts autour du visage, longueurs gardées                 | longue    | ★★★        | —                  |
 | 20  | **Wolf cut court** [5][7]                               | dessus en volume, étages francs, nuque plus longue                | mi-longue | faite      | —                  |
 | 21  | **Crop texturé, côtés fondus** [8] — mixte              | court, haché, petite frange, dégradé sur les côtés                | courte    | faite      | —                  |
-| 22  | Mulet doux [4][8] — mixte                               | court devant et sur les côtés, long sur la nuque                  | mi-longue | ★★         | —                  |
+| 22  | **Mulet doux** [4][8] — mixte                           | court devant et sur les côtés, long sur la nuque                  | mi-longue | faite      | —                  |
 
 La troisième coupe mixte est l'afro ronde (13). Tresses plaquées et nattes ne sont pas dans cette liste : elles demandent
 un générateur de tressage, à traiter comme un lot à part.
@@ -51,8 +51,8 @@ un générateur de tressage, à traiter comme un lot à part.
 2. **Carré droit, français, plongeant, italien, micro** : faits le 24 décembre, un seul générateur réglé cinq fois
    (`scripts/hair-groom/falls.mjs`).
 3. **Chignon bas** : fait le 24 décembre ; il partage les longueurs tirées de la queue de cheval (`scripts/hair-groom/tied.mjs`).
-4. **Lob** : fait le 24 décembre, sixième réglage du générateur de carrés. **Shag**, **wolf cut** et **« Rachel »** : faits le
-   même jour, avec des étages. Restent **mulet, afro ronde** : étages et volume.
+4. **Lob** : fait le 24 décembre, sixième réglage du générateur de carrés. **Shag**, **wolf cut**, **« Rachel »** et **mulet doux** :
+   faits le même jour, avec des étages. Reste l'**afro ronde** : volume.
 5. **Longues lâchées** (long dégradé, papillon, hime, Hollywood) et **chignon banane** : elles tombent sur les épaules, devant
    comme derrière, et demandent d'abord de les faire reposer sur chaque buste.
 

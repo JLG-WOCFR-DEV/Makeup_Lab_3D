@@ -74,12 +74,15 @@ const broken = path =>
  * trait de coupe compte ; `free` : angles polaires entre lesquels la longueur se libère (rapprochés, l'étage
  * décroche) ; `taper` : part d'effilé ; `flick` : pointes rebiquées vers l'extérieur, `span` : sur quelle longueur.
  * `P.fringe.open` (facultatif) : la frange s'ouvre au milieu et file vers les tempes.
+ * `P.fringe.whole` (facultatif) : ouverte ou non, la frange reste d'un seul tenant, sans séparation au milieu.
  * `P.fringe.knot` (facultatif) : cheveux courts qui couvrent la jonction de la raie et de la frange.
  * `P.fringe.turn` (facultatif) : frange longue en mèches de visage, qui reviennent vers la joue sur `span` mètres et
  * laissent les yeux dégagés.
  * `P.wave.sheet` (facultatif) : accord des ondulations entre mèches voisines, 0 à 1.
  * `P.crown` (facultatif) : cheveux en plus (`extra`) au sommet, jusqu'à l'angle `polar`, et hauteur (`most`)
  * au-delà de laquelle un cheveu isolé est écarté : un dessus gonflé reste plein et net.
+ * `P.ears` (facultatif) : cheveux en plus (`extra`) au-dessus de l'oreille, autour de `azimuth` ± `half` degrés et sous
+ * l'angle `polar` : quand les côtés s'arrêtent à l'oreille, la mèche s'y ouvre et laisse voir le crâne.
  * `P.fringe` (facultatif) : demi-largeur en degrés, profondeur en radians, trait de coupe selon l'azimut.
  */
 export function falls(P) {
@@ -258,7 +261,7 @@ export function falls(P) {
     return margin > 0 && rand() < 0.4 + 0.6 * smooth(0, 0.07, margin);
   });
   // Mèches : centres espacés, guide commun. La raie et la frange séparent les mèches.
-  const side = d => (inFringe(d) ? (F.open && d[0] < 0 ? 3 : 2) : beside(d) > 0 ? 1 : 0),
+  const side = d => (inFringe(d) ? (F.open && !F.whole && d[0] < 0 ? 3 : 2) : beside(d) > 0 ? 1 : 0),
     centres = [];
   for (let i = 0; i < P.locks; i++) {
     let best = null,
@@ -314,6 +317,17 @@ export function falls(P) {
       ...pick(
         roots.filter(d => !inFringe(d) && angles(d)[1] < P.crown.polar),
         P.crown.extra,
+        rand,
+      ),
+    );
+  if (P.ears)
+    picked.push(
+      ...pick(
+        roots.filter(d => {
+          const [azimuth, polar] = angles(d);
+          return Math.abs(Math.abs(azimuth) - rad(P.ears.azimuth)) < rad(P.ears.half) && polar > P.ears.polar;
+        }),
+        P.ears.extra,
         rand,
       ),
     );
