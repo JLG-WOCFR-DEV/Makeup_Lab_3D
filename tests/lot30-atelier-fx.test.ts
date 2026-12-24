@@ -277,6 +277,12 @@ describe('finis optiques makeup-fx-v1', () => {
     for (let i = 3; i < glitter.composed.fx!.glow.length; i += 4)
       density = Math.max(density, glitter.composed.fx!.glow[i]!);
     expect(density).toBeGreaterThan(0);
+    // OP-13 : la densité tient sur 16 bits ; sur 8 bits, un semis léger était arrondi de 5 %.
+    const { glow, tint } = glitter.composed.fx!;
+    let fine = 0;
+    for (let i = 3; i < glow.length; i += 4) if (tint[i]! > 0) fine++;
+    expect(fine).toBeGreaterThan(0);
+    expect(tint.every((value, i) => i % 4 !== 3 || value < 255)).toBe(true);
     const neon = await compose(study([shade('fard-neon-rose-uv')], { fx: true }).look);
     expect(neon.composed.fx!.glow.some((value, i) => i % 4 === 0 && value > 0)).toBe(true);
   });

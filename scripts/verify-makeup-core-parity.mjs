@@ -20,8 +20,9 @@ const target = JSON.parse(
 const native = join(target, 'release/examples/parity');
 const wasm = await import(pathToFileURL(join(target, 'web/makeup_core.js')));
 await wasm.default({ module_or_path: readFileSync(join(target, 'web/makeup_core_bg.wasm')) });
-mkdirSync(join(crate, 'target'), { recursive: true });
-const tmp = mkdtempSync(join(crate, 'target', 'parite-'));
+// Dans le dépôt, pour que Node y trouve `node_modules` : `target` peut être un lien vers un cache partagé.
+mkdirSync('output', { recursive: true });
+const tmp = mkdtempSync(resolve('output/parite-'));
 const path = name => join(tmp, name);
 const put = (name, data) => (writeFileSync(path(name), data), path(name));
 const putJSON = (name, value) => put(name, JSON.stringify(value));

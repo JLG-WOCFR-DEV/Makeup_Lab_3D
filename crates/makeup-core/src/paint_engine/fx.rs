@@ -3,7 +3,7 @@ use crate::domain::Product;
 use std::f64::consts::PI;
 
 pub const MAKEUP_FX_POWER_SCALE: f64 = 8.0;
-pub const MAKEUP_FX_SIZE_SCALE: f64 = 1.2;
+pub const MAKEUP_FX_SIZE_SCALE: f64 = 2.55;
 const DUOCHROME_CHROMA: f64 = 1.15;
 const GLITTER_FACE_MM: f64 = 210.0;
 const GLITTER_TILT: f64 = 0.7;

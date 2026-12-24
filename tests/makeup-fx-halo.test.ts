@@ -1,4 +1,5 @@
 import * as THREE from 'three/webgpu';
+import { screenUV } from 'three/tsl';
 import { describe, expect, it } from 'vitest';
 import { MAKEUP_FX_HALO, MakeupFxHalo } from '../apps/web-studio/src/makeup-fx-halo';
 
@@ -26,7 +27,14 @@ describe('makeup-fx-halo-v1', () => {
     const halo = new MakeupFxHalo(() => true);
     const first = halo.node(scene, camera, prepass);
     expect(halo.node(scene, camera, prepass)).toBe(first);
-    expect(halo.sceneViewZ).toBe(prepass.getViewZNode());
+    // La profondeur se lit au pixel de l'écran, jamais aux UV du maillage (défaut de `getViewZNode()` hors d'un quad).
+    const reads: { value: THREE.Texture; uvNode: THREE.Node | null }[] = [];
+    halo.sceneViewZ!.traverse(node => {
+      if ((node as { isTextureNode?: boolean }).isTextureNode) reads.push(node as never);
+    });
+    const depth = prepass.getTexture('depth');
+    expect(reads.length > 0 && reads.every(read => read.value === depth)).toBe(true);
+    expect(reads.some(read => read.uvNode === screenUV)).toBe(true);
     expect(halo.node(scene, new THREE.PerspectiveCamera(), prepass)).not.toBe(first);
     halo.dispose();
   });

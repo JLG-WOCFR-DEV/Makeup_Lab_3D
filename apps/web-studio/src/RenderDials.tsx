@@ -2,13 +2,14 @@ import { useStudioReading, type StudioReadings } from './studio-readings';
 import { GuideNotes } from './guide-context';
 import { useContext } from 'react';
 import { createPortal } from 'react-dom';
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { BROW_STYLES, BROW_TINTS, isBrowStyle, isBrowTint, rememberBrows, rememberBrowTint } from './brows';
 import { DialRoot, useDialKitController, type DialConfig } from 'dialkit';
 import './dialkit-styles';
 import type { StudioOptions, StudioSnapshot } from './studio';
 type HairSalonLink = import('./HairGallery').HairSalonLink;
 const HairGallery = lazy(() => import('./HairGallery').then(m => ({ default: m.HairGallery })));
+import { applyFxMood, fxMood, fxMoodAt, subscribeFxMood, type FxMoodTarget } from './fx-mood';
 import { LightingPreview } from './LightingPreview';
 const LightingGuide = lazy(() => import('./LightingGuide'));
 import type { CaptureLightingPreviews } from './lighting-previews';
@@ -128,6 +129,8 @@ interface Props {
   /** Lot 41d : bascule Interface opaque (`makeup-lab.liquid-glass.v1`) exposée dans Graphismes. */
   solidUiPreference?: boolean;
   onSolidUiPreference?: (opaque: boolean) => void;
+  /** fx-mood : l'ambiance de soirée remplace le préréglage ; choisir un éclairage ici la retire. */
+  onFxMood?: FxMoodTarget['setFxMood'];
 }
 type Value = string | number | boolean;
 
@@ -344,6 +347,7 @@ export function RenderDials({
   extraAdvanced = 0,
   solidUiPreference,
   onSolidUiPreference,
+  onFxMood,
 }: Props) {
   const simple = detail === 'simple';
   // Groupes affichés à cette étape du parcours ; sans la liste, tous (bancs et usages historiques).
@@ -371,6 +375,7 @@ export function RenderDials({
     browTint = options.browTint ?? 'hair';
   const jewelry = jewelrySettings(options.jewelry);
   const face = faceMotionSettings(options.faceMotion);
+  const mood = useSyncExternalStore(subscribeFxMood, fxMood, fxMood);
   const adjusted = settings.kelvin !== preset.kelvin || settings.exposureEV !== 0;
 
   // What the studio currently renders, by control path; also the defaults of new controls.
@@ -722,6 +727,7 @@ export function RenderDials({
   const config = simple ? simpleDialConfig(fullConfig) : fullConfig;
   const advanced = advancedDialCount(fullConfig) + extraAdvanced;
   const updateLighting = (patch: Partial<LightingSettings>) => {
+    if (patch.preset && onFxMood && fxMood() !== null) applyFxMood({ setFxMood: onFxMood }, null);
     const next = { ...settings, ...patch };
     rememberLighting(next);
     patchOptions({
@@ -1128,7 +1134,9 @@ export function RenderDials({
           <>
             {shows('Éclairage') && (
               <p className="microcopy" id="lighting-hint">
-                Éclairage : {preset.hint.charAt(0).toLocaleLowerCase('fr-FR') + preset.hint.slice(1)}.
+                {mood === null
+                  ? `Éclairage : ${preset.hint.charAt(0).toLocaleLowerCase('fr-FR') + preset.hint.slice(1)}.`
+                  : `Ambiance de soirée « ${fxMoodAt(mood).label} » posée : elle remplace cet éclairage. En choisir un autre la retire.`}
               </p>
             )}
             {has(PATH.zoneOutlines) && (

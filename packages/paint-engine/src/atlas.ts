@@ -881,7 +881,10 @@ export class PaintAtlas {
             fxOut.tint[offset + c] = byte(sparkleDensity > 1e-6 ? sparkleTint[c]! / sparkleDensity : 1);
           }
           fxOut.duo[offset + 3] = byte(strength);
-          fxOut.glow[offset + 3] = byte(sparkleDensity);
+          // Densité sur 16 bits, octet haut ici et reste dans `tint.a` : un semis léger (0,026) arrondi à 7 / 255 posait
+          // 5 % de paillettes en trop. La somme des deux canaux filtrés reste la densité filtrée.
+          const density = Math.round(Math.min(1, Math.max(0, sparkleDensity)) * 65025);
+          fxOut.glow[offset + 3] = Math.floor(density / 255);
           fxOut.params[offset] = byte(strength > 1e-6 ? power / strength / MAKEUP_FX_RENDER.powerScale : 0);
           // Taille elle-même (G) et présence de paillettes (B) : au fragment, G / B reste la taille exacte du texel, y compris
           // entre un texel pailleté et un texel nu. L'ancien encodage (taille × densité, divisée par `glow.a`) arrondissait
@@ -891,7 +894,7 @@ export class PaintAtlas {
           fxOut.params[offset + 1] = pailleted ? byte(sparkleSize / sparkleDensity / MAKEUP_FX_RENDER.sizeScale) : 0;
           fxOut.params[offset + 2] = pailleted ? 255 : 0;
           fxOut.params[offset + 3] = 255;
-          fxOut.tint[offset + 3] = 255;
+          fxOut.tint[offset + 3] = density % 255;
         }
         surface[offset] = Math.round(gloss * 255);
         surface[offset + 1] = Math.round(roughness * 255);

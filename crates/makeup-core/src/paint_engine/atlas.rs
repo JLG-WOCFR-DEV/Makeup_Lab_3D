@@ -1546,7 +1546,7 @@ impl PaintAtlas {
                     finish[offset + 2] = 0;
                     if let Some(ref mut fx_o) = fx_out {
                         fx_o.params[offset + 3] = 255;
-                        fx_o.tint[offset..offset + 4].copy_from_slice(&[255, 255, 255, 255]);
+                        fx_o.tint[offset..offset + 4].copy_from_slice(&[255, 255, 255, 0]);
                     }
                     continue;
                 }
@@ -1603,15 +1603,22 @@ impl PaintAtlas {
                         });
                     }
                     fx_o.duo[offset + 3] = visual_byte(strength);
-                    fx_o.glow[offset + 3] = visual_byte(sparkle_density);
+                    // Densité sur 16 bits (OP-13) : octet haut ici, reste dans `tint.a`.
+                    let density = (sparkle_density.clamp(0.0, 1.0) * 65025.0).round() as u32;
+                    fx_o.glow[offset + 3] = (density / 255) as u8;
                     fx_o.params[offset] = visual_byte(if strength > 1e-6 {
                         power / strength / MAKEUP_FX_POWER_SCALE
                     } else {
                         0.0
                     });
-                    fx_o.params[offset + 1] = visual_byte(sparkle_size / MAKEUP_FX_SIZE_SCALE);
+                    // Taille elle-même (G) et présence (B), comme `PaintAtlas.compose` depuis le 10 décembre.
+                    if sparkle_density > 1e-6 {
+                        fx_o.params[offset + 1] =
+                            visual_byte(sparkle_size / sparkle_density / MAKEUP_FX_SIZE_SCALE);
+                        fx_o.params[offset + 2] = 255;
+                    }
                     fx_o.params[offset + 3] = 255;
-                    fx_o.tint[offset + 3] = 255;
+                    fx_o.tint[offset + 3] = (density % 255) as u8;
                 }
                 surface[offset] = round_byte(gloss);
                 surface[offset + 1] = round_byte(roughness);

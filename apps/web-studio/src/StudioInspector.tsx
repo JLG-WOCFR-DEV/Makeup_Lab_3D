@@ -195,6 +195,7 @@ export function StudioInspector({
             onDetail={onRenderDetail}
             solidUiPreference={solidUiPreference}
             onSolidUiPreference={onSolidUiPreference}
+            onFxMood={directLight?.onFxMood}
             extraAdvanced={on('render') ? 2 + (diagnosticsControl ? 1 : 0) : 0}
             groups={step ? workflowStep(step).dials : undefined}
             ready={ready}

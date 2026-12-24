@@ -87,7 +87,8 @@ export function cpuFxInputs(textures: CpuFxTextures, coordinates: V2): FxInputs 
     shift: duo.rgb,
     strength: duo.a,
     power: params.r.mul(MAKEUP_FX_RENDER.powerScale),
-    density: glow.a,
+    // Octet haut et reste (voir `PaintAtlas.compose`) : 16 bits, exacts après filtrage bilinéaire.
+    density: glow.a.add(tint.a.div(255)),
     sizeMm: params.g.mul(MAKEUP_FX_RENDER.sizeScale).div(max(params.b, 1e-4)).max(0.05),
     tint: tint.rgb,
     fluorescence: glow.rgb,

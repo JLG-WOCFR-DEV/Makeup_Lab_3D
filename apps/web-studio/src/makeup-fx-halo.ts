@@ -1,5 +1,15 @@
 import * as THREE from 'three/webgpu';
-import { context, float, pass, screenUV, uniform, vec3 } from 'three/tsl';
+import {
+  cameraFar,
+  cameraNear,
+  context,
+  float,
+  pass,
+  perspectiveDepthToViewZ,
+  screenUV,
+  uniform,
+  vec3,
+} from 'three/tsl';
 import type { FxHaloSource } from './studio-lighting';
 
 /**
@@ -39,7 +49,9 @@ export class MakeupFxHalo implements FxHaloSource {
   }
 
   node(scene: THREE.Scene, camera: THREE.Camera, prepass: THREE.PassNode) {
-    this.sceneViewZ = prepass.getViewZNode();
+    // Lue au pixel de l'écran. `prepass.getViewZNode()` suppose un quad plein écran : dans le matériau de la peau, il
+    // prend les UV du visage, donc un point sans rapport, presque toujours le fond, et rien n'est jamais caché.
+    this.sceneViewZ = perspectiveDepthToViewZ(prepass.getTextureNode('depth').sample(screenUV), cameraNear, cameraFar);
     if (this.glow?.camera === camera) return this.glow.node;
     this.dispose();
     const { layer, resolution, levels } = MAKEUP_FX_HALO;

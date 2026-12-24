@@ -487,6 +487,8 @@ export class Studio {
   private shootingTexture: THREE.Texture | null = null;
   /** fx-mood-v1 : décor de l'ambiance de l'Atelier FX, montré quand le Shooting n'impose pas le sien. */
   private fxMoodBackdrop: { texture: THREE.Texture; blur: number } | null = null;
+  /** Lumière et éclairage de l'ambiance posée, pour la rétablir après les aperçus d'éclairage. */
+  private fxMoodLight: Pick<NonNullable<Parameters<FxMoodTarget['setFxMood']>[0]>, 'light' | 'rig'> | null = null;
   private flashLevel = 0;
   private lastFlashTime = 0;
   private coarsePointer = window.matchMedia('(pointer: coarse)');
@@ -2368,9 +2370,14 @@ export class Studio {
     }
     if (this.fxMoodBackdrop && this.fxMoodBackdrop.texture !== mood?.backdrop) this.fxMoodBackdrop.texture.dispose();
     this.fxMoodBackdrop = mood ? { texture: mood.backdrop, blur: mood.blur } : null;
-    this.lighting?.setMoodLight(mood?.light ?? null, mood?.rig ?? null);
-    if (!this.shootingTexture) this.lighting?.setShootingBackdrop(mood?.backdrop ?? null, mood?.blur ?? 0);
+    this.fxMoodLight = mood ? { light: mood.light, rig: mood.rig } : null;
+    this.setFxMoodShown();
     this.renderRequested = true;
+  }
+  private setFxMoodShown() {
+    this.lighting?.setMoodLight(this.fxMoodLight?.light ?? null, this.fxMoodLight?.rig ?? null);
+    const { texture = null, blur = 0 } = this.fxMoodBackdrop ?? {};
+    if (!this.shootingTexture) this.lighting?.setShootingBackdrop(texture, blur);
   }
   triggerFlash(peak = 1) {
     if (this.disposed) return;
@@ -4781,7 +4788,8 @@ export class Studio {
         this.suspendHairMotion();
         const options = this.options,
           cursorVisible = this.cursor.visible,
-          pixelRatio = this.renderer.getPixelRatio();
+          pixelRatio = this.renderer.getPixelRatio(),
+          moodGlint = this.fxOverlay?.moodGlint.value.clone();
         const settings = lightingSettings(options),
           materialView = options.view !== 'material';
         const showLook = materialView || options.before;
@@ -4819,10 +4827,19 @@ export class Studio {
               previewFraming(uv => this.surface.worldPoint(uv)?.project(this.camera), source.width, source.height),
             );
           }
+          // Une ambiance de soirée remplace le préréglage : sans ce retrait, tous les aperçus seraient identiques.
+          if (this.fxMoodLight) {
+            this.lighting!.setMoodLight(null);
+            if (!this.shootingTexture) this.lighting!.setShootingBackdrop(null);
+            this.fxOverlay?.moodGlint.value.set(1, 1, 1);
+          }
           for (const preset of presets) {
             await this.nextLightingPreviewFrame(signal, () => {
               if (this.dirty) this.refresh();
               this.lighting!.apply(previewLightingSettings(settings, preset.id));
+              // Hors de la boucle d'image, paillettes et pigments UV liraient encore la lumière de la scène.
+              this.sparkleLight.update(this.keyLight);
+              if (this.fxOverlay) this.fxOverlay.ultraviolet.value = preset.ultraviolet ?? 0;
               this.renderHairShadow();
               this.lighting!.render();
             });
@@ -4847,6 +4864,14 @@ export class Studio {
             if (materialView) this.connectPaintMaterial();
             if (showLook) this.dirty = true;
             this.lighting!.apply(this.shownLighting());
+            // L'ambiance encore posée revient ; retirée entre-temps, elle reste retirée.
+            if (this.fxMoodLight) {
+              this.setFxMoodShown();
+              if (moodGlint) this.fxOverlay?.moodGlint.value.copy(moodGlint);
+            }
+            this.sparkleLight.update(this.keyLight);
+            if (this.fxOverlay)
+              this.fxOverlay.ultraviolet.value = lightingPreset(this.shownLighting().preset).ultraviolet ?? 0;
             // The next normal frame restores all cached passes before removing the still.
           }
         }
