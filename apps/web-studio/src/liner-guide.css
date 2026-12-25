@@ -1,0 +1,105 @@
+/* Guide de liner (liner-guide-v1) : aperçu et points au-dessus de l'image, sous les îlots et les panneaux. */
+.liner-guide-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+  pointer-events: none;
+}
+.liner-guide-layer svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.liner-guide-layer path {
+  fill: none;
+  stroke-linejoin: round;
+}
+/* Deux traits superposés : lisibles sur peau claire, peau foncée et liner déjà posé. */
+.liner-guide-halo {
+  stroke: #1a1210;
+  stroke-width: 3;
+  opacity: 0.55;
+}
+.liner-guide-line {
+  stroke: #fff;
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+}
+.liner-guide-layer g[data-off='true'] {
+  opacity: 0.35;
+}
+.liner-guide-layer[data-faint='true'] svg {
+  opacity: 0;
+}
+.liner-guide-handle {
+  position: absolute;
+  top: -18px;
+  left: -18px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  background: none;
+  border: 0;
+  cursor: grab;
+  pointer-events: auto;
+  touch-action: none;
+}
+.liner-guide-handle::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  background: #fff;
+  border: 2px solid #1a1210;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px #ffffffb3;
+}
+.liner-guide-handle[data-handle='tip']::before {
+  border-radius: 2px;
+  transform: rotate(45deg);
+}
+.liner-guide-handle:active {
+  cursor: grabbing;
+}
+.liner-guide-handle:focus-visible {
+  outline: none;
+}
+.liner-guide-handle:focus-visible::before {
+  box-shadow:
+    0 0 0 2px #fff,
+    0 0 0 4px #1a1210;
+}
+.liner-guide-layer[data-faint='true'] .liner-guide-handle {
+  opacity: 0.45;
+}
+.liner-guide-layer[data-faint='true'] .liner-guide-handle:is(:hover, :focus-visible) {
+  opacity: 1;
+}
+@media (pointer: coarse) {
+  .liner-guide-handle {
+    top: -22px;
+    left: -22px;
+    width: 44px;
+    height: 44px;
+  }
+}
+.is-mobile .liner-guide-card .hair-salon-tools {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+/* L'action principale reste visible quand le panneau défile. */
+.app-shell[class] .atelier-fx-card.liner-guide-card button.liner-guide-trace.atelier-fx-toggle {
+  position: sticky;
+  bottom: 0;
+  flex-shrink: 0;
+  color: #fff;
+  background: var(--rose-600);
+  border-color: transparent;
+}
+.app-shell[class] .atelier-fx-card.liner-guide-card button.liner-guide-trace.atelier-fx-toggle:disabled {
+  color: #ffffffb3;
+  background: #6d5560;
+  opacity: 1;
+}

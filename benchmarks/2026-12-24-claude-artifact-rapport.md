@@ -1,6 +1,6 @@
 # Studio en ligne (Claude Artifacts) — mise à jour du 24 décembre 2026
 
-Version en ligne : `1798150084-ecc2`, privée (« read: owner »). Le studio est celui de `a92b33d`. Elle remplace `1798148683-1f83` (même jour, quatre visages), qui remplaçait celle du 17 décembre (`1797505412-f591`).
+Version en ligne : `1798155007-bf7c` (25 décembre), privée (« read: owner »). Le studio est celui de `3c2fa13`, avec les corrections d'OP-13. Elle remplace `1798150084-ecc2` (neuf visages, studio de `a92b33d`), qui remplaçait `1798148683-1f83` (quatre visages) et celle du 17 décembre (`1797505412-f591`).
 
 ## Contenu
 
@@ -29,7 +29,7 @@ Les données binaires des cinq derniers visages (`RELAYED_FACES`) passent par un
 | 22 fichiers de mèches après aller-retour | validé | identiques à l'octet, lus par GLTFLoader (7 019 880 points) |
 | Démarrage du build envoyé, sous un chemin quelconque | validé | 0 erreur, 0 fichier absent, 29 coupes et « Sans cheveux » proposées |
 | 29 coupes, 9 visages (Chrome sans écran, WebGPU) | validé | 7 en cartes, 22 en mèches, correctif de peinture appliqué et mouvement présent partout, 0 erreur |
-| 15 sourcils sur chacun des cinq nouveaux visages | validé | 75 sur 75 |
+| 15 sourcils sur chacun des cinq nouveaux visages | validé le 24 décembre, non refait le 25 | 75 sur 75 |
 | 9 sourcils passant par le relais, 1 exemple de style | validé | 95 gestes rejoués |
 | Contrôle négatif sans le relais | validé | les modèles manquent et l'essai échoue |
 | Liste en ligne comparée au plan après l'envoi | validé | 0 écart, 454 fichiers, 180 Mio |
@@ -42,4 +42,4 @@ Une ressource inutilisée reste en ligne : le meuble de l'étagère (1,3 Mo), qu
 
 ## Retour arrière
 
-Les versions `1798148683-1f83` (quatre visages) et `1797505412-f591` restent dans l'historique de l'artifact. Un onglet ouvert avant la mise à jour doit être rechargé.
+Les versions `1798150084-ecc2` (sans OP-13), `1798148683-1f83` (quatre visages) et `1797505412-f591` restent dans l'historique de l'artifact. Un onglet ouvert avant la mise à jour doit être rechargé.

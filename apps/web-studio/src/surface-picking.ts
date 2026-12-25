@@ -77,6 +77,83 @@ export function surfacePaintAnchor(mesh: THREE.Mesh, point: CanonicalUV, canonic
   }
   return null;
 }
+/**
+ * Triangles de peau d'une petite zone de l'atlas, gardés pour y chercher beaucoup de points (liner-guide-v1). À refaire
+ * quand le maillage ou ses coordonnées de peinture changent : `fits()` le dit.
+ */
+export class PaintAnchorIndex {
+  private readonly ids: number[] = [];
+  private readonly coords: number[] = [];
+  private readonly key: string;
+  constructor(
+    readonly mesh: THREE.Mesh,
+    boxes: readonly { u0: number; u1: number; v0: number; v1: number }[],
+  ) {
+    const { index } = mesh.geometry,
+      count = index?.count ?? mesh.geometry.getAttribute('position').count;
+    this.key = PaintAnchorIndex.keyOf(mesh);
+    for (let offset = 0; offset < count; offset += 3) {
+      const ids = [0, 1, 2].map(corner => (index ? index.getX(offset + corner) : offset + corner)),
+        mapping = trianglePaintAttribute(mesh, ids, false, false);
+      if (!mapping || mapping.outer) continue;
+      const attribute = mesh.geometry.getAttribute(mapping.name),
+        u = ids.map(id => attribute.getX(id)),
+        v = ids.map(id => (mapping.invertV ? 1 - attribute.getY(id) : attribute.getY(id)));
+      if (
+        !boxes.some(
+          box =>
+            Math.min(...u) <= box.u1 &&
+            Math.max(...u) >= box.u0 &&
+            Math.min(...v) <= box.v1 &&
+            Math.max(...v) >= box.v0,
+        )
+      )
+        continue;
+      this.ids.push(...ids);
+      this.coords.push(u[0]!, v[0]!, u[1]!, v[1]!, u[2]!, v[2]!);
+    }
+  }
+  private static keyOf(mesh: THREE.Mesh) {
+    const { geometry } = mesh;
+    return ['position', 'uv1', 'lidUV', 'alarUV', 'boundaryUV']
+      .map(name => {
+        const attribute = geometry.getAttribute(name) as THREE.BufferAttribute | undefined;
+        return String(attribute?.version ?? '-');
+      })
+      .concat(String(!!geometry.userData.boundaryAccess))
+      .join();
+  }
+  fits(mesh: THREE.Mesh) {
+    return mesh === this.mesh && PaintAnchorIndex.keyOf(mesh) === this.key;
+  }
+  get size() {
+    return this.ids.length / 3;
+  }
+  /** Triangles gardés : sommets et coordonnées d'atlas `[u, v]` des trois coins. */
+  triangles = () =>
+    Array.from({ length: this.size }, (_, t) => ({
+      ids: this.ids.slice(t * 3, t * 3 + 3),
+      coords: this.coords.slice(t * 6, t * 6 + 6),
+    }));
+  find({ u, v }: CanonicalUV): PaintAnchor | null {
+    const c = this.coords;
+    for (let t = 0, o = 0; o < c.length; t += 3, o += 6) {
+      const ax = c[o]! - c[o + 4]!,
+        ay = c[o + 1]! - c[o + 5]!,
+        bx = c[o + 2]! - c[o + 4]!,
+        by = c[o + 3]! - c[o + 5]!,
+        area = ax * by - ay * bx;
+      if (Math.abs(area) < 1e-14) continue;
+      const px = u - c[o + 4]!,
+        py = v - c[o + 5]!,
+        a = (px * by - py * bx) / area,
+        b = (ax * py - ay * px) / area;
+      if (a < -1e-6 || b < -1e-6 || a + b > 1 + 1e-6) continue;
+      return { ids: [this.ids[t]!, this.ids[t + 1]!, this.ids[t + 2]!], weights: [a, b, 1 - a - b] };
+    }
+    return null;
+  }
+}
 /** Point local du triangle déformé (morphs appliqués) d'une ancre, et sa normale géométrique. */
 export function anchorPoint(
   mesh: THREE.Mesh,

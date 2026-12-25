@@ -205,6 +205,8 @@ import { NO_VIEW_INSET, sameViewInset, stepViewInset, viewOffsetFor, type ViewIn
 
 /** Teinte historique de l'anneau du pinceau (option de teinte absente). */
 const CURSOR_COLOR = '#8b4056';
+/** Pointeur d'un tracé calculé (liner-guide-v1) : une souris, donc la pression réglée et non celle d'un stylet. */
+const GUIDE_POINTER = { pointerType: 'mouse', pressure: 0.5, shiftKey: false, altKey: false } as PointerEvent;
 const WEBGPU_REQUIRED =
   "Ce navigateur n'expose pas WebGPU : le studio en a besoin. Ouvrez-le dans une version récente de Chrome, Edge ou Safari.";
 // Ces réglages du pinceau ne changent aucun champ de peinture existant.
@@ -309,6 +311,8 @@ export class Studio {
   /** Une modification de présentation ne demande aucune recomposition de l’atlas. */
   /** Aperçu tactile temporaire, prélevé avant que WebGPU ne présente la trame. */
   touchPreview: ((source: HTMLCanvasElement) => void) | null = null;
+  /** liner-guide-v1 : appelé après chaque image présentée, pour suivre la peau sans boucle à part. */
+  onPresented: (() => void) | null = null;
   private renderRequested = true;
   private settleHair = false;
   private lastPresentation = 0;
@@ -354,6 +358,8 @@ export class Studio {
   /** L'utilisateur peint pendant la vue « avant » : l'interface revient au maquillage. */
   onPaintHidden: (() => void) | null = null;
   /** Synthèse sonore ASMR optionnelle (lot 31) : module chargé à la demande, absent par défaut. */
+  /** Tracé guidé en cours : ses échantillons se déposent en une fois, à la fin de chaque tracé. */
+  private guiding = false;
   private audioSink: ((event: StudioAudioEvent) => void) | null = null;
   setAudioSink(sink: ((event: StudioAudioEvent) => void) | null) {
     this.audioSink = sink;
@@ -1881,6 +1887,7 @@ export class Studio {
       simulationTick: 'simulation' in this.look ? this.look.simulation.tick : 0,
     };
     this.active.samples.push(sample);
+    if (this.guiding) return;
     if (this.audioSink) {
       const speed = previous
         ? Math.min(
@@ -1926,6 +1933,138 @@ export class Studio {
     }
     this.snapshot.lastPaintMs = performance.now() - started;
     this.dirty = true;
+  }
+  /**
+   * liner-guide-v1 : pose des tracés calculés comme un seul appui, donc une seule annulation. Mêmes calques, verrous,
+   * solveur et format qu'au pointeur ; les réglages du pinceau ne changent que le temps de la pose. `replace` retire
+   * d'abord l'appui d'un tracé précédent s'il est encore le dernier. Une chaîne rendue est un refus : rien n'est posé.
+   */
+  async traceGuide(
+    strokes: readonly { radius: number; samples: readonly { uv: CanonicalUV; angleRad: number }[] }[],
+    settings: Pick<StudioOptions, 'brush' | 'pressure' | 'flow' | 'brushLoad'> & { pace: number },
+    replace?: number,
+  ): Promise<number | string> {
+    if (!this.canMutate() || this.pointerId !== null) return this.refusal();
+    const product = this.look.products.find(entry => entry.id === this.options.productId),
+      regions = new Set<FaceRegion>();
+    if (!product || !canAllocateLayers(this.look) || !this.usesContinuousSkin(product))
+      return 'Cette étude ou ce produit ne permet pas le tracé guidé.';
+    for (const { radius, samples } of strokes)
+      samples.forEach(({ uv }, i) => {
+        const region = regionAt(this.face, uv, this.regions.version(this.look));
+        for (const zone of touchedSurfaceRegions(
+          ATLAS.width,
+          this.atlas.mask,
+          { uv },
+          radius,
+          compatibleSurfaceRegions(product, region ?? 'faceSkin'),
+          samples[i - 1]?.uv,
+        ))
+          regions.add(zone);
+      });
+    for (const region of regions) {
+      const refusal = this.layerSession.refusal(product.id, region);
+      if (refusal) return refusal;
+    }
+    if (this.look.strokes.length + strokes.length * 2 > 2000)
+      return 'Limite de 2 000 tracés presque atteinte : exportez ou créez une copie de travail.';
+    if (replace !== undefined && this.isLastPress(replace)) {
+      await this.undo();
+      if (this.isLastPress(replace)) {
+        // Annuler a repris un réglage d'opacité, plus récent que le tracé : le rendre et le dire.
+        await this.redo();
+        return 'Un réglage de calque a suivi ce tracé : annulez-le avant de retracer.';
+      }
+    }
+    const missing = [...regions].filter(
+      zone => !this.look.layers.some(layer => layer.productId === product.id && layer.region === zone),
+    );
+    if (missing.length) {
+      try {
+        await this.extendStudy(product, missing);
+      } catch (error) {
+        return error instanceof Error ? error.message : String(error);
+      }
+    }
+    if (!this.canMutate() || this.pointerId !== null) return this.refusal();
+    this.previewShade(null);
+    this.endLayerPreview();
+    this.hideChallengeHeatmap();
+    this.finishStroke();
+    const before = this.look.strokes.length,
+      press = ++this.press,
+      productId = product.id,
+      { brush, pressure, flow, brushLoad, pace } = settings;
+    this.pressStrokeBase = before;
+    this.strokeStart = performance.now();
+    let at = this.strokeStart,
+      yielded = at;
+    this.guiding = true;
+    this.emit(true);
+    try {
+      for (const { radius, samples } of strokes) {
+        // L'interface peut réécrire les options entre deux tracés : elles ne sont prêtées que le temps d'un tracé.
+        const kept = this.options;
+        try {
+          // Chaque tracé part à pleine charge, comme avec « Recharger » : sinon les derniers seraient plus pâles.
+          this.refilledPress = -1;
+          for (const { uv, angleRad } of samples) {
+            this.options = {
+              ...kept,
+              brush,
+              pressure,
+              flow,
+              brushLoad,
+              radius,
+              productId,
+              tool: 'deposit',
+              brushAngle: angleRad,
+              brushUnlimited: true,
+              brushSymmetry: false,
+              brushStabilization: 'off',
+              faceTarget: 'all',
+              stencil: null,
+            };
+            this.paintPointer(GUIDE_POINTER, null, (at += pace), uv);
+          }
+          const active = this.active,
+            layer = active && this.look.layers.find(entry => entry.id === active.layerId);
+          if (active && layer) {
+            if (this.gpu) {
+              this.activeStampCount = this.gpu.apply(active, product, this.activeStampCount);
+              this.markPaintChanged(product);
+            } else this.activeStampCount = this.atlas.applyStroke(active, product, layer, this.activeStampCount);
+            this.updateBrushAfter(active);
+          }
+          this.finishStroke();
+        } finally {
+          this.options = kept;
+        }
+        // Le trait se dessine sous les yeux de l'utilisateur, sans figer la page sur un appareil lent.
+        if (performance.now() - yielded > 24) {
+          this.renderRequested = true;
+          await new Promise(resolve => setTimeout(resolve));
+          yielded = performance.now();
+          if (this.disposed || this.snapshot.error) return this.refusal();
+        }
+      }
+    } finally {
+      this.guiding = false;
+    }
+    // Un tracé n'appelle pas le regard : le guide choisit lui-même la pose des yeux.
+    this.paintingFace.glancePending = false;
+    this.renderRequested = true;
+    this.emit();
+    return this.look.strokes.length > before ? press : 'Rien n’a pu être posé ici.';
+  }
+  /** Le dernier geste du journal vient de cet appui, sans nettoyage depuis. */
+  isLastPress(press: number) {
+    const last = this.look.strokes.at(-1);
+    return (
+      !!last &&
+      this.pressOf.get(last.id) === press &&
+      !(hasPickup(this.look) && this.look.toolCleanEvents.some(clean => clean.afterStrokeId === last.id))
+    );
   }
   private hold(e: PointerEvent, hit: THREE.Intersection | null, at: number, uv?: CanonicalUV | null) {
     // L'UV est figée maintenant : un autre produit choisi pendant l'allocation ne change pas la surface déjà touchée.
@@ -3015,6 +3154,7 @@ export class Studio {
       this.lighting!.glass = this.glassFrame?.(this.pointerId !== null, this.options, this.snapshot.backend) ?? null;
       this.lighting!.render();
       this.touchPreview?.(this.renderer.domElement);
+      this.onPresented?.();
       this.lightingPreviewCover?.remove();
       this.lightingPreviewCover = null;
       // A change made during the readback throttle window must still be inspected later.
@@ -4928,6 +5068,24 @@ export class Studio {
     if (projected.z < -1 || projected.z > 1) return null;
     return { x: rect.left + ((projected.x + 1) / 2) * rect.width, y: rect.top + ((1 - projected.y) / 2) * rect.height };
   }
+  /** Peau peignable affichée et caméra, pour projeter un guide sans rayon (liner-guide-v1). */
+  get guideSurface() {
+    return this.surface?.id === 'metahuman'
+      ? { mesh: this.surface.paintMesh, camera: this.camera, canvas: this.renderer.domElement }
+      : null;
+  }
+  /** Recule la caméra d'un facteur, sans changer de direction : le guide de liner fait tenir ses pointes à l'écran. */
+  stepBack(factor: number) {
+    const { target } = this.controls;
+    this.camera.position.sub(target).multiplyScalar(factor).add(target);
+    this.controls.update();
+    this.renderRequested = true;
+  }
+  /** Coordonnée de peau sous un point de l'écran, comme pour le pinceau. */
+  skinAt(clientX: number, clientY: number): CanonicalUV | null {
+    const hit = this.canMutate() ? this.hit(clientX, clientY) : undefined;
+    return hit ? this.surface.paintUV(hit) : null;
+  }
   /** IO the interface must wait for. A layer job holds a lock too, but stays out of sight: pointers keep working. */
   private get ioBusy() {
     return !!this.snapshot.preparingShaders || this.startupPending || this.ioLocks > (this.layerJob ? 1 : 0);
@@ -4940,6 +5098,7 @@ export class Studio {
       !this.snapshot.preparingShaders &&
       !this.startupPending &&
       !this.ioLocks &&
+      !this.guiding &&
       !this.disposed
     );
   }

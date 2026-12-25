@@ -55,7 +55,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import type { CaptureLightingPreviews } from './lighting-previews';
-import { Palette, ChevronDown, Eye, House, Paintbrush, RotateCcw, Sparkles, Trash2, X } from 'lucide-react';
+import { Palette, ChevronDown, Eye, House, Paintbrush, PenLine, RotateCcw, Sparkles, Trash2, X } from 'lucide-react';
 import { rememberWelcome, shouldWelcome, type WelcomeChoice } from './welcome-preferences';
 import { preferredRenderDetail, rememberRenderDetail, type RenderDetail } from './render-detail';
 import type { TutorialAction } from './step-tutorials';
@@ -207,6 +207,7 @@ const HistoryTimeline = lazy(() => import('./HistoryTimeline'));
 const ChallengeMode = lazy(() => import('./ChallengeMode'));
 const AtelierFxPanel = lazy(() => import('./AtelierFxPanel'));
 const HairSalonPanel = lazy(() => import('./HairSalonPanel'));
+const LinerGuide = lazy(() => import('./LinerGuide'));
 const MixPalette = lazy(() => import('./MixPalette'));
 const ResetDialog = lazy(() => import('./ResetDialog'));
 const LookComparison = lazy(() => import('./LookComparison'));
@@ -381,6 +382,8 @@ export default function App() {
   /** Atelier FX (lot 30) : panneau à la demande ; l'ambiance d'avant le Club UV est rendue à la sortie. */
   const [atelierFx, setAtelierFx] = useState(false);
   const [hairSalon, setHairSalon] = useState(false);
+  /** Guide de liner (liner-guide-v1) : pose des yeux et outil d'avant, rendus à la fermeture. */
+  const [linerGuide, setLinerGuide] = useState<{ eyes: ForcedEyes; tool: Tool } | null>(null);
   const [salonShown, setSalonShown] = useState(false);
   /** Palette « Dos de la main » et audio ASMR synthétique (lot 31), chargés à la demande. */
   const [mixPaletteOpen, setMixPaletteOpen] = useState(false);
@@ -1403,6 +1406,32 @@ export default function App() {
     rememberZoneOutlines(next);
     patchOptions({ zoneOutlines: next });
   };
+  // Le guide tient les yeux ouverts ou fermés pour son contrôle, sans toucher à la préférence.
+  const poseEyes = (eyes: ForcedEyes) =>
+    setOptions(previous => ({
+      ...previous,
+      faceMotion: faceMotionSettings({ ...faceMotionSettings(previous.faceMotion), eyes }),
+    }));
+  const openLinerGuide = () => {
+    if (linerGuide) return;
+    if (step !== 'eyes') chooseStep('eyes');
+    // Le changement d'étape rouvre le tiroir : un seul panneau à la fois, le guide.
+    setCanvasMenu(null);
+    setMobilePanel(null);
+    setLinerGuide({
+      eyes: faceMotionSettings(options.faceMotion).eyes ?? 'auto',
+      tool: step === 'eyes' ? options.tool : 'deposit',
+    });
+    poseEyes('open');
+    patchOptions({ tool: 'orbit', before: false, view: 'material' });
+    showView('eyes');
+  };
+  const closeLinerGuide = () => {
+    if (!linerGuide) return;
+    setLinerGuide(null);
+    poseEyes(linerGuide.eyes);
+    if (latest.current.options.tool === 'orbit') patchOptions({ tool: linerGuide.tool });
+  };
   const toggleAtelierFx = () => {
     if (atelierFx) {
       setAtelierFx(false);
@@ -1472,6 +1501,7 @@ export default function App() {
     menu: !!canvasMenu,
     fx: atelierFx,
     salon: hairSalon,
+    liner: !!linerGuide,
     mix: mixPaletteOpen,
     shooting: !!shootingTab,
     challenge: !!challenge,
@@ -1490,11 +1520,12 @@ export default function App() {
       if (options.faceGem) patchOptions({ faceGem: null });
     }
     if (opened !== 'salon' && hairSalon) setHairSalon(false);
+    if (opened !== 'liner') closeLinerGuide();
     if (opened !== 'mix' && mixPaletteOpen) setMixPaletteOpen(false);
     if (opened !== 'shooting' && shootingTab) setShootingTab(null);
     if (opened !== 'challenge' && challenge) setChallenge(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [!!canvasMenu, atelierFx, hairSalon, mixPaletteOpen, !!shootingTab, !!challenge]);
+  }, [!!canvasMenu, atelierFx, hairSalon, !!linerGuide, mixPaletteOpen, !!shootingTab, !!challenge]);
   // Garde anti-concurrence : ajoute et équipe le produit par défaut d'une étape de maquillage vide (lot 41c).
   const equipStepDefault = async (
     targetStep: WorkflowStepId,
@@ -1549,6 +1580,7 @@ export default function App() {
       if (!mobile && !inspectorOpen) setCanvasMenu('inspector');
       return;
     }
+    if (next !== 'eyes') closeLinerGuide();
     const request = ++stepRequest.current;
     setCanvasMenu(!mobile ? 'inspector' : null);
     if (options.tool !== 'orbit') paintTool.current = options.tool;
@@ -1912,6 +1944,7 @@ export default function App() {
                     { label: 'Lancer un défi', run: () => setChallenge({}) },
                     { label: 'Mode Shooting', run: () => setShootingTab('shooting') },
                     { label: 'Inspire-moi', run: () => setShootingTab('inspire') },
+                    { label: 'Guide de liner', run: openLinerGuide },
                     { label: 'Ouvrir l’Atelier FX', run: () => setAtelierFx(true) },
                     {
                       label: 'Ouvrir la Palette Dos de la main',
@@ -2817,6 +2850,24 @@ export default function App() {
                 />
               </Suspense>
             )}
+            {linerGuide && studio.current && (
+              <Suspense fallback={null}>
+                <LinerGuide
+                  studio={studio.current}
+                  product={selectedProduct}
+                  ready={ready}
+                  eyes={faceMotionSettings(options.faceMotion).eyes === 'closed' ? 'closed' : 'open'}
+                  onEyes={poseEyes}
+                  onTake={async id => {
+                    await addProduct(id);
+                    patchOptions({ tool: 'orbit' });
+                  }}
+                  onClose={closeLinerGuide}
+                  onNotice={setNotice}
+                  onShown={setSalonShown}
+                />
+              </Suspense>
+            )}
             {atelierFx && (
               <Suspense fallback={null}>
                 <AtelierFxPanel
@@ -3121,7 +3172,16 @@ export default function App() {
                   />
                 </Suspense>
               }
-              collections={<ProductCollections {...collectionProps} only={workflowStep(step).collections} />}
+              collections={
+                <>
+                  {step === 'eyes' && (
+                    <button type="button" className="hair-salon-open" disabled={!ready} onClick={openLinerGuide}>
+                      <PenLine size={16} aria-hidden="true" /> Guide de liner
+                    </button>
+                  )}
+                  <ProductCollections {...collectionProps} only={workflowStep(step).collections} />
+                </>
+              }
               ready={ready}
               options={options}
               products={products}
