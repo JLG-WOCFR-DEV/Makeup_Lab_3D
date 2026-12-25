@@ -1,6 +1,6 @@
 # OP-21 · Peindre plus tôt (25 décembre 2026)
 
-Demande : « Ok, continue ». Aucun seuil baissé, aucune vérification retirée. Commité et mis en ligne après l'accord de l'utilisateur.
+Demande : « Ok, continue ». Aucun seuil baissé, aucune vérification retirée. Commité (`ddcfe7a`) et mis en ligne (`1798237171-bb67`) après l'accord de l'utilisateur.
 
 ## En bref
 
