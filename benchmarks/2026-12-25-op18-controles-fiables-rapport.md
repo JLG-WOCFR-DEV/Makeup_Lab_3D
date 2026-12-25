@@ -1,6 +1,6 @@
 # OP-18 · Contrôles fiables (25 décembre 2026)
 
-Demande : « avance sur OP-18 ». Aucun seuil baissé, aucune vérification retirée. Rien n'est commité ni mis en ligne.
+Demande : « avance sur OP-18 ». Aucun seuil baissé, aucune vérification retirée. Commité (`3b4425a`) et mis en ligne (`1798206328-ae49`) après l'accord de l'utilisateur.
 
 ## En bref
 
