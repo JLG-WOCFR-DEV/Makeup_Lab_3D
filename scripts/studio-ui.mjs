@@ -19,8 +19,13 @@ export const MOBILE = { viewport: { width: 390, height: 844 }, isMobile: true, h
 /** PROFILE=desktop|mobile : une seule des deux moitiés, pour les lancer en parallèle. */
 export const profiles = () => ({ desktop: [false], mobile: [true] })[process.env.PROFILE ?? 'both'] ?? [false, true];
 
+/** Pinceau prêt, et coiffure et sourcils arrivés : depuis OP-21 on peint avant eux (`early-brush-drive.mjs` le contrôle). */
 export const interactive = page =>
-  page.waitForFunction(() => window.__makeupLab?.diagnostics().interactive === true, null, { timeout: 120_000 });
+  page.waitForFunction(
+    () => window.__makeupLab?.diagnostics().interactive === true && !window.__makeupLab.arriving,
+    null,
+    { timeout: 120_000 },
+  );
 
 export async function shot(page, path) {
   if (process.env.SHOTS !== '1') return;

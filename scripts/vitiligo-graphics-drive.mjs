@@ -64,7 +64,11 @@ try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   page.on('pageerror', e => errors.push(`ui: ${e}`));
   await page.goto(url);
-  await page.waitForFunction(() => window.__makeupLab?.diagnostics().interactive, null, { timeout: 180000 });
+  await page.waitForFunction(
+    () => window.__makeupLab?.diagnostics().interactive && !window.__makeupLab.arriving,
+    null,
+    { timeout: 180000 },
+  );
   await page.waitForTimeout(3000);
   const folder = page.locator('.render-dials').getByText('Vitiligo', { exact: true }).first();
   await folder.scrollIntoViewIfNeeded();

@@ -16,7 +16,7 @@ Index court : uniquement les règles **actives**. Le détail, l'historique et le
 
 - Serveurs, builds et tests par **Portly** (`/Applications/Portly.app/Contents/Resources/portly-cli` : `status`, `temp`, `wait`). Le studio répond sur `http://127.0.0.1:5194`. Aucune CI distante.
 - Contrôle rapide : `node scripts/recette.mjs`. Complet : `node scripts/recette.mjs --complete`. Les échecs connus se déclarent dans `KNOWN`, avec cause et lot. Un test en échec y est repris avec des délais longs (`PATIENT=1`) : seule une vraie erreur reste.
-- Pilotes d'interface : passer par `scripts/studio-ui.mjs` (adresse, navigateur, étapes, menus). Un bouton déplacé se corrige là. Attendre un état lu dans la page, jamais une durée. **Deux studios ouverts au plus** : trois saturent la carte graphique.
+- Pilotes d'interface : passer par `scripts/studio-ui.mjs` (adresse, navigateur, étapes, menus). Un bouton déplacé se corrige là. Attendre un état lu dans la page, jamais une durée ; `interactive()` attend aussi la coiffure et les sourcils. **Deux studios ouverts au plus** : trois saturent la carte graphique.
 - Tableaux typés comparés avec `sameBits()` (`tests/same-bits.ts`). Sous forte charge, un dépassement de temps n'est pas un échec d'assertion.
 - Mesure de performance : seulement si la charge du Mac est sous 4.
 - Budget (`npm run check:performance`) : 800 000 o de JS initial, 1 940 000 o au total, 42 pipelines au démarrage. Tout ajout passe par `import()` ; DialKit et `motion` ne se chargent jamais au démarrage.
@@ -43,7 +43,7 @@ Index court : uniquement les règles **actives**. Le détail, l'historique et le
 - Table de calques du shader de peau (`LAYER_ROWS`) : aucune constante de calque, de tuile ou de produit en dur. Une seule boucle de calques.
 - Le rendu se fait à la demande : après un changement hors geste, poser `renderRequested`. `dirty` est réservé à ce qui recompose le maquillage.
 - Un matériau posé sur la peau lit la profondeur à `screenUV`, jamais par `prepass.getViewZNode()`. Tout réglage mis à jour dans `frame()` l'est aussi dans un rendu hors boucle.
-- Compilation : `StudioLighting.prepare()` compile chaque passe à sa profondeur réelle. Une texture provisoire garde le filtrage de la définitive.
+- Compilation : `StudioLighting.prepare()` compile chaque passe à sa profondeur réelle, `HairDeepShadow.prepare()` les passes d'ombre d'une coupe. `compileAsync` ignore la profondeur de la cible et la déformation empruntée par un matériau de remplacement : un pipeline préparé sans elles ne sert jamais. Une texture provisoire garde le filtrage de la définitive.
 - Près de l'œil, donner toute largeur en **millimètres lus sur la peau**, jamais en UV constante : l'atlas s'y étire jusqu'à 3 000 mm par unité.
 - Peau UV0, maquillage UV1 ; Blender inverse V à l'export. Normales Epic : `normalScale = (1, -1)`, une seule fois.
 - → Historique : « Peau native », « Peau vivante », « Yeux », « Pigments », « Lot 30 », « Lot 33 ».
@@ -52,7 +52,9 @@ Index court : uniquement les règles **actives**. Le détail, l'historique et le
 
 - **Réception des gestes : `press-intake.ts`, sans rendu ni solveur.** Qui bloque, qui retient, qui refuse : le tableau unique `GATE_RULES` (`studio-gate.ts`). Une nouvelle attente s'y ajoute en une ligne et finit par `intake.settle()` ; aucun autre calcul de « occupé » dans `studio.ts`. Essai sans navigateur : `tests/fake-press-host.ts` (réception seule) ou `tests/bare-studio.ts` (vrai studio sans rendu).
 - Toute mutation passe par `canMutate()` ; sous `withProjectIO`, appeler `loadLook()`.
-- Ouverture : `expectStudy()` avant `init()`, `studyOpened()` à la fin ; rien après « pinceau prêt ». L'étape, le produit et l'outil viennent de `openingEquipment()`.
+- Ouverture : `expectStudy()` avant `init()`, `studyOpened()` à la fin. L'étape, le produit et l'outil viennent de `openingEquipment()`.
+- **Le pinceau est prêt avec le visage** (`startup-early-brush-v1`, OP-21) : coiffure et sourcils arrivent ensuite, masqués, par tranches (`arrival.pace()`, jamais pendant un appui), compilés avant d'être montrés. Ce qui a besoin d'eux attend `studio.dressed` ou lit `arriving` ; aucun travail d'un bloc ni pipeline synchrone pendant cette arrivée. Contrôle : `scripts/early-brush-drive.mjs` (`CACHE=cold` d'abord).
+- Déplacements : passer par `movesOf()`, qui relit ceux que le navigateur a fondus quand une image a tardé.
 - Une tâche de fond **retient** les appuis, elle ne les coupe pas. Le brouillon passe par `captureDraft()`, jamais par `captureProject()`.
 - Le stabilisateur suit l'appui, pas le geste : ne jamais le remettre à zéro dans `finishStroke()`. Fin d'appui : `intake.end()`.
 - Durée d'une tape : lue sur l'événement (`eventAt`), pas à son traitement. Une entrée qui peut suivre une tape garée appelle `intake.releaseTap()`.

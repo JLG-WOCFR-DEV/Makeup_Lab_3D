@@ -29,7 +29,10 @@ for (const run of [list[0], { ...list[0], name: list[0].name + '-bis' }, ...list
   address.searchParams.set('step', 'makeup');
   await page.goto(address.href);
   await page.waitForFunction(
-    () => window.__makeupLab?.snapshot?.interactive && window.__makeupLab.exportLook().strokes.length > 10,
+    () =>
+      window.__makeupLab?.snapshot?.interactive &&
+      !window.__makeupLab.arriving &&
+      window.__makeupLab.exportLook().strokes.length > 10,
     null,
     { timeout: 240000 },
   );

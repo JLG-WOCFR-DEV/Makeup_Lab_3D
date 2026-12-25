@@ -36,7 +36,9 @@ async function open(base, id) {
   const page = await context.newPage();
   page.on('pageerror', e => errors.push(`${id}: ${String(e).slice(0, 300)}`));
   await page.goto(new URL(`?step=styles&example=${id}`, base).href);
-  await page.waitForFunction(() => window.__makeupLab?.snapshot?.interactive, null, { timeout: 240000 });
+  await page.waitForFunction(() => window.__makeupLab?.snapshot?.interactive && !window.__makeupLab.arriving, null, {
+    timeout: 240000,
+  });
   await page.waitForSelector('.style-replay', { timeout: 240000 });
   await idle(page);
   return page;

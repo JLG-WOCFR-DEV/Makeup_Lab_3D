@@ -3,6 +3,8 @@ import { gzipSync } from 'node:zlib';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import {
   imageType,
+  dropAhead,
+  fetchAhead,
   losslessBytes,
   losslessImage,
   parseLosslessIndex,
@@ -61,4 +63,22 @@ it('refuse un index invalide ou un chemin sortant', () => {
   expect(parseLosslessIndex({ model: 'lossless-assets-v1', files: { a: twin } }).size).toBe(0);
   expect(parseLosslessIndex({ model: 'autre', files: { a: { ...twin, file: 'a.gzbin' } } }).size).toBe(0);
   expect(parseLosslessIndex(null).size).toBe(0);
+});
+it('un téléchargement parti en avance sert une fois, avec les mêmes vérifications', async () => {
+  const downloads = () => requests.filter(path => !path.endsWith('.json')).length;
+  fetchAhead(url, meta(source), 'gzbin');
+  fetchAhead(url, meta(source), 'gzbin');
+  expect(Buffer.from((await losslessBytes(url, meta(source)))!).equals(Buffer.from(source))).toBe(true);
+  expect(downloads()).toBe(1);
+  await losslessBytes(url, meta(source));
+  expect(downloads()).toBe(2);
+  // Oublié avant d'avoir servi : la lecture repart de zéro.
+  fetchAhead(png, original, 'webp');
+  dropAhead();
+  expect(imageType((await losslessImage(png, original))!)).toBe('image/webp');
+  expect(downloads()).toBe(4);
+  // Un jumeau altéré ne passe pas davantage par ce chemin.
+  files['/assets/avatars/x/a.bin.gzbin'] = packed.map((v, i) => (i === 40 ? v ^ 1 : v));
+  fetchAhead(url, meta(source), 'gzbin');
+  expect(await losslessBytes(url, meta(source))).toBeNull();
 });

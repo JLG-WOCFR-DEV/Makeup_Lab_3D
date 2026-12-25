@@ -20,7 +20,9 @@ try {
   });
   await page.goto(process.env.PROOF_URL ?? 'http://127.0.0.1:5194/');
   const ready = () =>
-    page.waitForFunction(() => window.__makeupLab?.diagnostics().interactive, null, { timeout: 180000 });
+    page.waitForFunction(() => window.__makeupLab?.diagnostics().interactive && !window.__makeupLab.arriving, null, {
+      timeout: 180000,
+    });
   await ready();
   await page.waitForTimeout(3000);
   let box = await page.locator('.stage canvas').first().boundingBox(),

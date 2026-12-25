@@ -33,7 +33,9 @@ try {
     await page.goto(new globalThis.URL(`?example=${STYLE}`, URL).href, { waitUntil: 'domcontentloaded' });
     const card = page.locator('.style-replay');
     await card.waitFor();
-    await page.waitForFunction(() => window.__makeupLab?.diagnostics().interactive === true);
+    await page.waitForFunction(
+      () => window.__makeupLab?.diagnostics().interactive === true && !window.__makeupLab.arriving,
+    );
     const stage = await box(page.locator('.stage')),
       rect = await box(card);
     const run = {

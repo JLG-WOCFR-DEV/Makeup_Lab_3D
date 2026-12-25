@@ -101,7 +101,7 @@ import { useStudyRecovery } from './use-study-recovery';
 import { DraftIndicator, draftLabel } from './DraftIndicator';
 import { strokeBudgetStatus, workingCopyTitle, type StrokeBudgetLevel } from './stroke-budget';
 import { HAIR_STYLES, preferredHair } from './avatar-hair';
-import { StartupProgress, startupSteps } from './StartupProgress';
+import { StartupProgress, arrivingParts, startupSteps } from './StartupProgress';
 import { StudioAnnouncer } from './StudioAnnouncer';
 import {
   metaHumanFaceLabel,
@@ -1312,6 +1312,7 @@ export default function App() {
     (options.brows ?? 'none') === 'none'
       ? null
       : (BROW_STYLES.find(style => style.id === options.brows)?.label.toLocaleLowerCase('fr-FR') ?? 'choisis');
+  const arriving = arrivingParts(snapshot);
   // Synced after each commit, never during render (a render can be replayed or dropped); the radius and view
   // shortcuts also advance it themselves when key repeat outruns React.
   useLayoutEffect(() => {
@@ -1713,7 +1714,8 @@ export default function App() {
     products,
     activeId: options.productId,
     ready: selectable,
-    interactive: ready,
+    // Le présentoir 3D ouvre son appareil quand la coiffure et les sourcils sont arrivés.
+    interactive: ready && !snapshot.completingStartup,
     canChangeKit: snapshot.canChangeKit,
     canAddProducts: snapshot.canAddProducts,
     eyelashes: options.eyelashes,
@@ -2734,6 +2736,12 @@ export default function App() {
                 </div>
               )}
             {startup && <StartupProgress steps={startupSteps(snapshot, hairLabel, browLabel)} canChoose={!example} />}
+            {arriving && !startup && !snapshot.retainingFrame && !snapshot.error && (
+              <div className="stage-progress" role="status">
+                <span className="loading-dot" aria-hidden="true" />
+                {arriving} en chemin, vous pouvez déjà peindre
+              </div>
+            )}
             {snapshot.retainingFrame && !startup && !snapshot.error && (
               <div className="stage-progress">
                 <span className="loading-dot" aria-hidden="true" />

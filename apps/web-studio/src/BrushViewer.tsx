@@ -30,7 +30,7 @@ class Preview {
       if (!this.disposed) this.lost();
     };
     this.renderer.init().then(
-      () => {
+      async () => {
         if (this.disposed) return;
         const pmrem = new THREE.PMREMGenerator(this.renderer),
           room = new RoomEnvironment();
@@ -38,6 +38,9 @@ class Preview {
         this.scene.environment = this.environment.texture;
         room.dispose();
         pmrem.dispose();
+        // Compilés d'un bloc, ces shaders occupaient deux secondes le processus graphique partagé avec le studio.
+        await this.renderer.compileAsync(this.scene, this.camera).catch(() => {});
+        if (this.disposed) return;
         this.ready = true;
         this.render();
       },

@@ -5,6 +5,7 @@ import {
   DeferredStartupPress,
   PendingPointerStroke,
   eventAt,
+  movesOf,
   type DeferredStartupPressState,
 } from './pending-pointer-stroke';
 import { StudioGate, type GateState } from './studio-gate';
@@ -107,6 +108,8 @@ export class PressIntake {
   pointerId: number | null = null;
   press = 0;
   strokeStart = 0;
+  /** Heure du dernier échantillon reçu dans l'appui. */
+  private latest = 0;
   private strokeBase = 0;
   private stabilizer = new StrokeStabilizer();
   /** Dernier échantillon stabilisé de l'appui : `settleStroke()` prolonge son heure et son rythme. */
@@ -145,7 +148,7 @@ export class PressIntake {
       this.host.announce(`${CANCELLED} : trop de gestes en attente.`);
   }
   retainMove(e: PointerEvent) {
-    this.retained.append(e, performance.now());
+    for (const { event, at } of movesOf(e)) this.retained.append(event, at);
   }
   retainEnd(e: PointerEvent) {
     if (this.retained.end(e) === 'cancelled') this.cancelRetained(`${CANCELLED}.`);
@@ -208,7 +211,7 @@ export class PressIntake {
   /** Nouvel appui sans pointeur (tracé guidé) ; rend son numéro. */
   openGuided(at: number) {
     this.strokeBase = this.host.strokeCount();
-    this.strokeStart = at;
+    this.strokeStart = this.latest = at;
     return ++this.press;
   }
   begin(e: PointerEvent) {
@@ -237,6 +240,8 @@ export class PressIntake {
     frozenUV?: CanonicalUV | null,
   ) {
     const { host } = this;
+    // Un déplacement relu après coup garde son heure, sans jamais précéder l'échantillon déjà posé.
+    if (frozenUV === undefined) at = this.latest = Math.max(at, this.latest);
     const rawUV = frozenUV !== undefined ? frozenUV : hit ? host.uvOf(hit) : null;
     const steady = frozenUV === undefined && (host.options.brushStabilization ?? 'off') !== 'off';
     if (steady && this.stabilizer.leaves(rawUV)) {
@@ -374,16 +379,16 @@ export class PressIntake {
       return;
     }
     this.parked = null;
-    const { pointerId, press, strokeStart, stabilizer } = this;
+    const { pointerId, press, strokeStart, latest, stabilizer } = this;
     this.pointerId = tap.pointerId;
     this.press = tap.press;
-    this.strokeStart = tap.start;
+    this.strokeStart = this.latest = tap.start;
     this.stabilizer = new StrokeStabilizer();
     if (!closed && !busy)
       for (const { event, at } of tap.samples)
         this.receive(event, this.host.hit(event.clientX, event.clientY) ?? null, at);
     this.host.finishStroke(false, true);
-    Object.assign(this, { pointerId, press, strokeStart, stabilizer });
+    Object.assign(this, { pointerId, press, strokeStart, latest, stabilizer });
     // L'appui en cours (pas encore déposé) ne compte pas la tape comme sienne (`abandon`).
     if (pointerId !== null) this.strokeBase = this.host.strokeCount();
     this.host.refresh();

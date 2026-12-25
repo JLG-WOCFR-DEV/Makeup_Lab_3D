@@ -12,7 +12,11 @@ const browser = await chromium.launch({
 try {
   const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
   await page.goto('http://127.0.0.1:5483/?step=makeup');
-  await page.waitForFunction(() => window.__makeupLab?.diagnostics().interactive, null, { timeout: 120000 });
+  await page.waitForFunction(
+    () => window.__makeupLab?.diagnostics().interactive && !window.__makeupLab.arriving,
+    null,
+    { timeout: 120000 },
+  );
   const frames = await page.evaluate(async () => {
     const s = window.__makeupLab,
       base = { ...s.options },

@@ -13,6 +13,29 @@ import { TOUCH_PAINT_DELAY_MS } from './touch-history';
  */
 export const eventAt = (event: PointerEvent) => event.timeStamp || performance.now();
 
+/** Au-delà, une image a pris du retard : deux intervalles à 60 images par seconde. */
+const LATE_MOVE_MS = 34;
+/** Écart entre deux points relus : un point par image, à peu près, comme si aucune n'avait tardé. */
+const REPLAY_STEP_MS = 12;
+/**
+ * late-moves-v1 (OP-21) : quand la page se fige un instant, le navigateur fond les déplacements en un seul événement et
+ * n'en montre que le dernier ; une courbe devenait une corde. Ils sont relus ici, avec leur heure. Sans retard, rien ne
+ * change : un événement, un échantillon.
+ */
+export function movesOf(event: PointerEvent, now = performance.now()): { event: PointerEvent; at: number }[] {
+  const all = event.getCoalescedEvents?.() ?? [],
+    last = { event, at: now };
+  if (all.length < 2 || event.timeStamp - all[0]!.timeStamp <= LATE_MOVE_MS) return [last];
+  const moves: (typeof last)[] = [];
+  let previous = -Infinity;
+  for (const move of all) {
+    if (move.timeStamp - previous < REPLAY_STEP_MS || event.timeStamp - move.timeStamp < REPLAY_STEP_MS) continue;
+    previous = move.timeStamp;
+    moves.push({ event: move, at: now - (event.timeStamp - move.timeStamp) });
+  }
+  return [...moves, last];
+}
+
 export class PendingPointerStroke {
   private samples: { event: PointerEvent; at: number }[] | null = null;
   private timer: ReturnType<typeof setTimeout> | null = null;
@@ -48,9 +71,9 @@ export class PendingPointerStroke {
       }, TOUCH_PAINT_DELAY_MS);
   }
 
-  append(event: PointerEvent) {
+  append(event: PointerEvent, at = performance.now()) {
     if (!this.samples) return false;
-    this.samples.push({ event, at: performance.now() });
+    this.samples.push({ event, at });
     const origin = this.origin;
     if (origin && !this.moved && Math.hypot(event.clientX - origin.x, event.clientY - origin.y) > origin.slop) {
       this.moved = true;

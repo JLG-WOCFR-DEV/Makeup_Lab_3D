@@ -24,7 +24,11 @@ try {
       };
     });
     await page.goto('http://127.0.0.1:' + port + '/?step=makeup');
-    await page.waitForFunction(() => window.__makeupLab?.diagnostics().interactive, null, { timeout: 120000 });
+    await page.waitForFunction(
+      () => window.__makeupLab?.diagnostics().interactive && !window.__makeupLab.arriving,
+      null,
+      { timeout: 120000 },
+    );
     await page.waitForTimeout(1000);
     const at = await page.evaluate(() => window.__makeupLab.screenPoint({ u: 0.74, v: 0.47 }));
     await page.evaluate(() => {

@@ -31,6 +31,7 @@ import { fibreAmount } from './hair-fibres';
 import { graphicsProfile } from './graphics-quality';
 import { AutoGraphics } from './auto-graphics';
 import { brushContact } from './brush-contact';
+import { movesOf } from './pending-pointer-stroke';
 import { PressIntake, closesStroke, type TouchGestures } from './press-intake';
 import type { TouchHistoryAction } from './touch-history';
 import { ZoneOutlines, productPaintsLashes, zoneClasses, zoneFields } from './zone-outlines';
@@ -135,6 +136,7 @@ import {
   setHairShadingModel,
   setHairTint,
   setHairAppearance,
+  type ShadowHair,
 } from './hair-shading';
 import { resolveEyeColors, setEyeColors } from './eye-color';
 import { toolAmount } from '../../../packages/paint-engine/src/pickup';
@@ -402,6 +404,11 @@ export class Studio {
   private lightingPreviewFrame: PreviewFrameSlot | null = null;
   private lightingPreviewCover: HTMLCanvasElement | null = null;
   private retainedStageFrame: HTMLCanvasElement | null = null;
+  /** Coiffure et sourcils du démarrage encore en route, pinceau déjà prêt (startup-early-brush-v1). */
+  private arriving = false;
+  /** Tenue quand la coiffure et les sourcils du démarrage sont à l'écran (ou ont échoué). */
+  dressed: Promise<void> = Promise.resolve();
+  private lightingTurn: Promise<void> = Promise.resolve();
   private hairShadow: HairDeepShadow | null = null;
   private releaseListeners: (() => void)[] = [];
   private hairClock = new HairMotionClock();
@@ -650,14 +657,22 @@ export class Studio {
       // sous le pinceau à la fin du chargement.
       this.viewInsetShown = this.viewInsetTarget;
       this.applyViewOffset();
+      this.arriving = true;
+      surface.fetchHairAhead(this.options.hairStyle ?? 'bob');
       await this.prepareShaders('first-face');
       if (this.disposed) return;
       this.startupTimings.firstFaceShadersMs = +(performance.now() - this.initStartedAt).toFixed(1);
+      // startup-early-brush-v1 : le pinceau est prêt avec le visage.
+      this.intake.gate.startup = false;
       this.snapshot.ready = true;
       this.autoGraphics.reset(performance.now());
+      this.intake.settle();
       this.emit();
       this.renderer.setAnimationLoop(time => this.frame(time));
-      await this.completeStartup(surface);
+      // L'étude s'ouvre et le pinceau sert dès maintenant ; ce qui demande la coiffure attend `dressed`.
+      this.dressed = this.completeStartup(surface).catch(error => {
+        if (!this.disposed) this.fail(error instanceof Error ? error.message : String(error));
+      });
     } catch (error) {
       if (!this.disposed) this.fail(error instanceof Error ? error.message : String(error));
     } finally {
@@ -670,38 +685,80 @@ export class Studio {
   }
 
   /**
-   * startup-progressive-v1 : la première image est présentée, puis coiffure et sourcils se
-   * préparent sous l'image conservée, sans rendu ni geste (`canMutate()` reste faux). Une seule préparation des
-   * shaders les fait ensuite apparaître, avec le même cadrage.
+   * startup-early-brush-v1 : le visage est à l'écran et se maquille. Coiffure et sourcils se préparent masqués, par
+   * tranches et jamais pendant un trait, se compilent sans arrêter les images, puis paraissent entre deux traits.
    */
   private async completeStartup(surface: AvatarSurface) {
-    this.retainStageFrame();
-    this.emit();
+    const current = () => !this.disposed && !this.snapshot.error && this.surface === surface;
+    this.syncHair();
+    this.scheduleProductPrewarm(1500, true);
     try {
-      await surface.loadAppearance(this.options.hairStyle ?? 'bob', this.options.brows ?? 'none');
-      if (this.disposed || this.surface !== surface) return;
-      this.startupTimings.appearanceMs = +(performance.now() - this.initStartedAt).toFixed(1);
-      // Figer le neutre avant le premier geste de coiffage. Les 26 champs de déformation
-      // ne servent qu’à l’éditeur de visage et peuvent se préparer pendant les temps morts.
-      void surface.warmupMorphologyIdle().catch(error => {
-        if (!this.disposed && this.surface === surface) this.fail(String(error));
+      await surface.loadAppearance(this.options.hairStyle ?? 'bob', this.options.brows ?? 'none', {
+        pace: () => this.betweenStrokes(),
+        compile: (root, hair) => this.compileUnseen(root, hair),
+        shown: () => {
+          if (!current()) return;
+          this.renderRequested = true;
+          // Le chargement ne se déclare fini qu'une fois la pièce posée.
+          setTimeout(() => current() && this.emit(), 0);
+        },
       });
-      this.updateHair();
-      this.emit();
+      if (!current()) return;
+      this.startupTimings.appearanceMs = +(performance.now() - this.initStartedAt).toFixed(1);
+      await this.warmAlternateProfile();
     } finally {
-      this.intake.gate.startup = false;
-      if (!this.disposed && this.surface === surface) this.syncHair();
+      this.arriving = false;
+      if (!this.disposed && this.surface === surface) {
+        this.syncHair();
+        this.emit();
+      }
     }
-    if (this.disposed || this.snapshot.error) return;
-    // La passe du filtre temporel était déjà active sans mèche : son histoire repart à vide, comme au premier affichage
-    // d'une coiffure dans le chargement complet.
-    this.lighting?.resetHairTemporal();
-    this.needsShaderPreparation = true;
-    await this.prepareShaders();
-    if (!this.disposed) {
-      this.startupTimings.interactiveShadersMs = +(performance.now() - this.initStartedAt).toFixed(1);
-      this.scheduleProductPrewarm(1500, true);
-    }
+    if (!current()) return;
+    this.startupTimings.interactiveShadersMs = +(performance.now() - this.initStartedAt).toFixed(1);
+    // Une coupe ou des sourcils changés entre-temps.
+    this.updateHair();
+    // Figer le neutre avant le premier geste de coiffage. Les 26 champs de déformation
+    // ne servent qu’à l’éditeur de visage et peuvent se préparer pendant les temps morts.
+    void surface.warmupMorphologyIdle().catch(error => {
+      if (current()) this.fail(String(error));
+    });
+  }
+  /** Rend la main au navigateur, puis attend la fin de l'appui en cours : aucune tranche ne coupe un trait. */
+  private async betweenStrokes() {
+    do await new Promise(resolve => setTimeout(resolve, 0));
+    while (!this.disposed && this.intake.pointerId !== null);
+  }
+  /** Une préparation d'éclairage à la fois : celle d'un réglage attend celle d'une pièce qui arrive, et l'inverse. */
+  private prepareLighting(ao?: boolean, arriving?: THREE.Object3D): Promise<void> {
+    const job = this.lightingTurn.then(async () => {
+      if (!this.disposed && !this.snapshot.error) await this.lighting!.prepare(ao, arriving);
+    });
+    this.lightingTurn = job.catch(() => {});
+    return job;
+  }
+  private async compileUnseen(root: THREE.Object3D, hair?: ShadowHair & { root: THREE.Object3D }) {
+    this.startupTimings.unseenCompiles = (this.startupTimings.unseenCompiles ?? 0) + 1;
+    await this.prepareLighting(undefined, root);
+    // L'intensité de l'ombre reste nulle tant qu'aucune coupe n'est affichée : elle ne compte pas ici.
+    const shading = this.options.hairShading ?? 'hair-shading-v12';
+    if (!hair || this.disposed || !isFibreModel(shading) || !this.keyLight.castShadow) return;
+    await this.betweenStrokes();
+    if (!this.disposed) await this.hairShadow?.prepare(this.scene, hair, this.hairOccluder);
+  }
+  /** hair-head-occlusion-v1 : la tête masque la lumière clé pour les cheveux seulement. */
+  private get hairOccluder() {
+    return this.surface.id === 'metahuman' ? this.mesh : null;
+  }
+  /** Auto peut basculer les ombres de contact après un geste : cette variante se compile aussi, sans arrêter les images. */
+  private async warmAlternateProfile() {
+    if (this.options.graphics !== 'auto' || !lightingSettings(this.options).ambientOcclusion) return;
+    const alternate = !this.shownLighting().ambientOcclusion;
+    await this.prepareLighting(alternate);
+    await this.betweenStrokes();
+    if (this.disposed || this.snapshot.error || this.shaderPreparation) return;
+    // Les quads de sortie aussi ; la seconde image, présentée dans la même tâche, est la seule visible.
+    this.lighting!.render(alternate);
+    this.lighting!.render();
   }
   private adoptSurface(surface: AvatarSurface, deferred = false) {
     try {
@@ -737,12 +794,14 @@ export class Studio {
         this.needsShaderPreparation = true;
       }
     };
-    surface.onHairChange = () => {
+    surface.onHairChange = staged => {
       if (this.surface === surface) {
         this.surface.visibleHair?.tracker?.suspend();
         if (!this.snapshot.hairMotionEnabled) this.surface.resetHairMotion();
         this.syncHair();
-        this.needsShaderPreparation = true;
+        // La passe du filtre temporel tournait déjà sans mèche : son histoire repart à vide.
+        if (staged) this.lighting?.resetHairTemporal();
+        else this.needsShaderPreparation = true;
         this.emit();
       }
     };
@@ -841,7 +900,7 @@ export class Studio {
     this.snapshot.hairShown = shown;
     // startup-progressive-v1 : la coiffure mémorisée compte comme en chargement tant que la finition n'est pas faite.
     this.snapshot.hairLoading =
-      this.surface.hairLoading || (this.intake.gate.startup && (this.options.hairStyle ?? 'bob') !== 'none');
+      this.surface.hairLoading || (this.arriving && shown === 'none' && (this.options.hairStyle ?? 'bob') !== 'none');
     this.snapshot.hairError = this.surface.hairError;
     const strands = this.surface.visibleHair;
     this.snapshot.hairRender = !strands?.wantsStrands(this.options.hairRender ?? 'cards')
@@ -934,7 +993,7 @@ export class Studio {
     const shading = this.options.hairShading ?? 'hair-shading-v12';
     // startup-progressive-v1 : la coiffure attendue fixe déjà la passe principale (MRT du filtre temporel), sinon la
     // scène entière se recompilerait à son arrivée. Sans mèche affichée, le masque est nul et l'histoire inutilisée.
-    const awaitedHair = this.intake.gate.startup && (this.options.hairStyle ?? 'bob') !== 'none';
+    const awaitedHair = this.arriving && (this.options.hairStyle ?? 'bob') !== 'none';
     this.lighting?.setHairTemporal(
       hasTemporalHair(shading) && (!!hair || awaitedHair),
       hair?.root.uuid ?? '',
@@ -947,8 +1006,7 @@ export class Studio {
       this.scene,
       hair && this.keyLight.castShadow && this.keyLight.shadow.intensity > 0 ? hair : null,
       isFibreModel(shading),
-      // hair-head-occlusion-v1 : la tête masque la lumière clé pour les cheveux seulement.
-      this.surface.id === 'metahuman' ? this.mesh : null,
+      this.hairOccluder,
     );
   }
   private suspendHairMotion() {
@@ -1036,6 +1094,8 @@ export class Studio {
         surface.dispose();
         return null;
       }
+      // Une pièce du visage précédent peut encore compiler.
+      await this.lightingTurn;
       this.adoptSurface(surface);
       this.view('front');
       this.dirty = true;
@@ -1202,9 +1262,14 @@ export class Studio {
     if (e.pointerId === this.intake.pointerId) {
       this.pendingHover = null;
       this.lastBrushPressure = this.pointerPressure(e);
+      const accepts = () => !this.intake.gate.waits || !!this.intake.gate.layer,
+        moves = movesOf(e);
+      for (const { event, at } of moves.slice(0, -1))
+        if (!this.intake.pending.append(event, at) && accepts())
+          this.intake.receive(event, this.hit(event.clientX, event.clientY) ?? null, at);
       if (this.intake.pending.append(e)) return;
       const hit = this.hover(e.clientX, e.clientY, e.buttons);
-      if (!this.intake.gate.waits || this.intake.gate.layer) this.intake.receive(e, hit ?? null);
+      if (accepts()) this.intake.receive(e, hit ?? null);
       this.syncLiveBrushAppearance();
       this.emit(true);
       return;
@@ -2590,16 +2655,13 @@ export class Studio {
         // Une tranche rend la main à l'interface avant la préparation GPU.
         await new Promise(resolve => setTimeout(resolve, 0));
         if (this.disposed) return;
-        // Le pinceau et ses variantes attendent la préparation interactive après la première image.
-        if (stage === 'interactive') {
-          this.cursor.visible = true;
-          if (this.liveBrush) this.liveBrush.root.visible = true;
-          for (const root of this.liveBrush ? [this.cursor, this.liveBrush.root] : [this.cursor])
-            root.traverse(o => {
-              culling.set(o, o.frustumCulled);
-              o.frustumCulled = false;
-            });
-        }
+        this.cursor.visible = true;
+        if (this.liveBrush) this.liveBrush.root.visible = true;
+        for (const root of this.liveBrush ? [this.cursor, this.liveBrush.root] : [this.cursor])
+          root.traverse(o => {
+            culling.set(o, o.frustumCulled);
+            o.frustumCulled = false;
+          });
         this.renderHairShadow();
         // Auto peut basculer les ombres de contact après un geste. Chauffer aussi
         // cette variante avant de rendre le canevas interactif, avec les mêmes mèches.
@@ -2609,16 +2671,16 @@ export class Studio {
           lightingSettings(this.options).ambientOcclusion
         ) {
           const alternateAO = !this.shownLighting().ambientOcclusion;
-          await this.lighting!.prepare(alternateAO);
+          await this.prepareLighting(alternateAO);
           if (this.disposed) return;
           this.lighting!.render(alternateAO);
         }
-        await this.lighting!.prepare();
+        await this.prepareLighting();
         if (this.disposed) return;
         this.lighting!.render();
         const device = (this.renderer.backend as unknown as { device?: GPUDevice }).device;
         await device?.queue.onSubmittedWorkDone();
-        if (stage === 'interactive' && !this.disposed) {
+        if (!this.disposed) {
           const rect = canvas.getBoundingClientRect();
           // Prépare aussi les bornes et les caches CPU de la pose courante.
           for (const [u, v] of [
@@ -2637,7 +2699,7 @@ export class Studio {
           object.frustumCulled = value;
         });
         try {
-          if (stage === 'interactive' && !this.disposed && !this.snapshot.error) {
+          if (!this.disposed && !this.snapshot.error) {
             this.renderHairShadow();
             this.lighting!.render();
           }
@@ -2690,7 +2752,11 @@ export class Studio {
     this.snapshot.renderCostMs = cost;
     this.snapshot.autoQuality = this.autoGraphics.level + 1;
     if (
-      this.autoGraphics.sample(time, cost, this.intake.pointerId !== null || this.intake.gate.waits || document.hidden)
+      this.autoGraphics.sample(
+        time,
+        cost,
+        this.arriving || this.intake.pointerId !== null || this.intake.gate.waits || document.hidden,
+      )
     ) {
       this.applyAutoProfile();
     }
@@ -2878,7 +2944,7 @@ export class Studio {
           this.snapshot.renderIdle &&
           this.autoGraphics.sampleRest(
             time,
-            this.intake.pointerId !== null || this.intake.gate.waits || document.hidden,
+            this.arriving || this.intake.pointerId !== null || this.intake.gate.waits || document.hidden,
           )
         ) {
           this.applyAutoProfile();
@@ -3997,6 +4063,8 @@ export class Studio {
     this.intake.gate.study = false;
     if (this.disposed) return;
     this.intake.settle();
+    // Le premier trait peut arriver tout de suite : son produit se prépare sans attendre un temps mort.
+    this.scheduleProductPrewarm(0, true);
     this.emit();
   }
   /** Freeze only the logical state while IO runs; rendering remains responsive. */
@@ -4885,10 +4953,11 @@ export class Studio {
     this.syncHistoryState();
     this.snapshot.faceGems = hasMakeupFx(this.look) ? this.look.faceGems.length : 0;
     this.snapshot.retainingFrame = !!this.retainedStageFrame;
-    this.snapshot.completingStartup = this.intake.gate.startup;
     this.snapshot.browStyle = this.surface?.browStyle ?? 'none';
     this.snapshot.browLoading =
       (this.surface?.browLoading ?? false) || (this.intake.gate.startup && (this.options.brows ?? 'none') !== 'none');
+    this.snapshot.completingStartup =
+      this.intake.gate.startup || (this.arriving && (this.snapshot.hairLoading || this.snapshot.browLoading));
     this.snapshot.browError = this.surface?.browError ?? null;
     this.snapshot.browTriangles = this.surface?.browTriangles ?? 0;
     this.snapshot.jewelryCount = this.surface?.jewelry?.count ?? 0;

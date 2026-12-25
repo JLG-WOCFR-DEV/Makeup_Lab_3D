@@ -21,7 +21,10 @@ const types = {
   '.ktx2': 'image/ktx2',
 };
 createServer((req, res) => {
-  const path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^(\.\.[/\\])+/, '');
+  const path = normalize(decodeURIComponent(new URL(req.url.replace(/^\/+/, '/'), 'http://x').pathname)).replace(
+    /^(\.\.[/\\])+/,
+    '',
+  );
   for (const root of roots) {
     const file = join(root, path === '/' ? 'index.html' : path);
     try {

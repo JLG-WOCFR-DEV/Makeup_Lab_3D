@@ -18,7 +18,11 @@ try {
     if (m.type() === 'error') errors.push(m.text().slice(0, 200));
   });
   await page.goto(url);
-  await page.waitForFunction(() => window.__makeupLab?.diagnostics().interactive, null, { timeout: 180000 });
+  await page.waitForFunction(
+    () => window.__makeupLab?.diagnostics().interactive && !window.__makeupLab.arriving,
+    null,
+    { timeout: 180000 },
+  );
   await page.waitForTimeout(4000);
   await page.evaluate(() => {
     const s = window.__makeupLab,

@@ -578,8 +578,11 @@ export class StudioLighting {
    * profondeur d'appel) et même nœud de contexte. La pré-passe est rendue depuis la passe principale ; compilée hors de
    * cette imbrication, aucun de ses pipelines ne servait, et tous étaient recompilés de façon synchrone au premier rendu.
    * `scripts/load-shaders-drive.mjs` compte les pipelines créés puis jamais utilisés : ce nombre doit rester nul.
+   *
+   * `arriving` (startup-early-brush-v1) : seul cet objet, encore masqué dans la scène, est compilé. Il n'est montré à
+   * Three que le temps de l'inventaire ; les images présentées entre-temps ne le voient pas.
    */
-  async prepare(ao = !!this.applied?.ambientOcclusion) {
+  async prepare(ao = !!this.applied?.ambientOcclusion, arriving?: THREE.Object3D) {
     const beauty =
       this.hairTemporal === false
         ? this.basePasses[ao ? 2 : 1]!
@@ -622,23 +625,27 @@ export class StudioLighting {
         renderer.opaque = p.opaque;
       }
       let job: ReturnType<typeof trackBuilds>;
+      const compile = () =>
+        arriving
+          ? renderer.compileAsync(arriving, p.camera, p.scene as THREE.Scene)
+          : renderer.compileAsync(p.scene, p.camera);
       try {
-        job = trackBuilds(renderer, () =>
-          prepass
-            ? this.withoutFibres(() => renderer.compileAsync(p.scene, p.camera))
-            : renderer.compileAsync(p.scene, p.camera),
-        );
+        if (arriving) arriving.visible = true;
+        job = trackBuilds(renderer, () => (prepass ? this.withoutFibres(compile) : compile()));
       } finally {
+        if (arriving) arriving.visible = false;
         renderer.transparent = transparent;
         renderer.opaque = opaque;
-      }
-      // La profondeur reste décalée tant que cette passe construit ses nœuds, comme avant.
-      const built = job.built.finally(() => {
+        // Three a noté cet état pour chaque objet mis en file et le remet lui-même : le studio peut présenter des images
+        // pendant que les pipelines compilent.
         state._callDepth -= shift;
-      });
-      const done = Promise.all([built, job.done]).then(() => {});
+        renderer.contextNode = previous;
+        renderer.setRenderTarget(target);
+        renderer.setMRT(mrt);
+      }
+      const done = Promise.all([job.built, job.done]).then(() => {});
       void done.catch(() => {});
-      return { built, done };
+      return { built: job.built, done };
     };
     const pending: Promise<void>[] = [];
     try {
@@ -658,12 +665,19 @@ export class StudioLighting {
       // Une passe échouée ne laisse pas l'autre compiler après la restauration.
       await Promise.allSettled(pending);
       this.compiling = false;
-      renderer.contextNode = previous;
-      renderer.setRenderTarget(target);
-      renderer.setMRT(mrt);
     }
   }
-  render(ao = !!this.applied?.ambientOcclusion) {
+  render(ao?: boolean) {
+    // Une image présentée pendant une compilation en arrière-plan rend sa pré-passe et son occlusion pour de bon.
+    const { compiling } = this;
+    this.compiling = false;
+    try {
+      this.present(ao);
+    } finally {
+      this.compiling = compiling;
+    }
+  }
+  private present(ao = !!this.applied?.ambientOcclusion) {
     // Three 0.186 met les passes FRAME en cache au rythme de son Animation.
     // Un export/capture peut présenter plusieurs vues dans ce même tick. Leur
     // donner une identité distincte évite de réutiliser une image animée en pause.

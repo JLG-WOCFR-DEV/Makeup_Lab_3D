@@ -19,7 +19,11 @@ const browser = await chromium.launch({
 const report = { url: URL, runs: [] },
   errors = [];
 const ready = page =>
-  page.waitForFunction(() => window.__makeupLab?.diagnostics().interactive === true, null, { timeout: 120000 });
+  page.waitForFunction(
+    () => window.__makeupLab?.diagnostics().interactive === true && !window.__makeupLab.arriving,
+    null,
+    { timeout: 120000 },
+  );
 const minSide = async locator => {
   const box = await locator.boundingBox();
   return Math.min(box.width, box.height);

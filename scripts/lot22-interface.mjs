@@ -20,7 +20,11 @@ try {
       });
       page.setDefaultTimeout(15000);
       await page.goto('http://127.0.0.1:' + port + '/?step=face');
-      await page.waitForFunction(() => window.__makeupLab?.diagnostics().interactive, null, { timeout: 120000 });
+      await page.waitForFunction(
+        () => window.__makeupLab?.diagnostics().interactive && !window.__makeupLab.arriving,
+        null,
+        { timeout: 120000 },
+      );
       const welcome = page.getByRole('button', { name: 'Fermer l’accueil' });
       if (await welcome.isVisible()) await welcome.click();
       if (width === 390) await page.locator('.mobile-nav').getByRole('button', { name: 'Personnage' }).click();

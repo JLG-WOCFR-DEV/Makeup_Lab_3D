@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { DeferredStartupPress } from '../apps/web-studio/src/pending-pointer-stroke';
+import { DeferredStartupPress, movesOf } from '../apps/web-studio/src/pending-pointer-stroke';
 
 const fakePointer = (pointerId = 1, x = 100, y = 200, type = 'pointermove') =>
   ({ pointerId, clientX: x, clientY: y, type }) as unknown as PointerEvent;
@@ -72,4 +72,33 @@ it('refuse un appui de trop au lieu d’en perdre un en silence', () => {
   });
   expect(accepted.filter(Boolean)).toHaveLength(8);
   expect(accepted.at(-1)).toBe(false);
+});
+
+/** Un déplacement que le navigateur a fondu à partir de `times` (dernier compris). */
+const merged = (times: number[]) => {
+  const all = times.map(timeStamp => ({ clientX: timeStamp, clientY: 0, timeStamp }) as PointerEvent);
+  return { ...all.at(-1)!, getCoalescedEvents: () => all } as PointerEvent;
+};
+it('relit les déplacements fondus par le navigateur quand une image a tardé, avec leur heure', () => {
+  // 200 ms de gel, un point toutes les 8 ms : la courbe revient, un point par image à peu près.
+  const times = Array.from({ length: 26 }, (_, i) => 1000 + i * 8),
+    event = merged(times),
+    moves = movesOf(event, 1230);
+  expect(moves.at(-1)).toEqual({ event, at: 1230 });
+  expect(moves.length).toBeGreaterThan(10);
+  expect(moves[0]!.at).toBe(1230 - 200);
+  for (let i = 1; i < moves.length; i++) {
+    const step = moves[i]!.at - moves[i - 1]!.at;
+    expect(step).toBeGreaterThanOrEqual(12);
+    expect(step).toBeLessThanOrEqual(28);
+  }
+});
+it('sans retard, un événement reste un échantillon', () => {
+  for (const event of [
+    merged([1000]),
+    merged([1000, 1004, 1008, 1012, 1016]),
+    merged([1000, 1034]),
+    { clientX: 1, timeStamp: 5 } as PointerEvent,
+  ])
+    expect(movesOf(event, 1100)).toEqual([{ event, at: 1100 }]);
 });

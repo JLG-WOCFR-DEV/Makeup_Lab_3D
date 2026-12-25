@@ -66,7 +66,10 @@ try {
       });
       await page.goto(`${base}?example=soft-glam&step=makeup${ENGINE_QUERY[engine]}`);
       await page.waitForFunction(
-        () => window.__makeupLab?.snapshot?.interactive && window.__makeupLab.exportLook().strokes.length > 10,
+        () =>
+          window.__makeupLab?.snapshot?.interactive &&
+          !window.__makeupLab.arriving &&
+          window.__makeupLab.exportLook().strokes.length > 10,
         null,
         { timeout: 300000 },
       );
@@ -222,7 +225,9 @@ try {
   const page = await context.newPage();
   page.on('pageerror', e => errors.push(`ui: ${e}`));
   await page.goto(`${base}?example=soft-glam&step=complexion`);
-  await page.waitForFunction(() => window.__makeupLab?.snapshot?.interactive, null, { timeout: 300000 });
+  await page.waitForFunction(() => window.__makeupLab?.snapshot?.interactive && !window.__makeupLab.arriving, null, {
+    timeout: 300000,
+  });
   await page.waitForTimeout(3000);
   const ui = {};
   ui.dialGroup = await page

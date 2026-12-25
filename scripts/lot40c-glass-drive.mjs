@@ -28,7 +28,11 @@ const check = (name, ok, detail = {}) => {
   console.log(JSON.stringify({ check: name, ok: !!ok, ...detail }));
 };
 const ready = page =>
-  page.waitForFunction(() => window.__makeupLab?.diagnostics().interactive === true, null, { timeout: 180000 });
+  page.waitForFunction(
+    () => window.__makeupLab?.diagnostics().interactive === true && !window.__makeupLab.arriving,
+    null,
+    { timeout: 180000 },
+  );
 
 async function open(query, { viewport = { width: 1440, height: 900 }, storage = {}, scale = 1 } = {}) {
   const context = await browser.newContext({ viewport, deviceScaleFactor: scale });

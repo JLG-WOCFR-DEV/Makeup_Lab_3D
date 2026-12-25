@@ -26,7 +26,10 @@ const open = async () => {
   page.on('pageerror', e => errors.push(String(e).slice(0, 200)));
   await page.goto(process.argv[2] + '/?step=jewelry');
   await page.waitForFunction(
-    () => window.__makeupLab?.snapshot?.interactive && !window.__makeupLab.snapshot.preparingShaders,
+    () =>
+      window.__makeupLab?.snapshot?.interactive &&
+      !window.__makeupLab.arriving &&
+      !window.__makeupLab.snapshot.preparingShaders,
     null,
     { timeout: 120000 },
   );

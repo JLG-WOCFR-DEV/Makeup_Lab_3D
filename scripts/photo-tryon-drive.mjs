@@ -30,9 +30,14 @@ const page = async (query, face) => {
   });
   if (face) await p.addInitScript(face => localStorage.setItem('makeup-lab.face.v1', face), face);
   await p.goto(new URL(query, base).href);
-  await p.waitForFunction(() => window.__makeupLab?.snapshot?.interactive && !window.__makeupLab.snapshot.busy, null, {
-    timeout: 240000,
-  });
+  await p.waitForFunction(
+    () =>
+      window.__makeupLab?.snapshot?.interactive && !window.__makeupLab.arriving && !window.__makeupLab.snapshot.busy,
+    null,
+    {
+      timeout: 240000,
+    },
+  );
   return p;
 };
 try {

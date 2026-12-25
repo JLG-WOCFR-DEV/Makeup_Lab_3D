@@ -104,16 +104,35 @@ export class HairPicker {
     ceiling = 1,
   ) {
     this.ceiling = ceiling;
-    this.rebuild();
   }
 
-  /** À rappeler après face-hair-fit. Les bornes comprennent toutes les flexions signées. */
+  /**
+   * À rappeler après face-hair-fit. La hiérarchie se construit au premier rayon ou par `prepare()` : au montage d'une
+   * coupe, trois formes se succèdent avant qu'un rayon ne passe, et chacune la refaisait pour rien (lot OP-21).
+   */
   rebuild(margin = 0) {
+    this.margin = margin;
+    this.attributes = [];
+  }
+  /** Construit la hiérarchie si la géométrie a changé, hors d'un geste. */
+  prepare() {
+    const g = this.geometry,
+      pos = g.getAttribute('position');
+    if (!pos) return;
+    const attributes = [pos, ...(g.morphAttributes.position ?? []), ...(g.index ? [g.index] : [])];
+    if (
+      attributes.length !== this.attributes.length ||
+      attributes.some((a, i) => a !== this.attributes[i] || versionOf(a) !== this.versions[i])
+    )
+      this.build();
+  }
+  /** Les bornes comprennent toutes les flexions signées. */
+  private build() {
     const g = this.geometry,
       p = g.getAttribute('position'),
       index = g.index,
-      morphs = g.morphAttributes.position ?? [];
-    this.margin = margin;
+      morphs = g.morphAttributes.position ?? [],
+      { margin } = this;
     this.attributes = [p, ...morphs, ...(index ? [index] : [])];
     this.versions = this.attributes.map(versionOf);
 
@@ -346,23 +365,19 @@ export class HairPicker {
 
   /** Intersection exacte bit-à-bit avec `THREE.Mesh.prototype.raycast` sans réécrire la géométrie. */
   raycast(mesh: THREE.Mesh, raycaster: THREE.Raycaster, hits: THREE.Intersection[]) {
-    if (!mesh.visible || mesh.material === undefined || this.nodeCount === 0) return;
+    if (!mesh.visible || mesh.material === undefined) return;
     const g = this.geometry;
     const pos = g.getAttribute('position');
     if (!pos) return;
-    const attributes = [pos, ...(g.morphAttributes.position ?? []), ...(g.index ? [g.index] : [])];
     // Réserver le cran entier suivant : un gain animé ne reconstruit pas la
     // hiérarchie à chaque petite augmentation de poids.
     const ceiling = Math.max(this.ceiling, Math.ceil(Math.max(0, ...(mesh.morphTargetInfluences ?? []).map(Math.abs))));
-    if (
-      ceiling !== this.ceiling ||
-      attributes.length !== this.attributes.length ||
-      attributes.some((a, i) => a !== this.attributes[i] || versionOf(a) !== this.versions[i])
-    ) {
+    if (ceiling !== this.ceiling) {
       this.ceiling = ceiling;
-      this.rebuild(this.margin);
-      if (this.nodeCount === 0) return;
+      this.attributes = [];
     }
+    this.prepare();
+    if (this.nodeCount === 0) return;
 
     this.ray.copy(raycaster.ray).applyMatrix4(this.inverse.copy(mesh.matrixWorld).invert());
     // Conversion exacte des distances sous une échelle non uniforme (crâne, coiffure).

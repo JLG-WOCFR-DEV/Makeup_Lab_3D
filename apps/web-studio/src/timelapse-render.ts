@@ -113,6 +113,7 @@ async function openPortrait(source: Source, signal: AbortSignal) {
   try {
     signal.throwIfAborted();
     await studio.init();
+    await studio.dressed;
     await ready();
     if (avatar === 'canonical') {
       const problem = await studio.switchAvatar('canonical');

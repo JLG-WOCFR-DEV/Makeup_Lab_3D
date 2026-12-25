@@ -20,7 +20,9 @@ try {
   page.on('pageerror', e => errors.push(String(e)));
   await page.goto(process.env.PROOF_URL ?? 'http://127.0.0.1:5194/?step=styles');
   const ready = () =>
-    page.waitForFunction(() => window.__makeupLab?.diagnostics().interactive, null, { timeout: 180000 });
+    page.waitForFunction(() => window.__makeupLab?.diagnostics().interactive && !window.__makeupLab.arriving, null, {
+      timeout: 180000,
+    });
   await ready();
   await page.waitForTimeout(2500);
   report.rail = await page.locator('.step-button .step-label').allTextContents();

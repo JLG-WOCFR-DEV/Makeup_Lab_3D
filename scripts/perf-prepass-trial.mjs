@@ -14,7 +14,10 @@ try {
   page.on('pageerror', e => console.log('erreur', String(e)));
   await page.goto(process.argv[2]);
   await page.waitForFunction(
-    () => window.__makeupLab?.snapshot?.interactive && window.__makeupLab.exportLook().strokes.length > 10,
+    () =>
+      window.__makeupLab?.snapshot?.interactive &&
+      !window.__makeupLab.arriving &&
+      window.__makeupLab.exportLook().strokes.length > 10,
     null,
     { timeout: 240000 },
   );

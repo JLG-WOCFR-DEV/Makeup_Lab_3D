@@ -25,7 +25,11 @@ try {
   const page = await context.newPage();
   page.on('pageerror', e => errors.push(String(e)));
   await page.goto(process.env.PROOF_URL ?? 'http://127.0.0.1:5359/?step=makeup');
-  await page.waitForFunction(() => window.__makeupLab?.diagnostics().interactive, null, { timeout: 180000 });
+  await page.waitForFunction(
+    () => window.__makeupLab?.diagnostics().interactive && !window.__makeupLab.arriving,
+    null,
+    { timeout: 180000 },
+  );
   await page.waitForTimeout(4000);
   const shots = { profil: [-5.5, 0.6, 0.8], rasant: [-2.5, 2.2, 3.2], face: [0, 0.3, 7] };
   for (const [name, offset] of Object.entries(shots)) {

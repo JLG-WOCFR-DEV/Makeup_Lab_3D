@@ -6,6 +6,7 @@ import { isBrowStyle, type AvatarBrows, type BrowCardStyle, type BrowStyleId } f
 import type { FaceShape } from './face-shape';
 import { neutralFaceProfile, type FaceProfile } from '../../../packages/domain/src/face-profile';
 import type { BrowGelSource } from './brow-material';
+import type { AppearanceArrival } from './appearance-arrival';
 
 /** One displayed style, one in-flight load. Superseded loads never replace the latest choice. */
 export class BrowController {
@@ -22,6 +23,8 @@ export class BrowController {
   onCards: ((meshes: THREE.Mesh[]) => void) | null = null;
   onRelease: ((meshes: THREE.Mesh[]) => void) | null = null;
   error: string | null = null;
+  /** Posé pendant l'arrivée différée : les cartes se préparent masquées, puis paraissent entre deux traits. */
+  arrival: AppearanceArrival | null = null;
   constructor(
     private root: THREE.Object3D,
     private load: (style: BrowCardStyle) => Promise<AvatarBrows>,
@@ -123,16 +126,39 @@ export class BrowController {
             cards.dispose();
             continue;
           }
+          const { arrival } = this,
+            meshes = [...cards.meshes, ...(cards.fiberMeshes ?? [])];
+          if (arrival) cards.root.visible = false;
           this.root.add(cards.root);
           this.root.updateMatrixWorld(true);
-          const shape = this.shapeFor([...cards.meshes, ...(cards.fiberMeshes ?? [])]);
-          shape.apply(this.profile);
-          if (this.gel) cards.setGel(this.gel);
-          this.onCards?.([...cards.meshes, ...(cards.fiberMeshes ?? [])]);
+          const shape = this.shapeFor(meshes);
+          let { profile, gel } = this;
+          shape.apply(profile);
+          if (gel) cards.setGel(gel);
+          if (arrival) await arrival.pace();
+          this.onCards?.(meshes);
+          if (arrival) {
+            await arrival.pace();
+            await arrival.compile(cards.root);
+            await arrival.pace();
+            if (this.disposed || this.wanted !== style) {
+              this.onRelease?.(meshes);
+              cards.dispose();
+              continue;
+            }
+            // Le visage ou le gel ont pu changer pendant la préparation.
+            if (profile !== this.profile) {
+              profile = this.profile;
+              shape.apply(profile);
+            }
+            if (gel !== this.gel) cards.setGel((gel = this.gel));
+            cards.root.visible = true;
+          }
           this.releaseShown();
           this.shown = { cards, shape };
           if (this.groomLook) this.setGroom(this.groomLook, this.before);
           this.error = null;
+          arrival?.shown();
         } catch (error) {
           cards?.dispose();
           if (this.disposed || this.wanted !== style) continue;

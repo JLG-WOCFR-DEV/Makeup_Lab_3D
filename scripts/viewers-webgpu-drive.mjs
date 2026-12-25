@@ -84,7 +84,9 @@ try {
     if (message.type() === 'error') errors.push(message.text());
   });
   await page.goto(`${url}?step=makeup&layout=classic`);
-  await page.waitForFunction(() => window.__makeupLab?.snapshot?.interactive, null, { timeout: 120_000 });
+  await page.waitForFunction(() => window.__makeupLab?.snapshot?.interactive && !window.__makeupLab.arriving, null, {
+    timeout: 120_000,
+  });
 
   await page.waitForSelector('.collection-canvas canvas', { timeout: 60_000 });
   await page.waitForFunction(() => document.querySelector('.collection-canvas canvas')?.__frames > 0, null, {

@@ -333,11 +333,12 @@ export class FaceMotionRig {
       }
     const limit = FOLLOW_REACH * new THREE.Vector3().setFromMatrixScale(skin.mesh.parent!.matrixWorld).x;
     const cell = limit,
-      grid = new Map<string, typeof samples>();
-    const key = (x: number, y: number, z: number) =>
-      `${Math.floor(x / cell)},${Math.floor(y / cell)},${Math.floor(z / cell)}`;
+      grid = new Map<number, typeof samples>();
+    // Case en un seul nombre exact (17 bits par axe) : une clé de texte par case coûtait l'essentiel du calcul.
+    const key = (x: number, y: number, z: number) => ((x + 65536) * 131072 + (y + 65536)) * 131072 + (z + 65536),
+      at = (value: number) => Math.floor(value / cell);
     for (const s of samples) {
-      const k = key(s.x, s.y, s.z),
+      const k = key(at(s.x), at(s.y), at(s.z)),
         list = grid.get(k);
       if (list) list.push(s);
       else grid.set(k, [s]);
@@ -352,14 +353,23 @@ export class FaceMotionRig {
       const nearest = new Int32Array(count).fill(-1);
       for (let i = 0; i < count; i++) {
         world.fromBufferAttribute(source, i).applyMatrix4(mesh.matrixWorld);
-        let best = limit;
+        let best = limit,
+          // Un peu large : seule la distance exacte tranche, les points plus loin sont écartés sans la calculer.
+          square = best * best * (1 + 1e-9);
         for (let dx = -1; dx <= 1; dx++)
           for (let dy = -1; dy <= 1; dy++)
             for (let dz = -1; dz <= 1; dz++) {
-              for (const s of grid.get(key(world.x + dx * cell, world.y + dy * cell, world.z + dz * cell)) ?? []) {
-                const d = Math.hypot(s.x - world.x, s.y - world.y, s.z - world.z);
+              const near = grid.get(key(at(world.x + dx * cell), at(world.y + dy * cell), at(world.z + dz * cell)));
+              if (!near) continue;
+              for (const s of near) {
+                const x = s.x - world.x,
+                  y = s.y - world.y,
+                  z = s.z - world.z;
+                if (x * x + y * y + z * z > square) continue;
+                const d = Math.hypot(x, y, z);
                 if (d < best) {
                   best = d;
+                  square = best * best * (1 + 1e-9);
                   nearest[i] = s.id;
                 }
               }

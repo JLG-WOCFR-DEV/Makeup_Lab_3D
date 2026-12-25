@@ -626,6 +626,18 @@ const shadowFromHair = new THREE.Matrix4();
  */
 export const HAIR_HEAD_OCCLUSION = { model: 'hair-head-occlusion-v1', size: 1024, bias: 0.2 } as const;
 const HEAD_OCCLUDER_LAYER = 6;
+/** Chevelure à projeter dans les cartes d'opacité. */
+export interface ShadowHair {
+  coverage: THREE.Texture;
+  root?: THREE.Object3D;
+  volume?: HairVolumeTextures | null;
+  shadowRevision?: number;
+  /** Encombrement à couvrir par la carte d'ombre ; absent : cadre fixe. */
+  shadowReach?: THREE.Box3 | null;
+  /** Côté des cartes d'opacité ; absent : celui du modèle de cheveux. */
+  shadowSize?: number;
+  beginShadow?(full: boolean): { weight: number; restore(): void };
+}
 /** Partagée par les studios successifs, comme les uniformes `deep` : les matériaux compilés gardent sa texture. */
 let headTarget: THREE.RenderTarget | null = null;
 const headOcclusion = { enabled: uniform(0), bias: uniform(0) };
@@ -749,17 +761,7 @@ export class HairDeepShadow {
   /** Hair to project, or null for none (the map then stays clear and transmits everything). */
   render(
     scene: THREE.Scene,
-    hair: {
-      coverage: THREE.Texture;
-      root?: THREE.Object3D;
-      volume?: HairVolumeTextures | null;
-      shadowRevision?: number;
-      /** Encombrement à couvrir par la carte d'ombre ; absent : cadre fixe. */
-      shadowReach?: THREE.Box3 | null;
-      /** Côté des cartes d'opacité ; absent : celui du modèle de cheveux. */
-      shadowSize?: number;
-      beginShadow?(full: boolean): { weight: number; restore(): void };
-    } | null,
+    hair: ShadowHair | null,
     enabled: boolean,
     /** Peau qui masque la lumière clé pour les cheveux (hair-head-occlusion-v1) ; absente = aucun masque. */
     head: THREE.Mesh | null = null,
@@ -773,16 +775,7 @@ export class HairDeepShadow {
       this.cache.invalidate();
       return;
     }
-    const size = hair.shadowSize ?? (temporalHair ? HAIR_TEMPORAL.shadowSize : HAIR_SHADING.deepShadow.size);
-    if (this.front.width !== size) {
-      this.front.setSize(size, size);
-      this.layers.setSize(size, size);
-      this.cache.invalidate();
-    }
-    deep.texel.value = 1 / size;
-    // Deux faces dans un seul dessin : ni la profondeur MAX ni la couverture additive ne dépendent de leur orientation.
-    this.frontMaterial.forceSinglePass = temporalHair;
-    this.layerMaterial.forceSinglePass = temporalHair;
+    this.fitMaps(hair);
     const started = performance.now(),
       renderer = this.renderer,
       light = this.light,
@@ -817,55 +810,129 @@ export class HairDeepShadow {
       return;
     }
     deep.coverage.value = hair.coverage;
-
-    // The pipeline may leave its normal MRT on the renderer: these single-target passes must not inherit it.
-    const target = renderer.getRenderTarget(),
-      mrt = renderer.getMRT(),
-      alpha = renderer.getClearAlpha(),
-      override = scene.overrideMaterial;
-    const background = scene.backgroundNode,
-      layers = camera.layers.mask;
-    renderer.getClearColor(this.clear);
-    const sample = hair.beginShadow?.(this.fullFibres);
+    const draw = () => {
+        renderer.render(scene, camera);
+        this.renderedPasses++;
+      },
+      sample = hair.beginShadow?.(this.fullFibres);
     deep.strandWeight.value = sample?.weight ?? 1;
     try {
-      scene.backgroundNode = null;
-      camera.layers.set(HAIR_LAYER);
-      renderer.setClearColor(0x000000, 0);
-      renderer.setMRT(null);
-      scene.overrideMaterial = this.frontMaterial;
-      renderer.setRenderTarget(this.front);
-      renderer.render(scene, camera);
-      scene.overrideMaterial = this.layerMaterial;
-      renderer.setRenderTarget(this.layers);
-      renderer.render(scene, camera);
-      this.renderedPasses += 2;
+      this.inPass(scene, this.frontMaterial, this.front, draw);
+      this.inPass(scene, this.layerMaterial, this.layers, draw);
       if (head && headTarget) {
-        const headLayers = head.layers.mask;
-        head.layers.enable(HEAD_OCCLUDER_LAYER);
-        try {
-          camera.layers.set(HEAD_OCCLUDER_LAYER);
-          scene.overrideMaterial = headMaterial;
-          renderer.setRenderTarget(headTarget);
-          renderer.render(scene, camera);
-          this.renderedPasses++;
-        } finally {
-          head.layers.mask = headLayers;
-        }
+        this.inPass(scene, headMaterial, headTarget, draw, head);
         headOcclusion.enabled.value = 1;
       }
       this.cache.remember(hair, state);
     } finally {
       sample?.restore();
       deep.strandWeight.value = 1;
-      scene.overrideMaterial = override;
-      scene.backgroundNode = background;
-      camera.layers.mask = layers;
+    }
+    this.lastSubmitMs = performance.now() - started;
+  }
+  private fitMaps(hair: ShadowHair) {
+    const size = hair.shadowSize ?? (temporalHair ? HAIR_TEMPORAL.shadowSize : HAIR_SHADING.deepShadow.size);
+    if (this.front.width !== size) {
+      this.front.setSize(size, size);
+      this.layers.setSize(size, size);
+      this.cache.invalidate();
+    }
+    deep.texel.value = 1 / size;
+    // Deux faces dans un seul dessin : ni la profondeur MAX ni la couverture additive ne dépendent de leur orientation.
+    this.frontMaterial.forceSinglePass = temporalHair;
+    this.layerMaterial.forceSinglePass = temporalHair;
+  }
+  /**
+   * startup-early-brush-v1 : compile les trois passes pour une coupe encore masquée. Sans cela, cinq pipelines se
+   * créaient de façon synchrone à sa première image, et le studio se figeait une seconde au tout premier chargement.
+   *
+   * Un matériau de remplacement emprunte à chaque objet sa déformation le temps d'un dessin, puis Three la lui retire :
+   * mis en file, il compilerait sans elle un shader inutile. Il la garde donc ici jusqu'à la fin de chaque compilation,
+   * une mèche après l'autre ; rien d'autre ne s'en sert tant qu'aucune coupe n'est affichée.
+   */
+  async prepare(scene: THREE.Scene, hair: ShadowHair & { root: THREE.Object3D }, head: THREE.Mesh | null) {
+    this.fitMaps(hair);
+    deep.coverage.value = hair.coverage;
+    const { camera } = this.light.shadow,
+      meshes: THREE.Mesh[] = [],
+      { visible } = hair.root;
+    hair.root.visible = true;
+    // Les cheveux de lisière ne projettent pas : les passes les retirent.
+    const sample = hair.beginShadow?.(this.fullFibres);
+    hair.root.traverseVisible(object => {
+      const mesh = object as THREE.Mesh;
+      if (mesh.isMesh && mesh.layers.isEnabled(HAIR_LAYER) && !Array.isArray(mesh.material) && mesh.material.visible)
+        meshes.push(mesh);
+    });
+    sample?.restore();
+    hair.root.visible = visible;
+    const compile = (root: THREE.Object3D, target: THREE.RenderTarget) => {
+      // `compileAsync` lit la profondeur du canevas, pas celle de la cible : le pipeline n'aurait jamais servi.
+      const { renderer } = this,
+        { depth } = renderer;
+      renderer.depth = target.depthBuffer;
+      try {
+        return renderer.compileAsync(root, camera, scene);
+      } finally {
+        renderer.depth = depth;
+      }
+    };
+    const strands = async (material: THREE.MeshBasicNodeMaterial, target: THREE.RenderTarget) => {
+      const own = material.positionNode;
+      try {
+        for (const mesh of meshes) {
+          material.positionNode = (mesh.material as THREE.NodeMaterial).positionNode ?? own;
+          let job!: Promise<void>;
+          this.inPass(scene, material, target, () => {
+            job = compile(mesh, target);
+          });
+          await job;
+        }
+      } finally {
+        material.positionNode = own;
+      }
+    };
+    const jobs = [strands(this.frontMaterial, this.front), strands(this.layerMaterial, this.layers)];
+    if (head && headTarget)
+      this.inPass(scene, headMaterial, headTarget, () => jobs.push(compile(head, headTarget!)), head);
+    await Promise.all(jobs);
+  }
+  /** Pose l'état d'une passe d'ombre le temps de `run`, puis remet exactement celui du studio. */
+  private inPass(
+    scene: THREE.Scene,
+    material: THREE.Material,
+    target: THREE.RenderTarget,
+    run: () => void,
+    head: THREE.Mesh | null = null,
+  ) {
+    // The pipeline may leave its normal MRT on the renderer: these single-target passes must not inherit it.
+    const { renderer } = this,
+      { camera } = this.light.shadow,
+      previous = renderer.getRenderTarget(),
+      mrt = renderer.getMRT(),
+      alpha = renderer.getClearAlpha(),
+      { overrideMaterial, backgroundNode } = scene,
+      layers = camera.layers.mask,
+      headLayers = head?.layers.mask;
+    renderer.getClearColor(this.clear);
+    try {
+      scene.backgroundNode = null;
+      head?.layers.enable(HEAD_OCCLUDER_LAYER);
+      camera.layers.set(head ? HEAD_OCCLUDER_LAYER : HAIR_LAYER);
+      renderer.setClearColor(0x000000, 0);
+      renderer.setMRT(null);
+      scene.overrideMaterial = material;
       renderer.setRenderTarget(target);
+      run();
+    } finally {
+      if (head) head.layers.mask = headLayers!;
+      scene.overrideMaterial = overrideMaterial;
+      scene.backgroundNode = backgroundNode;
+      camera.layers.mask = layers;
+      renderer.setRenderTarget(previous);
       renderer.setMRT(mrt);
       renderer.setClearColor(this.clear, alpha);
     }
-    this.lastSubmitMs = performance.now() - started;
   }
 
   dispose() {

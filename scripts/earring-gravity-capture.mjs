@@ -24,7 +24,11 @@ try {
   const page = await context.newPage();
   page.on('pageerror', e => errors.push(String(e)));
   await page.goto(process.env.PROOF_URL ?? 'http://127.0.0.1:5359/?step=makeup');
-  await page.waitForFunction(() => window.__makeupLab?.diagnostics().interactive, null, { timeout: 180000 });
+  await page.waitForFunction(
+    () => window.__makeupLab?.diagnostics().interactive && !window.__makeupLab.arriving,
+    null,
+    { timeout: 180000 },
+  );
   for (const [style, other] of [
     ['drop', 'bar-drop'],
     ['atelier-pear', 'atelier-pearl-chain'],

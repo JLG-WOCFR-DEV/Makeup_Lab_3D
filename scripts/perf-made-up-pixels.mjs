@@ -35,7 +35,10 @@ for (const run of runs) {
   address.searchParams.set('step', 'makeup');
   await page.goto(address.href);
   await page.waitForFunction(
-    () => window.__makeupLab?.snapshot?.interactive && window.__makeupLab.exportLook().strokes.length > 10,
+    () =>
+      window.__makeupLab?.snapshot?.interactive &&
+      !window.__makeupLab.arriving &&
+      window.__makeupLab.exportLook().strokes.length > 10,
     null,
     { timeout: 240000 },
   );

@@ -25,7 +25,10 @@ for (const arg of process.argv.slice(2)) {
     page.on('pageerror', e => errors.push(String(e).slice(0, 300)));
     await page.goto(`${url}?example=${example}&step=makeup`);
     await page.waitForFunction(
-      () => window.__makeupLab?.snapshot?.interactive && window.__makeupLab.exportLook().strokes.length > 10,
+      () =>
+        window.__makeupLab?.snapshot?.interactive &&
+        !window.__makeupLab.arriving &&
+        window.__makeupLab.exportLook().strokes.length > 10,
       null,
       { timeout: 120000 },
     );

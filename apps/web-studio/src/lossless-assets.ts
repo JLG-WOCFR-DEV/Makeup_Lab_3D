@@ -61,8 +61,26 @@ async function exact(url: string, expected: Expected) {
   if (bytes.byteLength !== expected.bytes || (await hex(bytes)) !== expected.sha256) throw new Error('Jumeau altéré.');
   return bytes;
 }
+type Kind = 'webp' | 'gzbin';
+/** Téléchargements partis avant leur lecteur (startup-early-brush-v1) : chacun sert une fois, puis sa mémoire est rendue. */
+const ahead = new Map<string, Promise<ArrayBuffer | null>>();
+const aheadKey = (url: string, expected: Expected | undefined, kind: Kind) => `${kind} ${expected?.sha256} ${url}`;
+/** Lance le téléchargement d'un jumeau pendant que le réseau est libre ; sa lecture suivante le reprend. */
+export function fetchAhead(url: string, expected: Expected | undefined, kind: Kind) {
+  const key = aheadKey(url, expected, kind);
+  if (!expected || ahead.has(key) || (kind === 'gzbin' && typeof DecompressionStream !== 'function')) return;
+  ahead.set(key, readTwin(url, expected, kind));
+}
+/** Oublie ce que personne n'a lu (un autre choix a été fait entre-temps). */
+export const dropAhead = () => ahead.clear();
 /** Octets du jumeau de `url`, ou null quand l'original doit être lu. */
-async function twinOf(url: string, expected: Expected | undefined, kind: 'webp' | 'gzbin') {
+function twinOf(url: string, expected: Expected | undefined, kind: Kind) {
+  const key = aheadKey(url, expected, kind),
+    early = ahead.get(key);
+  ahead.delete(key);
+  return early ?? readTwin(url, expected, kind);
+}
+async function readTwin(url: string, expected: Expected | undefined, kind: Kind) {
   if (!url.startsWith(ROOT) || !expected) return null;
   const [group, ...path] = url.slice(ROOT.length).split('/');
   if (!group || !path.length) return null;
@@ -112,4 +130,5 @@ export async function losslessBytes(url: string, expected: Expected | undefined)
 /** Réservé aux tests. */
 export function resetLosslessIndex() {
   indexes.clear();
+  dropAhead();
 }

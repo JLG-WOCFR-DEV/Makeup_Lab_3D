@@ -25,7 +25,11 @@ try {
       errors = [];
     page.on('pageerror', e => errors.push(String(e)));
     await page.goto((process.env.PROOF_URL ?? 'http://127.0.0.1:5194/') + '?step=makeup');
-    await page.waitForFunction(() => window.__makeupLab?.diagnostics().interactive, null, { timeout: 180000 });
+    await page.waitForFunction(
+      () => window.__makeupLab?.diagnostics().interactive && !window.__makeupLab.arriving,
+      null,
+      { timeout: 180000 },
+    );
     await page.waitForTimeout(2500);
     const strokes = () => page.evaluate(() => window.__makeupLab.exportLook().strokes.length);
     // Un geste réel à la souris sur la joue, avec le premier produit de la trousse.

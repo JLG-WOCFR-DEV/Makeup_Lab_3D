@@ -132,7 +132,10 @@ try {
   report.backend = await page.evaluate(() => document.querySelector('.backend-status')?.textContent?.trim());
   report.backendMs = Date.now() - started;
   await page.waitForFunction(
-    () => window.__makeupLab?.snapshot?.interactive && document.querySelector('.product:not(:disabled)'),
+    () =>
+      window.__makeupLab?.snapshot?.interactive &&
+      !window.__makeupLab.arriving &&
+      document.querySelector('.product:not(:disabled)'),
     null,
     { timeout: 240000 },
   );

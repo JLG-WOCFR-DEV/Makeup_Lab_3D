@@ -32,7 +32,9 @@ async function open(query, face) {
   if (face) await page.addInitScript(id => localStorage.setItem('makeup-lab.face.v1', id), face);
   await page.goto(`${url}?layout=classic&step=complexion${query}`);
   await page.waitForFunction(
-    () => window.__makeupLab?.snapshot?.error || window.__makeupLab?.snapshot?.interactive,
+    () =>
+      window.__makeupLab?.snapshot?.error ||
+      (window.__makeupLab?.snapshot?.interactive && !window.__makeupLab.arriving),
     null,
     { timeout: 120_000 },
   );

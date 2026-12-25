@@ -41,7 +41,10 @@ try {
   });
   await page.goto(`${base}?example=${example}&step=makeup${ENGINE_QUERY[engine]}`);
   await page.waitForFunction(
-    () => window.__makeupLab?.snapshot?.interactive && window.__makeupLab.exportLook().strokes.length > 10,
+    () =>
+      window.__makeupLab?.snapshot?.interactive &&
+      !window.__makeupLab.arriving &&
+      window.__makeupLab.exportLook().strokes.length > 10,
     null,
     { timeout: 300000 },
   );

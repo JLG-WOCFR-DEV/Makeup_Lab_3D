@@ -1,10 +1,11 @@
-import { losslessBytes, losslessTexture } from './lossless-assets';
+import { dropAhead, losslessBytes, losslessTexture } from './lossless-assets';
 import { createTshirt, tshirtCovers, type TshirtFit, type TshirtModel } from './avatar-tshirt';
 import { OUTER_SKIN } from '../../../packages/domain/src/outer-skin';
 import { prepareAlarMapping, setAlarMapping } from './alar-mapping';
 import { prepareNeckSeam, prepareSkinBoundary, setBoundaryAccess, setNeckSeam, setSkinBoundary } from './skin-boundary';
 import { FACE_MOTION } from './face-motion';
 import { HairPicker } from './hair-picking';
+import type { AppearanceArrival } from './appearance-arrival';
 import { loadFaceMotion, type FaceMotionRig } from './face-motion-rig';
 import { GroomSystem } from './groom-system';
 import { EyelashController } from './eyelash-controller';
@@ -103,8 +104,10 @@ export class AvatarSurface {
   /** Last failed style load, cleared by the next request. */
   hairError: string | null = null;
   /** Called when an asynchronous hair load ends, shown or failed. */
-  onHairChange: (() => void) | null = null;
+  /** `staged` : la coupe était déjà compilée, elle paraît sans préparation. */
+  onHairChange: ((staged?: boolean) => void) | null = null;
   onBeforeHairChange: (() => void) | null = null;
+  private arrival: AppearanceArrival | null = null;
   private shape: FaceShape | null = null;
   private hairRest = new WeakMap<AvatarHair, { matrix: THREE.Matrix4; auto: boolean }>();
   private lashes: EyelashController;
@@ -336,16 +339,22 @@ export class AvatarSurface {
     return this.hairJob ?? Promise.resolve();
   }
   private async loadWantedHair() {
+    let staged = false;
     try {
       for (let style = this.wantedHair; style !== 'none' && !this.disposed; style = this.wantedHair) {
         try {
-          const hair = await this.hairLibrary!.load(style);
+          const { arrival } = this;
+          staged = !!arrival;
+          const hair = await this.hairLibrary!.load(style, arrival?.pace);
           if (this.wantedHair === style && hair.needsStrands(this.hairRender)) await hair.loadStrands();
+          if (arrival && !this.disposed && this.wantedHair === style) await this.stageHair(hair, arrival);
           if (this.disposed) return;
           if (this.wantedHair === style) {
-            this.showHair(hair);
+            this.showHair(hair, staged);
             return;
           }
+          // Une autre coupe a été choisie pendant la préparation : celle-ci reste en cache, hors de la scène.
+          if (hair !== this.hair) hair.root.removeFromParent();
         } catch (error) {
           if (this.disposed) return;
           if (this.wantedHair === style) {
@@ -356,12 +365,41 @@ export class AvatarSurface {
       }
     } finally {
       this.hairJob = null;
-      if (!this.disposed) this.onHairChange?.();
+      if (!this.disposed) this.onHairChange?.(staged && this.hairStyle === this.wantedHair);
     }
   }
-  private showHair(hair: AvatarHair | null) {
+  /**
+   * Pose une coupe sur le visage sans la montrer, une étape à la fois : crâne, visée, cuir chevelu, volume, shaders.
+   * `showHair()` n'a plus qu'à la faire paraître, avec la même image que si tout s'était fait d'un bloc.
+   */
+  private async stageHair(hair: AvatarHair, arrival: AppearanceArrival) {
+    const stale = () => this.disposed || hair.released;
+    hair.wearer = this;
+    hair.setShading(this.hairShading);
+    hair.useStrands(this.hairRender);
+    hair.root.visible = false;
+    this.root.add(hair.root);
+    await arrival.pace();
+    if (stale()) return;
+    this.prepareShape();
+    await arrival.pace();
+    if (stale()) return;
+    this.updateHairShape(this.profile, hair);
+    this.root.updateMatrixWorld(true);
+    await arrival.pace();
+    if (stale()) return;
+    await hair.preparePicking(arrival.pace);
+    if (stale()) return;
+    this.prepareScalp(hair);
+    this.prepareHairVolume(hair);
+    await Promise.all([hair.scalpJob, hair.volumeJob]);
+    if (stale()) return;
+    await arrival.compile(hair.root, hair);
+    await arrival.pace();
+  }
+  private showHair(hair: AvatarHair | null, staged = false) {
     if (this.hair !== hair) {
-      this.onBeforeHairChange?.();
+      if (!staged) this.onBeforeHairChange?.();
       this.hair?.resetMotion();
       this.hair?.releaseStrands();
       this.hair?.root.removeFromParent();
@@ -371,6 +409,7 @@ export class AvatarSurface {
       hair?.setShading(this.hairShading);
       hair?.useStrands(this.hairRender);
       if (hair) {
+        hair.root.visible = true;
         this.root.add(hair.root);
         this.updateHairShape(this.profile);
         this.root.updateMatrixWorld(true);
@@ -390,11 +429,29 @@ export class AvatarSurface {
     }
     this.hairLibrary!.trim(hair?.style ?? null);
   }
-  /** Charge la coiffure mémorisée puis les sourcils, dans cet ordre. */
-  async loadAppearance(hairStyle: HairStyleId, browStyle: BrowStyleId) {
+  /** Le visage est complet : télécharge déjà la coiffure mémorisée, montée plus tard par `loadAppearance()`. */
+  fetchHairAhead(style: HairStyleId) {
+    if (this.id === 'metahuman') this.hairLibrary?.fetchAhead(style);
+  }
+  /**
+   * Charge la coiffure mémorisée puis les sourcils, dans cet ordre. Avec `arrival`, le visage est déjà à l'écran et se
+   * maquille : les deux se préparent ensemble, sans image figée, et chacun paraît dès qu'il est prêt.
+   */
+  async loadAppearance(hairStyle: HairStyleId, browStyle: BrowStyleId, arrival: AppearanceArrival | null = null) {
     if (this.id !== 'metahuman') return;
+    const hair = this.hairLibrary?.has(hairStyle) ? hairStyle : 'none';
+    if (arrival) {
+      this.arrival = this.brows.arrival = arrival;
+      try {
+        await Promise.all([this.setBrows(browStyle), this.setHair(hair)]);
+      } finally {
+        this.arrival = this.brows.arrival = null;
+        dropAhead();
+      }
+      return;
+    }
     // A failed preload leaves the avatar usable; the error is shown by the hair selector.
-    await this.setHair(this.hairLibrary?.has(hairStyle) ? hairStyle : 'none');
+    await this.setHair(hair);
     if (this.disposed) return;
     await this.setBrows(browStyle);
   }
@@ -431,8 +488,7 @@ export class AvatarSurface {
     this.profile = profile;
     if (this.groomLook) this.setGroom(this.groomLook, this.groomBefore);
   }
-  private updateHairShape(profile: FaceProfile) {
-    const hair = this.hair;
+  private updateHairShape(profile: FaceProfile, hair = this.hair) {
     if (!hair) return;
     const active = ['headWidth', 'headHeight', 'headDepth'].some(
       id => faceParameter(profile, id as 'headWidth' | 'headHeight' | 'headDepth') !== 0,
@@ -458,8 +514,8 @@ export class AvatarSurface {
     hair.root.updateMatrixWorld(true);
     if (moved) hair.shadowRevision++;
     if (fitted) {
-      this.prepareScalp();
-      this.prepareHairVolume();
+      this.prepareScalp(hair);
+      this.prepareHairVolume(hair);
     }
   }
   private prepareShape() {
@@ -719,8 +775,7 @@ export class AvatarSurface {
   get visibleHair() {
     return this.hair;
   }
-  private prepareScalp() {
-    const hair = this.hair;
+  private prepareScalp(hair = this.hair) {
     if (hair && (hair.scalpRevision !== hair.fitRevision || hair.scalpStrands !== hair.strandsShown))
       hair.scalpJob ??= this.measureScalp(hair).finally(() => {
         hair.scalpJob = null;
@@ -767,8 +822,7 @@ export class AvatarSurface {
     if (!this.disposed) this.onHairMapsChange?.();
   }
   /** La grille n'est mesurée que si un modèle la lit : les comparaisons ne paient rien. */
-  private prepareHairVolume() {
-    const hair = this.hair;
+  private prepareHairVolume(hair = this.hair) {
     if (
       hair &&
       hasVolumetricHair(this.hairShading) &&
@@ -1222,7 +1276,7 @@ export async function loadAvatarSurface(
     const hairLibrary = new HairLibrary(
       await loadHairManifest(),
       undefined,
-      (style, entry) => loadAvatarHair(style, entry, undefined, compressedTextures?.()),
+      (style, entry, pace) => loadAvatarHair(style, entry, undefined, compressedTextures?.(), pace),
       fit,
     );
     const surface = new AvatarSurface(

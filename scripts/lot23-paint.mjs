@@ -26,7 +26,11 @@ try {
   url.searchParams.set('paint', 'cpu');
   url.searchParams.set('step', 'makeup');
   await page.goto(url.href);
-  await page.waitForFunction(() => window.__makeupLab?.diagnostics().interactive, null, { timeout: 120000 });
+  await page.waitForFunction(
+    () => window.__makeupLab?.diagnostics().interactive && !window.__makeupLab.arriving,
+    null,
+    { timeout: 120000 },
+  );
   const welcome = page.getByRole('button', { name: 'Fermer l’accueil' });
   if (await welcome.isVisible()) await welcome.click();
   const instrument = () => {

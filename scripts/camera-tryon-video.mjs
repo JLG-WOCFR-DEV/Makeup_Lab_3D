@@ -30,7 +30,8 @@ try {
   await page.addInitScript(face => localStorage.setItem('makeup-lab.face.v1', face), face);
   await page.goto(new URL('?step=face', base).href);
   await page.waitForFunction(
-    () => window.__makeupLab?.snapshot?.interactive && !window.__makeupLab.snapshot.busy,
+    () =>
+      window.__makeupLab?.snapshot?.interactive && !window.__makeupLab.arriving && !window.__makeupLab.snapshot.busy,
     null,
     { timeout: 240000 },
   );

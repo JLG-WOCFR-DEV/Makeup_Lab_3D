@@ -393,7 +393,11 @@ try {
       await app.goto(`${base}/?layout=immersive`);
       await app.addStyleTag({ content: 'canvas { visibility: hidden !important }' });
       const started = Date.now();
-      await app.waitForFunction(() => window.__makeupLab?.diagnostics().interactive, null, { timeout: 60_000 });
+      await app.waitForFunction(
+        () => window.__makeupLab?.diagnostics().interactive && !window.__makeupLab.arriving,
+        null,
+        { timeout: 60_000 },
+      );
       check(
         `application en ${render}`,
         (await app.evaluate(() => window.__makeupLab.diagnostics().hairRender)) === render,
@@ -412,7 +416,11 @@ try {
       await app.addInitScript(() => localStorage.setItem('makeup-lab.welcome.v1', 'closed'));
       await app.goto(`${base}/?layout=immersive&step=hair${query}`);
       await app.addStyleTag({ content: 'canvas { visibility: hidden !important }' });
-      await app.waitForFunction(() => window.__makeupLab?.diagnostics().interactive, null, { timeout: 60_000 });
+      await app.waitForFunction(
+        () => window.__makeupLab?.diagnostics().interactive && !window.__makeupLab.arriving,
+        null,
+        { timeout: 60_000 },
+      );
       const seen = [];
       for (const [label, render] of [
         ['Vraies mèches', 'strands'],
@@ -569,7 +577,11 @@ try {
     await app.addInitScript(() => localStorage.setItem('makeup-lab.welcome.v1', 'closed'));
     await app.goto(`${base}/?layout=immersive&step=hair`);
     await app.addStyleTag({ content: 'canvas { visibility: hidden !important }' });
-    await app.waitForFunction(() => window.__makeupLab?.diagnostics().interactive, null, { timeout: 60_000 });
+    await app.waitForFunction(
+      () => window.__makeupLab?.diagnostics().interactive && !window.__makeupLab.arriving,
+      null,
+      { timeout: 60_000 },
+    );
     const pick = async (id, how) => {
       const started = Date.now();
       if (how === 'reload') await app.reload();

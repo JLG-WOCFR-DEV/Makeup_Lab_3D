@@ -22,7 +22,9 @@ try {
   page.on('pageerror', e => errors.push(String(e)));
   await page.goto(url);
   const ready = () =>
-    page.waitForFunction(() => window.__makeupLab?.diagnostics().interactive, null, { timeout: 180000 });
+    page.waitForFunction(() => window.__makeupLab?.diagnostics().interactive && !window.__makeupLab.arriving, null, {
+      timeout: 180000,
+    });
   await ready();
   await page.waitForTimeout(2500);
   await page.locator('.collection-swatches button').first().click();

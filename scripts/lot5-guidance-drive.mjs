@@ -31,7 +31,9 @@ const open = async (query, face) => {
   const url = new URL(base);
   for (const [key, value] of new URLSearchParams(query)) url.searchParams.set(key, value);
   await page.goto(url.href);
-  await page.waitForFunction(() => window.__makeupLab?.snapshot?.interactive, null, { timeout: 240000 });
+  await page.waitForFunction(() => window.__makeupLab?.snapshot?.interactive && !window.__makeupLab.arriving, null, {
+    timeout: 240000,
+  });
   return page;
 };
 const idle = page =>

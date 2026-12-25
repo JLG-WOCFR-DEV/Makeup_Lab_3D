@@ -91,15 +91,24 @@ async function pass(moment) {
     const touch = (type, touchPoints) => client.send('Input.dispatchTouchEvent', { type, touchPoints });
     /** Trace la ligne là où elle est à l'écran au moment de l'appui. */
     const press = async (line, middle) => {
-      const track = await page.evaluate(
-        ([a, b, steps]) =>
-          Array.from({ length: steps + 1 }, (_, i) => {
-            const uv = { u: a.u + ((b.u - a.u) * i) / steps, v: a.v + ((b.v - a.v) * i) / steps },
-              at = window.__makeupLab.screenPoint(uv, 'skin');
-            return { x: at.x, y: at.y };
-          }),
-        [...line, STEPS],
-      );
+      const aim = () =>
+        page.evaluate(
+          ([a, b, steps]) =>
+            Array.from({ length: steps + 1 }, (_, i) => {
+              const uv = { u: a.u + ((b.u - a.u) * i) / steps, v: a.v + ((b.v - a.v) * i) / steps },
+                at = window.__makeupLab.screenPoint(uv, 'skin');
+              return { x: at.x, y: at.y };
+            }),
+          [...line, STEPS],
+        );
+      // Le tiroir se replie après le premier trait et le visage se recentre : viser là où il est au moment d'appuyer.
+      // Pendant l'appui, le studio ne bouge plus la vue.
+      let track = await aim();
+      for (let i = 0, last; i < 20 && JSON.stringify(last) !== JSON.stringify(track); i++) {
+        last = track;
+        await page.waitForTimeout(60);
+        track = await aim();
+      }
       // Un vrai doigt n'attend pas la page : ses points partent à cadence fixe, même si elle est figée.
       const sent = [];
       if (mobile) sent.push(touch('touchStart', [track[0]]));

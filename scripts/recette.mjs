@@ -64,6 +64,8 @@ const CHECKS = [
     LOT40_OUT: 'output/lot40/paysage',
   }),
   gpu('traits au démarrage', 'startup-press-drive.mjs'),
+  gpu('peindre avant la coiffure', 'early-brush-drive.mjs'),
+  gpu('peindre avant la coiffure, mobile à froid', 'early-brush-drive.mjs', { PROFILE: 'mobile', CACHE: 'cold' }),
   gpu('stabilisateur et brouillon', 'stabilizer-drive.mjs'),
   gpu('stabilisateur au doigt', 'stabilizer-drive.mjs', { PROFILE: 'mobile' }),
   gpu('symétrie et zones', 'mirror-zone-drive.mjs'),

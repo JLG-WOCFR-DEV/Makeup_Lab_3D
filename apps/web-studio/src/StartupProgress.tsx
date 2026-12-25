@@ -15,9 +15,8 @@ type Phase = Pick<
 
 /**
  * startup-progress-v1 (lot 6) : étapes réelles du démarrage progressif (`startup-progressive-v1`), lues dans
- * l'instantané du studio. Le visage s'affiche d'abord ; `completeStartup()` charge ensuite coiffure, sourcils et
- * préchauffage morphologique en une seule tâche (aucun état intermédiaire n'est publié : ils forment une seule étape),
- * puis une préparation des shaders rend le pinceau disponible.
+ * l'instantané du studio. Depuis `startup-early-brush-v1`, le pinceau est prêt avec le visage : la carte ne sert plus
+ * qu'à l'ouverture d'une étude, et `arrivingParts` nomme ce qui arrive encore.
  */
 export function startupSteps(phase: Phase, hair: string | null, brows: string | null): StartupStep[] {
   const character = !!phase.completingStartup;
@@ -37,6 +36,14 @@ export function startupSteps(phase: Phase, hair: string | null, brows: string | 
       stage: !phase.ready || character ? 'waiting' : rendering ? 'active' : 'done',
     },
   ];
+}
+/** startup-early-brush-v1 : ce qui manque encore au visage pendant que l'on peint déjà, ou rien. */
+export function arrivingParts(
+  phase: Pick<StudioSnapshot, 'completingStartup' | 'hairLoading' | 'browLoading' | 'interactive'>,
+): string | null {
+  if (!phase.completingStartup || !phase.interactive) return null;
+  if (phase.hairLoading) return phase.browLoading ? 'Coiffure et sourcils' : 'Coiffure';
+  return phase.browLoading ? 'Sourcils' : null;
 }
 export const startupProgress = (steps: readonly StartupStep[]) =>
   steps.reduce((sum, step) => sum + (step.stage === 'done' ? 1 : step.stage === 'active' ? 0.5 : 0), 0) / steps.length;

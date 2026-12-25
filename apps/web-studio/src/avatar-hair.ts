@@ -1,6 +1,6 @@
 import type { AvatarKtx2 } from './avatar-ktx2';
 import { readChoice, readPreference, writePreference } from './preference-store';
-import { losslessBytes, losslessTexture } from './lossless-assets';
+import { fetchAhead, losslessBytes, losslessTexture } from './lossless-assets';
 import * as THREE from 'three/webgpu';
 import { color, mix, texture, uv, vec2 } from 'three/tsl';
 import { animateHairMotion, applyHairMotionWeights, hairMotionAmplitude, prepareHairMotion } from './hair-motion';
@@ -293,6 +293,8 @@ export class AvatarHair {
     readonly bytes = 0,
     /** Canaux R/G de l'atlas Tangent pour hair-flow-v1 ; null : v13 garde la direction de chaque carte. */
     readonly tangentAtlas: HairTangentAtlas | null = null,
+    /** Montage par tranches : appeler `assembled()` avant tout autre usage. */
+    staged = false,
   ) {
     this.root.name = `MakeupNeutral_hair_${style}`;
     this.root.add(scene);
@@ -328,10 +330,22 @@ export class AvatarHair {
     this.material.anisotropyNode = vec2(fibre.r.mul(2).sub(1), fibre.g.mul(2).sub(1).negate()).normalize().mul(0.72);
     this.fibreMaterial = createHairMaterial(attribute, tangent);
     this.strandMaterial = createHairMaterial(attribute, tangent, true);
-    let triangles = 0;
+    this.assembly = this.assemble(scene);
+    if (!staged) while (!this.assembly.next().done);
+  }
+  private assembly: Generator<void>;
+  /** Finit un montage par tranches ; `pace` rend la main entre deux. */
+  async assembled(pace: () => Promise<void>) {
+    while (!this.assembly.next().done) await pace();
+  }
+  private *assemble(scene: THREE.Object3D): Generator<void> {
+    const { style, coverageMask } = this,
+      found: THREE.Mesh[] = [];
     scene.traverse(object => {
-      const mesh = object as THREE.Mesh;
-      if (!mesh.isMesh) return;
+      if ((object as THREE.Mesh).isMesh) found.push(object as THREE.Mesh);
+    });
+    let triangles = 0;
+    for (const mesh of found) {
       if (!mesh.geometry.getAttribute('uv') || !mesh.geometry.getAttribute('tangent'))
         throw new Error('Coiffure sans UV ou tangentes.');
       for (const mat of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) mat.dispose();
@@ -385,7 +399,8 @@ export class AvatarHair {
             if (alpha > HAIR_ALPHA_TEST) hits.push(hit);
           }
       };
-    });
+      yield;
+    }
     this.cardTriangles = triangles;
     for (const source of this.meshes) {
       const share = (source.geometry.index?.count ?? source.geometry.getAttribute('position').count) / 3 / triangles;
@@ -395,6 +410,7 @@ export class AvatarHair {
         continue;
       }
       this.mountFibres(source, data, 'edges');
+      yield;
     }
     // hair-baby-hairs-v1 : après les fibres de lisière, pour garder leur ordre ; visibles seulement en v15.
     buildBabyHairs(this.meshes, HAIR_BABY_HAIRS.maxPerStyle).forEach((data, i) => {
@@ -471,17 +487,26 @@ export class AvatarHair {
   get cardsMoving() {
     return !this.strandsShown && !!this.cardMotion && hasVolumetricHair(this.shading);
   }
+  /** Hiérarchies de visée des cartes et fibres, une à la fois : sinon le premier rayon les construit toutes. */
+  async preparePicking(pace: () => Promise<void>) {
+    for (const picker of this.pickers) {
+      picker.prepare();
+      await pace();
+    }
+  }
   /** Avant face-hair-fit : le worker reçoit une copie du profil neutre. Le chargement reste asynchrone. */
-  prepareDenseFibres() {
+  prepareDenseFibres(pace?: () => Promise<void>) {
     if (this.denseJob) return this.denseJob;
     const started = performance.now();
-    this.denseJob = buildDenseFibres(fibreSources(this.meshes), this.denseAbort.signal).then(result => {
-      if (this.released) return;
-      result.forEach((packed, i) => {
+    this.denseJob = buildDenseFibres(fibreSources(this.meshes), this.denseAbort.signal).then(async result => {
+      for (const [i, packed] of result.entries()) {
+        if (pace) await pace();
+        if (this.released) return;
         const data = unpackFibres(packed);
         if (data.count) this.mountFibres(this.meshes[i]!, data, 'full');
         else data.geometry.dispose();
-      });
+      }
+      if (this.released) return;
       this.denseBuildMs = performance.now() - started;
       this.setFibres(this.strandAmount);
     });
@@ -1054,12 +1079,18 @@ function readTangentAtlas(img: HTMLImageElement): HairTangentAtlas | null {
   return { width: img.width, height: img.height, rg };
 }
 
+function fetchHairAhead(entry: HairManifestEntry, directory: string) {
+  fetchAhead(directory + entry.geometry, entry.files[entry.geometry], 'gzbin');
+  fetchAhead(directory + entry.attribute, entry.files[entry.attribute], 'webp');
+}
 /** One fitted style: GLB, linear atlases and the CPU coverage mask used by picking. */
 export async function loadAvatarHair(
   style: CardStyle,
   entry: HairManifestEntry,
   directory = HAIR_DIRECTORY,
   compressed?: AvatarKtx2 | null,
+  /** Rend la main entre deux étapes du montage (startup-early-brush-v1). */
+  pace?: () => Promise<void>,
 ): Promise<AvatarHair> {
   if (
     !/^[\w.-]+\.glb$/.test(entry.geometry) ||
@@ -1067,6 +1098,8 @@ export async function loadAvatarHair(
     !/^[\w.-]+\.png$/.test(entry.tangent)
   )
     throw new Error('Asset de coiffure incompatible.');
+  // Les deux gros fichiers ensemble, et non l'un après l'autre.
+  fetchHairAhead(entry, directory);
   const [{ GLTFLoader }, { HairMotionTracker, HairPhysics }, { CardMotion }] = await Promise.all([
     import('three/addons/loaders/GLTFLoader.js'),
     import('./hair-physics'),
@@ -1087,6 +1120,7 @@ export async function loadAvatarHair(
         (await losslessTexture(directory + file, entry.files[file])) ?? (await loader.loadAsync(directory + file)),
       );
     const [attribute, tangent] = textures as [THREE.Texture, THREE.Texture];
+    await pace?.();
     const img = attribute.image as HTMLImageElement;
     const canvas = document.createElement('canvas');
     canvas.width = img.width;
@@ -1111,7 +1145,10 @@ export async function loadAvatarHair(
       textures[0] = gpuAttribute;
     }
     // hair-crown-density-v1 : sous-couche de cartes sous le dessus (carré court), avant flexions et fibres.
+    await pace?.();
     densifyHairCrown(scene, style);
+    const tangentAtlas = readTangentAtlas(tangent.image as HTMLImageElement);
+    await pace?.();
     const hair = new AvatarHair(
       style,
       scene,
@@ -1119,12 +1156,14 @@ export async function loadAvatarHair(
       tangent,
       { width: img.width, height: img.height, red },
       bytes,
-      readTangentAtlas(tangent.image as HTMLImageElement),
+      tangentAtlas,
+      !!pace,
     );
+    if (pace) await hair.assembled(pace);
     hair.attachPhysics(new HairPhysics(style), new HairMotionTracker());
     if (!isDrawnHair(style)) hair.attachCardMotion(new CardMotion(hair));
     try {
-      await hair.prepareDenseFibres();
+      await hair.prepareDenseFibres(pace);
       return hair;
     } catch (error) {
       hair.dispose();
@@ -1156,12 +1195,21 @@ export class HairLibrary {
   constructor(
     readonly manifest: HairManifest,
     readonly capacity = HAIR_CACHE_STYLES,
-    private loadStyle: (style: CardStyle, entry: HairManifestEntry) => Promise<AvatarHair> = loadAvatarHair,
+    private loadStyle: (
+      style: CardStyle,
+      entry: HairManifestEntry,
+      pace?: () => Promise<void>,
+    ) => Promise<AvatarHair> = (style, entry, pace) => loadAvatarHair(style, entry, undefined, undefined, pace),
     /** Preset face the cards are moved onto; null for MakeupNeutral. */
     private fit: FaceHairFit | null = null,
   ) {}
   has(style: HairStyleId) {
     return style === 'none' || !!this.manifest.styles[style];
+  }
+  /** Télécharge les deux gros fichiers d'une coupe sans la monter : le réseau est libre pendant les shaders du visage. */
+  fetchAhead(style: HairStyleId) {
+    const entry = style === 'none' ? undefined : this.manifest.styles[style];
+    if (entry && !this.cache.has(style as CardStyle)) fetchHairAhead(entry, HAIR_DIRECTORY);
   }
   /** Cached style, marked as most recently used. */
   get(style: CardStyle) {
@@ -1178,14 +1226,14 @@ export class HairLibrary {
   get bytes() {
     return [...this.cache.values()].reduce((sum, hair) => sum + hair.bytes, 0);
   }
-  load(style: CardStyle): Promise<AvatarHair> {
+  load(style: CardStyle, pace?: () => Promise<void>): Promise<AvatarHair> {
     const cached = this.get(style);
     if (cached) return Promise.resolve(cached);
     const pending = this.loading.get(style);
     if (pending) return pending;
     const entry = this.manifest.styles[style];
     if (!entry) return Promise.reject(new Error('Coiffure absente du manifeste.'));
-    const job = this.loadStyle(style, entry).then(
+    const job = this.loadStyle(style, entry, pace).then(
       hair => {
         this.loading.delete(style);
         if (this.disposed) {

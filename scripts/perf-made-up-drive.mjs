@@ -48,7 +48,10 @@ for (let round = 1; round <= rounds; round++)
       const started = Date.now();
       await page.goto(variant.url + (variant.url.includes('?') ? '&' : '?') + `example=${example}&step=makeup`);
       await page.waitForFunction(
-        () => window.__makeupLab?.snapshot?.interactive && window.__makeupLab.exportLook().strokes.length > 10,
+        () =>
+          window.__makeupLab?.snapshot?.interactive &&
+          !window.__makeupLab.arriving &&
+          window.__makeupLab.exportLook().strokes.length > 10,
         null,
         { timeout: 240000 },
       );

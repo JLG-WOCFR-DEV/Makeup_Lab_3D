@@ -39,7 +39,9 @@ const page = await context.newPage(),
 page.on('pageerror', error => errors.push(String(error)));
 const ready = async () => {
   await page.waitForFunction(
-    () => window.__makeupLab?.diagnostics().error || window.__makeupLab?.diagnostics().interactive,
+    () =>
+      window.__makeupLab?.diagnostics().error ||
+      (window.__makeupLab?.diagnostics().interactive && !window.__makeupLab.arriving),
     null,
     { timeout: 90_000 },
   );
@@ -50,8 +52,9 @@ const current = () =>
     const item = await window.proofRead('makeup-lab-projects', 'studies', 'current');
     return item ? [...new Uint8Array(await crypto.subtle.digest('SHA-256', item.data))].join(',') : null;
   });
+// Une écriture attend le calme de l'étude, puis un encodage en tâche de fond : sur un Mac chargé, plus de dix secondes.
 async function waitFor(check, message) {
-  for (let tries = 0; tries < 80; tries++) {
+  for (let tries = 0; tries < 360; tries++) {
     if (await check()) return;
     await page.waitForTimeout(125);
   }
@@ -75,6 +78,8 @@ try {
       product => product.allowedRegions.includes('rightCheek') && !product.browCosmetic && !product.surfaceCosmetic,
     );
     const layerId = product.id + '-rightCheek';
+    // Le studio réserve les calques du produit dès l'ouverture : le même identifiant deux fois fausserait l'étude.
+    look.layers = look.layers.filter(layer => layer.id !== layerId);
     look.layers.push({
       id: layerId,
       productId: product.id,
