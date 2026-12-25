@@ -1,6 +1,6 @@
 # OP-20 · Isoler la réception des gestes (25 décembre 2026)
 
-Demande : « oui, lance OP-20, et je valide le critère ». Aucun seuil baissé, aucune vérification retirée.
+Demande : « oui, lance OP-20, et je valide le critère ». Aucun seuil baissé, aucune vérification retirée. Commité (`04ace1f`) et mis en ligne (`1798223915-c460`) après l'accord de l'utilisateur.
 
 ## En bref
 
@@ -15,7 +15,7 @@ Les deux se testent sans navigateur (`tests/press-intake.test.ts`, `tests/studio
 
 ## Cinq défauts anciens, corrigés
 
-Tous existaient avant ce lot, donc aussi dans la version en ligne.
+Tous existaient avant ce lot, donc aussi dans la version en ligne jusqu'à `1798206328-ae49`.
 
 | Défaut | Effet |
 |---|---|
