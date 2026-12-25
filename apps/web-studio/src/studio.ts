@@ -25,25 +25,14 @@ import { hasIndividualGroom } from './groom-system';
 import { eyelashSettingsKey } from './eyelash-styles';
 import { subzoneAt, faceTarget } from '../../../packages/domain/src/face-subzones';
 import { cursorTexture, placeBrushCursor, placeMirrorCursor } from './brush-cursor';
-import {
-  StrokeStabilizer,
-  paintIsland,
-  buildMirrorStroke,
-  mirrorCanonicalUV,
-  pickPaintedProduct,
-} from './brush-assist';
+import { buildMirrorStroke, mirrorCanonicalUV, pickPaintedProduct } from './brush-assist';
 import { setBrowTint } from './brows';
 import { fibreAmount } from './hair-fibres';
 import { graphicsProfile } from './graphics-quality';
 import { AutoGraphics } from './auto-graphics';
 import { brushContact } from './brush-contact';
-import {
-  DeferredStartupPress,
-  PendingPointerStroke,
-  eventAt,
-  type DeferredStartupPressState,
-} from './pending-pointer-stroke';
-import { TouchHistory, type TouchHistoryAction } from './touch-history';
+import { PressIntake, closesStroke, type TouchGestures } from './press-intake';
+import type { TouchHistoryAction } from './touch-history';
 import { ZoneOutlines, productPaintsLashes, zoneClasses, zoneFields } from './zone-outlines';
 import type { ChallengeHeatmap } from './challenge-heatmap';
 import type { CpuFxData, MakeupFxScene } from './makeup-fx-scene';
@@ -237,32 +226,6 @@ const BRUSH_OPTIONS = new Set<keyof StudioOptions>([
 /** L'îlot `neck` couvre 0,14 × 0,12 en UV : ce facteur conserve la même taille 3D qu'au visage. */
 const neckRadius = (radius: number) => Math.max(0.002, radius * 0.22);
 
-/** Réglages dont le changement clôt le geste en cours, en direct comme au rejeu de la file. */
-const closesStroke = (a: StudioOptions, b: StudioOptions) =>
-  a !== b &&
-  (a.tool !== b.tool ||
-    a.productId !== b.productId ||
-    a.radius !== b.radius ||
-    a.flow !== b.flow ||
-    a.brush !== b.brush ||
-    a.brushAngle !== b.brushAngle ||
-    a.faceTarget !== b.faceTarget ||
-    a.brushSymmetry !== b.brushSymmetry ||
-    a.brushStabilization !== b.brushStabilization);
-
-type HeldPointerEvent =
-  | {
-      kind: 'sample';
-      e: PointerEvent;
-      hit: THREE.Intersection | null;
-      uv: CanonicalUV | null;
-      at: number;
-      press: number;
-      strokeStart: number;
-      options: StudioOptions;
-    }
-  | { kind: 'end'; press: number };
-
 export class Studio {
   private renderer!: THREE.WebGPURenderer;
   private avatarTextures: AvatarKtx2 | null = null;
@@ -322,13 +285,8 @@ export class Studio {
   private lastPresentation = 0;
   private presentedContacts: AvatarSurface['fiberContacts'] | null = null;
   private hoverFrame = -1;
-  private touchPointers = new TouchHistory();
-  private pendingStroke = new PendingPointerStroke();
-  private deferredStartupPress = new DeferredStartupPress();
-  /** Lecture du brouillon automatique en cours : un appui reçu alors est retenu, comme au démarrage. */
-  private draftCapture = false;
-  /** L'interface cherche encore l'étude enregistrée : aucun geste avant qu'elle soit ouverte, les appuis attendent. */
-  private openingStudy = false;
+  /** Réception des gestes : verrous, appuis retenus, file des zones en préparation, stabilisateur (`press-intake.ts`). */
+  private intake = this.createIntake();
   private atlasCanvas: HTMLCanvasElement;
   private atlasImage = new ImageData(ATLAS.width, ATLAS.height);
   private options: StudioOptions;
@@ -336,41 +294,24 @@ export class Studio {
   private simulationPlaying = true;
   private simulationFrame = 0;
   private simulationRemainder = 0;
-  private ioLocks = 0;
-  /** layer-allocation-v1 : le look est verrouillé par un ioLock, mais l'interface reste disponible. */
-  private layerJob: Promise<void> | null = null;
   private idlePrewarmTimer: ReturnType<typeof setTimeout> | null = null;
   private layerFailure: string | null = null;
   /** layer-session-v1 : isolement, essai de teinte, verrous et réglages d'opacité annulables ; jamais enregistrés. */
   private layerSession = new LayerSession();
   private strokeContinuation: { sample: BrushSample; at: number; press: number; productId: string } | null = null;
-  /**
-   * Événements reçus pendant la préparation d'un calque, rejoués dans l'ordre avec leur heure d'arrivée.
-   * Chaque échantillon garde son appui, son origine temporelle et les options du moment : deux appuis
-   * rapprochés restent deux gestes, et une teinte choisie après coup ne réécrit pas les échantillons déjà
-   * reçus. La fin d'un appui est rejouée à sa place ; un appui annulé (pointercancel, second doigt) ne
-   * dépose plus rien de ce qui restait en attente.
-   */
-  private heldSamples: HeldPointerEvent[] = [];
-  /** Borne de sûreté : bien au-delà d'un trait lent reçu pendant la plus longue préparation de zone mesurée. */
-  private static readonly HELD_SAMPLES = 4096;
   private hoverRegion: ReturnType<typeof regionAt> = null;
   private redoStack: (BrushStroke | ToolCleanEvent | ShadeSwapEvent | FaceGemGroup)[] = [];
   /** Retours groupés de l'historique visuel : action au sommet de la pile → taille du groupe et réserves d'avant le retour. */
   private rewindGroups = new WeakMap<object, { size: number; reserves?: Record<string, number> }>();
   /** Appui du pointeur de chaque geste de cette session : un glisser découpé par calque s'annule en une action. Hors look et hors projet. */
   private pressOf = new Map<string, number>();
-  private press = 0;
   /** Dernier appui rechargé par le pinceau illimité. */
   private refilledPress = -1;
   /** Pinceau illimité : part de la charge sous laquelle le pinceau se recharge en cours de glisser. Réglage du studio, hors solveur. */
-  private static readonly DAB_PX = 4;
   private static readonly REDIP = 0.7;
   /** L'utilisateur peint pendant la vue « avant » : l'interface revient au maquillage. */
   onPaintHidden: (() => void) | null = null;
   /** Synthèse sonore ASMR optionnelle (lot 31) : module chargé à la demande, absent par défaut. */
-  /** Tracé guidé en cours : ses échantillons se déposent en une fois, à la fin de chaque tracé. */
-  private guiding = false;
   private audioSink: ((event: StudioAudioEvent) => void) | null = null;
   setAudioSink(sink: ((event: StudioAudioEvent) => void) | null) {
     this.audioSink = sink;
@@ -381,26 +322,6 @@ export class Studio {
   /** Pipette (Alt + clic) : renvoie le dernier produit posé sous le pointeur, sans modifier le look. */
   onHistoryTap: ((action: TouchHistoryAction) => void) | null = null;
   onProductPicked: ((product: CosmeticProduct | null, regionLabel: string) => void) | null = null;
-  /** Nombre de gestes du look au début de l'appui en cours (`cancelPress`). */
-  private pressStrokeBase = 0;
-  /**
-   * Lot 40e (`touch-hold-v1`) : gestes au doigt du plein écran mobile (`TOUCH_GESTURES`). Absent : arbitrage historique
-   * de 80 ms. Présent : un appui immobile reste retenu (appui long sans dépôt) et une tape brève attend la fenêtre du
-   * double tap avant de déposer, avec ses heures d'arrivée d'origine.
-   */
-  private touchGestures: { tapMs: number; doubleTapMs: number; slop: number; doubleTapSlop: number } | null = null;
-  private parkedTap: {
-    samples: { event: PointerEvent; at: number }[];
-    pointerId: number;
-    press: number;
-    start: number;
-    upAt: number;
-    x: number;
-    y: number;
-    timer: ReturnType<typeof setTimeout>;
-  } | null = null;
-  /** L'appui en cours a commencé près d'une tape retenue, dans la fenêtre du double tap. */
-  private tapCandidate = false;
   /** shade-swap-v1 : un produit de l'étude a changé d'identifiant (remplacement, annulation ou rétablissement d'une teinte). */
   onProductRenamed?: (from: string, to: string) => void;
   private historyAction: 'undo' | 'redo' | null = null;
@@ -413,11 +334,11 @@ export class Studio {
   private inspectedTools = new Float32Array();
   private archiveSerial = 0;
   private active: BrushStroke | null = null;
-  private pointerId: number | null = null;
   /** studio-glass-v1 (lot 40c) : crochet posé par le plein écran ; rend la passe de verre de l'image, ou `null`. */
   private glassFrame: GlassFrame | null = null;
-  private strokeStart = 0;
   private segmentStart = 0;
+  /** Gestes clos dont le miroir attend une zone en préparation. */
+  private lateMirrors: { source: BrushStroke; press: number | undefined }[] = [];
   private snapshot: StudioSnapshot = { ...INITIAL_SNAPSHOT };
   private dirty = true;
   private disposed = false;
@@ -434,8 +355,6 @@ export class Studio {
   private lastGPUProbe = 0;
   private lastBudgetFrame = 0;
   private needsShaderPreparation = true;
-  /** startup-progressive-v1 : première image présentée, coiffure et sourcils encore en préparation. */
-  private startupPending = false;
   /** Jeux de zones déjà demandés au survol, par produit : une demande refusée ou ratée ne boucle pas. */
   private hoverReservations = new HoverReservations();
   private shaderPreparation: Promise<void> | null = null;
@@ -462,9 +381,6 @@ export class Studio {
       side: THREE.DoubleSide,
     }),
   );
-  private stabilizer = new StrokeStabilizer();
-  /** Dernier échantillon stabilisé de l'appui : `settleStroke()` prolonge son heure et son rythme. */
-  private steadied: { from: PointerEvent; e: PointerEvent; at: number; gap: number } | null = null;
   /** studio-view-inset-v1 (lot 40) : couverture voulue et affichée de la scène, en px CSS ; vide = vue historique. */
   private viewInsetTarget: ViewInset = NO_VIEW_INSET;
   private viewInsetShown: ViewInset = NO_VIEW_INSET;
@@ -495,7 +411,7 @@ export class Studio {
   private paintingFace = new PaintingFaceMotion();
   /** Le dernier contact venait d'un doigt ou d'un stylet : aucun survol n'annonce le suivant. */
   private directPointer = false;
-  /** Un appui reçu pendant une transition attend la pose de travail ; `pendingStroke` garde ses échantillons et leur heure. */
+  /** Un appui reçu pendant une transition attend la pose de travail ; `intake.pending` garde ses échantillons et leur heure. */
   private poseGate: WorkPoseGate | null = null;
   private faceClock = new HairMotionClock();
   private faceDirector = new FaceMotionDirector(0x5eed);
@@ -522,12 +438,6 @@ export class Studio {
     private onChange: (snapshot: StudioSnapshot, hoverOnly?: boolean) => void,
     initialKit?: CosmeticProduct[],
   ) {
-    if (
-      this.deferredStartupPress.active &&
-      !this.deferredStartupPress.matchesContext(this.startupPressContextKey(options))
-    ) {
-      this.cancelDeferredStartupPress('Geste annulé pendant le chargement : le contexte a changé.');
-    }
     this.options = options;
     if (initialKit) {
       this.look = this.emptyStudy(initialKit);
@@ -671,7 +581,7 @@ export class Studio {
       if (this.disposed) return;
       this.startupTimings.avatarSurfaceMs = +(performance.now() - this.initStartedAt).toFixed(1);
       stagedSurface = undefined;
-      this.startupPending = true;
+      this.intake.gate.startup = true;
       this.adoptSurface(surface, true);
       // La lumière clé accompagne la pose de tête (quelques degrés) : les ombres mises en cache restent exactes pendant le mouvement.
       this.headPoise.add(this.keyLight, this.keyLight.target);
@@ -779,7 +689,7 @@ export class Studio {
       this.updateHair();
       this.emit();
     } finally {
-      this.startupPending = false;
+      this.intake.gate.startup = false;
       if (!this.disposed && this.surface === surface) this.syncHair();
     }
     if (this.disposed || this.snapshot.error) return;
@@ -869,11 +779,11 @@ export class Studio {
     this.dirty = true;
   }
   setFaceProfile(source: FaceProfile, preview = false) {
-    if (!this.snapshot.ready || this.ioLocks || this.snapshot.error) return;
+    if (!this.snapshot.ready || this.intake.gate.locks || this.snapshot.error) return;
     const profile = parseFaceProfile(source);
     if (JSON.stringify(profile) === JSON.stringify(this.faceProfile)) return;
     this.finishStroke();
-    this.pointerId = null;
+    this.intake.pointerId = null;
     if (!preview) this.commitFaceEdit();
     const previous = structuredClone(this.faceProfile);
     this.applyFaceProfile(profile);
@@ -888,7 +798,7 @@ export class Studio {
   undoFace() {
     if (!this.canMutate()) return;
     this.finishStroke();
-    this.pointerId = null;
+    this.intake.pointerId = null;
     this.commitFaceEdit();
     const previous = this.faceHistory.undo(this.faceProfile);
     if (!previous) return;
@@ -898,7 +808,7 @@ export class Studio {
   redoFace() {
     if (!this.canMutate()) return;
     this.finishStroke();
-    this.pointerId = null;
+    this.intake.pointerId = null;
     this.commitFaceEdit();
     const next = this.faceHistory.redo(this.faceProfile);
     if (!next) return;
@@ -931,7 +841,7 @@ export class Studio {
     this.snapshot.hairShown = shown;
     // startup-progressive-v1 : la coiffure mémorisée compte comme en chargement tant que la finition n'est pas faite.
     this.snapshot.hairLoading =
-      this.surface.hairLoading || (this.startupPending && (this.options.hairStyle ?? 'bob') !== 'none');
+      this.surface.hairLoading || (this.intake.gate.startup && (this.options.hairStyle ?? 'bob') !== 'none');
     this.snapshot.hairError = this.surface.hairError;
     const strands = this.surface.visibleHair;
     this.snapshot.hairRender = !strands?.wantsStrands(this.options.hairRender ?? 'cards')
@@ -1024,7 +934,7 @@ export class Studio {
     const shading = this.options.hairShading ?? 'hair-shading-v12';
     // startup-progressive-v1 : la coiffure attendue fixe déjà la passe principale (MRT du filtre temporel), sinon la
     // scène entière se recompilerait à son arrivée. Sans mèche affichée, le masque est nul et l'histoire inutilisée.
-    const awaitedHair = this.startupPending && (this.options.hairStyle ?? 'bob') !== 'none';
+    const awaitedHair = this.intake.gate.startup && (this.options.hairStyle ?? 'bob') !== 'none';
     this.lighting?.setHairTemporal(
       hasTemporalHair(shading) && (!!hair || awaitedHair),
       hair?.root.uuid ?? '',
@@ -1057,7 +967,7 @@ export class Studio {
     if (enabled !== this.snapshot.jewelryMotionEnabled) this.jewelryClock.suspend();
     this.snapshot.jewelryMotionEnabled = enabled;
     this.snapshot.faceMotionEnabled = faceMotionEnabled(this.options.faceMotion, this.reducedMotion.matches);
-    if (!this.snapshot.faceMotionEnabled && this.pointerId === null) this.headPoise.rest();
+    if (!this.snapshot.faceMotionEnabled && this.intake.pointerId === null) this.headPoise.rest();
   }
   private syncSkinModels(options = this.options) {
     this.surface.setSkinDetails(options.skinDetails ?? true);
@@ -1100,14 +1010,14 @@ export class Studio {
   /** Same look on another surface; for the MetaHuman, `metahumanFace` picks the face. */
   async switchAvatar(id: AvatarId, metahumanFace: MetaHumanFaceId = this.options.metahumanFace ?? 'makeup-neutral') {
     if (!this.canMutate()) return this.refusal();
-    this.cancelDeferredStartupPress('Geste annulé pendant le chargement : le personnage a changé.');
+    this.intake.cancelRetained('Geste annulé pendant le chargement : le personnage a changé.');
     if (id === this.surface.id && (id === 'canonical' || metahumanFace === this.surface.metahumanFace)) return null;
     const wasPlaying = this.simulationPlaying;
     this.simulationPlaying = false;
     this.finishStroke();
     this.clearExpression();
     this.hideChallengeHeatmap();
-    this.pointerId = null;
+    this.intake.pointerId = null;
     this.cursor.visible = false;
     this.hideLiveBrush();
     this.retainStageFrame();
@@ -1160,108 +1070,85 @@ export class Studio {
       this.surface?.metahumanFace ?? '',
     ].join('|');
   }
-  private cancelDeferredStartupPress(reason: string) {
-    if (!this.deferredStartupPress.cancel()) return;
-    this.snapshot.region = reason;
-    this.emit();
+  /** Outil de peinture en main, hors rotation temporaire. */
+  private get paints() {
+    return this.options.tool !== 'orbit' && !this.temporaryOrbit;
   }
-  private flushDeferredStartupPress() {
-    if (!this.deferredStartupPress.active) return;
-    if (
-      !this.deferredStartupPress.matchesContext(this.startupPressContextKey()) ||
-      this.options.tool === 'orbit' ||
-      this.temporaryOrbit
-    ) {
-      this.cancelDeferredStartupPress('Geste annulé pendant le chargement : le contexte a changé.');
-      return;
-    }
-    let expired = 0;
-    for (; this.deferredStartupPress.isExpired(performance.now()); expired++) this.deferredStartupPress.take();
-    // Dans l'ordre de réception. Une zone à préparer met la suite dans la file des échantillons, comme en direct.
-    for (let taken = this.deferredStartupPress.take(); taken; taken = this.deferredStartupPress.take())
-      this.replayDeferredPress(taken);
-    if (expired) {
-      this.snapshot.region = 'Geste annulé pendant le chargement : la préparation a duré trop longtemps.';
-      this.emit();
-    }
-  }
-  private replayDeferredPress(taken: DeferredStartupPressState) {
-    this.pendingHover = null;
-    this.hideChallengeHeatmap();
-    this.stabilizer.reset();
-    const firstEvent = taken.samples[0]!.event;
-    this.directPointer = firstEvent.pointerType !== 'mouse';
-    this.pointerId = taken.pointerId;
-    this.lastBrushPressure = this.pointerPressure(firstEvent);
-    this.press++;
-    this.pressStrokeBase = this.look.strokes.length;
-    this.strokeStart = taken.startedAt;
-    for (const { event, at } of taken.samples) {
-      this.paintPointer(event, this.hit(event.clientX, event.clientY) ?? null, at);
-    }
-    if (taken.ended) {
-      this.settleStroke();
-      this.holdEnd(false);
-      this.finishStroke(!!this.layerJob);
-      this.pointerId = null;
-      this.lastBrushPressure = 0;
-      this.liveBrush?.setInteraction(0, false, 1 / 60);
-    } else {
-      try {
-        this.renderer.domElement.setPointerCapture(taken.pointerId);
-      } catch {
-        /* capture optionnelle après préparation */
-      }
-    }
-    this.dirty = true;
-    this.renderRequested = true;
+  private createIntake() {
+    const host = () => this;
+    return new PressIntake({
+      get options() {
+        return host().options;
+      },
+      set options(options) {
+        host().options = options;
+      },
+      state: () => ({
+        ready: this.snapshot.ready,
+        error: this.snapshot.error,
+        preparing: !!this.snapshot.preparingShaders,
+        closed: this.disposed,
+      }),
+      hit: (x, y) => this.hit(x, y),
+      uvOf: hit => this.surface.paintUV(hit),
+      lastUV: () => this.active?.samples.at(-1)?.uv ?? this.strokeContinuation?.sample.uv,
+      openPress: () => (this.active ? this.pressOf.get(this.active.id) : undefined),
+      deposit: (e, hit, at, uv) => this.deposit(e, hit, at, uv),
+      finishStroke: (keepContinuation, keepTouch) => this.finishStroke(keepContinuation, keepTouch),
+      zoneReady: () => this.placeMirrors(),
+      strokeCount: () => this.look.strokes.length,
+      openPose: (x, y) => this.openPoseGate(x, y),
+      posing: () => !!this.poseGate,
+      leavePose: complete => {
+        if (complete) this.completePose();
+        this.poseGate = null;
+      },
+      pressBegan: e => {
+        this.pendingHover = null;
+        // Mode Défi : reprendre le pinceau éteint la carte thermique, devenue périmée.
+        this.hideChallengeHeatmap();
+        this.directPointer = e.pointerType !== 'mouse';
+        // Peindre reprend l'étude entière : un geste ne se pose jamais sur un aperçu.
+        this.endLayerPreview();
+        this.lastBrushPressure = this.pointerPressure(e);
+        this.liveBrush?.setInteraction(this.lastBrushPressure, true, 0);
+      },
+      pressEnded: () => {
+        this.lastBrushPressure = 0;
+        this.liveBrush?.setInteraction(0, false, 1 / 60);
+      },
+      capturePointer: pointerId => {
+        try {
+          this.renderer.domElement.setPointerCapture(pointerId);
+        } catch {
+          // Le pointeur s'est retiré entre-temps : la capture est optionnelle.
+        }
+      },
+      contextKey: options => this.startupPressContextKey(options),
+      paints: () => this.paints,
+      announce: message => {
+        this.snapshot.region = message;
+        this.emit();
+      },
+      refresh: () => {
+        this.renderRequested = true;
+        this.emit();
+      },
+    });
   }
   private bindEvents() {
     const canvas = this.renderer.domElement;
     const startupScope = new AbortController();
     const startupSignals = { signal: startupScope.signal };
-    const captureStartupEvent = (e: PointerEvent) => {
-      const deferring = this.openingStudy
-        ? true
-        : this.draftCapture
-          ? this.ioLocks === 1 && !this.layerJob
-          : (this.startupPending || this.snapshot.preparingShaders) && !this.ioLocks;
-      if (!this.snapshot.ready || this.snapshot.error || !deferring) return;
+    const retain = (e: PointerEvent) => {
       if (e.target !== this.host && e.target !== canvas) return;
-      if (e.button !== 0 || e.altKey || this.options.tool === 'orbit' || this.temporaryOrbit || this.options.faceGem)
-        return;
-      if (
-        e.pointerType === 'touch' &&
-        this.deferredStartupPress.pointerId !== null &&
-        e.pointerId !== this.deferredStartupPress.pointerId
-      ) {
-        this.cancelDeferredStartupPress('Geste annulé pendant le chargement : geste tactile interrompu.');
-        return;
-      }
-      if (!this.deferredStartupPress.begin(e, performance.now(), this.startupPressContextKey())) {
-        this.snapshot.region = 'Geste annulé pendant le chargement : trop de gestes en attente.';
-        this.emit();
-      }
+      if (e.button !== 0 || e.altKey || !this.paints || this.options.faceGem) return;
+      this.intake.retain(e);
     };
-    this.host.addEventListener('pointerdown', captureStartupEvent, startupSignals);
-    this.host.addEventListener(
-      'pointermove',
-      e => {
-        this.deferredStartupPress.append(e, performance.now());
-      },
-      startupSignals,
-    );
-    for (const eventName of ['pointerup', 'pointercancel'] as const) {
-      this.host.addEventListener(
-        eventName,
-        e => {
-          if (this.deferredStartupPress.end(e) === 'cancelled') {
-            this.cancelDeferredStartupPress('Geste annulé pendant le chargement.');
-          }
-        },
-        startupSignals,
-      );
-    }
+    this.host.addEventListener('pointerdown', retain, startupSignals);
+    this.host.addEventListener('pointermove', e => this.intake.retainMove(e), startupSignals);
+    for (const eventName of ['pointerup', 'pointercancel'] as const)
+      this.host.addEventListener(eventName, e => this.intake.retainEnd(e), startupSignals);
     this.releaseListeners.push(
       () => startupScope.abort(),
       bindCanvasPointer(canvas, this.controls, {
@@ -1276,32 +1163,12 @@ export class Studio {
   private pointerDown(e: PointerEvent) {
     this.previewShade(null);
     this.renderRequested = true;
-    const parked = this.parkedTap,
-      gestures = this.touchGestures;
-    this.tapCandidate =
-      !!parked &&
-      !!gestures &&
-      e.pointerType === 'touch' &&
-      this.pointerId === null &&
-      eventAt(e) - parked.upAt < gestures.doubleTapMs &&
-      Math.hypot(e.clientX - parked.x, e.clientY - parked.y) < gestures.doubleTapSlop;
-    if (this.tapCandidate) clearTimeout(parked!.timer);
-    else this.releaseParkedTap();
+    this.intake.approach(e);
     if (e.pointerType === 'touch') {
-      this.touchPointers.down(e, this.canMutate() && this.pointerId === null);
-      // Une courte attente laisse au second doigt le temps de rejoindre le
-      // premier avant tout dépôt. Une peinture déjà commencée reste annulable.
-      if (this.touchPointers.size > 1) {
-        this.paintingFace.glancePending = false;
-        this.holdEnd(true);
-        this.flushTouch(false);
-        this.finishStroke();
-        this.pointerId = null;
-        this.cursor.visible = false;
-        this.hideLiveBrush();
-        // Une tape retenue compte avant le geste à deux doigts (tap = annuler la dernière action).
-        this.tapCandidate = false;
-        this.releaseParkedTap();
+      this.intake.touch.down(e, this.canMutate() && this.intake.pointerId === null);
+      // Une peinture déjà commencée reste annulable quand un second doigt la rejoint.
+      if (this.intake.touch.size > 1) {
+        this.abandonPress();
         this.emit();
         return;
       }
@@ -1324,59 +1191,25 @@ export class Studio {
       }
       return;
     }
-    if (
-      this.options.tool === 'orbit' ||
-      this.temporaryOrbit ||
-      e.button !== 0 ||
-      !this.snapshot.ready ||
-      this.snapshot.error ||
-      this.ioBusy
-    )
-      return;
-    this.pendingHover = null;
-    // Mode Défi : reprendre le pinceau éteint la carte thermique, devenue périmée.
-    this.hideChallengeHeatmap();
-    this.stabilizer.reset();
-    this.directPointer = e.pointerType !== 'mouse';
-    this.pointerId = e.pointerId;
-    // Peindre reprend l'étude entière : un geste ne se pose jamais sur un aperçu.
-    this.endLayerPreview();
-    this.lastBrushPressure = this.pointerPressure(e);
-    this.liveBrush?.setInteraction(this.lastBrushPressure, true, 0);
-    this.press++;
-    this.pressStrokeBase = this.look.strokes.length;
-    this.strokeStart = performance.now();
-    this.renderer.domElement.setPointerCapture(e.pointerId);
-    const initialHit = this.openPoseGate(e.clientX, e.clientY);
-    if (e.pointerType === 'touch') {
-      this.pendingStroke.begin(
-        e,
-        this.strokeStart,
-        () => {
-          this.touchPointers.invalidate();
-          if (!this.poseGate) this.flushTouch(true);
-        },
-        this.touchGestures?.slop,
-      );
-    } else if (this.poseGate) this.pendingStroke.begin(e, this.strokeStart);
-    else this.paintPointer(e, initialHit);
+    const { press } = this.intake.gate;
+    if (this.paints && e.button === 0 && (press === 'paint' || press === 'hold')) this.intake.begin(e);
   }
   private pointerMove(e: PointerEvent) {
-    if (e.pointerType === 'touch') this.touchPointers.move(e);
+    if (e.pointerType === 'touch') this.intake.touch.move(e);
     this.lastPointer = { x: e.clientX, y: e.clientY };
-    if (e.pointerType === 'mouse' && this.pointerId === null) this.directPointer = false;
+    if (e.pointerType === 'mouse' && this.intake.pointerId === null) this.directPointer = false;
     // Pendant un geste, chaque échantillon compte : un seul raycast sert au curseur et au dépôt.
-    if (e.pointerId === this.pointerId) {
+    if (e.pointerId === this.intake.pointerId) {
       this.pendingHover = null;
       this.lastBrushPressure = this.pointerPressure(e);
-      if (this.pendingStroke.append(e)) return;
+      if (this.intake.pending.append(e)) return;
       const hit = this.hover(e.clientX, e.clientY, e.buttons);
-      if (!this.ioBusy || this.layerJob) this.paintPointer(e, hit ?? null);
+      if (!this.intake.gate.waits || this.intake.gate.layer) this.intake.receive(e, hit ?? null);
       this.syncLiveBrushAppearance();
       this.emit(true);
       return;
     }
-    if (this.orbiting || this.touchPointers.size > 1) {
+    if (this.orbiting || this.intake.touch.size > 1) {
       // La pose des yeux reste celle du produit pendant qu'on tourne autour du visage.
       if (this.options.tool !== 'orbit' && !this.temporaryOrbit)
         this.paintingFace.faceActivity = this.faceClock.seconds;
@@ -1393,26 +1226,13 @@ export class Studio {
     this.emit(true);
   }
   private pointerEnd(e: PointerEvent) {
-    if (e.pointerId === this.pointerId) {
-      const cancelled = e.type === 'pointercancel';
-      if (cancelled) this.paintingFace.glancePending = false;
-      if (!this.parkTap(e)) {
-        if (cancelled) this.holdEnd(true);
-        this.flushTouch(e.type === 'pointerup');
-        if (!cancelled) {
-          // La fin d'appui suit ses derniers échantillons dans la file, fin du trait stabilisé comprise.
-          this.settleStroke();
-          this.holdEnd(false);
-        }
-      }
-      this.finishStroke(!!this.layerJob);
-      this.pointerId = null;
-      this.lastBrushPressure = 0;
-      this.liveBrush?.setInteraction(0, false, 1 / 60);
+    if (e.pointerId === this.intake.pointerId) {
+      if (e.type === 'pointercancel') this.paintingFace.glancePending = false;
+      this.intake.end(e);
       this.emit();
     }
     if (e.pointerType === 'touch') {
-      const action = this.touchPointers.end(e, e.type === 'pointerup');
+      const action = this.intake.touch.end(e, e.type === 'pointerup');
       if (action && this.canMutate()) this.onHistoryTap?.(action);
     }
   }
@@ -1428,98 +1248,9 @@ export class Studio {
     this.snapshot.hover = null;
     this.emit();
   }
-  /**
-   * Fin d'un appui tactile retenu (`touch-hold-v1`). Une tape brève et immobile n'est pas déposée tout de suite : elle
-   * attend `doubleTapMs`. Si une seconde tape brève la rejoint, ni l'une ni l'autre ne dépose (double tap = recadrer,
-   * côté interface) ; sinon elle est rejouée avec ses heures d'arrivée. Rend vrai si l'appui ne doit pas être vidé ici.
-   */
-  private parkTap(e: PointerEvent) {
-    const gestures = this.touchGestures,
-      candidate = this.tapCandidate;
-    this.tapCandidate = false;
-    if (
-      !gestures ||
-      e.pointerType !== 'touch' ||
-      e.type !== 'pointerup' ||
-      !this.pendingStroke.still ||
-      this.poseGate ||
-      this.layerJob
-    )
-      return false;
-    const now = eventAt(e),
-      quick = now - this.pendingStroke.beganAt < gestures.tapMs,
-      first = this.parkedTap;
-    if (quick && candidate && first && now - first.upAt < gestures.doubleTapMs) {
-      clearTimeout(first.timer);
-      this.parkedTap = null;
-      this.pendingStroke.take();
-      return true;
-    }
-    this.releaseParkedTap();
-    if (!quick) return false;
-    this.parkedTap = {
-      samples: this.pendingStroke.take() ?? [],
-      pointerId: e.pointerId,
-      press: this.press,
-      start: this.strokeStart,
-      upAt: now,
-      x: e.clientX,
-      y: e.clientY,
-      timer: setTimeout(() => this.releaseParkedTap(), gestures.doubleTapMs),
-    };
-    return true;
-  }
-  /** Rejoue la tape retenue comme un appui à part entière (son appui, son début, ses échantillons), puis la clôt. */
-  private releaseParkedTap() {
-    const tap = this.parkedTap;
-    if (!tap) return;
-    clearTimeout(tap.timer);
-    // Studio occupé (préparation des shaders, ouverture) : la tape attend au lieu d'être perdue, 10 s au plus.
-    if (this.ioBusy && !this.disposed && performance.now() - tap.upAt < 10_000) {
-      tap.timer = setTimeout(() => this.releaseParkedTap(), 50);
-      return;
-    }
-    this.parkedTap = null;
-    const saved = {
-      pointerId: this.pointerId,
-      press: this.press,
-      strokeStart: this.strokeStart,
-      stabilizer: this.stabilizer,
-    };
-    Object.assign(this, {
-      pointerId: tap.pointerId,
-      press: tap.press,
-      strokeStart: tap.start,
-      stabilizer: new StrokeStabilizer(),
-    });
-    if (!this.disposed && !this.ioBusy)
-      for (const { event, at } of tap.samples)
-        this.paintPointer(event, this.hit(event.clientX, event.clientY) ?? null, at);
-    this.finishStroke(false, true);
-    Object.assign(this, saved);
-    // L'appui en cours (pas encore déposé) ne compte pas la tape comme sienne (`cancelPress`).
-    if (this.pointerId !== null) this.pressStrokeBase = this.look.strokes.length;
-    this.renderRequested = true;
-    this.emit();
-  }
   /** Lot 40e : active (`TOUCH_GESTURES`) ou retire (`null`) la retenue tactile ; une tape retenue est déposée. */
-  setTouchGestures(gestures: { tapMs: number; doubleTapMs: number; slop: number; doubleTapSlop: number } | null) {
-    this.touchGestures = gestures;
-    if (!gestures) this.releaseParkedTap();
-  }
-  private flushTouch(deposit: boolean) {
-    // Une tape retenue précède toujours le dépôt de l'appui suivant.
-    if (deposit) this.releaseParkedTap();
-    const samples = this.pendingStroke.take();
-    if (this.poseGate) {
-      // Appui plus court que la transition : la pose est atteinte avant que son tracé ne soit projeté.
-      if (deposit && samples && !this.disposed) this.completePose();
-      this.poseGate = null;
-    }
-    if (!deposit || this.disposed || this.ioBusy || this.touchPointers.size > 1) return;
-    for (const { event, at } of samples ?? [])
-      if (event.pointerId === this.pointerId)
-        this.paintPointer(event, this.hit(event.clientX, event.clientY) ?? null, at);
+  setTouchGestures(gestures: TouchGestures | null) {
+    this.intake.setGestures(gestures);
   }
   /** OrbitControls signale le début et la fin de chaque glisser ou cran de molette. */
   private setOrbiting(active: boolean) {
@@ -1590,13 +1321,13 @@ export class Studio {
       this.mirrorCursor.visible = !!mirrorUV;
       if (mirrorUV) placeMirrorCursor(this.mirrorCursor, this.cursor, this.surface.root);
       if (this.liveBrush) {
-        this.liveBrush.setInteraction(this.lastBrushPressure, this.pointerId !== null, 1 / 60);
+        this.liveBrush.setInteraction(this.lastBrushPressure, this.intake.pointerId !== null, 1 / 60);
         this.liveBrush.place(this.cursor, this.camera, performance.now());
         this.liveBrush.root.visible &&=
           !!this.snapshot.hover?.allowed &&
-          !this.ioBusy &&
+          !this.intake.gate.waits &&
           !(buttons & 2) &&
-          this.touchPointers.size < 2 &&
+          this.intake.touch.size < 2 &&
           this.options.view === 'material' &&
           !this.options.before;
         if (!this.liveBrush.root.visible) this.liveBrush.resetDynamics();
@@ -1615,8 +1346,8 @@ export class Studio {
   private prewarmZones(uv: CanonicalUV, region: FaceRegion) {
     if (region === 'outerSkin' && !canExtendSkin(this.look)) return;
     if (
-      this.pointerId !== null ||
-      this.layerJob ||
+      this.intake.pointerId !== null ||
+      this.intake.gate.layer ||
       this.isRemovingTool() ||
       this.options.before ||
       !canAllocateLayers(this.look) ||
@@ -1668,10 +1399,10 @@ export class Studio {
     if (
       this.disposed ||
       !this.snapshot.ready ||
-      this.startupPending ||
+      this.intake.gate.startup ||
       this.snapshot.error ||
-      this.pointerId !== null ||
-      this.layerJob ||
+      this.intake.pointerId !== null ||
+      this.intake.gate.layer ||
       this.isRemovingTool() ||
       this.options.before ||
       this.options.tool !== 'deposit' ||
@@ -1738,63 +1469,13 @@ export class Studio {
     );
     return contact && this.surface.underTshirt(contact.point) ? undefined : contact;
   }
-  private steady(e: PointerEvent, uv: CanonicalUV, at: number) {
-    const stabilizer = (this.stabilizer ??= new StrokeStabilizer()),
-      last = stabilizer.started ? this.steadied : null;
-    this.steadied = { from: last?.from ?? e, e, at, gap: last ? Math.min(34, Math.max(4, at - last.at)) : 16 };
-    return stabilizer.step(uv, this.options.brushStabilization!);
-  }
-  /** Le trait stabilisé suit le pointeur avec du retard : le mener jusqu'où le pointeur s'est arrêté. */
-  private settleStroke() {
-    const last = this.steadied;
-    if (!last) return;
-    // Une touche au doigt bouge toujours un peu : tant que la corde n'a rien tiré, moins de 4 px reste une touche.
-    if (
-      this.stabilizer?.idle &&
-      Math.hypot(last.e.clientX - last.from.clientX, last.e.clientY - last.from.clientY) < Studio.DAB_PX
-    )
-      return;
-    let at = last.at;
-    for (const uv of this.stabilizer?.settle() ?? []) this.paintPointer(last.e, null, (at += last.gap), uv);
-  }
-  /** `frozenUV` : coordonnée lue à la réception d'un échantillon retenu, avec les autorisations de surface de ce moment. */
-  private paintPointer(
-    e: PointerEvent,
-    hit: THREE.Intersection | null = this.hit(e.clientX, e.clientY) ?? null,
-    at = performance.now(),
-    frozenUV?: CanonicalUV | null,
-  ) {
-    const rawUV = frozenUV !== undefined ? frozenUV : hit ? this.surface.paintUV(hit) : null;
-    const steady = frozenUV === undefined && (this.options.brushStabilization ?? 'off') !== 'off';
-    if (steady && this.stabilizer?.leaves(rawUV)) {
-      this.settleStroke();
-      this.stabilizer.reset();
-    }
-    // Un échantillon retenu est stabilisé dès sa réception : rejoué, il prolonge le même trait que les suivants.
-    if (this.layerJob) {
-      const uv = steady && rawUV ? this.steady(e, rawUV, at) : rawUV;
-      if ((uv || !rawUV) && this.heldSamples.length < Studio.HELD_SAMPLES) this.hold(e, hit, at, uv);
-      return;
-    }
-    const previousUV = this.active?.samples.at(-1)?.uv ?? this.strokeContinuation?.sample.uv;
-    // Deux dépliages (visage, cou, peau périphérique) ou la couture arrière ne se raccordent pas dans l'atlas :
-    // fermer proprement le sous-geste avant le stabilisateur et repartir aussitôt sur la nouvelle région dans le même appui.
-    if (rawUV && previousUV) {
-      const prevIsland = paintIsland(previousUV),
-        nextIsland = paintIsland(rawUV),
-        jump = Math.hypot(rawUV.u - previousUV.u, rawUV.v - previousUV.v);
-      if (
-        prevIsland !== nextIsland ||
-        (nextIsland === 'outerSkin' && jump > 0.045) ||
-        (nextIsland === 'neck' && jump > 0.06)
-      )
-        this.finishStroke(false, true);
-    }
-    let uv = rawUV;
-    if (uv && steady) {
-      uv = this.steady(e, uv, at);
-      if (!uv) return;
-    }
+  /**
+   * Dépose un échantillon reçu : calque, geste, solveur. `null` : hors de la peau, le geste se clôt. L'échantillon peut
+   * venir d'une tape garée : clore ne touche jamais à l'appui plus récent qui attend encore.
+   */
+  private deposit(e: PointerEvent, hit: THREE.Intersection | null, at: number, uv: CanonicalUV | null) {
+    // Clore un geste réserve parfois la zone de son miroir : la suite attend, rien ne se peint sur un moteur remplacé.
+    if (this.intake.gate.layer) return this.intake.hold(e, hit, at, uv);
     const region = this.contactRegion(uv);
     const product = this.look.products.find(p => p.id === this.options.productId);
     const continuous = !!product && this.usesContinuousSkin(product);
@@ -1807,7 +1488,7 @@ export class Studio {
           : this.options.radius;
     const findLayer = () => this.look.layers.find(l => l.productId === product?.id && l.region === region);
     if (product && region && this.layerSession.refusal(product.id, region)) {
-      this.finishStroke();
+      this.finishStroke(false, true);
       this.updateHover(region);
       this.emit();
       return;
@@ -1824,7 +1505,7 @@ export class Studio {
     ) {
       const previous = this.active?.surface
         ? this.active.samples.at(-1)
-        : this.strokeContinuation?.press === this.press && this.strokeContinuation.productId === product.id
+        : this.strokeContinuation?.press === this.intake.press && this.strokeContinuation.productId === product.id
           ? this.strokeContinuation.sample
           : undefined;
       const touched =
@@ -1855,7 +1536,7 @@ export class Studio {
         );
         if (refusal) {
           this.layerFailure = refusal;
-          this.finishStroke();
+          this.finishStroke(false, true);
           this.updateHover(region);
           this.emit();
           return;
@@ -1865,8 +1546,8 @@ export class Studio {
         this.reserveLayers(product, toAllocate);
         this.strokeContinuation = continuation;
         layer = findLayer();
-        if (this.layerJob) {
-          this.hold(e, hit, at, uv);
+        if (this.intake.gate.layer) {
+          this.intake.hold(e, hit, at, uv);
           return;
         }
       }
@@ -1879,22 +1560,27 @@ export class Studio {
       !allowsPaintRegion(product, region) ||
       !subzoneAt(uv, this.options.faceTarget, region)
     ) {
-      this.finishStroke();
+      this.finishStroke(false, true);
       return;
     }
     if (this.active?.layerId !== layer.id && !this.active?.surface?.layerIds.includes(layer.id)) {
       const continuation =
-        this.strokeContinuation?.press === this.press && this.strokeContinuation.productId === product.id
+        this.strokeContinuation?.press === this.intake.press && this.strokeContinuation.productId === product.id
           ? this.strokeContinuation
           : null;
-      this.finishStroke();
+      this.finishStroke(false, true);
+      if (this.intake.gate.layer) {
+        this.strokeContinuation = continuation;
+        this.intake.hold(e, hit, at, uv);
+        return;
+      }
       // Pinceau illimité : équivaut à « Recharger » au début de l'appui, puis dès que la réserve passe sous REDIP ; finite-brush-v1 reste inchangé.
       // Un changement de zone ne recharge plus à lui seul : chaque zone repartait à pleine charge et marquait un raccord.
       const load = this.options.brushLoad ?? 0.65;
       const refill =
         this.options.tool === 'deposit' &&
         !!this.options.brushUnlimited &&
-        (this.refilledPress !== this.press || this.brushReserve(product.id) < Studio.REDIP * load);
+        (this.refilledPress !== this.intake.press || this.brushReserve(product.id) < Studio.REDIP * load);
       const supply = refill ? load : this.brushReserve(product.id);
       const grooming =
         (region.endsWith('Eyebrow') || region.endsWith('Eyelashes')) &&
@@ -1912,7 +1598,7 @@ export class Studio {
         return;
       }
       this.clearRedo();
-      this.segmentStart = (continuation?.at ?? at) - this.strokeStart;
+      this.segmentStart = (continuation?.at ?? at) - this.intake.strokeStart;
       const { look: next, stroke } = createPointerStroke(this.look, this.options, {
         product,
         layer,
@@ -1930,11 +1616,11 @@ export class Studio {
       }
       this.look = next;
       if (refill && 'brushReserves' in this.look) this.look.brushReserves[product.id] = supply;
-      if (refill) this.refilledPress = this.press;
+      if (refill) this.refilledPress = this.intake.press;
       this.active = stroke;
       this.activeStampCount = 0;
       this.look.strokes.push(this.active);
-      this.pressOf.set(this.active.id, this.press);
+      this.pressOf.set(this.active.id, this.intake.press);
       this.syncSkinBoundary();
       if (this.options.before) this.onPaintHidden?.();
     }
@@ -1943,7 +1629,7 @@ export class Studio {
       region === 'outerSkin' || region === 'neck' ? (0.0004 * radius) / this.options.radius : 0.0004;
     if (previous && Math.hypot(previous.uv.u - uv.u, previous.uv.v - uv.v) < minSampleDistance) return;
     if (this.active.samples.length >= 5000) {
-      this.finishStroke();
+      this.finishStroke(false, true);
       return;
     }
     const started = performance.now();
@@ -1951,11 +1637,11 @@ export class Studio {
       uv,
       pressure: e.pointerType === 'pen' ? Math.max(0.01, e.pressure) : this.options.pressure,
       angleRad: this.options.brushAngle ?? 0,
-      tMs: at - this.strokeStart - this.segmentStart,
+      tMs: at - this.intake.strokeStart - this.segmentStart,
       simulationTick: 'simulation' in this.look ? this.look.simulation.tick : 0,
     };
     this.active.samples.push(sample);
-    if (this.guiding) return;
+    if (this.intake.gate.guide) return;
     if (this.audioSink) {
       const speed = previous
         ? Math.min(
@@ -2012,7 +1698,7 @@ export class Studio {
     settings: Pick<StudioOptions, 'brush' | 'pressure' | 'flow' | 'brushLoad'> & { pace: number },
     replace?: number,
   ): Promise<number | string> {
-    if (!this.canMutate() || this.pointerId !== null) return this.refusal();
+    if (!this.canMutate() || this.intake.pointerId !== null) return this.refusal();
     const product = this.look.products.find(entry => entry.id === this.options.productId),
       regions = new Set<FaceRegion>();
     if (!product || !canAllocateLayers(this.look) || !this.usesContinuousSkin(product))
@@ -2054,20 +1740,19 @@ export class Studio {
         return error instanceof Error ? error.message : String(error);
       }
     }
-    if (!this.canMutate() || this.pointerId !== null) return this.refusal();
+    if (!this.canMutate() || this.intake.pointerId !== null) return this.refusal();
     this.previewShade(null);
     this.endLayerPreview();
     this.hideChallengeHeatmap();
     this.finishStroke();
     const before = this.look.strokes.length,
-      press = ++this.press,
+      press = this.intake.openGuided(performance.now()),
       productId = product.id,
       { brush, pressure, flow, brushLoad, pace } = settings;
-    this.pressStrokeBase = before;
-    this.strokeStart = performance.now();
-    let at = this.strokeStart,
-      yielded = at;
-    this.guiding = true;
+    let at = this.intake.strokeStart,
+      yielded = at,
+      traced = false;
+    this.intake.gate.guide = true;
     this.emit(true);
     try {
       for (const { radius, samples } of strokes) {
@@ -2093,7 +1778,7 @@ export class Studio {
               faceTarget: 'all',
               stencil: null,
             };
-            this.paintPointer(GUIDE_POINTER, null, (at += pace), uv);
+            this.intake.receive(GUIDE_POINTER, null, (at += pace), uv);
           }
           const active = this.active,
             layer = active && this.look.layers.find(entry => entry.id === active.layerId);
@@ -2117,13 +1802,16 @@ export class Studio {
         }
       }
     } finally {
-      this.guiding = false;
+      this.intake.gate.guide = false;
+      traced = this.look.strokes.length > before;
+      // Un tracé n'appelle pas le regard : le guide choisit lui-même la pose des yeux.
+      this.paintingFace.glancePending = false;
+      // Un appui reçu pendant le tracé se pose après lui.
+      this.intake.settle();
     }
-    // Un tracé n'appelle pas le regard : le guide choisit lui-même la pose des yeux.
-    this.paintingFace.glancePending = false;
     this.renderRequested = true;
     this.emit();
-    return this.look.strokes.length > before ? press : 'Rien n’a pu être posé ici.';
+    return traced ? press : 'Rien n’a pu être posé ici.';
   }
   /** Le dernier geste du journal vient de cet appui, sans nettoyage depuis. */
   isLastPress(press: number) {
@@ -2134,36 +1822,16 @@ export class Studio {
       !(hasPickup(this.look) && this.look.toolCleanEvents.some(clean => clean.afterStrokeId === last.id))
     );
   }
-  private hold(e: PointerEvent, hit: THREE.Intersection | null, at: number, uv?: CanonicalUV | null) {
-    // L'UV est figée maintenant : un autre produit choisi pendant l'allocation ne change pas la surface déjà touchée.
-    this.heldSamples.push({
-      kind: 'sample',
-      e,
-      hit,
-      uv: uv !== undefined ? uv : hit ? this.surface.paintUV(hit) : null,
-      at,
-      press: this.press,
-      strokeStart: this.strokeStart,
-      options: this.options,
-    });
-  }
-  /** Marque la fin de l'appui courant dans la file, s'il a des échantillons en attente. */
-  private holdEnd(cancelled: boolean) {
-    if (!this.layerJob || this.pointerId === null) return;
-    if (cancelled) this.heldSamples = this.heldSamples.filter(entry => entry.press !== this.press);
-    else if (this.heldSamples.some(entry => entry.press === this.press))
-      this.heldSamples.push({ kind: 'end', press: this.press });
-  }
   private captureContinuation(productId: string) {
     const sample = this.active?.surface && this.active.samples.at(-1);
     return sample
       ? {
           sample: structuredClone(sample),
-          at: this.strokeStart + this.segmentStart + sample.tMs,
-          press: this.press,
+          at: this.intake.strokeStart + this.segmentStart + sample.tMs,
+          press: this.intake.press,
           productId,
         }
-      : this.strokeContinuation?.press === this.press && this.strokeContinuation.productId === productId
+      : this.strokeContinuation?.press === this.intake.press && this.strokeContinuation.productId === productId
         ? this.strokeContinuation
         : null;
   }
@@ -2172,7 +1840,7 @@ export class Studio {
     // Le stabilisateur suit l'appui, pas le geste : une recharge ou une zone franchie clôt un geste sans relever le
     // pinceau. Il repart à neuf à l'appui suivant, ou quand le pointeur quitte la peau.
     if (!keepContinuation) this.strokeContinuation = null;
-    if (!keepTouch) this.flushTouch(false);
+    if (!keepTouch) this.intake.flush(false);
     const closed = this.active,
       closedPress = closed ? this.pressOf?.get(closed.id) : undefined;
     const hadActive = !!closed;
@@ -2192,9 +1860,23 @@ export class Studio {
         this.inspectGPU(true);
     }
   }
+  /** La zone est prête : ses miroirs se posent avant la suite du trait, le moteur ne tenant qu'un geste à la fois. */
+  private placeMirrors() {
+    const late = this.lateMirrors;
+    this.lateMirrors = [];
+    const continuation = this.strokeContinuation;
+    for (const { source, press } of late)
+      if (this.look.strokes.some(entry => entry.id === source.id)) this.applyMirrorStroke(source, press);
+    this.strokeContinuation = continuation;
+  }
   /** Applique le geste miroir d'un segment clos dans le même groupe d'annulation (`press`), à 100 % compatible `.makeup`. */
   private applyMirrorStroke(source: BrushStroke, press: number | undefined) {
     if (this.disposed) return;
+    // Posé sur le moteur qu'on remplace, le miroir resterait au journal sans être peint.
+    if (this.intake.gate.layer) {
+      this.lateMirrors.push({ source, press });
+      return;
+    }
     if (this.look.strokes.length >= 2000) {
       this.snapshot.region = 'Limite de 2 000 tracés atteinte : trait miroir non ajouté. Exportez votre étude.';
       this.emit();
@@ -2232,7 +1914,7 @@ export class Studio {
     );
     if (plan.kind === 'skip') return;
     if (plan.kind === 'missing') {
-      if (source.mode === 'erase' || !canAllocateLayers(this.look) || this.layerJob || !this.canMutate()) return;
+      if (source.mode === 'erase' || !canAllocateLayers(this.look) || !this.canMutate()) return;
       const refusal = allocationRefusal(
         this.look.layers,
         product.id,
@@ -2245,14 +1927,13 @@ export class Studio {
         this.emit();
         return;
       }
-      this.extendStudy(product, plan.regions)
-        .then(() => {
-          if (!this.disposed && this.look.strokes.some(entry => entry.id === source.id))
-            this.applyMirrorStroke(source, press);
-        })
-        .catch(() => {
-          /* refus déjà enregistré si l'allocation échoue */
-        });
+      this.lateMirrors.push({ source, press });
+      this.extendStudy(product, plan.regions).catch(() => {
+        // La zone n'a pas pu se préparer : le trait reste sans miroir.
+        this.lateMirrors = [];
+      });
+      // Repli CPU : la zone est déjà là.
+      if (!this.gpu) this.placeMirrors();
       return;
     }
     if (unlimitedDeposit && 'brushReserves' in this.look) this.look.brushReserves[product.id] = supply;
@@ -2299,7 +1980,7 @@ export class Studio {
     this.snapshot.lastComposeMs = performance.now() - started;
     this.syncLiveBrushAppearance();
     this.dirty = false;
-    this.emit(this.pointerId !== null);
+    this.emit(this.intake.pointerId !== null);
     if (this.gpu) this.inspectGPU();
   }
   private composePaintDisplay(before: boolean, preview = false) {
@@ -2354,7 +2035,7 @@ export class Studio {
     // Les champs complets pèsent des dizaines de Mio (76 pour un soft glam) : les relire toutes les 250 ms faisait sauter
     // trois images à chaque fois. Pendant un appui et juste après, seules la miniature (si visible) et les réserves d'outil
     // attendent le calme pour les totaux. Un mascara ou un gel qui agit sur les fibres garde sa lecture immédiate.
-    if (this.pointerId !== null) this.lastPointerPaint = now;
+    if (this.intake.pointerId !== null) this.lastPointerPaint = now;
     const fibres = hasIndividualGroom(this.look) && this.inspectedCoatingRevision < this.coatingRevision;
     const light =
       !fibres &&
@@ -2367,7 +2048,7 @@ export class Studio {
     // Le visage affiche déjà les champs GPU. Les totaux et la miniature attendent
     // la fin d’un dépôt dans tous les niveaux graphiques ; laisser réagir immédiatement les fibres et l’estompeur.
     if (
-      this.pointerId !== null &&
+      this.intake.pointerId !== null &&
       this.options.tool === 'deposit' &&
       !this.simulationPlaying &&
       this.inspectedCoatingRevision === coatingRevision
@@ -2688,17 +2369,17 @@ export class Studio {
   private stepFace(time: number) {
     if (this.facePinned || !this.surface.faceRig) return;
     if (!this.options.faceMotion) {
-      if (this.pointerId === null) this.headPoise.rest();
+      if (this.intake.pointerId === null) this.headPoise.rest();
       return;
     }
     // La pose peut se préparer au survol, mais aucun mouvement ne déplace la
     // surface sous un dépôt. L'horloge reprend sans rattrapage au relâchement.
     const gate = this.poseGate;
     if (gate?.expired(time)) {
-      this.flushTouch(true);
+      this.intake.flush(true);
       return;
     }
-    if ((this.pointerId !== null && !gate) || this.layerJob) {
+    if ((this.intake.pointerId !== null && !gate) || this.intake.gate.layer) {
       this.faceClock.suspend();
       return;
     }
@@ -2715,7 +2396,7 @@ export class Studio {
       // Pose atteinte : le tracé en attente se projette sur la peau telle qu'elle restera.
       if (gate.ready(input, this.keepsPose)) {
         this.poseGate = null;
-        if (!this.pendingStroke.waitingForTouch) this.flushTouch(true);
+        if (!this.intake.pending.waitingForTouch) this.intake.flush(true);
       }
       return;
     }
@@ -2726,7 +2407,7 @@ export class Studio {
       painting,
       wanted,
       live: this.snapshot.faceMotionEnabled,
-      stroking: this.pointerId !== null,
+      stroking: this.intake.pointerId !== null,
       hovering: this.hovering,
       zone: this.faceZone,
       eyeApproach: this.eyeApproach,
@@ -2788,7 +2469,7 @@ export class Studio {
    * Rend faux si le studio n'est pas prêt.
    */
   pickAt(clientX: number, clientY: number) {
-    if (!this.snapshot.ready || this.snapshot.error || this.ioBusy) return false;
+    if (!this.snapshot.ready || this.snapshot.error || this.intake.gate.waits) return false;
     const hit = this.hit(clientX, clientY);
     const uv = hit ? this.surface.paintUV(hit) : null;
     const region = this.contactRegion(uv);
@@ -2798,7 +2479,7 @@ export class Studio {
   }
   /** Lecture seule de la région faciale sous un point écran (suggestion contextuelle en mode Rotation). */
   regionAtScreen(clientX: number, clientY: number): { region: FaceRegion; label: string } | null {
-    if (!this.snapshot.ready || this.snapshot.error || this.ioBusy) return null;
+    if (!this.snapshot.ready || this.snapshot.error || this.intake.gate.waits) return null;
     const hit = this.hit(clientX, clientY);
     const uv = hit ? this.surface.paintUV(hit) : null;
     const region = this.contactRegion(uv);
@@ -2809,20 +2490,14 @@ export class Studio {
    * Rend vrai si cet appui a déjà enregistré un geste : l'appelant l'annule alors par `undo()`, au bit près.
    */
   cancelPress() {
-    if (this.pointerId === null) return false;
+    return this.intake.pointerId !== null && this.abandonPress();
+  }
+  private abandonPress() {
     this.paintingFace.glancePending = false;
-    this.holdEnd(true);
-    this.flushTouch(false);
-    this.finishStroke();
-    this.pointerId = null;
     this.cursor.visible = false;
     this.hideLiveBrush();
     this.renderRequested = true;
-    const recorded = this.look.strokes.length > this.pressStrokeBase;
-    // Une tape retenue juste avant l'appui long est un vrai dépôt : elle est rejouée.
-    this.tapCandidate = false;
-    this.releaseParkedTap();
-    return recorded;
+    return this.intake.abandon();
   }
   /** Nombre de gestes du look (double tap du lot 40b : recadrer seulement si les tapes n'ont rien déposé). */
   get strokeCount() {
@@ -2975,9 +2650,7 @@ export class Studio {
           this.gpuCost = 0;
           this.lastBudgetFrame = 0;
           this.frameStats = new FrameStats();
-          if (this.canMutate()) {
-            this.flushDeferredStartupPress();
-          }
+          if (!this.disposed) this.intake.settle();
           if (!this.disposed) this.emit();
         }
       }
@@ -3016,7 +2689,9 @@ export class Studio {
     const cost = Math.max(performance.now() - start, this.gpuCost, gap > 40 ? gap : 0);
     this.snapshot.renderCostMs = cost;
     this.snapshot.autoQuality = this.autoGraphics.level + 1;
-    if (this.autoGraphics.sample(time, cost, this.pointerId !== null || this.ioBusy || document.hidden)) {
+    if (
+      this.autoGraphics.sample(time, cost, this.intake.pointerId !== null || this.intake.gate.waits || document.hidden)
+    ) {
       this.applyAutoProfile();
     }
   }
@@ -3028,8 +2703,13 @@ export class Studio {
       this.autoGraphics.reset(time);
       return;
     }
-    if (this.shaderPreparation || this.startupPending) return;
-    if (this.needsShaderPreparation && this.pointerId === null && !this.ioBusy && !this.lightingPreviewActive) {
+    if (this.shaderPreparation || this.intake.gate.startup) return;
+    if (
+      this.needsShaderPreparation &&
+      this.intake.pointerId === null &&
+      !this.intake.gate.waits &&
+      !this.lightingPreviewActive
+    ) {
       void this.prepareShaders().catch(error => this.fail(String(error)));
       return;
     }
@@ -3049,7 +2729,7 @@ export class Studio {
     }
     try {
       if (
-        !this.ioLocks &&
+        !this.intake.gate.locks &&
         this.simulationFrame &&
         this.simulationPlaying &&
         !document.hidden &&
@@ -3074,8 +2754,8 @@ export class Studio {
       // Recadrage d'un tiroir : jamais pendant un appui, pour que le visage ne glisse pas sous le pinceau.
       // Un appui retenu compte : il sera rejoué sous le cadrage où il a été tracé.
       if (
-        this.pointerId === null &&
-        !this.deferredStartupPress.active &&
+        this.intake.pointerId === null &&
+        !this.intake.retained.active &&
         !sameViewInset(this.viewInsetShown, this.viewInsetTarget)
       ) {
         this.viewInsetShown = this.reducedMotion.matches
@@ -3182,7 +2862,7 @@ export class Studio {
         if (
           this.gpu &&
           this.previewRevision !== this.gpuRevision &&
-          this.pointerId === null &&
+          this.intake.pointerId === null &&
           !this.inspectionPending &&
           this.isAtlasPreviewVisible()
         )
@@ -3196,7 +2876,10 @@ export class Studio {
         if (
           this.options.graphics === 'auto' &&
           this.snapshot.renderIdle &&
-          this.autoGraphics.sampleRest(time, this.pointerId !== null || this.ioBusy || document.hidden)
+          this.autoGraphics.sampleRest(
+            time,
+            this.intake.pointerId !== null || this.intake.gate.waits || document.hidden,
+          )
         ) {
           this.applyAutoProfile();
           this.emit();
@@ -3209,7 +2892,7 @@ export class Studio {
         this.snapshot.renderIdle = false;
         this.autoGraphics.resume(time);
         this.gpuCost = 0;
-        this.emit(this.pointerId !== null);
+        this.emit(this.intake.pointerId !== null);
       }
       this.lastPresentation = time;
       this.presentedContacts = contacts;
@@ -3223,7 +2906,8 @@ export class Studio {
       this.syncMakeupFx();
       if (this.sparkleActive() || this.fxScene?.attached) this.sparkleLight.update(this.keyLight);
       this.renderHairShadow();
-      this.lighting!.glass = this.glassFrame?.(this.pointerId !== null, this.options, this.snapshot.backend) ?? null;
+      this.lighting!.glass =
+        this.glassFrame?.(this.intake.pointerId !== null, this.options, this.snapshot.backend) ?? null;
       this.lighting!.render();
       this.touchPreview?.(this.renderer.domElement);
       this.onPresented?.();
@@ -3235,7 +2919,7 @@ export class Studio {
       if (
         this.gpu &&
         this.previewRevision !== this.gpuRevision &&
-        this.pointerId === null &&
+        this.intake.pointerId === null &&
         !this.inspectionPending &&
         this.isAtlasPreviewVisible()
       )
@@ -3244,7 +2928,7 @@ export class Studio {
       const report = this.frameStats.record(time, document.hidden);
       if (report) {
         Object.assign(this.snapshot, report);
-        this.emit(this.pointerId !== null);
+        this.emit(this.intake.pointerId !== null);
       }
     } catch (error) {
       this.fail(error instanceof Error ? error.message : String(error));
@@ -3335,12 +3019,7 @@ export class Studio {
       this.retainStageFrame();
       this.needsShaderPreparation = true;
     }
-    if (
-      this.deferredStartupPress.active &&
-      !this.deferredStartupPress.matchesContext(this.startupPressContextKey(options))
-    ) {
-      this.cancelDeferredStartupPress('Geste annulé pendant le chargement : le contexte a changé.');
-    }
+    this.intake.checkContext(options);
     this.options = options;
     if (this.cursorBrush !== options.brush) {
       this.liveBrush?.setBrush(options.brush);
@@ -3416,7 +3095,7 @@ export class Studio {
     }
     if (
       this.snapshot.ready &&
-      !this.startupPending &&
+      !this.intake.gate.startup &&
       options.tool === 'deposit' &&
       (prevProductId !== options.productId || prevTool === 'orbit')
     ) {
@@ -3447,9 +3126,9 @@ export class Studio {
     this.temporaryOrbit = active;
     this.renderRequested = true;
     if (active) {
-      this.cancelDeferredStartupPress('Geste annulé pendant le chargement : rotation activée.');
+      this.intake.cancelRetained('Geste annulé pendant le chargement : rotation activée.');
       this.finishStroke();
-      this.pointerId = null;
+      this.intake.pointerId = null;
       this.pendingHover = null;
       this.cursor.visible = false;
       this.mirrorCursor.visible = false;
@@ -3481,7 +3160,7 @@ export class Studio {
         ? faceTarget(this.options.faceTarget).label
         : REGION_LABELS[region]
       : 'Hors des zones maquillables';
-    this.snapshot.hover = { label: this.layerJob ? 'Préparation de la zone…' : (refusal ?? label), allowed };
+    this.snapshot.hover = { label: this.intake.gate.layer ? 'Préparation de la zone…' : (refusal ?? label), allowed };
     const color = empty ? '#b7791f' : allowed ? '#8b4056' : '#8a8a86';
     (this.cursor.material as THREE.MeshBasicMaterial).color.set(color);
     (this.cursor.material as THREE.MeshBasicMaterial).opacity = allowed ? 0.9 : 0.55;
@@ -3517,7 +3196,7 @@ export class Studio {
   }
   async undo() {
     if (!this.canMutate()) return;
-    this.cancelDeferredStartupPress('Geste annulé pendant le chargement : historique modifié.');
+    this.intake.cancelRetained('Geste annulé pendant le chargement : historique modifié.');
     this.hideChallengeHeatmap();
     this.paintingFace.glancePending = false;
     this.endLayerPreview();
@@ -3570,7 +3249,7 @@ export class Studio {
   }
   async redo() {
     if (!this.canMutate()) return;
-    this.cancelDeferredStartupPress('Geste annulé pendant le chargement : historique modifié.');
+    this.intake.cancelRetained('Geste annulé pendant le chargement : historique modifié.');
     this.hideChallengeHeatmap();
     this.paintingFace.glancePending = false;
     this.endLayerPreview();
@@ -3640,7 +3319,7 @@ export class Studio {
   clear() {
     if (!this.canMutate()) return false;
     this.clearPrewarmTimer();
-    this.cancelDeferredStartupPress('Geste annulé pendant le chargement : étude effacée.');
+    this.intake.cancelRetained('Geste annulé pendant le chargement : étude effacée.');
     const wasFlowEnabled = flowEnabled(
       flowEvents(this.look),
       'simulation' in this.look ? this.look.simulation.tick : 0,
@@ -3677,7 +3356,7 @@ export class Studio {
   /** Replaces the study. Rejected while the look may not change; IO already holding the lock uses `loadLook()`. */
   async load(look: MakeupLook) {
     if (!this.canMutate()) throw new Error(this.refusal());
-    this.cancelDeferredStartupPress('Geste annulé pendant le chargement : étude remplacée.');
+    this.intake.cancelRetained('Geste annulé pendant le chargement : étude remplacée.');
     await this.loadLook(look);
   }
   async showStyleChapter(source: MakeupLook, count: number) {
@@ -4040,6 +3719,9 @@ export class Studio {
   }
   private reserveLayers(product: CosmeticProduct, regions: FaceRegion[]) {
     if (this.isRemovingTool() || !canAllocateLayers(this.look) || !this.canMutate()) return;
+    // Clore le geste peut réserver la zone de son miroir : l'échantillon attend celle-ci, puis redemande la sienne.
+    this.finishStroke(false, true);
+    if (this.intake.gate.layer) return;
     this.extendStudy(product, regions).catch((error: unknown) => {
       this.layerFailure = error instanceof Error ? error.message : String(error);
       if (!this.disposed) {
@@ -4053,7 +3735,12 @@ export class Studio {
    * embed the tiles: a warmed replacement takes over the fields, and the old engine draws until it is ready.
    */
   private extendStudy(product: CosmeticProduct, regions: readonly FaceRegion[]): Promise<void> {
-    this.finishStroke();
+    this.finishStroke(false, true);
+    // Une extension à la fois, sur le résultat de la précédente : deux moteurs préparés ensemble s'écraseraient.
+    if (this.intake.gate.layer) {
+      const next = () => (this.disposed ? undefined : this.extendStudy(product, regions));
+      return this.intake.gate.layer.then(next, next);
+    }
     if (product.fx && !canUseMakeupFx(this.look))
       return Promise.reject(new Error('Les finis FX exigent une étude récente : ouvrez une nouvelle étude.'));
     // makeup-fx-v1 : un produit à fini FX fait passer l'étude en v0.25, sans rien changer d'autre.
@@ -4088,8 +3775,7 @@ export class Studio {
       this.emit();
       return Promise.resolve();
     }
-    this.ioLocks++;
-    this.layerJob = this.swapPaintEngine(next).then(
+    this.intake.gate.layer = this.swapPaintEngine(next).then(
       () => this.releaseLayerJob(true),
       (error: unknown) => {
         this.releaseLayerJob(false);
@@ -4097,7 +3783,7 @@ export class Studio {
       },
     );
     this.emit();
-    return this.layerJob;
+    return this.intake.gate.layer;
   }
   private async swapPaintEngine(next: MakeupLook) {
     const allocStarted = performance.now();
@@ -4169,50 +3855,13 @@ export class Studio {
     this.needsShaderPreparation = pending;
   }
   private releaseLayerJob(done: boolean) {
-    this.ioLocks--;
-    this.layerJob = null;
     this.simulationFrame = 0;
-    const held = this.heldSamples;
-    this.heldSamples = [];
+    if (!done) {
+      this.strokeContinuation = null;
+      this.lateMirrors = [];
+    }
+    this.intake.layerDone(done);
     if (this.disposed) return;
-    if (done) {
-      const live = {
-        press: this.press,
-        strokeStart: this.strokeStart,
-        options: this.options,
-        stabilizer: this.stabilizer,
-      };
-      // Les échantillons rejoués sont déjà stabilisés ; leurs clôtures ne remettent pas à zéro l'appui en cours.
-      this.stabilizer = new StrokeStabilizer();
-      // Les clôtures du rejeu ne touchent pas au tampon tactile de l'appui en cours (80 ms d'arbitrage).
-      const close = () => this.finishStroke(false, true);
-      for (const [index, entry] of held.entries()) {
-        // Un échantillon rejoué peut demander un autre calque : le reste attend alors, dans l'ordre.
-        if (this.layerJob) {
-          this.heldSamples.push(...held.slice(index));
-          break;
-        }
-        const owner = this.active ? this.pressOf.get(this.active.id) : undefined;
-        if (entry.kind === 'end') {
-          if (owner === undefined || owner === entry.press) close();
-          continue;
-        }
-        if (owner !== undefined && owner !== entry.press) close();
-        // Un changement d'outil ou de réglage reçu entre deux échantillons clôt le geste, comme setOptions() en direct.
-        else if (closesStroke(this.options, entry.options)) close();
-        this.press = entry.press;
-        this.strokeStart = entry.strokeStart;
-        this.options = entry.options;
-        this.paintPointer(entry.e, entry.hit, entry.at, entry.uv);
-      }
-      // Le dernier appui rejoué n'est pas celui en cours, ou ses réglages ont changé depuis : son geste est clos.
-      if ((this.press !== live.press || closesStroke(this.options, live.options)) && !this.layerJob) close();
-      this.press = live.press;
-      this.strokeStart = live.strokeStart;
-      this.options = live.options;
-      this.stabilizer = live.stabilizer;
-      if (this.pointerId === null && !this.layerJob) close();
-    } else this.strokeContinuation = null;
     this.updateHover(this.hoverRegion);
     this.emit();
   }
@@ -4340,33 +3989,32 @@ export class Studio {
    * l'étude ouverte : un appui reçu entre-temps se pose sur elle au lieu d'être coupé ou remplacé.
    */
   expectStudy() {
-    this.openingStudy = true;
+    this.intake.gate.study = true;
   }
   /** L'étude est ouverte et ses produits sont à l'écran : les appuis retenus se posent. */
   studyOpened() {
-    if (!this.openingStudy) return;
-    this.openingStudy = false;
+    if (!this.intake.gate.study) return;
+    this.intake.gate.study = false;
     if (this.disposed) return;
-    if (this.canMutate()) this.flushDeferredStartupPress();
-    // Une préparation des shaders ou une opération en cours : la première les rejoue à sa fin, la seconde les annule.
-    else if (!this.snapshot.preparingShaders) this.cancelDeferredStartupPress('Geste annulé : le studio était occupé.');
+    this.intake.settle();
     this.emit();
   }
   /** Freeze only the logical state while IO runs; rendering remains responsive. */
   async withProjectIO<T>(work: () => Promise<T>): Promise<T> {
     this.previewShade(null);
-    if (this.layerJob) await this.layerJob.catch(() => undefined);
+    // La file d'une zone peut en demander une autre.
+    while (this.intake.gate.layer) await this.intake.gate.layer.catch(() => undefined);
     this.finishStroke();
-    this.pointerId = null;
+    this.intake.pointerId = null;
     this.hideLiveBrush();
     this.renderRequested = true;
-    this.ioLocks++;
+    this.intake.gate.operations++;
     this.simulationFrame = 0;
     this.emit();
     try {
       return await work();
     } finally {
-      this.ioLocks--;
+      this.intake.gate.operations--;
       this.simulationFrame = 0;
       if (!this.disposed) this.emit();
     }
@@ -4394,15 +4042,12 @@ export class Studio {
    */
   async captureDraft(): Promise<MakeupProject | null> {
     if (this.recoveryKey() === null) return null;
-    this.draftCapture = true;
+    this.intake.gate.draft = true;
     try {
       return await this.captureProject();
     } finally {
-      this.draftCapture = false;
-      if (this.canMutate()) this.flushDeferredStartupPress();
-      // Une préparation des shaders rejoue elle-même l'appui retenu à sa fin.
-      else if (!this.snapshot.preparingShaders)
-        this.cancelDeferredStartupPress('Geste annulé : le studio était occupé.');
+      this.intake.gate.draft = false;
+      this.intake.settle();
     }
   }
   /**
@@ -4433,7 +4078,7 @@ export class Studio {
     });
   }
   recoveryKey(onlyIdle = true) {
-    if (onlyIdle && (!this.canMutate() || this.pointerId !== null || this.orbiting || this.faceHistory.editing))
+    if (onlyIdle && (!this.canMutate() || this.intake.pointerId !== null || this.orbiting || this.faceHistory.editing))
       return null;
     const look = this.look,
       last = look.strokes.at(-1);
@@ -4489,7 +4134,7 @@ export class Studio {
   }
   async loadProject(project: OpenedProject) {
     // À l'ouverture, les appuis retenus attendent justement cette étude : ils se posent sur elle.
-    if (!this.openingStudy) this.cancelDeferredStartupPress('Geste annulé pendant le chargement : projet ouvert.');
+    if (!this.intake.gate.study) this.intake.cancelRetained('Geste annulé pendant le chargement : projet ouvert.');
     const profile = project.faceProfile
       ? parseFaceProfile(project.faceProfile)
       : project.checkpoint
@@ -4611,7 +4256,7 @@ export class Studio {
     this.dirty = true;
   }
   async advanceSimulation(seconds: number) {
-    if (!this.snapshot.ready || this.snapshot.error || this.ioLocks) return;
+    if (!this.snapshot.ready || this.snapshot.error || this.intake.gate.locks) return;
     if (!Number.isFinite(seconds) || seconds < 0) throw new Error('Durée de simulation invalide.');
     this.finishStroke();
     this.look = filmLook(this.look);
@@ -4635,7 +4280,7 @@ export class Studio {
     this.emit();
   }
   async setSurfaceFlow(enabled: boolean) {
-    if (!this.snapshot.ready || this.snapshot.error || this.ioLocks) return;
+    if (!this.snapshot.ready || this.snapshot.error || this.intake.gate.locks) return;
     return this.withProjectIO(async () => {
       const next = setLookFlow(this.look, enabled);
       try {
@@ -4653,7 +4298,7 @@ export class Studio {
     });
   }
   async cleanBlender() {
-    if (!this.snapshot.ready || this.snapshot.error || this.ioLocks || !hasPickup(this.look)) return;
+    if (!this.snapshot.ready || this.snapshot.error || this.intake.gate.locks || !hasPickup(this.look)) return;
     return this.withProjectIO(async () => {
       if (!hasPickup(this.look)) return;
       if (this.look.toolCleanEvents.length >= 2000)
@@ -4947,12 +4592,7 @@ export class Studio {
       restoreView: () => {
         this.applyViewOffset();
         if (!displayMaterial) return;
-        if (
-          this.deferredStartupPress.active &&
-          !this.deferredStartupPress.matchesContext(this.startupPressContextKey(options))
-        ) {
-          this.cancelDeferredStartupPress('Geste annulé pendant le chargement : le contexte a changé.');
-        }
+        this.intake.checkContext(options);
         this.options = options;
         this.mesh.material.wireframe = options.view === 'wireframe';
         this.connectPaintMaterial();
@@ -5201,36 +4841,32 @@ export class Studio {
     const hit = this.canMutate() ? this.hit(clientX, clientY) : undefined;
     return hit ? this.surface.paintUV(hit) : null;
   }
-  /** IO the interface must wait for. A layer job holds a lock too, but stays out of sight: pointers keep working. */
-  private get ioBusy() {
-    return (
-      !!this.snapshot.preparingShaders ||
-      this.startupPending ||
-      this.openingStudy ||
-      this.ioLocks > (this.layerJob ? 1 : 0)
-    );
-  }
-  /** The look may change: rendering works and no IO, replay or avatar change is in flight. */
+  /** The look may change: rendering works and no IO, replay or avatar change is in flight (`GATE_RULES`). */
   canMutate() {
-    return (
-      this.snapshot.ready &&
-      !this.snapshot.error &&
-      !this.snapshot.preparingShaders &&
-      !this.startupPending &&
-      !this.openingStudy &&
-      !this.ioLocks &&
-      !this.guiding &&
-      !this.disposed
-    );
+    return this.intake.gate.open;
   }
   /** Why `canMutate()` is false, for the notices of refused actions. */
   refusal() {
-    if (this.snapshot.error) return 'Le rendu est interrompu : exportez les gestes JSON puis rechargez le studio.';
-    if (this.startupPending || this.openingStudy)
-      return 'Le personnage termine sa préparation ; réessayez dans un instant.';
-    return this.ioLocks
-      ? 'Une opération est en cours ; réessayez lorsqu’elle sera terminée.'
-      : 'Le studio n’est pas prêt.';
+    return this.intake.gate.refusal;
+  }
+  /** Lus par les pilotes de `scripts/`, sans effet sur la réception. */
+  get pointerId() {
+    return this.intake.pointerId;
+  }
+  get layerJob() {
+    return this.intake.gate.layer;
+  }
+  get ioLocks() {
+    return this.intake.gate.locks;
+  }
+  get startupPending() {
+    return this.intake.gate.startup;
+  }
+  get openingStudy() {
+    return this.intake.gate.study;
+  }
+  get heldSamples() {
+    return this.intake.held;
   }
   private fail(error: string) {
     this.snapshot.error = error;
@@ -5249,10 +4885,10 @@ export class Studio {
     this.syncHistoryState();
     this.snapshot.faceGems = hasMakeupFx(this.look) ? this.look.faceGems.length : 0;
     this.snapshot.retainingFrame = !!this.retainedStageFrame;
-    this.snapshot.completingStartup = this.startupPending;
+    this.snapshot.completingStartup = this.intake.gate.startup;
     this.snapshot.browStyle = this.surface?.browStyle ?? 'none';
     this.snapshot.browLoading =
-      (this.surface?.browLoading ?? false) || (this.startupPending && (this.options.brows ?? 'none') !== 'none');
+      (this.surface?.browLoading ?? false) || (this.intake.gate.startup && (this.options.brows ?? 'none') !== 'none');
     this.snapshot.browError = this.surface?.browError ?? null;
     this.snapshot.browTriangles = this.surface?.browTriangles ?? 0;
     this.snapshot.jewelryCount = this.surface?.jewelry?.count ?? 0;
@@ -5264,9 +4900,10 @@ export class Studio {
     this.snapshot.faceMotionAvailable = !!this.surface?.faceRig;
     this.snapshot.eyeShadingAvailable = this.surface?.eyeShadingAvailable ?? false;
     this.snapshot.eyeShadingEnabled = this.snapshot.eyeShadingAvailable && (this.options.eyeShading ?? true);
-    this.snapshot.busy = this.ioBusy;
-    this.snapshot.historyAction = this.ioBusy ? this.historyAction : null;
-    this.snapshot.interactive = this.snapshot.ready && !this.snapshot.error && !this.ioBusy && !this.disposed;
+    this.snapshot.busy = this.intake.gate.waits;
+    this.snapshot.historyAction = this.intake.gate.waits ? this.historyAction : null;
+    this.snapshot.interactive =
+      this.snapshot.ready && !this.snapshot.error && !this.intake.gate.waits && !this.disposed;
     this.snapshot.canChangeKit = this.canChangeKit();
     this.snapshot.canAddProducts = canAllocateLayers(this.look);
     this.snapshot.simulationTick = 'simulation' in this.look ? this.look.simulation.tick : 0;
@@ -5291,16 +4928,13 @@ export class Studio {
   }
   dispose() {
     this.clearPrewarmTimer();
-    this.deferredStartupPress.cancel();
     this.hairProbeJob++;
     this.removeHairProbe();
     void this.closeHairSalon();
     this.audioSink?.({ type: 'end' });
     this.audioSink = null;
     this.exampleReplay = undefined;
-    this.flushTouch(false);
-    if (this.parkedTap) clearTimeout(this.parkedTap.timer);
-    this.parkedTap = null;
+    this.intake.dispose();
     this.disposed = true;
     this.observer.disconnect();
     this.releaseListeners.forEach(fn => fn());

@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { PendingPointerStroke } from '../apps/web-studio/src/pending-pointer-stroke';
+import { bareStudio } from './bare-studio';
 import { Studio } from '../apps/web-studio/src/studio';
 import { LayerSession } from '../apps/web-studio/src/layer-session';
 import {
@@ -39,12 +39,10 @@ const face = parseCanonicalOBJ(
 // Seuls le rendu et sa notification sont absents de cette preuve de capacité.
 it.each(recipes.templates)('prépare tous les produits de $label sans réserver de surface inutilisée', async recipe => {
   const look = primaryLayersLook(createStudyLook(applicationKit(CATALOG.defaultKit)));
-  const studio = Object.assign(Object.create(Studio.prototype), {
+  const studio = bareStudio({
     layerSession: new LayerSession(),
-    pendingStroke: new PendingPointerStroke(),
     look,
     snapshot: { ready: true },
-    ioLocks: 0,
     disposed: false,
     options: {},
     gpu: null,
@@ -113,12 +111,10 @@ it('conserve des plafonds explicites aux cellules, calques et produits', async (
   const look = deferredLayersLook(createStudyLook(applicationKit(CATALOG.defaultKit)));
   expect(studyCapacity(look).cells).toBe(2_000_000);
   expect(expandedStudyLook(look)).toBe(look);
-  const studio = Object.assign(Object.create(Studio.prototype), {
+  const studio = bareStudio({
     layerSession: new LayerSession(),
-    pendingStroke: new PendingPointerStroke(),
     look: { ...look, products: Array(32).fill(look.products[0]) },
     snapshot: { ready: true },
-    ioLocks: 0,
     disposed: false,
   }) as Studio;
   await expect(studio.addProduct(skinApplicationProduct(catalogEntry('fard-taupe')!.product))).rejects.toThrow(
@@ -134,12 +130,10 @@ it('conserve des plafonds explicites aux cellules, calques et produits', async (
 
 it.each(recipes.templates)('peut réserver les régions traversées de $label', async recipe => {
   const look = deferredLayersLook(createStudyLook(applicationKit(CATALOG.defaultKit)));
-  const studio = Object.assign(Object.create(Studio.prototype), {
+  const studio = bareStudio({
     layerSession: new LayerSession(),
-    pendingStroke: new PendingPointerStroke(),
     look,
     snapshot: { ready: true },
-    ioLocks: 0,
     disposed: false,
     options: { tool: 'deposit' },
     gpu: null,

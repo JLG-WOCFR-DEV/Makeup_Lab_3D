@@ -50,13 +50,14 @@ Index court : uniquement les règles **actives**. Le détail, l'historique et le
 
 ## Gestes, démarrage et brouillon
 
+- **Réception des gestes : `press-intake.ts`, sans rendu ni solveur.** Qui bloque, qui retient, qui refuse : le tableau unique `GATE_RULES` (`studio-gate.ts`). Une nouvelle attente s'y ajoute en une ligne et finit par `intake.settle()` ; aucun autre calcul de « occupé » dans `studio.ts`. Essai sans navigateur : `tests/fake-press-host.ts` (réception seule) ou `tests/bare-studio.ts` (vrai studio sans rendu).
 - Toute mutation passe par `canMutate()` ; sous `withProjectIO`, appeler `loadLook()`.
 - Ouverture : `expectStudy()` avant `init()`, `studyOpened()` à la fin ; rien après « pinceau prêt ». L'étape, le produit et l'outil viennent de `openingEquipment()`.
-- Une tâche de fond qui prend un `ioLock` **retient** les appuis, elle ne les coupe pas. Le brouillon passe par `captureDraft()`, jamais par `captureProject()`.
-- Le stabilisateur suit l'appui, pas le geste : ne jamais le remettre à zéro dans `finishStroke()`. Fin d'appui normale : `settleStroke()` puis `holdEnd()`.
-- Durée d'une tape : lue sur l'événement (`eventAt`), pas à son traitement. Une entrée qui peut suivre une tape garée appelle `releaseParkedTap()`.
+- Une tâche de fond **retient** les appuis, elle ne les coupe pas. Le brouillon passe par `captureDraft()`, jamais par `captureProject()`.
+- Le stabilisateur suit l'appui, pas le geste : ne jamais le remettre à zéro dans `finishStroke()`. Fin d'appui : `intake.end()`.
+- Durée d'une tape : lue sur l'événement (`eventAt`), pas à son traitement. Une entrée qui peut suivre une tape garée appelle `intake.releaseTap()`.
 - Tout affichage du maquillage passe par `layerSession.display()` ; toute mutation appelle d'abord `endLayerPreview()`.
-- Tout remplacement de moteur garde l'historique (`extendStudy()`), jamais `loadProject()`.
+- Tout remplacement de moteur garde l'historique (`extendStudy()`), jamais `loadProject()`. **Un seul remplacement à la fois**, et rien ne se peint pendant qu'il se prépare : après un `finishStroke()`, relire `gate.layer` (le miroir a pu réserver sa zone). Ce qui se dépose clôt par `finishStroke(false, true)`, sinon l'appui suivant est effacé. Contrôle : `scripts/mirror-zone-drive.mjs`.
 - → Historique : « Prochain développement » (OP-04 à OP-17), « Calques à la demande », « Sélection des teintes ».
 
 ## Interface

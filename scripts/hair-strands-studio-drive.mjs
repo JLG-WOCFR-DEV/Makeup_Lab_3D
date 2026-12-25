@@ -37,7 +37,7 @@ const BRUSHED_LOBE = new Set(['atelier-mullet', 'atelier-bixie']),
   BRUSHED = 2;
 /**
  * Coupe courte : aucune mèche n'a plus de 60 mm libres au-delà de son dernier appui sur la peau. L'écart suit la
- * longueur libre (pendule) : 3 mm n'y ont pas de sens. Critère proposé le 25 décembre : 1 % de cette longueur au moins.
+ * longueur libre (pendule) : 3 mm n'y ont pas de sens. Critère validé par l’utilisateur le 25 décembre : 1 % de cette longueur au moins.
  */
 const SHORT = 60,
   SHORT_SHARE = 0.01;

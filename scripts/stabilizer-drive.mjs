@@ -116,7 +116,29 @@ try {
       lab.setOptions({ ...lab.options, ...wanted });
       return lab.redipCount;
     });
-  await press(sweep, { pause: 4 });
+  // Un Mac surchargé retarde l'envoi des mouvements : un doigt vraiment resté 520 ms sur place ouvre la pipette, à
+  // raison. Lu sur l'heure des événements, cet appui n'est pas le trait voulu : il est refait, le contrôle reste entier.
+  let slow = 0;
+  for (; slow < 5; slow++) {
+    await page.evaluate(() => {
+      const kept = (window.__finger = { from: null, still: 0 });
+      const read = e => {
+        if (e.type === 'pointerdown') kept.from = e;
+        else if (kept.from && Math.hypot(e.clientX - kept.from.clientX, e.clientY - kept.from.clientY) <= 10) return;
+        else {
+          kept.still = e.timeStamp - (kept.from?.timeStamp ?? e.timeStamp);
+          removeEventListener('pointerdown', read, true);
+          removeEventListener('pointermove', read, true);
+        }
+      };
+      addEventListener('pointerdown', read, true);
+      addEventListener('pointermove', read, true);
+    });
+    await press(sweep, { pause: 4 });
+    if (!mobile || (await page.evaluate(() => window.__finger.still)) < 480) break;
+    await page.evaluate(() => window.__op15.clear());
+  }
+  if (slow) console.log(`      ${slow} appui(s) refait(s) : doigt retardé par la charge du Mac`);
   const long = await read(),
     path = long.strokes.flat(),
     span = (a, b) => Math.hypot(a.u - b.u, a.v - b.v),
@@ -140,9 +162,9 @@ try {
     await lab.setKit([lab.exportLook().products.find(entry => entry.id === window.__op15.product)]);
     await calm();
     lab.prewarmZones = () => {};
-    const hold = lab.hold;
+    const hold = lab.intake.hold;
     window.__held = 0;
-    lab.hold = function (...args) {
+    lab.intake.hold = function (...args) {
       window.__held++;
       return hold.apply(this, args);
     };
@@ -161,7 +183,7 @@ try {
   );
   await page.evaluate(() => {
     delete window.__op15.lab.prewarmZones;
-    delete window.__op15.lab.hold;
+    delete window.__op15.lab.intake.hold;
   });
 
   // Symétrie : le miroir finit au même endroit.
@@ -234,12 +256,29 @@ try {
   }
   const refused = await page.evaluate(async () => {
     const { lab } = window.__op15;
-    lab.pointerId = 99;
+    lab.intake.pointerId = 99;
     const project = await lab.captureDraft();
-    lab.pointerId = null;
+    lab.intake.pointerId = null;
     return project === null && lab.ioLocks === 0;
   });
   check('brouillon refusé pendant un appui', refused);
+
+  // Au doigt : une tape, puis un trait qui repart aussitôt du même endroit. La tape garée ne doit pas effacer son début.
+  if (mobile) {
+    const again = await begin(WING, 'off');
+    await touch('touchStart', [again[0]]);
+    await touch('touchEnd', []);
+    await page.waitForTimeout(60);
+    await press(again, { pause: 8 });
+    const kept = await read(),
+      drag = kept.strokes.filter(samples => samples.length > 2),
+      start = drag.length ? await gap(drag[0][0], WING[0]) : Infinity;
+    check(
+      'tape puis trait au même endroit : les deux restent',
+      kept.presses === 2 && start < 0.5,
+      `${kept.presses} appuis, début à ${start.toFixed(2)} mm`,
+    );
+  }
 
   // Une touche reste une touche ; un appui annulé n'est pas prolongé.
   const [at] = await begin(WING, 'steady');

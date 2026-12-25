@@ -36,7 +36,7 @@ Le contrôle exigeait que toute coupe touche les boucles. Trois situations exist
 
 ### Mouvement des coupes courtes
 
-La physique n'est pas en cause. L'écart suit la longueur libre des mèches : 533 mm pour la queue de cheval, 51 pour la pixie, 11 pour le crop. Le seuil de 3 mm reste pour tout ce qui pend. **Critère proposé** pour une coupe dont aucune mèche n'a plus de 60 mm libres : au moins 1 % de cette longueur, l'image change, puis le repos est exact.
+La physique n'est pas en cause. L'écart suit la longueur libre des mèches : 533 mm pour la queue de cheval, 51 pour la pixie, 11 pour le crop. Le seuil de 3 mm reste pour tout ce qui pend. **Critère validé par l’utilisateur le 25 décembre** pour une coupe dont aucune mèche n'a plus de 60 mm libres : au moins 1 % de cette longueur, l'image change, puis le repos est exact.
 
 | Coupe | Longueur libre | Écart | Part |
 |---|---|---|---|

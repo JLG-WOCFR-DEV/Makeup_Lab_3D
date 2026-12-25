@@ -38,10 +38,10 @@ import { buildMask, parseCanonicalOBJ, regionAt, regionGrid } from '../packages/
 import { PaintAtlas } from '../packages/paint-engine/src/atlas';
 import { Studio } from '../apps/web-studio/src/studio';
 import { LayerSession } from '../apps/web-studio/src/layer-session';
-import { PendingPointerStroke } from '../apps/web-studio/src/pending-pointer-stroke';
 import { HoverReservations } from '../apps/web-studio/src/hover-reservations';
 import { RegionMasks } from '../apps/web-studio/src/region-masks';
-import { StrokeStabilizer } from '../apps/web-studio/src/brush-assist';
+import { bareStudio } from './bare-studio';
+import type { PressIntake } from '../apps/web-studio/src/press-intake';
 import { outerSkinUV } from '../packages/domain/src/outer-skin';
 import { sameBits } from './same-bits';
 
@@ -424,19 +424,14 @@ describe('Lot 41a — Couverture intégrale visage, menton, mâchoire et cou', (
     const regions = new RegionMasks(canonical);
     const atlas = new PaintAtlas(1024, regions.mask(look), regions.gridsFor(look));
     atlas.configureSimulation(look);
-    const studio = Object.assign(Object.create(Studio.prototype), {
+    const studio = bareStudio({
       layerSession: new LayerSession(),
       face: canonical,
       regions,
       atlas,
       look,
       gpu: null,
-      ioLocks: 0,
-      layerJob: null,
       disposed: false,
-      pointerId: null,
-      press: 0,
-      strokeStart: 0,
       segmentStart: 0,
       active: null,
       activeStampCount: 0,
@@ -444,9 +439,7 @@ describe('Lot 41a — Couverture intégrale visage, menton, mâchoire et cou', (
       strokeContinuation: null,
       redoStack: [],
       pressOf: new Map<string, number>(),
-      pendingStroke: new PendingPointerStroke(),
       hoverReservations: new HoverReservations(),
-      stabilizer: new StrokeStabilizer(),
       paintingFace: { strokeReleased: 0, glancePending: false, lipFinishAt: 0 },
       faceClock: { seconds: 0 },
       snapshot: { ready: true, error: null, uv: null },
@@ -478,10 +471,8 @@ describe('Lot 41a — Couverture intégrale visage, menton, mâchoire et cou', (
     }) as unknown as {
       exportLook: () => ReturnType<Studio['exportLook']>;
       prewarmZones: (uv: { u: number; v: number }, region: string) => void;
-      paintPointer: (e: PointerEvent, hit: null, at: number, frozenUV: { u: number; v: number }) => void;
       finishStroke: (keepContinuation?: boolean, keepTouch?: boolean) => void;
-      press: number;
-      pointerId: number | null;
+      intake: PressIntake;
       pressOf: Map<string, number>;
       atlas: PaintAtlas;
     };
@@ -493,8 +484,8 @@ describe('Lot 41a — Couverture intégrale visage, menton, mâchoire et cou', (
     expect(studio.exportLook().atlas.regionMaskVersion).toBe('p1-regions-v7');
 
     // 2. Glisser continu visage (faceSkin) → cou (neck) → mâchoire/bas cou (outerSkin) → visage sans relâcher
-    studio.pointerId = 1;
-    studio.press = 7;
+    studio.intake.pointerId = 1;
+    studio.intake.press = 7;
     const fakeEvent = { pointerType: 'mouse', pressure: 0.8 } as PointerEvent;
     const sequence = [
       { uv: { u: 0.5, v: 0.14 }, t: 0 }, // menton (faceSkin)
@@ -505,7 +496,7 @@ describe('Lot 41a — Couverture intégrale visage, menton, mâchoire et cou', (
       { uv: outerSkinUV(0.52, 0.94)!, t: 80 }, // bas cou (outerSkin)
       { uv: { u: 0.52, v: 0.12 }, t: 96 }, // retour menton (faceSkin)
     ];
-    for (const step of sequence) studio.paintPointer(fakeEvent, null, step.t, step.uv);
+    for (const step of sequence) studio.intake.receive(fakeEvent, null, step.t, step.uv);
     studio.finishStroke();
 
     const finalLook = studio.exportLook();

@@ -3,7 +3,7 @@
  *
  * Sur les neuf visages MetaHuman, dix trajectoires déterministes passent par le vrai chemin du studio :
  * points d'ancrage en coordonnées de look → point du visage déformé (`surfacePaintPoint`) → projection
- * écran → lancer de rayon (BVH du studio) → UV de peinture (`surfacePaintUV`) → `Studio.paintPointer`
+ * écran → lancer de rayon (BVH du studio) → UV de peinture (`surfacePaintUV`) → `PressIntake.receive`
  * sur l'atlas CPU. Aucune capture d'image : tout se lit dans les champs, le masque et la composition.
  *
  * Contrôles : dépôt dans une région interdite (nul exigé), trous le long des transitions autorisées,
@@ -32,12 +32,11 @@ import { loadPaintUVRepair, setPaintUVRepair } from '../apps/web-studio/src/pain
 import { surfacePaintPoint, surfacePaintUV } from '../apps/web-studio/src/surface-picking';
 import { HairPicker } from '../apps/web-studio/src/hair-picking';
 import { applicationKit } from '../apps/web-studio/src/kit';
-import { Studio } from '../apps/web-studio/src/studio';
 import { LayerSession } from '../apps/web-studio/src/layer-session';
-import { PendingPointerStroke } from '../apps/web-studio/src/pending-pointer-stroke';
 import { HoverReservations } from '../apps/web-studio/src/hover-reservations';
 import { RegionMasks } from '../apps/web-studio/src/region-masks';
-import { StrokeStabilizer } from '../apps/web-studio/src/brush-assist';
+import { bareStudio } from './bare-studio';
+import type { PressIntake } from '../apps/web-studio/src/press-intake';
 import {
   createStudyLook,
   deferredLayersLook,
@@ -373,19 +372,14 @@ function makeStudio(mesh: THREE.Mesh, products: CosmeticProduct[]) {
   const regions = new RegionMasks(canonical);
   const atlas = new PaintAtlas(ATLAS_SIZE, regions.mask(look), regions.gridsFor(look));
   atlas.configureSimulation(look);
-  const studio = Object.assign(Object.create(Studio.prototype), {
+  const studio = bareStudio({
     layerSession: new LayerSession(),
     face: canonical,
     regions,
     atlas,
     look,
     gpu: null,
-    ioLocks: 0,
-    layerJob: null,
     disposed: false,
-    pointerId: null,
-    press: 0,
-    strokeStart: 0,
     segmentStart: 0,
     active: null,
     activeStampCount: 0,
@@ -393,9 +387,7 @@ function makeStudio(mesh: THREE.Mesh, products: CosmeticProduct[]) {
     strokeContinuation: null,
     redoStack: [],
     pressOf: new Map<string, number>(),
-    pendingStroke: new PendingPointerStroke(),
     hoverReservations: new HoverReservations(),
-    stabilizer: new StrokeStabilizer(),
     paintingFace: { strokeReleased: 0, glancePending: false, lipFinishAt: 0 },
     faceClock: { seconds: 0 },
     snapshot: { ready: true, error: null, uv: null },
@@ -437,9 +429,7 @@ function makeStudio(mesh: THREE.Mesh, products: CosmeticProduct[]) {
     look: MakeupLook;
     atlas: PaintAtlas;
     options: Record<string, unknown>;
-    press: number;
-    pointerId: number | null;
-    paintPointer: (e: PointerEvent, hit: null, at: number, frozenUV: CanonicalUV | null) => void;
+    intake: PressIntake;
     finishStroke: (keepContinuation?: boolean, keepTouch?: boolean) => void;
     syncSkinBoundary: () => void;
   };
@@ -503,8 +493,8 @@ const pointer = { pointerType: 'mouse', pressure: 0.8 } as PointerEvent;
 /** Vitesse constante sur la peau (90 mm/s), pas à l'écran : un raccourci de perspective ne fait pas un trait plus rapide. */
 const SURFACE_SPEED_MM_PER_MS = 0.09;
 function drag(studio: Harness, samples: Sample[], press: number, start: number, mmPerWorld: number) {
-  studio.pointerId = 1;
-  studio.press = press;
+  studio.intake.pointerId = 1;
+  studio.intake.press = press;
   let at = start;
   samples.forEach((sample, i) => {
     const previous = samples[i - 1]?.world;
@@ -513,10 +503,10 @@ function drag(studio: Harness, samples: Sample[], press: number, start: number, 
         previous && sample.world
           ? Math.min(48, Math.max(4, (previous.distanceTo(sample.world) * mmPerWorld) / SURFACE_SPEED_MM_PER_MS))
           : 16;
-    studio.paintPointer(pointer, null, at, sample.uv);
+    studio.intake.receive(pointer, null, at, sample.uv);
   });
   studio.finishStroke();
-  studio.pointerId = null;
+  studio.intake.pointerId = null;
 }
 
 const cellOf = (uv: CanonicalUV) => {

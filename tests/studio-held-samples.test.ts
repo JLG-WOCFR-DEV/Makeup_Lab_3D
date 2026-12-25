@@ -1,192 +1,159 @@
-import { expect, it } from 'vitest';
-import { Studio } from '../apps/web-studio/src/studio';
+import { expect, it, vi } from 'vitest';
+import { bareStudio } from './bare-studio';
+import { pointer, pressIntake } from './fake-press-host';
 
-/** File de layerJob : chaque appui reste un geste, avec ses options, et un appui annulé ne dépose rien. */
+/** File d'une zone en préparation : chaque appui reste un geste, avec ses options, et un appui annulé ne dépose rien. */
 function harness() {
-  const log: string[] = [];
-  const studio = Object.assign(Object.create(Studio.prototype), {
-    heldSamples: [],
-    pressOf: new Map<string, number>(),
-    active: null,
-    disposed: false,
-    ioLocks: 1,
-    layerJob: Promise.resolve(),
-    press: 0,
-    strokeStart: 0,
-    pointerId: null as number | null,
-    options: { productId: 'a' },
-    strokeContinuation: null,
-    simulationFrame: 0,
-    hoverRegion: null,
-    updateHover() {},
-    emit() {},
-    finishStroke(this: { active: { id: string } | null }, _keep = false, keepTouch = false) {
-      if (!keepTouch) log.push('tampon tactile vidé');
-      if (this.active) log.push(`fin ${this.active.id}`);
-      this.active = null;
-    },
-    paintPointer(
-      this: {
-        press: number;
-        strokeStart: number;
-        options: { productId: string };
-        active: { id: string; n?: number } | null;
-        pressOf: Map<string, number>;
-      },
-      e: { x: number },
-      _hit: unknown,
-      at: number,
-      uv?: { u: number } | null,
-    ) {
-      if (!this.active) {
-        this.active = { id: `g${this.press}${this.options.productId}` };
-        this.pressOf.set(this.active.id, this.press);
-      }
-      log.push(`${this.active.id}:${this.options.productId}:${e.x}@${at - this.strokeStart}${uv ? `:u${uv.u}` : ''}`);
-    },
-  }) as unknown as Record<string, unknown> & {
-    hold(e: unknown, hit: unknown, at: number): void;
-    holdEnd(cancelled: boolean): void;
-    releaseLayerJob(done: boolean): void;
+  const kit = pressIntake(),
+    { intake, host } = kit;
+  intake.gate.layer = Promise.resolve();
+  const down = (press: number, start: number, productId: string) => {
+    Object.assign(intake, { press, strokeStart: start, pointerId: 1 });
+    host.options = { ...host.options, productId };
   };
-  const down = (press: number, start: number, productId: string) =>
-    Object.assign(studio, { press, strokeStart: start, pointerId: 1, options: { productId } });
-  return { studio, log, down };
+  const hold = (x: number, at: number, uv?: { u: number; v: number }) =>
+    intake.hold(pointer('pointermove', x), host.hit(x, 0)!, at, uv);
+  return { ...kit, down, hold };
 }
 
 it('deux appuis rapides sous allocation restent deux gestes, chacun avec sa teinte', () => {
-  const { studio, log, down } = harness();
+  const { intake, host, log, down, hold } = harness();
   down(1, 100, 'a');
-  studio.hold({ x: 1 }, null, 110);
-  studio.hold({ x: 2 }, null, 120);
-  studio.holdEnd(false);
+  hold(1, 110);
+  hold(2, 120);
+  intake.holdEnd(false);
   down(2, 200, 'b');
-  studio.hold({ x: 3 }, null, 205);
-  studio.releaseLayerJob(true);
+  hold(3, 205);
+  const flush = vi.spyOn(intake, 'flush');
+  intake.layerDone(true);
   // Aucune clôture du rejeu ne vide le tampon tactile de l'appui en cours (arbitrage de 80 ms).
-  expect(log).toEqual(['g1a:a:1@10', 'g1a:a:2@20', 'fin g1a', 'g2b:b:3@5']);
+  expect(flush).not.toHaveBeenCalled();
+  expect(log).toEqual(['g1a:1@10', 'g1a:2@20', 'fin g1a', 'g2b:3@5']);
   // L'appui en cours garde son origine et ses options.
-  expect(studio.press).toBe(2);
-  expect(studio.strokeStart).toBe(200);
-  expect((studio.options as { productId: string }).productId).toBe('b');
+  expect(intake.press).toBe(2);
+  expect(intake.strokeStart).toBe(200);
+  expect(host.options.productId).toBe('b');
 });
 
 it('un appui annulé pendant l’allocation ne dépose pas ses échantillons en attente', () => {
-  const { studio, log, down } = harness();
+  const { intake, log, down, hold } = harness();
   down(1, 0, 'a');
-  studio.hold({ x: 1 }, null, 5);
-  studio.holdEnd(true);
-  studio.pointerId = null;
-  studio.releaseLayerJob(true);
+  hold(1, 5);
+  intake.holdEnd(true);
+  intake.pointerId = null;
+  intake.layerDone(true);
   expect(log).toEqual([]);
 });
 
 it('une allocation échouée abandonne la file', () => {
-  const { studio, log, down } = harness();
+  const { intake, log, down, hold } = harness();
   down(1, 0, 'a');
-  studio.hold({ x: 1 }, null, 5);
-  studio.releaseLayerJob(false);
+  hold(1, 5);
+  intake.layerDone(false);
   expect(log).toEqual([]);
-  expect(studio.heldSamples).toEqual([]);
+  expect(intake.held).toEqual([]);
 });
 
 it('un changement de produit entre deux échantillons du même appui clôt le geste, et l’UV reçue est celle rejouée', () => {
-  const { studio, log, down } = harness();
-  type Hold = (e: unknown, hit: unknown, at: number, uv?: { u: number; v: number } | null) => void;
+  const { intake, host, log, strokes, down, hold } = harness();
   down(1, 0, 'a');
-  (studio.hold as Hold)({ x: 1 }, null, 5, { u: 0.1, v: 0.2 });
-  studio.options = { productId: 'b' };
-  (studio.hold as Hold)({ x: 2 }, null, 9, { u: 0.3, v: 0.2 });
-  studio.releaseLayerJob(true);
-  expect(log).toEqual(['g1a:a:1@5:u0.1', 'fin g1a', 'g1b:b:2@9:u0.3']);
+  hold(1, 5, { u: 0.1, v: 0.2 });
+  host.options = { ...host.options, productId: 'b' };
+  hold(2, 9, { u: 0.3, v: 0.2 });
+  intake.layerDone(true);
+  expect(log).toEqual(['g1a:1@5', 'fin g1a', 'g1b:2@9']);
+  expect(strokes.map(stroke => stroke.samples.map(sample => sample.uv.u))).toEqual([[0.1], [0.3]]);
 });
 
-const steadyHarness = () => {
-  return Object.assign(Object.create(Studio.prototype), {
-    heldSamples: [] as { kind: string; uv?: { u: number; v: number }; at?: number }[],
-    pressOf: new Map(),
-    active: null,
-    layerJob: Promise.resolve(),
-    ioLocks: 1,
-    press: 1,
-    pointerId: 1,
-    strokeStart: 0,
-    options: { productId: 'a', brushStabilization: 'steady' },
-    surface: { paintUV: (hit: { u: number }) => ({ u: hit.u, v: 0.5 }) },
-    snapshot: {},
-    paintingFace: {},
-    touchPointers: { size: 0 },
-    pendingStroke: { take: () => null, still: false },
-    emit() {},
-  });
-};
+function steadyHarness() {
+  const kit = pressIntake({ brushStabilization: 'steady' });
+  kit.intake.gate.layer = Promise.resolve();
+  Object.assign(kit.intake, { press: 1, pointerId: 1 });
+  for (let i = 0; i <= 12; i++) kit.intake.receive(pointer('pointermove', 300 + i * 3), undefined, 10 + i * 16);
+  return kit;
+}
 
 it('un trait stabilisé pendant l’allocation est retenu lissé, mené jusqu’au pointeur, puis clos', () => {
-  const studio = steadyHarness();
-  const event = { pointerId: 1, pointerType: 'mouse', type: 'pointerup' };
-  for (let i = 0; i <= 12; i++) studio.paintPointer(event, { u: 0.3 + i * 0.003 }, 10 + i * 16);
-  studio.pointerEnd(event);
-  const held = studio.heldSamples as { kind: string; uv?: { u: number; v: number }; at?: number }[],
-    samples = held.filter(entry => entry.kind === 'sample');
-  expect(held.at(-1)!.kind).toBe('end');
-  expect(held.filter(entry => entry.kind === 'end')).toHaveLength(1);
+  const { intake } = steadyHarness();
+  intake.end(pointer('pointerup', 336));
+  const samples = intake.held.filter(entry => entry.kind === 'sample');
+  expect(intake.held.at(-1)!.kind).toBe('end');
+  expect(intake.held.filter(entry => entry.kind === 'end')).toHaveLength(1);
   expect(samples.at(-1)!.uv!.u).toBeCloseTo(0.336, 12);
   // Un seul trait : positions et heures avancent toujours, aucun retour vers une ancienne position.
   for (let i = 1; i < samples.length; i++) {
     expect(samples[i]!.uv!.u).toBeGreaterThan(samples[i - 1]!.uv!.u);
-    expect(samples[i]!.at!).toBeGreaterThan(samples[i - 1]!.at!);
+    expect(samples[i]!.at).toBeGreaterThan(samples[i - 1]!.at);
   }
 });
 
 it('un appui annulé ne prolonge pas le trait stabilisé', () => {
-  const studio = steadyHarness();
-  const event = { pointerId: 1, pointerType: 'mouse', type: 'pointercancel' };
-  for (let i = 0; i <= 12; i++) studio.paintPointer(event, { u: 0.3 + i * 0.003 }, 10 + i * 16);
-  studio.pointerEnd(event);
-  expect(studio.heldSamples).toEqual([]);
+  const { intake } = steadyHarness();
+  intake.end(pointer('pointercancel', 336));
+  expect(intake.held).toEqual([]);
 });
 
-it('le brouillon automatique ne coupe pas un appui en cours et rejoue celui reçu pendant sa lecture', async () => {
+/** Vrai studio : seuls la visée et le dépôt sont journalisés. */
+function draftStudio() {
   const log: string[] = [];
-  const studio = Object.assign(Object.create(Studio.prototype), {
-    pointerId: 1 as number | null,
-    recoveryKey: () => (studio.pointerId === null ? 'k' : null),
-    canMutate: () => true,
-    snapshot: {},
-    captureProject: async () => {
-      log.push(`capture:${studio.draftCapture}`);
-      return 'projet';
-    },
-    flushDeferredStartupPress: () => log.push(`rejeu:${studio.draftCapture}`),
-    cancelDeferredStartupPress: () => log.push('abandon'),
+  const studio = bareStudio({
+    snapshot: { ready: true, error: null, preparingShaders: false },
+    options: { tool: 'deposit', productId: 'a' },
+    look: { strokes: [] },
+    recoveryKey: () => (studio.intake.pointerId === null ? 'k' : null),
+    commitFaceEdit() {},
+    previewShade() {},
+    hideLiveBrush() {},
+    hideChallengeHeatmap() {},
+    endLayerPreview() {},
+    finishStroke() {},
+    hit: () => null,
+    deposit: (e: PointerEvent) => log.push(`${e.clientX}:${studio.intake.gate.draft}`),
+    emit() {},
   });
+  return { studio, log };
+}
+
+it('le brouillon automatique ne coupe pas un appui en cours et rejoue celui reçu pendant sa lecture', async () => {
+  const { studio, log } = draftStudio(),
+    { intake } = studio;
+  let locked = false;
+  studio.captureProject = () =>
+    studio.withProjectIO(async () => {
+      expect(intake.gate.reason).toBe('draft');
+      intake.retain(pointer('pointerdown', 40));
+      intake.retainMove(pointer('pointermove', 44));
+      intake.retainEnd(pointer('pointerup', 44));
+      if (locked) intake.gate.operations++;
+      return 'projet';
+    });
+  intake.pointerId = 1;
   expect(await studio.captureDraft()).toBeNull();
   expect(log).toEqual([]);
-  studio.pointerId = null;
+  intake.pointerId = null;
   expect(await studio.captureDraft()).toBe('projet');
-  expect(log).toEqual(['capture:true', 'rejeu:false']);
-  studio.canMutate = () => false;
+  expect(log).toEqual(['40:false', '44:false']);
+  // Une autre opération a pris la suite : l'appui est abandonné, et c'est dit.
+  locked = true;
   await studio.captureDraft();
-  expect(log.at(-1)).toBe('abandon');
+  expect(log).toHaveLength(2);
+  expect(intake.retained.active).toBe(false);
+  expect(studio.snapshot.region).toBe('Geste annulé : le studio était occupé.');
 });
 
 it('garde les appuis du chargement jusqu’à l’ouverture de l’étude enregistrée', () => {
-  const log: string[] = [];
-  const studio = Object.assign(Object.create(Studio.prototype), {
-    snapshot: { ready: true, error: null, preparingShaders: false },
-    startupPending: false,
-    ioLocks: 0,
-    layerJob: null,
-    emit: () => log.push('état'),
-    flushDeferredStartupPress: () => log.push(`rejeu:${studio.canMutate()}`),
-    cancelDeferredStartupPress: () => log.push('abandon'),
-  });
+  const { studio, log } = draftStudio(),
+    { intake } = studio;
   studio.expectStudy();
   // Le pinceau ne se dit pas prêt : une étude ouverte ensuite aurait remplacé ou coupé le geste.
   expect(studio.canMutate()).toBe(false);
+  intake.retain(pointer('pointerdown', 40));
+  intake.retainEnd(pointer('pointerup', 40));
+  expect(log).toEqual([]);
   studio.studyOpened();
-  expect(log).toEqual(['rejeu:true', 'état']);
+  expect(studio.canMutate()).toBe(true);
+  expect(log).toEqual(['40:false']);
   // Un second signal, ou un studio ouvert sans interface, ne rejoue rien.
   studio.studyOpened();
-  expect(log).toHaveLength(2);
+  expect(log).toHaveLength(1);
 });

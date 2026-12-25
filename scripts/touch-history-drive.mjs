@@ -18,7 +18,10 @@ try {
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
-  await page.goto(new URL('?example=clean-girl&step=makeup', process.argv[2]).href);
+  await page.goto(
+    new URL('?example=clean-girl&step=makeup', process.argv[2] ?? process.env.PROOF_URL ?? 'http://127.0.0.1:5194/')
+      .href,
+  );
   const ready = () =>
     page.waitForFunction(() => window.__makeupLab?.canMutate() && window.__makeupLab.snapshot.canUndo, null, {
       timeout: 240000,
@@ -27,28 +30,41 @@ try {
   const ids = () => page.evaluate(() => window.__makeupLab.exportLook().strokes.map(stroke => stroke.id));
   const original = await ids();
   assert.ok(original.length > 2);
-  const points = await page
-    .locator('.stage canvas')
-    .first()
-    .evaluate(canvas => {
-      const rect = canvas.getBoundingClientRect();
-      for (const fy of [0.48, 0.35, 0.6, 0.25, 0.7])
-        for (const fx of [0.4, 0.25, 0.55, 0.15, 0.65]) {
-          const contacts = Array.from({ length: 3 }, (_, i) => ({
-            id: i + 1,
-            x: Math.round(rect.x + rect.width * fx) + i * 15,
-            y: Math.round(rect.y + rect.height * fy),
-          }));
-          if (contacts.every(p => document.elementFromPoint(p.x, p.y) === canvas)) return contacts;
-        }
-      throw new Error('Aucune zone du canevas accessible aux trois contacts.');
-    });
+  // Relu avant chaque geste, à 28 px de tout bouton : Chrome attribue un contact de doigt au bouton le plus proche.
+  const free = () =>
+    page
+      .locator('.stage canvas')
+      .first()
+      .evaluate(canvas => {
+        const rect = canvas.getBoundingClientRect();
+        for (const fy of [0.48, 0.35, 0.6, 0.25, 0.7])
+          for (const fx of [0.4, 0.25, 0.55, 0.15, 0.65]) {
+            const contacts = Array.from({ length: 3 }, (_, i) => ({
+              id: i + 1,
+              x: Math.round(rect.x + rect.width * fx) + i * 15,
+              y: Math.round(rect.y + rect.height * fy),
+            }));
+            if (
+              contacts.every(p =>
+                [
+                  [0, 0],
+                  [-28, 0],
+                  [28, 0],
+                  [0, -28],
+                  [0, 28],
+                ].every(([dx, dy]) => document.elementFromPoint(p.x + dx, p.y + dy) === canvas),
+              )
+            )
+              return contacts;
+          }
+        throw new Error('Aucune zone du canevas accessible aux trois contacts.');
+      });
   const cdp = await context.newCDPSession(page);
   const dispatch = (type, touchPoints, timestamp) =>
     cdp.send('Input.dispatchTouchEvent', { type, touchPoints, timestamp });
   async function gesture(count, move = false) {
-    const start = Date.now() / 1000,
-      contacts = points.slice(0, count);
+    const contacts = (await free()).slice(0, count),
+      start = Date.now() / 1000;
     await dispatch('touchStart', contacts, start);
     if (move)
       await dispatch(

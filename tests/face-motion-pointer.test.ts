@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { PendingPointerStroke } from '../apps/web-studio/src/pending-pointer-stroke';
+import { bareStudio } from './bare-studio';
+import type { PressIntake } from '../apps/web-studio/src/press-intake';
 import { PaintingFaceMotion } from '../apps/web-studio/src/painting-face-motion';
-import { Studio } from '../apps/web-studio/src/studio';
 import { FaceMotionDirector, lidClosure } from '../apps/web-studio/src/face-motion';
 import { WorkPoseGate } from '../apps/web-studio/src/work-pose-gate';
 import { HeadPoise, WORK_POSE } from '../apps/web-studio/src/head-poise';
@@ -17,8 +17,7 @@ function fixture(reduced = false) {
     suspend() {},
   };
   const director = new FaceMotionDirector(7);
-  const studio = Object.assign(Object.create(Studio.prototype), {
-    pointerId: 1,
+  const studio = bareStudio({
     facePinned: null,
     faceClock: clock,
     faceDirector: director,
@@ -44,17 +43,11 @@ function fixture(reduced = false) {
     reducedMotion: { matches: reduced },
     headPoise: new HeadPoise(),
     poseGate: null,
-    pendingStroke: new PendingPointerStroke(),
     flushed: [] as boolean[],
     directPointer: false,
-    flushTouch(this: { flushed: boolean[]; poseGate: unknown }, deposit: boolean) {
-      this.flushed.push(deposit);
-      this.poseGate = null;
-    },
-  }) as unknown as {
+  }) as {
     stepFace(time: number): void;
-    pointerId: number | null;
-    layerJob?: Promise<void> | null;
+    intake: PressIntake;
     headPoise: HeadPoise;
     paintingFace: PaintingFaceMotion;
     hovering: boolean;
@@ -64,6 +57,11 @@ function fixture(reduced = false) {
     workPoseInput(): Parameters<WorkPoseGate['ready']>[0];
     completePose(): void;
     faceZone: string | null;
+  };
+  studio.intake.pointerId = 1;
+  studio.intake.flush = deposit => {
+    studio.flushed.push(deposit);
+    studio.poseGate = null;
   };
   return { studio, clock, director, pose: () => lastPose };
 }
@@ -79,14 +77,14 @@ describe('pose immobile pendant le geste de peinture', () => {
   ] as const)('ne déplace pas la paupière pendant %s et reprend ensuite (mouvement réduit : %s)', (mode, reduced) => {
     const { studio, director, pose } = fixture(reduced);
     if (mode === 'allocation') {
-      studio.pointerId = null;
-      studio.layerJob = new Promise(() => {});
+      studio.intake.pointerId = null;
+      studio.intake.gate.layer = new Promise(() => {});
     }
     const initial = [...director.weights];
     for (let i = 0; i < 60; i++) studio.stepFace((i * 1000) / 60);
     expect([...director.weights]).toEqual(initial);
-    studio.pointerId = null;
-    studio.layerJob = null;
+    studio.intake.pointerId = null;
+    studio.intake.gate.layer = null;
     for (let i = 60; i < 120; i++) studio.stepFace((i * 1000) / 60);
     expect(pose()[0]).toBe(1);
     expect(pose()[1]).toBe(1);
@@ -128,7 +126,8 @@ describe('work-pose-v1', () => {
       [false, true],
     ]) {
       const { studio, director } = fixture(reduced);
-      Object.assign(studio, { pointerId: null, hovering: false, directPointer: direct });
+      Object.assign(studio, { hovering: false, directPointer: direct });
+      studio.intake.pointerId = null;
       studio.paintingFace.strokeReleased = 0;
       for (let i = 0; i < 300; i++) studio.stepFace((i * 1000) / 60);
       expect(lidClosure(director.weights), `${direct} ${reduced}`).toBe(direct ? 1 : 0);
