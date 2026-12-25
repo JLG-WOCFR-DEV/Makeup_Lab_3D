@@ -2,7 +2,6 @@ import { CpuPaintTextures, paintTexture } from './cpu-paint-textures';
 import { ShadePreview } from './shade-preview';
 import { loadRingEnvironment } from './ring-environment';
 import { bindCanvasPointer } from './canvas-pointer';
-import { SURFACE_ISLANDS } from '../../../packages/domain/src/surface-cosmetics';
 import {
   allowsPaintRegion,
   canExtendSkin,
@@ -26,13 +25,19 @@ import { hasIndividualGroom } from './groom-system';
 import { eyelashSettingsKey } from './eyelash-styles';
 import { subzoneAt, faceTarget } from '../../../packages/domain/src/face-subzones';
 import { cursorTexture, placeBrushCursor, placeMirrorCursor } from './brush-cursor';
-import { StrokeStabilizer, buildMirrorStroke, mirrorCanonicalUV, pickPaintedProduct } from './brush-assist';
+import {
+  StrokeStabilizer,
+  paintIsland,
+  buildMirrorStroke,
+  mirrorCanonicalUV,
+  pickPaintedProduct,
+} from './brush-assist';
 import { setBrowTint } from './brows';
 import { fibreAmount } from './hair-fibres';
 import { graphicsProfile } from './graphics-quality';
 import { AutoGraphics } from './auto-graphics';
 import { brushContact } from './brush-contact';
-import { DeferredStartupPress, PendingPointerStroke } from './pending-pointer-stroke';
+import { DeferredStartupPress, PendingPointerStroke, type DeferredStartupPressState } from './pending-pointer-stroke';
 import { TouchHistory, type TouchHistoryAction } from './touch-history';
 import { ZoneOutlines, productPaintsLashes, zoneClasses, zoneFields } from './zone-outlines';
 import type { ChallengeHeatmap } from './challenge-heatmap';
@@ -224,12 +229,6 @@ const BRUSH_OPTIONS = new Set<keyof StudioOptions>([
   'brushSymmetry',
   'brushStabilization',
 ]);
-const isNeckPoint = ({ u, v }: CanonicalUV) => {
-  const { u0, v0, width, height } = SURFACE_ISLANDS.neck;
-  return u >= u0 && u <= u0 + width && v >= v0 && v <= v0 + height;
-};
-const paintIsland = (uv: CanonicalUV): 'outerSkin' | 'neck' | 'face' =>
-  isOuterSkinPoint(uv) ? 'outerSkin' : isNeckPoint(uv) ? 'neck' : 'face';
 /** L'îlot `neck` couvre 0,14 × 0,12 en UV : ce facteur conserve la même taille 3D qu'au visage. */
 const neckRadius = (radius: number) => Math.max(0.002, radius * 0.22);
 
@@ -321,6 +320,10 @@ export class Studio {
   private touchPointers = new TouchHistory();
   private pendingStroke = new PendingPointerStroke();
   private deferredStartupPress = new DeferredStartupPress();
+  /** Lecture du brouillon automatique en cours : un appui reçu alors est retenu, comme au démarrage. */
+  private draftCapture = false;
+  /** L'interface cherche encore l'étude enregistrée : aucun geste avant qu'elle soit ouverte, les appuis attendent. */
+  private openingStudy = false;
   private atlasCanvas: HTMLCanvasElement;
   private atlasImage = new ImageData(ATLAS.width, ATLAS.height);
   private options: StudioOptions;
@@ -344,6 +347,8 @@ export class Studio {
    * dépose plus rien de ce qui restait en attente.
    */
   private heldSamples: HeldPointerEvent[] = [];
+  /** Borne de sûreté : bien au-delà d'un trait lent reçu pendant la plus longue préparation de zone mesurée. */
+  private static readonly HELD_SAMPLES = 4096;
   private hoverRegion: ReturnType<typeof regionAt> = null;
   private redoStack: (BrushStroke | ToolCleanEvent | ShadeSwapEvent | FaceGemGroup)[] = [];
   /** Retours groupés de l'historique visuel : action au sommet de la pile → taille du groupe et réserves d'avant le retour. */
@@ -354,6 +359,7 @@ export class Studio {
   /** Dernier appui rechargé par le pinceau illimité. */
   private refilledPress = -1;
   /** Pinceau illimité : part de la charge sous laquelle le pinceau se recharge en cours de glisser. Réglage du studio, hors solveur. */
+  private static readonly DAB_PX = 4;
   private static readonly REDIP = 0.7;
   /** L'utilisateur peint pendant la vue « avant » : l'interface revient au maquillage. */
   onPaintHidden: (() => void) | null = null;
@@ -452,6 +458,8 @@ export class Studio {
     }),
   );
   private stabilizer = new StrokeStabilizer();
+  /** Dernier échantillon stabilisé de l'appui : `settleStroke()` prolonge son heure et son rythme. */
+  private steadied: { from: PointerEvent; e: PointerEvent; at: number; gap: number } | null = null;
   /** studio-view-inset-v1 (lot 40) : couverture voulue et affichée de la scène, en px CSS ; vide = vue historique. */
   private viewInsetTarget: ViewInset = NO_VIEW_INSET;
   private viewInsetShown: ViewInset = NO_VIEW_INSET;
@@ -723,6 +731,10 @@ export class Studio {
       }
       this.snapshot = { ...this.snapshot, backend: 'WebGPU', compute, adapter };
       this.refresh();
+      // Le tiroir d'une étape mémorisée est déjà ouvert : le premier visage prend sa place définitive, sans glisser
+      // sous le pinceau à la fin du chargement.
+      this.viewInsetShown = this.viewInsetTarget;
+      this.applyViewOffset();
       await this.prepareShaders('first-face');
       if (this.disposed) return;
       this.startupTimings.firstFaceShadersMs = +(performance.now() - this.initStartedAt).toFixed(1);
@@ -1150,9 +1162,7 @@ export class Studio {
   }
   private flushDeferredStartupPress() {
     if (!this.deferredStartupPress.active) return;
-    const now = performance.now();
     if (
-      this.deferredStartupPress.isExpired(now) ||
       !this.deferredStartupPress.matchesContext(this.startupPressContextKey()) ||
       this.options.tool === 'orbit' ||
       this.temporaryOrbit
@@ -1160,8 +1170,17 @@ export class Studio {
       this.cancelDeferredStartupPress('Geste annulé pendant le chargement : le contexte a changé.');
       return;
     }
-    const taken = this.deferredStartupPress.take();
-    if (!taken || !taken.samples.length) return;
+    let expired = 0;
+    for (; this.deferredStartupPress.isExpired(performance.now()); expired++) this.deferredStartupPress.take();
+    // Dans l'ordre de réception. Une zone à préparer met la suite dans la file des échantillons, comme en direct.
+    for (let taken = this.deferredStartupPress.take(); taken; taken = this.deferredStartupPress.take())
+      this.replayDeferredPress(taken);
+    if (expired) {
+      this.snapshot.region = 'Geste annulé pendant le chargement : la préparation a duré trop longtemps.';
+      this.emit();
+    }
+  }
+  private replayDeferredPress(taken: DeferredStartupPressState) {
     this.pendingHover = null;
     this.hideChallengeHeatmap();
     this.stabilizer.reset();
@@ -1176,6 +1195,7 @@ export class Studio {
       this.paintPointer(event, this.hit(event.clientX, event.clientY) ?? null, at);
     }
     if (taken.ended) {
+      this.settleStroke();
       this.holdEnd(false);
       this.finishStroke(!!this.layerJob);
       this.pointerId = null;
@@ -1196,25 +1216,27 @@ export class Studio {
     const startupScope = new AbortController();
     const startupSignals = { signal: startupScope.signal };
     const captureStartupEvent = (e: PointerEvent) => {
-      if (
-        !this.snapshot.ready ||
-        this.snapshot.error ||
-        (!this.startupPending && !this.snapshot.preparingShaders) ||
-        this.ioLocks
-      )
-        return;
+      const deferring = this.openingStudy
+        ? true
+        : this.draftCapture
+          ? this.ioLocks === 1 && !this.layerJob
+          : (this.startupPending || this.snapshot.preparingShaders) && !this.ioLocks;
+      if (!this.snapshot.ready || this.snapshot.error || !deferring) return;
       if (e.target !== this.host && e.target !== canvas) return;
       if (e.button !== 0 || e.altKey || this.options.tool === 'orbit' || this.temporaryOrbit || this.options.faceGem)
         return;
       if (
         e.pointerType === 'touch' &&
-        this.deferredStartupPress.active &&
+        this.deferredStartupPress.pointerId !== null &&
         e.pointerId !== this.deferredStartupPress.pointerId
       ) {
         this.cancelDeferredStartupPress('Geste annulé pendant le chargement : geste tactile interrompu.');
         return;
       }
-      this.deferredStartupPress.begin(e, performance.now(), this.startupPressContextKey());
+      if (!this.deferredStartupPress.begin(e, performance.now(), this.startupPressContextKey())) {
+        this.snapshot.region = 'Geste annulé pendant le chargement : trop de gestes en attente.';
+        this.emit();
+      }
     };
     this.host.addEventListener('pointerdown', captureStartupEvent, startupSignals);
     this.host.addEventListener(
@@ -1370,8 +1392,13 @@ export class Studio {
       const cancelled = e.type === 'pointercancel';
       if (cancelled) this.paintingFace.glancePending = false;
       if (!this.parkTap(e)) {
-        this.holdEnd(cancelled);
+        if (cancelled) this.holdEnd(true);
         this.flushTouch(e.type === 'pointerup');
+        if (!cancelled) {
+          // La fin d'appui suit ses derniers échantillons dans la file, fin du trait stabilisé comprise.
+          this.settleStroke();
+          this.holdEnd(false);
+        }
       }
       this.finishStroke(!!this.layerJob);
       this.pointerId = null;
@@ -1448,8 +1475,18 @@ export class Studio {
       return;
     }
     this.parkedTap = null;
-    const saved = { pointerId: this.pointerId, press: this.press, strokeStart: this.strokeStart };
-    Object.assign(this, { pointerId: tap.pointerId, press: tap.press, strokeStart: tap.start });
+    const saved = {
+      pointerId: this.pointerId,
+      press: this.press,
+      strokeStart: this.strokeStart,
+      stabilizer: this.stabilizer,
+    };
+    Object.assign(this, {
+      pointerId: tap.pointerId,
+      press: tap.press,
+      strokeStart: tap.start,
+      stabilizer: new StrokeStabilizer(),
+    });
     if (!this.disposed && !this.ioBusy)
       for (const { event, at } of tap.samples)
         this.paintPointer(event, this.hit(event.clientX, event.clientY) ?? null, at);
@@ -1696,6 +1733,25 @@ export class Studio {
     );
     return contact && this.surface.underTshirt(contact.point) ? undefined : contact;
   }
+  private steady(e: PointerEvent, uv: CanonicalUV, at: number) {
+    const stabilizer = (this.stabilizer ??= new StrokeStabilizer()),
+      last = stabilizer.started ? this.steadied : null;
+    this.steadied = { from: last?.from ?? e, e, at, gap: last ? Math.min(34, Math.max(4, at - last.at)) : 16 };
+    return stabilizer.step(uv, this.options.brushStabilization!);
+  }
+  /** Le trait stabilisé suit le pointeur avec du retard : le mener jusqu'où le pointeur s'est arrêté. */
+  private settleStroke() {
+    const last = this.steadied;
+    if (!last) return;
+    // Une touche au doigt bouge toujours un peu : tant que la corde n'a rien tiré, moins de 4 px reste une touche.
+    if (
+      this.stabilizer?.idle &&
+      Math.hypot(last.e.clientX - last.from.clientX, last.e.clientY - last.from.clientY) < Studio.DAB_PX
+    )
+      return;
+    let at = last.at;
+    for (const uv of this.stabilizer?.settle() ?? []) this.paintPointer(last.e, null, (at += last.gap), uv);
+  }
   /** `frozenUV` : coordonnée lue à la réception d'un échantillon retenu, avec les autorisations de surface de ce moment. */
   private paintPointer(
     e: PointerEvent,
@@ -1703,11 +1759,18 @@ export class Studio {
     at = performance.now(),
     frozenUV?: CanonicalUV | null,
   ) {
+    const rawUV = frozenUV !== undefined ? frozenUV : hit ? this.surface.paintUV(hit) : null;
+    const steady = frozenUV === undefined && (this.options.brushStabilization ?? 'off') !== 'off';
+    if (steady && this.stabilizer?.leaves(rawUV)) {
+      this.settleStroke();
+      this.stabilizer.reset();
+    }
+    // Un échantillon retenu est stabilisé dès sa réception : rejoué, il prolonge le même trait que les suivants.
     if (this.layerJob) {
-      if (this.heldSamples.length < 512) this.hold(e, hit, at, frozenUV);
+      const uv = steady && rawUV ? this.steady(e, rawUV, at) : rawUV;
+      if ((uv || !rawUV) && this.heldSamples.length < Studio.HELD_SAMPLES) this.hold(e, hit, at, uv);
       return;
     }
-    const rawUV = frozenUV !== undefined ? frozenUV : hit ? this.surface.paintUV(hit) : null;
     const previousUV = this.active?.samples.at(-1)?.uv ?? this.strokeContinuation?.sample.uv;
     // Deux dépliages (visage, cou, peau périphérique) ou la couture arrière ne se raccordent pas dans l'atlas :
     // fermer proprement le sous-geste avant le stabilisateur et repartir aussitôt sur la nouvelle région dans le même appui.
@@ -1723,8 +1786,8 @@ export class Studio {
         this.finishStroke(false, true);
     }
     let uv = rawUV;
-    if (uv && frozenUV === undefined && (this.options.brushStabilization ?? 'off') !== 'off') {
-      uv = (this.stabilizer ??= new StrokeStabilizer()).step(uv, this.options.brushStabilization!);
+    if (uv && steady) {
+      uv = this.steady(e, uv, at);
       if (!uv) return;
     }
     const region = this.contactRegion(uv);
@@ -2101,10 +2164,9 @@ export class Studio {
   }
   /** `keepTouch` : clore le geste peint sans annuler l'arbitrage tactile d'un appui plus récent (rejeu de la file). */
   private finishStroke(keepContinuation = false, keepTouch = false) {
-    if (!keepContinuation) {
-      this.strokeContinuation = null;
-      this.stabilizer?.reset();
-    }
+    // Le stabilisateur suit l'appui, pas le geste : une recharge ou une zone franchie clôt un geste sans relever le
+    // pinceau. Il repart à neuf à l'appui suivant, ou quand le pointeur quitte la peau.
+    if (!keepContinuation) this.strokeContinuation = null;
     if (!keepTouch) this.flushTouch(false);
     const closed = this.active,
       closedPress = closed ? this.pressOf?.get(closed.id) : undefined;
@@ -2908,7 +2970,7 @@ export class Studio {
           this.gpuCost = 0;
           this.lastBudgetFrame = 0;
           this.frameStats = new FrameStats();
-          if (!this.disposed && !this.startupPending && !this.ioLocks && this.snapshot.ready && !this.snapshot.error) {
+          if (this.canMutate()) {
             this.flushDeferredStartupPress();
           }
           if (!this.disposed) this.emit();
@@ -3005,7 +3067,12 @@ export class Studio {
         this.renderRequested = true;
       }
       // Recadrage d'un tiroir : jamais pendant un appui, pour que le visage ne glisse pas sous le pinceau.
-      if (this.pointerId === null && !sameViewInset(this.viewInsetShown, this.viewInsetTarget)) {
+      // Un appui retenu compte : il sera rejoué sous le cadrage où il a été tracé.
+      if (
+        this.pointerId === null &&
+        !this.deferredStartupPress.active &&
+        !sameViewInset(this.viewInsetShown, this.viewInsetTarget)
+      ) {
         this.viewInsetShown = this.reducedMotion.matches
           ? this.viewInsetTarget
           : stepViewInset(this.viewInsetShown, this.viewInsetTarget, 0.3);
@@ -4104,7 +4171,14 @@ export class Studio {
     this.heldSamples = [];
     if (this.disposed) return;
     if (done) {
-      const live = { press: this.press, strokeStart: this.strokeStart, options: this.options };
+      const live = {
+        press: this.press,
+        strokeStart: this.strokeStart,
+        options: this.options,
+        stabilizer: this.stabilizer,
+      };
+      // Les échantillons rejoués sont déjà stabilisés ; leurs clôtures ne remettent pas à zéro l'appui en cours.
+      this.stabilizer = new StrokeStabilizer();
       // Les clôtures du rejeu ne touchent pas au tampon tactile de l'appui en cours (80 ms d'arbitrage).
       const close = () => this.finishStroke(false, true);
       for (const [index, entry] of held.entries()) {
@@ -4131,6 +4205,7 @@ export class Studio {
       this.press = live.press;
       this.strokeStart = live.strokeStart;
       this.options = live.options;
+      this.stabilizer = live.stabilizer;
       if (this.pointerId === null && !this.layerJob) close();
     } else this.strokeContinuation = null;
     this.updateHover(this.hoverRegion);
@@ -4255,6 +4330,23 @@ export class Studio {
     }
     if (settings.scheduler) this.replayScheduler = settings.scheduler;
   }
+  /**
+   * L'interface va chercher l'étude enregistrée après `init()`. Annoncé avant, le pinceau ne se déclare prêt qu'une fois
+   * l'étude ouverte : un appui reçu entre-temps se pose sur elle au lieu d'être coupé ou remplacé.
+   */
+  expectStudy() {
+    this.openingStudy = true;
+  }
+  /** L'étude est ouverte et ses produits sont à l'écran : les appuis retenus se posent. */
+  studyOpened() {
+    if (!this.openingStudy) return;
+    this.openingStudy = false;
+    if (this.disposed) return;
+    if (this.canMutate()) this.flushDeferredStartupPress();
+    // Une préparation des shaders ou une opération en cours : la première les rejoue à sa fin, la seconde les annule.
+    else if (!this.snapshot.preparingShaders) this.cancelDeferredStartupPress('Geste annulé : le studio était occupé.');
+    this.emit();
+  }
   /** Freeze only the logical state while IO runs; rendering remains responsive. */
   async withProjectIO<T>(work: () => Promise<T>): Promise<T> {
     this.previewShade(null);
@@ -4290,6 +4382,23 @@ export class Studio {
         faceProfile: structuredClone(this.faceProfile),
       };
     });
+  }
+  /**
+   * Capture pour le brouillon automatique, que l'utilisateur n'a pas demandée : elle ne coupe jamais un appui (null si
+   * le studio travaille), et un appui commencé pendant la lecture est retenu puis rejoué à ses heures d'arrivée.
+   */
+  async captureDraft(): Promise<MakeupProject | null> {
+    if (this.recoveryKey() === null) return null;
+    this.draftCapture = true;
+    try {
+      return await this.captureProject();
+    } finally {
+      this.draftCapture = false;
+      if (this.canMutate()) this.flushDeferredStartupPress();
+      // Une préparation des shaders rejoue elle-même l'appui retenu à sa fin.
+      else if (!this.snapshot.preparingShaders)
+        this.cancelDeferredStartupPress('Geste annulé : le studio était occupé.');
+    }
   }
   /**
    * Maquillage composé en calque (`compose(…, overlay)`), pour l'essayage photo (lot 5.3) : teinte linéaire et
@@ -4374,7 +4483,8 @@ export class Studio {
     }
   }
   async loadProject(project: OpenedProject) {
-    this.cancelDeferredStartupPress('Geste annulé pendant le chargement : projet ouvert.');
+    // À l'ouverture, les appuis retenus attendent justement cette étude : ils se posent sur elle.
+    if (!this.openingStudy) this.cancelDeferredStartupPress('Geste annulé pendant le chargement : projet ouvert.');
     const profile = project.faceProfile
       ? parseFaceProfile(project.faceProfile)
       : project.checkpoint
@@ -5088,7 +5198,12 @@ export class Studio {
   }
   /** IO the interface must wait for. A layer job holds a lock too, but stays out of sight: pointers keep working. */
   private get ioBusy() {
-    return !!this.snapshot.preparingShaders || this.startupPending || this.ioLocks > (this.layerJob ? 1 : 0);
+    return (
+      !!this.snapshot.preparingShaders ||
+      this.startupPending ||
+      this.openingStudy ||
+      this.ioLocks > (this.layerJob ? 1 : 0)
+    );
   }
   /** The look may change: rendering works and no IO, replay or avatar change is in flight. */
   canMutate() {
@@ -5097,6 +5212,7 @@ export class Studio {
       !this.snapshot.error &&
       !this.snapshot.preparingShaders &&
       !this.startupPending &&
+      !this.openingStudy &&
       !this.ioLocks &&
       !this.guiding &&
       !this.disposed
@@ -5105,7 +5221,8 @@ export class Studio {
   /** Why `canMutate()` is false, for the notices of refused actions. */
   refusal() {
     if (this.snapshot.error) return 'Le rendu est interrompu : exportez les gestes JSON puis rechargez le studio.';
-    if (this.startupPending) return 'Le personnage termine sa préparation ; réessayez dans un instant.';
+    if (this.startupPending || this.openingStudy)
+      return 'Le personnage termine sa préparation ; réessayez dans un instant.';
     return this.ioLocks
       ? 'Une opération est en cours ; réessayez lorsqu’elle sera terminée.'
       : 'Le studio n’est pas prêt.';

@@ -100,3 +100,93 @@ it('un changement de produit entre deux échantillons du même appui clôt le ge
   studio.releaseLayerJob(true);
   expect(log).toEqual(['g1a:a:1@5:u0.1', 'fin g1a', 'g1b:b:2@9:u0.3']);
 });
+
+const steadyHarness = () => {
+  return Object.assign(Object.create(Studio.prototype), {
+    heldSamples: [] as { kind: string; uv?: { u: number; v: number }; at?: number }[],
+    pressOf: new Map(),
+    active: null,
+    layerJob: Promise.resolve(),
+    ioLocks: 1,
+    press: 1,
+    pointerId: 1,
+    strokeStart: 0,
+    options: { productId: 'a', brushStabilization: 'steady' },
+    surface: { paintUV: (hit: { u: number }) => ({ u: hit.u, v: 0.5 }) },
+    snapshot: {},
+    paintingFace: {},
+    touchPointers: { size: 0 },
+    pendingStroke: { take: () => null, still: false },
+    emit() {},
+  });
+};
+
+it('un trait stabilisé pendant l’allocation est retenu lissé, mené jusqu’au pointeur, puis clos', () => {
+  const studio = steadyHarness();
+  const event = { pointerId: 1, pointerType: 'mouse', type: 'pointerup' };
+  for (let i = 0; i <= 12; i++) studio.paintPointer(event, { u: 0.3 + i * 0.003 }, 10 + i * 16);
+  studio.pointerEnd(event);
+  const held = studio.heldSamples as { kind: string; uv?: { u: number; v: number }; at?: number }[],
+    samples = held.filter(entry => entry.kind === 'sample');
+  expect(held.at(-1)!.kind).toBe('end');
+  expect(held.filter(entry => entry.kind === 'end')).toHaveLength(1);
+  expect(samples.at(-1)!.uv!.u).toBeCloseTo(0.336, 12);
+  // Un seul trait : positions et heures avancent toujours, aucun retour vers une ancienne position.
+  for (let i = 1; i < samples.length; i++) {
+    expect(samples[i]!.uv!.u).toBeGreaterThan(samples[i - 1]!.uv!.u);
+    expect(samples[i]!.at!).toBeGreaterThan(samples[i - 1]!.at!);
+  }
+});
+
+it('un appui annulé ne prolonge pas le trait stabilisé', () => {
+  const studio = steadyHarness();
+  const event = { pointerId: 1, pointerType: 'mouse', type: 'pointercancel' };
+  for (let i = 0; i <= 12; i++) studio.paintPointer(event, { u: 0.3 + i * 0.003 }, 10 + i * 16);
+  studio.pointerEnd(event);
+  expect(studio.heldSamples).toEqual([]);
+});
+
+it('le brouillon automatique ne coupe pas un appui en cours et rejoue celui reçu pendant sa lecture', async () => {
+  const log: string[] = [];
+  const studio = Object.assign(Object.create(Studio.prototype), {
+    pointerId: 1 as number | null,
+    recoveryKey: () => (studio.pointerId === null ? 'k' : null),
+    canMutate: () => true,
+    snapshot: {},
+    captureProject: async () => {
+      log.push(`capture:${studio.draftCapture}`);
+      return 'projet';
+    },
+    flushDeferredStartupPress: () => log.push(`rejeu:${studio.draftCapture}`),
+    cancelDeferredStartupPress: () => log.push('abandon'),
+  });
+  expect(await studio.captureDraft()).toBeNull();
+  expect(log).toEqual([]);
+  studio.pointerId = null;
+  expect(await studio.captureDraft()).toBe('projet');
+  expect(log).toEqual(['capture:true', 'rejeu:false']);
+  studio.canMutate = () => false;
+  await studio.captureDraft();
+  expect(log.at(-1)).toBe('abandon');
+});
+
+it('garde les appuis du chargement jusqu’à l’ouverture de l’étude enregistrée', () => {
+  const log: string[] = [];
+  const studio = Object.assign(Object.create(Studio.prototype), {
+    snapshot: { ready: true, error: null, preparingShaders: false },
+    startupPending: false,
+    ioLocks: 0,
+    layerJob: null,
+    emit: () => log.push('état'),
+    flushDeferredStartupPress: () => log.push(`rejeu:${studio.canMutate()}`),
+    cancelDeferredStartupPress: () => log.push('abandon'),
+  });
+  studio.expectStudy();
+  // Le pinceau ne se dit pas prêt : une étude ouverte ensuite aurait remplacé ou coupé le geste.
+  expect(studio.canMutate()).toBe(false);
+  studio.studyOpened();
+  expect(log).toEqual(['rejeu:true', 'état']);
+  // Un second signal, ou un studio ouvert sans interface, ne rejoue rien.
+  studio.studyOpened();
+  expect(log).toHaveLength(2);
+});

@@ -14,6 +14,7 @@ import { loadStyleExample, requestedStyleExample } from './style-examples';
 import { faceCarnation } from './carnation-advice';
 import { hasCoach } from './coach-steps';
 import { defaultProductForStep, defaultToolForStep } from './step-defaults';
+import { openingEquipment } from './opening-equipment';
 import type { GradientCollectionId } from './shade-gradient';
 import {
   WORKFLOW_STEPS,
@@ -174,15 +175,7 @@ import {
 } from './shortcuts';
 import { ToolOverlay } from './ToolOverlay';
 import { preferredZoneOutlines, rememberZoneOutlines } from './zone-outlines';
-import {
-  applicationKit,
-  defaultRadius,
-  preferredKit,
-  productKind,
-  productSwatch,
-  rememberKit,
-  swatchClass,
-} from './kit';
+import { applicationKit, defaultRadius, productKind, productSwatch, rememberKit, swatchClass } from './kit';
 // Mise en page du rail d'étapes, de l'en-tête d'étape et du corps du studio : doit rester chargée au démarrage,
 // même si l'étagère (ShelfPanel) est chargée à la demande. Avant style.css, comme lorsque ShelfPanel était importé directement.
 import './shelf.css';
@@ -223,13 +216,6 @@ import { preferredStudioAudio, rememberStudioAudio } from './studio-audio-prefer
 function lightingOptions() {
   const { preset, ...settings } = preferredLighting();
   return { lighting: preset, ...settings };
-}
-function startupKit() {
-  try {
-    return applicationKit(preferredKit());
-  } catch {
-    return applicationKit(PRODUCTS.map(product => product.id));
-  }
 }
 const INITIAL_OPTIONS: StudioOptions = {
   brush: 'powder',
@@ -340,9 +326,17 @@ export default function App() {
   const snapshot = useSyncExternalStore(readings.subscribe, readings.panels);
   const brushEmpty = useStudioReading(readings, value => value.brushReserve === 0);
   // Le parcours peut s'ouvrir hors du maquillage : le clic gauche y tourne le visage.
-  const [options, setOptions] = useState<StudioOptions>(() =>
-    initialWorkflowStep() === 'makeup' ? INITIAL_OPTIONS : { ...INITIAL_OPTIONS, tool: 'orbit' },
+  // L'étape mémorisée équipe son produit avant le chargement : un trait tracé pendant l'attente part avec lui.
+  const [opening] = useState(() =>
+    example
+      ? null
+      : openingEquipment(initialWorkflowStep(), faceCarnation(INITIAL_OPTIONS.metahumanFace), readStepMemory()),
   );
+  const [openingOptions] = useState<StudioOptions>(() => ({
+    ...INITIAL_OPTIONS,
+    ...(opening?.options ?? (initialWorkflowStep() !== 'makeup' && { tool: 'orbit' })),
+  }));
+  const [options, setOptions] = useState(openingOptions);
   const [{ message: notice, priority: priorityNotice }, updateNotice] = useState({
     message: 'Choisissez un produit, puis peignez une joue.',
     priority: false,
@@ -365,6 +359,8 @@ export default function App() {
     setRenderDetail(detail);
   };
   const [recoveryBaseline, setRecoveryBaseline] = useState<string | null>(null);
+  /** Studio dont l'étude de départ est ouverte : il peut alors poser les appuis reçus pendant le chargement. */
+  const [openedStudio, setOpenedStudio] = useState<Studio | null>(null);
   const draft = useStudyRecovery(studio, recoveryBaseline);
   // Après une interruption du rendu, une capture n'est plus fiable : le brouillon garde son dernier état validé.
   const haltDraft = draft.halt;
@@ -429,7 +425,7 @@ export default function App() {
     stage?.addEventListener('wheel', adjust, { capture: true, passive: false });
     return () => stage?.removeEventListener('wheel', adjust, true);
   }, []);
-  const [products, setProducts] = useState(PRODUCTS);
+  const [products, setProducts] = useState<MakeupLook['products']>(opening?.kit ?? PRODUCTS);
   /** Lot 41d : Mode Zen / Aperçu pur (H), masque tous les îlots hors bouton discret de retour. */
   const [zenMode, setZenMode] = useState(false);
   const [drawerPinned, setDrawerPinned] = useState(false);
@@ -482,7 +478,7 @@ export default function App() {
   const rightClickStart = useRef<RightClickSample | null>(null);
   const [step, setStep] = useState<WorkflowStepId>(initialWorkflowStep);
   // Teintes essayées en cours de route : elles ne restent dans la trousse que si elles ont servi.
-  const tried = useRef(new Set<string>());
+  const tried = useRef(new Set<string>(opening?.added ? [opening.added] : []));
   const mobile = useMobileLayout();
   const immersive = !mobile;
   const mobileImmersive = mobile;
@@ -543,7 +539,10 @@ export default function App() {
     setProducts(kit);
     setOptions(previous => {
       const available = candidates.length ? candidates : kit;
-      const product = available.find(item => item.id === previous.productId) ?? available[0]!;
+      const kept = available.find(item => item.id === previous.productId);
+      // Le produit déjà en main garde ses réglages, même modifiés pendant le chargement.
+      if (kept && candidates.length) return previous;
+      const product = kept ?? available[0]!;
       return {
         ...previous,
         ...productBrushOptions(product),
@@ -565,12 +564,13 @@ export default function App() {
   useEffect(() => {
     let cancelled = false;
     const controller = new AbortController();
-    const kit = example ? undefined : startupKit();
+    const kit = opening?.kit;
     const publish = (next: StudioSnapshot, hoverOnly?: boolean) => {
       if (!cancelled) publishSnapshot(next, hoverOnly);
     };
-    const instance = new Studio(host.current!, atlasCanvas.current!, INITIAL_OPTIONS, publish, kit);
+    const instance = new Studio(host.current!, atlasCanvas.current!, openingOptions, publish, kit);
     studio.current = instance;
+    instance.expectStudy();
     // Peindre pendant la vue « avant » ramène au maquillage : le dépôt ne reste jamais invisible.
     instance.onPaintHidden = () =>
       setOptions(previous => (previous.before ? { ...previous, before: false } : previous));
@@ -668,6 +668,7 @@ export default function App() {
         } catch (error) {
           if (!cancelled) setExampleFailure(error instanceof Error ? error.message : String(error));
         }
+        if (!cancelled) setOpenedStudio(instance);
         return;
       }
       let restored = false;
@@ -693,7 +694,9 @@ export default function App() {
       // Une archive restaurée garde ses produits. Sinon, la trousse du studio : elle contient déjà le produit que
       // l'étape mémorisée a pu équiper pendant la restauration (la trousse de départ seule l'effaçait de l'interface).
       if (!restored && !cancelled && kit) restoreProducts(instance.getProducts());
-      if (!cancelled) setRecoveryBaseline(instance.recoveryKey(false));
+      if (cancelled) return;
+      setRecoveryBaseline(instance.recoveryKey(false));
+      setOpenedStudio(instance);
     });
     return () => {
       cancelled = true;
@@ -703,10 +706,12 @@ export default function App() {
       instance.dispose();
       studio.current = null;
     };
-  }, [example, mobileRecipe, setNotice]);
+  }, [example, mobileRecipe, opening, openingOptions, setNotice]);
   useEffect(() => {
     studio.current?.setOptions(options);
   }, [options]);
+  // Après les réglages ci-dessus, dans le même rendu : un appui retenu se pose avec le produit que l'interface affiche.
+  useEffect(() => openedStudio?.studyOpened(), [openedStudio]);
   // Un produit prêt à peindre, choisi d'où que ce soit (raccourci, palette du mode focus, collection), ouvre son étape de maquillage.
   useEffect(() => {
     if (options.tool === 'orbit') return;
@@ -1039,6 +1044,8 @@ export default function App() {
   };
   // Teinte choisie pendant la préparation du pinceau, ajoutée dès que possible.
   const pendingShade = useRef<{ id: string | CatalogEntry | CosmeticProduct; resolve: () => void } | null>(null);
+  /** Cette teinte rejoint la trousse : l'équipement automatique de l'étape lui laisse la place. */
+  const takingShade = useRef(false);
   // Garde anti-concurrence lors de clics rapides entre catégories (lot 41c).
   const stepRequest = useRef(0);
   // Teinte sur mesure issue du dégradé continu : réutilise le slot custom non peint de cette collection si possible.
@@ -1289,7 +1296,11 @@ export default function App() {
     const pending = pendingShade.current;
     if (!ready || !pending || !studio.current?.canMutate()) return;
     pendingShade.current = null;
-    void addProduct(pending.id).finally(pending.resolve);
+    takingShade.current = true;
+    void addProduct(pending.id).finally(() => {
+      takingShade.current = false;
+      pending.resolve();
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready]);
   const startup = snapshot.ready && !startupDone && !snapshot.error;
@@ -1562,6 +1573,8 @@ export default function App() {
   useEffect(() => {
     if (!ready || example || !paintsAt(step) || step === 'makeup' || !snapshot.canAddProducts) return;
     if (stepProducts(products, step).length > 0) return;
+    // Une teinte choisie pendant l'attente est en train de rejoindre la trousse : le choix par défaut l'écraserait.
+    if (takingShade.current) return;
     const memory = (stepMemory.current ??= readStepMemory())[step];
     const request = ++stepRequest.current;
     void equipStepDefault(step, request, memory?.tool, memory?.product);

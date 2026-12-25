@@ -1,6 +1,6 @@
 # Studio en ligne (Claude Artifacts) — mise à jour du 24 décembre 2026
 
-Version en ligne : `1798155007-bf7c` (25 décembre), privée (« read: owner »). Le studio est celui de `3c2fa13`, avec les corrections d'OP-13. Elle remplace `1798150084-ecc2` (neuf visages, studio de `a92b33d`), qui remplaçait `1798148683-1f83` (quatre visages) et celle du 17 décembre (`1797505412-f591`).
+Version en ligne : `1798189013-3d61` (25 décembre), privée (« read: owner »). Le studio est celui de `b9fba72`, avec le guide de liner. Elle remplace `1798155007-bf7c` (studio de `3c2fa13`, corrections d'OP-13), qui remplaçait `1798150084-ecc2` (neuf visages, studio de `a92b33d`), qui remplaçait `1798148683-1f83` (quatre visages) et celle du 17 décembre (`1797505412-f591`).
 
 ## Contenu
 
@@ -15,7 +15,7 @@ Version en ligne : `1798155007-bf7c` (25 décembre), privée (« read: owner »)
 2. Enregistrer la réponse de `list_assets`, puis `prepare.mjs record <fichier>` : adresses rapprochées par empreinte dans `hosted.v2.json` (versionné).
 3. `npx vite build --config scripts/claude-artifact/build.vite.config.mjs`, puis la même commande avec `PROBE=1`.
 4. Enregistrer la réponse de `list_files`, puis `prepare.mjs plan <fichier>` : `plan.json`, fichiers à envoyer et à retirer.
-5. `probe.mjs` (`SITE=site PART=start`, puis `PART=hair,faces` et `PART=brows,example`).
+5. `probe.mjs` (`SITE=site PART=start`, puis `PART=hair,faces` et `PART=brows,example,liner`).
 6. `publish_files` : 256 chemins par appel (envois et retraits réunis), 512 fichiers et **256 Mio par version**. `plan` refuse un envoi qui dépasse. Retirer assez d'anciens morceaux dès le premier appel. Relancer l'étape 4 : le plan doit être vide.
 
 L'hébergement refuse `.glb` et `.bin` parmi les fichiers de la page. Les modèles sont donc des ressources (`/_blob/…`), que `hosted-assets.js` rend au studio sous leur adresse habituelle, sans changement du code source. Les mèches (`MTS2`) sont converties en nuages de points glTF valides, puis reconstituées dans la page. Une nouvelle coupe s'ajoute à `DRAWN` dans `selection.mjs`.
@@ -30,9 +30,10 @@ Les données binaires des cinq derniers visages (`RELAYED_FACES`) passent par un
 | Démarrage du build envoyé, sous un chemin quelconque | validé | 0 erreur, 0 fichier absent, 29 coupes et « Sans cheveux » proposées |
 | 29 coupes, 9 visages (Chrome sans écran, WebGPU) | validé | 7 en cartes, 22 en mèches, correctif de peinture appliqué et mouvement présent partout, 0 erreur |
 | 15 sourcils sur chacun des cinq nouveaux visages | validé le 24 décembre, non refait le 25 | 75 sur 75 |
+| Guide de liner ouvert et tracé | validé | 20 gestes |
 | 9 sourcils passant par le relais, 1 exemple de style | validé | 95 gestes rejoués |
 | Contrôle négatif sans le relais | validé | les modèles manquent et l'essai échoue |
-| Liste en ligne comparée au plan après l'envoi | validé | 0 écart, 454 fichiers, 180 Mio |
+| Liste en ligne comparée au plan après l'envoi | validé | 0 écart, 456 fichiers, 180 Mio |
 | Page réelle dans claude.ai | **non exécuté** | connexion de l'utilisateur nécessaire |
 | Téléphone | **non exécuté** | — |
 
@@ -42,4 +43,4 @@ Une ressource inutilisée reste en ligne : le meuble de l'étagère (1,3 Mo), qu
 
 ## Retour arrière
 
-Les versions `1798150084-ecc2` (sans OP-13), `1798148683-1f83` (quatre visages) et `1797505412-f591` restent dans l'historique de l'artifact. Un onglet ouvert avant la mise à jour doit être rechargé.
+Les versions `1798155007-bf7c` (sans le guide de liner), `1798150084-ecc2` (sans OP-13), `1798148683-1f83` (quatre visages) et `1797505412-f591` restent dans l'historique de l'artifact. Un onglet ouvert avant la mise à jour doit être rechargé.

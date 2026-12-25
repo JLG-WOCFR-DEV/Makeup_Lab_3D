@@ -43,8 +43,8 @@ export interface RecoveryDeps {
   now(): number;
   /** Heure murale (ms), enregistrée avec le brouillon. */
   clock(): number;
-  /** Capture et encode l'étude courante. */
-  capture(signal: AbortSignal): Promise<{ title: string; bytes: Uint8Array }>;
+  /** Capture et encode l'étude courante ; null si l'utilisateur vient de reprendre la main. */
+  capture(signal: AbortSignal): Promise<{ title: string; bytes: Uint8Array } | null>;
   /** Écrit le brouillon ; vrai seulement après validation de la transaction, faux si un brouillon plus récent existe. */
   store(title: string, bytes: Uint8Array, startedAt: number): Promise<boolean>;
 }
@@ -159,14 +159,14 @@ export class StudyRecovery {
     this.saving = true;
     this.publish({ state: 'saving' });
     try {
-      const { title, bytes } = await this.deps.capture(this.controller.signal);
+      const captured = await this.deps.capture(this.controller.signal);
       if (this.halted) return;
       // Une modification pendant la capture rend celle-ci périmée : rien n'est écrit, la suivante la remplacera.
-      if (this.disposed || this.observe() !== key) {
+      if (this.disposed || !captured || this.observe() !== key) {
         this.publish({ state: previous === 'failed' || previous === 'conflict' ? previous : 'pending' });
         return;
       }
-      const stored = await this.deps.store(title, bytes, startedAt);
+      const stored = await this.deps.store(captured.title, captured.bytes, startedAt);
       if (this.disposed) return;
       if (this.halted) {
         // Une écriture lancée avant l'arrêt et validée ensuite reste le dernier état certain.

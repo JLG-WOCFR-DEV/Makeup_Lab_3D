@@ -70,67 +70,80 @@ export interface DeferredStartupPressState {
   ended: boolean;
 }
 
-const MAX_DEFERRED_STARTUP_SAMPLES = 256;
+/** Un trait lent dépasse vite quatre secondes : tronqué, il perdait sa fin sans le dire. */
+const MAX_DEFERRED_STARTUP_SAMPLES = 2048;
+/** Appuis retenus pendant une même attente ; au-delà, `begin()` refuse. */
+const MAX_DEFERRED_STARTUP_PRESSES = 8;
 
 /**
- * B04 : retient au plus un appui primaire reçu pendant la préparation de démarrage
- * (`completingStartup` / `preparingShaders`) pour le rejouer en un seul geste exact ou l'annuler explicitement.
+ * B04 : retient les appuis primaires reçus pendant que le studio ne peut pas peindre (démarrage, préparation des
+ * shaders, ouverture de l'étude, brouillon) pour les rejouer dans l'ordre, un geste exact chacun, ou les annuler
+ * explicitement. Seul le dernier peut être encore en cours.
  */
 export class DeferredStartupPress {
-  private state: DeferredStartupPressState | null = null;
+  private presses: DeferredStartupPressState[] = [];
 
+  private get live() {
+    const last = this.presses.at(-1);
+    return last && !last.ended ? last : null;
+  }
   get active() {
-    return this.state !== null;
+    return this.presses.length > 0;
   }
+  /** Pointeur encore appuyé, s'il y en a un. */
   get pointerId() {
-    return this.state?.pointerId ?? null;
+    return this.live?.pointerId ?? null;
   }
 
+  /** Rend faux si trop d'appuis attendent déjà : l'appelant le signale. */
   begin(event: PointerEvent, at: number, contextKey: string) {
-    this.state = {
+    if (this.presses.length >= MAX_DEFERRED_STARTUP_PRESSES) return false;
+    if (this.live) this.live.ended = true;
+    this.presses.push({
       pointerId: event.pointerId,
       startedAt: at,
       contextKey,
       samples: [{ event, at }],
       ended: false,
-    };
+    });
+    return true;
   }
 
   append(event: PointerEvent, at: number) {
-    if (!this.state || this.state.ended || event.pointerId !== this.state.pointerId) return false;
-    if (this.state.samples.length < MAX_DEFERRED_STARTUP_SAMPLES) {
-      this.state.samples.push({ event, at });
-    }
+    const live = this.live;
+    if (!live || event.pointerId !== live.pointerId) return false;
+    if (live.samples.length < MAX_DEFERRED_STARTUP_SAMPLES) live.samples.push({ event, at });
     return true;
   }
 
   end(event: PointerEvent): 'ended' | 'cancelled' | 'ignored' {
-    if (!this.state || event.pointerId !== this.state.pointerId) return 'ignored';
+    const live = this.live;
+    if (!live || event.pointerId !== live.pointerId) return 'ignored';
     if (event.type === 'pointercancel') {
-      this.state = null;
+      this.presses.pop();
       return 'cancelled';
     }
-    this.state.ended = true;
+    live.ended = true;
     return 'ended';
   }
 
   matchesContext(contextKey: string) {
-    return this.state !== null && this.state.contextKey === contextKey;
+    return this.active && this.presses.every(press => press.contextKey === contextKey);
   }
 
+  /** L'appui le plus ancien attend depuis trop longtemps pour surgir sur le visage. */
   isExpired(now: number, maxAgeMs = 10_000) {
-    return this.state !== null && now - this.state.startedAt > maxAgeMs;
+    return this.active && now - this.presses[0]!.startedAt > maxAgeMs;
   }
 
+  /** Le plus ancien appui retenu ; les suivants restent en attente. */
   take() {
-    const captured = this.state;
-    this.state = null;
-    return captured;
+    return this.presses.shift() ?? null;
   }
 
   cancel() {
-    if (!this.state) return false;
-    this.state = null;
+    if (!this.active) return false;
+    this.presses = [];
     return true;
   }
 }

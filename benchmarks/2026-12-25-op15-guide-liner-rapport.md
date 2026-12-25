@@ -51,7 +51,7 @@ Durée d'un tracé des deux yeux sur GPU : 0,3 s (Naturel), 1,0 s (Classique), 2
 - **Coin externe étiré.** La peau du visage y a une grille de 512² : une cellule peut couvrir 3 à 5 mm sur Aoi, Lani et Tuya. Le 90e centile de l'écart y atteint 3 à 5 mm pour les formes Naturel et Classique.
 - **Lani, œil droit.** L'atlas saute environ 3 mm de peau au coin de l'œil : une aile de moins de 6 mm n'a pas de point exact où finir.
 - **Œil fermé**, le trait s'épaissit de 1,2 à 1,8 fois : la paupière se déplie, comme sur une vraie peau.
-- **Stabilisateur « Précis »** : il coupe la fin de tous les traits, pas seulement du liner. Défaut antérieur, non corrigé ici.
+- **Stabilisateur « Précis »** : il coupe la fin de tous les traits, pas seulement du liner. Défaut antérieur, corrigé ensuite (`2026-12-25-stabilisateur-brouillon-rapport.md`).
 
 ## Retour arrière
 

@@ -102,6 +102,11 @@ async function open(context, query = '?step=makeup') {
 let row = 0;
 async function points(page) {
   const v = 0.44 + 0.02 * (row++ % 6);
+  // Le premier geste referme le tiroir, puis le visage se recentre : viser une fois la vue posée.
+  await page.waitForFunction(() => {
+    const { inset, target } = window.__makeupLab.viewState();
+    return Math.abs(inset.right - target.right) < 1 && Math.abs(inset.bottom - target.bottom) < 1;
+  });
   const list = await page.evaluate(
     v =>
       Array.from({ length: 8 }, (_, i) => window.__makeupLab.screenPoint({ u: 0.26 + i * 0.006, v }, 'skin')).filter(

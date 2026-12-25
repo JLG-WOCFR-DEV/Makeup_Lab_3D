@@ -2,6 +2,8 @@
 
 **12 décembre 2026 · Plan proposé, prêt à exécuter par lot**
 
+> Remplacée le 25 décembre 2026 par [ROADMAP_2026-12-25.md](ROADMAP_2026-12-25.md). Les fiches OP-11, OP-12 et OP-16 restent la référence de ces lots.
+
 [Inventaire des 120 améliorations](AMELIORATIONS_2026-12-12.md) · [Consignes du dépôt](AGENTS.md) · [Décisions techniques](02_DOSSIER_TECHNIQUE/03_DECISIONS_ARCHITECTURE.md) · [Plan de tests](02_DOSSIER_TECHNIQUE/04_PLAN_DE_TESTS.md)
 
 ## Décision de produit proposée

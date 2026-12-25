@@ -22,6 +22,8 @@ function harness() {
     release: () => {},
     /** Modification simulée pendant la capture. */
     duringCapture: null as (() => void) | null,
+    /** L'utilisateur a repris la main avant la capture. */
+    busy: false,
   };
   const recovery = new StudyRecovery('k0', {
     key: () => world.key,
@@ -31,6 +33,7 @@ function harness() {
     capture: async () => {
       world.captures++;
       world.duringCapture?.();
+      if (world.busy) return null;
       return { title: 'Étude', bytes: new Uint8Array([1, 2, 3]) };
     },
     store: async (title, _bytes, startedAt) => {
@@ -69,6 +72,22 @@ describe('draft-status-v1', () => {
     expect(world.stored).toHaveLength(1);
     expect(recovery.status).toEqual({ state: 'idle', savedAt: world.stored[0]!.startedAt, unsaved: false });
     expect(draftLabel(recovery.status)?.text).toMatch(/^Brouillon à \d\d:\d\d$/);
+  });
+
+  it('laisse la main à un appui commencé juste avant la capture, puis enregistre au calme suivant', async () => {
+    const { world, recovery, states, step } = harness();
+    world.key = 'k1';
+    await step();
+    world.busy = true;
+    await step(RECOVERY_CALM_MS);
+    expect(world.captures).toBe(1);
+    expect(world.stored).toHaveLength(0);
+    expect(recovery.status).toEqual({ state: 'pending', savedAt: null, unsaved: true });
+    expect(states).not.toContain('failed');
+    world.busy = false;
+    await step();
+    expect(world.stored).toHaveLength(1);
+    expect(recovery.status.state).toBe('idle');
   });
 
   it('ne capture rien pendant un appui ni dans un onglet masqué, mais signale l’attente', async () => {

@@ -21,8 +21,8 @@ export function useStudyRecovery(studio: RefObject<Studio | null>, initialKey: s
       clock: () => Date.now(),
       capture: async signal => {
         const { encodeStudyInWorker } = await import('./study-encoding');
-        const project = await instance.captureProject();
-        return { title: project.look.title, bytes: await encodeStudyInWorker(project, signal) };
+        const project = await instance.captureDraft();
+        return project && { title: project.look.title, bytes: await encodeStudyInWorker(project, signal) };
       },
       store: async (title, bytes, startedAt) => {
         const { saveRecoveryLook } = await import('./look-library-storage');

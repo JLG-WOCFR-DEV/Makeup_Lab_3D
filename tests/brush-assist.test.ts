@@ -107,6 +107,58 @@ describe('brush-assist (Lot 2)', () => {
     expect(steady.step({ u: 0.7, v: 0.5 }, 'steady')).toEqual({ u: 0.7, v: 0.5 });
   });
 
+  it('finit le trait stabilisé où le pointeur s’est arrêté, au pas du geste', () => {
+    for (const mode of ['soft', 'steady'] as const) {
+      const stabilizer = new StrokeStabilizer();
+      let last = { u: 0.3, v: 0.5 };
+      for (let i = 0; i <= 20; i++) last = stabilizer.step({ u: 0.3 + i * 0.002, v: 0.5 }, mode) ?? last;
+      const late = 0.34 - last.u;
+      expect(late).toBeGreaterThan(mode === 'soft' ? 0.002 : 0.009);
+      const tail = stabilizer.settle();
+      expect(tail.at(-1)).toEqual({ u: 0.3 + 20 * 0.002, v: 0.5 });
+      const steps = [last, ...tail].slice(1).map((point, i) => point.u - [last, ...tail][i]!.u);
+      expect(Math.min(...steps)).toBeGreaterThan(0.0008 - 1e-9);
+      expect(Math.max(...steps)).toBeLessThan(0.0045);
+      // Rattrapé une seule fois.
+      expect(stabilizer.settle()).toEqual([]);
+    }
+  });
+
+  it('laisse une touche être une touche, et le mode direct sans reste', () => {
+    const steady = new StrokeStabilizer();
+    expect(steady.settle()).toEqual([]);
+    steady.step({ u: 0.4, v: 0.5 }, 'steady');
+    steady.step({ u: 0.4008, v: 0.5 }, 'steady');
+    expect(steady.settle()).toEqual([]);
+    const direct = new StrokeStabilizer();
+    direct.step({ u: 0.4, v: 0.5 }, 'off');
+    direct.step({ u: 0.42, v: 0.5 }, 'off');
+    expect(direct.settle()).toEqual([]);
+  });
+
+  it('suit un geste rapide sans se recaler d’un coup sur le pointeur', () => {
+    const stabilizer = new StrokeStabilizer(),
+      points: CanonicalUV[] = [];
+    // 0,018 UV par échantillon : le retard dépasserait 0,07 sans borne.
+    for (let i = 0; i <= 16; i++) {
+      const point = stabilizer.step({ u: 0.3 + i * 0.018, v: 0.5 }, 'steady');
+      if (point) points.push(point);
+    }
+    const steps = points.slice(1).map((point, i) => point.u - points[i]!.u);
+    expect(Math.min(...steps)).toBeGreaterThan(0);
+    expect(Math.max(...steps)).toBeLessThan(0.0181);
+    expect(0.588 - points.at(-1)!.u).toBeLessThan(0.0451);
+  });
+
+  it('reconnaît le bord de la peau et un changement d’îlot', () => {
+    const stabilizer = new StrokeStabilizer();
+    expect(stabilizer.leaves(null)).toBe(false);
+    stabilizer.step({ u: 0.4, v: 0.5 }, 'steady');
+    expect(stabilizer.leaves({ u: 0.41, v: 0.5 })).toBe(false);
+    expect(stabilizer.leaves(null)).toBe(true);
+    expect(stabilizer.leaves({ u: 0.09, v: 0.13 })).toBe(true);
+  });
+
   it('construit un geste miroir valide selon parseLook() et symétrique au rejeu CPU', () => {
     const blush = skinApplicationProduct(catalogEntry('blush-rose')!.product);
     const look = cosmeticSurfaceLook(createStudyLook([blush]));

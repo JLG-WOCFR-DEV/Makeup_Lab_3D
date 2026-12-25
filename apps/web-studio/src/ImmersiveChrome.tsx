@@ -166,6 +166,8 @@ export type SheetDetent = (typeof SHEET_DETENTS)[number];
 const DETENT_LABELS: Record<SheetDetent, string> = { peek: 'aperçu', half: 'moitié', full: 'plein' };
 /** Gestes tactiles du lot 40b : seuils en millisecondes et en pixels CSS. */
 export const TOUCH_GESTURES = { longPressMs: 520, tapMs: 280, doubleTapMs: 320, slop: 10, doubleTapSlop: 32 } as const;
+/** Pas de contrôle de l'appui long : un pas deux fois plus long que prévu trahit une page figée. */
+const HOLD_TICK_MS = 65;
 /** Cran le plus proche d'une hauteur de feuille (fraction de la hauteur visible), pour le glisser de la poignée. */
 export function nearestDetent(fraction: number): SheetDetent {
   return fraction < 0.38 ? 'peek' : fraction < 0.72 ? 'half' : 'full';
@@ -492,14 +494,29 @@ export default function ImmersiveChrome(props: ImmersiveChromeProps) {
           y = event.clientY;
         };
       }
-      current.timer = window.setTimeout(() => {
+      // Seul le temps où la page répond compte. Figée un instant (chargement, zone à préparer), elle ne lit plus les
+      // déplacements : la pipette se déclenchait alors sur un doigt déjà parti, et son trait était perdu.
+      let still = 0,
+        last = performance.now();
+      const hold = () => {
+        const now = performance.now(),
+          elapsed = now - last;
+        last = now;
+        if (elapsed < HOLD_TICK_MS * 2) still += elapsed;
         if (press !== current || current.moved) return;
+        if (still < TOUCH_GESTURES.longPressMs) {
+          current.timer = window.setTimeout(hold, HOLD_TICK_MS);
+          return;
+        }
+        // Pendant le chargement, l'appui est retenu pour être posé : la pipette n'a encore rien à lire.
+        if (!latest.current.ready) return;
         press = null;
         lastTap = null;
         stopLoupe();
         latest.current.onPipette?.(current.x, current.y);
         navigator.vibrate?.(12);
-      }, TOUCH_GESTURES.longPressMs);
+      };
+      current.timer = window.setTimeout(hold, HOLD_TICK_MS);
       press = current;
     };
     const touchMove = (event: Event) => {

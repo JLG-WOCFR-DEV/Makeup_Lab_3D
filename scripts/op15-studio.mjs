@@ -101,6 +101,17 @@ async function install({ root, product: id }) {
       t = Math.max(0, Math.min(1, p.clone().sub(a).dot(ab) / Math.max(1e-12, ab.lengthSq())));
     return p.distanceTo(a.clone().addScaledVector(ab, t)) * 10;
   };
+  /** Occupations du studio vues par le pointeur pendant un tracé : un échantillon reçu alors attend ou se perd. */
+  const busy = new Set();
+  addEventListener(
+    'pointermove',
+    () => {
+      if (lab.snapshot.preparingShaders) busy.add('shaders');
+      if (lab.layerJob) busy.add('calque');
+      if (lab.ioLocks > (lab.layerJob ? 1 : 0)) busy.add('verrou');
+    },
+    true,
+  );
   await calm();
   lab.clear();
   await calm();
@@ -120,22 +131,24 @@ async function install({ root, product: id }) {
     segment,
     mm,
     product: product.id,
+    busy: () => [...busy].join('+'),
     wanted,
     scale: points => {
       const a = lab.screenPoint(points[0], 'skin'),
         b = lab.screenPoint(points.at(-1), 'skin');
       return +(Math.hypot(a.x - b.x, a.y - b.y) / mm(world(points[0]), world(points.at(-1)))).toFixed(2);
     },
-    /** Étude vidée, options tenues ; rend le trajet à l'écran à 160 px/s, un point toutes les 1/60 s. */
-    begin: async (points, brushStabilization) => {
+    /** Étude vidée, options tenues ; rend le trajet à l'écran à `speed` px/s, un point toutes les 1/60 s. */
+    begin: async (points, brushStabilization, speed = 160) => {
       await clear();
       Object.assign(wanted, { brushStabilization, brushSymmetry: false });
       lab.setOptions({ ...lab.options, ...wanted });
+      busy.clear();
       const screen = dense(points).map(uv => lab.screenPoint(uv, 'skin')),
         length = [0];
       for (let i = 1; i < screen.length; i++)
         length.push(length[i - 1] + Math.hypot(screen[i].x - screen[i - 1].x, screen[i].y - screen[i - 1].y));
-      const count = Math.max(12, Math.round((length.at(-1) / 160) * 60)),
+      const count = Math.max(12, Math.round((length.at(-1) / speed) * 60)),
         track = [];
       for (let k = 0, i = 1; k <= count; k++) {
         const at = (length.at(-1) * k) / count;
@@ -161,9 +174,13 @@ async function install({ root, product: id }) {
           .sort((a, b) => a - b);
       return {
         samples: far.length,
+        busy: [...busy].join('+'),
         mean: far.reduce((sum, v) => sum + v, 0) / far.length,
         p95: far[Math.min(far.length - 1, Math.floor(far.length * 0.95))],
         tip: mm(samples.at(-1), line.at(-1)),
+        missed: Math.max(
+          ...line.map(p => Math.min(...samples.slice(1).map((sample, i) => segment(p, samples[i], sample)))),
+        ),
       };
     },
   };

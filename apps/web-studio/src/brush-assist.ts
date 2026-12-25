@@ -12,6 +12,7 @@ import {
 } from '../../../packages/domain/src';
 import { allowsPaintRegion, isOuterSkinPoint } from '../../../packages/domain/src/outer-skin';
 import { subzoneAt } from '../../../packages/domain/src/face-subzones';
+import { SURFACE_ISLANDS } from '../../../packages/domain/src/surface-cosmetics';
 import { isMicellarCottonStroke, micellarStrokeId } from '../../../packages/paint-engine/src/micellar-cotton';
 
 /**
@@ -79,42 +80,83 @@ export function mirrorCanonicalUV(uv: CanonicalUV): CanonicalUV | null {
 /** Miroir horizontal de l'angle d'un applicateur elliptique ou biseauté. */
 export const mirrorBrushAngle = (angleRad: number) => (angleRad === 0 ? 0 : -angleRad);
 
+const isNeckPoint = ({ u, v }: CanonicalUV) => {
+  const { u0, v0, width, height } = SURFACE_ISLANDS.neck;
+  return u >= u0 && u <= u0 + width && v >= v0 && v <= v0 + height;
+};
+/** Dépliages séparés de l'atlas : visage, cou, peau périphérique. Un trait ne se raccorde pas de l'un à l'autre. */
+export const paintIsland = (uv: CanonicalUV): 'outerSkin' | 'neck' | 'face' =>
+  isOuterSkinPoint(uv) ? 'outerSkin' : isNeckPoint(uv) ? 'neck' : 'face';
+
+/** Au-delà, deux positions successives du pointeur ne sont plus un même trait ; c'est aussi le plus grand retard permis. */
+const STEADY_REACH = 0.045;
+/** Reste de trait rattrapé au relâchement : sous `least` (0,25 mm) un appui reste une touche, pas un petit trait. */
+const SETTLE = { least: 0.0012, minStep: 0.0008, maxStep: 0.004 } as const;
+
 /**
  * Lissage exponentiel / « lazy mouse » en UV canoniques, réinitialisé à chaque nouvel appui
  * ou franchissement d'îlot pour ne jamais tirer un segment à travers une couture d'atlas.
+ * Le trait lissé suit le pointeur avec du retard : `settle()` rend ce qui manque pour finir où il s'est arrêté.
  */
 export class StrokeStabilizer {
   private current: CanonicalUV | null = null;
+  /** Dernière position réelle du pointeur, et longueur du dernier pas du trait lissé. */
+  private target: CanonicalUV | null = null;
+  private pace = 0;
   reset() {
-    this.current = null;
+    this.current = this.target = null;
+    this.pace = 0;
+  }
+  get started() {
+    return !!this.current;
+  }
+  /** Rien n'a encore été tiré depuis le premier point. */
+  get idle() {
+    return this.pace === 0;
+  }
+  /** Le pointeur quitte la peau, change d'îlot ou saute : le trait en cours s'arrête à sa dernière position. */
+  leaves(uv: CanonicalUV | null) {
+    return (
+      !!this.target &&
+      (!uv ||
+        paintIsland(this.target) !== paintIsland(uv) ||
+        Math.hypot(uv.u - this.target.u, uv.v - this.target.v) > STEADY_REACH)
+    );
   }
   step(uv: CanonicalUV, mode: StrokeStabilization): CanonicalUV | null {
-    if (mode === 'off') {
+    if (mode === 'off' || !this.current || this.leaves(uv)) {
       this.current = { u: uv.u, v: uv.v };
-      return uv;
+      this.target = this.current;
+      this.pace = 0;
+      return mode === 'off' ? uv : this.current;
     }
     const spec = STROKE_STABILIZATION_MODES.find(entry => entry.id === mode) ?? STROKE_STABILIZATION_MODES[0]!;
-    if (!this.current || isOuterSkinPoint(this.current) !== isOuterSkinPoint(uv)) {
-      this.current = { u: uv.u, v: uv.v };
-      return this.current;
-    }
+    this.target = { u: uv.u, v: uv.v };
     const dx = uv.u - this.current.u,
       dy = uv.v - this.current.v,
       dist = Math.hypot(dx, dy);
-    // Saut d'îlot ou téléportation : repartir du point courant sans traîner un trait fantôme.
-    if (dist > 0.045) {
-      this.current = { u: uv.u, v: uv.v };
-      return this.current;
-    }
-    if (spec.pullRadius > 0 && dist <= spec.pullRadius) return null;
-    // En mode corde, la cible recule de `pullRadius` sur le segment vers le pointeur.
-    const ratio = spec.pullRadius > 0 && dist > 1e-9 ? (dist - spec.pullRadius) / dist : 1;
-    const targetU = this.current.u + dx * ratio,
-      targetV = this.current.v + dy * ratio;
-    const u = this.current.u + (targetU - this.current.u) * spec.alpha;
-    const v = this.current.v + (targetV - this.current.v) * spec.alpha;
-    this.current = { u, v };
+    if (dist < 1e-9 || dist <= spec.pullRadius) return null;
+    // En mode corde, la cible recule de `pullRadius` sur le segment vers le pointeur. Un geste rapide garde au plus
+    // STEADY_REACH de retard : le trait suit de plus près au lieu de se recaler d'un coup sur le pointeur.
+    const pace = Math.max((dist - spec.pullRadius) * spec.alpha, dist - STEADY_REACH);
+    this.current = { u: this.current.u + (dx * pace) / dist, v: this.current.v + (dy * pace) / dist };
+    this.pace = pace;
     return this.current;
+  }
+  /** Points qui mènent le trait lissé jusqu'au pointeur, au pas du geste ; vide si le trait y est déjà. */
+  settle(): CanonicalUV[] {
+    const from = this.current,
+      to = this.target;
+    if (!from || !to) return [];
+    const dist = Math.hypot(to.u - from.u, to.v - from.v);
+    if (dist < SETTLE.least) return [];
+    const step = Math.min(SETTLE.maxStep, Math.max(SETTLE.minStep, this.pace)),
+      count = Math.max(1, Math.floor(dist / step));
+    this.current = to;
+    return Array.from({ length: count }, (_, i) => {
+      const t = (i + 1) / count;
+      return i + 1 === count ? to : { u: from.u + (to.u - from.u) * t, v: from.v + (to.v - from.v) * t };
+    });
   }
 }
 

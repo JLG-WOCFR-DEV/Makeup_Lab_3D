@@ -474,6 +474,9 @@ input[type='range'] {
 .stage {
   position: absolute;
   inset: 0;
+  /* Pendant le chargement, le canevas est masqué et la scène reçoit le doigt : sans cela, le navigateur y voit un
+     défilement et annule le trait. */
+  touch-action: none;
 }
 .stage canvas {
   display: block;
