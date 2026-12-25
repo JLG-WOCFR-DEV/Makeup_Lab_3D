@@ -11,15 +11,20 @@ const slowFiles = [
   'tests/jewelry-lip-fit.test.ts',
   'tests/jewelry-root-contact.test.ts',
   'tests/jewelry.test.ts',
+  'tests/op07-face-fidelity.test.ts',
 ];
+// Mac très chargé : la recette reprend les seuls fichiers en échec avec des délais longs, pour distinguer une attente
+// d'une vraie erreur. Sans PATIENT, les délais de Vitest restent ceux d'origine.
+const delays = process.env.PATIENT ? { testTimeout: 90_000, hookTimeout: 180_000 } : {};
 const exclude = [...configDefaults.exclude, '.claude/**'];
 
 export default defineConfig({
   test: {
     projects: [
-      { test: { name: 'rapides', exclude: [...exclude, ...slowFiles] } },
+      { test: { ...delays, name: 'rapides', exclude: [...exclude, ...slowFiles] } },
       {
         test: {
+          ...delays,
           name: 'lents',
           include: slowFiles,
           exclude,

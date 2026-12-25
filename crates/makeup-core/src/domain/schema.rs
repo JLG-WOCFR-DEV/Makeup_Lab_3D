@@ -44,7 +44,7 @@ enum Child {
     Allow(bool),
 }
 static CONTRACTS: LazyLock<(Vec<usize>, Vec<Rule>)> = LazyLock::new(|| {
-    serde_json::from_str(include_str!(concat!(env!("OUT_DIR"), "/schemas.json"))).unwrap()
+    super::read_json(include_str!(concat!(env!("OUT_DIR"), "/schemas.json"))).unwrap()
 });
 
 pub(super) fn validate(v: &Value, version: usize) -> Result<(), String> {

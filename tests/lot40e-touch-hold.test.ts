@@ -195,3 +195,25 @@ it('un appui immobile plus long qu’une tape (sans pipette) dépose à son rel�
   up(50);
   expect(strokes).toEqual(['appui1']);
 });
+
+it('sur une page qui rame, la durée d’une tape se lit sur les événements, pas sur leur traitement', () => {
+  const { studio, strokes, candidate } = harness();
+  const late = (x: number, type: string, timeStamp: number) =>
+    Object.assign(pointer(x, 100, 1, type), { timeStamp }) as PointerEvent;
+  // Doigt posé 60 ms, mais la page met 500 ms à traiter chaque événement.
+  const tap = (at: number) => {
+    studio.press++;
+    studio.pointerId = 1;
+    studio.strokeStart = performance.now();
+    studio.pendingStroke.begin(late(100, 'pointerdown', at), studio.strokeStart, () => undefined, 10);
+    vi.advanceTimersByTime(500);
+    expect(studio.parkTap(late(100, 'pointerup', at + 60))).toBe(true);
+    studio.pointerId = null;
+  };
+  tap(1000);
+  candidate();
+  tap(1150);
+  vi.advanceTimersByTime(1000);
+  expect(studio.parkedTap).toBeNull();
+  expect(strokes).toEqual([]);
+});

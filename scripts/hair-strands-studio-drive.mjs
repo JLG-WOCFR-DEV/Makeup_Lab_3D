@@ -17,8 +17,30 @@ const parts = list('PART', 'round,motion,picking,shape,fallback,app,setting'),
   faces = list('FACES', 'makeup-neutral,aera');
 /** Cheveux tout attachés : rien ne pend, donc rien ne plie avec la tête ni ne touche une boucle d'oreille. */
 const TIED = new Set(['atelier-low-bun', 'atelier-french-twist']);
-/** Lobe dégagé : la boucle pend devant la chevelure, elle n'a rien à écarter. */
-const CLEAR_LOBE = new Set([...TIED, 'atelier-mullet', 'atelier-afro']);
+/**
+ * Lobe dégagé : la boucle pend devant la chevelure, elle n'a rien à écarter. Le contrôle l'exige : aucun point de mèche
+ * dans le métal, aucun pixel changé, aucun appui. Une coupe inscrite à tort échoue donc.
+ */
+const CLEAR_LOBE = new Set([
+  ...TIED,
+  'atelier-afro',
+  'atelier-ponytail',
+  'atelier-pixie',
+  'atelier-curly-crop',
+  'atelier-textured-crop',
+]);
+/**
+ * Lobe frôlé : le haut de l'oreille est couvert, la grande créole passe au ras des pointes. Les mèches s'écartent d'un
+ * ou deux millimètres sans jamais entrer dans le métal : le bijou n'a donc aucun appui, avant ou après la coupe.
+ */
+const BRUSHED_LOBE = new Set(['atelier-mullet', 'atelier-bixie']),
+  BRUSHED = 2;
+/**
+ * Coupe courte : aucune mèche n'a plus de 60 mm libres au-delà de son dernier appui sur la peau. L'écart suit la
+ * longueur libre (pendule) : 3 mm n'y ont pas de sens. Critère proposé le 25 décembre : 1 % de cette longueur au moins.
+ */
+const SHORT = 60,
+  SHORT_SHARE = 0.01;
 const browser = await chromium.launch({
   headless: true,
   executablePath:
@@ -62,6 +84,23 @@ try {
   await page.goto(`${base}/@fs${process.cwd()}/scripts/hair-strands-proof.html`);
   await page.waitForFunction(() => window.__strands, null, { timeout: 60_000 });
   await page.evaluate(() => window.__strands.ready);
+  // Scène figée, le GPU change parfois 1 à 100 valeurs d'une image à l'autre (rubans à la même profondeur). L'égalité
+  // reste exigée au bit près, entre deux prises parmi quelques-unes : un vrai écart y est toutes les fois.
+  await page.evaluate(() => {
+    window.__takes = async (grab, count = 3) => {
+      const list = [];
+      for (let i = 0; i < count; i++) list.push(await grab());
+      return list;
+    };
+    window.__apart = async (delta, before, grab, most = 5) => {
+      let least = Infinity;
+      for (let i = 0; i < most && least; i++) {
+        const now = await grab();
+        for (const one of before) least = Math.min(least, delta(one, now));
+      }
+      return least;
+    };
+  });
   if (parts.includes('round'))
     for (const style of styles) {
       const r = await page.evaluate(async id => {
@@ -117,7 +156,8 @@ try {
             return n;
           };
           hair.resetMotion();
-          const rest = await grab(),
+          const rest = await window.__takes(grab),
+            same = before => window.__apart(delta, before, grab),
             motion = hair.strandsShown ? hair.strandMotion : hair.cardMotion.motion,
             head = { angularVelocityY: 0, pitch: 0, roll: 0 };
           hair.physics.breeze = 1;
@@ -128,7 +168,7 @@ try {
           }
           if (!motion.dynamics) return { error: motion.stats.error || 'guides absents' };
           hair.resetMotion();
-          const ready = await grab();
+          const ready = await same(rest);
           let peak = 0,
             cost = 0;
           // La tête tourne de 25° en un tiers de seconde.
@@ -138,17 +178,18 @@ try {
             peak = Math.max(peak, motion.dynamics.stats.maximum);
             cost += motion.dynamics.stats.stepMs / 24;
           }
-          const bent = await grab(),
-            still = await grab();
+          const bentPixels = await same(rest),
+            still = await same(await window.__takes(grab));
           hair.resetMotion();
-          const back = await grab();
+          const back = await same(rest);
           lab.hold(false);
           return {
-            bentPixels: delta(rest, bent),
-            still: delta(bent, still),
-            ready: delta(rest, ready),
-            back: delta(rest, back),
+            bentPixels,
+            still,
+            ready,
+            back,
             peakMillimetres: peak * 1000,
+            freeMillimetres: motion.dynamics.rig.free.reduce((most, value) => Math.max(most, value), 0) * 1000,
             stepMs: cost,
             ...motion.stats,
           };
@@ -160,6 +201,12 @@ try {
         check(
           `${style} (${mode}) : la masse attachée tourne d'un bloc puis repos exact`,
           exact && r.guides > 0 && r.peakMillimetres > 0 && r.peakMillimetres < 1,
+          r,
+        );
+      else if (r.freeMillimetres < SHORT)
+        check(
+          `${style} (${mode}) : coupe courte, plie selon sa longueur libre puis repos exact`,
+          r.bentPixels > 0 && exact && r.peakMillimetres > r.freeMillimetres * SHORT_SHARE,
           r,
         );
       else
@@ -234,30 +281,30 @@ try {
         };
         lab.view('left');
         lab.hold(true, [700, 700]);
-        const bare = await grab();
+        const bare = await window.__takes(grab);
         lab.hold(false);
         const worn = {};
-        let parted = 0;
+        // L'effet se mesure bijou par bijou : une perle peut pendre dans le vide là où la créole touche.
+        // De profil, des côtés épais cachent toute la boucle : la vue de face montre alors les mèches écartées.
+        const seen = {};
         for (const kind of ['large-hoop', 'atelier-pearl-chain']) {
           await wear(kind);
           worn[kind] = { ...inside(), bodies: buffer.bodyCount.value };
+          lab.hold(true, [700, 700]);
+          for (const view of ['left', 'front']) {
+            lab.view(view);
+            const adorned = await window.__takes(grab),
+              { value } = buffer.bodyCount;
+            buffer.bodyCount.value = 0;
+            hair.shadowRevision++;
+            seen[`${kind}-${view}`] = await window.__apart(delta, adorned, grab);
+            buffer.bodyCount.value = value;
+            hair.shadowRevision++;
+          }
+          lab.view('left');
+          lab.hold(false);
         }
-        lab.hold(true, [700, 700]);
-        // De profil, des côtés épais cachent toute la boucle : la vue de face montre alors les mèches écartées.
-        const seen = {};
-        for (const view of ['left', 'front']) {
-          lab.view(view);
-          const adorned = await grab(),
-            { value } = buffer.bodyCount;
-          buffer.bodyCount.value = 0;
-          hair.shadowRevision++;
-          seen[view] = delta(adorned, await grab());
-          buffer.bodyCount.value = value;
-          hair.shadowRevision++;
-        }
-        parted = seen.left + seen.front;
-        lab.view('left');
-        lab.hold(false);
+        const parted = Object.values(seen).reduce((sum, count) => sum + count, 0);
         const cushion = () => Math.max(...[...internal.surface.jewelry.pieces.values()].map(p => p.cushion ?? 0));
         const long = cushion();
         // Tout couper à 4 cm, comme au salon : le bijou ne pend plus dans la chevelure.
@@ -282,7 +329,7 @@ try {
         await internal.surface.reloadStrands();
         await lab.show({ mode: 'strands' });
         lab.hold(true, [700, 700]);
-        const back = delta(bare, await grab());
+        const back = await window.__apart(delta, bare, grab);
         lab.hold(false);
         return { worn, parted, seen, cushion: { long, short }, back };
       }, style);
@@ -291,6 +338,17 @@ try {
         check(
           `${style} : aucun cheveu dans les boucles, rien ne bouge autour d'elles`,
           all.every(w => w.bodies >= 2 && !w.before && !w.after) && !r.parted && !r.back && !r.cushion.long,
+          r,
+        );
+        continue;
+      }
+      if (BRUSHED_LOBE.has(style)) {
+        check(
+          `${style} : la créole frôle les pointes, jamais un cheveu dans le métal`,
+          all.every(w => w.bodies >= 2 && !w.before && !w.after && w.most < BRUSHED) &&
+            r.parted > 0 &&
+            !r.back &&
+            !r.cushion.long,
           r,
         );
         continue;

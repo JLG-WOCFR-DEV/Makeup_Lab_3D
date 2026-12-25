@@ -2,20 +2,10 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
-import { homedir } from 'node:os';
-import { createRequire } from 'node:module';
+import { address, launchStudio, moreItem } from './studio-ui.mjs';
 
-const { chromium, webkit } = createRequire(import.meta.url)(
-  process.env.PLAYWRIGHT_MODULE ?? '/Volumes/Dev/Caches/npm/_npx/31e32ef8478fbf80/node_modules/playwright',
-);
-const browserChoice = process.env.PROOF_ENGINE ?? 'chromium';
-const browser =
-  browserChoice === 'webkit'
-    ? await webkit.launch()
-    : await chromium.launch({
-        executablePath: `${homedir()}/Library/Caches/ms-playwright/chromium-1248/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing`,
-        args: ['--enable-unsafe-webgpu', '--use-angle=metal', '--ignore-gpu-blocklist', '--enable-features=WebGPU'],
-      });
+// Le studio exige WebGPU : un seul moteur de navigateur à contrôler.
+const browser = await launchStudio();
 const mobile = process.env.MOBILE === '1',
   out = process.env.PROOF_OUT ?? 'output/lot4';
 const context = await browser.newContext(
@@ -70,9 +60,10 @@ async function waitFor(check, message) {
 
 try {
   await mkdir(out, { recursive: true });
-  await page.goto((process.env.PROOF_URL ?? 'http://127.0.0.1:5278/') + '?step=makeup');
+  await page.goto(address('?step=makeup'));
   await ready();
-  await page.waitForFunction(() => window.__makeupLab.exportLook().schemaVersion === '0.21.0');
+  // Étude neuve sur le format courant : v0.21 au moins, la même exigence qu'à l'écriture de ce contrôle.
+  await page.waitForFunction(() => Number(window.__makeupLab.exportLook().schemaVersion.split('.')[1]) >= 21);
   await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
   await waitFor(current, 'Sauvegarde explicite absente.');
   const explicit = await current();
@@ -130,9 +121,13 @@ try {
   assert.equal(await current(), explicit);
   await ready();
 
-  const opener = page.getByRole('button', { name: 'Mes looks', exact: true }),
+  const openGallery = async () =>
+      (mobile
+        ? await moreItem(page, 'Mes looks')
+        : page.getByRole('button', { name: 'Mes looks', exact: true })
+      ).click(),
     gallery = page.getByRole('dialog', { name: 'Mes looks' });
-  await opener.click();
+  await openGallery();
   await gallery.getByText('Brouillon automatique', { exact: true }).waitFor();
   await gallery.getByLabel('Titre de la copie').fill('Rose du matin');
   await gallery.getByRole('button', { name: 'Ajouter le look ouvert' }).click();
@@ -149,7 +144,6 @@ try {
   await gallery.getByLabel('Nouveau titre').fill('Rose du soir');
   await gallery.getByRole('button', { name: 'Enregistrer le titre' }).click();
   await gallery.getByRole('button', { name: 'Ouvrir Rose du soir', exact: true }).waitFor();
-  await gallery.screenshot({ path: `${out}/galerie-${browserChoice}${mobile ? '-mobile' : ''}.png` });
   await gallery.getByRole('button', { name: 'Supprimer Rose du matin', exact: true }).click();
   await gallery.getByRole('button', { name: 'Annuler', exact: true }).click();
   await gallery.getByRole('button', { name: 'Supprimer Rose du matin', exact: true }).click();
@@ -165,7 +159,7 @@ try {
     () => page.evaluate(() => window.__makeupLab.exportLook().strokes.length === 0),
     'L’étude explicite doit être chargée à la réouverture.',
   );
-  await opener.click();
+  await openGallery();
   await gallery.getByRole('button', { name: 'Reprendre', exact: true }).click();
   await gallery.getByRole('button', { name: 'Ouvrir le look', exact: true }).click();
   await gallery.waitFor({ state: 'hidden' });
@@ -173,14 +167,14 @@ try {
   assert.equal(await page.evaluate(() => window.__makeupLab.getLayers()[0].opacity), 0.67);
   assert.equal(await current(), explicit);
   await ready();
-  await opener.click();
+  await openGallery();
   await gallery.getByRole('button', { name: 'Ouvrir Rose du soir', exact: true }).click();
   await gallery.getByRole('button', { name: 'Ouvrir le look', exact: true }).click();
   await gallery.waitFor({ state: 'hidden' });
   assert.equal(await page.evaluate(() => window.__makeupLab.projectTitle()), 'Rose du soir');
   assert.equal(await current(), explicit);
   await ready();
-  await opener.click();
+  await openGallery();
   await gallery.getByRole('button', { name: 'Supprimer le brouillon' }).click();
   await gallery.getByRole('button', { name: 'Supprimer', exact: true }).click();
   await gallery.getByText('Look supprimé de la galerie.', { exact: true }).waitFor();
@@ -190,7 +184,6 @@ try {
   assert.deepEqual(errors, []);
   const diagnostics = await page.evaluate(() => window.__makeupLab.diagnostics());
   const result = {
-    browserChoice,
     mobile,
     backend: diagnostics.backend,
     paint: diagnostics.paintingBackend,
@@ -200,7 +193,7 @@ try {
     thumbnail: true,
     galleryCrud: true,
   };
-  await writeFile(`${out}/galerie-${browserChoice}${mobile ? '-mobile' : ''}.json`, JSON.stringify(result, null, 2));
+  await writeFile(`${out}/galerie${mobile ? '-mobile' : ''}.json`, JSON.stringify(result, null, 2));
   console.log(JSON.stringify(result));
 } finally {
   await context.close();

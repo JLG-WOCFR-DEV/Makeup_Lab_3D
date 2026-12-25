@@ -1,28 +1,59 @@
 // Lot 6 · audit d'accessibilité du studio : contrastes WCAG AA, focus visible au clavier, cibles, annonces aria-live.
 // Bureau 1440 × 900 et mobile 390 × 844, sur plusieurs étapes. Un seul thème existe (clair, `color-scheme: light`).
-// Prérequis (via Portly) : bundle `output/lot6/dist` servi par node scripts/perf-static-serve.mjs 5473 output/lot6/dist apps/web-studio/public.
+// PROFILE=desktop|mobile, PROOF_URL (voir studio-ui.mjs).
 // AUDIT_ONLY=1 relève sans échouer (état initial). Contextes jetables : l'étude de l'utilisateur n'est ni lue ni écrite.
 import assert from 'node:assert/strict';
-import { createRequire } from 'node:module';
 import { mkdir, writeFile } from 'node:fs/promises';
+import {
+  DESKTOP,
+  MOBILE,
+  STUDIO_URL,
+  address,
+  goToStep,
+  interactive as ready,
+  launchStudio,
+  profiles,
+  shot,
+} from './studio-ui.mjs';
 
-const { chromium } = createRequire(import.meta.url)(
-  process.env.PLAYWRIGHT_MODULE ?? '/Volumes/Dev/Caches/npm/_npx/31e32ef8478fbf80/node_modules/playwright',
-);
-const URL = process.env.PROOF_URL ?? 'http://127.0.0.1:5473/';
 const AUDIT_ONLY = process.env.AUDIT_ONLY === '1';
 const out = process.env.A11Y_OUT ?? 'output/lot6/a11y';
 await mkdir(out, { recursive: true });
-const browser = await chromium.launch({
-  headless: true,
-  channel: 'chrome',
-  args: ['--enable-unsafe-webgpu', '--ignore-gpu-blocklist', '--use-angle=metal'],
-});
-const report = { url: URL, states: [] },
+const browser = await launchStudio();
+const report = { url: STUDIO_URL, states: [] },
   errors = [];
 
-/** Contrastes de tous les textes visibles et actifs ; les commandes désactivées sont exemptées (WCAG 1.4.3). */
-const contrastAudit = () => {
+/**
+ * Contrastes de tous les textes visibles et actifs ; les commandes désactivées sont exemptées (WCAG 1.4.3).
+ * Le fond d'un îlot est la scène rendue, déjà assombrie par le verre dans le canevas : la couleur derrière chaque texte est
+ * lue sur l'image présentée (nombres seulement, aucune capture), puis les calques CSS et leurs `backdrop-filter` s'ajoutent.
+ * Le texte est jugé sur la case de 12 px la plus défavorable.
+ */
+const contrastAudit = async () => {
+  const CELL = 12,
+    scene = Object.assign(document.createElement('canvas'), {
+      width: Math.ceil(innerWidth / CELL),
+      height: Math.ceil(innerHeight / CELL),
+    }),
+    sceneCtx = scene.getContext('2d', { willReadFrequently: true });
+  sceneCtx.imageSmoothingQuality = 'high';
+  // Dans l'image même où le studio vient de rendre : après présentation, un canevas WebGPU se lit vide.
+  let lit = false;
+  for (let i = 0; i < 40 && !lit; i++) {
+    window.__makeupLab.renderRequested = true;
+    await new Promise(done =>
+      requestAnimationFrame(() => {
+        const view = document.querySelector('.stage canvas'),
+          r = view.getBoundingClientRect();
+        sceneCtx.clearRect(0, 0, scene.width, scene.height);
+        sceneCtx.drawImage(view, r.left / CELL, r.top / CELL, r.width / CELL, r.height / CELL);
+        const { data } = sceneCtx.getImageData(0, 0, scene.width, scene.height);
+        lit = data.filter((_, k) => k % 4 === 3 && data[k] === 255).length > data.length / 8;
+        done();
+      }),
+    );
+  }
+  if (!lit) throw Error('scène illisible : aucun fond mesuré');
   const canvas = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }),
     ctx = canvas.getContext('2d', { willReadFrequently: true });
   const rgba = color => {
@@ -50,20 +81,73 @@ const contrastAudit = () => {
     const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
     return (x + 0.05) / (y + 0.05);
   };
-  const stage = rgba(getComputedStyle(document.documentElement).getPropertyValue('--surface-stage') || '#e7e7e3');
-  const background = el => {
+  const filtered = (color, filter) => {
+    ctx.clearRect(0, 0, 1, 1);
+    // Le flou est déjà dans la moyenne de chaque case ; restent luminosité, saturation et contraste.
+    ctx.filter = filter.replace(/blur\([^)]*\)/g, '').trim() || 'none';
+    ctx.fillStyle = `rgb(${color.slice(0, 3).join(' ')})`;
+    ctx.fillRect(0, 0, 1, 1);
+    ctx.filter = 'none';
+    return [...ctx.getImageData(0, 0, 1, 1).data.slice(0, 3), 1];
+  };
+  // Les îlots ont un reflet en dégradé, clair en haut : il se dessine à part, puis se lit par point.
+  const sheens = new Map();
+  for (const node of document.querySelectorAll('.app-shell, .app-shell *, body > *')) {
+    const image = getComputedStyle(node).backgroundImage;
+    if (!image.includes('gradient(') || image.includes('url(') || !node.checkVisibility?.()) continue;
+    const { width, height } = node.getBoundingClientRect();
+    if (width < 1 || height < 1) continue;
+    const [w, h] = [Math.ceil(width), Math.ceil(height)],
+      style = getComputedStyle(node),
+      div = document.createElement('div');
+    div.style.cssText = `width:${w}px;height:${h}px;background-image:${image};background-size:${style.backgroundSize};background-position:${style.backgroundPosition};background-repeat:${style.backgroundRepeat}`;
+    const markup = new XMLSerializer().serializeToString(div),
+      picture = new Image();
+    picture.src = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><foreignObject width="100%" height="100%">${markup}</foreignObject></svg>`)}`;
+    await picture.decode();
+    const sheet = new OffscreenCanvas(w, h).getContext('2d', { willReadFrequently: true });
+    sheet.drawImage(picture, 0, 0);
+    sheens.set(node, sheet);
+  }
+  const sheenAt = (node, x, y) => {
+    const sheet = sheens.get(node);
+    if (!sheet) return [0, 0, 0, 0];
+    const r = node.getBoundingClientRect(),
+      at = (v, size) => Math.min(size - 1, Math.max(0, Math.floor(v))),
+      [red, green, blue, a] = sheet.getImageData(
+        at(x - r.left, sheet.canvas.width),
+        at(y - r.top, sheet.canvas.height),
+        1,
+        1,
+      ).data;
+    return [red, green, blue, a / 255];
+  };
+  /** Fonds possibles d'un texte, un par case : les calques traversés, puis la scène s'ils sont translucides. */
+  const backgrounds = el => {
     const layers = [];
-    for (let node = el; node && node.nodeType === 1; node = node.parentElement) {
+    let opaque = false;
+    for (let node = el; node && node.nodeType === 1 && !opaque; node = node.parentElement) {
+      // Un ancêtre de la scène est peint derrière elle : il ne sert jamais de fond à un îlot.
+      if (node.classList.contains('stage') || node.querySelector('.stage')) break;
       const style = getComputedStyle(node),
         bg = rgba(style.backgroundColor);
-      if (bg[3] > 0) layers.push(bg);
-      if (bg[3] >= 1) break;
-      if (node.classList.contains('stage') || node.classList.contains('viewport-section')) {
-        layers.push(stage);
-        break;
-      }
+      layers.push({ node, bg, filter: style.backdropFilter });
+      opaque = bg[3] >= 1;
     }
-    return layers.reverse().reduce((under, layer) => over(layer, under), [255, 255, 255, 1]);
+    const stack = (under, x, y) =>
+      layers.reduceRight(
+        (color, { node, bg, filter }) =>
+          over(sheenAt(node, x, y), over(bg, filter && filter !== 'none' ? filtered(color, filter) : color)),
+        under,
+      );
+    const r = el.getBoundingClientRect(),
+      cells = [];
+    for (let y = Math.max(0, r.top); y < Math.min(r.bottom, innerHeight); y += CELL)
+      for (let x = Math.max(0, r.left); x < Math.min(r.right, innerWidth); x += CELL)
+        cells.push(stack([...sceneCtx.getImageData(x / CELL, y / CELL, 1, 1).data.slice(0, 3), 1], x, y));
+    // Hors de l'écran, un fond opaque ne dépend pas de la scène : le texte reste jugé.
+    if (!cells.length && opaque) cells.push(stack([255, 255, 255, 1], r.left, r.top));
+    return cells;
   };
   const name = el => {
     const id = el.id ? `#${el.id}` : '';
@@ -75,7 +159,8 @@ const contrastAudit = () => {
   };
   const failures = [],
     seen = new Set();
-  let checked = 0;
+  let checked = 0,
+    lowest = 99;
   for (const el of document.querySelectorAll('body *')) {
     if (!el.checkVisibility?.({ opacityProperty: true, visibilityProperty: true })) continue;
     const text = [...el.childNodes]
@@ -87,18 +172,26 @@ const contrastAudit = () => {
     // Tout le texte rendu, y compris sous le pli des panneaux défilants.
     const rect = el.getBoundingClientRect();
     if (rect.width < 1 || rect.height < 1) continue;
+    // Texte réservé aux lecteurs d'écran : un parent réduit à 1 px et rogné ne montre rien.
+    let clipped = false;
+    for (let node = el.parentElement; node && !clipped; node = node.parentElement)
+      clipped = node.offsetWidth <= 1 && node.offsetHeight <= 1 && getComputedStyle(node).overflow === 'hidden';
+    if (clipped) continue;
     const style = getComputedStyle(el);
     let opacity = 1;
     for (let node = el; node; node = node.parentElement) opacity *= Number(getComputedStyle(node).opacity);
     const disabled = !!el.closest(':disabled, [aria-disabled="true"], [inert]');
-    const bg = background(el),
-      fg = rgba(style.color);
+    const fg = rgba(style.color);
     fg[3] *= opacity;
-    const value = ratio(over(fg, bg), bg);
+    // Hors de l'écran, sous le pli d'un panneau : le même texte est jugé quand il est visible.
+    const behind = backgrounds(el);
+    if (!behind.length) continue;
+    const [value, bg] = behind.map(color => [ratio(over(fg, color), color), color]).sort((a, b) => a[0] - b[0])[0];
     const size = parseFloat(style.fontSize),
       bold = Number(style.fontWeight) >= 700,
       large = size >= 24 || (bold && size >= 18.66);
     checked++;
+    if (!disabled) lowest = Math.min(lowest, value);
     if (!disabled && value < (large ? 3 : 4.5)) {
       const key = `${name(el)}|${text.slice(0, 30)}`;
       if (seen.has(key)) continue;
@@ -114,7 +207,7 @@ const contrastAudit = () => {
       });
     }
   }
-  return { checked, failures };
+  return { checked, lowest: Math.round(lowest * 100) / 100, failures };
 };
 /** Cibles visibles et actives sous 44 px (règle du projet ; WCAG 2.5.8 exige 24 px). */
 const targetAudit = () => {
@@ -170,14 +263,10 @@ async function focusAudit(page, presses) {
   }
   return { visited: visited.size, missing };
 }
-const ready = page =>
-  page.waitForFunction(() => window.__makeupLab?.diagnostics().interactive === true, null, { timeout: 120000 });
 try {
-  for (const mobile of [false, true]) {
+  for (const mobile of profiles()) {
     const context = await browser.newContext({
-      viewport: mobile ? { width: 390, height: 844 } : { width: 1440, height: 900 },
-      isMobile: mobile,
-      hasTouch: mobile,
+      ...(mobile ? MOBILE : DESKTOP),
     });
     const page = await context.newPage();
     page.setDefaultTimeout(90000);
@@ -196,17 +285,18 @@ try {
         }
       }).observe(document, { subtree: true, childList: true, characterData: true });
     });
-    await page.goto(URL, { waitUntil: 'domcontentloaded' });
+    await page.goto(address(), { waitUntil: 'domcontentloaded' });
     await ready(page);
     const audit = async label => {
       const state = { mobile, label, ...(await page.evaluate(contrastAudit)), small: await page.evaluate(targetAudit) };
-      await page.screenshot({ path: `${out}/${mobile ? 'mobile' : 'bureau'}-${label}.png` });
+      await shot(page, `${out}/${mobile ? 'mobile' : 'bureau'}-${label}.png`);
       report.states.push(state);
       console.log(
         JSON.stringify({
           mobile,
           label,
           checked: state.checked,
+          lowest: state.lowest,
           contrast: state.failures.length,
           small: state.small.length,
           under24: state.small.filter(s => s.under24).length,
@@ -232,7 +322,7 @@ try {
         ['levres', 'Lèvres'],
         ['rendu', 'Rendu'],
       ]) {
-        await page.locator('.step-rail').getByRole('button', { name, exact: true }).click();
+        await goToStep(page, name);
         await page.waitForTimeout(500);
         if (label === 'levres' && !(await page.locator('#studio-inspector').isVisible()))
           await page.locator('.inspector-toggle').click();
@@ -246,33 +336,26 @@ try {
         }
       }
     } else {
-      // Lot 40b : le plein écran mobile n'a plus d'onglets ; les étapes passent par la capsule (bandeau horizontal).
-      const immersive = !(await page.locator('.mobile-nav').count());
-      for (const [label, tab, step] of [
-        ['personnage', 'Personnage', 'Visage'],
-        ['rendu', 'Rendu', 'Rendu'],
+      for (const [label, step] of [
+        ['personnage', 'Visage'],
+        ['rendu', 'Rendu'],
       ]) {
-        if (immersive) {
-          await page.locator('.tool-capsule .capsule-step').click();
-          await page.locator('.capsule-steps').getByRole('button', { name: step, exact: true }).click();
-        } else await page.locator('.mobile-nav').getByRole('button', { name: tab }).click();
+        await goToStep(page, step);
         await page.waitForTimeout(500);
         await audit(label);
       }
-      if (immersive) {
-        await page.locator('.tool-capsule .capsule-step').click();
-        await page.waitForTimeout(300);
-        await audit('bandeau');
-        await page.keyboard.press('Escape');
-        // Lot 40e : menu « Plus » de la barre haute (contrastes, cibles), puis Échap rend le focus au bouton.
-        await page.locator('.top-island-history .more-toggle').click();
-        await page.locator('#mobile-more-menu').waitFor({ state: 'visible' });
-        await page.waitForTimeout(300);
-        await audit('plus');
-        await page.keyboard.press('Escape');
-        const back = await page.evaluate(() => document.activeElement?.classList.contains('more-toggle'));
-        report.states.push({ mobile, label: 'plus-focus', focus: { missing: back ? [] : ['retour au bouton Plus'] } });
-      }
+      await page.locator('.tool-capsule .capsule-step').click();
+      await page.waitForTimeout(300);
+      await audit('bandeau');
+      await page.keyboard.press('Escape');
+      // Lot 40e : menu « Plus » de la barre haute (contrastes, cibles), puis Échap rend le focus au bouton.
+      await page.locator('.top-island-history .more-toggle').click();
+      await page.locator('#mobile-more-menu').waitFor({ state: 'visible' });
+      await page.waitForTimeout(300);
+      await audit('plus');
+      await page.keyboard.press('Escape');
+      const back = await page.evaluate(() => document.activeElement?.classList.contains('more-toggle'));
+      report.states.push({ mobile, label: 'plus-focus', focus: { missing: back ? [] : ['retour au bouton Plus'] } });
     }
     // Enregistrement : annoncé dans une région vivante (contexte jetable).
     if (!mobile) {
@@ -307,7 +390,7 @@ try {
       (state.small ?? []).filter(s => s.under24 && s.element !== 'div.panel-resizer'),
     );
     assert.deepEqual(under24, [], 'cibles de 24 px au moins');
-    for (const mobile of [false, true]) {
+    for (const mobile of profiles()) {
       const texts = report.states
         .find(state => state.label === 'annonces' && state.mobile === mobile)
         .announcements.map(entry => entry.text)

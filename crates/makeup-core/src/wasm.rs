@@ -1,6 +1,6 @@
 //! Liaison indépendante du DOM, utilisable aussi dans Node et les workers.
 use crate::{
-    domain::MakeupLook,
+    domain::{MakeupLook, read_json},
     flow::{self, Coefficients, Patch},
     geometry::{
         bvh::{Bvh, Ray, RayHit, Side},
@@ -25,8 +25,8 @@ pub fn flow_step(
     coefficients_json: &str,
     steps: usize,
 ) -> Result<(), String> {
-    let patch: Patch = serde_json::from_str(patch_json).map_err(|e| e.to_string())?;
-    let coeff: Coefficients = serde_json::from_str(coefficients_json).map_err(|e| e.to_string())?;
+    let patch: Patch = read_json(patch_json)?;
+    let coeff: Coefficients = read_json(coefficients_json)?;
     flow::advance(data, &mut vec![0.; data.len()], mask, patch, coeff, steps)
 }
 #[wasm_bindgen]
@@ -51,8 +51,7 @@ fn replay_atlas(
     grids_blob: &[u8],
 ) -> Result<(MakeupLook, PaintAtlas), String> {
     let look = MakeupLook::parse(look_json)?;
-    let metas: Vec<RegionGridMeta> =
-        serde_json::from_str(grids_meta_json).map_err(|e| e.to_string())?;
+    let metas: Vec<RegionGridMeta> = read_json(grids_meta_json)?;
     let grids = unpack_region_grids(&metas, grids_blob)?;
     let mut atlas = PaintAtlas::new(size, mask.to_vec(), grids)?;
     atlas.replay(&look)?;

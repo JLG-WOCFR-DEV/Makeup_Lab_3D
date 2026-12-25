@@ -1,22 +1,23 @@
 // Lot 6 · réglages Simple / Avancé (render-detail-v1), bureau 1440 × 900 puis mobile 390 × 844.
-// Prérequis (via Portly) : bundle `output/lot6/dist` (scripts/perf-qualification.vite.config.mjs) servi par
-// node scripts/perf-static-serve.mjs 5473 output/lot6/dist apps/web-studio/public. Contextes jetables, aucune étude lue ni écrite.
+// Contextes jetables, aucune étude lue ni écrite. PROFILE=desktop|mobile, PROOF_URL (voir studio-ui.mjs).
 import assert from 'node:assert/strict';
-import { createRequire } from 'node:module';
 import { mkdir, writeFile } from 'node:fs/promises';
+import {
+  DESKTOP,
+  MOBILE,
+  STUDIO_URL,
+  address,
+  goToStep,
+  interactive as ready,
+  launchStudio,
+  profiles,
+  shot,
+} from './studio-ui.mjs';
 
-const { chromium } = createRequire(import.meta.url)(
-  process.env.PLAYWRIGHT_MODULE ?? '/Volumes/Dev/Caches/npm/_npx/31e32ef8478fbf80/node_modules/playwright',
-);
-const URL = process.env.PROOF_URL ?? 'http://127.0.0.1:5473/';
 const out = 'output/lot6/render-detail';
 await mkdir(out, { recursive: true });
-const browser = await chromium.launch({
-  headless: true,
-  channel: 'chrome',
-  args: ['--enable-unsafe-webgpu', '--ignore-gpu-blocklist', '--use-angle=metal'],
-});
-const report = { url: URL, runs: [] },
+const browser = await launchStudio();
+const report = { url: STUDIO_URL, runs: [] },
   errors = [];
 // Réglages du studio que le masquage ne doit jamais changer.
 const WATCHED = [
@@ -41,8 +42,6 @@ const watched = page =>
     const o = window.__makeupLab.options;
     return JSON.stringify(Object.fromEntries(keys.map(k => [k, o[k] ?? null])));
   }, WATCHED);
-const ready = page =>
-  page.waitForFunction(() => window.__makeupLab?.diagnostics().interactive === true, null, { timeout: 120000 });
 const labels = page =>
   page
     .locator('.render-dials')
@@ -54,41 +53,27 @@ const labels = page =>
         .filter(Boolean),
     );
 try {
-  for (const mobile of [false, true]) {
+  for (const mobile of profiles()) {
     const run = { mobile, steps: {} };
     const context = await browser.newContext({
-      viewport: mobile ? { width: 390, height: 844 } : { width: 1440, height: 900 },
-      isMobile: mobile,
-      hasTouch: mobile,
+      ...(mobile ? MOBILE : DESKTOP),
     });
     const page = await context.newPage();
     page.setDefaultTimeout(90000);
     page.on('pageerror', e => errors.push(String(e)));
-    await page.goto(new globalThis.URL('?step=hair', URL).href, { waitUntil: 'domcontentloaded' });
+    await page.goto(address('?step=hair'), { waitUntil: 'domcontentloaded' });
     await ready(page);
-    const goto = async (step, label) => {
-      if (mobile) {
-        const tab = page
-          .locator('.mobile-nav')
-          .getByRole('button', { name: step === 'render' ? 'Rendu' : 'Personnage' });
-        if (
-          !(await page.locator('#studio-inspector').isVisible()) ||
-          (await tab.getAttribute('aria-pressed')) !== 'true'
-        )
-          await tab.click();
-        if (step !== 'render') await page.locator('.mobile-panel-heading select').selectOption(step);
-      } else await page.locator('.step-rail').getByRole('button', { name: label, exact: true }).click();
-      await page.waitForTimeout(400);
-    };
     const toggle = page.getByRole('group', { name: 'Niveau des réglages' });
     const baseline = await watched(page);
     for (const [step, label, expert] of [
       ['hair', 'Cheveux', 'Qualité'],
       ['face', 'Visage', 'Détails de peau'],
       ['lashes', 'Cils', 'Épaisseur · %'],
-      ['render', 'Rendu', 'Rendu des couleurs'],
+      ['lighting', 'Éclairage', 'Rendu des couleurs'],
+      ['render', 'Rendu', 'Composition'],
     ]) {
-      await goto(step, label);
+      await goToStep(page, label);
+      await page.waitForTimeout(400);
       await toggle.waitFor();
       for (const button of await toggle.getByRole('button').all())
         assert.ok((await button.boundingBox()).height >= 44, `${label} : cible de 44 px`);
@@ -103,7 +88,7 @@ try {
         assert.equal(await page.locator('#view-mode').count(), 0, 'vues techniques masquées');
         assert.equal(await page.locator('.atlas-section').isVisible(), false, 'atlas masqué');
       }
-      await page.screenshot({ path: `${out}/${mobile ? 'mobile' : 'bureau'}-${step}-simple.png` });
+      await shot(page, `${out}/${mobile ? 'mobile' : 'bureau'}-${step}-simple.png`);
       await toggle.getByRole('button', { name: 'Avancé' }).click();
       await page.waitForTimeout(300);
       const advanced = await labels(page);

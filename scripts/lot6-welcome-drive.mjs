@@ -1,23 +1,24 @@
 // Lot 6 · accueil de la première ouverture (welcome-v1), bureau 1440 × 900 puis mobile 390 × 844.
-// Prérequis (via Portly) : PERF_OUT=output/lot6/dist npx vite build --config scripts/perf-qualification.vite.config.mjs,
-// puis node scripts/perf-static-serve.mjs 5473 output/lot6/dist apps/web-studio/public.
+// PROFILE=desktop|mobile, PROOF_URL (voir studio-ui.mjs).
 // Contextes jetables : l'étude de l'utilisateur n'est ni lue ni écrite ; la galerie n'est créée que dans un contexte d'essai.
 import assert from 'node:assert/strict';
-import { createRequire } from 'node:module';
 import { mkdir, writeFile } from 'node:fs/promises';
+import {
+  DESKTOP,
+  MOBILE,
+  STUDIO_URL,
+  address,
+  currentStep,
+  launchStudio,
+  moreItem,
+  profiles,
+  shot,
+} from './studio-ui.mjs';
 
-const { chromium } = createRequire(import.meta.url)(
-  process.env.PLAYWRIGHT_MODULE ?? '/Volumes/Dev/Caches/npm/_npx/31e32ef8478fbf80/node_modules/playwright',
-);
-const URL = process.env.PROOF_URL ?? 'http://127.0.0.1:5473/';
 const out = 'output/lot6/welcome';
 await mkdir(out, { recursive: true });
-const browser = await chromium.launch({
-  headless: true,
-  channel: 'chrome',
-  args: ['--enable-unsafe-webgpu', '--ignore-gpu-blocklist', '--use-angle=metal'],
-});
-const report = { url: URL, runs: [] },
+const browser = await launchStudio();
+const report = { url: STUDIO_URL, runs: [] },
   errors = [];
 const KEY = 'makeup-lab.welcome.v1';
 const size = async locator => {
@@ -26,21 +27,19 @@ const size = async locator => {
 };
 async function open(mobile, path = '') {
   const context = await browser.newContext({
-    viewport: mobile ? { width: 390, height: 844 } : { width: 1440, height: 900 },
-    isMobile: mobile,
-    hasTouch: mobile,
+    ...(mobile ? MOBILE : DESKTOP),
   });
   const page = await context.newPage();
   page.setDefaultTimeout(90000);
   page.on('pageerror', e => errors.push(String(e)));
   const start = Date.now();
-  await page.goto(new globalThis.URL(path, URL).href, { waitUntil: 'domcontentloaded' });
+  await page.goto(address(path), { waitUntil: 'domcontentloaded' });
   return { context, page, start };
 }
 const ready = page =>
   page.waitForFunction(() => window.__makeupLab?.diagnostics().ready === true, null, { timeout: 120000 });
 try {
-  for (const mobile of [false, true]) {
+  for (const mobile of profiles()) {
     const run = { mobile };
     // 1. Première ouverture : la carte apparaît pendant la préparation et ne couvre pas le centre de la scène.
     let { context, page, start } = await open(mobile);
@@ -66,13 +65,13 @@ try {
     const rect = await card.evaluate(el => el.getBoundingClientRect().toJSON()),
       view = page.viewportSize();
     assert.ok(rect.left >= 0 && rect.right <= view.width && rect.bottom <= view.height, 'carte dans l’écran');
-    await page.screenshot({ path: `${out}/${mobile ? 'mobile' : 'bureau'}-accueil.png` });
+    await shot(page, `${out}/${mobile ? 'mobile' : 'bureau'}-accueil.png`);
     // 2. Maquillage libre : étape Teint, choix mémorisé, carte fermée.
     await card.getByRole('button', { name: /Maquillage libre/ }).click();
     await card.waitFor({ state: 'detached' });
     assert.equal(await page.evaluate(k => localStorage.getItem(k), KEY), 'free');
-    if (mobile) assert.equal(await page.getByLabel('Étape du maquillage').inputValue(), 'complexion');
-    else
+    assert.equal(await currentStep(page), 'complexion');
+    if (!mobile)
       assert.equal(
         await page
           .locator('.step-rail [aria-current="step"]')
@@ -82,13 +81,13 @@ try {
         'étape Teint',
       );
     run.free = 'Teint';
-    await page.screenshot({ path: `${out}/${mobile ? 'mobile' : 'bureau'}-libre.png` });
+    await shot(page, `${out}/${mobile ? 'mobile' : 'bureau'}-libre.png`);
     // 3. Jamais réaffichée seule ; le bouton Accueil la rouvre ; Échap la referme.
     await page.reload({ waitUntil: 'domcontentloaded' });
     await ready(page);
     assert.equal(await card.count(), 0, 'pas de nouvel affichage après un choix');
-    const reopen = page.getByRole('button', { name: 'Revoir l’accueil' });
-    assert.ok((await size(reopen)) >= 44, 'bouton Accueil de 44 px');
+    const reopen = await moreItem(page, 'Revoir l’accueil');
+    assert.ok((await size(reopen)) >= 44, 'entrée Revoir l’accueil de 44 px');
     await reopen.click();
     await card.waitFor();
     await card.getByRole('button', { name: /Partir d’un style/ }).focus();
@@ -101,8 +100,8 @@ try {
     card = page.locator('.welcome-card');
     await card.waitFor();
     await card.getByRole('button', { name: /Partir d’un style/ }).click();
-    if (mobile) assert.equal(await page.getByLabel('Étape du maquillage').inputValue(), 'styles');
-    else await page.locator('.step-rail [aria-current="step"]', { hasText: 'Styles' }).waitFor();
+    await page.waitForFunction(() => localStorage.getItem('makeup-lab.step.v1') === 'styles');
+    if (!mobile) await page.locator('.step-rail [aria-current="step"]', { hasText: 'Styles' }).waitFor();
     if (mobile) await page.locator('#studio-inspector .styles-panel').waitFor();
     else await page.locator('#studio-inspector').getByRole('heading', { name: 'Les styles' }).waitFor();
     run.style = 'Styles';
@@ -137,10 +136,10 @@ try {
           request.onerror = () => reject(request.error);
         }),
     );
-    await page.goto(URL, { waitUntil: 'domcontentloaded' });
+    await page.goto(address(), { waitUntil: 'domcontentloaded' });
     const resume = card.getByRole('button', { name: /Reprendre mon look/ });
     await resume.waitFor();
-    await page.screenshot({ path: `${out}/${mobile ? 'mobile' : 'bureau'}-reprendre.png` });
+    await shot(page, `${out}/${mobile ? 'mobile' : 'bureau'}-reprendre.png`);
     await resume.click();
     await page.getByRole('dialog', { name: /Mes looks/ }).waitFor();
     run.resume = 'Mes looks';

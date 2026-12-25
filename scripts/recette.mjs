@@ -1,0 +1,186 @@
+// Recette du studio, à lancer dans un travail Portly :
+//   portly temp 'node scripts/recette.mjs' --path <dossier> --timeout 30m
+// Sans option : contrôle rapide, moins de cinq minutes. --complete : tout. --liste : ce qui serait lancé.
+// ONLY=a11y,salon : seulement les contrôles dont le nom contient un de ces mots.
+// Un échec connu ne fait pas échouer la recette, mais il est affiché avec sa cause et son lot ; s'il repasse au vert,
+// la recette demande de le retirer de la liste.
+import { spawn } from 'node:child_process';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { stripVTControlCharacters } from 'node:util';
+import { STUDIO_URL } from './studio-ui.mjs';
+
+const complete = process.argv.includes('--complete'),
+  only = process.env.ONLY?.split(','),
+  out = 'output/recette';
+/** Échecs connus : nom du contrôle → cause et lot qui la traitera. Vide : tout doit être vert. */
+const KNOWN = {};
+
+/** studios : nombre de studios ouverts en même temps par le contrôle (deux au plus au total, sinon la carte graphique sature). */
+const cpu = (name, command, full = false) => ({ name, command, full, studios: 0 }),
+  gpu = (name, script, env = {}, { full = true, studios = 1 } = {}) => ({
+    name,
+    command: `node scripts/${script}`,
+    env,
+    full,
+    studios,
+  });
+/**
+ * Tests unitaires : sur un Mac très chargé, des tests dépassent leurs 5 s sans rien d'autre à redire. Les seuls fichiers en
+ * échec sont relancés avec des délais longs (PATIENT) ; une vraie erreur y échoue encore.
+ */
+const tests = (name, command, full = false) => ({ ...cpu(name, command, full), again: true });
+const hair = (name, env) => gpu(name, 'hair-strands-studio-drive.mjs', env);
+// Une coupe par cas : qui pend, courte, lobe dégagé, lobe frôlé, attachée.
+const HAIR = 'long-straight,atelier-bob-micro,atelier-pixie,atelier-bixie,atelier-ponytail,atelier-low-bun';
+const CHECKS = [
+  cpu('types', 'npm run -s typecheck'),
+  cpu('lint', 'npm run -s lint'),
+  cpu('format', 'npm run -s format:check'),
+  cpu('validateurs', 'npm run -s check:validators'),
+  tests('tests rapides', 'npm run -s test:fast'),
+  gpu('démarrage bureau', 'lot6-startup-drive.mjs', { PROFILE: 'desktop' }, { full: false }),
+  gpu('démarrage mobile', 'lot6-startup-drive.mjs', { PROFILE: 'mobile' }, { full: false }),
+  gpu('accueil', 'lot6-welcome-drive.mjs', { PROFILE: 'desktop' }, { full: false }),
+  gpu('galerie et brouillon', 'lot4-library-drive.mjs', {}, { full: false }),
+  gpu('accessibilité bureau', 'lot6-a11y-drive.mjs', { PROFILE: 'desktop' }, { full: false }),
+  gpu('accessibilité mobile', 'lot6-a11y-drive.mjs', { PROFILE: 'mobile' }, { full: false }),
+  // Suite complète.
+  tests('tests lents', 'npm run -s test:slow', true),
+  cpu('budget', 'npm run -s check:performance', true),
+  cpu('parité Rust', 'node scripts/verify-makeup-core-parity.mjs', true),
+  gpu('accueil mobile', 'lot6-welcome-drive.mjs', { PROFILE: 'mobile' }),
+  gpu('galerie mobile', 'lot4-library-drive.mjs', { MOBILE: '1' }),
+  gpu('réglages bureau', 'lot6-render-detail-drive.mjs', { PROFILE: 'desktop' }),
+  gpu('réglages mobile', 'lot6-render-detail-drive.mjs', { PROFILE: 'mobile' }),
+  gpu('mise en page bureau', 'lot40-layout-drive.mjs', { PART: 'desktop', LOT40_OUT: 'output/lot40/bureau' }),
+  gpu('mise en page portrait', 'lot40-layout-drive.mjs', {
+    PART: 'mobile',
+    FORMAT: 'portrait',
+    LOT40_OUT: 'output/lot40/portrait',
+  }),
+  gpu('mise en page paysage', 'lot40-layout-drive.mjs', {
+    PART: 'mobile',
+    FORMAT: 'paysage',
+    LOT40_OUT: 'output/lot40/paysage',
+  }),
+  gpu('traits au démarrage', 'startup-press-drive.mjs'),
+  gpu('stabilisateur et brouillon', 'stabilizer-drive.mjs'),
+  gpu('salon, coupe longue', 'hair-salon-drive.mjs', { PART: 'tools,store' }),
+  gpu('salon, carré', 'hair-salon-drive.mjs', { PART: 'tools', STYLE: 'atelier-bob' }),
+  hair('cheveux et bijoux', { PART: 'jewels', STYLES: HAIR }),
+  hair('cheveux en mouvement', { PART: 'motion', MODES: 'strands', STYLES: HAIR }),
+  gpu('exemples de styles', 'style-examples-drive.mjs', {}, { studios: 2 }),
+  gpu('exemples sur mobile', 'style-examples-drive.mjs', { MOBILE: '1', ONLY: 'clean-girl' }, { studios: 2 }),
+].filter(check => (complete || !check.full || only) && (!only || only.some(word => check.name.includes(word))));
+
+if (process.argv.includes('--liste')) {
+  for (const { name, command, env } of CHECKS)
+    console.log(
+      name.padEnd(28),
+      Object.entries(env ?? {})
+        .map(([k, v]) => `${k}=${v}`)
+        .join(' '),
+      command,
+    );
+  process.exit();
+}
+if (CHECKS.some(check => check.studios))
+  await fetch(STUDIO_URL, { signal: AbortSignal.timeout(5000) }).catch(() => {
+    console.error(`Studio injoignable sur ${STUDIO_URL} : démarrer le serveur « Makeup Lab/studio » dans Portly.`);
+    process.exit(2);
+  });
+await mkdir(out, { recursive: true });
+
+const results = [],
+  started = Date.now();
+/** Fichiers de tests en échec d'un journal Vitest ; aucun si l'échec vient d'ailleurs (erreur hors test). */
+const failing = log => {
+  const lines = stripVTControlCharacters(log).split('\n');
+  if (lines.some(line => /Unhandled (Errors|Rejection)/.test(line))) return [];
+  return [
+    ...new Set(lines.filter(line => line.includes('FAIL')).flatMap(line => line.match(/tests\/\S+\.test\.tsx?/) ?? [])),
+  ];
+};
+const execute = (command, env = {}, minutes = 15) =>
+  new Promise(done => {
+    const child = spawn('sh', ['-c', command], { env: { ...process.env, ONLY: undefined, ...env }, detached: true });
+    let log = '';
+    child.stdout.on('data', data => (log += data));
+    child.stderr.on('data', data => (log += data));
+    // Un pilote bloqué ne doit pas retenir la recette.
+    let late = false;
+    const limit = setTimeout(() => {
+      late = true;
+      // Tout le groupe : le navigateur ou Vitest survivrait à son shell.
+      process.kill(-child.pid, 'SIGKILL');
+    }, minutes * 60_000);
+    child.on('close', code => {
+      clearTimeout(limit);
+      if (late) log += `\nArrêté après ${minutes} minutes.`;
+      done({ ok: code === 0, late, log });
+    });
+  });
+const run = async check => {
+  const at = Date.now();
+  let { ok, late, log } = await execute(check.command, check.env, check.again ? 90 : 15),
+    again = check.again && !ok && !late ? failing(log) : [];
+  if (again.length) {
+    const second = await execute(`npx vitest run ${again.join(' ')} --maxWorkers=3`, { PATIENT: '1' }, 90);
+    ok = second.ok;
+    log += `\n\n=== Reprise de ${again.length} fichiers, délais longs ===\n${second.log}`;
+  }
+  const known = KNOWN[check.name],
+    seconds = Math.round((Date.now() - at) / 1000),
+    file = `${out}/${check.name
+      .normalize('NFD')
+      .replace(/\p{M}/gu, '')
+      .replace(/[^a-zA-Z0-9]+/g, '-')}.log`;
+  await writeFile(file, log);
+  results.push({ name: check.name, ok, seconds, known, file, again });
+  const word = ok
+    ? known
+      ? 'ok, à retirer des échecs connus'
+      : again.length
+        ? `ok (${again.length} fichiers repris, Mac chargé)`
+        : 'ok'
+    : known
+      ? `échec connu : ${known}`
+      : 'ÉCHEC';
+  console.log(`${check.name.padEnd(28)} ${String(seconds).padStart(4)} s  ${word}`);
+  if (!ok && !known) console.log(log.trim().split('\n').slice(-12).join('\n').slice(-1500), `\n→ ${file}`);
+};
+/** Une file pour le processeur, une pour la carte graphique ; les tests d'abord, pour ne pas gêner les gestes minutés. */
+const queue = async (list, room, weight) => {
+  const waiting = [...list],
+    active = new Set();
+  let used = 0;
+  while (waiting.length || active.size) {
+    while (waiting.length && used + weight(waiting[0]) <= room) {
+      const check = waiting.shift();
+      used += weight(check);
+      const job = run(check).then(() => {
+        used -= weight(check);
+        active.delete(job);
+      });
+      active.add(job);
+    }
+    await Promise.race(active);
+  }
+};
+await queue(
+  CHECKS.filter(check => !check.studios),
+  3,
+  () => 1,
+);
+await queue(
+  CHECKS.filter(check => check.studios),
+  2,
+  check => check.studios,
+);
+const bad = results.filter(result => !result.ok && !result.known),
+  known = results.filter(result => !result.ok && result.known);
+await writeFile(`${out}/recette.json`, JSON.stringify({ complete, results }, null, 2));
+console.log(
+  `\n${results.length - bad.length - known.length} verts, ${bad.length} en échec, ${known.length} échecs connus, en ${Math.round((Date.now() - started) / 1000)} s`,
+);
+process.exitCode = bad.length ? 1 : 0;

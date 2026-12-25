@@ -7,6 +7,12 @@ import { TOUCH_PAINT_DELAY_MS } from './touch-history';
  * retenu jusqu'à ce qu'il se déplace de plus de `holdSlop` pixels CSS (le dépôt reprend alors avec les heures
  * d'arrivée d'origine) ou qu'il se termine. L'appui long (pipette) peut ainsi l'abandonner sans rien avoir déposé.
  */
+/**
+ * Heure du geste lui-même, pas celle de son traitement : sur une page qui rame, une tape brève semblait longue et un
+ * double tap laissait deux points.
+ */
+export const eventAt = (event: PointerEvent) => event.timeStamp || performance.now();
+
 export class PendingPointerStroke {
   private samples: { event: PointerEvent; at: number }[] | null = null;
   private timer: ReturnType<typeof setTimeout> | null = null;
@@ -19,6 +25,11 @@ export class PendingPointerStroke {
   }
   get waitingForTouch() {
     return this.timer !== null || this.held !== null;
+  }
+  /** Heure où le doigt s'est posé, lue sur l'événement (`eventAt`). */
+  get beganAt() {
+    const first = this.samples?.[0];
+    return first ? first.event.timeStamp || first.at : 0;
   }
   /** Appui retenu qui ne s'est pas encore déplacé au-delà de sa tolérance (tape ou appui long possibles). */
   get still() {

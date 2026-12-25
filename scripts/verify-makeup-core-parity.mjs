@@ -13,7 +13,11 @@ process.chdir(root);
 const crate = resolve('crates/makeup-core');
 const cargo = (...args) => execFileSync('cargo', args, { cwd: crate, stdio: ['ignore', 'inherit', 'inherit'] });
 cargo('build', '--locked', '--release', '--example', 'parity');
-execFileSync('sh', ['build-wasm.sh'], { cwd: crate, stdio: 'inherit' });
+execFileSync('sh', ['build-wasm.sh'], {
+  cwd: crate,
+  stdio: 'inherit',
+  env: { ...process.env, SIZE_LATER: '1' },
+});
 const target = JSON.parse(
   execFileSync('cargo', ['metadata', '--format-version', '1', '--no-deps'], { cwd: crate }),
 ).target_directory;
@@ -1518,7 +1522,10 @@ try {
     };
   }
 
+  // Taille en dernier : un module trop lourd échoue, mais après avoir dit si les résultats sont justes.
+  report.gzipBytes = execFileSync('gzip', ['-9nc', join(target, 'web/makeup_core_bg.wasm')]).length;
   console.log(JSON.stringify(report, null, 2));
+  assert.ok(report.gzipBytes < 250_000, `makeup_core_bg.wasm : ${report.gzipBytes} octets gzip, plafond 250 000`);
 } finally {
   rmSync(tmp, { recursive: true, force: true });
 }

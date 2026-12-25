@@ -58,6 +58,7 @@ import {
   type WorkflowStepGroup,
   type WorkflowStepId,
 } from './workflow-steps';
+import { eventAt } from './pending-pointer-stroke';
 import { drawLoupe, readMobilePaint, saveMobilePaint } from './mobile-paint';
 import type { MobileMoreActions } from './MobileMoreMenu';
 import { useStudioReading, type StudioReadings } from './studio-readings';
@@ -463,7 +464,7 @@ export default function ImmersiveChrome(props: ImmersiveChromeProps) {
         id: pointer.pointerId,
         x: pointer.clientX,
         y: pointer.clientY,
-        t: performance.now(),
+        t: eventAt(pointer),
         strokes: strokes(),
         moved: false,
         timer: 0,
@@ -536,7 +537,7 @@ export default function ImmersiveChrome(props: ImmersiveChromeProps) {
       if (!current || pointer.pointerId !== current.id) return;
       window.clearTimeout(current.timer);
       press = null;
-      const now = performance.now();
+      const now = eventAt(pointer);
       if (event.type !== 'pointerup' || current.moved || now - current.t > TOUCH_GESTURES.tapMs) {
         lastTap = null;
         return;

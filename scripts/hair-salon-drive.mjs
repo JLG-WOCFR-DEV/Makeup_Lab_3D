@@ -200,17 +200,20 @@ try {
     });
     await page.keyboard.press('Meta+Shift+z');
     check('rétablit', (await read()).hash === combed.hash);
-    // Ciseaux : un trait horizontal devant l'épaule.
+    // Ciseaux : un trait horizontal devant l'épaule, ou 2 cm au-dessus des pointes d'une coupe qui s'arrête plus haut
+    // (le carré droit finit à 1,522 m : à 1,50 m, les ciseaux passaient sous les cheveux).
     await press('Couper');
-    const before = await read();
+    const before = await read(),
+      level = Math.max(1.5, before.tip + 0.02);
     await (tied
       ? drag([0.038, 1.696, 0.075], [-0.017, 1.701, 0.083], 16)
-      : drag([0.03, 1.5, 0.08], [0.16, 1.5, 0.05], 16));
+      : drag([0.03, level, 0.08], [0.16, level, 0.05], 16));
     const cut = await read();
     check(
       'coupe où passe le pinceau',
       cut.hash !== before.hash && cut.length <= before.length && cut.roots === before.roots,
       {
+        level: tied ? null : level,
         points: [before.points, cut.points],
         dab: cut.stats.dabMs,
         end: cut.stats.endMs,

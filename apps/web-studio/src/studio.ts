@@ -37,7 +37,12 @@ import { fibreAmount } from './hair-fibres';
 import { graphicsProfile } from './graphics-quality';
 import { AutoGraphics } from './auto-graphics';
 import { brushContact } from './brush-contact';
-import { DeferredStartupPress, PendingPointerStroke, type DeferredStartupPressState } from './pending-pointer-stroke';
+import {
+  DeferredStartupPress,
+  PendingPointerStroke,
+  eventAt,
+  type DeferredStartupPressState,
+} from './pending-pointer-stroke';
 import { TouchHistory, type TouchHistoryAction } from './touch-history';
 import { ZoneOutlines, productPaintsLashes, zoneClasses, zoneFields } from './zone-outlines';
 import type { ChallengeHeatmap } from './challenge-heatmap';
@@ -1278,7 +1283,7 @@ export class Studio {
       !!gestures &&
       e.pointerType === 'touch' &&
       this.pointerId === null &&
-      performance.now() - parked.upAt < gestures.doubleTapMs &&
+      eventAt(e) - parked.upAt < gestures.doubleTapMs &&
       Math.hypot(e.clientX - parked.x, e.clientY - parked.y) < gestures.doubleTapSlop;
     if (this.tapCandidate) clearTimeout(parked!.timer);
     else this.releaseParkedTap();
@@ -1441,8 +1446,8 @@ export class Studio {
       this.layerJob
     )
       return false;
-    const now = performance.now(),
-      quick = now - this.strokeStart < gestures.tapMs,
+    const now = eventAt(e),
+      quick = now - this.pendingStroke.beganAt < gestures.tapMs,
       first = this.parkedTap;
     if (quick && candidate && first && now - first.upAt < gestures.doubleTapMs) {
       clearTimeout(first.timer);

@@ -1,31 +1,21 @@
 // Lot 6 · attente du pinceau au démarrage (startup-progress-v1), bureau 1440 × 900 puis mobile 390 × 844.
-// Prérequis (via Portly) : bundle `output/lot6/dist` servi par node scripts/perf-static-serve.mjs 5473 output/lot6/dist apps/web-studio/public.
+// PROFILE=desktop|mobile, PROOF_URL (voir studio-ui.mjs).
 // La coiffure est retardée de HAIR_DELAY ms (route Playwright) pour que la fenêtre entre visage et pinceau soit observable
 // sur un Mac rapide. Contextes jetables : aucune étude lue ni écrite.
 import assert from 'node:assert/strict';
-import { createRequire } from 'node:module';
 import { mkdir, writeFile } from 'node:fs/promises';
+import { DESKTOP, MOBILE, STUDIO_URL, address, goToStep, launchStudio, profiles, shot } from './studio-ui.mjs';
 
-const { chromium } = createRequire(import.meta.url)(
-  process.env.PLAYWRIGHT_MODULE ?? '/Volumes/Dev/Caches/npm/_npx/31e32ef8478fbf80/node_modules/playwright',
-);
-const URL = process.env.PROOF_URL ?? 'http://127.0.0.1:5473/';
 const DELAY = Number(process.env.HAIR_DELAY ?? 4000);
 const out = 'output/lot6/startup';
 await mkdir(out, { recursive: true });
-const browser = await chromium.launch({
-  headless: true,
-  channel: 'chrome',
-  args: ['--enable-unsafe-webgpu', '--ignore-gpu-blocklist', '--use-angle=metal'],
-});
-const report = { url: URL, hairDelayMs: DELAY, runs: [] },
+const browser = await launchStudio();
+const report = { url: STUDIO_URL, hairDelayMs: DELAY, runs: [] },
   errors = [];
 try {
-  for (const mobile of [false, true]) {
+  for (const mobile of profiles()) {
     const context = await browser.newContext({
-      viewport: mobile ? { width: 390, height: 844 } : { width: 1440, height: 900 },
-      isMobile: mobile,
-      hasTouch: mobile,
+      ...(mobile ? MOBILE : DESKTOP),
     });
     await context.route(/\/makeup-neutral\/hair\/.+\.glb(\.gzbin)?$/, async route => {
       await new Promise(resolve => setTimeout(resolve, DELAY));
@@ -56,7 +46,7 @@ try {
       };
       requestAnimationFrame(tick);
     });
-    await page.goto(new globalThis.URL('?step=lips', URL).href, { waitUntil: 'domcontentloaded' });
+    await page.goto(address('?step=lips'), { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => window.__makeupLab?.diagnostics().ready === true);
     const card = page.locator('.startup-progress');
     await card.waitFor();
@@ -66,15 +56,10 @@ try {
       'gestes refusés pendant la préparation',
     );
     const run = { mobile, during: await card.innerText() };
-    await page.screenshot({ path: `${out}/${mobile ? 'mobile' : 'bureau'}-preparation.png` });
+    await shot(page, `${out}/${mobile ? 'mobile' : 'bureau'}-preparation.png`);
     // Pendant l'attente : choisir une étape, puis une teinte qui n'est pas encore dans la trousse.
-    if (mobile) {
-      await page.locator('.mobile-nav').getByRole('button', { name: 'Maquillage' }).click();
-      await page.locator('.mobile-panel-heading select').selectOption('complexion');
-    } else {
-      await page.locator('.step-rail').getByRole('button', { name: 'Teint', exact: true }).click();
-      await page.locator('#studio-inspector .collection-swatches').waitFor();
-    }
+    await goToStep(page, 'Teint');
+    await page.locator('#studio-inspector .collection-swatches').first().waitFor();
     const swatches = page.locator('#studio-inspector .collection-swatches button');
     await swatches.first().waitFor();
     const owned = await page.evaluate(() => window.__makeupLab.getProducts().map(p => p.label));
@@ -129,7 +114,7 @@ try {
         run.log.some(entry => /Rendu et pinceau/.test(entry.entry)),
       'étapes nommées',
     );
-    await page.screenshot({ path: `${out}/${mobile ? 'mobile' : 'bureau'}-pret.png` });
+    await shot(page, `${out}/${mobile ? 'mobile' : 'bureau'}-pret.png`);
     report.runs.push(run);
     console.log(
       JSON.stringify({ mobile, faceMs: run.faceMs, brushMs: run.brushMs, queued: run.queued, steps: run.log.length }),

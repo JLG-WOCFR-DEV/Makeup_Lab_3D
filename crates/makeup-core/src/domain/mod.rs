@@ -14,6 +14,12 @@ pub(crate) fn require(condition: bool, message: &str) -> Result<(), String> {
         Err(message.into())
     }
 }
+/// Lit un type typé en passant par `Value` : un seul lecteur généré par type, donc un module WASM plus petit.
+/// Réservé aux entiers et aux Float64 : un Float32 se lit directement, sans double arrondi.
+pub(crate) fn read_json<T: serde::de::DeserializeOwned>(text: &str) -> Result<T, String> {
+    let value: Value = serde_json::from_str(text).map_err(|e| e.to_string())?;
+    serde_json::from_value(value).map_err(|e| e.to_string())
+}
 #[derive(Clone, Debug, Serialize)]
 #[serde(transparent)]
 pub struct MakeupLook(LookData);
