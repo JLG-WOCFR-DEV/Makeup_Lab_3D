@@ -1,6 +1,6 @@
 # Studio en ligne (Claude Artifacts) — mise à jour du 24 décembre 2026
 
-Version en ligne : `1798189013-3d61` (25 décembre), privée (« read: owner »). Le studio est celui de `b9fba72`, avec le guide de liner. Elle remplace `1798155007-bf7c` (studio de `3c2fa13`, corrections d'OP-13), qui remplaçait `1798150084-ecc2` (neuf visages, studio de `a92b33d`), qui remplaçait `1798148683-1f83` (quatre visages) et celle du 17 décembre (`1797505412-f591`).
+Version en ligne : `1798195768-4e8a` (25 décembre), privée (« read: owner »). Le studio est celui de `5a9c0c8`, sans trait perdu au démarrage ([OP-17](2026-12-25-op17-appuis-demarrage-rapport.md)). Elle remplace `1798189013-3d61` (studio de `b9fba72`, guide de liner), qui remplaçait `1798155007-bf7c` (studio de `3c2fa13`, corrections d'OP-13), qui remplaçait `1798150084-ecc2` (neuf visages, studio de `a92b33d`), qui remplaçait `1798148683-1f83` (quatre visages) et celle du 17 décembre (`1797505412-f591`).
 
 ## Contenu
 
@@ -15,7 +15,7 @@ Version en ligne : `1798189013-3d61` (25 décembre), privée (« read: owner »)
 2. Enregistrer la réponse de `list_assets`, puis `prepare.mjs record <fichier>` : adresses rapprochées par empreinte dans `hosted.v2.json` (versionné).
 3. `npx vite build --config scripts/claude-artifact/build.vite.config.mjs`, puis la même commande avec `PROBE=1`.
 4. Enregistrer la réponse de `list_files`, puis `prepare.mjs plan <fichier>` : `plan.json`, fichiers à envoyer et à retirer.
-5. `probe.mjs` (`SITE=site PART=start`, puis `PART=hair,faces` et `PART=brows,example,liner`).
+5. `probe.mjs` (`SITE=site PART=start`, puis `PART=hair`, `PART=faces` et `PART=brows,liner` en parallèle). `PART=example` se lance **seul** : avec d'autres studios sur la même carte graphique, l'exemple ne finit pas de s'ouvrir.
 6. `publish_files` : 256 chemins par appel (envois et retraits réunis), 512 fichiers et **256 Mio par version**. `plan` refuse un envoi qui dépasse. Retirer assez d'anciens morceaux dès le premier appel. Relancer l'étape 4 : le plan doit être vide.
 
 L'hébergement refuse `.glb` et `.bin` parmi les fichiers de la page. Les modèles sont donc des ressources (`/_blob/…`), que `hosted-assets.js` rend au studio sous leur adresse habituelle, sans changement du code source. Les mèches (`MTS2`) sont converties en nuages de points glTF valides, puis reconstituées dans la page. Une nouvelle coupe s'ajoute à `DRAWN` dans `selection.mjs`.
@@ -43,4 +43,4 @@ Une ressource inutilisée reste en ligne : le meuble de l'étagère (1,3 Mo), qu
 
 ## Retour arrière
 
-Les versions `1798155007-bf7c` (sans le guide de liner), `1798150084-ecc2` (sans OP-13), `1798148683-1f83` (quatre visages) et `1797505412-f591` restent dans l'historique de l'artifact. Un onglet ouvert avant la mise à jour doit être rechargé.
+Les versions `1798189013-3d61` (avant OP-17), `1798155007-bf7c` (sans le guide de liner), `1798150084-ecc2` (sans OP-13), `1798148683-1f83` (quatre visages) et `1797505412-f591` restent dans l'historique de l'artifact. Un onglet ouvert avant la mise à jour doit être rechargé.
