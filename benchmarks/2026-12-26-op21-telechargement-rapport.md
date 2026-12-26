@@ -1,6 +1,6 @@
 # OP-21, second palier · Alléger le premier téléchargement (26 décembre 2026)
 
-Aucun seuil baissé, aucune vérification retirée. Commité le 26 décembre avec l'accord de l'utilisateur.
+Aucun seuil baissé, aucune vérification retirée. Commité (`7b2cdf9`) et en ligne (`1798266616-c041`) depuis le 26 décembre, avec l'accord de l'utilisateur.
 
 ## En bref
 
@@ -65,4 +65,4 @@ Pendant quelques secondes, à la première visite, le grain de la peau est plus 
 
 ## Retour arrière
 
-Annuler le commit de ce lot (état précédent : `995d2f6`). En ligne, la version actuelle reste `1798237171-bb67`. Le format des études ne change pas.
+Annuler le commit `7b2cdf9` (état précédent : `995d2f6`). En ligne, la version précédente `1798237171-bb67` reste dans l'historique. Le format des études ne change pas.

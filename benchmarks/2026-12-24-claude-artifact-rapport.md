@@ -1,6 +1,6 @@
 # Studio en ligne (Claude Artifacts) — mise à jour du 24 décembre 2026
 
-Version en ligne : `1798237171-bb67` (25 décembre), privée (« read: owner »). Le studio est celui de `ddcfe7a`, pinceau prêt avec le visage ([OP-21](2026-12-25-op21-peindre-plus-tot-rapport.md)). Elle remplace `1798223915-c460` (studio de `04ace1f`, avec cinq défauts de gestes corrigés, [OP-20](2026-12-25-op20-reception-gestes-rapport.md)), qui remplaçait `1798206328-ae49` (studio de `3b4425a`, avec les contrastes et le double tap corrigés sur mobile [OP-18](2026-12-25-op18-controles-fiables-rapport.md)), qui remplaçait `1798195768-4e8a` (studio de `5a9c0c8`, sans trait perdu au démarrage, [OP-17](2026-12-25-op17-appuis-demarrage-rapport.md)), qui remplaçait `1798189013-3d61` (studio de `b9fba72`, guide de liner), qui remplaçait `1798155007-bf7c` (studio de `3c2fa13`, corrections d'OP-13), qui remplaçait `1798150084-ecc2` (neuf visages, studio de `a92b33d`), qui remplaçait `1798148683-1f83` (quatre visages) et celle du 17 décembre (`1797505412-f591`).
+Version en ligne : `1798266616-c041` (26 décembre), privée (« read: owner »). Le studio est celui de `7b2cdf9`, premier téléchargement allégé ([OP-21, second palier](2026-12-26-op21-telechargement-rapport.md)). Elle remplace `1798237171-bb67` (studio de `ddcfe7a`, pinceau prêt avec le visage, [OP-21](2026-12-25-op21-peindre-plus-tot-rapport.md)), qui remplaçait `1798223915-c460` (studio de `04ace1f`, avec cinq défauts de gestes corrigés, [OP-20](2026-12-25-op20-reception-gestes-rapport.md)), qui remplaçait `1798206328-ae49` (studio de `3b4425a`, avec les contrastes et le double tap corrigés sur mobile [OP-18](2026-12-25-op18-controles-fiables-rapport.md)), qui remplaçait `1798195768-4e8a` (studio de `5a9c0c8`, sans trait perdu au démarrage, [OP-17](2026-12-25-op17-appuis-demarrage-rapport.md)), qui remplaçait `1798189013-3d61` (studio de `b9fba72`, guide de liner), qui remplaçait `1798155007-bf7c` (studio de `3c2fa13`, corrections d'OP-13), qui remplaçait `1798150084-ecc2` (neuf visages, studio de `a92b33d`), qui remplaçait `1798148683-1f83` (quatre visages) et celle du 17 décembre (`1797505412-f591`).
 
 ## Contenu
 
@@ -33,7 +33,7 @@ Les données binaires des cinq derniers visages (`RELAYED_FACES`) passent par un
 | Guide de liner ouvert et tracé | validé | 20 gestes |
 | 9 sourcils passant par le relais, 1 exemple de style | validé | 95 gestes rejoués |
 | Contrôle négatif sans le relais | validé | les modèles manquent et l'essai échoue |
-| Liste en ligne comparée au plan après l'envoi | validé | 0 écart, 456 fichiers, 180 Mio |
+| Liste en ligne comparée au plan après l'envoi | validé | 0 écart, 483 fichiers, 186 Mio |
 | Page réelle dans claude.ai | **non exécuté** | connexion de l'utilisateur nécessaire |
 | Téléphone | **non exécuté** | — |
 
@@ -43,4 +43,4 @@ Une ressource inutilisée reste en ligne : le meuble de l'étagère (1,3 Mo), qu
 
 ## Retour arrière
 
-Les versions `1798223915-c460` (avant OP-21), `1798206328-ae49` (avant OP-20), `1798195768-4e8a` (avant OP-18), `1798189013-3d61` (avant OP-17), `1798155007-bf7c` (sans le guide de liner), `1798150084-ecc2` (sans OP-13), `1798148683-1f83` (quatre visages) et `1797505412-f591` restent dans l'historique de l'artifact. Un onglet ouvert avant la mise à jour doit être rechargé.
+Les versions `1798237171-bb67` (avant le second palier d'OP-21), `1798223915-c460` (avant OP-21), `1798206328-ae49` (avant OP-20), `1798195768-4e8a` (avant OP-18), `1798189013-3d61` (avant OP-17), `1798155007-bf7c` (sans le guide de liner), `1798150084-ecc2` (sans OP-13), `1798148683-1f83` (quatre visages) et `1797505412-f591` restent dans l'historique de l'artifact. Un onglet ouvert avant la mise à jour doit être rechargé.
