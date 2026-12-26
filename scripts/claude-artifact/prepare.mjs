@@ -194,6 +194,9 @@ if (step === 'models') {
     if (face !== 'makeup-neutral' && !RELAYED_FACES.includes(face)) lossless(face, () => false);
     for (const { file } of Object.values(json(`${PUBLIC}${folder}lossless.v1.json`).previews))
       cpSync(`${PUBLIC}${folder}${file}`, `${extra}assets/${folder}${file}`);
+    // Ajouté après la première mise en ligne des quatre premiers visages : son absence ne fait aucune erreur.
+    if (existsSync(`${PUBLIC}${folder}lid-fold.json`))
+      cpSync(`${PUBLIC}${folder}lid-fold.json`, `${extra}assets/${folder}lid-fold.json`);
   }
   // Le studio lit le placement v3 des sourcils ; les versions 1 et 2 ne servent qu'en son absence.
   const oldBrows = new Set(

@@ -1,6 +1,6 @@
 # OP-29 · Lumières (26 décembre 2026)
 
-Ni commité, ni en ligne. Aucune image du visage n'a été regardée : l'avis sur l'image reste à donner.
+En ligne (`1798283502-ed37`). Aucune image du visage n'a été regardée : l'avis sur l'image reste à donner.
 
 ## 1 · La lumière se déplace en entier (`light-rig-v1`)
 

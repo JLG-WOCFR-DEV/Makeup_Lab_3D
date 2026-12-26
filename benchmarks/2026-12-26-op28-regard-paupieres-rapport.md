@@ -1,6 +1,6 @@
 # OP-28 · Regard et paupières (26 décembre 2026)
 
-Deux options, **éteintes par défaut**, hors look et hors projet. Ni commité, ni en ligne.
+Deux options, **éteintes par défaut**, hors look et hors projet. En ligne depuis le 26 décembre (`1798283502-ed37`).
 
 ## En bref
 
