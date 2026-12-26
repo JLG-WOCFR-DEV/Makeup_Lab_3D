@@ -1,5 +1,6 @@
 // lossless-assets-v1 : jumeaux sans perte des textures (WebP) et binaires (gzip) des avatars, pour alléger le premier
 // téléchargement. Hors ligne, additif : aucun original n'est modifié ; chaque jumeau est redécodé et comparé octet à octet.
+// Prépare aussi les versions réduites du premier visage (skin-preview-v1) : `previews` du même index.
 // Reprend un jumeau existant si sa source n'a pas changé. Usage : node scripts/prepare-lossless-assets.mjs
 import { createHash } from 'node:crypto';
 import { execFile } from 'node:child_process';
@@ -86,6 +87,7 @@ const old = {
     ),
   },
   files = {},
+  previews = {},
   skipped = [],
   tmp = await mkdtemp(join(tmpdir(), 'lossless-'));
 const sources = (await walk(root))
@@ -112,7 +114,11 @@ const save = async () => {
     if (own.length) {
       await writeFile(
         index(g) + '.part',
-        JSON.stringify({ model: 'lossless-assets-v1', files: Object.fromEntries(own) }),
+        JSON.stringify({
+          model: 'lossless-assets-v1',
+          files: Object.fromEntries(own),
+          ...(previews[g] && { previews: previews[g] }),
+        }),
       );
       await rename(index(g) + '.part', index(g));
     }
@@ -168,8 +174,53 @@ async function worker(id) {
     }
   }
 }
+/**
+ * skin-preview-v1 : moyenne exacte de carrés de texels, canal par canal (l'alpha de la brillance est un canal, pas une
+ * transparence). La brillance reste sans perte : en YUV, son premier canal s'écartait de 6 à 10 niveaux sur 255.
+ */
+const PREVIEWS = {
+  skinSurface: { by: 4, args: ['-lossless', '-q', '100'] },
+  skinNormal: { by: 2, args: ['-q', '90', '-alpha_q', '100', '-sharp_yuv'] },
+  teethColor: { by: 4, args: ['-q', '90', '-alpha_q', '100', '-sharp_yuv'] },
+};
+function reduced({ width, height, rgba }, by) {
+  const w = width / by,
+    h = height / by,
+    out = Buffer.alloc(w * h * 4);
+  for (let y = 0; y < h; y++)
+    for (let i = 0; i < w * 4; i++) {
+      let sum = 0;
+      for (let b = 0; b < by; b++)
+        for (let a = 0; a < by; a++) sum += rgba[((y * by + b) * width + (i >> 2) * by + a) * 4 + (i & 3)];
+      out[y * w * 4 + i] = Math.round(sum / by / by);
+    }
+  const head = `P7\nWIDTH ${w}\nHEIGHT ${h}\nDEPTH 4\nMAXVAL 255\nTUPLTYPE RGB_ALPHA\nENDHDR\n`;
+  return Buffer.concat([Buffer.from(head), out]);
+}
+async function preview(group) {
+  const manifest = await readFile(join(root, group, 'manifest.json'), 'utf8').then(JSON.parse, () => null);
+  if (!manifest?.skinTextures) return;
+  previews[group] = {};
+  for (const [role, { by, args }] of Object.entries(PREVIEWS)) {
+    const entry = manifest.textures[role],
+      name = entry.file.replace(/\.png$/, '.preview.webp'),
+      path = join(root, group, name);
+    let webp = await readFile(path).catch(() => null);
+    if (!webp) {
+      const png = await readFile(join(root, group, entry.file));
+      if (sha(png) !== entry.sha256) throw new Error(`Source inattendue : ${group}/${entry.file}`);
+      const pam = join(tmp, `${group}-${role}.pam`);
+      await writeFile(pam, reduced(decode(png), by));
+      await run('cwebp', ['-quiet', ...args, '-exact', '-m', '6', pam, '-o', path]);
+      webp = await readFile(path);
+      done++;
+    }
+    const source = { bytes: entry.bytes, sha256: entry.sha256 };
+    previews[group][entry.file] = { file: name, bytes: webp.length, sha256: sha(webp), source };
+  }
+}
 try {
-  await Promise.all([0, 1, 2, 3].map(worker));
+  await Promise.all([Promise.all([0, 1, 2, 3].map(worker)), Promise.all(groups.map(preview))]);
   await save();
 } finally {
   await rm(tmp, { recursive: true });

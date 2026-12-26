@@ -15,12 +15,13 @@ interface Expected {
   bytes: number;
   sha256: string;
 }
-const ROOT = '/assets/avatars/';
+const ROOT = '/assets/avatars/',
+  PREVIEW = 'preview:';
 /** Un index par dossier de premier niveau (visage, sourcils). */
 const indexes = new Map<string, Promise<Map<string, Twin>>>();
 
 export function parseLosslessIndex(value: unknown) {
-  const files = value as { model?: string; files?: Record<string, Twin> } | null;
+  const files = value as { model?: string; files?: Record<string, Twin>; previews?: Record<string, Twin> } | null;
   const result = new Map<string, Twin>();
   if (files?.model !== 'lossless-assets-v1' || !files.files) return result;
   const ok = (v: Expected | undefined) =>
@@ -34,6 +35,10 @@ export function parseLosslessIndex(value: unknown) {
     )
       result.set(key, twin);
   }
+  // skin-preview-v1 : versions réduites, provisoires, de la même source.
+  for (const [key, twin] of Object.entries(files.previews ?? {}))
+    if (ok(twin) && ok(twin.source) && /^[\w./-]+\.preview\.webp$/.test(twin.file) && !twin.file.includes('..'))
+      result.set(PREVIEW + key, twin);
   return result;
 }
 function loadIndex(group: string) {
@@ -61,7 +66,7 @@ async function exact(url: string, expected: Expected) {
   if (bytes.byteLength !== expected.bytes || (await hex(bytes)) !== expected.sha256) throw new Error('Jumeau altéré.');
   return bytes;
 }
-type Kind = 'webp' | 'gzbin';
+type Kind = 'webp' | 'gzbin' | 'preview.webp';
 /** Téléchargements partis avant leur lecteur (startup-early-brush-v1) : chacun sert une fois, puis sa mémoire est rendue. */
 const ahead = new Map<string, Promise<ArrayBuffer | null>>();
 const aheadKey = (url: string, expected: Expected | undefined, kind: Kind) => `${kind} ${expected?.sha256} ${url}`;
@@ -84,7 +89,7 @@ async function readTwin(url: string, expected: Expected | undefined, kind: Kind)
   if (!url.startsWith(ROOT) || !expected) return null;
   const [group, ...path] = url.slice(ROOT.length).split('/');
   if (!group || !path.length) return null;
-  const twin = (await loadIndex(group)).get(path.join('/'));
+  const twin = (await loadIndex(group)).get((kind === 'preview.webp' ? PREVIEW : '') + path.join('/'));
   if (!twin?.file.endsWith(kind) || twin.source.sha256 !== expected.sha256 || twin.source.bytes !== expected.bytes)
     return null;
   try {
@@ -110,6 +115,26 @@ export async function losslessTexture(url: string, expected: Expected | undefine
   } catch {
     return null;
   }
+}
+/**
+ * skin-preview-v1 : version réduite, à remplacer par la définitive. Null si le visage n'en a pas, ou si elle sort du
+ * cache : la définitive y est aussi, autant la montrer tout de suite.
+ */
+export async function previewTexture(url: string, expected: Expected | undefined) {
+  const bytes = await twinOf(url, expected, 'preview.webp');
+  if (!bytes || cameFromCache(url.replace(/\.png$/, '.preview.webp'), bytes.byteLength)) return null;
+  try {
+    return await decode(bytes, 'image/webp');
+  } catch {
+    return null;
+  }
+}
+/** Une réponse du cache, même revalidée, ne transfère au plus que des en-têtes. */
+function cameFromCache(url: string, bytes: number) {
+  const seen = performance.getEntriesByName(new URL(url, location.href).href, 'resource').at(-1) as
+    | PerformanceResourceTiming
+    | undefined;
+  return !!seen && seen.transferSize < bytes / 2 && seen.encodedBodySize > 0;
 }
 /** Octets du jumeau WebP vérifié, pour un appelant qui décode lui-même (type d'image dans `imageType`). */
 export const losslessImage = (url: string, expected: Expected | undefined) => twinOf(url, expected, 'webp');

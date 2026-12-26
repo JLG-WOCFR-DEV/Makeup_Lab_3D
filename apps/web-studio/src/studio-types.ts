@@ -205,6 +205,9 @@ export interface StudioSnapshot {
   hairStyle: HairStyleId;
   hairShown: HairStyleId;
   hairLoading: boolean;
+  /** skin-preview-v1 : la peau est affichée en version réduite, la définitive arrive. */
+  skinLoading: boolean;
+  skinError: string | null;
   hairError: string | null;
   hairTriangles: number;
   hairMotionEnabled: boolean;
@@ -283,6 +286,8 @@ export const INITIAL_SNAPSHOT: StudioSnapshot = {
   hairStyle: 'bob',
   hairShown: 'none',
   hairLoading: false,
+  skinLoading: false,
+  skinError: null,
   hairError: null,
   hairTriangles: 0,
   hairMotionEnabled: true,

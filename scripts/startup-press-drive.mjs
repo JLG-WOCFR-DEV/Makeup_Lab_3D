@@ -66,7 +66,8 @@ async function pass(moment) {
         }
         if (lab?.canMutate()) marks.brush ??= performance.now();
         if (marks.brush && lab.layerJob) marks.job ??= performance.now();
-        if (marks.job && !lab.layerJob) marks.jobEnd ??= performance.now();
+        // Une préparation plus courte qu'une image ne se voit pas passer : ses calques réservés la prouvent.
+        if ((marks.job || (marks.brush && lab.getLayers().length)) && !lab.layerJob) marks.jobEnd ??= performance.now();
         requestAnimationFrame(watch);
       };
       watch();

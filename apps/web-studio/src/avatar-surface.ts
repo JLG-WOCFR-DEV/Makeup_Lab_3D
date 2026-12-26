@@ -1,4 +1,5 @@
-import { dropAhead, losslessBytes, losslessTexture } from './lossless-assets';
+import { dropAhead, losslessBytes, losslessTexture, previewTexture } from './lossless-assets';
+import { SkinPreview, type PreviewedMap } from './skin-preview';
 import { createTshirt, tshirtCovers, type TshirtFit, type TshirtModel } from './avatar-tshirt';
 import { OUTER_SKIN } from '../../../packages/domain/src/outer-skin';
 import { prepareAlarMapping, setAlarMapping } from './alar-mapping';
@@ -103,6 +104,8 @@ export class AvatarSurface {
   metahumanFace: MetaHumanFaceId = 'makeup-neutral';
   /** Last failed style load, cleared by the next request. */
   hairError: string | null = null;
+  /** skin-preview-v1 : textures réduites en attente de leur version définitive. */
+  skinPreview: SkinPreview | null = null;
   /** Called when an asynchronous hair load ends, shown or failed. */
   /** `staged` : la coupe était déjà compilée, elle paraît sans préparation. */
   onHairChange: ((staged?: boolean) => void) | null = null;
@@ -149,6 +152,9 @@ export class AvatarSurface {
   /** Style on screen: the previous one stays visible while the requested one loads. */
   get hairStyle(): HairStyleId {
     return this.hair?.style ?? 'none';
+  }
+  get skinLoading() {
+    return this.skinPreview?.loading ?? false;
   }
   get hairLoading() {
     return this.hairJob !== null;
@@ -1044,6 +1050,7 @@ export class AvatarSurface {
     this.hairLibrary?.dispose();
     this.hair = null;
     this.skull?.dispose();
+    this.skinPreview?.dispose();
     for (const tex of this.textures) tex.dispose();
     this.root.traverse(object => {
       const mesh = object as THREE.Mesh;
@@ -1055,6 +1062,8 @@ export class AvatarSurface {
   }
 }
 
+/** Rôles dont la version réduite suffit au premier visage (`previews` de `lossless.v1.json`). */
+const PREVIEWED = new Set(['skinSurface', 'skinNormal', 'teethColor']);
 /**
  * `hairStyle` is preloaded with the MetaHuman avatar (the remembered choice); other styles load on demand.
  * startup-progressive-v1 : avec `deferred`, la coiffure, les sourcils et le préchauffage morphologique sont orchestrés
@@ -1123,7 +1132,12 @@ export async function loadAvatarSurface(
     ([loader, packed]) =>
       packed ? loader.parseAsync(packed, directory) : loader.loadAsync(directory + manifest.geometry),
   );
-  const textures = new Map<string, THREE.Texture>();
+  // Sans rapport entre eux ni avec la géométrie déjà lue : demandés ensemble, le réseau ne reste jamais en attente.
+  const lashesLoad = loadEyelashes(directory, manifest.sha256),
+    motionLoad = loadFaceMotion(directory, manifest.sha256);
+  for (const job of [lashesLoad, motionLoad]) void job.catch(() => {});
+  const textures = new Map<string, THREE.Texture>(),
+    previewed: PreviewedMap[] = [];
   let skin: THREE.Mesh | null = null,
     scene: THREE.Group | undefined;
   try {
@@ -1145,8 +1159,11 @@ export async function loadAvatarSurface(
             }
             const compressed =
               role === 'skinColor' || role === 'eyeColor' ? await compressedTextures?.()?.load(directory, entry) : null;
+            const light = deferred && PREVIEWED.has(role) ? await previewTexture(directory + entry.file, entry) : null;
+            if (light) previewed.push({ texture: light, url: directory + entry.file, entry });
             const tex =
               compressed ??
+              light ??
               (await losslessTexture(directory + entry.file, entry)) ??
               (await loader.loadAsync(directory + entry.file));
             textures.set(role, tex);
@@ -1199,7 +1216,7 @@ export async function loadAvatarSurface(
     if (!skin) throw new Error('Le GLB ne contient pas la peau attendue.');
     const paintMesh: THREE.Mesh = skin;
     const neckBytes = await loadNeckMapping(paintMesh, directory, manifest.sha256);
-    const lashes = await loadEyelashes(directory, manifest.sha256);
+    const lashes = await lashesLoad;
     scene.add(...lashes.root.children);
     textures.set('eyelashes', lashes.map);
     // eye-surround-v1: Epic's eyeshell and eyeEdge, exported with the head transform beside the skin GLB.
@@ -1229,7 +1246,7 @@ export async function loadAvatarSurface(
       scene.add(...details.children);
       eyeDetailBytes = manifest.eyeDetails.bytes;
     }
-    const faceRig = await loadFaceMotion(directory, manifest.sha256);
+    const faceRig = await motionLoad;
     if (faceRig) {
       const eyeSide = (mesh: THREE.Mesh) =>
         mesh.geometry.getAttribute('position').getX(0) > 0 ? 'eyeLeft' : 'eyeRight';
@@ -1297,10 +1314,18 @@ export async function loadAvatarSurface(
     );
     surface.metahumanFace = metahumanFace;
     surface.geometrySha256 = manifest.sha256;
+    if (previewed.length) {
+      surface.skinPreview = new SkinPreview(previewed);
+      surface.skinPreview.fetch();
+    }
     if (!deferred) await surface.completeLoading(hairStyle, browStyle);
     return surface;
   } catch (error) {
     for (const tex of textures.values()) tex.dispose();
+    void lashesLoad.then(
+      lashes => lashes.map.dispose(),
+      () => {},
+    );
     scene?.traverse(object => {
       const mesh = object as THREE.Mesh;
       if (mesh.isMesh) {

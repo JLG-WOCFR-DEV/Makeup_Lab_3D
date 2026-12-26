@@ -59,19 +59,34 @@ async function pass() {
           S.frames.push(now);
           const lab = window.__makeupLab;
           if (lab) {
-            const s = lab.snapshot,
-              pressed = S.downs.length > S.ups.length;
+            const s = lab.snapshot;
             if (s.ready) S.marks.face ??= now;
+            if (lab.surface && !S.watched) {
+              // Lu à l'instant où la pièce est posée : à l'image suivante, un nouvel appui a pu commencer.
+              S.watched = true;
+              const watchPiece = (owner, field, name) => {
+                let piece = owner[field];
+                Object.defineProperty(owner, field, {
+                  configurable: true,
+                  enumerable: true,
+                  get: () => piece,
+                  set: next => {
+                    if (next && next !== piece && S.downs.length > S.ups.length) S.cut.push(name);
+                    piece = next;
+                  },
+                });
+              };
+              watchPiece(lab.surface, 'hair', 'coiffure');
+              watchPiece(lab.surface.brows, 'shown', 'sourcils');
+            }
             if (lab.canMutate()) S.marks.brush ??= now;
             if (s.hairShown !== hair) {
               hair = s.hairShown;
               S.marks.hair ??= now;
-              if (pressed) S.cut.push('coiffure');
             }
             if (S.marks.brush && !!lab.surface.brows.shown !== brows) {
               brows = !!lab.surface.brows.shown;
               if (brows) S.marks.brows ??= now;
-              if (brows && pressed) S.cut.push('sourcils');
             }
             if (S.marks.brush && !s.completingStartup) S.marks.dressed ??= now;
             // Une image complète après le premier point posé : la couleur est à l'écran.
@@ -81,7 +96,25 @@ async function pass() {
           requestAnimationFrame(watch);
         };
         requestAnimationFrame(watch);
-        addEventListener('pointerdown', e => S.downs.push(e.timeStamp), true);
+        // Mac surchargé : un doigt vraiment resté 520 ms sur place ouvre la pipette, à raison (`TOUCH_GESTURES`). Lu sur
+        // l'heure des événements, cet appui n'est pas un trait : il est compté à part, et annoncé.
+        S.held = [];
+        let contact = null;
+        const settled = (e, end) => {
+          if (!contact || (!end && Math.hypot(e.clientX - contact.x, e.clientY - contact.y) <= 10)) return;
+          if (e.pointerType === 'touch' && e.timeStamp - contact.t >= 500) S.held.push(contact.i);
+          contact = null;
+        };
+        addEventListener(
+          'pointerdown',
+          e => {
+            contact = { x: e.clientX, y: e.clientY, t: e.timeStamp, i: S.downs.length };
+            S.downs.push(e.timeStamp);
+          },
+          true,
+        );
+        addEventListener('pointermove', e => settled(e, false), true);
+        addEventListener('pointerup', e => settled(e, true), true);
         for (const type of ['pointerup', 'pointercancel'])
           addEventListener(type, () => S.ups.push(performance.now()), true);
         addEventListener('pointercancel', () => S.cut.push('appui interrompu'), true);
@@ -150,8 +183,9 @@ async function pass() {
         const samples = lab.exportLook().strokes.flatMap(stroke => stroke.samples.map(sample => sample.uv));
         // Chaque trait se reconnaît à ses deux bouts : le point posé le plus proche de chacun.
         const near = uv => Math.min(...samples.map(at => mm(at, uv)));
-        const starts = lines.map(([a]) => near(a)),
-          ends = lines.map(([, b]) => near(b));
+        const drawn = lines.filter((_, i) => !S.held.includes(i)),
+          starts = drawn.map(([a]) => near(a)),
+          ends = drawn.map(([, b]) => near(b));
         let worst = 0,
           at = 0;
         for (let i = 1; i < S.frames.length; i++) {
@@ -167,6 +201,7 @@ async function pass() {
           marks: Object.fromEntries(Object.entries(S.marks).map(([k, v]) => [k, Math.round(v)])),
           firstInkMs: S.first === null ? null : Math.round(S.first - S.marks.face),
           presses: lab.snapshot.presses,
+          held: S.held.length,
           startMm: +Math.max(...starts).toFixed(1),
           endMm: +Math.max(...ends).toFixed(1),
           worstGapMs: Math.round(worst),
@@ -182,7 +217,9 @@ async function pass() {
       Array.from({ length: strokes }, (_, i) => line(i)),
     );
     const ok =
-      row.presses === strokes &&
+      row.presses >= strokes - row.held &&
+      row.presses <= strokes &&
+      strokes - row.held >= 3 &&
       row.startMm <= 1 &&
       row.endMm <= 1 &&
       !row.cut.length &&
@@ -193,7 +230,7 @@ async function pass() {
       (!limit || row.worstGapMs <= limit);
     rows.push({ ok, strokes, load: +loadavg()[0].toFixed(1), ...row, errors });
     console.log(
-      `${ok ? '✓' : '✗'} ${mobile ? 'mobile' : 'bureau'} ${cold ? 'à froid' : 'profil vierge'}${process.env.MBPS ? ` ${process.env.MBPS} Mbit/s` : ''} · visage ${row.marks.face}, pinceau ${row.marks.brush}, sourcils ${row.marks.brows}, coiffure ${row.marks.hair} ms · première couleur ${row.firstInkMs} ms après le visage · ${row.presses}/${strokes} traits, départ à ${row.startMm} mm, fin à ${row.endMm} mm · plus long trou sous la main ${row.worstGapMs} ms (à ${row.worstAt}) · tâche ${row.longestTaskMs} ms${row.cut.length ? ` · coupé : ${row.cut}` : ''}${row.error ?? ''}${row.hairError ?? ''} ${errors.join(' | ')} · charge ${loadavg()[0].toFixed(1)}`,
+      `${ok ? '✓' : '✗'} ${mobile ? 'mobile' : 'bureau'} ${cold ? 'à froid' : 'profil vierge'}${process.env.MBPS ? ` ${process.env.MBPS} Mbit/s` : ''} · visage ${row.marks.face}, pinceau ${row.marks.brush}, sourcils ${row.marks.brows}, coiffure ${row.marks.hair} ms · première couleur ${row.firstInkMs} ms après le visage · ${row.presses}/${strokes} traits${row.held ? ` (${row.held} appui(s) resté(s) sur place, Mac chargé)` : ''}, départ à ${row.startMm} mm, fin à ${row.endMm} mm · plus long trou sous la main ${row.worstGapMs} ms (à ${row.worstAt}) · tâche ${row.longestTaskMs} ms${row.cut.length ? ` · coupé : ${row.cut}` : ''}${row.error ?? ''}${row.hairError ?? ''} ${errors.join(' | ')} · charge ${loadavg()[0].toFixed(1)}`,
     );
   } catch (error) {
     rows.push({ ok: false, error: String(error.message).slice(0, 300), errors });

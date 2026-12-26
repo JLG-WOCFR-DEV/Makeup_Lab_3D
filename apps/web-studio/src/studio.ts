@@ -660,6 +660,7 @@ export class Studio {
       this.arriving = true;
       surface.fetchHairAhead(this.options.hairStyle ?? 'bob');
       await this.prepareShaders('first-face');
+      await surface.skinPreview?.settleArrived();
       if (this.disposed) return;
       this.startupTimings.firstFaceShadersMs = +(performance.now() - this.initStartedAt).toFixed(1);
       // startup-early-brush-v1 : le pinceau est prêt avec le visage.
@@ -692,6 +693,14 @@ export class Studio {
     const current = () => !this.disposed && !this.snapshot.error && this.surface === surface;
     this.syncHair();
     this.scheduleProductPrewarm(1500, true);
+    const skin = surface.skinPreview?.settle(
+      () => this.betweenStrokes(),
+      () => {
+        if (!current()) return;
+        this.renderRequested = true;
+        this.emit();
+      },
+    );
     try {
       await surface.loadAppearance(this.options.hairStyle ?? 'bob', this.options.brows ?? 'none', {
         pace: () => this.betweenStrokes(),
@@ -706,6 +715,7 @@ export class Studio {
       if (!current()) return;
       this.startupTimings.appearanceMs = +(performance.now() - this.initStartedAt).toFixed(1);
       await this.warmAlternateProfile();
+      await skin;
     } finally {
       this.arriving = false;
       if (!this.disposed && this.surface === surface) {
@@ -722,6 +732,10 @@ export class Studio {
     void surface.warmupMorphologyIdle().catch(error => {
       if (current()) this.fail(String(error));
     });
+  }
+  /** Une image exportée montre le personnage complet : coiffure, sourcils et peau définitive. */
+  private surfaceLoading() {
+    return this.surface.hairLoading || this.surface.browLoading || this.surface.skinLoading;
   }
   /** Rend la main au navigateur, puis attend la fin de l'appui en cours : aucune tranche ne coupe un trait. */
   private async betweenStrokes() {
@@ -4140,8 +4154,7 @@ export class Studio {
     if (!this.canMutate()) throw new Error(this.refusal());
     return this.withProjectIO(async () => {
       const project = await this.captureProject();
-      const thumbnail =
-        this.surface.hairLoading || this.surface.browLoading ? undefined : this.renderLookImages('thumbnail');
+      const thumbnail = this.surfaceLoading() ? undefined : this.renderLookImages('thumbnail');
       return { project, thumbnail };
     });
   }
@@ -4603,8 +4616,7 @@ export class Studio {
   async captureLookImages(mode: Exclude<LookImageMode, 'thumbnail'>) {
     if (!this.canMutate()) throw new Error(this.refusal());
     return this.withProjectIO(async () => {
-      if (this.surface.hairLoading || this.surface.browLoading)
-        throw new Error('Attendez la fin du chargement du personnage.');
+      if (this.surfaceLoading()) throw new Error('Attendez la fin du chargement du personnage.');
       return this.renderLookImages(mode);
     });
   }
@@ -4698,8 +4710,7 @@ export class Studio {
   async captureVariantImage(lock: VariantViewLock | null) {
     if (!this.canMutate()) throw new Error(this.refusal());
     return this.withProjectIO(async () => {
-      if (this.surface.hairLoading || this.surface.browLoading)
-        throw new Error('Attendez la fin du chargement du personnage.');
+      if (this.surfaceLoading()) throw new Error('Attendez la fin du chargement du personnage.');
       if (!this.controls) throw new Error(this.refusal());
       const state = this.variantRenderState();
       if (lock) {
@@ -4740,7 +4751,7 @@ export class Studio {
       if (!this.canMutate()) throw new Error(this.refusal());
       // A just-selected hairstyle or brow set must finish loading before the comparison starts.
       await waitWhileLoading(
-        () => this.surface.hairLoading || this.surface.browLoading,
+        () => this.surfaceLoading(),
         signal,
         () => {
           if (!this.canMutate()) throw new Error(this.refusal());
@@ -4958,6 +4969,8 @@ export class Studio {
       (this.surface?.browLoading ?? false) || (this.intake.gate.startup && (this.options.brows ?? 'none') !== 'none');
     this.snapshot.completingStartup =
       this.intake.gate.startup || (this.arriving && (this.snapshot.hairLoading || this.snapshot.browLoading));
+    this.snapshot.skinLoading = this.surface?.skinLoading ?? false;
+    this.snapshot.skinError = this.surface?.skinPreview?.error ?? null;
     this.snapshot.browError = this.surface?.browError ?? null;
     this.snapshot.browTriangles = this.surface?.browTriangles ?? 0;
     this.snapshot.jewelryCount = this.surface?.jewelry?.count ?? 0;

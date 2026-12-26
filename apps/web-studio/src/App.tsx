@@ -2742,6 +2742,11 @@ export default function App() {
                 {arriving} en chemin, vous pouvez déjà peindre
               </div>
             )}
+            {snapshot.skinError && !arriving && !startup && !snapshot.retainingFrame && !snapshot.error && (
+              <div className="stage-progress" role="status">
+                Peau affichée en qualité réduite : rechargez la page
+              </div>
+            )}
             {snapshot.retainingFrame && !startup && !snapshot.error && (
               <div className="stage-progress">
                 <span className="loading-dot" aria-hidden="true" />

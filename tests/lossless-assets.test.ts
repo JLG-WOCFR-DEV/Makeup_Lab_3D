@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
+import * as THREE from 'three/webgpu';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import {
   imageType,
@@ -8,6 +9,7 @@ import {
   losslessBytes,
   losslessImage,
   parseLosslessIndex,
+  previewTexture,
   resetLosslessIndex,
 } from '../apps/web-studio/src/lossless-assets';
 
@@ -81,4 +83,31 @@ it('un téléchargement parti en avance sert une fois, avec les mêmes vérifica
   files['/assets/avatars/x/a.bin.gzbin'] = packed.map((v, i) => (i === 40 ? v ^ 1 : v));
   fetchAhead(url, meta(source), 'gzbin');
   expect(await losslessBytes(url, meta(source))).toBeNull();
+});
+it('rend la version réduite à part : jamais à la place de la définitive', () => {
+  const twin = { file: 'b.preview.webp', ...meta(image), source: original };
+  const read = parseLosslessIndex({
+    ...(index as object),
+    previews: { 'b.png': twin, '../c.png': { ...twin, file: '../c.preview.webp' } },
+  });
+  expect(read.get('b.png')?.file).toBe('b.lossless.webp');
+  expect(read.get('preview:b.png')).toEqual(twin);
+  expect(read.size).toBe(3);
+});
+it('saute la version réduite quand elle sort du cache', async () => {
+  const load = vi.spyOn(THREE.TextureLoader.prototype, 'loadAsync').mockResolvedValue(new THREE.Texture() as never);
+  vi.stubGlobal('location', { href: 'http://studio.test/' });
+  let transferSize = image.length + 300;
+  const seen = vi
+    .spyOn(performance, 'getEntriesByName')
+    .mockImplementation(() => [{ transferSize, encodedBodySize: image.length }] as never);
+  (index as { previews?: object }).previews = { 'b.png': { file: 'b.preview.webp', ...meta(image), source: original } };
+  files['/assets/avatars/x/b.preview.webp'] = image;
+  expect(await previewTexture(png, original)).toBeInstanceOf(THREE.Texture);
+  expect(seen).toHaveBeenCalledWith('http://studio.test/assets/avatars/x/b.preview.webp', 'resource');
+  transferSize = 0;
+  expect(await previewTexture(png, original)).toBeNull();
+  expect(await previewTexture(url, meta(source))).toBeNull();
+  load.mockRestore();
+  seen.mockRestore();
 });

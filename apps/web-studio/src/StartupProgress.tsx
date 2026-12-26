@@ -39,9 +39,10 @@ export function startupSteps(phase: Phase, hair: string | null, brows: string | 
 }
 /** startup-early-brush-v1 : ce qui manque encore au visage pendant que l'on peint déjà, ou rien. */
 export function arrivingParts(
-  phase: Pick<StudioSnapshot, 'completingStartup' | 'hairLoading' | 'browLoading' | 'interactive'>,
+  phase: Pick<StudioSnapshot, 'completingStartup' | 'hairLoading' | 'browLoading' | 'skinLoading' | 'interactive'>,
 ): string | null {
-  if (!phase.completingStartup || !phase.interactive) return null;
+  if (!phase.interactive) return null;
+  if (!phase.completingStartup) return phase.skinLoading ? 'Grain de peau' : null;
   if (phase.hairLoading) return phase.browLoading ? 'Coiffure et sourcils' : 'Coiffure';
   return phase.browLoading ? 'Sourcils' : null;
 }

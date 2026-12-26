@@ -30,7 +30,16 @@ createServer((req, res) => {
     try {
       const st = statSync(file);
       if (st.isFile()) {
+        // Revalidation comme sur un vrai site : sans elle, une seconde visite retéléchargerait tout.
+        const etag = `W/"${st.size}-${Math.round(st.mtimeMs)}"`,
+          cached = { etag, 'cache-control': 'no-cache' };
+        if (req.headers['if-none-match'] === etag) {
+          res.writeHead(304, cached);
+          res.end();
+          return;
+        }
         res.writeHead(200, {
+          ...cached,
           'content-type': types[extname(file)] ?? 'application/octet-stream',
           'content-length': st.size,
         });

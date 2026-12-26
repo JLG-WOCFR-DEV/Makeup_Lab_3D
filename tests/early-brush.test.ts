@@ -218,11 +218,18 @@ describe('startup-early-brush-v1 : même résultat, préparé par tranches', () 
     control.dispose();
   });
   it('nomme ce qui arrive encore, et rien quand le pinceau n’est pas prêt ou que tout est là', () => {
-    const phase = { completingStartup: true, interactive: true, hairLoading: true, browLoading: true };
+    const phase = {
+      completingStartup: true,
+      interactive: true,
+      hairLoading: true,
+      browLoading: true,
+      skinLoading: true,
+    };
     expect(arrivingParts(phase)).toBe('Coiffure et sourcils');
     expect(arrivingParts({ ...phase, browLoading: false })).toBe('Coiffure');
     expect(arrivingParts({ ...phase, hairLoading: false })).toBe('Sourcils');
     expect(arrivingParts({ ...phase, interactive: false })).toBeNull();
-    expect(arrivingParts({ ...phase, completingStartup: false })).toBeNull();
+    expect(arrivingParts({ ...phase, completingStartup: false })).toBe('Grain de peau');
+    expect(arrivingParts({ ...phase, completingStartup: false, skinLoading: false })).toBeNull();
   });
 });

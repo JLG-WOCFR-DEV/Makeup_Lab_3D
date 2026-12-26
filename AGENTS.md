@@ -54,6 +54,7 @@ Index court : uniquement les règles **actives**. Le détail, l'historique et le
 - Toute mutation passe par `canMutate()` ; sous `withProjectIO`, appeler `loadLook()`.
 - Ouverture : `expectStudy()` avant `init()`, `studyOpened()` à la fin. L'étape, le produit et l'outil viennent de `openingEquipment()`.
 - **Le pinceau est prêt avec le visage** (`startup-early-brush-v1`, OP-21) : coiffure et sourcils arrivent ensuite, masqués, par tranches (`arrival.pace()`, jamais pendant un appui), compilés avant d'être montrés. Ce qui a besoin d'eux attend `studio.dressed` ou lit `arriving` ; aucun travail d'un bloc ni pipeline synchrone pendant cette arrivée. Contrôle : `scripts/early-brush-drive.mjs` (`CACHE=cold` d'abord).
+- Peau réduite au premier démarrage (`skin-preview-v1`, `skin-preview.ts`) : relief, brillance et dents, remplacés dans le **même objet Texture**. Rien ne calcule à partir de leurs pixels ; une texture qu'on lit au chargement (yeux) n'y entre pas. Une image exportée attend `surfaceLoading()`. Nouveau visage ou texture : `prepare-lossless-assets.mjs`, puis `scripts/skin-preview-drive.mjs`.
 - Déplacements : passer par `movesOf()`, qui relit ceux que le navigateur a fondus quand une image a tardé.
 - Une tâche de fond **retient** les appuis, elle ne les coupe pas. Le brouillon passe par `captureDraft()`, jamais par `captureProject()`.
 - Le stabilisateur suit l'appui, pas le geste : ne jamais le remettre à zéro dans `finishStroke()`. Fin d'appui : `intake.end()`.

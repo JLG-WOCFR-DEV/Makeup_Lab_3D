@@ -66,6 +66,7 @@ const CHECKS = [
   gpu('traits au démarrage', 'startup-press-drive.mjs'),
   gpu('peindre avant la coiffure', 'early-brush-drive.mjs'),
   gpu('peindre avant la coiffure, mobile à froid', 'early-brush-drive.mjs', { PROFILE: 'mobile', CACHE: 'cold' }),
+  gpu('peau réduite puis définitive', 'skin-preview-drive.mjs', { FACES: 'makeup-neutral,tuya' }),
   gpu('stabilisateur et brouillon', 'stabilizer-drive.mjs'),
   gpu('stabilisateur au doigt', 'stabilizer-drive.mjs', { PROFILE: 'mobile' }),
   gpu('symétrie et zones', 'mirror-zone-drive.mjs'),

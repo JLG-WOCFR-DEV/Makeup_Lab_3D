@@ -517,11 +517,13 @@ try {
         await settle(page, 500);
       }
       // Importer : le même sélecteur de fichier que « Importer un look » (aucun fichier choisi).
+      // L'attente ne compte qu'à partir du clic : ouvrir le menu peut être long sur un Mac chargé.
+      const importItem = await moreItem(page, 'Importer un look');
       const chooser = page.waitForEvent('filechooser', { timeout: 5000 }).then(
         () => true,
         () => false,
       );
-      await (await moreItem(page, 'Importer un look')).click();
+      await importItem.click();
       check(`${tag} · Importer un look`, await chooser);
       // Vues : ¾ gauche puis Face ramènent la caméra.
       // Partir de face : la vue ¾ gauche doit bouger la caméra quel que soit le cadrage laissé par les essais.
