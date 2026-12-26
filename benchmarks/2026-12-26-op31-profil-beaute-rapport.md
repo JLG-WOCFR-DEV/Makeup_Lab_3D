@@ -1,6 +1,6 @@
 # OP-31 · Mon profil beauté, premier palier (26 décembre 2026)
 
-Aucune image du visage n'a été regardée : l'avis sur l'emplacement des pointillés reste à donner.
+En ligne (`1798291084-454d`). Aucune image du visage n'a été regardée : l'avis sur l'emplacement des pointillés reste à donner.
 
 ## Ce qui est nouveau
 

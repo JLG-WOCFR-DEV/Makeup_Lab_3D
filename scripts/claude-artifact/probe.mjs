@@ -1,6 +1,6 @@
 // Essai sans écran du studio en ligne avant l'envoi : seuls les fichiers prévus au plan existent, les modèles passent par /_blob/.
 // PROBE=1 npx vite build --config scripts/claude-artifact/build.vite.config.mjs && node scripts/claude-artifact/probe.mjs
-// PART=start,hair,faces,brows,example,liner  FACE=aoi,lani (faces seulement, avec tous leurs sourcils)  SITE=site|probe (start seulement)  NOTABLE=1 : contrôle négatif, sans le relais. Aucune image n'est écrite.
+// PART=start,hair,faces,brows,example,liner,profile  FACE=aoi,lani (faces seulement, avec tous leurs sourcils)  SITE=site|probe (start seulement)  NOTABLE=1 : contrôle négatif, sans le relais. Aucune image n'est écrite.
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { homedir } from 'node:os';
@@ -11,7 +11,7 @@ const { chromium } = createRequire(import.meta.url)(
   process.env.PLAYWRIGHT_MODULE ?? '/Volumes/Dev/Caches/npm/_npx/31e32ef8478fbf80/node_modules/playwright',
 );
 const OUT = 'output/claude-artifact/',
-  parts = (process.env.PART ?? 'start,hair,faces,brows,example,liner').split(','),
+  parts = (process.env.PART ?? 'start,hair,faces,brows,example,liner,profile').split(','),
   site = process.env.SITE ?? 'probe',
   plan = JSON.parse(readFileSync(`${OUT}plan.json`)),
   { files: hosted } = JSON.parse(readFileSync('scripts/claude-artifact/hosted.v2.json')),
@@ -217,6 +217,24 @@ try {
       .catch(() => {});
     const strokes = await page.evaluate(() => window.__makeupLab.snapshot.strokes);
     check('guide de liner tracé', strokes > 0, `${strokes} gestes`);
+  }
+  // Mon profil beauté : morceaux et styles chargés à la demande, emplacement dessiné.
+  if (parts.includes('profile')) {
+    await page.goto(`${BASE}?step=lips`);
+    await page.waitForFunction(() => window.__makeupLab?.canMutate(), null, { timeout: 60_000 });
+    const card = page.locator('.beauty-profile');
+    await card.locator('summary').click({ timeout: 20_000 });
+    await card.getByRole('radio', { name: /^Fines/ }).check();
+    await card.getByRole('button', { name: 'Voir mes conseils' }).click();
+    await card.getByRole('button', { name: 'Montrer où' }).click();
+    const drawn = await page
+      .waitForFunction(
+        () => [...document.querySelectorAll('.placement-line')].filter(path => path.getAttribute('d')).length,
+        null,
+        { timeout: 20_000 },
+      )
+      .then(count => count.jsonValue());
+    check('profil beauté, emplacement dessiné', drawn === 4, `${drawn} tracés`);
   }
 } catch (error) {
   failed++;
