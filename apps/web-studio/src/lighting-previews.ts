@@ -1,10 +1,18 @@
-import { LIGHTING_PRESETS, lightingPreset, type LightingPreset, type LightingSettings } from './lighting';
+import {
+  LIGHTING_PRESETS,
+  lightingPreset,
+  type LightingPreset,
+  type LightingSettings,
+  type LightSources,
+} from './lighting';
 
 export interface LightingPreviewRequest {
   signal: AbortSignal;
   onPreview: (preset: LightingPreset, image: string) => void;
   presets?: readonly LightingPreset[];
   height?: 480 | 960;
+  /** light-solo-v1 : une source seule, ou toutes sauf elle. */
+  sources?: LightSources;
   onFraming?: (framing: LightingFraming) => void;
 }
 export interface PortraitPoint {

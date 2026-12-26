@@ -12,8 +12,10 @@ import {
   faceMotionEnabled,
   faceMotionSettings,
   facePoseFor,
+  EYE_CONTACT,
   finishesLips,
   forcedEyePose,
+  gazeToward,
   lidClosure,
   type FaceMotionChannel,
   type FaceMotionInput,
@@ -141,6 +143,112 @@ describe('réalisateur face-motion-v1', () => {
     director.playLips();
     play(director, 3, { ...calm, pose: 'closed' });
     expect(director.rest().every(value => value === 0)).toBe(true);
+  });
+});
+
+describe('contact visuel eye-contact-v1', () => {
+  const look = (w: Float32Array) => ({
+    x: w[index('lookLeft')]! - w[index('lookRight')]!,
+    y: w[index('lookUp')]! - w[index('lookDown')]!,
+  });
+  it('vise juste dans la course des yeux, se bute à sa limite puis revient devant', () => {
+    expect(gazeToward(0, 0)).toEqual({ x: 0, y: 0 });
+    expect(gazeToward(8, 0).x).toBeCloseTo(0.5, 6);
+    expect(gazeToward(0, 6).y).toBeCloseTo(0.5, 6);
+    expect(gazeToward(0, -8).y).toBeCloseTo(-0.5, 6);
+    for (let yaw = -180; yaw <= 180; yaw += 5)
+      for (let pitch = -85; pitch <= 85; pitch += 5) {
+        const { x, y } = gazeToward(yaw, pitch);
+        expect(Math.hypot(x, y)).toBeLessThanOrEqual(1 + 1e-9);
+      }
+    expect(gazeToward(35, 0).x).toBeCloseTo(1, 6);
+    expect(gazeToward(EYE_CONTACT.release, 0).x).toBe(0);
+    expect(gazeToward(Number.NaN, 0)).toEqual({ x: 0, y: 0 });
+  });
+  it('ne change rien, au bit près, quand il est coupé, et y revient après usage', () => {
+    const [plain, off, back] = [new FaceMotionDirector(6), new FaceMotionDirector(6), new FaceMotionDirector(6)],
+      camera = gazeToward(12, -6);
+    for (let i = 0; i < 1800; i++) {
+      const a = plain.step(1 / 60, calm),
+        b = off.step(1 / 60, { ...calm, camera, eyeContact: false });
+      expect(b).toEqual(a);
+      const c = back.step(1 / 60, { ...calm, camera, eyeContact: i < 600 });
+      if (i > 700) expect(c).toEqual(a);
+    }
+  });
+  it('suit la caméra, garde de petits mouvements et cligne encore', () => {
+    const director = new FaceMotionDirector(8),
+      camera = gazeToward(10, 4);
+    play(director, 1, { ...calm, camera, eyeContact: true });
+    let worst = 0,
+      moved = 0,
+      blinks = 0,
+      last = look(director.weights);
+    play(director, 40, { ...calm, camera, eyeContact: true }, weights => {
+      const at = look(weights);
+      worst = Math.max(worst, Math.abs(at.x - camera.x) * EYE_CONTACT.yaw, Math.abs(at.y - camera.y) * EYE_CONTACT.up);
+      moved = Math.max(moved, Math.hypot(at.x - last.x, at.y - last.y));
+      last = at;
+      if (weights[index('blinkLeftClosed')] === 1) blinks++;
+    });
+    expect(worst).toBeLessThan(2);
+    expect(moved).toBeGreaterThan(0.01);
+    expect(blinks).toBeGreaterThan(0);
+  });
+  it('ne bouge pas sous le pinceau et cède aux poses de travail', () => {
+    const director = new FaceMotionDirector(12),
+      on = { ...calm, eyeContact: true };
+    play(director, 1, { ...on, camera: gazeToward(-9, 0) });
+    play(director, 0.1, { ...on, holdEyes: true, camera: gazeToward(-9, 0) });
+    const held = look(director.weights);
+    play(director, 3, { ...on, holdEyes: true, camera: gazeToward(15, 9) }, weights => {
+      expect(look(weights)).toEqual(held);
+    });
+    play(director, 0.5, { ...on, holdEyes: true, pose: 'closed', camera: gazeToward(15, 9) });
+    expect(Math.abs(look(director.weights).x)).toBeLessThan(0.001);
+    expect(director.settled('closed')).toBe(true);
+    play(director, 1, { ...on, pose: 'up', camera: gazeToward(15, -9) });
+    expect(director.weights[index('lookDown')]).toBeLessThan(0.2);
+    expect(director.settled('up')).toBe(true);
+    expect(director.rest().every(value => value === 0)).toBe(true);
+  });
+  it('discussion au salon active : le coup d’œil se fige sous le pinceau et repart sans saut', () => {
+    let glanced = 0;
+    for (let seed = 1; seed <= 20; seed++) {
+      const director = new FaceMotionDirector(seed),
+        on = { ...calm, eyeContact: true, salonTalk: true, camera: gazeToward(5, 0) };
+      play(director, 3 + seed * 0.21, on);
+      const free = [...director.weights].slice(4, 8),
+        sides = [director.weights[index('lookLeft')]!, director.weights[index('lookRight')]!];
+      if (Math.min(...sides) > 0.004) glanced++;
+      play(director, 6, { ...on, holdEyes: true }, weights => {
+        expect([...weights].slice(4, 8)).toEqual(free);
+      });
+      let last = free;
+      play(director, 1, on, weights => {
+        const now = [...weights].slice(4, 8);
+        // Le regard spontané a sa propre saccade : seul le côté du coup d'œil est jugé ici.
+        expect(Math.abs(now[3]! - last[3]!)).toBeLessThan(0.045);
+        last = now;
+      });
+    }
+    expect(glanced).toBeGreaterThan(2);
+  });
+  it('« Regard caméra » vise la caméra même décentrée, et droit devant sans direction', () => {
+    const director = new FaceMotionDirector(3),
+      camera = gazeToward(12, -5);
+    director.playExpression('gaze');
+    play(director, 1, { ...calm, camera });
+    expect(look(director.weights).x).toBeCloseTo(camera.x, 1);
+    expect(look(director.weights).y).toBeCloseTo(camera.y, 1);
+    const plain = new FaceMotionDirector(3);
+    plain.playExpression('gaze');
+    play(plain, 1, calm);
+    expect(Math.abs(look(plain.weights).x)).toBeLessThan(0.02);
+  });
+  it('se mémorise et reste coupé par défaut', () => {
+    expect(faceMotionSettings().eyeContact).toBeUndefined();
+    expect(faceMotionSettings({ eyeContact: true }).eyeContact).toBe(true);
   });
 });
 

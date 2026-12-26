@@ -1,3 +1,4 @@
+import type { LightTouch } from './lighting';
 import type { DirectLightAngles } from './liquid-glass';
 import type { StudioOptions } from './studio-types';
 
@@ -61,6 +62,8 @@ export interface VariantRenderState {
   options: StudioOptions;
   /** Orientation imposée à la lumière clé, `null` sans réglage manuel. */
   directLight: DirectLightAngles | null;
+  /** Douceur et débouchage (light-touch-v1) ; absent sans réglage. */
+  lightTouch?: LightTouch | null;
   /** Niveau effectif de l'Auto (les fibres et l'occlusion en dépendent), `null` hors Auto. */
   quality: number | null;
   /** Décor du Shooting ou ambiance de l'Atelier FX affichés (identité de texture), sinon `null`. */
@@ -75,7 +78,7 @@ export interface VariantViewLock {
   target: [number, number, number];
   keys: { light: string; character: string; render: string; frame: string };
   /** De quoi reprendre la lumière du départ. */
-  light: VariantLightOptions & { directLight: DirectLightAngles | null };
+  light: VariantLightOptions & { directLight: DirectLightAngles | null; lightTouch?: LightTouch | null };
 }
 
 export type VariantMismatch = 'light' | 'character' | 'render' | 'frame';
@@ -91,6 +94,7 @@ export function variantRenderKeys(state: VariantRenderState): VariantViewLock['k
   const light: Record<string, unknown> = { directLight: state.directLight, backdrop: state.backdrop },
     character: Record<string, unknown> = {},
     render: Record<string, unknown> = { quality: state.quality };
+  if (state.lightTouch) light.lightTouch = state.lightTouch;
   for (const [key, value] of Object.entries(state.options) as [keyof StudioOptions, unknown][]) {
     if (IGNORED.has(key) || value === undefined) continue;
     (LIGHT.has(key) ? light : CHARACTER.has(key) ? character : render)[key] = value;
@@ -114,7 +118,15 @@ export function createVariantLock(
     position: [position[0]!, position[1]!, position[2]!],
     target: [target[0]!, target[1]!, target[2]!],
     keys: variantRenderKeys(state),
-    light: { lighting, kelvin, exposureEV, toneMapping, ambientOcclusion, directLight: state.directLight },
+    light: {
+      lighting,
+      kelvin,
+      exposureEV,
+      toneMapping,
+      ambientOcclusion,
+      directLight: state.directLight,
+      ...(state.lightTouch && { lightTouch: state.lightTouch }),
+    },
   };
 }
 

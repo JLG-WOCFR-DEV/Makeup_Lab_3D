@@ -47,7 +47,11 @@ try {
       page = await context.newPage(),
       errors = [];
     page.on('pageerror', error => errors.push(String(error)));
-    await page.addInitScript(id => localStorage.setItem('makeup-lab.face.v1', id), face);
+    await page.addInitScript(id => {
+      localStorage.setItem('makeup-lab.face.v1', id);
+      // Le navigateur ne retient que 250 fichiers : les modules du serveur de développement en chassaient les versions réduites.
+      performance.setResourceTimingBufferSize(4000);
+    }, face);
     const cdp = await context.newCDPSession(page);
     await cdp.send('Network.enable');
     const slow = await visit(page, cdp, mbps * 125000),

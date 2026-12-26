@@ -1,3 +1,4 @@
+import { LID_FOLD, type LidFoldModel } from './lid-fold';
 import {
   LASH_SHADOW,
   LIP_MICROFOLD,
@@ -154,7 +155,9 @@ export function rememberEyeColorRight(color: EyeColorId | null) {
 
 const LIP_MICROFOLD_KEY = 'makeup-lab.lip-microfold.v1',
   SKIN_SEBUM_KEY = 'makeup-lab.skin-sebum.v1',
-  LASH_SHADOW_KEY = 'makeup-lab.lash-shadow.v1';
+  LASH_SHADOW_KEY = 'makeup-lab.lash-shadow.v1',
+  LID_FOLD_KEY = 'makeup-lab.lid-fold.v1',
+  FACE_SHADOW_KEY = 'makeup-lab.face-shadow.v1';
 const readToggle = <T extends string>(key: string, model: T): 'off' | T =>
   readPreference(key) === model ? model : 'off';
 /** Options macro lot 33, toutes désactivées par défaut pour garder 0/255 au démarrage. Hors look et projet. */
@@ -164,6 +167,11 @@ export const preferredSkinSebum = (): SkinSebumModel => readToggle(SKIN_SEBUM_KE
 export const rememberSkinSebum = (model: SkinSebumModel) => writePreference(SKIN_SEBUM_KEY, model);
 export const preferredLashShadow = (): LashShadowModel => readToggle(LASH_SHADOW_KEY, LASH_SHADOW.model);
 export const rememberLashShadow = (model: LashShadowModel) => writePreference(LASH_SHADOW_KEY, model);
+export const preferredLidFold = (): LidFoldModel => readToggle(LID_FOLD_KEY, LID_FOLD.model);
+export const rememberLidFold = (model: LidFoldModel) => writePreference(LID_FOLD_KEY, model);
+/** face-shadow-v1 (OP-29) : le filtre d'ombre n'est chargé que si l'option est active. */
+export const preferredFaceShadow = () => readToggle(FACE_SHADOW_KEY, 'face-shadow-v1');
+export const rememberFaceShadow = (on: boolean) => writePreference(FACE_SHADOW_KEY, on ? 'face-shadow-v1' : 'off');
 
 const HAIR_SHADING_KEY = 'makeup-lab.hair-shading.v1',
   HAIR_TINT_KEY = 'makeup-lab.hair-tint.v1';

@@ -486,10 +486,10 @@
 .lighting-source-list li {
   display: flex;
   gap: 9px;
-  align-items: baseline;
+  align-items: center;
   font-size: 12px;
 }
-.lighting-source-list li > span {
+.lighting-source-list li > span:first-child {
   display: inline-grid;
   place-items: center;
   flex: 0 0 20px;
@@ -499,6 +499,37 @@
   font-size: 10px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+}
+.lighting-source-text {
+  flex: 1;
+  min-width: 0;
+}
+.lighting-source-text small {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.lighting-source-actions {
+  display: flex;
+  flex: none;
+  gap: 6px;
+}
+.lighting-source-actions button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-canvas);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.lighting-source-actions button[aria-pressed='true'] {
+  color: #fff;
+  background: #16171b;
+  border-color: #16171b;
 }
 .lighting-guide-effect {
   margin-top: 18px;
@@ -557,6 +588,9 @@
   }
 }
 @media (max-width: 760px) {
+  .lighting-source-list li {
+    flex-wrap: wrap;
+  }
   .lighting-guide {
     width: calc(100vw - 20px);
     max-height: calc(100dvh - 20px);

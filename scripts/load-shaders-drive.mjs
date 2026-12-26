@@ -116,6 +116,8 @@ function instrument(salt) {
     return (h >>> 0).toString(36) + ':' + t.length;
   };
   const describe = (kind, mode, d) => {
+    // État relevé avant chaque création : un sondage en retard comptait au démarrage les noyaux préparés pour le premier trait.
+    S.sample?.();
     const v = ids.get(d.vertex?.module),
       f = ids.get(d.fragment?.module),
       c = ids.get(d.compute?.module);
@@ -243,7 +245,7 @@ function instrument(salt) {
   }, 60);
   // États du studio : apparition, voile de préparation, canevas visible, interactivité.
   let last = '';
-  setInterval(() => {
+  S.sample = () => {
     const lab = window.__makeupLab,
       s = lab?.snapshot;
     if (!s) return;
@@ -257,7 +259,9 @@ function instrument(salt) {
       canvas: retained || (!!canvas && canvas.style.visibility !== 'hidden' && !!s.ready),
       hair: !!s.hairLoading,
       brows: !!s.browLoading,
-      interactive: !!lab.canMutate?.(),
+      // Pinceau prêt, tel que le studio le publie. `canMutate()` retombe pendant la préparation d'une zone, alors que l'appui
+      // reste accepté : selon l'instant du relevé, la limite du démarrage se déplaçait de 0,9 s et le compte changeait.
+      interactive: !!s.interactive,
       error: s.error ?? null,
     };
     const key = JSON.stringify(state);
@@ -265,7 +269,8 @@ function instrument(salt) {
       last = key;
       log('state', state);
     }
-  }, 8);
+  };
+  setInterval(S.sample, 8);
 }
 
 /** Attend le calme : studio interactif, ni voile ni chargement, file GPU vide, puis `settle` ms sans changement d'état. */

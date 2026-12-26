@@ -1,3 +1,4 @@
+import type { LidFoldModel } from './lid-fold';
 import type { LashShadowModel, LipMicrofoldModel, SkinSebumModel, SkinSubsurfaceModel } from './skin-shading';
 import type { TearModel } from './eye-surround';
 import type { StudioGlassModel } from './studio-glass-preference';
@@ -90,6 +91,10 @@ export interface StudioOptions {
   skinSebum?: SkinSebumModel;
   /** lash-shadow-v1 (lot 33) : ombre douce des cils sur la paupière ; absent ou `off` = rendu historique. */
   lashShadow?: LashShadowModel;
+  /** face-shadow-v1 : ombres du visage sur lui-même ; absent ou `off` = rendu historique. Hors look et projet. */
+  faceShadow?: 'off' | 'face-shadow-v1';
+  /** Paupière close dépliée (`lid-fold-v1`), hors look et projet. */
+  lidFold?: LidFoldModel;
   /** tear-meniscus-v1 : ménisque lacrymal ; absent = bande humide eye-surround-v1. */
   tearModel?: TearModel;
   /** makeup-sparkle-v1 : reflets des paillettes et micro-nacres ; absent ou `off` = rendu historique. */

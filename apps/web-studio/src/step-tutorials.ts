@@ -404,14 +404,16 @@ const TUTORIALS: Record<WorkflowStepId, StepTutorial> = {
       {
         title: 'Orienter la lumière en direct',
         text: [
-          'Glissez le point lumineux sur le dôme de direction pour déplacer la source principale en azimut et en hauteur. Le raccourci L ouvre aussi ce contrôle à tout moment.',
-          'Le bouton Rétablir revient à la direction d’origine de l’ambiance choisie.',
+          'Glissez le point lumineux sur le dôme de direction pour déplacer la source principale : ses ombres, sa lumière douce et ses reflets la suivent. Le raccourci L ouvre aussi ce contrôle à tout moment.',
+          'Le bouton Rétablir revient à la direction, à la douceur et au débouchage d’origine de l’ambiance choisie.',
+          'Ombres du visage ajoute l’ombre du nez, de la lèvre et du menton. Douceur agrandit ou réduit la source ; Débouchage place un réflecteur ou un panneau noir en face d’elle.',
+          'Voir en noir et blanc aide à juger les ombres et les contrastes. Les couleurs reviennent en quittant l’étape.',
         ],
       },
       {
         title: 'Ambiance, température et exposition',
         text: [
-          'Choisissez une ambiance (Ring light, plein soleil, lumière chaude ou soirée), puis ajustez la température en Kelvin et l’exposition si besoin.',
+          'Choisissez une ambiance (Ring light, plein soleil, flash de téléphone ou soirée), puis ajustez la température en Kelvin et l’exposition si besoin.',
           'Le rendu reste une approximation visuelle : il ne remplace pas une mesure colorimétrique réelle.',
         ],
         action: { kind: 'view', view: 'front', label: 'Voir de face' },

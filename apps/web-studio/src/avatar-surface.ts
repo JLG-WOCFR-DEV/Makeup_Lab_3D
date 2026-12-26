@@ -1,10 +1,11 @@
 import { dropAhead, losslessBytes, losslessTexture, previewTexture } from './lossless-assets';
 import { SkinPreview, type PreviewedMap } from './skin-preview';
+import { LID_FOLD, applyLidFold, loadLidFold, type LidFold, type LidFoldModel } from './lid-fold';
 import { createTshirt, tshirtCovers, type TshirtFit, type TshirtModel } from './avatar-tshirt';
 import { OUTER_SKIN } from '../../../packages/domain/src/outer-skin';
 import { prepareAlarMapping, setAlarMapping } from './alar-mapping';
 import { prepareNeckSeam, prepareSkinBoundary, setBoundaryAccess, setNeckSeam, setSkinBoundary } from './skin-boundary';
-import { FACE_MOTION } from './face-motion';
+import { FACE_MOTION, lidClosures } from './face-motion';
 import { HairPicker } from './hair-picking';
 import type { AppearanceArrival } from './appearance-arrival';
 import { loadFaceMotion, type FaceMotionRig } from './face-motion-rig';
@@ -124,7 +125,17 @@ export class AvatarSurface {
   geometrySha256 = '';
   private anchors = new Map<number, THREE.Vector3>();
   private lidMask: THREE.Node<'float'> | null = null;
-  private lidClosure = uniform(0);
+  /** Fermeture par œil (gauche, droite) et gain appliqué au masque : `lidLift` d'origine, ou 1 + `lidUV.w` (lid-fold-v1). */
+  private lidClosure = { left: uniform(0), right: uniform(0) };
+  private lidRelief = uniform(0);
+  private lidGain = uniform(FACE_MOTION.lidLift.gain as number);
+  private lidFold: { wanted: boolean; shown: boolean; data: Promise<LidFold | null> | null } = {
+    wanted: false,
+    shown: false,
+    data: null,
+  };
+  /** Dossier et couleur de peau du visage chargé, pour les données mesurées sur eux. */
+  skinSource: { directory: string; colorSha256: string } | null = null;
   private zones: { outer: THREE.Vector3[]; inner: THREE.Vector3[]; corners: THREE.Vector3[] } | null = null;
   private profile: FaceProfile = neutralFaceProfile();
   private skull: HairSkullSurface | null = null;
@@ -660,6 +671,23 @@ export class AvatarSurface {
   setLashShadow(model: LashShadowModel) {
     this.skinNodeMaterial?.setLashShadow(model);
   }
+  /** lid-fold-v1 : paupière dépliée ou bloc éclairci d'origine. La promesse aboutit à vrai si l'image change. */
+  async setLidFold(model: LidFoldModel) {
+    const state = this.lidFold,
+      source = this.skinSource;
+    state.wanted = model === LID_FOLD.model && !!source && !!this.lidMask;
+    if (state.wanted === state.shown) return false;
+    const fold = state.wanted
+      ? await (state.data ??= loadLidFold(source!.directory, this.geometrySha256, source!.colorSha256))
+      : null;
+    // Un autre choix a pu passer pendant le chargement ; sans données, la paupière d'origine reste.
+    if (state.wanted === state.shown || state.wanted !== !!fold || !applyLidFold(this.paintMesh.geometry, fold))
+      return false;
+    state.shown = !!fold;
+    this.lidGain.value = fold ? 2 : FACE_MOTION.lidLift.gain;
+    this.lidRelief.value = fold ? LID_FOLD.relief : 0;
+    return true;
+  }
   /** tear-meniscus-v1 ou bande humide eye-surround-v1 ; renvoie vrai si un matériau a changé. */
   setTearModel(model: TearModel) {
     let changed = false;
@@ -714,7 +742,7 @@ export class AvatarSurface {
       material,
       material.normalMap!,
       material.roughnessMap!,
-      this.normalScale,
+      this.reliefScale,
       this.details,
       this.skinShading,
       makeup,
@@ -736,8 +764,41 @@ export class AvatarSurface {
   }
   animateFace(weights: Float32Array, lidClosure = 0) {
     this.faceRig?.apply(weights);
-    this.lidClosure.value = lidClosure;
+    const [left, right] = this.lidFold.shown ? lidClosures(weights) : [lidClosure, lidClosure];
+    this.lidClosure.left.value = left;
+    this.lidClosure.right.value = right;
     this.jewelry?.followFace();
+  }
+  private eyes: { mesh: THREE.Mesh; centre: THREE.Vector3; version: number }[] | null = null;
+  /**
+   * eye-contact-v1 : direction d'un point du monde vue du milieu des deux yeux, en degrés dans le repère de la tête.
+   * Lue sur les globes, mis en forme compris : la morphologie qui déplace un œil déplace aussi ce milieu.
+   */
+  gazeAngles(point: THREE.Vector3) {
+    if (!this.eyes) {
+      const found: { mesh: THREE.Mesh; centre: THREE.Vector3; version: number }[] = [];
+      this.root.traverse(object => {
+        const mesh = object as THREE.Mesh;
+        if (mesh.isMesh && (mesh.material as THREE.Material).userData?.makeupSurface === 'eyes')
+          found.push({ mesh, centre: new THREE.Vector3(), version: -1 });
+      });
+      this.eyes = found;
+    }
+    if (!this.eyes.length) return null;
+    const middle = new THREE.Vector3();
+    for (const eye of this.eyes) {
+      const positions = eye.mesh.geometry.getAttribute('position') as THREE.BufferAttribute;
+      if (eye.version !== positions.version) {
+        new THREE.Box3().setFromBufferAttribute(positions).getCenter(eye.centre);
+        eye.version = positions.version;
+      }
+      middle.add(this.root.worldToLocal(eye.mesh.localToWorld(eye.centre.clone())));
+    }
+    const to = this.root.worldToLocal(point.clone()).sub(middle.divideScalar(this.eyes.length));
+    return {
+      yaw: THREE.MathUtils.radToDeg(Math.atan2(to.x, to.z)),
+      pitch: THREE.MathUtils.radToDeg(Math.atan2(to.y, Math.hypot(to.x, to.z))),
+    };
   }
   /** Zone du visage sous un point du monde, pour retenir le mouvement près du pinceau. */
   brushZone(point: THREE.Vector3): 'eyes' | 'mouth' | null {
@@ -923,12 +984,19 @@ export class AvatarSurface {
     if (this.id === 'metahuman')
       setScalp(this.hair?.scalp ?? null, this.hairShading === 'hair-shading-v2' || hasHairAppearance(this.hairShading));
   }
+  private get lidShut() {
+    return select(this.coordinates.x.greaterThan(0.5), this.lidClosure.left, this.lidClosure.right);
+  }
+  /** Relief d'Epic, atténué dans le pli qui se déroule (lid-fold-v1) ; option éteinte, il est multiplié par un. */
+  private get reliefScale(): THREE.Node<'vec2'> {
+    if (!this.lidMask) return this.normalScale;
+    const unfolded = this.lidMask.div(LID_FOLD.full).min(1).mul(this.lidShut);
+    return this.normalScale.mul(float(1).sub(unfolded.mul(this.lidRelief))) as unknown as THREE.Node<'vec2'>;
+  }
   get nativeColor() {
     const material = this.paintMesh.material as THREE.MeshPhysicalNodeMaterial;
     const base = material.map ? texture(material.map, uv()).rgb : vec3(0.32);
-    const lifted = this.lidMask
-      ? base.mul(mix(float(1), float(FACE_MOTION.lidLift.gain), this.lidMask.mul(this.lidClosure)))
-      : base;
+    const lifted = this.lidMask ? base.mul(mix(float(1), this.lidGain, this.lidMask.mul(this.lidShut))) : base;
     return scalpColor(this.freckles.color(lifted, this.coordinates));
   }
   get nativeRoughness() {
@@ -1314,6 +1382,7 @@ export async function loadAvatarSurface(
     );
     surface.metahumanFace = metahumanFace;
     surface.geometrySha256 = manifest.sha256;
+    surface.skinSource = { directory, colorSha256: manifest.textures?.skinColor?.sha256 ?? '' };
     if (previewed.length) {
       surface.skinPreview = new SkinPreview(previewed);
       surface.skinPreview.fetch();

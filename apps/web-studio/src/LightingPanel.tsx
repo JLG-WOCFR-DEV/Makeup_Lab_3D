@@ -1,6 +1,7 @@
 import { lazy, Suspense, useRef, type KeyboardEvent, type PointerEvent } from 'react';
-import { Palette, RotateCcw, Sun } from 'lucide-react';
+import { Contrast, Palette, RotateCcw, Sun, SunDim } from 'lucide-react';
 import type { FxMoodTarget } from './fx-mood';
+import type { LightTouch } from './lighting';
 import { clampDirectLight, DIRECT_LIGHT_LIMITS, type DirectLightAngles } from './liquid-glass';
 import './lighting-panel.css';
 
@@ -13,9 +14,31 @@ export interface LightingPanelProps {
   presetLabel: string;
   onChange: (angles: DirectLightAngles) => void;
   onReset: () => void;
+  /** light-touch-v1 : taille de la source et lumière renvoyée en face d'elle. */
+  touch: LightTouch;
+  onTouch: (touch: LightTouch) => void;
+  /** face-shadow-v1 : ombres du visage sur lui-même. */
+  faceShadow: boolean;
+  onFaceShadow: (on: boolean) => void;
   /** fx-mood-v2 : ambiance de soirée (contre-jour teinté, décor sombre) ; absente, la carte n'est pas montrée. */
   onFxMood?: FxMoodTarget['setFxMood'];
+  /** Vue en noir et blanc : juge les valeurs, sans rien changer au look ni aux exports. */
+  greyValues: boolean;
+  onGreyValues: (on: boolean) => void;
 }
+
+const softnessText = (value: number) =>
+    Math.abs(value) < 0.04
+      ? 'D’origine'
+      : value > 0
+        ? `Plus douce, ${Math.round(value * 100)} %`
+        : `Plus dure, ${Math.round(-value * 100)} %`,
+  fillText = (value: number) =>
+    Math.abs(value) < 0.04
+      ? 'Aucun'
+      : value > 0
+        ? `Réflecteur, ${Math.round(value * 100)} %`
+        : `Panneau noir, ${Math.round(-value * 100)} %`;
 
 const toPct = (value: number, min: number, max: number) => ((value - min) / (max - min)) * 100;
 
@@ -30,7 +53,13 @@ export default function LightingPanel({
   presetLabel,
   onChange,
   onReset,
+  touch,
+  onTouch,
+  faceShadow,
+  onFaceShadow,
   onFxMood,
+  greyValues,
+  onGreyValues,
 }: LightingPanelProps) {
   const domeRef = useRef<HTMLDivElement>(null);
   const dragging = useRef(false);
@@ -116,6 +145,66 @@ export default function LightingPanel({
         >
           <RotateCcw size={14} aria-hidden="true" /> Rétablir ({presetLabel})
         </button>
+      </section>
+      <section className="lighting-direction-card" aria-label="Ombres">
+        <div className="lighting-direction-head">
+          <h3>
+            <SunDim size={15} aria-hidden="true" /> Ombres
+          </h3>
+        </div>
+        <button
+          type="button"
+          className="secondary-button lighting-direction-reset lighting-values-toggle"
+          aria-pressed={faceShadow}
+          disabled={!ready}
+          onClick={() => onFaceShadow(!faceShadow)}
+        >
+          Ombres du visage
+        </button>
+        <p className="lighting-values-hint">Sous le nez, sous la lèvre et sous le menton.</p>
+        {(
+          [
+            ['softness', 'Douceur', softnessText, 'Dure', 'Douce'],
+            ['fill', 'Débouchage', fillText, 'Noir', 'Réflecteur'],
+          ] as const
+        ).map(([key, label, text, low, high]) => (
+          <label key={key} className="lighting-touch">
+            <span>
+              {label} <output>{text(touch[key])}</output>
+            </span>
+            <input
+              type="range"
+              min={-1}
+              max={1}
+              step={0.05}
+              value={touch[key]}
+              disabled={!ready}
+              aria-valuetext={text(touch[key])}
+              onChange={e => {
+                const value = Number(e.target.value);
+                onTouch({ ...touch, [key]: Math.abs(value) < 0.04 ? 0 : value });
+              }}
+            />
+            <span className="lighting-touch-ends" aria-hidden="true">
+              <span>{low}</span>
+              <span>{high}</span>
+            </span>
+          </label>
+        ))}
+      </section>
+      <section className="lighting-direction-card" aria-label="Vue en noir et blanc">
+        <button
+          type="button"
+          className="secondary-button lighting-direction-reset lighting-values-toggle"
+          aria-pressed={greyValues}
+          disabled={!ready}
+          onClick={() => onGreyValues(!greyValues)}
+        >
+          <Contrast size={14} aria-hidden="true" /> Voir en noir et blanc
+        </button>
+        <p className="lighting-values-hint">
+          Pour juger les ombres et les contrastes. Les images exportées restent en couleurs.
+        </p>
       </section>
       {onFxMood && (
         <section className="lighting-direction-card" aria-label="Ambiance de soirée">

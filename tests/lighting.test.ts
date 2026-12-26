@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+import { LIGHTING_GUIDE } from '../apps/web-studio/src/lighting-guide';
 import { environmentScene } from '../apps/web-studio/src/studio-lighting';
 import {
   LIGHTING_PRESETS,
@@ -79,17 +80,21 @@ it('propose la ring light par défaut, puis va du plus pratique au plus stylisé
     'ringlight',
     'neutral',
     'softbox',
+    'highkey',
     'daylight',
     'clamshell',
     'vanity',
     'overcast',
     'office',
+    'phoneflash',
     'raking',
+    'sidelight',
     'butterfly',
     'sun',
     'rembrandt',
     'golden',
     'evening',
+    'twoneon',
     'stage',
     'backlight',
     'clubuv',
@@ -127,4 +132,12 @@ it('ajoute un contre-jour de lookdev des cheveux : clé derrière la tête, sur 
   expect(backlight.key.direction[2]).toBeLessThan(0);
   expect(backlight.panels.filter(panel => panel.direction[2] < 0)).toHaveLength(2);
   expect(backlight.key.tint).toBeUndefined();
+});
+
+it('décrit chaque source du guide, dans l’ordre des panneaux, avec quoi regarder', () => {
+  for (const preset of LIGHTING_PRESETS) {
+    const { sources } = LIGHTING_GUIDE[preset.id];
+    expect(sources, preset.id).toHaveLength(preset.panels.length);
+    for (const source of sources) expect(source.watch.length).toBeGreaterThan(10);
+  }
 });

@@ -1,3 +1,4 @@
+import { LID_FOLD } from './lid-fold';
 import { useStudioReading, type StudioReadings } from './studio-readings';
 import { GuideNotes } from './guide-context';
 import { useContext } from 'react';
@@ -45,6 +46,7 @@ import {
   rememberHairShading,
   rememberHairTint,
   rememberLashShadow,
+  rememberLidFold,
   rememberLipMicrofold,
   rememberPigmentModel,
   rememberSkinSebum,
@@ -165,6 +167,7 @@ const PATH = {
   ambientOcclusion: 'Éclairage.Ombres de contact',
   faceMotion: 'Visage vivant.Animer le visage',
   faceSalonTalk: 'Visage vivant.Discussion au salon',
+  faceContact: 'Visage vivant.Suivre la caméra du regard',
   faceIntensity: 'Visage vivant.Intensité · %',
   faceEyes: 'Visage vivant.Fermer les yeux aux étapes',
   faceLips: 'Visage vivant.Moue après les lèvres',
@@ -181,6 +184,7 @@ const PATH = {
   eyeColorRight: 'Yeux.Œil droit',
   eyeShading: 'Yeux.Cornée et larmes',
   lashShadow: 'Yeux.Ombre douce des cils',
+  lidFold: 'Yeux.Paupières dépliées',
   pigmentModel: 'Pigments.Composition',
   sparkle: 'Pigments.Paillettes et nacres',
   freckles: 'Taches de rousseur.Activer',
@@ -212,6 +216,7 @@ const GUARDED = new Set<string>([
   PATH.tearModel,
   PATH.tshirt,
   PATH.lashShadow,
+  PATH.lidFold,
   PATH.hairMotion,
   PATH.hairShading,
   PATH.hairTint,
@@ -243,7 +248,14 @@ const HAIR_ROOT_FIELDS = new Map<string, 'rootLength' | 'rootFade'>([
 ]);
 for (const path of [...HAIR_COLOR_FIELDS.keys(), ...HAIR_ROOT_FIELDS.keys(), PATH.hairDye, PATH.hairRootTint])
   GUARDED.add(path);
-for (const path of [PATH.faceMotion, PATH.faceSalonTalk, PATH.faceIntensity, PATH.faceEyes, PATH.faceLips])
+for (const path of [
+  PATH.faceMotion,
+  PATH.faceSalonTalk,
+  PATH.faceContact,
+  PATH.faceIntensity,
+  PATH.faceEyes,
+  PATH.faceLips,
+])
   GUARDED.add(path);
 const FRECKLE_FIELDS = new Map<string, 'density' | 'intensity' | 'size' | 'spread'>([
   [PATH.freckleDensity, 'density'],
@@ -436,7 +448,10 @@ export function RenderDials({
       ...(eyeHeterochromia && { [PATH.eyeColorRight]: eyeColorRight }),
       [PATH.eyeShading]: snapshot.eyeShadingEnabled,
       [PATH.tearModel]: (options.tearModel ?? 'tear-line-v1') !== 'tear-line-v1',
-      ...(snapshot.skinShadingAvailable && { [PATH.lashShadow]: (options.lashShadow ?? 'off') !== 'off' }),
+      ...(snapshot.skinShadingAvailable && {
+        [PATH.lashShadow]: (options.lashShadow ?? 'off') !== 'off',
+        [PATH.lidFold]: (options.lidFold ?? 'off') !== 'off',
+      }),
     }),
     ...(metahuman && { [PATH.brows]: browStyle, [PATH.browTint]: browTint }),
     ...(metahuman && { [PATH.tshirt]: (options.tshirt ?? 'off') !== 'off' }),
@@ -462,6 +477,7 @@ export function RenderDials({
     ...(snapshot.faceMotionAvailable && {
       [PATH.faceMotion]: snapshot.faceMotionEnabled,
       [PATH.faceSalonTalk]: !!face.salonTalk,
+      [PATH.faceContact]: !!face.eyeContact,
       [PATH.faceIntensity]: Math.round(face.intensity * 100),
       [PATH.faceEyes]: face.eyeSteps,
       [PATH.faceLips]: face.lipFinish,
@@ -638,7 +654,10 @@ export function RenderDials({
           }),
           [leaf(PATH.eyeShading)]: snapshot.eyeShadingEnabled,
           [leaf(PATH.tearModel)]: (options.tearModel ?? 'tear-line-v1') !== 'tear-line-v1',
-          ...(snapshot.skinShadingAvailable && { [leaf(PATH.lashShadow)]: (options.lashShadow ?? 'off') !== 'off' }),
+          ...(snapshot.skinShadingAvailable && {
+            [leaf(PATH.lashShadow)]: (options.lashShadow ?? 'off') !== 'off',
+            [leaf(PATH.lidFold)]: (options.lidFold ?? 'off') !== 'off',
+          }),
         };
       })(),
     }),
@@ -699,6 +718,7 @@ export function RenderDials({
         _collapsed: true,
         [leaf(PATH.faceMotion)]: snapshot.faceMotionEnabled,
         [leaf(PATH.faceSalonTalk)]: !!face.salonTalk,
+        [leaf(PATH.faceContact)]: !!face.eyeContact,
         [leaf(PATH.faceIntensity)]: [
           Math.round(face.intensity * 100),
           FACE_MOTION_INTENSITY.min * 100,
@@ -855,7 +875,8 @@ export function RenderDials({
       else if (path === PATH.faceSalonTalk) {
         facePatch.salonTalk = edited === true;
         rememberSalonTalk(edited === true);
-      } else if (path === PATH.faceIntensity && typeof edited === 'number' && Number.isFinite(edited))
+      } else if (path === PATH.faceContact) facePatch.eyeContact = edited === true;
+      else if (path === PATH.faceIntensity && typeof edited === 'number' && Number.isFinite(edited))
         facePatch.intensity = edited / 100;
       else if (path === PATH.faceEyes) facePatch.eyeSteps = edited === true;
       else if (path === PATH.faceLips) facePatch.lipFinish = edited === true;
@@ -938,6 +959,8 @@ export function RenderDials({
         rememberLipMicrofold((patch.lipMicrofold = edited ? LIP_MICROFOLD.model : 'off'));
       } else if (path === PATH.skinSebum && typeof edited === 'boolean') {
         rememberSkinSebum((patch.skinSebum = edited ? SKIN_SEBUM.model : 'off'));
+      } else if (path === PATH.lidFold && typeof edited === 'boolean') {
+        rememberLidFold((patch.lidFold = edited ? LID_FOLD.model : 'off'));
       } else if (path === PATH.lashShadow && typeof edited === 'boolean') {
         rememberLashShadow((patch.lashShadow = edited ? LASH_SHADOW.model : 'off'));
       } else if (path === PATH.tshirt && typeof edited === 'boolean') {
@@ -1179,9 +1202,15 @@ export function RenderDials({
             )}
             {has(PATH.faceMotion) && (
               <p className="microcopy">
-                Visage vivant : clignements, regard et respiration, suspendus quand le pinceau approche. Les yeux se
-                ferment pour les fards, la base paupières et l’eyeliner ; le bouton œil à côté d’Annuler les force
-                ouverts ou fermés partout. La moue est visuelle et ne déplace pas le maquillage.
+                Visage vivant : clignements, regard et respiration, suspendus quand le pinceau approche. Le regard peut
+                suivre la caméra quand vous tournez autour du visage. Les yeux se ferment pour les fards, la base
+                paupières et l’eyeliner ; le bouton œil à côté d’Annuler les force ouverts ou fermés partout. La moue
+                est visuelle et ne déplace pas le maquillage.
+              </p>
+            )}
+            {has(PATH.lidFold) && (
+              <p className="microcopy">
+                Paupières dépliées : l’ombre du pli s’efface quand l’œil se ferme. Sans effet sur Asha, Vivian et Zuri.
               </p>
             )}
             {shows('Bijoux') && snapshot.jewelryCount > 0 && (

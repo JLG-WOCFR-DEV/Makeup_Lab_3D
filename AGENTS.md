@@ -46,6 +46,9 @@ Index court : uniquement les règles **actives**. Le détail, l'historique et le
 - Compilation : `StudioLighting.prepare()` compile chaque passe à sa profondeur réelle, `HairDeepShadow.prepare()` les passes d'ombre d'une coupe. `compileAsync` ignore la profondeur de la cible et la déformation empruntée par un matériau de remplacement : un pipeline préparé sans elles ne sert jamais. Une texture provisoire garde le filtrage de la définitive.
 - Près de l'œil, donner toute largeur en **millimètres lus sur la peau**, jamais en UV constante : l'atlas s'y étire jusqu'à 3 000 mm par unité.
 - Peau UV0, maquillage UV1 ; Blender inverse V à l'export. Normales Epic : `normalScale = (1, -1)`, une seule fois.
+- Lumière déplacée (`light-rig-v1`) : le panneau principal suit la lumière, dans **une seule** cible réutilisée. La boucle d'image passe par `renderPaced()` (reflets espacés de 40 ms, ils coûtent 10 ms) ; tout autre rendu appelle `render()`, toujours exact. Sans orientation choisie, l'environnement du préréglage n'est jamais recalculé.
+- Ombres du visage (`face-shadow-v1`, `face-shadow.ts`, option éteinte par défaut) : la peau ne se fait aucune ombre sans elles. Elles remplacent `shadow.filterNode`, sans texture ajoutée. Dans un `filterNode`, nommer chaque champ reçu : Three passe un proxy, un `...input` donne des champs vides et une image noire. Douceur et Débouchage (`light-touch-v1`) sont passagers, comme l'orientation. Contrôle : `scripts/face-shadow-drive.mjs`.
+- Les préréglages d'éclairage existants ne changent jamais (empreinte dans `tests/light-rig.test.ts`) ; une nouvelle lumière s'ajoute, avec sa fiche `watch` dans `lighting-guide.ts`.
 - → Historique : « Peau native », « Peau vivante », « Yeux », « Pigments », « Lot 30 », « Lot 33 ».
 
 ## Gestes, démarrage et brouillon
@@ -88,7 +91,8 @@ Index court : uniquement les règles **actives**. Le détail, l'historique et le
 ## Visage, cils, sourcils, bijoux
 
 - Morphologie locale symétrique (`local-face-shape-v3`), ce n'est pas l'éditeur DNA d'Epic. Les portraits enregistrent des valeurs, jamais un identifiant ; aucune ressemblance exacte n'est revendiquée.
-- Après un nouvel export de visage, relancer : `prepare-face-motion`, `prepare-brow-fit` (v1 et v3), `prepare-paint-uv-repair`, `prepare-lossless-assets`.
+- Après un nouvel export de visage, relancer : `prepare-face-motion`, `prepare-brow-fit` (v1 et v3), `prepare-paint-uv-repair`, `prepare-lossless-assets`, `prepare-lid-fold.py` (puis `scripts/eye-contact-drive.mjs` et `scripts/lid-fold-drive.mjs`).
+- Paupières dépliées (`lid-fold-v1`) : `lidUV.w` porte le masque d'origine ou le gain mesuré, jamais les deux. Asha, Vivian et Zuri sont laissés de côté (`LEFT_OUT`), faute de gain à l'écran.
 - Coiffage : restaurer la forme, `rebase()`, puis rejouer. Ne jamais capturer un neutre déjà coiffé.
 - Bijoux : ne pas masquer un corps gêné, exposer le résidu. Toute nouvelle entrée de la recherche de pose entre dans sa clé de cache. Après une modification de géométrie, `scripts/jewelry/pack-geometry.mjs`.
 - → Historique : « Morphologie », « Visage vivant », « Cou, duvet et cils », « Sourcils 3D », « Bijoux », « Coiffage au goupillon ».

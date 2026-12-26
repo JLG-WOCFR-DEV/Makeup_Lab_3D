@@ -120,11 +120,13 @@ import {
   facePoseFor,
   finishesLips,
   forcedEyePose,
+  gazeToward,
   lidClosure,
   salonTalkEnabled,
   type ShootingExpressionId,
 } from './face-motion';
 import type { DirectLightAngles } from './liquid-glass';
+import type { LightTouch } from './lighting';
 import { preloadJewelry } from './jewelry-import';
 import { JewelryMotionClock, jewelryMotionEnabled } from './jewelry-motion';
 import {
@@ -357,6 +359,7 @@ export class Studio {
   private lastGPUProbe = 0;
   private lastBudgetFrame = 0;
   private needsShaderPreparation = true;
+  private faceShadowOn = false;
   /** Jeux de zones déjà demandés au survol, par produit : une demande refusée ou ratée ne boucle pas. */
   private hoverReservations = new HoverReservations();
   private shaderPreparation: Promise<void> | null = null;
@@ -598,6 +601,8 @@ export class Studio {
       this.hairShadow = new HairDeepShadow(this.renderer, this.keyLight);
       if (ring) this.lighting.installRingEnvironment(ring);
       this.lighting.apply(this.shownLighting());
+      await this.syncFaceShadow();
+      if (this.disposed) return;
       this.cursor.visible = false;
       this.mirrorCursor.visible = false;
       this.cursor.renderOrder = 10;
@@ -828,6 +833,7 @@ export class Studio {
     this.mesh = surface.paintMesh as THREE.Mesh<THREE.BufferGeometry, THREE.MeshPhysicalNodeMaterial>;
     this.mesh.material.side = surface.id === 'canonical' ? THREE.DoubleSide : THREE.FrontSide;
     this.mesh.receiveShadow = surface.id === 'metahuman';
+    this.castFaceShadow();
     this.mesh.material.clearcoatRoughness = 0.08;
     this.connectPaintMaterial();
     this.headPoise.rest();
@@ -930,8 +936,32 @@ export class Studio {
     // Without hair, the shadow is faded out instead of switched off: toggling castShadow back on left compiled
     // materials with a disposed ShadowNode (bob → none → bob stopped the studio, three 0.186).
     this.keyLight.castShadow = this.surface.id === 'metahuman';
-    this.keyLight.shadow.intensity = shown !== 'none' ? 1 : 0;
+    this.keyLight.shadow.intensity = shown !== 'none' || this.faceShadowOn ? 1 : 0;
     this.dirty = true;
+  }
+  /** face-shadow-v1 : charge le filtre au premier usage, puis l'échange ; les matériaux éclairés se recompilent. */
+  private async syncFaceShadow() {
+    const on = this.options.faceShadow === 'face-shadow-v1';
+    if (on === this.faceShadowOn) return;
+    const filter = on ? (await import('./face-shadow')).faceShadow : null;
+    // L'option a pu changer pendant le chargement : seul le dernier choix compte.
+    if (this.disposed || !this.lighting || on === this.faceShadowOn) return;
+    if (on !== (this.options.faceShadow === 'face-shadow-v1')) return;
+    this.retainStageFrame();
+    this.faceShadowOn = on;
+    this.lighting.setFaceShadow(filter);
+    this.castFaceShadow();
+    this.keyLight.shadow.intensity = on || this.surface.visibleHair ? 1 : 0;
+    this.needsShaderPreparation = true;
+    this.renderRequested = true;
+  }
+  /** La peau ne projette dans la carte d'ombre qu'avec l'option : sinon la carte garde les seuls bijoux. */
+  private castFaceShadow() {
+    if (!this.mesh) return;
+    const on = this.faceShadowOn && this.surface.id === 'metahuman';
+    this.mesh.castShadow = on;
+    // La face éclairée, pas l'envers : le visage est une surface ouverte.
+    this.mesh.material.shadowSide = on ? THREE.FrontSide : null;
   }
   /** Éclairage réglé, borné par le niveau graphique : un niveau bas n'efface pas la préférence d'ombres de contact. */
   private renderProfile() {
@@ -1049,6 +1079,15 @@ export class Studio {
     this.surface.setLipMicrofold(options.lipMicrofold ?? 'off');
     this.surface.setSkinSebum(options.skinSebum ?? 'off');
     this.surface.setLashShadow(options.lashShadow ?? 'off');
+    const { surface } = this;
+    void surface.setLidFold(options.lidFold ?? 'off').then(changed => {
+      if (!changed || this.disposed || this.surface !== surface) return;
+      surface.animateFace(
+        this.facePinned ?? this.faceDirector.weights,
+        lidClosure(this.facePinned ?? this.faceDirector.weights),
+      );
+      this.renderRequested = true;
+    });
     this.surface.setTearModel(options.tearModel ?? 'tear-line-v1');
     if (this.surface.setTshirt(options.tshirt ?? 'off')) this.snapshot.triangles = this.surface.triangles;
   }
@@ -2421,6 +2460,12 @@ export class Studio {
       keepOpen: (settings.eyes ?? 'auto') === 'open',
     };
   }
+  /** Regard qui viserait la caméra, seulement quand quelque chose le demande. */
+  private cameraGaze() {
+    if (!this.options.faceMotion?.eyeContact && this.faceDirector.activeExpression?.id !== 'gaze') return null;
+    const at = this.surface.gazeAngles(this.camera.position);
+    return at && gazeToward(at.yaw, at.pitch);
+  }
   private showFace(weights: Float32Array) {
     if (this.surface.faceRig?.matchesPose(weights)) return;
     this.surface.animateFace(weights, lidClosure(weights));
@@ -2493,6 +2538,7 @@ export class Studio {
       orbiting: this.orbiting,
       keepsPose: this.keepsPose,
       salonTalk: salonTalkEnabled(settings, this.reducedMotion.matches),
+      camera: this.cameraGaze(),
     });
     const shooting = this.faceDirector.activeExpression;
     if (shooting?.id === 'catwalk') {
@@ -2609,6 +2655,12 @@ export class Studio {
   setDirectLight(angles: DirectLightAngles | null) {
     if (!this.lighting) return;
     this.lighting.setDirectLight(angles);
+    this.renderRequested = true;
+  }
+  /** light-touch-v1 : douceur de la source et débouchage, comme l'orientation : jusqu'au prochain préréglage. */
+  setLightTouch(touch: LightTouch | null) {
+    if (!this.lighting) return;
+    this.lighting.setLightTouch(touch);
     this.renderRequested = true;
   }
   getDirectLight(): DirectLightAngles {
@@ -2988,7 +3040,7 @@ export class Studio {
       this.renderHairShadow();
       this.lighting!.glass =
         this.glassFrame?.(this.intake.pointerId !== null, this.options, this.snapshot.backend) ?? null;
-      this.lighting!.render();
+      if (this.lighting!.renderPaced(time)) this.renderRequested = true;
       this.touchPreview?.(this.renderer.domElement);
       this.onPresented?.();
       this.lightingPreviewCover?.remove();
@@ -3162,6 +3214,7 @@ export class Studio {
     }
     this.flashLevel = 0;
     this.lighting?.apply(this.shownLighting());
+    void this.syncFaceShadow();
     if (uiOnly) this.emit();
     else if (!brushSelectionOnly) {
       if (this.gpu) {
@@ -4691,10 +4744,12 @@ export class Studio {
     });
   }
   private variantRenderState(): VariantRenderState {
-    const size = this.renderer.getSize(new THREE.Vector2());
+    const size = this.renderer.getSize(new THREE.Vector2()),
+      touch = this.lighting?.lightTouch;
     return {
       options: this.options,
       directLight: this.hasDirectLightOverride ? this.getDirectLight() : null,
+      lightTouch: touch && (touch.softness || touch.fill) ? { ...touch } : null,
       quality: (this.options.graphics ?? 'high') === 'auto' ? (this.snapshot.autoQuality ?? null) : null,
       backdrop: (this.shootingTexture ?? this.fxMoodBackdrop?.texture)?.uuid ?? null,
       width: size.x,
@@ -4773,9 +4828,11 @@ export class Studio {
         portrait.width = portraitHeight * 0.8;
         portrait.height = portraitHeight;
         const context = portrait.getContext('2d');
+        let directLight: DirectLightAngles | null = null,
+          touch: LightTouch | null = null;
         try {
           if (!context) throw new Error('La création des aperçus est indisponible.');
-          // Keep a still of the stage while the same renderer visits the fifteen lights.
+          // Keep a still of the stage while the same renderer visits the lights.
           // No second renderer or avatar is allocated; only this small-lived canvas is added.
           if (!this.lightingPreviewCover) {
             const cover = previewStillCover(this.renderer.domElement, () => this.lighting!.render());
@@ -4787,6 +4844,9 @@ export class Studio {
           // Keep camera/CSS framing, with a larger target for the two-light comparison.
           const height = this.renderer.getSize(new THREE.Vector2()).y;
           this.renderer.setPixelRatio(Math.min(pixelRatio, portraitHeight / Math.max(1, height)));
+          // Visiter les préréglages efface l'orientation choisie ; elle revient avec la scène.
+          if (this.lighting!.hasDirectLightOverride) directLight = this.lighting!.getDirectLightAngles();
+          touch = this.lighting!.lightTouch;
           this.cursor.visible = false;
           this.hideLiveBrush();
           this.options = captureOptions;
@@ -4811,6 +4871,7 @@ export class Studio {
             await this.nextLightingPreviewFrame(signal, () => {
               if (this.dirty) this.refresh();
               this.lighting!.apply(previewLightingSettings(settings, preset.id));
+              if (request.sources) this.lighting!.setSources(request.sources);
               // Hors de la boucle d'image, paillettes et pigments UV liraient encore la lumière de la scène.
               this.sparkleLight.update(this.keyLight);
               if (this.fxOverlay) this.fxOverlay.ultraviolet.value = preset.ultraviolet ?? 0;
@@ -4837,7 +4898,10 @@ export class Studio {
             this.mesh.material.wireframe = this.options.view === 'wireframe';
             if (materialView) this.connectPaintMaterial();
             if (showLook) this.dirty = true;
+            this.lighting!.setSources(null);
             this.lighting!.apply(this.shownLighting());
+            if (touch) this.lighting!.setLightTouch(touch);
+            if (directLight) this.lighting!.setDirectLight(directLight);
             // L'ambiance encore posée revient ; retirée entre-temps, elle reste retirée.
             if (this.fxMoodLight) {
               this.setFxMoodShown();

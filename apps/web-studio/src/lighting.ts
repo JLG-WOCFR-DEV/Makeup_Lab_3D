@@ -21,7 +21,11 @@ export type LightingPreset =
   | 'golden'
   | 'stage'
   | 'backlight'
-  | 'clubuv';
+  | 'clubuv'
+  | 'highkey'
+  | 'sidelight'
+  | 'phoneflash'
+  | 'twoneon';
 export type ToneMappingId = 'neutral' | 'agx' | 'aces';
 type Vec3 = [number, number, number];
 
@@ -285,6 +289,57 @@ const DEFINITIONS: readonly LightingDefinition[] = [
     key: { direction: [-0.6, 0.35, 0.72], intensity: 0.7, tint: [0.5, 0.22, 1.6] },
     ultraviolet: 1,
   },
+  // OP-29 (26 décembre) : quatre situations courantes qui manquaient. Les précédentes ne changent pas.
+  {
+    id: 'highkey',
+    label: 'High key',
+    hint: 'Studio tout blanc, presque sans ombre : photo de beauté lumineuse',
+    kelvin: 5600,
+    exposureEV: -0.1,
+    room: { walls: 1.05, floor: 0.95 },
+    environmentIntensity: 1,
+    panels: [
+      { direction: [-0.6, 0.35, 0.72], width: 12, height: 14, intensity: 2.6 },
+      { direction: [0.6, 0.35, 0.72], width: 12, height: 14, intensity: 2.2 },
+    ],
+    key: { direction: [-0.6, 0.35, 0.72], intensity: 0.55 },
+  },
+  {
+    id: 'sidelight',
+    label: 'Lumière de côté',
+    hint: 'Une moitié du visage éclairée, l’autre dans l’ombre',
+    kelvin: 5200,
+    exposureEV: 0.15,
+    room: { walls: 0.025, floor: 0.02 },
+    environmentIntensity: 1,
+    panels: [{ direction: [-0.99, 0.12, 0.08], width: 5, height: 8, intensity: 12 }],
+    key: { direction: [-0.99, 0.12, 0.08], intensity: 3.2 },
+  },
+  {
+    id: 'phoneflash',
+    label: 'Flash de téléphone',
+    hint: 'Petite source dure collée à l’objectif : brillances et effet masque',
+    kelvin: 6000,
+    exposureEV: -0.1,
+    room: { walls: 0.03, floor: 0.02, tint: [1.08, 0.98, 0.86] },
+    environmentIntensity: 1,
+    panels: [{ direction: [0.05, 0.09, 1], width: 0.8, height: 0.8, intensity: 120, shape: 'disc' }],
+    key: { direction: [0.05, 0.09, 1], intensity: 3.6 },
+  },
+  {
+    id: 'twoneon',
+    label: 'Deux néons',
+    hint: 'Rouge d’un côté, bleu de l’autre : les teintes du maquillage basculent',
+    kelvin: 6500,
+    exposureEV: 0.25,
+    room: { walls: 0.02, floor: 0.015 },
+    environmentIntensity: 1,
+    panels: [
+      { direction: [-0.86, 0.12, 0.5], width: 2, height: 12, intensity: 9, tint: [2.1, 0.35, 0.45] },
+      { direction: [0.86, 0.12, 0.5], width: 2, height: 12, intensity: 11, tint: [0.25, 0.55, 2.6] },
+    ],
+    key: { direction: [-0.86, 0.12, 0.5], intensity: 1.3, tint: [2.1, 0.35, 0.45] },
+  },
 ];
 /**
  * Du plus pratique pour se maquiller au plus stylisé : lumière frontale et teintes fidèles,
@@ -294,17 +349,21 @@ export const LIGHTING_ORDER: readonly LightingPreset[] = [
   'ringlight',
   'neutral',
   'softbox',
+  'highkey',
   'daylight',
   'clamshell',
   'vanity',
   'overcast',
   'office',
+  'phoneflash',
   'raking',
+  'sidelight',
   'butterfly',
   'sun',
   'rembrandt',
   'golden',
   'evening',
+  'twoneon',
   'stage',
   'backlight',
   'clubuv',
@@ -375,6 +434,123 @@ export function illuminantMultiplier(kelvin: number, adaptation = WHITE_ADAPTATI
 export function normalize(direction: Vec3): Vec3 {
   const length = Math.hypot(...direction);
   return direction.map(v => v / length) as Vec3;
+}
+
+/**
+ * light-rig-v1 : la source se déplace en entier. Quand on oriente la lumière principale, son panneau tourne avec elle, et
+ * avec lui la lumière douce et les reflets dans les yeux et sur les lèvres. Le reste ne bouge pas : contre-jours,
+ * réflecteurs, et tout panneau assez grand pour être un ciel.
+ */
+export const LIGHT_RIG = {
+  model: 'light-rig-v1',
+  /** Écart maximal (degrés) entre la lumière principale et son panneau, et largeur à partir de laquelle c'est un ciel. */
+  reach: 30,
+  sky: 20,
+  /** Pendant un glissement, délai (ms) entre deux calculs des reflets : ils coûtent plus qu'une image entière. */
+  every: 40,
+} as const;
+/** Rang du panneau qui porte la lumière principale, ou -1 (ciel couvert). */
+export function keyPanel(panels: readonly Pick<EnvironmentPanel, 'direction' | 'width'>[], key: Vec3): number {
+  const to = normalize(key);
+  let best = -1,
+    near = Math.cos((LIGHT_RIG.reach * Math.PI) / 180);
+  panels.forEach((panel, i) => {
+    if (panel.width >= LIGHT_RIG.sky) return;
+    const at = normalize(panel.direction),
+      along = at[0] * to[0] + at[1] * to[1] + at[2] * to[2];
+    if (along > near) [best, near] = [i, along];
+  });
+  return best;
+}
+/**
+ * Direction d'un panneau quand la lumière principale passe de `from` à `to`. Azimut et hauteur s'ajoutent : le panneau
+ * garde sa place par rapport à elle, sans basculer sur le côté, et ne passe ni au-dessus ni au-dessous de la tête.
+ */
+export function movedDirection(panel: Vec3, from: Vec3, to: Vec3): Vec3 {
+  const angles = (direction: Vec3) => {
+      const [x, y, z] = normalize(direction);
+      return { turn: Math.atan2(x, z), rise: Math.asin(Math.max(-1, Math.min(1, y))) };
+    },
+    own = angles(panel),
+    a = angles(from),
+    b = angles(to),
+    turn = own.turn + b.turn - a.turn,
+    rise = Math.max(-1.55, Math.min(1.55, own.rise + b.rise - a.rise));
+  return [Math.cos(rise) * Math.sin(turn), Math.sin(rise), Math.cos(rise) * Math.cos(turn)];
+}
+
+/**
+ * light-touch-v1 : deux réglages sur le préréglage, sans effet à leur valeur de départ. `softness` élargit ou réduit la
+ * source principale à énergie égale ; `fill` pose un réflecteur blanc (positif) ou un panneau noir (négatif) en face d'elle.
+ */
+export interface LightTouch {
+  /** De -1 (source trois fois plus petite) à 1 (trois fois plus grande). */
+  softness: number;
+  /** De -1 (panneau noir) à 1 (réflecteur). */
+  fill: number;
+}
+export const LIGHT_TOUCH = {
+  model: 'light-touch-v1',
+  scale: 3,
+  /** Réflecteur et panneau noir, devant les sources ; `gain` : part de la lumière principale renvoyée au plus. */
+  distance: 12,
+  reflector: 8,
+  flag: 16,
+  gain: 0.55,
+} as const;
+export const NO_TOUCH: LightTouch = { softness: 0, fill: 0 };
+export function lightTouch(input: Partial<LightTouch> | null | undefined): LightTouch {
+  const bound = (value: unknown) =>
+    typeof value === 'number' && Number.isFinite(value) ? Math.max(-1, Math.min(1, value)) : 0;
+  return { softness: bound(input?.softness), fill: bound(input?.fill) };
+}
+export const touchScale = (touch: LightTouch) => LIGHT_TOUCH.scale ** touch.softness;
+/** Surface émissive d'un panneau : c'est elle, avec l'intensité, que renvoie le réflecteur. */
+export function panelArea({ width, height, shape }: Pick<EnvironmentPanel, 'width' | 'height' | 'shape'>): number {
+  if (shape === 'disc') return (Math.PI * width * width) / 4;
+  if (shape === 'dish') return Math.PI * ((width / 2) ** 2 - (width * 0.1) ** 2);
+  if (shape === 'ring') return Math.PI * width * width * 0.14;
+  if (shape === 'bulbs') return 10 * Math.PI * 0.45 ** 2;
+  return width * height;
+}
+/** En face de la source : de l'autre côté du visage, et sous le menton quand elle est de face. */
+export function fillDirection(key: Vec3): Vec3 {
+  const [x] = normalize(key),
+    aside = Math.min(1, Math.abs(x) / 0.6);
+  return normalize([-x * 1.1, -0.1 - 0.5 * (1 - aside), 0.7]);
+}
+/** Demi-angle de la source principale vue du visage (tangente) : la largeur de la pénombre par unité de distance. */
+export function sourceSpread(preset: Pick<LightingDefinition, 'panels' | 'key'>): number {
+  const panel = preset.panels[keyPanel(preset.panels, preset.key.direction)];
+  // Un ciel couvert n'a pas de source : sa lumière est la plus large de toutes.
+  return panel ? Math.max(0.02, Math.min(0.5, (panel.width + panel.height) / 56)) : 0.5;
+}
+
+/** light-solo-v1 : une source seule, ou toutes sauf elle, pour le guide des éclairages. Rang dans `panels`. */
+export type LightSources = { alone: number } | { without: number };
+/** Source qui porte la lumière directe et ses ombres : la plus proche d'elle, ciel compris. */
+export function keySource({ panels, key }: Pick<LightingDefinition, 'panels' | 'key'>): number {
+  const to = normalize(key.direction);
+  let best = 0,
+    near = -Infinity;
+  panels.forEach((panel, i) => {
+    const at = normalize(panel.direction),
+      along = at[0] * to[0] + at[1] * to[1] + at[2] * to[2];
+    if (along > near) [best, near] = [i, along];
+  });
+  return best;
+}
+/** Seule : sans les rebonds de la pièce, pour ne voir qu'elle. Sans elle : tout le reste, rebonds compris. */
+export function onlySources(preset: LightingDefinition, sources: LightSources): LightingDefinition {
+  const alone = 'alone' in sources,
+    index = alone ? sources.alone : sources.without,
+    shown = (i: number) => (i === index) === alone;
+  return {
+    ...preset,
+    room: alone ? { walls: 0, floor: 0 } : preset.room,
+    panels: preset.panels.map((panel, i) => (shown(i) ? panel : { ...panel, intensity: 0 })),
+    key: shown(keySource(preset)) ? preset.key : { ...preset.key, intensity: 0 },
+  };
 }
 
 export interface LightingSettings {

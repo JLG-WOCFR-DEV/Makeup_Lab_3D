@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { ArrowLeft, Check, Columns2, Grid2X2, PanelsTopLeft, X } from 'lucide-react';
-import { LIGHTING_PRESETS, lightingPreset, type LightingPreset } from './lighting';
+import { LIGHTING_PRESETS, lightingPreset, type LightingPreset, type LightSources } from './lighting';
 import { LIGHTING_GUIDE } from './lighting-guide';
 import type { CaptureLightingPreviews, LightingPortraits } from './lighting-previews';
 import { LightingIllustration } from './LightingIllustration';
@@ -16,6 +16,34 @@ interface Props {
   capturePreviews: CaptureLightingPreviews;
   onChoose: (preset: LightingPreset) => void;
   onClose: () => void;
+}
+
+/** Portrait d'une seule source, ou de toutes sauf elle. Changer d'avis annule la demande en cours. */
+function useSoloPreview(
+  capture: CaptureLightingPreviews,
+  preset: LightingPreset,
+  sources: LightSources | null,
+  revision: number,
+) {
+  const key = sources && `${preset} ${JSON.stringify(sources)} ${revision}`,
+    [result, setResult] = useState<{ key: string; image?: string; failed?: boolean } | null>(null);
+  useEffect(() => {
+    if (!key) return;
+    const controller = new AbortController(),
+      { signal } = controller;
+    void capture({
+      signal,
+      presets: [preset],
+      sources: JSON.parse(key.slice(key.indexOf('{'), key.indexOf('}') + 1)) as LightSources,
+      onPreview: (_, image) => {
+        if (!signal.aborted) setResult({ key, image });
+      },
+    }).catch(() => {
+      if (!signal.aborted) setResult({ key, failed: true });
+    });
+    return () => controller.abort();
+  }, [capture, preset, key]);
+  return result?.key === key ? { image: result?.image, failed: !!result?.failed } : { failed: false };
 }
 
 function LightingPortrait({
@@ -58,6 +86,12 @@ export function LightingGuide({ current, capturePreviews, onChoose, onClose }: P
   const { portraits, loading, error, revision, refresh } = useLightingPreviews(capturePreviews);
   const preset = lightingPreset(selected),
     guide = LIGHTING_GUIDE[selected];
+  // Une source seule, ou retirée, le temps de comprendre ce qu'elle apporte. Le studio garde son éclairage.
+  const [shown, setShown] = useState<{ preset: LightingPreset; sources: LightSources } | null>(null),
+    sources = view === 'scene' && shown?.preset === selected ? shown.sources : null,
+    solo = useSoloPreview(capturePreviews, selected, sources, revision);
+  const toggleSource = (next: LightSources) =>
+    setShown(JSON.stringify(sources) === JSON.stringify(next) ? null : { preset: selected, sources: next });
   useEffect(() => {
     if (!dialog.current?.open) dialog.current?.showModal();
   }, []);
@@ -175,20 +209,45 @@ export function LightingGuide({ current, capturePreviews, onChoose, onClose }: P
                   <figure>
                     <div className="lighting-guide-portrait" aria-busy={loading && !portraits[selected]}>
                       <LightingPortrait
-                        key={`${selected}-${revision}`}
+                        key={`${selected}-${revision}-${JSON.stringify(sources)}`}
                         preset={selected}
-                        image={portraits[selected]}
-                        loading={loading}
+                        image={sources ? solo.image : portraits[selected]}
+                        loading={sources ? !solo.failed : loading}
                       />
                     </div>
-                    <figcaption>Résultat sur votre look</figcaption>
+                    <figcaption role="status">
+                      {!sources
+                        ? 'Résultat sur votre look'
+                        : 'alone' in sources
+                          ? `Lumière ${sources.alone + 1} seule`
+                          : `Sans la lumière ${sources.without + 1}`}
+                    </figcaption>
                   </figure>
                 </div>
                 <ol className="lighting-source-list">
                   {guide.sources.map((source, i) => (
                     <li key={source.label}>
                       <span aria-hidden="true">{i + 1}</span>
-                      {source.label}
+                      <span className="lighting-source-text">
+                        {source.label}
+                        <small>Regardez {source.watch}.</small>
+                      </span>
+                      <span className="lighting-source-actions" role="group" aria-label={source.label}>
+                        <button
+                          type="button"
+                          aria-pressed={!!sources && 'alone' in sources && sources.alone === i}
+                          onClick={() => toggleSource({ alone: i })}
+                        >
+                          Seule
+                        </button>
+                        <button
+                          type="button"
+                          aria-pressed={!!sources && 'without' in sources && sources.without === i}
+                          onClick={() => toggleSource({ without: i })}
+                        >
+                          Sans elle
+                        </button>
+                      </span>
                     </li>
                   ))}
                 </ol>

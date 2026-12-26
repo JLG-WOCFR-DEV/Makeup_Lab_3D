@@ -567,47 +567,51 @@ const strandHeadShadow = (depth: THREE.DepthTexture, shadowCoord: Vec3Node) => {
   return asFloat(lit.div(5));
 };
 
+type KeyShadowInput = {
+  depthTexture: THREE.DepthTexture;
+  shadowCoord: Vec3Node;
+  shadow: THREE.LightShadow;
+  depthLayer: FloatNode;
+};
+/** hair-head-occlusion-v1 : seuls les cheveux lisent la profondeur de la tête ; peau, yeux et bijoux l'ignorent. */
+export function headShadowOnHair({ shadowCoord, shadow, depthLayer }: KeyShadowInput, builder: THREE.NodeBuilder) {
+  if (!headTarget) return float(1);
+  const head = (builder.material as HairNodeMaterial).ribbons
+    ? strandHeadShadow(headTarget.depthTexture!, shadowCoord)
+    : asFloat(
+        (PCFShadowFilter as unknown as (inputs: object) => THREE.Node)({
+          depthTexture: headTarget.depthTexture,
+          shadowCoord: vec3(shadowCoord.xy, shadowCoord.z.add(headOcclusion.bias)),
+          shadow,
+          depthLayer,
+        }),
+      );
+  return mix(float(1), head, headOcclusion.enabled);
+}
+/** Part de lumière qui traverse les cheveux jusqu'à la peau, aux yeux et aux bijoux. */
+export function hairReceiverShadow(shadowCoord: Vec3Node) {
+  const z = shadowCoord.z.sub(deep.zAtLight).div(deep.zPerUnit);
+  const hair = deepShadow(
+    vec3(shadowCoord.xy, z),
+    HAIR_SHADING.deepShadow.receiverTaps,
+    HAIR_SHADING.deepShadow.receiverRadius,
+    0,
+  ).transmittance;
+  return mix(float(1), hair, deep.enabled);
+}
 /**
- * Shadow filter of the key light: the usual PCF on the shadow map (head and body), times the soft transmittance
+ * Shadow filter of the key light: the usual PCF on the shadow map (jewelry only), times the soft transmittance
  * of the hair in front of the receiver. Hair materials get the PCF only and apply their own fibre terms.
  */
-const keyShadowFilter = Fn(
-  (
-    {
-      depthTexture,
-      shadowCoord,
-      shadow,
-      depthLayer,
-    }: { depthTexture: THREE.DepthTexture; shadowCoord: Vec3Node; shadow: THREE.LightShadow; depthLayer: FloatNode },
-    builder: THREE.NodeBuilder,
-  ) => {
+export const keyShadowFilter = Fn(
+  // Champs nommés un par un : Three passe un accès indirect, que `...` copierait vide.
+  ({ depthTexture, shadowCoord, shadow, depthLayer }: KeyShadowInput, builder: THREE.NodeBuilder) => {
+    const input = { depthTexture, shadowCoord, shadow, depthLayer };
     // The runtime filter takes one object (three 0.186), unlike its published typings.
-    const body = asFloat(
-      (PCFShadowFilter as unknown as (inputs: object) => THREE.Node)({ depthTexture, shadowCoord, shadow, depthLayer }),
-    );
-    if (builder.material instanceof HairNodeMaterial) {
-      // hair-head-occlusion-v1 : seuls les cheveux lisent la profondeur de la tête ; peau, yeux et bijoux l'ignorent.
-      if (!headTarget) return body;
-      const head = builder.material.ribbons
-        ? strandHeadShadow(headTarget.depthTexture!, shadowCoord)
-        : asFloat(
-            (PCFShadowFilter as unknown as (inputs: object) => THREE.Node)({
-              depthTexture: headTarget.depthTexture,
-              shadowCoord: vec3(shadowCoord.xy, shadowCoord.z.add(headOcclusion.bias)),
-              shadow,
-              depthLayer,
-            }),
-          );
-      return body.mul(mix(float(1), head, headOcclusion.enabled));
-    }
-    const z = shadowCoord.z.sub(deep.zAtLight).div(deep.zPerUnit);
-    const hair = deepShadow(
-      vec3(shadowCoord.xy, z),
-      HAIR_SHADING.deepShadow.receiverTaps,
-      HAIR_SHADING.deepShadow.receiverRadius,
-      0,
-    ).transmittance;
-    return body.mul(mix(float(1), hair, deep.enabled));
+    const body = asFloat((PCFShadowFilter as unknown as (inputs: object) => THREE.Node)(input));
+    if (builder.material instanceof HairNodeMaterial)
+      return headTarget ? body.mul(headShadowOnHair(input, builder)) : body;
+    return body.mul(hairReceiverShadow(shadowCoord));
   },
 );
 

@@ -72,6 +72,8 @@ export interface FaceMotionSettings {
   eyes: ForcedEyes;
   /** « Discussion au salon » muette au repos (`face-talk-v1`), additive et désactivée par défaut hors studio. */
   salonTalk?: boolean;
+  /** Les yeux suivent la caméra (`eye-contact-v1`), désactivé par défaut. */
+  eyeContact?: boolean;
 }
 export const DEFAULT_FACE_MOTION: FaceMotionSettings = { intensity: 1, eyeSteps: true, lipFinish: true, eyes: 'auto' };
 export const FACE_MOTION_INTENSITY = { min: 0, max: 1.5, step: 0.05 } as const;
@@ -86,6 +88,7 @@ export function faceMotionSettings(input?: Partial<FaceMotionSettings> | null): 
     lipFinish: typeof input?.lipFinish === 'boolean' ? input.lipFinish : true,
     eyes: FORCED_EYES.includes(input?.eyes as ForcedEyes) ? (input!.eyes as ForcedEyes) : 'auto',
     ...(typeof input?.salonTalk === 'boolean' ? { salonTalk: input.salonTalk } : {}),
+    ...(typeof input?.eyeContact === 'boolean' ? { eyeContact: input.eyeContact } : {}),
   };
 }
 const KEY = 'makeup-lab.face-motion.v1';
@@ -101,6 +104,36 @@ export const FACE_TALK = {
   listenMean: 1.3,
   maxNodRad: 0.026,
 } as const;
+/**
+ * eye-contact-v1 : le regard suit la caméra, dans la course cuite des yeux. Un poids 1 tourne l'œil de 16° de côté
+ * (15 à 17 selon l'œil), 12° vers le haut et 16° vers le bas, relevé sur les neuf visages. Au-delà de `hold`, une vraie
+ * personne tournerait la tête : le regard revient doucement devant plutôt que de rester coincé dans le coin.
+ */
+export const EYE_CONTACT = {
+  model: 'eye-contact-v1',
+  yaw: 16,
+  up: 12,
+  down: 16,
+  hold: 40,
+  release: 70,
+  /** Suivi de la caméra (s), et part gardée des petits mouvements spontanés. */
+  tau: 0.07,
+  wander: 0.3,
+} as const;
+export interface GazeTarget {
+  readonly x: number;
+  readonly y: number;
+}
+/** Poids du regard vers une direction donnée en degrés, dans le repère de la tête : gauche du personnage et haut positifs. */
+export function gazeToward(yaw: number, pitch: number): GazeTarget {
+  const x = yaw / EYE_CONTACT.yaw,
+    y = pitch / (pitch > 0 ? EYE_CONTACT.up : EYE_CONTACT.down),
+    reach = Math.hypot(x, y),
+    { hold, release } = EYE_CONTACT;
+  if (!Number.isFinite(reach) || reach === 0) return { x: 0, y: 0 };
+  const kept = (1 - smooth((Math.hypot(yaw, pitch) - hold) / (release - hold))) / Math.max(1, reach);
+  return { x: x * kept, y: y * kept };
+}
 export function preferredFaceMotion(): FaceMotionSettings {
   return readJSONPreference(
     KEY,
@@ -138,6 +171,10 @@ export interface FaceMotionInput {
   keepOpen?: boolean;
   /** Discussion silencieuse au repos (`face-talk-v1`), suspendue immédiatement dès que `holdMouth` ou un trait commence. */
   salonTalk?: boolean;
+  /** Direction de la caméra (`gazeToward`), pour « Regard caméra » et `eyeContact`. */
+  camera?: GazeTarget | null;
+  /** Le regard suit la caméra entre les gestes ; les yeux restent où ils sont sous le pinceau. */
+  eyeContact?: boolean;
 }
 /** Pose des yeux retenue : les yeux forcés passent avant la pose d'étape. Forcés ouverts, le regard levé reste permis. */
 export const forcedEyePose = (eyes: ForcedEyes, step: FacePose | null): FacePose | null =>
@@ -242,12 +279,12 @@ export function catwalkPose(age: number) {
 }
 
 /** 0 yeux ouverts, 1 paupières closes ; le pli devient visible surtout en fin de fermeture. */
-export const lidClosure = (weights: Float32Array) => {
+export const lidClosure = (weights: Float32Array) => Math.max(...lidClosures(weights));
+/** Fermeture de chaque œil, gauche du personnage d'abord. */
+export const lidClosures = (weights: Float32Array): readonly [number, number] => {
   const { openStage } = FACE_MOTION.blink,
-    side = (open: number, closed: number) => weights[open]! * openStage + weights[closed]! * (1 - openStage);
-  return smooth(
-    Math.max(side(slot.blinkLeftOpen, slot.blinkLeftClosed), side(slot.blinkRightOpen, slot.blinkRightClosed)),
-  );
+    side = (open: number, closed: number) => smooth(weights[open]! * openStage + weights[closed]! * (1 - openStage));
+  return [side(slot.blinkLeftOpen, slot.blinkLeftClosed), side(slot.blinkRightOpen, slot.blinkRightClosed)];
 };
 
 /** Décide les poids à chaque frame ; aucune dépendance au rendu, à Three ou à l'horloge du navigateur. */
@@ -263,6 +300,7 @@ export class FaceMotionDirector {
   private nextBlink: number;
   private queuedBlink = false;
   private gaze = { x: 0, y: 0, targetX: 0, targetY: 0, next: 0 };
+  private contact = { x: 0, y: 0, share: 0 };
   private expression: { channel: 'browRaise' | 'softSmile'; age: number } | null = null;
   private nextExpression: number;
   private lipAge: number | null = null;
@@ -277,6 +315,8 @@ export class FaceMotionDirector {
   private talkAccent = 0.5;
   private talkBias = 0;
   private talkNod = 0;
+  /** Coup d'œil de la discussion : voulu, montré, et vrai tant qu'il rejoint le premier après un passage du pinceau. */
+  private talkGlance = { wanted: 0, shown: 0, easing: false };
   constructor(seed = 1) {
     this.random = seeded(seed);
     this.talkRandom = seeded((seed ^ 0x51a7b3c9) | 0);
@@ -315,7 +355,8 @@ export class FaceMotionDirector {
       this.blinkAge === null &&
       this.closure === (pose === 'closed' ? 1 : 0) &&
       Math.abs(this.lift - (pose === 'up' ? FACE_MOTION.lookUp : 0)) < 0.01 &&
-      (pose !== 'closed' || Math.abs(this.gaze.x) + Math.abs(this.gaze.y) < 0.001)
+      (pose !== 'closed' || Math.abs(this.gaze.x) + Math.abs(this.gaze.y) < 0.001) &&
+      (pose === null || Math.abs(this.contact.x) + Math.abs(this.contact.y) < 0.001)
     );
   }
   /** Pose atteinte sans délai : recours d'un appui plus court que la transition. */
@@ -323,6 +364,7 @@ export class FaceMotionDirector {
     this.blinkAge = null;
     this.closure = input.pose === 'closed' ? 1 : 0;
     this.lift = input.pose === 'up' ? FACE_MOTION.lookUp : 0;
+    if (input.pose) this.contact.x = this.contact.y = this.contact.share = 0;
     if (input.pose === 'closed') this.gaze.x = this.gaze.y = this.gaze.targetX = this.gaze.targetY = 0;
     return this.step(delta, input);
   }
@@ -372,7 +414,9 @@ export class FaceMotionDirector {
     this.blinkAge = null;
     this.lipAge = null;
     this.shooting = null;
+    this.talkGlance = { wanted: 0, shown: 0, easing: false };
     this.gaze.x = this.gaze.y = 0;
+    this.contact.x = this.contact.y = this.contact.share = 0;
     this.micro = 0;
     this.talkFade = 0;
     this.talkNod = 0;
@@ -402,7 +446,9 @@ export class FaceMotionDirector {
       micro * (0.09 + 0.05 * drift(this.mouthTime, 0.19, 0.29) + (expression?.channel === 'softSmile' ? shape : 0));
     w[slot.jawRelax] = micro * (0.14 + 0.08 * drift(this.mouthTime, 0.17, 0.41));
     this.stepLips(delta, input);
+    this.talkGlance.wanted = 0;
     this.stepSalonTalk(delta, input);
+    this.stepTalkGlance(delta, input);
     if (this.shooting) this.stepShooting(delta, input);
     return w;
   }
@@ -444,11 +490,7 @@ export class FaceMotionDirector {
       add('softSmile', (0.12 + 0.08 * accent) * phrase * gain);
       add('browRaise', 0.14 * accent * gain);
       add('softSquint', 0.08 * phrase * gain);
-      if (!input.holdEyes && input.pose !== 'closed') {
-        const glance = Math.sin(t * 1.15 + this.talkBias * 3) * 0.09 * phrase * gain;
-        if (glance > 0) add('lookLeft', glance);
-        else add('lookRight', -glance);
-      }
+      this.talkGlance.wanted = Math.sin(t * 1.15 + this.talkBias * 3) * 0.09 * phrase * gain;
       this.talkNod = Math.sin(t * 2.4 + 0.4) * FACE_TALK.maxNodRad * (0.45 + 0.55 * accent) * phrase * gain;
     } else {
       // Pause d'écoute attentive : sourire complice et léger hochement approbateur, bouche calme.
@@ -459,6 +501,26 @@ export class FaceMotionDirector {
       add('browRaise', 0.08 * Math.max(0, nodPulse) * gain);
       this.talkNod = nodPulse * FACE_TALK.maxNodRad * 0.85 * gain;
     }
+  }
+  /** Sous le pinceau, le coup d'œil se fige : le couper net faisait sauter les yeux de 1,4°. Une pose de travail l'efface. */
+  private stepTalkGlance(delta: number, input: FaceMotionInput) {
+    const w = this.weights,
+      glance = this.talkGlance;
+    if (input.pose === 'closed' || (input.pose && input.holdEyes)) {
+      glance.shown = 0;
+      glance.easing = false;
+    } else if (input.holdEyes) glance.easing = true;
+    else {
+      if (glance.easing) glance.shown = approach(glance.shown, glance.wanted, delta, EYE_CONTACT.tau);
+      if (!glance.easing || Math.abs(glance.shown - glance.wanted) < 1e-3) {
+        glance.shown = glance.wanted;
+        glance.easing = false;
+      }
+    }
+    // Face à la caméra, il se réduit comme les autres mouvements spontanés ; option coupée, la part vaut un.
+    const seen = glance.shown * this.ownShare;
+    if (seen > 0) w[slot.lookLeft] = clamp(w[slot.lookLeft]! + seen);
+    else if (seen < 0) w[slot.lookRight] = clamp(w[slot.lookRight]! - seen);
   }
   private stepShooting(delta: number, input: FaceMotionInput) {
     const s = this.shooting!;
@@ -495,6 +557,14 @@ export class FaceMotionDirector {
       if (input.pose !== 'closed')
         for (const ch of ['blinkLeftOpen', 'blinkRightOpen', 'blinkLeftClosed', 'blinkRightClosed'] as const)
           w[slot[ch]] = w[slot[ch]]! * k;
+      // « Regard caméra » vise vraiment la caméra, où qu'elle soit ; sans direction connue, il regarde droit devant.
+      if (input.camera && !input.pose) {
+        const { x, y } = input.camera;
+        w[slot.lookLeft] = w[slot.lookLeft]! + Math.max(0, x) * e;
+        w[slot.lookRight] = w[slot.lookRight]! + Math.max(0, -x) * e;
+        w[slot.lookUp] = w[slot.lookUp]! + Math.max(0, y) * e;
+        w[slot.lookDown] = w[slot.lookDown]! + Math.max(0, -y) * e;
+      }
       up('softSquint', 0.24 * e);
       up('browRaise', 0.15 * e);
       up('softSmile', 0.12 * e);
@@ -507,7 +577,7 @@ export class FaceMotionDirector {
     } else {
       const c = -catwalkPose(t).headYaw * 0.72,
         e = env(t, 0.6, 3.2, 0.8);
-      up(c > 0 ? 'lookLeft' : 'lookRight', Math.abs(c));
+      if (!input.eyeContact) up(c > 0 ? 'lookLeft' : 'lookRight', Math.abs(c));
       up('softSmile', 0.42 * e);
       up('softSquint', 0.22 * e);
       up('browRaise', 0.16 * e);
@@ -573,10 +643,35 @@ export class FaceMotionDirector {
       this.gaze.x = approach(this.gaze.x, this.gaze.targetX, delta, saccade.tau);
       this.gaze.y = approach(this.gaze.y, this.gaze.targetY, delta, saccade.tau);
     }
-    w[slot.lookLeft] = Math.max(0, this.gaze.x);
-    w[slot.lookRight] = Math.max(0, -this.gaze.x);
-    w[slot.lookUp] = Math.max(0, this.gaze.y) + this.lift;
-    w[slot.lookDown] = Math.max(0, -this.gaze.y);
+    const { x, y } = this.stepContact(delta, input);
+    w[slot.lookLeft] = Math.max(0, x);
+    w[slot.lookRight] = Math.max(0, -x);
+    w[slot.lookUp] = Math.max(0, y) + this.lift;
+    w[slot.lookDown] = Math.max(0, -y);
+  }
+  /** Part gardée des mouvements spontanés du regard : un sans contact visuel. */
+  private get ownShare() {
+    return 1 - this.contact.share * (1 - EYE_CONTACT.wander);
+  }
+  /** eye-contact-v1 : s'ajoute au regard spontané. Coupé, il rend ce regard tel quel, au bit près. */
+  private stepContact(delta: number, input: FaceMotionInput) {
+    const { contact, gaze } = this,
+      follow = !!input.eyeContact && !!input.camera && input.live && !input.pose;
+    // Une pose de travail ramène le regard même sous la pointe, comme le regard spontané paupières closes.
+    if (!input.holdEyes || input.pose) {
+      const tau = input.pose ? FACE_MOTION.saccade.tau : EYE_CONTACT.tau,
+        to = (value: number, target: number) => {
+          const next = approach(value, target, delta, tau);
+          return Math.abs(next - target) < 1e-4 ? target : next;
+        };
+      contact.x = to(contact.x, follow ? input.camera!.x : 0);
+      contact.y = to(contact.y, follow ? input.camera!.y : 0);
+      contact.share = to(contact.share, follow ? 1 : 0);
+    }
+    if (contact.share === 0 && contact.x === 0 && contact.y === 0) return gaze;
+    const own = this.ownShare,
+      within = (value: number) => Math.max(-1, Math.min(1, value));
+    return { x: within(gaze.x * own + contact.x), y: within(gaze.y * own + contact.y) };
   }
   private stepLips(delta: number, input: FaceMotionInput) {
     const w = this.weights;

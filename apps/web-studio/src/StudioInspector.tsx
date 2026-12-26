@@ -75,6 +75,12 @@ interface Props {
     onReset: () => void;
     /** fx-mood-v2 : ambiance de soirée, aussi proposée dans l'Atelier FX. */
     onFxMood?: import('./fx-mood').FxMoodTarget['setFxMood'];
+    touch: import('./lighting').LightTouch;
+    onTouch: (touch: import('./lighting').LightTouch) => void;
+    faceShadow: boolean;
+    onFaceShadow: (on: boolean) => void;
+    greyValues: boolean;
+    onGreyValues: (on: boolean) => void;
   };
 }
 export function StudioInspector({

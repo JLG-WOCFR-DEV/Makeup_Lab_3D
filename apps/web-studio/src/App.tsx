@@ -121,8 +121,10 @@ import {
   LIGHTING_PRESETS,
   lightingPreset,
   lightingSettings,
+  NO_TOUCH,
   preferredLighting,
   rememberLighting,
+  type LightTouch,
 } from './lighting';
 import {
   directionToDirectLight,
@@ -155,6 +157,9 @@ import {
   preferredHairShading,
   preferredHairTint,
   preferredLashShadow,
+  preferredLidFold,
+  preferredFaceShadow,
+  rememberFaceShadow,
   preferredLipMicrofold,
   preferredPigmentModel,
   preferredSkinSebum,
@@ -241,6 +246,8 @@ const INITIAL_OPTIONS: StudioOptions = {
   lipMicrofold: preferredLipMicrofold(),
   skinSebum: preferredSkinSebum(),
   lashShadow: preferredLashShadow(),
+  lidFold: preferredLidFold(),
+  faceShadow: preferredFaceShadow(),
   tearModel: preferredTearModel(),
   tshirt: preferredTshirt(),
   skinShading: preferredSkinShading(),
@@ -469,11 +476,16 @@ export default function App() {
     radialHoverAction.current = fn;
   }, []);
   const [directLightOpen, setDirectLightOpen] = useState(false);
+  /** Vue en noir et blanc de l'étape Éclairage : affichage seul, quittée avec l'étape pour ne pas rester oubliée. */
+  const [greyValues, setGreyValues] = useState(false);
   const [directLightState, setDirectLightState] = useState<{ preset: string; angles: DirectLightAngles } | null>(null);
   const directLightOverride = directLightState?.preset === options.lighting;
   const directLightAngles = directLightOverride
     ? directLightState.angles
     : directionToDirectLight(lightingPreset(options.lighting).key.direction);
+  /** light-touch-v1 : douceur et débouchage, oubliés comme l'orientation au changement d'ambiance. */
+  const [lightTouchState, setLightTouchState] = useState<{ preset: string; touch: LightTouch } | null>(null);
+  const touch = lightTouchState?.preset === options.lighting ? lightTouchState.touch : NO_TOUCH;
   const lastPointer = useRef({ x: 640, y: 400 });
   const rightClickStart = useRef<RightClickSample | null>(null);
   const [step, setStep] = useState<WorkflowStepId>(initialWorkflowStep);
@@ -931,6 +943,7 @@ export default function App() {
   const patchOptions = (patch: Partial<StudioOptions>) => {
     if (patch.lighting !== undefined && patch.lighting !== latest.current.options.lighting) {
       setDirectLightState(null);
+      setLightTouchState(null);
     }
     const product = patch.productId
       ? (products.find(item => item.id === patch.productId) ??
@@ -1345,7 +1358,13 @@ export default function App() {
   }, []);
   const resetDirectLight = useCallback(() => {
     studio.current?.setDirectLight(null);
+    studio.current?.setLightTouch(null);
     setDirectLightState(null);
+    setLightTouchState(null);
+  }, []);
+  const updateLightTouch = useCallback((next: LightTouch) => {
+    studio.current?.setLightTouch(next);
+    setLightTouchState({ preset: latest.current.options.lighting, touch: next });
   }, []);
   const updateGlassMode = useCallback((mode: LiquidGlassMode) => {
     rememberLiquidGlass(mode);
@@ -2392,10 +2411,19 @@ export default function App() {
                 </button>
               )}
             </div>
+            {greyValues && step === 'lighting' && (
+              // Luminance en lumière linéaire : `grayscale()` compte les valeurs codées et assombrit trop les rouges.
+              <svg className="value-filter" aria-hidden="true">
+                <filter id="grey-values" x="0" y="0" width="1" height="1" colorInterpolationFilters="linearRGB">
+                  <feColorMatrix values=".2126 .7152 .0722 0 0 .2126 .7152 .0722 0 0 .2126 .7152 .0722 0 0 0 0 0 1 0" />
+                </filter>
+              </svg>
+            )}
             <div
               className="stage"
               ref={host}
               data-testid="stage"
+              data-values={(greyValues && step === 'lighting') || undefined}
               onPointerMoveCapture={e => {
                 lastPointer.current = { x: e.clientX, y: e.clientY };
               }}
@@ -3161,11 +3189,20 @@ export default function App() {
               onSolidUiPreference={opaque => updateGlassMode(opaque ? 'solid' : 'glass')}
               directLight={{
                 angles: directLightAngles,
-                hasOverride: directLightOverride,
+                hasOverride: directLightOverride || lightTouchState?.preset === options.lighting,
                 presetLabel: lightingPreset(options.lighting).label,
                 onChange: updateDirectLight,
                 onReset: resetDirectLight,
                 onFxMood: mood => studio.current?.setFxMood(mood),
+                touch,
+                onTouch: updateLightTouch,
+                faceShadow: (options.faceShadow ?? 'off') !== 'off',
+                onFaceShadow: on => {
+                  rememberFaceShadow(on);
+                  patchOptions({ faceShadow: on ? 'face-shadow-v1' : 'off' });
+                },
+                greyValues,
+                onGreyValues: setGreyValues,
               }}
               diagnosticsControl={
                 mobile && (
@@ -3293,9 +3330,12 @@ export default function App() {
             onNotice={setNotice}
             onOpened={openedLook}
             onExport={exportCurrentProject}
-            onRestoreLight={({ directLight, ...light }) => {
+            onRestoreLight={({ directLight, lightTouch, ...light }) => {
               patchOptions(light);
               studio.current?.setDirectLight(directLight);
+              studio.current?.setLightTouch(lightTouch ?? null);
+              setDirectLightState(directLight && { preset: light.lighting, angles: directLight });
+              setLightTouchState(lightTouch ? { preset: light.lighting, touch: lightTouch } : null);
             }}
           />
         </Suspense>

@@ -5,6 +5,7 @@ import {
   type FaceMotionDirector,
   type FaceMotionSettings,
   type FacePose,
+  type GazeTarget,
 } from './face-motion';
 import { WORK_POSE, type HeadPoise } from './head-poise';
 
@@ -23,6 +24,8 @@ interface PaintingFrame {
   keepsPose: boolean;
   /** Discussion au salon muette (`face-talk-v1`) autorisée sur cette trame. */
   salonTalk?: boolean;
+  /** Direction de la caméra vue de la tête (`eye-contact-v1`). */
+  camera?: GazeTarget | null;
 }
 
 /** Les échéances suivent l’horloge du visage, suspendue pendant le dépôt et les allocations. */
@@ -73,6 +76,8 @@ export class PaintingFaceMotion {
       holdEyes: zone === 'eyes' || (painting && (frame.eyeApproach || (!!pose && frame.keepsPose))),
       holdMouth: zone === 'mouth',
       salonTalk: !!frame.salonTalk && !frame.stroking && zone !== 'mouth',
+      camera: frame.camera ?? null,
+      eyeContact: !!settings.eyeContact,
     });
     if (
       this.lipFinishAt !== null &&

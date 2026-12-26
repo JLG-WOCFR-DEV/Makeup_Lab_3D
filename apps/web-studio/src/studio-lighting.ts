@@ -22,13 +22,26 @@ import { StudioShadowCache } from './studio-shadow-cache';
 import { ao } from 'three/addons/tsl/display/GTAONode.js';
 import { clampDirectLight, directLightDirection, directionToDirectLight, type DirectLightAngles } from './liquid-glass';
 import {
+  fillDirection,
   illuminantMultiplier,
+  keyPanel,
+  LIGHT_RIG,
+  LIGHT_TOUCH,
   lightingPreset,
+  lightTouch,
+  movedDirection,
+  NO_TOUCH,
   normalize,
+  onlySources,
+  panelArea,
+  sourceSpread,
+  touchScale,
   type EnvironmentPanel,
   type LightingDefinition,
   type LightingPreset,
   type LightingSettings,
+  type LightSources,
+  type LightTouch,
   type ToneMappingId,
 } from './lighting';
 
@@ -53,6 +66,13 @@ const ROOM_SIZE = 40,
 const BACKDROP = new THREE.Color('#e7e7e3');
 /** fx-mood-v2 : environnements d'ambiance gardés en mémoire (un PMREM chacun). */
 const RIG_ENVIRONMENTS = 4;
+
+/** face-shadow-v1 (`face-shadow.ts`) : filtre d'ombre de remplacement, posé par le studio quand l'option est active. */
+export interface FaceShadow {
+  attach(light: THREE.DirectionalLight): void;
+  detach(light: THREE.DirectionalLight): void;
+  update(light: THREE.DirectionalLight, spread: number): void;
+}
 
 /** État privé de Three lu par la précompilation ; vérifié par le compteur de pipelines inutilisés du pilote de chargement. */
 const internals = (renderer: THREE.Renderer) => renderer as unknown as { _callDepth: number };
@@ -155,10 +175,12 @@ function panelObject(panel: EnvironmentPanel) {
       group.add(mesh);
     }
   } else group.add(new THREE.Mesh(new THREE.PlaneGeometry(panel.width, panel.height), material));
-  const direction = new THREE.Vector3(...normalize(panel.direction));
-  group.position.copy(direction.multiplyScalar(PANEL_DISTANCE));
-  group.lookAt(0, 0, 0);
+  placePanel(group, panel.direction);
   return group;
+}
+function placePanel(group: THREE.Object3D, direction: EnvironmentPanel['direction'], distance = PANEL_DISTANCE) {
+  group.position.copy(new THREE.Vector3(...normalize(direction)).multiplyScalar(distance));
+  group.lookAt(0, 0, 0);
 }
 
 /** Procedural studio environment: walls, floor and emissive sources, rendered in relative white. */
@@ -174,9 +196,14 @@ export function environmentScene(preset: Pick<LightingDefinition, 'room' | 'pane
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(ROOM_SIZE, ROOM_SIZE), emissive(preset.room.floor, tint));
   floor.rotation.x = -Math.PI / 2;
   floor.position.y = -half + 0.01;
-  scene.add(walls, floor, ...preset.panels.map(panelObject));
+  const panels = preset.panels.map(panelObject);
+  scene.add(walls, floor, ...panels);
+  scene.userData.panels = panels;
   return scene;
 }
+
+/** Matériau émissif d'une source du décor : le même pour toutes ses pièces. */
+const panelLight = (group: THREE.Object3D) => (group.children[0] as THREE.Mesh).material as THREE.MeshLambertMaterial;
 
 function disposeScene(scene: THREE.Scene) {
   const resources = new Set<{ dispose(): void }>();
@@ -218,6 +245,20 @@ export class StudioLighting {
   private applied: LightingSettings | null = null;
   /** Orientation directe de la keyLight (lot 34) ; remise à null à chaque changement de préréglage. */
   private directLight: DirectLightAngles | null = null;
+  /** light-rig-v1 : décor dont le panneau principal est déplacé, gardé d'un mouvement à l'autre, et sa cible unique. */
+  private movedRig: { id: string; scene: THREE.Scene; panel: number; fill: THREE.Object3D } | null = null;
+  private movedTarget: THREE.CubeRenderTarget | null = null;
+  /** Les reflets attendent d'être recalculés : une fois par image au plus, juste avant elle. */
+  private movedStale = false;
+  private movedAt = -Infinity;
+  /** light-touch-v1 : douceur et débouchage ; remis à zéro avec l'orientation, à chaque changement de préréglage. */
+  private touch: LightTouch = NO_TOUCH;
+  /** Un curseur qui repasse par zéro garde la cible déplacée : revenir au préréglage reconstruirait les matériaux. */
+  private touched = false;
+  /** light-solo-v1 : le temps d'un aperçu du guide, une source seule ou toutes sauf elle. */
+  private sources: { id: string; definition: LightingDefinition } | null = null;
+  /** face-shadow-v1 : ombres du visage sur lui-même, chargées à la demande. `null` rend exactement comme avant. */
+  private faceShadow: FaceShadow | null = null;
   /** fx-mood-v1 : teinte de l'ambiance de l'Atelier FX, appliquée à l'illuminant ; `null` = éclairage du préréglage. */
   private moodLight: readonly [number, number, number] | null = null;
   /** fx-mood-v2 : éclairage de soirée qui remplace celui du préréglage tant qu'une ambiance est posée. */
@@ -383,15 +424,70 @@ export class StudioLighting {
   }
 
   /** Éclairage effectif : celui de l'ambiance fx-mood-v2 si elle est posée, sinon celui du préréglage. */
-  private lit(): Pick<LightingDefinition, 'exposureEV' | 'key' | 'environmentIntensity'> {
-    return this.rig ?? lightingPreset(this.applied?.preset ?? 'neutral');
+  private lit(): Pick<LightingDefinition, 'exposureEV' | 'key' | 'environmentIntensity' | 'room' | 'panels'> & {
+    id: string;
+  } {
+    return this.rig ?? this.sources?.definition ?? lightingPreset(this.applied?.preset ?? 'neutral');
+  }
+  /** Le décor du préréglage ne suffit plus : son environnement est recalculé, dans la cible de `light-rig-v1`. */
+  private get adjusted() {
+    return !!this.directLight || this.touched || (!!this.sources && !this.rig);
+  }
+  private presetEnvironment() {
+    return this.rig
+      ? this.rigEnvironment(this.rig)
+      : this.environment(lightingPreset(this.applied?.preset ?? 'neutral'));
+  }
+
+  /** light-rig-v1 : reflets et lumière douce de la source déplacée. Sans déplacement, le préréglage est rendu tel quel. */
+  private moveEnvironment() {
+    this.movedStale = false;
+    const { directLight, touch } = this,
+      source = this.lit();
+    if (!this.adjusted) return;
+    const id = this.rig ? source.id : (this.sources?.id ?? source.id);
+    if (this.movedRig?.id !== id) {
+      if (this.movedRig) disposeScene(this.movedRig.scene);
+      const scene = environmentScene(source),
+        fill = panelObject({ direction: [0, 0, 1], width: 1, height: 1, intensity: 0 });
+      scene.add(fill);
+      this.movedRig = { id, scene, panel: keyPanel(source.panels, source.key.direction), fill };
+    }
+    const { scene, panel, fill } = this.movedRig,
+      toward = directLight
+        ? directLightDirection(directLight.azimuth, directLight.elevation)
+        : normalize(source.key.direction);
+    // Ciel couvert : aucune source à déplacer ni à élargir.
+    if (panel < 0 && !touch.fill && (!this.sources || this.rig)) {
+      this.scene.environment = this.presetEnvironment();
+      return;
+    }
+    if (panel >= 0) {
+      const group = (scene.userData.panels as THREE.Object3D[])[panel]!,
+        own = source.panels[panel]!,
+        scale = touchScale(touch);
+      placePanel(group, directLight ? movedDirection(own.direction, source.key.direction, toward) : own.direction);
+      // Plus grande mais moins vive : le visage reçoit la même quantité de lumière.
+      group.scale.setScalar(scale);
+      panelLight(group).emissiveIntensity = own.intensity / scale ** 2;
+    }
+    fill.visible = !!touch.fill;
+    if (touch.fill) {
+      const strongest = Math.max(...source.panels.map(p => p.intensity * panelArea(p)), 0),
+        { reflector, flag, gain, distance } = LIGHT_TOUCH;
+      placePanel(fill, fillDirection(toward), distance);
+      fill.scale.setScalar(touch.fill > 0 ? reflector : flag * -touch.fill);
+      panelLight(fill).emissiveIntensity = touch.fill > 0 ? (touch.fill * gain * strongest) / reflector ** 2 : 0;
+    }
+    // Même cible à chaque fois : la peau et les cheveux gardent leur texture, donc leurs shaders.
+    this.movedTarget = this.pmrem.fromScene(scene, 0.02, 0.1, 100, { renderTarget: this.movedTarget });
+    this.scene.environment = this.movedTarget.texture;
   }
 
   private placeKey() {
     const source = this.lit();
-    this.scene.environment = this.rig
-      ? this.rigEnvironment(this.rig)
-      : this.environment(lightingPreset(this.applied?.preset ?? 'neutral'));
+    this.movedStale = this.adjusted;
+    this.scene.environment = this.presetEnvironment();
     this.scene.environmentIntensity = source.environmentIntensity;
     this.keyLight.color.setRGB(...(source.key.tint ?? [1, 1, 1]));
     const direction = this.directLight
@@ -426,6 +522,9 @@ export class StudioLighting {
     this.applied = { ...settings };
     if (previous?.preset !== preset.id) {
       this.directLight = null;
+      this.touch = NO_TOUCH;
+      this.touched = false;
+      this.sources = null;
       this.placeKey();
     }
     this.setFlashBoost(0);
@@ -439,14 +538,54 @@ export class StudioLighting {
 
   /** Orientation directe de la keyLight (degrés) ; `null` rétablit exactement le préréglage courant. */
   setDirectLight(angles: DirectLightAngles | null) {
+    const moved = this.adjusted;
     this.directLight = angles ? clampDirectLight(angles) : null;
     const direction = this.directLight
       ? directLightDirection(this.directLight.azimuth, this.directLight.elevation)
       : normalize(this.lit().key.direction);
     this.keyLight.position.set(...direction).multiplyScalar(30);
+    this.settleMoved(moved);
+  }
+  private settleMoved(moved: boolean) {
+    this.movedStale = this.adjusted;
+    // Retour au préréglage : son propre environnement, jamais une copie recalculée.
+    if (moved && !this.adjusted) this.placeKey();
     this.temporalState.reset();
     this.cameraState.reset();
     this.hairResolve.forEach(node => node.reset());
+  }
+
+  /** light-touch-v1 : douceur de la source et débouchage ; `null` rend exactement le préréglage. */
+  setLightTouch(touch: Partial<LightTouch> | null) {
+    const moved = this.adjusted;
+    this.touch = lightTouch(touch);
+    this.touched = !!touch;
+    this.settleMoved(moved);
+  }
+  /** `null` tant que rien n'a été réglé. */
+  get lightTouch(): LightTouch | null {
+    return this.touched ? this.touch : null;
+  }
+
+  /** light-solo-v1 : une source seule, ou sans elle ; `null` rend toutes les sources. */
+  setSources(sources: LightSources | null) {
+    const moved = this.adjusted,
+      preset = lightingPreset(this.applied?.preset ?? 'neutral');
+    this.sources = sources
+      ? { id: `${preset.id} ${JSON.stringify(sources)}`, definition: onlySources(preset, sources) }
+      : null;
+    this.settleMoved(moved);
+    this.setFlashBoost(this.flash);
+  }
+
+  /** face-shadow-v1 : `null` rend le filtre d'ombre d'origine. Les matériaux éclairés se recompilent. */
+  setFaceShadow(faceShadow: FaceShadow | null) {
+    if (faceShadow === this.faceShadow) return false;
+    this.faceShadow?.detach(this.keyLight);
+    this.faceShadow = faceShadow;
+    faceShadow?.attach(this.keyLight);
+    this.hairResolve.forEach(node => node.reset());
+    return true;
   }
 
   getDirectLightAngles(): DirectLightAngles {
@@ -667,10 +806,24 @@ export class StudioLighting {
       this.compiling = false;
     }
   }
+  /**
+   * Rendu de la boucle d'image. La lumière et ses ombres suivent à chaque image ; les reflets, au rythme de `LIGHT_RIG`.
+   * Vrai s'il en reste à calculer : une autre image est due.
+   */
+  renderPaced(time: number): boolean {
+    const late = this.movedStale && time - this.movedAt < LIGHT_RIG.every && time >= this.movedAt;
+    if (this.movedStale && !late) this.movedAt = time;
+    if (late) this.movedStale = false;
+    this.render();
+    this.movedStale = late;
+    return late;
+  }
   render(ao?: boolean) {
     // Une image présentée pendant une compilation en arrière-plan rend sa pré-passe et son occlusion pour de bon.
     const { compiling } = this;
     this.compiling = false;
+    // Hors de la boucle d'image (`present`), toujours exact : un export ne montre jamais des reflets en retard.
+    if (this.movedStale) this.moveEnvironment();
     try {
       this.present(ao);
     } finally {
@@ -708,6 +861,7 @@ export class StudioLighting {
       pipeline.needsUpdate = true;
     }
     this.shadowCache.update(this.scene, this.keyLight);
+    this.faceShadow?.update(this.keyLight, sourceSpread(this.lit()) * touchScale(this.touch));
     if (this.glass) this.glass.render(() => pipeline.render());
     else pipeline.render();
   }
@@ -723,6 +877,8 @@ export class StudioLighting {
     this.environments.clear();
     for (const target of this.rigEnvironments.values()) target.dispose();
     this.rigEnvironments.clear();
+    if (this.movedRig) disposeScene(this.movedRig.scene);
+    this.movedTarget?.dispose();
     this.placeBackLight(null);
     this.backLight?.dispose();
     this.scene.environment = null;

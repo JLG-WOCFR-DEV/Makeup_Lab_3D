@@ -173,7 +173,16 @@ if (step === 'models') {
       ...images,
       'thumb.webp',
       'brows/brows.v3.json',
-      ...['manifest', 'eyelashes', 'face-motion', 'hair-fit', 'neck-mapping', 'paint-uv-repair', 'skin-thickness']
+      ...[
+        'manifest',
+        'eyelashes',
+        'face-motion',
+        'hair-fit',
+        'lid-fold',
+        'neck-mapping',
+        'paint-uv-repair',
+        'skin-thickness',
+      ]
         .map(name => `${name}.json`)
         .filter(name => existsSync(`${PUBLIC}${folder}${name}`)),
     ])
