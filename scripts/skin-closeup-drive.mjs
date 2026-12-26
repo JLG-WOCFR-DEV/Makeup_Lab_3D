@@ -1,0 +1,284 @@
+// OP-22 : trois réglages de peau éteints par défaut (plis des lèvres, brillance de la zone T, ombre des cils), mesurés en
+// gros plan. Chrome sans fenêtre, nombres seulement, aucune image écrite ni montrée.
+// effect : visage par visage, trois lumières : surface changée, ampleur, égalité des deux côtés, retour exact.
+// looks  : les mêmes écarts sur des styles peints (poudre, rouge mat, gloss) ; la matière doit moduler l'effet.
+// cost   : durée d'une image 1080p en gros plan, coiffure affichée. Valable charge du Mac sous 4.
+// PART=effect,looks,cost  FACES=makeup-neutral,zuri
+import { loadavg } from 'node:os';
+import { address, interactive, launchStudio } from './studio-ui.mjs';
+const parts = (process.env.PART ?? 'effect').split(','),
+  faces = (process.env.FACES ?? 'makeup-neutral,vivian,tuya,asha,zuri,ada,aera,aoi,lani').split(','),
+  LOOKS = (process.env.LOOKS ?? 'old-hollywood,clean-girl,smoky').split(','),
+  LIGHTS = ['softbox', 'raking', 'phoneflash'],
+  OPTIONS = [
+    { key: 'lipMicrofold', on: 'lip-microfold-v1', name: 'plis des lèvres', view: 'mouth-front' },
+    { key: 'skinSebum', on: 'skin-sebum-v1', name: 'zone T', view: 'front' },
+    { key: 'lashShadow', on: 'lash-shadow-v1', name: 'ombre des cils', view: 'eyes' },
+  ];
+let failed = 0;
+const say = (ok, text) => {
+  if (!ok) failed++;
+  console.log(ok ? '✓' : '✗', text);
+};
+const browser = await launchStudio();
+const open = async face => {
+  const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } }),
+    errors = [];
+  page.on('pageerror', error => errors.push(String(error)));
+  await page.addInitScript(face => {
+    localStorage.setItem('makeup-lab.welcome.v1', 'closed');
+    localStorage.setItem('makeup-lab.face.v1', face);
+  }, face);
+  await page.goto(address('?step=makeup'), { waitUntil: 'commit' });
+  await interactive(page);
+  await page.waitForFunction(() => !window.__makeupLab.snapshot.skinLoading, null, { timeout: 60_000 });
+  await page.evaluate(() => {
+    const lab = window.__makeupLab,
+      canvas = lab.renderer.domElement,
+      { device } = lab.renderer.backend,
+      flat = document.createElement('canvas');
+    window.__made = 0;
+    for (const name of ['createRenderPipeline', 'createRenderPipelineAsync']) {
+      const make = device[name].bind(device);
+      device[name] = (...a) => (window.__made++, make(...a));
+    }
+    window.__frames = n => new Promise(done => (n ? requestAnimationFrame(() => __frames(n - 1).then(done)) : done()));
+    lab.pinFaceMotion(new Float32Array(16));
+    window.__set = async patch => {
+      lab.setOptions({ ...lab.options, ...patch });
+      await __frames(4);
+      while (lab.needsShaderPreparation || lab.snapshot.preparingShaders) await __frames(2);
+      await __frames(4);
+    };
+    // Le canevas WebGPU se vide après l'affichage : la lecture suit le rendu, dans la même image du navigateur.
+    window.__grab = async () => {
+      flat.width = canvas.width;
+      flat.height = canvas.height;
+      const context = flat.getContext('2d', { willReadFrequently: true });
+      await __frames(2);
+      return new Promise(done =>
+        requestAnimationFrame(now => {
+          lab.renderRequested = true;
+          lab.frame(now);
+          context.drawImage(canvas, 0, 0);
+          done(context.getImageData(0, 0, flat.width, flat.height).data);
+        }),
+      );
+    };
+    /** Écart entre deux images : part changée, écart moyen et haut (niveaux sur 255), sens, égalité gauche-droite. */
+    window.__effect = (a, b) => {
+      // Milieu du visage à l'écran : le panneau décale la vue.
+      const box = canvas.getBoundingClientRect(),
+        middle = ((lab.screenPoint({ u: 0.5, v: 0.5 }, 'skin').x - box.left) / box.width) * flat.width,
+        wide = flat.width,
+        moves = [],
+        side = [0, 0];
+      let sum = 0;
+      for (let i = 0; i < a.length; i += 4) {
+        const d = 0.2126 * (b[i] - a[i]) + 0.7152 * (b[i + 1] - a[i + 1]) + 0.0722 * (b[i + 2] - a[i + 2]);
+        if (Math.abs(d) < 1) continue;
+        moves.push(Math.abs(d));
+        sum += d;
+        side[(i / 4) % wide < middle ? 0 : 1] += Math.abs(d);
+      }
+      moves.sort((x, y) => x - y);
+      return {
+        share: (moves.length / (a.length / 4)) * 100,
+        mean: moves.reduce((s, v) => s + v, 0) / (moves.length || 1),
+        high: moves[Math.floor(moves.length * 0.95)] ?? 0,
+        sign: sum / (moves.length || 1),
+        even: Math.min(...side) / Math.max(...side, 1e-6),
+      };
+    };
+    window.__apart = (a, b) => {
+      let most = 0;
+      for (let i = 0; i < a.length; i++) most = Math.max(most, Math.abs(a[i] - b[i]));
+      return most;
+    };
+  });
+  return { page, errors };
+};
+const measure = (page, lights) =>
+  page.evaluate(
+    async ([OPTIONS, lights]) => {
+      const lab = window.__makeupLab,
+        off = Object.fromEntries(OPTIONS.map(({ key }) => [key, 'off'])),
+        rows = [];
+      await __set({ hairStyle: 'none', hairMotion: false, jewelryMotion: false, tool: 'orbit', ...off });
+      for (const lighting of lights) {
+        await __set({ lighting });
+        for (const { key, on, name, view } of OPTIONS) {
+          lab.view(view);
+          await new Promise(done => setTimeout(done, 500));
+          await __frames(4);
+          const base = await __grab(),
+            made = window.__made;
+          await __set({ [key]: on });
+          const shown = await __grab();
+          await __set({ [key]: 'off' });
+          const back = await __grab();
+          rows.push({
+            name,
+            lighting,
+            ...__effect(base, shown),
+            back: __apart(base, back),
+            made: window.__made - made,
+          });
+        }
+      }
+      return rows;
+    },
+    [OPTIONS, lights],
+  );
+const line = row =>
+  `${row.name.padEnd(16)} ${row.lighting.padEnd(10)} ${row.share.toFixed(2).padStart(5)} % changé · moyen ${row.mean.toFixed(1)} · haut ${row.high.toFixed(0)} · sens ${row.sign > 0 ? '+' : ''}${row.sign.toFixed(1)} · côtés ${(row.even * 100).toFixed(0)} %`;
+try {
+  if (parts.includes('effect'))
+    for (const face of faces) {
+      const { page, errors } = await open(face),
+        rows = await measure(page, LIGHTS);
+      console.log(`— ${face}`);
+      for (const row of rows) console.log(' ', line(row));
+      say(
+        rows.every(row => row.back === 0),
+        `${face} · éteint : image d'origine au bit près (écart ${Math.max(...rows.map(row => row.back))})`,
+      );
+      say(
+        rows.every(row => row.made === 0) && !errors.length,
+        `${face} · aucun shader créé, aucune erreur ${errors.join(' | ')}`,
+      );
+      await page.close();
+    }
+  if (parts.includes('looks')) {
+    const { page, errors } = await open(faces[0]);
+    for (const look of LOOKS) {
+      await page.evaluate(async id => {
+        const lab = window.__makeupLab;
+        await lab.load(await (await fetch(`/src/assets/style-examples/${id}.look.json`)).json());
+        for (let i = 0; i < 1500 && (!lab.canMutate() || lab.layerJob); i++) await new Promise(r => setTimeout(r, 20));
+      }, look);
+      console.log(`— ${faces[0]}, style ${look}`);
+      for (const row of await measure(page, ['softbox'])) console.log(' ', line(row));
+    }
+    // Une matière à la fois : la poudre doit éteindre la zone T, le gloss lisser les plis, le mat les marquer.
+    const only = await page.evaluate(async () => {
+      const lab = window.__makeupLab,
+        source = await (await fetch('/src/assets/style-examples/old-hollywood.look.json')).json(),
+        wait = async () => {
+          for (let i = 0; i < 1500 && (!lab.canMutate() || lab.layerJob); i++)
+            await new Promise(r => setTimeout(r, 20));
+        },
+        /** Les gestes d'un produit seul, `times` fois ; `as` change la matière sans changer le trajet. */
+        keep = (id, times, as = id) => {
+          const layers = source.layers.filter(layer => layer.productId === id),
+            ids = new Set(layers.map(layer => layer.id)),
+            strokes = source.strokes.filter(stroke => ids.has(stroke.layerId));
+          return {
+            ...source,
+            checkpoints: [],
+            layers: layers.map(layer => ({ ...layer, productId: as })),
+            strokes: Array.from({ length: times }, (_, k) =>
+              strokes.map(stroke => ({ ...stroke, id: crypto.randomUUID(), seed: stroke.seed + k })),
+            ).flat(),
+          };
+        },
+        effect = async (key, on, view) => {
+          await __set({ lighting: 'softbox', hairStyle: 'none', tool: 'orbit', [key]: 'off' });
+          lab.view(view);
+          await new Promise(done => setTimeout(done, 500));
+          await __frames(4);
+          const base = await __grab();
+          await __set({ [key]: on });
+          const shown = await __grab();
+          await __set({ [key]: 'off' });
+          const { share, mean, high } = __effect(base, shown);
+          return { total: share * mean, share, mean, high };
+        },
+        out = [];
+      for (const [name, look, args] of [
+        ['front nu', null, ['skinSebum', 'skin-sebum-v1', 'front']],
+        ['poudre libre', keep('poudre-libre-transparente-free', 1), ['skinSebum', 'skin-sebum-v1', 'front']],
+        ['poudre libre × 6', keep('poudre-libre-transparente-free', 6), ['skinSebum', 'skin-sebum-v1', 'front']],
+        ['lèvres nues', null, ['lipMicrofold', 'lip-microfold-v1', 'mouth-front']],
+        ['rouge', keep('lipstick-carmin-free', 1), ['lipMicrofold', 'lip-microfold-v1', 'mouth-front']],
+        [
+          'gloss',
+          keep('lipstick-carmin-free', 1, 'gloss-clear-free'),
+          ['lipMicrofold', 'lip-microfold-v1', 'mouth-front'],
+        ],
+      ]) {
+        try {
+          await wait();
+          if (look) await lab.load(look);
+          else lab.clear();
+          await wait();
+          await __frames(10);
+          out.push({ name, strokes: lab.strokeCount, ...(await effect(...args)) });
+        } catch (error) {
+          out.push({ name, error: String(error.message).slice(0, 200) });
+        }
+      }
+      return out;
+    });
+    console.log('— une matière à la fois');
+    for (const row of only)
+      console.log(
+        ' ',
+        row.error
+          ? `${row.name} : ${row.error}`
+          : `${row.name.padEnd(18)} ${row.strokes} gestes · ${row.share.toFixed(2)} % changé · moyen ${row.mean.toFixed(1)} · haut ${row.high.toFixed(0)} · total ${row.total.toFixed(2)}`,
+      );
+    say(!errors.length, `styles peints, aucune erreur ${errors.join(' | ')}`);
+    await page.close();
+  }
+  if (parts.includes('cost')) {
+    const load = loadavg()[0],
+      { page, errors } = await open(faces[0]);
+    const rows = await page.evaluate(async OPTIONS => {
+      const lab = window.__makeupLab,
+        { queue } = lab.renderer.backend.device,
+        mid = list => list.toSorted((a, b) => a - b)[list.length >> 1],
+        run = async () => {
+          const list = [];
+          for (let k = 0; k < 9; k++) {
+            await queue.onSubmittedWorkDone();
+            const from = performance.now();
+            for (let i = 0; i < 8; i++) {
+              lab.renderRequested = true;
+              lab.lighting.render();
+            }
+            await queue.onSubmittedWorkDone();
+            list.push((performance.now() - from) / 8);
+          }
+          return mid(list);
+        },
+        all = on => Object.fromEntries(OPTIONS.map(option => [option.key, on ? option.on : 'off'])),
+        rows = [];
+      await __set({ lighting: 'softbox', hairMotion: false, jewelryMotion: false, tool: 'orbit', ...all(false) });
+      for (const view of ['mouth-front', 'front', 'eyes']) {
+        lab.view(view);
+        await new Promise(done => setTimeout(done, 500));
+        const off = [],
+          on = [];
+        // Ordre alterné : une dérive du Mac pendant la mesure pèse autant des deux côtés.
+        for (let i = 0; i < 6; i++)
+          for (const lit of i % 2 ? [true, false] : [false, true]) {
+            await __set(all(lit));
+            (lit ? on : off).push(await run());
+          }
+        rows.push({ view, off: mid(off), on: mid(on) });
+      }
+      return rows;
+    }, OPTIONS);
+    for (const { view, off, on } of rows)
+      say(
+        on - off <= 0.8 && !errors.length,
+        `coût, vue ${view}, les trois ensemble : ${off.toFixed(2)} → ${on.toFixed(2)} ms · charge ${load.toFixed(1)}${load < 4 ? '' : ' : INDICATIF'}`,
+      );
+    await page.close();
+  }
+} finally {
+  await browser.close();
+}
+console.log(failed ? `gros plan : ${failed} en échec` : 'gros plan : OK');
+process.exitCode = failed ? 1 : 0;
