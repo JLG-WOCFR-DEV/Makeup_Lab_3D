@@ -206,6 +206,8 @@ const ChallengeMode = lazy(() => import('./ChallengeMode'));
 const AtelierFxPanel = lazy(() => import('./AtelierFxPanel'));
 const HairSalonPanel = lazy(() => import('./HairSalonPanel'));
 const LinerGuide = lazy(() => import('./LinerGuide'));
+const BeautyProfile = lazy(() => import('./BeautyProfile'));
+const PlacementGuide = lazy(() => import('./PlacementGuide'));
 const MixPalette = lazy(() => import('./MixPalette'));
 const ResetDialog = lazy(() => import('./ResetDialog'));
 const LookComparison = lazy(() => import('./LookComparison'));
@@ -387,6 +389,8 @@ export default function App() {
   const [hairSalon, setHairSalon] = useState(false);
   /** Guide de liner (liner-guide-v1) : pose des yeux et outil d'avant, rendus à la fermeture. */
   const [linerGuide, setLinerGuide] = useState<{ eyes: ForcedEyes; tool: Tool } | null>(null);
+  /** Conseil du profil beauté montré en pointillé sur le visage (beauty-profile-v1). */
+  const [placement, setPlacement] = useState<import('./beauty-profile').BeautyAdvice | null>(null);
   const [salonShown, setSalonShown] = useState(false);
   /** Palette « Dos de la main » et audio ASMR synthétique (lot 31), chargés à la demande. */
   const [mixPaletteOpen, setMixPaletteOpen] = useState(false);
@@ -1443,8 +1447,35 @@ export default function App() {
       ...previous,
       faceMotion: faceMotionSettings({ ...faceMotionSettings(previous.faceMotion), eyes }),
     }));
+  const showPlacement = (advice: import('./beauty-profile').BeautyAdvice | null) => {
+    if (!advice) return setPlacement(null);
+    // Un seul tracé guidé à la fois. Le pinceau reste en main : on peint dans les pointillés.
+    closeLinerGuide();
+    if (step !== advice.step) chooseStep(advice.step);
+    setMobilePanel(null);
+    patchOptions({ before: false, view: 'material' });
+    showView(advice.view);
+    setPlacement(advice);
+  };
+  const beautyProfile = (step === 'sculpt' || step === 'eyes' || step === 'lips' || step === 'styles') && !example && (
+    <Suspense fallback={null}>
+      <BeautyProfile
+        step={step}
+        ready={ready}
+        shown={placement?.id ?? null}
+        onShow={showPlacement}
+        faceProfile={snapshot.faceProfile}
+        onFace={profile => {
+          // Refusé pendant qu'un produit se prépare : le dire, au lieu d'un bouton sans effet.
+          if (studio.current?.setFaceProfile(profile) === false)
+            setNotice('L’atelier termine une préparation : réessayez dans un instant.', true);
+        }}
+      />
+    </Suspense>
+  );
   const openLinerGuide = () => {
     if (linerGuide) return;
+    setPlacement(null);
     if (step !== 'eyes') chooseStep('eyes');
     // Le changement d'étape rouvre le tiroir : un seul panneau à la fois, le guide.
     setCanvasMenu(null);
@@ -1614,6 +1645,7 @@ export default function App() {
       return;
     }
     if (next !== 'eyes') closeLinerGuide();
+    setPlacement(null);
     const request = ++stepRequest.current;
     setCanvasMenu(!mobile ? 'inspector' : null);
     if (options.tool !== 'orbit') paintTool.current = options.tool;
@@ -1979,6 +2011,7 @@ export default function App() {
                     { label: 'Mode Shooting', run: () => setShootingTab('shooting') },
                     { label: 'Inspire-moi', run: () => setShootingTab('inspire') },
                     { label: 'Guide de liner', run: openLinerGuide },
+                    { label: 'Mon profil beauté', run: () => chooseStep('styles') },
                     { label: 'Ouvrir l’Atelier FX', run: () => setAtelierFx(true) },
                     {
                       label: 'Ouvrir la Palette Dos de la main',
@@ -2904,6 +2937,11 @@ export default function App() {
                 />
               </Suspense>
             )}
+            {placement && studio.current && (
+              <Suspense fallback={null}>
+                <PlacementGuide studio={studio.current} advice={placement} onClose={() => setPlacement(null)} />
+              </Suspense>
+            )}
             {linerGuide && studio.current && (
               <Suspense fallback={null}>
                 <LinerGuide
@@ -3223,6 +3261,7 @@ export default function App() {
                     </p>
                   }
                 >
+                  {beautyProfile}
                   <StylesPanel
                     onMeasure={() => studio.current!.measureCheeks()}
                     products={products}
@@ -3237,6 +3276,7 @@ export default function App() {
               }
               collections={
                 <>
+                  {beautyProfile}
                   {step === 'eyes' && (
                     <button type="button" className="hair-salon-open" disabled={!ready} onClick={openLinerGuide}>
                       <PenLine size={16} aria-hidden="true" /> Guide de liner

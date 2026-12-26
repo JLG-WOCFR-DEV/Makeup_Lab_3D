@@ -131,6 +131,24 @@ Le contour crée une ombre ; le bronzer réchauffe.
   - https://www.refinery29.com/en-au/tiktok-douyin-blush-hack
   - https://hudabeauty.com/us/en_US/blog-blush-draping-trend-83539.html (extrait)
 
+### Blush selon la forme du visage
+
+| Forme | Placement |
+|---|---|
+| Ovale | Pomme des joues, puis pommette |
+| Rond | Un peu plus haut, à l'aplomb du coin externe de l'œil |
+| Carré | Pomme, en rond, léger balayage vers l'oreille |
+| Allongé | Ligne presque droite, peu estompée (L'Oréal) |
+| Cœur | Un peu plus bas que la pomme, en U (Charlotte Tilbury) ; en C, de la pommette à la queue du sourcil (L'Oréal) |
+| Diamant | Haut de la pomme, tapoté |
+
+Contour d'un visage allongé (L'Oréal) : haut du front et bas du menton.
+
+Sources :
+- https://www.charlottetilbury.com/us/secrets/how-to-apply-blush-to-suit-your-face-shape
+- https://www.lorealparisusa.com/beauty-magazine/makeup/face-makeup/blush-by-face-shape
+- https://www.lorealparisusa.com/beauty-magazine/makeup/face-makeup/how-to-contour-your-face-shape
+
 ## 9. Enlumineur
 - **Zones :**
   - un C du point le plus haut de la pommette vers la tempe ;

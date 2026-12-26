@@ -102,6 +102,7 @@ Index court : uniquement les règles **actives**. Le détail, l'historique et le
 - Avant de modifier une recette : lire `knowledge/maquillage/lecons.md` et la fiche concernée, puis lancer `tests/makeup-rules.test.ts`. Ajouter chaque retour de l'utilisateur à `lecons.md`.
 - Après une nouvelle version des recettes, régénérer les journaux d'exemples et lancer `scripts/style-examples-compare.mjs`, puis `scripts/style-examples-drive.mjs`.
 - Les tables copiées pour alléger le démarrage (`carnation-advice.ts`, `eye-shape-advice.ts`, `coach-steps.ts`) sont comparées à leur source par des tests.
+- « Mon profil beauté » (`beauty-profile-v1`) : hors look et hors projet. Un conseil a toujours une source, inscrite aussi dans `knowledge/maquillage/`, et un emplacement en pointillé ; un trait équilibré n'en reçoit pas. Contrôle : `scripts/beauty-profile-drive.mjs`. `studio.onPresented` n'a qu'une place : emplacement et guide de liner ne s'affichent jamais ensemble.
 - → Historique : « Styles de maquillage », « Finition », « Réponse des matières », « Lot 5 ».
 
 ## Machines et volumes

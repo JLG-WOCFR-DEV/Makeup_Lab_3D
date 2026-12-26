@@ -115,7 +115,7 @@ Repères canoniques (UV, v vers le haut) :
 ## 7. Formes d'œil
 
 - **R15. Paupière tombante.** Tracer œil ouvert. Fard mat au-dessus du pli naturel, sur le repli. Nacre sur la seule partie visible.
-- **R16. Monolid.** Fard au-dessus de la ligne visible œil ouvert (Bobbi Brown). Dégradé horizontal monté plus haut. Tightline aux deux tiers externes.
+- **R16. Monolid.** Fard au-dessus de la ligne visible œil ouvert (Bobbi Brown). Dégradé horizontal monté plus haut. Tightline aux deux tiers externes. L'Oréal superpose les teintes de bas en haut, plutôt que du coin interne au coin externe : https://www.lorealparisusa.com/beauty-magazine/makeup/eye-makeup/monolid-eyes.
 - **R17. Œil tombant.** Fard au-dessus du coin externe, vers le haut. Ne jamais suivre la chute de l'œil. Liner relevé.
 - **R18. Œil rond.** Fondu vers les tempes. Ras inférieur étiré vers la queue du sourcil.
 - **R19. Yeux rapprochés.** Fard sur les deux tiers externes. Coin interne clair. Liner qui commence au milieu de l'œil.

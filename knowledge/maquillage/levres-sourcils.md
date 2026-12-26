@@ -75,6 +75,12 @@ Collecte web du 23 novembre 2026 : 15 recherches et 9 pages lues ; Watsons, mind
   - https://www.stylerave.com/best-lip-liners-for-dark-skin/
   - https://www.beautylish.com/t/yvaiv/lip-color-for-two-toned-lips
 
+### L9. Formes de lèvres
+- **Fines :** déborder au centre seulement, dans la limite de L3.
+- **Coins tombants :** arrêter le trait de la lèvre du haut un peu au-dessus de la commissure ; laisser nu le coin de la lèvre du bas.
+- **Pleines ou équilibrées :** bord naturel (L2), rien à corriger.
+- **Source :** https://www.charlottetilbury.com/us/secrets/different-types-of-lip-shape
+
 ## Sourcils
 
 ### S1. Repères (Golden Ratio, Anastasia Soare)

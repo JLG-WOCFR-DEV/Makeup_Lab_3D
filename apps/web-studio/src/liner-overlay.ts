@@ -1,4 +1,3 @@
-import * as THREE from 'three/webgpu';
 import type { CanonicalUV } from '../../../packages/domain/src';
 import {
   LINER_HANDLES,
@@ -13,15 +12,9 @@ import {
 } from './liner-guide';
 import { LINER_BOXES, linerSkins } from './liner-skin';
 import type { Studio } from './studio';
-import { anchorPoint, PaintAnchorIndex, type PaintAnchor } from './surface-picking';
+import { PaintAnchorIndex, skinSpot, type PaintAnchor, type SkinSpot } from './surface-picking';
 
 const SIDES: readonly LinerSide[] = ['right', 'left'];
-interface Spot {
-  x: number;
-  y: number;
-  /** Tourné vers la caméra. */
-  front: boolean;
-}
 
 /**
  * Projection du guide de liner sur l'image affichée. Les points s'accrochent aux triangles de peau : ils suivent la
@@ -57,26 +50,12 @@ export class LinerOverlay {
   }
 
   /** Position à l'écran (coordonnées de fenêtre) d'un point de l'atlas ; `null` hors de la peau. */
-  project(uv: CanonicalUV): Spot | null {
+  project(uv: CanonicalUV): SkinSpot | null {
     const anchor = this.refresh() ? this.index!.find(uv) : null;
     return anchor && this.spot(anchor);
   }
-  private readonly point = new THREE.Vector3();
-  private readonly normal = new THREE.Vector3();
-  private readonly eye = new THREE.Vector3();
-  private spot(anchor: PaintAnchor): Spot {
-    const { mesh, camera, canvas } = this.studio.guideSurface!,
-      rect = canvas.getBoundingClientRect(),
-      point = anchorPoint(mesh, anchor, this.point, this.normal).applyMatrix4(mesh.matrixWorld);
-    this.normal.transformDirection(mesh.matrixWorld);
-    this.eye.setFromMatrixPosition(camera.matrixWorld).sub(point);
-    const front = this.normal.dot(this.eye) > 0;
-    point.project(camera);
-    return {
-      x: rect.left + ((point.x + 1) / 2) * rect.width,
-      y: rect.top + ((1 - point.y) / 2) * rect.height,
-      front,
-    };
+  private spot(anchor: PaintAnchor): SkinSpot {
+    return skinSpot(this.studio.guideSurface!, anchor);
   }
 
   /** Recul nécessaire pour qu'une aile de 10 mm tienne des deux côtés, à `margin` px du bord ; 1 si elle tient déjà. */
@@ -116,16 +95,16 @@ export class LinerOverlay {
             outline: outline.map(anchor => anchor && this.spot(anchor)),
             handles: Object.fromEntries(
               LINER_HANDLES.map(name => [name, handles[name] && this.spot(handles[name])]),
-            ) as Record<LinerHandle, Spot | null>,
+            ) as Record<LinerHandle, SkinSpot | null>,
           },
         ];
       }),
-    ) as Record<LinerSide, { outline: (Spot | null)[]; handles: Record<LinerHandle, Spot | null> }>;
+    ) as Record<LinerSide, { outline: (SkinSpot | null)[]; handles: Record<LinerHandle, SkinSpot | null> }>;
   }
 }
 
 /** Chemin SVG fermé, interrompu là où la peau se détourne ou manque. */
-export function outlinePath(spots: readonly (Spot | null)[], left: number, top: number) {
+export function outlinePath(spots: readonly (SkinSpot | null)[], left: number, top: number) {
   let path = '',
     drawing = false;
   for (const spot of [...spots, spots[0] ?? null]) {

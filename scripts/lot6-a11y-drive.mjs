@@ -357,6 +357,25 @@ try {
       const back = await page.evaluate(() => document.activeElement?.classList.contains('more-toggle'));
       report.states.push({ mobile, label: 'plus-focus', focus: { missing: back ? [] : ['retour au bouton Plus'] } });
     }
+    // « Mon profil beauté » : questions, conseils, puis la carte posée sur la scène.
+    await goToStep(page, 'Yeux');
+    const profile = page.locator('.beauty-profile');
+    const shown = await profile.waitFor({ timeout: 2500 }).then(
+      () => true,
+      () => false,
+    );
+    if (mobile && !shown) await page.locator('.tool-capsule .capsule-product').click();
+    await profile.locator('summary').click();
+    await profile.getByRole('radio', { name: /^Tombante/ }).check();
+    await audit('profil-questions');
+    await profile.getByRole('button', { name: 'Voir mes conseils' }).click();
+    await profile.locator('article').first().scrollIntoViewIfNeeded();
+    await audit('profil-conseils');
+    await profile.getByRole('button', { name: 'Montrer où' }).click();
+    await page.locator('.placement-card').waitFor();
+    await page.waitForTimeout(900);
+    await audit('profil-emplacement');
+    await page.locator('.placement-card button').click();
     // Enregistrement : annoncé dans une région vivante (contexte jetable).
     if (!mobile) {
       await page.keyboard.press('Escape');

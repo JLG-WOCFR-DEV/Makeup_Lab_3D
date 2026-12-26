@@ -200,3 +200,30 @@ export function surfacePaintUV(hit: THREE.Intersection, canonical: boolean): Can
     v = ids.reduce((sum, id, n) => sum + uv.getY(id) * w[n]!, 0);
   return mapping.outer ? outerSkinUV(u, v) : { u, v: mapping.invertV ? 1 - v : v };
 }
+
+/** Point de peau à l'écran, en coordonnées de fenêtre. */
+export interface SkinSpot {
+  x: number;
+  y: number;
+  /** Tourné vers la caméra. */
+  front: boolean;
+}
+const spotPoint = new THREE.Vector3(),
+  spotNormal = new THREE.Vector3(),
+  spotEye = new THREE.Vector3();
+export function skinSpot(
+  { mesh, camera, canvas }: { mesh: THREE.Mesh; camera: THREE.Camera; canvas: HTMLCanvasElement },
+  anchor: PaintAnchor,
+): SkinSpot {
+  const rect = canvas.getBoundingClientRect(),
+    point = anchorPoint(mesh, anchor, spotPoint, spotNormal).applyMatrix4(mesh.matrixWorld);
+  spotNormal.transformDirection(mesh.matrixWorld);
+  spotEye.setFromMatrixPosition(camera.matrixWorld).sub(point);
+  const front = spotNormal.dot(spotEye) > 0;
+  point.project(camera);
+  return {
+    x: rect.left + ((point.x + 1) / 2) * rect.width,
+    y: rect.top + ((1 - point.y) / 2) * rect.height,
+    front,
+  };
+}

@@ -1,0 +1,176 @@
+/* « Mon profil beauté » (beauty-profile-v1) : carte du panneau, puis pointillés de placement sur la scène. */
+.beauty-profile {
+  margin: 0 0 12px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.beauty-profile[open] {
+  padding-bottom: 12px;
+}
+.beauty-profile > summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  cursor: pointer;
+  list-style: none;
+}
+.beauty-profile > summary::-webkit-details-marker {
+  display: none;
+}
+.beauty-profile > summary::after {
+  content: '';
+  width: 7px;
+  height: 7px;
+  margin-left: auto;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  rotate: 45deg;
+}
+.beauty-profile[open] > summary::after {
+  rotate: 225deg;
+}
+.beauty-profile small {
+  display: block;
+  /* Encre principale : sur la feuille mobile, la secondaire tombe à 4,44:1 devant une peau claire. */
+  color: var(--text-primary);
+  font-size: 12px;
+  font-weight: 400;
+}
+.beauty-profile .microcopy {
+  color: var(--text-primary);
+  margin: 0 0 8px;
+  font-size: 12px;
+}
+.beauty-profile fieldset {
+  min-width: 0;
+  margin: 12px 0 0;
+  padding: 0;
+  border: 0;
+}
+.beauty-profile legend {
+  padding: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+.beauty-choice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.beauty-choice input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+}
+.beauty-profile article {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+.beauty-profile h3 {
+  margin: 0;
+  font-size: 14px;
+}
+.beauty-profile dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 10px;
+  margin: 8px 0;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.beauty-profile dt {
+  font-weight: 600;
+}
+.beauty-profile dd {
+  margin: 0;
+}
+.beauty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 10px;
+}
+.beauty-actions .hair-salon-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.beauty-actions .hair-salon-open[aria-pressed='true'] {
+  border-color: currentColor;
+  font-weight: 600;
+}
+.beauty-actions a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: inherit;
+  font-size: 12px;
+}
+.beauty-questions > .hair-salon-open {
+  margin-top: 12px;
+}
+.placement-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+  pointer-events: none;
+}
+.placement-layer svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.placement-layer path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* Deux traits superposés, comme le guide de liner : lisibles sur toutes les carnations. */
+.placement-halo {
+  stroke: #1a1210;
+  stroke-width: 3;
+  opacity: 0.5;
+}
+.placement-line {
+  stroke: #fff;
+  stroke-width: 1.5;
+  stroke-dasharray: 5 5;
+}
+.placement-layer [data-blend] .placement-line {
+  stroke-dasharray: none;
+}
+.app-shell .guidance-card.placement-card {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 4px 4px 14px;
+}
+.placement-card p {
+  flex: 1;
+  margin: 6px 0;
+}
+.placement-card button {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.app-shell.is-zen .placement-layer {
+  display: none;
+}

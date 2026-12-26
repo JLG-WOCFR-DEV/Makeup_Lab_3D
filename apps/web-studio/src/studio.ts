@@ -857,10 +857,11 @@ export class Studio {
     this.hideLiveBrush();
     this.dirty = true;
   }
-  setFaceProfile(source: FaceProfile, preview = false) {
-    if (!this.snapshot.ready || this.intake.gate.locks || this.snapshot.error) return;
+  /** Faux quand une préparation en cours empêche le changement. */
+  setFaceProfile(source: FaceProfile, preview = false): boolean {
+    if (!this.snapshot.ready || this.intake.gate.locks || this.snapshot.error) return false;
     const profile = parseFaceProfile(source);
-    if (JSON.stringify(profile) === JSON.stringify(this.faceProfile)) return;
+    if (JSON.stringify(profile) === JSON.stringify(this.faceProfile)) return true;
     this.finishStroke();
     this.intake.pointerId = null;
     if (!preview) this.commitFaceEdit();
@@ -869,6 +870,7 @@ export class Studio {
     if (preview) this.faceHistory.preview(previous);
     else this.faceHistory.record(previous);
     this.emitFaceHistory();
+    return true;
   }
   commitFaceEdit() {
     this.faceHistory.commit(this.faceProfile);
