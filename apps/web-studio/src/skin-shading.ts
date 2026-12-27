@@ -147,7 +147,15 @@ export const SKIN_SEBUM = {
   matteCoverMatte: 0.92,
   matteRoughness: [0.5, 0.78],
 } as const;
-export type SkinSebumModel = 'off' | typeof SKIN_SEBUM.model;
+/**
+ * skin-sebum-v2 (OP-22) : même brillance, mais éteinte par la présence de poudre et non par sa couleur. En v1, une
+ * poudre transparente, presque sans pigment, ne matifiait que 4 % de la zone. `powderReach` : une couche légère suffit.
+ */
+export const SKIN_SEBUM_V2 = { ...SKIN_SEBUM, model: 'skin-sebum-v2', powderReach: 40 } as const;
+export type SkinSebumModel = 'off' | typeof SKIN_SEBUM.model | typeof SKIN_SEBUM_V2.model;
+/** Part de la brillance éteinte par une poudre d'opacité `powder` (0–1), pour les tests. */
+export const sebumPowderMatte = (model: SkinSebumModel, powder: number) =>
+  model === SKIN_SEBUM_V2.model ? 1 - Math.exp(-SKIN_SEBUM_V2.powderReach * powder) : powder * SKIN_SEBUM.powderMatte;
 
 /**
  * lash-shadow-v1 (lot 33) : ombre douce procédurale des cils supérieurs sur la paupière en UV canonique
@@ -348,12 +356,16 @@ export class SkinNodeMaterial extends THREE.MeshPhysicalNodeMaterial {
   skinBaseAoNode: THREE.Node<'float'> | null = null;
   /** skin-sss-v2 : poids de courbure 0–1 ; `null` = diffusion de skin-shading-v1, code inchangé. */
   skinSubsurfaceNode: THREE.Node<'float'> | null = null;
-  private readonly macro = { lip: uniform(0), sebum: uniform(0), lash: uniform(0) };
+  private readonly macro = { lip: uniform(0), sebum: uniform(0), sebumV2: uniform(0), lash: uniform(0) };
   get lipMicrofoldNode(): THREE.Node<'float'> {
     return this.macro.lip;
   }
   get skinSebumNode(): THREE.Node<'float'> {
     return this.macro.sebum;
+  }
+  /** 1 : la poudre éteint la brillance dès une couche légère (skin-sebum-v2). */
+  get skinSebumReachNode(): THREE.Node<'float'> {
+    return this.macro.sebumV2;
   }
   get lashShadowNode(): THREE.Node<'float'> {
     return this.macro.lash;
@@ -363,7 +375,8 @@ export class SkinNodeMaterial extends THREE.MeshPhysicalNodeMaterial {
     this.macro.lip.value = model === LIP_MICROFOLD.model ? 1 : 0;
   }
   setSkinSebum(model: SkinSebumModel) {
-    this.macro.sebum.value = model === SKIN_SEBUM.model ? 1 : 0;
+    this.macro.sebum.value = model === 'off' ? 0 : 1;
+    this.macro.sebumV2.value = model === SKIN_SEBUM_V2.model ? 1 : 0;
   }
   setLashShadow(model: LashShadowModel) {
     this.macro.lash.value = model === LASH_SHADOW.model ? 1 : 0;
@@ -499,8 +512,11 @@ export function applySkinShading(
         dv = cv.sub(s.v).div(s.ry);
       tZone = tZone.max(du.mul(du).add(dv.mul(dv)).mul(-2).exp().mul(s.weight));
     }
-    const matified = powder
-      .mul(sb.powderMatte)
+    const matified = mix(
+      powder.mul(sb.powderMatte),
+      inv(powder.mul(-SKIN_SEBUM_V2.powderReach).exp()),
+      material.skinSebumReachNode,
+    )
       .add(cover.mul(smoothstep(sb.matteRoughness[0], sb.matteRoughness[1], matRoughness)).mul(sb.matteCoverMatte))
       .clamp(0, 1);
     const activeSebum = tZone.mul(inCanon).mul(edgeWeight).mul(inv(matified)).mul(enabled).mul(material.skinSebumNode);

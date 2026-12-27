@@ -1,6 +1,6 @@
-# OP-22 · Peau en gros plan, première mesure (26 décembre 2026)
+# OP-22 · Peau en gros plan, mesure et poudre (26 décembre 2026)
 
-Trois réglages existent depuis le lot 33, éteints par défaut : **plis des lèvres**, **brillance de la zone T**, **ombre des cils**. Je mesure leur coût et leur effet avant de proposer d'en activer un. Rien n'est changé dans l'app. Aucune image n'a été regardée.
+Trois réglages existent depuis le lot 33, éteints par défaut : **plis des lèvres**, **brillance de la zone T**, **ombre des cils**. Je mesure leur coût et leur effet avant de proposer d'en activer un. Un défaut trouvé en route est corrigé (`skin-sebum-v2`). Les trois restent éteints. Aucune image n'a été regardée.
 
 Contrôle : `scripts/skin-closeup-drive.mjs` (`PART=effect`, `looks`, `cost`).
 
@@ -18,10 +18,20 @@ Contrôle : `scripts/skin-closeup-drive.mjs` (`PART=effect`, `looks`, `cost`).
 |---|---|
 | Réglage éteint : image d'origine au bit près, 27 cas par réglage | validé, écart 0 |
 | Aucun shader créé en allumant ou en éteignant | validé |
-| Coût en gros plan 1080p (au plus 0,8 ms) | **non qualifié** : charge du Mac jamais sous 3 en 40 minutes d'attente |
+| Coût en gros plan 1080p (au plus 0,8 ms) | **validé** le 27 décembre : écart de −0,11 à −0,01 ms, deux séries, charge de 2,0 à 3,2 |
 | Avis sur l'image | non exécuté : le tien |
 
-**Coût, à titre indicatif** (charge 4,2 à 6,3, trois réglages ensemble) : cinq mesures sur six entre −0,5 et 0 ms ; la sixième, vue des yeux, à +6,4 ms, dans une série où l'image seule avait déjà ralenti de 17,8 à 20,6 ms. Allumer un réglage ne change qu'un nombre lu par le même shader : le même calcul tourne déjà, éteint ou non. Je m'attends donc à un coût nul, mais cela reste à mesurer sur un Mac calme : `PART=cost node scripts/skin-closeup-drive.mjs`.
+**Coût** : la mesure alterne maintenant éteint, allumé, éteint ; le second « éteint » sert de témoin et donne le bruit.
+
+| Série, les trois réglages ensemble | Lèvres | Face | Yeux | Bruit du témoin |
+|---|---|---|---|---|
+| **Charge 2,0 → 2,3 (qualifiée)** | −0,01 ms | −0,02 ms | −0,01 ms | 0,02 à 0,15 ms |
+| **Charge 2,2 → 3,2 (qualifiée)** | −0,03 ms | −0,11 ms | −0,09 ms | 0,13 à 0,15 ms |
+| Charge 6,6 → 5,6 | −0,01 ms | −0,07 ms | −0,01 ms | 0,02 à 0,07 ms |
+| Charge 7,6 → 5,5 | −0,51 ms | +0,03 ms | −0,43 ms | 0,66 à 5,18 ms |
+| Charge 18 → 20 | +0,01 ms | −0,19 ms | +0,89 ms | 0,14 à 1,66 ms |
+
+Avant ce témoin, la seule série commencée sous 4 (charge 2,4) donnait 0, **+1,1** et −0,1 ms : la vue de face y dépassait la limite, sans moyen de savoir si c'était du bruit. Aucune série suivante ne le retrouve, dont les deux qualifiées. Un coût nul est attendu, car le même shader tourne, réglage allumé ou non. Pour refaire la mesure : `PART=cost node scripts/skin-closeup-drive.mjs`, charge sous 4.
 
 ## Une matière à la fois (Neutre, lumière douce)
 
@@ -32,15 +42,31 @@ Contrôle : `scripts/skin-closeup-drive.mjs` (`PART=effect`, `looks`, `cost`).
 | Zone T, peau nue → une couche de poudre libre | **−4 %** | **non : la poudre devrait éteindre la brillance** |
 | Zone T, peau nue → six couches | −27 % | non |
 
-**Défaut trouvé** : le rapport du lot 33 annonce une peau qui se matifie sous la poudre. Avec une couche normale, on ne le verra pas. Le corriger demande un nouveau modèle (`skin-sebum-v2`), sans toucher à l'ancien.
+**Défaut trouvé** : le rapport du lot 33 annonçait une peau qui se matifie sous la poudre. La v1 jugeait la poudre à sa couleur ; une poudre transparente n'en a presque pas.
 
-## Proposition
+## Correction : `skin-sebum-v2`
 
-1. **Plis des lèvres** et **ombre des cils** : à te montrer en premier. Ils font ce qui est annoncé.
-2. **Zone T** : ne pas l'activer telle quelle. Corriger d'abord la réponse à la poudre.
+Même brillance, mais éteinte par la présence de poudre. La v1 reste dans le code, inchangée ; une préférence déjà enregistrée la garde. Allumer le réglage choisit la v2.
 
-À regarder dans l'app : étape Rendu, réglages avancés, groupes « Peau » et « Yeux ».
+| Brillance restante | v1 | v2 |
+|---|---|---|
+| Une couche de poudre libre, Neutre | 96 % | **20 %** |
+| Une couche, Zuri | 96 % | **22 %** |
+| Six couches, Neutre | 73 % | 1 % |
+
+| Contrôle | État |
+|---|---|
+| Sans poudre, v2 identique à v1 | validé |
+| Même résultat sur le repli processeur (`?paint=cpu`) | validé |
+| Tests, budget, démarrage, réglages, paupières, regard (16 contrôles de la recette) | validé |
+| Recette complète | non exécuté |
+
+**Limite** : toute poudre compte, même colorée. Un voile de blush sur le nez l'éteint aussi.
+
+## À décider
+
+Lesquels des trois allumer par défaut, après les avoir regardés : étape Rendu, mode Avancé, groupes « Peau » et « Yeux ».
 
 ## Retour arrière
 
-Retirer `scripts/skin-closeup-drive.mjs`. Aucun fichier de l'app n'a changé.
+Dans `RenderDials.tsx`, remettre `SKIN_SEBUM.model` à la place de `SKIN_SEBUM_V2.model` : le réglage revient à la v1.

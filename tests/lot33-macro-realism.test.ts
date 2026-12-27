@@ -5,7 +5,9 @@ import { LIVE_BRUSH, LiveBrush } from '../apps/web-studio/src/live-brush';
 import {
   LASH_SHADOW,
   LIP_MICROFOLD,
+  sebumPowderMatte,
   SKIN_SEBUM,
+  SKIN_SEBUM_V2,
   SkinNodeMaterial,
   applySkinShading,
   lashShadowMaskAt,
@@ -134,6 +136,12 @@ describe('Lot 33 · lip-microfold-v1, skin-sebum-v1 et lash-shadow-v1 (procédur
     material.setLashShadow(LASH_SHADOW.model);
     expect([lipU.value, sebumU.value, lashU.value]).toEqual([1, 1, 1]);
 
+    // skin-sebum-v2 : même brillance, seule la réponse à la poudre change ; v1 garde la sienne.
+    const reachU = material.skinSebumReachNode as unknown as { value: number };
+    expect([sebumU.value, reachU.value]).toEqual([1, 0]);
+    material.setSkinSebum(SKIN_SEBUM_V2.model);
+    expect([sebumU.value, reachU.value]).toEqual([1, 1]);
+
     material.setLipMicrofold('off');
     material.setSkinSebum('off');
     material.setLashShadow('off');
@@ -228,6 +236,16 @@ describe('Lot 33 · Hétérochromie et registre des préférences', () => {
     rightGeo.dispose();
   });
 
+  it('skin-sebum-v2 : une poudre transparente éteint la brillance, sans poudre rien ne change', () => {
+    const { model: v1, ...before } = SKIN_SEBUM,
+      { model: v2, powderReach: _, ...after } = SKIN_SEBUM_V2;
+    expect(after).toEqual(before);
+    for (const model of [v1, v2]) expect(sebumPowderMatte(model, 0)).toBe(0);
+    expect(sebumPowderMatte(v1, 0.05)).toBeCloseTo(0.05, 12);
+    expect(sebumPowderMatte(v2, 0.05)).toBeGreaterThan(0.8);
+    expect(sebumPowderMatte(v2, 1)).toBeCloseTo(1, 12);
+  });
+
   it('inscrit les clés dans storage-keys.ts, garde les options neutres par défaut et classe les réglages Avancés', () => {
     for (const key of [
       'makeup-lab.eye-color-right.v1',
@@ -262,6 +280,9 @@ describe('Lot 33 · Hétérochromie et registre des préférences', () => {
       expect(preferredSkinSebum()).toBe(SKIN_SEBUM.model);
       expect(preferredLashShadow()).toBe(LASH_SHADOW.model);
       expect(preferredEyeColorRight()).toBe('green');
+
+      rememberSkinSebum(SKIN_SEBUM_V2.model);
+      expect(preferredSkinSebum()).toBe(SKIN_SEBUM_V2.model);
 
       rememberEyeColorRight(null);
       expect(preferredEyeColorRight()).toBeNull();

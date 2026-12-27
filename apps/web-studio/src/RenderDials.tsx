@@ -80,7 +80,7 @@ import {
   rememberTshirt,
   rememberVitiligo,
 } from './render-preferences';
-import { LASH_SHADOW, LIP_MICROFOLD, SKIN_SEBUM, SKIN_SSS_V2 } from './skin-shading';
+import { LASH_SHADOW, LIP_MICROFOLD, SKIN_SEBUM_V2, SKIN_SSS_V2 } from './skin-shading';
 import { TEAR_MENISCUS } from './eye-surround';
 import { STUDIO_GLASS_MODEL, rememberStudioGlass } from './studio-glass-preference';
 import { MAKEUP_SPARKLE } from '../../../packages/paint-engine/src/sparkle';
@@ -958,7 +958,7 @@ export function RenderDials({
       } else if (path === PATH.lipMicrofold && typeof edited === 'boolean') {
         rememberLipMicrofold((patch.lipMicrofold = edited ? LIP_MICROFOLD.model : 'off'));
       } else if (path === PATH.skinSebum && typeof edited === 'boolean') {
-        rememberSkinSebum((patch.skinSebum = edited ? SKIN_SEBUM.model : 'off'));
+        rememberSkinSebum((patch.skinSebum = edited ? SKIN_SEBUM_V2.model : 'off'));
       } else if (path === PATH.lidFold && typeof edited === 'boolean') {
         rememberLidFold((patch.lidFold = edited ? LID_FOLD.model : 'off'));
       } else if (path === PATH.lashShadow && typeof edited === 'boolean') {

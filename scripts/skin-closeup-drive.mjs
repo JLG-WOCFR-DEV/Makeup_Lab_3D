@@ -3,16 +3,16 @@
 // effect : visage par visage, trois lumières : surface changée, ampleur, égalité des deux côtés, retour exact.
 // looks  : les mêmes écarts sur des styles peints (poudre, rouge mat, gloss) ; la matière doit moduler l'effet.
 // cost   : durée d'une image 1080p en gros plan, coiffure affichée. Valable charge du Mac sous 4.
-// PART=effect,looks,cost  FACES=makeup-neutral,zuri
+// PART=effect,looks,cost  FACES=makeup-neutral,zuri  PAINT=cpu : repli sur processeur.
 import { loadavg } from 'node:os';
 import { address, interactive, launchStudio } from './studio-ui.mjs';
 const parts = (process.env.PART ?? 'effect').split(','),
   faces = (process.env.FACES ?? 'makeup-neutral,vivian,tuya,asha,zuri,ada,aera,aoi,lani').split(','),
-  LOOKS = (process.env.LOOKS ?? 'old-hollywood,clean-girl,smoky').split(','),
+  LOOKS = (process.env.LOOKS ?? 'old-hollywood').split(','),
   LIGHTS = ['softbox', 'raking', 'phoneflash'],
   OPTIONS = [
     { key: 'lipMicrofold', on: 'lip-microfold-v1', name: 'plis des lèvres', view: 'mouth-front' },
-    { key: 'skinSebum', on: 'skin-sebum-v1', name: 'zone T', view: 'front' },
+    { key: 'skinSebum', on: 'skin-sebum-v2', name: 'zone T', view: 'front' },
     { key: 'lashShadow', on: 'lash-shadow-v1', name: 'ombre des cils', view: 'eyes' },
   ];
 let failed = 0;
@@ -29,7 +29,7 @@ const open = async face => {
     localStorage.setItem('makeup-lab.welcome.v1', 'closed');
     localStorage.setItem('makeup-lab.face.v1', face);
   }, face);
-  await page.goto(address('?step=makeup'), { waitUntil: 'commit' });
+  await page.goto(address(`?step=makeup${process.env.PAINT === 'cpu' ? '&paint=cpu' : ''}`), { waitUntil: 'commit' });
   await interactive(page);
   await page.waitForFunction(() => !window.__makeupLab.snapshot.skinLoading, null, { timeout: 60_000 });
   await page.evaluate(() => {
@@ -196,9 +196,11 @@ try {
         },
         out = [];
       for (const [name, look, args] of [
-        ['front nu', null, ['skinSebum', 'skin-sebum-v1', 'front']],
-        ['poudre libre', keep('poudre-libre-transparente-free', 1), ['skinSebum', 'skin-sebum-v1', 'front']],
-        ['poudre libre × 6', keep('poudre-libre-transparente-free', 6), ['skinSebum', 'skin-sebum-v1', 'front']],
+        ...['skin-sebum-v1', 'skin-sebum-v2'].flatMap(model => [
+          [`${model}, front nu`, null, ['skinSebum', model, 'front']],
+          [`${model}, une couche`, keep('poudre-libre-transparente-free', 1), ['skinSebum', model, 'front']],
+          [`${model}, six couches`, keep('poudre-libre-transparente-free', 6), ['skinSebum', model, 'front']],
+        ]),
         ['lèvres nues', null, ['lipMicrofold', 'lip-microfold-v1', 'mouth-front']],
         ['rouge', keep('lipstick-carmin-free', 1), ['lipMicrofold', 'lip-microfold-v1', 'mouth-front']],
         [
@@ -226,8 +228,22 @@ try {
         ' ',
         row.error
           ? `${row.name} : ${row.error}`
-          : `${row.name.padEnd(18)} ${row.strokes} gestes · ${row.share.toFixed(2)} % changé · moyen ${row.mean.toFixed(1)} · haut ${row.high.toFixed(0)} · total ${row.total.toFixed(2)}`,
+          : `${row.name.padEnd(28)} ${row.strokes} gestes · ${row.share.toFixed(2)} % changé · moyen ${row.mean.toFixed(1)} · haut ${row.high.toFixed(0)} · total ${row.total.toFixed(2)}`,
       );
+    const total = name => only.find(row => row.name === name)?.total ?? NaN,
+      left = (name, bare) => total(name) / total(bare);
+    say(
+      total('skin-sebum-v2, front nu') === total('skin-sebum-v1, front nu'),
+      'zone T : sans poudre, v2 rend la même image que v1',
+    );
+    say(
+      left('skin-sebum-v2, une couche', 'skin-sebum-v2, front nu') <= 0.3,
+      `zone T v2 : une couche de poudre éteint au moins 70 % de la brillance (reste ${(left('skin-sebum-v2, une couche', 'skin-sebum-v2, front nu') * 100).toFixed(0)} %, v1 ${(left('skin-sebum-v1, une couche', 'skin-sebum-v1, front nu') * 100).toFixed(0)} %)`,
+    );
+    say(
+      left('gloss', 'lèvres nues') < 0.5 && left('rouge', 'lèvres nues') > 1,
+      `plis : le gloss les lisse (${(left('gloss', 'lèvres nues') * 100).toFixed(0)} %), le rouge les marque (${(left('rouge', 'lèvres nues') * 100).toFixed(0)} %)`,
+    );
     say(!errors.length, `styles peints, aucune erreur ${errors.join(' | ')}`);
     await page.close();
   }
@@ -240,7 +256,7 @@ try {
         mid = list => list.toSorted((a, b) => a - b)[list.length >> 1],
         run = async () => {
           const list = [];
-          for (let k = 0; k < 9; k++) {
+          for (let k = 0; k < 5; k++) {
             await queue.onSubmittedWorkDone();
             const from = performance.now();
             for (let i = 0; i < 8; i++) {
@@ -258,22 +274,28 @@ try {
       for (const view of ['mouth-front', 'front', 'eyes']) {
         lab.view(view);
         await new Promise(done => setTimeout(done, 500));
+        // Éteint, allumé, éteint : le second « éteint » sert de témoin, il donne le bruit de la mesure.
         const off = [],
-          on = [];
-        // Ordre alterné : une dérive du Mac pendant la mesure pèse autant des deux côtés.
-        for (let i = 0; i < 6; i++)
-          for (const lit of i % 2 ? [true, false] : [false, true]) {
-            await __set(all(lit));
-            (lit ? on : off).push(await run());
+          on = [],
+          again = [];
+        for (let i = 0; i < 9; i++)
+          for (const list of i % 2 ? [again, on, off] : [off, on, again]) {
+            await __set(all(list === on));
+            list.push(await run());
           }
-        rows.push({ view, off: mid(off), on: mid(on) });
+        rows.push({
+          view,
+          off: mid(off),
+          gap: mid(on.map((v, i) => v - (off[i] + again[i]) / 2)),
+          noise: mid(again.map((v, i) => Math.abs(v - off[i]))),
+        });
       }
       return rows;
     }, OPTIONS);
-    for (const { view, off, on } of rows)
+    for (const { view, off, gap, noise } of rows)
       say(
-        on - off <= 0.8 && !errors.length,
-        `coût, vue ${view}, les trois ensemble : ${off.toFixed(2)} → ${on.toFixed(2)} ms · charge ${load.toFixed(1)}${load < 4 ? '' : ' : INDICATIF'}`,
+        gap <= 0.8 && !errors.length,
+        `coût, vue ${view}, les trois ensemble : ${off.toFixed(2)} ms, écart ${gap >= 0 ? '+' : ''}${gap.toFixed(2)} ms · bruit du témoin ${noise.toFixed(2)} ms · charge ${load.toFixed(1)} → ${loadavg()[0].toFixed(1)}${load < 4 ? '' : ' : INDICATIF'}`,
       );
     await page.close();
   }

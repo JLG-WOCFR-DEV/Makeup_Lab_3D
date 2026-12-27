@@ -3,6 +3,7 @@ import {
   LASH_SHADOW,
   LIP_MICROFOLD,
   SKIN_SEBUM,
+  SKIN_SEBUM_V2,
   SKIN_SSS_V2,
   type LashShadowModel,
   type LipMicrofoldModel,
@@ -158,12 +159,13 @@ const LIP_MICROFOLD_KEY = 'makeup-lab.lip-microfold.v1',
   LASH_SHADOW_KEY = 'makeup-lab.lash-shadow.v1',
   LID_FOLD_KEY = 'makeup-lab.lid-fold.v1',
   FACE_SHADOW_KEY = 'makeup-lab.face-shadow.v1';
-const readToggle = <T extends string>(key: string, model: T): 'off' | T =>
-  readPreference(key) === model ? model : 'off';
+const readToggle = <T extends string>(key: string, ...models: T[]): 'off' | T =>
+  models.find(model => model === readPreference(key)) ?? 'off';
 /** Options macro lot 33, toutes désactivées par défaut pour garder 0/255 au démarrage. Hors look et projet. */
 export const preferredLipMicrofold = (): LipMicrofoldModel => readToggle(LIP_MICROFOLD_KEY, LIP_MICROFOLD.model);
 export const rememberLipMicrofold = (model: LipMicrofoldModel) => writePreference(LIP_MICROFOLD_KEY, model);
-export const preferredSkinSebum = (): SkinSebumModel => readToggle(SKIN_SEBUM_KEY, SKIN_SEBUM.model);
+export const preferredSkinSebum = (): SkinSebumModel =>
+  readToggle<Exclude<SkinSebumModel, 'off'>>(SKIN_SEBUM_KEY, SKIN_SEBUM.model, SKIN_SEBUM_V2.model);
 export const rememberSkinSebum = (model: SkinSebumModel) => writePreference(SKIN_SEBUM_KEY, model);
 export const preferredLashShadow = (): LashShadowModel => readToggle(LASH_SHADOW_KEY, LASH_SHADOW.model);
 export const rememberLashShadow = (model: LashShadowModel) => writePreference(LASH_SHADOW_KEY, model);
