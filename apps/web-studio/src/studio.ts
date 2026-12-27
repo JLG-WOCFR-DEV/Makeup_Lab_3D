@@ -26,7 +26,8 @@ import { eyelashSettingsKey } from './eyelash-styles';
 import { subzoneAt, faceTarget } from '../../../packages/domain/src/face-subzones';
 import { cursorTexture, placeBrushCursor, placeMirrorCursor } from './brush-cursor';
 import { buildMirrorStroke, mirrorCanonicalUV, pickPaintedProduct } from './brush-assist';
-import { setBrowTint } from './brows';
+import { browMelanin, setBrowTint } from './brows';
+import type { SkinVellus } from './skin-vellus';
 import { fibreAmount } from './hair-fibres';
 import { graphicsProfile } from './graphics-quality';
 import { AutoGraphics } from './auto-graphics';
@@ -409,6 +410,9 @@ export class Studio {
   private retainedStageFrame: HTMLCanvasElement | null = null;
   /** Coiffure et sourcils du démarrage encore en route, pinceau déjà prêt (startup-early-brush-v1). */
   private arriving = false;
+  /** skin-vellus-v1 : module et poils créés à la première demande. */
+  private vellus: SkinVellus | null = null;
+  private vellusJob: Promise<void> | null = null;
   /** Tenue quand la coiffure et les sourcils du démarrage sont à l'écran (ou ont échoué). */
   dressed: Promise<void> = Promise.resolve();
   private lightingTurn: Promise<void> = Promise.resolve();
@@ -724,6 +728,7 @@ export class Studio {
     } finally {
       this.arriving = false;
       if (!this.disposed && this.surface === surface) {
+        this.syncVellus();
         this.syncHair();
         this.emit();
       }
@@ -1081,6 +1086,7 @@ export class Studio {
     this.surface.setLipMicrofold(options.lipMicrofold ?? 'off');
     this.surface.setSkinSebum(options.skinSebum ?? 'off');
     this.surface.setLashShadow(options.lashShadow ?? 'off');
+    this.syncVellus();
     const { surface } = this;
     void surface.setLidFold(options.lidFold ?? 'off').then(changed => {
       if (!changed || this.disposed || this.surface !== surface) return;
@@ -1092,6 +1098,44 @@ export class Studio {
     });
     this.surface.setTearModel(options.tearModel ?? 'tear-line-v1');
     if (this.surface.setTshirt(options.tshirt ?? 'off')) this.snapshot.triangles = this.surface.triangles;
+  }
+  /**
+   * skin-vellus-v1 : les poils arrivent masqués, compilés avant de paraître. Rien n'est chargé tant que l'option est à
+   * zéro, ni pendant l'arrivée de la coiffure et des sourcils.
+   */
+  private syncVellus() {
+    const { mesh, surface } = this,
+      amount = surface?.id === 'metahuman' ? (this.options.skinVellus ?? 0) : 0;
+    if (!mesh) return;
+    if (this.vellus && !this.vellus.fits(mesh)) {
+      this.vellus.dispose();
+      this.vellus = null;
+    }
+    if (this.vellusJob) return;
+    const visible = amount > 0 && this.options.view === 'material';
+    if (this.vellus) {
+      if (amount > 0) this.vellus.set(amount);
+      this.vellus.show(visible);
+      this.renderRequested = true;
+    } else if (visible && !this.arriving && this.lighting) {
+      const current = () => !this.disposed && this.mesh === mesh;
+      this.vellusJob = import('./skin-vellus')
+        .then(async ({ SkinVellus }) => {
+          await this.betweenStrokes();
+          if (!current()) return;
+          const scale = new THREE.Vector3(),
+            perMetre = surface.root.getWorldScale(scale).x / mesh.getWorldScale(new THREE.Vector3()).x;
+          const vellus = new SkinVellus(mesh, this.face, perMetre, browMelanin);
+          this.vellus = vellus;
+          vellus.show(false);
+          await this.compileUnseen(vellus.object);
+        })
+        .catch((error: unknown) => console.error('Duvet indisponible', error))
+        .finally(() => {
+          this.vellusJob = null;
+          if (!this.disposed && this.vellus) this.syncVellus();
+        });
+    }
   }
   private connectPaintMaterial() {
     this.needsShaderPreparation = true;
@@ -5112,6 +5156,7 @@ export class Studio {
     this.zoneOutlines?.dispose();
     this.challengeHeatmap?.dispose();
     this.fxScene?.dispose();
+    this.vellus?.dispose();
     this.gpu?.dispose();
     this.hairShadow?.dispose();
     this.shootingTexture?.dispose();

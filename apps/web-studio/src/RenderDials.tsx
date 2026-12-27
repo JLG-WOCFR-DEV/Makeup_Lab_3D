@@ -48,6 +48,7 @@ import {
   rememberLashShadow,
   rememberLidFold,
   rememberLipMicrofold,
+  rememberSkinVellus,
   rememberPigmentModel,
   rememberSkinSebum,
   rememberSkinShading,
@@ -175,6 +176,7 @@ const PATH = {
   skinDetails: 'Peau.Détails de peau',
   skinShading: 'Peau.Peau vivante',
   skinSubsurface: 'Peau.Diffusion selon la courbure',
+  skinVellus: 'Peau.Duvet du visage · %',
   lipMicrofold: 'Peau.Plis des lèvres dynamiques',
   skinSebum: 'Peau.Sébum zone T et matification',
   tearModel: 'Yeux.Ménisque lacrymal',
@@ -212,6 +214,7 @@ const GUARDED = new Set<string>([
   PATH.sparkle,
   PATH.skinSubsurface,
   PATH.lipMicrofold,
+  PATH.skinVellus,
   PATH.skinSebum,
   PATH.tearModel,
   PATH.tshirt,
@@ -420,6 +423,7 @@ export function RenderDials({
     ...(snapshot.skinShadingAvailable && {
       [PATH.skinShading]: snapshot.skinShadingEnabled,
       [PATH.skinSubsurface]: (options.skinSubsurface ?? 'skin-sss-v1') !== 'skin-sss-v1',
+      [PATH.skinVellus]: Math.round((options.skinVellus ?? 0) * 100),
       [PATH.lipMicrofold]: (options.lipMicrofold ?? 'off') !== 'off',
       [PATH.skinSebum]: (options.skinSebum ?? 'off') !== 'off',
     }),
@@ -588,6 +592,9 @@ export function RenderDials({
         ...(has(PATH.skinDetails) && { [leaf(PATH.skinDetails)]: snapshot.skinDetailsEnabled }),
         ...(has(PATH.skinShading) && { [leaf(PATH.skinShading)]: snapshot.skinShadingEnabled }),
         ...(has(PATH.skinSubsurface) && { [leaf(PATH.skinSubsurface)]: current[PATH.skinSubsurface] as boolean }),
+        ...(has(PATH.skinVellus) && {
+          [leaf(PATH.skinVellus)]: [Math.round((options.skinVellus ?? 0) * 100), 0, 100, 5],
+        }),
         ...(has(PATH.lipMicrofold) && { [leaf(PATH.lipMicrofold)]: current[PATH.lipMicrofold] as boolean }),
         ...(has(PATH.skinSebum) && { [leaf(PATH.skinSebum)]: current[PATH.skinSebum] as boolean }),
       },
@@ -955,6 +962,8 @@ export function RenderDials({
         const model = edited ? SKIN_SSS_V2.model : 'skin-sss-v1';
         rememberSkinSubsurface(model);
         patch.skinSubsurface = model;
+      } else if (path === PATH.skinVellus) {
+        patch.skinVellus = rememberSkinVellus(Number(edited) / 100);
       } else if (path === PATH.lipMicrofold && typeof edited === 'boolean') {
         rememberLipMicrofold((patch.lipMicrofold = edited ? LIP_MICROFOLD.model : 'off'));
       } else if (path === PATH.skinSebum && typeof edited === 'boolean') {

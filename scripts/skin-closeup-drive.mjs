@@ -2,8 +2,9 @@
 // gros plan. Chrome sans fenêtre, nombres seulement, aucune image écrite ni montrée.
 // effect : visage par visage, trois lumières : surface changée, ampleur, égalité des deux côtés, retour exact.
 // looks  : les mêmes écarts sur des styles peints (poudre, rouge mat, gloss) ; la matière doit moduler l'effet.
+// vellus : duvet en vrais poils, écart en gros plan et de loin, retour exact.
 // cost   : durée d'une image 1080p en gros plan, coiffure affichée. Valable charge du Mac sous 4.
-// PART=effect,looks,cost  FACES=makeup-neutral,zuri  PAINT=cpu : repli sur processeur.
+// PART=effect,looks,vellus,cost  FACES=makeup-neutral,zuri  PAINT=cpu : repli sur processeur.
 import { loadavg } from 'node:os';
 import { address, interactive, launchStudio } from './studio-ui.mjs';
 const parts = (process.env.PART ?? 'effect').split(','),
@@ -14,7 +15,10 @@ const parts = (process.env.PART ?? 'effect').split(','),
     { key: 'lipMicrofold', on: 'lip-microfold-v1', name: 'plis des lèvres', view: 'mouth-front' },
     { key: 'skinSebum', on: 'skin-sebum-v2', name: 'zone T', view: 'front' },
     { key: 'lashShadow', on: 'lash-shadow-v1', name: 'ombre des cils', view: 'eyes' },
-  ];
+  ],
+  // COST=vellus : coût du duvet seul, à 100 %, au lieu des trois réglages.
+  VELLUS = process.env.COST === 'vellus',
+  COSTED = VELLUS ? [{ key: 'skinVellus', on: 1, off: 0 }] : OPTIONS;
 let failed = 0;
 const say = (ok, text) => {
   if (!ok) failed++;
@@ -247,10 +251,111 @@ try {
     say(!errors.length, `styles peints, aucune erreur ${errors.join(' | ')}`);
     await page.close();
   }
+  if (parts.includes('vellus'))
+    for (const face of faces) {
+      const { page, errors } = await open(face);
+      const { rows, made, back, count, built, skin, smiling, shaped } = await page.evaluate(async root => {
+        const lab = window.__makeupLab,
+          rows = [],
+          ready = async () => {
+            for (let i = 0; i < 1500 && (lab.vellusJob || !lab.vellus); i++) await new Promise(r => setTimeout(r, 20));
+            await __frames(4);
+          };
+        await __set({ hairStyle: 'none', hairMotion: false, jewelryMotion: false, tool: 'orbit', skinVellus: 0 });
+        const from = performance.now();
+        await __set({ skinVellus: 0.5 });
+        await ready();
+        const built = performance.now() - from;
+        await __set({ skinVellus: 0 });
+        const back = [];
+        let made = 0;
+        for (const lighting of ['softbox', 'raking'])
+          for (const view of ['mouth-front', 'front', 'eyes']) {
+            // Une lumière neuve recrée le shader de chaque matériau affiché : le duvet l'est aussi à ce moment-là.
+            await __set({ lighting, skinVellus: 0.5 });
+            lab.view(view);
+            await __set({ skinVellus: 0 });
+            await new Promise(done => setTimeout(done, 500));
+            const base = await __grab(),
+              before = window.__made;
+            for (const amount of [0.5, 1]) {
+              await __set({ skinVellus: amount });
+              rows.push({ name: `${view} ${amount * 100} %`, lighting, ...__effect(base, await __grab()) });
+            }
+            await __set({ skinVellus: 0 });
+            back.push(__apart(base, await __grab()));
+            made += window.__made - before;
+          }
+        // Racines affichées contre la peau affichée, en millimètres : expression forte, puis visage reformé.
+        const V = lab.camera.position.constructor,
+          apart = () => {
+            const { vellus } = lab,
+              { roots, arrays, moves, channels } = vellus,
+              { data } = moves.image,
+              held = vellus.weights.array,
+              skin = lab.mesh,
+              unit = 1000 / (lab.surface.root.getWorldScale(new V()).x / skin.getWorldScale(new V()).x),
+              base = skin.geometry.getAttribute('position'),
+              { position } = skin.geometry.morphAttributes;
+            let most = 0,
+              travel = 0;
+            for (let i = 0; i < roots.count; i += 5) {
+              const shown = [0, 1, 2].map(c => {
+                  let value = arrays.root[i * 4 + c];
+                  for (let m = 0; m < channels; m++) value += data[(i * channels + m) * 4 + c] * held[m];
+                  return value;
+                }),
+                real = [0, 1, 2].map(c => {
+                  let value = 0;
+                  for (let k = 0; k < 3; k++) {
+                    const id = roots.corners[i * 3 + k];
+                    let at = base.array[id * 3 + c];
+                    for (let m = 0; m < channels; m++)
+                      at += position[m].array[id * 3 + c] * skin.morphTargetInfluences[m];
+                    value += at * roots.weights[i * 3 + k];
+                  }
+                  return value;
+                });
+              most = Math.max(most, Math.hypot(...shown.map((v, c) => v - real[c])) * unit);
+              travel = Math.max(travel, Math.hypot(...shown.map((v, c) => v - arrays.root[i * 4 + c])) * unit);
+            }
+            return { most, travel };
+          };
+        await __set({ skinVellus: 1 });
+        const pose = new Float32Array(16);
+        pose[9] = pose[12] = pose[15] = 1;
+        lab.pinFaceMotion(pose);
+        await __frames(6);
+        const smiling = apart(),
+          domain = await import('/@fs' + root + '/packages/domain/src/face-profile.ts');
+        lab.pinFaceMotion(new Float32Array(16));
+        const profile = [
+            ['mouthWidth', 0.8],
+            ['headWidth', 0.6],
+          ].reduce((shape, [id, value]) => domain.withFaceParameter(shape, id, value), lab.faceProfile),
+          reshaped = lab.setFaceProfile(profile);
+        await __frames(6);
+        const shaped = { ...apart(), reshaped };
+        return { rows, back, built, made, smiling, shaped, count: lab.vellus.roots.count, skin: lab.vellus.lightness };
+      }, process.cwd());
+      console.log(`— ${face}, ${count} poils, clarté de peau ${skin?.toFixed(2)}, prêts en ${built.toFixed(0)} ms`);
+      for (const row of rows) console.log(' ', line(row));
+      say(
+        back.every(v => v === 0) && !made,
+        `${face} · duvet éteint : image d'origine au bit près (écart ${Math.max(...back)}), aucun shader (${made})`,
+      );
+      say(rows[0].share > 0.2 && count > 3000, `${face} · duvet visible en gros plan de la bouche`);
+      say(
+        smiling.travel > 0.5 && smiling.most < 0.01 && shaped.reshaped && shaped.most < 0.01,
+        `${face} · racines sur la peau : expression (déplacées de ${smiling.travel.toFixed(1)} mm, écart ${smiling.most.toFixed(4)} mm), visage reformé ${shaped.reshaped} (écart ${shaped.most.toFixed(4)} mm)`,
+      );
+      say(!errors.length, `${face} · duvet, aucune erreur ${errors.join(' | ')}`);
+      await page.close();
+    }
   if (parts.includes('cost')) {
     const load = loadavg()[0],
       { page, errors } = await open(faces[0]);
-    const rows = await page.evaluate(async OPTIONS => {
+    const rows = await page.evaluate(async COSTED => {
       const lab = window.__makeupLab,
         { queue } = lab.renderer.backend.device,
         mid = list => list.toSorted((a, b) => a - b)[list.length >> 1],
@@ -268,7 +373,7 @@ try {
           }
           return mid(list);
         },
-        all = on => Object.fromEntries(OPTIONS.map(option => [option.key, on ? option.on : 'off'])),
+        all = on => Object.fromEntries(COSTED.map(option => [option.key, on ? option.on : (option.off ?? 'off')])),
         rows = [];
       await __set({ lighting: 'softbox', hairMotion: false, jewelryMotion: false, tool: 'orbit', ...all(false) });
       for (const view of ['mouth-front', 'front', 'eyes']) {
@@ -291,11 +396,11 @@ try {
         });
       }
       return rows;
-    }, OPTIONS);
+    }, COSTED);
     for (const { view, off, gap, noise } of rows)
       say(
         gap <= 0.8 && !errors.length,
-        `coût, vue ${view}, les trois ensemble : ${off.toFixed(2)} ms, écart ${gap >= 0 ? '+' : ''}${gap.toFixed(2)} ms · bruit du témoin ${noise.toFixed(2)} ms · charge ${load.toFixed(1)} → ${loadavg()[0].toFixed(1)}${load < 4 ? '' : ' : INDICATIF'}`,
+        `coût, vue ${view}, ${VELLUS ? 'duvet à 100 %' : 'les trois ensemble'} : ${off.toFixed(2)} ms, écart ${gap >= 0 ? '+' : ''}${gap.toFixed(2)} ms · bruit du témoin ${noise.toFixed(2)} ms · charge ${load.toFixed(1)} → ${loadavg()[0].toFixed(1)}${load < 4 ? '' : ' : INDICATIF'}`,
       );
     await page.close();
   }

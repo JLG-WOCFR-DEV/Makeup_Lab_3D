@@ -74,6 +74,7 @@ const CHECKS = [
   gpu('paupières dépliées', 'lid-fold-drive.mjs', { FACES: 'makeup-neutral,ada,zuri' }),
   gpu('gros plan, retour exact', 'skin-closeup-drive.mjs', { PART: 'effect', FACES: 'makeup-neutral,zuri' }),
   gpu('gros plan, poudre et gloss', 'skin-closeup-drive.mjs', { PART: 'looks' }),
+  gpu('gros plan, duvet', 'skin-closeup-drive.mjs', { PART: 'vellus', FACES: 'makeup-neutral,zuri' }),
   gpu('profil beauté, bureau', 'beauty-profile-drive.mjs', { PART: 'ui', PROFILE: 'desktop' }),
   gpu('profil beauté, mobile', 'beauty-profile-drive.mjs', { PART: 'ui', PROFILE: 'mobile' }),
   gpu('profil beauté, emplacements', 'beauty-profile-drive.mjs', { PART: 'faces', FACES: 'makeup-neutral,asha,zuri' }),

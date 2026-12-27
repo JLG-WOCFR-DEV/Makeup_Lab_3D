@@ -54,7 +54,7 @@ export const BROW_TINTS = [
 export type BrowTint = 'hair' | HairTint;
 export const isBrowTint = (value: unknown): value is BrowTint => value === 'hair' || isHairTint(value);
 /** Shared by every brow material, like the hair tint: one studio renders at a time. */
-const browMelanin: BrowMelanin = {
+export const browMelanin: BrowMelanin = {
   eumelanin: uniform(HAIR_TINTS[0].eumelanin),
   pheomelanin: uniform(HAIR_TINTS[0].pheomelanin),
 };

@@ -49,6 +49,7 @@ Index court : uniquement les règles **actives**. Le détail, l'historique et le
 - Lumière déplacée (`light-rig-v1`) : le panneau principal suit la lumière, dans **une seule** cible réutilisée. La boucle d'image passe par `renderPaced()` (reflets espacés de 40 ms, ils coûtent 10 ms) ; tout autre rendu appelle `render()`, toujours exact. Sans orientation choisie, l'environnement du préréglage n'est jamais recalculé.
 - Ombres du visage (`face-shadow-v1`, `face-shadow.ts`, option éteinte par défaut) : la peau ne se fait aucune ombre sans elles. Elles remplacent `shadow.filterNode`, sans texture ajoutée. Dans un `filterNode`, nommer chaque champ reçu : Three passe un proxy, un `...input` donne des champs vides et une image noire. Douceur et Débouchage (`light-touch-v1`) sont passagers, comme l'orientation. Contrôle : `scripts/face-shadow-drive.mjs`.
 - Les préréglages d'éclairage existants ne changent jamais (empreinte dans `tests/light-rig.test.ts`) ; une nouvelle lumière s'ajoute, avec sa fiche `watch` dans `lighting-guide.ts`.
+- Duvet en vrais poils (`skin-vellus-v1`, `skin-vellus.ts`, éteint par défaut) : surimpression enfant de la peau, chargée à la première demande et jamais pendant l'arrivée de la coiffure. Morphs lus à la racine dans sa propre texture ; rien n'est ajouté à la peau. Contrôle : `PART=vellus node scripts/skin-closeup-drive.mjs`.
 - → Historique : « Peau native », « Peau vivante », « Yeux », « Pigments », « Lot 30 », « Lot 33 ».
 
 ## Gestes, démarrage et brouillon

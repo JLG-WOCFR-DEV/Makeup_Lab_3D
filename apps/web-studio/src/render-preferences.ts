@@ -154,6 +154,16 @@ export function rememberEyeColorRight(color: EyeColorId | null) {
   writePreference(EYE_COLOR_RIGHT_KEY, color ?? 'same');
 }
 
+const SKIN_VELLUS_KEY = 'makeup-lab.skin-vellus.v1';
+const vellusAmount = (value: number) => (value > 0 ? Math.min(1, value) : 0);
+/** skin-vellus-v1 : quantité de duvet en pourcentage, éteint par défaut. Hors look et projet. */
+export const preferredSkinVellus = () => vellusAmount(Number(readPreference(SKIN_VELLUS_KEY)) / 100);
+export function rememberSkinVellus(amount: number) {
+  const kept = vellusAmount(amount);
+  writePreference(SKIN_VELLUS_KEY, String(Math.round(kept * 100)));
+  return kept;
+}
+
 const LIP_MICROFOLD_KEY = 'makeup-lab.lip-microfold.v1',
   SKIN_SEBUM_KEY = 'makeup-lab.skin-sebum.v1',
   LASH_SHADOW_KEY = 'makeup-lab.lash-shadow.v1',
