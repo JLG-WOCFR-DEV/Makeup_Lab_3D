@@ -28,6 +28,7 @@ import { cursorTexture, placeBrushCursor, placeMirrorCursor } from './brush-curs
 import { buildMirrorStroke, mirrorCanonicalUV, pickPaintedProduct } from './brush-assist';
 import { browMelanin, setBrowTint } from './brows';
 import type { SkinVellus } from './skin-vellus';
+import type { SkinWrinkles } from './skin-wrinkles';
 import { fibreAmount } from './hair-fibres';
 import { graphicsProfile } from './graphics-quality';
 import { AutoGraphics } from './auto-graphics';
@@ -413,6 +414,10 @@ export class Studio {
   /** skin-vellus-v1 : module et poils créés à la première demande. */
   private vellus: SkinVellus | null = null;
   private vellusJob: Promise<void> | null = null;
+  /** skin-wrinkles-v1 : cartes de plis et rougeurs chargées et composées à la première demande. */
+  private skinWrinkles: SkinWrinkles | null = null;
+  private skinWrinklesJob: Promise<void> | null = null;
+  private skinWrinklesMissingFor: THREE.Mesh | null = null;
   /** Tenue quand la coiffure et les sourcils du démarrage sont à l'écran (ou ont échoué). */
   dressed: Promise<void> = Promise.resolve();
   private lightingTurn: Promise<void> = Promise.resolve();
@@ -601,6 +606,7 @@ export class Studio {
       this.headPoise.add(this.keyLight, this.keyLight.target);
       this.scene.add(this.headPoise);
       this.lighting = new StudioLighting(this.renderer, this.scene, this.camera, this.keyLight);
+      this.lighting.onBeforeRender = () => this.updateSkinWrinkles();
       // Installs the key light's shadow filter: before any material is compiled.
       this.hairShadow = new HairDeepShadow(this.renderer, this.keyLight);
       if (ring) this.lighting.installRingEnvironment(ring);
@@ -729,6 +735,7 @@ export class Studio {
       this.arriving = false;
       if (!this.disposed && this.surface === surface) {
         this.syncVellus();
+        this.syncSkinWrinkles();
         this.syncHair();
         this.emit();
       }
@@ -1087,6 +1094,7 @@ export class Studio {
     this.surface.setSkinSebum(options.skinSebum ?? 'off');
     this.surface.setLashShadow(options.lashShadow ?? 'off');
     this.syncVellus();
+    this.syncSkinWrinkles();
     const { surface } = this;
     void surface.setLidFold(options.lidFold ?? 'off').then(changed => {
       if (!changed || this.disposed || this.surface !== surface) return;
@@ -1136,6 +1144,93 @@ export class Studio {
           if (!this.disposed && this.vellus) this.syncVellus();
         });
     }
+  }
+  private syncSkinWrinkles() {
+    const { mesh, surface } = this,
+      wanted =
+        surface?.id === 'metahuman' &&
+        this.options.skinWrinkles === 'skin-wrinkles-v1' &&
+        this.options.view === 'material';
+    if (!mesh || !surface) return;
+    if (this.skinWrinkles && !this.skinWrinkles.fits(mesh)) {
+      this.skinWrinkles.dispose();
+      this.skinWrinkles = null;
+    }
+    if (!wanted) {
+      surface.setSkinMaps(null, null);
+      this.renderRequested = true;
+      return;
+    }
+    if (this.skinWrinkles) {
+      this.renderRequested = true;
+      return;
+    }
+    if (this.skinWrinklesJob || this.arriving || surface.skinLoading || this.skinWrinklesMissingFor === mesh) return;
+    const source = surface.skinSource,
+      base = surface.skinBaseMaps;
+    if (!source || !base) return;
+    const current = () => !this.disposed && this.mesh === mesh && this.surface === surface;
+    this.skinWrinklesJob = import('./skin-wrinkles')
+      .then(async ({ SkinWrinkles, loadSkinWrinkles }) => {
+        const assets = await loadSkinWrinkles(
+          source.directory,
+          surface.geometrySha256,
+          source.colorSha256,
+          source.normalSha256,
+        );
+        if (!current()) {
+          if (assets) {
+            assets.cm1.dispose();
+            assets.cm3.dispose();
+            assets.wm1.dispose();
+            assets.wm3.dispose();
+            assets.maskA.dispose();
+            assets.maskB.dispose();
+          }
+          return;
+        }
+        if (!assets) {
+          this.skinWrinklesMissingFor = mesh;
+          return;
+        }
+        await this.betweenStrokes();
+        if (!current()) {
+          assets.cm1.dispose();
+          assets.cm3.dispose();
+          assets.wm1.dispose();
+          assets.wm3.dispose();
+          assets.maskA.dispose();
+          assets.maskB.dispose();
+          return;
+        }
+        const wrinkles = new SkinWrinkles(mesh, base.color, base.normal, assets);
+        await wrinkles.compile(this.renderer);
+        if (!current()) {
+          wrinkles.dispose();
+          return;
+        }
+        this.skinWrinkles = wrinkles;
+      })
+      .catch((error: unknown) => console.error('Plis d’expression indisponibles', error))
+      .finally(() => {
+        this.skinWrinklesJob = null;
+        if (!this.disposed && this.skinWrinkles) this.syncSkinWrinkles();
+      });
+  }
+  private updateSkinWrinkles() {
+    const { mesh, surface, skinWrinkles } = this;
+    if (!mesh || !surface || surface.id !== 'metahuman') return;
+    const active =
+      this.options.skinWrinkles === 'skin-wrinkles-v1' &&
+      this.options.view === 'material' &&
+      !!skinWrinkles &&
+      skinWrinkles.fits(mesh);
+    if (!active) {
+      surface.setSkinMaps(null, null);
+      return;
+    }
+    const { color, normal } = skinWrinkles.update(this.renderer, surface.currentFaceWeights);
+    surface.setSkinMaps(color, normal);
   }
   private connectPaintMaterial() {
     this.needsShaderPreparation = true;
@@ -5157,6 +5252,7 @@ export class Studio {
     this.challengeHeatmap?.dispose();
     this.fxScene?.dispose();
     this.vellus?.dispose();
+    this.skinWrinkles?.dispose();
     this.gpu?.dispose();
     this.hairShadow?.dispose();
     this.shootingTexture?.dispose();

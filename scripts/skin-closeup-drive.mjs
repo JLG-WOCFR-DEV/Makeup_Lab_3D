@@ -3,8 +3,9 @@
 // effect : visage par visage, trois lumières : surface changée, ampleur, égalité des deux côtés, retour exact.
 // looks  : les mêmes écarts sur des styles peints (poudre, rouge mat, gloss) ; la matière doit moduler l'effet.
 // vellus : duvet en vrais poils, écart en gros plan et de loin, retour exact.
+// wrinkles : plis et rougeurs d'expression d'Epic (skin-wrinkles-v1) : identité au repos, effet par expression, asymétrie clin d'œil.
 // cost   : durée d'une image 1080p en gros plan, coiffure affichée. Valable charge du Mac sous 4.
-// PART=effect,looks,vellus,cost  FACES=makeup-neutral,zuri  PAINT=cpu : repli sur processeur.
+// PART=effect,looks,vellus,wrinkles,cost  FACES=makeup-neutral,zuri  PAINT=cpu : repli sur processeur.
 import { loadavg } from 'node:os';
 import { address, interactive, launchStudio } from './studio-ui.mjs';
 const parts = (process.env.PART ?? 'effect').split(','),
@@ -16,9 +17,14 @@ const parts = (process.env.PART ?? 'effect').split(','),
     { key: 'skinSebum', on: 'skin-sebum-v2', name: 'zone T', view: 'front' },
     { key: 'lashShadow', on: 'lash-shadow-v1', name: 'ombre des cils', view: 'eyes' },
   ],
-  // COST=vellus : coût du duvet seul, à 100 %, au lieu des trois réglages.
+  // COST=vellus ou COST=wrinkles : coût du duvet ou des plis seuls, au lieu des trois réglages.
   VELLUS = process.env.COST === 'vellus',
-  COSTED = VELLUS ? [{ key: 'skinVellus', on: 1, off: 0 }] : OPTIONS;
+  WRINKLES = process.env.COST === 'wrinkles',
+  COSTED = VELLUS
+    ? [{ key: 'skinVellus', on: 1, off: 0 }]
+    : WRINKLES
+      ? [{ key: 'skinWrinkles', on: 'skin-wrinkles-v1', off: 'off' }]
+      : OPTIONS;
 let failed = 0;
 const say = (ok, text) => {
   if (!ok) failed++;
@@ -352,55 +358,237 @@ try {
       say(!errors.length, `${face} · duvet, aucune erreur ${errors.join(' | ')}`);
       await page.close();
     }
+  if (parts.includes('wrinkles'))
+    for (const face of faces) {
+      const { page, errors } = await open(face);
+      const report = await page.evaluate(async () => {
+        const lab = window.__makeupLab,
+          waitWrinkles = async () => {
+            for (let i = 0; i < 1500 && (lab.skinWrinklesJob || !lab.skinWrinkles); i++)
+              await new Promise(r => setTimeout(r, 20));
+            await __frames(4);
+          };
+        await __set({ hairStyle: 'none', hairMotion: false, jewelryMotion: false, tool: 'orbit', skinWrinkles: 'off' });
+        lab.pinFaceMotion(new Float32Array(16));
+        lab.view('front');
+        await new Promise(done => setTimeout(done, 500));
+        const restBase = await __grab();
+        const from = performance.now();
+        await __set({ skinWrinkles: 'skin-wrinkles-v1' });
+        await waitWrinkles();
+        const built = performance.now() - from;
+        const restOn = await __grab();
+        // Vérifie l'identité du compositeur GPU (orientation UV, espace sRGB, normale) en forçant une passe à poids nuls.
+        const forced = lab.skinWrinkles.update(lab.renderer, new Float32Array(16), true);
+        lab.surface.setSkinMaps(forced.color, forced.normal);
+        const restForced = await new Promise(done =>
+          requestAnimationFrame(() => {
+            const canvas = lab.renderer.domElement,
+              flat = document.createElement('canvas');
+            flat.width = canvas.width;
+            flat.height = canvas.height;
+            const ctx = flat.getContext('2d', { willReadFrequently: true });
+            const saved = lab.lighting.onBeforeRender;
+            lab.lighting.onBeforeRender = null;
+            lab.lighting.render();
+            lab.lighting.onBeforeRender = saved;
+            ctx.drawImage(canvas, 0, 0);
+            done(ctx.getImageData(0, 0, flat.width, flat.height).data);
+          }),
+        );
+        lab.surface.setSkinMaps(null, null);
+        const identityApart = __apart(restBase, restForced);
+        const restApart = __apart(restBase, restOn);
+
+        const pose = entries => {
+          const w = new Float32Array(16);
+          for (const [idx, val] of entries) w[idx] = val;
+          return w;
+        };
+        const POSES = [
+          { name: 'sourcils levés', view: 'front', weights: pose([[11, 1]]) },
+          {
+            name: 'sourire franc',
+            view: 'front',
+            weights: pose([
+              [12, 1],
+              [14, 0.45],
+            ]),
+          },
+          { name: 'moue', view: 'mouth-front', weights: pose([[9, 1]]) },
+          {
+            name: 'clin d’œil droit',
+            view: 'eyes',
+            weights: pose([
+              [2, 1],
+              [3, 1],
+            ]),
+          },
+          {
+            name: 'yeux fermés',
+            view: 'eyes',
+            weights: pose([
+              [0, 1],
+              [1, 1],
+              [2, 1],
+              [3, 1],
+            ]),
+          },
+        ];
+        const rows = [],
+          backs = [];
+        let made = 0;
+        for (const lighting of ['softbox', 'raking']) {
+          await __set({ lighting });
+          for (const p of POSES) {
+            lab.pinFaceMotion(p.weights);
+            lab.view(p.view);
+            await __set({ skinWrinkles: 'off' });
+            await new Promise(done => setTimeout(done, 450));
+            const base = await __grab(),
+              before = window.__made;
+            await __set({ skinWrinkles: 'skin-wrinkles-v1' });
+            const shown = await __grab(),
+              passesBeforeIdle = lab.skinWrinkles.passes;
+            await __frames(4);
+            const passesAfterIdle = lab.skinWrinkles.passes;
+            await __set({ skinWrinkles: 'off' });
+            const back = await __grab();
+            backs.push(__apart(base, back));
+            made += window.__made - before;
+            // Mesure gauche / droite du visage à l'écran pour contrôler le clin d'œil droit.
+            const box = lab.renderer.domElement.getBoundingClientRect(),
+              canvas = lab.renderer.domElement,
+              middle = ((lab.screenPoint({ u: 0.5, v: 0.5 }, 'skin').x - box.left) / box.width) * canvas.width;
+            let leftSum = 0,
+              rightSum = 0;
+            for (let i = 0; i < base.length; i += 4) {
+              const d = Math.abs(
+                0.2126 * (shown[i] - base[i]) +
+                  0.7152 * (shown[i + 1] - base[i + 1]) +
+                  0.0722 * (shown[i + 2] - base[i + 2]),
+              );
+              if (d < 1) continue;
+              if ((i / 4) % canvas.width < middle) leftSum += d;
+              else rightSum += d;
+            }
+            rows.push({
+              name: p.name,
+              lighting,
+              ...__effect(base, shown),
+              leftSum,
+              rightSum,
+              idleExtraPasses: passesAfterIdle - passesBeforeIdle,
+            });
+          }
+        }
+        return { built, restApart, identityApart, backs, made, rows };
+      });
+      console.log(
+        `— ${face}, plis/rougeurs prêts en ${report.built.toFixed(0)} ms · repos ${report.restApart}/255 · identité compositeur ${report.identityApart}/255`,
+      );
+      for (const row of report.rows)
+        console.log(
+          ' ',
+          line(row),
+          `· écran G=${row.leftSum.toFixed(0)} D=${row.rightSum.toFixed(0)} · passes repos +${row.idleExtraPasses}`,
+        );
+      say(report.restApart === 0, `${face} · au repos : image d'origine au bit près (écart ${report.restApart})`);
+      say(
+        report.identityApart <= 4,
+        `${face} · compositeur GPU à poids nuls fidèle aux originaux (écart ${report.identityApart}/255)`,
+      );
+      say(
+        report.backs.every(v => v === 0) && report.made === 0,
+        `${face} · éteint : image d'origine au bit près (écart ${Math.max(...report.backs)}), aucun shader peau (${report.made})`,
+      );
+      const wink = report.rows.find(r => r.name === 'clin d’œil droit' && r.lighting === 'softbox');
+      const brows = report.rows.find(r => r.name === 'sourcils levés' && r.lighting === 'raking');
+      const smile = report.rows.find(r => r.name === 'sourire franc' && r.lighting === 'raking');
+      const pout = report.rows.find(r => r.name === 'moue' && r.lighting === 'raking');
+      // À l'écran, l'œil droit du personnage est à gauche (x < middle).
+      say(
+        !!wink && wink.leftSum > wink.rightSum * 4 && wink.share > 0.2,
+        `${face} · clin d'œil droit asymétrique sur le bon œil (écran G=${wink?.leftSum.toFixed(0)} vs D=${wink?.rightSum.toFixed(0)})`,
+      );
+      say(
+        !!brows && brows.share > 0.2 && brows.high >= 4 && !!smile && smile.share > 0.2 && !!pout && pout.share > 0.2,
+        `${face} · plis visibles sur sourcils (${brows?.share.toFixed(2)} %, haut ${brows?.high.toFixed(0)}), sourire (${smile?.share.toFixed(2)} %, haut ${smile?.high.toFixed(0)}), moue (${pout?.share.toFixed(2)} %, haut ${pout?.high.toFixed(0)})`,
+      );
+      say(
+        report.rows.every(r => r.idleExtraPasses === 0),
+        `${face} · pose figée : 0 passe GPU inutile`,
+      );
+      say(!errors.length, `${face} · plis/rougeurs, aucune erreur ${errors.join(' | ')}`);
+      await page.close();
+    }
   if (parts.includes('cost')) {
     const load = loadavg()[0],
       { page, errors } = await open(faces[0]);
-    const rows = await page.evaluate(async COSTED => {
-      const lab = window.__makeupLab,
-        { queue } = lab.renderer.backend.device,
-        mid = list => list.toSorted((a, b) => a - b)[list.length >> 1],
-        run = async () => {
-          const list = [];
-          for (let k = 0; k < 5; k++) {
-            await queue.onSubmittedWorkDone();
-            const from = performance.now();
-            for (let i = 0; i < 8; i++) {
-              lab.renderRequested = true;
-              lab.lighting.render();
+    const rows = await page.evaluate(
+      async ([COSTED, WRINKLES]) => {
+        const lab = window.__makeupLab,
+          { queue } = lab.renderer.backend.device,
+          mid = list => list.toSorted((a, b) => a - b)[list.length >> 1],
+          poseA = new Float32Array(16),
+          poseB = new Float32Array(16);
+        poseA[11] = 0.7;
+        poseA[12] = 0.8;
+        poseB[11] = 0.75;
+        poseB[12] = 0.85;
+        let flip = 0;
+        const run = async (animate = false) => {
+            const list = [];
+            for (let k = 0; k < 5; k++) {
+              await queue.onSubmittedWorkDone();
+              const from = performance.now();
+              for (let i = 0; i < 8; i++) {
+                if (animate) lab.surface.animateFace(++flip % 2 ? poseA : poseB, 0);
+                lab.renderRequested = true;
+                lab.lighting.render();
+              }
+              await queue.onSubmittedWorkDone();
+              list.push((performance.now() - from) / 8);
             }
-            await queue.onSubmittedWorkDone();
-            list.push((performance.now() - from) / 8);
-          }
-          return mid(list);
-        },
-        all = on => Object.fromEntries(COSTED.map(option => [option.key, on ? option.on : (option.off ?? 'off')])),
-        rows = [];
-      await __set({ lighting: 'softbox', hairMotion: false, jewelryMotion: false, tool: 'orbit', ...all(false) });
-      for (const view of ['mouth-front', 'front', 'eyes']) {
-        lab.view(view);
-        await new Promise(done => setTimeout(done, 500));
-        // Éteint, allumé, éteint : le second « éteint » sert de témoin, il donne le bruit de la mesure.
-        const off = [],
-          on = [],
-          again = [];
-        for (let i = 0; i < 9; i++)
-          for (const list of i % 2 ? [again, on, off] : [off, on, again]) {
-            await __set(all(list === on));
-            list.push(await run());
-          }
-        rows.push({
-          view,
-          off: mid(off),
-          gap: mid(on.map((v, i) => v - (off[i] + again[i]) / 2)),
-          noise: mid(again.map((v, i) => Math.abs(v - off[i]))),
-        });
-      }
-      return rows;
-    }, COSTED);
+            return mid(list);
+          },
+          all = on => Object.fromEntries(COSTED.map(option => [option.key, on ? option.on : (option.off ?? 'off')])),
+          rows = [];
+        await __set({ lighting: 'softbox', hairMotion: false, jewelryMotion: false, tool: 'orbit', ...all(false) });
+        if (WRINKLES) {
+          await __set(all(true));
+          for (let i = 0; i < 1500 && (lab.skinWrinklesJob || !lab.skinWrinkles); i++)
+            await new Promise(r => setTimeout(r, 20));
+          await __set(all(false));
+          lab.pinFaceMotion(poseA);
+        }
+        for (const view of ['mouth-front', 'front', 'eyes']) {
+          lab.view(view);
+          await new Promise(done => setTimeout(done, 500));
+          // Éteint, allumé, éteint : le second « éteint » sert de témoin, il donne le bruit de la mesure.
+          const off = [],
+            on = [],
+            again = [];
+          for (let i = 0; i < 9; i++)
+            for (const list of i % 2 ? [again, on, off] : [off, on, again]) {
+              await __set(all(list === on));
+              list.push(await run(WRINKLES));
+            }
+          rows.push({
+            view,
+            off: mid(off),
+            gap: mid(on.map((v, i) => v - (off[i] + again[i]) / 2)),
+            noise: mid(again.map((v, i) => Math.abs(v - off[i]))),
+          });
+        }
+        return rows;
+      },
+      [COSTED, WRINKLES],
+    );
     for (const { view, off, gap, noise } of rows)
       say(
         gap <= 0.8 && !errors.length,
-        `coût, vue ${view}, ${VELLUS ? 'duvet à 100 %' : 'les trois ensemble'} : ${off.toFixed(2)} ms, écart ${gap >= 0 ? '+' : ''}${gap.toFixed(2)} ms · bruit du témoin ${noise.toFixed(2)} ms · charge ${load.toFixed(1)} → ${loadavg()[0].toFixed(1)}${load < 4 ? '' : ' : INDICATIF'}`,
+        `coût, vue ${view}, ${VELLUS ? 'duvet à 100 %' : WRINKLES ? 'plis animés chaque image' : 'les trois ensemble'} : ${off.toFixed(2)} ms, écart ${gap >= 0 ? '+' : ''}${gap.toFixed(2)} ms · bruit du témoin ${noise.toFixed(2)} ms · charge ${load.toFixed(1)} → ${loadavg()[0].toFixed(1)}${load < 4 ? '' : ' : INDICATIF'}`,
       );
     await page.close();
   }

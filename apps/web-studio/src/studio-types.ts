@@ -89,6 +89,8 @@ export interface StudioOptions {
   lipMicrofold?: LipMicrofoldModel;
   /** skin-vellus-v1 : duvet en vrais poils, de 0 (éteint, rien n'est chargé) à 1. */
   skinVellus?: number;
+  /** skin-wrinkles-v1 : plis et rougeurs d'expression d'Epic ; absent ou `off` = rendu historique. */
+  skinWrinkles?: 'off' | 'skin-wrinkles-v1';
   /** skin-sebum-v1 (lot 33) et v2 (OP-22) : brillance zone T matifiable ; absent ou `off` = rendu historique. */
   skinSebum?: SkinSebumModel;
   /** lash-shadow-v1 (lot 33) : ombre douce des cils sur la paupière ; absent ou `off` = rendu historique. */

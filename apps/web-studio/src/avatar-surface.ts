@@ -134,8 +134,12 @@ export class AvatarSurface {
     shown: false,
     data: null,
   };
-  /** Dossier et couleur de peau du visage chargé, pour les données mesurées sur eux. */
-  skinSource: { directory: string; colorSha256: string } | null = null;
+  /** Dossier et empreintes des cartes de peau du visage chargé, pour les données mesurées sur eux. */
+  skinSource: { directory: string; colorSha256: string; normalSha256: string } | null = null;
+  /** skin-wrinkles-v1 : nœuds uniques de couleur/normale, commutables sans texture ajoutée ni recompilation. */
+  private skinColorNode: THREE.TextureNode | null = null;
+  private skinNormalNode: THREE.TextureNode | null = null;
+  private faceWeights = new Float32Array(16);
   private zones: { outer: THREE.Vector3[]; inner: THREE.Vector3[]; corners: THREE.Vector3[] } | null = null;
   private profile: FaceProfile = neutralFaceProfile();
   private skull: HairSkullSurface | null = null;
@@ -285,6 +289,8 @@ export class AvatarSurface {
     this.freckles = new FreckleSurface(face);
     this.baseBytes = bytes;
     const skinMaterial = paintMesh.material as THREE.MeshPhysicalNodeMaterial;
+    this.skinColorNode = skinMaterial.map ? texture(skinMaterial.map, uv()) : null;
+    this.skinNormalNode = skinMaterial.normalMap ? texture(skinMaterial.normalMap) : null;
     this.skinDetailsAvailable = id === 'metahuman' && !!skinMaterial.normalMap && !!skinMaterial.roughnessMap;
     if (this.skinDetailsAvailable) {
       // Unreal Specular: F0=0.08*S. IOR 1.5 in Three gives F0=0.04.
@@ -740,13 +746,26 @@ export class AvatarSurface {
     const material = this.paintMesh.material as SkinNodeMaterial;
     applySkinShading(
       material,
-      material.normalMap!,
+      this.skinNormalNode ?? material.normalMap!,
       material.roughnessMap!,
       this.reliefScale,
       this.details,
       this.skinShading,
       makeup,
     );
+  }
+  /** skin-wrinkles-v1 : permute les cartes de couleur et normale sur les mêmes nœuds (null = originaux exacts). */
+  setSkinMaps(color: THREE.Texture | null, normal: THREE.Texture | null) {
+    const material = this.paintMesh.material as THREE.MeshPhysicalNodeMaterial;
+    if (this.skinColorNode && material.map) this.skinColorNode.value = color ?? material.map;
+    if (this.skinNormalNode && material.normalMap) this.skinNormalNode.value = normal ?? material.normalMap;
+  }
+  get skinBaseMaps(): { color: THREE.Texture; normal: THREE.Texture } | null {
+    const material = this.paintMesh.material as THREE.MeshPhysicalNodeMaterial;
+    return material.map && material.normalMap ? { color: material.map, normal: material.normalMap } : null;
+  }
+  get currentFaceWeights(): Float32Array {
+    return this.faceWeights;
   }
   animateHair(seconds: number) {
     this.hair?.animate(seconds);
@@ -763,6 +782,7 @@ export class AvatarSurface {
     return this.hair?.resetMotion() ?? false;
   }
   animateFace(weights: Float32Array, lidClosure = 0) {
+    if (weights.length >= this.faceWeights.length) this.faceWeights.set(weights.subarray(0, this.faceWeights.length));
     this.faceRig?.apply(weights);
     const [left, right] = this.lidFold.shown ? lidClosures(weights) : [lidClosure, lidClosure];
     this.lidClosure.left.value = left;
@@ -994,8 +1014,7 @@ export class AvatarSurface {
     return this.normalScale.mul(float(1).sub(unfolded.mul(this.lidRelief))) as unknown as THREE.Node<'vec2'>;
   }
   get nativeColor() {
-    const material = this.paintMesh.material as THREE.MeshPhysicalNodeMaterial;
-    const base = material.map ? texture(material.map, uv()).rgb : vec3(0.32);
+    const base = this.skinColorNode ? this.skinColorNode.rgb : vec3(0.32);
     const lifted = this.lidMask ? base.mul(mix(float(1), this.lidGain, this.lidMask.mul(this.lidShut))) : base;
     return scalpColor(this.freckles.color(lifted, this.coordinates));
   }
@@ -1382,7 +1401,11 @@ export async function loadAvatarSurface(
     );
     surface.metahumanFace = metahumanFace;
     surface.geometrySha256 = manifest.sha256;
-    surface.skinSource = { directory, colorSha256: manifest.textures?.skinColor?.sha256 ?? '' };
+    surface.skinSource = {
+      directory,
+      colorSha256: manifest.textures?.skinColor?.sha256 ?? '',
+      normalSha256: manifest.textures?.skinNormal?.sha256 ?? '',
+    };
     if (previewed.length) {
       surface.skinPreview = new SkinPreview(previewed);
       surface.skinPreview.fetch();

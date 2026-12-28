@@ -423,7 +423,7 @@ const perturb = Fn(([surfaceNormal, height]: [THREE.Node<'vec3'>, THREE.Node<'fl
  */
 export function applySkinShading(
   material: SkinNodeMaterial,
-  normalTexture: THREE.Texture,
+  normalTexture: THREE.Texture | THREE.TextureNode,
   surfaceTexture: THREE.Texture,
   normalScale: THREE.Node<'vec2'>,
   details: THREE.Node<'float'>,
@@ -551,7 +551,8 @@ export function applySkinShading(
 
   // ao-prepass-v1 : l'occlusion lit des normales à demi-résolution, où un pore n'est plus distinct ; sa pré-passe garde la
   // normale Epic et n'évalue ni le bruit des pores ni les calques de maquillage qui les comblent.
-  const smooth = asVec3(normalMap(texture(normalTexture), normalScale)),
+  const normalSample = normalTexture instanceof THREE.Texture ? texture(normalTexture) : normalTexture,
+    smooth = asVec3(normalMap(normalSample, normalScale)),
     detailed = perturb(smooth, totalHeight);
   material.normalNode = Fn((builder: THREE.NodeBuilder) =>
     (builder.context as { aoPrepass?: boolean }).aoPrepass ? smooth : detailed,

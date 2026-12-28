@@ -49,6 +49,7 @@ import {
   rememberLidFold,
   rememberLipMicrofold,
   rememberSkinVellus,
+  rememberSkinWrinkles,
   rememberPigmentModel,
   rememberSkinSebum,
   rememberSkinShading,
@@ -177,6 +178,7 @@ const PATH = {
   skinShading: 'Peau.Peau vivante',
   skinSubsurface: 'Peau.Diffusion selon la courbure',
   skinVellus: 'Peau.Duvet du visage · %',
+  skinWrinkles: 'Peau.Plis et rougeurs d’expression',
   lipMicrofold: 'Peau.Plis des lèvres dynamiques',
   skinSebum: 'Peau.Sébum zone T et matification',
   tearModel: 'Yeux.Ménisque lacrymal',
@@ -215,6 +217,7 @@ const GUARDED = new Set<string>([
   PATH.skinSubsurface,
   PATH.lipMicrofold,
   PATH.skinVellus,
+  PATH.skinWrinkles,
   PATH.skinSebum,
   PATH.tearModel,
   PATH.tshirt,
@@ -424,6 +427,7 @@ export function RenderDials({
       [PATH.skinShading]: snapshot.skinShadingEnabled,
       [PATH.skinSubsurface]: (options.skinSubsurface ?? 'skin-sss-v1') !== 'skin-sss-v1',
       [PATH.skinVellus]: Math.round((options.skinVellus ?? 0) * 100),
+      [PATH.skinWrinkles]: (options.skinWrinkles ?? 'off') !== 'off',
       [PATH.lipMicrofold]: (options.lipMicrofold ?? 'off') !== 'off',
       [PATH.skinSebum]: (options.skinSebum ?? 'off') !== 'off',
     }),
@@ -595,6 +599,7 @@ export function RenderDials({
         ...(has(PATH.skinVellus) && {
           [leaf(PATH.skinVellus)]: [Math.round((options.skinVellus ?? 0) * 100), 0, 100, 5],
         }),
+        ...(has(PATH.skinWrinkles) && { [leaf(PATH.skinWrinkles)]: current[PATH.skinWrinkles] as boolean }),
         ...(has(PATH.lipMicrofold) && { [leaf(PATH.lipMicrofold)]: current[PATH.lipMicrofold] as boolean }),
         ...(has(PATH.skinSebum) && { [leaf(PATH.skinSebum)]: current[PATH.skinSebum] as boolean }),
       },
@@ -964,6 +969,8 @@ export function RenderDials({
         patch.skinSubsurface = model;
       } else if (path === PATH.skinVellus) {
         patch.skinVellus = rememberSkinVellus(Number(edited) / 100);
+      } else if (path === PATH.skinWrinkles && typeof edited === 'boolean') {
+        rememberSkinWrinkles((patch.skinWrinkles = edited ? 'skin-wrinkles-v1' : 'off'));
       } else if (path === PATH.lipMicrofold && typeof edited === 'boolean') {
         rememberLipMicrofold((patch.lipMicrofold = edited ? LIP_MICROFOLD.model : 'off'));
       } else if (path === PATH.skinSebum && typeof edited === 'boolean') {

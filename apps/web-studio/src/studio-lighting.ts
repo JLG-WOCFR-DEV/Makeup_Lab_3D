@@ -818,12 +818,15 @@ export class StudioLighting {
     this.movedStale = late;
     return late;
   }
+  /** Appelé avant chaque rendu (boucle d'image et rendu hors boucle) : met à jour les textures composées hors écran. */
+  onBeforeRender: (() => void) | null = null;
   render(ao?: boolean) {
     // Une image présentée pendant une compilation en arrière-plan rend sa pré-passe et son occlusion pour de bon.
     const { compiling } = this;
     this.compiling = false;
     // Hors de la boucle d'image (`present`), toujours exact : un export ne montre jamais des reflets en retard.
     if (this.movedStale) this.moveEnvironment();
+    this.onBeforeRender?.();
     try {
       this.present(ao);
     } finally {

@@ -166,6 +166,7 @@ export function rememberSkinVellus(amount: number) {
 
 const LIP_MICROFOLD_KEY = 'makeup-lab.lip-microfold.v1',
   SKIN_SEBUM_KEY = 'makeup-lab.skin-sebum.v1',
+  SKIN_WRINKLES_KEY = 'makeup-lab.skin-wrinkles.v1',
   LASH_SHADOW_KEY = 'makeup-lab.lash-shadow.v1',
   LID_FOLD_KEY = 'makeup-lab.lid-fold.v1',
   FACE_SHADOW_KEY = 'makeup-lab.face-shadow.v1';
@@ -177,6 +178,10 @@ export const rememberLipMicrofold = (model: LipMicrofoldModel) => writePreferenc
 export const preferredSkinSebum = (): SkinSebumModel =>
   readToggle<Exclude<SkinSebumModel, 'off'>>(SKIN_SEBUM_KEY, SKIN_SEBUM.model, SKIN_SEBUM_V2.model);
 export const rememberSkinSebum = (model: SkinSebumModel) => writePreference(SKIN_SEBUM_KEY, model);
+/** skin-wrinkles-v1 (OP-22) : plis et rougeurs d'expression d'Epic ; chargé à la demande, éteint par défaut. */
+export const preferredSkinWrinkles = (): 'off' | 'skin-wrinkles-v1' =>
+  readToggle(SKIN_WRINKLES_KEY, 'skin-wrinkles-v1');
+export const rememberSkinWrinkles = (model: 'off' | 'skin-wrinkles-v1') => writePreference(SKIN_WRINKLES_KEY, model);
 export const preferredLashShadow = (): LashShadowModel => readToggle(LASH_SHADOW_KEY, LASH_SHADOW.model);
 export const rememberLashShadow = (model: LashShadowModel) => writePreference(LASH_SHADOW_KEY, model);
 export const preferredLidFold = (): LidFoldModel => readToggle(LID_FOLD_KEY, LID_FOLD.model);

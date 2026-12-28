@@ -32,6 +32,7 @@ export const STORAGE_KEYS = {
   'makeup-lab.lash-shadow.v1': { owner: 'render-preferences.ts', kind: 'preference' },
   'makeup-lab.lid-fold.v1': { owner: 'render-preferences.ts', kind: 'preference' },
   'makeup-lab.skin-vellus.v1': { owner: 'render-preferences.ts', kind: 'preference' },
+  'makeup-lab.skin-wrinkles.v1': { owner: 'render-preferences.ts', kind: 'preference' },
   'makeup-lab.lip-microfold.v1': { owner: 'render-preferences.ts', kind: 'preference' },
   'makeup-lab.face-motion.v1': { owner: 'face-motion.ts', kind: 'preference' },
   'makeup-lab.salon-talk.v1': { owner: 'face-motion.ts', kind: 'preference' },
