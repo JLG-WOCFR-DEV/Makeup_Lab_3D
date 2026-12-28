@@ -5,8 +5,9 @@
  * celui des cartes (hair-jewelry-contact, hair-probe-deform). Chargé avec la première coupe ; ni look, ni projet.
  */
 import * as THREE from 'three/webgpu';
-import { Fn, positionLocal, uniform } from 'three/tsl';
+import { Fn, positionLocal, uniform, vec3 } from 'three/tsl';
 import { hairMotionAmplitude } from './hair-motion';
+import { cardMotionSlope } from './hair-shading';
 import { HairMotionBuffer, HairStrandMotion, type HairMotionTarget } from './hair-strand-motion';
 import type { HairRig } from './hair-dynamics';
 import type { AvatarHair } from './avatar-hair';
@@ -25,8 +26,14 @@ export class CardMotion implements HairMotionTarget {
     ({ object }) => object?.userData.hairToCard as THREE.Matrix3,
   );
   readonly node = Fn(() => {
-    const position = positionLocal.toVar();
-    this.buffer.displaceCard(position as unknown as THREE.Node<'vec3'>, this.toCard as unknown as THREE.Node<'mat3'>);
+    const position = positionLocal.toVar(),
+      slope = vec3(0).toVar();
+    this.buffer.displaceCard(
+      position as unknown as THREE.Node<'vec3'>,
+      this.toCard as unknown as THREE.Node<'mat3'>,
+      slope as unknown as THREE.Node<'vec3'>,
+    );
+    cardMotionSlope.assign(slope);
     return position;
   })() as unknown as THREE.Node<'vec3'>;
   /** Par maillage de cartes : mèche de chaque sommet et rang fractionnaire dans cette mèche. */

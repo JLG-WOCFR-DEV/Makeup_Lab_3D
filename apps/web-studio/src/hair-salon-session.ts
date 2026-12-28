@@ -447,6 +447,14 @@ export class HairSalonSession {
     );
     await this.write(known?.id ?? `style-${Date.now().toString(36)}`, name);
   }
+  /** Exporte la coiffure en fichier `.mlhair` (coupes dessinées uniquement ; bloque les coupes Epic). */
+  async exportFile(name: string) {
+    this.finish();
+    const { encodeHairstyleFile, downloadHairstyleFile } = await import('./hair-salon-file'),
+      thumbnail = drawHairstyle(this.groom),
+      packed = encodeHairstyleFile({ name, base: this.style, savedAt: Date.now(), thumbnail }, this.groom.set);
+    downloadHairstyleFile(name, packed);
+  }
   /** Range l'outil ; la coiffure reste sur la tête, ou la coupe livrée revient si rien n'a changé. */
   async close() {
     if (this.closed) return;

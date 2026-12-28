@@ -28,6 +28,12 @@ import { HAIR_TEMPORAL } from './hair-temporal';
 import { applyFaceHairFit, type FaceHairFit } from './face-hair-fit';
 import { densityCoverage, hairAppearance } from './hair-appearance';
 import {
+  HAIRLINE_DEFAULTS,
+  normalizeHairlineSettings,
+  sameHairlineSettings,
+  type HairlineSettings,
+} from './hairline-recession';
+import {
   buildHairFibres,
   fibreAmount,
   HAIR_FIBRES,
@@ -250,6 +256,7 @@ export class AvatarHair {
   private fibreMaterial: HairNodeMaterial;
   private shading: HairShadingModel = 'hair-shading-v9';
   private density = hairAppearance().density;
+  private hairline: HairlineSettings = { ...HAIRLINE_DEFAULTS };
   private meshes: THREE.Mesh[] = [];
   private movingMeshes: THREE.Mesh[] = [];
   /** hair-strands-v1 : chargées à la demande, rendues avec la coupe ; les cartes cachées servent encore au pinceau. */
@@ -465,9 +472,10 @@ export class AvatarHair {
   }
   private get volumetricMaterials() {
     if (!this.volumetric) {
+      const animated = !!this.cardMotion;
       this.volumetric = {
-        cards: createHairMaterial(this.attribute, this.tangent, false, true, true),
-        strands: createHairMaterial(this.attribute, this.tangent, true, true, true),
+        cards: createHairMaterial(this.attribute, this.tangent, false, true, true, false, animated),
+        strands: createHairMaterial(this.attribute, this.tangent, true, true, true, false, animated),
       };
       // Le même nœud pour les deux : les passes d'ombre gardent un seul pipeline.
       if (this.cardMotion)
@@ -620,7 +628,7 @@ export class AvatarHair {
         createHairMaterial(this.attribute, this.tangent, true, true, true, true),
         {
           fit: this.faceFit,
-          back: isDrawnHair(this.style),
+          back: isDrawnHair(this.style) || this.tailored,
           closeNape: CLOSE_NAPES.has(this.style),
           onShoulders: ['atelier-lob', 'atelier-shag', 'atelier-wolf-cut', 'atelier-rachel', 'atelier-mullet'].includes(
             this.style,
@@ -633,6 +641,7 @@ export class AvatarHair {
       );
       strands.mesh.visible = false;
       strands.blocking = this.tailored;
+      strands.setHairline(this.hairline);
       this.root.add(strands.mesh);
       this.strandHair = strands;
       // 1,7 mm : flexion d'une longueur souple ; les boucles serrées et les attaches en ont moins.
@@ -671,6 +680,7 @@ export class AvatarHair {
     const strands = this.strandHair;
     if (!strands) return;
     this.tailored = strands.blocking = true;
+    strands.enableBackFit();
     if (only) strands.retouch(set, only);
     else {
       // Les attaches suivent l'ancien découpage : elles seront refaites.
@@ -982,6 +992,17 @@ export class AvatarHair {
   setDensity(value: number) {
     this.density = hairAppearance(value).density;
     this.syncStrands();
+  }
+  /** hairline-recession-v1 : implantation frontale et recul des tempes sur les vraies mèches. */
+  setHairline(settings?: Partial<HairlineSettings> | null) {
+    const next = normalizeHairlineSettings(settings);
+    if (sameHairlineSettings(this.hairline, next)) return false;
+    this.hairline = next;
+    if (this.strandHair?.setHairline(next)) {
+      this.shadowRevision++;
+      return true;
+    }
+    return false;
   }
   /** Fibre cards shadow through the deep opacity map; the historical cards cast a binary mask into the shadow map. */
   setShading(model: HairShadingModel) {

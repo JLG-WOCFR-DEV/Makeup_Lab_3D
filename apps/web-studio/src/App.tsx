@@ -114,6 +114,7 @@ import {
   preferredHairAppearance,
   preferredHairFibres,
   preferredHairFibreMode,
+  preferredHairline,
   preferredHairRender,
 } from './render-preferences';
 import {
@@ -280,6 +281,7 @@ const INITIAL_OPTIONS: StudioOptions = {
   hairFibres: preferredHairFibres(),
   hairFibreMode: preferredHairFibreMode(),
   hairRender: preferredHairRender(),
+  hairline: preferredHairline(),
   metahumanFace: preferredMetaHumanFace(),
   mascaraContact: 'mascara-contact-v2',
   mascaraProfile: 'mascara-profile-v1',

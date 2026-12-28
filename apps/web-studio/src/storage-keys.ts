@@ -49,6 +49,7 @@ export const STORAGE_KEYS = {
   'makeup-lab.hair-fibres.v1': { owner: 'render-preferences.ts', kind: 'preference' },
   'makeup-lab.hair-fibres.v2': { owner: 'render-preferences.ts', kind: 'preference' },
   'makeup-lab.hair-render.v1': { owner: 'render-preferences.ts', kind: 'preference' },
+  'makeup-lab.hairline.v1': { owner: 'render-preferences.ts', kind: 'preference' },
   'makeup-lab.hair-shading.v1': { owner: 'render-preferences.ts', kind: 'legacy' },
   'makeup-lab.hair-shading.v2': { owner: 'render-preferences.ts', kind: 'legacy' },
   'makeup-lab.hair-shading.v3': { owner: 'render-preferences.ts', kind: 'legacy' },
@@ -96,5 +97,6 @@ export const STORAGE_KEYS = {
   'makeup-lab-hairstyles': { owner: 'hair-salon-store.ts', kind: 'database' },
   'makeup-lab-look-library': { owner: 'look-library-storage.ts', kind: 'database' },
   'makeup-lab-projects': { owner: 'project-storage.ts', kind: 'database' },
+  'makeup-lab-shader-cache': { owner: 'shader-prewarm.ts', kind: 'database' },
 } as const satisfies Record<string, StorageKey>;
 export type StorageKeyName = keyof typeof STORAGE_KEYS;

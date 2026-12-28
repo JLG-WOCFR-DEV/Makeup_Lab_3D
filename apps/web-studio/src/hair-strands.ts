@@ -40,6 +40,15 @@ import { HairMotionBuffer } from './hair-strand-motion';
 import type { HairRig } from './hair-dynamics';
 import type { HairSkullSurface } from './hair-skull-fit';
 import type { FaceHairFit } from './face-hair-fit';
+import {
+  HAIRLINE_DEFAULTS,
+  evaluateHairlineMask,
+  measureHairlineProfile,
+  normalizeHairlineSettings,
+  sameHairlineSettings,
+  type HairlineProfile,
+  type HairlineSettings,
+} from './hairline-recession';
 
 export const HAIR_STRANDS = {
   model: 'hair-strands-v1',
@@ -326,15 +335,18 @@ export function buildStrands(set: StrandSet) {
  * Bandes pour le calcul du cuir chevelu (hair-scalp-v1) : les cartes du modèle remplacées par les mèches elles-mêmes.
  * Un échantillon plus large garde la même surface ; seuls les points proches du crâne comptent.
  */
-export function scalpRibbons({ count, starts, points, width }: StrandSet, limit = 12_000) {
+export function scalpRibbons({ count, starts, points, width }: StrandSet, limit = 12_000, kept?: Uint8Array | null) {
   const shown = Math.min(limit, count),
-    half = (width * count) / shown / 2,
-    positions = new Float32Array((starts[shown]! - shown) * 18),
+    half = (width * count) / shown / 2;
+  let segments = 0;
+  for (let s = 0; s < shown; s++) if (!kept || kept[s]) segments += starts[s + 1]! - starts[s]! - 1;
+  const positions = new Float32Array(segments * 18),
     p = new THREE.Vector3(),
     q = new THREE.Vector3(),
     side = new THREE.Vector3();
   let at = 0;
-  for (let s = 0; s < shown; s++)
+  for (let s = 0; s < shown; s++) {
+    if (kept && !kept[s]) continue;
     for (let i = starts[s]! + 1; i < starts[s + 1]!; i++) {
       p.fromArray(points, (i - 1) * 3);
       q.fromArray(points, i * 3);
@@ -354,6 +366,7 @@ export function scalpRibbons({ count, starts, points, width }: StrandSet, limit 
         positions[at++] = point.z + side.z * sign;
       }
     }
+  }
   return positions;
 }
 
@@ -363,12 +376,15 @@ const HANGING = 0.2;
  * Pour chaque bande de `scalpRibbons`, 1 si elle pend plus bas que sa racine : une longueur posée sur la joue n'y a pas
  * de racines, et le mouvement découvre cette peau.
  */
-export function hangingRibbons({ count, starts, points }: StrandSet, limit = 12_000) {
-  const shown = Math.min(limit, count),
-    hanging = new Uint8Array(starts[shown]! - shown),
+export function hangingRibbons({ count, starts, points }: StrandSet, limit = 12_000, kept?: Uint8Array | null) {
+  const shown = Math.min(limit, count);
+  let segments = 0;
+  for (let s = 0; s < shown; s++) if (!kept || kept[s]) segments += starts[s + 1]! - starts[s]! - 1;
+  const hanging = new Uint8Array(segments),
     p = new THREE.Vector3();
   let at = 0;
   for (let s = 0; s < shown; s++) {
+    if (kept && !kept[s]) continue;
     const root = headPolar(p.fromArray(points, starts[s]! * 3));
     for (let i = starts[s]! + 1; i < starts[s + 1]!; i++)
       hanging[at++] = headPolar(p.fromArray(points, i * 3)) > root + HANGING ? 1 : 0;
@@ -512,7 +528,7 @@ function leanOnBack(
     if (points[to - 1]! < HEAD_CENTRE.z && strandLengths(points, starts[s]!, (to - from) / 3).at(-1)! > least) {
       long.push(s);
       for (let i = from; i < to; i += 3)
-        if (!only && points[i + 1]! < below) lean = Math.max(lean, depth(i, clearance) / backWeight(points[i + 1]!));
+        if (points[i + 1]! < below) lean = Math.max(lean, depth(i, clearance) / backWeight(points[i + 1]!));
     } else {
       // Écart de la pointe au cou, en profondeur ; seules les mèches qui finissent sur la nuque sont ramenées.
       const tip = to - 3,
@@ -811,7 +827,11 @@ export class HairStrands {
     nape: 0,
   };
   private base: Float32Array;
-  private readonly back: boolean;
+  private back: boolean;
+  private restIndex: Uint32Array;
+  private hairlineProfile: HairlineProfile | null = null;
+  private hairlineMask: Uint8Array | null = null;
+  private hairline: HairlineSettings = { ...HAIRLINE_DEFAULTS };
   private wall: BackWall | null = null;
   private nape: NapeField | null = null;
   private shoulders: ShoulderTop | null = null;
@@ -851,6 +871,7 @@ export class HairStrands {
     this.drape = drape;
     this.uniforms = applyStrandNodes(material, this.motion);
     const geometry = buildStrands(source);
+    this.restIndex = (geometry.index!.array as Uint32Array).slice();
     this.fitToFace();
     this.set = { ...source, points: this.base.slice() };
     this.mesh = new THREE.Mesh(geometry, material);
@@ -985,6 +1006,18 @@ export class HairStrands {
     }
     return { pushed, maximumShift: maximum };
   }
+  /** Active le recul du dos sur une coupe Epic retouchée au salon, avant `retouch` ou `adopt`. */
+  enableBackFit() {
+    if (this.back) return;
+    this.back = true;
+    if (this.placement && !this.wall && !this.bust) {
+      const { frame, surface } = this.placement,
+        skin = surface.neutralSkin.clone().applyMatrix4(frame.clone().invert());
+      this.wall = backWall(skin);
+      this.nape = napeField(this.set, this.base, skin);
+      skin.dispose();
+    }
+  }
   /** Pose les longueurs sur le buste ouvert : d'abord sur les épaules, puis contre le dos. */
   private settle(set: StrandSet, only?: ArrayLike<number>) {
     if (this.bust) {
@@ -1007,8 +1040,10 @@ export class HairStrands {
       this.stats.lift = only ? Math.max(this.stats.lift, lift) : lift;
     }
     if (!this.wall) return;
-    if (only) leanOnBack(set, this.base, this.wall, this.closeNape, only, this.stats.lean, this.shoulders);
-    else this.stats.lean = leanOnBack(set, this.base, this.wall, this.closeNape, undefined, 0, this.shoulders);
+    if (only) {
+      const lean = leanOnBack(set, this.base, this.wall, this.closeNape, only, this.stats.lean, this.shoulders);
+      this.stats.lean = Math.max(this.stats.lean, lean);
+    } else this.stats.lean = leanOnBack(set, this.base, this.wall, this.closeNape, undefined, 0, this.shoulders);
   }
   /** Salon : la même coupe avec d'autres points (repère neutre) ; tous les tampons sont refaits. */
   adopt(source: StrandSet) {
@@ -1026,10 +1061,40 @@ export class HairStrands {
       density = this.density,
       shown = this.shown;
     this.mesh.geometry = buildStrands(this.bust ? { ...source, points: this.base } : source);
+    this.restIndex = (this.mesh.geometry.index!.array as Uint32Array).slice();
+    this.hairlineProfile = null;
+    this.hairlineMask = null;
     this.write();
     this.mesh.geometry.computeBoundingBox();
     old.dispose();
+    this.applyHairline();
     this.show(shown, density);
+  }
+  /** hairline-recession-v1 : applique implantation frontale, recul des tempes et densité globale en < 1 ms. */
+  setHairline(settings?: Partial<HairlineSettings> | null) {
+    const next = normalizeHairlineSettings(settings);
+    if (sameHairlineSettings(this.hairline, next)) return false;
+    this.hairline = next;
+    this.applyHairline();
+    return true;
+  }
+  private applyHairline() {
+    const index = this.mesh.geometry.index;
+    if (!index) return;
+    const out = index.array as Uint32Array,
+      mask = evaluateHairlineMask((this.hairlineProfile ??= measureHairlineProfile(this.set)), this.hairline);
+    this.hairlineMask = mask;
+    out.set(this.restIndex);
+    if (mask) {
+      const { starts, count } = this.set;
+      for (let s = 0; s < count; s++) {
+        if (mask[s]) continue;
+        const from = (starts[s]! - s) * 6,
+          to = (starts[s + 1]! - s - 1) * 6;
+        out.fill(0, from, to);
+      }
+    }
+    index.needsUpdate = true;
   }
   /** Salon : mèches déplacées, coupées ou rallongées sans changer leur nombre de points. */
   retouch(source: StrandSet, strands: ArrayLike<number>) {
@@ -1151,10 +1216,10 @@ export class HairStrands {
     );
   }
   ribbons() {
-    return scalpRibbons(this.set);
+    return scalpRibbons(this.set, 12_000, this.hairlineMask);
   }
   hanging() {
-    return hangingRibbons(this.set);
+    return hangingRibbons(this.set, 12_000, this.hairlineMask);
   }
   /** Passes d'ombre profonde : un préfixe réparti, dont le poids rend l'opacité de toute la chevelure. */
   beginShadow(full = false) {

@@ -50,12 +50,12 @@ export class HairMotionBuffer {
     this.part(position, guide.w);
   }
   /** Cartes et leurs fibres : guides seuls, attache serrée dans un seul attribut (hair-card-motion.ts). */
-  displaceCard(position: Vec3, toCard: THREE.Node<'mat3'>) {
+  displaceCard(position: Vec3, toCard: THREE.Node<'mat3'>, slope: Vec3 | null = null) {
     const packed = attribute('hairGuide', 'vec4') as unknown as Vec4,
       pair = packed.x.mul(65535).add(0.5).floor(),
       second = pair.div(256).floor(),
       guide = vec4(pair.sub(second.mul(256)).div(255), second.div(255), packed.y, packed.z);
-    this.sway(position, null, packed.w, guide as unknown as Vec4, toCard);
+    this.sway(position, slope, packed.w, guide as unknown as Vec4, toCard);
   }
   /** Suit les deux guides, et corrige la direction de la fibre. */
   private sway(position: Vec3, tangent: Vec3 | null, along: Float, guide: Vec4, frame?: THREE.Node<'mat3'>) {
@@ -72,7 +72,19 @@ export class HairMotionBuffer {
       at = (block: number) => mix(read(guide.y, block), read(guide.x, block), guide.z).mul(guide.w);
     If(this.swing.greaterThan(0), () => {
       position.addAssign(frame ? frame.mul(at(0)) : at(0));
-      tangent?.addAssign(at(1));
+      if (tangent) {
+        const slope = at(1);
+        tangent.addAssign(
+          frame
+            ? frame.mul(slope).div(
+                frame
+                  .mul(vec3(1, 0, 0))
+                  .length()
+                  .max(1e-6),
+              )
+            : slope,
+        );
+      }
     });
   }
   private part(position: Vec3, mobility: Float) {

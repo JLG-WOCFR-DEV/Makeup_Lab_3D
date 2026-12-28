@@ -88,6 +88,20 @@ export async function saveHairstyle(style: Omit<Hairstyle, 'savedAt'>, set: Stra
     } satisfies StoredHairstyle),
   );
 }
+/** Enregistre un tampon MTS2 déjà encodé sans le requantifier (import identique au bit près). */
+export async function importHairstyleRecord(style: Omit<Hairstyle, 'savedAt'>, strands: ArrayBuffer) {
+  await run('readwrite', store =>
+    store.put({
+      ...style,
+      savedAt: Date.now(),
+      strands,
+    } satisfies StoredHairstyle),
+  );
+}
+export async function loadHairstyleRecord(id: string): Promise<(Hairstyle & { strands: ArrayBuffer }) | null> {
+  const found = await run<StoredHairstyle | undefined>('readonly', store => store.get(id));
+  return found ?? null;
+}
 export async function loadHairstyle(id: string): Promise<StrandSet | null> {
   const [found, { parseEpicStrands }] = await Promise.all([
     run<StoredHairstyle | undefined>('readonly', store => store.get(id)),

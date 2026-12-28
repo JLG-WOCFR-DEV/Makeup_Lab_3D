@@ -88,7 +88,9 @@ Index court : uniquement les règles **actives**. Le détail, l'historique et le
 - Nouvelle coupe : partir du générateur le plus proche dans `scripts/hair-groom/`, l'inscrire dans `CUTS`, `HAIR_STYLES`, `STYLE_MOTION`, `STYLE_TO_GROUP`, les tests, et `onShoulders`, `drape`, `TIED` ou `CLOSE_NAPES` selon le cas. Les options des générateurs sont facultatives : contrôler l'empreinte des autres coupes après chaque modification.
 - Contrôles d'une coupe (`scripts/hair-strands-studio-drive.mjs`) : `PART=drawn`, `motion`, `jewels`, `back`, `faces`, et `nape` sur les neuf visages. Au plus 20 000 mèches. `tested: 0` n'est pas une réussite. Pour `jewels`, inscrire la coupe dans `CLEAR_LOBE` (rien ne touche) ou `BRUSHED_LOBE` (la créole frôle les pointes) seulement si son dessin le veut ; sinon corriger la coupe.
 - Deux images d'une scène figée peuvent différer de 1 à 100 valeurs (bruit du GPU sur les rubans). Une égalité au bit près se compare entre plusieurs prises (`__takes`, `__apart`), jamais avec une tolérance.
-- Salon : tout geste entre `begin()` et `end()` ; un nouvel outil a son test d'annulation.
+- Salon : tout geste entre `begin()` et `end()` ; un nouvel outil a son test d'annulation. Export/import `.mlhair` (`hair-salon-file-v1`) réservé aux coupes dessinées (`atelier-*`, coupes Epic bloquées).
+- Implantation et tempes (`hairline-recession-v1`, `hairline-recession.ts`) : hors look et hors projet (`makeup-lab.hairline.v1`) ; masque les mèches via `geometry.index` sans shader ni texture ajoutés (`0/255` aux valeurs d'origine).
+- Précompilation anticipée des shaders (`shader-prewarm-v1`, `shader-prewarm.ts`, adapté d'`Overclock.js`, MIT) : cache IndexedDB auto-apprenant (`makeup-lab-shader-cache`, clé de build), désactivable par `?prewarm=0`.
 - Une cassure nette entre clair et noir vient du volume de lumière, pas de la lumière principale.
 - → Historique : « Prochain développement » (une ligne par coupe), « Coiffures en mèches », « Cheveux courants ».
 

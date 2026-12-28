@@ -18,6 +18,7 @@ import type { LiveBrush } from './live-brush';
 import type { HairProbe } from './hair-probe';
 import { wearHairstyle, wornHairstyle, type HairStyleId } from './avatar-hair';
 import type { HairSalonSession } from './hair-salon-session';
+import type { ShaderPrewarmHandle } from './shader-prewarm';
 import { allocationTable, HoverReservations } from './hover-reservations';
 import { createPointerStroke } from './pointer-stroke';
 import { cpuGroomCoating, gpuGroomCoating, hasMascaraFilm } from './groom-coating';
@@ -396,6 +397,7 @@ export class Studio {
   private hairProbe: HairProbe | null = null;
   private hairProbeJob = 0;
   private hairSalon: HairSalonSession | null = null;
+  private shaderPrewarm: ShaderPrewarmHandle | null = null;
   private hairQueue: Promise<unknown> = Promise.resolve();
   private probedHair: { setProbe(center: THREE.Vector3 | null, radius?: number): void } | null = null;
   private lastBrushRelaxTime = 0;
@@ -549,6 +551,8 @@ export class Studio {
         this.fail(`Connexion au GPU perdue : ${info.message}. Exportez vos gestes puis rechargez le studio.`);
       const rendererReady = this.renderer.init();
       const textureOptions = new URLSearchParams(location.search);
+      // shader-prewarm-v1 : prépare le module en parallèle de renderer.init() (cache IndexedDB par clé de build).
+      const prewarmModule = textureOptions.get('prewarm') !== '0' ? import('./shader-prewarm').catch(() => null) : null;
       const textureMode = textureOptions.get('textures');
       const colors = textureMode === 'astc8x8' ? 'astc8x8' : textureMode === 'ktx2' ? 'ktx2' : 'off';
       const hair = textureOptions.get('hairTextures') === 'ktx2';
@@ -561,6 +565,11 @@ export class Studio {
       this.startupTimings.rendererInitMs = +(performance.now() - this.initStartedAt).toFixed(1);
       // Three bascule seul vers WebGL2 quand l'adaptateur WebGPU manque : le studio ne le prend plus en charge.
       if (!('isWebGPUBackend' in this.renderer.backend)) throw new Error(WEBGPU_REQUIRED);
+      if (prewarmModule) {
+        const device = (this.renderer.backend as unknown as { device?: GPUDevice }).device,
+          mod = await prewarmModule;
+        if (device && mod && !this.disposed) this.shaderPrewarm = mod.startShaderPrewarm(device);
+      }
       // En parallèle du chargement du visage ; attendu avant la première compilation de la peau.
       const ringEnvironment = loadRingEnvironment(this.options.lighting);
       const skinNoise = primeSkinNoise(this.renderer).catch(() => {});
@@ -684,6 +693,7 @@ export class Studio {
       // startup-early-brush-v1 : le pinceau est prêt avec le visage.
       this.intake.gate.startup = false;
       this.snapshot.ready = true;
+      this.shaderPrewarm?.shown();
       this.autoGraphics.reset(performance.now());
       this.intake.settle();
       this.emit();
@@ -997,6 +1007,9 @@ export class Studio {
     setHairColor(this.options.hairColor, tint);
     setHairShadingModel(model);
     const appearance = setHairAppearance(this.options.hairDensity, this.options.hairRoughness);
+    if (this.surface.visibleHair?.setHairline(this.options.hairline)) {
+      this.renderRequested = true;
+    }
     this.surface.visibleHair?.setDensity(appearance.density);
     this.surface.visibleHair?.setFibres(
       fibreAmount(this.options.hairFibres) * this.renderProfile().fibres,
@@ -5294,6 +5307,8 @@ export class Studio {
     this.lighting?.dispose();
     this.keyLight.dispose();
     this.avatarTextures?.dispose();
+    this.shaderPrewarm?.dispose();
+    this.shaderPrewarm = null;
     this.renderer?.dispose();
     this.renderer?.domElement.remove();
   }

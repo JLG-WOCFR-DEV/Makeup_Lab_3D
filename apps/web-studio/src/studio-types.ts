@@ -16,6 +16,7 @@ import { neutralFaceProfile, type FaceProfile } from '../../../packages/domain/s
 import type { ComputeProbe } from './compute-probe';
 import type { AvatarId } from './avatar-surface';
 import type { HairRender, HairStyleId } from './avatar-hair';
+import type { HairlineSettings } from './hairline-recession';
 import type { MetaHumanFaceId } from './metahuman-faces';
 import type { HairShadingModel, HairTint } from './hair-shading';
 import type { HairColorSettings } from './hair-color';
@@ -143,6 +144,8 @@ export interface StudioOptions {
   hairFibres?: number;
   /** Cartes ou vraies mèches (hair-strands-v1, essai). Absent : cartes, comme les anciens bancs. */
   hairRender?: HairRender;
+  /** hairline-recession-v1 : implantation frontale et recul des tempes (affichage uniquement, hors look/projet). */
+  hairline?: HairlineSettings;
   hairFibreMode?: HairFibreMode;
   /** epic-brow-cards-v1, outside the look and project. */
   brows?: BrowStyleId;

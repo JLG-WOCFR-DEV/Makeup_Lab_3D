@@ -1,10 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
-import { LoaderCircle, Scissors } from 'lucide-react';
-import { deleteHairstyle, listHairstyles, onHairstylesChange, type Hairstyle } from './hair-salon-store';
+import { Download, LoaderCircle, Scissors, Upload } from 'lucide-react';
+import {
+  deleteHairstyle,
+  hairstylesChanged,
+  importHairstyleRecord,
+  listHairstyles,
+  loadHairstyleRecord,
+  onHairstylesChange,
+  type Hairstyle,
+} from './hair-salon-store';
 import './hair-salon.css';
 import {
   aiHairEnabled,
   isAIHairStyle,
+  isDrawnHair,
   rememberAIHair,
   HAIR_DIRECTORY,
   HAIR_GROUPS,
@@ -14,6 +23,13 @@ import {
   wornHairstyle,
   type HairStyleId,
 } from './avatar-hair';
+import {
+  HAIRLINE_PRESETS,
+  HAIRLINE_RECESSION,
+  normalizeHairlineSettings,
+  sameHairlineSettings,
+  type HairlineSettings,
+} from './hairline-recession';
 
 interface Props {
   ready: boolean;
@@ -26,6 +42,10 @@ interface Props {
   /** hair-probe-v1 : affiche ou retire la sphère de test ; rend `false` si elle n'a pas pu apparaître. */
   onProbe?: (active: boolean) => Promise<boolean>;
   salon?: HairSalonLink;
+  /** hairline-recession-v1 : implantation frontale et recul des tempes (vraies mèches). */
+  hairRender?: 'cards' | 'strands' | 'missing';
+  hairline?: HairlineSettings;
+  onHairline?: (next: HairlineSettings) => void;
 }
 /** hair-salon-v1 : ouvre l'outil sur la coupe affichée, ou porte une coiffure enregistrée. */
 export interface HairSalonLink {
@@ -39,13 +59,27 @@ export interface HairSalonLink {
  * back to the label alone. A style that is not cached loads on demand while the
  * previous one stays on screen.
  */
-export function HairGallery({ ready, style, shown, loading, error, onChange, onProbe, salon }: Props) {
+export function HairGallery({
+  ready,
+  style,
+  shown,
+  loading,
+  error,
+  onChange,
+  onProbe,
+  salon,
+  hairRender,
+  hairline,
+  onHairline,
+}: Props) {
   const [missing, setMissing] = useState<ReadonlySet<HairStyleId>>(new Set());
   const [ai, setAI] = useState(aiHairEnabled);
   const [probe, setProbe] = useState(false);
   const pending = loading && style !== shown;
   const [mine, setMine] = useState<Hairstyle[]>([]);
   const [deleting, setDeleting] = useState<string | null>(null);
+  const [fileStatus, setFileStatus] = useState<string | null>(null);
+  const importInput = useRef<HTMLInputElement>(null);
   const salonLink = !!salon;
   useEffect(() => {
     if (!salonLink) return;
@@ -81,6 +115,32 @@ export function HairGallery({ ready, style, shown, loading, error, onChange, onP
     if (wornHairstyle(entry.base as HairStyleId) === entry.id) await salon!.wear(entry.base as HairStyleId, null);
     await deleteHairstyle(entry.id);
     setMine(await listHairstyles());
+  };
+  const exportEntry = async (entry: Hairstyle) => {
+    try {
+      const [record, file] = await Promise.all([loadHairstyleRecord(entry.id), import('./hair-salon-file')]);
+      if (!record) throw new Error('Coiffure introuvable.');
+      const packed = file.encodeHairstyleFile(record, record.strands);
+      file.downloadHairstyleFile(record.name, packed);
+      setFileStatus(`Coiffure « ${record.name} » exportée.`);
+    } catch (caught) {
+      setFileStatus(caught instanceof Error ? caught.message : 'Export impossible.');
+    }
+  };
+  const importFile = async (picked: File | null) => {
+    if (!picked || !salon) return;
+    try {
+      const [buffer, file] = await Promise.all([picked.arrayBuffer(), import('./hair-salon-file')]);
+      const { meta, strands } = file.decodeHairstyleFile(buffer);
+      const id = `hair-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+      await importHairstyleRecord({ id, name: meta.name, base: meta.base, thumbnail: meta.thumbnail }, strands);
+      hairstylesChanged();
+      setMine(await listHairstyles());
+      choose(meta.base, id);
+      setFileStatus(`Coiffure « ${meta.name} » importée.`);
+    } catch (caught) {
+      setFileStatus(caught instanceof Error ? caught.message : 'Import impossible.');
+    }
   };
   const toggleAI = (enabled: boolean) => {
     setAI(enabled);
@@ -123,45 +183,90 @@ export function HairGallery({ ready, style, shown, loading, error, onChange, onP
         {pending && <LoaderCircle className="hair-spinner" size={16} aria-hidden="true" />}
       </summary>
       {salon && (
-        <button
-          type="button"
-          className="hair-salon-open"
-          disabled={!ready || shown === 'none' || pending}
-          onClick={salon.open}
-        >
-          <Scissors size={16} aria-hidden="true" /> Coiffer cette coupe
-        </button>
+        <div className="hair-salon-actions">
+          <button
+            type="button"
+            className="hair-salon-open"
+            disabled={!ready || shown === 'none' || pending}
+            onClick={salon.open}
+          >
+            <Scissors size={16} aria-hidden="true" /> Coiffer cette coupe
+          </button>
+          <input
+            ref={importInput}
+            type="file"
+            accept=".mlhair,application/octet-stream"
+            className="sr-only"
+            aria-label="Importer une coiffure (.mlhair)"
+            onChange={event => {
+              const picked = event.target.files?.[0] ?? null;
+              event.target.value = '';
+              void importFile(picked);
+            }}
+          />
+          <button
+            type="button"
+            className="hair-salon-import"
+            disabled={!ready || pending}
+            onClick={() => importInput.current?.click()}
+          >
+            <Upload size={16} aria-hidden="true" /> Importer une coiffure
+          </button>
+        </div>
+      )}
+      {fileStatus && (
+        <p className="microcopy" role="status">
+          {fileStatus}
+        </p>
       )}
       {mine.length > 0 && (
         <fieldset disabled={!ready}>
           <legend>Mes coiffures</legend>
           <div className="hair-grid">
-            {mine.map(entry => (
-              <div key={entry.id} className="hair-custom">
-                <label className="hair-tile">
-                  <input
-                    className="sr-only"
-                    type="radio"
-                    name="hair-style"
-                    value={entry.id}
-                    checked={entry.base === style && worn === entry.id}
-                    onChange={() => choose(entry.base as HairStyleId, entry.id)}
-                  />
-                  <span className="hair-thumb">
-                    {entry.thumbnail && <img src={entry.thumbnail} alt="" width={96} height={96} />}
-                  </span>
-                  <span className="hair-name">{entry.name}</span>
-                </label>
-                <button
-                  type="button"
-                  aria-label={`${deleting === entry.id ? 'Confirmer la suppression de' : 'Supprimer'} « ${entry.name} »`}
-                  onBlur={() => setDeleting(null)}
-                  onClick={() => void remove(entry)}
-                >
-                  {deleting === entry.id ? 'Confirmer' : 'Supprimer'}
-                </button>
-              </div>
-            ))}
+            {mine.map(entry => {
+              const exportable = isDrawnHair(entry.base as HairStyleId);
+              return (
+                <div key={entry.id} className="hair-custom">
+                  <label className="hair-tile">
+                    <input
+                      className="sr-only"
+                      type="radio"
+                      name="hair-style"
+                      value={entry.id}
+                      checked={entry.base === style && worn === entry.id}
+                      onChange={() => choose(entry.base as HairStyleId, entry.id)}
+                    />
+                    <span className="hair-thumb">
+                      {entry.thumbnail && <img src={entry.thumbnail} alt="" width={96} height={96} />}
+                    </span>
+                    <span className="hair-name">{entry.name}</span>
+                  </label>
+                  <button
+                    type="button"
+                    disabled={!exportable}
+                    title={
+                      exportable
+                        ? 'Exporter cette coiffure (.mlhair)'
+                        : 'Export bloqué : coupe d’origine Epic non exportable'
+                    }
+                    aria-label={
+                      exportable ? `Exporter « ${entry.name} »` : `Export bloqué pour « ${entry.name} » (coupe Epic)`
+                    }
+                    onClick={() => void exportEntry(entry)}
+                  >
+                    <Download size={14} aria-hidden="true" /> {exportable ? 'Exporter' : 'Local seul'}
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={`${deleting === entry.id ? 'Confirmer la suppression de' : 'Supprimer'} « ${entry.name} »`}
+                    onBlur={() => setDeleting(null)}
+                    onClick={() => void remove(entry)}
+                  >
+                    {deleting === entry.id ? 'Confirmer' : 'Supprimer'}
+                  </button>
+                </div>
+              );
+            })}
           </div>
         </fieldset>
       )}
@@ -209,6 +314,108 @@ export function HairGallery({ ready, style, shown, loading, error, onChange, onP
           <small>Coupes reconstruites par IA à partir de portraits. Rendu encore expérimental.</small>
         </span>
       </label>
+      {onHairline && (
+        <details className="hair-hairline">
+          <summary>Implantation et tempes</summary>
+          {(() => {
+            const current = normalizeHairlineSettings(hairline),
+              patch = (part: Partial<HairlineSettings>) =>
+                onHairline(normalizeHairlineSettings({ ...current, ...part }));
+            return (
+              <div className="hair-hairline-body">
+                <div className="hair-hairline-presets">
+                  {HAIRLINE_PRESETS.map(preset => (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      disabled={!ready || noHair}
+                      aria-pressed={sameHairlineSettings(current, preset.settings)}
+                      onClick={() => onHairline({ ...preset.settings })}
+                    >
+                      {preset.label}
+                    </button>
+                  ))}
+                </div>
+                <label className="hair-salon-range">
+                  <span>
+                    Front <output>{current.frontMm} mm</output>
+                  </span>
+                  <input
+                    type="range"
+                    min={0}
+                    max={HAIRLINE_RECESSION.maxFrontMm}
+                    step={1}
+                    value={current.frontMm}
+                    disabled={!ready || noHair}
+                    onChange={event => patch({ frontMm: Number(event.target.value) })}
+                  />
+                </label>
+                <label className="hair-salon-range">
+                  <span>
+                    Tempe gauche <output>{current.leftTempleMm} mm</output>
+                  </span>
+                  <input
+                    type="range"
+                    min={0}
+                    max={HAIRLINE_RECESSION.maxTempleMm}
+                    step={1}
+                    value={current.leftTempleMm}
+                    disabled={!ready || noHair}
+                    onChange={event => patch({ leftTempleMm: Number(event.target.value) })}
+                  />
+                </label>
+                <label className="hair-salon-range">
+                  <span>
+                    Tempe droite <output>{current.rightTempleMm} mm</output>
+                  </span>
+                  <input
+                    type="range"
+                    min={0}
+                    max={HAIRLINE_RECESSION.maxTempleMm}
+                    step={1}
+                    value={current.rightTempleMm}
+                    disabled={!ready || noHair}
+                    onChange={event => patch({ rightTempleMm: Number(event.target.value) })}
+                  />
+                </label>
+                <label className="hair-salon-range">
+                  <span>
+                    Lisière douce <output>{current.softEdgeMm} mm</output>
+                  </span>
+                  <input
+                    type="range"
+                    min={0}
+                    max={HAIRLINE_RECESSION.maxSoftEdgeMm}
+                    step={1}
+                    value={current.softEdgeMm}
+                    disabled={!ready || noHair}
+                    onChange={event => patch({ softEdgeMm: Number(event.target.value) })}
+                  />
+                </label>
+                <label className="hair-salon-range">
+                  <span>
+                    Densité <output>{current.density} %</output>
+                  </span>
+                  <input
+                    type="range"
+                    min={HAIRLINE_RECESSION.minDensity}
+                    max={HAIRLINE_RECESSION.maxDensity}
+                    step={5}
+                    value={current.density}
+                    disabled={!ready || noHair}
+                    onChange={event => patch({ density: Number(event.target.value) })}
+                  />
+                </label>
+                <p className="microcopy">
+                  {hairRender === 'cards'
+                    ? 'Agit sur les vraies mèches : déplacer un curseur bascule automatiquement cette coupe en mèches.'
+                    : 'Recule la ligne frontale et les golfes temporaux en temps réel. Hors look et hors projet.'}
+                </p>
+              </div>
+            );
+          })()}
+        </details>
+      )}
       {onProbe && (
         <div className="hair-probe">
           <button type="button" aria-pressed={wanted} disabled={!ready || noHair} onClick={toggleProbe}>

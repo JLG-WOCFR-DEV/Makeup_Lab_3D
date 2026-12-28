@@ -364,6 +364,37 @@ describe('hair-strands-v1', () => {
     expect(Math.max(...points.map((v, i) => Math.abs(v - again[i]!)))).toBeLessThan(1e-6);
   });
 
+  it('active le recul du dos sur une coupe Epic dès qu’elle est retouchée au salon', () => {
+    const back = HEAD_CENTRE.z - 0.06,
+      skin = new THREE.PlaneGeometry(0.4, 0.5).translate(0, 1.4, back),
+      line = (z: number, tip: number) =>
+        Array.from({ length: 12 }, (_, i) => [0.01, 1.62 - ((1.62 - tip) * i) / 11, z]),
+      set: StrandSet = {
+        count: 2,
+        starts: Uint32Array.of(0, 12, 24),
+        points: Float32Array.from([line(back + 0.004, 1.32), line(HEAD_CENTRE.z + 0.09, 1.32)].flat(2)),
+        width: 0.001,
+      },
+      edited: StrandSet = { ...set, points: set.points.slice() },
+      surface = { ...skull([0, 0, 0]), neutralSkin: skin } as unknown as HairSkullSurface,
+      hair = new HairStrands(set, new THREE.MeshBasicNodeMaterial(), { back: false });
+    // Coupe Epic intacte : aucun recul du dos tant qu'elle n'est pas retouchée.
+    hair.place(new THREE.Matrix4(), surface);
+    expect(hair.stats.lean).toBe(0);
+    expect(hair.set.points[35]).toBeCloseTo(back + 0.004, 5);
+    // Retouche partielle au salon : le recul s'active et dégage la pointe du dos.
+    hair.enableBackFit();
+    hair.retouch(edited, [0]);
+    expect(hair.stats.lean).toBeGreaterThan(0.0149);
+    expect(hair.set.points[35]).toBeLessThanOrEqual(back - HAIR_BACK_FIT.clearance + 1e-6);
+    // Refonte complète au salon (`adopt`) : le recul reste actif et mesuré dans `stats.lean`.
+    hair.adopt(edited);
+    expect(hair.stats.lean).toBeGreaterThan(0.0149);
+    expect(hair.set.points[35]).toBeLessThanOrEqual(back - HAIR_BACK_FIT.clearance + 1e-6);
+    skin.dispose();
+    hair.dispose();
+  });
+
   it('tient ses copies du démarrage à jour', () => {
     expect(STRAND_COUNTS).toEqual({ full: HAIR_STRANDS.full, least: HAIR_STRANDS.least });
     expect(HAIR_RENDERS.map(({ id }) => id)).toEqual(['cards', 'strands']);

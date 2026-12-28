@@ -101,11 +101,53 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 /* Mes coiffures, dans la galerie. */
+.hair-salon-actions {
+  display: grid;
+  gap: 6px;
+}
+.hair-salon-import {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 44px;
+}
 .hair-custom {
   position: relative;
+  display: grid;
+  gap: 4px;
 }
 .hair-custom > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
   width: 100%;
   min-height: 44px;
   font-size: 12px;
+}
+/* Implantation et tempes (hairline-recession-v1). */
+.hair-hairline {
+  margin-top: 8px;
+}
+.hair-hairline > summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.hair-hairline-body {
+  display: grid;
+  gap: 6px;
+  padding-top: 4px;
+}
+.hair-hairline-presets {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.hair-hairline-presets button {
+  min-height: 44px;
 }

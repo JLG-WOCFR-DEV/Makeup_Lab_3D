@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Redo2, Rotate3d, Save, Scissors, Undo2, X } from 'lucide-react';
-import { hairStyleLabel, wornHairstyle } from './avatar-hair';
+import { Download, Redo2, Rotate3d, Save, Scissors, Undo2, X } from 'lucide-react';
+import { hairStyleLabel, isDrawnHair, wornHairstyle } from './avatar-hair';
 import { SALON_DEFAULTS, type SalonPreset, type SalonSettings, type SalonTool, type SalonZone } from './hair-salon';
 import type { HairSalonSession, SalonState } from './hair-salon-session';
 import { listHairstyles } from './hair-salon-store';
@@ -415,6 +415,25 @@ export default function HairSalonPanel({
           <button type="button" disabled={off || saving} onClick={() => void save()}>
             <Save size={16} aria-hidden="true" /> Enregistrer
           </button>
+          {session && isDrawnHair(session.style) ? (
+            <button
+              type="button"
+              disabled={off || saving}
+              onClick={() => {
+                const title = name.trim() || `${hairStyleLabel(session.style)} sur mesure`;
+                void session
+                  .exportFile(title)
+                  .then(() => onNotice(`Coiffure « ${title} » exportée.`))
+                  .catch(reason => onNotice(reason instanceof Error ? reason.message : 'Export impossible.'));
+              }}
+            >
+              <Download size={16} aria-hidden="true" /> Exporter (.mlhair)
+            </button>
+          ) : (
+            <p className="microcopy">
+              Export de fichier désactivé pour les coupes Epic (licence) ; enregistrée sur cet appareil uniquement.
+            </p>
+          )}
         </div>
         <button
           type="button"

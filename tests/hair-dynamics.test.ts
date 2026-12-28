@@ -242,4 +242,15 @@ describe('hair-card-motion-v1', () => {
     expect([held.getZ(0), held.getZ(5)]).toEqual([0, 1]);
     motion.dispose();
   });
+
+  it('tourne la fibre du matériau de cartes animées sans toucher au matériau statique', async () => {
+    const { createHairMaterial } = await import('../apps/web-studio/src/hair-shading');
+    const a = new THREE.Texture(),
+      t = new THREE.Texture(),
+      still = createHairMaterial(a, t, false, true, true, false, false),
+      moving = createHairMaterial(a, t, false, true, true, false, true);
+    expect(moving.fibreNode).not.toBe(still.fibreNode);
+    still.dispose();
+    moving.dispose();
+  });
 });

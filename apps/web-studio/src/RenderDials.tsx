@@ -21,6 +21,7 @@ import {
   rememberHairColor,
   rememberHairFibres,
   rememberHairFibreMode,
+  rememberHairline,
   rememberHairRender,
 } from './render-preferences';
 import { HAIR_ROOTS, hairColorForTint, hairColorSettings, type HairColorSettings } from './hair-color';
@@ -1103,6 +1104,19 @@ export function RenderDials({
             onChange={style => patchOptions({ hairStyle: style })}
             onProbe={hairProbe}
             salon={hairSalon}
+            hairRender={snapshot.hairRender}
+            hairline={options.hairline}
+            onHairline={next => {
+              rememberHairline(next);
+              const needsStrands =
+                snapshot.hairRender === 'cards' &&
+                (next.frontMm > 0 || next.leftTempleMm > 0 || next.rightTempleMm > 0 || next.density < 100);
+              if (needsStrands) rememberHairRender('strands');
+              patchOptions({
+                hairline: next,
+                ...(needsStrands ? { hairRender: 'strands' } : {}),
+              });
+            }}
           />
         </Suspense>
       )}

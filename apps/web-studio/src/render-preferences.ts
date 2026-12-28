@@ -15,6 +15,7 @@ import { MAKEUP_SPARKLE, type SparkleModel } from '../../../packages/paint-engin
 import type { TshirtModel } from './avatar-tshirt';
 import { isPigmentModel, type PigmentModel } from '../../../packages/paint-engine/src/optics';
 import { isHairRender, type HairRender } from './avatar-hair';
+import { HAIRLINE_DEFAULTS, normalizeHairlineSettings, type HairlineSettings } from './hairline-recession';
 import { isHairShadingModel, isHairTint, type HairShadingModel, type HairTint } from './hair-shading';
 import { hairAppearance } from './hair-appearance';
 import { hairColorSettings, type HairColorSettings } from './hair-color';
@@ -334,6 +335,19 @@ const HAIR_RENDER_KEY = 'makeup-lab.hair-render.v1';
 /** hair-strands-v1 : essai, cartes par défaut. */
 export const preferredHairRender = (): HairRender => readChoice(HAIR_RENDER_KEY, isHairRender, 'cards');
 export const rememberHairRender = (render: HairRender) => writePreference(HAIR_RENDER_KEY, render);
+const HAIRLINE_KEY = 'makeup-lab.hairline.v1';
+/** hairline-recession-v1 : implantation frontale et recul des tempes, hors look et hors projet. */
+export function preferredHairline(): HairlineSettings {
+  return readJSONPreference(
+    HAIRLINE_KEY,
+    saved =>
+      normalizeHairlineSettings(saved && typeof saved === 'object' ? (saved as Partial<HairlineSettings>) : null),
+    () => ({ ...HAIRLINE_DEFAULTS }),
+  );
+}
+export function rememberHairline(settings: Partial<HairlineSettings>) {
+  writePreference(HAIRLINE_KEY, JSON.stringify(normalizeHairlineSettings(settings)));
+}
 export function preferredHairFibres(): number {
   const saved = readPreference(HAIR_FIBRES_KEY);
   return saved === null ? fibreAmount() : fibreAmount(Number(saved));

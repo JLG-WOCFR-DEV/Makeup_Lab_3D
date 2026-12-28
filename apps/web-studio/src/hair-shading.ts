@@ -1177,6 +1177,8 @@ export class HairNodeMaterial extends THREE.MeshStandardNodeMaterial {
 
 /** Rubans (hair-strands.ts) : direction de la fibre une fois la mèche déplacée, écrite par leur nœud de position. */
 export const strandTangent = varyingProperty('vec3', 'strandTangent') as unknown as Vec3Node;
+/** Cartes en mouvement (hair-card-motion.ts) : pente ajoutée à la fibre dans le repère de la carte, nulle au repos. */
+export const cardMotionSlope = varyingProperty('vec3', 'cardMotionSlope') as unknown as Vec3Node;
 
 /**
  * Builds the hair-shading-v1 material of one style. Tangent atlas: RGB fibre direction in the card's tangent space,
@@ -1190,6 +1192,7 @@ export function createHairMaterial(
   filterAtlas = true,
   volumetric = false,
   ribbons = false,
+  animated = false,
 ) {
   const sample = (map: THREE.Texture) =>
     filterAtlas ? texture(map, uv()).bias(v5.mul(HAIR_ANTIALIAS_V5.atlasBias)) : texture(map, uv());
@@ -1231,6 +1234,16 @@ export function createHairMaterial(
     );
     material.fibreNode = asVec3(v13.greaterThan(0.5).select(fibreV13, fibreV12));
   } else material.fibreNode = cardFibre;
+  if (animated && !ribbons) {
+    // hair-card-motion-v2 : la pente d(shift)/ds des guides fait tourner les reflets des cartes et de leurs fibres.
+    // Nulle au repos (swing = 0), sans coût ni changement de pixels tant que la coupe ne bouge pas.
+    const viewScale = modelViewMatrix
+        .mul(vec4(1, 0, 0, 0))
+        .xyz.length()
+        .max(1e-6),
+      slopeView = modelViewMatrix.mul(vec4(cardMotionSlope, 0)).xyz.div(viewScale);
+    material.fibreNode = asVec3(material.fibreNode.add(slopeView).normalize());
+  }
 
   // Per-fibre melanin and roughness from the strand seed; darker roots over the first part of the card.
   const seed = attrs.b.sub(0.5).mul(2),
