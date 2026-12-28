@@ -16,6 +16,8 @@ import {
   HAIR_STRANDS,
   HairStrands,
   parseEpicStrands,
+  strandCoverageMode,
+  strandCoverageRamp,
   strandLengths,
   strandMinPixels,
   type StrandSet,
@@ -145,7 +147,10 @@ async function replace(owner: HairInternals, set: StrandSet, ribbons = true) {
 async function shadows(ribbons: boolean) {
   const owner = hair();
   await replace(owner, owner.strandHair!.set, ribbons);
-  Object.defineProperty(owner, 'shadowSize', { value: ribbons ? 1024 : 512, configurable: true });
+  Object.defineProperty(owner, 'shadowSize', {
+    value: ribbons ? 1024 : 512,
+    configurable: true,
+  });
 }
 async function safeHair(owner: HairInternals, id: string) {
   const response = await fetch(`/@fs/Volumes/Dev/Code/Makeup_Lab_3D/assets-source/safehair/converted/${id}.hair`);
@@ -162,7 +167,10 @@ async function groom(path: string) {
 }
 /** Tête grise neutre : ni peau, ni maquillage, ni sourcils, ni cils. Seuls les cheveux gardent leur matière, et le cuir chevelu l'ombre des racines. */
 function grey() {
-  const material = new THREE.MeshStandardNodeMaterial({ color: 0x9a9894, roughness: 0.8 }),
+  const material = new THREE.MeshStandardNodeMaterial({
+      color: 0x9a9894,
+      roughness: 0.8,
+    }),
     scalp = new THREE.MeshStandardNodeMaterial(),
     keep = hair().root;
   scalp.colorNode = scalpColor(vec3(0.32, 0.314, 0.296));
@@ -211,7 +219,13 @@ async function settle() {
 }
 /** Affiche les cartes du produit ou les mèches, par les réglages du studio. */
 async function show(
-  next: Partial<{ mode: Mode; style: StrandStyle; count: number; samples: number; thickness: number }> = {},
+  next: Partial<{
+    mode: Mode;
+    style: StrandStyle;
+    count: number;
+    samples: number;
+    thickness: number;
+  }> = {},
 ) {
   mode = next.mode ?? mode;
   style = next.style ?? style;
@@ -254,7 +268,12 @@ async function timing<T>(
   apply: (variant: T) => Promise<void> = variant => show(variant as Parameters<typeof show>[0]),
 ) {
   hold(true, size);
-  const results = variants.map(variant => ({ variant, times: [] as number[], draws: 0, triangles: 0 }));
+  const results = variants.map(variant => ({
+    variant,
+    times: [] as number[],
+    draws: 0,
+    triangles: 0,
+  }));
   for (let block = 0; block < blocks; block++)
     for (const i of block % 2 ? [...results.keys()].reverse() : results.keys()) {
       await apply(variants[i]!);
@@ -290,7 +309,10 @@ async function timing<T>(
 }
 /** Points de la queue passés sous le dos ou le t-shirt, vus de derrière : profondeur en millimètres, échantillon de `most` points. */
 async function buried(tshirt: boolean, most = 1500) {
-  studio.setOptions({ ...internal.options, tshirt: tshirt ? 'avatar-tshirt-v1' : 'off' });
+  studio.setOptions({
+    ...internal.options,
+    tshirt: tshirt ? 'avatar-tshirt-v1' : 'off',
+  });
   internal.surface.root.updateMatrixWorld(true);
   const { set, mesh } = hair().strandHair!,
     ray = new THREE.Raycaster(),
@@ -394,11 +416,16 @@ function flatStage(isScalp: (point: THREE.Vector3) => boolean, size: number) {
   head.setAttribute('position', source);
   head.setAttribute('part', new THREE.BufferAttribute(tint, 3));
   head.setIndex(skin.geometry.index);
-  const headMaterial = new THREE.MeshBasicNodeMaterial({ side: THREE.FrontSide });
+  const headMaterial = new THREE.MeshBasicNodeMaterial({
+    side: THREE.FrontSide,
+  });
   headMaterial.colorNode = attribute('part', 'vec3') as unknown as THREE.Node<'vec3'>;
   const add = (mesh: THREE.Mesh, material?: THREE.Material, geometry = mesh.geometry) => {
     if (!material) {
-      const flat = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide, alphaToCoverage: true }),
+      const flat = new THREE.MeshBasicNodeMaterial({
+          side: THREE.DoubleSide,
+          alphaToCoverage: true,
+        }),
         from = mesh.material as THREE.NodeMaterial;
       flat.colorNode = vec3(0, 0, 1);
       flat.opacityNode = from.opacityNode ?? float(1);
@@ -414,7 +441,10 @@ function flatStage(isScalp: (point: THREE.Vector3) => boolean, size: number) {
     return copy;
   };
   add(skin, headMaterial, head);
-  const target = new THREE.RenderTarget(size, size, { samples: 4, depthBuffer: true });
+  const target = new THREE.RenderTarget(size, size, {
+    samples: 4,
+    depthBuffer: true,
+  });
   target.texture.colorSpace = THREE.NoColorSpace;
   const { fov, near, far } = internal.camera,
     camera = new THREE.PerspectiveCamera(fov, 1, near, far),
@@ -632,7 +662,13 @@ function nape(most = 2500) {
 /** Carré court : sous-couche du dessus (hair-crown-density-v3) retirée puis affichée, au repos et aux flexions extrêmes. */
 async function bob(face: 'makeup-neutral' | 'aera') {
   await studio.switchAvatar('metahuman', face);
-  studio.setOptions({ ...internal.options, hairStyle: 'bob', hairRender: 'cards', hairFibres: 1, hairDensity: 1 });
+  studio.setOptions({
+    ...internal.options,
+    hairStyle: 'bob',
+    hairRender: 'cards',
+    hairFibres: 1,
+    hairDensity: 1,
+  });
   await settle();
   const owner = hair(),
     manifest = await (await fetch('/assets/avatars/makeup-neutral/hair/manifest.json')).json(),
@@ -670,7 +706,15 @@ async function bob(face: 'makeup-neutral' | 'aera') {
       ...Object.values(cards.geometry.attributes),
       ...(cards.geometry.morphAttributes.position ?? []),
     ].reduce((sum, a) => sum + a.array.byteLength / a.count, 0);
-  return { face, added, vertices: cards.geometry.getAttribute('position').count, bytesPerVertex, rest, motion, cost };
+  return {
+    face,
+    added,
+    vertices: cards.geometry.getAttribute('position').count,
+    bytesPerVertex,
+    rest,
+    motion,
+    cost,
+  };
 }
 
 /** Scintillement : différence seconde de luminance pendant une rotation régulière, dans la zone de cheveux. */
@@ -805,10 +849,18 @@ Object.assign(window, {
     pixels,
     hold,
     strandMinPixels,
+    strandCoverageMode,
+    strandCoverageRamp,
     HEAD_CENTRE,
     get build() {
       const strands = hair().strandHair;
-      return strands && { count: strands.set.count, bytes: strands.bytes, ...strands.stats };
+      return (
+        strands && {
+          count: strands.set.count,
+          bytes: strands.bytes,
+          ...strands.stats,
+        }
+      );
     },
     get paused() {
       return paused;

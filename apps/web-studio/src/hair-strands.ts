@@ -9,10 +9,10 @@
  */
 import * as THREE from 'three/webgpu';
 import {
+  Fn,
   attribute,
   cameraProjectionMatrix,
   cameraWorldMatrix,
-  Fn,
   float,
   max,
   mix,
@@ -25,9 +25,11 @@ import {
   uniform,
   uv,
   varyingProperty,
+  vec2,
   vec3,
   vec4,
 } from 'three/tsl';
+import { HAIR_STRAND_COVERAGE, pixelFootprintNode, unbiasedStrandAlphaNode } from './hair-strand-coverage';
 import { HEAD_CENTRE, headPolar, profileSample } from './hair-scalp-geometry';
 import { HAIR_LOCKS, lockField } from './hair-locks';
 import { HAIR_ROOTS } from './hair-color';
@@ -169,7 +171,9 @@ interface StrandManifest {
 export async function loadStrandSet(style: string, directory: string): Promise<StrandSet | null> {
   // Les coupes dessinées ici ont leur propre manifeste : la préparation des mèches Epic réécrit le sien.
   const drawn = style.startsWith('atelier-'),
-    listed = await fetch(`${directory}${drawn ? 'atelier' : 'manifest'}.json`, { cache: 'no-store' });
+    listed = await fetch(`${directory}${drawn ? 'atelier' : 'manifest'}.json`, {
+      cache: 'no-store',
+    });
   // Un serveur d'application peut répondre la page d'accueil pour un fichier absent.
   if (!listed.ok || !listed.headers.get('content-type')?.includes('json')) return null;
   const manifest = (await listed.json()) as StrandManifest,
@@ -377,10 +381,14 @@ export interface StrandUniforms {
   width: { value: number };
 }
 export const strandMinPixels = uniform(HAIR_STRANDS.minPixels as number);
+/** 0 = hair-strands-v1 ; 1 = hair-strand-coverage-v1 (empreinte directionnelle |cx|+|cy| + rampe non biaisée). */
+export const strandCoverageMode = uniform(HAIR_STRAND_COVERAGE.defaultMode as number);
+/** Largeur de la rampe non biaisée de hair-strand-coverage-v1 (0 < ramp <= 1). */
+export const strandCoverageRamp = uniform(HAIR_STRAND_COVERAGE.ramp as number);
 
 const strandCover = varyingProperty('float', 'strandCover') as unknown as THREE.Node<'float'>;
 
-/** Ruban orienté caméra et couverture sous le pixel, posés sur un matériau de fibres géométriques. */
+/** Ruban orienté caméra et couverture directionnelle sous le pixel, posés sur un matériau de fibres géométriques. */
 export function applyStrandNodes(material: THREE.NodeMaterial, motion: HairMotionBuffer): StrandUniforms {
   const strandWidth = uniform(0.0005);
   const along = uv().x,
@@ -404,20 +412,44 @@ export function applyStrandNodes(material: THREE.NodeMaterial, motion: HairMotio
       mix(float(1), float(HAIR_STRANDS.tip), smoothstep(0.55, 1, along)),
     );
     const width = strandWidth.mul(profile).mul(scale).mul(tangent.w.abs()).toVar(),
-      pixel = viewPosition.z.negate().mul(2).div(projection.element(1).y.mul(screenSize.y)),
-      least = select(perspective, pixel.mul(strandMinPixels), float(0)),
+      depth = viewPosition.z.negate().max(1e-4),
+      pixel = depth.mul(2).div(projection.element(1).y.mul(screenSize.y)),
+      tScreen = vec2(
+        axis.x.mul(depth).add(viewPosition.x.mul(axis.z)),
+        axis.y.mul(depth).add(viewPosition.y.mul(axis.z)),
+      ),
+      tLen = tScreen.length(),
+      dirScreen = select(tLen.greaterThan(1e-6), tScreen.div(tLen.max(1e-6)), vec2(0, 1)),
+      useCoverageV1 = strandCoverageMode.greaterThan(0.5),
+      footprint = pixelFootprintNode(dirScreen).mul(HAIR_STRAND_COVERAGE.minFootprints / HAIR_STRANDS.minPixels),
+      least = select(perspective, pixel.mul(strandMinPixels).mul(select(useCoverageV1, footprint, float(1))), float(0)),
       drawn = max(width, least).toVar();
-    // Part du ruban minimal réellement couverte : 1 dès que la vraie largeur atteint `minPixels`.
-    strandCover.assign(width.div(drawn));
+    // Part du ruban minimal réellement couverte : 1 dès que la vraie largeur atteint le plancher.
+    strandCover.assign(width.div(drawn.max(1e-9)));
     const offset = side.mul(drawn.mul(0.5)).mul(tangent.w.sign());
     return position.add(modelWorldMatrixInverse.mul(cameraWorldMatrix.mul(vec4(offset, 0))).xyz);
   })() as unknown as THREE.Node<'vec3'>;
   // Seuil stable par mèche : ni bruit d'écran ni changement d'une image à l'autre à vue fixe.
-  const threshold = uv().y.mul(7919.37).fract().mul(0.9).add(0.05);
+  const seed = uv().y.mul(7919.37).fract(),
+    threshold = seed.mul(0.9).add(0.05),
+    legacyOpacity = select(
+      strandCover.greaterThan(0.999),
+      float(1),
+      strandCover.sub(threshold).div(0.12).add(0.5).clamp(),
+    ),
+    unbiasedOpacity = select(
+      strandCover.greaterThan(0.999),
+      float(1),
+      unbiasedStrandAlphaNode(
+        strandCover,
+        seed as unknown as THREE.Node<'float'>,
+        strandCoverageRamp as unknown as THREE.Node<'float'>,
+      ),
+    );
   material.opacityNode = select(
-    strandCover.greaterThan(0.999),
-    float(1),
-    strandCover.sub(threshold).div(0.12).add(0.5).clamp(),
+    strandCoverageMode.greaterThan(0.5),
+    unbiasedOpacity,
+    legacyOpacity,
   ) as unknown as THREE.Node<'float'>;
   material.alphaToCoverage = true;
   return { width: strandWidth } as unknown as StrandUniforms;
@@ -510,7 +542,12 @@ interface NapeField {
 const NAPE_COLUMNS = 2 * Math.ceil(HAIR_NAPE_FIT.sides[1] / HAIR_NAPE_FIT.turn) + 1,
   NAPE_ROWS = Math.round((HAIR_NAPE_FIT.high - HAIR_NAPE_FIT.low) / HAIR_NAPE_FIT.rise) + 1;
 /** Quatre nœuds autour d'un point de la nuque et leurs poids ; faux hors de la grille. */
-const napeCell = { at: [0, 0, 0, 0], weight: [0, 0, 0, 0], radius: 0, angle: 0 };
+const napeCell = {
+  at: [0, 0, 0, 0],
+  weight: [0, 0, 0, 0],
+  radius: 0,
+  angle: 0,
+};
 function napeAt(x: number, y: number, z: number) {
   const { axis, turn, rise, low } = HAIR_NAPE_FIT,
     behind = axis - z;
@@ -763,7 +800,16 @@ export class HairStrands {
   set: StrandSet;
   shown = 0;
   density = 1;
-  readonly stats = { buildMs: 0, placeMs: 0, pushed: 0, maximumShift: 0, lean: 0, lift: 0, drape: 0, nape: 0 };
+  readonly stats = {
+    buildMs: 0,
+    placeMs: 0,
+    pushed: 0,
+    maximumShift: 0,
+    lean: 0,
+    lift: 0,
+    drape: 0,
+    nape: 0,
+  };
   private base: Float32Array;
   private readonly back: boolean;
   private wall: BackWall | null = null;
