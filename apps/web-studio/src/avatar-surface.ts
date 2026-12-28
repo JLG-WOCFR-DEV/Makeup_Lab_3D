@@ -658,6 +658,16 @@ export class AvatarSurface {
   setEyeShading(enabled: boolean) {
     this.eyeShading.value = enabled && this.eyeShadingAvailable ? 1 : 0;
   }
+  /** eye-caustics-v1 : attache la table 3D sur les yeux ; renvoie vrai si un matériau doit être recompilé. */
+  setEyeCaustics(tex: THREE.Data3DTexture | null, enabled: boolean) {
+    let recompile = false;
+    this.root.traverse(object => {
+      const mesh = object as THREE.Mesh;
+      if (mesh.isMesh && mesh.material instanceof EyeNodeMaterial)
+        recompile = mesh.material.setCaustics(tex, enabled && this.eyeShadingAvailable) || recompile;
+    });
+    return recompile;
+  }
   private get skinNodeMaterial() {
     return this.skinShadingAvailable && this.paintMesh.material instanceof SkinNodeMaterial
       ? this.paintMesh.material

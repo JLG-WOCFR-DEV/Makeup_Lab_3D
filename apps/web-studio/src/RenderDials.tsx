@@ -43,6 +43,7 @@ import {
   rememberEyeColor,
   rememberEyeColorRight,
   rememberEyeShading,
+  rememberEyeCaustics,
   rememberHairShading,
   rememberHairTint,
   rememberLashShadow,
@@ -187,6 +188,7 @@ const PATH = {
   eyeHeterochromia: 'Yeux.Hétérochromie',
   eyeColorRight: 'Yeux.Œil droit',
   eyeShading: 'Yeux.Cornée et larmes',
+  eyeCaustics: 'Yeux.Caustiques de la cornée',
   lashShadow: 'Yeux.Ombre douce des cils',
   lidFold: 'Yeux.Paupières dépliées',
   pigmentModel: 'Pigments.Composition',
@@ -232,6 +234,7 @@ const GUARDED = new Set<string>([
   PATH.eyeHeterochromia,
   PATH.eyeColorRight,
   PATH.eyeShading,
+  PATH.eyeCaustics,
   PATH.pigmentModel,
 ]);
 GUARDED.add(PATH.hairDensity);
@@ -455,6 +458,7 @@ export function RenderDials({
       [PATH.eyeHeterochromia]: eyeHeterochromia,
       ...(eyeHeterochromia && { [PATH.eyeColorRight]: eyeColorRight }),
       [PATH.eyeShading]: snapshot.eyeShadingEnabled,
+      [PATH.eyeCaustics]: (options.eyeCaustics ?? 'off') !== 'off',
       [PATH.tearModel]: (options.tearModel ?? 'tear-line-v1') !== 'tear-line-v1',
       ...(snapshot.skinShadingAvailable && {
         [PATH.lashShadow]: (options.lashShadow ?? 'off') !== 'off',
@@ -665,6 +669,7 @@ export function RenderDials({
             [leaf(PATH.eyeColorRight)]: { type: 'select' as const, options: eyeColorOptions, default: eyeColorRight! },
           }),
           [leaf(PATH.eyeShading)]: snapshot.eyeShadingEnabled,
+          [leaf(PATH.eyeCaustics)]: (options.eyeCaustics ?? 'off') !== 'off',
           [leaf(PATH.tearModel)]: (options.tearModel ?? 'tear-line-v1') !== 'tear-line-v1',
           ...(snapshot.skinShadingAvailable && {
             [leaf(PATH.lashShadow)]: (options.lashShadow ?? 'off') !== 'off',
@@ -963,6 +968,8 @@ export function RenderDials({
       } else if (path === PATH.eyeShading) {
         rememberEyeShading(edited === true);
         patch.eyeShading = edited === true;
+      } else if (path === PATH.eyeCaustics && typeof edited === 'boolean') {
+        rememberEyeCaustics((patch.eyeCaustics = edited ? 'eye-caustics-v1' : 'off'));
       } else if (path === PATH.skinSubsurface && typeof edited === 'boolean') {
         const model = edited ? SKIN_SSS_V2.model : 'skin-sss-v1';
         rememberSkinSubsurface(model);

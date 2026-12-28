@@ -3,6 +3,7 @@ import {
   BRDF_GGX,
   EnvironmentBRDF,
   F_Schlick,
+  acos,
   clearcoat,
   clearcoatNormalView,
   clearcoatRoughness,
@@ -13,8 +14,10 @@ import {
   positionView,
   positionViewDirection,
   refract,
+  select,
   smoothstep,
   texture,
+  texture3D,
   transformNormalToView,
   uniform,
   uv,
@@ -62,16 +65,51 @@ export const dielectricF0 = (index: number) => ((index - 1) / (index + 1)) ** 2;
  * Uses Three's GGX and split-sum IBL, so it follows the same lights and exposure as the skin. */
 class EyeLightingModel extends THREE.PhysicalLightingModel {
   direct(input: THREE.LightingModelDirectInput, builder: THREE.NodeBuilder) {
-    const substrateSpecular = asVec3(input.reflectedLight.directSpecular),
+    const directDiffuse = asVec3(input.reflectedLight.directDiffuse),
+      previousDiffuse = directDiffuse.toVar(),
+      substrateSpecular = asVec3(input.reflectedLight.directSpecular),
       previous = substrateSpecular.toVar();
     super.direct(input, builder);
+    const material = builder.material as EyeNodeMaterial;
+    const lightDirection = asVec3(input.lightDirection),
+      lightColor = asVec3(input.lightColor);
+    // eye-caustics-v1 : réfraction cornéenne de la lumière sur l'iris (table 3D 64×64×16, nulle quand éteint).
+    if (
+      material.eyeCausticsTex &&
+      material.eyeIrisUVNode &&
+      material.eyeAxisNode &&
+      material.eyeRightNode &&
+      material.eyeUpNode
+    ) {
+      const axis = material.eyeAxisNode,
+        right = material.eyeRightNode,
+        up = material.eyeUpNode,
+        lz = lightDirection.dot(axis).clamp(0, 1),
+        lxy = vec2(lightDirection.dot(right), lightDirection.dot(up)),
+        lxyLen = lxy.length(),
+        az = select(lxyLen.greaterThan(1e-4), lxy.div(lxyLen.max(1e-4)), vec2(1, 0)),
+        qMm = material.eyeIrisUVNode.sub(0.5).mul(5.9 / 0.15),
+        mx = qMm.dot(az),
+        my = qMm.dot(vec2(az.y.negate(), az.x)),
+        angleW = acos(lz)
+          .mul((180 / Math.PI / 88) * 15)
+          .add(0.5)
+          .div(16)
+          .clamp(0.5 / 16, 15.5 / 16),
+        caustic = texture3D(material.eyeCausticsTex, vec3(mx.div(12.8).add(0.5), my.div(12.8).add(0.5), angleW)).r.mul(
+          3.5,
+        ),
+        // Légère fuite de lumière par la sclère à la racine de l'iris pour éviter un bord noir sous éclairage rasant.
+        edgeBleed = smoothstep(4.2, 5.7, qMm.length()).mul(0.22).mul(lz),
+        ratio = caustic.add(edgeBleed).div(lz.max(0.08)).clamp(0, 3.5),
+        active = material.eyeCorneaNode.mul(material.eyeEnabledNode).mul(material.eyeCausticsEnabledNode);
+      directDiffuse.assign(previousDiffuse.add(directDiffuse.sub(previousDiffuse).mul(mix(float(1), ratio, active))));
+    }
     if (!this.clearcoat) return;
     // Three 0.186 fixes the direct base GGX grazing F90 to 1 even when specularIntensity is zero.
     // Remove only this light's submerged-substrate lobe; preserve other lights already accumulated.
-    substrateSpecular.assign(mix(substrateSpecular, previous, (builder.material as EyeNodeMaterial).eyeEnabledNode));
-    const lightDirection = asVec3(input.lightDirection),
-      lightColor = asVec3(input.lightColor);
-    const f0 = (builder.material as EyeNodeMaterial).eyeF0Node;
+    substrateSpecular.assign(mix(substrateSpecular, previous, material.eyeEnabledNode));
+    const f0 = material.eyeF0Node;
     // @types/three 0.186 omits normalView although the installed Three BRDF supports it.
     const lobe = (f: THREE.Node<'vec3'>) => {
       const input = {
@@ -125,6 +163,27 @@ class EyeLightingModel extends THREE.PhysicalLightingModel {
 export class EyeNodeMaterial extends THREE.MeshPhysicalNodeMaterial {
   eyeEnabledNode: THREE.Node<'float'> = float(0);
   eyeF0Node: THREE.Node<'float'> = float(dielectricF0(EYE_SHADING.corneaIndex));
+  eyeCorneaNode: THREE.Node<'float'> = float(0);
+  eyeIrisUVNode: THREE.Node<'vec2'> | null = null;
+  eyeAxisNode: THREE.Node<'vec3'> | null = null;
+  eyeRightNode: THREE.Node<'vec3'> | null = null;
+  eyeUpNode: THREE.Node<'vec3'> | null = null;
+  eyeCausticsTex: THREE.Data3DTexture | null = null;
+  private readonly causticsSwitch = uniform(0);
+  get eyeCausticsEnabledNode(): THREE.Node<'float'> {
+    return this.causticsSwitch;
+  }
+  /** Attache la table 3D à la première activation (recompilation unique), puis bascule par uniforme seul. */
+  setCaustics(tex: THREE.Data3DTexture | null, enabled: boolean): boolean {
+    let recompile = false;
+    if (tex && this.eyeCausticsTex !== tex) {
+      this.eyeCausticsTex = tex;
+      this.needsUpdate = true;
+      recompile = true;
+    }
+    this.causticsSwitch.value = enabled && !!this.eyeCausticsTex ? 1 : 0;
+    return recompile;
+  }
   setupLightingModel(): THREE.PhysicalLightingModel {
     return new EyeLightingModel(this.useClearcoat);
   }
@@ -137,7 +196,7 @@ export class EyeNodeMaterial extends THREE.MeshPhysicalNodeMaterial {
  */
 export function applyEyeShading(
   material: EyeNodeMaterial,
-  { frontAxis, upV }: EyeFrame,
+  { frontAxis, upV, rightAxis, upAxis }: EyeFrame,
   enabled: THREE.Node<'float'>,
   fixedLid = true,
   side: EyeSide = 'left',
@@ -197,6 +256,11 @@ export function applyEyeShading(
   // Iris and sclera lie beneath the tear film: their diffuse layer has no second air/plastic lobe.
   material.specularIntensityNode = float(1).sub(enabled);
   material.eyeF0Node = mix(float(dielectricF0(EYE_SHADING.tearIndex)), float(dielectricF0(corneaIndex)), cornea);
+  material.eyeCorneaNode = cornea;
+  material.eyeIrisUVNode = irisUV;
+  material.eyeAxisNode = axis;
+  material.eyeRightNode = rightAxis ? transformNormalToView(uniform(rightAxis.clone().normalize())).normalize() : null;
+  material.eyeUpNode = upAxis ? transformNormalToView(uniform(upAxis.clone().normalize())).normalize() : null;
   // Explicit dome normal, independent of the flat iris lighting normal.
   material.clearcoatNormalNode = normalViewGeometry;
   material.clearcoatNode = enabled;
@@ -207,6 +271,9 @@ export function applyEyeShading(
 export interface EyeFrame {
   frontAxis: THREE.Vector3;
   upV: 1 | -1;
+  /** Repère orthonormé (+U, +V) dans le plan de l'iris (repère objet), pour les caustiques cornéennes. */
+  rightAxis?: THREE.Vector3;
+  upAxis?: THREE.Vector3;
 }
 /**
  * Optical axis of an eyeball, from its bounding-sphere centre toward the vertex nearest UV (0.5, 0.5),
@@ -230,9 +297,15 @@ export function eyeFrame(mesh: THREE.Mesh): EyeFrame {
     return new THREE.Vector3().fromBufferAttribute(positions, index);
   };
   mesh.updateMatrixWorld(true);
-  const above =
-    nearest(0.5, 0.62).applyMatrix4(mesh.matrixWorld).y > nearest(0.5, 0.38).applyMatrix4(mesh.matrixWorld).y;
-  return { frontAxis: nearest(0.5, 0.5).sub(geometry.boundingSphere!.center).normalize(), upV: above ? 1 : -1 };
+  const centerPoint = nearest(0.5, 0.5),
+    frontAxis = centerPoint.clone().sub(geometry.boundingSphere!.center).normalize(),
+    pU = nearest(0.62, 0.5).sub(centerPoint),
+    pV = nearest(0.5, 0.62).sub(centerPoint),
+    rightAxis = pU.addScaledVector(frontAxis, -pU.dot(frontAxis)).normalize(),
+    upRaw = pV.addScaledVector(frontAxis, -pV.dot(frontAxis)),
+    upAxis = upRaw.addScaledVector(rightAxis, -upRaw.dot(rightAxis)).normalize(),
+    above = nearest(0.5, 0.62).applyMatrix4(mesh.matrixWorld).y > nearest(0.5, 0.38).applyMatrix4(mesh.matrixWorld).y;
+  return { frontAxis, upV: above ? 1 : -1, rightAxis, upAxis };
 }
 
 /** Côté anatomique d'un globe oculaire (+X = gauche du personnage, -X = droite). */

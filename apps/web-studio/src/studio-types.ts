@@ -125,6 +125,8 @@ export interface StudioOptions {
   faceMotion?: FaceMotionSettings;
   /** eye-shading-v1 on the MetaHuman eyes: refractive cornea, limbus, tear film. Display only. */
   eyeShading?: boolean;
+  /** eye-caustics-v1 : caustiques de la cornée sur l'iris ; absent ou `off` = eye-shading-v2 exact. */
+  eyeCaustics?: 'off' | 'eye-caustics-v1';
   /** eye-color-v3 iris colour of the MetaHuman eyes; `native` keeps the Epic texture. Display only. */
   eyeColor?: EyeColorId;
   /** Hétérochromie (lot 33) : couleur indépendante de l'œil droit ; absent/null = identique à `eyeColor`. */

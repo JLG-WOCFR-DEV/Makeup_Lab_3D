@@ -32,6 +32,7 @@ export const ADVANCED_DIALS: readonly string[] = [
   // Modèles de peau et d'œil : activation ou retour aux versions précédentes.
   'Peau.',
   'Yeux.Cornée et larmes',
+  'Yeux.Caustiques de la cornée',
   'Yeux.Ménisque lacrymal',
   'Yeux.Ombre douce des cils',
   // Modèle de composition des pigments (Kubelka-Munk ou alpha historique).

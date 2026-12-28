@@ -4,8 +4,9 @@
 // looks  : les mêmes écarts sur des styles peints (poudre, rouge mat, gloss) ; la matière doit moduler l'effet.
 // vellus : duvet en vrais poils, écart en gros plan et de loin, retour exact.
 // wrinkles : plis et rougeurs d'expression d'Epic (skin-wrinkles-v1) : identité au repos, effet par expression, asymétrie clin d'œil.
+// caustics : caustiques de la cornée sur l'iris (eye-caustics-v1) : croissant lumineux opposé à la lumière, retour exact.
 // cost   : durée d'une image 1080p en gros plan, coiffure affichée. Valable charge du Mac sous 4.
-// PART=effect,looks,vellus,wrinkles,cost  FACES=makeup-neutral,zuri  PAINT=cpu : repli sur processeur.
+// PART=effect,looks,vellus,wrinkles,caustics,cost  FACES=makeup-neutral,zuri  PAINT=cpu : repli sur processeur.
 import { loadavg } from 'node:os';
 import { address, interactive, launchStudio } from './studio-ui.mjs';
 const parts = (process.env.PART ?? 'effect').split(','),
@@ -17,14 +18,17 @@ const parts = (process.env.PART ?? 'effect').split(','),
     { key: 'skinSebum', on: 'skin-sebum-v2', name: 'zone T', view: 'front' },
     { key: 'lashShadow', on: 'lash-shadow-v1', name: 'ombre des cils', view: 'eyes' },
   ],
-  // COST=vellus ou COST=wrinkles : coût du duvet ou des plis seuls, au lieu des trois réglages.
+  // COST=vellus, COST=wrinkles ou COST=caustics : coût d'un réglage seul, au lieu des trois réglages.
   VELLUS = process.env.COST === 'vellus',
   WRINKLES = process.env.COST === 'wrinkles',
+  CAUSTICS = process.env.COST === 'caustics',
   COSTED = VELLUS
     ? [{ key: 'skinVellus', on: 1, off: 0 }]
     : WRINKLES
       ? [{ key: 'skinWrinkles', on: 'skin-wrinkles-v1', off: 'off' }]
-      : OPTIONS;
+      : CAUSTICS
+        ? [{ key: 'eyeCaustics', on: 'eye-caustics-v1', off: 'off' }]
+        : OPTIONS;
 let failed = 0;
 const say = (ok, text) => {
   if (!ok) failed++;
@@ -522,11 +526,78 @@ try {
       say(!errors.length, `${face} · plis/rougeurs, aucune erreur ${errors.join(' | ')}`);
       await page.close();
     }
+  if (parts.includes('caustics'))
+    for (const face of faces) {
+      const { page, errors } = await open(face);
+      const report = await page.evaluate(async () => {
+        const lab = window.__makeupLab,
+          waitCaustics = async () => {
+            for (let i = 0; i < 1500 && (lab.eyeCausticsJob || !lab.eyeCausticsTex); i++)
+              await new Promise(r => setTimeout(r, 20));
+            while (lab.needsShaderPreparation || lab.snapshot.preparingShaders) await __frames(2);
+            await __frames(4);
+          };
+        await __set({ hairStyle: 'none', hairMotion: false, jewelryMotion: false, tool: 'orbit', eyeCaustics: 'off' });
+        lab.view('eyes');
+        await new Promise(done => setTimeout(done, 450));
+        const offBeforeLoad = await __grab();
+        const from = performance.now();
+        await __set({ eyeCaustics: 'eye-caustics-v1' });
+        await waitCaustics();
+        const built = performance.now() - from;
+        await __set({ eyeCaustics: 'off' });
+        const offAfterLoad = await __grab();
+        const initApart = __apart(offBeforeLoad, offAfterLoad);
+        const rows = [],
+          backs = [];
+        let made = 0;
+        for (const lighting of ['softbox', 'raking', 'side-light']) {
+          await __set({ lighting, eyeCaustics: 'off' });
+          await new Promise(done => setTimeout(done, 350));
+          const base = await __grab(),
+            before = window.__made;
+          await __set({ eyeCaustics: 'eye-caustics-v1' });
+          const shown = await __grab();
+          await __set({ eyeCaustics: 'off' });
+          const back = await __grab();
+          backs.push(__apart(base, back));
+          made += window.__made - before;
+          let maxPos = 0,
+            maxNeg = 0;
+          for (let i = 0; i < base.length; i += 4) {
+            const d =
+              0.2126 * (shown[i] - base[i]) +
+              0.7152 * (shown[i + 1] - base[i + 1]) +
+              0.0722 * (shown[i + 2] - base[i + 2]);
+            if (d > maxPos) maxPos = d;
+            if (d < maxNeg) maxNeg = d;
+          }
+          rows.push({ name: 'iris caustiques', lighting, ...__effect(base, shown), maxPos, maxNeg });
+        }
+        return { built, initApart, backs, made, rows };
+      });
+      console.log(
+        `— ${face}, caustiques prêtes en ${report.built.toFixed(0)} ms · retour après chargement ${report.initApart}/255`,
+      );
+      for (const row of report.rows)
+        console.log(' ', line(row), `· max +${row.maxPos.toFixed(0)} / ${row.maxNeg.toFixed(0)}`);
+      say(
+        report.initApart === 0 && report.backs.every(v => v === 0) && report.made === 0,
+        `${face} · caustiques éteintes : image d'origine au bit près (écart ${Math.max(report.initApart, ...report.backs)}), aucun shader (${report.made})`,
+      );
+      const side = report.rows.find(r => r.lighting === 'side-light') ?? report.rows.find(r => r.lighting === 'raking');
+      say(
+        !!side && side.maxPos >= 4 && side.maxNeg <= -2 && side.share > 0.05 && side.share < 5,
+        `${face} · caustiques visibles sur l'iris seul (${side?.share.toFixed(2)} %, +${side?.maxPos.toFixed(0)} / ${side?.maxNeg.toFixed(0)})`,
+      );
+      say(!errors.length, `${face} · caustiques, aucune erreur ${errors.join(' | ')}`);
+      await page.close();
+    }
   if (parts.includes('cost')) {
     const load = loadavg()[0],
       { page, errors } = await open(faces[0]);
     const rows = await page.evaluate(
-      async ([COSTED, WRINKLES]) => {
+      async ([COSTED, WRINKLES, CAUSTICS]) => {
         const lab = window.__makeupLab,
           { queue } = lab.renderer.backend.device,
           mid = list => list.toSorted((a, b) => a - b)[list.length >> 1],
@@ -562,6 +633,13 @@ try {
           await __set(all(false));
           lab.pinFaceMotion(poseA);
         }
+        if (CAUSTICS) {
+          await __set(all(true));
+          for (let i = 0; i < 1500 && (lab.eyeCausticsJob || !lab.eyeCausticsTex); i++)
+            await new Promise(r => setTimeout(r, 20));
+          while (lab.needsShaderPreparation || lab.snapshot.preparingShaders) await __frames(2);
+          await __set(all(false));
+        }
         for (const view of ['mouth-front', 'front', 'eyes']) {
           lab.view(view);
           await new Promise(done => setTimeout(done, 500));
@@ -583,12 +661,12 @@ try {
         }
         return rows;
       },
-      [COSTED, WRINKLES],
+      [COSTED, WRINKLES, CAUSTICS],
     );
     for (const { view, off, gap, noise } of rows)
       say(
         gap <= 0.8 && !errors.length,
-        `coût, vue ${view}, ${VELLUS ? 'duvet à 100 %' : WRINKLES ? 'plis animés chaque image' : 'les trois ensemble'} : ${off.toFixed(2)} ms, écart ${gap >= 0 ? '+' : ''}${gap.toFixed(2)} ms · bruit du témoin ${noise.toFixed(2)} ms · charge ${load.toFixed(1)} → ${loadavg()[0].toFixed(1)}${load < 4 ? '' : ' : INDICATIF'}`,
+        `coût, vue ${view}, ${VELLUS ? 'duvet à 100 %' : WRINKLES ? 'plis animés chaque image' : CAUSTICS ? 'caustiques cornée' : 'les trois ensemble'} : ${off.toFixed(2)} ms, écart ${gap >= 0 ? '+' : ''}${gap.toFixed(2)} ms · bruit du témoin ${noise.toFixed(2)} ms · charge ${load.toFixed(1)} → ${loadavg()[0].toFixed(1)}${load < 4 ? '' : ' : INDICATIF'}`,
       );
     await page.close();
   }

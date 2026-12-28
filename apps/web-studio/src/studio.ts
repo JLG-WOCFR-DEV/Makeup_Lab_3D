@@ -418,6 +418,9 @@ export class Studio {
   private skinWrinkles: SkinWrinkles | null = null;
   private skinWrinklesJob: Promise<void> | null = null;
   private skinWrinklesMissingFor: THREE.Mesh | null = null;
+  /** eye-caustics-v1 : table 3D construite une fois à la première demande (partagée entre visages). */
+  private eyeCausticsTex: THREE.Data3DTexture | null = null;
+  private eyeCausticsJob: Promise<void> | null = null;
   /** Tenue quand la coiffure et les sourcils du démarrage sont à l'écran (ou ont échoué). */
   dressed: Promise<void> = Promise.resolve();
   private lightingTurn: Promise<void> = Promise.resolve();
@@ -736,6 +739,7 @@ export class Studio {
       if (!this.disposed && this.surface === surface) {
         this.syncVellus();
         this.syncSkinWrinkles();
+        this.syncEyeCaustics();
         this.syncHair();
         this.emit();
       }
@@ -1095,6 +1099,7 @@ export class Studio {
     this.surface.setLashShadow(options.lashShadow ?? 'off');
     this.syncVellus();
     this.syncSkinWrinkles();
+    this.syncEyeCaustics();
     const { surface } = this;
     void surface.setLidFold(options.lidFold ?? 'off').then(changed => {
       if (!changed || this.disposed || this.surface !== surface) return;
@@ -1215,6 +1220,33 @@ export class Studio {
       .finally(() => {
         this.skinWrinklesJob = null;
         if (!this.disposed && this.skinWrinkles) this.syncSkinWrinkles();
+      });
+  }
+  private syncEyeCaustics() {
+    const { surface } = this,
+      wanted = surface?.eyeShadingAvailable && this.options.eyeCaustics === 'eye-caustics-v1';
+    if (!surface || !surface.eyeShadingAvailable) return;
+    if (!wanted) {
+      surface.setEyeCaustics(null, false);
+      this.renderRequested = true;
+      return;
+    }
+    if (this.eyeCausticsTex) {
+      if (surface.setEyeCaustics(this.eyeCausticsTex, true)) this.needsShaderPreparation = true;
+      this.renderRequested = true;
+      return;
+    }
+    if (this.eyeCausticsJob || this.arriving) return;
+    this.eyeCausticsJob = import('./eye-caustics')
+      .then(async ({ eyeCausticsTexture }) => {
+        await this.betweenStrokes();
+        if (this.disposed) return;
+        this.eyeCausticsTex = eyeCausticsTexture();
+      })
+      .catch((error: unknown) => console.error('Caustiques de cornée indisponibles', error))
+      .finally(() => {
+        this.eyeCausticsJob = null;
+        if (!this.disposed && this.eyeCausticsTex) this.syncEyeCaustics();
       });
   }
   private updateSkinWrinkles() {
