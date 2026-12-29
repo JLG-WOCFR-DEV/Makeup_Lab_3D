@@ -64,9 +64,9 @@ try {
   legacy.createdAt = '2026-12-03T00:00:00Z';
   const looks = [];
   // Une étude représentative par schéma. Les formats v0.8, v0.24 et v0.25 acceptent aussi un autre masque.
-  const maskVersions = [1, 1, 1, 1, 1, 2, 2, 2, 3, 4, 4, 4, 4, 5, 5, 5, 5, 5, 6, 7, 8, 8, 8, 9, 9];
+  const maskVersions = [1, 1, 1, 1, 1, 2, 2, 2, 3, 4, 4, 4, 4, 5, 5, 5, 5, 5, 6, 7, 8, 8, 8, 9, 9, 9];
   const densityByMask = [null, null, 1, 2, 3, 4, 4, 4, 4, 4];
-  for (let minor = 1; minor <= 25; minor++) {
+  for (let minor = 1; minor <= 26; minor++) {
     const look = structuredClone(legacy);
     look.schemaVersion = `0.${minor}.0`;
     if (minor >= 2) look.brushReserves = Object.fromEntries(look.products.map(p => [p.id, 1]));
@@ -90,10 +90,15 @@ try {
   const v24 = looks[23];
   const latest = looks.at(-1);
   validate({ ...v24, atlas: { ...v24.atlas, regionMaskVersion: 'p1-regions-v8' } });
-  const v25NoMapping = structuredClone(latest);
+  const v25 = looks[24];
+  const v25NoMapping = structuredClone(v25);
   delete v25NoMapping.paintMapping;
   validate({ ...v25NoMapping, atlas: { ...v25NoMapping.atlas, regionMaskVersion: 'p1-regions-v8' } });
   validate({ ...v25NoMapping, atlas: { ...v25NoMapping.atlas, regionMaskVersion: 'p1-regions-v9' } }, false);
+  const v26NoMapping = structuredClone(latest);
+  delete v26NoMapping.paintMapping;
+  validate(v26NoMapping, false);
+  validate({ ...v26NoMapping, atlas: { ...v26NoMapping.atlas, regionMaskVersion: 'p1-regions-v8' } }, false);
   validate({ ...looks[4], schemaVersion: '0.8.0' });
   for (const change of [
     { brushReserves: {} },
@@ -129,7 +134,7 @@ try {
     validate({ ...latest, shadeSwaps: [{ ...swap, ...change }] }, false);
 
   // Cas positifs et négatifs spécifiques v0.25 (Atelier FX : product.fx, faceGems, brush-contact-v3 / brush-stencil-v1)
-  const fxLookValid = structuredClone(latest);
+  const fxLookValid = structuredClone(v25);
   fxLookValid.products[0] = {
     ...fxLookValid.products[0],
     fx: {
@@ -238,6 +243,32 @@ try {
   const gemDupId = structuredClone(fxLookValid);
   gemDupId.faceGems[0].id = 'fx-s1';
   validate(gemDupId, false);
+  // v0.26 (brush-contact-v4) : l'ovale lu sur la peau, ses bornes et ses conditions
+  const skinLook = structuredClone({ ...fxLookValid, schemaVersion: '0.26.0' });
+  validate(skinLook);
+  const skinStroke = {
+    ...structuredClone(v25Stroke),
+    contact: { model: 'brush-contact-v4', brush: 'shader', target: 'all' },
+    surface: {
+      model: 'continuous-skin-v1',
+      layerIds: [v25Stroke.layerId],
+      response: 'cosmetic-surface-v1',
+    },
+  };
+  const onSkin = (change, sample = {}) => ({
+    ...skinLook,
+    strokes: [{ ...skinStroke, ...change, samples: [{ ...skinStroke.samples[0], ...sample }] }],
+  });
+  validate(onSkin({}, { footprint: [0.6, 0.1, 1.2] }));
+  validate(onSkin({}));
+  validate(
+    onSkin({ contact: { ...skinStroke.contact, stencil: v25Stroke.contact.stencil } }, { footprint: [1, 0, 1] }),
+  );
+  for (const footprint of [[0.1, 0, 1], [1, 0, 1.9], [0.5, 0.5, 0.5], [1, 1], [1, 0, 1, 0], ['1', 0, 1], null])
+    validate(onSkin({}, { footprint }), false);
+  validate(onSkin({ contact: { ...skinStroke.contact, model: 'brush-contact-v2' } }, { footprint: [1, 0, 1] }), false);
+  validate(onSkin({ surface: undefined }), false);
+  validate({ ...onSkin({}, { footprint: [1, 0, 1] }), schemaVersion: '0.25.0' }, false);
   const regions = new ts.RegionMasks(
     ts.parseCanonicalOBJ(readFileSync('apps/web-studio/public/assets/canonical/canonical_face_model.obj', 'utf8')),
   );
@@ -855,6 +886,27 @@ try {
   const v25Complete = buildCompleteV25Look();
   validate(v25Complete);
   comparePaint('complet-v025', v25Complete, { overlay: true, model: 'pigment-km-v1', checkWasm: true, reps: 5 });
+  // Les mêmes gestes, à la largeur de la peau : ovale changeant d'un échantillon à l'autre, pochoir, estompage, gomme.
+  const v26Complete = structuredClone({
+    ...v25Complete,
+    schemaVersion: '0.26.0',
+    paintMapping: { model: 'skin-uv1-repair-v1' },
+    atlas: { ...v25Complete.atlas, regionMaskVersion: 'p1-regions-v9' },
+  });
+  const widths = [
+    [0.55, 0.12, 0.9],
+    [0.7, -0.2, 1.3],
+  ];
+  for (const stroke of v26Complete.strokes) {
+    const layers = stroke.surface?.layerIds ?? [stroke.layerId];
+    stroke.surface = { model: 'continuous-skin-v1', layerIds: layers, response: 'cosmetic-surface-v1' };
+    if (stroke.transfer) stroke.transfer.model = 'finite-brush-v2';
+    if (stroke.pickup) stroke.pickup.model = 'brush-pickup-v2';
+    stroke.contact = { brush: 'shader', target: 'all', ...stroke.contact, model: 'brush-contact-v4' };
+    stroke.samples.forEach((sample, i) => (sample.footprint = widths[i % 2]));
+  }
+  validate(v26Complete);
+  comparePaint('peau-v026', v26Complete, { overlay: true, model: 'pigment-km-v1', checkWasm: true, reps: 5 });
 
   // --- Lot 37c : parité croisée & benchmarks des noyaux géométriques (zone_outlines, hair_skull, bvh, face_shape) ---
   function readF64File(file) {

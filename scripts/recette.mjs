@@ -83,6 +83,8 @@ const CHECKS = [
   gpu('stabilisateur et brouillon', 'stabilizer-drive.mjs'),
   gpu('stabilisateur au doigt', 'stabilizer-drive.mjs', { PROFILE: 'mobile' }),
   gpu('symétrie et zones', 'mirror-zone-drive.mjs'),
+  gpu('largeur de trait, carte graphique', 'stroke-width-drive.mjs', { PART: 'gpu,app' }),
+  gpu('largeur de trait, visages', 'stroke-width-drive.mjs', { PART: 'faces', FACES: 'makeup-neutral,zuri' }),
   gpu('reprendre en un geste, bureau', 'quick-resume-drive.mjs', { PROFILE: 'desktop' }),
   gpu('reprendre en un geste, mobile', 'quick-resume-drive.mjs', { PROFILE: 'mobile' }),
   gpu('scènes et pose tenue, bureau', 'face-scenes-drive.mjs', { PROFILE: 'desktop', FACES: 'makeup-neutral,zuri' }),

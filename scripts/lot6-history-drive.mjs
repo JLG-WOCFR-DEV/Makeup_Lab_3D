@@ -130,7 +130,7 @@ try {
     await trigger.click();
     const panel = page.locator('#history-timeline');
     await panel.waitFor();
-    const buttons = panel.locator('.history-points button');
+    const buttons = panel.locator('.history-points button:not(.history-variant)');
     assert.equal(await buttons.count(), 4);
     const labels = await buttons.evaluateAll(list => list.map(button => button.getAttribute('aria-label')));
     assert.deepEqual(labels, [

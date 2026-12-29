@@ -2,14 +2,14 @@
 import runtime0 from 'ajv/dist/runtime/equal.js';
 import runtime1 from 'ajv/dist/runtime/ucs2length.js';
 "use strict";
-export const catalog = validate952;
-const schema218 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://makeuplab.local/schemas/makeup-catalog-v2.json","title":"Catalogue de produits Makeup Lab v2","description":"Produits génériques, sans marque. `product` est recopié tel quel dans un MakeupLook ; les autres champs sont descriptifs et ne pilotent pas la physique.","type":"object","required":["catalogVersion","kitLimit","defaultKit","entries"],"properties":{"catalogVersion":{"$ref":"https://makeuplab.local/validators/181"},"kitLimit":{"$ref":"https://makeuplab.local/validators/182"},"defaultKit":{"$ref":"https://makeuplab.local/validators/183"},"entries":{"$ref":"https://makeuplab.local/validators/184"}},"additionalProperties":false};
-const schema219 = {"const":"makeup-catalog-v2"};
+export const catalog = validate1007;
+const schema230 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://makeuplab.local/schemas/makeup-catalog-v2.json","title":"Catalogue de produits Makeup Lab v2","description":"Produits génériques, sans marque. `product` est recopié tel quel dans un MakeupLook ; les autres champs sont descriptifs et ne pilotent pas la physique.","type":"object","required":["catalogVersion","kitLimit","defaultKit","entries"],"properties":{"catalogVersion":{"$ref":"https://makeuplab.local/validators/192"},"kitLimit":{"$ref":"https://makeuplab.local/validators/193"},"defaultKit":{"$ref":"https://makeuplab.local/validators/194"},"entries":{"$ref":"https://makeuplab.local/validators/195"}},"additionalProperties":false};
+const schema231 = {"const":"makeup-catalog-v2"};
 
-function validate953(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+function validate1008(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
 let errors = 0;
-const evaluated0 = validate953.evaluated;
+const evaluated0 = validate1008.evaluated;
 if(evaluated0.dynamicProps){
 evaluated0.props = undefined;
 }
@@ -26,17 +26,17 @@ vErrors.push(err0);
 }
 errors++;
 }
-validate953.errors = vErrors;
+validate1008.errors = vErrors;
 return errors === 0;
 }
-validate953.evaluated = {"dynamicProps":false,"dynamicItems":false};
+validate1008.evaluated = {"dynamicProps":false,"dynamicItems":false};
 
-const schema220 = {"type":"integer","minimum":1,"maximum":9};
+const schema232 = {"type":"integer","minimum":1,"maximum":9};
 
-function validate955(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+function validate1010(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
 let errors = 0;
-const evaluated0 = validate955.evaluated;
+const evaluated0 = validate1010.evaluated;
 if(evaluated0.dynamicProps){
 evaluated0.props = undefined;
 }
@@ -75,19 +75,19 @@ vErrors.push(err2);
 errors++;
 }
 }
-validate955.errors = vErrors;
+validate1010.errors = vErrors;
 return errors === 0;
 }
-validate955.evaluated = {"dynamicProps":false,"dynamicItems":false};
+validate1010.evaluated = {"dynamicProps":false,"dynamicItems":false};
 
-const schema221 = {"type":"array","minItems":1,"items":{"$ref":"https://makeuplab.local/validators/174"},"uniqueItems":true};
-const schema222 = {"type":"string","pattern":"^[a-z0-9-]{1,40}$"};
+const schema233 = {"type":"array","minItems":1,"items":{"$ref":"https://makeuplab.local/validators/185"},"uniqueItems":true};
+const schema234 = {"type":"string","pattern":"^[a-z0-9-]{1,40}$"};
 const pattern6 = new RegExp("^[a-z0-9-]{1,40}$", "u");
 
-function validate958(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+function validate1013(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
 let errors = 0;
-const evaluated0 = validate958.evaluated;
+const evaluated0 = validate1013.evaluated;
 if(evaluated0.dynamicProps){
 evaluated0.props = undefined;
 }
@@ -116,17 +116,17 @@ vErrors.push(err1);
 }
 errors++;
 }
-validate958.errors = vErrors;
+validate1013.errors = vErrors;
 return errors === 0;
 }
-validate958.evaluated = {"dynamicProps":false,"dynamicItems":false};
+validate1013.evaluated = {"dynamicProps":false,"dynamicItems":false};
 
 const func0 = runtime0.default ?? runtime0;
 
-function validate957(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+function validate1012(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
 let errors = 0;
-const evaluated0 = validate957.evaluated;
+const evaluated0 = validate1012.evaluated;
 if(evaluated0.dynamicProps){
 evaluated0.props = undefined;
 }
@@ -146,8 +146,8 @@ errors++;
 }
 const len0 = data.length;
 for(let i0=0; i0<len0; i0++){
-if(!(validate958(data[i0], {instancePath:instancePath+"/" + i0,parentData:data,parentDataProperty:i0,rootData,dynamicAnchors}))){
-vErrors = vErrors === null ? validate958.errors : vErrors.concat(validate958.errors);
+if(!(validate1013(data[i0], {instancePath:instancePath+"/" + i0,parentData:data,parentDataProperty:i0,rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate1013.errors : vErrors.concat(validate1013.errors);
 errors = vErrors.length;
 }
 }
@@ -182,21 +182,21 @@ vErrors.push(err2);
 }
 errors++;
 }
-validate957.errors = vErrors;
+validate1012.errors = vErrors;
 return errors === 0;
 }
-validate957.evaluated = {"items":true,"dynamicProps":false,"dynamicItems":false};
+validate1012.evaluated = {"items":true,"dynamicProps":false,"dynamicItems":false};
 
-const schema223 = {"type":"array","minItems":1,"maxItems":128,"items":{"$ref":"https://makeuplab.local/validators/180"}};
-const schema224 = {"type":"object","required":["product","kind","description","base","finish","coverage"],"properties":{"product":{"$ref":"https://makeuplab.local/validators/176"},"kind":{"$ref":"https://makeuplab.local/validators/177"},"description":{"$ref":"https://makeuplab.local/validators/178"},"base":{"$ref":"https://makeuplab.local/validators/179"},"finish":{"enum":["matte","satin","shiny"]},"coverage":{"enum":["sheer","buildable","opaque"]}},"additionalProperties":false};
-const schema225 = {"type":"object","required":["id","label","family","parameters","allowedRegions"],"properties":{"id":{"$ref":"https://makeuplab.local/validators/174"},"label":{"$ref":"https://makeuplab.local/validators/175"},"family":{"enum":["powder","cream","gloss"]},"parameters":{"$ref":"https://makeuplab.local/validators/6"},"allowedRegions":{"$ref":"https://makeuplab.local/validators/30"},"browCosmetic":{"$ref":"https://makeuplab.local/validators/31"},"surfaceCosmetic":{"$ref":"https://makeuplab.local/validators/32"}},"additionalProperties":false};
-const schema226 = {"type":"string","minLength":1,"maxLength":60};
+const schema235 = {"type":"array","minItems":1,"maxItems":128,"items":{"$ref":"https://makeuplab.local/validators/191"}};
+const schema236 = {"type":"object","required":["product","kind","description","base","finish","coverage"],"properties":{"product":{"$ref":"https://makeuplab.local/validators/187"},"kind":{"$ref":"https://makeuplab.local/validators/188"},"description":{"$ref":"https://makeuplab.local/validators/189"},"base":{"$ref":"https://makeuplab.local/validators/190"},"finish":{"enum":["matte","satin","shiny"]},"coverage":{"enum":["sheer","buildable","opaque"]}},"additionalProperties":false};
+const schema237 = {"type":"object","required":["id","label","family","parameters","allowedRegions"],"properties":{"id":{"$ref":"https://makeuplab.local/validators/185"},"label":{"$ref":"https://makeuplab.local/validators/186"},"family":{"enum":["powder","cream","gloss"]},"parameters":{"$ref":"https://makeuplab.local/validators/6"},"allowedRegions":{"$ref":"https://makeuplab.local/validators/30"},"browCosmetic":{"$ref":"https://makeuplab.local/validators/31"},"surfaceCosmetic":{"$ref":"https://makeuplab.local/validators/32"}},"additionalProperties":false};
+const schema238 = {"type":"string","minLength":1,"maxLength":60};
 const func2 = runtime1.default ?? runtime1;
 
-function validate965(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+function validate1020(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
 let errors = 0;
-const evaluated0 = validate965.evaluated;
+const evaluated0 = validate1020.evaluated;
 if(evaluated0.dynamicProps){
 evaluated0.props = undefined;
 }
@@ -235,10 +235,10 @@ vErrors.push(err2);
 }
 errors++;
 }
-validate965.errors = vErrors;
+validate1020.errors = vErrors;
 return errors === 0;
 }
-validate965.evaluated = {"dynamicProps":false,"dynamicItems":false};
+validate1020.evaluated = {"dynamicProps":false,"dynamicItems":false};
 
 const schema27 = {"type":"object","required":["viscosity","adhesion","grain","pigmentStrength","spread","wetness","roughness","specular","opticalTintLinear","seed"],"properties":{"viscosity":{"$ref":"https://makeuplab.local/validators/3"},"adhesion":{"$ref":"https://makeuplab.local/validators/3"},"grain":{"$ref":"https://makeuplab.local/validators/3"},"pigmentStrength":{"$ref":"https://makeuplab.local/validators/3"},"spread":{"$ref":"https://makeuplab.local/validators/3"},"wetness":{"$ref":"https://makeuplab.local/validators/3"},"roughness":{"$ref":"https://makeuplab.local/validators/3"},"specular":{"$ref":"https://makeuplab.local/validators/3"},"opticalTintLinear":{"$ref":"https://makeuplab.local/validators/4"},"seed":{"$ref":"https://makeuplab.local/validators/5"}},"additionalProperties":false};
 const func1 = Object.prototype.hasOwnProperty;
@@ -885,10 +885,10 @@ return errors === 0;
 validate155.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
 
-function validate963(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+function validate1018(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
 let errors = 0;
-const evaluated0 = validate963.evaluated;
+const evaluated0 = validate1018.evaluated;
 if(evaluated0.dynamicProps){
 evaluated0.props = undefined;
 }
@@ -959,21 +959,21 @@ errors++;
 }
 }
 if(data.id !== undefined){
-if(!(validate958(data.id, {instancePath:instancePath+"/id",parentData:data,parentDataProperty:"id",rootData,dynamicAnchors}))){
-vErrors = vErrors === null ? validate958.errors : vErrors.concat(validate958.errors);
+if(!(validate1013(data.id, {instancePath:instancePath+"/id",parentData:data,parentDataProperty:"id",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate1013.errors : vErrors.concat(validate1013.errors);
 errors = vErrors.length;
 }
 }
 if(data.label !== undefined){
-if(!(validate965(data.label, {instancePath:instancePath+"/label",parentData:data,parentDataProperty:"label",rootData,dynamicAnchors}))){
-vErrors = vErrors === null ? validate965.errors : vErrors.concat(validate965.errors);
+if(!(validate1020(data.label, {instancePath:instancePath+"/label",parentData:data,parentDataProperty:"label",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate1020.errors : vErrors.concat(validate1020.errors);
 errors = vErrors.length;
 }
 }
 if(data.family !== undefined){
 let data2 = data.family;
 if(!(((data2 === "powder") || (data2 === "cream")) || (data2 === "gloss"))){
-const err6 = {instancePath:instancePath+"/family",schemaPath:"#/properties/family/enum",keyword:"enum",params:{allowedValues: schema225.properties.family.enum},message:"must be equal to one of the allowed values"};
+const err6 = {instancePath:instancePath+"/family",schemaPath:"#/properties/family/enum",keyword:"enum",params:{allowedValues: schema237.properties.family.enum},message:"must be equal to one of the allowed values"};
 if(vErrors === null){
 vErrors = [err6];
 }
@@ -1018,17 +1018,17 @@ vErrors.push(err7);
 }
 errors++;
 }
-validate963.errors = vErrors;
+validate1018.errors = vErrors;
 return errors === 0;
 }
-validate963.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
+validate1018.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
-const schema227 = {"type":"string","minLength":1,"maxLength":40};
+const schema239 = {"type":"string","minLength":1,"maxLength":40};
 
-function validate972(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+function validate1027(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
 let errors = 0;
-const evaluated0 = validate972.evaluated;
+const evaluated0 = validate1027.evaluated;
 if(evaluated0.dynamicProps){
 evaluated0.props = undefined;
 }
@@ -1067,17 +1067,17 @@ vErrors.push(err2);
 }
 errors++;
 }
-validate972.errors = vErrors;
+validate1027.errors = vErrors;
 return errors === 0;
 }
-validate972.evaluated = {"dynamicProps":false,"dynamicItems":false};
+validate1027.evaluated = {"dynamicProps":false,"dynamicItems":false};
 
-const schema228 = {"type":"string","minLength":1,"maxLength":160};
+const schema240 = {"type":"string","minLength":1,"maxLength":160};
 
-function validate974(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+function validate1029(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
 let errors = 0;
-const evaluated0 = validate974.evaluated;
+const evaluated0 = validate1029.evaluated;
 if(evaluated0.dynamicProps){
 evaluated0.props = undefined;
 }
@@ -1116,17 +1116,17 @@ vErrors.push(err2);
 }
 errors++;
 }
-validate974.errors = vErrors;
+validate1029.errors = vErrors;
 return errors === 0;
 }
-validate974.evaluated = {"dynamicProps":false,"dynamicItems":false};
+validate1029.evaluated = {"dynamicProps":false,"dynamicItems":false};
 
-const schema229 = {"enum":["pressed-powder","loose-powder","wax-oil","oil-polymer","water-silicone"]};
+const schema241 = {"enum":["pressed-powder","loose-powder","wax-oil","oil-polymer","water-silicone"]};
 
-function validate976(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+function validate1031(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
 let errors = 0;
-const evaluated0 = validate976.evaluated;
+const evaluated0 = validate1031.evaluated;
 if(evaluated0.dynamicProps){
 evaluated0.props = undefined;
 }
@@ -1134,7 +1134,7 @@ if(evaluated0.dynamicItems){
 evaluated0.items = undefined;
 }
 if(!(((((data === "pressed-powder") || (data === "loose-powder")) || (data === "wax-oil")) || (data === "oil-polymer")) || (data === "water-silicone"))){
-const err0 = {instancePath,schemaPath:"#/enum",keyword:"enum",params:{allowedValues: schema229.enum},message:"must be equal to one of the allowed values"};
+const err0 = {instancePath,schemaPath:"#/enum",keyword:"enum",params:{allowedValues: schema241.enum},message:"must be equal to one of the allowed values"};
 if(vErrors === null){
 vErrors = [err0];
 }
@@ -1143,16 +1143,16 @@ vErrors.push(err0);
 }
 errors++;
 }
-validate976.errors = vErrors;
+validate1031.errors = vErrors;
 return errors === 0;
 }
-validate976.evaluated = {"dynamicProps":false,"dynamicItems":false};
+validate1031.evaluated = {"dynamicProps":false,"dynamicItems":false};
 
 
-function validate962(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+function validate1017(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
 let errors = 0;
-const evaluated0 = validate962.evaluated;
+const evaluated0 = validate1017.evaluated;
 if(evaluated0.dynamicProps){
 evaluated0.props = undefined;
 }
@@ -1233,33 +1233,33 @@ errors++;
 }
 }
 if(data.product !== undefined){
-if(!(validate963(data.product, {instancePath:instancePath+"/product",parentData:data,parentDataProperty:"product",rootData,dynamicAnchors}))){
-vErrors = vErrors === null ? validate963.errors : vErrors.concat(validate963.errors);
+if(!(validate1018(data.product, {instancePath:instancePath+"/product",parentData:data,parentDataProperty:"product",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate1018.errors : vErrors.concat(validate1018.errors);
 errors = vErrors.length;
 }
 }
 if(data.kind !== undefined){
-if(!(validate972(data.kind, {instancePath:instancePath+"/kind",parentData:data,parentDataProperty:"kind",rootData,dynamicAnchors}))){
-vErrors = vErrors === null ? validate972.errors : vErrors.concat(validate972.errors);
+if(!(validate1027(data.kind, {instancePath:instancePath+"/kind",parentData:data,parentDataProperty:"kind",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate1027.errors : vErrors.concat(validate1027.errors);
 errors = vErrors.length;
 }
 }
 if(data.description !== undefined){
-if(!(validate974(data.description, {instancePath:instancePath+"/description",parentData:data,parentDataProperty:"description",rootData,dynamicAnchors}))){
-vErrors = vErrors === null ? validate974.errors : vErrors.concat(validate974.errors);
+if(!(validate1029(data.description, {instancePath:instancePath+"/description",parentData:data,parentDataProperty:"description",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate1029.errors : vErrors.concat(validate1029.errors);
 errors = vErrors.length;
 }
 }
 if(data.base !== undefined){
-if(!(validate976(data.base, {instancePath:instancePath+"/base",parentData:data,parentDataProperty:"base",rootData,dynamicAnchors}))){
-vErrors = vErrors === null ? validate976.errors : vErrors.concat(validate976.errors);
+if(!(validate1031(data.base, {instancePath:instancePath+"/base",parentData:data,parentDataProperty:"base",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate1031.errors : vErrors.concat(validate1031.errors);
 errors = vErrors.length;
 }
 }
 if(data.finish !== undefined){
 let data4 = data.finish;
 if(!(((data4 === "matte") || (data4 === "satin")) || (data4 === "shiny"))){
-const err7 = {instancePath:instancePath+"/finish",schemaPath:"#/properties/finish/enum",keyword:"enum",params:{allowedValues: schema224.properties.finish.enum},message:"must be equal to one of the allowed values"};
+const err7 = {instancePath:instancePath+"/finish",schemaPath:"#/properties/finish/enum",keyword:"enum",params:{allowedValues: schema236.properties.finish.enum},message:"must be equal to one of the allowed values"};
 if(vErrors === null){
 vErrors = [err7];
 }
@@ -1272,7 +1272,7 @@ errors++;
 if(data.coverage !== undefined){
 let data5 = data.coverage;
 if(!(((data5 === "sheer") || (data5 === "buildable")) || (data5 === "opaque"))){
-const err8 = {instancePath:instancePath+"/coverage",schemaPath:"#/properties/coverage/enum",keyword:"enum",params:{allowedValues: schema224.properties.coverage.enum},message:"must be equal to one of the allowed values"};
+const err8 = {instancePath:instancePath+"/coverage",schemaPath:"#/properties/coverage/enum",keyword:"enum",params:{allowedValues: schema236.properties.coverage.enum},message:"must be equal to one of the allowed values"};
 if(vErrors === null){
 vErrors = [err8];
 }
@@ -1293,16 +1293,16 @@ vErrors.push(err9);
 }
 errors++;
 }
-validate962.errors = vErrors;
+validate1017.errors = vErrors;
 return errors === 0;
 }
-validate962.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
+validate1017.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
 
-function validate961(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+function validate1016(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
 let errors = 0;
-const evaluated0 = validate961.evaluated;
+const evaluated0 = validate1016.evaluated;
 if(evaluated0.dynamicProps){
 evaluated0.props = undefined;
 }
@@ -1332,8 +1332,8 @@ errors++;
 }
 const len0 = data.length;
 for(let i0=0; i0<len0; i0++){
-if(!(validate962(data[i0], {instancePath:instancePath+"/" + i0,parentData:data,parentDataProperty:i0,rootData,dynamicAnchors}))){
-vErrors = vErrors === null ? validate962.errors : vErrors.concat(validate962.errors);
+if(!(validate1017(data[i0], {instancePath:instancePath+"/" + i0,parentData:data,parentDataProperty:i0,rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate1017.errors : vErrors.concat(validate1017.errors);
 errors = vErrors.length;
 }
 }
@@ -1348,17 +1348,17 @@ vErrors.push(err2);
 }
 errors++;
 }
-validate961.errors = vErrors;
+validate1016.errors = vErrors;
 return errors === 0;
 }
-validate961.evaluated = {"items":true,"dynamicProps":false,"dynamicItems":false};
+validate1016.evaluated = {"items":true,"dynamicProps":false,"dynamicItems":false};
 
 
-function validate952(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+function validate1007(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 /*# sourceURL="https://makeuplab.local/schemas/makeup-catalog-v2.json" */;
 let vErrors = null;
 let errors = 0;
-const evaluated0 = validate952.evaluated;
+const evaluated0 = validate1007.evaluated;
 if(evaluated0.dynamicProps){
 evaluated0.props = undefined;
 }
@@ -1419,26 +1419,26 @@ errors++;
 }
 }
 if(data.catalogVersion !== undefined){
-if(!(validate953(data.catalogVersion, {instancePath:instancePath+"/catalogVersion",parentData:data,parentDataProperty:"catalogVersion",rootData,dynamicAnchors}))){
-vErrors = vErrors === null ? validate953.errors : vErrors.concat(validate953.errors);
+if(!(validate1008(data.catalogVersion, {instancePath:instancePath+"/catalogVersion",parentData:data,parentDataProperty:"catalogVersion",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate1008.errors : vErrors.concat(validate1008.errors);
 errors = vErrors.length;
 }
 }
 if(data.kitLimit !== undefined){
-if(!(validate955(data.kitLimit, {instancePath:instancePath+"/kitLimit",parentData:data,parentDataProperty:"kitLimit",rootData,dynamicAnchors}))){
-vErrors = vErrors === null ? validate955.errors : vErrors.concat(validate955.errors);
+if(!(validate1010(data.kitLimit, {instancePath:instancePath+"/kitLimit",parentData:data,parentDataProperty:"kitLimit",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate1010.errors : vErrors.concat(validate1010.errors);
 errors = vErrors.length;
 }
 }
 if(data.defaultKit !== undefined){
-if(!(validate957(data.defaultKit, {instancePath:instancePath+"/defaultKit",parentData:data,parentDataProperty:"defaultKit",rootData,dynamicAnchors}))){
-vErrors = vErrors === null ? validate957.errors : vErrors.concat(validate957.errors);
+if(!(validate1012(data.defaultKit, {instancePath:instancePath+"/defaultKit",parentData:data,parentDataProperty:"defaultKit",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate1012.errors : vErrors.concat(validate1012.errors);
 errors = vErrors.length;
 }
 }
 if(data.entries !== undefined){
-if(!(validate961(data.entries, {instancePath:instancePath+"/entries",parentData:data,parentDataProperty:"entries",rootData,dynamicAnchors}))){
-vErrors = vErrors === null ? validate961.errors : vErrors.concat(validate961.errors);
+if(!(validate1016(data.entries, {instancePath:instancePath+"/entries",parentData:data,parentDataProperty:"entries",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate1016.errors : vErrors.concat(validate1016.errors);
 errors = vErrors.length;
 }
 }
@@ -1453,19 +1453,19 @@ vErrors.push(err5);
 }
 errors++;
 }
-validate952.errors = vErrors;
+validate1007.errors = vErrors;
 return errors === 0;
 }
-validate952.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
+validate1007.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
-export const routine = validate980;
-const schema230 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://makeuplab.local/schemas/makeup-routine-v1.json","title":"Étapes de maquillage Makeup Lab v1","description":"Ordre d’application et options de chaque étape. Descriptif : la routine aide à composer une trousse, elle n’entre ni dans un MakeupLook ni dans un projet.","type":"object","required":["routineVersion","phases","steps"],"properties":{"routineVersion":{"$ref":"https://makeuplab.local/validators/190"},"phases":{"$ref":"https://makeuplab.local/validators/191"},"steps":{"$ref":"https://makeuplab.local/validators/192"}},"additionalProperties":false};
-const schema231 = {"const":"makeup-routine-v1"};
+export const routine = validate1035;
+const schema242 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://makeuplab.local/schemas/makeup-routine-v1.json","title":"Étapes de maquillage Makeup Lab v1","description":"Ordre d’application et options de chaque étape. Descriptif : la routine aide à composer une trousse, elle n’entre ni dans un MakeupLook ni dans un projet.","type":"object","required":["routineVersion","phases","steps"],"properties":{"routineVersion":{"$ref":"https://makeuplab.local/validators/201"},"phases":{"$ref":"https://makeuplab.local/validators/202"},"steps":{"$ref":"https://makeuplab.local/validators/203"}},"additionalProperties":false};
+const schema243 = {"const":"makeup-routine-v1"};
 
-function validate981(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+function validate1036(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
 let errors = 0;
-const evaluated0 = validate981.evaluated;
+const evaluated0 = validate1036.evaluated;
 if(evaluated0.dynamicProps){
 evaluated0.props = undefined;
 }
@@ -1482,18 +1482,18 @@ vErrors.push(err0);
 }
 errors++;
 }
-validate981.errors = vErrors;
+validate1036.errors = vErrors;
 return errors === 0;
 }
-validate981.evaluated = {"dynamicProps":false,"dynamicItems":false};
+validate1036.evaluated = {"dynamicProps":false,"dynamicItems":false};
 
-const schema232 = {"type":"array","minItems":1,"maxItems":16,"items":{"$ref":"https://makeuplab.local/validators/185"}};
-const schema233 = {"type":"object","required":["id","label"],"properties":{"id":{"$ref":"https://makeuplab.local/validators/174"},"label":{"$ref":"https://makeuplab.local/validators/177"}},"additionalProperties":false};
+const schema244 = {"type":"array","minItems":1,"maxItems":16,"items":{"$ref":"https://makeuplab.local/validators/196"}};
+const schema245 = {"type":"object","required":["id","label"],"properties":{"id":{"$ref":"https://makeuplab.local/validators/185"},"label":{"$ref":"https://makeuplab.local/validators/188"}},"additionalProperties":false};
 
-function validate984(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+function validate1039(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
 let errors = 0;
-const evaluated0 = validate984.evaluated;
+const evaluated0 = validate1039.evaluated;
 if(evaluated0.dynamicProps){
 evaluated0.props = undefined;
 }
@@ -1534,14 +1534,14 @@ errors++;
 }
 }
 if(data.id !== undefined){
-if(!(validate958(data.id, {instancePath:instancePath+"/id",parentData:data,parentDataProperty:"id",rootData,dynamicAnchors}))){
-vErrors = vErrors === null ? validate958.errors : vErrors.concat(validate958.errors);
+if(!(validate1013(data.id, {instancePath:instancePath+"/id",parentData:data,parentDataProperty:"id",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate1013.errors : vErrors.concat(validate1013.errors);
 errors = vErrors.length;
 }
 }
 if(data.label !== undefined){
-if(!(validate972(data.label, {instancePath:instancePath+"/label",parentData:data,parentDataProperty:"label",rootData,dynamicAnchors}))){
-vErrors = vErrors === null ? validate972.errors : vErrors.concat(validate972.errors);
+if(!(validate1027(data.label, {instancePath:instancePath+"/label",parentData:data,parentDataProperty:"label",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate1027.errors : vErrors.concat(validate1027.errors);
 errors = vErrors.length;
 }
 }
@@ -1556,16 +1556,16 @@ vErrors.push(err3);
 }
 errors++;
 }
-validate984.errors = vErrors;
+validate1039.errors = vErrors;
 return errors === 0;
 }
-validate984.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
+validate1039.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
 
-function validate983(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+function validate1038(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
 let errors = 0;
-const evaluated0 = validate983.evaluated;
+const evaluated0 = validate1038.evaluated;
 if(evaluated0.dynamicProps){
 evaluated0.props = undefined;
 }
@@ -1595,8 +1595,8 @@ errors++;
 }
 const len0 = data.length;
 for(let i0=0; i0<len0; i0++){
-if(!(validate984(data[i0], {instancePath:instancePath+"/" + i0,parentData:data,parentDataProperty:i0,rootData,dynamicAnchors}))){
-vErrors = vErrors === null ? validate984.errors : vErrors.concat(validate984.errors);
+if(!(validate1039(data[i0], {instancePath:instancePath+"/" + i0,parentData:data,parentDataProperty:i0,rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate1039.errors : vErrors.concat(validate1039.errors);
 errors = vErrors.length;
 }
 }
@@ -1611,19 +1611,19 @@ vErrors.push(err2);
 }
 errors++;
 }
-validate983.errors = vErrors;
+validate1038.errors = vErrors;
 return errors === 0;
 }
-validate983.evaluated = {"items":true,"dynamicProps":false,"dynamicItems":false};
+validate1038.evaluated = {"items":true,"dynamicProps":false,"dynamicItems":false};
 
-const schema234 = {"type":"array","minItems":1,"maxItems":64,"items":{"$ref":"https://makeuplab.local/validators/189"}};
-const schema235 = {"type":"object","required":["id","phase","label","hint","options"],"properties":{"id":{"$ref":"https://makeuplab.local/validators/174"},"phase":{"$ref":"https://makeuplab.local/validators/174"},"label":{"$ref":"https://makeuplab.local/validators/175"},"hint":{"$ref":"https://makeuplab.local/validators/178"},"radiusUV":{"$ref":"https://makeuplab.local/validators/187"},"alternativeTo":{"$ref":"https://makeuplab.local/validators/174"},"pending":{"$ref":"https://makeuplab.local/validators/178"},"options":{"$ref":"https://makeuplab.local/validators/188"}},"additionalProperties":false};
-const schema236 = {"type":"number","minimum":0.002,"maximum":0.1};
+const schema246 = {"type":"array","minItems":1,"maxItems":64,"items":{"$ref":"https://makeuplab.local/validators/200"}};
+const schema247 = {"type":"object","required":["id","phase","label","hint","options"],"properties":{"id":{"$ref":"https://makeuplab.local/validators/185"},"phase":{"$ref":"https://makeuplab.local/validators/185"},"label":{"$ref":"https://makeuplab.local/validators/186"},"hint":{"$ref":"https://makeuplab.local/validators/189"},"radiusUV":{"$ref":"https://makeuplab.local/validators/198"},"alternativeTo":{"$ref":"https://makeuplab.local/validators/185"},"pending":{"$ref":"https://makeuplab.local/validators/189"},"options":{"$ref":"https://makeuplab.local/validators/199"}},"additionalProperties":false};
+const schema248 = {"type":"number","minimum":0.002,"maximum":0.1};
 
-function validate995(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+function validate1050(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
 let errors = 0;
-const evaluated0 = validate995.evaluated;
+const evaluated0 = validate1050.evaluated;
 if(evaluated0.dynamicProps){
 evaluated0.props = undefined;
 }
@@ -1662,18 +1662,18 @@ vErrors.push(err2);
 }
 errors++;
 }
-validate995.errors = vErrors;
+validate1050.errors = vErrors;
 return errors === 0;
 }
-validate995.evaluated = {"dynamicProps":false,"dynamicItems":false};
+validate1050.evaluated = {"dynamicProps":false,"dynamicItems":false};
 
-const schema237 = {"type":"array","minItems":1,"maxItems":16,"items":{"$ref":"https://makeuplab.local/validators/186"}};
-const schema238 = {"type":"object","required":["label"],"properties":{"label":{"$ref":"https://makeuplab.local/validators/177"},"productId":{"$ref":"https://makeuplab.local/validators/174"}},"additionalProperties":false};
+const schema249 = {"type":"array","minItems":1,"maxItems":16,"items":{"$ref":"https://makeuplab.local/validators/197"}};
+const schema250 = {"type":"object","required":["label"],"properties":{"label":{"$ref":"https://makeuplab.local/validators/188"},"productId":{"$ref":"https://makeuplab.local/validators/185"}},"additionalProperties":false};
 
-function validate1000(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+function validate1055(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
 let errors = 0;
-const evaluated0 = validate1000.evaluated;
+const evaluated0 = validate1055.evaluated;
 if(evaluated0.dynamicProps){
 evaluated0.props = undefined;
 }
@@ -1704,14 +1704,14 @@ errors++;
 }
 }
 if(data.label !== undefined){
-if(!(validate972(data.label, {instancePath:instancePath+"/label",parentData:data,parentDataProperty:"label",rootData,dynamicAnchors}))){
-vErrors = vErrors === null ? validate972.errors : vErrors.concat(validate972.errors);
+if(!(validate1027(data.label, {instancePath:instancePath+"/label",parentData:data,parentDataProperty:"label",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate1027.errors : vErrors.concat(validate1027.errors);
 errors = vErrors.length;
 }
 }
 if(data.productId !== undefined){
-if(!(validate958(data.productId, {instancePath:instancePath+"/productId",parentData:data,parentDataProperty:"productId",rootData,dynamicAnchors}))){
-vErrors = vErrors === null ? validate958.errors : vErrors.concat(validate958.errors);
+if(!(validate1013(data.productId, {instancePath:instancePath+"/productId",parentData:data,parentDataProperty:"productId",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate1013.errors : vErrors.concat(validate1013.errors);
 errors = vErrors.length;
 }
 }
@@ -1726,16 +1726,16 @@ vErrors.push(err2);
 }
 errors++;
 }
-validate1000.errors = vErrors;
+validate1055.errors = vErrors;
 return errors === 0;
 }
-validate1000.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
+validate1055.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
 
-function validate999(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+function validate1054(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
 let errors = 0;
-const evaluated0 = validate999.evaluated;
+const evaluated0 = validate1054.evaluated;
 if(evaluated0.dynamicProps){
 evaluated0.props = undefined;
 }
@@ -1765,8 +1765,8 @@ errors++;
 }
 const len0 = data.length;
 for(let i0=0; i0<len0; i0++){
-if(!(validate1000(data[i0], {instancePath:instancePath+"/" + i0,parentData:data,parentDataProperty:i0,rootData,dynamicAnchors}))){
-vErrors = vErrors === null ? validate1000.errors : vErrors.concat(validate1000.errors);
+if(!(validate1055(data[i0], {instancePath:instancePath+"/" + i0,parentData:data,parentDataProperty:i0,rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate1055.errors : vErrors.concat(validate1055.errors);
 errors = vErrors.length;
 }
 }
@@ -1781,16 +1781,16 @@ vErrors.push(err2);
 }
 errors++;
 }
-validate999.errors = vErrors;
+validate1054.errors = vErrors;
 return errors === 0;
 }
-validate999.evaluated = {"items":true,"dynamicProps":false,"dynamicItems":false};
+validate1054.evaluated = {"items":true,"dynamicProps":false,"dynamicItems":false};
 
 
-function validate990(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+function validate1045(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
 let errors = 0;
-const evaluated0 = validate990.evaluated;
+const evaluated0 = validate1045.evaluated;
 if(evaluated0.dynamicProps){
 evaluated0.props = undefined;
 }
@@ -1861,50 +1861,50 @@ errors++;
 }
 }
 if(data.id !== undefined){
-if(!(validate958(data.id, {instancePath:instancePath+"/id",parentData:data,parentDataProperty:"id",rootData,dynamicAnchors}))){
-vErrors = vErrors === null ? validate958.errors : vErrors.concat(validate958.errors);
+if(!(validate1013(data.id, {instancePath:instancePath+"/id",parentData:data,parentDataProperty:"id",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate1013.errors : vErrors.concat(validate1013.errors);
 errors = vErrors.length;
 }
 }
 if(data.phase !== undefined){
-if(!(validate958(data.phase, {instancePath:instancePath+"/phase",parentData:data,parentDataProperty:"phase",rootData,dynamicAnchors}))){
-vErrors = vErrors === null ? validate958.errors : vErrors.concat(validate958.errors);
+if(!(validate1013(data.phase, {instancePath:instancePath+"/phase",parentData:data,parentDataProperty:"phase",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate1013.errors : vErrors.concat(validate1013.errors);
 errors = vErrors.length;
 }
 }
 if(data.label !== undefined){
-if(!(validate965(data.label, {instancePath:instancePath+"/label",parentData:data,parentDataProperty:"label",rootData,dynamicAnchors}))){
-vErrors = vErrors === null ? validate965.errors : vErrors.concat(validate965.errors);
+if(!(validate1020(data.label, {instancePath:instancePath+"/label",parentData:data,parentDataProperty:"label",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate1020.errors : vErrors.concat(validate1020.errors);
 errors = vErrors.length;
 }
 }
 if(data.hint !== undefined){
-if(!(validate974(data.hint, {instancePath:instancePath+"/hint",parentData:data,parentDataProperty:"hint",rootData,dynamicAnchors}))){
-vErrors = vErrors === null ? validate974.errors : vErrors.concat(validate974.errors);
+if(!(validate1029(data.hint, {instancePath:instancePath+"/hint",parentData:data,parentDataProperty:"hint",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate1029.errors : vErrors.concat(validate1029.errors);
 errors = vErrors.length;
 }
 }
 if(data.radiusUV !== undefined){
-if(!(validate995(data.radiusUV, {instancePath:instancePath+"/radiusUV",parentData:data,parentDataProperty:"radiusUV",rootData,dynamicAnchors}))){
-vErrors = vErrors === null ? validate995.errors : vErrors.concat(validate995.errors);
+if(!(validate1050(data.radiusUV, {instancePath:instancePath+"/radiusUV",parentData:data,parentDataProperty:"radiusUV",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate1050.errors : vErrors.concat(validate1050.errors);
 errors = vErrors.length;
 }
 }
 if(data.alternativeTo !== undefined){
-if(!(validate958(data.alternativeTo, {instancePath:instancePath+"/alternativeTo",parentData:data,parentDataProperty:"alternativeTo",rootData,dynamicAnchors}))){
-vErrors = vErrors === null ? validate958.errors : vErrors.concat(validate958.errors);
+if(!(validate1013(data.alternativeTo, {instancePath:instancePath+"/alternativeTo",parentData:data,parentDataProperty:"alternativeTo",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate1013.errors : vErrors.concat(validate1013.errors);
 errors = vErrors.length;
 }
 }
 if(data.pending !== undefined){
-if(!(validate974(data.pending, {instancePath:instancePath+"/pending",parentData:data,parentDataProperty:"pending",rootData,dynamicAnchors}))){
-vErrors = vErrors === null ? validate974.errors : vErrors.concat(validate974.errors);
+if(!(validate1029(data.pending, {instancePath:instancePath+"/pending",parentData:data,parentDataProperty:"pending",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate1029.errors : vErrors.concat(validate1029.errors);
 errors = vErrors.length;
 }
 }
 if(data.options !== undefined){
-if(!(validate999(data.options, {instancePath:instancePath+"/options",parentData:data,parentDataProperty:"options",rootData,dynamicAnchors}))){
-vErrors = vErrors === null ? validate999.errors : vErrors.concat(validate999.errors);
+if(!(validate1054(data.options, {instancePath:instancePath+"/options",parentData:data,parentDataProperty:"options",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate1054.errors : vErrors.concat(validate1054.errors);
 errors = vErrors.length;
 }
 }
@@ -1919,16 +1919,16 @@ vErrors.push(err6);
 }
 errors++;
 }
-validate990.errors = vErrors;
+validate1045.errors = vErrors;
 return errors === 0;
 }
-validate990.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
+validate1045.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
 
-function validate989(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+function validate1044(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
 let errors = 0;
-const evaluated0 = validate989.evaluated;
+const evaluated0 = validate1044.evaluated;
 if(evaluated0.dynamicProps){
 evaluated0.props = undefined;
 }
@@ -1958,8 +1958,8 @@ errors++;
 }
 const len0 = data.length;
 for(let i0=0; i0<len0; i0++){
-if(!(validate990(data[i0], {instancePath:instancePath+"/" + i0,parentData:data,parentDataProperty:i0,rootData,dynamicAnchors}))){
-vErrors = vErrors === null ? validate990.errors : vErrors.concat(validate990.errors);
+if(!(validate1045(data[i0], {instancePath:instancePath+"/" + i0,parentData:data,parentDataProperty:i0,rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate1045.errors : vErrors.concat(validate1045.errors);
 errors = vErrors.length;
 }
 }
@@ -1974,17 +1974,17 @@ vErrors.push(err2);
 }
 errors++;
 }
-validate989.errors = vErrors;
+validate1044.errors = vErrors;
 return errors === 0;
 }
-validate989.evaluated = {"items":true,"dynamicProps":false,"dynamicItems":false};
+validate1044.evaluated = {"items":true,"dynamicProps":false,"dynamicItems":false};
 
 
-function validate980(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+function validate1035(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 /*# sourceURL="https://makeuplab.local/schemas/makeup-routine-v1.json" */;
 let vErrors = null;
 let errors = 0;
-const evaluated0 = validate980.evaluated;
+const evaluated0 = validate1035.evaluated;
 if(evaluated0.dynamicProps){
 evaluated0.props = undefined;
 }
@@ -2035,20 +2035,20 @@ errors++;
 }
 }
 if(data.routineVersion !== undefined){
-if(!(validate981(data.routineVersion, {instancePath:instancePath+"/routineVersion",parentData:data,parentDataProperty:"routineVersion",rootData,dynamicAnchors}))){
-vErrors = vErrors === null ? validate981.errors : vErrors.concat(validate981.errors);
+if(!(validate1036(data.routineVersion, {instancePath:instancePath+"/routineVersion",parentData:data,parentDataProperty:"routineVersion",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate1036.errors : vErrors.concat(validate1036.errors);
 errors = vErrors.length;
 }
 }
 if(data.phases !== undefined){
-if(!(validate983(data.phases, {instancePath:instancePath+"/phases",parentData:data,parentDataProperty:"phases",rootData,dynamicAnchors}))){
-vErrors = vErrors === null ? validate983.errors : vErrors.concat(validate983.errors);
+if(!(validate1038(data.phases, {instancePath:instancePath+"/phases",parentData:data,parentDataProperty:"phases",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate1038.errors : vErrors.concat(validate1038.errors);
 errors = vErrors.length;
 }
 }
 if(data.steps !== undefined){
-if(!(validate989(data.steps, {instancePath:instancePath+"/steps",parentData:data,parentDataProperty:"steps",rootData,dynamicAnchors}))){
-vErrors = vErrors === null ? validate989.errors : vErrors.concat(validate989.errors);
+if(!(validate1044(data.steps, {instancePath:instancePath+"/steps",parentData:data,parentDataProperty:"steps",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate1044.errors : vErrors.concat(validate1044.errors);
 errors = vErrors.length;
 }
 }
@@ -2063,7 +2063,7 @@ vErrors.push(err4);
 }
 errors++;
 }
-validate980.errors = vErrors;
+validate1035.errors = vErrors;
 return errors === 0;
 }
-validate980.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
+validate1035.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};

@@ -16999,10 +16999,592 @@ return errors === 0;
 }
 validate659.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
-const look3 = validate752;
-const schema180 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://makeuplab.local/schemas/makeup-look-v0.3.json","title":"MakeupLook v0.3 — surface film timeline","description":"Format de données conceptuel P0 ; les pixels de checkpoints binaires sont référencés par chemins relatifs et ne sont pas dans ce JSON.","type":"object","required":["schemaVersion","id","title","createdAt","atlas","products","layers","strokes","checkpoints","brushReserves","simulation"],"properties":{"schemaVersion":{"const":"0.3.0"},"id":{"$ref":"https://makeuplab.local/validators/0"},"title":{"$ref":"https://makeuplab.local/validators/21"},"createdAt":{"$ref":"https://makeuplab.local/validators/22"},"atlas":{"$ref":"https://makeuplab.local/validators/2"},"products":{"$ref":"https://makeuplab.local/validators/23"},"layers":{"$ref":"https://makeuplab.local/validators/24"},"strokes":{"$ref":"https://makeuplab.local/validators/144"},"checkpoints":{"$ref":"https://makeuplab.local/validators/26"},"metadata":{"$ref":"https://makeuplab.local/validators/27"},"brushReserves":{"$ref":"https://makeuplab.local/validators/49"},"simulation":{"$ref":"https://makeuplab.local/validators/145"}},"additionalProperties":false};
-const schema181 = {"type":"array","items":{"$ref":"https://makeuplab.local/validators/143"}};
-const schema182 = {"type":"object","required":["id","layerId","mode","applicator","radiusUV","load","seed","samples"],"properties":{"id":{"$ref":"https://makeuplab.local/validators/0"},"layerId":{"$ref":"https://makeuplab.local/validators/0"},"mode":{"enum":["deposit","smudge","erase"]},"applicator":{"enum":["soft-brush","precision-tip"]},"radiusUV":{"$ref":"https://makeuplab.local/validators/14"},"load":{"$ref":"https://makeuplab.local/validators/3","description":"Initial reserve fraction with finite-brush-v1; original deposit amplitude otherwise."},"seed":{"$ref":"https://makeuplab.local/validators/5"},"samples":{"$ref":"https://makeuplab.local/validators/37"},"transfer":{"$ref":"https://makeuplab.local/validators/39"},"material":{"$ref":"https://makeuplab.local/validators/40"}},"additionalProperties":false};
+const look26 = validate752;
+const schema180 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://makeuplab.local/schemas/makeup-look-v0.26.json","title":"MakeupLook v0.26 — brush-contact-v4","description":"v0.25 née d'une étude vide v0.24 (marqueur paintMapping obligatoire, journaux shadeSwaps et faceGems éventuellement vides), dont les gestes peuvent garder leur largeur en millimètres sur la peau : brush-contact-v4 et l'ovale footprint de chaque échantillon. Les champs, les masques et les coefficients des solveurs restent ceux de v0.25.","type":"object","required":["schemaVersion","id","title","createdAt","atlas","products","layers","strokes","checkpoints","brushReserves","simulation","toolCleanEvents","atlasDensity","shadeSwaps","paintMapping","faceGems"],"properties":{"schemaVersion":{"const":"0.26.0"},"id":{"$ref":"https://makeuplab.local/validators/0"},"title":{"$ref":"https://makeuplab.local/validators/21"},"createdAt":{"$ref":"https://makeuplab.local/validators/22"},"atlas":{"$ref":"https://makeuplab.local/validators/117"},"products":{"$ref":"https://makeuplab.local/validators/133"},"layers":{"$ref":"https://makeuplab.local/validators/103"},"strokes":{"$ref":"https://makeuplab.local/validators/152"},"checkpoints":{"$ref":"https://makeuplab.local/validators/26"},"metadata":{"$ref":"https://makeuplab.local/validators/27"},"brushReserves":{"$ref":"https://makeuplab.local/validators/49"},"simulation":{"$ref":"https://makeuplab.local/validators/52"},"toolCleanEvents":{"$ref":"https://makeuplab.local/validators/55"},"atlasDensity":{"$ref":"https://makeuplab.local/validators/104"},"shadeSwaps":{"$ref":"https://makeuplab.local/validators/136"},"paintMapping":{"$ref":"https://makeuplab.local/validators/153"},"faceGems":{"$ref":"https://makeuplab.local/validators/142"}},"additionalProperties":false};
+const schema181 = {"type":"array","items":{"$ref":"https://makeuplab.local/validators/151"}};
+const schema182 = {"type":"object","required":["id","layerId","mode","applicator","radiusUV","load","seed","samples"],"properties":{"id":{"$ref":"https://makeuplab.local/validators/0"},"layerId":{"$ref":"https://makeuplab.local/validators/0"},"mode":{"enum":["deposit","smudge","erase"]},"applicator":{"enum":["soft-brush","precision-tip"]},"radiusUV":{"$ref":"https://makeuplab.local/validators/14"},"load":{"$ref":"https://makeuplab.local/validators/3","description":"Initial reserve fraction with finite-brush-v1; original deposit amplitude otherwise."},"seed":{"$ref":"https://makeuplab.local/validators/5"},"samples":{"$ref":"https://makeuplab.local/validators/147"},"transfer":{"$ref":"https://makeuplab.local/validators/110"},"material":{"$ref":"https://makeuplab.local/validators/40"},"pickup":{"$ref":"https://makeuplab.local/validators/90"},"contact":{"$ref":"https://makeuplab.local/validators/150"},"grooming":{"$ref":"https://makeuplab.local/validators/69"},"surface":{"$ref":"https://makeuplab.local/validators/94"}},"additionalProperties":false};
+const schema183 = {"type":"array","items":{"$ref":"https://makeuplab.local/validators/146"},"minItems":1};
+const schema184 = {"type":"object","required":["uv","tMs","pressure","angleRad"],"properties":{"uv":{"$ref":"https://makeuplab.local/validators/11"},"tMs":{"type":"number","minimum":0},"pressure":{"$ref":"https://makeuplab.local/validators/3"},"angleRad":{"$ref":"https://makeuplab.local/validators/12"},"simulationTick":{"$ref":"https://makeuplab.local/validators/35"},"footprint":{"$ref":"https://makeuplab.local/validators/145"}},"additionalProperties":false};
+const schema185 = {"type":"array","prefixItems":[{"$ref":"https://makeuplab.local/validators/143"},{"$ref":"https://makeuplab.local/validators/144"},{"$ref":"https://makeuplab.local/validators/143"}],"minItems":3,"maxItems":3,"items":false,"description":"brush-contact-v4: symmetric matrix [uu, uv, vv], unit skin disk to atlas, v up; eigenvalues in [0.2, 1.8]."};
+const schema186 = {"type":"number","minimum":0,"maximum":2};
+
+function validate773(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+let vErrors = null;
+let errors = 0;
+const evaluated0 = validate773.evaluated;
+if(evaluated0.dynamicProps){
+evaluated0.props = undefined;
+}
+if(evaluated0.dynamicItems){
+evaluated0.items = undefined;
+}
+if((typeof data == "number") && (isFinite(data))){
+if(data > 2 || isNaN(data)){
+const err0 = {instancePath,schemaPath:"#/maximum",keyword:"maximum",params:{comparison: "<=", limit: 2},message:"must be <= 2"};
+if(vErrors === null){
+vErrors = [err0];
+}
+else {
+vErrors.push(err0);
+}
+errors++;
+}
+if(data < 0 || isNaN(data)){
+const err1 = {instancePath,schemaPath:"#/minimum",keyword:"minimum",params:{comparison: ">=", limit: 0},message:"must be >= 0"};
+if(vErrors === null){
+vErrors = [err1];
+}
+else {
+vErrors.push(err1);
+}
+errors++;
+}
+}
+else {
+const err2 = {instancePath,schemaPath:"#/type",keyword:"type",params:{type: "number"},message:"must be number"};
+if(vErrors === null){
+vErrors = [err2];
+}
+else {
+vErrors.push(err2);
+}
+errors++;
+}
+validate773.errors = vErrors;
+return errors === 0;
+}
+validate773.evaluated = {"dynamicProps":false,"dynamicItems":false};
+
+const schema187 = {"type":"number","minimum":-1,"maximum":1};
+
+function validate775(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+let vErrors = null;
+let errors = 0;
+const evaluated0 = validate775.evaluated;
+if(evaluated0.dynamicProps){
+evaluated0.props = undefined;
+}
+if(evaluated0.dynamicItems){
+evaluated0.items = undefined;
+}
+if((typeof data == "number") && (isFinite(data))){
+if(data > 1 || isNaN(data)){
+const err0 = {instancePath,schemaPath:"#/maximum",keyword:"maximum",params:{comparison: "<=", limit: 1},message:"must be <= 1"};
+if(vErrors === null){
+vErrors = [err0];
+}
+else {
+vErrors.push(err0);
+}
+errors++;
+}
+if(data < -1 || isNaN(data)){
+const err1 = {instancePath,schemaPath:"#/minimum",keyword:"minimum",params:{comparison: ">=", limit: -1},message:"must be >= -1"};
+if(vErrors === null){
+vErrors = [err1];
+}
+else {
+vErrors.push(err1);
+}
+errors++;
+}
+}
+else {
+const err2 = {instancePath,schemaPath:"#/type",keyword:"type",params:{type: "number"},message:"must be number"};
+if(vErrors === null){
+vErrors = [err2];
+}
+else {
+vErrors.push(err2);
+}
+errors++;
+}
+validate775.errors = vErrors;
+return errors === 0;
+}
+validate775.evaluated = {"dynamicProps":false,"dynamicItems":false};
+
+
+function validate772(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+let vErrors = null;
+let errors = 0;
+const evaluated0 = validate772.evaluated;
+if(evaluated0.dynamicProps){
+evaluated0.props = undefined;
+}
+if(evaluated0.dynamicItems){
+evaluated0.items = undefined;
+}
+if(Array.isArray(data)){
+if(data.length > 3){
+const err0 = {instancePath,schemaPath:"#/maxItems",keyword:"maxItems",params:{limit: 3},message:"must NOT have more than 3 items"};
+if(vErrors === null){
+vErrors = [err0];
+}
+else {
+vErrors.push(err0);
+}
+errors++;
+}
+if(data.length < 3){
+const err1 = {instancePath,schemaPath:"#/minItems",keyword:"minItems",params:{limit: 3},message:"must NOT have fewer than 3 items"};
+if(vErrors === null){
+vErrors = [err1];
+}
+else {
+vErrors.push(err1);
+}
+errors++;
+}
+const len0 = data.length;
+if(len0 > 0){
+if(!(validate773(data[0], {instancePath:instancePath+"/0",parentData:data,parentDataProperty:0,rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate773.errors : vErrors.concat(validate773.errors);
+errors = vErrors.length;
+}
+}
+if(len0 > 1){
+if(!(validate775(data[1], {instancePath:instancePath+"/1",parentData:data,parentDataProperty:1,rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate775.errors : vErrors.concat(validate775.errors);
+errors = vErrors.length;
+}
+}
+if(len0 > 2){
+if(!(validate773(data[2], {instancePath:instancePath+"/2",parentData:data,parentDataProperty:2,rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate773.errors : vErrors.concat(validate773.errors);
+errors = vErrors.length;
+}
+}
+const len1 = data.length;
+if(!(len1 <= 3)){
+const err2 = {instancePath,schemaPath:"#/items",keyword:"items",params:{limit: 3},message:"must NOT have more than 3 items"};
+if(vErrors === null){
+vErrors = [err2];
+}
+else {
+vErrors.push(err2);
+}
+errors++;
+}
+}
+else {
+const err3 = {instancePath,schemaPath:"#/type",keyword:"type",params:{type: "array"},message:"must be array"};
+if(vErrors === null){
+vErrors = [err3];
+}
+else {
+vErrors.push(err3);
+}
+errors++;
+}
+validate772.errors = vErrors;
+return errors === 0;
+}
+validate772.evaluated = {"items":true,"dynamicProps":false,"dynamicItems":false};
+
+
+function validate767(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+let vErrors = null;
+let errors = 0;
+const evaluated0 = validate767.evaluated;
+if(evaluated0.dynamicProps){
+evaluated0.props = undefined;
+}
+if(evaluated0.dynamicItems){
+evaluated0.items = undefined;
+}
+if(data && typeof data == "object" && !Array.isArray(data)){
+if(data.uv === undefined){
+const err0 = {instancePath,schemaPath:"#/required",keyword:"required",params:{missingProperty: "uv"},message:"must have required property '"+"uv"+"'"};
+if(vErrors === null){
+vErrors = [err0];
+}
+else {
+vErrors.push(err0);
+}
+errors++;
+}
+if(data.tMs === undefined){
+const err1 = {instancePath,schemaPath:"#/required",keyword:"required",params:{missingProperty: "tMs"},message:"must have required property '"+"tMs"+"'"};
+if(vErrors === null){
+vErrors = [err1];
+}
+else {
+vErrors.push(err1);
+}
+errors++;
+}
+if(data.pressure === undefined){
+const err2 = {instancePath,schemaPath:"#/required",keyword:"required",params:{missingProperty: "pressure"},message:"must have required property '"+"pressure"+"'"};
+if(vErrors === null){
+vErrors = [err2];
+}
+else {
+vErrors.push(err2);
+}
+errors++;
+}
+if(data.angleRad === undefined){
+const err3 = {instancePath,schemaPath:"#/required",keyword:"required",params:{missingProperty: "angleRad"},message:"must have required property '"+"angleRad"+"'"};
+if(vErrors === null){
+vErrors = [err3];
+}
+else {
+vErrors.push(err3);
+}
+errors++;
+}
+for(const key0 in data){
+if(!((((((key0 === "uv") || (key0 === "tMs")) || (key0 === "pressure")) || (key0 === "angleRad")) || (key0 === "simulationTick")) || (key0 === "footprint"))){
+const err4 = {instancePath,schemaPath:"#/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key0},message:"must NOT have additional properties"};
+if(vErrors === null){
+vErrors = [err4];
+}
+else {
+vErrors.push(err4);
+}
+errors++;
+}
+}
+if(data.uv !== undefined){
+if(!(validate110(data.uv, {instancePath:instancePath+"/uv",parentData:data,parentDataProperty:"uv",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate110.errors : vErrors.concat(validate110.errors);
+errors = vErrors.length;
+}
+}
+if(data.tMs !== undefined){
+let data1 = data.tMs;
+if((typeof data1 == "number") && (isFinite(data1))){
+if(data1 < 0 || isNaN(data1)){
+const err5 = {instancePath:instancePath+"/tMs",schemaPath:"#/properties/tMs/minimum",keyword:"minimum",params:{comparison: ">=", limit: 0},message:"must be >= 0"};
+if(vErrors === null){
+vErrors = [err5];
+}
+else {
+vErrors.push(err5);
+}
+errors++;
+}
+}
+else {
+const err6 = {instancePath:instancePath+"/tMs",schemaPath:"#/properties/tMs/type",keyword:"type",params:{type: "number"},message:"must be number"};
+if(vErrors === null){
+vErrors = [err6];
+}
+else {
+vErrors.push(err6);
+}
+errors++;
+}
+}
+if(data.pressure !== undefined){
+if(!(validate69(data.pressure, {instancePath:instancePath+"/pressure",parentData:data,parentDataProperty:"pressure",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate69.errors : vErrors.concat(validate69.errors);
+errors = vErrors.length;
+}
+}
+if(data.angleRad !== undefined){
+if(!(validate115(data.angleRad, {instancePath:instancePath+"/angleRad",parentData:data,parentDataProperty:"angleRad",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate115.errors : vErrors.concat(validate115.errors);
+errors = vErrors.length;
+}
+}
+if(data.simulationTick !== undefined){
+if(!(validate179(data.simulationTick, {instancePath:instancePath+"/simulationTick",parentData:data,parentDataProperty:"simulationTick",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate179.errors : vErrors.concat(validate179.errors);
+errors = vErrors.length;
+}
+}
+if(data.footprint !== undefined){
+if(!(validate772(data.footprint, {instancePath:instancePath+"/footprint",parentData:data,parentDataProperty:"footprint",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate772.errors : vErrors.concat(validate772.errors);
+errors = vErrors.length;
+}
+}
+}
+else {
+const err7 = {instancePath,schemaPath:"#/type",keyword:"type",params:{type: "object"},message:"must be object"};
+if(vErrors === null){
+vErrors = [err7];
+}
+else {
+vErrors.push(err7);
+}
+errors++;
+}
+validate767.errors = vErrors;
+return errors === 0;
+}
+validate767.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
+
+
+function validate766(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+let vErrors = null;
+let errors = 0;
+const evaluated0 = validate766.evaluated;
+if(evaluated0.dynamicProps){
+evaluated0.props = undefined;
+}
+if(evaluated0.dynamicItems){
+evaluated0.items = undefined;
+}
+if(Array.isArray(data)){
+if(data.length < 1){
+const err0 = {instancePath,schemaPath:"#/minItems",keyword:"minItems",params:{limit: 1},message:"must NOT have fewer than 1 items"};
+if(vErrors === null){
+vErrors = [err0];
+}
+else {
+vErrors.push(err0);
+}
+errors++;
+}
+const len0 = data.length;
+for(let i0=0; i0<len0; i0++){
+if(!(validate767(data[i0], {instancePath:instancePath+"/" + i0,parentData:data,parentDataProperty:i0,rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate767.errors : vErrors.concat(validate767.errors);
+errors = vErrors.length;
+}
+}
+}
+else {
+const err1 = {instancePath,schemaPath:"#/type",keyword:"type",params:{type: "array"},message:"must be array"};
+if(vErrors === null){
+vErrors = [err1];
+}
+else {
+vErrors.push(err1);
+}
+errors++;
+}
+validate766.errors = vErrors;
+return errors === 0;
+}
+validate766.evaluated = {"items":true,"dynamicProps":false,"dynamicItems":false};
+
+const schema188 = {"type":"object","required":["model","brush","target"],"additionalProperties":false,"properties":{"model":{"$ref":"https://makeuplab.local/validators/148"},"brush":{"$ref":"https://makeuplab.local/validators/42"},"target":{"$ref":"https://makeuplab.local/validators/43"},"stencil":{"$ref":"https://makeuplab.local/validators/149"}}};
+const schema189 = {"enum":["brush-contact-v1","brush-contact-v2","brush-contact-v3","brush-contact-v4"]};
+
+function validate785(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+let vErrors = null;
+let errors = 0;
+const evaluated0 = validate785.evaluated;
+if(evaluated0.dynamicProps){
+evaluated0.props = undefined;
+}
+if(evaluated0.dynamicItems){
+evaluated0.items = undefined;
+}
+if(!((((data === "brush-contact-v1") || (data === "brush-contact-v2")) || (data === "brush-contact-v3")) || (data === "brush-contact-v4"))){
+const err0 = {instancePath,schemaPath:"#/enum",keyword:"enum",params:{allowedValues: schema189.enum},message:"must be equal to one of the allowed values"};
+if(vErrors === null){
+vErrors = [err0];
+}
+else {
+vErrors.push(err0);
+}
+errors++;
+}
+validate785.errors = vErrors;
+return errors === 0;
+}
+validate785.evaluated = {"dynamicProps":false,"dynamicItems":false};
+
+const schema190 = {"type":"object","additionalProperties":false,"required":["model","shape","flip"],"description":"brush-stencil-v1 (brush-contact-v3 and v4 only): graphic stencil multiplying the v2 contact profile.","properties":{"model":{"const":"brush-stencil-v1"},"shape":{"$ref":"https://makeuplab.local/validators/129"},"flip":{"type":"boolean"}}};
+
+function validate789(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+let vErrors = null;
+let errors = 0;
+const evaluated0 = validate789.evaluated;
+if(evaluated0.dynamicProps){
+evaluated0.props = undefined;
+}
+if(evaluated0.dynamicItems){
+evaluated0.items = undefined;
+}
+if(data && typeof data == "object" && !Array.isArray(data)){
+if(data.model === undefined){
+const err0 = {instancePath,schemaPath:"#/required",keyword:"required",params:{missingProperty: "model"},message:"must have required property '"+"model"+"'"};
+if(vErrors === null){
+vErrors = [err0];
+}
+else {
+vErrors.push(err0);
+}
+errors++;
+}
+if(data.shape === undefined){
+const err1 = {instancePath,schemaPath:"#/required",keyword:"required",params:{missingProperty: "shape"},message:"must have required property '"+"shape"+"'"};
+if(vErrors === null){
+vErrors = [err1];
+}
+else {
+vErrors.push(err1);
+}
+errors++;
+}
+if(data.flip === undefined){
+const err2 = {instancePath,schemaPath:"#/required",keyword:"required",params:{missingProperty: "flip"},message:"must have required property '"+"flip"+"'"};
+if(vErrors === null){
+vErrors = [err2];
+}
+else {
+vErrors.push(err2);
+}
+errors++;
+}
+for(const key0 in data){
+if(!(((key0 === "model") || (key0 === "shape")) || (key0 === "flip"))){
+const err3 = {instancePath,schemaPath:"#/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key0},message:"must NOT have additional properties"};
+if(vErrors === null){
+vErrors = [err3];
+}
+else {
+vErrors.push(err3);
+}
+errors++;
+}
+}
+if(data.model !== undefined){
+if("brush-stencil-v1" !== data.model){
+const err4 = {instancePath:instancePath+"/model",schemaPath:"#/properties/model/const",keyword:"const",params:{allowedValue: "brush-stencil-v1"},message:"must be equal to constant"};
+if(vErrors === null){
+vErrors = [err4];
+}
+else {
+vErrors.push(err4);
+}
+errors++;
+}
+}
+if(data.shape !== undefined){
+if(!(validate712(data.shape, {instancePath:instancePath+"/shape",parentData:data,parentDataProperty:"shape",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate712.errors : vErrors.concat(validate712.errors);
+errors = vErrors.length;
+}
+}
+if(data.flip !== undefined){
+if(typeof data.flip !== "boolean"){
+const err5 = {instancePath:instancePath+"/flip",schemaPath:"#/properties/flip/type",keyword:"type",params:{type: "boolean"},message:"must be boolean"};
+if(vErrors === null){
+vErrors = [err5];
+}
+else {
+vErrors.push(err5);
+}
+errors++;
+}
+}
+}
+else {
+const err6 = {instancePath,schemaPath:"#/type",keyword:"type",params:{type: "object"},message:"must be object"};
+if(vErrors === null){
+vErrors = [err6];
+}
+else {
+vErrors.push(err6);
+}
+errors++;
+}
+validate789.errors = vErrors;
+return errors === 0;
+}
+validate789.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
+
+
+function validate784(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+let vErrors = null;
+let errors = 0;
+const evaluated0 = validate784.evaluated;
+if(evaluated0.dynamicProps){
+evaluated0.props = undefined;
+}
+if(evaluated0.dynamicItems){
+evaluated0.items = undefined;
+}
+if(data && typeof data == "object" && !Array.isArray(data)){
+if(data.model === undefined){
+const err0 = {instancePath,schemaPath:"#/required",keyword:"required",params:{missingProperty: "model"},message:"must have required property '"+"model"+"'"};
+if(vErrors === null){
+vErrors = [err0];
+}
+else {
+vErrors.push(err0);
+}
+errors++;
+}
+if(data.brush === undefined){
+const err1 = {instancePath,schemaPath:"#/required",keyword:"required",params:{missingProperty: "brush"},message:"must have required property '"+"brush"+"'"};
+if(vErrors === null){
+vErrors = [err1];
+}
+else {
+vErrors.push(err1);
+}
+errors++;
+}
+if(data.target === undefined){
+const err2 = {instancePath,schemaPath:"#/required",keyword:"required",params:{missingProperty: "target"},message:"must have required property '"+"target"+"'"};
+if(vErrors === null){
+vErrors = [err2];
+}
+else {
+vErrors.push(err2);
+}
+errors++;
+}
+for(const key0 in data){
+if(!((((key0 === "model") || (key0 === "brush")) || (key0 === "target")) || (key0 === "stencil"))){
+const err3 = {instancePath,schemaPath:"#/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key0},message:"must NOT have additional properties"};
+if(vErrors === null){
+vErrors = [err3];
+}
+else {
+vErrors.push(err3);
+}
+errors++;
+}
+}
+if(data.model !== undefined){
+if(!(validate785(data.model, {instancePath:instancePath+"/model",parentData:data,parentDataProperty:"model",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate785.errors : vErrors.concat(validate785.errors);
+errors = vErrors.length;
+}
+}
+if(data.brush !== undefined){
+if(!(validate192(data.brush, {instancePath:instancePath+"/brush",parentData:data,parentDataProperty:"brush",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate192.errors : vErrors.concat(validate192.errors);
+errors = vErrors.length;
+}
+}
+if(data.target !== undefined){
+if(!(validate194(data.target, {instancePath:instancePath+"/target",parentData:data,parentDataProperty:"target",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate194.errors : vErrors.concat(validate194.errors);
+errors = vErrors.length;
+}
+}
+if(data.stencil !== undefined){
+if(!(validate789(data.stencil, {instancePath:instancePath+"/stencil",parentData:data,parentDataProperty:"stencil",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate789.errors : vErrors.concat(validate789.errors);
+errors = vErrors.length;
+}
+}
+}
+else {
+const err4 = {instancePath,schemaPath:"#/type",keyword:"type",params:{type: "object"},message:"must be object"};
+if(vErrors === null){
+vErrors = [err4];
+}
+else {
+vErrors.push(err4);
+}
+errors++;
+}
+validate784.errors = vErrors;
+return errors === 0;
+}
+validate784.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
+
 
 function validate760(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
@@ -17164,20 +17746,44 @@ errors = vErrors.length;
 }
 }
 if(data.samples !== undefined){
-if(!(validate174(data.samples, {instancePath:instancePath+"/samples",parentData:data,parentDataProperty:"samples",rootData,dynamicAnchors}))){
-vErrors = vErrors === null ? validate174.errors : vErrors.concat(validate174.errors);
+if(!(validate766(data.samples, {instancePath:instancePath+"/samples",parentData:data,parentDataProperty:"samples",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate766.errors : vErrors.concat(validate766.errors);
 errors = vErrors.length;
 }
 }
 if(data.transfer !== undefined){
-if(!(validate183(data.transfer, {instancePath:instancePath+"/transfer",parentData:data,parentDataProperty:"transfer",rootData,dynamicAnchors}))){
-vErrors = vErrors === null ? validate183.errors : vErrors.concat(validate183.errors);
+if(!(validate593(data.transfer, {instancePath:instancePath+"/transfer",parentData:data,parentDataProperty:"transfer",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate593.errors : vErrors.concat(validate593.errors);
 errors = vErrors.length;
 }
 }
 if(data.material !== undefined){
 if(!(validate187(data.material, {instancePath:instancePath+"/material",parentData:data,parentDataProperty:"material",rootData,dynamicAnchors}))){
 vErrors = vErrors === null ? validate187.errors : vErrors.concat(validate187.errors);
+errors = vErrors.length;
+}
+}
+if(data.pickup !== undefined){
+if(!(validate435(data.pickup, {instancePath:instancePath+"/pickup",parentData:data,parentDataProperty:"pickup",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate435.errors : vErrors.concat(validate435.errors);
+errors = vErrors.length;
+}
+}
+if(data.contact !== undefined){
+if(!(validate784(data.contact, {instancePath:instancePath+"/contact",parentData:data,parentDataProperty:"contact",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate784.errors : vErrors.concat(validate784.errors);
+errors = vErrors.length;
+}
+}
+if(data.grooming !== undefined){
+if(!(validate313(data.grooming, {instancePath:instancePath+"/grooming",parentData:data,parentDataProperty:"grooming",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate313.errors : vErrors.concat(validate313.errors);
+errors = vErrors.length;
+}
+}
+if(data.surface !== undefined){
+if(!(validate472(data.surface, {instancePath:instancePath+"/surface",parentData:data,parentDataProperty:"surface",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate472.errors : vErrors.concat(validate472.errors);
 errors = vErrors.length;
 }
 }
@@ -17232,12 +17838,12 @@ return errors === 0;
 }
 validate759.evaluated = {"items":true,"dynamicProps":false,"dynamicItems":false};
 
-const schema183 = {"type":"object","required":["model","tick"],"properties":{"model":{"const":"surface-film-v1"},"tick":{"$ref":"https://makeuplab.local/validators/35"}},"additionalProperties":false};
+const schema191 = {"type":"object","required":["model"],"additionalProperties":false,"properties":{"model":{"enum":["skin-uv1-repair-v1"]}},"description":"skin-uv1-repair-v1: always present, v0.26 only comes from an empty v0.24 study."};
 
-function validate774(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+function validate804(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
 let errors = 0;
-const evaluated0 = validate774.evaluated;
+const evaluated0 = validate804.evaluated;
 if(evaluated0.dynamicProps){
 evaluated0.props = undefined;
 }
@@ -17255,8 +17861,9 @@ vErrors.push(err0);
 }
 errors++;
 }
-if(data.tick === undefined){
-const err1 = {instancePath,schemaPath:"#/required",keyword:"required",params:{missingProperty: "tick"},message:"must have required property '"+"tick"+"'"};
+for(const key0 in data){
+if(!(key0 === "model")){
+const err1 = {instancePath,schemaPath:"#/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key0},message:"must NOT have additional properties"};
 if(vErrors === null){
 vErrors = [err1];
 }
@@ -17265,9 +17872,10 @@ vErrors.push(err1);
 }
 errors++;
 }
-for(const key0 in data){
-if(!((key0 === "model") || (key0 === "tick"))){
-const err2 = {instancePath,schemaPath:"#/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key0},message:"must NOT have additional properties"};
+}
+if(data.model !== undefined){
+if(!(data.model === "skin-uv1-repair-v1")){
+const err2 = {instancePath:instancePath+"/model",schemaPath:"#/properties/model/enum",keyword:"enum",params:{allowedValues: schema191.properties.model.enum},message:"must be equal to one of the allowed values"};
 if(vErrors === null){
 vErrors = [err2];
 }
@@ -17277,9 +17885,9 @@ vErrors.push(err2);
 errors++;
 }
 }
-if(data.model !== undefined){
-if("surface-film-v1" !== data.model){
-const err3 = {instancePath:instancePath+"/model",schemaPath:"#/properties/model/const",keyword:"const",params:{allowedValue: "surface-film-v1"},message:"must be equal to constant"};
+}
+else {
+const err3 = {instancePath,schemaPath:"#/type",keyword:"type",params:{type: "object"},message:"must be object"};
 if(vErrors === null){
 vErrors = [err3];
 }
@@ -17288,32 +17896,14 @@ vErrors.push(err3);
 }
 errors++;
 }
-}
-if(data.tick !== undefined){
-if(!(validate179(data.tick, {instancePath:instancePath+"/tick",parentData:data,parentDataProperty:"tick",rootData,dynamicAnchors}))){
-vErrors = vErrors === null ? validate179.errors : vErrors.concat(validate179.errors);
-errors = vErrors.length;
-}
-}
-}
-else {
-const err4 = {instancePath,schemaPath:"#/type",keyword:"type",params:{type: "object"},message:"must be object"};
-if(vErrors === null){
-vErrors = [err4];
-}
-else {
-vErrors.push(err4);
-}
-errors++;
-}
-validate774.errors = vErrors;
+validate804.errors = vErrors;
 return errors === 0;
 }
-validate774.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
+validate804.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
 
 function validate752(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
-/*# sourceURL="https://makeuplab.local/schemas/makeup-look-v0.3.json" */;
+/*# sourceURL="https://makeuplab.local/schemas/makeup-look-v0.26.json" */;
 let vErrors = null;
 let errors = 0;
 const evaluated0 = validate752.evaluated;
@@ -17434,9 +18024,8 @@ vErrors.push(err10);
 }
 errors++;
 }
-for(const key0 in data){
-if(!(func1.call(schema180.properties, key0))){
-const err11 = {instancePath,schemaPath:"#/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key0},message:"must NOT have additional properties"};
+if(data.toolCleanEvents === undefined){
+const err11 = {instancePath,schemaPath:"#/required",keyword:"required",params:{missingProperty: "toolCleanEvents"},message:"must have required property '"+"toolCleanEvents"+"'"};
 if(vErrors === null){
 vErrors = [err11];
 }
@@ -17445,15 +18034,66 @@ vErrors.push(err11);
 }
 errors++;
 }
-}
-if(data.schemaVersion !== undefined){
-if("0.3.0" !== data.schemaVersion){
-const err12 = {instancePath:instancePath+"/schemaVersion",schemaPath:"#/properties/schemaVersion/const",keyword:"const",params:{allowedValue: "0.3.0"},message:"must be equal to constant"};
+if(data.atlasDensity === undefined){
+const err12 = {instancePath,schemaPath:"#/required",keyword:"required",params:{missingProperty: "atlasDensity"},message:"must have required property '"+"atlasDensity"+"'"};
 if(vErrors === null){
 vErrors = [err12];
 }
 else {
 vErrors.push(err12);
+}
+errors++;
+}
+if(data.shadeSwaps === undefined){
+const err13 = {instancePath,schemaPath:"#/required",keyword:"required",params:{missingProperty: "shadeSwaps"},message:"must have required property '"+"shadeSwaps"+"'"};
+if(vErrors === null){
+vErrors = [err13];
+}
+else {
+vErrors.push(err13);
+}
+errors++;
+}
+if(data.paintMapping === undefined){
+const err14 = {instancePath,schemaPath:"#/required",keyword:"required",params:{missingProperty: "paintMapping"},message:"must have required property '"+"paintMapping"+"'"};
+if(vErrors === null){
+vErrors = [err14];
+}
+else {
+vErrors.push(err14);
+}
+errors++;
+}
+if(data.faceGems === undefined){
+const err15 = {instancePath,schemaPath:"#/required",keyword:"required",params:{missingProperty: "faceGems"},message:"must have required property '"+"faceGems"+"'"};
+if(vErrors === null){
+vErrors = [err15];
+}
+else {
+vErrors.push(err15);
+}
+errors++;
+}
+for(const key0 in data){
+if(!(func1.call(schema180.properties, key0))){
+const err16 = {instancePath,schemaPath:"#/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key0},message:"must NOT have additional properties"};
+if(vErrors === null){
+vErrors = [err16];
+}
+else {
+vErrors.push(err16);
+}
+errors++;
+}
+}
+if(data.schemaVersion !== undefined){
+if("0.26.0" !== data.schemaVersion){
+const err17 = {instancePath:instancePath+"/schemaVersion",schemaPath:"#/properties/schemaVersion/const",keyword:"const",params:{allowedValue: "0.26.0"},message:"must be equal to constant"};
+if(vErrors === null){
+vErrors = [err17];
+}
+else {
+vErrors.push(err17);
 }
 errors++;
 }
@@ -17477,20 +18117,20 @@ errors = vErrors.length;
 }
 }
 if(data.atlas !== undefined){
-if(!(validate59(data.atlas, {instancePath:instancePath+"/atlas",parentData:data,parentDataProperty:"atlas",rootData,dynamicAnchors}))){
-vErrors = vErrors === null ? validate59.errors : vErrors.concat(validate59.errors);
+if(!(validate640(data.atlas, {instancePath:instancePath+"/atlas",parentData:data,parentDataProperty:"atlas",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate640.errors : vErrors.concat(validate640.errors);
 errors = vErrors.length;
 }
 }
 if(data.products !== undefined){
-if(!(validate65(data.products, {instancePath:instancePath+"/products",parentData:data,parentDataProperty:"products",rootData,dynamicAnchors}))){
-vErrors = vErrors === null ? validate65.errors : vErrors.concat(validate65.errors);
+if(!(validate664(data.products, {instancePath:instancePath+"/products",parentData:data,parentDataProperty:"products",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate664.errors : vErrors.concat(validate664.errors);
 errors = vErrors.length;
 }
 }
 if(data.layers !== undefined){
-if(!(validate92(data.layers, {instancePath:instancePath+"/layers",parentData:data,parentDataProperty:"layers",rootData,dynamicAnchors}))){
-vErrors = vErrors === null ? validate92.errors : vErrors.concat(validate92.errors);
+if(!(validate505(data.layers, {instancePath:instancePath+"/layers",parentData:data,parentDataProperty:"layers",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate505.errors : vErrors.concat(validate505.errors);
 errors = vErrors.length;
 }
 }
@@ -17519,19 +18159,49 @@ errors = vErrors.length;
 }
 }
 if(data.simulation !== undefined){
-if(!(validate774(data.simulation, {instancePath:instancePath+"/simulation",parentData:data,parentDataProperty:"simulation",rootData,dynamicAnchors}))){
-vErrors = vErrors === null ? validate774.errors : vErrors.concat(validate774.errors);
+if(!(validate205(data.simulation, {instancePath:instancePath+"/simulation",parentData:data,parentDataProperty:"simulation",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate205.errors : vErrors.concat(validate205.errors);
+errors = vErrors.length;
+}
+}
+if(data.toolCleanEvents !== undefined){
+if(!(validate213(data.toolCleanEvents, {instancePath:instancePath+"/toolCleanEvents",parentData:data,parentDataProperty:"toolCleanEvents",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate213.errors : vErrors.concat(validate213.errors);
+errors = vErrors.length;
+}
+}
+if(data.atlasDensity !== undefined){
+if(!(validate519(data.atlasDensity, {instancePath:instancePath+"/atlasDensity",parentData:data,parentDataProperty:"atlasDensity",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate519.errors : vErrors.concat(validate519.errors);
+errors = vErrors.length;
+}
+}
+if(data.shadeSwaps !== undefined){
+if(!(validate726(data.shadeSwaps, {instancePath:instancePath+"/shadeSwaps",parentData:data,parentDataProperty:"shadeSwaps",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate726.errors : vErrors.concat(validate726.errors);
+errors = vErrors.length;
+}
+}
+if(data.paintMapping !== undefined){
+if(!(validate804(data.paintMapping, {instancePath:instancePath+"/paintMapping",parentData:data,parentDataProperty:"paintMapping",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate804.errors : vErrors.concat(validate804.errors);
+errors = vErrors.length;
+}
+}
+if(data.faceGems !== undefined){
+if(!(validate737(data.faceGems, {instancePath:instancePath+"/faceGems",parentData:data,parentDataProperty:"faceGems",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate737.errors : vErrors.concat(validate737.errors);
 errors = vErrors.length;
 }
 }
 }
 else {
-const err13 = {instancePath,schemaPath:"#/type",keyword:"type",params:{type: "object"},message:"must be object"};
+const err18 = {instancePath,schemaPath:"#/type",keyword:"type",params:{type: "object"},message:"must be object"};
 if(vErrors === null){
-vErrors = [err13];
+vErrors = [err18];
 }
 else {
-vErrors.push(err13);
+vErrors.push(err18);
 }
 errors++;
 }
@@ -17540,14 +18210,324 @@ return errors === 0;
 }
 validate752.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
-const look4 = validate777;
-const schema184 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://makeuplab.local/schemas/makeup-look-v0.4.json","title":"MakeupLook v0.4 — timed surface flow","description":"Format de données conceptuel P0 ; les pixels de checkpoints binaires sont référencés par chemins relatifs et ne sont pas dans ce JSON.","type":"object","required":["schemaVersion","id","title","createdAt","atlas","products","layers","strokes","checkpoints","brushReserves","simulation"],"properties":{"schemaVersion":{"const":"0.4.0"},"id":{"$ref":"https://makeuplab.local/validators/0"},"title":{"$ref":"https://makeuplab.local/validators/21"},"createdAt":{"$ref":"https://makeuplab.local/validators/22"},"atlas":{"$ref":"https://makeuplab.local/validators/2"},"products":{"$ref":"https://makeuplab.local/validators/23"},"layers":{"$ref":"https://makeuplab.local/validators/24"},"strokes":{"$ref":"https://makeuplab.local/validators/144"},"checkpoints":{"$ref":"https://makeuplab.local/validators/26"},"metadata":{"$ref":"https://makeuplab.local/validators/27"},"brushReserves":{"$ref":"https://makeuplab.local/validators/49"},"simulation":{"$ref":"https://makeuplab.local/validators/52"}},"additionalProperties":false};
+const look3 = validate807;
+const schema192 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://makeuplab.local/schemas/makeup-look-v0.3.json","title":"MakeupLook v0.3 — surface film timeline","description":"Format de données conceptuel P0 ; les pixels de checkpoints binaires sont référencés par chemins relatifs et ne sont pas dans ce JSON.","type":"object","required":["schemaVersion","id","title","createdAt","atlas","products","layers","strokes","checkpoints","brushReserves","simulation"],"properties":{"schemaVersion":{"const":"0.3.0"},"id":{"$ref":"https://makeuplab.local/validators/0"},"title":{"$ref":"https://makeuplab.local/validators/21"},"createdAt":{"$ref":"https://makeuplab.local/validators/22"},"atlas":{"$ref":"https://makeuplab.local/validators/2"},"products":{"$ref":"https://makeuplab.local/validators/23"},"layers":{"$ref":"https://makeuplab.local/validators/24"},"strokes":{"$ref":"https://makeuplab.local/validators/155"},"checkpoints":{"$ref":"https://makeuplab.local/validators/26"},"metadata":{"$ref":"https://makeuplab.local/validators/27"},"brushReserves":{"$ref":"https://makeuplab.local/validators/49"},"simulation":{"$ref":"https://makeuplab.local/validators/156"}},"additionalProperties":false};
+const schema193 = {"type":"array","items":{"$ref":"https://makeuplab.local/validators/154"}};
+const schema194 = {"type":"object","required":["id","layerId","mode","applicator","radiusUV","load","seed","samples"],"properties":{"id":{"$ref":"https://makeuplab.local/validators/0"},"layerId":{"$ref":"https://makeuplab.local/validators/0"},"mode":{"enum":["deposit","smudge","erase"]},"applicator":{"enum":["soft-brush","precision-tip"]},"radiusUV":{"$ref":"https://makeuplab.local/validators/14"},"load":{"$ref":"https://makeuplab.local/validators/3","description":"Initial reserve fraction with finite-brush-v1; original deposit amplitude otherwise."},"seed":{"$ref":"https://makeuplab.local/validators/5"},"samples":{"$ref":"https://makeuplab.local/validators/37"},"transfer":{"$ref":"https://makeuplab.local/validators/39"},"material":{"$ref":"https://makeuplab.local/validators/40"}},"additionalProperties":false};
 
-function validate777(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
-/*# sourceURL="https://makeuplab.local/schemas/makeup-look-v0.4.json" */;
+function validate815(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
 let errors = 0;
-const evaluated0 = validate777.evaluated;
+const evaluated0 = validate815.evaluated;
+if(evaluated0.dynamicProps){
+evaluated0.props = undefined;
+}
+if(evaluated0.dynamicItems){
+evaluated0.items = undefined;
+}
+if(data && typeof data == "object" && !Array.isArray(data)){
+if(data.id === undefined){
+const err0 = {instancePath,schemaPath:"#/required",keyword:"required",params:{missingProperty: "id"},message:"must have required property '"+"id"+"'"};
+if(vErrors === null){
+vErrors = [err0];
+}
+else {
+vErrors.push(err0);
+}
+errors++;
+}
+if(data.layerId === undefined){
+const err1 = {instancePath,schemaPath:"#/required",keyword:"required",params:{missingProperty: "layerId"},message:"must have required property '"+"layerId"+"'"};
+if(vErrors === null){
+vErrors = [err1];
+}
+else {
+vErrors.push(err1);
+}
+errors++;
+}
+if(data.mode === undefined){
+const err2 = {instancePath,schemaPath:"#/required",keyword:"required",params:{missingProperty: "mode"},message:"must have required property '"+"mode"+"'"};
+if(vErrors === null){
+vErrors = [err2];
+}
+else {
+vErrors.push(err2);
+}
+errors++;
+}
+if(data.applicator === undefined){
+const err3 = {instancePath,schemaPath:"#/required",keyword:"required",params:{missingProperty: "applicator"},message:"must have required property '"+"applicator"+"'"};
+if(vErrors === null){
+vErrors = [err3];
+}
+else {
+vErrors.push(err3);
+}
+errors++;
+}
+if(data.radiusUV === undefined){
+const err4 = {instancePath,schemaPath:"#/required",keyword:"required",params:{missingProperty: "radiusUV"},message:"must have required property '"+"radiusUV"+"'"};
+if(vErrors === null){
+vErrors = [err4];
+}
+else {
+vErrors.push(err4);
+}
+errors++;
+}
+if(data.load === undefined){
+const err5 = {instancePath,schemaPath:"#/required",keyword:"required",params:{missingProperty: "load"},message:"must have required property '"+"load"+"'"};
+if(vErrors === null){
+vErrors = [err5];
+}
+else {
+vErrors.push(err5);
+}
+errors++;
+}
+if(data.seed === undefined){
+const err6 = {instancePath,schemaPath:"#/required",keyword:"required",params:{missingProperty: "seed"},message:"must have required property '"+"seed"+"'"};
+if(vErrors === null){
+vErrors = [err6];
+}
+else {
+vErrors.push(err6);
+}
+errors++;
+}
+if(data.samples === undefined){
+const err7 = {instancePath,schemaPath:"#/required",keyword:"required",params:{missingProperty: "samples"},message:"must have required property '"+"samples"+"'"};
+if(vErrors === null){
+vErrors = [err7];
+}
+else {
+vErrors.push(err7);
+}
+errors++;
+}
+for(const key0 in data){
+if(!(func1.call(schema194.properties, key0))){
+const err8 = {instancePath,schemaPath:"#/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key0},message:"must NOT have additional properties"};
+if(vErrors === null){
+vErrors = [err8];
+}
+else {
+vErrors.push(err8);
+}
+errors++;
+}
+}
+if(data.id !== undefined){
+if(!(validate53(data.id, {instancePath:instancePath+"/id",parentData:data,parentDataProperty:"id",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate53.errors : vErrors.concat(validate53.errors);
+errors = vErrors.length;
+}
+}
+if(data.layerId !== undefined){
+if(!(validate53(data.layerId, {instancePath:instancePath+"/layerId",parentData:data,parentDataProperty:"layerId",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate53.errors : vErrors.concat(validate53.errors);
+errors = vErrors.length;
+}
+}
+if(data.mode !== undefined){
+let data2 = data.mode;
+if(!(((data2 === "deposit") || (data2 === "smudge")) || (data2 === "erase"))){
+const err9 = {instancePath:instancePath+"/mode",schemaPath:"#/properties/mode/enum",keyword:"enum",params:{allowedValues: schema194.properties.mode.enum},message:"must be equal to one of the allowed values"};
+if(vErrors === null){
+vErrors = [err9];
+}
+else {
+vErrors.push(err9);
+}
+errors++;
+}
+}
+if(data.applicator !== undefined){
+let data3 = data.applicator;
+if(!((data3 === "soft-brush") || (data3 === "precision-tip"))){
+const err10 = {instancePath:instancePath+"/applicator",schemaPath:"#/properties/applicator/enum",keyword:"enum",params:{allowedValues: schema194.properties.applicator.enum},message:"must be equal to one of the allowed values"};
+if(vErrors === null){
+vErrors = [err10];
+}
+else {
+vErrors.push(err10);
+}
+errors++;
+}
+}
+if(data.radiusUV !== undefined){
+if(!(validate104(data.radiusUV, {instancePath:instancePath+"/radiusUV",parentData:data,parentDataProperty:"radiusUV",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate104.errors : vErrors.concat(validate104.errors);
+errors = vErrors.length;
+}
+}
+if(data.load !== undefined){
+if(!(validate69(data.load, {instancePath:instancePath+"/load",parentData:data,parentDataProperty:"load",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate69.errors : vErrors.concat(validate69.errors);
+errors = vErrors.length;
+}
+}
+if(data.seed !== undefined){
+if(!(validate83(data.seed, {instancePath:instancePath+"/seed",parentData:data,parentDataProperty:"seed",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate83.errors : vErrors.concat(validate83.errors);
+errors = vErrors.length;
+}
+}
+if(data.samples !== undefined){
+if(!(validate174(data.samples, {instancePath:instancePath+"/samples",parentData:data,parentDataProperty:"samples",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate174.errors : vErrors.concat(validate174.errors);
+errors = vErrors.length;
+}
+}
+if(data.transfer !== undefined){
+if(!(validate183(data.transfer, {instancePath:instancePath+"/transfer",parentData:data,parentDataProperty:"transfer",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate183.errors : vErrors.concat(validate183.errors);
+errors = vErrors.length;
+}
+}
+if(data.material !== undefined){
+if(!(validate187(data.material, {instancePath:instancePath+"/material",parentData:data,parentDataProperty:"material",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate187.errors : vErrors.concat(validate187.errors);
+errors = vErrors.length;
+}
+}
+}
+else {
+const err11 = {instancePath,schemaPath:"#/type",keyword:"type",params:{type: "object"},message:"must be object"};
+if(vErrors === null){
+vErrors = [err11];
+}
+else {
+vErrors.push(err11);
+}
+errors++;
+}
+validate815.errors = vErrors;
+return errors === 0;
+}
+validate815.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
+
+
+function validate814(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+let vErrors = null;
+let errors = 0;
+const evaluated0 = validate814.evaluated;
+if(evaluated0.dynamicProps){
+evaluated0.props = undefined;
+}
+if(evaluated0.dynamicItems){
+evaluated0.items = undefined;
+}
+if(Array.isArray(data)){
+const len0 = data.length;
+for(let i0=0; i0<len0; i0++){
+if(!(validate815(data[i0], {instancePath:instancePath+"/" + i0,parentData:data,parentDataProperty:i0,rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate815.errors : vErrors.concat(validate815.errors);
+errors = vErrors.length;
+}
+}
+}
+else {
+const err0 = {instancePath,schemaPath:"#/type",keyword:"type",params:{type: "array"},message:"must be array"};
+if(vErrors === null){
+vErrors = [err0];
+}
+else {
+vErrors.push(err0);
+}
+errors++;
+}
+validate814.errors = vErrors;
+return errors === 0;
+}
+validate814.evaluated = {"items":true,"dynamicProps":false,"dynamicItems":false};
+
+const schema195 = {"type":"object","required":["model","tick"],"properties":{"model":{"const":"surface-film-v1"},"tick":{"$ref":"https://makeuplab.local/validators/35"}},"additionalProperties":false};
+
+function validate829(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+let vErrors = null;
+let errors = 0;
+const evaluated0 = validate829.evaluated;
+if(evaluated0.dynamicProps){
+evaluated0.props = undefined;
+}
+if(evaluated0.dynamicItems){
+evaluated0.items = undefined;
+}
+if(data && typeof data == "object" && !Array.isArray(data)){
+if(data.model === undefined){
+const err0 = {instancePath,schemaPath:"#/required",keyword:"required",params:{missingProperty: "model"},message:"must have required property '"+"model"+"'"};
+if(vErrors === null){
+vErrors = [err0];
+}
+else {
+vErrors.push(err0);
+}
+errors++;
+}
+if(data.tick === undefined){
+const err1 = {instancePath,schemaPath:"#/required",keyword:"required",params:{missingProperty: "tick"},message:"must have required property '"+"tick"+"'"};
+if(vErrors === null){
+vErrors = [err1];
+}
+else {
+vErrors.push(err1);
+}
+errors++;
+}
+for(const key0 in data){
+if(!((key0 === "model") || (key0 === "tick"))){
+const err2 = {instancePath,schemaPath:"#/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key0},message:"must NOT have additional properties"};
+if(vErrors === null){
+vErrors = [err2];
+}
+else {
+vErrors.push(err2);
+}
+errors++;
+}
+}
+if(data.model !== undefined){
+if("surface-film-v1" !== data.model){
+const err3 = {instancePath:instancePath+"/model",schemaPath:"#/properties/model/const",keyword:"const",params:{allowedValue: "surface-film-v1"},message:"must be equal to constant"};
+if(vErrors === null){
+vErrors = [err3];
+}
+else {
+vErrors.push(err3);
+}
+errors++;
+}
+}
+if(data.tick !== undefined){
+if(!(validate179(data.tick, {instancePath:instancePath+"/tick",parentData:data,parentDataProperty:"tick",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate179.errors : vErrors.concat(validate179.errors);
+errors = vErrors.length;
+}
+}
+}
+else {
+const err4 = {instancePath,schemaPath:"#/type",keyword:"type",params:{type: "object"},message:"must be object"};
+if(vErrors === null){
+vErrors = [err4];
+}
+else {
+vErrors.push(err4);
+}
+errors++;
+}
+validate829.errors = vErrors;
+return errors === 0;
+}
+validate829.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
+
+
+function validate807(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+/*# sourceURL="https://makeuplab.local/schemas/makeup-look-v0.3.json" */;
+let vErrors = null;
+let errors = 0;
+const evaluated0 = validate807.evaluated;
 if(evaluated0.dynamicProps){
 evaluated0.props = undefined;
 }
@@ -17666,7 +18646,238 @@ vErrors.push(err10);
 errors++;
 }
 for(const key0 in data){
-if(!(func1.call(schema184.properties, key0))){
+if(!(func1.call(schema192.properties, key0))){
+const err11 = {instancePath,schemaPath:"#/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key0},message:"must NOT have additional properties"};
+if(vErrors === null){
+vErrors = [err11];
+}
+else {
+vErrors.push(err11);
+}
+errors++;
+}
+}
+if(data.schemaVersion !== undefined){
+if("0.3.0" !== data.schemaVersion){
+const err12 = {instancePath:instancePath+"/schemaVersion",schemaPath:"#/properties/schemaVersion/const",keyword:"const",params:{allowedValue: "0.3.0"},message:"must be equal to constant"};
+if(vErrors === null){
+vErrors = [err12];
+}
+else {
+vErrors.push(err12);
+}
+errors++;
+}
+}
+if(data.id !== undefined){
+if(!(validate53(data.id, {instancePath:instancePath+"/id",parentData:data,parentDataProperty:"id",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate53.errors : vErrors.concat(validate53.errors);
+errors = vErrors.length;
+}
+}
+if(data.title !== undefined){
+if(!(validate55(data.title, {instancePath:instancePath+"/title",parentData:data,parentDataProperty:"title",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate55.errors : vErrors.concat(validate55.errors);
+errors = vErrors.length;
+}
+}
+if(data.createdAt !== undefined){
+if(!(validate57(data.createdAt, {instancePath:instancePath+"/createdAt",parentData:data,parentDataProperty:"createdAt",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate57.errors : vErrors.concat(validate57.errors);
+errors = vErrors.length;
+}
+}
+if(data.atlas !== undefined){
+if(!(validate59(data.atlas, {instancePath:instancePath+"/atlas",parentData:data,parentDataProperty:"atlas",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate59.errors : vErrors.concat(validate59.errors);
+errors = vErrors.length;
+}
+}
+if(data.products !== undefined){
+if(!(validate65(data.products, {instancePath:instancePath+"/products",parentData:data,parentDataProperty:"products",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate65.errors : vErrors.concat(validate65.errors);
+errors = vErrors.length;
+}
+}
+if(data.layers !== undefined){
+if(!(validate92(data.layers, {instancePath:instancePath+"/layers",parentData:data,parentDataProperty:"layers",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate92.errors : vErrors.concat(validate92.errors);
+errors = vErrors.length;
+}
+}
+if(data.strokes !== undefined){
+if(!(validate814(data.strokes, {instancePath:instancePath+"/strokes",parentData:data,parentDataProperty:"strokes",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate814.errors : vErrors.concat(validate814.errors);
+errors = vErrors.length;
+}
+}
+if(data.checkpoints !== undefined){
+if(!(validate121(data.checkpoints, {instancePath:instancePath+"/checkpoints",parentData:data,parentDataProperty:"checkpoints",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate121.errors : vErrors.concat(validate121.errors);
+errors = vErrors.length;
+}
+}
+if(data.metadata !== undefined){
+if(!(validate134(data.metadata, {instancePath:instancePath+"/metadata",parentData:data,parentDataProperty:"metadata",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate134.errors : vErrors.concat(validate134.errors);
+errors = vErrors.length;
+}
+}
+if(data.brushReserves !== undefined){
+if(!(validate201(data.brushReserves, {instancePath:instancePath+"/brushReserves",parentData:data,parentDataProperty:"brushReserves",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate201.errors : vErrors.concat(validate201.errors);
+errors = vErrors.length;
+}
+}
+if(data.simulation !== undefined){
+if(!(validate829(data.simulation, {instancePath:instancePath+"/simulation",parentData:data,parentDataProperty:"simulation",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate829.errors : vErrors.concat(validate829.errors);
+errors = vErrors.length;
+}
+}
+}
+else {
+const err13 = {instancePath,schemaPath:"#/type",keyword:"type",params:{type: "object"},message:"must be object"};
+if(vErrors === null){
+vErrors = [err13];
+}
+else {
+vErrors.push(err13);
+}
+errors++;
+}
+validate807.errors = vErrors;
+return errors === 0;
+}
+validate807.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
+
+const look4 = validate832;
+const schema196 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://makeuplab.local/schemas/makeup-look-v0.4.json","title":"MakeupLook v0.4 — timed surface flow","description":"Format de données conceptuel P0 ; les pixels de checkpoints binaires sont référencés par chemins relatifs et ne sont pas dans ce JSON.","type":"object","required":["schemaVersion","id","title","createdAt","atlas","products","layers","strokes","checkpoints","brushReserves","simulation"],"properties":{"schemaVersion":{"const":"0.4.0"},"id":{"$ref":"https://makeuplab.local/validators/0"},"title":{"$ref":"https://makeuplab.local/validators/21"},"createdAt":{"$ref":"https://makeuplab.local/validators/22"},"atlas":{"$ref":"https://makeuplab.local/validators/2"},"products":{"$ref":"https://makeuplab.local/validators/23"},"layers":{"$ref":"https://makeuplab.local/validators/24"},"strokes":{"$ref":"https://makeuplab.local/validators/155"},"checkpoints":{"$ref":"https://makeuplab.local/validators/26"},"metadata":{"$ref":"https://makeuplab.local/validators/27"},"brushReserves":{"$ref":"https://makeuplab.local/validators/49"},"simulation":{"$ref":"https://makeuplab.local/validators/52"}},"additionalProperties":false};
+
+function validate832(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+/*# sourceURL="https://makeuplab.local/schemas/makeup-look-v0.4.json" */;
+let vErrors = null;
+let errors = 0;
+const evaluated0 = validate832.evaluated;
+if(evaluated0.dynamicProps){
+evaluated0.props = undefined;
+}
+if(evaluated0.dynamicItems){
+evaluated0.items = undefined;
+}
+if(data && typeof data == "object" && !Array.isArray(data)){
+if(data.schemaVersion === undefined){
+const err0 = {instancePath,schemaPath:"#/required",keyword:"required",params:{missingProperty: "schemaVersion"},message:"must have required property '"+"schemaVersion"+"'"};
+if(vErrors === null){
+vErrors = [err0];
+}
+else {
+vErrors.push(err0);
+}
+errors++;
+}
+if(data.id === undefined){
+const err1 = {instancePath,schemaPath:"#/required",keyword:"required",params:{missingProperty: "id"},message:"must have required property '"+"id"+"'"};
+if(vErrors === null){
+vErrors = [err1];
+}
+else {
+vErrors.push(err1);
+}
+errors++;
+}
+if(data.title === undefined){
+const err2 = {instancePath,schemaPath:"#/required",keyword:"required",params:{missingProperty: "title"},message:"must have required property '"+"title"+"'"};
+if(vErrors === null){
+vErrors = [err2];
+}
+else {
+vErrors.push(err2);
+}
+errors++;
+}
+if(data.createdAt === undefined){
+const err3 = {instancePath,schemaPath:"#/required",keyword:"required",params:{missingProperty: "createdAt"},message:"must have required property '"+"createdAt"+"'"};
+if(vErrors === null){
+vErrors = [err3];
+}
+else {
+vErrors.push(err3);
+}
+errors++;
+}
+if(data.atlas === undefined){
+const err4 = {instancePath,schemaPath:"#/required",keyword:"required",params:{missingProperty: "atlas"},message:"must have required property '"+"atlas"+"'"};
+if(vErrors === null){
+vErrors = [err4];
+}
+else {
+vErrors.push(err4);
+}
+errors++;
+}
+if(data.products === undefined){
+const err5 = {instancePath,schemaPath:"#/required",keyword:"required",params:{missingProperty: "products"},message:"must have required property '"+"products"+"'"};
+if(vErrors === null){
+vErrors = [err5];
+}
+else {
+vErrors.push(err5);
+}
+errors++;
+}
+if(data.layers === undefined){
+const err6 = {instancePath,schemaPath:"#/required",keyword:"required",params:{missingProperty: "layers"},message:"must have required property '"+"layers"+"'"};
+if(vErrors === null){
+vErrors = [err6];
+}
+else {
+vErrors.push(err6);
+}
+errors++;
+}
+if(data.strokes === undefined){
+const err7 = {instancePath,schemaPath:"#/required",keyword:"required",params:{missingProperty: "strokes"},message:"must have required property '"+"strokes"+"'"};
+if(vErrors === null){
+vErrors = [err7];
+}
+else {
+vErrors.push(err7);
+}
+errors++;
+}
+if(data.checkpoints === undefined){
+const err8 = {instancePath,schemaPath:"#/required",keyword:"required",params:{missingProperty: "checkpoints"},message:"must have required property '"+"checkpoints"+"'"};
+if(vErrors === null){
+vErrors = [err8];
+}
+else {
+vErrors.push(err8);
+}
+errors++;
+}
+if(data.brushReserves === undefined){
+const err9 = {instancePath,schemaPath:"#/required",keyword:"required",params:{missingProperty: "brushReserves"},message:"must have required property '"+"brushReserves"+"'"};
+if(vErrors === null){
+vErrors = [err9];
+}
+else {
+vErrors.push(err9);
+}
+errors++;
+}
+if(data.simulation === undefined){
+const err10 = {instancePath,schemaPath:"#/required",keyword:"required",params:{missingProperty: "simulation"},message:"must have required property '"+"simulation"+"'"};
+if(vErrors === null){
+vErrors = [err10];
+}
+else {
+vErrors.push(err10);
+}
+errors++;
+}
+for(const key0 in data){
+if(!(func1.call(schema196.properties, key0))){
 const err11 = {instancePath,schemaPath:"#/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key0},message:"must NOT have additional properties"};
 if(vErrors === null){
 vErrors = [err11];
@@ -17726,8 +18937,8 @@ errors = vErrors.length;
 }
 }
 if(data.strokes !== undefined){
-if(!(validate759(data.strokes, {instancePath:instancePath+"/strokes",parentData:data,parentDataProperty:"strokes",rootData,dynamicAnchors}))){
-vErrors = vErrors === null ? validate759.errors : vErrors.concat(validate759.errors);
+if(!(validate814(data.strokes, {instancePath:instancePath+"/strokes",parentData:data,parentDataProperty:"strokes",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate814.errors : vErrors.concat(validate814.errors);
 errors = vErrors.length;
 }
 }
@@ -17766,20 +18977,20 @@ vErrors.push(err13);
 }
 errors++;
 }
-validate777.errors = vErrors;
+validate832.errors = vErrors;
 return errors === 0;
 }
-validate777.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
+validate832.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
-const look5 = validate789;
-const schema185 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://makeuplab.local/schemas/makeup-look-v0.5.json","title":"MakeupLook v0.5 — retained brush pickup","description":"Format de données conceptuel P0 ; les pixels de checkpoints binaires sont référencés par chemins relatifs et ne sont pas dans ce JSON.","type":"object","required":["schemaVersion","id","title","createdAt","atlas","products","layers","strokes","checkpoints","brushReserves","simulation","toolCleanEvents"],"properties":{"schemaVersion":{"const":"0.5.0"},"id":{"$ref":"https://makeuplab.local/validators/0"},"title":{"$ref":"https://makeuplab.local/validators/21"},"createdAt":{"$ref":"https://makeuplab.local/validators/22"},"atlas":{"$ref":"https://makeuplab.local/validators/2"},"products":{"$ref":"https://makeuplab.local/validators/23"},"layers":{"$ref":"https://makeuplab.local/validators/24"},"strokes":{"$ref":"https://makeuplab.local/validators/147"},"checkpoints":{"$ref":"https://makeuplab.local/validators/26"},"metadata":{"$ref":"https://makeuplab.local/validators/27"},"brushReserves":{"$ref":"https://makeuplab.local/validators/49"},"simulation":{"$ref":"https://makeuplab.local/validators/52"},"toolCleanEvents":{"$ref":"https://makeuplab.local/validators/55"}},"additionalProperties":false};
-const schema186 = {"type":"array","items":{"$ref":"https://makeuplab.local/validators/146"}};
-const schema187 = {"type":"object","required":["id","layerId","mode","applicator","radiusUV","load","seed","samples"],"properties":{"id":{"$ref":"https://makeuplab.local/validators/0"},"layerId":{"$ref":"https://makeuplab.local/validators/0"},"mode":{"enum":["deposit","smudge","erase"]},"applicator":{"enum":["soft-brush","precision-tip"]},"radiusUV":{"$ref":"https://makeuplab.local/validators/14"},"load":{"$ref":"https://makeuplab.local/validators/3","description":"Initial reserve fraction with finite-brush-v1; original deposit amplitude otherwise."},"seed":{"$ref":"https://makeuplab.local/validators/5"},"samples":{"$ref":"https://makeuplab.local/validators/37"},"transfer":{"$ref":"https://makeuplab.local/validators/39"},"material":{"$ref":"https://makeuplab.local/validators/40"},"pickup":{"$ref":"https://makeuplab.local/validators/41"}},"additionalProperties":false};
+const look5 = validate844;
+const schema197 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://makeuplab.local/schemas/makeup-look-v0.5.json","title":"MakeupLook v0.5 — retained brush pickup","description":"Format de données conceptuel P0 ; les pixels de checkpoints binaires sont référencés par chemins relatifs et ne sont pas dans ce JSON.","type":"object","required":["schemaVersion","id","title","createdAt","atlas","products","layers","strokes","checkpoints","brushReserves","simulation","toolCleanEvents"],"properties":{"schemaVersion":{"const":"0.5.0"},"id":{"$ref":"https://makeuplab.local/validators/0"},"title":{"$ref":"https://makeuplab.local/validators/21"},"createdAt":{"$ref":"https://makeuplab.local/validators/22"},"atlas":{"$ref":"https://makeuplab.local/validators/2"},"products":{"$ref":"https://makeuplab.local/validators/23"},"layers":{"$ref":"https://makeuplab.local/validators/24"},"strokes":{"$ref":"https://makeuplab.local/validators/158"},"checkpoints":{"$ref":"https://makeuplab.local/validators/26"},"metadata":{"$ref":"https://makeuplab.local/validators/27"},"brushReserves":{"$ref":"https://makeuplab.local/validators/49"},"simulation":{"$ref":"https://makeuplab.local/validators/52"},"toolCleanEvents":{"$ref":"https://makeuplab.local/validators/55"}},"additionalProperties":false};
+const schema198 = {"type":"array","items":{"$ref":"https://makeuplab.local/validators/157"}};
+const schema199 = {"type":"object","required":["id","layerId","mode","applicator","radiusUV","load","seed","samples"],"properties":{"id":{"$ref":"https://makeuplab.local/validators/0"},"layerId":{"$ref":"https://makeuplab.local/validators/0"},"mode":{"enum":["deposit","smudge","erase"]},"applicator":{"enum":["soft-brush","precision-tip"]},"radiusUV":{"$ref":"https://makeuplab.local/validators/14"},"load":{"$ref":"https://makeuplab.local/validators/3","description":"Initial reserve fraction with finite-brush-v1; original deposit amplitude otherwise."},"seed":{"$ref":"https://makeuplab.local/validators/5"},"samples":{"$ref":"https://makeuplab.local/validators/37"},"transfer":{"$ref":"https://makeuplab.local/validators/39"},"material":{"$ref":"https://makeuplab.local/validators/40"},"pickup":{"$ref":"https://makeuplab.local/validators/41"}},"additionalProperties":false};
 
-function validate797(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+function validate852(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
 let errors = 0;
-const evaluated0 = validate797.evaluated;
+const evaluated0 = validate852.evaluated;
 if(evaluated0.dynamicProps){
 evaluated0.props = undefined;
 }
@@ -17868,7 +19079,7 @@ vErrors.push(err7);
 errors++;
 }
 for(const key0 in data){
-if(!(func1.call(schema187.properties, key0))){
+if(!(func1.call(schema199.properties, key0))){
 const err8 = {instancePath,schemaPath:"#/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key0},message:"must NOT have additional properties"};
 if(vErrors === null){
 vErrors = [err8];
@@ -17894,7 +19105,7 @@ errors = vErrors.length;
 if(data.mode !== undefined){
 let data2 = data.mode;
 if(!(((data2 === "deposit") || (data2 === "smudge")) || (data2 === "erase"))){
-const err9 = {instancePath:instancePath+"/mode",schemaPath:"#/properties/mode/enum",keyword:"enum",params:{allowedValues: schema187.properties.mode.enum},message:"must be equal to one of the allowed values"};
+const err9 = {instancePath:instancePath+"/mode",schemaPath:"#/properties/mode/enum",keyword:"enum",params:{allowedValues: schema199.properties.mode.enum},message:"must be equal to one of the allowed values"};
 if(vErrors === null){
 vErrors = [err9];
 }
@@ -17907,7 +19118,7 @@ errors++;
 if(data.applicator !== undefined){
 let data3 = data.applicator;
 if(!((data3 === "soft-brush") || (data3 === "precision-tip"))){
-const err10 = {instancePath:instancePath+"/applicator",schemaPath:"#/properties/applicator/enum",keyword:"enum",params:{allowedValues: schema187.properties.applicator.enum},message:"must be equal to one of the allowed values"};
+const err10 = {instancePath:instancePath+"/applicator",schemaPath:"#/properties/applicator/enum",keyword:"enum",params:{allowedValues: schema199.properties.applicator.enum},message:"must be equal to one of the allowed values"};
 if(vErrors === null){
 vErrors = [err10];
 }
@@ -17970,16 +19181,16 @@ vErrors.push(err11);
 }
 errors++;
 }
-validate797.errors = vErrors;
+validate852.errors = vErrors;
 return errors === 0;
 }
-validate797.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
+validate852.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
 
-function validate796(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+function validate851(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
 let errors = 0;
-const evaluated0 = validate796.evaluated;
+const evaluated0 = validate851.evaluated;
 if(evaluated0.dynamicProps){
 evaluated0.props = undefined;
 }
@@ -17989,8 +19200,8 @@ evaluated0.items = undefined;
 if(Array.isArray(data)){
 const len0 = data.length;
 for(let i0=0; i0<len0; i0++){
-if(!(validate797(data[i0], {instancePath:instancePath+"/" + i0,parentData:data,parentDataProperty:i0,rootData,dynamicAnchors}))){
-vErrors = vErrors === null ? validate797.errors : vErrors.concat(validate797.errors);
+if(!(validate852(data[i0], {instancePath:instancePath+"/" + i0,parentData:data,parentDataProperty:i0,rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate852.errors : vErrors.concat(validate852.errors);
 errors = vErrors.length;
 }
 }
@@ -18005,17 +19216,17 @@ vErrors.push(err0);
 }
 errors++;
 }
-validate796.errors = vErrors;
+validate851.errors = vErrors;
 return errors === 0;
 }
-validate796.evaluated = {"items":true,"dynamicProps":false,"dynamicItems":false};
+validate851.evaluated = {"items":true,"dynamicProps":false,"dynamicItems":false};
 
 
-function validate789(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+function validate844(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 /*# sourceURL="https://makeuplab.local/schemas/makeup-look-v0.5.json" */;
 let vErrors = null;
 let errors = 0;
-const evaluated0 = validate789.evaluated;
+const evaluated0 = validate844.evaluated;
 if(evaluated0.dynamicProps){
 evaluated0.props = undefined;
 }
@@ -18144,7 +19355,7 @@ vErrors.push(err11);
 errors++;
 }
 for(const key0 in data){
-if(!(func1.call(schema185.properties, key0))){
+if(!(func1.call(schema197.properties, key0))){
 const err12 = {instancePath,schemaPath:"#/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key0},message:"must NOT have additional properties"};
 if(vErrors === null){
 vErrors = [err12];
@@ -18204,8 +19415,8 @@ errors = vErrors.length;
 }
 }
 if(data.strokes !== undefined){
-if(!(validate796(data.strokes, {instancePath:instancePath+"/strokes",parentData:data,parentDataProperty:"strokes",rootData,dynamicAnchors}))){
-vErrors = vErrors === null ? validate796.errors : vErrors.concat(validate796.errors);
+if(!(validate851(data.strokes, {instancePath:instancePath+"/strokes",parentData:data,parentDataProperty:"strokes",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate851.errors : vErrors.concat(validate851.errors);
 errors = vErrors.length;
 }
 }
@@ -18250,19 +19461,19 @@ vErrors.push(err14);
 }
 errors++;
 }
-validate789.errors = vErrors;
+validate844.errors = vErrors;
 return errors === 0;
 }
-validate789.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
+validate844.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
-const look6 = validate814;
-const schema188 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://makeuplab.local/schemas/makeup-look-v0.6.json","title":"MakeupLook v0.6 — eyelid and face-skin regions","description":"Format de données conceptuel P0 ; les pixels de checkpoints binaires sont référencés par chemins relatifs et ne sont pas dans ce JSON.","type":"object","required":["schemaVersion","id","title","createdAt","atlas","products","layers","strokes","checkpoints","brushReserves","simulation","toolCleanEvents"],"properties":{"schemaVersion":{"const":"0.6.0"},"id":{"$ref":"https://makeuplab.local/validators/0"},"title":{"$ref":"https://makeuplab.local/validators/21"},"createdAt":{"$ref":"https://makeuplab.local/validators/22"},"atlas":{"$ref":"https://makeuplab.local/validators/148"},"products":{"$ref":"https://makeuplab.local/validators/153"},"layers":{"$ref":"https://makeuplab.local/validators/154"},"strokes":{"$ref":"https://makeuplab.local/validators/147"},"checkpoints":{"$ref":"https://makeuplab.local/validators/26"},"metadata":{"$ref":"https://makeuplab.local/validators/27"},"brushReserves":{"$ref":"https://makeuplab.local/validators/49"},"simulation":{"$ref":"https://makeuplab.local/validators/52"},"toolCleanEvents":{"$ref":"https://makeuplab.local/validators/55"}},"additionalProperties":false};
-const schema189 = {"type":"object","required":["id","atlasVersion","topologyVersion","width","height","regionMaskVersion","handedness"],"properties":{"id":{"$ref":"https://makeuplab.local/validators/0"},"atlasVersion":{"type":"string","minLength":1},"topologyVersion":{"type":"string","minLength":1},"width":{"$ref":"https://makeuplab.local/validators/1"},"height":{"$ref":"https://makeuplab.local/validators/1"},"regionMaskVersion":{"const":"p1-regions-v2"},"handedness":{"const":"subject"}},"additionalProperties":false};
+const look6 = validate869;
+const schema200 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://makeuplab.local/schemas/makeup-look-v0.6.json","title":"MakeupLook v0.6 — eyelid and face-skin regions","description":"Format de données conceptuel P0 ; les pixels de checkpoints binaires sont référencés par chemins relatifs et ne sont pas dans ce JSON.","type":"object","required":["schemaVersion","id","title","createdAt","atlas","products","layers","strokes","checkpoints","brushReserves","simulation","toolCleanEvents"],"properties":{"schemaVersion":{"const":"0.6.0"},"id":{"$ref":"https://makeuplab.local/validators/0"},"title":{"$ref":"https://makeuplab.local/validators/21"},"createdAt":{"$ref":"https://makeuplab.local/validators/22"},"atlas":{"$ref":"https://makeuplab.local/validators/159"},"products":{"$ref":"https://makeuplab.local/validators/164"},"layers":{"$ref":"https://makeuplab.local/validators/165"},"strokes":{"$ref":"https://makeuplab.local/validators/158"},"checkpoints":{"$ref":"https://makeuplab.local/validators/26"},"metadata":{"$ref":"https://makeuplab.local/validators/27"},"brushReserves":{"$ref":"https://makeuplab.local/validators/49"},"simulation":{"$ref":"https://makeuplab.local/validators/52"},"toolCleanEvents":{"$ref":"https://makeuplab.local/validators/55"}},"additionalProperties":false};
+const schema201 = {"type":"object","required":["id","atlasVersion","topologyVersion","width","height","regionMaskVersion","handedness"],"properties":{"id":{"$ref":"https://makeuplab.local/validators/0"},"atlasVersion":{"type":"string","minLength":1},"topologyVersion":{"type":"string","minLength":1},"width":{"$ref":"https://makeuplab.local/validators/1"},"height":{"$ref":"https://makeuplab.local/validators/1"},"regionMaskVersion":{"const":"p1-regions-v2"},"handedness":{"const":"subject"}},"additionalProperties":false};
 
-function validate818(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+function validate873(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
 let errors = 0;
-const evaluated0 = validate818.evaluated;
+const evaluated0 = validate873.evaluated;
 if(evaluated0.dynamicProps){
 evaluated0.props = undefined;
 }
@@ -18455,20 +19666,20 @@ vErrors.push(err14);
 }
 errors++;
 }
-validate818.errors = vErrors;
+validate873.errors = vErrors;
 return errors === 0;
 }
-validate818.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
+validate873.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
-const schema190 = {"type":"array","items":{"$ref":"https://makeuplab.local/validators/151"},"minItems":1};
-const schema191 = {"type":"object","required":["id","label","family","parameters","allowedRegions"],"properties":{"id":{"$ref":"https://makeuplab.local/validators/0"},"label":{"type":"string","minLength":1},"family":{"enum":["powder","cream","gloss"]},"parameters":{"$ref":"https://makeuplab.local/validators/6"},"allowedRegions":{"$ref":"https://makeuplab.local/validators/150"}},"additionalProperties":false};
-const schema192 = {"type":"array","minItems":1,"items":{"$ref":"https://makeuplab.local/validators/149"},"uniqueItems":true};
-const schema193 = {"enum":["leftCheek","rightCheek","upperLip","lowerLip","leftEyelid","rightEyelid","faceSkin"]};
+const schema202 = {"type":"array","items":{"$ref":"https://makeuplab.local/validators/162"},"minItems":1};
+const schema203 = {"type":"object","required":["id","label","family","parameters","allowedRegions"],"properties":{"id":{"$ref":"https://makeuplab.local/validators/0"},"label":{"type":"string","minLength":1},"family":{"enum":["powder","cream","gloss"]},"parameters":{"$ref":"https://makeuplab.local/validators/6"},"allowedRegions":{"$ref":"https://makeuplab.local/validators/161"}},"additionalProperties":false};
+const schema204 = {"type":"array","minItems":1,"items":{"$ref":"https://makeuplab.local/validators/160"},"uniqueItems":true};
+const schema205 = {"enum":["leftCheek","rightCheek","upperLip","lowerLip","leftEyelid","rightEyelid","faceSkin"]};
 
-function validate828(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+function validate883(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
 let errors = 0;
-const evaluated0 = validate828.evaluated;
+const evaluated0 = validate883.evaluated;
 if(evaluated0.dynamicProps){
 evaluated0.props = undefined;
 }
@@ -18476,7 +19687,7 @@ if(evaluated0.dynamicItems){
 evaluated0.items = undefined;
 }
 if(!(((((((data === "leftCheek") || (data === "rightCheek")) || (data === "upperLip")) || (data === "lowerLip")) || (data === "leftEyelid")) || (data === "rightEyelid")) || (data === "faceSkin"))){
-const err0 = {instancePath,schemaPath:"#/enum",keyword:"enum",params:{allowedValues: schema193.enum},message:"must be equal to one of the allowed values"};
+const err0 = {instancePath,schemaPath:"#/enum",keyword:"enum",params:{allowedValues: schema205.enum},message:"must be equal to one of the allowed values"};
 if(vErrors === null){
 vErrors = [err0];
 }
@@ -18485,16 +19696,16 @@ vErrors.push(err0);
 }
 errors++;
 }
-validate828.errors = vErrors;
+validate883.errors = vErrors;
 return errors === 0;
 }
-validate828.evaluated = {"dynamicProps":false,"dynamicItems":false};
+validate883.evaluated = {"dynamicProps":false,"dynamicItems":false};
 
 
-function validate827(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+function validate882(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
 let errors = 0;
-const evaluated0 = validate827.evaluated;
+const evaluated0 = validate882.evaluated;
 if(evaluated0.dynamicProps){
 evaluated0.props = undefined;
 }
@@ -18514,8 +19725,8 @@ errors++;
 }
 const len0 = data.length;
 for(let i0=0; i0<len0; i0++){
-if(!(validate828(data[i0], {instancePath:instancePath+"/" + i0,parentData:data,parentDataProperty:i0,rootData,dynamicAnchors}))){
-vErrors = vErrors === null ? validate828.errors : vErrors.concat(validate828.errors);
+if(!(validate883(data[i0], {instancePath:instancePath+"/" + i0,parentData:data,parentDataProperty:i0,rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate883.errors : vErrors.concat(validate883.errors);
 errors = vErrors.length;
 }
 }
@@ -18550,16 +19761,16 @@ vErrors.push(err2);
 }
 errors++;
 }
-validate827.errors = vErrors;
+validate882.errors = vErrors;
 return errors === 0;
 }
-validate827.evaluated = {"items":true,"dynamicProps":false,"dynamicItems":false};
+validate882.evaluated = {"items":true,"dynamicProps":false,"dynamicItems":false};
 
 
-function validate824(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+function validate879(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
 let errors = 0;
-const evaluated0 = validate824.evaluated;
+const evaluated0 = validate879.evaluated;
 if(evaluated0.dynamicProps){
 evaluated0.props = undefined;
 }
@@ -18663,7 +19874,7 @@ errors++;
 if(data.family !== undefined){
 let data2 = data.family;
 if(!(((data2 === "powder") || (data2 === "cream")) || (data2 === "gloss"))){
-const err8 = {instancePath:instancePath+"/family",schemaPath:"#/properties/family/enum",keyword:"enum",params:{allowedValues: schema191.properties.family.enum},message:"must be equal to one of the allowed values"};
+const err8 = {instancePath:instancePath+"/family",schemaPath:"#/properties/family/enum",keyword:"enum",params:{allowedValues: schema203.properties.family.enum},message:"must be equal to one of the allowed values"};
 if(vErrors === null){
 vErrors = [err8];
 }
@@ -18680,8 +19891,8 @@ errors = vErrors.length;
 }
 }
 if(data.allowedRegions !== undefined){
-if(!(validate827(data.allowedRegions, {instancePath:instancePath+"/allowedRegions",parentData:data,parentDataProperty:"allowedRegions",rootData,dynamicAnchors}))){
-vErrors = vErrors === null ? validate827.errors : vErrors.concat(validate827.errors);
+if(!(validate882(data.allowedRegions, {instancePath:instancePath+"/allowedRegions",parentData:data,parentDataProperty:"allowedRegions",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate882.errors : vErrors.concat(validate882.errors);
 errors = vErrors.length;
 }
 }
@@ -18696,16 +19907,16 @@ vErrors.push(err9);
 }
 errors++;
 }
-validate824.errors = vErrors;
+validate879.errors = vErrors;
 return errors === 0;
 }
-validate824.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
+validate879.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
 
-function validate823(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+function validate878(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
 let errors = 0;
-const evaluated0 = validate823.evaluated;
+const evaluated0 = validate878.evaluated;
 if(evaluated0.dynamicProps){
 evaluated0.props = undefined;
 }
@@ -18725,8 +19936,8 @@ errors++;
 }
 const len0 = data.length;
 for(let i0=0; i0<len0; i0++){
-if(!(validate824(data[i0], {instancePath:instancePath+"/" + i0,parentData:data,parentDataProperty:i0,rootData,dynamicAnchors}))){
-vErrors = vErrors === null ? validate824.errors : vErrors.concat(validate824.errors);
+if(!(validate879(data[i0], {instancePath:instancePath+"/" + i0,parentData:data,parentDataProperty:i0,rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate879.errors : vErrors.concat(validate879.errors);
 errors = vErrors.length;
 }
 }
@@ -18741,18 +19952,18 @@ vErrors.push(err1);
 }
 errors++;
 }
-validate823.errors = vErrors;
+validate878.errors = vErrors;
 return errors === 0;
 }
-validate823.evaluated = {"items":true,"dynamicProps":false,"dynamicItems":false};
+validate878.evaluated = {"items":true,"dynamicProps":false,"dynamicItems":false};
 
-const schema194 = {"type":"array","items":{"$ref":"https://makeuplab.local/validators/152"}};
-const schema195 = {"type":"object","required":["id","productId","label","region","visible","opacity","order"],"properties":{"id":{"$ref":"https://makeuplab.local/validators/0"},"productId":{"$ref":"https://makeuplab.local/validators/0"},"label":{"type":"string","minLength":1},"region":{"$ref":"https://makeuplab.local/validators/149"},"visible":{"type":"boolean"},"opacity":{"$ref":"https://makeuplab.local/validators/3"},"order":{"type":"integer","minimum":0}},"additionalProperties":false};
+const schema206 = {"type":"array","items":{"$ref":"https://makeuplab.local/validators/163"}};
+const schema207 = {"type":"object","required":["id","productId","label","region","visible","opacity","order"],"properties":{"id":{"$ref":"https://makeuplab.local/validators/0"},"productId":{"$ref":"https://makeuplab.local/validators/0"},"label":{"type":"string","minLength":1},"region":{"$ref":"https://makeuplab.local/validators/160"},"visible":{"type":"boolean"},"opacity":{"$ref":"https://makeuplab.local/validators/3"},"order":{"type":"integer","minimum":0}},"additionalProperties":false};
 
-function validate834(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+function validate889(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
 let errors = 0;
-const evaluated0 = validate834.evaluated;
+const evaluated0 = validate889.evaluated;
 if(evaluated0.dynamicProps){
 evaluated0.props = undefined;
 }
@@ -18880,8 +20091,8 @@ errors++;
 }
 }
 if(data.region !== undefined){
-if(!(validate828(data.region, {instancePath:instancePath+"/region",parentData:data,parentDataProperty:"region",rootData,dynamicAnchors}))){
-vErrors = vErrors === null ? validate828.errors : vErrors.concat(validate828.errors);
+if(!(validate883(data.region, {instancePath:instancePath+"/region",parentData:data,parentDataProperty:"region",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate883.errors : vErrors.concat(validate883.errors);
 errors = vErrors.length;
 }
 }
@@ -18939,16 +20150,16 @@ vErrors.push(err13);
 }
 errors++;
 }
-validate834.errors = vErrors;
+validate889.errors = vErrors;
 return errors === 0;
 }
-validate834.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
+validate889.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
 
-function validate833(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+function validate888(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
 let errors = 0;
-const evaluated0 = validate833.evaluated;
+const evaluated0 = validate888.evaluated;
 if(evaluated0.dynamicProps){
 evaluated0.props = undefined;
 }
@@ -18958,8 +20169,8 @@ evaluated0.items = undefined;
 if(Array.isArray(data)){
 const len0 = data.length;
 for(let i0=0; i0<len0; i0++){
-if(!(validate834(data[i0], {instancePath:instancePath+"/" + i0,parentData:data,parentDataProperty:i0,rootData,dynamicAnchors}))){
-vErrors = vErrors === null ? validate834.errors : vErrors.concat(validate834.errors);
+if(!(validate889(data[i0], {instancePath:instancePath+"/" + i0,parentData:data,parentDataProperty:i0,rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate889.errors : vErrors.concat(validate889.errors);
 errors = vErrors.length;
 }
 }
@@ -18974,17 +20185,17 @@ vErrors.push(err0);
 }
 errors++;
 }
-validate833.errors = vErrors;
+validate888.errors = vErrors;
 return errors === 0;
 }
-validate833.evaluated = {"items":true,"dynamicProps":false,"dynamicItems":false};
+validate888.evaluated = {"items":true,"dynamicProps":false,"dynamicItems":false};
 
 
-function validate814(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+function validate869(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 /*# sourceURL="https://makeuplab.local/schemas/makeup-look-v0.6.json" */;
 let vErrors = null;
 let errors = 0;
-const evaluated0 = validate814.evaluated;
+const evaluated0 = validate869.evaluated;
 if(evaluated0.dynamicProps){
 evaluated0.props = undefined;
 }
@@ -19113,7 +20324,7 @@ vErrors.push(err11);
 errors++;
 }
 for(const key0 in data){
-if(!(func1.call(schema188.properties, key0))){
+if(!(func1.call(schema200.properties, key0))){
 const err12 = {instancePath,schemaPath:"#/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key0},message:"must NOT have additional properties"};
 if(vErrors === null){
 vErrors = [err12];
@@ -19155,26 +20366,26 @@ errors = vErrors.length;
 }
 }
 if(data.atlas !== undefined){
-if(!(validate818(data.atlas, {instancePath:instancePath+"/atlas",parentData:data,parentDataProperty:"atlas",rootData,dynamicAnchors}))){
-vErrors = vErrors === null ? validate818.errors : vErrors.concat(validate818.errors);
+if(!(validate873(data.atlas, {instancePath:instancePath+"/atlas",parentData:data,parentDataProperty:"atlas",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate873.errors : vErrors.concat(validate873.errors);
 errors = vErrors.length;
 }
 }
 if(data.products !== undefined){
-if(!(validate823(data.products, {instancePath:instancePath+"/products",parentData:data,parentDataProperty:"products",rootData,dynamicAnchors}))){
-vErrors = vErrors === null ? validate823.errors : vErrors.concat(validate823.errors);
+if(!(validate878(data.products, {instancePath:instancePath+"/products",parentData:data,parentDataProperty:"products",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate878.errors : vErrors.concat(validate878.errors);
 errors = vErrors.length;
 }
 }
 if(data.layers !== undefined){
-if(!(validate833(data.layers, {instancePath:instancePath+"/layers",parentData:data,parentDataProperty:"layers",rootData,dynamicAnchors}))){
-vErrors = vErrors === null ? validate833.errors : vErrors.concat(validate833.errors);
+if(!(validate888(data.layers, {instancePath:instancePath+"/layers",parentData:data,parentDataProperty:"layers",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate888.errors : vErrors.concat(validate888.errors);
 errors = vErrors.length;
 }
 }
 if(data.strokes !== undefined){
-if(!(validate796(data.strokes, {instancePath:instancePath+"/strokes",parentData:data,parentDataProperty:"strokes",rootData,dynamicAnchors}))){
-vErrors = vErrors === null ? validate796.errors : vErrors.concat(validate796.errors);
+if(!(validate851(data.strokes, {instancePath:instancePath+"/strokes",parentData:data,parentDataProperty:"strokes",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate851.errors : vErrors.concat(validate851.errors);
 errors = vErrors.length;
 }
 }
@@ -19219,19 +20430,19 @@ vErrors.push(err14);
 }
 errors++;
 }
-validate814.errors = vErrors;
+validate869.errors = vErrors;
 return errors === 0;
 }
-validate814.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
+validate869.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
-const look7 = validate847;
-const schema196 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://makeuplab.local/schemas/makeup-look-v0.7.json","title":"MakeupLook v0.7 — adaptive atlas density","description":"Format de données conceptuel P0 ; les pixels de checkpoints binaires sont référencés par chemins relatifs et ne sont pas dans ce JSON.","type":"object","required":["schemaVersion","id","title","createdAt","atlas","products","layers","strokes","checkpoints","brushReserves","simulation","toolCleanEvents","atlasDensity"],"properties":{"schemaVersion":{"const":"0.7.0"},"id":{"$ref":"https://makeuplab.local/validators/0"},"title":{"$ref":"https://makeuplab.local/validators/21"},"createdAt":{"$ref":"https://makeuplab.local/validators/22"},"atlas":{"$ref":"https://makeuplab.local/validators/148"},"products":{"$ref":"https://makeuplab.local/validators/153"},"layers":{"$ref":"https://makeuplab.local/validators/154"},"strokes":{"$ref":"https://makeuplab.local/validators/147"},"checkpoints":{"$ref":"https://makeuplab.local/validators/26"},"metadata":{"$ref":"https://makeuplab.local/validators/27"},"brushReserves":{"$ref":"https://makeuplab.local/validators/49"},"simulation":{"$ref":"https://makeuplab.local/validators/52"},"toolCleanEvents":{"$ref":"https://makeuplab.local/validators/55"},"atlasDensity":{"$ref":"https://makeuplab.local/validators/155"}},"additionalProperties":false};
-const schema197 = {"type":"object","required":["model"],"additionalProperties":false,"properties":{"model":{"const":"atlas-density-v1"}}};
+const look7 = validate902;
+const schema208 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://makeuplab.local/schemas/makeup-look-v0.7.json","title":"MakeupLook v0.7 — adaptive atlas density","description":"Format de données conceptuel P0 ; les pixels de checkpoints binaires sont référencés par chemins relatifs et ne sont pas dans ce JSON.","type":"object","required":["schemaVersion","id","title","createdAt","atlas","products","layers","strokes","checkpoints","brushReserves","simulation","toolCleanEvents","atlasDensity"],"properties":{"schemaVersion":{"const":"0.7.0"},"id":{"$ref":"https://makeuplab.local/validators/0"},"title":{"$ref":"https://makeuplab.local/validators/21"},"createdAt":{"$ref":"https://makeuplab.local/validators/22"},"atlas":{"$ref":"https://makeuplab.local/validators/159"},"products":{"$ref":"https://makeuplab.local/validators/164"},"layers":{"$ref":"https://makeuplab.local/validators/165"},"strokes":{"$ref":"https://makeuplab.local/validators/158"},"checkpoints":{"$ref":"https://makeuplab.local/validators/26"},"metadata":{"$ref":"https://makeuplab.local/validators/27"},"brushReserves":{"$ref":"https://makeuplab.local/validators/49"},"simulation":{"$ref":"https://makeuplab.local/validators/52"},"toolCleanEvents":{"$ref":"https://makeuplab.local/validators/55"},"atlasDensity":{"$ref":"https://makeuplab.local/validators/166"}},"additionalProperties":false};
+const schema209 = {"type":"object","required":["model"],"additionalProperties":false,"properties":{"model":{"const":"atlas-density-v1"}}};
 
-function validate860(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+function validate915(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
 let errors = 0;
-const evaluated0 = validate860.evaluated;
+const evaluated0 = validate915.evaluated;
 if(evaluated0.dynamicProps){
 evaluated0.props = undefined;
 }
@@ -19284,17 +20495,17 @@ vErrors.push(err3);
 }
 errors++;
 }
-validate860.errors = vErrors;
+validate915.errors = vErrors;
 return errors === 0;
 }
-validate860.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
+validate915.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
 
-function validate847(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+function validate902(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 /*# sourceURL="https://makeuplab.local/schemas/makeup-look-v0.7.json" */;
 let vErrors = null;
 let errors = 0;
-const evaluated0 = validate847.evaluated;
+const evaluated0 = validate902.evaluated;
 if(evaluated0.dynamicProps){
 evaluated0.props = undefined;
 }
@@ -19433,7 +20644,7 @@ vErrors.push(err12);
 errors++;
 }
 for(const key0 in data){
-if(!(func1.call(schema196.properties, key0))){
+if(!(func1.call(schema208.properties, key0))){
 const err13 = {instancePath,schemaPath:"#/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key0},message:"must NOT have additional properties"};
 if(vErrors === null){
 vErrors = [err13];
@@ -19475,26 +20686,26 @@ errors = vErrors.length;
 }
 }
 if(data.atlas !== undefined){
-if(!(validate818(data.atlas, {instancePath:instancePath+"/atlas",parentData:data,parentDataProperty:"atlas",rootData,dynamicAnchors}))){
-vErrors = vErrors === null ? validate818.errors : vErrors.concat(validate818.errors);
+if(!(validate873(data.atlas, {instancePath:instancePath+"/atlas",parentData:data,parentDataProperty:"atlas",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate873.errors : vErrors.concat(validate873.errors);
 errors = vErrors.length;
 }
 }
 if(data.products !== undefined){
-if(!(validate823(data.products, {instancePath:instancePath+"/products",parentData:data,parentDataProperty:"products",rootData,dynamicAnchors}))){
-vErrors = vErrors === null ? validate823.errors : vErrors.concat(validate823.errors);
+if(!(validate878(data.products, {instancePath:instancePath+"/products",parentData:data,parentDataProperty:"products",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate878.errors : vErrors.concat(validate878.errors);
 errors = vErrors.length;
 }
 }
 if(data.layers !== undefined){
-if(!(validate833(data.layers, {instancePath:instancePath+"/layers",parentData:data,parentDataProperty:"layers",rootData,dynamicAnchors}))){
-vErrors = vErrors === null ? validate833.errors : vErrors.concat(validate833.errors);
+if(!(validate888(data.layers, {instancePath:instancePath+"/layers",parentData:data,parentDataProperty:"layers",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate888.errors : vErrors.concat(validate888.errors);
 errors = vErrors.length;
 }
 }
 if(data.strokes !== undefined){
-if(!(validate796(data.strokes, {instancePath:instancePath+"/strokes",parentData:data,parentDataProperty:"strokes",rootData,dynamicAnchors}))){
-vErrors = vErrors === null ? validate796.errors : vErrors.concat(validate796.errors);
+if(!(validate851(data.strokes, {instancePath:instancePath+"/strokes",parentData:data,parentDataProperty:"strokes",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate851.errors : vErrors.concat(validate851.errors);
 errors = vErrors.length;
 }
 }
@@ -19529,8 +20740,8 @@ errors = vErrors.length;
 }
 }
 if(data.atlasDensity !== undefined){
-if(!(validate860(data.atlasDensity, {instancePath:instancePath+"/atlasDensity",parentData:data,parentDataProperty:"atlasDensity",rootData,dynamicAnchors}))){
-vErrors = vErrors === null ? validate860.errors : vErrors.concat(validate860.errors);
+if(!(validate915(data.atlasDensity, {instancePath:instancePath+"/atlasDensity",parentData:data,parentDataProperty:"atlasDensity",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate915.errors : vErrors.concat(validate915.errors);
 errors = vErrors.length;
 }
 }
@@ -19545,20 +20756,20 @@ vErrors.push(err15);
 }
 errors++;
 }
-validate847.errors = vErrors;
+validate902.errors = vErrors;
 return errors === 0;
 }
-validate847.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
+validate902.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
-const look8 = validate862;
-const schema198 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://makeuplab.local/schemas/makeup-look-v0.8.json","title":"MakeupLook v0.8 — brush-contact-v1 et face-subzones-v1","description":"Format de données conceptuel P0 ; les pixels de checkpoints binaires sont référencés par chemins relatifs et ne sont pas dans ce JSON.","type":"object","required":["schemaVersion","id","title","createdAt","atlas","products","layers","strokes","checkpoints","brushReserves","simulation","toolCleanEvents"],"properties":{"schemaVersion":{"const":"0.8.0"},"id":{"$ref":"https://makeuplab.local/validators/0"},"title":{"$ref":"https://makeuplab.local/validators/21"},"createdAt":{"$ref":"https://makeuplab.local/validators/22"},"atlas":{"$ref":"https://makeuplab.local/validators/157"},"products":{"$ref":"https://makeuplab.local/validators/153"},"layers":{"$ref":"https://makeuplab.local/validators/154"},"strokes":{"$ref":"https://makeuplab.local/validators/162"},"checkpoints":{"$ref":"https://makeuplab.local/validators/26"},"metadata":{"$ref":"https://makeuplab.local/validators/27"},"brushReserves":{"$ref":"https://makeuplab.local/validators/49"},"simulation":{"$ref":"https://makeuplab.local/validators/52"},"toolCleanEvents":{"$ref":"https://makeuplab.local/validators/55"},"atlasDensity":{"$ref":"https://makeuplab.local/validators/155"}},"additionalProperties":false};
-const schema199 = {"type":"object","required":["id","atlasVersion","topologyVersion","width","height","regionMaskVersion","handedness"],"properties":{"id":{"$ref":"https://makeuplab.local/validators/0"},"atlasVersion":{"type":"string","minLength":1},"topologyVersion":{"type":"string","minLength":1},"width":{"$ref":"https://makeuplab.local/validators/1"},"height":{"$ref":"https://makeuplab.local/validators/1"},"regionMaskVersion":{"$ref":"https://makeuplab.local/validators/156"},"handedness":{"const":"subject"}},"additionalProperties":false};
-const schema200 = {"enum":["p0-polygons-v1","p1-regions-v2"]};
+const look8 = validate917;
+const schema210 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://makeuplab.local/schemas/makeup-look-v0.8.json","title":"MakeupLook v0.8 — brush-contact-v1 et face-subzones-v1","description":"Format de données conceptuel P0 ; les pixels de checkpoints binaires sont référencés par chemins relatifs et ne sont pas dans ce JSON.","type":"object","required":["schemaVersion","id","title","createdAt","atlas","products","layers","strokes","checkpoints","brushReserves","simulation","toolCleanEvents"],"properties":{"schemaVersion":{"const":"0.8.0"},"id":{"$ref":"https://makeuplab.local/validators/0"},"title":{"$ref":"https://makeuplab.local/validators/21"},"createdAt":{"$ref":"https://makeuplab.local/validators/22"},"atlas":{"$ref":"https://makeuplab.local/validators/168"},"products":{"$ref":"https://makeuplab.local/validators/164"},"layers":{"$ref":"https://makeuplab.local/validators/165"},"strokes":{"$ref":"https://makeuplab.local/validators/173"},"checkpoints":{"$ref":"https://makeuplab.local/validators/26"},"metadata":{"$ref":"https://makeuplab.local/validators/27"},"brushReserves":{"$ref":"https://makeuplab.local/validators/49"},"simulation":{"$ref":"https://makeuplab.local/validators/52"},"toolCleanEvents":{"$ref":"https://makeuplab.local/validators/55"},"atlasDensity":{"$ref":"https://makeuplab.local/validators/166"}},"additionalProperties":false};
+const schema211 = {"type":"object","required":["id","atlasVersion","topologyVersion","width","height","regionMaskVersion","handedness"],"properties":{"id":{"$ref":"https://makeuplab.local/validators/0"},"atlasVersion":{"type":"string","minLength":1},"topologyVersion":{"type":"string","minLength":1},"width":{"$ref":"https://makeuplab.local/validators/1"},"height":{"$ref":"https://makeuplab.local/validators/1"},"regionMaskVersion":{"$ref":"https://makeuplab.local/validators/167"},"handedness":{"const":"subject"}},"additionalProperties":false};
+const schema212 = {"enum":["p0-polygons-v1","p1-regions-v2"]};
 
-function validate870(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+function validate925(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
 let errors = 0;
-const evaluated0 = validate870.evaluated;
+const evaluated0 = validate925.evaluated;
 if(evaluated0.dynamicProps){
 evaluated0.props = undefined;
 }
@@ -19566,7 +20777,7 @@ if(evaluated0.dynamicItems){
 evaluated0.items = undefined;
 }
 if(!((data === "p0-polygons-v1") || (data === "p1-regions-v2"))){
-const err0 = {instancePath,schemaPath:"#/enum",keyword:"enum",params:{allowedValues: schema200.enum},message:"must be equal to one of the allowed values"};
+const err0 = {instancePath,schemaPath:"#/enum",keyword:"enum",params:{allowedValues: schema212.enum},message:"must be equal to one of the allowed values"};
 if(vErrors === null){
 vErrors = [err0];
 }
@@ -19575,16 +20786,16 @@ vErrors.push(err0);
 }
 errors++;
 }
-validate870.errors = vErrors;
+validate925.errors = vErrors;
 return errors === 0;
 }
-validate870.evaluated = {"dynamicProps":false,"dynamicItems":false};
+validate925.evaluated = {"dynamicProps":false,"dynamicItems":false};
 
 
-function validate866(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+function validate921(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
 let errors = 0;
-const evaluated0 = validate866.evaluated;
+const evaluated0 = validate921.evaluated;
 if(evaluated0.dynamicProps){
 evaluated0.props = undefined;
 }
@@ -19743,8 +20954,8 @@ errors = vErrors.length;
 }
 }
 if(data.regionMaskVersion !== undefined){
-if(!(validate870(data.regionMaskVersion, {instancePath:instancePath+"/regionMaskVersion",parentData:data,parentDataProperty:"regionMaskVersion",rootData,dynamicAnchors}))){
-vErrors = vErrors === null ? validate870.errors : vErrors.concat(validate870.errors);
+if(!(validate925(data.regionMaskVersion, {instancePath:instancePath+"/regionMaskVersion",parentData:data,parentDataProperty:"regionMaskVersion",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate925.errors : vErrors.concat(validate925.errors);
 errors = vErrors.length;
 }
 }
@@ -19771,20 +20982,20 @@ vErrors.push(err13);
 }
 errors++;
 }
-validate866.errors = vErrors;
+validate921.errors = vErrors;
 return errors === 0;
 }
-validate866.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
+validate921.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
-const schema201 = {"type":"array","items":{"$ref":"https://makeuplab.local/validators/161"}};
-const schema202 = {"type":"object","required":["id","layerId","mode","applicator","radiusUV","load","seed","samples"],"properties":{"id":{"$ref":"https://makeuplab.local/validators/0"},"layerId":{"$ref":"https://makeuplab.local/validators/0"},"mode":{"enum":["deposit","smudge","erase"]},"applicator":{"enum":["soft-brush","precision-tip"]},"radiusUV":{"$ref":"https://makeuplab.local/validators/14"},"load":{"$ref":"https://makeuplab.local/validators/3","description":"Initial reserve fraction with finite-brush-v1; original deposit amplitude otherwise."},"seed":{"$ref":"https://makeuplab.local/validators/5"},"samples":{"$ref":"https://makeuplab.local/validators/37"},"transfer":{"$ref":"https://makeuplab.local/validators/39"},"material":{"$ref":"https://makeuplab.local/validators/40"},"pickup":{"$ref":"https://makeuplab.local/validators/41"},"contact":{"$ref":"https://makeuplab.local/validators/160"}},"additionalProperties":false};
-const schema203 = {"type":"object","required":["model","brush","target"],"additionalProperties":false,"properties":{"model":{"const":"brush-contact-v1"},"brush":{"$ref":"https://makeuplab.local/validators/158"},"target":{"$ref":"https://makeuplab.local/validators/159"}}};
-const schema204 = {"enum":["powder","kabuki","angled","fan","concealer","shader","blending","liner","lip","sponge"]};
+const schema213 = {"type":"array","items":{"$ref":"https://makeuplab.local/validators/172"}};
+const schema214 = {"type":"object","required":["id","layerId","mode","applicator","radiusUV","load","seed","samples"],"properties":{"id":{"$ref":"https://makeuplab.local/validators/0"},"layerId":{"$ref":"https://makeuplab.local/validators/0"},"mode":{"enum":["deposit","smudge","erase"]},"applicator":{"enum":["soft-brush","precision-tip"]},"radiusUV":{"$ref":"https://makeuplab.local/validators/14"},"load":{"$ref":"https://makeuplab.local/validators/3","description":"Initial reserve fraction with finite-brush-v1; original deposit amplitude otherwise."},"seed":{"$ref":"https://makeuplab.local/validators/5"},"samples":{"$ref":"https://makeuplab.local/validators/37"},"transfer":{"$ref":"https://makeuplab.local/validators/39"},"material":{"$ref":"https://makeuplab.local/validators/40"},"pickup":{"$ref":"https://makeuplab.local/validators/41"},"contact":{"$ref":"https://makeuplab.local/validators/171"}},"additionalProperties":false};
+const schema215 = {"type":"object","required":["model","brush","target"],"additionalProperties":false,"properties":{"model":{"const":"brush-contact-v1"},"brush":{"$ref":"https://makeuplab.local/validators/169"},"target":{"$ref":"https://makeuplab.local/validators/170"}}};
+const schema216 = {"enum":["powder","kabuki","angled","fan","concealer","shader","blending","liner","lip","sponge"]};
 
-function validate887(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+function validate942(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
 let errors = 0;
-const evaluated0 = validate887.evaluated;
+const evaluated0 = validate942.evaluated;
 if(evaluated0.dynamicProps){
 evaluated0.props = undefined;
 }
@@ -19792,7 +21003,7 @@ if(evaluated0.dynamicItems){
 evaluated0.items = undefined;
 }
 if(!((((((((((data === "powder") || (data === "kabuki")) || (data === "angled")) || (data === "fan")) || (data === "concealer")) || (data === "shader")) || (data === "blending")) || (data === "liner")) || (data === "lip")) || (data === "sponge"))){
-const err0 = {instancePath,schemaPath:"#/enum",keyword:"enum",params:{allowedValues: schema204.enum},message:"must be equal to one of the allowed values"};
+const err0 = {instancePath,schemaPath:"#/enum",keyword:"enum",params:{allowedValues: schema216.enum},message:"must be equal to one of the allowed values"};
 if(vErrors === null){
 vErrors = [err0];
 }
@@ -19801,17 +21012,17 @@ vErrors.push(err0);
 }
 errors++;
 }
-validate887.errors = vErrors;
+validate942.errors = vErrors;
 return errors === 0;
 }
-validate887.evaluated = {"dynamicProps":false,"dynamicItems":false};
+validate942.evaluated = {"dynamicProps":false,"dynamicItems":false};
 
-const schema205 = {"enum":["all","tZone","highlights","forehead","rightTemple","leftTemple","rightCheekbone","leftCheekbone","rightHollow","leftHollow","noseBridge","noseTip","rightNoseWing","leftNoseWing","chin","rightJaw","leftJaw","cupid","rightUnderEye","leftUnderEye","rightLid","leftLid","rightCrease","leftCrease","rightInnerEye","leftInnerEye"]};
+const schema217 = {"enum":["all","tZone","highlights","forehead","rightTemple","leftTemple","rightCheekbone","leftCheekbone","rightHollow","leftHollow","noseBridge","noseTip","rightNoseWing","leftNoseWing","chin","rightJaw","leftJaw","cupid","rightUnderEye","leftUnderEye","rightLid","leftLid","rightCrease","leftCrease","rightInnerEye","leftInnerEye"]};
 
-function validate889(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+function validate944(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
 let errors = 0;
-const evaluated0 = validate889.evaluated;
+const evaluated0 = validate944.evaluated;
 if(evaluated0.dynamicProps){
 evaluated0.props = undefined;
 }
@@ -19819,7 +21030,7 @@ if(evaluated0.dynamicItems){
 evaluated0.items = undefined;
 }
 if(!((((((((((((((((((((((((((data === "all") || (data === "tZone")) || (data === "highlights")) || (data === "forehead")) || (data === "rightTemple")) || (data === "leftTemple")) || (data === "rightCheekbone")) || (data === "leftCheekbone")) || (data === "rightHollow")) || (data === "leftHollow")) || (data === "noseBridge")) || (data === "noseTip")) || (data === "rightNoseWing")) || (data === "leftNoseWing")) || (data === "chin")) || (data === "rightJaw")) || (data === "leftJaw")) || (data === "cupid")) || (data === "rightUnderEye")) || (data === "leftUnderEye")) || (data === "rightLid")) || (data === "leftLid")) || (data === "rightCrease")) || (data === "leftCrease")) || (data === "rightInnerEye")) || (data === "leftInnerEye"))){
-const err0 = {instancePath,schemaPath:"#/enum",keyword:"enum",params:{allowedValues: schema205.enum},message:"must be equal to one of the allowed values"};
+const err0 = {instancePath,schemaPath:"#/enum",keyword:"enum",params:{allowedValues: schema217.enum},message:"must be equal to one of the allowed values"};
 if(vErrors === null){
 vErrors = [err0];
 }
@@ -19828,16 +21039,16 @@ vErrors.push(err0);
 }
 errors++;
 }
-validate889.errors = vErrors;
+validate944.errors = vErrors;
 return errors === 0;
 }
-validate889.evaluated = {"dynamicProps":false,"dynamicItems":false};
+validate944.evaluated = {"dynamicProps":false,"dynamicItems":false};
 
 
-function validate886(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+function validate941(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
 let errors = 0;
-const evaluated0 = validate886.evaluated;
+const evaluated0 = validate941.evaluated;
 if(evaluated0.dynamicProps){
 evaluated0.props = undefined;
 }
@@ -19900,14 +21111,14 @@ errors++;
 }
 }
 if(data.brush !== undefined){
-if(!(validate887(data.brush, {instancePath:instancePath+"/brush",parentData:data,parentDataProperty:"brush",rootData,dynamicAnchors}))){
-vErrors = vErrors === null ? validate887.errors : vErrors.concat(validate887.errors);
+if(!(validate942(data.brush, {instancePath:instancePath+"/brush",parentData:data,parentDataProperty:"brush",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate942.errors : vErrors.concat(validate942.errors);
 errors = vErrors.length;
 }
 }
 if(data.target !== undefined){
-if(!(validate889(data.target, {instancePath:instancePath+"/target",parentData:data,parentDataProperty:"target",rootData,dynamicAnchors}))){
-vErrors = vErrors === null ? validate889.errors : vErrors.concat(validate889.errors);
+if(!(validate944(data.target, {instancePath:instancePath+"/target",parentData:data,parentDataProperty:"target",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate944.errors : vErrors.concat(validate944.errors);
 errors = vErrors.length;
 }
 }
@@ -19922,16 +21133,16 @@ vErrors.push(err5);
 }
 errors++;
 }
-validate886.errors = vErrors;
+validate941.errors = vErrors;
 return errors === 0;
 }
-validate886.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
+validate941.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
 
-function validate876(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+function validate931(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
 let errors = 0;
-const evaluated0 = validate876.evaluated;
+const evaluated0 = validate931.evaluated;
 if(evaluated0.dynamicProps){
 evaluated0.props = undefined;
 }
@@ -20020,7 +21231,7 @@ vErrors.push(err7);
 errors++;
 }
 for(const key0 in data){
-if(!(func1.call(schema202.properties, key0))){
+if(!(func1.call(schema214.properties, key0))){
 const err8 = {instancePath,schemaPath:"#/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key0},message:"must NOT have additional properties"};
 if(vErrors === null){
 vErrors = [err8];
@@ -20046,7 +21257,7 @@ errors = vErrors.length;
 if(data.mode !== undefined){
 let data2 = data.mode;
 if(!(((data2 === "deposit") || (data2 === "smudge")) || (data2 === "erase"))){
-const err9 = {instancePath:instancePath+"/mode",schemaPath:"#/properties/mode/enum",keyword:"enum",params:{allowedValues: schema202.properties.mode.enum},message:"must be equal to one of the allowed values"};
+const err9 = {instancePath:instancePath+"/mode",schemaPath:"#/properties/mode/enum",keyword:"enum",params:{allowedValues: schema214.properties.mode.enum},message:"must be equal to one of the allowed values"};
 if(vErrors === null){
 vErrors = [err9];
 }
@@ -20059,7 +21270,7 @@ errors++;
 if(data.applicator !== undefined){
 let data3 = data.applicator;
 if(!((data3 === "soft-brush") || (data3 === "precision-tip"))){
-const err10 = {instancePath:instancePath+"/applicator",schemaPath:"#/properties/applicator/enum",keyword:"enum",params:{allowedValues: schema202.properties.applicator.enum},message:"must be equal to one of the allowed values"};
+const err10 = {instancePath:instancePath+"/applicator",schemaPath:"#/properties/applicator/enum",keyword:"enum",params:{allowedValues: schema214.properties.applicator.enum},message:"must be equal to one of the allowed values"};
 if(vErrors === null){
 vErrors = [err10];
 }
@@ -20112,8 +21323,8 @@ errors = vErrors.length;
 }
 }
 if(data.contact !== undefined){
-if(!(validate886(data.contact, {instancePath:instancePath+"/contact",parentData:data,parentDataProperty:"contact",rootData,dynamicAnchors}))){
-vErrors = vErrors === null ? validate886.errors : vErrors.concat(validate886.errors);
+if(!(validate941(data.contact, {instancePath:instancePath+"/contact",parentData:data,parentDataProperty:"contact",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate941.errors : vErrors.concat(validate941.errors);
 errors = vErrors.length;
 }
 }
@@ -20128,16 +21339,16 @@ vErrors.push(err11);
 }
 errors++;
 }
-validate876.errors = vErrors;
+validate931.errors = vErrors;
 return errors === 0;
 }
-validate876.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
+validate931.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
 
-function validate875(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+function validate930(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
 let errors = 0;
-const evaluated0 = validate875.evaluated;
+const evaluated0 = validate930.evaluated;
 if(evaluated0.dynamicProps){
 evaluated0.props = undefined;
 }
@@ -20147,8 +21358,8 @@ evaluated0.items = undefined;
 if(Array.isArray(data)){
 const len0 = data.length;
 for(let i0=0; i0<len0; i0++){
-if(!(validate876(data[i0], {instancePath:instancePath+"/" + i0,parentData:data,parentDataProperty:i0,rootData,dynamicAnchors}))){
-vErrors = vErrors === null ? validate876.errors : vErrors.concat(validate876.errors);
+if(!(validate931(data[i0], {instancePath:instancePath+"/" + i0,parentData:data,parentDataProperty:i0,rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate931.errors : vErrors.concat(validate931.errors);
 errors = vErrors.length;
 }
 }
@@ -20163,17 +21374,17 @@ vErrors.push(err0);
 }
 errors++;
 }
-validate875.errors = vErrors;
+validate930.errors = vErrors;
 return errors === 0;
 }
-validate875.evaluated = {"items":true,"dynamicProps":false,"dynamicItems":false};
+validate930.evaluated = {"items":true,"dynamicProps":false,"dynamicItems":false};
 
 
-function validate862(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+function validate917(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 /*# sourceURL="https://makeuplab.local/schemas/makeup-look-v0.8.json" */;
 let vErrors = null;
 let errors = 0;
-const evaluated0 = validate862.evaluated;
+const evaluated0 = validate917.evaluated;
 if(evaluated0.dynamicProps){
 evaluated0.props = undefined;
 }
@@ -20302,7 +21513,7 @@ vErrors.push(err11);
 errors++;
 }
 for(const key0 in data){
-if(!(func1.call(schema198.properties, key0))){
+if(!(func1.call(schema210.properties, key0))){
 const err12 = {instancePath,schemaPath:"#/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key0},message:"must NOT have additional properties"};
 if(vErrors === null){
 vErrors = [err12];
@@ -20344,26 +21555,26 @@ errors = vErrors.length;
 }
 }
 if(data.atlas !== undefined){
-if(!(validate866(data.atlas, {instancePath:instancePath+"/atlas",parentData:data,parentDataProperty:"atlas",rootData,dynamicAnchors}))){
-vErrors = vErrors === null ? validate866.errors : vErrors.concat(validate866.errors);
+if(!(validate921(data.atlas, {instancePath:instancePath+"/atlas",parentData:data,parentDataProperty:"atlas",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate921.errors : vErrors.concat(validate921.errors);
 errors = vErrors.length;
 }
 }
 if(data.products !== undefined){
-if(!(validate823(data.products, {instancePath:instancePath+"/products",parentData:data,parentDataProperty:"products",rootData,dynamicAnchors}))){
-vErrors = vErrors === null ? validate823.errors : vErrors.concat(validate823.errors);
+if(!(validate878(data.products, {instancePath:instancePath+"/products",parentData:data,parentDataProperty:"products",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate878.errors : vErrors.concat(validate878.errors);
 errors = vErrors.length;
 }
 }
 if(data.layers !== undefined){
-if(!(validate833(data.layers, {instancePath:instancePath+"/layers",parentData:data,parentDataProperty:"layers",rootData,dynamicAnchors}))){
-vErrors = vErrors === null ? validate833.errors : vErrors.concat(validate833.errors);
+if(!(validate888(data.layers, {instancePath:instancePath+"/layers",parentData:data,parentDataProperty:"layers",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate888.errors : vErrors.concat(validate888.errors);
 errors = vErrors.length;
 }
 }
 if(data.strokes !== undefined){
-if(!(validate875(data.strokes, {instancePath:instancePath+"/strokes",parentData:data,parentDataProperty:"strokes",rootData,dynamicAnchors}))){
-vErrors = vErrors === null ? validate875.errors : vErrors.concat(validate875.errors);
+if(!(validate930(data.strokes, {instancePath:instancePath+"/strokes",parentData:data,parentDataProperty:"strokes",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate930.errors : vErrors.concat(validate930.errors);
 errors = vErrors.length;
 }
 }
@@ -20398,8 +21609,8 @@ errors = vErrors.length;
 }
 }
 if(data.atlasDensity !== undefined){
-if(!(validate860(data.atlasDensity, {instancePath:instancePath+"/atlasDensity",parentData:data,parentDataProperty:"atlasDensity",rootData,dynamicAnchors}))){
-vErrors = vErrors === null ? validate860.errors : vErrors.concat(validate860.errors);
+if(!(validate915(data.atlasDensity, {instancePath:instancePath+"/atlasDensity",parentData:data,parentDataProperty:"atlasDensity",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate915.errors : vErrors.concat(validate915.errors);
 errors = vErrors.length;
 }
 }
@@ -20414,19 +21625,19 @@ vErrors.push(err14);
 }
 errors++;
 }
-validate862.errors = vErrors;
+validate917.errors = vErrors;
 return errors === 0;
 }
-validate862.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
+validate917.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
-const look9 = validate900;
-const schema206 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://makeuplab.local/schemas/makeup-look-v0.9.json","title":"MakeupLook v0.9 — brow-cosmetics-v1","description":"Format de données conceptuel P0 ; les pixels de checkpoints binaires sont référencés par chemins relatifs et ne sont pas dans ce JSON.","type":"object","required":["schemaVersion","id","title","createdAt","atlas","products","layers","strokes","checkpoints","brushReserves","simulation","toolCleanEvents","atlasDensity"],"properties":{"schemaVersion":{"const":"0.9.0"},"id":{"$ref":"https://makeuplab.local/validators/0"},"title":{"$ref":"https://makeuplab.local/validators/21"},"createdAt":{"$ref":"https://makeuplab.local/validators/22"},"atlas":{"$ref":"https://makeuplab.local/validators/163"},"products":{"$ref":"https://makeuplab.local/validators/170"},"layers":{"$ref":"https://makeuplab.local/validators/171"},"strokes":{"$ref":"https://makeuplab.local/validators/172"},"checkpoints":{"$ref":"https://makeuplab.local/validators/26"},"metadata":{"$ref":"https://makeuplab.local/validators/27"},"brushReserves":{"$ref":"https://makeuplab.local/validators/49"},"simulation":{"$ref":"https://makeuplab.local/validators/52"},"toolCleanEvents":{"$ref":"https://makeuplab.local/validators/55"},"atlasDensity":{"$ref":"https://makeuplab.local/validators/173"}},"additionalProperties":false};
-const schema207 = {"type":"object","required":["id","atlasVersion","topologyVersion","width","height","regionMaskVersion","handedness"],"properties":{"id":{"$ref":"https://makeuplab.local/validators/0"},"atlasVersion":{"type":"string","minLength":1},"topologyVersion":{"type":"string","minLength":1},"width":{"$ref":"https://makeuplab.local/validators/1"},"height":{"$ref":"https://makeuplab.local/validators/1"},"regionMaskVersion":{"const":"p1-regions-v3"},"handedness":{"const":"subject"}},"additionalProperties":false};
+const look9 = validate955;
+const schema218 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://makeuplab.local/schemas/makeup-look-v0.9.json","title":"MakeupLook v0.9 — brow-cosmetics-v1","description":"Format de données conceptuel P0 ; les pixels de checkpoints binaires sont référencés par chemins relatifs et ne sont pas dans ce JSON.","type":"object","required":["schemaVersion","id","title","createdAt","atlas","products","layers","strokes","checkpoints","brushReserves","simulation","toolCleanEvents","atlasDensity"],"properties":{"schemaVersion":{"const":"0.9.0"},"id":{"$ref":"https://makeuplab.local/validators/0"},"title":{"$ref":"https://makeuplab.local/validators/21"},"createdAt":{"$ref":"https://makeuplab.local/validators/22"},"atlas":{"$ref":"https://makeuplab.local/validators/174"},"products":{"$ref":"https://makeuplab.local/validators/181"},"layers":{"$ref":"https://makeuplab.local/validators/182"},"strokes":{"$ref":"https://makeuplab.local/validators/183"},"checkpoints":{"$ref":"https://makeuplab.local/validators/26"},"metadata":{"$ref":"https://makeuplab.local/validators/27"},"brushReserves":{"$ref":"https://makeuplab.local/validators/49"},"simulation":{"$ref":"https://makeuplab.local/validators/52"},"toolCleanEvents":{"$ref":"https://makeuplab.local/validators/55"},"atlasDensity":{"$ref":"https://makeuplab.local/validators/184"}},"additionalProperties":false};
+const schema219 = {"type":"object","required":["id","atlasVersion","topologyVersion","width","height","regionMaskVersion","handedness"],"properties":{"id":{"$ref":"https://makeuplab.local/validators/0"},"atlasVersion":{"type":"string","minLength":1},"topologyVersion":{"type":"string","minLength":1},"width":{"$ref":"https://makeuplab.local/validators/1"},"height":{"$ref":"https://makeuplab.local/validators/1"},"regionMaskVersion":{"const":"p1-regions-v3"},"handedness":{"const":"subject"}},"additionalProperties":false};
 
-function validate904(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+function validate959(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
 let errors = 0;
-const evaluated0 = validate904.evaluated;
+const evaluated0 = validate959.evaluated;
 if(evaluated0.dynamicProps){
 evaluated0.props = undefined;
 }
@@ -20619,20 +21830,20 @@ vErrors.push(err14);
 }
 errors++;
 }
-validate904.errors = vErrors;
+validate959.errors = vErrors;
 return errors === 0;
 }
-validate904.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
+validate959.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
-const schema208 = {"type":"array","items":{"$ref":"https://makeuplab.local/validators/166"},"minItems":1};
-const schema209 = {"type":"object","required":["id","label","family","parameters","allowedRegions"],"properties":{"id":{"$ref":"https://makeuplab.local/validators/0"},"label":{"type":"string","minLength":1},"family":{"enum":["powder","cream","gloss"]},"parameters":{"$ref":"https://makeuplab.local/validators/6"},"allowedRegions":{"$ref":"https://makeuplab.local/validators/165"},"browCosmetic":{"$ref":"https://makeuplab.local/validators/31"}},"additionalProperties":false};
-const schema210 = {"type":"array","minItems":1,"items":{"$ref":"https://makeuplab.local/validators/164"},"uniqueItems":true};
-const schema211 = {"enum":["leftCheek","rightCheek","upperLip","lowerLip","leftEyelid","rightEyelid","faceSkin","rightEyebrow","leftEyebrow"]};
+const schema220 = {"type":"array","items":{"$ref":"https://makeuplab.local/validators/177"},"minItems":1};
+const schema221 = {"type":"object","required":["id","label","family","parameters","allowedRegions"],"properties":{"id":{"$ref":"https://makeuplab.local/validators/0"},"label":{"type":"string","minLength":1},"family":{"enum":["powder","cream","gloss"]},"parameters":{"$ref":"https://makeuplab.local/validators/6"},"allowedRegions":{"$ref":"https://makeuplab.local/validators/176"},"browCosmetic":{"$ref":"https://makeuplab.local/validators/31"}},"additionalProperties":false};
+const schema222 = {"type":"array","minItems":1,"items":{"$ref":"https://makeuplab.local/validators/175"},"uniqueItems":true};
+const schema223 = {"enum":["leftCheek","rightCheek","upperLip","lowerLip","leftEyelid","rightEyelid","faceSkin","rightEyebrow","leftEyebrow"]};
 
-function validate914(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+function validate969(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
 let errors = 0;
-const evaluated0 = validate914.evaluated;
+const evaluated0 = validate969.evaluated;
 if(evaluated0.dynamicProps){
 evaluated0.props = undefined;
 }
@@ -20640,7 +21851,7 @@ if(evaluated0.dynamicItems){
 evaluated0.items = undefined;
 }
 if(!(((((((((data === "leftCheek") || (data === "rightCheek")) || (data === "upperLip")) || (data === "lowerLip")) || (data === "leftEyelid")) || (data === "rightEyelid")) || (data === "faceSkin")) || (data === "rightEyebrow")) || (data === "leftEyebrow"))){
-const err0 = {instancePath,schemaPath:"#/enum",keyword:"enum",params:{allowedValues: schema211.enum},message:"must be equal to one of the allowed values"};
+const err0 = {instancePath,schemaPath:"#/enum",keyword:"enum",params:{allowedValues: schema223.enum},message:"must be equal to one of the allowed values"};
 if(vErrors === null){
 vErrors = [err0];
 }
@@ -20649,16 +21860,16 @@ vErrors.push(err0);
 }
 errors++;
 }
-validate914.errors = vErrors;
+validate969.errors = vErrors;
 return errors === 0;
 }
-validate914.evaluated = {"dynamicProps":false,"dynamicItems":false};
+validate969.evaluated = {"dynamicProps":false,"dynamicItems":false};
 
 
-function validate913(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+function validate968(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
 let errors = 0;
-const evaluated0 = validate913.evaluated;
+const evaluated0 = validate968.evaluated;
 if(evaluated0.dynamicProps){
 evaluated0.props = undefined;
 }
@@ -20678,8 +21889,8 @@ errors++;
 }
 const len0 = data.length;
 for(let i0=0; i0<len0; i0++){
-if(!(validate914(data[i0], {instancePath:instancePath+"/" + i0,parentData:data,parentDataProperty:i0,rootData,dynamicAnchors}))){
-vErrors = vErrors === null ? validate914.errors : vErrors.concat(validate914.errors);
+if(!(validate969(data[i0], {instancePath:instancePath+"/" + i0,parentData:data,parentDataProperty:i0,rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate969.errors : vErrors.concat(validate969.errors);
 errors = vErrors.length;
 }
 }
@@ -20714,16 +21925,16 @@ vErrors.push(err2);
 }
 errors++;
 }
-validate913.errors = vErrors;
+validate968.errors = vErrors;
 return errors === 0;
 }
-validate913.evaluated = {"items":true,"dynamicProps":false,"dynamicItems":false};
+validate968.evaluated = {"items":true,"dynamicProps":false,"dynamicItems":false};
 
 
-function validate910(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+function validate965(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
 let errors = 0;
-const evaluated0 = validate910.evaluated;
+const evaluated0 = validate965.evaluated;
 if(evaluated0.dynamicProps){
 evaluated0.props = undefined;
 }
@@ -20827,7 +22038,7 @@ errors++;
 if(data.family !== undefined){
 let data2 = data.family;
 if(!(((data2 === "powder") || (data2 === "cream")) || (data2 === "gloss"))){
-const err8 = {instancePath:instancePath+"/family",schemaPath:"#/properties/family/enum",keyword:"enum",params:{allowedValues: schema209.properties.family.enum},message:"must be equal to one of the allowed values"};
+const err8 = {instancePath:instancePath+"/family",schemaPath:"#/properties/family/enum",keyword:"enum",params:{allowedValues: schema221.properties.family.enum},message:"must be equal to one of the allowed values"};
 if(vErrors === null){
 vErrors = [err8];
 }
@@ -20844,8 +22055,8 @@ errors = vErrors.length;
 }
 }
 if(data.allowedRegions !== undefined){
-if(!(validate913(data.allowedRegions, {instancePath:instancePath+"/allowedRegions",parentData:data,parentDataProperty:"allowedRegions",rootData,dynamicAnchors}))){
-vErrors = vErrors === null ? validate913.errors : vErrors.concat(validate913.errors);
+if(!(validate968(data.allowedRegions, {instancePath:instancePath+"/allowedRegions",parentData:data,parentDataProperty:"allowedRegions",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate968.errors : vErrors.concat(validate968.errors);
 errors = vErrors.length;
 }
 }
@@ -20866,16 +22077,16 @@ vErrors.push(err9);
 }
 errors++;
 }
-validate910.errors = vErrors;
+validate965.errors = vErrors;
 return errors === 0;
 }
-validate910.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
+validate965.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
 
-function validate909(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+function validate964(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
 let errors = 0;
-const evaluated0 = validate909.evaluated;
+const evaluated0 = validate964.evaluated;
 if(evaluated0.dynamicProps){
 evaluated0.props = undefined;
 }
@@ -20895,8 +22106,8 @@ errors++;
 }
 const len0 = data.length;
 for(let i0=0; i0<len0; i0++){
-if(!(validate910(data[i0], {instancePath:instancePath+"/" + i0,parentData:data,parentDataProperty:i0,rootData,dynamicAnchors}))){
-vErrors = vErrors === null ? validate910.errors : vErrors.concat(validate910.errors);
+if(!(validate965(data[i0], {instancePath:instancePath+"/" + i0,parentData:data,parentDataProperty:i0,rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate965.errors : vErrors.concat(validate965.errors);
 errors = vErrors.length;
 }
 }
@@ -20911,18 +22122,18 @@ vErrors.push(err1);
 }
 errors++;
 }
-validate909.errors = vErrors;
+validate964.errors = vErrors;
 return errors === 0;
 }
-validate909.evaluated = {"items":true,"dynamicProps":false,"dynamicItems":false};
+validate964.evaluated = {"items":true,"dynamicProps":false,"dynamicItems":false};
 
-const schema212 = {"type":"array","items":{"$ref":"https://makeuplab.local/validators/167"}};
-const schema213 = {"type":"object","required":["id","productId","label","region","visible","opacity","order"],"properties":{"id":{"$ref":"https://makeuplab.local/validators/0"},"productId":{"$ref":"https://makeuplab.local/validators/0"},"label":{"type":"string","minLength":1},"region":{"$ref":"https://makeuplab.local/validators/164"},"visible":{"type":"boolean"},"opacity":{"$ref":"https://makeuplab.local/validators/3"},"order":{"type":"integer","minimum":0}},"additionalProperties":false};
+const schema224 = {"type":"array","items":{"$ref":"https://makeuplab.local/validators/178"}};
+const schema225 = {"type":"object","required":["id","productId","label","region","visible","opacity","order"],"properties":{"id":{"$ref":"https://makeuplab.local/validators/0"},"productId":{"$ref":"https://makeuplab.local/validators/0"},"label":{"type":"string","minLength":1},"region":{"$ref":"https://makeuplab.local/validators/175"},"visible":{"type":"boolean"},"opacity":{"$ref":"https://makeuplab.local/validators/3"},"order":{"type":"integer","minimum":0}},"additionalProperties":false};
 
-function validate921(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+function validate976(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
 let errors = 0;
-const evaluated0 = validate921.evaluated;
+const evaluated0 = validate976.evaluated;
 if(evaluated0.dynamicProps){
 evaluated0.props = undefined;
 }
@@ -21050,8 +22261,8 @@ errors++;
 }
 }
 if(data.region !== undefined){
-if(!(validate914(data.region, {instancePath:instancePath+"/region",parentData:data,parentDataProperty:"region",rootData,dynamicAnchors}))){
-vErrors = vErrors === null ? validate914.errors : vErrors.concat(validate914.errors);
+if(!(validate969(data.region, {instancePath:instancePath+"/region",parentData:data,parentDataProperty:"region",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate969.errors : vErrors.concat(validate969.errors);
 errors = vErrors.length;
 }
 }
@@ -21109,16 +22320,16 @@ vErrors.push(err13);
 }
 errors++;
 }
-validate921.errors = vErrors;
+validate976.errors = vErrors;
 return errors === 0;
 }
-validate921.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
+validate976.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
 
-function validate920(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+function validate975(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
 let errors = 0;
-const evaluated0 = validate920.evaluated;
+const evaluated0 = validate975.evaluated;
 if(evaluated0.dynamicProps){
 evaluated0.props = undefined;
 }
@@ -21128,8 +22339,8 @@ evaluated0.items = undefined;
 if(Array.isArray(data)){
 const len0 = data.length;
 for(let i0=0; i0<len0; i0++){
-if(!(validate921(data[i0], {instancePath:instancePath+"/" + i0,parentData:data,parentDataProperty:i0,rootData,dynamicAnchors}))){
-vErrors = vErrors === null ? validate921.errors : vErrors.concat(validate921.errors);
+if(!(validate976(data[i0], {instancePath:instancePath+"/" + i0,parentData:data,parentDataProperty:i0,rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate976.errors : vErrors.concat(validate976.errors);
 errors = vErrors.length;
 }
 }
@@ -21144,19 +22355,19 @@ vErrors.push(err0);
 }
 errors++;
 }
-validate920.errors = vErrors;
+validate975.errors = vErrors;
 return errors === 0;
 }
-validate920.evaluated = {"items":true,"dynamicProps":false,"dynamicItems":false};
+validate975.evaluated = {"items":true,"dynamicProps":false,"dynamicItems":false};
 
-const schema214 = {"type":"array","items":{"$ref":"https://makeuplab.local/validators/169"}};
-const schema215 = {"type":"object","required":["id","layerId","mode","applicator","radiusUV","load","seed","samples"],"properties":{"id":{"$ref":"https://makeuplab.local/validators/0"},"layerId":{"$ref":"https://makeuplab.local/validators/0"},"mode":{"enum":["deposit","smudge","erase"]},"applicator":{"enum":["soft-brush","precision-tip"]},"radiusUV":{"$ref":"https://makeuplab.local/validators/14"},"load":{"$ref":"https://makeuplab.local/validators/3","description":"Initial reserve fraction with finite-brush-v1; original deposit amplitude otherwise."},"seed":{"$ref":"https://makeuplab.local/validators/5"},"samples":{"$ref":"https://makeuplab.local/validators/37"},"transfer":{"$ref":"https://makeuplab.local/validators/39"},"material":{"$ref":"https://makeuplab.local/validators/40"},"pickup":{"$ref":"https://makeuplab.local/validators/41"},"contact":{"$ref":"https://makeuplab.local/validators/168"}},"additionalProperties":false};
-const schema216 = {"type":"object","required":["model","brush","target"],"additionalProperties":false,"properties":{"model":{"const":"brush-contact-v1"},"brush":{"$ref":"https://makeuplab.local/validators/42"},"target":{"$ref":"https://makeuplab.local/validators/159"}}};
+const schema226 = {"type":"array","items":{"$ref":"https://makeuplab.local/validators/180"}};
+const schema227 = {"type":"object","required":["id","layerId","mode","applicator","radiusUV","load","seed","samples"],"properties":{"id":{"$ref":"https://makeuplab.local/validators/0"},"layerId":{"$ref":"https://makeuplab.local/validators/0"},"mode":{"enum":["deposit","smudge","erase"]},"applicator":{"enum":["soft-brush","precision-tip"]},"radiusUV":{"$ref":"https://makeuplab.local/validators/14"},"load":{"$ref":"https://makeuplab.local/validators/3","description":"Initial reserve fraction with finite-brush-v1; original deposit amplitude otherwise."},"seed":{"$ref":"https://makeuplab.local/validators/5"},"samples":{"$ref":"https://makeuplab.local/validators/37"},"transfer":{"$ref":"https://makeuplab.local/validators/39"},"material":{"$ref":"https://makeuplab.local/validators/40"},"pickup":{"$ref":"https://makeuplab.local/validators/41"},"contact":{"$ref":"https://makeuplab.local/validators/179"}},"additionalProperties":false};
+const schema228 = {"type":"object","required":["model","brush","target"],"additionalProperties":false,"properties":{"model":{"const":"brush-contact-v1"},"brush":{"$ref":"https://makeuplab.local/validators/42"},"target":{"$ref":"https://makeuplab.local/validators/170"}}};
 
-function validate939(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+function validate994(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
 let errors = 0;
-const evaluated0 = validate939.evaluated;
+const evaluated0 = validate994.evaluated;
 if(evaluated0.dynamicProps){
 evaluated0.props = undefined;
 }
@@ -21225,8 +22436,8 @@ errors = vErrors.length;
 }
 }
 if(data.target !== undefined){
-if(!(validate889(data.target, {instancePath:instancePath+"/target",parentData:data,parentDataProperty:"target",rootData,dynamicAnchors}))){
-vErrors = vErrors === null ? validate889.errors : vErrors.concat(validate889.errors);
+if(!(validate944(data.target, {instancePath:instancePath+"/target",parentData:data,parentDataProperty:"target",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate944.errors : vErrors.concat(validate944.errors);
 errors = vErrors.length;
 }
 }
@@ -21241,16 +22452,16 @@ vErrors.push(err5);
 }
 errors++;
 }
-validate939.errors = vErrors;
+validate994.errors = vErrors;
 return errors === 0;
 }
-validate939.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
+validate994.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
 
-function validate929(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+function validate984(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
 let errors = 0;
-const evaluated0 = validate929.evaluated;
+const evaluated0 = validate984.evaluated;
 if(evaluated0.dynamicProps){
 evaluated0.props = undefined;
 }
@@ -21339,7 +22550,7 @@ vErrors.push(err7);
 errors++;
 }
 for(const key0 in data){
-if(!(func1.call(schema215.properties, key0))){
+if(!(func1.call(schema227.properties, key0))){
 const err8 = {instancePath,schemaPath:"#/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key0},message:"must NOT have additional properties"};
 if(vErrors === null){
 vErrors = [err8];
@@ -21365,7 +22576,7 @@ errors = vErrors.length;
 if(data.mode !== undefined){
 let data2 = data.mode;
 if(!(((data2 === "deposit") || (data2 === "smudge")) || (data2 === "erase"))){
-const err9 = {instancePath:instancePath+"/mode",schemaPath:"#/properties/mode/enum",keyword:"enum",params:{allowedValues: schema215.properties.mode.enum},message:"must be equal to one of the allowed values"};
+const err9 = {instancePath:instancePath+"/mode",schemaPath:"#/properties/mode/enum",keyword:"enum",params:{allowedValues: schema227.properties.mode.enum},message:"must be equal to one of the allowed values"};
 if(vErrors === null){
 vErrors = [err9];
 }
@@ -21378,7 +22589,7 @@ errors++;
 if(data.applicator !== undefined){
 let data3 = data.applicator;
 if(!((data3 === "soft-brush") || (data3 === "precision-tip"))){
-const err10 = {instancePath:instancePath+"/applicator",schemaPath:"#/properties/applicator/enum",keyword:"enum",params:{allowedValues: schema215.properties.applicator.enum},message:"must be equal to one of the allowed values"};
+const err10 = {instancePath:instancePath+"/applicator",schemaPath:"#/properties/applicator/enum",keyword:"enum",params:{allowedValues: schema227.properties.applicator.enum},message:"must be equal to one of the allowed values"};
 if(vErrors === null){
 vErrors = [err10];
 }
@@ -21431,8 +22642,8 @@ errors = vErrors.length;
 }
 }
 if(data.contact !== undefined){
-if(!(validate939(data.contact, {instancePath:instancePath+"/contact",parentData:data,parentDataProperty:"contact",rootData,dynamicAnchors}))){
-vErrors = vErrors === null ? validate939.errors : vErrors.concat(validate939.errors);
+if(!(validate994(data.contact, {instancePath:instancePath+"/contact",parentData:data,parentDataProperty:"contact",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate994.errors : vErrors.concat(validate994.errors);
 errors = vErrors.length;
 }
 }
@@ -21447,16 +22658,16 @@ vErrors.push(err11);
 }
 errors++;
 }
-validate929.errors = vErrors;
+validate984.errors = vErrors;
 return errors === 0;
 }
-validate929.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
+validate984.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
 
-function validate928(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+function validate983(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
 let errors = 0;
-const evaluated0 = validate928.evaluated;
+const evaluated0 = validate983.evaluated;
 if(evaluated0.dynamicProps){
 evaluated0.props = undefined;
 }
@@ -21466,8 +22677,8 @@ evaluated0.items = undefined;
 if(Array.isArray(data)){
 const len0 = data.length;
 for(let i0=0; i0<len0; i0++){
-if(!(validate929(data[i0], {instancePath:instancePath+"/" + i0,parentData:data,parentDataProperty:i0,rootData,dynamicAnchors}))){
-vErrors = vErrors === null ? validate929.errors : vErrors.concat(validate929.errors);
+if(!(validate984(data[i0], {instancePath:instancePath+"/" + i0,parentData:data,parentDataProperty:i0,rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate984.errors : vErrors.concat(validate984.errors);
 errors = vErrors.length;
 }
 }
@@ -21482,17 +22693,17 @@ vErrors.push(err0);
 }
 errors++;
 }
-validate928.errors = vErrors;
+validate983.errors = vErrors;
 return errors === 0;
 }
-validate928.evaluated = {"items":true,"dynamicProps":false,"dynamicItems":false};
+validate983.evaluated = {"items":true,"dynamicProps":false,"dynamicItems":false};
 
-const schema217 = {"type":"object","required":["model"],"additionalProperties":false,"properties":{"model":{"const":"atlas-density-v2"}}};
+const schema229 = {"type":"object","required":["model"],"additionalProperties":false,"properties":{"model":{"const":"atlas-density-v2"}}};
 
-function validate950(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+function validate1005(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
 let errors = 0;
-const evaluated0 = validate950.evaluated;
+const evaluated0 = validate1005.evaluated;
 if(evaluated0.dynamicProps){
 evaluated0.props = undefined;
 }
@@ -21545,17 +22756,17 @@ vErrors.push(err3);
 }
 errors++;
 }
-validate950.errors = vErrors;
+validate1005.errors = vErrors;
 return errors === 0;
 }
-validate950.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
+validate1005.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
 
-function validate900(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+function validate955(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 /*# sourceURL="https://makeuplab.local/schemas/makeup-look-v0.9.json" */;
 let vErrors = null;
 let errors = 0;
-const evaluated0 = validate900.evaluated;
+const evaluated0 = validate955.evaluated;
 if(evaluated0.dynamicProps){
 evaluated0.props = undefined;
 }
@@ -21694,7 +22905,7 @@ vErrors.push(err12);
 errors++;
 }
 for(const key0 in data){
-if(!(func1.call(schema206.properties, key0))){
+if(!(func1.call(schema218.properties, key0))){
 const err13 = {instancePath,schemaPath:"#/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key0},message:"must NOT have additional properties"};
 if(vErrors === null){
 vErrors = [err13];
@@ -21736,26 +22947,26 @@ errors = vErrors.length;
 }
 }
 if(data.atlas !== undefined){
-if(!(validate904(data.atlas, {instancePath:instancePath+"/atlas",parentData:data,parentDataProperty:"atlas",rootData,dynamicAnchors}))){
-vErrors = vErrors === null ? validate904.errors : vErrors.concat(validate904.errors);
+if(!(validate959(data.atlas, {instancePath:instancePath+"/atlas",parentData:data,parentDataProperty:"atlas",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate959.errors : vErrors.concat(validate959.errors);
 errors = vErrors.length;
 }
 }
 if(data.products !== undefined){
-if(!(validate909(data.products, {instancePath:instancePath+"/products",parentData:data,parentDataProperty:"products",rootData,dynamicAnchors}))){
-vErrors = vErrors === null ? validate909.errors : vErrors.concat(validate909.errors);
+if(!(validate964(data.products, {instancePath:instancePath+"/products",parentData:data,parentDataProperty:"products",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate964.errors : vErrors.concat(validate964.errors);
 errors = vErrors.length;
 }
 }
 if(data.layers !== undefined){
-if(!(validate920(data.layers, {instancePath:instancePath+"/layers",parentData:data,parentDataProperty:"layers",rootData,dynamicAnchors}))){
-vErrors = vErrors === null ? validate920.errors : vErrors.concat(validate920.errors);
+if(!(validate975(data.layers, {instancePath:instancePath+"/layers",parentData:data,parentDataProperty:"layers",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate975.errors : vErrors.concat(validate975.errors);
 errors = vErrors.length;
 }
 }
 if(data.strokes !== undefined){
-if(!(validate928(data.strokes, {instancePath:instancePath+"/strokes",parentData:data,parentDataProperty:"strokes",rootData,dynamicAnchors}))){
-vErrors = vErrors === null ? validate928.errors : vErrors.concat(validate928.errors);
+if(!(validate983(data.strokes, {instancePath:instancePath+"/strokes",parentData:data,parentDataProperty:"strokes",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate983.errors : vErrors.concat(validate983.errors);
 errors = vErrors.length;
 }
 }
@@ -21790,8 +23001,8 @@ errors = vErrors.length;
 }
 }
 if(data.atlasDensity !== undefined){
-if(!(validate950(data.atlasDensity, {instancePath:instancePath+"/atlasDensity",parentData:data,parentDataProperty:"atlasDensity",rootData,dynamicAnchors}))){
-vErrors = vErrors === null ? validate950.errors : vErrors.concat(validate950.errors);
+if(!(validate1005(data.atlasDensity, {instancePath:instancePath+"/atlasDensity",parentData:data,parentDataProperty:"atlasDensity",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate1005.errors : vErrors.concat(validate1005.errors);
 errors = vErrors.length;
 }
 }
@@ -21806,10 +23017,10 @@ vErrors.push(err15);
 }
 errors++;
 }
-validate900.errors = vErrors;
+validate955.errors = vErrors;
 return errors === 0;
 }
-validate900.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
+validate955.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
 return { lookValidators: Object.freeze({
   '0.1.0': look1,
@@ -21830,6 +23041,7 @@ return { lookValidators: Object.freeze({
   '0.23.0': look23,
   '0.24.0': look24,
   '0.25.0': look25,
+  '0.26.0': look26,
   '0.3.0': look3,
   '0.4.0': look4,
   '0.5.0': look5,

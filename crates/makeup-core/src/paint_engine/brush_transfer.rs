@@ -4,6 +4,7 @@ use crate::paint_engine::{
     LayerGrid, Stamp,
     contact::{BrushContactSpec, ResolvedContact},
     grain_noise,
+    stamps::{footprint_area, stamp_bounds},
 };
 use serde_json::Value;
 
@@ -155,15 +156,9 @@ impl FiniteBrushPlan {
                 let contact = self.contact.as_ref().map(|spec| {
                     ResolvedContact::new(spec, &stamp, self.radius_uv, g, surf.subzones)
                 });
-                let y0 = (cy - radius).floor().max(g.y0 as f64) as usize;
-                let y1 = (cy + radius).ceil().min((g.y0 + g.height - 1) as f64);
-                let x0 = (cx - radius).floor().max(g.x0 as f64) as usize;
-                let x1 = (cx + radius).ceil().min((g.x0 + g.width - 1) as f64);
-                if y1 < y0 as f64 || x1 < x0 as f64 {
+                let Some([x0, x1, y0, y1]) = stamp_bounds(&stamp, radius, g) else {
                     continue;
-                }
-                let y1 = y1 as usize;
-                let x1 = x1 as usize;
+                };
                 let mut grid_mass = 0.0;
                 for y in y0..=y1 {
                     let row = (y - g.y0) * g.width;
@@ -174,7 +169,7 @@ impl FiniteBrushPlan {
                         }
                         let dx_px = x as f64 + 0.5 - cx;
                         let d = dx_px.hypot(dy_px) / radius;
-                        if d >= 1.0 {
+                        if d >= 1.0 && stamp.footprint.is_none() {
                             continue;
                         }
                         let grain_factor = if self.powder {
@@ -190,7 +185,8 @@ impl FiniteBrushPlan {
                         grid_mass += w * grain_factor;
                     }
                 }
-                kernel_mass += grid_mass / (resolution * resolution);
+                kernel_mass +=
+                    grid_mass / (resolution * resolution * footprint_area(stamp.footprint));
             }
             let profile = if self.has_mascara_profile {
                 let start = first_uv.unwrap_or(stamp.uv);

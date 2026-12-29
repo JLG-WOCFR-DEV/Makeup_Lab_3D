@@ -159,6 +159,8 @@ export interface StudioOptions {
   mascaraProfile?: 'mascara-profile-v1';
   /** skin-uv1-repair-v1 : une nouvelle étude vide passe sur l'UV de peinture corrigé (v0.21 → v0.24). Absent : mapping historique. */
   paintMapping?: 'skin-uv1-repair-v1';
+  /** brush-contact-v4 (OP-26) : une nouvelle étude vide garde la largeur des traits en mm sur la peau (v0.24 → v0.26). Absent : rayon constant dans l'atlas. */
+  skinWidth?: 'brush-contact-v4';
   /** brush-stencil-v1 (lot 30) : pochoir graphique des nouveaux gestes ; absent = empreinte historique. */
   stencil?: StencilShape | null;
   /** face-gems-v1 (lot 30) : un clic gauche pose une gemme au lieu de peindre ; absent = peinture. */

@@ -24,7 +24,7 @@ export const FACE_GEMS = {
   /** Diamètre d’une gemme, en mètres ; `FaceGems` le convertit dans les unités locales de la peau (centimètres MetaHuman). */
   diameter: { S: 0.0018, M: 0.0028, L: 0.0042 } as const satisfies Record<FaceGemSize, number>,
 } as const;
-export type FxLook = Extract<MakeupLook, { schemaVersion: '0.25.0' }>;
+export type FxLook = Extract<MakeupLook, { schemaVersion: '0.25.0' | '0.26.0' }>;
 /** Action d'historique : une pose de gemmes (et son éventuel miroir), comme un geste pour Annuler/Rétablir. */
 export interface FaceGemGroup {
   model: 'face-gems-v1';
@@ -33,13 +33,15 @@ export interface FaceGemGroup {
   gems: FaceGem[];
 }
 
-export const hasMakeupFx = (look: Pick<MakeupLook, 'schemaVersion'>): look is FxLook => look.schemaVersion === '0.25.0';
+export const hasMakeupFx = (look: Pick<MakeupLook, 'schemaVersion'>): look is FxLook =>
+  look.schemaVersion === '0.26.0' || look.schemaVersion === '0.25.0';
 /** Études qui peuvent recevoir l'Atelier FX : masque v8/v9, v0.21 et suivantes. */
 export const canUseMakeupFx = (look: Pick<MakeupLook, 'schemaVersion'>) =>
   look.schemaVersion === '0.21.0' ||
   look.schemaVersion === '0.22.0' ||
   look.schemaVersion === '0.23.0' ||
   look.schemaVersion === '0.24.0' ||
+  look.schemaVersion === '0.26.0' ||
   look.schemaVersion === '0.25.0';
 export const productHasFx = (product: CosmeticProduct) => !!product.fx;
 

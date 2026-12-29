@@ -1,3 +1,4 @@
+import { footprintReach } from '../../domain/src/skin-width';
 import { allowsPaintRegion } from '../../domain/src/outer-skin';
 import { hasCosmeticSurface } from '../../domain/src';
 import { isFuzzCoating } from '../../domain/src/surface-cosmetics';
@@ -284,10 +285,11 @@ export class PaintAtlas {
       const contact = stroke.contact && contactKernel(stroke.contact, stamp, stroke.radiusUV, g);
       const cx = stamp.uv.u * resolution,
         cy = (1 - stamp.uv.v) * resolution;
-      const x0 = Math.max(g.x0, Math.floor(cx - radius)),
-        x1 = Math.min(g.x0 + g.width - 1, Math.ceil(cx + radius));
-      const y0 = Math.max(g.y0, Math.floor(cy - radius)),
-        y1 = Math.min(g.y0 + g.height - 1, Math.ceil(cy + radius));
+      const [reachX, reachY] = footprintReach(stamp, radius);
+      const x0 = Math.max(g.x0, Math.floor(cx - reachX)),
+        x1 = Math.min(g.x0 + g.width - 1, Math.ceil(cx + reachX));
+      const y0 = Math.max(g.y0, Math.floor(cy - reachY)),
+        y1 = Math.min(g.y0 + g.height - 1, Math.ceil(cy + reachY));
       // Symmetric pair exchange conserves pigment and never crosses a region boundary.
       if (stroke.mode === 'smudge') {
         for (let y = y0; y <= y1; y++)
@@ -332,7 +334,7 @@ export class PaintAtlas {
           const i = (y - g.y0) * g.width + x - g.x0;
           if (mask[i] !== regionCode) continue;
           const d = Math.hypot(x + 0.5 - cx, y + 0.5 - cy) / radius;
-          if (d >= 1) continue;
+          if (d >= 1 && !stamp.footprint) continue;
           const falloff = contact
             ? contact(x, y)
             : product.family === 'powder'

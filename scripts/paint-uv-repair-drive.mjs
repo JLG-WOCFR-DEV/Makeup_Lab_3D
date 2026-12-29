@@ -1,5 +1,5 @@
 // skin-uv1-repair-v1 (lot 6) : qualification dans le vrai studio, bundle figé, profil jetable (aucun IndexedDB de
-// l'utilisateur), Chrome for Testing sans écran. Pour chaque moteur : nouvelle étude en v0.24, triangles fautifs de
+// l'utilisateur), Chrome for Testing sans écran. Pour chaque moteur : nouvelle étude en v0.26, triangles fautifs de
 // l'UV de peinture réellement chargé (lidUV, raccord alaire inactif puis actif), retour au bit près vers une étude
 // historique, gros plans avant/après sur le même journal (smoky v0.21 puis sa copie marquée v0.24), annuler/rétablir
 // exacts contre le rejeu complet, et aller-retour de projet.
@@ -111,7 +111,7 @@ for (const variant of variants.length ? variants : ['webgpu', 'cpu']) {
         },
       };
     });
-    // 1. Nouvelle étude : v0.24 et correctif appliqué.
+    // 1. Nouvelle étude : v0.26 et correctif appliqué.
     const fresh = await page.evaluate(() => {
       const lab = window.__makeupLab;
       return {
@@ -269,7 +269,7 @@ for (const variant of variants.length ? variants : ['webgpu', 'cpu']) {
   const r = result,
     ok =
       !r.failure &&
-      r.fresh?.schemaVersion === '0.24.0' &&
+      r.fresh?.schemaVersion === '0.26.0' &&
       r.fresh.paintMapping === 'applied' &&
       r.freshFaults.faulty === 0 &&
       r.freshFaultsAlar.faulty === 0 &&

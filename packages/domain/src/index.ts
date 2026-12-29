@@ -1,5 +1,14 @@
 export { PAINT_MAPPING, hasPaintMapping, paintMappingLook, type PaintMappingModel } from './paint-mapping';
 export {
+  SKIN_WIDTH,
+  footprintArea,
+  footprintReach,
+  hasSkinWidth,
+  mirrorFootprint,
+  skinWidthLook,
+  type SkinFootprint,
+} from './skin-width';
+export {
   SHADE_SWAP,
   applyShadeSwap,
   canSwapShade,
@@ -155,6 +164,7 @@ export const hasPickup = (
   | GroomLook
   | IndividualGroomLook
   | InteractiveGroomLook =>
+  look.schemaVersion === '0.26.0' ||
   look.schemaVersion === '0.25.0' ||
   look.schemaVersion === '0.24.0' ||
   look.schemaVersion === '0.23.0' ||
@@ -187,6 +197,7 @@ export const hasRegionsV2 = (
   | IndividualGroomLook
   | InteractiveGroomLook
   | (ContactLook & { atlas: typeof ATLAS_V2 }) =>
+  look.schemaVersion === '0.26.0' ||
   look.schemaVersion === '0.25.0' ||
   look.schemaVersion === '0.24.0' ||
   look.schemaVersion === '0.23.0' ||
@@ -507,6 +518,7 @@ export function densityLook(
 ): DensityLook | BrowLook | SurfaceLook | GroomLook | IndividualGroomLook | InteractiveGroomLook {
   const prepared = regionsLook(look);
   if (
+    prepared.schemaVersion === '0.26.0' ||
     prepared.schemaVersion === '0.25.0' ||
     prepared.schemaVersion === '0.24.0' ||
     prepared.schemaVersion === '0.23.0' ||
@@ -580,6 +592,7 @@ export function browLook(
   look: MakeupLook,
 ): BrowLook | SurfaceLook | GroomLook | IndividualGroomLook | InteractiveGroomLook {
   if (
+    look.schemaVersion === '0.26.0' ||
     look.schemaVersion === '0.25.0' ||
     look.schemaVersion === '0.24.0' ||
     look.schemaVersion === '0.23.0' ||
@@ -612,6 +625,7 @@ export function surfaceLook(look: Exclude<MakeupLook, GroomLook>): SurfaceLook;
 export function surfaceLook(look: MakeupLook): SurfaceLook | GroomLook | IndividualGroomLook | InteractiveGroomLook;
 export function surfaceLook(look: MakeupLook): SurfaceLook | GroomLook | IndividualGroomLook | InteractiveGroomLook {
   if (
+    look.schemaVersion === '0.26.0' ||
     look.schemaVersion === '0.25.0' ||
     look.schemaVersion === '0.24.0' ||
     look.schemaVersion === '0.23.0' ||
@@ -641,7 +655,8 @@ export function contactLook(
   look: MakeupLook,
 ): ContactLook | BrowLook | SurfaceLook | GroomLook | IndividualGroomLook | InteractiveGroomLook {
   const prepared = pickupLook(look);
-  return prepared.schemaVersion === '0.25.0' ||
+  return prepared.schemaVersion === '0.26.0' ||
+    prepared.schemaVersion === '0.25.0' ||
     prepared.schemaVersion === '0.24.0' ||
     prepared.schemaVersion === '0.23.0' ||
     prepared.schemaVersion === '0.22.0' ||
@@ -670,6 +685,7 @@ export function groomingLook(look: Exclude<MakeupLook, IndividualGroomLook | Int
 export function groomingLook(look: MakeupLook): GroomLook | IndividualGroomLook | InteractiveGroomLook;
 export function groomingLook(look: MakeupLook): GroomLook | IndividualGroomLook | InteractiveGroomLook {
   if (
+    look.schemaVersion === '0.26.0' ||
     look.schemaVersion === '0.25.0' ||
     look.schemaVersion === '0.24.0' ||
     look.schemaVersion === '0.23.0' ||
@@ -698,6 +714,7 @@ export function individualGroomingLook(look: Exclude<MakeupLook, InteractiveGroo
 export function individualGroomingLook(look: MakeupLook): IndividualGroomLook | InteractiveGroomLook;
 export function individualGroomingLook(look: MakeupLook): IndividualGroomLook | InteractiveGroomLook {
   if (
+    look.schemaVersion === '0.26.0' ||
     look.schemaVersion === '0.25.0' ||
     look.schemaVersion === '0.24.0' ||
     look.schemaVersion === '0.23.0' ||
@@ -718,7 +735,8 @@ export function individualGroomingLook(look: MakeupLook): IndividualGroomLook | 
 
 /** Active collisions et paquets uniquement pour les nouveaux gestes. */
 export function interactiveGroomingLook(look: MakeupLook): InteractiveGroomLook {
-  return look.schemaVersion === '0.25.0' ||
+  return look.schemaVersion === '0.26.0' ||
+    look.schemaVersion === '0.25.0' ||
     look.schemaVersion === '0.24.0' ||
     look.schemaVersion === '0.23.0' ||
     look.schemaVersion === '0.22.0' ||

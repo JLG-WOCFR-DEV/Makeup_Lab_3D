@@ -1,3 +1,4 @@
+import { validateSkinWidth } from './skin-width';
 import { lookValidators } from './look-validators.generated.mjs';
 import { ATLAS, ATLAS_V2, ATLAS_V3, ATLAS_V4, ATLAS_V5, V1_REGIONS, hasFlow, hasRegionsV2, hasPickup } from './index';
 import type { BrushStroke, MakeupLook } from './types';
@@ -42,6 +43,7 @@ export function parseLook(text: string): MakeupLook {
     throw new Error('La densité adaptative exige le masque v2.');
   const atlas =
     look.schemaVersion === '0.21.0' ||
+    look.schemaVersion === '0.26.0' ||
     look.schemaVersion === '0.25.0' ||
     look.schemaVersion === '0.24.0' ||
     look.schemaVersion === '0.23.0' ||
@@ -49,7 +51,9 @@ export function parseLook(text: string): MakeupLook {
       ? {
           ...ATLAS_V5,
           regionMaskVersion:
-            (look.schemaVersion === '0.24.0' || (look.schemaVersion === '0.25.0' && hasPaintMapping(look))) &&
+            (look.schemaVersion === '0.24.0' ||
+              look.schemaVersion === '0.26.0' ||
+              (look.schemaVersion === '0.25.0' && hasPaintMapping(look))) &&
             look.atlas.regionMaskVersion === 'p1-regions-v9'
               ? 'p1-regions-v9'
               : 'p1-regions-v8',
@@ -88,7 +92,8 @@ export function parseLook(text: string): MakeupLook {
     validateSurfaceProduct(product);
   }
   if (
-    (look.schemaVersion === '0.25.0' ||
+    (look.schemaVersion === '0.26.0' ||
+      look.schemaVersion === '0.25.0' ||
       look.schemaVersion === '0.24.0' ||
       look.schemaVersion === '0.23.0' ||
       look.schemaVersion === '0.22.0' ||
@@ -141,6 +146,7 @@ export function parseLook(text: string): MakeupLook {
     const stroke = savedStroke as BrushStroke;
     validateContinuousStroke(look, stroke);
     validateMascaraProfile(look, stroke);
+    validateSkinWidth(look, stroke);
     if (stroke.grooming) {
       if (interactiveGroomStarted && stroke.grooming.model !== 'fiber-groom-v3')
         throw new Error('Les gestes historiques doivent précéder les collisions entre poils.');
@@ -169,6 +175,7 @@ export function parseLook(text: string): MakeupLook {
           '0.23.0',
           '0.24.0',
           '0.25.0',
+          '0.26.0',
         ].includes(look.schemaVersion) ||
         stroke.contact?.brush !== 'spoolie' ||
         stroke.mode !== 'deposit' ||
@@ -211,7 +218,8 @@ export function parseLook(text: string): MakeupLook {
   if (sampleCount > 50_000 || look.layers.length > studyCapacity(look).layers || look.strokes.length > 2000)
     throw new Error('Ce look dépasse les capacités de rejeu du prototype.');
   if (
-    (look.schemaVersion === '0.25.0' ||
+    (look.schemaVersion === '0.26.0' ||
+      look.schemaVersion === '0.25.0' ||
       look.schemaVersion === '0.24.0' ||
       look.schemaVersion === '0.23.0' ||
       look.schemaVersion === '0.22.0' ||

@@ -216,3 +216,24 @@ ancrages et remonte la chaîne des définitions jusqu'à la trousse d'origine.
 Le conteneur, les buffers `paint-f32-v2`, les plafonds (96 Mio, 64 calques,
 4 000 000 de cellules) et les checkpoints restent ceux de v0.22. Voir
 `benchmarks/2026-12-01-lot6-teinte-rapport.md`.
+
+## Largeur constante sur la peau (v0.26)
+
+La v0.26 naît d'une étude vide v0.24, jamais d'une étude peinte. Elle garde
+`paintMapping` (obligatoire), `shadeSwaps` et `faceGems`, et accepte tout ce
+que porte une v0.25 : finis FX, strass, pochoirs.
+
+Ses gestes de peau peuvent utiliser `contact.model: brush-contact-v4`. Chaque
+échantillon porte alors `footprint: [uu, uv, vv]`, une matrice symétrique : le
+disque unité de la peau vers l'atlas, v vers le haut, en part du rayon annoncé.
+Elle est lue une fois sur le visage peint, au moment du geste. **Le rejeu ne
+relit jamais le visage** : le même look donne les mêmes champs, au bit près.
+
+- Demi-axes entre 0,2 et 1,8 ; quatre décimales ; `contact v4` exige `surface`.
+- L'empreinte, l'espacement des touches et la réserve du pinceau se comptent
+  dans ce repère de peau : même épaisseur de matière qu'un rond de l'atlas.
+- Un échantillon sans `footprint` garde le rond de l'atlas. C'est le cas du
+  cou, des oreilles, des cils, et des gestes suivis par le guide de liner.
+- Les champs, les masques et les coefficients des solveurs sont ceux de v0.25.
+
+Voir `benchmarks/2026-12-29-op26-largeur-trait-rapport.md`.

@@ -1,5 +1,6 @@
 import type { BrushStroke, CanonicalUV, MakeupLook } from '../../../packages/domain/src';
 import { subzoneAt } from '../../../packages/domain/src/face-subzones';
+import { brushOffset } from '../../../packages/domain/src/skin-width';
 import { contactWeight } from '../../../packages/domain/src/brush-contact';
 
 /** Neuf points équidistants le long du glisser : le résultat est indépendant du débit du pointeur. */
@@ -36,8 +37,7 @@ function sweptWeight(stroke: BrushStroke, point: CanonicalUV) {
       dv = b.uv.v - a.uv.v;
     const t = Math.max(0, Math.min(1, ((point.u - a.uv.u) * du + (point.v - a.uv.v) * dv) / (du * du + dv * dv || 1)));
     if (a.pressure + t * (b.pressure - a.pressure) <= 0) continue;
-    const dx = (point.u - a.uv.u - t * du) / radiusUV,
-      dy = (point.v - a.uv.v - t * dv) / radiusUV;
+    const [dx, dy] = brushOffset(b, radiusUV, point.u - a.uv.u - t * du, point.v - a.uv.v - t * dv);
     if (dx * dx + dy * dy >= 1) continue;
     const w = contact ? contactWeight(contact.brush, dx, dy, b.angleRad, contact.model) : 1 - dx * dx - dy * dy;
     weight = Math.max(weight, w);

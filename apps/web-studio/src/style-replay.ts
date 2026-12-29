@@ -55,7 +55,10 @@ export function lookPrefix(look: MakeupLook, count: number): MakeupLook {
   if (hasShadeSwaps(look)) {
     // shade-swap-v1 : les changements de teinte postérieurs au préfixe sont annulés, comme par Annuler.
     const cleans = (prefix.toolCleanEvents as unknown[] | undefined)?.length ?? 0;
-    let swapped = prefix as unknown as Extract<MakeupLook, { schemaVersion: '0.23.0' | '0.24.0' | '0.25.0' }>;
+    let swapped = prefix as unknown as Extract<
+      MakeupLook,
+      { schemaVersion: '0.23.0' | '0.24.0' | '0.25.0' | '0.26.0' }
+    >;
     while (swapped.shadeSwaps.length) {
       const last = swapped.shadeSwaps.at(-1)!;
       if ((last.afterStrokeId === null || kept.has(last.afterStrokeId)) && last.cleanCount <= cleans) break;

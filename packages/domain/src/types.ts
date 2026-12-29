@@ -1,3 +1,4 @@
+import type { SkinFootprint } from './skin-width';
 import type { BrushContact } from './brush-contact';
 import type { CanonicalUV } from '../../../02_DOSSIER_TECHNIQUE/contracts/domain';
 import type {
@@ -70,7 +71,11 @@ export interface FaceGem {
 export type MakeupLayer = Omit<ArchivedLayer, 'region'> & { region: FaceRegion };
 
 /** Tick when this input sample arrived; generated stamps use the destination sample's tick. */
-export type BrushSample = ArchivedSample & { simulationTick?: number };
+export type BrushSample = ArchivedSample & {
+  simulationTick?: number;
+  /** brush-contact-v4 : ovale de l'atlas qui donne un rond sur la peau (skin-width.ts). */
+  footprint?: SkinFootprint;
+};
 export type BrushStroke = Omit<ArchivedStroke, 'samples'> & {
   samples: BrushSample[];
   transfer?: { model: 'finite-brush-v1' | 'finite-brush-v2'; flow: number; profile?: 'mascara-root-tip-v1' };
@@ -191,6 +196,13 @@ export type InteractiveGroomLook =
       schemaVersion: '0.25.0';
       shadeSwaps: ShadeSwapEvent[];
       paintMapping?: { model: 'skin-uv1-repair-v1' };
+      faceGems: FaceGem[];
+    })
+  /** brush-contact-v4 : v0.25 (strass, finis FX, pochoirs) née d'une étude vide, dont les gestes gardent leur largeur en mm sur la peau (skin-width.ts). */
+  | (Omit<IndividualGroomLook, 'schemaVersion'> & {
+      schemaVersion: '0.26.0';
+      shadeSwaps: ShadeSwapEvent[];
+      paintMapping: { model: 'skin-uv1-repair-v1' };
       faceGems: FaceGem[];
     });
 export type MakeupLook =

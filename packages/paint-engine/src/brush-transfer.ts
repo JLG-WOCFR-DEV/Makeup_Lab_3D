@@ -1,3 +1,4 @@
+import { footprintArea, footprintReach } from '../../domain/src/skin-width';
 import type { SurfaceGrid } from './surface-contact';
 import { contactKernel } from './contact';
 import type { BrushStroke, CosmeticProduct } from '../../domain/src';
@@ -62,20 +63,21 @@ export class FiniteBrushPlan {
         const cx = stamp.uv.u * resolution,
           cy = (1 - stamp.uv.v) * resolution;
         const contact = this.stroke.contact && contactKernel(this.stroke.contact, stamp, this.stroke.radiusUV, g);
+        const [reachX, reachY] = footprintReach(stamp, radius);
         let gridMass = 0;
         for (
-          let y = Math.max(g.y0, Math.floor(cy - radius));
-          y <= Math.min(g.y0 + g.height - 1, Math.ceil(cy + radius));
+          let y = Math.max(g.y0, Math.floor(cy - reachY));
+          y <= Math.min(g.y0 + g.height - 1, Math.ceil(cy + reachY));
           y++
         ) {
           for (
-            let x = Math.max(g.x0, Math.floor(cx - radius));
-            x <= Math.min(g.x0 + g.width - 1, Math.ceil(cx + radius));
+            let x = Math.max(g.x0, Math.floor(cx - reachX));
+            x <= Math.min(g.x0 + g.width - 1, Math.ceil(cx + reachX));
             x++
           ) {
             if (g.mask[(y - g.y0) * g.width + x - g.x0] !== region) continue;
             const d = Math.hypot(x + 0.5 - cx, y + 0.5 - cy) / radius;
-            if (d >= 1) continue;
+            if (d >= 1 && !stamp.footprint) continue;
             const powder = this.product.family === 'powder';
             const grain = powder
               ? 1 -
@@ -85,7 +87,8 @@ export class FiniteBrushPlan {
             gridMass += (contact ? contact(x, y) : Math.pow(1 - d * d, powder ? 2.8 : 0.7)) * grain;
           }
         }
-        kernelMass += gridMass / (resolution * resolution);
+        // brush-contact-v4 : la réserve se vide au millimètre carré de peau, pas à l'aire d'atlas.
+        kernelMass += gridMass / (resolution * resolution * footprintArea(stamp));
       }
       const progressive =
         this.stroke.transfer!.model === 'finite-brush-v2' &&

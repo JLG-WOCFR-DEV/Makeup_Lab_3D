@@ -1,4 +1,5 @@
 import type { BrushContact } from '../../domain/src/brush-contact';
+import { footprintArea, footprintReach } from '../../domain/src/skin-width';
 import { contactKernel, contactArea } from './contact';
 import type { CosmeticProduct } from '../../domain/src';
 import { uniformGrid, type LayerGrid } from './grid';
@@ -180,25 +181,28 @@ export function pickupSurfaceStamp(
   const visit = (work: (surface: PickupSurface, i: number, weight: number, area: number) => void) => {
     for (const surface of surfaces) {
       const g = surface.grid,
-        area = g.resolution ** 2,
+        // brush-contact-v4 : quantités comptées dans le repère de la peau, comme la réserve de dépôt.
+        area = g.resolution ** 2 * footprintArea(stamp),
         radius = radiusUV * g.resolution,
         cx = stamp.uv.u * g.resolution,
         cy = (1 - stamp.uv.v) * g.resolution;
+      const [reachX, reachY] = footprintReach(stamp, radius);
       const kernel = contact && contactKernel(contact, stamp, radiusUV, g);
       for (
-        let y = Math.max(g.y0, Math.floor(cy - radius));
-        y <= Math.min(g.y0 + g.height - 1, Math.ceil(cy + radius));
+        let y = Math.max(g.y0, Math.floor(cy - reachY));
+        y <= Math.min(g.y0 + g.height - 1, Math.ceil(cy + reachY));
         y++
       )
         for (
-          let x = Math.max(g.x0, Math.floor(cx - radius));
-          x <= Math.min(g.x0 + g.width - 1, Math.ceil(cx + radius));
+          let x = Math.max(g.x0, Math.floor(cx - reachX));
+          x <= Math.min(g.x0 + g.width - 1, Math.ceil(cx + reachX));
           x++
         ) {
           const i = (y - g.y0) * g.width + x - g.x0;
           if (g.mask[i] !== surface.region) continue;
           const d = Math.hypot(x + 0.5 - cx, y + 0.5 - cy) / radius;
-          if (d < 1) work(surface, i, kernel ? kernel(x, y) : Math.pow(1 - d * d, powder ? 2.8 : 0.7), area);
+          if (d < 1 || stamp.footprint)
+            work(surface, i, kernel ? kernel(x, y) : Math.pow(1 - d * d, powder ? 2.8 : 0.7), area);
         }
     }
   };

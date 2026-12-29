@@ -18,7 +18,9 @@ use crate::paint_engine::{
     grain_noise,
     optics::{km_coefficients, km_layer, km_over},
     pickup::{PickupModel, PickupSurface, pickup_duration, pickup_stamp, pickup_surface_stamp},
-    region_code, stroke_stamps, subzone_cells,
+    region_code,
+    stamps::stamp_bounds,
+    stroke_stamps, subzone_cells,
 };
 use serde_json::Value;
 
@@ -782,15 +784,9 @@ impl PaintAtlas {
         for (offset_idx, stamp) in stamps[from..end].iter().enumerate() {
             let cx = stamp.uv.u * resolution;
             let cy = (1.0 - stamp.uv.v) * resolution;
-            let x0 = (cx - radius).floor().max(g.x0 as f64) as usize;
-            let x1_f = (cx + radius).ceil().min((g.x0 + g.width - 1) as f64);
-            let y0 = (cy - radius).floor().max(g.y0 as f64) as usize;
-            let y1_f = (cy + radius).ceil().min((g.y0 + g.height - 1) as f64);
-            if x1_f < x0 as f64 || y1_f < y0 as f64 {
+            let Some([x0, x1, y0, y1]) = stamp_bounds(stamp, radius, g) else {
                 continue;
-            }
-            let x1 = x1_f as usize;
-            let y1 = y1_f as usize;
+            };
 
             if is_smudge {
                 for y in y0..=y1 {
@@ -868,7 +864,7 @@ impl PaintAtlas {
                         continue;
                     }
                     let d = (x as f64 + 0.5 - cx).hypot(dy_px) / radius;
-                    if d >= 1.0 {
+                    if d >= 1.0 && stamp.footprint.is_none() {
                         continue;
                     }
                     let falloff = match &resolved_contact {

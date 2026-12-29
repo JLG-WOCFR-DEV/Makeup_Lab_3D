@@ -1,3 +1,4 @@
+import { brushOffset, mirrorFootprint } from '../../../packages/domain/src/skin-width';
 import { readChoice, readPreference, writePreference } from './preference-store';
 import {
   compatibleSurfaceLayers,
@@ -195,13 +196,11 @@ export function pickPaintedProduct(
         (stroke.surface && compatibleSurfaceRegions(product, layer.region).includes(region));
       if (!matchesRegion) continue;
     }
-    const reach = Math.max(stroke.radiusUV * 1.15, 0.008),
-      reachSq = reach * reach;
+    const reach = Math.max(stroke.radiusUV * 1.15, 0.008);
     for (let j = stroke.samples.length - 1; j >= 0; j--) {
       const sample = stroke.samples[j]!;
-      const du = sample.uv.u - uv.u,
-        dv = sample.uv.v - uv.v;
-      if (du * du + dv * dv <= reachSq) return product;
+      const [x, y] = brushOffset(sample, reach, sample.uv.u - uv.u, sample.uv.v - uv.v);
+      if (x * x + y * y <= 1) return product;
     }
   }
   return null;
@@ -238,7 +237,15 @@ export function buildMirrorStroke(
     if (!region || !allowsPaintRegion(product, region) || !subzoneAt(uv, faceTargetId, region)) continue;
     // layer-session-v1 : le miroir n'entre pas dans un côté verrouillé.
     if (locked({ productId: product.id, region })) continue;
-    mapped.push({ sample: { ...sample, uv, angleRad: mirrorBrushAngle(sample.angleRad) }, region });
+    mapped.push({
+      sample: {
+        ...sample,
+        uv,
+        angleRad: mirrorBrushAngle(sample.angleRad),
+        ...(sample.footprint && { footprint: mirrorFootprint(sample.footprint) }),
+      },
+      region,
+    });
   }
   if (!mapped.length) return { kind: 'skip' };
   const firstRegion = mapped[0]!.region;
@@ -270,6 +277,7 @@ export function buildMirrorStroke(
       pressure: sample.pressure,
       angleRad: sample.angleRad,
       tMs,
+      ...(sample.footprint && { footprint: sample.footprint }),
       ...(source.material ? { simulationTick: tick } : {}),
     };
   });

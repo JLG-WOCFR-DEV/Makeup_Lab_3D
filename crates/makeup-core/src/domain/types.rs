@@ -72,6 +72,8 @@ pub struct ShadeSwap {
     pub from: Product,
     pub to: Product,
 }
+/// Matrice symétrique du disque unité de peau vers l'atlas, v vers le haut (`skin-width.ts`).
+pub type Footprint = [f64; 3];
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq)]
 pub struct Uv {
     pub u: f64,
@@ -126,6 +128,9 @@ pub struct Sample {
     pub t_ms: f64,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub simulation_tick: Option<u32>,
+    /// brush-contact-v4 : ovale de l'atlas [uu, uv, vv] qui donne un rond sur la peau.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub footprint: Option<Footprint>,
     #[serde(flatten)]
     pub attributes: Attributes,
 }

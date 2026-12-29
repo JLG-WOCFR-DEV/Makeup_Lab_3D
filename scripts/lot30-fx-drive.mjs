@@ -1,9 +1,9 @@
 // Lot 30 — preuve headless de l'Atelier FX (makeup-fx-v1, glitter-brdf-v2, Club UV, face-gems-v1, pochoirs).
-// 1. Étude NEUVE créée par le studio (v0.24, sans FX) : peinte au pointeur, aucune surimpression FX ni strass dans la
+// 1. Étude NEUVE créée par le studio (v0.26, sans FX) : peinte au pointeur, aucune surimpression FX ni strass dans la
 //    scène ; le journal est enregistré dans `<PROOF_OUT>/look-v024.json`.
 // 2. Si REFERENCE_URL et VARIANT_URL désignent deux bundles figés (perf-qualification.vite.config.mjs), ce journal est
 //    rendu par perf-made-up-pixels.mjs sur WebGPU et CPU sur WebGPU : l'écart doit valoir 0/255.
-// 3. Sur la même page : produits FX ajoutés (v0.25), paillettes et néon UV peints au pointeur, puis
+// 3. Sur la même page : produits FX ajoutés, paillettes et néon UV peints au pointeur, puis
 //    scintillement des paillettes entre deux caméras à 5°, lueur Club UV, pochoir étoile, strass (souris, API, miroir),
 //    suivi des strass sous expressions et morphologie, annuler/rétablir, rejeu du journal.
 // Prérequis : serveur Vite de ce worktree via Portly (PROOF_URL ; modules du domaine importés par /@fs).
@@ -348,9 +348,9 @@ try {
       const { page, errors } = await open(context, query);
 
       step(name, '1. Étude neuve');
-      // 1. Étude neuve v0.24 sans FX : ni surimpression ni strass dans la scène.
+      // 1. Étude neuve v0.26 sans FX : ni surimpression ni strass dans la scène.
       const fresh = await exported(page);
-      assert.equal(fresh.schemaVersion, '0.24.0');
+      assert.equal(fresh.schemaVersion, '0.26.0');
       await selectProduct(page, 'blush-rose');
       await drag(page, line(0.26, 0.47));
       await drag(page, line(0.27, 0.5));
@@ -359,7 +359,7 @@ try {
         await window.__lot30.calm();
       });
       const plain = await exported(page);
-      assert.equal(plain.schemaVersion, '0.24.0');
+      assert.equal(plain.schemaVersion, '0.26.0');
       assert.ok(plain.strokes.length >= 2);
       const plainScene = await page.evaluate(() => {
         const lab = window.__makeupLab,
@@ -376,7 +376,7 @@ try {
       if (name === selected[0].name) await writeFile(`${output}/look-v024.json`, JSON.stringify(plain));
 
       step(name, '2. Produits FX');
-      // 2. Produits FX : l'étude passe en v0.25 au premier ajout, puis paillettes (joue gauche) et néon UV (joue droite).
+      // 2. Produits FX : l'étude v0.26 les accepte sans changer de format, puis paillettes (joue gauche) et néon UV (joue droite).
       const glitterLines = [0.45, 0.47, 0.49, 0.51, 0.53].map(v => line(0.24, v));
       await selectProduct(page, 'paillettes-galaxie', { radius: 0.045 });
       for (const uvs of glitterLines) await drag(page, uvs);
@@ -395,8 +395,8 @@ try {
         await window.__lot30.calm();
       });
       const fx = await exported(page);
-      assert.equal(fx.schemaVersion, '0.25.0');
-      assert.deepEqual(fx.paintMapping, { model: 'skin-uv1-repair-v1' }, 'le mapping v0.24 est conservé');
+      assert.equal(fx.schemaVersion, '0.26.0');
+      assert.deepEqual(fx.paintMapping, { model: 'skin-uv1-repair-v1' }, 'le mapping est conservé');
       const stencilStrokes = fx.strokes.filter(stroke => stroke.contact?.stencil?.shape === 'star').length;
       assert.ok(stencilStrokes >= 1, 'geste au pochoir');
       result.fx = {

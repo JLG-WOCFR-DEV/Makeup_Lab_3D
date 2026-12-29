@@ -1,6 +1,6 @@
-//! Empreintes de pinceau (`brush-contact-v1/v2/v3`), pochoirs (`brush-stencil-v1`) et sous-zones faciales (`face-subzones-v1`).
-use crate::domain::Stroke;
-use crate::paint_engine::{LayerGrid, Stamp, region_code};
+//! Empreintes de pinceau (`brush-contact-v1` à `v4`), pochoirs (`brush-stencil-v1`) et sous-zones faciales (`face-subzones-v1`).
+use crate::domain::{Footprint, Stroke};
+use crate::paint_engine::{LayerGrid, Stamp, region_code, stamps::footprint_inverse};
 use serde_json::Value;
 use std::f64::consts::SQRT_2;
 
@@ -143,6 +143,7 @@ pub enum BrushContactModel {
     V1,
     V2,
     V3,
+    V4,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -197,6 +198,7 @@ impl BrushContactSpec {
             "brush-contact-v1" => BrushContactModel::V1,
             "brush-contact-v2" => BrushContactModel::V2,
             "brush-contact-v3" => BrushContactModel::V3,
+            "brush-contact-v4" => BrushContactModel::V4,
             _ => return None,
         };
         let brush = ContactBrush::parse(value["brush"].as_str()?)?;
@@ -220,7 +222,7 @@ impl BrushContactSpec {
 
     #[inline]
     pub fn active_stencil(&self) -> Option<BrushStencilSpec> {
-        if self.model == BrushContactModel::V3 {
+        if matches!(self.model, BrushContactModel::V3 | BrushContactModel::V4) {
             self.stencil
         } else {
             None
@@ -231,7 +233,7 @@ impl BrushContactSpec {
 #[inline]
 pub fn contact_profile(brush: ContactBrush, model: BrushContactModel) -> ContactProfile {
     let mut p = brush.base_profile();
-    if matches!(model, BrushContactModel::V2 | BrushContactModel::V3) && !brush.is_precision() {
+    if model != BrushContactModel::V1 && !brush.is_precision() {
         p.hardness = p.hardness.max(2.2);
     }
     p
@@ -615,6 +617,7 @@ pub(crate) struct ResolvedContact<'a> {
     stencil: Option<BrushStencilSpec>,
     cos_a: f64,
     sin_a: f64,
+    skin: Option<Footprint>,
 }
 
 impl<'a> ResolvedContact<'a> {
@@ -640,6 +643,7 @@ impl<'a> ResolvedContact<'a> {
             stencil: spec.active_stencil(),
             cos_a: stamp.angle_rad.cos(),
             sin_a: stamp.angle_rad.sin(),
+            skin: stamp.footprint.map(footprint_inverse),
         }
     }
 
@@ -651,8 +655,14 @@ impl<'a> ResolvedContact<'a> {
         {
             return 0.0;
         }
-        let dx = (x as f64 + 0.5 - self.cx) / self.radius;
-        let dy = -(y as f64 + 0.5 - self.cy) / self.radius;
+        let mut dx = (x as f64 + 0.5 - self.cx) / self.radius;
+        let mut dy = -(y as f64 + 0.5 - self.cy) / self.radius;
+        if let Some(m) = self.skin {
+            (dx, dy) = (m[0] * dx + m[1] * dy, m[1] * dx + m[2] * dy);
+            if dx * dx + dy * dy >= 1.0 {
+                return 0.0;
+            }
+        }
         let weight = profile_weight(self.profile, dx, dy, self.cos_a, self.sin_a);
         match self.stencil {
             Some(st) => stencil_weight(st, dx, dy, weight),

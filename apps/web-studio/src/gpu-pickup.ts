@@ -1,3 +1,4 @@
+import { footprintArea, footprintReach } from '../../../packages/domain/src/skin-width';
 import { contactArea } from '../../../packages/paint-engine/src/contact';
 import type { GPUContact } from './gpu-contact';
 import * as THREE from 'three/webgpu';
@@ -108,16 +109,12 @@ export class GPUPickup {
           .add(uint(x.sub(int(this.tile.x))));
         const code = uint(cells.element(index));
         const d = vec2(float(x).add(0.5), float(y).add(0.5)).sub(this.brush.xy).length().div(this.brush.z);
-        If(code.equal(this.region).and(d.lessThan(1)), () => {
+        const u = float(x).add(0.5).sub(this.brush.x).div(this.brush.z),
+          v = this.brush.y.sub(float(y).add(0.5)).div(this.brush.z);
+        const covered = this.contact ? this.contact.covers(u, v, d.lessThan(1)) : d.lessThan(1);
+        If(code.equal(this.region).and(covered), () => {
           const historical = max(float(1).sub(d.mul(d)), 0).pow(mix(float(0.7), float(2.8), this.powder));
-          const weight = this.contact
-            ? this.contact.weight(
-                index,
-                float(x).add(0.5).sub(this.brush.x).div(this.brush.z),
-                this.brush.y.sub(float(y).add(0.5)).div(this.brush.z),
-                historical,
-              )
-            : historical.toVar();
+          const weight = this.contact ? this.contact.weight(index, u, v, historical) : historical.toVar();
           work(index, weight);
         });
       });
@@ -220,12 +217,14 @@ export class GPUPickup {
     const resolution = tileResolution(tile, this.size),
       cx = stamp.uv.u * resolution,
       cy = (1 - stamp.uv.v) * resolution,
-      radius = stroke.radiusUV * resolution;
-    this.area.value = resolution * resolution;
-    const x0 = Math.max(tile.x, Math.floor(cx - radius)),
-      x1 = Math.min(tile.x + tile.width - 1, Math.ceil(cx + radius));
-    const y0 = Math.max(tile.y, Math.floor(cy - radius)),
-      y1 = Math.min(tile.y + tile.height - 1, Math.ceil(cy + radius));
+      radius = stroke.radiusUV * resolution,
+      [reachX, reachY] = footprintReach(stamp, radius);
+    // brush-contact-v4 : quantités comptées dans le repère de la peau, comme au processeur.
+    this.area.value = resolution * resolution * footprintArea(stamp);
+    const x0 = Math.max(tile.x, Math.floor(cx - reachX)),
+      x1 = Math.min(tile.x + tile.width - 1, Math.ceil(cx + reachX));
+    const y0 = Math.max(tile.y, Math.floor(cy - reachY)),
+      y1 = Math.min(tile.y + tile.height - 1, Math.ceil(cy + reachY));
     if (x1 < x0 || y1 < y0) return { cells: 0, blocks: 0 };
     const cotton = isMicellarCottonStroke(stroke),
       micellar = cotton ? micellarProfile(product) : null,

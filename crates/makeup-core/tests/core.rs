@@ -379,6 +379,7 @@ fn paint_engine_optics_stencils_fx_and_replay_invariants() {
             angle_rad: 0.0,
             t_ms: 0.0,
             simulation_tick: None,
+            footprint: None,
             attributes: Default::default(),
         }],
         0.02,

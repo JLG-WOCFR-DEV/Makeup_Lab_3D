@@ -3,7 +3,9 @@ use crate::domain::{Product, require};
 use crate::paint_engine::{
     LayerGrid, Stamp, brush_capacity,
     contact::{BrushContactSpec, ResolvedContact},
-    contact_area, film_profile, wet_fraction,
+    contact_area, film_profile,
+    stamps::{footprint_area, stamp_bounds},
+    wet_fraction,
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -94,15 +96,9 @@ fn collect_cells(
     let cx = stamp.uv.u * resolution;
     let cy = (1.0 - stamp.uv.v) * resolution;
     let kernel = contact.map(|spec| ResolvedContact::new(spec, stamp, radius_uv, g, subzones));
-    let y0 = (cy - radius).floor().max(g.y0 as f64) as usize;
-    let y1 = (cy + radius).ceil().min((g.y0 + g.height - 1) as f64);
-    let x0 = (cx - radius).floor().max(g.x0 as f64) as usize;
-    let x1 = (cx + radius).ceil().min((g.x0 + g.width - 1) as f64);
-    if y1 < y0 as f64 || x1 < x0 as f64 {
+    let Some([x0, x1, y0, y1]) = stamp_bounds(stamp, radius, g) else {
         return;
-    }
-    let y1 = y1 as usize;
-    let x1 = x1 as usize;
+    };
     for y in y0..=y1 {
         let row = (y - g.y0) * g.width;
         let dy_px = y as f64 + 0.5 - cy;
@@ -112,7 +108,7 @@ fn collect_cells(
                 continue;
             }
             let d = (x as f64 + 0.5 - cx).hypot(dy_px) / radius;
-            if d < 1.0 {
+            if d < 1.0 || stamp.footprint.is_some() {
                 let weight = match &kernel {
                     Some(k) => k.eval(x, y),
                     None => (1.0 - d * d).powf(if powder { 2.8 } else { 0.7 }),
@@ -291,7 +287,9 @@ pub fn pickup_surface_stamp(
             surf.subzones,
             &mut cells,
         );
-        let area = (surf.grid.resolution as f64) * (surf.grid.resolution as f64);
+        let area = (surf.grid.resolution as f64)
+            * (surf.grid.resolution as f64)
+            * footprint_area(stamp.footprint);
         for &(_, w) in &cells {
             weight_area += w / area;
         }
@@ -324,7 +322,9 @@ pub fn pickup_surface_stamp(
     };
 
     for (surf, cells) in surfaces.iter_mut().zip(&surface_cells) {
-        let area = (surf.grid.resolution as f64) * (surf.grid.resolution as f64);
+        let area = (surf.grid.resolution as f64)
+            * (surf.grid.resolution as f64)
+            * footprint_area(stamp.footprint);
         for &(i, weight) in cells {
             let a = i * 4;
             let scale = weight / weight_area;

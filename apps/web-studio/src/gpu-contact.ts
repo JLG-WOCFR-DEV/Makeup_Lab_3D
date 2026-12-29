@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu';
-import { If, float, max, storage, uniform, uint } from 'three/tsl';
+import { If, float, max, select, storage, uniform, uint, vec2 } from 'three/tsl';
+import { footprintInverse } from '../../../packages/domain/src/skin-width';
 import { contactProfile } from '../../../packages/domain/src/brush-contact';
 import { BRUSH_STENCIL, stencilCode } from '../../../packages/domain/src/brush-stencil';
 import { stencilDistanceNode } from './gpu-stencil';
@@ -20,6 +21,9 @@ export class GPUContact {
   /** brush-stencil-v1 : code du pochoir (0 = aucun) et retournement gauche ↔ droite (±1). */
   private stencil = uniform(0);
   private flip = uniform(1);
+  /** brush-contact-v4 : passage de l'atlas au repère de la peau ; l'identité pour tous les autres contacts. */
+  private skin = uniform(new THREE.Vector3(1, 0, 1));
+  private shaped = uniform(0);
   private attribute: THREE.StorageBufferAttribute;
   private zones;
   /** `same` : contact d'un moteur compatible, dont les cellules inchangées sont reprises tuile par tuile. */
@@ -65,8 +69,11 @@ export class GPUContact {
   set(stroke: BrushStroke, stamp: BrushSample) {
     this.enabled.value = stroke.contact ? 1 : 0;
     this.stencil.value = 0;
+    this.shaped.value = stamp.footprint ? 1 : 0;
+    if (stamp.footprint) this.skin.value.set(...footprintInverse(stamp.footprint));
+    else this.skin.value.set(1, 0, 1);
     if (!stroke.contact) return;
-    if (stroke.contact.model === 'brush-contact-v3' && stroke.contact.stencil) {
+    if (stroke.contact.stencil) {
       this.stencil.value = stencilCode(stroke.contact.stencil);
       this.flip.value = stroke.contact.stencil.flip ? -1 : 1;
     }
@@ -75,10 +82,20 @@ export class GPUContact {
     this.profile.value.set(p.aspect, p.hardness, Math.cos(stamp.angleRad), Math.sin(stamp.angleRad));
     this.target.value = faceTarget(stroke.contact.target).bits;
   }
-  weight(index: THREE.Node<'uint'>, dx: THREE.Node<'float'>, dy: THREE.Node<'float'>, historical: THREE.Node<'float'>) {
+  /** Le point est-il sous le pinceau ? `inDisk` : rond de l'atlas des contacts antérieurs, inchangé. */
+  covers(dx: THREE.Node<'float'>, dy: THREE.Node<'float'>, inDisk: THREE.Node<'bool'>) {
+    return select(this.shaped.greaterThan(0), this.onSkin(dx, dy).length().lessThan(1), inDisk);
+  }
+  private onSkin(dx: THREE.Node<'float'>, dy: THREE.Node<'float'>) {
+    return vec2(dx.mul(this.skin.x).add(dy.mul(this.skin.y)), dx.mul(this.skin.y).add(dy.mul(this.skin.z)));
+  }
+  weight(index: THREE.Node<'uint'>, u: THREE.Node<'float'>, v: THREE.Node<'float'>, historical: THREE.Node<'float'>) {
     const square = (value: THREE.Node<'float'>) => value.mul(value);
     const weight = historical.toVar();
     If(this.enabled.greaterThan(0), () => {
+      const local = select(this.shaped.greaterThan(0), this.onSkin(u, v), vec2(u, v)).toVar(),
+        dx = local.x,
+        dy = local.y;
       const x = dx.mul(this.profile.z).add(dy.mul(this.profile.w)).toVar();
       const y = dy.mul(this.profile.z).sub(dx.mul(this.profile.w)).toVar();
       const q = x

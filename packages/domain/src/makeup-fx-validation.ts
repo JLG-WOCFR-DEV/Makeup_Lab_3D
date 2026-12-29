@@ -9,7 +9,8 @@ export function validateMakeupFx(look: MakeupLook) {
     if (stroke.contact?.model === 'brush-contact-v3') {
       if (!hasMakeupFx(look) || !stroke.contact.stencil || stroke.mode === 'smudge')
         throw new Error('Pochoir graphique incompatible avec le format.');
-    } else if (stroke.contact?.stencil) throw new Error('Pochoir graphique sans contact v3.');
+    } else if (stroke.contact?.stencil && (stroke.contact.model !== 'brush-contact-v4' || stroke.mode === 'smudge'))
+      throw new Error('Pochoir graphique sans contact v3.');
   }
   for (const product of look.products)
     if (product.fx && !hasMakeupFx(look)) throw new Error('Fini FX incompatible avec le format.');

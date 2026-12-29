@@ -77,7 +77,7 @@ impl MakeupLook {
             "Look supérieur à 5 Mo",
         )?;
         let mut v: Value = serde_json::from_str(text).map_err(|e| e.to_string())?;
-        let minor = (1..=25)
+        let minor = (1..=26)
             .find(|n| v["schemaVersion"] == format!("0.{n}.0"))
             .ok_or("Version de look inconnue")?;
         integer_numbers(&mut v);
@@ -132,6 +132,7 @@ impl MakeupLook {
             {
                 9
             }
+            26 => 9,
             _ => 8,
         };
         let name = if expected == 1 {
@@ -178,7 +179,7 @@ impl MakeupLook {
         for p in &self.products {
             p.validate()?;
             require(
-                v == 25 || !p.attributes.contains_key("fx"),
+                v >= 25 || !p.attributes.contains_key("fx"),
                 "Fini FX incompatible avec le format",
             )?;
             require(
@@ -251,14 +252,27 @@ impl MakeupLook {
                 "Transfert ou contact incompatible",
             )?;
             let contact = get("contact");
+            let on_skin = contact["model"] == "brush-contact-v4";
+            require(
+                !on_skin || (v >= 26 && !get("surface").is_null()),
+                "Contact en millimètres incompatible avec le geste ou le format",
+            )?;
+            for [uu, uv, vv] in s.samples.iter().filter_map(|sample| sample.footprint) {
+                let mean = (uu + vv) / 2.;
+                let gap = ((uu - vv) / 2.).hypot(uv);
+                require(
+                    on_skin && mean - gap >= 0.2 - 1e-3 && mean + gap <= 1.8 + 1e-3,
+                    "Ovale de peau hors limites ou sans contact en millimètres",
+                )?;
+            }
             if contact["model"] == "brush-contact-v3" {
                 require(
-                    v == 25 && !contact["stencil"].is_null() && s.mode != "smudge",
+                    v >= 25 && !contact["stencil"].is_null() && s.mode != "smudge",
                     "Pochoir graphique incompatible avec le format",
                 )?;
             } else {
                 require(
-                    contact["stencil"].is_null(),
+                    contact["stencil"].is_null() || (on_skin && s.mode != "smudge"),
                     "Pochoir graphique sans contact v3",
                 )?;
             }
@@ -406,7 +420,7 @@ impl MakeupLook {
         if !swaps.is_empty() {
             products::validate_swaps(&self.products, swaps)?
         }
-        if v == 25 {
+        if v >= 25 {
             let gems = self.face_gems.as_deref().ok_or("Strass absents")?;
             require(gems.len() <= 400, "Trop de strass dans cette étude")?;
             let mut prev_gem = (0usize, 0usize, 0usize);

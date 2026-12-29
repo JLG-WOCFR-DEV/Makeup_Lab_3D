@@ -13,6 +13,14 @@ import {
   wideBrowsLook,
 } from '../../../packages/domain/src/outer-skin';
 import { hasPaintMapping, paintMappingLook } from '../../../packages/domain/src/paint-mapping';
+import {
+  SKIN_WIDTH,
+  footprintReach,
+  hasSkinWidth,
+  skinWidthLook,
+  type SkinFootprint,
+} from '../../../packages/domain/src/skin-width';
+import { SkinWidthTable } from './skin-width';
 import type { ViewAngle } from './shortcuts';
 import type { LiveBrush } from './live-brush';
 import type { HairProbe } from './hair-probe';
@@ -87,8 +95,13 @@ import {
   type MakeupLook,
   type ToolCleanEvent,
 } from '../../../packages/domain/src';
-import { parseCanonicalOBJ, regionAt, type CanonicalFace } from '../../../packages/face-canonical/src/model';
-import { atlasMasks } from '../../../packages/paint-engine/src/density';
+import {
+  REGION_IDS,
+  parseCanonicalOBJ,
+  regionAt,
+  type CanonicalFace,
+} from '../../../packages/face-canonical/src/model';
+import { atlasMasks, densityResolution } from '../../../packages/paint-engine/src/density';
 import { PaintAtlas } from '../../../packages/paint-engine/src/atlas';
 import { brushCapacity } from '../../../packages/paint-engine/src/brush-transfer';
 import { touchedSurfaceRegions } from '../../../packages/paint-engine/src/surface-contact';
@@ -1619,6 +1632,7 @@ export class Studio {
         this.surface.id === 'canonical',
         this.options.radius,
         this.options.brushAngle ?? 0,
+        this.cursorFootprint(region),
       );
       const mirrorUV =
         this.options.brushSymmetry && this.cursor.visible && this.snapshot.uv
@@ -1643,6 +1657,51 @@ export class Studio {
       this.hideLiveBrush();
     }
     return hit;
+  }
+  private readonly skinWidthTable = new SkinWidthTable();
+  /** Table de largeur du visage affiché (skin-width-v1), ou `null` si l'étude garde un rayon constant dans l'atlas. */
+  private skinWidths() {
+    if (this.surface?.id !== 'metahuman' || !hasSkinWidth(this.look)) return null;
+    const { paintMesh } = this.surface,
+      { mask } = this.atlas,
+      cellOf = REGION_IDS.map(region => 1 / densityResolution(this.look, ATLAS.width, region));
+    return this.skinWidthTable.of(
+      paintMesh.geometry,
+      // La scène compte 100 unités par mètre.
+      new THREE.Vector3().setFromMatrixScale(paintMesh.matrixWorld).x * 10,
+      (u, v) =>
+        cellOf[
+          mask[
+            Math.min(ATLAS.height - 1, Math.floor((1 - v) * ATLAS.height)) * ATLAS.width +
+              Math.min(ATLAS.width - 1, Math.floor(u * ATLAS.width))
+          ]! - 1
+        ] ?? 0,
+      SKIN_WIDTH,
+    );
+  }
+  /** brush-contact-v4 : ovale de l'atlas qui laisse la largeur annoncée sur la peau. Cou, oreilles et cils ont leur propre échelle. */
+  private footprintAt(uv: CanonicalUV, region: FaceRegion, radius: number): SkinFootprint | undefined {
+    if (
+      !this.options.brush ||
+      this.intake.gate.guide ||
+      region === 'neck' ||
+      region === 'outerSkin' ||
+      region.endsWith('Eyelashes')
+    )
+      return;
+    return this.skinWidths()?.at(uv.u, uv.v, radius) ?? undefined;
+  }
+  /** Le curseur montre l'empreinte du prochain geste. */
+  private cursorFootprint(region: FaceRegion | null) {
+    const { uv } = this.snapshot,
+      product = region && this.look.products.find(entry => entry.id === this.options.productId);
+    return uv && region && product && this.usesContinuousSkin(product)
+      ? this.footprintAt(uv, region, this.options.radius)
+      : undefined;
+  }
+  /** Plus grand demi-axe de l'empreinte dans l'atlas. */
+  private reachAt(uv: CanonicalUV, region: FaceRegion, radius: number) {
+    return Math.max(...footprintReach({ footprint: this.footprintAt(uv, region, radius) }, radius));
   }
   /**
    * Prépare au survol les zones que le pinceau va toucher, pour que le premier geste parte sans attendre.
@@ -1670,7 +1729,7 @@ export class Studio {
               ATLAS.width,
               this.atlas.mask,
               { uv },
-              this.options.radius,
+              this.reachAt(uv, region, this.options.radius),
               compatibleSurfaceRegions(product, region),
             )
           : [];
@@ -1698,6 +1757,8 @@ export class Studio {
     this.clearPrewarmTimer();
     this.idlePrewarmTimer = setTimeout(() => {
       this.idlePrewarmTimer = null;
+      // Table de largeur (skin-width-v1) calculée ici, pas au premier appui.
+      if (!this.disposed && this.snapshot.ready && this.intake.pointerId === null) this.skinWidths();
       this.prewarmProduct(this.options.productId, onlyWhenEmpty);
     }, delayMs);
   }
@@ -1822,7 +1883,7 @@ export class Studio {
                 ATLAS.width,
                 this.atlas.mask,
                 { uv },
-                radius,
+                this.reachAt(uv, region, radius),
                 compatibleSurfaceRegions(product, region),
                 previous?.uv,
               )
@@ -1914,6 +1975,7 @@ export class Studio {
         boundary,
         grooming,
         previous: continuation?.sample,
+        skinWidth: !this.intake.gate.guide && !!this.skinWidths(),
         locked: entry => this.layerSession.isLocked(entry),
       });
       if (next.schemaVersion !== this.look.schemaVersion) {
@@ -1939,8 +2001,11 @@ export class Studio {
       return;
     }
     const started = performance.now();
+    const footprint =
+      this.active.contact?.model === SKIN_WIDTH.model ? this.footprintAt(uv, region, this.active.radiusUV) : undefined;
     const sample = {
       uv,
+      ...(footprint && { footprint }),
       pressure: e.pointerType === 'pen' ? Math.max(0.01, e.pressure) : this.options.pressure,
       angleRad: this.options.brushAngle ?? 0,
       tMs: at - this.intake.strokeStart - this.segmentStart,
@@ -2196,7 +2261,8 @@ export class Studio {
     const supply = unlimitedDeposit ? load : this.brushReserve(product.id);
     if (source.mode === 'deposit' && supply <= 0 && !source.grooming) return;
     const tick = 'simulation' in this.look ? this.look.simulation.tick : 0;
-    const continuous = this.usesContinuousSkin(product);
+    const continuous = this.usesContinuousSkin(product),
+      reach = Math.max(...source.samples.map(sample => Math.max(...footprintReach(sample, source.radiusUV))));
     const plan = buildMirrorStroke(
       source,
       this.look,
@@ -2211,7 +2277,7 @@ export class Studio {
               ATLAS.width,
               this.atlas.mask,
               { uv },
-              source.radiusUV,
+              reach,
               compatibleSurfaceRegions(product, region),
               prev,
             )
@@ -3788,9 +3854,9 @@ export class Studio {
     const created = deferredLayersLook(setLookFlow(createStudyLook(products), flow));
     const wide = wideBrowsLook(created);
     // skin-uv1-repair-v1 : seulement sur demande explicite, et seulement pour cette étude vide.
-    const look = (
-      this.options.paintMapping === 'skin-uv1-repair-v1' ? paintMappingLook(wide, 'p1-regions-v9') : wide
-    ) as typeof created;
+    const mapped = this.options.paintMapping === 'skin-uv1-repair-v1' ? paintMappingLook(wide, 'p1-regions-v9') : wide;
+    // brush-contact-v4 : de même, seulement pour une étude vide qui a l'UV corrigé.
+    const look = (this.options.skinWidth === SKIN_WIDTH.model ? skinWidthLook(mapped) : mapped) as typeof created;
     look.title = this.look.title;
     for (const product of look.products) look.brushReserves[product.id] = this.options.brushLoad ?? 0.65;
     // makeup-fx-v1 : une trousse qui contient un fini FX ouvre directement une étude v0.25.
@@ -3818,7 +3884,7 @@ export class Studio {
               ATLAS.width,
               this.atlas.mask,
               { uv: this.snapshot.uv },
-              this.options.radius,
+              this.reachAt(this.snapshot.uv, region, this.options.radius),
               compatibleSurfaceRegions(product, region),
             )
           : [region];
@@ -4051,7 +4117,7 @@ export class Studio {
       ATLAS.width,
       this.atlas.mask,
       { uv },
-      this.options.radius,
+      this.reachAt(uv, 'faceSkin', this.options.radius),
       compatibleSurfaceRegions(product, 'faceSkin'),
     );
     return (

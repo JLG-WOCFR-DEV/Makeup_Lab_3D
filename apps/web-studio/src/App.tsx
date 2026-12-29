@@ -299,6 +299,7 @@ const INITIAL_OPTIONS: StudioOptions = {
   mascaraContact: 'mascara-contact-v2',
   mascaraProfile: 'mascara-profile-v1',
   paintMapping: 'skin-uv1-repair-v1',
+  skinWidth: 'brush-contact-v4',
 };
 
 type MobileMetrics = Pick<

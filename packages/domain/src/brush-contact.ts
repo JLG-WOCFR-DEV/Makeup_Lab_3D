@@ -17,10 +17,10 @@ export const BRUSH_CONTACTS = {
 } as const;
 export type ContactBrush = keyof typeof BRUSH_CONTACTS;
 export interface BrushContact {
-  model: 'brush-contact-v1' | 'brush-contact-v2' | 'brush-contact-v3';
+  model: 'brush-contact-v1' | 'brush-contact-v2' | 'brush-contact-v3' | 'brush-contact-v4';
   brush: ContactBrush;
   target: string;
-  /** brush-contact-v3 (MakeupLook v0.25) : profil v2 multiplié par un pochoir graphique (brush-stencil-v1). */
+  /** brush-contact-v3 (MakeupLook v0.25) et v4 (v0.26, skin-width.ts) : profil v2 multiplié par un pochoir graphique (brush-stencil-v1). */
   stencil?: BrushStencil;
 }
 export const isContactBrush = (id: string): id is ContactBrush => Object.hasOwn(BRUSH_CONTACTS, id);
@@ -59,8 +59,7 @@ export function profileWeight(
 /** v2 softens only broad cosmetic tools; precision contours retain their v1 shape. */
 export function contactProfile(contact: Pick<BrushContact, 'model' | 'brush'>) {
   const p = BRUSH_CONTACTS[contact.brush];
-  return (contact.model === 'brush-contact-v2' || contact.model === 'brush-contact-v3') &&
-    !['liner', 'lip', 'brow-pencil', 'spoolie'].includes(contact.brush)
+  return contact.model !== 'brush-contact-v1' && !['liner', 'lip', 'brow-pencil', 'spoolie'].includes(contact.brush)
     ? { ...p, hardness: Math.max(2.2, p.hardness) }
     : p;
 }

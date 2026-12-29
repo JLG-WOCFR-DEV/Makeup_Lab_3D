@@ -1,4 +1,4 @@
-// Lot 6 — parcours combiné après fusion des quatre branches, sur une étude NEUVE créée par le studio (v0.24, peau dépliée) :
+// Lot 6 — parcours combiné après fusion des quatre branches, sur une étude NEUVE créée par le studio (v0.26, peau dépliée) :
 // peindre au pointeur → remplacer la teinte du produit posé → annuler / rétablir → frise d'historique → archive .makeup →
 // rechargement de la page puis réouverture de l'archive. WebGPU compute et CPU sur WebGPU (PROOF_PROFILE=gpu|cpu pour un seul).
 // Prérequis : serveur Vite de ce worktree via Portly (PROOF_URL ; les modules du domaine sont importés par /@fs).
@@ -94,14 +94,14 @@ try {
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
     try {
       const { page, errors } = await open(context, query);
-      // 1. Étude neuve créée par le studio : v0.24, journal de teintes vide, UV de peinture corrigé.
+      // 1. Étude neuve créée par le studio : v0.26, journal de teintes vide, UV de peinture corrigé.
       const fresh = await exported(page);
       result.fresh = {
         schemaVersion: fresh.schemaVersion,
         shadeSwaps: fresh.shadeSwaps?.length,
         paintMapping: await page.evaluate(() => window.__makeupLab.snapshot.paintMapping),
       };
-      assert.equal(fresh.schemaVersion, '0.24.0');
+      assert.equal(fresh.schemaVersion, '0.26.0');
       assert.deepEqual(fresh.shadeSwaps, []);
       assert.deepEqual(fresh.paintMapping, { model: 'skin-uv1-repair-v1' });
       assert.equal(fresh.strokes.length, 0);
@@ -158,13 +158,13 @@ try {
       });
       const painted = await exported(page),
         before = await fields(page);
-      assert.equal(painted.schemaVersion, '0.24.0');
+      assert.equal(painted.schemaVersion, '0.26.0');
       result.painted = {
         strokes: painted.strokes.length,
         layers: painted.layers.filter(layer => layer.productId === blush).map(layer => layer.region),
       };
 
-      // 3. Remplacer la teinte posée : la version reste v0.24, le mapping est gardé.
+      // 3. Remplacer la teinte posée : la version reste v0.26, le mapping est gardé.
       const target = await page.evaluate(
         async ({ root, blush }) => {
           const domain = await import(`${root}/packages/domain/src/index.ts`),
@@ -181,7 +181,7 @@ try {
       );
       const swappedLook = await exported(page),
         swapped = await fields(page);
-      assert.equal(swappedLook.schemaVersion, '0.24.0');
+      assert.equal(swappedLook.schemaVersion, '0.26.0');
       assert.equal(swappedLook.shadeSwaps.length, 1);
       assert.deepEqual(swappedLook.paintMapping, { model: 'skin-uv1-repair-v1' });
       assert.ok(swappedLook.products.some(product => product.id === target.id));
@@ -200,7 +200,7 @@ try {
       });
       await calm(page);
       const undoneLook = await exported(page);
-      assert.equal(undoneLook.schemaVersion, '0.24.0');
+      assert.equal(undoneLook.schemaVersion, '0.26.0');
       assert.deepEqual(undoneLook.shadeSwaps, []);
       assert.deepEqual({ ...undoneLook, title: '' }, { ...painted, title: '' });
       assert.deepEqual(await fields(page), before, 'annuler au bit près');
@@ -220,10 +220,10 @@ try {
       await page.getByRole('button', { name: 'Historique visuel' }).click();
       const panel = page.locator('#history-timeline');
       await panel.waitFor();
-      const buttons = panel.locator('.history-points button');
+      const buttons = panel.locator('.history-points button:not(.history-variant)');
       await page.waitForFunction(
         () => {
-          const n = document.querySelectorAll('#history-timeline .history-points button').length;
+          const n = document.querySelectorAll('#history-timeline .history-points button:not(.history-variant)').length;
           return n > 0 && document.querySelectorAll('#history-timeline .history-thumb img').length === n;
         },
         null,
@@ -246,7 +246,7 @@ try {
       await page.getByRole('button', { name: 'Historique visuel' }).click();
       result.timeline = { lazyBefore, points: labels.length, labels };
 
-      // 6. Archive .makeup puis rechargement de la page (nouvelle étude v0.24) et réouverture.
+      // 6. Archive .makeup puis rechargement de la page (nouvelle étude v0.26) et réouverture.
       const archive = await page.evaluate(async root => {
         const io = await import(`${root}/packages/project-io/src/archive.ts`);
         const bytes = await io.encodeProject(await window.__makeupLab.captureProject());
@@ -278,7 +278,7 @@ try {
           },
         };
       });
-      assert.equal((await exported(page)).schemaVersion, '0.24.0');
+      assert.equal((await exported(page)).schemaVersion, '0.26.0');
       const reopened = await page.evaluate(
         async ({ root, b64 }) => {
           const io = await import(`${root}/packages/project-io/src/archive.ts`),
@@ -312,7 +312,7 @@ try {
           };
         };
       });
-      assert.equal(reopened.version, '0.24.0');
+      assert.equal(reopened.version, '0.26.0');
       assert.equal(reopened.paintMapping, 'applied');
       const reopenedLook = await exported(page);
       assert.deepEqual({ ...reopenedLook, title: '' }, { ...swappedLook, title: '' });

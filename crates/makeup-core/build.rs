@@ -1,4 +1,4 @@
-//! Compile les 25 schémas du dépôt en un graphe acyclique commun et embarque face-subzones-v1.
+//! Compile les 26 schémas du dépôt en un graphe acyclique commun et embarque face-subzones-v1.
 //! Tout mot-clé nouveau doit recevoir une implémentation explicite.
 #![forbid(unsafe_code)]
 use serde_json::{Value, json};
@@ -90,7 +90,7 @@ fn emit_subzones(out_dir: &Path) {
 fn main() {
     let mut compiler = Compiler::default();
     let mut roots = vec![];
-    for minor in 1..=25 {
+    for minor in 1..=26 {
         let path = if minor == 1 {
             "../../02_DOSSIER_TECHNIQUE/contracts/makeup-look.schema.json".into()
         } else {

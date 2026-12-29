@@ -31,6 +31,7 @@ const IGNORED = new Set<keyof StudioOptions>([
   'mascaraContact',
   'mascaraProfile',
   'paintMapping',
+  'skinWidth',
   'stencil',
   'faceGem',
   'faceMotion',

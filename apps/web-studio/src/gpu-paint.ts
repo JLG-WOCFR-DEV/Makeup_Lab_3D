@@ -3,6 +3,7 @@ import { allowsPaintRegion } from '../../../packages/domain/src/outer-skin';
 import { isFuzzCoating } from '../../../packages/domain/src/surface-cosmetics';
 import { GPUContact, tileGeometryKey } from './gpu-contact';
 import * as THREE from 'three/webgpu';
+import { footprintReach } from '../../../packages/domain/src/skin-width';
 import { hasPickup, hasCosmeticSurface } from '../../../packages/domain/src';
 import {
   Fn,
@@ -301,7 +302,8 @@ export class GPUPaintAtlas {
         const dx = float(x).add(0.5).sub(this.brush.x),
           dy = float(y).add(0.5).sub(this.brush.y);
         const d = dx.mul(dx).add(dy.mul(dy)).sqrt().div(this.brush.z);
-        If(code.equal(this.region).and(d.lessThan(1)), () => {
+        const covered = this.contact.covers(dx.div(this.brush.z), dy.negate().div(this.brush.z), d.lessThan(1));
+        If(code.equal(this.region).and(covered), () => {
           const n0 = uint(x)
             .bitXor(this.seed)
             .mul(uint(374761393))
@@ -1272,11 +1274,12 @@ export class GPUPaintAtlas {
     const resolution = tileResolution(tile, this.size),
       cx = stamp.uv.u * resolution,
       cy = (1 - stamp.uv.v) * resolution,
-      radius = stroke.radiusUV * resolution;
-    const x0 = Math.max(tile.x, Math.floor(cx - radius)),
-      x1 = Math.min(tile.x + tile.width - 1, Math.ceil(cx + radius));
-    const y0 = Math.max(tile.y, Math.floor(cy - radius)),
-      y1 = Math.min(tile.y + tile.height - 1, Math.ceil(cy + radius));
+      radius = stroke.radiusUV * resolution,
+      [reachX, reachY] = footprintReach(stamp, radius);
+    const x0 = Math.max(tile.x, Math.floor(cx - reachX)),
+      x1 = Math.min(tile.x + tile.width - 1, Math.ceil(cx + reachX));
+    const y0 = Math.max(tile.y, Math.floor(cy - reachY)),
+      y1 = Math.min(tile.y + tile.height - 1, Math.ceil(cy + reachY));
     if (x1 < x0 || y1 < y0) return;
     this.crop.value.set(x0, y0, x1 - x0 + 1, y1 - y0 + 1);
     this.tile.value.set(tile.x, tile.y, tile.width, tile.offset);
@@ -1365,9 +1368,9 @@ export class GPUPaintAtlas {
   private markStamp(stroke: BrushStroke, stamp: Stamp, tile: LayerTile) {
     const resolution = tileResolution(tile, this.size),
       cy = (1 - stamp.uv.v) * resolution,
-      radius = stroke.radiusUV * resolution;
-    const y0 = Math.max(tile.y, Math.floor(cy - radius)),
-      y1 = Math.min(tile.y + tile.height - 1, Math.ceil(cy + radius));
+      [, reachY] = footprintReach(stamp, stroke.radiusUV * resolution);
+    const y0 = Math.max(tile.y, Math.floor(cy - reachY)),
+      y1 = Math.min(tile.y + tile.height - 1, Math.ceil(cy + reachY));
     if (y1 >= y0) this.markRows(tile, y0, y1);
   }
   readonly changes = {

@@ -15,6 +15,7 @@ import {
   type MakeupLook,
 } from '../../../packages/domain/src';
 import { canUseMakeupFx, makeupFxLook } from '../../../packages/domain/src/makeup-fx';
+import { hasSkinWidth } from '../../../packages/domain/src/skin-width';
 import { BRUSH_STENCIL } from '../../../packages/domain/src/brush-stencil';
 import { micellarStrokeId } from '../../../packages/paint-engine/src/micellar-cotton';
 import type { StudioOptions } from './studio-types';
@@ -28,6 +29,8 @@ interface PointerContact {
   boundary: boolean;
   grooming: boolean;
   previous?: BrushSample;
+  /** brush-contact-v4 : les échantillons portent l'ovale lu sur la peau. */
+  skinWidth?: boolean;
   /** layer-session-v1 : calques verrouillés, exclus des participants d'un geste continu. */
   locked?: (layer: MakeupLayer) => boolean;
 }
@@ -50,6 +53,7 @@ export function createPointerStroke(look: MakeupLook, options: StudioOptions, co
     options.mascaraProfile === 'mascara-profile-v1' &&
     product.surfaceCosmetic?.kind === 'mascara' &&
     (next.schemaVersion === '0.21.0' ||
+      next.schemaVersion === '0.26.0' ||
       next.schemaVersion === '0.25.0' ||
       next.schemaVersion === '0.24.0' ||
       next.schemaVersion === '0.23.0' ||
@@ -85,16 +89,19 @@ export function createPointerStroke(look: MakeupLook, options: StudioOptions, co
     if (previous) stroke.surface.continuation = true;
   }
   if (grooming) stroke.grooming = { model: 'fiber-groom-v3' };
+  const onSkin = !!contact.skinWidth && continuous && hasSkinWidth(next);
+  // Une suite de trait reprend l'échantillon précédent : sans contact en mm, son ovale n'a plus de sens.
+  if (!onSkin) for (const sample of stroke.samples) delete sample.footprint;
   if (options.brush)
     stroke.contact = stencil
       ? {
-          model: 'brush-contact-v3',
+          model: onSkin ? 'brush-contact-v4' : 'brush-contact-v3',
           brush: options.brush,
           target: options.faceTarget ?? 'all',
           stencil: { model: BRUSH_STENCIL.model, shape: stencil, flip: false },
         }
       : {
-          model: continuous ? 'brush-contact-v2' : 'brush-contact-v1',
+          model: onSkin ? 'brush-contact-v4' : continuous ? 'brush-contact-v2' : 'brush-contact-v1',
           brush: options.brush,
           target: options.faceTarget ?? 'all',
         };

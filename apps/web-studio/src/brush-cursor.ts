@@ -1,3 +1,4 @@
+import type { SkinFootprint } from '../../../packages/domain/src/skin-width';
 import { OUTER_SKIN, outerSkinRadius } from '../../../packages/domain/src/outer-skin';
 import { paintUVAttribute } from './surface-picking';
 import * as THREE from 'three/webgpu';
@@ -35,6 +36,8 @@ export function placeBrushCursor(
   canonical: boolean,
   radius: number,
   angle: number,
+  /** brush-contact-v4 : ovale de l'atlas du prochain geste. */
+  footprint: SkinFootprint = [1, 0, 1],
 ) {
   if (!(hit.object instanceof THREE.Mesh) || !hit.face) {
     cursor.visible = false;
@@ -84,10 +87,13 @@ export function placeBrushCursor(
   const normal = hit.face.normal.clone().transformDirection(hit.object.matrixWorld);
   const c = Math.cos(angle),
     s = Math.sin(angle);
+  const [uu, cross, vv] = footprint,
+    x = u.clone().multiplyScalar(uu).addScaledVector(v, cross),
+    y = v.clone().multiplyScalar(vv).addScaledVector(u, cross);
   cursor.matrixAutoUpdate = false;
   cursor.matrix.makeBasis(
-    u.clone().multiplyScalar(c).addScaledVector(v, s),
-    v.clone().multiplyScalar(c).addScaledVector(u, -s),
+    x.clone().multiplyScalar(c).addScaledVector(y, s),
+    y.clone().multiplyScalar(c).addScaledVector(x, -s),
     normal,
   );
   cursor.matrix.setPosition(hit.point.clone().addScaledVector(normal, 0.035));

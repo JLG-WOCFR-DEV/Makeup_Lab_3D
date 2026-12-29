@@ -58,6 +58,7 @@ export const STUDY_CAPACITY_V1 = { layers: MAX_LOOK_LAYERS, cells: MAX_STUDY_CEL
 /** v0.15 : 64 Mo au plus par tampon matériel Float32 (sous la limite WebGPU de 128 Mio). */
 export const STUDY_CAPACITY_V2 = { layers: 64, cells: 4_000_000 } as const;
 export const studyCapacity = (look: Pick<MakeupLook, 'schemaVersion'>) =>
+  look.schemaVersion === '0.26.0' ||
   look.schemaVersion === '0.25.0' ||
   look.schemaVersion === '0.24.0' ||
   look.schemaVersion === '0.23.0' ||
@@ -87,6 +88,7 @@ export function expandedStudyLook(look: MakeupLook): MakeupLook {
 /** Les études antérieures gardent leur masque et leur densité : leurs zones ne s'étendent pas. */
 export const canAllocateLayers = (look: MakeupLook) =>
   (look.schemaVersion === '0.14.0' ||
+    look.schemaVersion === '0.26.0' ||
     look.schemaVersion === '0.25.0' ||
     look.schemaVersion === '0.24.0' ||
     look.schemaVersion === '0.23.0' ||

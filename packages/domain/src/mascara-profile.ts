@@ -24,6 +24,7 @@ export function mascaraProfileWeight(distanceUV: number) {
 }
 
 export const hasMascaraProfile = (look: Pick<MakeupLook, 'schemaVersion'>) =>
+  look.schemaVersion === '0.26.0' ||
   look.schemaVersion === '0.25.0' ||
   look.schemaVersion === '0.24.0' ||
   look.schemaVersion === '0.23.0' ||

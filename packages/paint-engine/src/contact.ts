@@ -4,6 +4,7 @@ import { APPLICATION_SUBZONES, faceTarget } from '../../domain/src/face-subzones
 import { stencilWeight } from '../../domain/src/brush-stencil';
 import type { LayerGrid } from './grid';
 import type { Stamp } from './stamps';
+import { footprintInverse } from '../../domain/src/skin-width';
 
 const cache = new WeakMap<LayerGrid, Uint32Array>();
 /** Scanline raster, shared integer membership by CPU/GPU; no float boundary disagreement. */
@@ -43,27 +44,36 @@ export function contactKernel(contact: BrushContact, stamp: Stamp, radiusUV: num
     cx = stamp.uv.u * g.resolution,
     cy = (1 - stamp.uv.v) * g.resolution;
   const profile = contactProfile(contact),
-    stencil = contact.model === 'brush-contact-v3' ? contact.stencil : undefined,
+    stencil =
+      contact.model === 'brush-contact-v3' || contact.model === 'brush-contact-v4' ? contact.stencil : undefined,
     c = Math.cos(stamp.angleRad),
-    s = Math.sin(stamp.angleRad);
+    s = Math.sin(stamp.angleRad),
+    skin = stamp.footprint && footprintInverse(stamp.footprint);
   return (x: number, y: number) => {
     if (target && !(cells![(y - g.y0) * g.width + x - g.x0]! & target)) return 0;
-    const dx = (x + 0.5 - cx) / radius,
+    let dx = (x + 0.5 - cx) / radius,
       dy = -(y + 0.5 - cy) / radius;
+    // brush-contact-v4 : l'écart se lit dans le repère de la peau, où l'empreinte est ronde.
+    if (skin) {
+      [dx, dy] = [skin[0] * dx + skin[1] * dy, skin[1] * dx + skin[2] * dy];
+      if (dx * dx + dy * dy >= 1) return 0;
+    }
     const weight = profileWeight(profile, dx, dy, c, s);
     // brush-stencil-v1 : seulement pour brush-contact-v3 ; les contacts v1/v2 gardent leurs bits.
     return stencil ? stencilWeight(stencil, dx, dy, weight) : weight;
   };
 }
 
-/** Full brush footprint, including the area outside the paintable mask. Fixed UV grid, no field reads. */
+/** Full brush footprint, including the area outside the paintable mask. Fixed UV grid, no field reads.
+ * Aire dans le repère de la peau : un ovale brush-contact-v4 n'y change rien. */
 export function contactArea(stamp: Stamp, radiusUV: number, contact?: BrushContact, powder = false) {
   const resolution = 1024,
     radius = radiusUV * resolution,
     cx = stamp.uv.u * resolution,
     cy = (1 - stamp.uv.v) * resolution;
   const profile = contact && contactProfile(contact),
-    stencil = contact?.model === 'brush-contact-v3' ? contact.stencil : undefined,
+    stencil =
+      contact?.model === 'brush-contact-v3' || contact?.model === 'brush-contact-v4' ? contact.stencil : undefined,
     c = Math.cos(stamp.angleRad),
     s = Math.sin(stamp.angleRad);
   let sum = 0;
