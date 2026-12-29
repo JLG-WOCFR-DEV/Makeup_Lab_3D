@@ -2,7 +2,7 @@ import { isContactBrush } from '../../../packages/domain/src/brush-contact';
 import { ContactPreview } from './ContactPreview';
 import { createPortal } from 'react-dom';
 import { useImperativeHandle, type RefObject, lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { Check, Paintbrush, X } from 'lucide-react';
+import { Check, Paintbrush, Save, Trash2, X } from 'lucide-react';
 import type { CosmeticProduct } from '../../../packages/domain/src';
 import type { StudioOptions } from './studio-types';
 import {
@@ -17,6 +17,14 @@ import {
   type BrushPreset,
   type BrushSettings,
 } from './brush-presets';
+import {
+  MAX_SAVED_BRUSHES,
+  deleteMyBrush,
+  myBrushMeta,
+  saveMyBrush,
+  savedMyBrushes,
+  type SavedBrushPreset,
+} from './quick-resume';
 import './brush-palette.css';
 
 const BrushDials = lazy(() => import('./BrushDials'));
@@ -121,7 +129,9 @@ interface DialogProps {
 function PaletteDialog({ product, ready, initial, remembered, initialAngle, onClose, onApply }: DialogProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [id, setId] = useState(initial.id),
-    [drafts, setDrafts] = useState(remembered);
+    [drafts, setDrafts] = useState(remembered),
+    [myBrushes, setMyBrushes] = useState<SavedBrushPreset[]>(savedMyBrushes),
+    [saveName, setSaveName] = useState('');
   const [angles, setAngles] = useState(() => ({ ...savedBrushAngles(), [initial.id]: initialAngle }));
   const angle = angles[id] ?? 0;
   const setAngle = (value: number) => setAngles(previous => ({ ...previous, [id]: value }));
@@ -134,6 +144,15 @@ function PaletteDialog({ product, ready, initial, remembered, initialAngle, onCl
   }, []);
   const adjust = (patch: Partial<BrushSettings>) =>
     setDrafts(previous => ({ ...previous, [id]: { ...(previous[id] ?? preset.settings), ...patch } }));
+  const [full, setFull] = useState(false);
+  const saveCurrent = () => {
+    const name = saveName.trim() || `${preset.label} ${Math.round(settings.radius * 2000)}`,
+      next = saveMyBrush({ name, brush: id, settings: { ...settings }, angle }),
+      saved = next.some(item => item.name === name);
+    setMyBrushes(next);
+    setFull(!saved);
+    if (saved) setSaveName('');
+  };
   return (
     <dialog
       className="brush-dialog"
@@ -204,6 +223,74 @@ function PaletteDialog({ product, ready, initial, remembered, initialAngle, onCl
                   <BrushDials settings={settings} angle={angle} onAngle={setAngle} onAdjust={adjust} />
                 </Suspense>
               </div>
+              <section className="my-brushes" aria-label="Mes pinceaux enregistrés">
+                <h4>Mes pinceaux</h4>
+                <div className="my-brushes-save">
+                  <input
+                    type="text"
+                    maxLength={32}
+                    aria-label="Nom du pinceau à enregistrer"
+                    placeholder={`Ex. ${preset.label} léger`}
+                    value={saveName}
+                    onChange={event => setSaveName(event.target.value)}
+                    onKeyDown={event => {
+                      if (event.key === 'Enter') {
+                        event.preventDefault();
+                        saveCurrent();
+                      }
+                    }}
+                  />
+                  <button type="button" className="secondary-button" onClick={saveCurrent}>
+                    <Save size={16} aria-hidden="true" /> Enregistrer
+                  </button>
+                </div>
+                {full && (
+                  <p className="brush-note" role="status">
+                    {MAX_SAVED_BRUSHES} pinceaux au plus : supprimez-en un pour enregistrer celui-ci.
+                  </p>
+                )}
+                {myBrushes.length > 0 && (
+                  <ul className="my-brushes-list">
+                    {myBrushes.map(saved => {
+                      const target = brushPreset(saved.brush);
+                      if (!target) return null;
+                      const ok = brushCompatible(target, product);
+                      return (
+                        <li key={saved.id} className="my-brush-row">
+                          <button
+                            type="button"
+                            className="my-brush-apply"
+                            onClick={() => {
+                              setId(target.id);
+                              setDrafts(previous => ({ ...previous, [target.id]: { ...saved.settings } }));
+                              setAngles(previous => ({ ...previous, [target.id]: saved.angle }));
+                              if (ready && ok && isContactBrush(target.id))
+                                onApply(target, { ...saved.settings }, saved.angle);
+                            }}
+                          >
+                            <strong>{saved.name}</strong>
+                            <small>
+                              {myBrushMeta(saved)}
+                              {!ok ? ' · autre famille' : ''}
+                            </small>
+                          </button>
+                          <button
+                            type="button"
+                            className="icon-button my-brush-delete"
+                            aria-label={`Supprimer le pinceau ${saved.name}`}
+                            onClick={() => {
+                              setMyBrushes(deleteMyBrush(saved.id));
+                              setFull(false);
+                            }}
+                          >
+                            <Trash2 size={16} aria-hidden="true" />
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </section>
               <button
                 className="text-button"
                 onClick={() => {

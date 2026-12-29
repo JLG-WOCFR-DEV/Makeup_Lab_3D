@@ -472,6 +472,75 @@
   border: 1.5px solid #ffffff99;
   display: block;
 }
+/* OP-24 : bascule rapide vers le réglage précédent + pastille de proposition de zone en mode Rotation. */
+.capsule-swap {
+  position: relative;
+}
+.capsule-swap-dot {
+  position: absolute;
+  right: 7px;
+  bottom: 7px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1.5px solid #1c171b;
+}
+.context-step-pill {
+  position: fixed;
+  z-index: 41;
+  left: 50%;
+  bottom: calc(var(--capsule-bottom, 16px) + var(--capsule-height, 56px) + 10px);
+  translate: -50% 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: calc(100vw - 16px);
+  padding: 4px 6px 4px 12px;
+  border-radius: 999px;
+}
+.context-step-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #f8f4f6;
+  white-space: nowrap;
+}
+.context-step-action,
+.context-step-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  border-radius: 999px;
+  border: 1px solid rgba(247, 214, 226, 0.45);
+  background: rgba(247, 214, 226, 0.16);
+  color: #f8f4f6;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 0 12px;
+  cursor: pointer;
+}
+.context-step-action:hover {
+  background: rgba(247, 214, 226, 0.28);
+}
+.context-step-close {
+  width: 44px;
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+  color: #f4eff1;
+}
+.command-palette .command-list button {
+  justify-content: space-between;
+  gap: 10px;
+}
+.command-palette .command-meta {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
 /* capsule-fx-v1 : outil de l'Atelier FX en main (strass) et pochoir actif du pinceau. */
 .capsule-fx {
   display: inline-flex;

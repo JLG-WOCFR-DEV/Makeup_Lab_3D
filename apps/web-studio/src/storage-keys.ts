@@ -22,6 +22,7 @@ export const STORAGE_KEYS = {
   'makeup-lab.brows.v1': { owner: 'brows.ts', kind: 'preference' },
   'makeup-lab.brush-orientation.v1': { owner: 'brush-presets.ts', kind: 'preference' },
   'makeup-lab.brush-palette.v1': { owner: 'brush-presets.ts', kind: 'preference' },
+  'makeup-lab.my-brushes.v1': { owner: 'quick-resume.ts', kind: 'preference' },
   'makeup-lab.brush-stabilization.v1': { owner: 'brush-assist.ts', kind: 'preference' },
   'makeup-lab.brush-symmetry.v1': { owner: 'brush-assist.ts', kind: 'preference' },
   'makeup-lab.brush-unlimited.v1': { owner: 'brush-preferences.ts', kind: 'preference' },

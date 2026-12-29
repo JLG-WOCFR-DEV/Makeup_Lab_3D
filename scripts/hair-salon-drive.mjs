@@ -293,7 +293,7 @@ try {
     await openSalon();
     await page.locator('.hair-salon-card summary', { hasText: 'Enregistrer' }).click();
     await page.getByLabel('Nom de la coiffure').fill('Essai');
-    await page.locator('.hair-salon-save button').click();
+    await page.locator('.hair-salon-save').getByRole('button', { name: 'Enregistrer' }).click();
     await until(() => localStorage.getItem('makeup-lab.hair-custom.v1')?.includes(':style-'));
     await page.getByRole('button', { name: 'Fermer le salon' }).click();
     await until(() => !window.__makeupLab.hairSalon);
@@ -318,8 +318,14 @@ try {
     const id = await page.locator('.hair-custom input').first().getAttribute('value');
     await native(id);
     check('la coiffure enregistrée revient', (await read()).tailored);
-    await page.locator('.hair-custom', { hasText: 'Essai' }).getByRole('button').click();
-    await page.locator('.hair-custom', { hasText: 'Essai' }).getByRole('button').click();
+    const essai = page.locator('.hair-custom', { hasText: 'Essai' });
+    // Une coupe Epic ne s'exporte pas ; une coupe dessinée, si.
+    check(
+      'export permis aux seules coupes dessinées',
+      (await essai.getByRole('button', { name: /^Export/ }).isEnabled()) === style.startsWith('atelier-'),
+    );
+    await essai.getByRole('button', { name: /^Supprimer/ }).click();
+    await essai.getByRole('button', { name: /^Confirmer/ }).click();
     // La coupe livrée revient d'abord : une coupe dessinée se charge en plus de 400 ms.
     const erased = Date.now(),
       left = () => page.locator('.hair-custom', { hasText: 'Essai' }).count();

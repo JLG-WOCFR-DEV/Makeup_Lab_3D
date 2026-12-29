@@ -79,6 +79,8 @@ Index court : uniquement les règles **actives**. Le détail, l'historique et le
 - Verre liquide réfractif : désactivé par défaut. Toute nouvelle carte de scène rejoint les listes de verre fumé de `liquid-glass.css`.
 - Aucun remplissage coloré des zones sur le visage : pointillés seulement.
 - Un libellé, un outil ou un produit renommé se reporte dans `step-tutorials.ts`.
+- Reprendre en un geste (`quick-resume-v1`, `quick-resume.ts`, OP-24) : bascule entre les deux derniers réglages (`X` et capsule), « Mes pinceaux » (`makeup-lab.my-brushes.v1`, hors look/projet), recherche `⌘K` multi-mots sur fini/famille/sous-ton, et pastille discrète de zone au clic court en mode Rotation (bureau et mobile, jamais de bascule automatique). Contrôle : `scripts/quick-resume-drive.mjs`.
+- Le verrou `layer` (zone en préparation) ne change pas `ready` : un ajout de produit attend `studio.preparingZone`, sinon rien ne le relance.
 - → Historique : « Ergonomie », « Lot 6 », « Lot 40 ».
 
 ## Cheveux

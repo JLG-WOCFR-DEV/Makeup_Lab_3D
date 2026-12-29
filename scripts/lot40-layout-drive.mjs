@@ -707,7 +707,8 @@ try {
       await touch(page, 'touchEnd', []);
       await page.waitForFunction(n => window.__makeupLab.strokeCount < n, painted2, { timeout: 15000 }).catch(() => {});
       check(`mobile ${label} · tap à deux doigts = annuler`, (await strokeCount(page)) < painted2);
-      const capBox = await box(page, '.tool-capsule');
+      // Depuis l'outil : le milieu de la capsule peut être la taille, dont le glisser règle le diamètre.
+      const capBox = await box(page, '.capsule-tool');
       const toolBefore = await page.locator('.capsule-tool').textContent();
       await swipe(
         page,

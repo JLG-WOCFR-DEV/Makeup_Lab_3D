@@ -14,6 +14,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import {
+  ArrowLeftRight,
   ArrowUpFromLine,
   Check,
   ChevronDown,
@@ -104,6 +105,9 @@ export interface ImmersiveChromeProps {
   onTool: (tool: Tool) => void;
   onRadius: (radius: number) => void;
   onSymmetry: (enabled: boolean) => void;
+  /** OP-24 : dernier réglage distinct (teinte, pinceau, taille) pour basculer en un geste. */
+  previousSetup?: { label: string; swatch?: string } | null;
+  onSwapSetup?: () => void;
   onQuickBrush?: (button: HTMLButtonElement) => void;
   onKit: (trigger: HTMLButtonElement) => void;
   onSettings: () => void;
@@ -561,11 +565,46 @@ export default function ImmersiveChrome(props: ImmersiveChromeProps) {
         }
       }
     };
+    let mouseTap: { id: number; x: number; y: number; t: number; moved: boolean } | null = null;
+    const mouseMove = (event: Event) => {
+      const pointer = event as globalThis.PointerEvent;
+      if (!mouseTap || pointer.pointerId !== mouseTap.id) return;
+      if (Math.hypot(pointer.clientX - mouseTap.x, pointer.clientY - mouseTap.y) > 6) mouseTap.moved = true;
+    };
+    const mouseUp = (event: Event) => {
+      const pointer = event as globalThis.PointerEvent;
+      if (!mouseTap || pointer.pointerId !== mouseTap.id) return;
+      const current = mouseTap;
+      mouseTap = null;
+      const now = eventAt(pointer);
+      if (
+        event.type !== 'pointerup' ||
+        current.moved ||
+        now - current.t > TOUCH_GESTURES.tapMs ||
+        latest.current.tool !== 'orbit' ||
+        !latest.current.ready
+      ) {
+        setZoneSuggestion(null);
+        return;
+      }
+      const hit = latest.current.studio.current?.regionAtScreen(current.x, current.y);
+      const choices = hit ? suggestedStepsForRegion(hit.region).filter(id => id !== latest.current.step) : [];
+      setZoneSuggestion(hit && choices.length ? { label: hit.label, steps: choices } : null);
+    };
     const down = (event: Event) => {
-      if (latest.current.mobile && (event as globalThis.PointerEvent).pointerType === 'touch')
-        touchDown(event as globalThis.PointerEvent);
+      const pointer = event as globalThis.PointerEvent;
+      if (latest.current.mobile && pointer.pointerType === 'touch') touchDown(pointer);
+      else if (
+        !latest.current.mobile &&
+        pointer.pointerType !== 'touch' &&
+        pointer.button === 0 &&
+        latest.current.tool === 'orbit' &&
+        pointer.target instanceof HTMLCanvasElement
+      ) {
+        mouseTap = { id: pointer.pointerId, x: pointer.clientX, y: pointer.clientY, t: eventAt(pointer), moved: false };
+      }
       const root = latest.current.shell.current;
-      if ((event as globalThis.PointerEvent).button !== 0 || latest.current.tool === 'orbit' || !root) return;
+      if (pointer.button !== 0 || latest.current.tool === 'orbit' || !root) return;
       root.classList.add('is-stroking');
       const release = () => {
         root.classList.remove('is-stroking');
@@ -578,6 +617,7 @@ export default function ImmersiveChrome(props: ImmersiveChromeProps) {
     const resetTouches = () => {
       if (press) window.clearTimeout(press.timer);
       press = null;
+      mouseTap = null;
       lastTap = null;
       touches.clear();
       stopLoupe();
@@ -587,15 +627,21 @@ export default function ImmersiveChrome(props: ImmersiveChromeProps) {
     stage.addEventListener('pointerleave', leave);
     stage.addEventListener('pointerdown', down, true);
     window.addEventListener('pointermove', touchMove, true);
+    window.addEventListener('pointermove', mouseMove, true);
     // En bulle sur la fenêtre : le studio a déjà clos le geste quand le double tap compte les gestes.
     window.addEventListener('pointerup', touchEnd);
     window.addEventListener('pointercancel', touchEnd);
+    window.addEventListener('pointerup', mouseUp, true);
+    window.addEventListener('pointercancel', mouseUp, true);
     return () => {
       resetTouches();
       window.removeEventListener('blur', resetTouches);
       window.removeEventListener('pointermove', touchMove, true);
+      window.removeEventListener('pointermove', mouseMove, true);
       window.removeEventListener('pointerup', touchEnd);
       window.removeEventListener('pointercancel', touchEnd);
+      window.removeEventListener('pointerup', mouseUp, true);
+      window.removeEventListener('pointercancel', mouseUp, true);
       stage.removeEventListener('pointermove', move, true);
       stage.removeEventListener('pointerleave', leave);
       stage.removeEventListener('pointerdown', down, true);
@@ -801,7 +847,7 @@ export default function ImmersiveChrome(props: ImmersiveChromeProps) {
         </span>
       )}
       {steps}
-      {mobile && zoneSuggestion && !props.stepsOpen && (
+      {zoneSuggestion && !props.stepsOpen && (
         <div
           className="context-step-pill lg-surface"
           role="region"
@@ -895,6 +941,26 @@ export default function ImmersiveChrome(props: ImmersiveChromeProps) {
             >
               <FlipHorizontal2 size={18} aria-hidden="true" />
             </button>
+            {props.previousSetup && props.onSwapSetup && (
+              <button
+                type="button"
+                className="capsule-icon capsule-swap"
+                aria-label={`Revenir au réglage précédent : ${props.previousSetup.label} (X)`}
+                aria-keyshortcuts="X"
+                title={`Revenir à ${props.previousSetup.label} (X)`}
+                disabled={!ready}
+                onClick={props.onSwapSetup}
+              >
+                <ArrowLeftRight size={17} aria-hidden="true" />
+                {props.previousSetup.swatch && (
+                  <span
+                    className="capsule-swap-dot"
+                    style={{ background: props.previousSetup.swatch }}
+                    aria-hidden="true"
+                  />
+                )}
+              </button>
+            )}
             <button
               type="button"
               className="capsule-icon"
@@ -981,6 +1047,26 @@ export default function ImmersiveChrome(props: ImmersiveChromeProps) {
             >
               <FlipHorizontal2 size={18} aria-hidden="true" />
             </button>
+            {props.previousSetup && props.onSwapSetup && (
+              <button
+                type="button"
+                className="capsule-icon capsule-swap"
+                aria-label={`Revenir au réglage précédent : ${props.previousSetup.label} (X)`}
+                aria-keyshortcuts="X"
+                title={`Revenir à ${props.previousSetup.label} (X)`}
+                disabled={!ready}
+                onClick={props.onSwapSetup}
+              >
+                <ArrowLeftRight size={17} aria-hidden="true" />
+                {props.previousSetup.swatch && (
+                  <span
+                    className="capsule-swap-dot"
+                    style={{ background: props.previousSetup.swatch }}
+                    aria-hidden="true"
+                  />
+                )}
+              </button>
+            )}
             {showBrush && (
               <button
                 className="quick-brush"

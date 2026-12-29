@@ -64,6 +64,7 @@ import {
   PRODUCTS,
   REGION_LABELS,
   catalogEntry,
+  CATALOG,
   type CatalogEntry,
   shadeSwapRefusal,
   skinApplicationProduct,
@@ -184,6 +185,18 @@ import {
 } from './shortcuts';
 import { ToolOverlay } from './ToolOverlay';
 import { preferredZoneOutlines, rememberZoneOutlines } from './zone-outlines';
+import {
+  EMPTY_SETUP_PAIR,
+  brushSetupSummary,
+  createSetupSnapshot,
+  myBrushMeta,
+  productSearchMeta,
+  recordSetup,
+  savedMyBrushes,
+  swapSetup,
+  type SetupPair,
+} from './quick-resume';
+import { brushCompatible, brushPreset } from './brush-presets';
 import { applicationKit, defaultRadius, productKind, productSwatch, rememberKit, swatchClass } from './kit';
 // Mise en page du rail d'étapes, de l'en-tête d'étape et du corps du studio : doit rester chargée au démarrage,
 // même si l'étagère (ShelfPanel) est chargée à la demande. Avant style.css, comme lorsque ShelfPanel était importé directement.
@@ -557,6 +570,8 @@ export default function App() {
     stepsOpen: false,
   });
   const selectedProduct = products.find(p => p.id === options.productId) ?? products[0]!;
+  const [setupPair, setSetupPair] = useState<SetupPair>(EMPTY_SETUP_PAIR);
+  const swapSetupRef = useRef<() => void>(() => {});
 
   const restoreProducts = useEffectEvent((kit: MakeupLook['products']) => {
     const candidates = stepProducts(kit, step);
@@ -914,6 +929,8 @@ export default function App() {
         setNotice(
           next === 'off' ? 'Contours des zones masqués.' : 'Contours des zones du produit affichés en pointillés.',
         );
+      } else if (action.type === 'swapSetup') {
+        if (!document.querySelector('dialog[open]')) swapSetupRef.current();
       } else {
         const next = nextView(angle);
         latest.current.viewAngle = next;
@@ -1142,6 +1159,9 @@ export default function App() {
     if (!instance || !product) return;
     // startup-progress-v1 : visage affiché mais pinceau pas encore prêt (fin du démarrage, ouverture d'une étude) :
     // la teinte attend son tour au lieu d'être refusée. La dernière choisie l'emporte.
+    // Une zone en préparation ne change pas `ready` : on l'attend ici, sinon la teinte retenue ne serait jamais reprise.
+    for (let zone = instance.preparingZone; zone; zone = instance.preparingZone) await zone.catch(() => {});
+    if (studio.current !== instance) return;
     const { ready: shown, error } = instance.diagnostics();
     if (shown && !error && !instance.canMutate()) {
       pendingShade.current?.resolve();
@@ -1604,7 +1624,13 @@ export default function App() {
     memoryProduct?: string,
   ) => {
     const instance = studio.current;
-    if (!instance || !instance.canMutate()) return;
+    // La zone de l'étape quittée se prépare encore (verrou invisible) : attendre, personne ne relancerait cet ajout.
+    while (instance && request === stepRequest.current && studio.current === instance) {
+      const zone = instance.preparingZone;
+      if (!zone) break;
+      await zone.catch(() => {});
+    }
+    if (!instance || request !== stepRequest.current || studio.current !== instance || !instance.canMutate()) return;
     const base = defaultProductForStep(targetStep, faceCarnation(latest.current.options.metahumanFace), memoryProduct);
     if (!base) return;
     const prepared = skinApplicationProduct(base);
@@ -1727,6 +1753,58 @@ export default function App() {
     if (tab === 'render' && mobileTabFor(step) !== tab) chooseStep('render');
   };
   const hasStepProduct = offered.length > 0;
+  const activeSetup =
+    painting && hasStepProduct && selectedProduct ? createSetupSnapshot(step, selectedProduct, options) : null;
+  const currentSetupPair = activeSetup ? recordSetup(setupPair, activeSetup) : setupPair;
+  if (currentSetupPair !== setupPair) setSetupPair(currentSetupPair);
+  const previousSetup = currentSetupPair.previous;
+  /** Change d'étape sans choisir de produit : l'appelant le fait aussitôt, et un ajout par défaut en attente s'arrête. */
+  const moveToStep = (target: WorkflowStepId) => {
+    stepRequest.current++;
+    if (target === step) return;
+    if (target !== 'eyes') closeLinerGuide();
+    setPlacement(null);
+    rememberWorkflowStep(target);
+    setStep(target);
+  };
+  /** Teinte du catalogue trouvée par la recherche : elle rejoint la trousse, sur son étape. */
+  const takeCatalogShade = (entry: CatalogEntry) => {
+    dismissWelcome();
+    takingShade.current = true;
+    moveToStep(makeupStepOf(entry.product));
+    void addProduct(entry.product.id).finally(() => {
+      takingShade.current = false;
+    });
+  };
+  const swapLastSetup = () => {
+    const swapped = swapSetup(currentSetupPair);
+    if (!swapped) return;
+    const { pair, target } = swapped;
+    const targetProduct = products.find(item => item.id === target.productId);
+    if (!targetProduct) {
+      setNotice('Le réglage précédent n’est plus dans la trousse.', true);
+      return;
+    }
+    setSetupPair(pair);
+    const targetStep = paintsAt(target.step) ? target.step : makeupStepOf(targetProduct);
+    moveToStep(targetStep);
+    patchOptions({
+      productId: targetProduct.id,
+      brush: target.brush,
+      radius: target.radius,
+      pressure: target.pressure,
+      flow: target.flow,
+      brushLoad: target.brushLoad,
+      brushAngle: target.brushAngle,
+      tool: target.tool === 'orbit' ? 'deposit' : target.tool,
+      before: false,
+      view: 'material',
+    });
+    setNotice(`Réglage repris : ${brushSetupSummary(target)}.`);
+  };
+  useLayoutEffect(() => {
+    swapSetupRef.current = swapLastSetup;
+  });
   /** Capsule (lot 40) : la pastille ouvre le nuancier, en tiroir sur bureau et en feuille sur mobile. */
   const toggleInspectorSheet = () => {
     if (!mobile) {
@@ -1971,12 +2049,59 @@ export default function App() {
                 label: 'Étape · ' + s.label,
                 run: () => chooseStep(s.id),
               })),
+              ...(ready && previousSetup
+                ? [
+                    {
+                      label: `Basculer · ${brushSetupSummary(previousSetup)} (X)`,
+                      keywords: 'precedent bascule retour echanger swap',
+                      run: swapLastSetup,
+                    },
+                  ]
+                : []),
               ...(ready
                 ? products.map(p => ({
                     label: 'Teinte · ' + p.label,
+                    ...productSearchMeta(p),
                     run: () => {
                       chooseStep(makeupStepOf(p));
                       patchOptions({ productId: p.id, tool: 'deposit', before: false, view: 'material' });
+                    },
+                  }))
+                : []),
+              ...(ready && snapshot.canAddProducts
+                ? CATALOG.entries
+                    .filter(entry => !products.some(p => sourceProductId(p) === entry.product.id))
+                    .map(entry => ({
+                      label: 'Ajouter · ' + entry.product.label,
+                      ...productSearchMeta(entry.product),
+                      searchOnly: true,
+                      run: () => takeCatalogShade(entry),
+                    }))
+                : []),
+              ...(ready && painting && hasStepProduct
+                ? savedMyBrushes().map(saved => ({
+                    label: 'Mes pinceaux · ' + saved.name,
+                    meta: myBrushMeta(saved),
+                    keywords: `pinceau ${brushPreset(saved.brush)?.label ?? saved.brush} reglage favori`,
+                    run: () => {
+                      const target = brushPreset(saved.brush);
+                      if (!target) return;
+                      if (!brushCompatible(target, selectedProduct)) {
+                        setNotice(
+                          `« ${saved.name} » (${target.label}) ne s’utilise pas sur ${selectedProduct.label}.`,
+                          true,
+                        );
+                        return;
+                      }
+                      patchOptions({
+                        ...saved.settings,
+                        brush: saved.brush,
+                        brushAngle: saved.angle,
+                        tool: options.tool === 'orbit' ? 'deposit' : options.tool,
+                        before: false,
+                        view: 'material',
+                      });
+                      setNotice(`Pinceau « ${saved.name} » appliqué.`);
                     },
                   }))
                 : []),
@@ -2609,6 +2734,10 @@ export default function App() {
                 onTool={chooseTool}
                 onRadius={radius => patchOptions({ radius })}
                 onSymmetry={toggleSymmetry}
+                previousSetup={
+                  previousSetup ? { label: brushSetupSummary(previousSetup), swatch: previousSetup.swatch } : null
+                }
+                onSwapSetup={swapLastSetup}
                 onQuickBrush={button => quickBrush.current?.(button)}
                 onKit={trigger => {
                   if (!mobile) setCanvasMenu(menuOpen ? null : 'brush');

@@ -29,7 +29,9 @@ it('associe les raccourcis aux outils, produits et réglages en AZERTY comme en 
   expect(key('z', 'KeyZ', { metaKey: true })).toBeNull();
   expect(key('z', 'KeyZ', { ctrlKey: true })).toBeNull();
   expect(key('b', 'KeyB', { ctrlKey: true })).toBeNull();
-  expect(key('x', 'KeyX')).toBeNull();
+  expect(key('x', 'KeyX')).toEqual({ type: 'swapSetup' });
+  expect(key('x', 'KeyX', { metaKey: true })).toBeNull();
+  expect(key('q', 'KeyQ')).toBeNull();
 });
 
 it('borne le diamètre et fait tourner les vues', () => {

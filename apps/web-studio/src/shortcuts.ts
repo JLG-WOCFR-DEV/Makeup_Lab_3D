@@ -11,6 +11,7 @@ export type ShortcutAction =
   | { type: 'outlines' }
   | { type: 'symmetry' }
   | { type: 'eyes' }
+  | { type: 'swapSetup' }
   | { type: 'help' }
   | { type: 'cycleView' };
 
@@ -29,6 +30,7 @@ export const SHORTCUTS: readonly { keys: string[]; label: string }[] = [
   { keys: ['Espace'], label: 'Maintenir pour tourner' },
   { keys: ['Alt', 'clic'], label: 'Pipette sur le visage' },
   { keys: ['1', '2', '3'], label: 'Choisir un produit' },
+  { keys: ['X'], label: 'Basculer entre les deux derniers réglages' },
   { keys: ['−', '+'], label: 'Diamètre (ou [ et ])' },
   { keys: ['V'], label: 'Vue suivante' },
   { keys: ['A'], label: 'Avant / après' },
@@ -69,6 +71,7 @@ export function shortcutAction(event: KeyLike): ShortcutAction | null {
   if (key === 'm') return { type: 'symmetry' };
   if (key === 'z') return { type: 'outlines' };
   if (key === 'o') return { type: 'eyes' };
+  if (key === 'x') return { type: 'swapSetup' };
   if (key === 'v') return { type: 'cycleView' };
   const digit = /^(?:Digit|Numpad)([1-9])$/.exec(event.code);
   if (digit) return { type: 'product', index: Number(digit[1]) - 1 };

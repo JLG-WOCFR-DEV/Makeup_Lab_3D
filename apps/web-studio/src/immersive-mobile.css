@@ -213,6 +213,12 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.tool-capsule.is-mobile:has(.capsule-swap) .capsule-name {
+  max-width: 6ch;
+}
+.tool-capsule.is-mobile:has(.capsule-swap) .capsule-size {
+  min-width: 56px;
+}
 .tool-capsule.is-mobile .capsule-step span {
   display: none;
 }
@@ -334,49 +340,6 @@
 }
 .is-mobile-immersive .zone-chip {
   bottom: calc(var(--capsule-bottom) + var(--capsule-height) + 10px);
-}
-/* Pastille contextuelle au tap en mode Rotation : au-dessus de la capsule, cibles 44 px. */
-.context-step-pill {
-  position: fixed;
-  z-index: 28;
-  left: 50%;
-  bottom: calc(var(--capsule-bottom) + var(--capsule-height) + 10px);
-  translate: -50% 0;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  max-width: calc(100vw - 16px);
-  padding: 4px 6px 4px 12px;
-  border-radius: 999px;
-}
-.context-step-label {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--glass-ink-secondary);
-  white-space: nowrap;
-}
-.context-step-action,
-.context-step-close {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-height: 44px;
-  border-radius: 999px;
-  border: 1px solid var(--accent-border);
-  background: var(--accent-soft);
-  color: var(--accent);
-  font: inherit;
-  font-size: 12px;
-  font-weight: 600;
-  padding: 0 12px;
-}
-.context-step-close {
-  width: 44px;
-  padding: 0;
-  border-color: transparent;
-  background: transparent;
-  color: var(--glass-ink-secondary);
 }
 
 /* Pendant un geste : barre haute à 25 %, la capsule reste opaque. */

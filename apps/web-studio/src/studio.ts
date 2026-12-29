@@ -5184,6 +5184,10 @@ export class Studio {
   refusal() {
     return this.intake.gate.refusal;
   }
+  /** Zone en préparation, ou `null` : l'étude peut changer dès qu'elle se termine. */
+  get preparingZone(): Promise<void> | null {
+    return this.intake.gate.layer;
+  }
   /** Lus par les pilotes de `scripts/`, sans effet sur la réception. */
   get pointerId() {
     return this.intake.pointerId;

@@ -1,20 +1,25 @@
 import { useEffect, useRef, useState } from 'react';
+import { matchesCommandQuery } from './quick-resume';
 
-export default function CommandPalette({
-  commands,
-  onClose,
-}: {
-  commands: { label: string; run: () => void }[];
-  onClose: () => void;
-}) {
+export interface PaletteCommand {
+  label: string;
+  keywords?: string;
+  meta?: string;
+  /** Seulement une fois une recherche tapée : le catalogue noierait les commandes. */
+  searchOnly?: boolean;
+  run: () => void;
+}
+
+export default function CommandPalette({ commands, onClose }: { commands: PaletteCommand[]; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [query, setQuery] = useState('');
   useEffect(() => {
     ref.current?.showModal();
   }, []);
-  const normalize = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
-  const matches = commands.filter(command => normalize(command.label).includes(normalize(query)));
-  const run = (command: (typeof commands)[number]) => {
+  const matches = commands.filter(
+    command => (!command.searchOnly || query.trim()) && matchesCommandQuery(command, query),
+  );
+  const run = (command: PaletteCommand) => {
     ref.current?.close();
     onClose();
     command.run();
@@ -32,11 +37,16 @@ export default function CommandPalette({
         <input
           type="search"
           autoFocus
-          placeholder="Étape, teinte, éclairage, vue, Mode Zen…"
+          placeholder="Étape, teinte, fini (mat, gloss…), sous-ton (chaud, froid), pinceau…"
           value={query}
           onChange={e => setQuery(e.target.value)}
           onKeyDown={e => {
-            if (e.key === 'Enter' && matches[0]) {
+            if (e.key === 'Escape') {
+              e.preventDefault();
+              e.stopPropagation();
+              ref.current?.close();
+              onClose();
+            } else if (e.key === 'Enter' && matches[0]) {
               e.preventDefault();
               e.stopPropagation();
               run(matches[0]);
@@ -47,7 +57,8 @@ export default function CommandPalette({
       <div className="command-list">
         {matches.map(command => (
           <button type="button" className="secondary-button" key={command.label} onClick={() => run(command)}>
-            {command.label}
+            <span>{command.label}</span>
+            {command.meta && <small className="command-meta">{command.meta}</small>}
           </button>
         ))}
         {!matches.length && <p role="status">Aucune commande trouvée.</p>}
