@@ -57,6 +57,36 @@ export const SALON_PRESETS = [
 ] as const;
 export type SalonPreset = (typeof SALON_PRESETS)[number];
 
+export interface SalonLengthParams {
+  /** Longueur cible en millimètres (20 à 450). */
+  lengthMm: number;
+  /** Variation naturelle des pointes (0 = coupe nette, 0,40 = très effilé). */
+  tipVariation: number;
+}
+export interface SalonCurlParams {
+  /** Intensité de la boucle (0 à 1). */
+  curl: number;
+  /** Longueur d'un tour en millimètres (25 à 140). */
+  turnMm: number;
+  /** Distance depuis la racine avant le départ de la boucle, en millimètres (0 à 120). */
+  startMm: number;
+  /** 0 = ondulation plate en S, 1 = boucle 3D en spirale. */
+  spiral: number;
+  /** Regroupement par mèches (0 à 1). */
+  gather: number;
+}
+export const SALON_CURL_DEFAULTS: SalonCurlParams = {
+  curl: 0.35,
+  turnMm: 72,
+  startMm: 16,
+  spiral: 0.65,
+  gather: 0.35,
+};
+export const SALON_CURL_PRESETS = {
+  waves: { curl: 0.35, turnMm: 88, startMm: 22, spiral: 0.25, gather: 0.4 },
+  ringlets: { curl: 0.85, turnMm: 38, startMm: 10, spiral: 0.92, gather: 0.7 },
+  reset: { curl: 0, turnMm: 72, startMm: 16, spiral: 0.65, gather: 0 },
+} as const satisfies Record<string, SalonCurlParams>;
 export interface SalonSettings {
   tool: SalonTool;
   /** 0 à 1. */
@@ -505,6 +535,128 @@ export class SalonGroom {
     // Une boucle se lit parce que ses cheveux tournent ensemble.
     if (settings.tool === 'curl') for (const s of changed) this.clump(s, 0.75);
     return changed;
+  }
+  /**
+   * hair-salon-parametric-v1 : règle la longueur cible d'une zone (coupe ou repousse) avec variation de pointes.
+   * À appeler entre `begin()` et `end()` pour rester annulable en un seul geste.
+   */
+  setZoneLength(zone: SalonZone, params: SalonLengthParams): number[] {
+    const targetBase = clamp(params.lengthMm / 1000, HAIR_SALON.shortest, HAIR_SALON.longest),
+      variation = clamp(params.tipVariation, 0, 0.4),
+      changed: number[] = [];
+    this.W.fill(1);
+    for (let s = 0; s < this.count; s++) {
+      if (!this.inZone(s, zone)) continue;
+      const jitter = 1 - variation * unit(s * 17 + 3),
+        goal = clamp(targetBase * jitter, HAIR_SALON.shortest, HAIR_SALON.longest),
+        current = this.lengths[s]!;
+      let touched = false;
+      if (goal < current - 0.001) touched = this.shorten(s, goal);
+      else if (goal > current + 0.001) touched = this.grow(s, goal - current);
+      if (touched) changed.push(s);
+    }
+    return changed;
+  }
+  /**
+   * hair-salon-parametric-v1 : met en forme les ondulations ou boucles d'une zone selon pas, départ, spirale et
+   * regroupement. À appeler entre `begin()` et `end()` pour rester annulable en un seul geste.
+   */
+  shapeZoneCurls(zone: SalonZone, params: SalonCurlParams): number[] {
+    const amount = clamp(params.curl, 0, 1),
+      pitch = clamp(params.turnMm / 1000, 0.025, 0.14),
+      startM = clamp(params.startMm / 1000, 0, 0.12),
+      spiral = clamp(params.spiral, 0, 1),
+      gather = clamp(params.gather, 0, 1),
+      changed: number[] = [];
+    this.W.fill(1);
+    if (amount <= 0.01) {
+      for (let s = 0; s < this.count; s++) {
+        if (this.inZone(s, zone) && this.straighten(s, 1)) changed.push(s);
+      }
+      return changed;
+    }
+    for (let s = 0; s < this.count; s++) {
+      if (!this.inZone(s, zone)) continue;
+      if (this.parametricCurl(s, amount, pitch, startM, spiral)) changed.push(s);
+    }
+    if (gather > 0.05) {
+      for (const s of changed) this.clump(s, gather * 0.85);
+    }
+    return changed;
+  }
+  private parametricCurl(s: number, amount: number, pitch: number, startM: number, spiral: number) {
+    const length = this.lengths[s]!;
+    if (length < 0.03) return false;
+    const { X, Y } = this,
+      size = this.load(s),
+      seg = length / (size - 1),
+      seed = this.lockSeed[s]!,
+      r = Math.min(pitch * 0.22 * amount * (0.88 + 0.24 * seed) * (0.94 + 0.12 * unit(s * 5 + 9)), length * 0.14),
+      lateralScale = 0.18 + 0.82 * spiral,
+      ratio = pitch / Math.hypot(pitch, 2 * Math.PI * r * (0.5 + 0.5 * lateralScale)),
+      way = seed > 0.5 ? 1 : -1,
+      half = Math.max(1, Math.round((pitch / ratio / seg) * 0.5));
+    this.floors(size);
+    for (let i = 0; i < size; i++) {
+      const n = Math.min(half, i, size - 1 - i);
+      let x = 0,
+        y = 0,
+        z = 0;
+      for (let k = i - n; k <= i + n; k++) {
+        x += X[k * 3]!;
+        y += X[k * 3 + 1]!;
+        z += X[k * 3 + 2]!;
+      }
+      Y[i * 3] = x / (2 * n + 1);
+      Y[i * 3 + 1] = y / (2 * n + 1);
+      Y[i * 3 + 2] = z / (2 * n + 1);
+    }
+    let along = 0,
+      i0 = 0,
+      before = 0,
+      piece = 0;
+    const rampEnd = Math.min(length, startM + Math.min(0.05, length * 0.35));
+    for (let i = 1; i < size; i++) {
+      const open = smooth(i * seg, startM, Math.max(startM + 0.005, rampEnd));
+      along += seg * (1 - open * (1 - ratio));
+      while (i0 < size - 1 && (piece === 0 || before + piece < along)) {
+        before += piece;
+        i0++;
+        piece = Math.hypot(
+          Y[i0 * 3]! - Y[i0 * 3 - 3]!,
+          Y[i0 * 3 + 1]! - Y[i0 * 3 - 2]!,
+          Y[i0 * 3 + 2]! - Y[i0 * 3 - 1]!,
+        );
+      }
+      const a = (i0 - 1) * 3,
+        k = 1 / (piece || 1),
+        tx = (Y[a + 3]! - Y[a]!) * k,
+        ty = (Y[a + 4]! - Y[a + 1]!) * k,
+        tz = (Y[a + 5]! - Y[a + 2]!) * k,
+        t = along - before;
+      let nx = Y[a]! - CX,
+        ny = 0.02,
+        nz = Y[a + 2]! - CZ;
+      const dot = nx * tx + ny * ty + nz * tz;
+      nx -= dot * tx;
+      ny -= dot * ty;
+      nz -= dot * tz;
+      const l = Math.hypot(nx, ny, nz) || 1;
+      nx /= l;
+      ny /= l;
+      nz /= l;
+      const phase = way * ((along * 2 * Math.PI) / pitch) + seed * 6.283,
+        c = Math.cos(phase) * r * open,
+        q = Math.sin(phase) * r * open * lateralScale;
+      X[i * 3] = Y[a]! + tx * t + nx * c + (ty * nz - tz * ny) * q;
+      X[i * 3 + 1] = Y[a + 1]! + ty * t + ny * c + (tz * nx - tx * nz) * q;
+      X[i * 3 + 2] = Y[a + 2]! + tz * t + nz * c + (tx * ny - ty * nx) * q;
+    }
+    this.keep(s);
+    this.settle(size, seg);
+    this.store(s, size);
+    this.curled[s] = 1;
+    return true;
   }
   private stroke(touch: SalonTouch, settings: SalonSettings) {
     const { tool, zone } = settings,

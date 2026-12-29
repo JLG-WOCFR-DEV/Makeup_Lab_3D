@@ -4,6 +4,7 @@ import { HEAD_CENTRE } from '../apps/web-studio/src/hair-scalp-geometry';
 import { parseEpicStrands, type StrandSet } from '../apps/web-studio/src/hair-strands';
 import {
   HAIR_SALON,
+  SALON_CURL_PRESETS,
   SALON_DEFAULTS,
   SALON_PRESETS,
   SalonGroom,
@@ -221,5 +222,68 @@ describe('hair-salon-v1', () => {
     let worst = 0;
     for (let i = 0; i < read.points.length; i++) worst = Math.max(worst, Math.abs(read.points[i]! - groom.points[i]!));
     expect(worst).toBeLessThan(0.00002);
+  });
+
+  it('règle la longueur par zone avec variation de pointes et annule au bit près (hair-salon-parametric-v1)', () => {
+    const groom = new SalonGroom(head(0.2), skin),
+      before = copy(groom),
+      fixed = roots(groom);
+    groom.begin();
+    const shortened = groom.setZoneLength('nape', { lengthMm: 90, tipVariation: 0.12 });
+    groom.end();
+    expect(shortened.length).toBeGreaterThan(20);
+    expect(groom.medianLength('nape')).toBeLessThan(0.1);
+    expect(groom.medianLength('top')).toBeCloseTo(0.2, 2);
+    expect(sameBits(roots(groom), fixed)).toBe(true);
+    const afterShort = copy(groom);
+    groom.begin();
+    const grown = groom.setZoneLength('nape', { lengthMm: 260, tipVariation: 0 });
+    groom.end();
+    expect(grown.length).toBeGreaterThan(20);
+    expect(groom.medianLength('nape')).toBeGreaterThan(0.24);
+    groom.undo();
+    expect(same(groom, afterShort)).toBe(true);
+    groom.undo();
+    expect(same(groom, before)).toBe(true);
+  });
+
+  it('forme des ondulations ou des anglaises par zone, lisse à zéro et annule au bit près (hair-salon-parametric-v1)', () => {
+    const groom = new SalonGroom(head(0.24), skin),
+      before = copy(groom),
+      fixed = roots(groom),
+      bendOf = (g: SalonGroom, list: number[]) => {
+        let sum = 0;
+        for (const s of list) {
+          const a = g.starts[s]!,
+            b = g.starts[s + 1]! - 1,
+            mid = ((a + b) >> 1) * 3;
+          const mx = (g.points[a * 3]! + g.points[b * 3]!) * 0.5,
+            mz = (g.points[a * 3 + 2]! + g.points[b * 3 + 2]!) * 0.5;
+          sum += Math.hypot(g.points[mid]! - mx, g.points[mid + 2]! - mz);
+        }
+        return sum / Math.max(1, list.length);
+      };
+    groom.prepare({ tool: 'curl', zone: 'all' });
+    const prepared = copy(groom);
+    groom.begin();
+    const wavy = groom.shapeZoneCurls('all', SALON_CURL_PRESETS.waves);
+    groom.end();
+    expect(wavy.length).toBeGreaterThan(100);
+    expect(sameBits(roots(groom), fixed)).toBe(true);
+    const afterWaves = copy(groom);
+    groom.begin();
+    const ringlets = groom.shapeZoneCurls('all', SALON_CURL_PRESETS.ringlets);
+    groom.end();
+    expect(ringlets.length).toBeGreaterThan(100);
+    expect(bendOf(groom, ringlets)).toBeGreaterThan(0.01);
+    groom.begin();
+    groom.shapeZoneCurls('all', SALON_CURL_PRESETS.reset);
+    groom.end();
+    groom.undo();
+    groom.undo();
+    expect(same(groom, afterWaves)).toBe(true);
+    groom.undo();
+    expect(same(groom, prepared)).toBe(true);
+    expect(before.lengths.length).toBe(groom.count);
   });
 });

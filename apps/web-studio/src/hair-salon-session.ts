@@ -5,7 +5,15 @@ import type { FaceHairFit } from './face-hair-fit';
 import { HEAD_CENTRE, profileSample } from './hair-scalp-geometry';
 import type { HairSkullSurface } from './hair-skull-fit';
 import { loadStrandSet } from './hair-strands';
-import { SalonGroom, SALON_DEFAULTS, type SalonPreset, type SalonSettings, type SalonZone } from './hair-salon';
+import {
+  SalonGroom,
+  SALON_DEFAULTS,
+  type SalonCurlParams,
+  type SalonLengthParams,
+  type SalonPreset,
+  type SalonSettings,
+  type SalonZone,
+} from './hair-salon';
 import { SkinField, measureSkin, shirtThickness } from './hair-salon-skin';
 import { DRAFT_ID, hairstylesChanged, listHairstyles, loadHairstyle, saveHairstyle } from './hair-salon-store';
 
@@ -19,16 +27,22 @@ export interface SalonHost {
   camera: THREE.PerspectiveCamera;
   scene: THREE.Scene;
   surface: AvatarSurface;
+  controls?: { target: THREE.Vector3; update: () => void };
+  poseHead?: (yaw: number, pitch?: number) => void;
+  restHead?: () => void;
   /** Rotation temporaire (Espace) ou studio occupé : le salon laisse passer l'appui. */
   idle: () => boolean;
   render: () => void;
 }
+export type SalonMotionPreview = 'shake' | 'orbit';
 export interface SalonState {
   canUndo: boolean;
   canRedo: boolean;
   /** Longueur médiane de la zone choisie, en mètres. */
   length: number;
   edited: boolean;
+  /** Essai de mouvement ou de rotation en cours dans le salon. */
+  preview: SalonMotionPreview | null;
   /** Échec d'enregistrement du travail en cours. */
   warning: string | null;
 }
@@ -111,6 +125,12 @@ export class HairSalonSession {
   private touched = new Set<number>();
   private saving: ReturnType<typeof setTimeout> | null = null;
   private saved: Promise<void> = Promise.resolve();
+  private motion: {
+    kind: SalonMotionPreview;
+    startedAt: number | null;
+    durationMs: number;
+    orbitOffset?: THREE.Vector3;
+  } | null = null;
   private closed = false;
 
   constructor(
@@ -155,6 +175,10 @@ export class HairSalonSession {
     host.render();
   }
 
+  /** Vrai pendant l'essai « Secouer » : laisse temporairement la physique des mèches jouer. */
+  get previewing() {
+    return this.motion?.kind === 'shake';
+  }
   private read(warning: string | null): SalonState {
     const { groom } = this;
     return {
@@ -162,6 +186,7 @@ export class HairSalonSession {
       canRedo: groom.canRedo,
       length: groom.medianLength(this.settings.zone),
       edited: this.edited,
+      preview: this.motion?.kind ?? null,
       warning,
     };
   }
@@ -196,6 +221,7 @@ export class HairSalonSession {
   // Actions d'ensemble -------------------------------------------------------------------------------------------------
 
   private action(run: () => ArrayLike<number>) {
+    this.stopMotion();
     this.finish();
     const { groom } = this;
     groom.begin();
@@ -213,12 +239,62 @@ export class HairSalonSession {
   cut(zone: SalonZone = this.settings.zone) {
     return this.action(() => this.groom.cutLine(this.line.height, this.line.slope, zone));
   }
+  /** hair-salon-parametric-v1 : règle la longueur cible d'une zone en un seul geste annulable. */
+  applyLength(params: SalonLengthParams, zone: SalonZone = this.settings.zone) {
+    return this.action(() => this.groom.setZoneLength(zone, params));
+  }
+  /** hair-salon-parametric-v1 : applique ondulations ou boucles paramétriques en un seul geste annulable. */
+  applyCurls(params: SalonCurlParams, zone: SalonZone = this.settings.zone) {
+    this.stopMotion();
+    this.finish();
+    if (params.curl > 0.01 && this.groom.prepare({ tool: 'curl', zone })) this.show();
+    return this.action(() => this.groom.shapeZoneCurls(zone, params));
+  }
+  /** hair-salon-parametric-v1 : aperçu rapide (secouer « Non » ou tour 360°), annulable au clic ou à la fermeture. */
+  testMotion(kind: SalonMotionPreview | null) {
+    if (this.closed) return;
+    if (!kind || this.motion?.kind === kind) {
+      this.stopMotion();
+      return;
+    }
+    this.stopMotion();
+    this.finish();
+    this.point(null);
+    if (kind === 'shake') {
+      this.hair.strandMotion?.hold(false);
+      this.motion = { kind: 'shake', startedAt: null, durationMs: 1650 };
+    } else {
+      const target = this.host.controls?.target ?? HEAD_CENTRE;
+      this.motion = {
+        kind: 'orbit',
+        startedAt: null,
+        durationMs: 2400,
+        orbitOffset: this.host.camera.position.clone().sub(target),
+      };
+    }
+    this.emit();
+    this.host.render();
+  }
+  stopMotion() {
+    const active = this.motion;
+    if (!active) return;
+    this.motion = null;
+    if (active.kind === 'shake') {
+      this.host.restHead?.();
+      this.hair.strandMotion?.hold(true);
+      this.host.surface.resetHairMotion();
+    }
+    this.emit();
+    this.host.render();
+  }
   undo() {
+    this.stopMotion();
     this.finish();
     const changed = this.groom.undo();
     if (changed) this.settle(changed);
   }
   redo() {
+    this.stopMotion();
     this.finish();
     const changed = this.groom.redo();
     if (changed) this.settle(changed);
@@ -288,6 +364,7 @@ export class HairSalonSession {
     if (shown || was) host.render();
   }
   private readonly down = (event: PointerEvent) => {
+    if (this.motion) this.stopMotion();
     if (event.button !== 0 || !event.isPrimary || this.pointer !== null || this.paused || !this.host.idle()) return;
     const hit = this.pick(event.clientX, event.clientY);
     if (!hit) return;
@@ -354,6 +431,24 @@ export class HairSalonSession {
     if (this.closed) return;
     if (this.host.surface.visibleHair !== this.hair || !this.hair.tailoring) {
       this.onLost?.();
+      return;
+    }
+    if (this.motion) {
+      const m = this.motion;
+      if (m.startedAt === null) m.startedAt = time;
+      const t = THREE.MathUtils.clamp((time - m.startedAt) / m.durationMs, 0, 1);
+      if (m.kind === 'shake') {
+        const yaw = Math.sin(t * Math.PI * 4) * (1 - t) * 0.42;
+        this.host.poseHead?.(yaw, 0);
+      } else if (m.orbitOffset) {
+        const target = this.host.controls?.target ?? HEAD_CENTRE,
+          angle = (0.5 - 0.5 * Math.cos(Math.PI * t)) * Math.PI * 2,
+          rotated = m.orbitOffset.clone().applyAxisAngle(THREE.Object3D.DEFAULT_UP, angle);
+        this.host.camera.position.copy(target).add(rotated);
+        this.host.controls?.update();
+      }
+      if (t >= 1) this.stopMotion();
+      else this.host.render();
       return;
     }
     if (this.pointer !== null) {
@@ -458,6 +553,7 @@ export class HairSalonSession {
   /** Range l'outil ; la coiffure reste sur la tête, ou la coupe livrée revient si rien n'a changé. */
   async close() {
     if (this.closed) return;
+    this.stopMotion();
     this.finish();
     this.closed = true;
     this.scope.abort();

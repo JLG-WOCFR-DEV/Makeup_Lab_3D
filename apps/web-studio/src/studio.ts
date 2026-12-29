@@ -2464,6 +2464,9 @@ export class Studio {
           camera: this.camera,
           scene: this.scene,
           surface,
+          controls: this.controls,
+          poseHead: (yaw, pitch = 0) => this.headPoise.pose(yaw, pitch),
+          restHead: () => this.headPoise.rest(),
           idle: () => !this.temporaryOrbit && this.canMutate(),
           render: () => {
             this.renderRequested = true;
@@ -2677,6 +2680,7 @@ export class Studio {
     if (weights) this.showFace(weights);
   }
   private stepFace(time: number) {
+    if (this.hairSalon?.previewing) return;
     if (this.facePinned || !this.surface.faceRig) return;
     if (!this.options.faceMotion) {
       if (this.intake.pointerId === null) this.headPoise.rest();
@@ -3097,7 +3101,9 @@ export class Studio {
       this.probedHair = probe ? hair : null;
       hair?.setProbe(probe ? probe.center : null, probe?.radius ?? 0);
       this.hairSalon?.frame(time);
-      const hairEnabled = !!hair && !this.hairSalon && (this.snapshot.hairMotionEnabled || !!probe);
+      const salonPreview = !!this.hairSalon?.previewing;
+      const hairEnabled =
+        !!hair && (!this.hairSalon || salonPreview) && (this.snapshot.hairMotionEnabled || !!probe || salonPreview);
       const movingJewelry = this.snapshot.jewelryMotionEnabled && (this.surface.jewelry?.pendantCount ?? 0) > 0;
       const jewelryTime = this.jewelryClock.step(time, movingJewelry);
       const headYaw = this.headPoise.rotation.y;

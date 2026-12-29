@@ -1,7 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import { Download, Redo2, Rotate3d, Save, Scissors, Undo2, X } from 'lucide-react';
 import { hairStyleLabel, isDrawnHair, wornHairstyle } from './avatar-hair';
-import { SALON_DEFAULTS, type SalonPreset, type SalonSettings, type SalonTool, type SalonZone } from './hair-salon';
+import {
+  SALON_CURL_DEFAULTS,
+  SALON_CURL_PRESETS,
+  SALON_DEFAULTS,
+  type SalonCurlParams,
+  type SalonPreset,
+  type SalonSettings,
+  type SalonTool,
+  type SalonZone,
+} from './hair-salon';
 import type { HairSalonSession, SalonState } from './hair-salon-session';
 import { listHairstyles } from './hair-salon-store';
 import type { Studio } from './studio';
@@ -89,6 +98,9 @@ export default function HairSalonPanel({
     [radius, setRadius] = useState(0.022),
     [turning, setTurning] = useState(false),
     [line, setLine] = useState<{ height: number; slope: number } | null>(null),
+    [lengthMm, setLengthMm] = useState(200),
+    [tipVariation, setTipVariation] = useState(0.06),
+    [curlParams, setCurlParams] = useState<SalonCurlParams>(SALON_CURL_DEFAULTS),
     [name, setName] = useState(''),
     [saving, setSaving] = useState(false),
     callbacks = useRef({ onClose, onNotice });
@@ -108,6 +120,7 @@ export default function HairSalonPanel({
         };
         setSession(opened);
         setState(opened.state);
+        setLengthMm(Math.max(20, Math.min(450, Math.round(opened.state.length * 1000))));
         const worn = wornHairstyle(opened.style),
           known = worn && (await listHairstyles().catch(() => [])).find(style => style.id === worn);
         if (live && known) setName(known.name);
@@ -155,6 +168,9 @@ export default function HairSalonPanel({
       setSettings(previous => ({ ...previous, ...patch }));
       if (patch.tool) turn(false);
       session?.change(patch);
+      if (patch.zone && session) {
+        setLengthMm(Math.max(20, Math.min(450, Math.round(session.state.length * 1000))));
+      }
     },
     turn = (on: boolean) => {
       setTurning(on);
@@ -349,6 +365,167 @@ export default function HairSalonPanel({
           {settings.zone === 'all' ? tool.whole.replace('la zone', 'la tête') : tool.whole}
         </button>
       )}
+      <div className="hair-salon-motion" role="group" aria-label="Essai de mouvement">
+        <button
+          type="button"
+          aria-pressed={state?.preview === 'shake'}
+          disabled={off}
+          onClick={() => session?.testMotion('shake')}
+        >
+          Secouer « Non »
+        </button>
+        <button
+          type="button"
+          aria-pressed={state?.preview === 'orbit'}
+          disabled={off}
+          onClick={() => session?.testMotion('orbit')}
+        >
+          Tour 360°
+        </button>
+      </div>
+
+      <details>
+        <summary>Longueur et boucles</summary>
+        <div className="hair-salon-parametric">
+          <label className="hair-salon-range">
+            <span>
+              Longueur · {ZONES[settings.zone]} <output>{lengthMm} mm</output>
+            </span>
+            <input
+              type="range"
+              min={20}
+              max={450}
+              step={5}
+              value={lengthMm}
+              disabled={off}
+              onChange={event => setLengthMm(Number(event.target.value))}
+            />
+          </label>
+          <label className="hair-salon-range">
+            <span>
+              Variation pointes <output>{Math.round(tipVariation * 100)} %</output>
+            </span>
+            <input
+              type="range"
+              min={0}
+              max={0.4}
+              step={0.02}
+              value={tipVariation}
+              disabled={off}
+              onChange={event => setTipVariation(Number(event.target.value))}
+            />
+          </label>
+          <button
+            type="button"
+            className="atelier-fx-toggle"
+            disabled={off}
+            onClick={() => session?.applyLength({ lengthMm, tipVariation })}
+          >
+            Appliquer la longueur
+          </button>
+
+          <label className="hair-salon-range">
+            <span>
+              Boucles <output>{Math.round(curlParams.curl * 100)} %</output>
+            </span>
+            <input
+              type="range"
+              min={0}
+              max={1}
+              step={0.05}
+              value={curlParams.curl}
+              disabled={off}
+              onChange={event => setCurlParams(prev => ({ ...prev, curl: Number(event.target.value) }))}
+            />
+          </label>
+          <label className="hair-salon-range">
+            <span>
+              Pas <output>{curlParams.turnMm} mm</output>
+            </span>
+            <input
+              type="range"
+              min={25}
+              max={140}
+              step={5}
+              value={curlParams.turnMm}
+              disabled={off}
+              onChange={event => setCurlParams(prev => ({ ...prev, turnMm: Number(event.target.value) }))}
+            />
+          </label>
+          <label className="hair-salon-range">
+            <span>
+              Départ <output>{curlParams.startMm} mm</output>
+            </span>
+            <input
+              type="range"
+              min={0}
+              max={120}
+              step={4}
+              value={curlParams.startMm}
+              disabled={off}
+              onChange={event => setCurlParams(prev => ({ ...prev, startMm: Number(event.target.value) }))}
+            />
+          </label>
+          <label className="hair-salon-range">
+            <span>
+              Spirale <output>{Math.round(curlParams.spiral * 100)} %</output>
+            </span>
+            <input
+              type="range"
+              min={0}
+              max={1}
+              step={0.05}
+              value={curlParams.spiral}
+              disabled={off}
+              onChange={event => setCurlParams(prev => ({ ...prev, spiral: Number(event.target.value) }))}
+            />
+          </label>
+          <label className="hair-salon-range">
+            <span>
+              Regroupement <output>{Math.round(curlParams.gather * 100)} %</output>
+            </span>
+            <input
+              type="range"
+              min={0}
+              max={1}
+              step={0.05}
+              value={curlParams.gather}
+              disabled={off}
+              onChange={event => setCurlParams(prev => ({ ...prev, gather: Number(event.target.value) }))}
+            />
+          </label>
+          <div className="hair-salon-curl-presets" role="group" aria-label="Styles de boucles">
+            {(
+              [
+                ['waves', 'Ondulations'],
+                ['ringlets', 'Anglaises'],
+                ['reset', 'Lisser'],
+              ] as const
+            ).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                disabled={off}
+                onClick={() => {
+                  const next = { ...SALON_CURL_PRESETS[id] };
+                  setCurlParams(next);
+                  session?.applyCurls(next);
+                }}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            className="atelier-fx-toggle"
+            disabled={off}
+            onClick={() => session?.applyCurls(curlParams)}
+          >
+            Appliquer les boucles
+          </button>
+        </div>
+      </details>
 
       <details>
         <summary>Coiffages tout prêts</summary>

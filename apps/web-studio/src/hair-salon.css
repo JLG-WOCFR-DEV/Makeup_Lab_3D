@@ -91,6 +91,25 @@
   gap: 6px;
   margin-bottom: 6px;
 }
+.hair-salon-motion {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.hair-salon-motion button,
+.hair-salon-curl-presets button {
+  min-height: 44px;
+}
+.hair-salon-parametric {
+  display: grid;
+  gap: 6px;
+  padding-top: 4px;
+}
+.hair-salon-curl-presets {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
 /* Mobile : en bas, au-dessus de la capsule ; la tête reste visible au-dessus. */
 .app-shell.is-mobile-immersive .hair-salon-card {
   top: auto;

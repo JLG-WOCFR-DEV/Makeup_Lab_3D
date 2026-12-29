@@ -1,4 +1,5 @@
 import * as THREE from 'three/webgpu';
+import { wetFilmClearcoatNodes } from './wet-film';
 import { skinCurvatureTexture } from './skin-translucency';
 import {
   BRDF_GGX,
@@ -356,7 +357,13 @@ export class SkinNodeMaterial extends THREE.MeshPhysicalNodeMaterial {
   skinBaseAoNode: THREE.Node<'float'> | null = null;
   /** skin-sss-v2 : poids de courbure 0–1 ; `null` = diffusion de skin-shading-v1, code inchangé. */
   skinSubsurfaceNode: THREE.Node<'float'> | null = null;
-  private readonly macro = { lip: uniform(0), sebum: uniform(0), sebumV2: uniform(0), lash: uniform(0) };
+  private readonly macro = {
+    lip: uniform(0),
+    sebum: uniform(0),
+    sebumV2: uniform(0),
+    lash: uniform(0),
+    wetFilm: uniform(1),
+  };
   get lipMicrofoldNode(): THREE.Node<'float'> {
     return this.macro.lip;
   }
@@ -369,6 +376,13 @@ export class SkinNodeMaterial extends THREE.MeshPhysicalNodeMaterial {
   }
   get lashShadowNode(): THREE.Node<'float'> {
     return this.macro.lash;
+  }
+  /** wet-film-v1 : 1 = filtrage spéculaire GGX sur le vernis gloss/humide, 0 = vernis fixe (0,08). */
+  get wetFilmNode(): THREE.Node<'float'> {
+    return this.macro.wetFilm;
+  }
+  setWetFilm(enabled: boolean) {
+    this.macro.wetFilm.value = enabled ? 1 : 0;
   }
   /** Commutation par uniforme uniquement : 0 recompilation et 0/255 quand désactivé. */
   setLipMicrofold(model: LipMicrofoldModel) {
@@ -557,6 +571,17 @@ export function applySkinShading(
   material.normalNode = Fn((builder: THREE.NodeBuilder) =>
     (builder.context as { aoPrepass?: boolean }).aoPrepass ? smooth : detailed,
   )();
+  // wet-film-v1 : filtre la rugosité et la normale du vernis clearcoat sur les zones gloss/humides (0/255 sans gloss).
+  if (makeup?.gloss) {
+    const coat = wetFilmClearcoatNodes({
+      normal: detailed,
+      face: asVec3(normalViewGeometry),
+      gloss: makeup.gloss,
+      gate: float(material.wetFilmNode),
+    });
+    material.clearcoatRoughnessNode = coat.roughnessNode;
+    material.clearcoatNormalNode = coat.normalNode;
+  }
 
   const fuzzMask = texture(surfaceTexture, uv()).a;
   const { color, roughness: fuzzRoughness, powderBoost, fill } = SKIN_SHADING.fuzz;
