@@ -1,6 +1,15 @@
 import { useEffect, useRef, useState, type ChangeEvent, type RefObject } from 'react';
 import { SHOOTING_EXPRESSIONS, type ShootingExpressionId } from './face-motion';
 import {
+  FACE_SCENE_LIST,
+  FaceHold,
+  FaceScene,
+  REST_POSE,
+  isRestPose,
+  type FaceSceneId,
+  type HeldPose,
+} from './face-scenes';
+import {
   SHOOTING_BACKDROPS,
   applyShootingPhotoFinish,
   createShootingBackdropTexture,
@@ -15,6 +24,19 @@ import type { LightingPreset } from './lighting';
 import type { Studio } from './studio';
 import './shooting-studio.css';
 
+/** Pose tenue : curseurs en pourcentage ; le regard va de gauche à droite de l'écran, et de bas en haut. */
+const POSE_SLIDERS: readonly { key: keyof HeldPose; label: string; ends?: readonly [string, string] }[] = [
+  { key: 'smile', label: 'Sourire' },
+  { key: 'brows', label: 'Sourcils levés' },
+  { key: 'squint', label: 'Yeux plissés' },
+  { key: 'gazeX', label: 'Regard de côté', ends: ['gauche', 'droite'] },
+  { key: 'gazeY', label: 'Regard vertical', ends: ['bas', 'haut'] },
+];
+const poseText = (value: number, ends?: readonly [string, string]) => {
+  const amount = Math.round(Math.abs(value) * 100);
+  return `${amount} %${ends && amount ? ` ${ends[value < 0 ? 0 : 1]}` : ''}`;
+};
+
 export type ShootingStudioTab = 'shooting' | 'inspire';
 
 /** Mode Shooting & « Inspire-moi » (lot 32) : panneau paresseux, 100 % local, cibles >= 44 px. */
@@ -25,6 +47,10 @@ export default function ShootingStudio({
   ready,
   canAdd,
   face,
+  animated,
+  painting,
+  onFreeHand,
+  onShown,
   onLighting,
   onPrepareKit,
   onExportReel,
@@ -37,6 +63,14 @@ export default function ShootingStudio({
   ready: boolean;
   canAdd: boolean;
   face?: string;
+  /** Le visage a ses mouvements cuits. */
+  animated: boolean;
+  /** Un pinceau est en main : la pose tenue a cédé. */
+  painting: boolean;
+  /** Pose le pinceau (outil Rotation) : une scène ou une pose ne se joue que main libre. */
+  onFreeHand: () => void;
+  /** Panneau posé ou retiré : la vue se recadre dans la zone libre. */
+  onShown: (shown: boolean) => void;
   onLighting: (preset: LightingPreset) => void;
   onPrepareKit: (label: string, ids: readonly string[], selectId?: string) => Promise<void>;
   onExportReel: (options: ReelExportOptions) => void;
@@ -47,6 +81,9 @@ export default function ShootingStudio({
     photoInput = useRef<HTMLInputElement>(null),
     closeRef = useRef(onClose);
   const [expr, setExpr] = useState<ShootingExpressionId | null>(null);
+  const [scene, setScene] = useState<FaceSceneId | null>(null);
+  const [pose, setPose] = useState<HeldPose>({ ...REST_POSE });
+  const hold = useRef<FaceHold | null>(null);
   const [backdrop, setBackdrop] = useState<ShootingBackdropId>('none');
   const [flashOn, setFlashOn] = useState(true);
   const [flashPulse, setFlashPulse] = useState(false);
@@ -63,6 +100,10 @@ export default function ShootingStudio({
   }, [onClose]);
 
   const mounted = useRef(true);
+  useEffect(() => {
+    onShown(true);
+    return () => onShown(false);
+  }, [onShown]);
 
   useEffect(() => {
     mounted.current = true;
@@ -93,6 +134,37 @@ export default function ShootingStudio({
     [shotUrl],
   );
 
+  const neutral = () => {
+    hold.current = null;
+    setPose({ ...REST_POSE });
+    setExpr(null);
+    studio.current?.clearExpression();
+  };
+  const playScene = (id: FaceSceneId) => {
+    if (scene === id) return neutral();
+    const spec = FACE_SCENE_LIST.find(entry => entry.id === id)!;
+    hold.current = null;
+    setPose({ ...REST_POSE });
+    setExpr(null);
+    onFreeHand();
+    const played = studio.current?.performFace(
+      head =>
+        new FaceScene(spec, head, () => mounted.current && setScene(current => (current === id ? null : current))),
+    );
+    setScene(played ? id : null);
+    if (!played) onNotice('Ce visage ne s’anime pas pour le moment.');
+  };
+  const holdPose = (patch: Partial<HeldPose>) => {
+    const next = { ...pose, ...patch };
+    setPose(next);
+    onFreeHand();
+    if (!hold.current) {
+      const made = new FaceHold();
+      if (!studio.current?.performFace(() => made)) return onNotice('Ce visage ne s’anime pas pour le moment.');
+      hold.current = made;
+    }
+    hold.current.set(next);
+  };
   const chooseBackdrop = (id: ShootingBackdropId) => {
     setBackdrop(id);
     const s = studio.current,
@@ -207,15 +279,53 @@ export default function ShootingStudio({
                   {e.label}
                 </button>
               ))}
-              <button
-                type="button"
-                disabled={!ready}
-                onClick={() => {
-                  setExpr(null);
-                  studio.current?.clearExpression();
-                }}
-              >
+              <button type="button" disabled={!ready} onClick={neutral}>
                 Pose neutre
+              </button>
+            </div>
+            <h3>Scènes</h3>
+            <div className="shooting-grid" role="group" aria-label="Scènes">
+              {FACE_SCENE_LIST.map(entry => (
+                <button
+                  key={entry.id}
+                  type="button"
+                  disabled={!ready || !animated}
+                  aria-pressed={scene === entry.id}
+                  title={scene === entry.id ? 'Arrêter la scène' : `Jouer la scène (${Math.round(entry.duration)} s)`}
+                  onClick={() => playScene(entry.id)}
+                >
+                  {entry.label}
+                </button>
+              ))}
+            </div>
+            <h3>Tenir une pose</h3>
+            <div className="shooting-pose" role="group" aria-label="Tenir une pose">
+              {POSE_SLIDERS.map(({ key, label, ends }) => (
+                // `htmlFor` : sans lui, c'est le pourcentage (`output`) qui porterait le nom du curseur.
+                <label key={key} htmlFor={`shooting-pose-${key}`}>
+                  <span>
+                    {label} <output>{poseText(pose[key], ends)}</output>
+                  </span>
+                  <input
+                    id={`shooting-pose-${key}`}
+                    type="range"
+                    min={ends ? -1 : 0}
+                    max={1}
+                    step={0.05}
+                    value={pose[key]}
+                    disabled={!ready || !animated}
+                    aria-valuetext={poseText(pose[key], ends)}
+                    onChange={event => holdPose({ [key]: Number(event.target.value) })}
+                  />
+                </label>
+              ))}
+              {painting && !isRestPose(pose) && (
+                <p className="microcopy" role="status">
+                  Un pinceau est en main : le visage revient au repos. La pose reprend avec l’outil Rotation.
+                </p>
+              )}
+              <button type="button" disabled={!ready || isRestPose(pose)} onClick={() => holdPose({ ...REST_POSE })}>
+                Relâcher la pose
               </button>
             </div>
             <h3>Décors bokeh</h3>

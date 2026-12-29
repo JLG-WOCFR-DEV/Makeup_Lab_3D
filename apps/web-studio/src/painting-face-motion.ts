@@ -26,6 +26,8 @@ interface PaintingFrame {
   salonTalk?: boolean;
   /** Direction de la caméra vue de la tête (`eye-contact-v1`). */
   camera?: GazeTarget | null;
+  /** Main libre : une scène ou une pose tenue peut se montrer. */
+  stage?: boolean;
 }
 
 /** Les échéances suivent l’horloge du visage, suspendue pendant le dépôt et les allocations. */
@@ -78,6 +80,7 @@ export class PaintingFaceMotion {
       salonTalk: !!frame.salonTalk && !frame.stroking && zone !== 'mouth',
       camera: frame.camera ?? null,
       eyeContact: !!settings.eyeContact,
+      stage: !!frame.stage && !frame.stroking,
     });
     if (
       this.lipFinishAt !== null &&

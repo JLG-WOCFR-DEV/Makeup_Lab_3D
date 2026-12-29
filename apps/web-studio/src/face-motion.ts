@@ -175,17 +175,39 @@ export interface FaceMotionInput {
   camera?: GazeTarget | null;
   /** Le regard suit la caméra entre les gestes ; les yeux restent où ils sont sous le pinceau. */
   eyeContact?: boolean;
+  /** Scène ou pose tenue permise (`FaceStage`) : jamais un pinceau en main. */
+  stage?: boolean;
 }
+/** Tête en radians, dans le sens du groupe `HeadPoise` : gauche du personnage et bas positifs. */
+export interface HeadAngles {
+  readonly yaw: number;
+  readonly pitch: number;
+}
+/**
+ * Ce qui se joue par-dessus la micro-vie : scène ou pose tenue de `face-scenes.ts`, chargé à la demande. `share` va de
+ * 0 à 1 selon que la main est libre. `apply` rend faux une fois terminé ; `end` suit toujours, même interrompu.
+ */
+export interface FaceStage {
+  apply(delta: number, weights: Float32Array, input: FaceMotionInput, share: number): boolean;
+  /** Reste en place quand un pinceau l'a fait céder, et revient ensuite. Une scène, elle, s'arrête. */
+  readonly holds: boolean;
+  /** Suspend la « Discussion au salon ». */
+  readonly quiet: boolean;
+  readonly head: HeadAngles | null;
+  end?(): void;
+}
+/** Vitesse à laquelle la main libre rend la pose, et le pinceau la fait céder (s). */
+const STAGE_TAU = 0.05;
 /** Pose des yeux retenue : les yeux forcés passent avant la pose d'étape. Forcés ouverts, le regard levé reste permis. */
 export const forcedEyePose = (eyes: ForcedEyes, step: FacePose | null): FacePose | null =>
   eyes === 'closed' ? 'closed' : eyes === 'open' ? (step === 'up' ? 'up' : null) : step;
 
-const clamp = (value: number) => Math.max(0, Math.min(1, value));
-const smooth = (value: number) => {
+export const clamp = (value: number) => Math.max(0, Math.min(1, value));
+export const smooth = (value: number) => {
   const t = clamp(value);
   return t * t * (3 - 2 * t);
 };
-const approach = (value: number, target: number, delta: number, tau: number) =>
+export const approach = (value: number, target: number, delta: number, tau: number) =>
   value + (target - value) * (1 - Math.exp(-delta / tau));
 const seeded = (seed: number) => () => {
   seed = (seed + 0x6d2b79f5) | 0;
@@ -193,8 +215,9 @@ const seeded = (seed: number) => () => {
   t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 };
-type Track = readonly (readonly [number, number])[];
-const sample = (track: Track, time: number) => {
+export type Track = readonly (readonly [number, number])[];
+/** Avant la première clé d'une piste : sa première valeur. */
+export const sampleTrack = (track: Track, time: number) => {
   for (let i = 1; i < track.length; i++) {
     const [t0, v0] = track[i - 1]!,
       [t1, v1] = track[i]!;
@@ -271,9 +294,9 @@ export function catwalkPose(age: number) {
   const t = Math.max(0, Math.min(4, age)),
     e = env(t, 0.8, 3, 1);
   return {
-    headYaw: sample(CW_YAW, t),
+    headYaw: sampleTrack(CW_YAW, t),
     headPitch: e ? -0.05 * e : 0,
-    cameraYaw: sample(CW_CAM, t),
+    cameraYaw: sampleTrack(CW_CAM, t),
     cameraDistanceScale: 1 - 0.07 * e,
   };
 }
@@ -306,6 +329,10 @@ export class FaceMotionDirector {
   private lipAge: number | null = null;
   private lipFade = 1;
   private shooting: { id: ShootingExpressionId; age: number; duration: number } | null = null;
+  private stage: FaceStage | null = null;
+  private stageShare = 0;
+  /** Une scène interrompue par un pinceau ne reprend pas. */
+  private stageLeaving = false;
   private talkRandom: () => number;
   private talkFade = 0;
   private talkPhase: 'speak' | 'listen' = 'speak';
@@ -352,6 +379,7 @@ export class FaceMotionDirector {
   /** Aucune paupière ni regard en transit : un trait commencé maintenant se reprendra à la même pose. */
   settled(pose: FacePose | null) {
     return (
+      !this.staged &&
       this.blinkAge === null &&
       this.closure === (pose === 'closed' ? 1 : 0) &&
       Math.abs(this.lift - (pose === 'up' ? FACE_MOTION.lookUp : 0)) < 0.01 &&
@@ -362,6 +390,7 @@ export class FaceMotionDirector {
   /** Pose atteinte sans délai : recours d'un appui plus court que la transition. */
   settle(delta: number, input: FaceMotionInput) {
     this.blinkAge = null;
+    this.yieldStage(0);
     this.closure = input.pose === 'closed' ? 1 : 0;
     this.lift = input.pose === 'up' ? FACE_MOTION.lookUp : 0;
     if (input.pose) this.contact.x = this.contact.y = this.contact.share = 0;
@@ -385,11 +414,48 @@ export class FaceMotionDirector {
   playExpression(id: ShootingExpressionId) {
     const spec = SHOOTING_EXPRESSIONS.find(entry => entry.id === id);
     if (!spec) return;
+    if (!this.stage?.holds) this.perform(null);
     this.shooting = { id, age: 0, duration: spec.duration };
     if (id === 'gaze' || id === 'wink') this.blinkAge = null;
   }
   clearExpression() {
     this.shooting = null;
+  }
+  /** Joue une scène ou tient une pose par-dessus la micro-vie ; `null` l'arrête aussitôt. */
+  perform(stage: FaceStage | null) {
+    if (stage === this.stage) return;
+    this.stage?.end?.();
+    this.stage = stage;
+    this.stageShare = 0;
+    this.stageLeaving = false;
+    if (stage && !stage.holds) this.shooting = null;
+  }
+  /** Le visage affiché n'est pas encore rendu au pinceau. */
+  get staged() {
+    return this.stageShare > 0;
+  }
+  /** Tête menée par une scène ; `null` dès qu'elle cède, la tête revient alors par son ressort. */
+  get stageHead(): HeadAngles | null {
+    return this.stageShare === 1 ? this.stage!.head : null;
+  }
+  private yieldStage(share: number) {
+    const shown = this.stageShare;
+    this.stageShare = share;
+    if (share < shown && this.stage && !this.stage.holds) {
+      this.stageLeaving = true;
+      this.stage.end?.();
+    }
+    if (share === 0 && shown > 0 && !this.stage?.holds) this.perform(null);
+  }
+  private stepStage(delta: number, input: FaceMotionInput) {
+    const { stage } = this;
+    if (!stage) return;
+    const target = input.stage && !this.stageLeaving ? 1 : 0,
+      next = approach(this.stageShare, target, delta, STAGE_TAU),
+      // Une scène fait sa propre entrée : elle prend la main d'un coup.
+      share = Math.abs(next - target) < 1e-3 || (target && !stage.holds) ? target : next;
+    if (share !== this.stageShare) this.yieldStage(share);
+    if (this.stageShare > 0 && !stage.apply(delta, this.weights, input, this.stageShare)) this.perform(null);
   }
   get activeExpression(): ShootingPose | null {
     const s = this.shooting;
@@ -414,6 +480,7 @@ export class FaceMotionDirector {
     this.blinkAge = null;
     this.lipAge = null;
     this.shooting = null;
+    if (!this.stage?.holds) this.perform(null);
     this.talkGlance = { wanted: 0, shown: 0, easing: false };
     this.gaze.x = this.gaze.y = 0;
     this.contact.x = this.contact.y = this.contact.share = 0;
@@ -449,12 +516,19 @@ export class FaceMotionDirector {
     this.talkGlance.wanted = 0;
     this.stepSalonTalk(delta, input);
     this.stepTalkGlance(delta, input);
+    this.stepStage(delta, input);
     if (this.shooting) this.stepShooting(delta, input);
     return w;
   }
   /** « Discussion au salon » muette (`face-talk-v1`) : cycles syllabiques doux, pauses d'écoute et coupure rapide sur holdMouth. */
   private stepSalonTalk(delta: number, input: FaceMotionInput) {
-    const active = !!input.salonTalk && input.live && !input.holdMouth && !this.shooting && this.lipAge === null;
+    const active =
+      !!input.salonTalk &&
+      input.live &&
+      !input.holdMouth &&
+      !this.shooting &&
+      !this.stage?.quiet &&
+      this.lipAge === null;
     this.talkFade = approach(this.talkFade, active ? 1 : 0, delta, active ? FACE_TALK.fadeInTau : FACE_TALK.fadeOutTau);
     if (!active && this.talkFade < 0.002) {
       this.talkFade = 0;
@@ -683,9 +757,9 @@ export class FaceMotionDirector {
     // Un geste sur la bouche interrompt la moue vite, mais sans saut.
     if (input.holdMouth) this.lipFade = approach(this.lipFade, 0, delta, 0.06);
     const fade = this.lipFade;
-    w[slot.lipsPress] = sample(LIP_TRACKS.press, this.lipAge) * fade;
-    w[slot.lipsPout] = sample(LIP_TRACKS.pout, this.lipAge) * fade;
-    w[slot.lipsRub] = sample(LIP_TRACKS.rub, this.lipAge) * fade;
+    w[slot.lipsPress] = sampleTrack(LIP_TRACKS.press, this.lipAge) * fade;
+    w[slot.lipsPout] = sampleTrack(LIP_TRACKS.pout, this.lipAge) * fade;
+    w[slot.lipsRub] = sampleTrack(LIP_TRACKS.rub, this.lipAge) * fade;
     if (this.lipAge >= FACE_MOTION.lips.duration || fade < 0.002) {
       this.lipAge = null;
       w[slot.lipsPress] = w[slot.lipsPout] = w[slot.lipsRub] = 0;

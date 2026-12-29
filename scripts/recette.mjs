@@ -85,6 +85,8 @@ const CHECKS = [
   gpu('symétrie et zones', 'mirror-zone-drive.mjs'),
   gpu('reprendre en un geste, bureau', 'quick-resume-drive.mjs', { PROFILE: 'desktop' }),
   gpu('reprendre en un geste, mobile', 'quick-resume-drive.mjs', { PROFILE: 'mobile' }),
+  gpu('scènes et pose tenue, bureau', 'face-scenes-drive.mjs', { PROFILE: 'desktop', FACES: 'makeup-neutral,zuri' }),
+  gpu('scènes et pose tenue, mobile', 'face-scenes-drive.mjs', { PROFILE: 'mobile' }),
   gpu('annuler à deux doigts', 'touch-history-drive.mjs'),
   gpu('salon, coupe longue', 'hair-salon-drive.mjs', { PART: 'tools,store' }),
   gpu('salon, carré', 'hair-salon-drive.mjs', { PART: 'tools,store', STYLE: 'atelier-bob' }),

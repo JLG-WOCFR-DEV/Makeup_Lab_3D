@@ -417,6 +417,7 @@ export default function App() {
   const [mixPaletteOpen, setMixPaletteOpen] = useState(false);
   /** Mode Shooting & « Inspire-moi » (lot 32), chargé à la demande. */
   const [shootingTab, setShootingTab] = useState<'shooting' | 'inspire' | null>(null);
+  const [shootingShown, setShootingShown] = useState(false);
   const [reelRequest, setReelRequest] = useState<import('./timelapse-render').ReelExportOptions | null>(null);
   const [studioAudioOn, setStudioAudioOn] = useState(preferredStudioAudio);
   const audioRef = useRef<import('./studio-audio').StudioAudio | null>(null);
@@ -2701,7 +2702,7 @@ export default function App() {
                 onStencil={stencil => patchOptions({ stencil })}
                 kitOpen={mobile ? visibleMobilePanel === 'tools' : menuOpen}
                 sheetOpen={mobileImmersive && !!visibleMobilePanel}
-                salonOpen={salonShown}
+                cardOpen={salonShown || (!!shootingTab && shootingShown)}
                 layersOpen={mobileLayers && !!visibleMobilePanel}
                 onLayers={trigger => chooseMobileTab('layers', trigger)}
                 onPipette={touchPipette}
@@ -3146,6 +3147,12 @@ export default function App() {
                   ready={ready}
                   canAdd={snapshot.canAddProducts}
                   face={options.metahumanFace}
+                  animated={snapshot.faceMotionAvailable}
+                  onShown={setShootingShown}
+                  painting={options.tool !== 'orbit'}
+                  onFreeHand={() => {
+                    if (options.tool !== 'orbit') patchOptions({ tool: 'orbit', before: false });
+                  }}
                   onLighting={preset => {
                     const def = LIGHTING_PRESETS.find(p => p.id === preset);
                     if (!def) return;

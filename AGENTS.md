@@ -104,6 +104,7 @@ Index court : uniquement les règles **actives**. Le détail, l'historique et le
 - Paupières dépliées (`lid-fold-v1`) : `lidUV.w` porte le masque d'origine ou le gain mesuré, jamais les deux. Asha, Vivian et Zuri sont laissés de côté (`LEFT_OUT`), faute de gain à l'écran.
 - Coiffage : restaurer la forme, `rebase()`, puis rejouer. Ne jamais capturer un neutre déjà coiffé.
 - Bijoux : ne pas masquer un corps gêné, exposer le résidu. Toute nouvelle entrée de la recherche de pose entre dans sa clé de cache. Après une modification de géométrie, `scripts/jewelry/pack-geometry.mjs`.
+- Scènes et pose tenue (`face-scenes-v1`, `face-scenes.ts`, mode Shooting) : passent par `FaceMotionDirector.perform()`, jamais par `pinFaceMotion()`. Elles ne se montrent qu'en outil Rotation et cèdent au pinceau avant le premier dépôt. Une nouvelle scène s'ajoute, les existantes ne changent pas. Contrôle : `scripts/face-scenes-drive.mjs`.
 - → Historique : « Morphologie », « Visage vivant », « Cou, duvet et cils », « Sourcils 3D », « Bijoux », « Coiffage au goupillon ».
 
 ## Styles et maquillage

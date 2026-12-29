@@ -119,6 +119,8 @@ import { HeadPoise } from './head-poise';
 import {
   FACE_MOTION,
   FaceMotionDirector,
+  type FaceStage,
+  type HeadAngles,
   faceMotionEnabled,
   facePoseFor,
   finishesLips,
@@ -2529,9 +2531,21 @@ export class Studio {
     }
     this.renderRequested = true;
   }
+  /** Scène jouée ou pose tenue (`face-scenes.ts`, OP-30), hors look et projet. Rend faux si le visage ne s'anime pas. */
+  performFace(stage: (head: HeadAngles) => FaceStage): boolean {
+    if (this.disposed || this.facePinned || !this.surface?.faceRig || !this.options.faceMotion) return false;
+    if (this.catwalkBase) {
+      this.faceDirector.clearExpression();
+      this.restoreCatwalkCamera();
+    }
+    this.faceDirector.perform(stage({ yaw: this.headPoise.rotation.y, pitch: this.headPoise.rotation.x }));
+    this.renderRequested = true;
+    return true;
+  }
   clearExpression() {
     if (this.disposed) return;
     this.faceDirector?.clearExpression();
+    this.faceDirector?.perform(null);
     this.restoreCatwalkCamera();
     this.headPoise?.rest();
     if (!this.facePinned && this.surface?.faceRig) this.showFace(this.faceDirector.rest());
@@ -2633,7 +2647,8 @@ export class Studio {
           y,
           this.options.radius,
         );
-    const gate = new WorkPoseGate(eyes, this.faceDirector, this.headPoise);
+    // Une pose tenue finit de céder avant le premier dépôt, où qu'il soit.
+    const gate = new WorkPoseGate(eyes || this.faceDirector.staged, this.faceDirector, this.headPoise);
     if (!gate.ready(this.workPoseInput(), this.keepsPose)) this.poseGate = gate;
     return hit ?? null;
   }
@@ -2729,7 +2744,10 @@ export class Studio {
       keepsPose: this.keepsPose,
       salonTalk: salonTalkEnabled(settings, this.reducedMotion.matches),
       camera: this.cameraGaze(),
+      stage: this.options.tool === 'orbit',
     });
+    const { stageHead } = this.faceDirector;
+    if (stageHead) this.headPoise.pose(stageHead.yaw, stageHead.pitch);
     const shooting = this.faceDirector.activeExpression;
     if (shooting?.id === 'catwalk') {
       this.headPoise.pose(shooting.headYaw, shooting.headPitch);

@@ -114,7 +114,8 @@
 .app-shell.is-mobile-immersive .hair-salon-card {
   top: auto;
   bottom: calc(var(--capsule-bottom) + var(--capsule-height) + 10px);
-  max-height: 42dvh;
+  /* Une feuille ouverte remonte la capsule : la carte rétrécit au lieu de passer sous la barre haute. */
+  max-height: min(42dvh, calc(100dvh - var(--topbar-height) - var(--capsule-bottom) - var(--capsule-height) - 24px));
 }
 .is-mobile .hair-salon-tools {
   grid-template-columns: repeat(4, minmax(0, 1fr));
