@@ -8,6 +8,8 @@ export class WorkPoseGate {
     private eyes: boolean,
     private director: FaceMotionDirector,
     private head: HeadPoise,
+    /** La tête suivait la caméra : elle revient au centre avant tout trait. */
+    private turned = false,
   ) {}
 
   expired(time: number) {
@@ -16,7 +18,7 @@ export class WorkPoseGate {
   }
 
   private centre(input: FaceMotionInput, keepsPose: boolean) {
-    return (this.eyes && !!input.pose) || keepsPose;
+    return (this.eyes && !!input.pose) || keepsPose || this.turned;
   }
 
   ready(input: FaceMotionInput, keepsPose: boolean) {

@@ -1,4 +1,5 @@
 import {
+  approach,
   FACE_MOTION,
   forcedEyePose,
   lidClosure,
@@ -6,8 +7,9 @@ import {
   type FaceMotionSettings,
   type FacePose,
   type GazeTarget,
+  type HeadAngles,
 } from './face-motion';
-import { WORK_POSE, type HeadPoise } from './head-poise';
+import { HEAD_FOLLOW, WORK_POSE, type HeadPoise } from './head-poise';
 
 interface PaintingFrame {
   now: number;
@@ -26,6 +28,8 @@ interface PaintingFrame {
   salonTalk?: boolean;
   /** Direction de la caméra vue de la tête (`eye-contact-v1`). */
   camera?: GazeTarget | null;
+  /** Tête qui relaierait les yeux vers la caméra (`head-follow-v1`). */
+  towards?: HeadAngles | null;
   /** Main libre : une scène ou une pose tenue peut se montrer. */
   stage?: boolean;
 }
@@ -37,6 +41,22 @@ export class PaintingFaceMotion {
   private headFollowsAt = -Infinity;
   faceActivity = -Infinity;
   lipFinishAt: number | null = null;
+
+  private aim = { yaw: 0, pitch: 0 };
+  /** Tête tournée vers la caméra, ou pas encore revenue : un trait attend son retour. */
+  turned = false;
+  /** Tête voulue par head-follow-v1. Pinceau en main, elle vise aussitôt le centre ; le ressort adoucit le retour. */
+  private stepAim(head: HeadPoise, frame: PaintingFrame) {
+    const { aim } = this,
+      wanted = frame.live && frame.stage && !frame.stroking && frame.settings.eyeContact ? frame.towards : null;
+    for (const axis of ['yaw', 'pitch'] as const) {
+      const target = wanted?.[axis] ?? 0,
+        next = frame.stage ? approach(aim[axis], target, frame.delta, HEAD_FOLLOW.tau) : target;
+      aim[axis] = Math.abs(next - target) < 1e-5 ? target : next;
+    }
+    if (aim.yaw || aim.pitch) this.turned = true;
+    else if (Math.abs(head.rotation.y) < 0.018 && Math.abs(head.rotation.x) < 0.03) this.turned = false;
+  }
 
   resetContact() {
     this.glancePending = false;
@@ -91,15 +111,17 @@ export class PaintingFaceMotion {
       this.lipFinishAt = null;
       if (settings.lipFinish && live) director.playLips();
     }
+    this.stepAim(head, frame);
     if (!live) head.rest();
     else if (painting && (pose || frame.keepsPose)) head.recentre(delta);
-    else if (approaching || frame.orbiting) head.hold();
-    else if (now >= this.headFollowsAt)
+    else if (!this.turned && (approaching || frame.orbiting)) head.hold();
+    else if (this.turned || now >= this.headFollowsAt)
       head.followGaze(
         director.horizontalGaze,
         delta,
         director.glancing ? WORK_POSE.glanceYaw : WORK_POSE.idleYaw,
         director.salonNod,
+        this.aim,
       );
     return weights;
   }

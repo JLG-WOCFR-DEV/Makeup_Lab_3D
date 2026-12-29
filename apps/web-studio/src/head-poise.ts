@@ -20,14 +20,46 @@ export const WORK_POSE = {
   recentre: 10,
 } as const;
 
+/**
+ * head-follow-v1 : la tête relaie les yeux qui suivent la caméra (`eye-contact-v1`) quand ils approchent de leur butée.
+ * En degrés, dans le repère du corps. Outil Rotation seulement : elle rend la pose au pinceau. De profil, elle revient
+ * au centre avec le regard.
+ */
+export const HEAD_FOLLOW = {
+  model: 'head-follow-v1',
+  /** Les yeux font seuls le début du chemin, puis la tête prend cette part du reste. */
+  yaw: { from: 12, share: 0.8, max: 10 },
+  pitch: { from: 8, share: 0.5, max: 3 },
+  hold: 45,
+  release: 80,
+  /** Les yeux partent d'abord, la tête ensuite (s). */
+  tau: 0.22,
+} as const;
+/** Tête voulue, en radians : gauche du personnage et bas positifs. Caméra en degrés, gauche et haut positifs. */
+export function headToward(yaw: number, pitch: number) {
+  const { hold, release } = HEAD_FOLLOW,
+    kept = 1 - MathUtils.smoothstep(Math.hypot(yaw, pitch), hold, release),
+    part = (angle: number, { from, share, max }: { from: number; share: number; max: number }) =>
+      MathUtils.degToRad(Math.sign(angle) * Math.min(max, share * Math.max(0, Math.abs(angle) - from)) * kept);
+  if (!Number.isFinite(kept) || kept === 0) return { yaw: 0, pitch: 0 };
+  return { yaw: part(yaw, HEAD_FOLLOW.yaw), pitch: -part(pitch, HEAD_FOLLOW.pitch) };
+}
+const STRAIGHT = { yaw: 0, pitch: 0 } as const;
+
 /** Pivot dans le studio normalisé, sous le visage. La matrice de repos de l'avatar reste intacte. */
 export class HeadPoise extends Group {
   private readonly neck = new Vector3(0, -6, 2);
   private velocity = 0;
 
   /** La tête suit le regard avec une inertie : départ et arrêt progressifs, sans dépassement. */
-  followGaze(horizontal: number, delta: number, degrees: number = WORK_POSE.idleYaw, pitchTarget = 0) {
-    const target = MathUtils.clamp(horizontal / 0.3, -1, 1) * MathUtils.degToRad(degrees),
+  followGaze(
+    horizontal: number,
+    delta: number,
+    degrees: number = WORK_POSE.idleYaw,
+    pitchTarget = 0,
+    aim: { readonly yaw: number; readonly pitch: number } = STRAIGHT,
+  ) {
+    const target = MathUtils.clamp(horizontal / 0.3, -1, 1) * MathUtils.degToRad(degrees) + aim.yaw,
       w = WORK_POSE.stiffness;
     let yaw = this.rotation.y;
     for (let left = Math.min(delta, 0.1); left > 1e-9; left -= 1 / 240) {
@@ -39,7 +71,7 @@ export class HeadPoise extends Group {
       yaw = target;
       this.velocity = 0;
     }
-    const clampedPitch = MathUtils.clamp(pitchTarget, -0.08, 0.08);
+    const clampedPitch = MathUtils.clamp(pitchTarget, -0.08, 0.08) + aim.pitch;
     let pitch = this.rotation.x + (clampedPitch - this.rotation.x) * (1 - Math.exp(-Math.min(delta, 0.1) / 0.14));
     if (Math.abs(clampedPitch - pitch) < 1e-6) pitch = clampedPitch;
     this.turn(yaw, pitch);
@@ -54,6 +86,18 @@ export class HeadPoise extends Group {
       Math.abs(yaw) <= step ? 0 : yaw - Math.sign(yaw) * step,
       Math.abs(pitch) <= step ? 0 : pitch - Math.sign(pitch) * step,
     );
+  }
+  /** Direction donnée dans le repère de la tête, rendue dans celui du corps. Degrés, gauche et haut positifs. */
+  fromHead(yaw: number, pitch: number) {
+    const y = MathUtils.degToRad(yaw),
+      p = MathUtils.degToRad(pitch),
+      at = new Vector3(Math.sin(y) * Math.cos(p), Math.sin(p), Math.cos(y) * Math.cos(p)).applyQuaternion(
+        this.quaternion,
+      );
+    return {
+      yaw: MathUtils.radToDeg(Math.atan2(at.x, at.z)),
+      pitch: MathUtils.radToDeg(Math.atan2(at.y, Math.hypot(at.x, at.z))),
+    };
   }
   get centred() {
     return this.rotation.y === 0 && this.rotation.x === 0;

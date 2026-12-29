@@ -72,7 +72,7 @@ export interface FaceMotionSettings {
   eyes: ForcedEyes;
   /** « Discussion au salon » muette au repos (`face-talk-v1`), additive et désactivée par défaut hors studio. */
   salonTalk?: boolean;
-  /** Les yeux suivent la caméra (`eye-contact-v1`), désactivé par défaut. */
+  /** Les yeux suivent la caméra (`eye-contact-v1`), puis la tête (`head-follow-v1`). Absent : jamais choisi. */
   eyeContact?: boolean;
 }
 export const DEFAULT_FACE_MOTION: FaceMotionSettings = { intensity: 1, eyeSteps: true, lipFinish: true, eyes: 'auto' };
@@ -134,12 +134,13 @@ export function gazeToward(yaw: number, pitch: number): GazeTarget {
   const kept = (1 - smooth((Math.hypot(yaw, pitch) - hold) / (release - hold))) / Math.max(1, reach);
   return { x: x * kept, y: y * kept };
 }
+/** Allumé tant que personne n'a choisi ; un choix enregistré, même « non », est gardé. */
+const withEyeContact = (input?: Partial<FaceMotionSettings> | null): FaceMotionSettings => ({
+  eyeContact: true,
+  ...faceMotionSettings(input),
+});
 export function preferredFaceMotion(): FaceMotionSettings {
-  return readJSONPreference(
-    KEY,
-    value => faceMotionSettings(value as Partial<FaceMotionSettings> | null),
-    faceMotionSettings,
-  );
+  return readJSONPreference(KEY, value => withEyeContact(value as Partial<FaceMotionSettings> | null), withEyeContact);
 }
 export function rememberFaceMotion(settings: FaceMotionSettings) {
   writeJSONPreference(KEY, faceMotionSettings(settings));

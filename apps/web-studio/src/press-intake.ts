@@ -127,6 +127,8 @@ export class PressIntake {
     upAt: number;
     x: number;
     y: number;
+    /** Posée pendant un clignement ou une paupière en route : la pose s'achève avant le dépôt. */
+    posing: boolean;
     timer: ReturnType<typeof setTimeout>;
   } | null = null;
   /** L'appui en cours a commencé près d'une tape garée, dans la fenêtre du double tap. */
@@ -335,26 +337,22 @@ export class PressIntake {
   private parkTap(e: PointerEvent) {
     const { gestures, tapCandidate: candidate } = this;
     this.tapCandidate = false;
-    if (
-      !gestures ||
-      e.pointerType !== 'touch' ||
-      e.type !== 'pointerup' ||
-      !this.pending.still ||
-      this.host.posing() ||
-      this.gate.layer
-    )
+    if (!gestures || e.pointerType !== 'touch' || e.type !== 'pointerup' || !this.pending.still || this.gate.layer)
       return false;
     const now = eventAt(e),
       quick = now - this.pending.beganAt < gestures.tapMs,
-      first = this.parked;
+      first = this.parked,
+      posing = this.host.posing();
     if (quick && candidate && first && now - first.upAt < gestures.doubleTapMs) {
       clearTimeout(first.timer);
       this.parked = null;
       this.pending.take();
+      this.host.leavePose(false);
       return true;
     }
     this.releaseTap();
     if (!quick) return false;
+    this.host.leavePose(false);
     this.parked = {
       samples: this.pending.take() ?? [],
       pointerId: e.pointerId,
@@ -363,6 +361,7 @@ export class PressIntake {
       upAt: now,
       x: e.clientX,
       y: e.clientY,
+      posing,
       timer: setTimeout(() => this.releaseTap(), gestures.doubleTapMs),
     };
     return true;
@@ -384,9 +383,14 @@ export class PressIntake {
     this.press = tap.press;
     this.strokeStart = this.latest = tap.start;
     this.stabilizer = new StrokeStabilizer();
-    if (!closed && !busy)
+    if (!closed && !busy) {
+      if (tap.posing) {
+        this.host.openPose(tap.x, tap.y);
+        this.host.leavePose(true);
+      }
       for (const { event, at } of tap.samples)
         this.receive(event, this.host.hit(event.clientX, event.clientY) ?? null, at);
+    }
     this.host.finishStroke(false, true);
     Object.assign(this, { pointerId, press, strokeStart, latest, stabilizer });
     // L'appui en cours (pas encore déposé) ne compte pas la tape comme sienne (`abandon`).

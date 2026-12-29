@@ -71,6 +71,7 @@ const CHECKS = [
   gpu('ombres du visage, douceur, sources', 'face-shadow-drive.mjs', { PART: 'place,touch,sources,start' }),
   gpu('ombres du visage, peaux foncées', 'face-shadow-drive.mjs', { PART: 'place', FACE: 'zuri' }),
   gpu('contact visuel', 'eye-contact-drive.mjs', { FACES: 'makeup-neutral,ada' }),
+  gpu('tête et regard', 'head-follow-drive.mjs', { FACES: 'makeup-neutral,zuri' }),
   gpu('paupières dépliées', 'lid-fold-drive.mjs', { FACES: 'makeup-neutral,ada,zuri' }),
   gpu('gros plan, retour exact', 'skin-closeup-drive.mjs', { PART: 'effect', FACES: 'makeup-neutral,zuri' }),
   gpu('gros plan, poudre et gloss', 'skin-closeup-drive.mjs', { PART: 'looks' }),

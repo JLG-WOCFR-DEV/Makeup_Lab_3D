@@ -128,7 +128,7 @@ import type { MetaHumanFaceId } from './metahuman-faces';
 import { HairMotionClock, hairMotionEnabled } from './hair-motion';
 import { PaintingFaceMotion } from './painting-face-motion';
 import { WorkPoseGate } from './work-pose-gate';
-import { HeadPoise } from './head-poise';
+import { HeadPoise, headToward } from './head-poise';
 import {
   FACE_MOTION,
   FaceMotionDirector,
@@ -460,6 +460,8 @@ export class Studio {
   private faceZone: 'eyes' | 'mouth' | null = null;
   private facePinned: Float32Array | null = null;
   private presentedFacePose: Float32Array | null = null;
+  /** Tête au départ du défilé : elle suivait peut-être la caméra. */
+  private catwalkFrom: HeadAngles = { yaw: 0, pitch: 0 };
   private catwalkBase: { offset: THREE.Vector3; target: THREE.Vector3 } | null = null;
   private shootingTexture: THREE.Texture | null = null;
   /** fx-mood-v1 : décor de l'ambiance de l'Atelier FX, montré quand le Shooting n'impose pas le sien. */
@@ -2608,6 +2610,7 @@ export class Studio {
     if (this.disposed || this.facePinned || !this.surface?.faceRig || !this.options.faceMotion) return;
     this.faceDirector.playExpression(id);
     if (id === 'catwalk' && this.controls) {
+      this.catwalkFrom = { yaw: this.headPoise.rotation.y, pitch: this.headPoise.rotation.x };
       if (!this.catwalkBase) {
         this.catwalkBase = {
           offset: this.camera.position.clone().sub(this.controls.target),
@@ -2635,7 +2638,8 @@ export class Studio {
     this.faceDirector?.clearExpression();
     this.faceDirector?.perform(null);
     this.restoreCatwalkCamera();
-    this.headPoise?.rest();
+    // Tournée vers la caméra, la tête y reste ou en revient par son ressort, sans sauter.
+    if (!this.paintingFace?.turned || this.facePinned || !this.snapshot?.faceMotionEnabled) this.headPoise?.rest();
     if (!this.facePinned && this.surface?.faceRig) this.showFace(this.faceDirector.rest());
     this.renderRequested = true;
   }
@@ -2736,7 +2740,12 @@ export class Studio {
           this.options.radius,
         );
     // Une pose tenue finit de céder avant le premier dépôt, où qu'il soit.
-    const gate = new WorkPoseGate(eyes || this.faceDirector.staged, this.faceDirector, this.headPoise);
+    const gate = new WorkPoseGate(
+      eyes || this.faceDirector.staged,
+      this.faceDirector,
+      this.headPoise,
+      this.paintingFace.turned,
+    );
     if (!gate.ready(this.workPoseInput(), this.keepsPose)) this.poseGate = gate;
     return hit ?? null;
   }
@@ -2757,6 +2766,14 @@ export class Studio {
     if (!this.options.faceMotion?.eyeContact && this.faceDirector.activeExpression?.id !== 'gaze') return null;
     const at = this.surface.gazeAngles(this.camera.position);
     return at && gazeToward(at.yaw, at.pitch);
+  }
+  /** head-follow-v1 : tête qui relaierait les yeux, d'après la caméra vue du corps et non de la tête déjà tournée. */
+  private cameraTurn() {
+    if (!this.options.faceMotion?.eyeContact || this.options.tool !== 'orbit') return null;
+    const at = this.surface.gazeAngles(this.camera.position);
+    if (!at) return null;
+    const { yaw, pitch } = this.headPoise.fromHead(at.yaw, at.pitch);
+    return headToward(yaw, pitch);
   }
   private showFace(weights: Float32Array) {
     if (this.surface.faceRig?.matchesPose(weights)) return;
@@ -2793,7 +2810,11 @@ export class Studio {
     // surface sous un dépôt. L'horloge reprend sans rattrapage au relâchement.
     const gate = this.poseGate;
     if (gate?.expired(time)) {
-      this.intake.flush(true);
+      // Doigt immobile, peut-être une tape ou un appui long : la pose s'achève, le dépôt attend encore.
+      if (this.intake.pending.waitingForTouch) {
+        this.completePose();
+        this.poseGate = null;
+      } else this.intake.flush(true);
       return;
     }
     if ((this.intake.pointerId !== null && !gate) || this.intake.gate.layer) {
@@ -2832,13 +2853,18 @@ export class Studio {
       keepsPose: this.keepsPose,
       salonTalk: salonTalkEnabled(settings, this.reducedMotion.matches),
       camera: this.cameraGaze(),
+      towards: this.cameraTurn(),
       stage: this.options.tool === 'orbit',
     });
     const { stageHead } = this.faceDirector;
     if (stageHead) this.headPoise.pose(stageHead.yaw, stageHead.pitch);
     const shooting = this.faceDirector.activeExpression;
     if (shooting?.id === 'catwalk') {
-      this.headPoise.pose(shooting.headYaw, shooting.headPitch);
+      const from = 1 - THREE.MathUtils.smoothstep(shooting.age, 0, 0.6);
+      this.headPoise.pose(
+        shooting.headYaw + this.catwalkFrom.yaw * from,
+        shooting.headPitch + this.catwalkFrom.pitch * from,
+      );
       if (this.orbiting) this.catwalkBase = null;
       else if (this.catwalkBase && this.controls) {
         const offset = this.catwalkBase.offset

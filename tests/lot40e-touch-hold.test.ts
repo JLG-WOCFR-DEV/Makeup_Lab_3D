@@ -149,3 +149,34 @@ it('sur une page qui rame, la durée d’une tape se lit sur les événements, p
   vi.advanceTimersByTime(1000);
   expect(presses()).toEqual([]);
 });
+
+it('pendant un clignement, un double tap ne dépose rien et une tape seule dépose, pose achevée', () => {
+  const { host, presses, down, up } = harness(),
+    left: boolean[] = [];
+  let posing = false;
+  host.openPose = (x, y) => ((posing = true), host.hit(x, y));
+  host.posing = () => posing;
+  host.leavePose = complete => {
+    if (posing) left.push(complete);
+    posing = false;
+  };
+  const tap = (x: number) => {
+    down(x);
+    vi.advanceTimersByTime(40);
+    up(x);
+  };
+  tap(50);
+  expect(posing).toBe(false);
+  vi.advanceTimersByTime(90);
+  tap(54);
+  vi.advanceTimersByTime(1000);
+  expect(presses()).toEqual([]);
+  expect(left).toEqual([false, false]);
+  tap(50);
+  vi.advanceTimersByTime(319);
+  expect(presses()).toEqual([]);
+  vi.advanceTimersByTime(1);
+  expect(presses()).toEqual(['appui3']);
+  // La pose rouverte au dépôt s'achève avant lui.
+  expect(left).toEqual([false, false, false, true]);
+});

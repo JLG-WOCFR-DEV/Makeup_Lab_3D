@@ -1250,10 +1250,10 @@ export function RenderDials({
             )}
             {has(PATH.faceMotion) && (
               <p className="microcopy">
-                Visage vivant : clignements, regard et respiration, suspendus quand le pinceau approche. Le regard peut
-                suivre la caméra quand vous tournez autour du visage. Les yeux se ferment pour les fards, la base
-                paupières et l’eyeliner ; le bouton œil à côté d’Annuler les force ouverts ou fermés partout. La moue
-                est visuelle et ne déplace pas le maquillage.
+                Visage vivant : clignements, regard et respiration, suspendus quand le pinceau approche. Le regard suit
+                la caméra quand vous tournez autour du visage ; en Rotation, la tête l’accompagne un peu. Les yeux se
+                ferment pour les fards, la base paupières et l’eyeliner ; le bouton œil à côté d’Annuler les force
+                ouverts ou fermés partout. La moue est visuelle et ne déplace pas le maquillage.
               </p>
             )}
             {has(PATH.lidFold) && (

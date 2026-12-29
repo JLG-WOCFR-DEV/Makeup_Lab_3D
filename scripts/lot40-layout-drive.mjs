@@ -700,7 +700,32 @@ try {
         afterDouble === beforeDouble && reframedFace.join() !== turnedFace.join(),
         { beforeDouble, afterDouble, turnedFace, reframedFace },
       );
-      const painted2 = afterDouble;
+      // Le même pendant un clignement, puis une tape seule : la paupière en route ne fait ni déposer ni perdre un point.
+      const blink = () =>
+        page.evaluate(() => {
+          const { faceDirector } = window.__makeupLab;
+          faceDirector.blinkAge = 0;
+        });
+      await page.evaluate(() => window.__makeupLab.view('left'));
+      await settle(page, 1200);
+      await blink();
+      await doubleTap(page, center, [center[0] + 4, center[1] + 3]);
+      await settle(page, 1500);
+      const afterBlink = await strokeCount(page),
+        reframedBlink = await camera(page);
+      await blink();
+      await tap(page, center[0], center[1]);
+      await page
+        .waitForFunction(n => window.__makeupLab.strokeCount > n, afterBlink, { timeout: 20000 })
+        .catch(() => {});
+      await settle(page, 600);
+      const afterBlinkTap = await strokeCount(page);
+      check(
+        `mobile ${label} · pendant un clignement : double tap sans dépôt, tape = un dépôt`,
+        afterBlink === afterDouble && reframedBlink.join() !== turnedFace.join() && afterBlinkTap === afterBlink + 1,
+        { afterDouble, afterBlink, afterBlinkTap, reframedBlink },
+      );
+      const painted2 = afterBlinkTap;
       // Deux doigts : annuler (existant, conservé).
       await touch(page, 'touchStart', [cheek, [cheek[0] + 60, cheek[1]]]);
       await page.waitForTimeout(60);

@@ -246,7 +246,7 @@ describe('contact visuel eye-contact-v1', () => {
     play(plain, 1, calm);
     expect(Math.abs(look(plain.weights).x)).toBeLessThan(0.02);
   });
-  it('se mémorise et reste coupé par défaut', () => {
+  it('se mémorise ; absent, il n’a jamais été choisi', () => {
     expect(faceMotionSettings().eyeContact).toBeUndefined();
     expect(faceMotionSettings({ eyeContact: true }).eyeContact).toBe(true);
   });

@@ -118,6 +118,19 @@ describe('work-pose-v1', () => {
     expect(lidClosure(director.weights)).toBe(1);
     expect(studio.headPoise.centred).toBe(true);
   });
+  it('délai dépassé sous un doigt immobile : la pose s’achève sans déposer', () => {
+    const { studio, director } = fixture(),
+      finger = { type: 'pointerdown', clientX: 5, clientY: 5, pointerId: 1, pointerType: 'touch' } as PointerEvent;
+    studio.intake.pending.begin(finger, 0, () => {}, 10);
+    studio.poseGate = new WorkPoseGate(true, director, studio.headPoise);
+    studio.stepFace(0);
+    studio.stepFace(WORK_POSE.gate + 1);
+    expect(studio.flushed).toEqual([]);
+    expect(studio.poseGate).toBe(null);
+    expect(lidClosure(director.weights)).toBe(1);
+    expect(studio.intake.pending.still).toBe(true);
+    studio.intake.pending.take();
+  });
   it('garde la pose entre deux contacts tactiles et la rend à la souris après son retrait', () => {
     for (const [direct, reduced] of [
       [true, false],

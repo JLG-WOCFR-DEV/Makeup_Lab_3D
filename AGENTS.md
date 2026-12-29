@@ -67,7 +67,7 @@ Index court : uniquement les règles **actives**. Le détail, l'historique et le
 - Déplacements : passer par `movesOf()`, qui relit ceux que le navigateur a fondus quand une image a tardé.
 - Une tâche de fond **retient** les appuis, elle ne les coupe pas. Le brouillon passe par `captureDraft()`, jamais par `captureProject()`.
 - Le stabilisateur suit l'appui, pas le geste : ne jamais le remettre à zéro dans `finishStroke()`. Fin d'appui : `intake.end()`.
-- Durée d'une tape : lue sur l'événement (`eventAt`), pas à son traitement. Une entrée qui peut suivre une tape garée appelle `intake.releaseTap()`.
+- Durée d'une tape : lue sur l'événement (`eventAt`), pas à son traitement. Une tape posée pendant un clignement ou une paupière en route se gare comme les autres ; la pose s'achève juste avant son dépôt. Une entrée qui peut suivre une tape garée appelle `intake.releaseTap()`.
 - Tout affichage du maquillage passe par `layerSession.display()` ; toute mutation appelle d'abord `endLayerPreview()`.
 - Tout remplacement de moteur garde l'historique (`extendStudy()`), jamais `loadProject()`. **Un seul remplacement à la fois**, et rien ne se peint pendant qu'il se prépare : après un `finishStroke()`, relire `gate.layer` (le miroir a pu réserver sa zone). Ce qui se dépose clôt par `finishStroke(false, true)`, sinon l'appui suivant est effacé. Contrôle : `scripts/mirror-zone-drive.mjs`.
 - → Historique : « Prochain développement » (OP-04 à OP-17), « Calques à la demande », « Sélection des teintes ».
@@ -106,6 +106,7 @@ Index court : uniquement les règles **actives**. Le détail, l'historique et le
 - Paupières dépliées (`lid-fold-v1`) : `lidUV.w` porte le masque d'origine ou le gain mesuré, jamais les deux. Asha, Vivian et Zuri sont laissés de côté (`LEFT_OUT`), faute de gain à l'écran.
 - Coiffage : restaurer la forme, `rebase()`, puis rejouer. Ne jamais capturer un neutre déjà coiffé.
 - Bijoux : ne pas masquer un corps gêné, exposer le résidu. Toute nouvelle entrée de la recherche de pose entre dans sa clé de cache. Après une modification de géométrie, `scripts/jewelry/pack-geometry.mjs`.
+- Regard et tête vers la caméra (`eye-contact-v1`, puis `head-follow-v1` dans `head-poise.ts`) : allumés tant que `eyeContact` n'a pas été choisi ; un « non » enregistré est gardé. La tête relaie les yeux de 10° au plus, **en outil Rotation seulement** ; un trait attend son retour au centre (`paintingFace.turned`, `WorkPoseGate`). L'angle de la caméra se lit dans le repère du corps (`fromHead()`), jamais dans celui de la tête déjà tournée. Contrôle : `scripts/head-follow-drive.mjs`.
 - Scènes et pose tenue (`face-scenes-v1`, `face-scenes.ts`, mode Shooting) : passent par `FaceMotionDirector.perform()`, jamais par `pinFaceMotion()`. Elles ne se montrent qu'en outil Rotation et cèdent au pinceau avant le premier dépôt. Une nouvelle scène s'ajoute, les existantes ne changent pas. Contrôle : `scripts/face-scenes-drive.mjs`.
 - → Historique : « Morphologie », « Visage vivant », « Cou, duvet et cils », « Sourcils 3D », « Bijoux », « Coiffage au goupillon ».
 
