@@ -50,7 +50,7 @@ Ce qui reste a deux causes que l'ovale ne corrige pas :
 | Atelier FX, teinte, historique, archive sur une étude v0.26 | validé |
 | Budget : 688 658 o au démarrage, 1 828 087 o au total, 29 pipelines | validé |
 | **±15 % hors coin de l'œil, critère de la feuille de route** | **tenu partout sauf aile du nez et paupière mobile** |
-| Recette complète | en cours au moment du commit |
+| Recette complète, terminée après le commit | 53 verts sur 54 ; « profil beauté, bureau » rouge (73 shaders au lieu de 77 ; cause probable : comptés avant la fin de leur arrivée, Mac très chargé), ce point vert relancé seul |
 | Téléphone réel | non exécuté |
 
 ## Corrigé au passage

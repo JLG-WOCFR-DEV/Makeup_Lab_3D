@@ -438,6 +438,9 @@ export class Studio {
   /** eye-caustics-v1 : table 3D construite une fois à la première demande (partagée entre visages). */
   private eyeCausticsTex: THREE.Data3DTexture | null = null;
   private eyeCausticsJob: Promise<void> | null = null;
+  /** pearl-luster-v1 : matière de nacre, créée à la première demande. */
+  private pearl: THREE.MeshPhysicalNodeMaterial | null = null;
+  private pearlJob: Promise<void> | null = null;
   /** Tenue quand la coiffure et les sourcils du démarrage sont à l'écran (ou ont échoué). */
   dressed: Promise<void> = Promise.resolve();
   private lightingTurn: Promise<void> = Promise.resolve();
@@ -1128,6 +1131,7 @@ export class Studio {
     this.syncVellus();
     this.syncSkinWrinkles();
     this.syncEyeCaustics();
+    this.syncPearlLuster();
     const { surface } = this;
     void surface.setLidFold(options.lidFold ?? 'off').then(changed => {
       if (!changed || this.disposed || this.surface !== surface) return;
@@ -1249,6 +1253,24 @@ export class Studio {
         this.skinWrinklesJob = null;
         if (!this.disposed && this.skinWrinkles) this.syncSkinWrinkles();
       });
+  }
+  /** pearl-luster-v1 : une seule matière pour les perles des bijoux et celles posées sur la peau. */
+  private syncPearlLuster() {
+    if (!this.surface) return;
+    const wanted = this.options.pearlLuster === 'pearl-luster-v1';
+    if (wanted && !this.pearl) {
+      this.pearlJob ??= import('./pearl-luster')
+        .then(({ pearlLusterMaterial }) => {
+          if (this.disposed) return;
+          this.pearl = pearlLusterMaterial();
+          this.syncPearlLuster();
+        })
+        .catch((error: unknown) => console.error('Nacre indisponible', error))
+        .finally(() => (this.pearlJob = null));
+      return;
+    }
+    if (this.surface.jewelry?.setPearl(wanted ? this.pearl : null)) this.needsShaderPreparation = true;
+    this.renderRequested = true;
   }
   private syncEyeCaustics() {
     const { surface } = this,
@@ -4034,6 +4056,7 @@ export class Studio {
       sparkleLight: this.sparkleLight,
       wantsFx,
       gems,
+      pearl: this.options.pearlLuster === 'pearl-luster-v1' ? this.pearl : null,
       ultraviolet: lightingPreset(this.shownLighting().preset).ultraviolet ?? 0,
       before,
       wireframe: this.options.view === 'wireframe',
@@ -5375,6 +5398,7 @@ export class Studio {
       this.surface.root.removeFromParent();
       this.surface.dispose();
     }
+    this.pearl?.dispose();
     this.scene.traverse(obj => {
       const mesh = obj as THREE.Mesh;
       if (mesh.isMesh) {

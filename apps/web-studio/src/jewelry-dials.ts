@@ -9,7 +9,11 @@ import {
   type JewelrySettings,
   type JewelrySlot,
 } from './jewelry';
-export const JEWELRY_PATH = { reset: 'Bijoux.Retirer', motion: 'Bijoux.Physique des bijoux' };
+export const JEWELRY_PATH = {
+  reset: 'Bijoux.Retirer',
+  motion: 'Bijoux.Physique des bijoux',
+  nacre: 'Bijoux.Nacre des perles',
+};
 type Field = 'style' | 'metal' | 'size';
 const fields = { style: 'Modèle', metal: 'Métal', size: 'Taille · %' } as const;
 /**
@@ -105,11 +109,17 @@ function slotConfig(settings: JewelrySettings, id: JewelrySlot) {
     ] as [number, number, number, number],
   };
 }
-export function jewelryDialConfig(settings: JewelrySettings, motion = false, collapsed = true): DialConfig {
+export function jewelryDialConfig(
+  settings: JewelrySettings,
+  motion = false,
+  collapsed = true,
+  nacre = false,
+): DialConfig {
   // Replié parmi d'autres groupes ; ouvert quand l'étape Bijoux le montre seul.
   return {
     _collapsed: collapsed,
     'Physique des bijoux': motion,
+    'Nacre des perles': nacre,
     ...Object.fromEntries(
       ZONES.map(zone => [
         zone.label,

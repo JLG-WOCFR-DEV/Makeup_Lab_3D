@@ -16,6 +16,8 @@ export interface FxSceneState {
   /** Un calque visible porte un fini FX et la vue est celle des matières. */
   wantsFx: boolean;
   gems: readonly FaceGem[];
+  /** pearl-luster-v1 ; `null` = perle d'origine. */
+  pearl: THREE.Material | null;
   ultraviolet: number;
   before: boolean;
   wireframe: boolean;
@@ -74,6 +76,7 @@ export class MakeupFxScene {
       return;
     }
     const placed = (this.gems ??= new FaceGems());
+    placed.setPearl(state.pearl);
     const uvVersion = (mesh.geometry.userData.paintUVVersion as number | undefined) ?? 0;
     if (this.gemsShown !== gems || this.gemsSkin !== mesh || this.gemsUvVersion !== uvVersion) {
       // Les tailles de gemmes sont en mètres ; la tête est agrandie par sa racine, la peau a sa propre échelle.

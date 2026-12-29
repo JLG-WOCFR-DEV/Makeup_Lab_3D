@@ -45,6 +45,7 @@ import {
   rememberEyeColorRight,
   rememberEyeShading,
   rememberEyeCaustics,
+  rememberPearlLuster,
   rememberHairShading,
   rememberHairTint,
   rememberLashShadow,
@@ -317,6 +318,7 @@ for (const path of [
   GUARDED.add(path);
 for (const path of JEWELRY_PATHS) GUARDED.add(path);
 GUARDED.add(JEWELRY_PATH.motion);
+GUARDED.add(JEWELRY_PATH.nacre);
 
 // DialKit 2.2 photographie toute la page (environ 0,5 s) pour la vignette de sa galerie de versions, et n'offre pas d'option
 // pour l'éviter. Il s'abstient tant qu'un élément de cette classe existe ; ouvrir la galerie prend encore la photo.
@@ -395,7 +397,8 @@ export function RenderDials({
   const eyelashes = eyelashSettings(options.eyelashes);
   const browStyle = options.brows ?? 'none',
     browTint = options.browTint ?? 'hair';
-  const jewelry = jewelrySettings(options.jewelry);
+  const jewelry = jewelrySettings(options.jewelry),
+    nacre = (options.pearlLuster ?? 'off') !== 'off';
   const face = faceMotionSettings(options.faceMotion);
   const mood = useSyncExternalStore(subscribeFxMood, fxMood, fxMood);
   const adjusted = settings.kelvin !== preset.kelvin || settings.exposureEV !== 0;
@@ -486,7 +489,11 @@ export function RenderDials({
       Object.fromEntries(
         [...LASH_INTENSITIES].map(([path, row]) => [path, Math.round(eyelashes[row].colorIntensity * 100)]),
       )),
-    ...(metahuman && { ...jewelryDialValues(jewelry), [JEWELRY_PATH.motion]: snapshot.jewelryMotionEnabled }),
+    ...(metahuman && {
+      ...jewelryDialValues(jewelry),
+      [JEWELRY_PATH.motion]: snapshot.jewelryMotionEnabled,
+      [JEWELRY_PATH.nacre]: nacre,
+    }),
     ...(snapshot.faceMotionAvailable && {
       [PATH.faceMotion]: snapshot.faceMotionEnabled,
       [PATH.faceSalonTalk]: !!face.salonTalk,
@@ -730,7 +737,9 @@ export function RenderDials({
         },
       }),
     ...(metahuman &&
-      shows('Bijoux') && { Bijoux: jewelryDialConfig(jewelry, snapshot.jewelryMotionEnabled, groups?.length !== 1) }),
+      shows('Bijoux') && {
+        Bijoux: jewelryDialConfig(jewelry, snapshot.jewelryMotionEnabled, groups?.length !== 1, nacre),
+      }),
     ...(has(PATH.faceMotion) && {
       'Visage vivant': {
         _collapsed: true,
@@ -889,7 +898,9 @@ export function RenderDials({
       } else if (path === JEWELRY_PATH.motion) {
         rememberJewelryMotion(edited === true);
         patch.jewelryMotion = edited === true;
-      } else if (path === PATH.faceMotion) facePatch.enabled = edited === true;
+      } else if (path === JEWELRY_PATH.nacre)
+        rememberPearlLuster((patch.pearlLuster = edited === true ? 'pearl-luster-v1' : 'off'));
+      else if (path === PATH.faceMotion) facePatch.enabled = edited === true;
       else if (path === PATH.faceSalonTalk) {
         facePatch.salonTalk = edited === true;
         rememberSalonTalk(edited === true);
@@ -1256,6 +1267,12 @@ export function RenderDials({
               </p>
             )}
 
+            {shows('Bijoux') && nacre && (
+              <p className="microcopy">
+                Nacre des perles : corps crème, reflets roses et verts. Sur « Chaîne et perle », « Perle et pierre » et
+                les perles posées sur la peau.
+              </p>
+            )}
             {shows('Bijoux') && Object.values(jewelry.slots).some(style => style.startsWith('atelier-')) && (
               <p className="microcopy">
                 Bijoux d’atelier : créations Blender de Makeup Lab 3D, d’après des références photo. Le métal et la

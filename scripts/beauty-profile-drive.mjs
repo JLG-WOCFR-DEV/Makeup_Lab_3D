@@ -182,13 +182,22 @@ if (parts.includes('ui'))
     await visit('Styles');
     if ((await card.getAttribute('open')) === null) await card.locator('summary').click();
     check(`${label} · Styles : tous les conseils`, (await ids()).split(',').length === 5, await ids());
+    // Changer d'étape prépare un produit : l'atelier refuse alors ce bouton, et le dit.
+    await settled(page);
     await card.getByRole('button', { name: 'Rendre le visage d’avant' }).click();
     await page
       .waitForFunction(from => JSON.stringify(window.__makeupLab.snapshot.faceProfile) === from, own, {
         timeout: 10_000,
       })
       .catch(() => {});
-    check(`${label} · visage d'avant rendu`, (await shape()) === own);
+    check(
+      `${label} · visage d'avant rendu`,
+      (await shape()) === own,
+      await page.evaluate(() => {
+        const { snapshot, intake } = window.__makeupLab;
+        return `prêt ${snapshot.ready}, verrou ${intake.gate.locks}`;
+      }),
+    );
     // D'un conseil des Styles, « Montrer où » mène à la bonne étape.
     await card.locator('[data-advice="blush-round"]').getByRole('button', { name: 'Montrer où' }).click();
     await page.locator('.placement-card').waitFor();

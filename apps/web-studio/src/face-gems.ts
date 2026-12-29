@@ -152,6 +152,9 @@ export class FaceGems {
   private placed: Placed[] = [];
   private skin: THREE.Mesh | null = null;
   private geometry: THREE.BufferGeometry | null = null;
+  /** pearl-luster-v1 : nacre prêtée par le studio, et la matière d'origine gardée pour y revenir. */
+  private nacre: THREE.Material | null = null;
+  private plainPearl: THREE.Material | null = null;
   private readonly anchors = new Map<string, { anchor: PaintAnchor; sign: number } | null>();
   private readonly point = new THREE.Vector3();
   private readonly normal = new THREE.Vector3();
@@ -206,7 +209,7 @@ export class FaceGems {
         }
         mesh = new THREE.InstancedMesh(
           mesh?.geometry ?? gemGeometry(kind),
-          mesh?.material ?? gemMaterial(kind),
+          mesh?.material ?? this.materialFor(kind),
           capacity,
         );
         mesh.name = `${FACE_GEM_RENDER.model}-${kind}`;
@@ -220,6 +223,19 @@ export class FaceGems {
       mesh.count = count;
     }
     this.update();
+  }
+  private materialFor(kind: FaceGemKind) {
+    if (kind !== 'pearl') return gemMaterial(kind);
+    this.plainPearl ??= gemMaterial(kind);
+    return this.nacre ?? this.plainPearl;
+  }
+  /** Change la matière des perles ; vrai si des perles sont posées. */
+  setPearl(nacre: THREE.Material | null) {
+    if (nacre === this.nacre) return false;
+    this.nacre = nacre;
+    const mesh = this.meshes.get('pearl');
+    if (mesh) mesh.material = this.materialFor('pearl');
+    return !!mesh;
   }
   private resolve(skin: THREE.Mesh, gem: FaceGem, canonical: boolean) {
     const anchor = surfacePaintAnchor(skin, gem.uv, canonical);
@@ -316,9 +332,11 @@ export class FaceGems {
     for (const mesh of this.meshes.values()) {
       mesh.removeFromParent();
       mesh.geometry.dispose();
-      (mesh.material as THREE.Material).dispose();
+      if (mesh.material !== this.nacre) (mesh.material as THREE.Material).dispose();
       mesh.dispose();
     }
+    this.plainPearl?.dispose();
+    this.plainPearl = null;
     this.meshes.clear();
     this.anchors.clear();
     this.placed = [];

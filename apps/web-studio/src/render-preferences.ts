@@ -169,6 +169,7 @@ const LIP_MICROFOLD_KEY = 'makeup-lab.lip-microfold.v1',
   SKIN_SEBUM_KEY = 'makeup-lab.skin-sebum.v1',
   SKIN_WRINKLES_KEY = 'makeup-lab.skin-wrinkles.v1',
   EYE_CAUSTICS_KEY = 'makeup-lab.eye-caustics.v1',
+  PEARL_LUSTER_KEY = 'makeup-lab.pearl-luster.v1',
   LASH_SHADOW_KEY = 'makeup-lab.lash-shadow.v1',
   LID_FOLD_KEY = 'makeup-lab.lid-fold.v1',
   FACE_SHADOW_KEY = 'makeup-lab.face-shadow.v1';
@@ -187,6 +188,9 @@ export const rememberSkinWrinkles = (model: 'off' | 'skin-wrinkles-v1') => write
 /** eye-caustics-v1 : caustiques de la cornée sur l'iris ; chargé à la demande, éteint par défaut. */
 export const preferredEyeCaustics = (): 'off' | 'eye-caustics-v1' => readToggle(EYE_CAUSTICS_KEY, 'eye-caustics-v1');
 export const rememberEyeCaustics = (model: 'off' | 'eye-caustics-v1') => writePreference(EYE_CAUSTICS_KEY, model);
+/** pearl-luster-v1 (OP-22) : nacre des perles ; chargée à la demande, éteinte par défaut. */
+export const preferredPearlLuster = (): 'off' | 'pearl-luster-v1' => readToggle(PEARL_LUSTER_KEY, 'pearl-luster-v1');
+export const rememberPearlLuster = (model: 'off' | 'pearl-luster-v1') => writePreference(PEARL_LUSTER_KEY, model);
 export const preferredLashShadow = (): LashShadowModel => readToggle(LASH_SHADOW_KEY, LASH_SHADOW.model);
 export const rememberLashShadow = (model: LashShadowModel) => writePreference(LASH_SHADOW_KEY, model);
 export const preferredLidFold = (): LidFoldModel => readToggle(LID_FOLD_KEY, LID_FOLD.model);

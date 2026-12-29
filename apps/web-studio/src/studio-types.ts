@@ -120,6 +120,8 @@ export interface StudioOptions {
   studioGlass?: StudioGlassModel;
   /** face-jewelry-v2 : composition de bijoux, préférence locale de rendu. */
   jewelry?: JewelrySettings;
+  /** pearl-luster-v1 : nacre des perles, bijoux et perles posées ; absent ou `off` = perle unie. */
+  pearlLuster?: 'off' | 'pearl-luster-v1';
   /** pendant-sway-v1 : choix de rendu, suit la réduction de mouvement en l'absence de choix explicite. */
   jewelryMotion?: boolean;
   /** Absent : visage immobile, comme les harness historiques. */

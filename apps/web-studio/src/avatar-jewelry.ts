@@ -156,6 +156,8 @@ export class AvatarJewelry {
   onLoad: (() => void) | null = null;
   private materials = new Map<JewelryMetal, THREE.MeshPhysicalNodeMaterial>();
   private accents = new Map<string, THREE.MeshPhysicalNodeMaterial>();
+  /** pearl-luster-v1 : nacre prêtée par le studio, qui la libère ; `null` = perle d'origine. */
+  private nacre: THREE.MeshPhysicalNodeMaterial | null = null;
   private released = false;
   private motionSeconds = 0;
   private collision = new JewelryCollision();
@@ -327,6 +329,7 @@ export class AvatarJewelry {
     if (!roles) return metal;
     return roles.map(role => {
       if (role === 'metal') return metal;
+      if (role === 'pearl' && this.nacre) return this.nacre;
       let material = this.accents.get(role);
       if (!material) {
         const crystal = role === 'crystal' || role === 'rose-crystal' || role === 'amethyst';
@@ -350,6 +353,21 @@ export class AvatarJewelry {
       }
       return material;
     });
+  }
+  /** Change la matière des perles déjà posées ; vrai si l'une d'elles change. */
+  setPearl(nacre: THREE.MeshPhysicalNodeMaterial | null) {
+    if (nacre === this.nacre) return false;
+    this.nacre = nacre;
+    let changed = false;
+    for (const [id, piece] of this.pieces) {
+      const metal = this.materials.get(jewelryAppearance(this.settings, id).metal)!;
+      for (const mesh of meshes(piece)) {
+        if (!(mesh.geometry.userData.jewelryRoles as string[] | undefined)?.includes('pearl')) continue;
+        mesh.material = this.materialsFor(mesh.geometry, metal);
+        changed = true;
+      }
+    }
+    return changed;
   }
   /** `again` : même coupe, mais affichée ou coiffée autrement. */
   setHair(hair: ContactHair | null, again = false) {
