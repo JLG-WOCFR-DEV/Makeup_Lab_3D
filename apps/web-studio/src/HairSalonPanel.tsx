@@ -274,6 +274,8 @@ export default function HairSalonPanel({
         </span>
         <input
           type="range"
+          aria-label="Pinceau"
+          aria-valuetext={`${Math.round(radius * 200)} cm`}
           min={0.008}
           max={0.06}
           step={0.001}
@@ -293,6 +295,8 @@ export default function HairSalonPanel({
           </span>
           <input
             type="range"
+            aria-label="Sabot"
+            aria-valuetext={`${Math.round(settings.guard * 1000)} mm`}
             min={0.003}
             max={0.03}
             step={0.001}
@@ -309,6 +313,8 @@ export default function HairSalonPanel({
             </span>
             <input
               type="range"
+              aria-label="Force"
+              aria-valuetext={`${Math.round(settings.strength * 100)} %`}
               min={0.1}
               max={1}
               step={0.05}
@@ -326,6 +332,8 @@ export default function HairSalonPanel({
           </span>
           <input
             type="range"
+            aria-label="Diamètre du fer"
+            aria-valuetext={`${Math.round(settings.curl * 2000)} mm`}
             min={0.005}
             max={0.03}
             step={0.001}
@@ -393,6 +401,8 @@ export default function HairSalonPanel({
             </span>
             <input
               type="range"
+              aria-label={`Longueur · ${ZONES[settings.zone]}`}
+              aria-valuetext={`${lengthMm} mm`}
               min={20}
               max={450}
               step={5}
@@ -407,6 +417,8 @@ export default function HairSalonPanel({
             </span>
             <input
               type="range"
+              aria-label="Variation pointes"
+              aria-valuetext={`${Math.round(tipVariation * 100)} %`}
               min={0}
               max={0.4}
               step={0.02}
@@ -430,6 +442,8 @@ export default function HairSalonPanel({
             </span>
             <input
               type="range"
+              aria-label="Boucles"
+              aria-valuetext={`${Math.round(curlParams.curl * 100)} %`}
               min={0}
               max={1}
               step={0.05}
@@ -444,6 +458,8 @@ export default function HairSalonPanel({
             </span>
             <input
               type="range"
+              aria-label="Pas"
+              aria-valuetext={`${curlParams.turnMm} mm`}
               min={25}
               max={140}
               step={5}
@@ -458,6 +474,8 @@ export default function HairSalonPanel({
             </span>
             <input
               type="range"
+              aria-label="Départ"
+              aria-valuetext={`${curlParams.startMm} mm`}
               min={0}
               max={120}
               step={4}
@@ -472,6 +490,8 @@ export default function HairSalonPanel({
             </span>
             <input
               type="range"
+              aria-label="Spirale"
+              aria-valuetext={`${Math.round(curlParams.spiral * 100)} %`}
               min={0}
               max={1}
               step={0.05}
@@ -486,6 +506,8 @@ export default function HairSalonPanel({
             </span>
             <input
               type="range"
+              aria-label="Regroupement"
+              aria-valuetext={`${Math.round(curlParams.gather * 100)} %`}
               min={0}
               max={1}
               step={0.05}
@@ -550,6 +572,8 @@ export default function HairSalonPanel({
           </span>
           <input
             type="range"
+            aria-label="Hauteur"
+            aria-valuetext={lineLabel(line?.height ?? CHIN)}
             min={1.33}
             max={1.68}
             step={0.005}
@@ -565,6 +589,8 @@ export default function HairSalonPanel({
           </span>
           <input
             type="range"
+            aria-label="Inclinaison"
+            aria-valuetext={!line?.slope ? 'droite' : line.slope > 0 ? 'plus long devant' : 'plus long derrière'}
             min={-0.8}
             max={0.8}
             step={0.1}

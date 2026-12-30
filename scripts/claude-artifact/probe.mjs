@@ -1,6 +1,6 @@
 // Essai sans écran du studio en ligne avant l'envoi : seuls les fichiers prévus au plan existent, les modèles passent par /_blob/.
 // PROBE=1 npx vite build --config scripts/claude-artifact/build.vite.config.mjs && node scripts/claude-artifact/probe.mjs
-// PART=start,hair,faces,brows,example,liner,profile  FACE=aoi,lani (faces seulement, avec tous leurs sourcils)  SITE=site|probe (start seulement)  NOTABLE=1 : contrôle négatif, sans le relais. Aucune image n'est écrite.
+// PART=start,hair,faces,brows,example,liner,profile,recent  FACE=aoi,lani (faces seulement, avec tous leurs sourcils)  SITE=site|probe (start seulement)  NOTABLE=1 : contrôle négatif, sans le relais. Aucune image n'est écrite.
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { homedir } from 'node:os';
@@ -11,7 +11,7 @@ const { chromium } = createRequire(import.meta.url)(
   process.env.PLAYWRIGHT_MODULE ?? '/Volumes/Dev/Caches/npm/_npx/31e32ef8478fbf80/node_modules/playwright',
 );
 const OUT = 'output/claude-artifact/',
-  parts = (process.env.PART ?? 'start,hair,faces,brows,example,liner,profile').split(','),
+  parts = (process.env.PART ?? 'start,hair,faces,brows,example,liner,profile,recent').split(','),
   site = process.env.SITE ?? 'probe',
   plan = JSON.parse(readFileSync(`${OUT}plan.json`)),
   { files: hosted } = JSON.parse(readFileSync('scripts/claude-artifact/hosted.v2.json')),
@@ -215,8 +215,11 @@ try {
         timeout: 30_000,
       })
       .catch(() => {});
-    const strokes = await page.evaluate(() => window.__makeupLab.snapshot.strokes);
-    check('guide de liner tracé', strokes > 0, `${strokes} gestes`);
+    const { strokes, said } = await page.evaluate(() => ({
+      strokes: window.__makeupLab.snapshot.strokes,
+      said: [...document.querySelectorAll('[aria-live], [role=status]')].map(e => e.textContent.trim()).filter(Boolean),
+    }));
+    check('guide de liner tracé', strokes > 0, `${strokes} gestes${strokes ? '' : ` · ${said.join(' | ')}`}`);
   }
   // Mon profil beauté : morceaux et styles chargés à la demande, emplacement dessiné.
   if (parts.includes('profile')) {
@@ -235,6 +238,44 @@ try {
       )
       .then(count => count.jsonValue());
     check('profil beauté, emplacement dessiné', drawn === 4, `${drawn} tracés`);
+  }
+  // Réglages chargés à la demande : chacun s'allume sans fichier absent, et la tête suit la caméra en outil Rotation.
+  if (parts.includes('recent')) {
+    await page.goto(`${BASE}?step=face`);
+    await page.waitForFunction(() => window.__makeupLab?.canMutate() && !window.__makeupLab.arriving, null, {
+      timeout: 60_000,
+    });
+    const labels = await page.evaluate(async () => {
+      [...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Avancé')?.click();
+      for (let i = 0; i < 100 && !document.body.textContent.includes('Duvet du visage'); i++)
+        await new Promise(r => setTimeout(r, 50));
+      return ['Duvet du visage', 'Plis et rougeurs'].map(name => document.body.textContent.includes(name));
+    });
+    check('duvet proposé, plis d’expression masqués', labels[0] && !labels[1], labels);
+    const shown = await page.evaluate(async () => {
+      const lab = window.__makeupLab,
+        wait = async test => {
+          for (let i = 0; i < 400 && !test(); i++) await new Promise(r => setTimeout(r, 50));
+          return !!test();
+        };
+      lab.setOptions({
+        ...lab.options,
+        tool: 'orbit',
+        pearlLuster: 'pearl-luster-v1',
+        jewelry: { model: 'face-jewelry-v2', metal: 'gold', size: 1, slots: { rightLobe1: 'atelier-pearl-chain' } },
+      });
+      const { target } = lab.controls,
+        d = lab.camera.position.distanceTo(target);
+      lab.camera.position.set(target.x + d * Math.sin(0.42), target.y, target.z + d * Math.cos(0.42));
+      lab.renderRequested = true;
+      return {
+        nacre: await wait(() => lab.pearl),
+        regard: lab.options.faceMotion.eyeContact,
+        tete: await wait(() => lab.headPoise.rotation.y > 0.12),
+        erreur: lab.snapshot.error,
+      };
+    });
+    check('nacre, regard et tête', shown.nacre && shown.regard && shown.tete && !shown.erreur, shown);
   }
 } catch (error) {
   failed++;

@@ -193,6 +193,10 @@ if (PARTS.includes('gpu')) {
     });
     check('de la matière est déposée', result.painted > 0, result.painted);
     check('rejeu identique au bit près', result.changed === 0, result.changed);
+    check('empreintes groupées ou une par une : mêmes bits', result.split === 0 && result.together > 0, {
+      cellules: result.split,
+      groupées: result.together,
+    });
     check('aucune erreur de la carte graphique', !result.errors.length && !errors.length, [
       ...result.errors,
       ...errors,

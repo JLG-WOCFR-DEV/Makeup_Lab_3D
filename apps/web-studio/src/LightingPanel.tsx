@@ -174,6 +174,7 @@ export default function LightingPanel({
             </span>
             <input
               type="range"
+              aria-label={label}
               min={-1}
               max={1}
               step={0.05}

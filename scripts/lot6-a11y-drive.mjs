@@ -234,6 +234,26 @@ const targetAudit = () => {
   }
   return small;
 };
+/** Champs, listes et boutons sans nom pour un lecteur d'écran, blocs repliés compris. */
+const nameAudit = () =>
+  [...document.querySelectorAll('button, select, textarea, input:not([type=hidden]), [role=slider]')]
+    .filter(
+      el =>
+        !el.closest('.dialkit-root .dialkit-versions') &&
+        ![
+          el.getAttribute('aria-label'),
+          ...(el.getAttribute('aria-labelledby') ?? '')
+            .split(/\s+/)
+            .map(id => document.getElementById(id)?.textContent),
+          // Un `<label>` qui entoure aussi un `<output>` nomme cet `<output>`, pas le champ : `labels` en tient compte.
+          ...[...(el.labels ?? [])].map(label => label.textContent),
+          el.matches('input') ? '' : el.tagName === 'SELECT' ? '' : el.textContent,
+          el.querySelector?.('img[alt]')?.alt,
+          el.title,
+          el.placeholder,
+        ].some(name => name?.trim()),
+    )
+    .map(el => el.outerHTML.slice(0, 160));
 /** Parcourt la page au clavier : chaque élément atteint doit montrer un indicateur de focus. */
 async function focusAudit(page, presses) {
   const missing = [],
@@ -288,7 +308,13 @@ try {
     await page.goto(address(), { waitUntil: 'domcontentloaded' });
     await ready(page);
     const audit = async label => {
-      const state = { mobile, label, ...(await page.evaluate(contrastAudit)), small: await page.evaluate(targetAudit) };
+      const state = {
+        mobile,
+        label,
+        ...(await page.evaluate(contrastAudit)),
+        small: await page.evaluate(targetAudit),
+        nameless: await page.evaluate(nameAudit),
+      };
       await shot(page, `${out}/${mobile ? 'mobile' : 'bureau'}-${label}.png`);
       report.states.push(state);
       console.log(
@@ -300,6 +326,7 @@ try {
           contrast: state.failures.length,
           small: state.small.length,
           under24: state.small.filter(s => s.under24).length,
+          nameless: state.nameless.length,
         }),
       );
       return state;
@@ -402,6 +429,8 @@ try {
   if (!AUDIT_ONLY) {
     const contrast = report.states.flatMap(state => state.failures ?? []);
     assert.deepEqual(contrast, [], 'contrastes AA');
+    const nameless = [...new Set(report.states.flatMap(state => state.nameless ?? []))];
+    assert.deepEqual(nameless, [], 'chaque champ a un nom');
     const focus = report.states.flatMap(state => state.focus?.missing ?? []);
     assert.deepEqual(focus, [], 'focus visible');
     // Exception documentée : la poignée de largeur (12 px) est isolée (WCAG 2.5.8, espacement) et se règle aussi au clavier.

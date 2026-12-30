@@ -266,6 +266,7 @@ export default function LinerGuide({
           </span>
           <input
             type="range"
+            aria-label={label}
             min={LINER_LIMITS[key][0]}
             max={LINER_LIMITS[key][1]}
             step={step}

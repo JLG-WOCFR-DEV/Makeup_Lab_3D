@@ -1,12 +1,14 @@
-# Studio en ligne (Claude Artifacts) — mise à jour du 24 décembre 2026
+# Studio en ligne (Claude Artifacts) — mise à jour du 29 décembre 2026
 
-Version en ligne : `1798291084-454d` (26 décembre), privée (« read: owner »). Le studio est celui de `93fc31f` : [Mon profil beauté](2026-12-26-op31-profil-beaute-rapport.md). Elle remplace `1798283502-ed37` (studio de `5473062`, [regard et paupières](2026-12-26-op28-regard-paupieres-rapport.md), [lumières](2026-12-26-op29-lumieres-rapport.md)), qui remplaçait `1798266616-c041` (studio de `7b2cdf9`, premier téléchargement allégé, [OP-21, second palier](2026-12-26-op21-telechargement-rapport.md)), qui remplaçait `1798237171-bb67` (studio de `ddcfe7a`, pinceau prêt avec le visage, [OP-21](2026-12-25-op21-peindre-plus-tot-rapport.md)), qui remplaçait `1798223915-c460` (studio de `04ace1f`, avec cinq défauts de gestes corrigés, [OP-20](2026-12-25-op20-reception-gestes-rapport.md)), qui remplaçait `1798206328-ae49` (studio de `3b4425a`, avec les contrastes et le double tap corrigés sur mobile [OP-18](2026-12-25-op18-controles-fiables-rapport.md)), qui remplaçait `1798195768-4e8a` (studio de `5a9c0c8`, sans trait perdu au démarrage, [OP-17](2026-12-25-op17-appuis-demarrage-rapport.md)), qui remplaçait `1798189013-3d61` (studio de `b9fba72`, guide de liner), qui remplaçait `1798155007-bf7c` (studio de `3c2fa13`, corrections d'OP-13), qui remplaçait `1798150084-ecc2` (neuf visages, studio de `a92b33d`), qui remplaçait `1798148683-1f83` (quatre visages) et celle du 17 décembre (`1797505412-f591`).
+Version en ligne : `1798581818-f924` (29 décembre), privée (« read: owner »). Le studio est celui de `4f458b8`, plus deux corrections et les noms de curseurs du [rapport du même jour](2026-12-29-attentes-et-curseurs-rapport.md). Nouveautés : [scènes](2026-12-29-op30-scenes-pose-rapport.md), [largeur de trait](2026-12-29-op26-largeur-trait-rapport.md), [reprendre en un geste](2026-12-29-op24-reprendre-en-un-geste-rapport.md), [perles](2026-12-29-op22-perles-nacrees-rapport.md), [regard et tête](2026-12-29-op28-tete-regard-rapport.md), duvet, caustiques, gloss filtré, salon paramétrique, implantation, `.mlhair`.
+
+Version précédente : `1798291084-454d` (26 décembre), studio de `93fc31f` : [Mon profil beauté](2026-12-26-op31-profil-beaute-rapport.md). Elle remplaçait `1798283502-ed37` (studio de `5473062`, [regard et paupières](2026-12-26-op28-regard-paupieres-rapport.md), [lumières](2026-12-26-op29-lumieres-rapport.md)), qui remplaçait `1798266616-c041` (studio de `7b2cdf9`, premier téléchargement allégé, [OP-21, second palier](2026-12-26-op21-telechargement-rapport.md)), qui remplaçait `1798237171-bb67` (studio de `ddcfe7a`, pinceau prêt avec le visage, [OP-21](2026-12-25-op21-peindre-plus-tot-rapport.md)), qui remplaçait `1798223915-c460` (studio de `04ace1f`, avec cinq défauts de gestes corrigés, [OP-20](2026-12-25-op20-reception-gestes-rapport.md)), qui remplaçait `1798206328-ae49` (studio de `3b4425a`, avec les contrastes et le double tap corrigés sur mobile [OP-18](2026-12-25-op18-controles-fiables-rapport.md)), qui remplaçait `1798195768-4e8a` (studio de `5a9c0c8`, sans trait perdu au démarrage, [OP-17](2026-12-25-op17-appuis-demarrage-rapport.md)), qui remplaçait `1798189013-3d61` (studio de `b9fba72`, guide de liner), qui remplaçait `1798155007-bf7c` (studio de `3c2fa13`, corrections d'OP-13), qui remplaçait `1798150084-ecc2` (neuf visages, studio de `a92b33d`), qui remplaçait `1798148683-1f83` (quatre visages) et celle du 17 décembre (`1797505412-f591`).
 
 ## Contenu
 
 - Le code courant de `main` : 22 coupes dessinées ici, en vraies mèches, salon de coiffure, physique des cheveux, racines foncées, t-shirt, paillettes v4, ambiances, isolement et verrous de calques.
 - Neuf visages, 29 coupes (7 en cartes, dont le carré bouclé, et 22 en mèches), 15 styles de sourcils. Les galeries en ligne n'affichent plus que ce qui est hébergé ; avant, elles proposaient aussi des visages et des coupes absents.
-- **Exclus** : mèches Epic (licence de diffusion non vérifiée), coupes SAFE-Hair (recherche non commerciale ; leur case est masquée).
+- **Exclus** : mèches Epic (licence de diffusion non vérifiée), coupes SAFE-Hair (recherche non commerciale ; leur case est masquée), cartes de plis d'expression (`skin-wrinkles-v1`, 36 images et 9 masques, 134 Mo ; leur réglage est masqué en ligne, accord de l'utilisateur attendu).
 - Retirés de la page : 56 fichiers de placement des sourcils v1 et v2 des quatre premiers visages. Le studio lit la v3 ; ils restent en local.
 
 ## Procédure (`scripts/claude-artifact/`)
@@ -34,7 +36,8 @@ Les données binaires des cinq derniers visages (`RELAYED_FACES`) passent par un
 | Profil beauté, conseil montré sur le visage | validé | 4 tracés |
 | 9 sourcils passant par le relais, 1 exemple de style | validé | 95 gestes rejoués |
 | Contrôle négatif sans le relais | validé | les modèles manquent et l'essai échoue |
-| Liste en ligne comparée au plan après l'envoi | validé | 0 écart, 497 fichiers, 186 Mio |
+| Duvet proposé, nacre, regard et tête (`PART=recent`) | validé | s'allument, 0 erreur |
+| Liste en ligne comparée au plan après l'envoi | validé | 0 écart, 506 fichiers, 186 Mio |
 | Page réelle dans claude.ai | **non exécuté** | connexion de l'utilisateur nécessaire |
 | Téléphone | **non exécuté** | — |
 
@@ -44,4 +47,4 @@ Une ressource inutilisée reste en ligne : le meuble de l'étagère (1,3 Mo), qu
 
 ## Retour arrière
 
-Les versions `1798283502-ed37` (avant le profil beauté), `1798266616-c041` (avant regard, paupières et lumières), `1798237171-bb67` (avant le second palier d'OP-21), `1798223915-c460` (avant OP-21), `1798206328-ae49` (avant OP-20), `1798195768-4e8a` (avant OP-18), `1798189013-3d61` (avant OP-17), `1798155007-bf7c` (sans le guide de liner), `1798150084-ecc2` (sans OP-13), `1798148683-1f83` (quatre visages) et `1797505412-f591` restent dans l'historique de l'artifact. Un onglet ouvert avant la mise à jour doit être rechargé.
+Les versions `1798291084-454d` (avant le 29 décembre), `1798283502-ed37` (avant le profil beauté), `1798266616-c041` (avant regard, paupières et lumières), `1798237171-bb67` (avant le second palier d'OP-21), `1798223915-c460` (avant OP-21), `1798206328-ae49` (avant OP-20), `1798195768-4e8a` (avant OP-18), `1798189013-3d61` (avant OP-17), `1798155007-bf7c` (sans le guide de liner), `1798150084-ecc2` (sans OP-13), `1798148683-1f83` (quatre visages) et `1797505412-f591` restent dans l'historique de l'artifact. Un onglet ouvert avant la mise à jour doit être rechargé.

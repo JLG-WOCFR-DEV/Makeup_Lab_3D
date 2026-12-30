@@ -788,6 +788,18 @@ export class Studio {
   private surfaceLoading() {
     return this.surface.hairLoading || this.surface.browLoading || this.surface.skinLoading;
   }
+  /** Attend la fin des shaders, d'une opération ou d'une zone en préparation, et des matières avec `surface`. */
+  private settled(signal: AbortSignal, timeoutMs: number, surface = false) {
+    const { gate } = this.intake;
+    return waitWhileLoading(
+      () => gate.waits || !!gate.layer || (surface && this.surfaceLoading()),
+      signal,
+      () => {
+        if (this.disposed || this.snapshot.error) throw new Error(this.refusal());
+      },
+      timeoutMs,
+    );
+  }
   /** Rend la main au navigateur, puis attend la fin de l'appui en cours : aucune tranche ne coupe un trait. */
   private async betweenStrokes() {
     do await new Promise(resolve => setTimeout(resolve, 0));
@@ -2093,6 +2105,12 @@ export class Studio {
     settings: Pick<StudioOptions, 'brush' | 'pressure' | 'flow' | 'brushLoad'> & { pace: number },
     replace?: number,
   ): Promise<number | string> {
+    try {
+      // « Tracer » touché pendant une préparation attend son tour, comme un appui retenu.
+      await this.settled(new AbortController().signal, 15_000);
+    } catch (error) {
+      return error instanceof Error ? error.message : String(error);
+    }
     if (!this.canMutate() || this.intake.pointerId !== null) return this.refusal();
     const product = this.look.products.find(entry => entry.id === this.options.productId),
       regions = new Set<FaceRegion>();
@@ -5128,15 +5146,10 @@ export class Studio {
     const job = this.lightingPreviewQueue.then(async () => {
       const { signal, onPreview, height: portraitHeight = 480 } = request;
       signal.throwIfAborted();
+      // Le guide ouvert pendant une préparation attend son tour. Un refus y laissait des cases vides jusqu'à ce que
+      // l'utilisateur relance lui-même.
+      await this.settled(signal, 60_000, true);
       if (!this.canMutate()) throw new Error(this.refusal());
-      // A just-selected hairstyle or brow set must finish loading before the comparison starts.
-      await waitWhileLoading(
-        () => this.surfaceLoading(),
-        signal,
-        () => {
-          if (!this.canMutate()) throw new Error(this.refusal());
-        },
-      );
       await this.withProjectIO(async () => {
         this.lightingPreviewActive = true;
         this.suspendHairMotion();

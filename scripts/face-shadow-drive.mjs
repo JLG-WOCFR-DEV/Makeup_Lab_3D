@@ -44,6 +44,8 @@ const open = async (size, step = 'makeup') => {
     window.__set = async patch => {
       lab.setOptions({ ...lab.options, ...patch });
       await __frames(6);
+      // Le filtre d'ombre arrive par `import()` : sous forte charge il manquait encore après six images.
+      while (lab.faceShadowOn !== (lab.options.faceShadow === 'face-shadow-v1')) await __frames(2);
       while (lab.needsShaderPreparation || lab.snapshot.preparingShaders) await __frames(2);
       await __frames(8);
     };

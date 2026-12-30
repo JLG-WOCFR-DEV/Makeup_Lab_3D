@@ -53,6 +53,9 @@ const sources = () => ({
         '<label className="hair-option" style={{ display: "none" }}>',
         file,
       );
+    // Cartes de plis d'expression non hébergées : le réglage n'aurait aucun effet.
+    if (file.endsWith('/RenderDials.tsx'))
+      out = must(out, "[PATH.skinWrinkles]: (options.skinWrinkles ?? 'off') !== 'off',", '', file);
     if (PROBE && file.endsWith('/App.tsx'))
       out = must(out, 'if (import.meta.env.DEV) window.__makeupLab', 'window.__makeupLab', file);
     if (!/['"`]\/assets\//.test(out)) return out === code ? null : out;

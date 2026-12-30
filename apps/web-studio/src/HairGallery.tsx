@@ -342,6 +342,8 @@ export function HairGallery({
                   </span>
                   <input
                     type="range"
+                    aria-label="Front"
+                    aria-valuetext={`${current.frontMm} mm`}
                     min={0}
                     max={HAIRLINE_RECESSION.maxFrontMm}
                     step={1}
@@ -356,6 +358,8 @@ export function HairGallery({
                   </span>
                   <input
                     type="range"
+                    aria-label="Tempe gauche"
+                    aria-valuetext={`${current.leftTempleMm} mm`}
                     min={0}
                     max={HAIRLINE_RECESSION.maxTempleMm}
                     step={1}
@@ -370,6 +374,8 @@ export function HairGallery({
                   </span>
                   <input
                     type="range"
+                    aria-label="Tempe droite"
+                    aria-valuetext={`${current.rightTempleMm} mm`}
                     min={0}
                     max={HAIRLINE_RECESSION.maxTempleMm}
                     step={1}
@@ -384,6 +390,8 @@ export function HairGallery({
                   </span>
                   <input
                     type="range"
+                    aria-label="Lisière douce"
+                    aria-valuetext={`${current.softEdgeMm} mm`}
                     min={0}
                     max={HAIRLINE_RECESSION.maxSoftEdgeMm}
                     step={1}
@@ -398,6 +406,8 @@ export function HairGallery({
                   </span>
                   <input
                     type="range"
+                    aria-label="Densité"
+                    aria-valuetext={`${current.density} %`}
                     min={HAIRLINE_RECESSION.minDensity}
                     max={HAIRLINE_RECESSION.maxDensity}
                     step={5}

@@ -2,6 +2,7 @@ import { validateRanges } from '../../../packages/paint-engine/src/sparse-checkp
 import { allowsPaintRegion } from '../../../packages/domain/src/outer-skin';
 import { isFuzzCoating } from '../../../packages/domain/src/surface-cosmetics';
 import { GPUContact, tileGeometryKey } from './gpu-contact';
+import { KernelQueue } from './kernel-queue';
 import * as THREE from 'three/webgpu';
 import { footprintReach } from '../../../packages/domain/src/skin-width';
 import { hasPickup, hasCosmeticSurface } from '../../../packages/domain/src';
@@ -185,6 +186,8 @@ export class GPUPaintAtlas {
   private erase = uniform(0);
   private zeroKernel;
   private depositKernel;
+  /** kernel-queue-v1 : les empreintes d'un geste partent ensemble. */
+  readonly queue: KernelQueue;
   private smudgeKernel;
   private layerTable = new Float32Array(LAYER_SLOTS * LAYER_ROWS * 4);
   private layerAttribute = new THREE.StorageBufferAttribute(this.layerTable, 4);
@@ -268,6 +271,7 @@ export class GPUPaintAtlas {
     this.maskTexture.flipY = false;
     this.maskTexture.needsUpdate = true;
 
+    this.queue = new KernelQueue(renderer);
     this.zeroKernel = Fn(() => {
       this.state.element(instanceIndex).assign(0);
       this.materialState.element(instanceIndex).assign(vec4(0));
@@ -1258,12 +1262,16 @@ export class GPUPaintAtlas {
       if (!this.brushPlan || this.brushPlan.report.strokeId !== stroke.id)
         throw new Error('Budget de pinceau absent pour ce geste.');
       const transfers = this.brushPlan.append(stamps, fromStamp, end);
-      for (const { stamp, scale } of transfers)
-        if (scale > 0) for (const target of tiles) this.applyStamp(stamp, stroke, product, target, scale);
+      this.queue.run(() => {
+        for (const { stamp, scale } of transfers)
+          if (scale > 0) for (const target of tiles) this.applyStamp(stamp, stroke, product, target, scale);
+      });
       this.lastTransfer = this.brushPlan.report;
     } else {
-      for (const stamp of stamps.slice(Math.max(fromStamp, stroke.surface?.continuation ? 1 : 0), end))
-        for (const target of tiles) this.applyStamp(stamp, stroke, product, target);
+      this.queue.run(() => {
+        for (const stamp of stamps.slice(Math.max(fromStamp, stroke.surface?.continuation ? 1 : 0), end))
+          for (const target of tiles) this.applyStamp(stamp, stroke, product, target);
+      });
       this.lastTransfer = null;
     }
     return end;
@@ -1299,7 +1307,7 @@ export class GPUPaintAtlas {
     if (stroke.material) this.hasMaterial = true;
     // Depuis r187, les noyaux créés par compute(count) prennent leur taille de dispatch via count.
     if (stroke.mode !== 'smudge') this.depositKernel.count = (x1 - x0 + 1) * (y1 - y0 + 1);
-    this.renderer.compute(stroke.mode === 'smudge' ? this.smudgeKernel : this.depositKernel);
+    this.queue.compute(stroke.mode === 'smudge' ? this.smudgeKernel : this.depositKernel);
   }
   replay(look: MakeupLook) {
     this.reset();
@@ -1496,6 +1504,7 @@ export class GPUPaintAtlas {
   dispose() {
     if (this.disposed) return;
     this.disposed = true;
+    this.queue.dispose();
     this.zeroKernel.dispose();
     this.depositKernel.dispose();
     this.smudgeKernel.dispose();

@@ -127,7 +127,18 @@ export async function qualifyStrokeWidth() {
       b = new Uint32Array(after.material.buffer);
     let changed = 0;
     for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) changed++;
-    return { strokes: n, painted, field, tool, changed, errors };
+    // kernel-queue-v1 : les mêmes gestes, une empreinte par envoi puis envoyées ensemble, donnent les mêmes bits.
+    const together = gpu.queue.grouped;
+    gpu.queue.enabled = false;
+    gpu.replay(look);
+    const alone = await gpu.checkpoint(look),
+      differ = (x: Float32Array, y: Float32Array) => {
+        const p = new Uint32Array(x.buffer),
+          q = new Uint32Array(y.buffer);
+        return p.reduce((sum, value, i) => sum + (value === q[i] ? 0 : 1), 0);
+      };
+    const split = differ(before.material, alone.material) + differ(before.scalar, alone.scalar);
+    return { strokes: n, painted, field, tool, changed, together, split, errors };
   } finally {
     gpu.dispose();
     renderer.dispose();
