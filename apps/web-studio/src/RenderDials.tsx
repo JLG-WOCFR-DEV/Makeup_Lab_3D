@@ -49,6 +49,7 @@ import {
   rememberHairShading,
   rememberHairTint,
   rememberLashShadow,
+  rememberPowderGrain,
   rememberLidFold,
   rememberLipMicrofold,
   rememberSkinVellus,
@@ -85,7 +86,7 @@ import {
   rememberTshirt,
   rememberVitiligo,
 } from './render-preferences';
-import { LASH_SHADOW, LIP_MICROFOLD, SKIN_SEBUM_V2, SKIN_SSS_V2 } from './skin-shading';
+import { LASH_SHADOW, LIP_MICROFOLD, POWDER_GRAIN, SKIN_SEBUM_V2, SKIN_SSS_V2 } from './skin-shading';
 import { TEAR_MENISCUS } from './eye-surround';
 import { STUDIO_GLASS_MODEL, rememberStudioGlass } from './studio-glass-preference';
 import { MAKEUP_SPARKLE } from '../../../packages/paint-engine/src/sparkle';
@@ -184,6 +185,7 @@ const PATH = {
   skinWrinkles: 'Peau.Plis et rougeurs d’expression',
   lipMicrofold: 'Peau.Plis des lèvres dynamiques',
   skinSebum: 'Peau.Sébum zone T et matification',
+  powderGrain: 'Peau.Poudre sur le grain de peau',
   tearModel: 'Yeux.Ménisque lacrymal',
   tshirt: 'Vêtement.T-shirt',
   eyeColor: 'Yeux.Couleur',
@@ -223,6 +225,7 @@ const GUARDED = new Set<string>([
   PATH.skinVellus,
   PATH.skinWrinkles,
   PATH.skinSebum,
+  PATH.powderGrain,
   PATH.tearModel,
   PATH.tshirt,
   PATH.lashShadow,
@@ -437,6 +440,7 @@ export function RenderDials({
       [PATH.skinWrinkles]: (options.skinWrinkles ?? 'off') !== 'off',
       [PATH.lipMicrofold]: (options.lipMicrofold ?? 'off') !== 'off',
       [PATH.skinSebum]: (options.skinSebum ?? 'off') !== 'off',
+      [PATH.powderGrain]: (options.powderGrain ?? 'off') !== 'off',
     }),
     ...(metahuman && {
       [PATH.freckles]: freckles.enabled,
@@ -614,6 +618,7 @@ export function RenderDials({
         ...(has(PATH.skinWrinkles) && { [leaf(PATH.skinWrinkles)]: current[PATH.skinWrinkles] as boolean }),
         ...(has(PATH.lipMicrofold) && { [leaf(PATH.lipMicrofold)]: current[PATH.lipMicrofold] as boolean }),
         ...(has(PATH.skinSebum) && { [leaf(PATH.skinSebum)]: current[PATH.skinSebum] as boolean }),
+        ...(has(PATH.powderGrain) && { [leaf(PATH.powderGrain)]: current[PATH.powderGrain] as boolean }),
       },
     }),
     ...(metahuman &&
@@ -994,6 +999,8 @@ export function RenderDials({
         rememberLipMicrofold((patch.lipMicrofold = edited ? LIP_MICROFOLD.model : 'off'));
       } else if (path === PATH.skinSebum && typeof edited === 'boolean') {
         rememberSkinSebum((patch.skinSebum = edited ? SKIN_SEBUM_V2.model : 'off'));
+      } else if (path === PATH.powderGrain && typeof edited === 'boolean') {
+        rememberPowderGrain((patch.powderGrain = edited ? POWDER_GRAIN.model : 'off'));
       } else if (path === PATH.lidFold && typeof edited === 'boolean') {
         rememberLidFold((patch.lidFold = edited ? LID_FOLD.model : 'off'));
       } else if (path === PATH.lashShadow && typeof edited === 'boolean') {

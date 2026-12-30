@@ -1160,6 +1160,7 @@ export class Studio {
     this.surface.setLipMicrofold(options.lipMicrofold ?? 'off');
     this.surface.setSkinSebum(options.skinSebum ?? 'off');
     this.surface.setLashShadow(options.lashShadow ?? 'off');
+    this.surface.setPowderGrain(options.powderGrain ?? 'off');
     this.syncVellus();
     this.syncSkinWrinkles();
     this.syncEyeCaustics();
@@ -3500,6 +3501,7 @@ export class Studio {
           'toneMapping',
           'sparkle',
           'skinSubsurface',
+          'powderGrain',
           'tearModel',
           'tshirt',
         ] as const

@@ -2,11 +2,13 @@ import { LID_FOLD, type LidFoldModel } from './lid-fold';
 import {
   LASH_SHADOW,
   LIP_MICROFOLD,
+  POWDER_GRAIN,
   SKIN_SEBUM,
   SKIN_SEBUM_V2,
   SKIN_SSS_V2,
   type LashShadowModel,
   type LipMicrofoldModel,
+  type PowderGrainModel,
   type SkinSebumModel,
   type SkinSubsurfaceModel,
 } from './skin-shading';
@@ -170,6 +172,7 @@ const LIP_MICROFOLD_KEY = 'makeup-lab.lip-microfold.v1',
   SKIN_WRINKLES_KEY = 'makeup-lab.skin-wrinkles.v1',
   EYE_CAUSTICS_KEY = 'makeup-lab.eye-caustics.v1',
   PEARL_LUSTER_KEY = 'makeup-lab.pearl-luster.v1',
+  POWDER_GRAIN_KEY = 'makeup-lab.powder-grain.v1',
   LASH_SHADOW_KEY = 'makeup-lab.lash-shadow.v1',
   LID_FOLD_KEY = 'makeup-lab.lid-fold.v1',
   FACE_SHADOW_KEY = 'makeup-lab.face-shadow.v1';
@@ -193,6 +196,9 @@ export const preferredPearlLuster = (): 'off' | 'pearl-luster-v1' => readToggle(
 export const rememberPearlLuster = (model: 'off' | 'pearl-luster-v1') => writePreference(PEARL_LUSTER_KEY, model);
 export const preferredLashShadow = (): LashShadowModel => readToggle(LASH_SHADOW_KEY, LASH_SHADOW.model);
 export const rememberLashShadow = (model: LashShadowModel) => writePreference(LASH_SHADOW_KEY, model);
+/** powder-grain-v1 (OP-33) : poudre sur le grain de peau, éteint par défaut. */
+export const preferredPowderGrain = (): PowderGrainModel => readToggle(POWDER_GRAIN_KEY, POWDER_GRAIN.model);
+export const rememberPowderGrain = (model: PowderGrainModel) => writePreference(POWDER_GRAIN_KEY, model);
 export const preferredLidFold = (): LidFoldModel => readToggle(LID_FOLD_KEY, LID_FOLD.model);
 export const rememberLidFold = (model: LidFoldModel) => writePreference(LID_FOLD_KEY, model);
 /** face-shadow-v1 (OP-29) : le filtre d'ombre n'est chargé que si l'option est active. */

@@ -49,6 +49,7 @@ import {
   SkinNodeMaterial,
   applySkinShading,
   type LashShadowModel,
+  type PowderGrainModel,
   type LipMicrofoldModel,
   type MakeupSkinInfluence,
   type SkinSebumModel,
@@ -686,6 +687,10 @@ export class AvatarSurface {
   }
   setLashShadow(model: LashShadowModel) {
     this.skinNodeMaterial?.setLashShadow(model);
+  }
+  /** powder-grain-v1 (OP-33) ; renvoie vrai si le shader de peau doit être reconstruit. */
+  setPowderGrain(model: PowderGrainModel) {
+    return this.skinNodeMaterial?.setPowderGrain(model) ?? false;
   }
   /** lid-fold-v1 : paupière dépliée ou bloc éclairci d'origine. La promesse aboutit à vrai si l'image change. */
   async setLidFold(model: LidFoldModel) {

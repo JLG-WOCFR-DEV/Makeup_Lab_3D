@@ -159,6 +159,33 @@ export const sebumPowderMatte = (model: SkinSebumModel, powder: number) =>
   model === SKIN_SEBUM_V2.model ? 1 - Math.exp(-SKIN_SEBUM_V2.powderReach * powder) : powder * SKIN_SEBUM.powderMatte;
 
 /**
+ * powder-grain-v1 (OP-33) : de près, une poudre se pose sur les reliefs du grain de peau et laisse voir la peau au fond
+ * des pores. Le creux retrouve donc la rugosité de la peau nue, jamais plus brillant qu'elle, et perd l'éclat du duvet
+ * poudré ; le relief en gagne. Le dépôt, la couleur et le relief ne changent pas : l'effet suit le bruit des pores déjà
+ * calculé et s'efface avec lui quand un pore devient plus petit qu'un pixel. 0 texture, 0 attribut. Éteint par défaut :
+ * le shader d'origine est alors construit tel quel, comme pour skin-sss-v2.
+ */
+export const POWDER_GRAIN = {
+  model: 'powder-grain-v1',
+  /** Présence de poudre, comme skin-sebum-v2 : une poudre transparente, presque sans pigment, compte aussi. */
+  reach: 40,
+  /** Part moyenne des pores sur la peau (cellules de `SKIN_SHADING.pores`) : le voile est compté autour d'elle. */
+  level: 0.13,
+  /** Part de la peau nue, couleur et rugosité, retrouvée au fond d'un pore. */
+  bare: 1,
+  /** Relief des pores accentué par la poudre qui s'y pose. */
+  relief: 0.4,
+  /** Éclat du duvet poudré, en plus sur le relief et en moins dans le creux. */
+  veil: 0.84,
+} as const;
+export type PowderGrainModel = 'off' | typeof POWDER_GRAIN.model;
+/** Présence de poudre (0–1) d'une opacité `powder`, pour les tests. */
+export const powderPresence = (powder: number) => 1 - Math.exp(-POWDER_GRAIN.reach * powder);
+/** Facteur de l'éclat du duvet au point `pore`, de 0 (relief) à 1 (fond du pore), pour les tests. */
+export const powderVeilAt = (powder: number, pore: number) =>
+  1 + powderPresence(powder) * (POWDER_GRAIN.level - pore) * POWDER_GRAIN.veil;
+
+/**
  * lash-shadow-v1 (lot 33) : ombre douce procédurale des cils supérieurs sur la paupière en UV canonique
  * (0 texture, 0 attribut, commutable par uniforme, désactivée par défaut).
  */
@@ -229,6 +256,8 @@ export interface MakeupSkinInfluence {
   /** Couche gloss/véhicule (clearcoat déjà calculé), rugosité et spéculaire composés. */
   gloss?: THREE.Node<'float'>;
   roughness?: THREE.Node<'float'>;
+  /** Couleur et rugosité de la peau nue (powder-grain-v1). */
+  bare?: { color: THREE.Node<'vec3'>; roughness: THREE.Node<'float'> };
   specularIntensity?: THREE.Node<'float'>;
 }
 
@@ -327,6 +356,8 @@ class SkinLightingModel extends THREE.PhysicalLightingModel {
   }
 }
 
+type PowderNodes = Pick<THREE.MeshPhysicalNodeMaterial, 'colorNode' | 'roughnessNode' | 'sheenNode' | 'normalNode'>;
+
 /**
  * Physical material lit by skin-shading-v1. Every skin term is scaled by `skinEnabledNode`, so the
  * comparison with the plain physical model is a uniform switch, without recompiling the shader.
@@ -394,6 +425,22 @@ export class SkinNodeMaterial extends THREE.MeshPhysicalNodeMaterial {
   }
   setLashShadow(model: LashShadowModel) {
     this.macro.lash.value = model === LASH_SHADOW.model ? 1 : 0;
+  }
+  private powderGrain: PowderGrainModel = 'off';
+  private powderNodes: Record<PowderGrainModel, PowderNodes> | null = null;
+  /** Les deux versions des nœuds touchés par powder-grain-v1, posées par `applySkinShading`. */
+  offerPowderGrain(nodes: Record<PowderGrainModel, PowderNodes>) {
+    this.powderNodes = nodes;
+    Object.assign(this, nodes[this.powderGrain]);
+  }
+  /** Choisit le modèle ; renvoie vrai si le shader doit être reconstruit. */
+  setPowderGrain(model: PowderGrainModel) {
+    if (model === this.powderGrain) return false;
+    this.powderGrain = model;
+    if (!this.powderNodes) return false;
+    Object.assign(this, this.powderNodes[model]);
+    this.needsUpdate = true;
+    return true;
   }
   /** Choisit le modèle de diffusion ; renvoie vrai si le shader doit être reconstruit. */
   setSubsurface(model: SkinSubsurfaceModel) {
@@ -568,9 +615,15 @@ export function applySkinShading(
   const normalSample = normalTexture instanceof THREE.Texture ? texture(normalTexture) : normalTexture,
     smooth = asVec3(normalMap(normalSample, normalScale)),
     detailed = perturb(smooth, totalHeight);
-  material.normalNode = Fn((builder: THREE.NodeBuilder) =>
-    (builder.context as { aoPrepass?: boolean }).aoPrepass ? smooth : detailed,
-  )();
+  const skinNormal = (height: THREE.Node<'float'>) =>
+    Fn((builder: THREE.NodeBuilder) =>
+      (builder.context as { aoPrepass?: boolean }).aoPrepass
+        ? smooth
+        : height === totalHeight
+          ? detailed
+          : perturb(smooth, height),
+    )();
+  material.normalNode = skinNormal(totalHeight);
   // wet-film-v1 : filtre la rugosité et la normale du vernis clearcoat sur les zones gloss/humides (0/255 sans gloss).
   if (makeup?.gloss) {
     const coat = wetFilmClearcoatNodes({
@@ -586,19 +639,40 @@ export function applySkinShading(
   const fuzzMask = texture(surfaceTexture, uv()).a;
   const { color, roughness: fuzzRoughness, powderBoost, fill } = SKIN_SHADING.fuzz;
   const kept = float(1).sub(poreFill.mul(fill));
-  material.sheenNode = makeup?.film
+  const nativeSheen = makeup?.film
     ? mix(v3(color), makeup.film.mul(MAKEUP_FUZZ_TINT.gain * (1 + powderBoost)), powder)
         .mul(fuzzMask)
         .mul(kept)
         .mul(enabled)
     : v3(color).mul(fuzzMask).mul(powder.mul(powderBoost).add(1)).mul(kept).mul(enabled);
-  material.sheenRoughnessNode = float(fuzzRoughness);
   // fiber-coating-v1 : dépôt distinct sur le duvet simulé (SRMF A). Le diffuse de peau reste intact.
-  if (makeup?.fuzz) {
-    material.sheenNode = asVec3(material.sheenNode)
-      .mul(float(1).sub(makeup.fuzz.a))
-      .add(makeup.fuzz.rgb.mul(fuzzMask).mul(enabled));
-    material.sheenRoughnessNode = mix(float(fuzzRoughness), float(0.85), makeup.fuzz.a);
+  const coated = (sheen: Vec3Node) =>
+    makeup?.fuzz ? sheen.mul(float(1).sub(makeup.fuzz.a)).add(makeup.fuzz.rgb.mul(fuzzMask).mul(enabled)) : sheen;
+  material.sheenNode = coated(asVec3(nativeSheen));
+  material.sheenRoughnessNode = makeup?.fuzz
+    ? mix(float(fuzzRoughness), float(0.85), makeup.fuzz.a)
+    : float(fuzzRoughness);
+
+  // powder-grain-v1 : creux à la rugosité de la peau nue, voile du duvet sur le relief. Construit à part : réglage éteint,
+  // le matériau garde exactement ses nœuds d'origine.
+  if (makeup?.roughness && makeup.bare) {
+    const { colorNode, roughnessNode, sheenNode, normalNode } = material,
+      dusted = float(1).sub(powder.mul(-POWDER_GRAIN.reach).exp()).mul(visibility),
+      pit = dusted.mul(pores).mul(POWDER_GRAIN.bare),
+      raised = totalHeight.add(poreHeight.mul(dusted).mul(POWDER_GRAIN.relief));
+    material.offerPowderGrain({
+      off: { colorNode, roughnessNode, sheenNode, normalNode },
+      'powder-grain-v1': {
+        colorNode: mix(asVec3(colorNode), makeup.bare.color, pit),
+        roughnessNode: mix(roughnessNode as THREE.Node<'float'>, makeup.bare.roughness, pit),
+        sheenNode: coated(
+          asVec3(nativeSheen).mul(
+            float(POWDER_GRAIN.level).sub(pores.add(fine)).mul(dusted).mul(POWDER_GRAIN.veil).add(1),
+          ),
+        ),
+        normalNode: skinNormal(raised),
+      },
+    });
   }
 
   // Courbure au repos interpolée : les dérivées écran révélaient chaque triangle des oreilles.

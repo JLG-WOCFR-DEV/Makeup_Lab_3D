@@ -82,6 +82,7 @@ export function bindPaintMaterial(
           edgeWeight: surface.paintEdgeWeight,
           gloss: material.clearcoatNode as THREE.Node<'float'>,
           roughness: material.roughnessNode as THREE.Node<'float'>,
+          bare: { color: surface.nativeColor, roughness: surface.nativeRoughness },
           specularIntensity: material.specularIntensityNode as THREE.Node<'float'>,
         }
       : undefined;

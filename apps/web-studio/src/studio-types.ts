@@ -1,5 +1,11 @@
 import type { LidFoldModel } from './lid-fold';
-import type { LashShadowModel, LipMicrofoldModel, SkinSebumModel, SkinSubsurfaceModel } from './skin-shading';
+import type {
+  LashShadowModel,
+  LipMicrofoldModel,
+  PowderGrainModel,
+  SkinSebumModel,
+  SkinSubsurfaceModel,
+} from './skin-shading';
 import type { TearModel } from './eye-surround';
 import type { StudioGlassModel } from './studio-glass-preference';
 import type { SparkleModel } from '../../../packages/paint-engine/src/sparkle';
@@ -96,6 +102,8 @@ export interface StudioOptions {
   skinSebum?: SkinSebumModel;
   /** lash-shadow-v1 (lot 33) : ombre douce des cils sur la paupière ; absent ou `off` = rendu historique. */
   lashShadow?: LashShadowModel;
+  /** powder-grain-v1 (OP-33) : la poudre accroche les reliefs du grain de peau ; absent ou `off` = rendu historique. */
+  powderGrain?: PowderGrainModel;
   /** face-shadow-v1 : ombres du visage sur lui-même ; absent ou `off` = rendu historique. Hors look et projet. */
   faceShadow?: 'off' | 'face-shadow-v1';
   /** glint-shadow-v1 (OP-32) : suit `faceShadow` ; `off` ne sert qu'à comparer (bancs, revue à l'aveugle). */

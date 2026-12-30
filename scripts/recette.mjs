@@ -86,6 +86,8 @@ const CHECKS = [
   gpu('gros plan, plis et rougeurs', 'skin-closeup-drive.mjs', { PART: 'wrinkles', FACES: 'makeup-neutral,zuri' }),
   gpu('gros plan, caustiques cornée', 'skin-closeup-drive.mjs', { PART: 'caustics', FACES: 'makeup-neutral,zuri' }),
   gpu('perles nacrées', 'pearl-luster-drive.mjs', { FACES: 'makeup-neutral,zuri' }),
+  gpu('poudre sur le grain', 'powder-grain-drive.mjs', { FACES: 'makeup-neutral,zuri' }),
+  gpu('poudre sur le grain, processeur', 'powder-grain-drive.mjs', { PAINT: 'cpu' }),
   gpu('profil beauté, bureau', 'beauty-profile-drive.mjs', { PART: 'ui', PROFILE: 'desktop' }),
   gpu('profil beauté, mobile', 'beauty-profile-drive.mjs', { PART: 'ui', PROFILE: 'mobile' }),
   gpu('profil beauté, emplacements', 'beauty-profile-drive.mjs', { PART: 'faces', FACES: 'makeup-neutral,asha,zuri' }),
