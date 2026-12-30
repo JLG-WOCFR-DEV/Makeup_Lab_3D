@@ -1,12 +1,13 @@
 import * as THREE from 'three/webgpu';
-import { textureLoad, varying, vertexIndex, ivec2 } from 'three/tsl';
+import { Fn, ivec2, textureLoad, varying, vec3, vertexIndex } from 'three/tsl';
 
 /** skin-translucency-v2 : courbure au repos, continue aux arêtes et indépendante de la caméra.
  * Texture indexée par sommet : aucun tampon d'attribut supplémentaire sur la peau WebGPU.
  */
 export const SKIN_TRANSLUCENCY_MODEL = 'skin-translucency-v2';
 
-export function skinCurvature(geometry: THREE.BufferGeometry, world: THREE.Matrix4): Float32Array {
+/** Peau sans ses coutures UV : un point par position, sa normale et ses voisins. `groups` donne le point d'un sommet. */
+export function weldSkin(geometry: THREE.BufferGeometry, world: THREE.Matrix4) {
   const positions = geometry.getAttribute('position'),
     normals = geometry.getAttribute('normal');
   const count = positions.count,
@@ -46,6 +47,11 @@ export function skinCurvature(geometry: THREE.BufferGeometry, world: THREE.Matri
       }
     }
   }
+  return { points, directions, neighbors, groups };
+}
+
+export function skinCurvature(geometry: THREE.BufferGeometry, world: THREE.Matrix4): Float32Array {
+  const { points, directions, neighbors, groups } = weldSkin(geometry, world);
   let values = new Float32Array(points.length);
   for (let a = 0; a < points.length; a++) {
     let delta = 0,
@@ -69,16 +75,50 @@ export function skinCurvature(geometry: THREE.BufferGeometry, world: THREE.Matri
   return Float32Array.from(groups, group => values[group]!);
 }
 
-export function skinCurvatureTexture(geometry: THREE.BufferGeometry, world: THREE.Matrix4) {
-  const values = skinCurvature(geometry, world),
-    width = Math.min(1024, values.length),
-    height = Math.ceil(values.length / width);
-  const data = new Float32Array(width * height);
-  data.set(values);
-  const map = new THREE.DataTexture(data, width, height, THREE.RedFormat, THREE.FloatType);
+/** Texture lue par numéro de sommet. Des mesures de plus s'y rangent à la suite : aucune texture ajoutée à la peau. */
+function vertexTable(planes: readonly Float32Array[]) {
+  const { length } = planes[0]!,
+    width = Math.min(1024, length),
+    rows = Math.ceil(length / width),
+    data = new Float32Array(width * rows * planes.length);
+  planes.forEach((values, k) => data.set(values, k * width * rows));
+  const map = new THREE.DataTexture(data, width, rows * planes.length, THREE.RedFormat, THREE.FloatType);
   map.minFilter = map.magFilter = THREE.NearestFilter;
   map.generateMipmaps = false;
   map.needsUpdate = true;
-  const node = varying(textureLoad(map, ivec2(vertexIndex.mod(width).toInt(), vertexIndex.div(width).toInt())).r);
-  return { map, node };
+  return { map, width, rows };
 }
+
+export function skinCurvatureTexture(geometry: THREE.BufferGeometry, world: THREE.Matrix4) {
+  const values = skinCurvature(geometry, world),
+    { map, width, rows } = vertexTable([values]);
+  const source = textureLoad(map, ivec2(vertexIndex.mod(width).toInt(), vertexIndex.div(width).toInt()));
+  const alone = varying(source.r);
+  let packed: THREE.Node<'vec3'> | null = null;
+  return {
+    map,
+    /** Courbure interpolée. Des mesures ajoutées voyagent avec elle : la peau n'a plus de place pour une autre valeur. */
+    node: Fn((builder: THREE.NodeBuilder) =>
+      packed && (builder.material as { skinThrough?: unknown }).skinThrough ? packed.x : alone,
+    )() as unknown as THREE.Node<'float'>,
+    /** Remplace la table par une plus grande, courbure comprise, et rend la lecture des deux mesures ajoutées. */
+    extend(first: Float32Array, second: Float32Array) {
+      const larger = vertexTable([values, first, second]).map,
+        read = (plane: number) =>
+          source.load(
+            ivec2(
+              vertexIndex.mod(width).toInt(),
+              vertexIndex
+                .div(width)
+                .add(plane * rows)
+                .toInt(),
+            ),
+          ).r;
+      source.value = larger;
+      const all = varying(vec3(source.r, read(1), read(2))) as unknown as THREE.Node<'vec3'>;
+      packed = all;
+      return { map: larger, first: all.y, second: all.z };
+    },
+  };
+}
+export type SkinCurvatureMap = ReturnType<typeof skinCurvatureTexture>;

@@ -443,6 +443,7 @@ export class Studio {
   /** eye-pupil-v1 : module chargé à la première demande, et état commun aux deux yeux tant que l'option est active. */
   private pupilModule: typeof import('./eye-pupil') | null = null;
   private pupilJob: Promise<void> | null = null;
+  private earJob: Promise<void> | null = null;
   private pupils: PupilReflex | null = null;
   private pupilTime = 0;
   /** hair-breeze-v1 : module chargé à la première demande. */
@@ -781,6 +782,7 @@ export class Studio {
         this.syncSkinWrinkles();
         this.syncEyeCaustics();
         this.syncEyePupil();
+        this.syncEarLight();
         this.syncHairBreeze();
         this.syncHair();
         this.emit();
@@ -1191,6 +1193,7 @@ export class Studio {
     this.syncSkinWrinkles();
     this.syncEyeCaustics();
     this.syncEyePupil();
+    this.syncEarLight();
     this.syncPearlLuster();
     const { surface } = this;
     void surface.setLidFold(options.lidFold ?? 'off').then(changed => {
@@ -1357,6 +1360,33 @@ export class Studio {
       .finally(() => {
         this.eyeCausticsJob = null;
         if (!this.disposed && this.eyeCausticsTex) this.syncEyeCaustics();
+      });
+  }
+  /** ear-light-v1 : l'épaisseur des oreilles se mesure au premier usage de chaque visage, entre deux gestes. */
+  private syncEarLight() {
+    const { surface } = this,
+      wanted = this.options.earLight === 'ear-light-v1' && surface?.id === 'metahuman';
+    if (!surface) return;
+    if (!wanted || surface.earLightReady) {
+      if (surface.showEarLight(wanted)) {
+        this.retainStageFrame();
+        this.needsShaderPreparation = this.renderRequested = true;
+      }
+      return;
+    }
+    if (this.earJob || this.arriving) return;
+    const pace = () => this.betweenStrokes();
+    let ready = false;
+    this.earJob = import('./ear-light')
+      .then(async module => {
+        await pace();
+        if (!this.disposed && this.surface === surface) ready = await surface.prepareEarLight(module, pace);
+      })
+      .catch((error: unknown) => console.error('Oreilles à contre-jour indisponibles', error))
+      .finally(() => {
+        this.earJob = null;
+        // Un autre visage a pu arriver pendant la mesure.
+        if (!this.disposed && (ready || this.surface !== surface)) this.syncEarLight();
       });
   }
   private syncEyePupil() {

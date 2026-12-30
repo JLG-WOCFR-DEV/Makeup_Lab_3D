@@ -173,6 +173,7 @@ const LIP_MICROFOLD_KEY = 'makeup-lab.lip-microfold.v1',
   EYE_CAUSTICS_KEY = 'makeup-lab.eye-caustics.v1',
   EYE_PUPIL_KEY = 'makeup-lab.eye-pupil.v1',
   HAIR_BREEZE_KEY = 'makeup-lab.hair-breeze.v1',
+  EAR_LIGHT_KEY = 'makeup-lab.ear-light.v1',
   PEARL_LUSTER_KEY = 'makeup-lab.pearl-luster.v1',
   POWDER_GRAIN_KEY = 'makeup-lab.powder-grain.v1',
   LASH_SHADOW_KEY = 'makeup-lab.lash-shadow.v1',
@@ -196,6 +197,9 @@ export const rememberEyeCaustics = (model: 'off' | 'eye-caustics-v1') => writePr
 /** eye-pupil-v1 (OP-34) : pupilles sensibles à la lumière ; chargé à la demande, éteint par défaut. */
 export const preferredEyePupil = (): 'off' | 'eye-pupil-v1' => readToggle(EYE_PUPIL_KEY, 'eye-pupil-v1');
 export const rememberEyePupil = (model: 'off' | 'eye-pupil-v1') => writePreference(EYE_PUPIL_KEY, model);
+/** ear-light-v1 (OP-35) : oreilles à contre-jour ; chargé à la demande, éteint par défaut. */
+export const preferredEarLight = (): 'off' | 'ear-light-v1' => readToggle(EAR_LIGHT_KEY, 'ear-light-v1');
+export const rememberEarLight = (model: 'off' | 'ear-light-v1') => writePreference(EAR_LIGHT_KEY, model);
 /** hair-breeze-v1 : courant d'air dans les cheveux ; chargé à la demande, éteint par défaut. */
 export const preferredHairBreeze = (): 'off' | 'hair-breeze-v1' => readToggle(HAIR_BREEZE_KEY, 'hair-breeze-v1');
 export const rememberHairBreeze = (model: 'off' | 'hair-breeze-v1') => writePreference(HAIR_BREEZE_KEY, model);

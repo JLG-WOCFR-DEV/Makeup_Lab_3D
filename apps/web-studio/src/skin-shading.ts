@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { wetFilmClearcoatNodes } from './wet-film';
-import { skinCurvatureTexture } from './skin-translucency';
+import { skinCurvatureTexture, type SkinCurvatureMap } from './skin-translucency';
 import {
   BRDF_GGX,
   BRDF_Lambert,
@@ -349,11 +349,40 @@ class SkinLightingModel extends THREE.PhysicalLightingModel {
     directDiffuse.addAssign(
       v3(tint).mul(back).mul(material.skinTranslucencyNode).mul(unshadowed).mul(diffuseContribution),
     );
+    // ear-light-v1 : seule la différence s'ajoute, et rien hors des oreilles. La ligne d'origine garde ses arrondis.
+    const through = material.skinThrough;
+    if (through)
+      directDiffuse.addAssign(
+        select(
+          through.trust.greaterThan(0),
+          through.color
+            .mul(scatter)
+            .mul(through.lamp(input, unshadowed))
+            .sub(material.skinTranslucencyNode.mul(unshadowed))
+            .mul(through.trust)
+            .mul(v3(tint))
+            .mul(back)
+            .mul(diffuseContribution),
+          vec3(0),
+        ),
+      );
     // lash-shadow-v1 : ombre douce des cils sur la paupière supérieure, isolée par lumière (nulle quand désactivée).
     directDiffuse.assign(
       previousDiffuse.add(directDiffuse.sub(previousDiffuse).mul(float(1).sub(material.skinLashShadowNode))),
     );
   }
+}
+
+/**
+ * Lumière qui traverse la peau selon une épaisseur mesurée (ear-light-v1, `ear-light.ts`), là où `trust` vaut 1. Ailleurs,
+ * la translucidité de SKIN_SHADING reste seule. Absent : code d'origine.
+ */
+export interface SkinThrough {
+  trust: THREE.Node<'float'>;
+  /** Couleur transmise, relative à la teinte de SKIN_SHADING. */
+  color: THREE.Node<'vec3'>;
+  /** Lampe reçue par la face cachée ; `open` est sa couleur sans aucune ombre. */
+  lamp(input: THREE.LightingModelDirectInput, open: THREE.Node<'vec3'>): THREE.Node<'vec3'>;
 }
 
 type PowderNodes = Pick<THREE.MeshPhysicalNodeMaterial, 'colorNode' | 'roughnessNode' | 'sheenNode' | 'normalNode'>;
@@ -364,14 +393,23 @@ type PowderNodes = Pick<THREE.MeshPhysicalNodeMaterial, 'colorNode' | 'roughness
  */
 export class SkinNodeMaterial extends THREE.MeshPhysicalNodeMaterial {
   private curvatureTexture: THREE.DataTexture | null = null;
+  private curvatureMap: SkinCurvatureMap | null = null;
   private curvatureNode: THREE.Node<'float'> = float(0);
   /** Appelé sur le neutre, avant toute édition de morphologie. */
   prepareTranslucency(mesh: THREE.Mesh) {
     if (this.curvatureTexture) return;
     mesh.updateWorldMatrix(true, false);
-    const { map, node } = skinCurvatureTexture(mesh.geometry, mesh.matrixWorld);
+    this.curvatureMap = skinCurvatureTexture(mesh.geometry, mesh.matrixWorld);
+    this.curvatureTexture = this.curvatureMap.map;
+    this.curvatureNode = this.curvatureMap.node;
+  }
+  /** Range deux mesures par sommet à la suite de la courbure, dans la même texture, et rend leur lecture. */
+  extendCurvature(first: Float32Array, second: Float32Array) {
+    if (!this.curvatureMap) return null;
+    const { map, ...reads } = this.curvatureMap.extend(first, second);
+    this.curvatureTexture?.dispose();
     this.curvatureTexture = map;
-    this.curvatureNode = node;
+    return reads;
   }
   get skinCurvatureNode() {
     return this.curvatureNode;
@@ -388,6 +426,14 @@ export class SkinNodeMaterial extends THREE.MeshPhysicalNodeMaterial {
   skinBaseAoNode: THREE.Node<'float'> | null = null;
   /** skin-sss-v2 : poids de courbure 0–1 ; `null` = diffusion de skin-shading-v1, code inchangé. */
   skinSubsurfaceNode: THREE.Node<'float'> | null = null;
+  skinThrough: SkinThrough | null = null;
+  /** ear-light-v1 ; renvoie vrai si le shader doit être reconstruit. */
+  setThrough(through: SkinThrough | null) {
+    if (through === this.skinThrough) return false;
+    this.skinThrough = through;
+    this.needsUpdate = true;
+    return true;
+  }
   private readonly macro = {
     lip: uniform(0),
     sebum: uniform(0),

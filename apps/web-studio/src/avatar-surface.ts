@@ -54,6 +54,7 @@ import {
   type MakeupSkinInfluence,
   type SkinSebumModel,
   type SkinSubsurfaceModel,
+  type SkinThrough,
 } from './skin-shading';
 import { EyeNodeMaterial, applyEyeShading, eyeFrame, eyeMeshSide, type EyeWarp } from './eye-shading';
 import {
@@ -683,6 +684,42 @@ export class AvatarSurface {
     return this.skinShadingAvailable && this.paintMesh.material instanceof SkinNodeMaterial
       ? this.paintMesh.material
       : null;
+  }
+  private ears: { ready: SkinThrough | null; job: Promise<boolean> } | null = null;
+  /** ear-light-v1 (OP-35) : épaisseur mesurée une fois sur le visage neutre. La promesse aboutit à vrai si elle existe. */
+  prepareEarLight(module: typeof import('./ear-light'), pace: () => Promise<unknown>) {
+    const material = this.skinNodeMaterial;
+    if (this.ears || !material) return this.ears?.job ?? Promise.resolve(false);
+    const { geometry } = this.paintMesh,
+      rest = this.shape?.restOf(this.paintMesh),
+      neutral = new THREE.BufferGeometry();
+    for (const name of ['uv', 'position', 'normal']) neutral.setAttribute(name, geometry.getAttribute(name));
+    neutral.setIndex(geometry.index);
+    if (rest) {
+      neutral.setAttribute('position', new THREE.BufferAttribute(rest.position, 3));
+      neutral.setAttribute('normal', new THREE.BufferAttribute(rest.normal, 3));
+    }
+    this.root.updateWorldMatrix(true, true);
+    const millimetres = new THREE.Matrix4()
+      .makeScale(1000, 1000, 1000)
+      .multiply(this.root.matrixWorld.clone().invert())
+      .multiply(this.paintMesh.matrixWorld);
+    const ears = (this.ears = {
+      ready: null as SkinThrough | null,
+      job: module.earLight(material, neutral, millimetres, pace).then(through => {
+        if (this.disposed) return false;
+        ears.ready = through;
+        return !!through;
+      }),
+    });
+    return ears.job;
+  }
+  /** Vrai si le shader de peau doit être reconstruit. */
+  showEarLight(on: boolean) {
+    return this.skinNodeMaterial?.setThrough(on ? (this.ears?.ready ?? null) : null) ?? false;
+  }
+  get earLightReady() {
+    return !!this.ears?.ready;
   }
   /** skin-sss-v2 ou diffusion de skin-shading-v1 ; renvoie vrai si le shader de peau doit être reconstruit. */
   setSkinSubsurface(model: SkinSubsurfaceModel) {
