@@ -138,6 +138,11 @@ export class PressIntake {
     this.gate = new StudioGate(() => host.state());
   }
 
+  /** Un appui déjà reçu attend de se poser : ses réglages ne doivent plus changer. */
+  get waiting() {
+    return this.retained.active || this.parked !== null;
+  }
+
   // --- Appuis entiers, reçus pendant une attente
 
   /** Garde l'appui si le tableau le retient. */

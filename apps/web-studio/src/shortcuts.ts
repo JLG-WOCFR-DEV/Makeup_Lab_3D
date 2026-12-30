@@ -15,6 +15,9 @@ export type ShortcutAction =
   | { type: 'help' }
   | { type: 'cycleView' };
 
+/** Réglages du pinceau : permis aussi pendant l'enregistrement du brouillon (`snapshot.adjustable`). */
+export const ADJUSTMENTS: ReadonlySet<ShortcutAction['type']> = new Set(['tool', 'radius', 'symmetry']);
+
 export const TOOL_KEYS: Record<Tool, string> = { deposit: 'B', smudge: 'S', erase: 'E', cotton: 'C', orbit: 'R' };
 
 /** Help listing, in display order. Letters follow `event.key`, digits `event.code`: both work in AZERTY and QWERTY. */

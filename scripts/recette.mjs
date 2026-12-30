@@ -99,6 +99,8 @@ const CHECKS = [
   gpu('profil beauté, mobile', 'beauty-profile-drive.mjs', { PART: 'ui', PROFILE: 'mobile' }),
   gpu('profil beauté, emplacements', 'beauty-profile-drive.mjs', { PART: 'faces', FACES: 'makeup-neutral,asha,zuri' }),
   gpu('stabilisateur et brouillon', 'stabilizer-drive.mjs'),
+  gpu('outils pendant le brouillon, bureau', 'draft-tools-drive.mjs', { PROFILE: 'desktop' }),
+  gpu('outils pendant le brouillon, mobile', 'draft-tools-drive.mjs', { PROFILE: 'mobile' }),
   gpu('stabilisateur au doigt', 'stabilizer-drive.mjs', { PROFILE: 'mobile' }),
   gpu('symétrie et zones', 'mirror-zone-drive.mjs'),
   gpu('largeur de trait, carte graphique', 'stroke-width-drive.mjs', { PART: 'gpu,app' }),

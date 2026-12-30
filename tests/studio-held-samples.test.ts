@@ -141,6 +141,31 @@ it('le brouillon automatique ne coupe pas un appui en cours et rejoue celui reç
   expect(studio.snapshot.region).toBe('Geste annulé : le studio était occupé.');
 });
 
+it('le brouillon automatique laisse changer d’outil, sauf si un appui attend déjà', async () => {
+  const { studio } = draftStudio(),
+    { intake } = studio,
+    seen: boolean[] = [];
+  studio.captureProject = () =>
+    studio.withProjectIO(async () => {
+      expect(studio.canMutate()).toBe(false);
+      seen.push(studio.canAdjust());
+      intake.retain(pointer('pointerdown', 40));
+      seen.push(studio.canAdjust());
+      intake.retainEnd(pointer('pointerup', 40));
+      seen.push(studio.canAdjust());
+    });
+  await studio.captureDraft();
+  expect(seen).toEqual([true, false, false]);
+  expect(studio.canAdjust()).toBe(true);
+  // Un enregistrement demandé, ou une opération pendant le brouillon, fige toujours les réglages.
+  await studio.withProjectIO(async () => expect(studio.canAdjust()).toBe(false));
+  studio.captureProject = () =>
+    studio.withProjectIO(() => studio.withProjectIO(async () => expect(studio.canAdjust()).toBe(false)));
+  await studio.captureDraft();
+  studio.snapshot.ready = false;
+  expect(studio.canAdjust()).toBe(false);
+});
+
 it('garde les appuis du chargement jusqu’à l’ouverture de l’étude enregistrée', () => {
   const { studio, log } = draftStudio(),
     { intake } = studio;

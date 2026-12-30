@@ -1616,6 +1616,8 @@ export class Studio {
       if (e.target !== this.host && e.target !== canvas) return;
       if (e.button !== 0 || e.altKey || !this.paints || this.options.faceGem) return;
       this.intake.retain(e);
+      // Les réglages du pinceau se figent dès que l'appui attend.
+      if (this.snapshot.adjustable && !this.canAdjust()) this.emit();
     };
     this.host.addEventListener('pointerdown', retain, startupSignals);
     this.host.addEventListener('pointermove', e => this.intake.retainMove(e), startupSignals);
@@ -5465,6 +5467,15 @@ export class Studio {
   canMutate() {
     return this.intake.gate.open;
   }
+  /**
+   * Outil, taille et symétrie peuvent changer. La lecture du brouillon ne s'y oppose pas, sauf si un appui attend : il
+   * serait annulé, car il ne se pose jamais avec d'autres réglages que les siens.
+   */
+  canAdjust() {
+    const { gate, waiting } = this.intake;
+    if (this.disposed || !this.snapshot.ready || this.snapshot.error) return false;
+    return !gate.waits || (gate.onlyDraft && !waiting);
+  }
   /** Why `canMutate()` is false, for the notices of refused actions. */
   refusal() {
     return this.intake.gate.refusal;
@@ -5531,6 +5542,7 @@ export class Studio {
     this.snapshot.historyAction = this.intake.gate.waits ? this.historyAction : null;
     this.snapshot.interactive =
       this.snapshot.ready && !this.snapshot.error && !this.intake.gate.waits && !this.disposed;
+    this.snapshot.adjustable = this.canAdjust();
     this.snapshot.canChangeKit = this.canChangeKit();
     this.snapshot.canAddProducts = canAllocateLayers(this.look);
     this.snapshot.simulationTick = 'simulation' in this.look ? this.look.simulation.tick : 0;

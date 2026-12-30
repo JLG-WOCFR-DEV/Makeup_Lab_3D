@@ -94,6 +94,10 @@ export class StudioGate {
   get waits() {
     return REASONS.some(reason => GATE_RULES[reason].waits && this.active(reason));
   }
+  /** Seule la lecture du brouillon fait attendre l'interface : elle ne dépend ni de l'outil ni de sa taille. */
+  get onlyDraft() {
+    return REASONS.every(reason => this.active(reason) === (reason === 'draft'));
+  }
   /** L'étude est figée par une opération ou une zone en préparation. */
   get locks() {
     return this.operations + (this.layer ? 1 : 0);

@@ -200,6 +200,11 @@ export interface StudioSnapshot {
   busy: boolean;
   error: string | null;
   interactive: boolean;
+  /**
+   * Outil, taille et symétrie peuvent changer : `interactive`, ou lecture du brouillon automatique tant qu'aucun appui
+   * n'attend (il serait annulé).
+   */
+  adjustable: boolean;
   /** Annulation ou rétablissement en cours : l'interface l'annonce au lieu du message de chargement. */
   historyAction?: 'undo' | 'redo' | null;
   /** layer-session-v1 : isolement, essai de teinte, verrous et liaison gauche/droite du moment. */
@@ -293,6 +298,7 @@ export const INITIAL_SNAPSHOT: StudioSnapshot = {
   busy: false,
   error: null,
   interactive: false,
+  adjustable: false,
   backend: 'Initialisation',
   compute: { status: 'unavailable', detail: 'Test en attente.' },
   region: 'Survolez une joue',

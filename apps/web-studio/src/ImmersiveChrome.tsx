@@ -79,6 +79,8 @@ export interface ImmersiveChromeProps {
   glass?: boolean;
   mobile: boolean;
   ready: boolean;
+  /** Outil, taille et symétrie : actifs aussi pendant l'enregistrement du brouillon. */
+  adjustable: boolean;
   step: WorkflowStepId;
   /** L'étape peint et un produit de l'étape est au pinceau. */
   canPaint: boolean;
@@ -240,7 +242,7 @@ function CapsuleProductButton({
  * Le curseur parlant (glyphe d'outil teinté près du pointeur) est rendu ici, placé par App sans rendu React.
  */
 export default function ImmersiveChrome(props: ImmersiveChromeProps) {
-  const { mobile, ready, step, canPaint, needsProduct, product, tool, radius, symmetry, reserve } = props;
+  const { mobile, ready, adjustable, step, canPaint, needsProduct, product, tool, radius, symmetry, reserve } = props;
   const gem = props.gem ?? null,
     stencil = canPaint ? (props.stencil ?? null) : null;
   const StepIcon = STEP_ICONS[step],
@@ -653,7 +655,7 @@ export default function ImmersiveChrome(props: ImmersiveChromeProps) {
     if (!element) return;
     const wheel = (event: WheelEvent) => {
       const current = latest.current;
-      if (!current.ready || !current.canPaint) return;
+      if (!current.adjustable || !current.canPaint) return;
       const delta = event.deltaY || event.deltaX;
       if (!delta) return;
       event.preventDefault();
@@ -676,7 +678,7 @@ export default function ImmersiveChrome(props: ImmersiveChromeProps) {
     kind: 'size' | 'tool';
   } | null>(null);
   const startDrag = (kind: 'size' | 'tool') => (event: PointerEvent<HTMLElement>) => {
-    if (!ready || !canPaint || (event.pointerType === 'mouse' && event.button !== 0)) return;
+    if (!adjustable || !canPaint || (event.pointerType === 'mouse' && event.button !== 0)) return;
     drag.current = { x: event.clientX, y: event.clientY, radius, id: event.pointerId, moved: false, kind };
   };
   const moveDrag = (event: PointerEvent<HTMLElement>) => {
@@ -714,6 +716,7 @@ export default function ImmersiveChrome(props: ImmersiveChromeProps) {
     }
   };
   const sizeKeys = (event: KeyboardEvent<HTMLElement>) => {
+    if (!adjustable) return;
     const direction =
       event.key === 'ArrowRight' || event.key === 'ArrowUp'
         ? 1
@@ -936,7 +939,7 @@ export default function ImmersiveChrome(props: ImmersiveChromeProps) {
               aria-label="Symétrie miroir"
               aria-keyshortcuts="M"
               title="Symétrie miroir (M)"
-              disabled={!ready}
+              disabled={!adjustable}
               onClick={() => props.onSymmetry(!symmetry)}
             >
               <FlipHorizontal2 size={18} aria-hidden="true" />
@@ -992,7 +995,7 @@ export default function ImmersiveChrome(props: ImmersiveChromeProps) {
               aria-haspopup="menu"
               aria-label={`Outil : ${toolLabel(tool)} (${TOOL_KEYS[tool]}). Choisir un outil`}
               title="Choisir l’outil (Tab sur le visage, molette sur la capsule)"
-              disabled={!ready}
+              disabled={!adjustable}
               onClick={openToolMenu}
             >
               <span key={halo} className={halo ? 'capsule-halo' : undefined} aria-hidden="true">
@@ -1018,13 +1021,13 @@ export default function ImmersiveChrome(props: ImmersiveChromeProps) {
             <div
               className="capsule-size"
               role="slider"
-              tabIndex={ready ? 0 : -1}
+              tabIndex={adjustable ? 0 : -1}
               aria-label="Diamètre du pinceau"
               aria-valuemin={Math.round(RADIUS_RANGE.min * 1000)}
               aria-valuemax={Math.round(RADIUS_RANGE.max * 1000)}
               aria-valuenow={Math.round(radius * 1000)}
               aria-valuetext={formatBrushDiameter(radius)}
-              aria-disabled={!ready || undefined}
+              aria-disabled={!adjustable || undefined}
               title="Glisser ou flèches : diamètre"
               onPointerDown={event => {
                 event.stopPropagation();
@@ -1042,7 +1045,7 @@ export default function ImmersiveChrome(props: ImmersiveChromeProps) {
               aria-label="Symétrie miroir"
               aria-keyshortcuts="M"
               title="Symétrie miroir (M)"
-              disabled={!ready}
+              disabled={!adjustable}
               onClick={() => props.onSymmetry(!symmetry)}
             >
               <FlipHorizontal2 size={18} aria-hidden="true" />

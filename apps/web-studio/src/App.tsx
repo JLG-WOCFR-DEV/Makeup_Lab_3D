@@ -180,6 +180,7 @@ import {
   preferredTshirt,
 } from './render-preferences';
 import {
+  ADJUSTMENTS,
   DETAIL_VIEWS,
   MOUTH_VIEWS,
   SHORTCUTS,
@@ -460,7 +461,7 @@ export default function App() {
     const stage = host.current;
     const adjust = (event: WheelEvent) => {
       if (
-        !latest.current.ready ||
+        !latest.current.adjustable ||
         latest.current.options.tool === 'orbit' ||
         event.ctrlKey ||
         event.metaKey ||
@@ -585,6 +586,7 @@ export default function App() {
     options,
     products,
     ready: false,
+    adjustable: false,
     viewAngle,
     mobile: false,
     zenMode: false,
@@ -864,7 +866,7 @@ export default function App() {
         !event.metaKey &&
         !event.ctrlKey &&
         !event.altKey &&
-        latest.current.ready &&
+        latest.current.adjustable &&
         !latest.current.mobile &&
         !document.querySelector('dialog[open]')
       ) {
@@ -891,7 +893,13 @@ export default function App() {
       }
       const action = shortcutAction(event);
       if (!action) return;
-      const { options: current, products: kit, ready: canPaint, viewAngle: angle } = latest.current;
+      const {
+        options: current,
+        products: kit,
+        ready: canPaint,
+        adjustable: canAdjust,
+        viewAngle: angle,
+      } = latest.current;
       if (action.type === 'help') setHelp(open => !open);
       else if (action.type === 'focus') {
         if (!document.querySelector('dialog[open]')) switchFullscreen();
@@ -905,7 +913,7 @@ export default function App() {
       } else if (action.type === 'directLight') {
         if (canPaint && !latest.current.mobile && !document.querySelector('dialog[open]'))
           setDirectLightOpen(open => !open);
-      } else if (!canPaint) return;
+      } else if (!(ADJUSTMENTS.has(action.type) ? canAdjust : canPaint)) return;
       else if (action.type === 'tool')
         setOptions(previous => ({ ...previous, tool: action.tool, before: false, view: 'material' }));
       else if (action.type === 'product') {
@@ -1340,6 +1348,8 @@ export default function App() {
     );
   };
   const ready = snapshot.interactive;
+  // Le brouillon automatique ne désactive ni l'outil, ni la taille, ni la symétrie.
+  const { adjustable } = snapshot;
   // Le visage est à l'écran : étapes, produits de la trousse et teintes se choisissent déjà, sans geste ni ajout immédiat.
   const selectable = snapshot.ready && !snapshot.error;
   const [startupDone, setStartupDone] = useState(false);
@@ -1389,6 +1399,7 @@ export default function App() {
       options,
       products,
       ready,
+      adjustable,
       viewAngle,
       mobile,
       zenMode,
@@ -1397,7 +1408,19 @@ export default function App() {
       directLightOpen,
       stepsOpen,
     };
-  }, [options, products, ready, viewAngle, mobile, zenMode, brushMenu, radialMenu, directLightOpen, stepsOpen]);
+  }, [
+    options,
+    products,
+    ready,
+    adjustable,
+    viewAngle,
+    mobile,
+    zenMode,
+    brushMenu,
+    radialMenu,
+    directLightOpen,
+    stepsOpen,
+  ]);
   const toggleZenMode = useCallback(() => {
     setBrushMenu(null);
     setRadialMenu(null);
@@ -2712,6 +2735,7 @@ export default function App() {
                 glass={options.studioGlass === 'studio-glass-v1' && !solidUi}
                 mobile={mobile}
                 ready={ready}
+                adjustable={adjustable}
                 step={step}
                 canPaint={painting && hasStepProduct}
                 needsProduct={painting && !hasStepProduct}
@@ -2919,7 +2943,7 @@ export default function App() {
                   x={radialMenu.x}
                   y={radialMenu.y}
                   solidUi={solidUi}
-                  ready={ready}
+                  ready={adjustable}
                   zenMode={zenMode}
                   directLightOpen={directLightOpen}
                   options={options}
