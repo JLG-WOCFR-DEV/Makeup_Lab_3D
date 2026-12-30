@@ -252,6 +252,17 @@ export interface GuideStroke {
   radius: number;
   samples: GuideSample[];
 }
+/** Échantillons d'un tracé : l'applicateur suit la direction du chemin. `flip` pose le miroir. */
+export const alongPath = (line: readonly CanonicalUV[], flip = false) =>
+  line.map((uv, i): GuideSample => {
+    const a = line[Math.max(0, i - 1)]!,
+      b = line[Math.min(line.length - 1, i + 1)]!;
+    // Un losange est le même à un demi-tour près : garder l'angle entre −90° et 90°.
+    let angleRad = Math.atan2(b.v - a.v, flip ? a.u - b.u : b.u - a.u);
+    if (angleRad > Math.PI / 2) angleRad -= Math.PI;
+    else if (angleRad <= -Math.PI / 2) angleRad += Math.PI;
+    return { uv: flip ? mirrorSide(uv) : uv, angleRad };
+  });
 /** Tracés parallèles qui remplissent la forme, du début à la pointe ; l'applicateur suit la direction du trait. */
 export function linerStrokes(shape: LinerShape, side: LinerSide, skin: LinerSkin): GuideStroke[] {
   const { lower, upper } = linerEdges(shape, skin),
@@ -262,18 +273,7 @@ export function linerStrokes(shape: LinerShape, side: LinerSide, skin: LinerSkin
   const lay = (path: CanonicalUV[], radius: number, cut = [0.6, 0.6], least = 1) => {
     const line = trim(path, radius * cut[0]!, radius * cut[1]!, step, least);
     if (line.length < 2) return;
-    const samples = line.map((uv, i): GuideSample => {
-      const a = line[Math.max(0, i - 1)]!,
-        b = line[Math.min(line.length - 1, i + 1)]!,
-        point = side === 'right' ? uv : mirrorSide(uv),
-        du = side === 'right' ? b.u - a.u : a.u - b.u;
-      // Un losange est le même à un demi-tour près : garder l'angle entre −90° et 90°.
-      let angleRad = Math.atan2(b.v - a.v, du);
-      if (angleRad > Math.PI / 2) angleRad -= Math.PI;
-      else if (angleRad <= -Math.PI / 2) angleRad += Math.PI;
-      return { uv: point, angleRad };
-    });
-    strokes.push({ radius, samples });
+    strokes.push({ radius, samples: alongPath(line, side === 'left') });
   };
   const between = (share: number) => lower.map((point, i) => mix(point, upper[i]!, share));
   for (let pass = 0; pass < passes; pass++) lay(between((pass + 0.5) / passes), radius);
@@ -285,7 +285,13 @@ export function linerStrokes(shape: LinerShape, side: LinerSide, skin: LinerSkin
   return strokes;
 }
 /** Rééchantillonne à pas constant et retire aux deux bouts la demi-longueur de l'empreinte, qui dépasserait la pointe. */
-function trim(line: readonly CanonicalUV[], head: number, tail: number, step: number, least: number): CanonicalUV[] {
+export function trim(
+  line: readonly CanonicalUV[],
+  head: number,
+  tail: number,
+  step: number,
+  least: number,
+): CanonicalUV[] {
   const sums = [0];
   for (let i = 1; i < line.length; i++)
     sums.push(sums[i - 1]! + Math.hypot(line[i]!.u - line[i - 1]!.u, line[i]!.v - line[i - 1]!.v));

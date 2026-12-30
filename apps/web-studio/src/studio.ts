@@ -5317,9 +5317,13 @@ export class Studio {
     this.controls.update();
     this.renderRequested = true;
   }
-  /** Coordonnée de peau sous un point de l'écran, comme pour le pinceau. */
+  /**
+   * Coordonnée de peau sous un point de l'écran, comme pour le pinceau. Une lecture : un brouillon qui s'enregistre ou une
+   * préparation ne la bloque pas, sinon un point de guide tiré à ce moment ne suivrait plus le doigt.
+   */
   skinAt(clientX: number, clientY: number): CanonicalUV | null {
-    const hit = this.canMutate() ? this.hit(clientX, clientY) : undefined;
+    const { reason } = this.intake.gate,
+      hit = reason === 'error' || reason === 'closed' || reason === 'absent' ? undefined : this.hit(clientX, clientY);
     return hit ? this.surface.paintUV(hit) : null;
   }
   /** The look may change: rendering works and no IO, replay or avatar change is in flight (`GATE_RULES`). */

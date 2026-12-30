@@ -355,6 +355,7 @@ const TUTORIALS: Record<WorkflowStepId, StepTutorial> = {
         title: 'Poser le geste',
         text: [
           'Avec l’outil Déposer, suivez d’abord le contour naturel. Puis remplissez les deux lèvres avec le rouge, du centre vers les coins, jusqu’aux commissures : aucune bande de peau nue ne doit rester.',
+          'Le bouton Guide des lèvres dessine le contour en pointillés : réglez-le, puis « Tracer » le pose en une fois.',
           'Le gloss se pose seulement au centre de la lèvre inférieure : un autre produit posé par-dessus l’atténuerait.',
         ],
         tools: ['deposit'],

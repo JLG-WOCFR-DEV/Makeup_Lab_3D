@@ -53,9 +53,6 @@ const sources = () => ({
         '<label className="hair-option" style={{ display: "none" }}>',
         file,
       );
-    // Cartes de plis d'expression non hébergées : le réglage n'aurait aucun effet.
-    if (file.endsWith('/RenderDials.tsx'))
-      out = must(out, "[PATH.skinWrinkles]: (options.skinWrinkles ?? 'off') !== 'off',", '', file);
     if (PROBE && file.endsWith('/App.tsx'))
       out = must(out, 'if (import.meta.env.DEV) window.__makeupLab', 'window.__makeupLab', file);
     if (!/['"`]\/assets\//.test(out)) return out === code ? null : out;
@@ -72,11 +69,16 @@ const relay = () => ({
         key,
         { url, kind },
       ]),
+      // Manifestes des plis d'expression : dans le relais, la page approche des 512 fichiers permis.
+      wrinkles = FACES.map(face => `avatars/${face}/skin-wrinkles.json`).map(key => [
+        key,
+        { json: JSON.parse(readFileSync(resolve(root, 'public/assets', key), 'utf8')) },
+      ]),
       code = [read('strands-gltf.mjs').replace(/^export /gm, ''), read('hosted-assets.js').replace(/^import .*$/m, '')];
     this.emitFile({
       type: 'asset',
       name: 'hosted-assets.js',
-      source: `(() => {\nconst HOSTED = ${JSON.stringify(Object.fromEntries(table))};\n${code.join('\n')}\n})();\n`,
+      source: `(() => {\nconst HOSTED = ${JSON.stringify(Object.fromEntries([...table, ...wrinkles]))};\n${code.join('\n')}\n})();\n`,
     });
   },
   transformIndexHtml: {

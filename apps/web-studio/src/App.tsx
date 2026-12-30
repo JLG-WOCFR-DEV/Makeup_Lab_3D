@@ -224,6 +224,7 @@ const ChallengeMode = lazy(() => import('./ChallengeMode'));
 const AtelierFxPanel = lazy(() => import('./AtelierFxPanel'));
 const HairSalonPanel = lazy(() => import('./HairSalonPanel'));
 const LinerGuide = lazy(() => import('./LinerGuide'));
+const LipGuide = lazy(() => import('./LipGuide'));
 const BeautyProfile = lazy(() => import('./BeautyProfile'));
 const PlacementGuide = lazy(() => import('./PlacementGuide'));
 const MixPalette = lazy(() => import('./MixPalette'));
@@ -411,8 +412,8 @@ export default function App() {
   /** Atelier FX (lot 30) : panneau à la demande ; l'ambiance d'avant le Club UV est rendue à la sortie. */
   const [atelierFx, setAtelierFx] = useState(false);
   const [hairSalon, setHairSalon] = useState(false);
-  /** Guide de liner (liner-guide-v1) : pose des yeux et outil d'avant, rendus à la fermeture. */
-  const [linerGuide, setLinerGuide] = useState<{ eyes: ForcedEyes; tool: Tool } | null>(null);
+  /** Guide de liner (liner-guide-v1) ou des lèvres (lip-guide-v1) : outil et pose des yeux d'avant, rendus à la fermeture. */
+  const [guide, setGuide] = useState<{ step: 'eyes' | 'lips'; eyes: ForcedEyes; tool: Tool } | null>(null);
   /** Conseil du profil beauté montré en pointillé sur le visage (beauty-profile-v1). */
   const [placement, setPlacement] = useState<import('./beauty-profile').BeautyAdvice | null>(null);
   const [salonShown, setSalonShown] = useState(false);
@@ -1482,7 +1483,7 @@ export default function App() {
   const showPlacement = (advice: import('./beauty-profile').BeautyAdvice | null) => {
     if (!advice) return setPlacement(null);
     // Un seul tracé guidé à la fois. Le pinceau reste en main : on peint dans les pointillés.
-    closeLinerGuide();
+    closeGuide();
     if (step !== advice.step) chooseStep(advice.step);
     setMobilePanel(null);
     patchOptions({ before: false, view: 'material' });
@@ -1505,26 +1506,28 @@ export default function App() {
       />
     </Suspense>
   );
-  const openLinerGuide = () => {
-    if (linerGuide) return;
+  const openGuide = (target: 'eyes' | 'lips') => {
+    if (guide?.step === target) return;
+    closeGuide();
     setPlacement(null);
-    if (step !== 'eyes') chooseStep('eyes');
+    if (step !== target) chooseStep(target);
     // Le changement d'étape rouvre le tiroir : un seul panneau à la fois, le guide.
     setCanvasMenu(null);
     setMobilePanel(null);
-    setLinerGuide({
+    setGuide({
+      step: target,
       eyes: faceMotionSettings(options.faceMotion).eyes ?? 'auto',
-      tool: step === 'eyes' ? options.tool : 'deposit',
+      tool: guide?.tool ?? (step === target ? options.tool : 'deposit'),
     });
-    poseEyes('open');
+    if (target === 'eyes') poseEyes('open');
     patchOptions({ tool: 'orbit', before: false, view: 'material' });
-    showView('eyes');
+    showView(target === 'eyes' ? 'eyes' : 'mouth-front');
   };
-  const closeLinerGuide = () => {
-    if (!linerGuide) return;
-    setLinerGuide(null);
-    poseEyes(linerGuide.eyes);
-    if (latest.current.options.tool === 'orbit') patchOptions({ tool: linerGuide.tool });
+  const closeGuide = () => {
+    if (!guide) return;
+    setGuide(null);
+    if (guide.step === 'eyes') poseEyes(guide.eyes);
+    if (latest.current.options.tool === 'orbit') patchOptions({ tool: guide.tool });
   };
   const toggleAtelierFx = () => {
     if (atelierFx) {
@@ -1595,7 +1598,7 @@ export default function App() {
     menu: !!canvasMenu,
     fx: atelierFx,
     salon: hairSalon,
-    liner: !!linerGuide,
+    guide: !!guide,
     mix: mixPaletteOpen,
     shooting: !!shootingTab,
     challenge: !!challenge,
@@ -1614,12 +1617,12 @@ export default function App() {
       if (options.faceGem) patchOptions({ faceGem: null });
     }
     if (opened !== 'salon' && hairSalon) setHairSalon(false);
-    if (opened !== 'liner') closeLinerGuide();
+    if (opened !== 'guide') closeGuide();
     if (opened !== 'mix' && mixPaletteOpen) setMixPaletteOpen(false);
     if (opened !== 'shooting' && shootingTab) setShootingTab(null);
     if (opened !== 'challenge' && challenge) setChallenge(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [!!canvasMenu, atelierFx, hairSalon, !!linerGuide, mixPaletteOpen, !!shootingTab, !!challenge]);
+  }, [!!canvasMenu, atelierFx, hairSalon, !!guide, mixPaletteOpen, !!shootingTab, !!challenge]);
   // Garde anti-concurrence : ajoute et équipe le produit par défaut d'une étape de maquillage vide (lot 41c).
   const equipStepDefault = async (
     targetStep: WorkflowStepId,
@@ -1682,7 +1685,7 @@ export default function App() {
       if (!mobile && !inspectorOpen) setCanvasMenu('inspector');
       return;
     }
-    if (next !== 'eyes') closeLinerGuide();
+    if (next !== guide?.step) closeGuide();
     setPlacement(null);
     const request = ++stepRequest.current;
     setCanvasMenu(!mobile ? 'inspector' : null);
@@ -1766,7 +1769,7 @@ export default function App() {
   const moveToStep = (target: WorkflowStepId) => {
     stepRequest.current++;
     if (target === step) return;
-    if (target !== 'eyes') closeLinerGuide();
+    if (target !== guide?.step) closeGuide();
     setPlacement(null);
     rememberWorkflowStep(target);
     setStep(target);
@@ -2147,7 +2150,8 @@ export default function App() {
                     { label: 'Lancer un défi', run: () => setChallenge({}) },
                     { label: 'Mode Shooting', run: () => setShootingTab('shooting') },
                     { label: 'Inspire-moi', run: () => setShootingTab('inspire') },
-                    { label: 'Guide de liner', run: openLinerGuide },
+                    { label: 'Guide de liner', run: () => openGuide('eyes') },
+                    { label: 'Guide des lèvres', run: () => openGuide('lips') },
                     { label: 'Mon profil beauté', run: () => chooseStep('styles') },
                     { label: 'Ouvrir l’Atelier FX', run: () => setAtelierFx(true) },
                     {
@@ -3083,7 +3087,7 @@ export default function App() {
                 <PlacementGuide studio={studio.current} advice={placement} onClose={() => setPlacement(null)} />
               </Suspense>
             )}
-            {linerGuide && studio.current && (
+            {guide?.step === 'eyes' && studio.current && (
               <Suspense fallback={null}>
                 <LinerGuide
                   studio={studio.current}
@@ -3095,7 +3099,23 @@ export default function App() {
                     await addProduct(id);
                     patchOptions({ tool: 'orbit' });
                   }}
-                  onClose={closeLinerGuide}
+                  onClose={closeGuide}
+                  onNotice={setNotice}
+                  onShown={setSalonShown}
+                />
+              </Suspense>
+            )}
+            {guide?.step === 'lips' && studio.current && (
+              <Suspense fallback={null}>
+                <LipGuide
+                  studio={studio.current}
+                  product={selectedProduct}
+                  ready={ready}
+                  onTake={async id => {
+                    await addProduct(id);
+                    patchOptions({ tool: 'orbit' });
+                  }}
+                  onClose={closeGuide}
                   onNotice={setNotice}
                   onShown={setSalonShown}
                 />
@@ -3424,9 +3444,9 @@ export default function App() {
               collections={
                 <>
                   {beautyProfile}
-                  {step === 'eyes' && (
-                    <button type="button" className="hair-salon-open" disabled={!ready} onClick={openLinerGuide}>
-                      <PenLine size={16} aria-hidden="true" /> Guide de liner
+                  {(step === 'eyes' || step === 'lips') && (
+                    <button type="button" className="hair-salon-open" disabled={!ready} onClick={() => openGuide(step)}>
+                      <PenLine size={16} aria-hidden="true" /> {step === 'eyes' ? 'Guide de liner' : 'Guide des lèvres'}
                     </button>
                   )}
                   <ProductCollections {...collectionProps} only={workflowStep(step).collections} />

@@ -370,13 +370,16 @@ export class SkinWrinkles {
     renderer.toneMapping = THREE.NoToneMapping;
     renderer.setRenderTarget(this.target);
     renderer.setMRT(this.mrtNode);
+    let done: Promise<void>;
     try {
-      await renderer.compileAsync(this.quad, this.quad.camera);
+      // La cible se rend avant d'attendre : une image présentée pendant la compilation partait dans la cible des plis.
+      done = renderer.compileAsync(this.quad, this.quad.camera) as Promise<void>;
     } finally {
       renderer.toneMapping = prevTone;
       renderer.setMRT(prevMRT);
       renderer.setRenderTarget(prevTarget);
     }
+    await done;
   }
 
   /**

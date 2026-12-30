@@ -12,6 +12,7 @@ export async function openStudio({
   cpu = false,
   viewport = { width: 1440, height: 900 },
   mobile = false,
+  step = 'eyes',
 }) {
   const browser = await chromium.launch({
     headless: true,
@@ -40,7 +41,7 @@ export async function openStudio({
     page.on('console', message => {
       if (message.type() === 'error') errors.push(message.text().slice(0, 200));
     });
-    await page.goto(`${URL_}?step=eyes&layout=immersive${cpu ? '&paint=cpu' : ''}`);
+    await page.goto(`${URL_}?step=${step}&layout=immersive${cpu ? '&paint=cpu' : ''}`);
     await page.waitForFunction(
       () =>
         window.__makeupLab?.snapshot?.error || (window.__makeupLab?.canMutate() && !window.__makeupLab.startupPending),

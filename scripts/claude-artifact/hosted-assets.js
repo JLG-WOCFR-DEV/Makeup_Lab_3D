@@ -20,6 +20,7 @@ globalThis.fetch = async (input, init) => {
     at = address.pathname.indexOf('/assets/'),
     entry = address.origin === location.origin && at >= 0 ? HOSTED[address.pathname.slice(at + 8)] : undefined;
   if (!entry) return native(input, init);
+  if (entry.json) return Response.json(entry.json);
   const response = await native(entry.url, { signal: init?.signal });
   if (!response.ok) return response;
   return new Response(original[entry.kind](await response.arrayBuffer()), {

@@ -86,6 +86,27 @@ if (step === 'models') {
       if (sha(bytes) !== sha256) throw Error(`${key} : empreinte inattendue.`);
       add(key, 'image', bytes);
     }
+  // skin-wrinkles-v1 : quatre images et deux grilles de masques par visage. build.vite.config.mjs intègre leur manifeste au relais.
+  for (const face of FACES) {
+    const folder = `avatars/${face}/`,
+      { masks, textures } = json(`${PUBLIC}${folder}skin-wrinkles.json`);
+    for (const { file, sha256 } of [masks, ...Object.values(textures)]) {
+      const bytes = readFileSync(`${PUBLIC}${folder}${file}`),
+        grid = masks.size ** 2 * 4;
+      if (sha(bytes) !== sha256) throw Error(`${folder}${file} : empreinte inattendue.`);
+      if (file !== masks.file) add(folder + file, 'image', bytes);
+      else
+        add(
+          folder + file,
+          'data',
+          dataToGltf(
+            bytes,
+            basename(file),
+            [0, grid].map(at => [at, grid, 5121, 'SCALAR']),
+          ),
+        );
+    }
+  }
   save(
     `${OUT}models.json`,
     Object.entries(wanted).map(([key, { path }]) => ({ key, path })),

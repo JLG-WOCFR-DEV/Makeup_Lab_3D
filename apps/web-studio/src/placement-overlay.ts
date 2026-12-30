@@ -1,6 +1,6 @@
 import type { CanonicalUV } from '../../../packages/domain/src';
 import { bandOutline, type BeautyAdvice } from './beauty-profile';
-import { outlinePath } from './liner-overlay';
+import { outlinePath } from './guide-overlay';
 import type { Studio } from './studio';
 import { PaintAnchorIndex, skinSpot, type PaintAnchor } from './surface-picking';
 

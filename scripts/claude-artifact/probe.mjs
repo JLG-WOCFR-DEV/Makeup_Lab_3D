@@ -1,6 +1,6 @@
 // Essai sans écran du studio en ligne avant l'envoi : seuls les fichiers prévus au plan existent, les modèles passent par /_blob/.
 // PROBE=1 npx vite build --config scripts/claude-artifact/build.vite.config.mjs && node scripts/claude-artifact/probe.mjs
-// PART=start,hair,faces,brows,example,liner,profile,recent  FACE=aoi,lani (faces seulement, avec tous leurs sourcils)  SITE=site|probe (start seulement)  NOTABLE=1 : contrôle négatif, sans le relais. Aucune image n'est écrite.
+// PART=start,hair,faces,brows,example,liner,profile,recent,wrinkles  FACE=aoi,lani (faces seulement, avec tous leurs sourcils)  SITE=site|probe (start seulement)  NOTABLE=1 : contrôle négatif, sans le relais. Aucune image n'est écrite.
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { homedir } from 'node:os';
@@ -11,7 +11,7 @@ const { chromium } = createRequire(import.meta.url)(
   process.env.PLAYWRIGHT_MODULE ?? '/Volumes/Dev/Caches/npm/_npx/31e32ef8478fbf80/node_modules/playwright',
 );
 const OUT = 'output/claude-artifact/',
-  parts = (process.env.PART ?? 'start,hair,faces,brows,example,liner,profile,recent').split(','),
+  parts = (process.env.PART ?? 'start,hair,faces,brows,example,liner,profile,recent,wrinkles').split(','),
   site = process.env.SITE ?? 'probe',
   plan = JSON.parse(readFileSync(`${OUT}plan.json`)),
   { files: hosted } = JSON.parse(readFileSync('scripts/claude-artifact/hosted.v2.json')),
@@ -251,7 +251,7 @@ try {
         await new Promise(r => setTimeout(r, 50));
       return ['Duvet du visage', 'Plis et rougeurs'].map(name => document.body.textContent.includes(name));
     });
-    check('duvet proposé, plis d’expression masqués', labels[0] && !labels[1], labels);
+    check('duvet et plis d’expression proposés', labels[0] && labels[1], labels);
     const shown = await page.evaluate(async () => {
       const lab = window.__makeupLab,
         wait = async test => {
@@ -276,6 +276,29 @@ try {
       };
     });
     check('nacre, regard et tête', shown.nacre && shown.regard && shown.tete && !shown.erreur, shown);
+  }
+  // Plis et rougeurs d'expression : cartes et masques de chaque visage lus par le relais, empreintes contrôlées par le studio.
+  if (parts.includes('wrinkles')) {
+    await page.goto(BASE);
+    await page.waitForFunction(() => window.__makeupLab?.canMutate() && !window.__makeupLab.arriving, null, {
+      timeout: 60_000,
+    });
+    for (const face of FACES) {
+      const r = await page.evaluate(async wanted => {
+        const lab = window.__makeupLab,
+          wait = async test => {
+            for (let i = 0; i < 600 && !test(); i++) await new Promise(r => setTimeout(r, 50));
+            return !!test();
+          };
+        await wait(() => lab.canMutate());
+        if (lab.surface.metahumanFace !== wanted) await lab.switchAvatar('metahuman', wanted);
+        await wait(() => lab.canMutate() && !lab.arriving);
+        lab.setOptions({ ...lab.options, skinWrinkles: 'skin-wrinkles-v1' });
+        const shown = await wait(() => lab.skinWrinkles?.fits(lab.mesh));
+        return { face: lab.surface.metahumanFace, shown, error: lab.snapshot.error };
+      }, face);
+      check(`plis d’expression, ${face}`, r.face === face && r.shown && !r.error, r);
+    }
   }
 } catch (error) {
   failed++;

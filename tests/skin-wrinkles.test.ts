@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { SKIN_WRINKLES, parseSkinWrinkles, wrinkleWeights } from '../apps/web-studio/src/skin-wrinkles';
+import * as THREE from 'three/webgpu';
+import { SKIN_WRINKLES, SkinWrinkles, parseSkinWrinkles, wrinkleWeights } from '../apps/web-studio/src/skin-wrinkles';
 
 const HASH_A = 'a'.repeat(64);
 const HASH_B = 'b'.repeat(64);
@@ -102,5 +103,47 @@ describe('skin-wrinkles-v1', () => {
     const badFile = sampleManifest();
     badFile.masks.file = '../evil.bin';
     expect(parseSkinWrinkles(badFile, HASH_A, HASH_B, HASH_C)).toBeNull();
+  });
+});
+
+describe('skin-wrinkles-v1 : préparation', () => {
+  it('rend la cible et le mode de sortie avant la fin de la compilation', async () => {
+    const texture = () => new THREE.DataTexture(new Uint8Array(4), 1, 1),
+      wrinkles = new SkinWrinkles(new THREE.Mesh(), texture(), texture(), {
+        manifest: sampleManifest() as never,
+        cm1: texture(),
+        cm3: texture(),
+        wm1: texture(),
+        wm3: texture(),
+        maskA: texture(),
+        maskB: texture(),
+        boxes: [],
+      });
+    let target: unknown = null,
+      outputs: unknown = null,
+      finish!: () => void;
+    const seen: unknown[] = [];
+    const renderer = {
+      toneMapping: THREE.AgXToneMapping as THREE.ToneMapping,
+      getRenderTarget: () => target,
+      setRenderTarget: (value: unknown) => (target = value),
+      getMRT: () => outputs,
+      setMRT: (value: unknown) => (outputs = value),
+      compileAsync: () => {
+        seen.push(target, outputs);
+        return new Promise<void>(resolve => (finish = resolve));
+      },
+    };
+    let ready = false;
+    const job = wrinkles.compile(renderer as never).then(() => (ready = true));
+    expect(seen.every(Boolean)).toBe(true);
+    // Une image présentée ici doit partir à l'écran, pas dans la cible des plis.
+    expect([target, outputs, renderer.toneMapping]).toEqual([null, null, THREE.AgXToneMapping]);
+    await Promise.resolve();
+    expect(ready).toBe(false);
+    finish();
+    await job;
+    expect(ready).toBe(true);
+    wrinkles.dispose();
   });
 });

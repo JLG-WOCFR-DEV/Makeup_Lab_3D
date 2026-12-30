@@ -21,7 +21,9 @@ import {
   type LinerShapes,
   type LinerSide,
 } from './liner-guide';
-import { LinerOverlay, outlinePath } from './liner-overlay';
+import { GuideHandle, useGuideCard } from './guide-card';
+import { outlinePath } from './guide-overlay';
+import { LinerOverlay } from './liner-overlay';
 import type { Studio } from './studio';
 import './atelier-fx.css';
 import './hair-salon.css';
@@ -73,49 +75,22 @@ export default function LinerGuide({
     layer = useRef<HTMLDivElement>(null),
     paths = useRef<Partial<Record<LinerSide, SVGGElement | null>>>({}),
     buttons = useRef<Partial<Record<string, HTMLButtonElement | null>>>({}),
-    grab = useRef<{ x: number; y: number } | null>(null),
+    heldRef = useRef(false),
     [overlay] = useState(() => new LinerOverlay(studio)),
     [shapes, setShapes] = useState<LinerShapes>(preferredLiner),
     [target, setTarget] = useState<'both' | LinerSide>('both'),
     [traced, setTraced] = useState<{ press: number; sides: readonly LinerSide[] } | null>(null),
     [faint, setFaint] = useState(false),
     [busy, setBusy] = useState(false),
-    [host, setHost] = useState<HTMLElement | null>(null),
+    host = useGuideCard(panel, onClose, onShown),
     sides: readonly LinerSide[] = target === 'both' ? SIDES : [target],
     active: LinerSide = target === 'left' ? 'left' : 'right',
-    shape = shapes[active],
-    close = useRef(onClose);
-  useEffect(() => {
-    close.current = onClose;
-  });
-  useEffect(() => {
-    onShown?.(true);
-    return () => onShown?.(false);
-  }, [onShown]);
-  useEffect(() => {
-    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    setHost(panel.current?.parentElement ?? null);
-    panel.current?.focus({ preventScroll: true });
-    return () => {
-      if (opener?.isConnected) opener.focus({ preventScroll: true });
-    };
-  }, []);
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || event.defaultPrevented) return;
-      if (document.querySelector('dialog[open], :popover-open')) return;
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      close.current();
-    };
-    window.addEventListener('keydown', onKey, { capture: true });
-    return () => window.removeEventListener('keydown', onKey, { capture: true });
-  }, []);
+    shape = shapes[active];
 
   // Sur un écran étroit, le gros plan coupe les ailes : reculer une fois, quand la vue s'est posée au-dessus du panneau.
   useEffect(() => {
     const timer = setTimeout(() => {
-      const factor = grab.current ? 1 : overlay.recede(32);
+      const factor = heldRef.current ? 1 : overlay.recede(32);
       if (factor > 1.01) studio.stepBack(factor);
     }, 700);
     return () => clearTimeout(timer);
@@ -158,13 +133,13 @@ export default function LinerGuide({
     drag = (side: LinerSide, name: LinerHandle, x: number, y: number) => {
       if (name === 'tip') {
         const uv = studio.skinAt(x, y);
-        if (uv && overlay.skins) edit(dragTip(side, uv, overlay.skins[side]));
+        if (uv && overlay.skin) edit(dragTip(side, uv, overlay.skin[side]));
         return;
       }
       if (!overlay.refresh()) return;
       edit(
         nearestShape(shapes[side], name, candidate => {
-          const at = overlay.project(linerHandles(candidate, side, overlay.skins![side])[name]);
+          const at = overlay.project(linerHandles(candidate, side, overlay.skin![side])[name]);
           return at ? Math.hypot(at.x - x, at.y - y) : Infinity;
         }),
       );
@@ -328,44 +303,21 @@ export default function LinerGuide({
             </svg>
             {sides.flatMap(side =>
               LINER_HANDLES.map(name => (
-                <button
+                <GuideHandle
                   key={`${side}.${name}`}
-                  type="button"
-                  className="liner-guide-handle"
-                  data-handle={name}
-                  data-side={side}
-                  ref={element => {
+                  name={name}
+                  side={side}
+                  heldRef={heldRef}
+                  place={element => {
                     buttons.current[`${side}.${name}`] = element;
                   }}
-                  aria-label={`${HANDLE_NAME[name]}, ${SIDE_NAME[side]} : ${
+                  label={`${HANDLE_NAME[name]}, ${SIDE_NAME[side]} : ${
                     name === 'tip'
                       ? `${SLIDERS[2]!.text(shapes[side])}, relevé ${SLIDERS[3]!.text(shapes[side])}`
                       : SLIDERS[name === 'start' ? 0 : 1]!.text(shapes[side])
-                  }. Flèches pour régler.`}
-                  onPointerDown={event => {
-                    if (event.button) return;
-                    event.preventDefault();
-                    event.currentTarget.focus({ preventScroll: true });
-                    event.currentTarget.setPointerCapture(event.pointerId);
-                    const box = event.currentTarget.getBoundingClientRect();
-                    grab.current = {
-                      x: event.clientX - box.left - box.width / 2,
-                      y: event.clientY - box.top - box.height / 2,
-                    };
-                  }}
-                  onPointerMove={event => {
-                    if (grab.current && event.currentTarget.hasPointerCapture(event.pointerId))
-                      drag(side, name, event.clientX - grab.current.x, event.clientY - grab.current.y);
-                  }}
-                  onLostPointerCapture={() => {
-                    grab.current = null;
-                  }}
-                  onKeyDown={event => {
-                    if (event.key.startsWith('Arrow') && nudge(name, side, event.key)) {
-                      event.preventDefault();
-                      event.stopPropagation();
-                    }
-                  }}
+                  }`}
+                  onDrag={(x, y) => drag(side, name, x, y)}
+                  onArrow={key => nudge(name, side, key)}
                 />
               )),
             )}
