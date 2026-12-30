@@ -1,8 +1,10 @@
 # Studio en ligne (Claude Artifacts) — mise à jour du 30 décembre 2026
 
-Version en ligne : `1798636523-932e` (30 décembre), privée (« read: owner »). Le studio est celui de `19ad3d7` : [guide du blush](2026-12-30-op25-guide-blush-rapport.md), et [conseils d'œil](2026-12-26-op31-profil-beaute-rapport.md) replacés sur le vrai repli.
+Version en ligne : `1798647292-246f` (30 décembre), privée (« read: owner »). Le studio est celui de `2e6f31d` : [sourire à dents visibles](2026-12-30-op36-sourire-dents-rapport.md), et [outils actifs pendant l'enregistrement du brouillon](2026-12-30-outils-pendant-brouillon-rapport.md).
 
-Version précédente : `1798630968-4ee1` (30 décembre). Le studio était celui de `0b9ea77` : [guide du creux](2026-12-30-op25-guide-creux-rapport.md), [courant d'air dans les cheveux](2026-12-30-courant-air-cheveux-rapport.md), [paillettes dans l'ombre](2026-12-30-op32-paillettes-ombre-rapport.md), [poudre sur le grain](2026-12-30-op33-poudre-grain-rapport.md), [pupilles](2026-12-30-op34-pupilles-rapport.md) et [oreilles](2026-12-30-op35-oreilles-rapport.md).
+Version précédente : `1798636523-932e` (30 décembre). Le studio était celui de `19ad3d7` : [guide du blush](2026-12-30-op25-guide-blush-rapport.md), et [conseils d'œil](2026-12-26-op31-profil-beaute-rapport.md) replacés sur le vrai repli.
+
+Elle remplaçait `1798630968-4ee1` (30 décembre). Le studio était celui de `0b9ea77` : [guide du creux](2026-12-30-op25-guide-creux-rapport.md), [courant d'air dans les cheveux](2026-12-30-courant-air-cheveux-rapport.md), [paillettes dans l'ombre](2026-12-30-op32-paillettes-ombre-rapport.md), [poudre sur le grain](2026-12-30-op33-poudre-grain-rapport.md), [pupilles](2026-12-30-op34-pupilles-rapport.md) et [oreilles](2026-12-30-op35-oreilles-rapport.md).
 
 Elle remplaçait `1798622746-2948` (30 décembre). Le studio était celui de `289612c` : [guide des lèvres](2026-12-30-op25-guide-levres-rapport.md), et la pointe du liner suit le doigt pendant l'enregistrement du brouillon.
 
@@ -18,7 +20,7 @@ Elle remplaçait `1798291084-454d` (26 décembre), studio de `93fc31f` : [Mon pr
 - Neuf visages, 29 coupes (7 en cartes, dont le carré bouclé, et 22 en mèches), 15 styles de sourcils. Les galeries en ligne n'affichent plus que ce qui est hébergé ; avant, elles proposaient aussi des visages et des coupes absents.
 - **Exclus** : mèches Epic (licence de diffusion non vérifiée), coupes SAFE-Hair (recherche non commerciale ; leur case est masquée).
 - **Plis et rougeurs** (`skin-wrinkles-v1`) : en ligne depuis le 30 décembre, avec l'accord de l'utilisateur pour ouvrir les 36 images. Elles sont hébergées comme les modèles, avec les neuf grilles de masques ; les neuf fiches `skin-wrinkles.json` sont dans le relais. 258 entrées en tout dans `hosted.v2.json`.
-- **23 petites fiches passées au relais** (`RELAYED_SHEETS` dans `selection.mjs` : plis, cils, cou, épaisseur de peau). Avec les nouveaux morceaux, la version aurait compté 514 fichiers, pour 512 permis ; elle en compte 493.
+- **23 petites fiches passées au relais** (`RELAYED_SHEETS` dans `selection.mjs` : plis, cils, cou, épaisseur de peau). Avec les nouveaux morceaux, la version aurait compté 514 fichiers, pour 512 permis ; elle en compte 502 depuis l'arrivée des neuf `open-smile.json`.
 - Retirés de la page : 56 fichiers de placement des sourcils v1 et v2 des quatre premiers visages. Le studio lit la v3 ; ils restent en local.
 
 ## Procédure (`scripts/claude-artifact/`)
@@ -44,18 +46,18 @@ Allumer « Plis et rougeurs » pouvait **bloquer le studio**. Pendant que leurs 
 |---|---|---|
 | 22 fichiers de mèches après aller-retour | validé | identiques à l'octet, lus par GLTFLoader (7 019 880 points) |
 | Démarrage du build envoyé, sous un chemin quelconque | validé | 0 erreur, 0 fichier absent, 29 coupes et « Sans cheveux » proposées |
-| 29 coupes, 9 visages (Chrome sans écran, WebGPU) | validé | 7 en cartes, 22 en mèches, correctif de peinture appliqué et mouvement présent partout, 0 erreur |
+| 29 coupes, 9 visages (Chrome sans écran, WebGPU) | validé | 7 en cartes, 22 en mèches, correctif de peinture appliqué, mouvement et sourire à dents présents partout, 0 erreur |
 | 15 sourcils sur chacun des cinq nouveaux visages | validé le 24 décembre, non refait le 25 | 75 sur 75 |
 | Guide de liner ouvert et tracé | validé | 20 gestes |
 | Guide des lèvres ouvert et tracé (`PART=lips`) | validé | 18 gestes |
 | Guide du creux ouvert et tracé (`PART=crease`) | validé | 16 gestes |
 | Guide du blush ouvert et tracé (`PART=blush`) | validé | 10 gestes |
 | Profil beauté, conseil montré sur le visage | validé | 4 tracés |
-| 9 sourcils passant par le relais, 1 exemple de style | validé | 95 gestes rejoués |
+| 9 sourcils passant par le relais, 1 exemple de style | validé | 95 gestes rejoués ; trois essais manqués d'abord, Mac chargé de 50 à 95 (60 s ne suffisaient pas), puis 15 s |
 | Contrôle négatif sans le relais | validé | les modèles manquent et l'essai échoue |
 | Duvet proposé, nacre, regard et tête (`PART=recent`) | validé | s'allument, 0 erreur |
 | Plis et rougeurs sur neuf visages (`PART=wrinkles`) | validé | 9 sur 9, 0 fichier absent, 0 erreur |
-| Liste en ligne comparée au plan après l'envoi | validé | 0 écart, 493 fichiers, 186 Mio |
+| Liste en ligne comparée au plan après l'envoi | validé | 0 écart, 502 fichiers, 188 Mio |
 | Page réelle dans claude.ai | **non exécuté** | connexion de l'utilisateur nécessaire |
 | Téléphone | **non exécuté** | — |
 

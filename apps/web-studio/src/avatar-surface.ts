@@ -56,6 +56,7 @@ import {
   type SkinSubsurfaceModel,
   type SkinThrough,
 } from './skin-shading';
+import type { ToothEnamel } from './tooth-enamel';
 import { EyeNodeMaterial, applyEyeShading, eyeFrame, eyeMeshSide, type EyeWarp } from './eye-shading';
 import {
   EYE_SURROUND_SURFACES,
@@ -720,6 +721,40 @@ export class AvatarSurface {
   }
   get earLightReady() {
     return !!this.ears?.ready;
+  }
+  private enamel: ToothEnamel | null = null;
+  /**
+   * tooth-enamel-v1 (OP-36) : nœuds d'émail prêtés au matériau des dents ; `null` rend celui d'origine. Renvoie vrai si
+   * le shader doit être reconstruit.
+   */
+  setToothEnamel(module: typeof import('./tooth-enamel') | null) {
+    let teeth: THREE.Mesh | null = null;
+    this.root.traverse(object => {
+      const mesh = object as THREE.Mesh;
+      if (mesh.isMesh && (mesh.material as THREE.Material).userData?.makeupSurface === 'teeth') teeth = mesh;
+    });
+    const mesh = teeth as THREE.Mesh | null;
+    if (!mesh) return false;
+    if (module && !this.enamel) {
+      this.root.updateWorldMatrix(true, true);
+      const millimetres = new THREE.Matrix4()
+        .makeScale(1000, 1000, 1000)
+        .multiply(this.root.matrixWorld.clone().invert())
+        .multiply(mesh.matrixWorld);
+      const rest = this.shape?.restOf(mesh);
+      this.enamel = module.toothEnamel(
+        mesh.geometry,
+        rest ? new THREE.BufferAttribute(rest.position, 3) : mesh.geometry.getAttribute('position'),
+        millimetres,
+      );
+    }
+    const material = mesh.material as THREE.MeshPhysicalNodeMaterial,
+      nodes = module ? this.enamel : null;
+    if (material.colorNode === (nodes?.colorNode ?? null)) return false;
+    material.colorNode = nodes?.colorNode ?? null;
+    material.roughnessNode = nodes?.roughnessNode ?? null;
+    material.needsUpdate = true;
+    return true;
   }
   /** skin-sss-v2 ou diffusion de skin-shading-v1 ; renvoie vrai si le shader de peau doit être reconstruit. */
   setSkinSubsurface(model: SkinSubsurfaceModel) {

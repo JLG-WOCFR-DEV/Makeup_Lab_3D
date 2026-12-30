@@ -96,6 +96,7 @@ Outil **Rotation**, tourne autour du visage. Le regard te suit, puis la tête ac
 | Plis et rougeurs d'expression | Front et coins des yeux, pendant un sourire tenu du mode Shooting | → |
 | Poudre sur le grain de peau | Joue poudrée, lumière de côté | → |
 | Oreilles à contre-jour | Oreille dégagée, ambiance « Contre-jour, cheveux » | → |
+| Émail des dents | Mode Shooting, « Dents visibles » à 100 %, gros plan de la bouche, en déplaçant la lumière (touche **L**) | → |
 
 ## 10 · Yeux (4 min)
 
@@ -114,7 +115,7 @@ Outil **Rotation**, tourne autour du visage. Le regard te suit, puis la tête ac
 
 - **Courant d'air** (groupe Cheveux), sur une coupe longue : garder, éteindre ou retirer ? →
 - Mode Shooting, les quatre scènes : laquelle paraît la moins naturelle, et à quel moment ? →
-- « Grand sourire », puis le curseur « Dents visibles » à 50 et 100 % : le sourire est-il crédible, de face et de trois quarts ? Trop large ? →
+- « Grand sourire », puis le curseur « Dents visibles » à 50 et 100 % : le sourire est-il crédible, de face et de trois quarts ? Trop large ? Trop de gencive, surtout sur Zuri ? →
 
 ## 13 · Mon profil beauté (3 min)
 

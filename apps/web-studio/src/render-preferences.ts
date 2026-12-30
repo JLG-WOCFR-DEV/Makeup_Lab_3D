@@ -174,6 +174,7 @@ const LIP_MICROFOLD_KEY = 'makeup-lab.lip-microfold.v1',
   EYE_PUPIL_KEY = 'makeup-lab.eye-pupil.v1',
   HAIR_BREEZE_KEY = 'makeup-lab.hair-breeze.v1',
   EAR_LIGHT_KEY = 'makeup-lab.ear-light.v1',
+  TOOTH_ENAMEL_KEY = 'makeup-lab.tooth-enamel.v1',
   PEARL_LUSTER_KEY = 'makeup-lab.pearl-luster.v1',
   POWDER_GRAIN_KEY = 'makeup-lab.powder-grain.v1',
   LASH_SHADOW_KEY = 'makeup-lab.lash-shadow.v1',
@@ -200,6 +201,9 @@ export const rememberEyePupil = (model: 'off' | 'eye-pupil-v1') => writePreferen
 /** ear-light-v1 (OP-35) : oreilles à contre-jour ; chargé à la demande, éteint par défaut. */
 export const preferredEarLight = (): 'off' | 'ear-light-v1' => readToggle(EAR_LIGHT_KEY, 'ear-light-v1');
 export const rememberEarLight = (model: 'off' | 'ear-light-v1') => writePreference(EAR_LIGHT_KEY, model);
+/** tooth-enamel-v1 (OP-36) : émail des dents ; chargé à la demande, éteint par défaut. */
+export const preferredToothEnamel = (): 'off' | 'tooth-enamel-v1' => readToggle(TOOTH_ENAMEL_KEY, 'tooth-enamel-v1');
+export const rememberToothEnamel = (model: 'off' | 'tooth-enamel-v1') => writePreference(TOOTH_ENAMEL_KEY, model);
 /** hair-breeze-v1 : courant d'air dans les cheveux ; chargé à la demande, éteint par défaut. */
 export const preferredHairBreeze = (): 'off' | 'hair-breeze-v1' => readToggle(HAIR_BREEZE_KEY, 'hair-breeze-v1');
 export const rememberHairBreeze = (model: 'off' | 'hair-breeze-v1') => writePreference(HAIR_BREEZE_KEY, model);

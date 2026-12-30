@@ -444,6 +444,8 @@ export class Studio {
   private pupilModule: typeof import('./eye-pupil') | null = null;
   private pupilJob: Promise<void> | null = null;
   private earJob: Promise<void> | null = null;
+  private enamelModule: typeof import('./tooth-enamel') | null = null;
+  private enamelJob: Promise<void> | null = null;
   private pupils: PupilReflex | null = null;
   private pupilTime = 0;
   /** hair-breeze-v1 : module chargé à la première demande. */
@@ -783,6 +785,7 @@ export class Studio {
         this.syncEyeCaustics();
         this.syncEyePupil();
         this.syncEarLight();
+        this.syncToothEnamel();
         this.syncHairBreeze();
         this.syncHair();
         this.emit();
@@ -1194,6 +1197,7 @@ export class Studio {
     this.syncEyeCaustics();
     this.syncEyePupil();
     this.syncEarLight();
+    this.syncToothEnamel();
     this.syncPearlLuster();
     const { surface } = this;
     void surface.setLidFold(options.lidFold ?? 'off').then(changed => {
@@ -1387,6 +1391,30 @@ export class Studio {
         this.earJob = null;
         // Un autre visage a pu arriver pendant la mesure.
         if (!this.disposed && (ready || this.surface !== surface)) this.syncEarLight();
+      });
+  }
+  /** tooth-enamel-v1 : seul le matériau des dents change ; éteint, il retrouve son shader d'origine. */
+  private syncToothEnamel() {
+    const { surface } = this,
+      wanted = this.options.toothEnamel === 'tooth-enamel-v1' && surface?.id === 'metahuman';
+    if (!surface) return;
+    if (!wanted || this.enamelModule) {
+      if (surface.setToothEnamel(wanted ? this.enamelModule : null)) {
+        this.retainStageFrame();
+        this.needsShaderPreparation = this.renderRequested = true;
+      }
+      return;
+    }
+    if (this.enamelJob || this.arriving) return;
+    this.enamelJob = import('./tooth-enamel')
+      .then(async module => {
+        await this.betweenStrokes();
+        this.enamelModule = module;
+      })
+      .catch((error: unknown) => console.error('Émail des dents indisponible', error))
+      .finally(() => {
+        this.enamelJob = null;
+        if (!this.disposed && this.enamelModule) this.syncToothEnamel();
       });
   }
   private syncEyePupil() {

@@ -146,6 +146,8 @@ export interface StudioOptions {
   eyePupil?: 'off' | 'eye-pupil-v1';
   /** ear-light-v1 (OP-35) : à contre-jour, l'oreille laisse passer la lumière selon son épaisseur. */
   earLight?: 'off' | 'ear-light-v1';
+  /** tooth-enamel-v1 (OP-36) : reflet net de l'émail et bord translucide des incisives. */
+  toothEnamel?: 'off' | 'tooth-enamel-v1';
   /** eye-color-v3 iris colour of the MetaHuman eyes; `native` keeps the Epic texture. Display only. */
   eyeColor?: EyeColorId;
   /** Hétérochromie (lot 33) : couleur indépendante de l'œil droit ; absent/null = identique à `eyeColor`. */

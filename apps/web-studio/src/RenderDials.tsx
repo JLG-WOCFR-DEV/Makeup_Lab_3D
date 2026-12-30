@@ -46,6 +46,7 @@ import {
   rememberEyeShading,
   rememberEyeCaustics,
   rememberEarLight,
+  rememberToothEnamel,
   rememberEyePupil,
   rememberHairBreeze,
   rememberPearlLuster,
@@ -191,6 +192,7 @@ const PATH = {
   skinSebum: 'Peau.Sébum zone T et matification',
   powderGrain: 'Peau.Poudre sur le grain de peau',
   earLight: 'Peau.Oreilles à contre-jour',
+  toothEnamel: 'Peau.Émail des dents',
   tearModel: 'Yeux.Ménisque lacrymal',
   tshirt: 'Vêtement.T-shirt',
   eyeColor: 'Yeux.Couleur',
@@ -233,6 +235,7 @@ const GUARDED = new Set<string>([
   PATH.skinSebum,
   PATH.powderGrain,
   PATH.earLight,
+  PATH.toothEnamel,
   PATH.tearModel,
   PATH.tshirt,
   PATH.lashShadow,
@@ -452,6 +455,7 @@ export function RenderDials({
       [PATH.skinSebum]: (options.skinSebum ?? 'off') !== 'off',
       [PATH.powderGrain]: (options.powderGrain ?? 'off') !== 'off',
       [PATH.earLight]: (options.earLight ?? 'off') !== 'off',
+      [PATH.toothEnamel]: (options.toothEnamel ?? 'off') !== 'off',
     }),
     ...(metahuman && {
       [PATH.freckles]: freckles.enabled,
@@ -633,6 +637,7 @@ export function RenderDials({
         ...(has(PATH.skinSebum) && { [leaf(PATH.skinSebum)]: current[PATH.skinSebum] as boolean }),
         ...(has(PATH.powderGrain) && { [leaf(PATH.powderGrain)]: current[PATH.powderGrain] as boolean }),
         ...(has(PATH.earLight) && { [leaf(PATH.earLight)]: current[PATH.earLight] as boolean }),
+        ...(has(PATH.toothEnamel) && { [leaf(PATH.toothEnamel)]: current[PATH.toothEnamel] as boolean }),
       },
     }),
     ...(metahuman &&
@@ -1020,6 +1025,8 @@ export function RenderDials({
         rememberSkinSebum((patch.skinSebum = edited ? SKIN_SEBUM_V2.model : 'off'));
       } else if (path === PATH.earLight && typeof edited === 'boolean') {
         rememberEarLight((patch.earLight = edited ? 'ear-light-v1' : 'off'));
+      } else if (path === PATH.toothEnamel && typeof edited === 'boolean') {
+        rememberToothEnamel((patch.toothEnamel = edited ? 'tooth-enamel-v1' : 'off'));
       } else if (path === PATH.powderGrain && typeof edited === 'boolean') {
         rememberPowderGrain((patch.powderGrain = edited ? POWDER_GRAIN.model : 'off'));
       } else if (path === PATH.lidFold && typeof edited === 'boolean') {
