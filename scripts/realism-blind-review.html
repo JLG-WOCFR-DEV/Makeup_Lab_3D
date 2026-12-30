@@ -1,0 +1,438 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <title>Makeup Lab 3D · Revue à l’aveugle (9 effets de réalisme)</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #121316;
+        --panel: #191b20;
+        --card: #21242b;
+        --border: #2f343f;
+        --text: #f2f4f8;
+        --muted: #a6b0c3;
+        --accent: #e5b869;
+        --accent-ink: #17130a;
+        --ok: #6fd39b;
+        --warn: #f0a868;
+        --no: #f07d7d;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: var(--bg);
+        color: var(--text);
+        font-family:
+          -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI",
+          sans-serif;
+        font-size: 14px;
+        line-height: 1.45;
+        overflow: hidden;
+      }
+      #stage {
+        position: fixed;
+        inset: 0;
+      }
+      #panel {
+        position: fixed;
+        top: 12px;
+        right: 12px;
+        bottom: 12px;
+        width: 368px;
+        background: rgba(25, 27, 32, 0.94);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        overflow-y: auto;
+        box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45);
+        z-index: 10;
+      }
+      .top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+      }
+      .eyebrow {
+        font-size: 12px;
+        color: var(--accent);
+        font-weight: 600;
+        letter-spacing: 0.02em;
+      }
+      .progress {
+        font-size: 12px;
+        color: var(--muted);
+      }
+      h1 {
+        margin: 0;
+        font-size: 18px;
+        line-height: 1.25;
+      }
+      .hint {
+        margin: 0;
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .status-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 12px;
+        color: var(--muted);
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        padding: 4px 10px;
+        align-self: flex-start;
+      }
+      .status-pill.busy {
+        color: var(--accent);
+        border-color: rgba(229, 184, 105, 0.45);
+      }
+      .ab-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+      button {
+        font: inherit;
+        color: var(--text);
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        min-height: 44px;
+        padding: 8px 12px;
+        cursor: pointer;
+        transition:
+          background 120ms ease,
+          border-color 120ms ease,
+          transform 80ms ease;
+      }
+      button:hover:not(:disabled) {
+        border-color: #5b6478;
+        background: #282c35;
+      }
+      button:disabled {
+        opacity: 0.45;
+        cursor: wait;
+      }
+      .ab-btn {
+        font-weight: 600;
+        font-size: 15px;
+      }
+      .ab-btn.active {
+        background: var(--accent);
+        color: var(--accent-ink);
+        border-color: var(--accent);
+      }
+      .vote-box {
+        background: rgba(33, 36, 43, 0.72);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .vote-title {
+        font-size: 12px;
+        color: var(--muted);
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+      .vote-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr;
+        gap: 6px;
+      }
+      .vote-btn {
+        font-size: 13px;
+        padding: 6px 8px;
+      }
+      .vote-btn.chosen {
+        background: #2b4437;
+        border-color: var(--ok);
+        color: #ecfff4;
+        font-weight: 600;
+      }
+      .controls {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+      .field {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .field label {
+        font-size: 12px;
+        color: var(--muted);
+      }
+      select {
+        font: inherit;
+        color: var(--text);
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        min-height: 38px;
+        padding: 6px 8px;
+      }
+      .quick-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      .quick-row button {
+        min-height: 36px;
+        font-size: 12px;
+        padding: 5px 10px;
+      }
+      .quick-row button.on {
+        border-color: var(--accent);
+        color: var(--accent);
+      }
+      .nav-row {
+        display: flex;
+        gap: 8px;
+        margin-top: auto;
+        padding-top: 8px;
+        border-top: 1px solid var(--border);
+      }
+      .nav-row button {
+        flex: 1;
+      }
+      .nav-row button.primary {
+        background: var(--accent);
+        color: var(--accent-ink);
+        border-color: var(--accent);
+        font-weight: 600;
+      }
+      .shortcuts {
+        font-size: 12px;
+        color: var(--muted);
+      }
+      kbd {
+        display: inline-block;
+        padding: 1px 5px;
+        border-radius: 4px;
+        border: 1px solid var(--border);
+        background: var(--card);
+        font-family: ui-monospace, SFMono-Regular, monospace;
+        font-size: 11px;
+        color: var(--text);
+      }
+      #summary {
+        display: none;
+        flex-direction: column;
+        gap: 10px;
+      }
+      #summary.visible {
+        display: flex;
+      }
+      #trial-view.hidden {
+        display: none;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 12px;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 6px 4px;
+        border-bottom: 1px solid var(--border);
+      }
+      th {
+        color: var(--muted);
+        font-weight: 600;
+      }
+      .tag-keep {
+        color: var(--ok);
+        font-weight: 600;
+      }
+      .tag-drop {
+        color: var(--no);
+        font-weight: 600;
+      }
+      .tag-tie {
+        color: var(--warn);
+        font-weight: 600;
+      }
+      textarea {
+        width: 100%;
+        min-height: 150px;
+        background: var(--bg);
+        color: var(--text);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 8px;
+        font-family: ui-monospace, SFMono-Regular, monospace;
+        font-size: 12px;
+        resize: vertical;
+      }
+      .step-dots {
+        display: flex;
+        gap: 5px;
+      }
+      .dot {
+        flex: 1;
+        height: 6px;
+        border-radius: 99px;
+        background: var(--card);
+        border: 1px solid var(--border);
+        cursor: pointer;
+        padding: 0;
+        min-height: 6px;
+      }
+      .dot.current {
+        border-color: var(--accent);
+        background: rgba(229, 184, 105, 0.45);
+      }
+      .dot.done {
+        background: var(--ok);
+        border-color: var(--ok);
+      }
+      #badge {
+        position: fixed;
+        top: 14px;
+        left: 14px;
+        background: rgba(25, 27, 32, 0.88);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 8px 14px;
+        font-size: 15px;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+        z-index: 10;
+        pointer-events: none;
+      }
+      #badge span {
+        color: var(--accent);
+      }
+    </style>
+  </head>
+  <body>
+    <div id="stage"></div>
+    <canvas id="atlas" hidden></canvas>
+    <div id="badge">Affiché : <span id="badge-side">…</span></div>
+    <aside id="panel" aria-label="Revue à l’aveugle des effets de réalisme">
+      <div class="top">
+        <span class="eyebrow">Revue à l’aveugle · OP-22, 29, 32, 33, 34 et 35</span>
+        <span class="progress" id="progress">Chargement…</span>
+      </div>
+      <div class="step-dots" id="dots" role="tablist" aria-label="Essais"></div>
+
+      <section id="trial-view">
+        <h1 id="trial-title">Initialisation du studio WebGPU…</h1>
+        <p class="hint" id="trial-hint">
+          Aucune préférence du studio n’est modifiée. Les côtés A et B sont
+          tirés au sort pour chaque essai.
+        </p>
+        <div class="status-pill busy" id="status">Démarrage du moteur…</div>
+
+        <div class="ab-row">
+          <button type="button" class="ab-btn" id="btn-a" disabled>
+            Version A
+          </button>
+          <button type="button" class="ab-btn" id="btn-b" disabled>
+            Version B
+          </button>
+        </div>
+
+        <div class="vote-box">
+          <span class="vote-title"
+            >Ton choix (sans savoir lequel est le nouveau)</span
+          >
+          <div class="vote-row">
+            <button type="button" class="vote-btn" id="vote-a" disabled>
+              Préfère A
+            </button>
+            <button type="button" class="vote-btn" id="vote-tie" disabled>
+              Égalité
+            </button>
+            <button type="button" class="vote-btn" id="vote-b" disabled>
+              Préfère B
+            </button>
+          </div>
+        </div>
+
+        <div class="controls">
+          <div class="field">
+            <label for="face-select">Visage</label>
+            <select id="face-select" disabled></select>
+          </div>
+          <div class="field">
+            <label for="light-select">Éclairage</label>
+            <select id="light-select" disabled></select>
+          </div>
+        </div>
+
+        <div class="quick-row">
+          <button type="button" id="btn-reframe" disabled>Recadrer</button>
+          <button type="button" id="btn-makeup" disabled>
+            Maquillage : non
+          </button>
+          <button type="button" id="btn-hair" disabled>Cheveux : non</button>
+        </div>
+
+        <div class="shortcuts">
+          <kbd>Espace</kbd> basculer A ↔ B · <kbd>1</kbd>/<kbd>2</kbd>/<kbd
+            >3</kbd
+          >
+          voter · <kbd>←</kbd>/<kbd>→</kbd>
+          naviguer · Souris/trackpad libre pour tourner et zoomer.
+        </div>
+
+        <div class="nav-row">
+          <button type="button" id="btn-prev" disabled>← Précédent</button>
+          <button type="button" id="btn-next" class="primary" disabled>
+            Suivant →
+          </button>
+        </div>
+      </section>
+
+      <section id="summary" aria-label="Bilan de la revue à l’aveugle">
+        <h1>Bilan révélé</h1>
+        <p class="hint">
+          Règle OP-22 : en cas d’égalité, on garde l’existant. Copie le texte
+          ci-dessous et colle-le dans la discussion pour appliquer tes choix.
+        </p>
+        <table>
+          <thead>
+            <tr>
+              <th>Effet</th>
+              <th>Choix</th>
+              <th>Verdict</th>
+            </tr>
+          </thead>
+          <tbody id="summary-rows"></tbody>
+        </table>
+        <textarea
+          id="summary-text"
+          readonly
+          aria-label="Résumé à copier"
+        ></textarea>
+        <div class="nav-row">
+          <button type="button" id="btn-back">← Revenir aux essais</button>
+          <button type="button" id="btn-copy" class="primary">
+            Copier le bilan
+          </button>
+        </div>
+      </section>
+    </aside>
+    <script type="module" src="./realism-blind-review.ts"></script>
+  </body>
+</html>
