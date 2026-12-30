@@ -445,6 +445,9 @@ export class Studio {
   private pupilJob: Promise<void> | null = null;
   private pupils: PupilReflex | null = null;
   private pupilTime = 0;
+  /** hair-breeze-v1 : module chargé à la première demande. */
+  private breezeModule: typeof import('./hair-breeze') | null = null;
+  private breezeJob: Promise<void> | null = null;
   /** pearl-luster-v1 : matière de nacre, créée à la première demande. */
   private pearl: THREE.MeshPhysicalNodeMaterial | null = null;
   private pearlJob: Promise<void> | null = null;
@@ -778,6 +781,7 @@ export class Studio {
         this.syncSkinWrinkles();
         this.syncEyeCaustics();
         this.syncEyePupil();
+        this.syncHairBreeze();
         this.syncHair();
         this.emit();
       }
@@ -1145,7 +1149,22 @@ export class Studio {
     this.hairClock.suspend();
     this.surface?.visibleHair?.tracker?.suspend();
   }
+  private syncHairBreeze() {
+    const wanted = this.options.hairBreeze === 'hair-breeze-v1';
+    if (this.breezeModule) this.breezeModule.setHairBreeze(wanted);
+    else if (wanted && !this.arriving)
+      this.breezeJob ??= import('./hair-breeze')
+        .then(async module => {
+          await this.betweenStrokes();
+          if (this.disposed) return;
+          this.breezeModule = module;
+          this.syncHairBreeze();
+        })
+        .catch((error: unknown) => console.error('Courant d’air indisponible', error))
+        .finally(() => (this.breezeJob = null));
+  }
   private updateMotionPreferences() {
+    this.syncHairBreeze();
     this.renderRequested = true;
     const hairEnabled = hairMotionEnabled(this.options.hairMotion, this.reducedMotion.matches);
     if (!hairEnabled) {

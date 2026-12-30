@@ -340,6 +340,13 @@ export interface HairDrive {
 /** Sphère de test, en mètres. */
 export type HairBall = readonly [number, number, number, number];
 
+/** Accélération de l'air en chaque nœud libre (m/s²), écrite dans `out`. */
+export interface HairAir {
+  fill(rest: Float32Array, free: Float32Array, time: number, gain: number, out: Float32Array): void;
+}
+/** hair-breeze-v1 : courant d'air commun à toutes les coupes ; `null` garde la brise d'origine au bit près. */
+export const HAIR_AIR: { current: HairAir | null } = { current: null };
+
 export class HairDynamics {
   readonly field: SkinField;
   /** Déplacement des guides par rapport au repos. */
@@ -350,6 +357,7 @@ export class HairDynamics {
   readonly stats = { contacts: 0, maximum: 0, stepMs: 0 };
   ball: HairBall | null = null;
   time = 0;
+  private air: Float32Array | null = null;
   private readonly before: Float32Array;
   private readonly lengths: Float32Array;
   private readonly rate: Float32Array;
@@ -402,6 +410,12 @@ export class HairDynamics {
         return change;
       }) as [number, number, number];
     this.stats.contacts = 0;
+    const source = breeze ? HAIR_AIR.current : null;
+    if (source) {
+      // Une lecture par image : l'air change peu entre deux pas.
+      this.air ??= new Float32Array(this.shift.length);
+      source.fill(this.rig.rest, this.rig.free, this.time + seconds, breeze * smooth(this.time, 0, 1.5), this.air);
+    } else this.air = null;
     for (let s = 0; s < steps; s++) this.advance(h, turn, down, pivot, breeze);
     this.stats.stepMs = performance.now() - started;
   }
@@ -412,7 +426,7 @@ export class HairDynamics {
     [px, py, pz]: HairDrive['pivot'],
     breeze: number,
   ) {
-    const { rig, shift, speed, before, lengths, rate, field, normal, lift, ball } = this,
+    const { rig, shift, speed, before, lengths, rate, field, normal, lift, ball, air } = this,
       { guides, rest, free, slack, gap, neighbours } = rig,
       { gravity, damping, drag, coupling, reach, slope, contact, contactLoss, friction, breeze: wind } = HAIR_DYNAMICS,
       K = HAIR_DYNAMICS.neighbours,
@@ -434,15 +448,20 @@ export class HairDynamics {
         // Une brise qui traverse la chevelure, avec des bouffées lentes.
         phase = rest[o]! * 9 + rest[o + 1]! * 5 + rest[o + 2]! * 7,
         gust = blow * (0.65 + 0.35 * Math.sin(t * 0.43 + 1.3)),
-        ax = gx + gust * (0.6 * Math.sin(t * 1.13 + phase) + 0.4 * Math.sin(t * 2.37 + phase * 1.7)),
-        az = gz + gust * (0.5 * Math.cos(t * 0.91 + phase * 0.8) + 0.35 * Math.sin(t * 1.93 + phase * 1.4)),
+        ax = air
+          ? gx + air[o]!
+          : gx + gust * (0.6 * Math.sin(t * 1.13 + phase) + 0.4 * Math.sin(t * 2.37 + phase * 1.7)),
+        ay = air ? gy + air[o + 1]! : gy,
+        az = air
+          ? gz + air[o + 2]!
+          : gz + gust * (0.5 * Math.cos(t * 0.91 + phase * 0.8) + 0.35 * Math.sin(t * 1.93 + phase * 1.4)),
         resting = gap[n]! < contact ? contactLoss : 0,
         k = rate[n]!,
         loss = 1 / (1 + h * (2 * damping * Math.sqrt(k) + drag + resting) + h * h * k);
       // La tête accélère sous la mèche, qui reste en arrière ; l'air freine ce qu'elle emporte.
       speed[o] = (speed[o]! - (ty * z - tz * y) + h * (ax - drag * (sy * z - sz * y) - k * shift[o]!)) * loss;
       speed[o + 1] =
-        (speed[o + 1]! - (tz * x - tx * z) + h * (gy - drag * (sz * x - sx * z) - k * shift[o + 1]!)) * loss;
+        (speed[o + 1]! - (tz * x - tx * z) + h * (ay - drag * (sz * x - sx * z) - k * shift[o + 1]!)) * loss;
       speed[o + 2] =
         (speed[o + 2]! - (tx * y - ty * x) + h * (az - drag * (sx * y - sy * x) - k * shift[o + 2]!)) * loss;
       for (let c = 0; c < 3; c++) shift[o + c]! += h * speed[o + c]!;

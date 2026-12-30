@@ -30,6 +30,7 @@ export const STORAGE_KEYS = {
   'makeup-lab.eye-color-right.v1': { owner: 'render-preferences.ts', kind: 'preference' },
   'makeup-lab.eye-shading.v1': { owner: 'render-preferences.ts', kind: 'preference' },
   'makeup-lab.eye-caustics.v1': { owner: 'render-preferences.ts', kind: 'preference' },
+  'makeup-lab.hair-breeze.v1': { owner: 'render-preferences.ts', kind: 'preference' },
   'makeup-lab.eye-pupil.v1': { owner: 'render-preferences.ts', kind: 'preference' },
   'makeup-lab.pearl-luster.v1': { owner: 'render-preferences.ts', kind: 'preference' },
   'makeup-lab.powder-grain.v1': { owner: 'render-preferences.ts', kind: 'preference' },

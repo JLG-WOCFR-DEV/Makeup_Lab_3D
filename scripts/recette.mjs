@@ -88,6 +88,7 @@ const CHECKS = [
   gpu('pupilles, tailles et regard de côté', 'eye-pupil-drive.mjs', { PART: 'size', FACES: 'makeup-neutral,zuri' }),
   gpu('pupilles, aller-retour', 'eye-pupil-drive.mjs', { PART: 'turn' }),
   gpu('pupilles, processeur', 'eye-pupil-drive.mjs', { PART: 'size', PAINT: 'cpu' }),
+  gpu('courant d’air dans les cheveux', 'hair-breeze-drive.mjs'),
   gpu('perles nacrées', 'pearl-luster-drive.mjs', { FACES: 'makeup-neutral,zuri' }),
   gpu('poudre sur le grain', 'powder-grain-drive.mjs', { FACES: 'makeup-neutral,zuri' }),
   gpu('poudre sur le grain, processeur', 'powder-grain-drive.mjs', { PAINT: 'cpu' }),

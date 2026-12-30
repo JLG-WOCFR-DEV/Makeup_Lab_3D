@@ -26,6 +26,7 @@ export const ADVANCED_DIALS: readonly string[] = [
   'Cheveux.Racines · fondu en mm',
   'Cheveux.Variation de couleur · %',
   'Cheveux.Variation des reflets · %',
+  'Cheveux.Courant d’air',
   // Rendu des couleurs et occlusion : réglages de pipeline.
   'Éclairage.Rendu des couleurs',
   'Éclairage.Ombres de contact',

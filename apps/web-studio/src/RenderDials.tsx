@@ -46,6 +46,7 @@ import {
   rememberEyeShading,
   rememberEyeCaustics,
   rememberEyePupil,
+  rememberHairBreeze,
   rememberPearlLuster,
   rememberHairShading,
   rememberHairTint,
@@ -148,6 +149,7 @@ const PATH = {
   brows: 'Sourcils.Style',
   browTint: 'Sourcils.Couleur',
   hairMotion: 'Cheveux.Animer les mèches',
+  hairBreeze: 'Cheveux.Courant d’air',
   hairRender: 'Cheveux.Rendu',
   hairShading: 'Cheveux.Qualité',
   hairTint: 'Cheveux.Teinte',
@@ -243,6 +245,7 @@ const GUARDED = new Set<string>([
   PATH.eyeShading,
   PATH.eyeCaustics,
   PATH.eyePupil,
+  PATH.hairBreeze,
   PATH.pigmentModel,
 ]);
 GUARDED.add(PATH.hairDensity);
@@ -414,6 +417,7 @@ export function RenderDials({
     ...(metahuman &&
       hairStyle !== 'none' && {
         [PATH.hairMotion]: snapshot.hairMotionEnabled,
+        [PATH.hairBreeze]: (options.hairBreeze ?? 'off') !== 'off',
         ...(hasVolumetricHair(hairShading) && { [PATH.hairRender]: options.hairRender ?? 'cards' }),
         [PATH.hairShading]: hairShading,
         ...(isFibreModel(hairShading) && { [PATH.hairTint]: hairTint }),
@@ -525,6 +529,7 @@ export function RenderDials({
     ...(has(PATH.hairMotion) && {
       Cheveux: {
         [leaf(PATH.hairMotion)]: snapshot.hairMotionEnabled,
+        ...(has(PATH.hairBreeze) && { [leaf(PATH.hairBreeze)]: (options.hairBreeze ?? 'off') !== 'off' }),
         ...(has(PATH.hairRender) && {
           [leaf(PATH.hairRender)]: {
             type: 'select',
@@ -990,6 +995,8 @@ export function RenderDials({
       } else if (path === PATH.eyeShading) {
         rememberEyeShading(edited === true);
         patch.eyeShading = edited === true;
+      } else if (path === PATH.hairBreeze && typeof edited === 'boolean') {
+        rememberHairBreeze((patch.hairBreeze = edited ? 'hair-breeze-v1' : 'off'));
       } else if (path === PATH.eyePupil && typeof edited === 'boolean') {
         rememberEyePupil((patch.eyePupil = edited ? 'eye-pupil-v1' : 'off'));
       } else if (path === PATH.eyeCaustics && typeof edited === 'boolean') {
