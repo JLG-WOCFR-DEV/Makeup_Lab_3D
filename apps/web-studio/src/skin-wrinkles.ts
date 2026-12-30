@@ -12,7 +12,7 @@
  * - Hors look et hors projet ; ne s'active que sur les visages disposant de `skin-wrinkles.json`.
  */
 import * as THREE from 'three/webgpu';
-import { Fn, If, float, mix, mrt, texture, uniform, uv, vec4 } from 'three/tsl';
+import { Fn, If, float, mix, mrt, positionGeometry, texture, uniform, uv, vec4 } from 'three/tsl';
 
 export const SKIN_WRINKLES = {
   model: 'skin-wrinkles-v1',
@@ -358,28 +358,38 @@ export class SkinWrinkles {
     this.material.depthWrite = false;
     // MRTNode étend OutputStructNode : un seul passage écrit directement @location(0) couleur sRGB et @location(1) normale.
     this.material.fragmentNode = this.mrtNode;
+    // `QuadMesh.render()` pose son propre code de sommets, que `compileAsync` ne voit pas : le shader préparé n'aurait
+    // jamais servi. Le triangle plein écran est donc écrit ici, et la passe dessinée par `renderer.render()`.
+    this.material.vertexNode = vec4(positionGeometry.xy, 0, 1);
     this.material.name = SKIN_WRINKLES.model;
     this.quad = new THREE.QuadMesh(this.material);
   }
 
-  /** Précompile le quad MRT hors écran avant la première présentation. */
+  /**
+   * Précompile le quad MRT hors écran avant la première présentation. Three note la cible et les sorties dès l'appel :
+   * l'état du studio revient avant d'attendre, sinon l'image suivante se dessinerait dans la cible des plis.
+   */
   async compile(renderer: THREE.WebGPURenderer) {
     const prevTarget = renderer.getRenderTarget(),
       prevMRT = renderer.getMRT(),
-      prevTone = renderer.toneMapping;
+      { toneMapping, depth, stencil } = renderer;
+    let job: Promise<void>;
     renderer.toneMapping = THREE.NoToneMapping;
+    // `compileAsync` lit la profondeur du canevas, pas celle de la cible : le pipeline n'aurait jamais servi.
+    renderer.depth = this.target.depthBuffer;
+    renderer.stencil = this.target.stencilBuffer;
     renderer.setRenderTarget(this.target);
     renderer.setMRT(this.mrtNode);
-    let done: Promise<void>;
     try {
-      // La cible se rend avant d'attendre : une image présentée pendant la compilation partait dans la cible des plis.
-      done = renderer.compileAsync(this.quad, this.quad.camera) as Promise<void>;
+      job = renderer.compileAsync(this.quad, this.quad.camera);
     } finally {
-      renderer.toneMapping = prevTone;
+      renderer.toneMapping = toneMapping;
+      renderer.depth = depth;
+      renderer.stencil = stencil;
       renderer.setMRT(prevMRT);
       renderer.setRenderTarget(prevTarget);
     }
-    await done;
+    await job;
   }
 
   /**
@@ -437,7 +447,7 @@ export class SkinWrinkles {
       renderer.setRenderTarget(this.target);
       renderer.setMRT(this.mrtNode);
       try {
-        this.quad.render(renderer);
+        renderer.render(this.quad, this.quad.camera);
       } finally {
         this.target.scissorTest = false;
         renderer.toneMapping = prevTone;

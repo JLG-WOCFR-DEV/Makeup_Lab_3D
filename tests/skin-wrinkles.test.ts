@@ -125,12 +125,15 @@ describe('skin-wrinkles-v1 : préparation', () => {
     const seen: unknown[] = [];
     const renderer = {
       toneMapping: THREE.AgXToneMapping as THREE.ToneMapping,
+      depth: true,
       getRenderTarget: () => target,
       setRenderTarget: (value: unknown) => (target = value),
       getMRT: () => outputs,
       setMRT: (value: unknown) => (outputs = value),
       compileAsync: () => {
         seen.push(target, outputs);
+        // Profondeur de la cible, pas celle du canevas : sinon le shader préparé ne sert jamais.
+        expect(renderer.depth).toBe(false);
         return new Promise<void>(resolve => (finish = resolve));
       },
     };
@@ -139,6 +142,7 @@ describe('skin-wrinkles-v1 : préparation', () => {
     expect(seen.every(Boolean)).toBe(true);
     // Une image présentée ici doit partir à l'écran, pas dans la cible des plis.
     expect([target, outputs, renderer.toneMapping]).toEqual([null, null, THREE.AgXToneMapping]);
+    expect(renderer.depth).toBe(true);
     await Promise.resolve();
     expect(ready).toBe(false);
     finish();

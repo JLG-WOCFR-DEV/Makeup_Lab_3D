@@ -39,6 +39,8 @@ const open = async face => {
   const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } }),
     errors = [];
   page.on('pageerror', error => errors.push(String(error)));
+  // Three signale un pipeline refusé dans la console, sans exception : sans cette ligne, le contrôle ne le voyait pas.
+  page.on('console', line => line.type() === 'error' && errors.push(line.text().slice(0, 400)));
   await page.addInitScript(face => {
     localStorage.setItem('makeup-lab.welcome.v1', 'closed');
     localStorage.setItem('makeup-lab.face.v1', face);
@@ -78,6 +80,17 @@ const open = async face => {
           done(context.getImageData(0, 0, flat.width, flat.height).data);
         }),
       );
+    };
+    // Sur un Mac chargé, une image isolée diffère parfois de quelques valeurs, tout éteint compris. Une égalité au bit
+    // près se juge donc sur une image vue deux fois, sans aucune tolérance.
+    window.__still = async () => {
+      const seen = [];
+      while (seen.length < 8) {
+        const now = await __grab();
+        if (seen.some(old => old.every((v, i) => v === now[i]))) return now;
+        seen.push(now);
+      }
+      throw new Error('Aucune image identique en huit prises.');
     };
     /** Écart entre deux images : part changée, écart moyen et haut (niveaux sur 255), sens, égalité gauche-droite. */
     window.__effect = (a, b) => {
@@ -376,14 +389,38 @@ try {
         lab.pinFaceMotion(new Float32Array(16));
         lab.view('front');
         await new Promise(done => setTimeout(done, 500));
-        const restBase = await __grab();
+        const restBase = await __still();
+        // Un shader déjà en cache se prépare trop vite pour qu'une image du studio s'intercale : l'attente est allongée,
+        // pour que ce cas arrive à chaque fois. Rien ne doit alors se dessiner dans la cible des plis.
+        const { device } = lab.renderer.backend,
+          prepare = device.createRenderPipelineAsync;
+        device.createRenderPipelineAsync = async (...a) => {
+          // Three vide la description dès le retour de l'appel : le nom se lit avant d'attendre.
+          const slow = a[0].label?.includes('skin-wrinkles'),
+            made = await prepare(...a);
+          if (slow) await new Promise(done => setTimeout(done, 300));
+          return made;
+        };
+        const draw = lab.lighting.onBeforeRender;
+        let between = 0;
+        lab.lighting.onBeforeRender = () => {
+          if (lab.skinWrinklesJob) between++;
+          draw();
+        };
+        const redraw = setInterval(() => (lab.renderRequested = true), 10);
         const from = performance.now();
         await __set({ skinWrinkles: 'skin-wrinkles-v1' });
         await waitWrinkles();
         const built = performance.now() - from;
-        const restOn = await __grab();
+        clearInterval(redraw);
+        device.createRenderPipelineAsync = prepare;
+        lab.lighting.onBeforeRender = draw;
+        const restOn = await __still();
         // Vérifie l'identité du compositeur GPU (orientation UV, espace sRGB, normale) en forçant une passe à poids nuls.
-        const forced = lab.skinWrinkles.update(lab.renderer, new Float32Array(16), true);
+        // C'est la première passe : le shader préparé doit lui servir, sans en créer un autre pendant l'image.
+        const prepared = window.__made,
+          forced = lab.skinWrinkles.update(lab.renderer, new Float32Array(16), true),
+          late = window.__made - prepared;
         lab.surface.setSkinMaps(forced.color, forced.normal);
         const restForced = await new Promise(done =>
           requestAnimationFrame(() => {
@@ -449,7 +486,7 @@ try {
             lab.view(p.view);
             await __set({ skinWrinkles: 'off' });
             await new Promise(done => setTimeout(done, 450));
-            const base = await __grab(),
+            const base = await __still(),
               before = window.__made;
             await __set({ skinWrinkles: 'skin-wrinkles-v1' });
             const shown = await __grab(),
@@ -457,7 +494,7 @@ try {
             await __frames(4);
             const passesAfterIdle = lab.skinWrinkles.passes;
             await __set({ skinWrinkles: 'off' });
-            const back = await __grab();
+            const back = await __still();
             backs.push(__apart(base, back));
             made += window.__made - before;
             // Mesure gauche / droite du visage à l'écran pour contrôler le clin d'œil droit.
@@ -486,7 +523,7 @@ try {
             });
           }
         }
-        return { built, restApart, identityApart, backs, made, rows };
+        return { built, late, between, restApart, identityApart, backs, made, rows };
       });
       console.log(
         `— ${face}, plis/rougeurs prêts en ${report.built.toFixed(0)} ms · repos ${report.restApart}/255 · identité compositeur ${report.identityApart}/255`,
@@ -497,6 +534,11 @@ try {
           line(row),
           `· écran G=${row.leftSum.toFixed(0)} D=${row.rightSum.toFixed(0)} · passes repos +${row.idleExtraPasses}`,
         );
+      say(report.between > 3, `${face} · studio affiché pendant la préparation des plis (${report.between} images)`);
+      say(
+        report.late === 0,
+        `${face} · première passe des plis : shader déjà prêt (${report.late} créé en pleine image)`,
+      );
       say(report.restApart === 0, `${face} · au repos : image d'origine au bit près (écart ${report.restApart})`);
       say(
         report.identityApart <= 4,

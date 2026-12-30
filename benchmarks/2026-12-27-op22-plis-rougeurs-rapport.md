@@ -37,3 +37,26 @@ Réglage : étape **Rendu**, mode **Avancé**, groupe **Peau**, « **Plis et rou
 - Préparer les cartes : `for f in MakeupNeutral Ada Aera Aoi Asha Lani Tuya Vivian Zuri; do node scripts/prepare-skin-wrinkles.mjs "$f"; done`.
 - Contrôles : `PART=wrinkles FACES=makeup-neutral,zuri node scripts/skin-closeup-drive.mjs` et `PART=cost COST=wrinkles FACES=makeup-neutral node scripts/skin-closeup-drive.mjs` (charge < 4).
 - Retour arrière : désactiver le réglage (retour au bit près). Pour retirer le lot : supprimer `apps/web-studio/src/skin-wrinkles.ts`, `tests/skin-wrinkles.test.ts`, `scripts/prepare-skin-wrinkles.mjs`, les appels `syncSkinWrinkles`/`updateSkinWrinkles` dans `studio.ts` et `setSkinMaps` dans `avatar-surface.ts`.
+
+## Correction du 30 décembre 2026 : erreur à l'activation
+
+**Défaut** : pendant la préparation du shader des plis, le studio dessinait son image dans la cible des plis. WebGPU refusait ce dessin, l'image restait figée et les plis n'apparaissaient pas. Cela dépendait du moment : rien ne se voyait quand le shader était déjà en cache.
+
+**Corrigé en deux temps**
+1. L'état du studio revient avant l'attente. Même correction trouvée par deux sessions en parallèle ; la première est dans le commit `289612c`.
+2. Le shader préparé ne servait jamais : mauvaise profondeur, et `QuadMesh.render()` remplaçait son code de sommets. La première expression en recompilait un en pleine image. Un seul shader maintenant, prêt avant la première passe.
+
+**Pourquoi le contrôle ne voyait rien** : il n'écoutait que les exceptions, or Three annonce ce refus dans la console. Il écoute maintenant la console dans toutes ses parties, allonge la préparation de 300 ms pour que le cas arrive à chaque fois, et juge les égalités au bit près sur une image vue deux fois.
+
+| Contrôle | État |
+|---|---|
+| Contrôle complété, ancien code (`b85a52c`), Neutre | échoue sur 5 points, comme attendu |
+| Contrôle complété, code corrigé, neuf visages | validé |
+| Plis composés, ancien et nouveau code : couleur et relief, cinq poses, Neutre et Zuri | validé, 0 valeur différente sur 16,8 millions par carte |
+| Autres parties du même contrôle, console écoutée | validé : retour exact, duvet (Neutre, Zuri), caustiques (neuf visages), poudre et gloss (Neutre) |
+| Tests, types, lint, format | validé |
+| Budget | validé : 693 347 o au démarrage, 1 845 107 o au total, 29 pipelines |
+| Recette rapide | validé, 11 sur 11 |
+| Recette complète | non exécuté |
+
+Retour arrière : rétablir `compile()` et `this.quad.render(renderer)` dans `skin-wrinkles.ts` remet l'à-coup, pas l'image figée si l'on garde `289612c`.
