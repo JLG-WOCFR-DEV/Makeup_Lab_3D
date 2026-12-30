@@ -6,6 +6,7 @@ import {
   FaceScene,
   REST_POSE,
   isRestPose,
+  needsOpenSmile,
   type FaceSceneId,
   type HeldPose,
 } from './face-scenes';
@@ -27,6 +28,7 @@ import './shooting-studio.css';
 /** Pose tenue : curseurs en pourcentage ; le regard va de gauche à droite de l'écran, et de bas en haut. */
 const POSE_SLIDERS: readonly { key: keyof HeldPose; label: string; ends?: readonly [string, string] }[] = [
   { key: 'smile', label: 'Sourire' },
+  { key: 'teeth', label: 'Dents visibles' },
   { key: 'brows', label: 'Sourcils levés' },
   { key: 'squint', label: 'Yeux plissés' },
   { key: 'gazeX', label: 'Regard de côté', ends: ['gauche', 'droite'] },
@@ -48,6 +50,7 @@ export default function ShootingStudio({
   canAdd,
   face,
   animated,
+  openSmile,
   painting,
   onFreeHand,
   onShown,
@@ -65,6 +68,8 @@ export default function ShootingStudio({
   face?: string;
   /** Le visage a ses mouvements cuits. */
   animated: boolean;
+  /** Il a aussi un sourire à dents visibles. */
+  openSmile: boolean;
   /** Un pinceau est en main : la pose tenue a cédé. */
   painting: boolean;
   /** Pose le pinceau (outil Rotation) : une scène ou une pose ne se joue que main libre. */
@@ -285,7 +290,7 @@ export default function ShootingStudio({
             </div>
             <h3>Scènes</h3>
             <div className="shooting-grid" role="group" aria-label="Scènes">
-              {FACE_SCENE_LIST.map(entry => (
+              {FACE_SCENE_LIST.filter(entry => openSmile || !needsOpenSmile(entry)).map(entry => (
                 <button
                   key={entry.id}
                   type="button"
@@ -300,7 +305,7 @@ export default function ShootingStudio({
             </div>
             <h3>Tenir une pose</h3>
             <div className="shooting-pose" role="group" aria-label="Tenir une pose">
-              {POSE_SLIDERS.map(({ key, label, ends }) => (
+              {POSE_SLIDERS.filter(({ key }) => openSmile || key !== 'teeth').map(({ key, label, ends }) => (
                 // `htmlFor` : sans lui, c'est le pourcentage (`output`) qui porterait le nom du curseur.
                 <label key={key} htmlFor={`shooting-pose-${key}`}>
                   <span>

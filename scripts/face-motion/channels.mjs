@@ -21,3 +21,18 @@ export const FACE_MOTION_CHANNELS = [
   { id: 'softSquint', controls: both('eyeSquintInner', 0.5) },
   { id: 'jawRelax', controls: { jawOpen: 0.08 } },
 ];
+
+/**
+ * open-smile-v1 : sourire à dents visibles, hors des seize canaux de face-motion-v1. Coins tirés, lèvre haute relevée
+ * jusqu'au collet des incisives, lèvre basse au ras de leur bord ; les dents du bas et la gencive restent cachées.
+ */
+export const OPEN_SMILE = {
+  id: 'openSmile',
+  controls: {
+    ...both('mouthCornerPull', 0.9),
+    ...both('mouthUpperLipRaise', 0.5),
+    ...both('mouthLowerLipDepress', 0.2),
+    ...both('eyeCheekRaise', 0.35),
+    jawOpen: 0.05,
+  },
+};

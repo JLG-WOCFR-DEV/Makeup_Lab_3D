@@ -274,6 +274,8 @@ export interface StudioSnapshot {
   jewelryError: string | null;
   jewelryMotionEnabled: boolean;
   faceMotionAvailable: boolean;
+  /** Le visage a son sourire à dents visibles (open-smile-v1). */
+  openSmileAvailable: boolean;
   faceMotionEnabled: boolean;
   brushReserve: number;
   brushCapacity: number;
@@ -353,6 +355,7 @@ export const INITIAL_SNAPSHOT: StudioSnapshot = {
   jewelryError: null,
   jewelryMotionEnabled: true,
   faceMotionAvailable: false,
+  openSmileAvailable: false,
   faceMotionEnabled: false,
   brushReserve: 0.65,
   brushCapacity: 0.004,

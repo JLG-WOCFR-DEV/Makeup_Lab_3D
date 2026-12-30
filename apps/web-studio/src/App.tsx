@@ -3253,6 +3253,7 @@ export default function App() {
                   canAdd={snapshot.canAddProducts}
                   face={options.metahumanFace}
                   animated={snapshot.faceMotionAvailable}
+                  openSmile={snapshot.openSmileAvailable}
                   onShown={setShootingShown}
                   painting={options.tool !== 'orbit'}
                   onFreeHand={() => {

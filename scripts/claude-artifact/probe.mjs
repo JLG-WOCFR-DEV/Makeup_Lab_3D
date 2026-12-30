@@ -129,6 +129,7 @@ const wear = (style, face) =>
         browStyle,
         paintMapping,
         motion: !!lab.surface.faceRig,
+        smile: lab.snapshot.openSmileAvailable,
         error,
       };
     },
@@ -181,7 +182,7 @@ try {
   if (parts.includes('faces'))
     for (const [i, face] of (process.env.FACE?.split(',') ?? FACES).entries()) {
       const r = await wear(i % 2 ? CARDS[0] : DRAWN[0], face);
-      check(`visage ${face}`, r.face === face && r.paintMapping === 'applied' && r.motion && !r.error, r);
+      check(`visage ${face}`, r.face === face && r.paintMapping === 'applied' && r.motion && r.smile && !r.error, r);
       if (!process.env.FACE) continue;
       const styles = Object.keys(
           JSON.parse(readFileSync(`apps/web-studio/public/assets/avatars/${face}/brows/brows.v3.json`)).styles,

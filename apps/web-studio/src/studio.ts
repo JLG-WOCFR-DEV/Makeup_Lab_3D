@@ -5536,6 +5536,7 @@ export class Studio {
     this.snapshot.skinShadingAvailable = this.surface?.skinShadingAvailable ?? false;
     this.snapshot.skinShadingEnabled = this.snapshot.skinShadingAvailable && (this.options.skinShading ?? true);
     this.snapshot.faceMotionAvailable = !!this.surface?.faceRig;
+    this.snapshot.openSmileAvailable = !!this.surface?.faceRig?.openSmile;
     this.snapshot.eyeShadingAvailable = this.surface?.eyeShadingAvailable ?? false;
     this.snapshot.eyeShadingEnabled = this.snapshot.eyeShadingAvailable && (this.options.eyeShading ?? true);
     this.snapshot.busy = this.intake.gate.waits;

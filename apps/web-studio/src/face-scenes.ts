@@ -1,12 +1,12 @@
 import {
   EYE_CONTACT,
   FACE_MOTION,
-  FACE_MOTION_CHANNELS,
+  FACE_CHANNELS,
   approach,
   clamp,
   sampleTrack,
   smooth,
-  type FaceMotionChannel,
+  type FaceChannel,
   type FaceMotionInput,
   type FaceStage,
   type HeadAngles,
@@ -14,7 +14,8 @@ import {
 } from './face-motion';
 
 /**
- * OP-30 · Scènes jouées et pose tenue (`face-scenes-v1`), hors look et hors projet, sur les 16 mouvements déjà cuits.
+ * OP-30 · Scènes jouées et pose tenue (`face-scenes-v1`), hors look et hors projet, sur les 16 mouvements déjà cuits,
+ * et sur le sourire à dents visibles (`open-smile-v1`) quand le visage l'a.
  * Chargé avec le mode Shooting. Modifier une scène ou ces constantes exige un nouveau modèle.
  */
 export const FACE_SCENES = {
@@ -34,8 +35,8 @@ export const FACE_SCENES = {
 
 /** Instant, direction visée en degrés (gauche du personnage et haut positifs), part du trajet que fait la tête. */
 type Look = readonly [at: number, yaw: number, pitch: number, head: number];
-type Feature = 'softSmile' | 'browRaise' | 'softSquint' | 'jawRelax' | 'lipsPout' | 'lipsPress';
-export type FaceSceneId = 'look-around' | 'listen' | 'mirror';
+type Feature = 'softSmile' | 'browRaise' | 'softSquint' | 'jawRelax' | 'lipsPout' | 'lipsPress' | 'openSmile';
+export type FaceSceneId = 'look-around' | 'listen' | 'mirror' | 'bright-smile';
 export interface FaceSceneSpec {
   readonly id: FaceSceneId;
   readonly label: string;
@@ -186,10 +187,61 @@ export const FACE_SCENE_LIST: readonly FaceSceneSpec[] = [
       ],
     },
   },
+  {
+    id: 'bright-smile',
+    label: 'Grand sourire',
+    duration: 5.4,
+    looks: [],
+    // Le menton se lève à peine, puis la tête penche vers l'avant avec le sourire.
+    pitch: [
+      [0.3, 0],
+      [1.1, 1.6],
+      [2.6, -1.4],
+      [3.8, -1.4],
+      [5, 0],
+    ],
+    yaw: [
+      [0.5, 0],
+      [1.6, -4],
+      [3.2, 3],
+      [5, 0],
+    ],
+    blinks: [0.35, 3.7],
+    features: {
+      // Les lèvres s'étirent d'abord, puis découvrent les dents ; elles se referment dans l'ordre inverse.
+      softSmile: [
+        [0.2, 0],
+        [0.7, 0.55],
+        [3.9, 0.55],
+        [5.1, 0],
+      ],
+      openSmile: [
+        [0.45, 0],
+        [1.25, 1],
+        [3.1, 0.92],
+        [4.3, 0],
+      ],
+      softSquint: [
+        [0.6, 0],
+        [1.3, 0.4],
+        [3.2, 0.36],
+        [4.7, 0],
+      ],
+      browRaise: [
+        [0.2, 0],
+        [0.7, 0.28],
+        [1.6, 0.1],
+        [3.4, 0.1],
+        [4.6, 0],
+      ],
+    },
+  },
 ];
+/** Scènes qui n'ont de sens qu'avec le sourire à dents visibles. */
+export const needsOpenSmile = (scene: FaceSceneSpec) => 'openSmile' in scene.features;
 export const faceScene = (id: FaceSceneId) => FACE_SCENE_LIST.find(scene => scene.id === id)!;
 
-const slot = (channel: FaceMotionChannel) => FACE_MOTION_CHANNELS.indexOf(channel);
+const slot = (channel: FaceChannel) => FACE_CHANNELS.indexOf(channel);
 const LOOK = (['lookLeft', 'lookRight', 'lookUp', 'lookDown'] as const).map(slot),
   LID_OPEN = [slot('blinkLeftOpen'), slot('blinkRightOpen')],
   LID_CLOSED = [slot('blinkLeftClosed'), slot('blinkRightClosed')];
@@ -203,7 +255,7 @@ function lookTo(weights: Float32Array, x: number, y: number, share: number) {
     weights[at] = weights[at]! * (1 - share) + clamp(value) * share;
   });
 }
-const raise = (weights: Float32Array, channel: FaceMotionChannel, value: number) => {
+const raise = (weights: Float32Array, channel: FaceChannel, value: number) => {
   const at = slot(channel);
   if (value > weights[at]!) weights[at] = clamp(value);
 };
@@ -318,12 +370,21 @@ export class FaceScene implements FaceStage {
 /** Curseurs de la pose tenue : 0 à 1, et −1 à 1 pour le regard (droite de l'écran et haut positifs). */
 export interface HeldPose {
   smile: number;
+  /** Sourire à dents visibles ; il prend la place du sourire lèvres closes à mesure qu'il monte. */
+  teeth: number;
   brows: number;
   squint: number;
   gazeX: number;
   gazeY: number;
 }
-export const REST_POSE: Readonly<HeldPose> = Object.freeze({ smile: 0, brows: 0, squint: 0, gazeX: 0, gazeY: 0 });
+export const REST_POSE: Readonly<HeldPose> = Object.freeze({
+  smile: 0,
+  teeth: 0,
+  brows: 0,
+  squint: 0,
+  gazeX: 0,
+  gazeY: 0,
+});
 const POSE_KEYS = Object.keys(REST_POSE) as (keyof HeldPose)[];
 export const isRestPose = (pose: Readonly<HeldPose>) => POSE_KEYS.every(key => pose[key] === 0);
 
@@ -351,6 +412,7 @@ export class FaceHold implements FaceStage {
       shown[key] = Math.abs(next - wanted[key]) < 1e-3 ? wanted[key] : next;
     }
     raise(weights, 'softSmile', shown.smile * share);
+    raise(weights, 'openSmile', shown.teeth * share);
     raise(weights, 'browRaise', shown.brows * share);
     raise(weights, 'softSquint', shown.squint * share);
     // Curseurs du regard au centre : les yeux gardent leur vie, ou suivent la caméra.

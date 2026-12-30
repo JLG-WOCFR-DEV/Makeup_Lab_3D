@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { FACE_MOTION_CHANNELS, FaceMotionDirector, type FaceMotionInput } from '../apps/web-studio/src/face-motion';
+import { FACE_CHANNELS, FaceMotionDirector, type FaceMotionInput } from '../apps/web-studio/src/face-motion';
 import {
   FACE_SCENES,
   FACE_SCENE_LIST,
@@ -10,7 +10,7 @@ import {
   sceneFrame,
 } from '../apps/web-studio/src/face-scenes';
 
-const at = (channel: (typeof FACE_MOTION_CHANNELS)[number]) => FACE_MOTION_CHANNELS.indexOf(channel);
+const at = (channel: (typeof FACE_CHANNELS)[number]) => FACE_CHANNELS.indexOf(channel);
 const still: FaceMotionInput = {
     live: false,
     intensity: 1,
@@ -62,7 +62,7 @@ describe('face-scenes-v1 (OP-30)', () => {
         ended = vi.fn(),
         scene = new FaceScene(spec, { yaw: 0.02, pitch: -0.01 }, ended);
       director.perform(scene);
-      let previous = new Float32Array(16),
+      let previous = new Float32Array(FACE_CHANNELS.length),
         head = { yaw: 0.02, pitch: -0.01 },
         turn = 0,
         smile = 0;
@@ -136,6 +136,45 @@ describe('face-scenes-v1 (OP-30)', () => {
     expect(held.weights[at('browRaise')]).toBe(1);
   });
 
+  it('sourire à dents : efface les autres gestes des lèvres à mesure qu’il monte, et eux seuls', () => {
+    const lips = ['softSmile', 'jawRelax', 'lipsPress', 'lipsPout', 'lipsRub'] as const,
+      plain = new FaceMotionDirector(9),
+      held = new FaceMotionDirector(9),
+      hold = new FaceHold();
+    held.perform(hold);
+    hold.set({ ...REST_POSE, teeth: 0.6 });
+    run(plain, 2, live);
+    run(held, 2, live);
+    held.playLips();
+    plain.playLips();
+    run(plain, 0.4, live);
+    run(held, 0.4, live);
+    expect(held.weights[at('openSmile')]).toBeCloseTo(0.6, 6);
+    expect(plain.weights[at('openSmile')]).toBe(0);
+    expect(plain.weights[at('lipsPress')]).toBeGreaterThan(0.5);
+    FACE_CHANNELS.forEach((channel, i) => {
+      if (channel === 'openSmile') return;
+      const kept = (lips as readonly string[]).includes(channel) ? 0.4 : 1;
+      expect(held.weights[i]).toBeCloseTo(plain.weights[i]! * kept, 6);
+    });
+    // Grand sourire franc : rien d'autre ne tire sur les lèvres. Relâché, tout revient exactement.
+    hold.set({ ...REST_POSE, smile: 1, teeth: 1 });
+    run(held, 3, still);
+    expect(lips.map(channel => held.weights[at(channel)]! + 0)).toEqual([0, 0, 0, 0, 0]);
+    hold.set(REST_POSE);
+    run(held, 3, still);
+    expect(held.weights[at('openSmile')]).toBe(0);
+    // Sans micro-vie avant lui, le visage entier retrouve un repos exact.
+    const calm = new FaceMotionDirector(9),
+      pose = new FaceHold();
+    calm.perform(pose);
+    pose.set({ ...REST_POSE, teeth: 1 });
+    run(calm, 2, still);
+    pose.set(REST_POSE);
+    run(calm, 3, still);
+    expect([...calm.weights].every(v => v === 0)).toBe(true);
+  });
+
   it('laisse les yeux forcés clos, et les valeurs folles hors du visage', () => {
     const director = new FaceMotionDirector(3),
       closed: FaceMotionInput = { ...still, pose: 'closed' };
@@ -147,7 +186,7 @@ describe('face-scenes-v1 (OP-30)', () => {
       expect(w[at('lookLeft')]! + w[at('lookRight')]! + w[at('lookDown')]! + w[at('lookUp')]!).toBe(0);
     }
     const hold = new FaceHold();
-    hold.set({ smile: 9, brows: -3, squint: Number.NaN, gazeX: 4, gazeY: -4 });
+    hold.set({ smile: 9, teeth: 0, brows: -3, squint: Number.NaN, gazeX: 4, gazeY: -4 });
     const open = new FaceMotionDirector(3);
     open.perform(hold);
     const w = run(open, 2, still);

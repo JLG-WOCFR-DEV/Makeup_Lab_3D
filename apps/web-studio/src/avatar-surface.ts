@@ -5,7 +5,7 @@ import { createTshirt, tshirtCovers, type TshirtFit, type TshirtModel } from './
 import { OUTER_SKIN } from '../../../packages/domain/src/outer-skin';
 import { prepareAlarMapping, setAlarMapping } from './alar-mapping';
 import { prepareNeckSeam, prepareSkinBoundary, setBoundaryAccess, setNeckSeam, setSkinBoundary } from './skin-boundary';
-import { FACE_MOTION, lidClosures } from './face-motion';
+import { FACE_CHANNELS, FACE_MOTION, lidClosures } from './face-motion';
 import { HairPicker } from './hair-picking';
 import type { AppearanceArrival } from './appearance-arrival';
 import { loadFaceMotion, type FaceMotionRig } from './face-motion-rig';
@@ -141,7 +141,7 @@ export class AvatarSurface {
   /** skin-wrinkles-v1 : nœuds uniques de couleur/normale, commutables sans texture ajoutée ni recompilation. */
   private skinColorNode: THREE.TextureNode | null = null;
   private skinNormalNode: THREE.TextureNode | null = null;
-  private faceWeights = new Float32Array(16);
+  private faceWeights = new Float32Array(FACE_CHANNELS.length);
   private zones: { outer: THREE.Vector3[]; inner: THREE.Vector3[]; corners: THREE.Vector3[] } | null = null;
   private profile: FaceProfile = neutralFaceProfile();
   private skull: HairSkullSurface | null = null;
@@ -844,7 +844,8 @@ export class AvatarSurface {
     return this.hair?.resetMotion() ?? false;
   }
   animateFace(weights: Float32Array, lidClosure = 0) {
-    if (weights.length >= this.faceWeights.length) this.faceWeights.set(weights.subarray(0, this.faceWeights.length));
+    // Une pose figée peut ne porter que les seize canaux de face-motion-v1.
+    this.faceWeights.fill(0).set(weights.subarray(0, this.faceWeights.length));
     this.faceRig?.apply(weights);
     const [left, right] = this.lidFold.shown ? lidClosures(weights) : [lidClosure, lidClosure];
     this.lidClosure.left.value = left;

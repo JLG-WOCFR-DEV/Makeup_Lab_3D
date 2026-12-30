@@ -38,10 +38,12 @@ export const FACE_MOTION_CHANNELS = [
   'jawRelax',
 ] as const;
 export type FaceMotionChannel = (typeof FACE_MOTION_CHANNELS)[number];
-const slot = Object.fromEntries(FACE_MOTION_CHANNELS.map((id, index) => [id, index])) as Record<
-  FaceMotionChannel,
-  number
->;
+/** `openSmile` (open-smile-v1) : sourire à dents visibles, cuit à part et facultatif, à la suite des seize canaux. */
+export const FACE_CHANNELS = [...FACE_MOTION_CHANNELS, 'openSmile'] as const;
+export type FaceChannel = (typeof FACE_CHANNELS)[number];
+const slot = Object.fromEntries(FACE_CHANNELS.map((id, index) => [id, index])) as Record<FaceChannel, number>;
+/** Il pose toute la bouche : les autres mouvements des lèvres s'effacent dans la même mesure. */
+const UNDER_OPEN_SMILE = (['lipsPress', 'lipsPout', 'lipsRub', 'softSmile', 'jawRelax'] as const).map(id => slot[id]);
 
 export type FacePose = 'closed' | 'up';
 /** Gestes réels : paupières travaillées yeux fermés, dessous de l'œil regard levé. */
@@ -313,7 +315,7 @@ export const lidClosures = (weights: Float32Array): readonly [number, number] =>
 
 /** Décide les poids à chaque frame ; aucune dépendance au rendu, à Three ou à l'horloge du navigateur. */
 export class FaceMotionDirector {
-  readonly weights = new Float32Array(FACE_MOTION_CHANNELS.length);
+  readonly weights = new Float32Array(FACE_CHANNELS.length);
   private random: () => number;
   private eyeTime = 0;
   private mouthTime = 0;
@@ -514,11 +516,14 @@ export class FaceMotionDirector {
       micro * (0.09 + 0.05 * drift(this.mouthTime, 0.19, 0.29) + (expression?.channel === 'softSmile' ? shape : 0));
     w[slot.jawRelax] = micro * (0.14 + 0.08 * drift(this.mouthTime, 0.17, 0.41));
     this.stepLips(delta, input);
+    w[slot.openSmile] = 0;
     this.talkGlance.wanted = 0;
     this.stepSalonTalk(delta, input);
     this.stepTalkGlance(delta, input);
     this.stepStage(delta, input);
     if (this.shooting) this.stepShooting(delta, input);
+    const open = w[slot.openSmile]!;
+    if (open > 0) for (const at of UNDER_OPEN_SMILE) w[at] = w[at]! * (1 - open);
     return w;
   }
   /** « Discussion au salon » muette (`face-talk-v1`) : cycles syllabiques doux, pauses d'écoute et coupure rapide sur holdMouth. */

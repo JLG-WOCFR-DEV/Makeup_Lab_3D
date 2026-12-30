@@ -1,19 +1,22 @@
 import { losslessBytes } from './lossless-assets';
 import { reserveMorphBounds } from './morph-bounds';
 import * as THREE from 'three/webgpu';
-import { FACE_MOTION, FACE_MOTION_CHANNELS, type FaceMotionChannel } from './face-motion';
+import { FACE_CHANNELS, FACE_MOTION, FACE_MOTION_CHANNELS, type FaceChannel } from './face-motion';
+import { loadOpenSmile, type OpenSmile } from './open-smile';
 import type { EyelashBinding } from './eyelash-fibres';
 
 export type FaceMotionSurface = 'skin' | 'teeth' | 'eyeLeft' | 'eyeRight' | 'eyeShell' | 'tearLine' | 'eyelashes';
-interface ChannelEntry {
-  channel: FaceMotionChannel;
+export interface ChannelEntry {
+  channel: FaceChannel;
   count: number;
   indices: number;
   deltas: number;
   positionScale: number;
   normalScale: number;
+  /** Octets du canal, quand il ne vient pas de `face-motion-v1`. */
+  buffer?: ArrayBuffer;
 }
-interface SurfaceEntry {
+export interface SurfaceEntry {
   id: FaceMotionSurface;
   vertices: number;
   channels: ChannelEntry[];
@@ -37,7 +40,7 @@ interface Target {
 }
 /** Canaux qui déplacent la peau sous les sourcils. Le clignement en est exclu : il ne bouge pas l'arcade,
  * et une carte voisine du pli s'accrocherait à la paupière. */
-const FOLLOWER_CHANNELS: readonly FaceMotionChannel[] = ['browRaise', 'softSquint'];
+const FOLLOWER_CHANNELS: readonly FaceChannel[] = ['browRaise', 'softSquint'];
 const FOLLOW_REACH = 0.018;
 /** Déplacement négligeable sous un pinceau : 0,3 mm, unité du GLB. */
 const PICK_FLOOR = 0.03;
@@ -68,16 +71,20 @@ export async function loadFaceMotion(directory: string, geometrySha256: string) 
     JSON.stringify(meta.channels) !== JSON.stringify(FACE_MOTION_CHANNELS)
   )
     throw new Error('Animation du visage incompatible.');
-  return new FaceMotionRig(meta, await verified(directory + meta.file, meta));
+  const [bytes, smile] = await Promise.all([
+    verified(directory + meta.file, meta),
+    loadOpenSmile(directory, geometrySha256),
+  ]);
+  return new FaceMotionRig(meta, bytes, smile);
 }
 
 /** Morphs relatifs du rig Epic : Three les applique sur GPU, dans les ombres et dans le raycast natif. */
 export class FaceMotionRig {
   private targets: Target[] = [];
   private followers = new Map<THREE.Mesh, Target>();
-  private skinDelta: { mesh: THREE.Mesh; fields: Map<FaceMotionChannel, Float32Array> } | null = null;
-  private lashCards = new Map<FaceMotionChannel, Float32Array>();
-  private weights = new Float32Array(FACE_MOTION_CHANNELS.length);
+  private skinDelta: { mesh: THREE.Mesh; fields: Map<FaceChannel, Float32Array> } | null = null;
+  private lashCards = new Map<FaceChannel, Float32Array>();
+  private weights = new Float32Array(FACE_CHANNELS.length);
   /** Sommet de bord de paupière et son vis-à-vis fermé, relevés sur le visage neutre. */
   private lids: {
     channel: number;
@@ -90,13 +97,26 @@ export class FaceMotionRig {
   constructor(
     private meta: FaceMotionMeta,
     private buffer: ArrayBuffer,
+    private smile: OpenSmile | null = null,
   ) {
-    const lashes = meta.surfaces.find(surface => surface.id === 'eyelashes');
+    if (smile)
+      this.meta = {
+        ...meta,
+        surfaces: meta.surfaces.map(surface => {
+          const added = smile.surfaces.find(({ id, vertices }) => id === surface.id && vertices === surface.vertices);
+          return added ? { ...surface, channels: [...surface.channels, ...added.channels] } : surface;
+        }),
+      };
+    const lashes = this.meta.surfaces.find(surface => surface.id === 'eyelashes');
     for (const entry of lashes?.channels ?? [])
       this.lashCards.set(entry.channel, this.expand(entry, lashes!.vertices).position);
   }
   get bytes() {
-    return this.buffer.byteLength;
+    return this.buffer.byteLength + (this.smile?.bytes ?? 0);
+  }
+  /** Le visage a son sourire à dents visibles (open-smile-v1). */
+  get openSmile() {
+    return !!this.smile;
   }
   /** Empreinte du bake : le correctif du mapping de peinture dépend du prolongement de paupière qu'il porte. */
   get sha256() {
@@ -106,8 +126,9 @@ export class FaceMotionRig {
     return this.meta.surfaces.find(surface => surface.id === id);
   }
   private expand(entry: ChannelEntry, vertices: number) {
-    const ids = new Uint32Array(this.buffer, entry.indices, entry.count),
-      values = new Int16Array(this.buffer, entry.deltas, entry.count * 6);
+    const { buffer = this.buffer } = entry,
+      ids = new Uint32Array(buffer, entry.indices, entry.count),
+      values = new Int16Array(buffer, entry.deltas, entry.count * 6);
     const position = new Float32Array(vertices * 3),
       normal = new Float32Array(vertices * 3);
     const p = entry.positionScale / 32767,
@@ -124,10 +145,7 @@ export class FaceMotionRig {
     }
     return { position, normal };
   }
-  private install(
-    mesh: THREE.Mesh,
-    list: { channel: FaceMotionChannel; position: Float32Array; normal?: Float32Array }[],
-  ) {
+  private install(mesh: THREE.Mesh, list: { channel: FaceChannel; position: Float32Array; normal?: Float32Array }[]) {
     const geometry = mesh.geometry;
     geometry.morphTargetsRelative = true;
     geometry.morphAttributes.position = list.map(({ position }) => new THREE.BufferAttribute(position, 3));
@@ -148,9 +166,9 @@ export class FaceMotionRig {
       }
       return target;
     };
-    const slots = new Int8Array(FACE_MOTION_CHANNELS.length).fill(-1);
+    const slots = new Int8Array(FACE_CHANNELS.length).fill(-1);
     list.forEach(({ channel }, index) => {
-      slots[FACE_MOTION_CHANNELS.indexOf(channel)] = index;
+      slots[FACE_CHANNELS.indexOf(channel)] = index;
     });
     geometry.computeBoundingSphere();
     return {
@@ -217,7 +235,7 @@ export class FaceMotionRig {
       // Le vis-à-vis n'est qu'un sommet voisin : seul le rapport à son écart neutre a un sens.
       if (lower >= 0)
         this.lids.push({
-          channel: FACE_MOTION_CHANNELS.indexOf(closed),
+          channel: FACE_CHANNELS.indexOf(closed),
           upper,
           lower,
           travel,
@@ -413,10 +431,10 @@ export class FaceMotionRig {
     });
   }
   matchesPose(weights: Float32Array) {
-    return this.weights.every((weight, i) => weight === weights[i]);
+    return this.weights.every((weight, i) => weight === (weights[i] ?? 0));
   }
   apply(weights?: Float32Array) {
-    if (weights) this.weights.set(weights);
+    if (weights) this.weights.fill(0).set(weights);
     for (const target of this.targets) this.write(target);
     for (const target of this.followers.values()) this.write(target);
   }

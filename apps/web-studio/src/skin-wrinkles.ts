@@ -107,6 +107,7 @@ const clamp01 = (v: number) => (v <= 0 ? 0 : v >= 1 ? 1 : v);
 /**
  * Convertit les 16 canaux de `face-motion-v1` en 8 poids régionaux de plis/rougeurs [0..1] :
  * 0: blinkL, 1: blinkR, 2: squintL, 3: squintR, 4: browsRaise, 5: lipsPout, 6: smile, 7: smileLips.
+ * Le sourire à dents visibles (`open-smile-v1`, 17e poids, facultatif) compte comme un sourire plein.
  * Au repos (tous à 0), renvoie huit zéros exacts.
  */
 export function wrinkleWeights(face: Float32Array | null | undefined, out = new Float32Array(8)): Float32Array {
@@ -122,7 +123,7 @@ export function wrinkleWeights(face: Float32Array | null | undefined, out = new 
     lipsPress = face[8]!,
     lipsPout = face[9]!,
     browRaise = face[11]!,
-    softSmile = face[12]!,
+    softSmile = face[12]! + (face[16] ?? 0),
     softSquint = face[14]!;
   // Rapports tirés du DNA RigLogic de MakeupNeutral, étalonnés sur la course des 16 poses cuites.
   out[0] = clamp01(0.55 * blinkLO + 0.45 * blinkLC + 0.4 * lookDown + 0.25 * browRaise);
