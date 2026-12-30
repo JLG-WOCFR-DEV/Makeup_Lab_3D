@@ -1,8 +1,10 @@
 # Studio en ligne (Claude Artifacts) — mise à jour du 30 décembre 2026
 
-Version en ligne : `1798630968-4ee1` (30 décembre), privée (« read: owner »). Le studio est celui de `0b9ea77` : [guide du creux](2026-12-30-op25-guide-creux-rapport.md), [courant d'air dans les cheveux](2026-12-30-courant-air-cheveux-rapport.md), [paillettes dans l'ombre](2026-12-30-op32-paillettes-ombre-rapport.md), [poudre sur le grain](2026-12-30-op33-poudre-grain-rapport.md), [pupilles](2026-12-30-op34-pupilles-rapport.md) et [oreilles](2026-12-30-op35-oreilles-rapport.md).
+Version en ligne : `1798636523-932e` (30 décembre), privée (« read: owner »). Le studio est celui de `19ad3d7` : [guide du blush](2026-12-30-op25-guide-blush-rapport.md), et [conseils d'œil](2026-12-26-op31-profil-beaute-rapport.md) replacés sur le vrai repli.
 
-Version précédente : `1798622746-2948` (30 décembre). Le studio était celui de `289612c` : [guide des lèvres](2026-12-30-op25-guide-levres-rapport.md), et la pointe du liner suit le doigt pendant l'enregistrement du brouillon.
+Version précédente : `1798630968-4ee1` (30 décembre). Le studio était celui de `0b9ea77` : [guide du creux](2026-12-30-op25-guide-creux-rapport.md), [courant d'air dans les cheveux](2026-12-30-courant-air-cheveux-rapport.md), [paillettes dans l'ombre](2026-12-30-op32-paillettes-ombre-rapport.md), [poudre sur le grain](2026-12-30-op33-poudre-grain-rapport.md), [pupilles](2026-12-30-op34-pupilles-rapport.md) et [oreilles](2026-12-30-op35-oreilles-rapport.md).
+
+Elle remplaçait `1798622746-2948` (30 décembre). Le studio était celui de `289612c` : [guide des lèvres](2026-12-30-op25-guide-levres-rapport.md), et la pointe du liner suit le doigt pendant l'enregistrement du brouillon.
 
 Elle remplaçait `1798614074-3bfb` (30 décembre). Le studio était celui de `b85a52c` ([tracé guidé rapide](2026-12-29-trace-guide-rapide-rapport.md), [guides qui attendent leur tour, curseurs nommés](2026-12-29-attentes-et-curseurs-rapport.md)), plus « Plis et rougeurs » et la correction décrite plus bas.
 
@@ -16,7 +18,7 @@ Elle remplaçait `1798291084-454d` (26 décembre), studio de `93fc31f` : [Mon pr
 - Neuf visages, 29 coupes (7 en cartes, dont le carré bouclé, et 22 en mèches), 15 styles de sourcils. Les galeries en ligne n'affichent plus que ce qui est hébergé ; avant, elles proposaient aussi des visages et des coupes absents.
 - **Exclus** : mèches Epic (licence de diffusion non vérifiée), coupes SAFE-Hair (recherche non commerciale ; leur case est masquée).
 - **Plis et rougeurs** (`skin-wrinkles-v1`) : en ligne depuis le 30 décembre, avec l'accord de l'utilisateur pour ouvrir les 36 images. Elles sont hébergées comme les modèles, avec les neuf grilles de masques ; les neuf fiches `skin-wrinkles.json` sont dans le relais. 258 entrées en tout dans `hosted.v2.json`.
-- **23 petites fiches passées au relais** (`RELAYED_SHEETS` dans `selection.mjs` : plis, cils, cou, épaisseur de peau). Avec les nouveaux morceaux, la version aurait compté 514 fichiers, pour 512 permis ; elle en compte 491.
+- **23 petites fiches passées au relais** (`RELAYED_SHEETS` dans `selection.mjs` : plis, cils, cou, épaisseur de peau). Avec les nouveaux morceaux, la version aurait compté 514 fichiers, pour 512 permis ; elle en compte 493.
 - Retirés de la page : 56 fichiers de placement des sourcils v1 et v2 des quatre premiers visages. Le studio lit la v3 ; ils restent en local.
 
 ## Procédure (`scripts/claude-artifact/`)
@@ -47,13 +49,13 @@ Allumer « Plis et rougeurs » pouvait **bloquer le studio**. Pendant que leurs 
 | Guide de liner ouvert et tracé | validé | 20 gestes |
 | Guide des lèvres ouvert et tracé (`PART=lips`) | validé | 18 gestes |
 | Guide du creux ouvert et tracé (`PART=crease`) | validé | 16 gestes |
-| Guide du blush (`PART=blush`) | **non exécuté** | pas encore en ligne, l'essai est écrit |
+| Guide du blush ouvert et tracé (`PART=blush`) | validé | 10 gestes |
 | Profil beauté, conseil montré sur le visage | validé | 4 tracés |
 | 9 sourcils passant par le relais, 1 exemple de style | validé | 95 gestes rejoués |
 | Contrôle négatif sans le relais | validé | les modèles manquent et l'essai échoue |
 | Duvet proposé, nacre, regard et tête (`PART=recent`) | validé | s'allument, 0 erreur |
 | Plis et rougeurs sur neuf visages (`PART=wrinkles`) | validé | 9 sur 9, 0 fichier absent, 0 erreur |
-| Liste en ligne comparée au plan après l'envoi | validé | 0 écart, 491 fichiers, 186 Mio |
+| Liste en ligne comparée au plan après l'envoi | validé | 0 écart, 493 fichiers, 186 Mio |
 | Page réelle dans claude.ai | **non exécuté** | connexion de l'utilisateur nécessaire |
 | Téléphone | **non exécuté** | — |
 
@@ -63,4 +65,4 @@ Une ressource inutilisée reste en ligne : le meuble de l'étagère (1,3 Mo), qu
 
 ## Retour arrière
 
-Les versions `1798622746-2948` (avant le guide du creux), `1798614074-3bfb` (avant le guide des lèvres), `1798581818-f924` (avant le 30 décembre), `1798291084-454d` (avant le 29 décembre), `1798283502-ed37` (avant le profil beauté), `1798266616-c041` (avant regard, paupières et lumières), `1798237171-bb67` (avant le second palier d'OP-21), `1798223915-c460` (avant OP-21), `1798206328-ae49` (avant OP-20), `1798195768-4e8a` (avant OP-18), `1798189013-3d61` (avant OP-17), `1798155007-bf7c` (sans le guide de liner), `1798150084-ecc2` (sans OP-13), `1798148683-1f83` (quatre visages) et `1797505412-f591` restent dans l'historique de l'artifact. Un onglet ouvert avant la mise à jour doit être rechargé.
+Les versions `1798630968-4ee1` (avant le guide du blush), `1798622746-2948` (avant le guide du creux), `1798614074-3bfb` (avant le guide des lèvres), `1798581818-f924` (avant le 30 décembre), `1798291084-454d` (avant le 29 décembre), `1798283502-ed37` (avant le profil beauté), `1798266616-c041` (avant regard, paupières et lumières), `1798237171-bb67` (avant le second palier d'OP-21), `1798223915-c460` (avant OP-21), `1798206328-ae49` (avant OP-20), `1798195768-4e8a` (avant OP-18), `1798189013-3d61` (avant OP-17), `1798155007-bf7c` (sans le guide de liner), `1798150084-ecc2` (sans OP-13), `1798148683-1f83` (quatre visages) et `1797505412-f591` restent dans l'historique de l'artifact. Un onglet ouvert avant la mise à jour doit être rechargé.

@@ -1,6 +1,6 @@
 # OP-25 · guide du blush (`blush-guide-v1`)
 
-30 décembre 2026. Troisième et dernier guide d'OP-25, sur le même principe que les lèvres et le creux.
+30 décembre 2026. Troisième et dernier guide d'OP-25, sur le même principe que les lèvres et le creux. En ligne (`1798636523-932e`).
 
 ## Ce qui est livré
 
@@ -57,7 +57,7 @@ Une annulation a échoué une fois, sur Zuri, pendant la mise au point. Elle ne 
 - Guides du creux (neuf visages, bureau, mobile), des lèvres et de liner, profil beauté (neuf visages, bureau, mobile), symétrie et zones : validés.
 - Tests rapides : validés ; 36 fichiers, trop lents sur un Mac chargé par un autre projet, repris avec des délais longs. Tests lents : validés, 4 fichiers repris de la même façon.
 - Les pilotes des trois guides lançaient une commande ⌘K après une durée fixe ; un passage a échoué pour cela. Ils attendent maintenant que la commande soit listée.
-- Recette complète : **non exécutée**. Quatre entrées y sont ajoutées. L'essai en ligne (`PART=blush`) est écrit, **non exécuté**.
+- Recette complète : **non exécutée**. Quatre entrées y sont ajoutées. Essai du build en ligne (`PART=blush`) : validé, 10 gestes.
 
 ## Retour arrière
 
