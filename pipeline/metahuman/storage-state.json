@@ -2,8 +2,8 @@
   "volume": "/Volumes/Dev",
   "applied": true,
   "links": {
-    "/Users/legoussejerome/Library/Application Support/Epic": "/Volumes/Dev/Unreal/UserData/Epic",
-    "/Users/legoussejerome/Library/Caches/com.epicgames.EpicGamesLauncher": "/Volumes/Dev/Caches/EpicGamesLauncher",
+    "~/Library/Application Support/Epic": "/Volumes/Dev/Unreal/UserData/Epic",
+    "~/Library/Caches/com.epicgames.EpicGamesLauncher": "/Volumes/Dev/Caches/EpicGamesLauncher",
     "/Volumes/Dev/Unreal/UserData/Epic/UnrealEngine/Common/DerivedDataCache": "/Volumes/Dev/Caches/UnrealEngine/DDC",
     "/Volumes/Dev/Unreal/UserData/Epic/UnrealEngine/Common/Zen/Data": "/Volumes/Dev/Caches/UnrealEngine/ZenData"
   },

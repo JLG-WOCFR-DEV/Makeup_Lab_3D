@@ -9,8 +9,8 @@
     "output": "/Volumes/Dev/Unreal/Launcher/Epic Games Launcher.app: accepted\nsource=Notarized Developer ID\n"
   },
   "links": {
-    "/Users/legoussejerome/Library/Application Support/Epic": true,
-    "/Users/legoussejerome/Library/Caches/com.epicgames.EpicGamesLauncher": true,
+    "~/Library/Application Support/Epic": true,
+    "~/Library/Caches/com.epicgames.EpicGamesLauncher": true,
     "/Volumes/Dev/Unreal/UserData/Epic/UnrealEngine/Common/DerivedDataCache": true,
     "/Volumes/Dev/Unreal/UserData/Epic/UnrealEngine/Common/Zen/Data": true
   },
