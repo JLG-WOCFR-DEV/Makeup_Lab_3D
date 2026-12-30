@@ -20,7 +20,7 @@ const files = (change: (path: string, bytes: Uint8Array) => Uint8Array | null = 
   });
 afterEach(() => vi.unstubAllGlobals());
 
-describe('open-smile-v1', () => {
+describe('open-smile-v2', () => {
   it('se range après les seize canaux de face-motion-v1, inchangés', () => {
     expect(FACE_MOTION_CHANNELS).toHaveLength(16);
     expect(FACE_CHANNELS.slice(0, 16)).toEqual(FACE_MOTION_CHANNELS);
@@ -28,15 +28,20 @@ describe('open-smile-v1', () => {
   });
 
   it.each(METAHUMAN_FACES.map(face => face.id))('%s : intégrité, course et surfaces', id => {
-    const file = json(folder(id) + 'open-smile.json') as OpenSmileFile,
+    const file = json(folder(id) + 'open-smile-v2.json') as OpenSmileFile,
       motion = json(folder(id) + 'face-motion.json'),
       raw = gunzipSync(Buffer.from(file.data, 'base64')),
       packed = Uint8Array.from(raw);
     expect(createHash('sha256').update(packed).digest('hex')).toBe(file.sha256);
     expect(file.geometrySha256).toBe(json(folder(id) + 'manifest.json').sha256);
     const smile = unpackOpenSmile(file, packed.buffer);
-    // Les globes ne bougent pas : le regard reste libre pendant le sourire.
-    expect(smile.surfaces.map(surface => surface.id)).toEqual(['skin', 'teeth', 'eyeShell', 'tearLine', 'eyelashes']);
+    // Les globes ne bougent pas : le regard reste libre pendant le sourire. Les dents non plus, mâchoire fermée (Aoi).
+    expect(smile.surfaces.map(surface => surface.id).filter(name => name !== 'teeth')).toEqual([
+      'skin',
+      'eyeShell',
+      'tearLine',
+      'eyelashes',
+    ]);
     for (const surface of smile.surfaces) {
       expect(surface.vertices).toBe(motion.surfaces.find((s: { id: string }) => s.id === surface.id).vertices);
       const [entry] = surface.channels,
@@ -52,17 +57,17 @@ describe('open-smile-v1', () => {
     files();
     const whole = await loadFaceMotion(at, sha256);
     expect(whole!.openSmile).toBe(true);
-    files((path, bytes) => (path.endsWith('open-smile.json') ? null : bytes));
+    files((path, bytes) => (path.endsWith('open-smile-v2.json') ? null : bytes));
     const plain = await loadFaceMotion(at, sha256);
     expect(plain!.openSmile).toBe(false);
     expect(whole!.sha256).toBe(plain!.sha256);
     expect(whole!.bytes).toBeGreaterThan(plain!.bytes);
-    const damaged = json(at + 'open-smile.json') as OpenSmileFile;
+    const damaged = json(at + 'open-smile-v2.json') as OpenSmileFile;
     for (const wrong of [
       { ...damaged, data: damaged.data.slice(0, 4000) },
       { ...damaged, sha256: '0'.repeat(64) },
       { ...damaged, geometrySha256: 'autre' },
-      { ...damaged, model: 'open-smile-v2' },
+      { ...damaged, model: 'open-smile-v1' },
     ]) {
       vi.stubGlobal('fetch', async () => new Response(JSON.stringify(wrong)));
       expect(await loadOpenSmile(at, sha256)).toBeNull();
@@ -88,9 +93,9 @@ describe('open-smile-v1', () => {
       moved: Array.from({ length: vertices }, (_, i) => mesh.getVertexPosition(i, new THREE.Vector3()).length()),
     };
     expect(influences.at(-1)).toBe(1);
-    // Commissure : 8 mm de côté, 11 vers le haut et 11 vers l'arrière, relevé dans le rig, soit 17,8 mm.
-    expect(Math.max(...moved)).toBeGreaterThan(1.5);
-    expect(Math.max(...moved)).toBeLessThan(2);
+    // Commissure de Zuri : 13,3 mm relevés dans le rig (17,8 mm en v1, coins plus tirés).
+    expect(Math.max(...moved)).toBeGreaterThan(1.2);
+    expect(Math.max(...moved)).toBeLessThan(1.5);
     const sixteen = new Float32Array(16);
     expect(rig.matchesPose(sixteen)).toBe(false);
     rig.apply(sixteen);

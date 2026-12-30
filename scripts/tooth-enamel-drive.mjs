@@ -1,4 +1,4 @@
-// OP-36 · Émail des dents (tooth-enamel-v1), pendant le sourire à dents visibles (open-smile-v1).
+// OP-36 · Émail des dents (tooth-enamel-v1), pendant le sourire à dents visibles (open-smile-v2).
 // Chrome sans fenêtre, nombres seulement, aucune image écrite ni montrée.
 // PART=effect : trois lumières : clarté des dents gardée, reflet plus net, gencives et reste du visage inchangés ; reflet
 //               qui suit la lampe ; bouche fermée ; retour exact ; shaders. Le bord des incisives, que la lèvre basse

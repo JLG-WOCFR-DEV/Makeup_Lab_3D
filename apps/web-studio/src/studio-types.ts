@@ -276,7 +276,7 @@ export interface StudioSnapshot {
   jewelryError: string | null;
   jewelryMotionEnabled: boolean;
   faceMotionAvailable: boolean;
-  /** Le visage a son sourire à dents visibles (open-smile-v1). */
+  /** Le visage a son sourire à dents visibles (open-smile-v2). */
   openSmileAvailable: boolean;
   faceMotionEnabled: boolean;
   brushReserve: number;

@@ -115,7 +115,7 @@ Outil **Rotation**, tourne autour du visage. Le regard te suit, puis la tête ac
 
 - **Courant d'air** (groupe Cheveux), sur une coupe longue : garder, éteindre ou retirer ? →
 - Mode Shooting, les quatre scènes : laquelle paraît la moins naturelle, et à quel moment ? →
-- « Grand sourire », puis le curseur « Dents visibles » à 50 et 100 % : le sourire est-il crédible, de face et de trois quarts ? Trop large ? Trop de gencive, surtout sur Zuri ? →
+- « Grand sourire », puis le curseur « Dents visibles » à 50 et 100 % : le sourire est-il crédible, de face et de trois quarts ? Trop large ? Trop de gencive, ou pas assez de dents (à voir aussi sur Zuri et Aoi) ? →
 
 ## 13 · Mon profil beauté (3 min)
 

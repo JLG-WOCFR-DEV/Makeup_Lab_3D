@@ -3,7 +3,7 @@
 // node scripts/claude-artifact/prepare.mjs record <liste.json> réponse de list_assets → adresses dans hosted.v2.json
 // node scripts/claude-artifact/prepare.mjs plan <fichiers.json> après le build, réponse de list_files → plan.json (publish_files)
 import { createHash } from 'node:crypto';
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { basename, join, relative, resolve } from 'node:path';
 import { dataToGltf, faceData } from './data-gltf.mjs';
 import { CARDS, DRAWN, FACES, RELAYED_CARDS, RELAYED_FACES, RELAYED_IMAGES, RELAYED_SHEETS } from './selection.mjs';
@@ -141,6 +141,8 @@ if (step === 'models') {
       mkdirSync(join(extra, path, '..'), { recursive: true });
       writeFileSync(join(extra, path), JSON.stringify(value));
     };
+  // Refait en entier à chaque fois : un fichier abandonné resterait sinon en ligne.
+  rmSync(extra, { recursive: true, force: true });
   // Coiffures : manifestes réduits à ce qui est hébergé. Les cartes dessinées ici partagent le même atlas, envoyé une fois.
   const manifest = json(`${PUBLIC}${HAIR}manifest.json`),
     styles = Object.fromEntries([...CARDS, ...DRAWN].map(id => [id, structuredClone(manifest.styles[id])])),
@@ -207,7 +209,7 @@ if (step === 'models') {
     for (const { file } of Object.values(json(`${PUBLIC}${folder}lossless.v1.json`).previews))
       cpSync(`${PUBLIC}${folder}${file}`, `${extra}assets/${folder}${file}`);
     // Ajoutés après la première mise en ligne des visages : leur absence ne fait aucune erreur.
-    for (const file of ['lid-fold.json', 'open-smile.json'])
+    for (const file of ['lid-fold.json', 'open-smile-v2.json'])
       if (existsSync(`${PUBLIC}${folder}${file}`))
         cpSync(`${PUBLIC}${folder}${file}`, `${extra}assets/${folder}${file}`);
   }
@@ -234,9 +236,13 @@ if (step === 'models') {
     files = [...next]
       .filter(([as, path]) => online.get(as) !== sha(readFileSync(path)))
       .map(([as, path]) => ({ as, path })),
-    // Morceaux de code des versions passées, anciens placements de sourcils, fichiers désormais relayés.
+    // Morceaux de code des versions passées, anciens placements de sourcils, premier sourire, fichiers désormais relayés.
     remove = [...online.keys()].filter(
-      path => (/^assets\/[^/]+$/.test(path) && !next.has(path)) || oldBrows.has(path) || relayed(path),
+      path =>
+        (/^assets\/[^/]+$/.test(path) && !next.has(path)) ||
+        oldBrows.has(path) ||
+        path.endsWith('/open-smile.json') ||
+        relayed(path),
     ),
     after = new Set([...online.keys(), ...next.keys()].filter(path => !remove.includes(path)));
   // Chaque fichier déjà en ligne et gardé doit être celui du studio local.

@@ -15,7 +15,7 @@ import {
 
 /**
  * OP-30 · Scènes jouées et pose tenue (`face-scenes-v1`), hors look et hors projet, sur les 16 mouvements déjà cuits,
- * et sur le sourire à dents visibles (`open-smile-v1`) quand le visage l'a.
+ * et sur le sourire à dents visibles (`open-smile-v2`) quand le visage l'a.
  * Chargé avec le mode Shooting. Modifier une scène ou ces constantes exige un nouveau modèle.
  */
 export const FACE_SCENES = {

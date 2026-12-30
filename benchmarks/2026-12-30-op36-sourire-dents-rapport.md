@@ -42,7 +42,7 @@ Ce rapport annonçait 3 % de gencive au plus. C'était faux : le contrôle compt
 | 75 % | 0 à 4 % | 17 % |
 | 50 % | 0 % | 2 % |
 
-Un peu de gencive est naturel dans un grand sourire ; sur Zuri, c'est beaucoup. Le modèle est versionné et ne change pas : une correction serait un `open-smile-v2`, avec une lèvre du haut réglée par visage et ce comptage par couleur dans le contrôle.
+Un peu de gencive est naturel dans un grand sourire ; sur Zuri, c'est beaucoup. Le modèle est versionné et ne change pas : la correction est un nouveau modèle, `open-smile-v2` ([rapport](2026-12-30-op36-sourire-v2-rapport.md)).
 
 ## Limites
 

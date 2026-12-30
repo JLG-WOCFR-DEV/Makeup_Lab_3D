@@ -107,7 +107,7 @@ const clamp01 = (v: number) => (v <= 0 ? 0 : v >= 1 ? 1 : v);
 /**
  * Convertit les 16 canaux de `face-motion-v1` en 8 poids régionaux de plis/rougeurs [0..1] :
  * 0: blinkL, 1: blinkR, 2: squintL, 3: squintR, 4: browsRaise, 5: lipsPout, 6: smile, 7: smileLips.
- * Le sourire à dents visibles (`open-smile-v1`, 17e poids, facultatif) compte comme un sourire plein.
+ * Le sourire à dents visibles (`open-smile-v2`, 17e poids, facultatif) compte comme un sourire plein.
  * Au repos (tous à 0), renvoie huit zéros exacts.
  */
 export function wrinkleWeights(face: Float32Array | null | undefined, out = new Float32Array(8)): Float32Array {

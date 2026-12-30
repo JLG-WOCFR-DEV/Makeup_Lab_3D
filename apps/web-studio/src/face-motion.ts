@@ -38,7 +38,7 @@ export const FACE_MOTION_CHANNELS = [
   'jawRelax',
 ] as const;
 export type FaceMotionChannel = (typeof FACE_MOTION_CHANNELS)[number];
-/** `openSmile` (open-smile-v1) : sourire à dents visibles, cuit à part et facultatif, à la suite des seize canaux. */
+/** `openSmile` (open-smile-v2) : sourire à dents visibles, cuit à part et facultatif, à la suite des seize canaux. */
 export const FACE_CHANNELS = [...FACE_MOTION_CHANNELS, 'openSmile'] as const;
 export type FaceChannel = (typeof FACE_CHANNELS)[number];
 const slot = Object.fromEntries(FACE_CHANNELS.map((id, index) => [id, index])) as Record<FaceChannel, number>;

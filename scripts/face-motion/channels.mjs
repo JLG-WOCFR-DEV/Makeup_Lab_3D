@@ -23,16 +23,33 @@ export const FACE_MOTION_CHANNELS = [
 ];
 
 /**
- * open-smile-v1 : sourire à dents visibles, hors des seize canaux de face-motion-v1. Coins tirés, lèvre haute relevée
- * jusqu'au collet des incisives, lèvre basse au ras de leur bord ; les dents du bas et la gencive restent cachées.
+ * open-smile-v2 : sourire à dents visibles, hors des seize canaux de face-motion-v1. Coins tirés, lèvre haute relevée
+ * jusqu'au collet des incisives, lèvre basse au ras de leur bord ; gencive et dents du bas restent cachées. La lèvre
+ * haute découvre plus ou moins de gencive d'un visage à l'autre : chaque visage a donc ses valeurs, cherchées contre les
+ * bornes de `prepare-open-smile.mjs`. `sharpen` ferme le coin, en haut puis en bas ; `drop`
+ * le retient. (v1 : 0,9 / 0,5 / 0,2 pour tous.)
  */
-export const OPEN_SMILE = {
+const smile = (corner, upper, lower, { sharpen = [0, 0], drop = 0, jaw = 0.05 } = {}) => ({
   id: 'openSmile',
   controls: {
-    ...both('mouthCornerPull', 0.9),
-    ...both('mouthUpperLipRaise', 0.5),
-    ...both('mouthLowerLipDepress', 0.2),
+    ...both('mouthCornerPull', corner),
+    ...both('mouthUpperLipRaise', upper),
+    ...both('mouthLowerLipDepress', lower),
+    ...both('mouthCornerSharpenU', sharpen[0]),
+    ...both('mouthCornerSharpenD', sharpen[1]),
+    ...both('mouthCornerDepress', drop),
     ...both('eyeCheekRaise', 0.35),
-    jawOpen: 0.05,
+    jawOpen: jaw,
   },
+});
+export const OPEN_SMILE = {
+  'makeup-neutral': smile(0.8, 0.3, 0.2),
+  vivian: smile(0.8, 0.2, 0.35),
+  aoi: smile(0.75, 0.25, 0.35, { sharpen: [0.05, 0.15], drop: 0.15, jaw: 0 }),
+  lani: smile(0.9, 0.4, 0.2),
+  zuri: smile(0.7, 0, 0.35),
+  aera: smile(0.9, 0.3, 0.35),
+  asha: smile(0.7, 0.3, 0.2),
+  ada: smile(0.8, 0.3, 0.2),
+  tuya: smile(0.7, 0.25, 0.25, { sharpen: [0.25, 0] }),
 };

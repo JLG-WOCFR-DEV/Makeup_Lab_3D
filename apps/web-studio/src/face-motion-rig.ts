@@ -114,7 +114,7 @@ export class FaceMotionRig {
   get bytes() {
     return this.buffer.byteLength + (this.smile?.bytes ?? 0);
   }
-  /** Le visage a son sourire à dents visibles (open-smile-v1). */
+  /** Le visage a son sourire à dents visibles (open-smile-v2). */
   get openSmile() {
     return !!this.smile;
   }

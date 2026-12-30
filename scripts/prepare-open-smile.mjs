@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// open-smile-v1 : cuit un seul canal, le sourire à dents visibles, à côté de face-motion-v1 qui ne change pas.
-// Un fichier par visage, `open-smile.json`, données compressées comprises. Local, sans réseau ; GLB non réécrits.
+// open-smile-v2 : cuit un seul canal, le sourire à dents visibles, à côté de face-motion-v1 qui ne change pas.
+// Un fichier par visage, `open-smile-v2.json`, données compressées comprises. Local, sans réseau ; GLB non réécrits.
 // Usage : node scripts/prepare-open-smile.mjs [identifiant…] ; CHECK=1 mesure et compare, sans rien écrire.
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -12,7 +12,7 @@ import { blended, measureMouth, mouthOf } from './face-motion/smile-contact.mjs'
 
 const CHECK = process.env.CHECK === '1',
   hash = bytes => createHash('sha256').update(bytes).digest('hex');
-/** Bornes en mm et mm² : incisives franchement vues, gencive et dents du bas discrètes, aucune dent dans la lèvre. */
+/** Bornes en mm et mm² : émail des incisives franchement vu, gencive et dents du bas discrètes, aucune dent dans la lèvre. */
 const LIMITS = { incisors: [5.5, 8.5], width: 48, gumShare: 0.04, lowerShare: 0.04 };
 
 /** Pas de quantification : 6 µm au plus sur la peau, 0,001 sur une normale. */
@@ -43,17 +43,18 @@ function pack(raw, outputs) {
 }
 
 function bake(id) {
-  const face = openFace(id),
+  const smile = OPEN_SMILE[id],
+    face = openFace(id),
     { directory, manifest, source, surfaces, meshes, pose } = face,
     { push, concat } = byteWriter(),
     outputs = [],
     targets = new Map();
   for (const surface of surfaces) {
     const entry = meshes.get(surface.dna),
-      target = pose(entry, OPEN_SMILE.controls),
+      target = pose(entry, smile.controls),
       output = { id: surface.id, vertices: surface.positions.length / 3, channels: [] };
     targets.set(surface.id, target.positions);
-    bakeChannel(surface, output, OPEN_SMILE, { positions: entry.rest, normals: entry.restNormals }, target, push);
+    bakeChannel(surface, output, smile, { positions: entry.rest, normals: entry.restNormals }, target, push);
     if (output.channels.length) outputs.push(output);
   }
   const mouth = mouthOf(face),
@@ -75,9 +76,9 @@ function bake(id) {
   if (!(measureMouth(mouth, { skin: mouth.rest.skin, teeth: ahead }).pierce > 100)) wrong.push('témoin muet');
   if (wrong.length) process.exitCode = 1;
   const bytes = pack(concat(), outputs),
-    file = join(directory, 'open-smile.json'),
+    file = join(directory, 'open-smile-v2.json'),
     meta = {
-      model: 'open-smile-v1',
+      model: 'open-smile-v2',
       geometrySha256: manifest.sha256,
       positionUnit: 'glb-centimetres',
       sha256: hash(bytes),

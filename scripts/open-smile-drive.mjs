@@ -1,4 +1,4 @@
-// Sourire à dents visibles (open-smile-v1), pose tenue et scène « Grand sourire » du mode Shooting.
+// Sourire à dents visibles (open-smile-v2), pose tenue et scène « Grand sourire » du mode Shooting.
 // Chrome sans fenêtre, nombres seulement, aucune image écrite ni montrée.
 // PART=face : par visage : repos identique au bit près à un studio sans ce sourire ; dents et gencive visibles à l'écran ;
 //             aucun shader ajouté en souriant ; retour exact.
@@ -21,7 +21,7 @@ const open = async (face, { size = { viewport: { width: 1600, height: 900 } }, w
   page.on('pageerror', error => errors.push(String(error)));
   page.on('console', line => line.type() === 'error' && errors.push(line.text().slice(0, 300)));
   if (without)
-    await page.route('**/open-smile.json', route => route.fulfill({ status: 200, contentType: 'text/html' }));
+    await page.route('**/open-smile-v2.json', route => route.fulfill({ status: 200, contentType: 'text/html' }));
   await page.addInitScript(
     ([face, hair]) => {
       localStorage.setItem('makeup-lab.welcome.v1', 'closed');
@@ -43,7 +43,7 @@ const tools = page =>
       canvas = lab.renderer.domElement,
       { device } = lab.renderer.backend,
       flat = document.createElement('canvas'),
-      { float, vec4, uv, select } = await import('/@id/three/tsl');
+      { float, materialColor, vec4, uv, select } = await import('/@id/three/tsl');
     window.__made = 0;
     for (const name of ['createRenderPipeline', 'createRenderPipelineAsync']) {
       const make = device[name].bind(device);
@@ -99,7 +99,10 @@ const tools = page =>
     lab.surface.root.traverse(mesh => {
       if (mesh.isMesh && mesh.material?.userData?.makeupSurface === 'teeth') teeth = mesh;
     });
-    /** Pixels des dents, peintes en trois couleurs franches : haut, bas, gencive et langue ; en part de l'image. */
+    /**
+     * Pixels d'émail en haut et en bas, le reste étant de la gencive ou de la langue. L'émail se reconnaît à sa couleur
+     * (vert sur rouge) : la rangée des dents de l'atlas porte aussi de la gencive.
+     */
     window.__teeth = async shares => {
       const { material } = teeth,
         paint = async node => {
@@ -109,6 +112,7 @@ const tools = page =>
           await settle();
         },
         row = uv(0).y,
+        white = materialColor.g.greaterThan(materialColor.r.mul(0.59)),
         one = float(1),
         nil = float(0),
         seen = [];
@@ -116,8 +120,8 @@ const tools = page =>
       for (const [name, node] of [
         ['none', vec4(0, 0, 0, 1)],
         ['all', vec4(1, 1, 1, 1)],
-        ['upper', vec4(select(row.lessThan(0.2), one, nil), 0, 0, 1)],
-        ['lower', vec4(select(row.greaterThanEqual(0.2).and(row.lessThan(0.39)), one, nil), 0, 0, 1)],
+        ['upper', vec4(select(row.lessThan(0.2).and(white), one, nil), 0, 0, 1)],
+        ['lower', vec4(select(row.greaterThanEqual(0.2).and(row.lessThan(0.39)).and(white), one, nil), 0, 0, 1)],
       ]) {
         await paint(node);
         views[name] = [];
@@ -181,8 +185,8 @@ try {
       );
       const soft = full.all - full.upper - full.lower;
       say(
-        full.lower + soft < full.upper * 0.25,
-        `${name} · dents du bas ${full.lower}, gencive et fond de bouche ${soft}`,
+        soft < full.upper * 0.05 && full.lower + soft < full.upper * 0.25,
+        `${name} · gencive et langue ${soft} pixels (${((soft / full.upper) * 100).toFixed(1)} % de l'émail), dents du bas ${full.lower}`,
       );
       say(!errors.length, `${name} · aucune erreur ${errors.slice(0, 3).join(' | ')}`);
       await page.close();

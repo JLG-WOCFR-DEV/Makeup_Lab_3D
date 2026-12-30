@@ -5,7 +5,7 @@
 ## Ce qui change
 
 - **Reflet** : la rugosité de l'émail passe de 0,4 à 0,2, celle des gencives et de la langue ne bouge pas. La quantité de lumière renvoyée n'augmente pas : la tache rétrécit et devient plus nette.
-- **Bord libre des incisives** : un peu plus sombre et moins rouge, car il n'a pas de dentine derrière lui. **La lèvre du bas le couvre pendant le grand sourire** ; il ne se voit que bouche entrouverte.
+- **Bord libre des incisives** : un peu plus sombre et moins rouge, car il n'a pas de dentine derrière lui. **La lèvre du bas le couvre pendant le grand sourire** ; il ne se voyait que bouche entrouverte. Avec `open-smile-v2`, il apparaît un peu sur les visages dont la lèvre du bas descend plus.
 - Aucune texture ajoutée. Le module se charge à la première activation ; éteint, le matériau d'origine revient au bit près.
 
 ## Mesures
@@ -43,7 +43,7 @@ Rugosités essayées : 0,2, 0,15 et 0,1. En dessous de 0,2, l'éclat baisse sous
 ## Limites
 
 - **Non exécuté** : coût par image (charge du Mac entre 43 et 80, il faut moins de 4), vrai téléphone, avis d'une personne.
-- Ce travail a révélé que la gencive se voit au sourire plein, surtout sur Zuri : voir la correction du [rapport du sourire](2026-12-30-op36-sourire-dents-rapport.md).
+- Ce travail a révélé que la gencive se voyait au sourire plein, surtout sur Zuri : corrigé par [`open-smile-v2`](2026-12-30-op36-sourire-v2-rapport.md).
 
 Contrôles : `scripts/tooth-enamel-drive.mjs` (`PART=effect,lips,cost`), `tests/tooth-enamel.test.ts`.
 

@@ -1,9 +1,10 @@
 import type { SurfaceEntry } from './face-motion-rig';
 
 /**
- * open-smile-v1 : sourire à dents visibles, cuit depuis le rig Epic local par `scripts/prepare-open-smile.mjs` et rangé
- * à la suite des seize canaux de `face-motion-v1`, qui ne changent pas. Facultatif : sans lui, ou s'il est illisible, le
- * visage garde ses autres mouvements. Il arrive avec eux, car un canal ajouté plus tard recompilerait toute la peau.
+ * open-smile-v2 : sourire à dents visibles, cuit depuis le rig Epic local par `scripts/prepare-open-smile.mjs`, avec un
+ * réglage par visage qui garde la gencive cachée. Rangé à la suite des seize canaux de `face-motion-v1`, qui ne changent
+ * pas. Facultatif : sans lui, ou s'il est illisible, le visage garde ses autres mouvements. Il arrive avec eux, car un
+ * canal ajouté plus tard recompilerait toute la peau.
  */
 export interface OpenSmile {
   surfaces: SurfaceEntry[];
@@ -49,12 +50,12 @@ export function unpackOpenSmile(file: Pick<OpenSmileFile, 'step' | 'surfaces'>, 
 
 export async function loadOpenSmile(directory: string, geometrySha256: string): Promise<OpenSmile | null> {
   try {
-    const response = await fetch(directory + 'open-smile.json');
+    const response = await fetch(directory + 'open-smile-v2.json');
     // Le serveur de développement rend la page HTML (200) pour un fichier absent.
     if (!response.ok || response.headers.get('content-type')?.includes('html')) return null;
     const file = (await response.json()) as OpenSmileFile;
     if (
-      file.model !== 'open-smile-v1' ||
+      file.model !== 'open-smile-v2' ||
       file.geometrySha256 !== geometrySha256 ||
       file.encoding !== 'planes-gzip-base64'
     )
