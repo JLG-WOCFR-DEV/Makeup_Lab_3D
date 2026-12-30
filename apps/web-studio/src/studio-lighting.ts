@@ -72,6 +72,8 @@ export interface FaceShadow {
   attach(light: THREE.DirectionalLight): void;
   detach(light: THREE.DirectionalLight): void;
   update(light: THREE.DirectionalLight, spread: number): void;
+  /** glint-shadow-v1 : part de la lampe reçue par les paillettes du fragment. */
+  glints(light: THREE.DirectionalLight): THREE.Node<'float'>;
 }
 
 /** État privé de Three lu par la précompilation ; vérifié par le compteur de pipelines inutilisés du pilote de chargement. */

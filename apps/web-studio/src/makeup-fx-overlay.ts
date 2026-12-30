@@ -99,6 +99,13 @@ const hash = (cell: V2, seed: number) =>
   fract(sin(cell.dot(vec2(127.1 + seed * 7.13, 311.7 - seed * 3.71))).mul(43758.5453));
 
 /**
+ * Lampe principale reçue ici : atténuée par l'ombre portée avec glint-shadow-v1, l'uniforme d'origine sinon. L'ombre se
+ * lit avant toute branche : WebGPU refuse une lecture comparée de la carte sous une condition.
+ */
+const lampOn = (light: SparkleLight): V3 =>
+  light.shadow ? light.radiance.mul(light.shadow).toVar() : (light.radiance as unknown as V3);
+
+/**
  * glitter-brdf-v2 : une paillette par cellule de Voronoï (germe aléatoire, recherche 3 × 3), présente selon la densité,
  * avec une micro-normale tirée dans un cône de `tilt`. Lobe GGX très serré : la paillette ne s'allume que lorsque le
  * demi-vecteur tombe dans son lobe, d'où un scintillement paillette par paillette dès quelques degrés de rotation.
@@ -108,6 +115,7 @@ const hash = (cell: V2, seed: number) =>
 export function glitterV2(inputs: FxInputs, coordinates: V2, light: SparkleLight): V3 {
   const G = MAKEUP_FX_RENDER.glitter;
   return Fn(() => {
+    const lamp = lampOn(light);
     const result = vec3(0).toVar();
     If(inputs.density.greaterThan(1e-3), () => {
       const n = normalize(normalWorld).toVar(),
@@ -170,7 +178,7 @@ export function glitterV2(inputs: FxInputs, coordinates: V2, light: SparkleLight
       const energy = mix(flake, mean, smoothstep(0.7, 1.5, footprint));
       const colour = mix(vec3(1), inputs.tint, G.tint);
       result.assign(
-        colour.mul(light.radiance).mul(
+        colour.mul(lamp).mul(
           energy
             .mul(G.gain)
             .mul(lit)
@@ -235,6 +243,7 @@ function litGlitter(inputs: FxInputs, coordinates: V2, light: SparkleLight, E: G
   const G = MAKEUP_FX_RENDER.glitter;
   return Fn(builder => {
     const environment = (builder as unknown as { scene: THREE.Scene | null }).scene?.environment ?? null;
+    const lamp = lampOn(light);
     const result = vec3(0).toVar();
     If(inputs.density.greaterThan(1e-3), () => {
       const n = normalize(normalWorld).toVar(),
@@ -305,7 +314,7 @@ function litGlitter(inputs: FxInputs, coordinates: V2, light: SparkleLight, E: G
           .mul(c)
           .mul(a2 - 1)
           .add(1);
-        const key = light.radiance.mul(float(a2).div(dd.mul(dd).mul(Math.PI)).mul(E.keyGain).mul(lit));
+        const key = lamp.mul(float(a2).div(dd.mul(dd).mul(Math.PI)).mul(E.keyGain).mul(lit));
         // Environnement : radiance dans la direction miroir du regard sur la facette.
         const mv = max(facet.dot(v), 0).toVar();
         const mirror = facet.mul(mv.mul(2)).sub(v);
@@ -487,9 +496,7 @@ export class MakeupFxOverlay {
       .mul(gate)
       .clamp(0, 1);
     const irradiance = light.radiance.mul(
-      max(n.dot(l), 0)
-        .add(this.ambient)
-        .mul(1 / Math.PI),
+      (light.shadow ? max(n.dot(l), 0).mul(light.shadow) : max(n.dot(l), 0)).add(this.ambient).mul(1 / Math.PI),
     );
     const duochrome = fx.shift.mul(irradiance).mul(weight);
     const tuning = this.tuning;

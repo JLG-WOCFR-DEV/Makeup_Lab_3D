@@ -70,6 +70,13 @@ const CHECKS = [
   gpu('lumière déplacée, noir et blanc', 'light-rig-drive.mjs', { PART: 'presets,values,previews' }),
   gpu('ombres du visage, douceur, sources', 'face-shadow-drive.mjs', { PART: 'place,touch,sources,start' }),
   gpu('ombres du visage, peaux foncées', 'face-shadow-drive.mjs', { PART: 'place', FACE: 'zuri' }),
+  gpu('paillettes dans l’ombre', 'glint-shadow-drive.mjs', { PART: 'effect,start', LIGHTS: 'sun' }),
+  gpu('paillettes dans l’ombre, peaux foncées', 'glint-shadow-drive.mjs', {
+    FACES: 'zuri',
+    LIGHTS: 'rembrandt',
+    ONLY: '^paillettes$|fard',
+  }),
+  gpu('paillettes dans l’ombre, processeur', 'glint-shadow-drive.mjs', { PAINT: 'cpu', LIGHTS: 'butterfly' }),
   gpu('contact visuel', 'eye-contact-drive.mjs', { FACES: 'makeup-neutral,ada' }),
   gpu('tête et regard', 'head-follow-drive.mjs', { FACES: 'makeup-neutral,zuri' }),
   gpu('paupières dépliées', 'lid-fold-drive.mjs', { FACES: 'makeup-neutral,ada,zuri' }),

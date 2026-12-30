@@ -7,6 +7,7 @@ import {
   int,
   interleavedGradientNoise,
   ivec2,
+  lights,
   mix,
   normalWorldGeometry,
   screenCoordinate,
@@ -129,11 +130,37 @@ const faceShadowFilter = Fn((input: FilterInput, builder: THREE.NodeBuilder) => 
   return mix(float(1), lit.div(FACE_SHADOW.taps), shown).mul(hair);
 });
 
+/**
+ * glint-shadow-v1 (OP-32) : à l'ombre du nez ou d'une mèche, une paillette ne renvoie plus la lampe principale ; le
+ * décor qu'elle reflète reste. Suit les Ombres du visage : `glintShadow: 'off'` ne sert qu'à comparer.
+ */
+export const GLINT_SHADOW = { model: 'glint-shadow-v1' } as const;
+
+type LampNode = {
+  shadowNode: FloatNode | null;
+  setupShadow(builder: THREE.NodeBuilder): void;
+};
+/**
+ * Part de la lampe reçue ici, entre 0 et 1 : le nœud d'ombre que la peau utilise déjà, donc la même carte. Un second
+ * nœud ferait une seconde carte, jamais remise à jour après la première. Three garde un nœud par lampe et le rend à
+ * toute liste qui la contient ; la liste de la scène ne convient pas, car la passe du halo n'y voit aucune lampe.
+ */
+const lampShare = (key: THREE.DirectionalLight) => {
+  const only = lights([key]) as unknown as { setupLightsNode(builder: object): LampNode[] };
+  return Fn((builder: THREE.NodeBuilder) => {
+    const [lamp] = only.setupLightsNode({ getDataFromNode: () => ({}), context: { materialLightings: [] } });
+    if (!lamp || !key.castShadow) return float(1);
+    if (!lamp.shadowNode) lamp.setupShadow(builder);
+    return lamp.shadowNode ? float(lamp.shadowNode) : float(1);
+  })() as unknown as FloatNode;
+};
+
 type Filtered = { filterNode: unknown };
 export const faceShadow: FaceShadow = {
   attach(key) {
     (key.shadow as unknown as Filtered).filterNode = faceShadowFilter;
   },
+  glints: lampShare,
   detach(key) {
     const shadow = key.shadow as unknown as Filtered;
     if (shadow.filterNode === faceShadowFilter) shadow.filterNode = keyShadowFilter;

@@ -32,6 +32,8 @@ export { MAKEUP_SPARKLE, type SparkleModel };
 export class SparkleLight {
   readonly direction = uniform(new THREE.Vector3(0, 0, 1));
   readonly radiance = uniform(new THREE.Color(0, 0, 0));
+  /** glint-shadow-v1 : part de la lampe reçue ; `null` = aucune ombre portée, le shader d'origine. */
+  shadow: THREE.Node<'float'> | null = null;
   private readonly from = new THREE.Vector3();
   private readonly to = new THREE.Vector3();
   update(light: THREE.DirectionalLight) {
@@ -53,7 +55,7 @@ const hash = (cell: THREE.Node<'vec2'>, seed: number) =>
  * Une facette ne renvoie la lumière clé que lorsque sa normale s'aligne sur le demi-vecteur : le scintillement suit la
  * caméra et la lumière. Une facette plus petite qu'un pixel reste un point dont l'énergie suit son aire ; quand une
  * cellule devient plus petite qu'un pixel, les facettes se fondent dans leur moyenne pour éviter le crénelage. Le terme s'ajoute à la lumière sortante (émission) :
- * il ne suit pas l'ombre portée, seulement le côté éclairé de la peau.
+ * il ne suit l'ombre portée qu'avec glint-shadow-v1 (`light.shadow`), sinon seulement le côté éclairé de la peau.
  */
 export function sparkleGlints(
   weights: THREE.Node<'vec2'>,
@@ -130,6 +132,7 @@ export function sparkleGlints(
       .mul(weights.x)
       .mul(MAKEUP_SPARKLE.glitterGain)
       .add(pearl.mul(weights.y).mul(MAKEUP_SPARKLE.pearlGain));
-    return tint.mul(light.radiance).mul(energy.mul(lit));
+    const seen = light.shadow ? lit.mul(light.shadow) : lit;
+    return tint.mul(light.radiance).mul(energy.mul(seen));
   })();
 }

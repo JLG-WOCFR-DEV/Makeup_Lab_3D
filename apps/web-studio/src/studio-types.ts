@@ -98,6 +98,8 @@ export interface StudioOptions {
   lashShadow?: LashShadowModel;
   /** face-shadow-v1 : ombres du visage sur lui-même ; absent ou `off` = rendu historique. Hors look et projet. */
   faceShadow?: 'off' | 'face-shadow-v1';
+  /** glint-shadow-v1 (OP-32) : suit `faceShadow` ; `off` ne sert qu'à comparer (bancs, revue à l'aveugle). */
+  glintShadow?: 'off' | 'glint-shadow-v1';
   /** Paupière close dépliée (`lid-fold-v1`), hors look et projet. */
   lidFold?: LidFoldModel;
   /** tear-meniscus-v1 : ménisque lacrymal ; absent = bande humide eye-surround-v1. */

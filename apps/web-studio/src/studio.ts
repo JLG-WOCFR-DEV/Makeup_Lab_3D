@@ -173,7 +173,7 @@ import {
   type LightingPreviewRequest,
   type PreviewFrameSlot,
 } from './lighting-previews';
-import { StudioLighting } from './studio-lighting';
+import { StudioLighting, type FaceShadow } from './studio-lighting';
 import { paintedLayerIds, withoutLayerPaint } from './layer-edits';
 import { LayerSession, type LayerLock } from './layer-session';
 import { replayGroup, rewindJournal, type HistoryAction } from './history-rewind';
@@ -378,6 +378,7 @@ export class Studio {
   private lastBudgetFrame = 0;
   private needsShaderPreparation = true;
   private faceShadowOn = false;
+  private glintFilter: FaceShadow | null = null;
   /** Jeux de zones déjà demandés au survol, par produit : une demande refusée ou ratée ne boucle pas. */
   private hoverReservations = new HoverReservations();
   private shaderPreparation: Promise<void> | null = null;
@@ -1002,7 +1003,7 @@ export class Studio {
   /** face-shadow-v1 : charge le filtre au premier usage, puis l'échange ; les matériaux éclairés se recompilent. */
   private async syncFaceShadow() {
     const on = this.options.faceShadow === 'face-shadow-v1';
-    if (on === this.faceShadowOn) return;
+    if (on === this.faceShadowOn) return this.syncGlintShadow();
     const filter = on ? (await import('./face-shadow')).faceShadow : null;
     // L'option a pu changer pendant le chargement : seul le dernier choix compte.
     if (this.disposed || !this.lighting || on === this.faceShadowOn) return;
@@ -1012,6 +1013,23 @@ export class Studio {
     this.lighting.setFaceShadow(filter);
     this.castFaceShadow();
     this.keyLight.shadow.intensity = on || this.surface.visibleHair ? 1 : 0;
+    this.glintFilter = filter;
+    this.syncGlintShadow();
+    this.needsShaderPreparation = true;
+    this.renderRequested = true;
+  }
+  /** glint-shadow-v1 : les paillettes suivent les ombres du visage ; leurs seuls matériaux sont reconstruits. */
+  private syncGlintShadow() {
+    const filter = this.options.glintShadow === 'off' ? null : this.glintFilter;
+    if (!!filter === !!this.sparkleLight.shadow) return;
+    const onSkin = this.sparkleActive(),
+      shown = !!this.mesh && (onSkin || !!this.fxScene?.attached);
+    // L'image retenue se prend avant l'échange : après, les nouveaux shaders ne sont pas encore prêts.
+    if (shown) this.retainStageFrame();
+    this.sparkleLight.shadow = filter?.glints(this.keyLight) ?? null;
+    if (!shown) return;
+    if (onSkin) this.connectPaintMaterial();
+    else this.syncMakeupFx();
     this.needsShaderPreparation = true;
     this.renderRequested = true;
   }

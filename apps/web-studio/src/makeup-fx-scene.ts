@@ -59,7 +59,7 @@ export class MakeupFxScene {
             : cpuFxInputs((this.cpuTextures ??= new CpuFxTextures()), coordinates),
         surface.paintEdgeWeight,
         state.sparkleLight,
-        [gpu, coordinates, surface],
+        [gpu, coordinates, surface, state.sparkleLight.shadow],
       );
       fx.ultraviolet.value = state.ultraviolet;
       fx.show(!state.before);
