@@ -55,7 +55,7 @@ import {
   type SkinSebumModel,
   type SkinSubsurfaceModel,
 } from './skin-shading';
-import { EyeNodeMaterial, applyEyeShading, eyeFrame, eyeMeshSide } from './eye-shading';
+import { EyeNodeMaterial, applyEyeShading, eyeFrame, eyeMeshSide, type EyeWarp } from './eye-shading';
 import {
   EYE_SURROUND_SURFACES,
   applyEyeSurround,
@@ -666,6 +666,16 @@ export class AvatarSurface {
       const mesh = object as THREE.Mesh;
       if (mesh.isMesh && mesh.material instanceof EyeNodeMaterial)
         recompile = mesh.material.setCaustics(tex, enabled && this.eyeShadingAvailable) || recompile;
+    });
+    return recompile;
+  }
+  /** eye-pupil-v1 : taille des pupilles ; renvoie vrai si un matériau doit être recompilé. */
+  setEyePupil(warp: EyeWarp | null) {
+    let recompile = false;
+    this.root.traverse(object => {
+      const mesh = object as THREE.Mesh;
+      if (mesh.isMesh && mesh.material instanceof EyeNodeMaterial)
+        recompile = mesh.material.setPupil(warp) || recompile;
     });
     return recompile;
   }

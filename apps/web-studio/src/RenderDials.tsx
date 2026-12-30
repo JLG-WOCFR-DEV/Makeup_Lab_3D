@@ -45,6 +45,7 @@ import {
   rememberEyeColorRight,
   rememberEyeShading,
   rememberEyeCaustics,
+  rememberEyePupil,
   rememberPearlLuster,
   rememberHairShading,
   rememberHairTint,
@@ -193,6 +194,7 @@ const PATH = {
   eyeColorRight: 'Yeux.Œil droit',
   eyeShading: 'Yeux.Cornée et larmes',
   eyeCaustics: 'Yeux.Caustiques de la cornée',
+  eyePupil: 'Yeux.Pupilles sensibles à la lumière',
   lashShadow: 'Yeux.Ombre douce des cils',
   lidFold: 'Yeux.Paupières dépliées',
   pigmentModel: 'Pigments.Composition',
@@ -240,6 +242,7 @@ const GUARDED = new Set<string>([
   PATH.eyeColorRight,
   PATH.eyeShading,
   PATH.eyeCaustics,
+  PATH.eyePupil,
   PATH.pigmentModel,
 ]);
 GUARDED.add(PATH.hairDensity);
@@ -467,6 +470,7 @@ export function RenderDials({
       ...(eyeHeterochromia && { [PATH.eyeColorRight]: eyeColorRight }),
       [PATH.eyeShading]: snapshot.eyeShadingEnabled,
       [PATH.eyeCaustics]: (options.eyeCaustics ?? 'off') !== 'off',
+      [PATH.eyePupil]: (options.eyePupil ?? 'off') !== 'off',
       [PATH.tearModel]: (options.tearModel ?? 'tear-line-v1') !== 'tear-line-v1',
       ...(snapshot.skinShadingAvailable && {
         [PATH.lashShadow]: (options.lashShadow ?? 'off') !== 'off',
@@ -683,6 +687,7 @@ export function RenderDials({
           }),
           [leaf(PATH.eyeShading)]: snapshot.eyeShadingEnabled,
           [leaf(PATH.eyeCaustics)]: (options.eyeCaustics ?? 'off') !== 'off',
+          [leaf(PATH.eyePupil)]: (options.eyePupil ?? 'off') !== 'off',
           [leaf(PATH.tearModel)]: (options.tearModel ?? 'tear-line-v1') !== 'tear-line-v1',
           ...(snapshot.skinShadingAvailable && {
             [leaf(PATH.lashShadow)]: (options.lashShadow ?? 'off') !== 'off',
@@ -985,6 +990,8 @@ export function RenderDials({
       } else if (path === PATH.eyeShading) {
         rememberEyeShading(edited === true);
         patch.eyeShading = edited === true;
+      } else if (path === PATH.eyePupil && typeof edited === 'boolean') {
+        rememberEyePupil((patch.eyePupil = edited ? 'eye-pupil-v1' : 'off'));
       } else if (path === PATH.eyeCaustics && typeof edited === 'boolean') {
         rememberEyeCaustics((patch.eyeCaustics = edited ? 'eye-caustics-v1' : 'off'));
       } else if (path === PATH.skinSubsurface && typeof edited === 'boolean') {

@@ -171,6 +171,7 @@ const LIP_MICROFOLD_KEY = 'makeup-lab.lip-microfold.v1',
   SKIN_SEBUM_KEY = 'makeup-lab.skin-sebum.v1',
   SKIN_WRINKLES_KEY = 'makeup-lab.skin-wrinkles.v1',
   EYE_CAUSTICS_KEY = 'makeup-lab.eye-caustics.v1',
+  EYE_PUPIL_KEY = 'makeup-lab.eye-pupil.v1',
   PEARL_LUSTER_KEY = 'makeup-lab.pearl-luster.v1',
   POWDER_GRAIN_KEY = 'makeup-lab.powder-grain.v1',
   LASH_SHADOW_KEY = 'makeup-lab.lash-shadow.v1',
@@ -191,6 +192,9 @@ export const rememberSkinWrinkles = (model: 'off' | 'skin-wrinkles-v1') => write
 /** eye-caustics-v1 : caustiques de la cornée sur l'iris ; chargé à la demande, éteint par défaut. */
 export const preferredEyeCaustics = (): 'off' | 'eye-caustics-v1' => readToggle(EYE_CAUSTICS_KEY, 'eye-caustics-v1');
 export const rememberEyeCaustics = (model: 'off' | 'eye-caustics-v1') => writePreference(EYE_CAUSTICS_KEY, model);
+/** eye-pupil-v1 (OP-34) : pupilles sensibles à la lumière ; chargé à la demande, éteint par défaut. */
+export const preferredEyePupil = (): 'off' | 'eye-pupil-v1' => readToggle(EYE_PUPIL_KEY, 'eye-pupil-v1');
+export const rememberEyePupil = (model: 'off' | 'eye-pupil-v1') => writePreference(EYE_PUPIL_KEY, model);
 /** pearl-luster-v1 (OP-22) : nacre des perles ; chargée à la demande, éteinte par défaut. */
 export const preferredPearlLuster = (): 'off' | 'pearl-luster-v1' => readToggle(PEARL_LUSTER_KEY, 'pearl-luster-v1');
 export const rememberPearlLuster = (model: 'off' | 'pearl-luster-v1') => writePreference(PEARL_LUSTER_KEY, model);

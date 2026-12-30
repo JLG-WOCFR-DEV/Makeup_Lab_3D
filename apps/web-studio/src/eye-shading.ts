@@ -56,6 +56,8 @@ export const EYE_SHADING = {
   tearIndex: 1.336,
 } as const;
 
+/** eye-pupil-v1 : où lire la texture de l'iris pour un point de l'œil. */
+export type EyeWarp = (at: THREE.Node<'vec2'>) => THREE.Node<'vec2'>;
 type Vec3Node = THREE.Node<'vec3'>;
 const asVec3 = (node: unknown) => node as Vec3Node;
 export const dielectricF0 = (index: number) => ((index - 1) / (index + 1)) ** 2;
@@ -184,6 +186,23 @@ export class EyeNodeMaterial extends THREE.MeshPhysicalNodeMaterial {
     this.causticsSwitch.value = enabled && !!this.eyeCausticsTex ? 1 : 0;
     return recompile;
   }
+  private irisAt: ((at: THREE.Node<'vec2'>) => THREE.Node<'vec3'>) | null = null;
+  private restColor: THREE.Node<'vec3'> | null = null;
+  private pupilColor: THREE.Node<'vec3'> | null = null;
+  /** Couleur de l'œil selon l'endroit lu dans la texture, posée par `applyEyeShading`. */
+  offerIris(at: (uv: THREE.Node<'vec2'>) => THREE.Node<'vec3'>, irisUV: THREE.Node<'vec2'>) {
+    this.irisAt = at;
+    this.eyeIrisUVNode = irisUV;
+    this.colorNode = this.restColor = at(irisUV);
+  }
+  /** eye-pupil-v1 ; `null` rend les nœuds d'origine. Vrai si le shader doit être reconstruit. */
+  setPupil(warp: EyeWarp | null): boolean {
+    if (!this.irisAt || !this.eyeIrisUVNode || (this.colorNode !== this.restColor) === !!warp) return false;
+    // Les mêmes nœuds à chaque rallumage : le shader déjà construit resert.
+    this.colorNode = warp ? (this.pupilColor ??= this.irisAt(warp(this.eyeIrisUVNode))) : this.restColor;
+    this.needsUpdate = true;
+    return true;
+  }
   setupLightingModel(): THREE.PhysicalLightingModel {
     return new EyeLightingModel(this.useClearcoat);
   }
@@ -239,13 +258,14 @@ export function applyEyeShading(
     .mul(cornea)
     .mul(enabled);
   const irisUV = uv().add(offset);
-  // Recolour the iris where the refracted ray reads it, with or without corneal shading.
-  const base = eyeColorNode(texture(map, irisUV).rgb, irisUV, irisLuminance(map), side);
+  const meanLuminance = irisLuminance(map);
 
   const r = radius.div(corneaRadiusUV);
   const ring = smoothstep(limbus.inner, limbus.peak, r).mul(float(1).sub(smoothstep(limbus.peak, limbus.outer, r)));
   const lid = fixedLid ? smoothstep(upperLid.start, upperLid.end, centred.y.mul(upV)).mul(upperLid.shade) : float(0);
-  material.colorNode = base.mul(float(1).sub(ring.mul(limbus.strength).add(lid).min(1).mul(enabled)));
+  const shade = float(1).sub(ring.mul(limbus.strength).add(lid).min(1).mul(enabled));
+  // Recolour the iris where the refracted ray reads it, with or without corneal shading.
+  material.offerIris(at => eyeColorNode(texture(map, at).rgb, at, meanLuminance, side).mul(shade), irisUV);
 
   material.normalNode = mix(normalView, axis, cornea.mul(enabled)).normalize();
   material.roughnessNode = mix(
@@ -257,7 +277,6 @@ export function applyEyeShading(
   material.specularIntensityNode = float(1).sub(enabled);
   material.eyeF0Node = mix(float(dielectricF0(EYE_SHADING.tearIndex)), float(dielectricF0(corneaIndex)), cornea);
   material.eyeCorneaNode = cornea;
-  material.eyeIrisUVNode = irisUV;
   material.eyeAxisNode = axis;
   material.eyeRightNode = rightAxis ? transformNormalToView(uniform(rightAxis.clone().normalize())).normalize() : null;
   material.eyeUpNode = upAxis ? transformNormalToView(uniform(upAxis.clone().normalize())).normalize() : null;

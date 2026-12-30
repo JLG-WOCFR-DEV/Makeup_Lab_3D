@@ -1,4 +1,5 @@
 import { ringEnvironmentTarget } from './ring-environment';
+import type { EyeLightState } from './eye-pupil';
 import type { MoodRig } from './fx-mood';
 import * as THREE from 'three/webgpu';
 import {
@@ -430,6 +431,17 @@ export class StudioLighting {
     id: string;
   } {
     return this.rig ?? this.sources?.definition ?? lightingPreset(this.applied?.preset ?? 'neutral');
+  }
+  /** eye-pupil-v1 : ce que reçoivent les yeux. L'exposition n'en fait pas partie. */
+  get eyeLight(): EyeLightState {
+    const { directLight } = this;
+    return {
+      lit: this.lit(),
+      preset: lightingPreset(this.applied?.preset ?? 'neutral'),
+      mood: !!this.rig,
+      toward: directLight ? directLightDirection(directLight.azimuth, directLight.elevation) : null,
+      touch: this.touch,
+    };
   }
   /** Le décor du préréglage ne suffit plus : son environnement est recalculé, dans la cible de `light-rig-v1`. */
   private get adjusted() {

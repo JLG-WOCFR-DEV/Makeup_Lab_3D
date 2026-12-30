@@ -140,6 +140,8 @@ export interface StudioOptions {
   eyeShading?: boolean;
   /** eye-caustics-v1 : caustiques de la cornée sur l'iris ; absent ou `off` = eye-shading-v2 exact. */
   eyeCaustics?: 'off' | 'eye-caustics-v1';
+  /** eye-pupil-v1 (OP-34) : pupilles sensibles à la lumière ; absent ou `off` = texture d'origine exacte. */
+  eyePupil?: 'off' | 'eye-pupil-v1';
   /** eye-color-v3 iris colour of the MetaHuman eyes; `native` keeps the Epic texture. Display only. */
   eyeColor?: EyeColorId;
   /** Hétérochromie (lot 33) : couleur indépendante de l'œil droit ; absent/null = identique à `eyeColor`. */

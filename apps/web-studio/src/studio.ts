@@ -23,6 +23,7 @@ import {
 import { SkinWidthTable } from './skin-width';
 import type { ViewAngle } from './shortcuts';
 import type { LiveBrush } from './live-brush';
+import type { PupilReflex } from './eye-pupil';
 import type { HairProbe } from './hair-probe';
 import { wearHairstyle, wornHairstyle, type HairStyleId } from './avatar-hair';
 import type { HairSalonSession } from './hair-salon-session';
@@ -439,6 +440,11 @@ export class Studio {
   /** eye-caustics-v1 : table 3D construite une fois à la première demande (partagée entre visages). */
   private eyeCausticsTex: THREE.Data3DTexture | null = null;
   private eyeCausticsJob: Promise<void> | null = null;
+  /** eye-pupil-v1 : module chargé à la première demande, et état commun aux deux yeux tant que l'option est active. */
+  private pupilModule: typeof import('./eye-pupil') | null = null;
+  private pupilJob: Promise<void> | null = null;
+  private pupils: PupilReflex | null = null;
+  private pupilTime = 0;
   /** pearl-luster-v1 : matière de nacre, créée à la première demande. */
   private pearl: THREE.MeshPhysicalNodeMaterial | null = null;
   private pearlJob: Promise<void> | null = null;
@@ -771,6 +777,7 @@ export class Studio {
         this.syncVellus();
         this.syncSkinWrinkles();
         this.syncEyeCaustics();
+        this.syncEyePupil();
         this.syncHair();
         this.emit();
       }
@@ -1164,6 +1171,7 @@ export class Studio {
     this.syncVellus();
     this.syncSkinWrinkles();
     this.syncEyeCaustics();
+    this.syncEyePupil();
     this.syncPearlLuster();
     const { surface } = this;
     void surface.setLidFold(options.lidFold ?? 'off').then(changed => {
@@ -1331,6 +1339,52 @@ export class Studio {
         this.eyeCausticsJob = null;
         if (!this.disposed && this.eyeCausticsTex) this.syncEyeCaustics();
       });
+  }
+  private syncEyePupil() {
+    const { surface, pupilModule } = this;
+    if (!surface?.eyeShadingAvailable) return;
+    if (this.options.eyePupil !== 'eye-pupil-v1') {
+      this.pupils = null;
+      if (surface.setEyePupil(null)) this.needsShaderPreparation = this.renderRequested = true;
+      return;
+    }
+    if (pupilModule) {
+      if (!this.pupils) this.pupils = new pupilModule.PupilReflex(pupilModule.eyeLux(this.lighting!.eyeLight));
+      if (surface.setEyePupil(pupilModule.pupilWarp(pupilModule.drawnPupil(surface.metahumanFace))))
+        this.needsShaderPreparation = true;
+      this.renderRequested = true;
+      return;
+    }
+    if (this.pupilJob || this.arriving) return;
+    this.pupilJob = import('./eye-pupil')
+      .then(async module => {
+        await this.betweenStrokes();
+        if (!this.disposed) this.pupilModule = module;
+      })
+      .catch((error: unknown) => console.error('Pupilles sensibles à la lumière indisponibles', error))
+      .finally(() => {
+        this.pupilJob = null;
+        if (!this.disposed && this.pupilModule) this.syncEyePupil();
+      });
+  }
+  /** Les pupilles rejoignent la lumière affichée ; le rendu continue jusqu'à leur arrivée. */
+  private stepPupils(time: number) {
+    const { pupils, pupilModule } = this,
+      seconds = Math.min(0.1, Math.max(0, (time - this.pupilTime) / 1000));
+    this.pupilTime = time;
+    if (!pupils || !pupilModule) return;
+    if (pupils.aim(pupilModule.eyeLux(this.lighting!.eyeLight))) {
+      if (this.reducedMotion.matches) pupils.settle();
+      else pupils.step(seconds);
+      this.renderRequested = true;
+    }
+    pupilModule.setShownPupil(pupils.radiusUV);
+  }
+  /** Image hors de la boucle : pupilles déjà à leur taille. La prochaine image normale remet celles de la scène. */
+  private settledPupils() {
+    const { pupils, pupilModule } = this;
+    if (pupils && pupilModule)
+      pupilModule.setShownPupil(new pupilModule.PupilReflex(pupilModule.eyeLux(this.lighting!.eyeLight)).radiusUV);
   }
   private updateSkinWrinkles() {
     const { mesh, surface, skinWrinkles } = this;
@@ -3287,6 +3341,7 @@ export class Studio {
         }
         this.renderRequested = true;
       }
+      this.stepPupils(time);
       // Les échéances de la pose de travail continuent même quand la micro-vie est coupée.
       this.stepFace(time);
       this.controls.update();
@@ -5043,7 +5098,9 @@ export class Studio {
   ): HTMLCanvasElement | LookImagePair | (LookImagePair & { title: string; products: string[] });
   private renderLookImages(mode: LookImageMode) {
     // Vignettes, fiches et comparaisons montrent l'étude ; une photo garde l'aperçu que l'on a sous les yeux.
-    const preview = mode === 'photo' || mode === 'video' ? null : this.layerSession.endPreview();
+    const asSeen = mode === 'photo' || mode === 'video',
+      preview = asSeen ? null : this.layerSession.endPreview();
+    if (!asSeen) this.settledPupils();
     if (!preview) return this.renderLookScene(mode);
     this.dirty = true;
     try {
@@ -5230,6 +5287,7 @@ export class Studio {
               if (this.dirty) this.refresh();
               this.lighting!.apply(previewLightingSettings(settings, preset.id));
               if (request.sources) this.lighting!.setSources(request.sources);
+              this.settledPupils();
               // Hors de la boucle d'image, paillettes et pigments UV liraient encore la lumière de la scène.
               this.sparkleLight.update(this.keyLight);
               if (this.fxOverlay) this.fxOverlay.ultraviolet.value = preset.ultraviolet ?? 0;
