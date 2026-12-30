@@ -110,24 +110,35 @@ for (const mobile of profiles())
     );
     check(`${label} · yeux et bouche dégagés`, seen.every(Boolean), `${seen} · panneau ${Math.round(box.height)} px`);
 
-    /** Relève la scène à chaque image, jusqu'à sa fin. */
+    /**
+     * Relève la scène à chaque image, jusqu'à sa fin. Le temps est celui du visage (`faceClock`) : il avance de 50 ms au
+     * plus par image, une scène dure donc plus longtemps sur un Mac chargé. Limite : 12 s de ce temps-là.
+     */
     const play = async name => {
       const button = card.getByRole('button', { name, exact: true });
       await page.evaluate(() => {
         window.__seen = [];
-        const start = performance.now(),
+        const clock = window.__makeupLab.faceClock,
+          start = (window.__sceneStart = clock.seconds),
           tick = () => {
             const frame = window.__read();
-            if (frame.playing) window.__seen.push({ t: performance.now() - start, ...frame });
-            if (window.__seen !== null && performance.now() - start < 11_000)
-              window.__tick = requestAnimationFrame(tick);
+            if (frame.playing) window.__seen.push({ t: (clock.seconds - start) * 1000, ...frame });
+            window.__tick = requestAnimationFrame(tick);
           };
         tick();
       });
       await button.click();
       await page.waitForFunction(() => window.__makeupLab.faceDirector.stageHead);
       const pressed = await button.getAttribute('aria-pressed');
-      await page.waitForFunction(() => !window.__makeupLab.faceDirector.stageHead, null, { timeout: 12_000 });
+      const ended = await page.waitForFunction(
+        () => {
+          const { faceDirector, faceClock } = window.__makeupLab;
+          return !faceDirector.stageHead ? 'finie' : faceClock.seconds - window.__sceneStart > 12 && 'trop longue';
+        },
+        null,
+        { timeout: 90_000 },
+      );
+      if ((await ended.jsonValue()) !== 'finie') throw new Error(`« ${name} » joue encore après 12 s de scène`);
       await page.waitForTimeout(150);
       const released = await button.getAttribute('aria-pressed');
       return {
@@ -205,8 +216,8 @@ for (const mobile of profiles())
     // Pinceau repris et posé aussitôt : le trait part du visage au repos.
     const lips = await page.evaluate(() => {
         const found = [];
-        for (let y = innerHeight * 0.1; y < innerHeight * 0.8; y += 4)
-          for (let x = innerWidth * 0.25; x < innerWidth * 0.75; x += 4)
+        for (let y = innerHeight * 0.1; y < innerHeight * 0.8; y += 8)
+          for (let x = innerWidth * 0.25; x < innerWidth * 0.75; x += 8)
             if (
               document.elementFromPoint(x, y) instanceof HTMLCanvasElement &&
               window.__makeupLab.regionAtScreen(x, y)?.region === 'lowerLip'

@@ -39,6 +39,28 @@ const capsuleTool = async (page, expected) => {
     .catch(() => {});
   return page.locator('.capsule-tool').textContent();
 };
+/**
+ * Cran de molette sur la capsule. Elle l'ignore, comme ses boutons, tant que l'interface attend la fin d'une tâche : un
+ * cran arrivé pendant ce temps est renvoyé. Un cran arrivé sur une capsule active compte toujours, même sans effet.
+ */
+const wheelTool = async (page, delta) => {
+  for (let sent = 1; ; sent++) {
+    await page.waitForFunction(() => document.querySelector('.capsule-tool')?.matches(':enabled'));
+    await page.evaluate(() => {
+      window.__wheel = new Promise(arrived =>
+        window.addEventListener('wheel', () => arrived(document.querySelector('.capsule-tool').matches(':enabled')), {
+          capture: true,
+          once: true,
+          passive: true,
+        }),
+      );
+    });
+    await page.mouse.wheel(0, delta);
+    if (await page.evaluate(() => window.__wheel)) return;
+    console.log(`  cran ${sent} arrivé sur une capsule inactive, renvoyé`);
+    if (sent === 5) throw new Error('Capsule inactive à l’arrivée de cinq crans de suite');
+  }
+};
 /** Taille du canevas, de ses cibles (pixels du tampon) et décalage de vue en vigueur. */
 const view = page =>
   page.evaluate(() => {
@@ -92,6 +114,16 @@ const CLASSIC_SHARE = {
   portrait: { idle: 76.0, sheet: 40.2 },
   paysage: { idle: 52.1, sheet: 34.5 },
 };
+/**
+ * Vue revenue à zéro, en 54 images du studio au plus (900 ms à 60 images par seconde) : le recadrage avance d'un cran par
+ * image, un Mac chargé le ralentit donc sans défaut. Une vue encore décalée après ces images reste un échec.
+ */
+const recentred = (page, from) =>
+  page.waitForFunction(
+    start => !window.__makeupLab.viewState().offset || window.__makeupLab.frameIndex - start > 54,
+    from,
+    { timeout: 30_000 },
+  );
 const sameSize = (a, b) =>
   a.css.join() === b.css.join() && a.buffer.join() === b.buffer.join() && a.renderer.join() === b.renderer.join();
 
@@ -198,7 +230,9 @@ try {
     const opened = await view(page);
     await shot(page, `${out}/bureau-sculpter-tiroir.png`);
     const during = await stroke(page);
+    const released = await page.evaluate(() => window.__makeupLab.frameIndex);
     await settle(page, 900);
+    await recentred(page, released);
     const closed = await view(page);
     check(
       'bureau · geste · îlots à 25 %, capsule opaque',
@@ -235,12 +269,14 @@ try {
     check('bureau · capsule · taille au clavier', before !== after, { before, after });
     const toolBefore = await page.evaluate(() => window.__makeupLab.diagnostics().tool ?? null);
     await page.locator('.capsule-tool').hover();
-    await page.mouse.wheel(0, 120);
+    await wheelTool(page, 120);
     await settle(page, 250);
     const toolText = await capsuleTool(page, 'Estomper');
     check('bureau · capsule · molette = outil suivant', /Estomper/.test(toolText), { toolBefore, toolText });
-    await page.mouse.wheel(0, -120);
+    await wheelTool(page, -120);
     await settle(page, 250);
+    const toolBack = await capsuleTool(page, 'Déposer');
+    check('bureau · capsule · molette arrière = outil précédent', /Déposer/.test(toolBack), { toolBack });
     // Kit (chevron) au-dessus de la capsule, sans changer le canevas.
     await page.getByRole('button', { name: 'Produits et pinceau' }).click();
     await settle(page);
@@ -279,7 +315,7 @@ try {
 
     // Mémoire de l'outil : Estomper aux Lèvres, Déposer en Sculpter, retour aux Lèvres = Estomper.
     await page.locator('.tool-capsule .capsule-tool').hover();
-    await page.mouse.wheel(0, 120);
+    await wheelTool(page, 120);
     await capsuleTool(page, 'Estomper');
     await page.locator('.step-rail').getByRole('button', { name: 'Sculpter', exact: true }).click();
     await settle(page, 600);
