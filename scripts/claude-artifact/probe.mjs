@@ -1,6 +1,6 @@
 // Essai sans écran du studio en ligne avant l'envoi : seuls les fichiers prévus au plan existent, les modèles passent par /_blob/.
 // PROBE=1 npx vite build --config scripts/claude-artifact/build.vite.config.mjs && node scripts/claude-artifact/probe.mjs
-// PART=start,hair,faces,brows,example,liner,profile,recent,wrinkles  FACE=aoi,lani (faces seulement, avec tous leurs sourcils)  SITE=site|probe (start seulement)  NOTABLE=1 : contrôle négatif, sans le relais. Aucune image n'est écrite.
+// PART=start,hair,faces,brows,example,liner,crease,lips,profile,recent,wrinkles  FACE=aoi,lani (faces seulement, avec tous leurs sourcils)  SITE=site|probe (start seulement)  NOTABLE=1 : contrôle négatif, sans le relais. Aucune image n'est écrite.
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { homedir } from 'node:os';
@@ -11,7 +11,7 @@ const { chromium } = createRequire(import.meta.url)(
   process.env.PLAYWRIGHT_MODULE ?? '/Volumes/Dev/Caches/npm/_npx/31e32ef8478fbf80/node_modules/playwright',
 );
 const OUT = 'output/claude-artifact/',
-  parts = (process.env.PART ?? 'start,hair,faces,brows,example,liner,profile,recent,wrinkles').split(','),
+  parts = (process.env.PART ?? 'start,hair,faces,brows,example,liner,crease,lips,profile,recent,wrinkles').split(','),
   site = process.env.SITE ?? 'probe',
   plan = JSON.parse(readFileSync(`${OUT}plan.json`)),
   { files: hosted } = JSON.parse(readFileSync('scripts/claude-artifact/hosted.v2.json')),
@@ -201,12 +201,18 @@ try {
     const strokes = await page.evaluate(() => window.__makeupLab?.snapshot.strokes ?? 0);
     check('exemple rejoué', strokes > 0, `${strokes} gestes`);
   }
-  // Guide de liner : morceau et style chargés à la demande, trait posé en entier.
-  if (parts.includes('liner')) {
-    await page.goto(`${BASE}?step=eyes&layout=immersive`);
+  // Guides sur la peau : morceau et style chargés à la demande, trait posé en entier.
+  for (const [part, step, label] of [
+    ['liner', 'eyes', 'Guide de liner'],
+    ['crease', 'eyes', 'Guide du creux'],
+    ['lips', 'lips', 'Guide des lèvres'],
+  ]) {
+    if (!parts.includes(part)) continue;
+    await page.goto(`${BASE}?step=${step}&layout=immersive`);
     await page.waitForFunction(() => window.__makeupLab?.canMutate(), null, { timeout: 60_000 });
-    await page.evaluate(() =>
-      [...document.querySelectorAll('.hair-salon-open')].find(b => b.textContent.includes('Guide de liner'))?.click(),
+    await page.evaluate(
+      name => [...document.querySelectorAll('.hair-salon-open')].find(b => b.textContent.includes(name))?.click(),
+      label,
     );
     const trace = page.locator('.liner-guide-card').getByRole('button', { name: /^Tracer/ });
     await trace.click({ timeout: 20_000 });
@@ -219,7 +225,7 @@ try {
       strokes: window.__makeupLab.snapshot.strokes,
       said: [...document.querySelectorAll('[aria-live], [role=status]')].map(e => e.textContent.trim()).filter(Boolean),
     }));
-    check('guide de liner tracé', strokes > 0, `${strokes} gestes${strokes ? '' : ` · ${said.join(' | ')}`}`);
+    check(`${label} : tracé`, strokes > 0, `${strokes} gestes${strokes ? '' : ` · ${said.join(' | ')}`}`);
   }
   // Mon profil beauté : morceaux et styles chargés à la demande, emplacement dessiné.
   if (parts.includes('profile')) {

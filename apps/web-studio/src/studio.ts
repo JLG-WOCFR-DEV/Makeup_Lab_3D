@@ -1817,6 +1817,8 @@ export class Studio {
     return hit;
   }
   private readonly skinWidthTable = new SkinWidthTable();
+  /** Le tracé guidé en cours donne sa largeur en mm sur la peau ; les guides de liner et des lèvres la donnent en unités d'atlas. */
+  private guideOnSkin = false;
   /** Table de largeur du visage affiché (skin-width-v1), ou `null` si l'étude garde un rayon constant dans l'atlas. */
   private skinWidths() {
     if (this.surface?.id !== 'metahuman' || !hasSkinWidth(this.look)) return null;
@@ -1841,13 +1843,17 @@ export class Studio {
   private footprintAt(uv: CanonicalUV, region: FaceRegion, radius: number): SkinFootprint | undefined {
     if (
       !this.options.brush ||
-      this.intake.gate.guide ||
+      (this.intake.gate.guide && !this.guideOnSkin) ||
       region === 'neck' ||
       region === 'outerSkin' ||
       region.endsWith('Eyelashes')
     )
       return;
     return this.skinWidths()?.at(uv.u, uv.v, radius) ?? undefined;
+  }
+  /** Demi-hauteur dans l'atlas de l'empreinte qu'un tracé guidé `onSkin` posera ici : un guide y ajuste ses couches. */
+  guideReach(uv: CanonicalUV, radius: number) {
+    return footprintReach({ footprint: this.skinWidths()?.at(uv.u, uv.v, radius) ?? undefined }, radius)[1];
   }
   /** Le curseur montre l'empreinte du prochain geste. */
   private cursorFootprint(region: FaceRegion | null) {
@@ -2133,7 +2139,7 @@ export class Studio {
         boundary,
         grooming,
         previous: continuation?.sample,
-        skinWidth: !this.intake.gate.guide && !!this.skinWidths(),
+        skinWidth: (!this.intake.gate.guide || this.guideOnSkin) && !!this.skinWidths(),
         locked: entry => this.layerSession.isLocked(entry),
       });
       if (next.schemaVersion !== this.look.schemaVersion) {
@@ -2224,7 +2230,7 @@ export class Studio {
    */
   async traceGuide(
     strokes: readonly { radius: number; samples: readonly { uv: CanonicalUV; angleRad: number }[] }[],
-    settings: Pick<StudioOptions, 'brush' | 'pressure' | 'flow' | 'brushLoad'> & { pace: number },
+    settings: Pick<StudioOptions, 'brush' | 'pressure' | 'flow' | 'brushLoad'> & { pace: number; onSkin?: boolean },
     replace?: number,
   ): Promise<number | string> {
     try {
@@ -2288,6 +2294,7 @@ export class Studio {
       yielded = at,
       traced = false;
     this.intake.gate.guide = true;
+    this.guideOnSkin = !!settings.onSkin;
     this.emit(true);
     try {
       for (const { radius, samples } of strokes) {
@@ -2338,6 +2345,7 @@ export class Studio {
       }
     } finally {
       this.intake.gate.guide = false;
+      this.guideOnSkin = false;
       traced = this.look.strokes.length > before;
       // Un tracé n'appelle pas le regard : le guide choisit lui-même la pose des yeux.
       this.paintingFace.glancePending = false;

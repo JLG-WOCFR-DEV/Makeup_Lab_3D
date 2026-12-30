@@ -171,7 +171,7 @@ export default function LipGuide({
           'Tirez les points sur la bouche, ou réglez ici. Le trait ne sort jamais des lèvres. Rien n’est posé avant «\u00a0Tracer\u00a0».'
         }
       </p>
-      <div className="hair-salon-tools lip-guide-presets" role="group" aria-label="Forme de départ">
+      <div className="hair-salon-tools guide-four" role="group" aria-label="Forme de départ">
         {(Object.keys(LIP_PRESETS) as LipPreset[]).map(id => (
           <button key={id} type="button" aria-pressed={preset === id} onClick={() => edit(LIP_PRESETS[id].shape)}>
             {LIP_PRESETS[id].label}

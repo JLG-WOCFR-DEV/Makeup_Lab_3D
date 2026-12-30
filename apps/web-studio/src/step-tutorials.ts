@@ -293,6 +293,7 @@ const TUTORIALS: Record<WorkflowStepId, StepTutorial> = {
         title: 'Poser le geste',
         text: [
           'Avec l’outil Déposer, petit diamètre, posez par couches fines : « un voile, pas une bande ». Foncé près des cils et au coin externe, plus clair vers le sourcil.',
+          'Le bouton Guide du creux dessine le fondu en pointillés, du repli vers le sourcil : réglez-le, puis « Tracer » le pose en une fois.',
           'Tracez le liner œil ouvert : une aile tracée paupière fermée se déforme quand l’œil s’ouvre. Le bouton en forme d’œil, à côté d’Annuler, ouvre ou ferme les yeux.',
         ],
         tools: ['deposit'],

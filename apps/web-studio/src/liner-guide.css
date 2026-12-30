@@ -103,7 +103,7 @@
   background: #6d5560;
   opacity: 1;
 }
-/* Guide des lèvres : quatre formes de départ, sur une rangée au bureau. */
-.app-shell .lip-guide-card .lip-guide-presets {
+/* Guides des lèvres et du creux : quatre formes de départ, sur une rangée au bureau. */
+.app-shell .liner-guide-card .guide-four {
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }

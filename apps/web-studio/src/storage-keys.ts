@@ -49,6 +49,7 @@ export const STORAGE_KEYS = {
   'makeup-lab.graphics.v1': { owner: 'graphics-quality.ts', kind: 'preference' },
   'makeup-lab.hair-ai.v1': { owner: 'avatar-hair.ts', kind: 'preference' },
   'makeup-lab.hair-appearance.v1': { owner: 'render-preferences.ts', kind: 'preference' },
+  'makeup-lab.crease-guide.v1': { owner: 'crease-guide.ts', kind: 'preference' },
   'makeup-lab.liner-guide.v1': { owner: 'liner-guide.ts', kind: 'preference' },
   'makeup-lab.lip-guide.v1': { owner: 'lip-guide.ts', kind: 'preference' },
   'makeup-lab.hair-custom.v1': { owner: 'avatar-hair.ts', kind: 'preference' },

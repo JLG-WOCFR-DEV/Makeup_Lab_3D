@@ -130,8 +130,14 @@ it('repère les triangles visibles non maquillables des ailes du nez', async () 
       records.filter(record => Math.abs(record.point[0]!) < 0.014 && record.paint === null).length,
     ).toBeGreaterThan(0);
     expect(sameBits(nativeUV, uv.array)).toBe(true);
+    // Chaque début de geste le redemande : sans changement, rien n'est renvoyé ni recalculé (la version compte les envois).
+    const lid = mesh.geometry.getAttribute('lidUV') as THREE.BufferAttribute,
+      sent = lid.version;
+    setAlarMapping(mesh.geometry, true);
+    expect(lid.version).toBe(sent);
     setAlarMapping(mesh.geometry, false);
     expect(sameBits(original, merged)).toBe(true);
+    expect(lid.version).toBe(sent + 1);
   } finally {
     loaded.surface.dispose();
   }

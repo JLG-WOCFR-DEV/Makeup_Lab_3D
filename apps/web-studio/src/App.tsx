@@ -227,6 +227,14 @@ const HistoryTimeline = lazy(() => import('./HistoryTimeline'));
 const ChallengeMode = lazy(() => import('./ChallengeMode'));
 const AtelierFxPanel = lazy(() => import('./AtelierFxPanel'));
 const HairSalonPanel = lazy(() => import('./HairSalonPanel'));
+/** Guides dessinés sur la peau, dans l'ordre du maquillage ; un seul ouvert à la fois. */
+const GUIDES = {
+  crease: { label: 'Guide du creux', step: 'eyes', view: 'eyes' },
+  liner: { label: 'Guide de liner', step: 'eyes', view: 'eyes' },
+  lips: { label: 'Guide des lèvres', step: 'lips', view: 'mouth-front' },
+} as const;
+type GuideId = keyof typeof GUIDES;
+const CreaseGuide = lazy(() => import('./CreaseGuide'));
 const LinerGuide = lazy(() => import('./LinerGuide'));
 const LipGuide = lazy(() => import('./LipGuide'));
 const BeautyProfile = lazy(() => import('./BeautyProfile'));
@@ -420,8 +428,9 @@ export default function App() {
   /** Atelier FX (lot 30) : panneau à la demande ; l'ambiance d'avant le Club UV est rendue à la sortie. */
   const [atelierFx, setAtelierFx] = useState(false);
   const [hairSalon, setHairSalon] = useState(false);
-  /** Guide de liner (liner-guide-v1) ou des lèvres (lip-guide-v1) : outil et pose des yeux d'avant, rendus à la fermeture. */
-  const [guide, setGuide] = useState<{ step: 'eyes' | 'lips'; eyes: ForcedEyes; tool: Tool } | null>(null);
+  /** Guide sur la peau ouvert : outil et pose des yeux d'avant, rendus à la fermeture. */
+  const [guide, setGuide] = useState<{ id: GuideId; eyes: ForcedEyes; tool: Tool } | null>(null);
+  const guideStep = guide && GUIDES[guide.id].step;
   /** Conseil du profil beauté montré en pointillé sur le visage (beauty-profile-v1). */
   const [placement, setPlacement] = useState<import('./beauty-profile').BeautyAdvice | null>(null);
   const [salonShown, setSalonShown] = useState(false);
@@ -1514,8 +1523,9 @@ export default function App() {
       />
     </Suspense>
   );
-  const openGuide = (target: 'eyes' | 'lips') => {
-    if (guide?.step === target) return;
+  const openGuide = (id: GuideId) => {
+    const { step: target, view } = GUIDES[id];
+    if (guide?.id === id) return;
     closeGuide();
     setPlacement(null);
     if (step !== target) chooseStep(target);
@@ -1523,18 +1533,18 @@ export default function App() {
     setCanvasMenu(null);
     setMobilePanel(null);
     setGuide({
-      step: target,
-      eyes: faceMotionSettings(options.faceMotion).eyes ?? 'auto',
+      id,
+      eyes: guideStep === 'eyes' ? guide!.eyes : (faceMotionSettings(options.faceMotion).eyes ?? 'auto'),
       tool: guide?.tool ?? (step === target ? options.tool : 'deposit'),
     });
     if (target === 'eyes') poseEyes('open');
     patchOptions({ tool: 'orbit', before: false, view: 'material' });
-    showView(target === 'eyes' ? 'eyes' : 'mouth-front');
+    showView(view);
   };
   const closeGuide = () => {
     if (!guide) return;
     setGuide(null);
-    if (guide.step === 'eyes') poseEyes(guide.eyes);
+    if (guideStep === 'eyes') poseEyes(guide.eyes);
     if (latest.current.options.tool === 'orbit') patchOptions({ tool: guide.tool });
   };
   const toggleAtelierFx = () => {
@@ -1693,7 +1703,7 @@ export default function App() {
       if (!mobile && !inspectorOpen) setCanvasMenu('inspector');
       return;
     }
-    if (next !== guide?.step) closeGuide();
+    if (next !== guideStep) closeGuide();
     setPlacement(null);
     const request = ++stepRequest.current;
     setCanvasMenu(!mobile ? 'inspector' : null);
@@ -1777,7 +1787,7 @@ export default function App() {
   const moveToStep = (target: WorkflowStepId) => {
     stepRequest.current++;
     if (target === step) return;
-    if (target !== guide?.step) closeGuide();
+    if (target !== guideStep) closeGuide();
     setPlacement(null);
     rememberWorkflowStep(target);
     setStep(target);
@@ -2158,7 +2168,8 @@ export default function App() {
                     { label: 'Lancer un défi', run: () => setChallenge({}) },
                     { label: 'Mode Shooting', run: () => setShootingTab('shooting') },
                     { label: 'Inspire-moi', run: () => setShootingTab('inspire') },
-                    { label: 'Guide de liner', run: () => openGuide('eyes') },
+                    { label: 'Guide de liner', run: () => openGuide('liner') },
+                    { label: 'Guide du creux', run: () => openGuide('crease') },
                     { label: 'Guide des lèvres', run: () => openGuide('lips') },
                     { label: 'Mon profil beauté', run: () => chooseStep('styles') },
                     { label: 'Ouvrir l’Atelier FX', run: () => setAtelierFx(true) },
@@ -3095,7 +3106,26 @@ export default function App() {
                 <PlacementGuide studio={studio.current} advice={placement} onClose={() => setPlacement(null)} />
               </Suspense>
             )}
-            {guide?.step === 'eyes' && studio.current && (
+            {guide?.id === 'crease' && studio.current && (
+              <Suspense fallback={null}>
+                <CreaseGuide
+                  studio={studio.current}
+                  product={selectedProduct}
+                  face={options.metahumanFace}
+                  ready={ready}
+                  eyes={faceMotionSettings(options.faceMotion).eyes === 'closed' ? 'closed' : 'open'}
+                  onEyes={poseEyes}
+                  onTake={async id => {
+                    await addProduct(id);
+                    patchOptions({ tool: 'orbit' });
+                  }}
+                  onClose={closeGuide}
+                  onNotice={setNotice}
+                  onShown={setSalonShown}
+                />
+              </Suspense>
+            )}
+            {guide?.id === 'liner' && studio.current && (
               <Suspense fallback={null}>
                 <LinerGuide
                   studio={studio.current}
@@ -3113,7 +3143,7 @@ export default function App() {
                 />
               </Suspense>
             )}
-            {guide?.step === 'lips' && studio.current && (
+            {guide?.id === 'lips' && studio.current && (
               <Suspense fallback={null}>
                 <LipGuide
                   studio={studio.current}
@@ -3452,11 +3482,19 @@ export default function App() {
               collections={
                 <>
                   {beautyProfile}
-                  {(step === 'eyes' || step === 'lips') && (
-                    <button type="button" className="hair-salon-open" disabled={!ready} onClick={() => openGuide(step)}>
-                      <PenLine size={16} aria-hidden="true" /> {step === 'eyes' ? 'Guide de liner' : 'Guide des lèvres'}
-                    </button>
-                  )}
+                  {(Object.keys(GUIDES) as GuideId[])
+                    .filter(id => GUIDES[id].step === step)
+                    .map(id => (
+                      <button
+                        key={id}
+                        type="button"
+                        className="hair-salon-open"
+                        disabled={!ready}
+                        onClick={() => openGuide(id)}
+                      >
+                        <PenLine size={16} aria-hidden="true" /> {GUIDES[id].label}
+                      </button>
+                    ))}
                   <ProductCollections {...collectionProps} only={workflowStep(step).collections} />
                 </>
               }

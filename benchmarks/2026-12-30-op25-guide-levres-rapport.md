@@ -28,7 +28,7 @@ Le guide s'appuie donc sur cette limite, ou rentre. **Il n'y a pas de réglage p
 
 ## Défaut du guide de liner trouvé au passage
 
-Pendant l'enregistrement automatique du brouillon, la pointe du liner ne suivait plus le doigt : lire un point de peau (`skinAt()`) exigeait que l'étude soit modifiable, alors que cette lecture ne modifie rien. Elle ne s'arrête plus que sans visage affiché ou après une erreur (`tests/guide-reading.test.ts`). Le défaut est encore dans la version en ligne `1798614074-3bfb`.
+Pendant l'enregistrement automatique du brouillon, la pointe du liner ne suivait plus le doigt : lire un point de peau (`skinAt()`) exigeait que l'étude soit modifiable, alors que cette lecture ne modifie rien. Elle ne s'arrête plus que sans visage affiché ou après une erreur (`tests/guide-reading.test.ts`). La correction est en ligne depuis la version `1798622746-2948`.
 
 ## Contrôles
 

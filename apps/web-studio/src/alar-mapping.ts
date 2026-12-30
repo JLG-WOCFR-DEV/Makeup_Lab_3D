@@ -148,16 +148,20 @@ export function setAlarMapping(geometry: THREE.BufferGeometry, enabled: boolean)
   const mapping = prepareAlarMapping(geometry),
     lid = geometry.getAttribute('lidUV');
   if (!lid) return;
+  let changed = false;
   for (let i = 0; i < mapping.ids.length; i++) {
-    const id = mapping.ids[i]!;
+    const id = mapping.ids[i]!,
+      before = [lid.getX(id), lid.getY(id), lid.getZ(id)];
     lid.setXYZ(
       id,
       enabled ? mapping.coordinates.getX(id) : mapping.original[i * 3]!,
       enabled ? mapping.coordinates.getY(id) : mapping.original[i * 3 + 1]!,
       enabled ? 2 : mapping.original[i * 3 + 2]!,
     );
+    changed ||= before[0] !== lid.getX(id) || before[1] !== lid.getY(id) || before[2] !== lid.getZ(id);
   }
-  lid.needsUpdate = true;
+  // Appelé à chaque début de geste : sans vrai changement, ni renvoi à la carte graphique ni table de largeur à refaire.
+  if (changed) lid.needsUpdate = true;
   // skin-uv1-repair-v1 relit cet état pour recopier ses poches corrigées.
   geometry.userData.alarMapping = enabled;
 }
