@@ -91,6 +91,7 @@ export function BrushPalette({ product, options, ready, onOptions, quickBrush }:
           <PaletteDialog
             product={product}
             ready={ready}
+            graphics={options.graphics}
             initial={chosen ?? recommendedBrush(product)}
             remembered={currentSettings}
             initialAngle={chosen ? (options.brushAngle ?? 0) : (savedBrushAngles()[recommendedBrush(product).id] ?? 0)}
@@ -120,13 +121,14 @@ export function BrushPalette({ product, options, ready, onOptions, quickBrush }:
 interface DialogProps {
   product: CosmeticProduct;
   ready: boolean;
+  graphics: StudioOptions['graphics'];
   initial: BrushPreset;
   remembered: Record<string, BrushSettings>;
   onClose: () => void;
   initialAngle: number;
   onApply: (brush: BrushPreset, settings: BrushSettings, angle: number) => void;
 }
-function PaletteDialog({ product, ready, initial, remembered, initialAngle, onClose, onApply }: DialogProps) {
+function PaletteDialog({ product, ready, graphics, initial, remembered, initialAngle, onClose, onApply }: DialogProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [id, setId] = useState(initial.id),
     [drafts, setDrafts] = useState(remembered),
@@ -199,7 +201,7 @@ function PaletteDialog({ product, ready, initial, remembered, initialAngle, onCl
               </div>
             }
           >
-            <BrushViewer preset={preset} angle={angle} />
+            <BrushViewer preset={preset} angle={angle} graphics={graphics} />
           </Suspense>
           <div className="brush-detail-copy">
             <h3>{preset.label}</h3>

@@ -40,8 +40,8 @@ import { browMelanin, setBrowTint } from './brows';
 import type { SkinVellus } from './skin-vellus';
 import type { SkinWrinkles } from './skin-wrinkles';
 import { fibreAmount } from './hair-fibres';
-import { graphicsProfile } from './graphics-quality';
-import { AutoGraphics } from './auto-graphics';
+import { graphicsProfile, isConstrainedAdapter } from './graphics-quality';
+import { AutoGraphics, CONSTRAINED_AUTO_LEVEL, initialAutoLevel } from './auto-graphics';
 import { brushContact } from './brush-contact';
 import { movesOf } from './pending-pointer-stroke';
 import { PressIntake, closesStroke, type TouchGestures } from './press-intake';
@@ -372,7 +372,12 @@ export class Studio {
   private startupTimings: Record<string, number> = {};
   private layerAllocationStats = { count: 0, lastMs: 0, totalMs: 0 };
   private redipCount = 0;
-  private autoGraphics = new AutoGraphics();
+  private autoGraphics = new AutoGraphics(initialAutoLevel());
+  private materialStrokesCache: { look: MakeupLook | null; count: number; found: boolean } = {
+    look: null,
+    count: -1,
+    found: false,
+  };
   private gpuCost = 0;
   private gpuProbePending = false;
   private lastGPUProbe = 0;
@@ -574,7 +579,8 @@ export class Studio {
       this.renderer.shadowMap.type = THREE.PCFShadowMap;
       // Head and hair fit in ±16 units from every key direction; a tighter frustum keeps macro views sharp.
       Object.assign(this.keyLight.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, near: 0.1, far: 80 });
-      this.keyLight.shadow.mapSize.set(2048, 2048);
+      const shadowSize = this.renderProfile().shadowMapSize;
+      this.keyLight.shadow.mapSize.set(shadowSize, shadowSize);
       this.keyLight.shadow.bias = -0.0001;
       this.keyLight.shadow.normalBias = 0.03;
       this.keyLight.shadow.radius = 3;
@@ -596,10 +602,20 @@ export class Studio {
       this.startupTimings.rendererInitMs = +(performance.now() - this.initStartedAt).toFixed(1);
       // Three bascule seul vers WebGL2 quand l'adaptateur WebGPU manque : le studio ne le prend plus en charge.
       if (!('isWebGPUBackend' in this.renderer.backend)) throw new Error(WEBGPU_REQUIRED);
+      const gpuDevice = (this.renderer.backend as unknown as { device?: GPUDevice }).device;
+      if (
+        this.options.graphics === 'auto' &&
+        this.autoGraphics.level > CONSTRAINED_AUTO_LEVEL &&
+        isConstrainedAdapter(gpuDevice?.adapterInfo)
+      ) {
+        this.autoGraphics.level = CONSTRAINED_AUTO_LEVEL;
+        this.renderer.setPixelRatio(Math.min(devicePixelRatio, this.renderProfile().pixelRatio));
+        this.applyShadowMapSize();
+      }
       if (prewarmModule) {
-        const device = (this.renderer.backend as unknown as { device?: GPUDevice }).device,
-          mod = await prewarmModule;
-        if (device && mod && !this.disposed) this.shaderPrewarm = mod.startShaderPrewarm(device);
+        const mod = await prewarmModule;
+        if (this.disposed) return;
+        if (gpuDevice && mod) this.shaderPrewarm = mod.startShaderPrewarm(gpuDevice);
       }
       // En parallèle du chargement du visage ; attendu avant la première compilation de la peau.
       const ringEnvironment = loadRingEnvironment(this.options.lighting);
@@ -3257,8 +3273,27 @@ export class Studio {
     })();
     return this.shaderPreparation;
   }
+  private applyShadowMapSize() {
+    const size = this.renderProfile().shadowMapSize;
+    const { shadow } = this.keyLight;
+    if (shadow.mapSize.x === size && shadow.mapSize.y === size) return;
+    shadow.mapSize.set(size, size);
+    shadow.map?.dispose();
+    shadow.needsUpdate = true;
+  }
+  private hasMaterialStrokes(): boolean {
+    if (!('simulation' in this.look)) return false;
+    const count = this.look.strokes.length;
+    if (!this.dirty && this.materialStrokesCache.look === this.look && this.materialStrokesCache.count === count) {
+      return this.materialStrokesCache.found;
+    }
+    const found = this.look.strokes.some(stroke => 'material' in stroke && stroke.material);
+    this.materialStrokesCache = { look: this.look, count, found };
+    return found;
+  }
   private applyAutoProfile() {
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, this.renderProfile().pixelRatio));
+    this.applyShadowMapSize();
     this.sizeStale = true;
     this.updateHairShading();
     this.lighting!.apply(this.shownLighting());
@@ -3332,14 +3367,68 @@ export class Studio {
       return;
     }
     try {
-      if (
-        !this.intake.gate.locks &&
-        this.simulationFrame &&
-        this.simulationPlaying &&
-        !document.hidden &&
-        'simulation' in this.look &&
-        this.look.strokes.some(stroke => 'material' in stroke && stroke.material)
-      ) {
+      const simulationActive = !this.intake.gate.locks && this.simulationPlaying && this.hasMaterialStrokes();
+      const hair = this.surface.visibleHair;
+      const movingJewelry = this.snapshot.jewelryMotionEnabled && (this.surface.jewelry?.pendantCount ?? 0) > 0;
+      const contacts = this.surface.fiberContacts;
+      const idleQuiet =
+        this.snapshot.renderIdle &&
+        !this.renderRequested &&
+        !this.dirty &&
+        !this.settleHair &&
+        !this.sizeStale &&
+        !simulationActive &&
+        !this.pendingHover &&
+        this.intake.pointerId === null &&
+        !this.intake.retained.active &&
+        !this.orbiting &&
+        !this.hairProbe &&
+        !this.probedHair &&
+        !this.hairSalon &&
+        !this.snapshot.hairMotionEnabled &&
+        !(hair && (hair.physicsActive || hair.animationTime !== 0)) &&
+        !movingJewelry &&
+        !this.snapshot.faceMotionEnabled &&
+        !this.poseGate &&
+        !this.faceDirector.activeExpression &&
+        !this.faceDirector.lipsPlaying &&
+        !this.catwalkBase &&
+        !this.paintingFace.turned &&
+        !this.paintingFace.glancePending &&
+        this.paintingFace.lipFinishAt === null &&
+        this.flashLevel === 0 &&
+        !this.lightingPreviewCover &&
+        !(this.liveBrush?.root.visible && this.liveBrush.isSettling) &&
+        contacts.brows === this.presentedContacts?.brows &&
+        contacts.lashes === this.presentedContacts?.lashes &&
+        sameViewInset(this.viewInsetShown, this.viewInsetTarget);
+      if (idleQuiet) {
+        this.simulationFrame = time;
+        this.pupilTime = time;
+        this.lastBrushRelaxTime = time;
+        this.inspectGPU();
+        if (
+          this.gpu &&
+          this.previewRevision !== this.gpuRevision &&
+          this.intake.pointerId === null &&
+          !this.inspectionPending &&
+          this.isAtlasPreviewVisible()
+        )
+          this.inspectGPU(true);
+        if (
+          this.options.graphics === 'auto' &&
+          this.autoGraphics.sampleRest(
+            time,
+            this.arriving || this.intake.pointerId !== null || this.intake.gate.waits || document.hidden,
+          )
+        ) {
+          this.applyAutoProfile();
+          this.emit();
+        }
+        this.lastBudgetFrame = 0;
+        return;
+      }
+      if (simulationActive && this.simulationFrame) {
         this.simulationRemainder += Math.min(0.1, Math.max(0, (time - this.simulationFrame) / 1000)) * FILM_HZ;
         const ticks = Math.floor(this.simulationRemainder);
         if (ticks) {
@@ -3376,7 +3465,6 @@ export class Studio {
         this.hover(queued.x, queued.y, queued.buttons);
         this.emit(true);
       }
-      const hair = this.surface.visibleHair;
       const probe = this.hairProbe;
       // Une coupe gardée en cache ne doit pas rester écartée par la sphère.
       if (this.probedHair && this.probedHair !== hair) this.probedHair.setProbe(null);
@@ -3386,7 +3474,6 @@ export class Studio {
       const salonPreview = !!this.hairSalon?.previewing;
       const hairEnabled =
         !!hair && (!this.hairSalon || salonPreview) && (this.snapshot.hairMotionEnabled || !!probe || salonPreview);
-      const movingJewelry = this.snapshot.jewelryMotionEnabled && (this.surface.jewelry?.pendantCount ?? 0) > 0;
       const jewelryTime = this.jewelryClock.step(time, movingJewelry);
       const headYaw = this.headPoise.rotation.y;
       const headPitch = this.headPoise.rotation.x;
@@ -3449,7 +3536,7 @@ export class Studio {
         brushActive = true;
       }
       this.lastBrushRelaxTime = time;
-      const contacts = this.surface.fiberContacts;
+      const latestContacts = this.surface.fiberContacts;
       const changed =
         this.renderRequested ||
         this.dirty ||
@@ -3461,8 +3548,8 @@ export class Studio {
         !!this.faceDirector.activeExpression ||
         this.flashLevel > 0 ||
         !!this.lightingPreviewCover ||
-        contacts.brows !== this.presentedContacts?.brows ||
-        contacts.lashes !== this.presentedContacts?.lashes;
+        latestContacts.brows !== this.presentedContacts?.brows ||
+        latestContacts.lashes !== this.presentedContacts?.lashes;
       if (!changed && !this.settleHair) {
         // Une relecture différée peut encore être due après le dernier dépôt.
         this.inspectGPU();
@@ -3502,7 +3589,7 @@ export class Studio {
         this.emit(this.intake.pointerId !== null);
       }
       this.lastPresentation = time;
-      this.presentedContacts = contacts;
+      this.presentedContacts = latestContacts;
       this.renderRequested = false;
       // À pose et caméra identiques la passe cheveux attribue un poids nul à
       // l’historique. Cette dernière présentation efface la reprojection en mouvement.
@@ -3644,6 +3731,7 @@ export class Studio {
     if (changedGraphics && this.renderer) {
       this.autoGraphics.reset(performance.now());
       this.renderer.setPixelRatio(Math.min(devicePixelRatio, this.renderProfile().pixelRatio));
+      this.applyShadowMapSize();
       this.sizeStale = true;
     }
     if (!this.mesh) return;

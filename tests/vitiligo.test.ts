@@ -94,7 +94,14 @@ describe('skin-vitiligo-v1', () => {
 describe('graphics-quality-v1', () => {
   it('garde le rendu historique au niveau élevé et par défaut', () => {
     expect(graphicsProfile()).toEqual(GRAPHICS.high);
-    expect(GRAPHICS.high).toEqual({ pixelRatio: 1.5, fibres: 1, ambientOcclusion: true, skinShading: true });
+    expect(GRAPHICS.high).toEqual({
+      pixelRatio: 1.5,
+      fibres: 1,
+      ambientOcclusion: true,
+      skinShading: true,
+      shadowMapSize: 2048,
+      antialias: true,
+    });
   });
   it('ne fait que réduire en descendant de niveau', () => {
     const [low, medium, high] = GRAPHICS_LEVELS.filter(level => level.id !== 'auto').map(level => GRAPHICS[level.id]);
@@ -102,6 +109,10 @@ describe('graphics-quality-v1', () => {
     expect(medium!.pixelRatio).toBeLessThan(high!.pixelRatio);
     expect(low!.fibres).toBeLessThan(medium!.fibres);
     expect(medium!.fibres).toBeLessThan(high!.fibres);
+    expect(low!.shadowMapSize).toBeLessThan(medium!.shadowMapSize);
+    expect(medium!.shadowMapSize).toBeLessThan(high!.shadowMapSize);
+    expect(low!.antialias).toBe(false);
+    expect(high!.antialias).toBe(true);
     expect(isGraphicsLevel('medium')).toBe(true);
     expect(isGraphicsLevel('ultra')).toBe(false);
   });

@@ -5,6 +5,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RotateCcw, RotateCw, ZoomIn, ZoomOut } from 'lucide-react';
 import { createBrushModel, disposeBrushModel } from './brush-model';
 import type { BrushPreset } from './brush-presets';
+import { graphicsProfile, preferredGraphics, type GraphicsLevel, type GraphicsProfile } from './graphics-quality';
 
 class Preview {
   private renderer: THREE.WebGPURenderer;
@@ -16,13 +17,15 @@ class Preview {
   private brushId: string | null = null;
   private environment: THREE.RenderTarget | null = null;
   private ready = false;
+  private initialized = false;
   private disposed = false;
   constructor(
     private host: HTMLDivElement,
+    profile: Pick<GraphicsProfile, 'pixelRatio' | 'antialias'>,
     private lost: () => void,
   ) {
-    this.renderer = new THREE.WebGPURenderer({ antialias: true, alpha: true });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer = new THREE.WebGPURenderer({ antialias: profile.antialias, alpha: true });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, profile.pixelRatio));
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.2;
     // Même moteur que le studio (WebGPU) : aucun WebGLRenderer dans le bundle. Rendu dès que l'appareil est prêt.
@@ -31,7 +34,11 @@ class Preview {
     };
     this.renderer.init().then(
       async () => {
-        if (this.disposed) return;
+        this.initialized = true;
+        if (this.disposed) {
+          this.renderer.dispose();
+          return;
+        }
         const pmrem = new THREE.PMREMGenerator(this.renderer),
           room = new RoomEnvironment();
         this.environment = pmrem.fromScene(room, 0.04);
@@ -117,26 +124,52 @@ class Preview {
     this.controls.update();
     this.render();
   };
+  setPixelRatio(limit: number) {
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, limit));
+    this.resize();
+  }
   dispose() {
     this.observer.disconnect();
     this.controls.removeEventListener('change', this.render);
     this.controls.dispose();
     this.disposed = true;
-    if (this.model) disposeBrushModel(this.model);
+    this.ready = false;
+    if (this.model) {
+      disposeBrushModel(this.model);
+      this.model = null;
+    }
     this.environment?.dispose();
-    this.renderer.dispose();
+    this.environment = null;
+    if (this.initialized) this.renderer.dispose();
     this.renderer.domElement.remove();
   }
 }
 
 /** Un seul contexte, rendu à la demande ; aucun travail GPU lorsque la palette est fermée. */
-export default function BrushViewer({ preset, angle = 0 }: { preset: BrushPreset; angle?: number }) {
+export default function BrushViewer({
+  preset,
+  angle = 0,
+  graphics,
+}: {
+  preset: BrushPreset;
+  angle?: number;
+  graphics?: GraphicsLevel;
+}) {
   const host = useRef<HTMLDivElement>(null),
     preview = useRef<Preview | null>(null);
   const [error, setError] = useState(false);
+  const { antialias, pixelRatio } = graphicsProfile(graphics ?? preferredGraphics());
+  const latest = useRef({ preset, angle, pixelRatio });
+  useEffect(() => {
+    latest.current = { preset, angle, pixelRatio };
+  }, [preset, angle, pixelRatio]);
   useEffect(() => {
     try {
-      preview.current = new Preview(host.current!, () => setError(true));
+      const next = new Preview(host.current!, { antialias, pixelRatio: latest.current.pixelRatio }, () =>
+        setError(true),
+      );
+      preview.current = next;
+      next.setBrush(latest.current.preset, latest.current.angle);
     } catch {
       setError(true);
     }
@@ -144,7 +177,10 @@ export default function BrushViewer({ preset, angle = 0 }: { preset: BrushPreset
       preview.current?.dispose();
       preview.current = null;
     };
-  }, []);
+  }, [antialias]);
+  useEffect(() => {
+    preview.current?.setPixelRatio(pixelRatio);
+  }, [pixelRatio]);
   useEffect(() => {
     preview.current?.setBrush(preset, angle);
   }, [preset, angle]);

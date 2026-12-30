@@ -394,7 +394,10 @@ export class StudioLighting {
 
   installRingEnvironment(bytes: ArrayBuffer) {
     const target = ringEnvironmentTarget(this.renderer, bytes);
-    if (target) this.environments.set('ringlight', target);
+    if (target) {
+      this.environments.get('ringlight')?.dispose();
+      this.environments.set('ringlight', target);
+    }
   }
 
   private environment(preset: LightingDefinition) {

@@ -1,18 +1,22 @@
-import type { GraphicsProfile } from './graphics-quality';
+import { isConstrainedDevice, type GraphicsProfile } from './graphics-quality';
 
 /** auto-graphics-v1 : uniquement le rendu, jamais les atlas ou les pas de physique.
  * Du plus économique au rendu historique. Le dernier cran conserve toute la qualité.
  * auto-graphics-v2 (9 décembre 2026, à la demande de l'utilisateur) : le cran le plus bas garde 25 % des fibres de
  * cheveux, comme le cran suivant, au lieu de n'en garder aucune ; seul le ratio de pixels les distingue désormais. */
 export const AUTO_PROFILES: readonly GraphicsProfile[] = [
-  { pixelRatio: 0.75, fibres: 0.25, ambientOcclusion: false, skinShading: true },
-  { pixelRatio: 1, fibres: 0.25, ambientOcclusion: false, skinShading: true },
-  { pixelRatio: 1, fibres: 0.5, ambientOcclusion: true, skinShading: true },
-  { pixelRatio: 1.25, fibres: 0.75, ambientOcclusion: true, skinShading: true },
-  { pixelRatio: 1.5, fibres: 1, ambientOcclusion: true, skinShading: true },
+  { pixelRatio: 0.75, fibres: 0.25, ambientOcclusion: false, skinShading: true, shadowMapSize: 512, antialias: false },
+  { pixelRatio: 1, fibres: 0.25, ambientOcclusion: false, skinShading: true, shadowMapSize: 512, antialias: false },
+  { pixelRatio: 1, fibres: 0.5, ambientOcclusion: true, skinShading: true, shadowMapSize: 1024, antialias: true },
+  { pixelRatio: 1.25, fibres: 0.75, ambientOcclusion: true, skinShading: true, shadowMapSize: 1024, antialias: true },
+  { pixelRatio: 1.5, fibres: 1, ambientOcclusion: true, skinShading: true, shadowMapSize: 2048, antialias: true },
 ];
+export const CONSTRAINED_AUTO_LEVEL = 2;
+export function initialAutoLevel(constrained = isConstrainedDevice()): number {
+  return constrained ? CONSTRAINED_AUTO_LEVEL : AUTO_PROFILES.length - 1;
+}
 export class AutoGraphics {
-  level = AUTO_PROFILES.length - 1;
+  level: number;
   private next = 0;
   private samples: { time: number; cost: number }[] = [];
   private stableSince = 0;
@@ -21,6 +25,9 @@ export class AutoGraphics {
   private lastPromoteAt = -Infinity;
   private lastPromotedLevel = -1;
   private idleSince: number | null = null;
+  constructor(initialLevel = AUTO_PROFILES.length - 1) {
+    this.level = Math.max(0, Math.min(AUTO_PROFILES.length - 1, Math.round(initialLevel)));
+  }
   get profile() {
     return AUTO_PROFILES[this.level]!;
   }
@@ -36,10 +43,10 @@ export class AutoGraphics {
   resume(time = 0) {
     this.resetWindow(time);
   }
-  private resetWindow(time = 0) {
+  private resetWindow(time = 0, cooldownMs = 2000) {
     this.samples = [];
     this.stableSince = time;
-    this.cooldown = time + 2000;
+    this.cooldown = time + cooldownMs;
     this.next = 0;
     this.idleSince = null;
   }
@@ -62,17 +69,21 @@ export class AutoGraphics {
       this.stableSince = time;
       return false;
     }
-    if (time < this.cooldown || this.samples.length < 8 || time - this.samples[0]!.time < 1200) return false;
+    if (time < this.cooldown || this.samples.length < 4) return false;
+    const span = time - this.samples[0]!.time;
     const sorted = this.samples.map(s => s.cost).sort((a, b) => a - b);
     const p80 = sorted[Math.floor(sorted.length * 0.8)]!;
-    if (p80 > 29 && this.level > 0) {
+    const severe = p80 > 50 && span >= 450;
+    const normal = this.samples.length >= 8 && span >= 1200;
+    if ((severe || (normal && p80 > 29)) && this.level > 0) {
       if (this.level === this.lastPromotedLevel && time - this.lastPromoteAt <= 15_000) {
         this.promoteWindowMs = Math.min(60_000, this.promoteWindowMs * 2);
       }
       this.level--;
-      this.resetWindow(time);
+      this.resetWindow(time, severe ? 600 : 2000);
       return true;
     }
+    if (!normal) return false;
     if (p80 >= 20) this.stableSince = time;
     if (p80 < 20 && time - this.stableSince >= this.promoteWindowMs && this.level < AUTO_PROFILES.length - 1) {
       if (time - this.lastPromoteAt >= this.promoteWindowMs * 2) {

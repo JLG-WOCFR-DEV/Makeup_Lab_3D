@@ -4,9 +4,14 @@ import { HairPicker } from '../apps/web-studio/src/hair-picking';
 import { createStudioReadings } from '../apps/web-studio/src/studio-readings';
 import { INITIAL_SNAPSHOT } from '../apps/web-studio/src/studio-types';
 import { closestSurfaceHit } from '../apps/web-studio/src/closest-surface-hit';
-import { AutoGraphics, AUTO_PROFILES } from '../apps/web-studio/src/auto-graphics';
+import {
+  AutoGraphics,
+  AUTO_PROFILES,
+  CONSTRAINED_AUTO_LEVEL,
+  initialAutoLevel,
+} from '../apps/web-studio/src/auto-graphics';
 import { FrameStats } from '../apps/web-studio/src/frame-stats';
-import { GRAPHICS } from '../apps/web-studio/src/graphics-quality';
+import { GRAPHICS, isConstrainedAdapter } from '../apps/web-studio/src/graphics-quality';
 
 it('cadence 30 Hz sur écrans 60, 90 et 120 Hz, sans rafale après un gel', () => {
   for (const hz of [60, 90, 120]) {
@@ -61,6 +66,29 @@ it('évite l’oscillation par backoff progressif et remonte au repos si déverr
   expect(b.sampleRest(40_500, false)).toBe(true);
   expect(b.level).toBe(4);
   expect(b.sampleRest(90_000, false)).toBe(false);
+});
+it('démarre à un cran intermédiaire sur petite machine et descend vite en surcharge sévère (> 50 ms)', () => {
+  expect(initialAutoLevel(true)).toBe(CONSTRAINED_AUTO_LEVEL);
+  expect(initialAutoLevel(false)).toBe(AUTO_PROFILES.length - 1);
+  expect(isConstrainedAdapter({ vendor: 'intel', description: 'Intel(R) UHD Graphics 630' })).toBe(true);
+  expect(isConstrainedAdapter({ vendor: 'qualcomm', description: 'Adreno 640' })).toBe(true);
+  expect(isConstrainedAdapter({ vendor: 'google', description: 'SwiftShader' })).toBe(true);
+  expect(isConstrainedAdapter({ vendor: 'apple', architecture: 'metal-3' })).toBe(false);
+  expect(isConstrainedAdapter({ vendor: 'nvidia', description: 'NVIDIA GeForce RTX 4080' })).toBe(false);
+
+  const mobile = new AutoGraphics(initialAutoLevel(true));
+  expect(mobile.level).toBe(2);
+  expect(mobile.profile.shadowMapSize).toBe(1024);
+  mobile.reset(0);
+  for (let t = 0; t <= 3000; t += 100) mobile.sample(t, 70, false);
+  expect(mobile.level).toBe(0);
+  expect(mobile.profile.shadowMapSize).toBe(512);
+
+  // Depuis le cran maximal, une surcharge > 50 ms atteint le cran minimal en moins de 4 s.
+  const heavy = new AutoGraphics();
+  heavy.reset(0);
+  for (let t = 0; t <= 4000; t += 100) heavy.sample(t, 75, false);
+  expect(heavy.level).toBe(0);
 });
 it('les pauses visibles restent dans le p95, le retour d’arrière-plan est exclu', () => {
   const stats = new FrameStats();

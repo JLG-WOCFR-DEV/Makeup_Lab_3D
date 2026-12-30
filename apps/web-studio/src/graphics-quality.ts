@@ -19,12 +19,35 @@ export interface GraphicsProfile {
   fibres: number;
   ambientOcclusion: boolean;
   skinShading: boolean;
+  shadowMapSize: number;
+  antialias: boolean;
 }
 export const GRAPHICS: Readonly<Record<Exclude<GraphicsLevel, 'auto'>, GraphicsProfile>> = Object.freeze({
-  low: { pixelRatio: 1, fibres: 0, ambientOcclusion: false, skinShading: false },
-  medium: { pixelRatio: 1.25, fibres: 0.6, ambientOcclusion: true, skinShading: true },
+  low: {
+    pixelRatio: 1,
+    fibres: 0,
+    ambientOcclusion: false,
+    skinShading: false,
+    shadowMapSize: 512,
+    antialias: false,
+  },
+  medium: {
+    pixelRatio: 1.25,
+    fibres: 0.6,
+    ambientOcclusion: true,
+    skinShading: true,
+    shadowMapSize: 1024,
+    antialias: true,
+  },
   // Les valeurs historiques du studio : absent des options, le niveau vaut « Élevé ».
-  high: { pixelRatio: 1.5, fibres: 1, ambientOcclusion: true, skinShading: true },
+  high: {
+    pixelRatio: 1.5,
+    fibres: 1,
+    ambientOcclusion: true,
+    skinShading: true,
+    shadowMapSize: 2048,
+    antialias: true,
+  },
 });
 export const isGraphicsLevel = (value: unknown): value is GraphicsLevel =>
   GRAPHICS_LEVELS.some(level => level.id === value);
@@ -33,9 +56,41 @@ export const graphicsProfile = (level?: GraphicsLevel): GraphicsProfile =>
 
 export const MOBILE_LAYOUT = '(max-width: 800px), (pointer: coarse) and (max-width: 1100px) and (max-height: 600px)';
 
+const CONSTRAINED_GPU =
+  /\b(intel\b.*\b(uhd|hd graphics|iris)|adreno|mali|powervr|swiftshader|llvmpipe|microsoft basic render)\b/i;
+
+export interface AdapterHint {
+  vendor?: string;
+  architecture?: string;
+  device?: string;
+  description?: string;
+}
+
+export function isConstrainedAdapter(info?: AdapterHint | null): boolean {
+  if (!info) return false;
+  const label = [info.vendor, info.architecture, info.device, info.description].filter(Boolean).join(' ');
+  return label.length > 0 && CONSTRAINED_GPU.test(label);
+}
+
+export function isConstrainedDevice(adapter?: AdapterHint | null): boolean {
+  if (isConstrainedAdapter(adapter)) return true;
+  if (typeof matchMedia !== 'undefined' && matchMedia(MOBILE_LAYOUT).matches) return true;
+  if (typeof navigator !== 'undefined') {
+    const memory = (navigator as Navigator & { deviceMemory?: number }).deviceMemory;
+    if (typeof memory === 'number' && memory > 0 && memory <= 4) return true;
+    if (
+      typeof navigator.hardwareConcurrency === 'number' &&
+      navigator.hardwareConcurrency > 0 &&
+      navigator.hardwareConcurrency <= 4
+    )
+      return true;
+  }
+  return false;
+}
+
 const KEY = 'makeup-lab.graphics.v1';
 export function preferredGraphics(): GraphicsLevel {
-  const fallback = typeof matchMedia !== 'undefined' && matchMedia(MOBILE_LAYOUT).matches ? 'auto' : 'high';
+  const fallback = isConstrainedDevice() ? 'auto' : 'high';
   return readChoice(KEY, isGraphicsLevel, fallback);
 }
 export function rememberGraphics(level: GraphicsLevel) {
