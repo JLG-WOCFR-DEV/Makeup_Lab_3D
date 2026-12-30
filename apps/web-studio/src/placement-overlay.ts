@@ -1,38 +1,59 @@
 import type { CanonicalUV } from '../../../packages/domain/src';
 import { bandOutline, type BeautyAdvice } from './beauty-profile';
+import { foldOutline, foldPoint, type CreaseSkins, type FoldPoint } from './crease-guide';
+import { CREASE_BOXES, creaseSkins } from './crease-overlay';
 import { outlinePath } from './guide-overlay';
 import type { Studio } from './studio';
 import { PaintAnchorIndex, skinSpot, type PaintAnchor } from './surface-picking';
 
+type Shape = { closed: boolean; points: CanonicalUV[] };
+const SIDES = ['right', 'left'] as const;
 /** Tracés d'un conseil, sur les deux côtés du visage : bandes fermées, puis flèches d'estompe. */
-export const placementShapes = ({ bands, blend }: BeautyAdvice): { closed: boolean; points: CanonicalUV[] }[] =>
-  [false, true].flatMap(mirror => [
-    ...bands.map(band => ({ closed: true, points: bandOutline(band, mirror) })),
-    ...(blend ? [{ closed: false, points: blend.map(([u, v]) => ({ u: mirror ? 1 - u : u, v })) }] : []),
-  ]);
+export const placementShapes = ({ bands, blend, fold }: BeautyAdvice, skins: CreaseSkins | null): Shape[] =>
+  SIDES.flatMap(side => {
+    const mirror = side === 'left',
+      skin = skins?.[side],
+      at = (point: FoldPoint): CanonicalUV => {
+        const uv = fold ? foldPoint(skin!, point) : { u: point[0], v: point[1] };
+        return mirror ? { u: 1 - uv.u, v: uv.v } : uv;
+      };
+    // Sans repli mesurable, un conseil d'œil n'a pas d'emplacement : mieux vaut rien qu'une bande fausse.
+    const blank = fold && !skin;
+    return [
+      ...bands.map(band => ({
+        closed: true,
+        points: blank ? [] : fold ? foldOutline(band.path, band.radius * 2, side, skin!) : bandOutline(band, mirror),
+      })),
+      ...(blend ? [{ closed: false, points: blank ? [] : blend.map(at) }] : []),
+    ];
+  });
 
 /**
  * Projection d'un conseil du profil beauté sur l'image affichée. Comme le guide de liner : les points s'accrochent aux
  * triangles de peau et suivent la vue, l'expression et la forme du visage, sans rayon ni objet ajouté à la scène.
  */
 export class PlacementOverlay {
-  readonly shapes: ReturnType<typeof placementShapes>;
+  shapes: Shape[];
   private index: PaintAnchorIndex | null = null;
   private anchors: (PaintAnchor | null)[][] = [];
   constructor(
     private readonly studio: Studio,
-    advice: BeautyAdvice,
+    private readonly advice: BeautyAdvice,
   ) {
-    this.shapes = placementShapes(advice);
+    // Un repli se mesure sur le visage affiché : d'ici là, le nombre de tracés suffit.
+    this.shapes = placementShapes(advice, null);
   }
   /** Un chemin SVG par tracé, vide quand il n'est pas visible. */
   paths(left: number, top: number): string[] {
     const surface = this.studio.guideSurface;
     if (!surface) return this.shapes.map(() => '');
     if (!this.index?.fits(surface.mesh)) {
+      if (this.advice.fold)
+        this.shapes = placementShapes(this.advice, creaseSkins(new PaintAnchorIndex(surface.mesh, CREASE_BOXES)));
+      const drawn = this.shapes.filter(({ points }) => points.length);
       this.index = new PaintAnchorIndex(
         surface.mesh,
-        this.shapes.map(({ points }) => ({
+        drawn.map(({ points }) => ({
           u0: Math.min(...points.map(p => p.u)),
           u1: Math.max(...points.map(p => p.u)),
           v0: Math.min(...points.map(p => p.v)),

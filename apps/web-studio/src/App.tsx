@@ -229,11 +229,13 @@ const AtelierFxPanel = lazy(() => import('./AtelierFxPanel'));
 const HairSalonPanel = lazy(() => import('./HairSalonPanel'));
 /** Guides dessinés sur la peau, dans l'ordre du maquillage ; un seul ouvert à la fois. */
 const GUIDES = {
+  blush: { label: 'Guide du blush', step: 'sculpt', view: 'cheeks' },
   crease: { label: 'Guide du creux', step: 'eyes', view: 'eyes' },
   liner: { label: 'Guide de liner', step: 'eyes', view: 'eyes' },
   lips: { label: 'Guide des lèvres', step: 'lips', view: 'mouth-front' },
 } as const;
 type GuideId = keyof typeof GUIDES;
+const BlushGuide = lazy(() => import('./BlushGuide'));
 const CreaseGuide = lazy(() => import('./CreaseGuide'));
 const LinerGuide = lazy(() => import('./LinerGuide'));
 const LipGuide = lazy(() => import('./LipGuide'));
@@ -2170,6 +2172,7 @@ export default function App() {
                     { label: 'Inspire-moi', run: () => setShootingTab('inspire') },
                     { label: 'Guide de liner', run: () => openGuide('liner') },
                     { label: 'Guide du creux', run: () => openGuide('crease') },
+                    { label: 'Guide du blush', run: () => openGuide('blush') },
                     { label: 'Guide des lèvres', run: () => openGuide('lips') },
                     { label: 'Mon profil beauté', run: () => chooseStep('styles') },
                     { label: 'Ouvrir l’Atelier FX', run: () => setAtelierFx(true) },
@@ -3104,6 +3107,23 @@ export default function App() {
             {placement && studio.current && (
               <Suspense fallback={null}>
                 <PlacementGuide studio={studio.current} advice={placement} onClose={() => setPlacement(null)} />
+              </Suspense>
+            )}
+            {guide?.id === 'blush' && studio.current && (
+              <Suspense fallback={null}>
+                <BlushGuide
+                  studio={studio.current}
+                  product={selectedProduct}
+                  face={options.metahumanFace}
+                  ready={ready}
+                  onTake={async id => {
+                    await addProduct(id);
+                    patchOptions({ tool: 'orbit' });
+                  }}
+                  onClose={closeGuide}
+                  onNotice={setNotice}
+                  onShown={setSalonShown}
+                />
               </Suspense>
             )}
             {guide?.id === 'crease' && studio.current && (

@@ -36,6 +36,11 @@ export function cameraPlacement(
       };
     }
   }
+  if (angle === 'cheeks') {
+    // Les deux pommettes en largeur : sur un téléphone, la vue de face laisse 50 px à chaque joue.
+    const point = surface.paintWorldPoint({ u: 0.5, v: 0.47 });
+    if (point) return { target: point.clone(), position: point.clone().add(new THREE.Vector3(0, 0, 31)) };
+  }
   if (angle === 'neck' || angle === 'eyes') {
     const point = surface.paintWorldPoint(angle === 'neck' ? { u: 0.09, v: 0.08 } : { u: 0.5, v: 0.65 });
     if (point)

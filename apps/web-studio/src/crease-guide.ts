@@ -205,27 +205,47 @@ function even(skin: CreaseSkin, line: readonly CanonicalUV[], steps: number) {
     return mix(line[i - 1]!, line[i]!, (run - runs[i - 1]!) / Math.max(1e-9, runs[i]! - runs[i - 1]!));
   });
 }
-/** Ligne du milieu du fondu, du coin interne à la tempe (œil droit). */
-export function creaseLine(shape: CreaseShape, skin: CreaseSkin): CanonicalUV[] {
-  const half = shape.width / 2,
-    rise = shape.height + half,
-    from = clamp((shape.start - FIRST) / (1 - FIRST), [0, 1]),
-    /** Sous le sourcil, la peau manque parfois : le fondu descend plutôt que de le toucher. */
-    settle = (uv: CanonicalUV) => {
-      const short = half + CLEAR - stretch(skin, uv, { u: uv.u, v: browAbove(uv.u) });
-      return short > 0 ? skin.climb(uv, DOWN, short) : uv;
-    },
-    line = Array.from({ length: COLUMNS + 1 }, (_, i) =>
-      skin.climb(at(skin.fold, from + ((1 - from) * i) / COLUMNS), UP, rise),
-    ),
-    corner = line.at(-1)!;
-  for (let i = 1; shape.reach > 0 && i <= 8; i++) line.push(skin.climb(corner, OUT, (shape.reach * i) / 8));
+/** Place dans le repère du repli : part de l'œil (1 = coin externe), mm au-dessus du repli, mm vers la tempe. */
+export type FoldPoint = readonly [share: number, rise: number, out?: number];
+export function foldPoint(skin: CreaseSkin, [share, rise, out = 0]: FoldPoint): CanonicalUV {
+  const uv = skin.climb(at(skin.fold, (share - FIRST) / (1 - FIRST)), UP, rise);
+  return out > 0 ? skin.climb(uv, OUT, out) : uv;
+}
+/** Ligne lissée d'une bande de `width` mm, tenue sous le sourcil. */
+function settled(line: readonly CanonicalUV[], width: number, skin: CreaseSkin): CanonicalUV[] {
+  /** Sous le sourcil, la peau manque parfois : le fondu descend plutôt que de le toucher. */
+  const settle = (uv: CanonicalUV) => {
+    const short = width / 2 + CLEAR - stretch(skin, uv, { u: uv.u, v: browAbove(uv.u) });
+    return short > 0 ? skin.climb(uv, DOWN, short) : uv;
+  };
   let points = even(skin, line.map(settle), STEPS);
   for (let pass = 0; pass < SMOOTH; pass++)
     points = points.map((point, i) =>
       i === 0 || i === STEPS ? point : mix(point, mix(points[i - 1]!, points[i + 1]!, 0.5), 0.5),
     );
   return even(skin, points.map(settle), STEPS);
+}
+/** Ligne du milieu du fondu, du coin interne à la tempe (œil droit). */
+export function creaseLine(shape: CreaseShape, skin: CreaseSkin): CanonicalUV[] {
+  const rise = shape.height + shape.width / 2,
+    from = clamp((shape.start - FIRST) / (1 - FIRST), [0, 1]),
+    line = Array.from({ length: COLUMNS + 1 }, (_, i) =>
+      skin.climb(at(skin.fold, from + ((1 - from) * i) / COLUMNS), UP, rise),
+    ),
+    corner = line.at(-1)!;
+  for (let i = 1; shape.reach > 0 && i <= 8; i++) line.push(skin.climb(corner, OUT, (shape.reach * i) / 8));
+  return settled(line, shape.width, skin);
+}
+/** Contour d'une bande passant par des places du repère du repli (conseils de « Mon profil beauté »). */
+export function foldOutline(path: readonly FoldPoint[], width: number, side: LinerSide, skin: CreaseSkin) {
+  const line = path.slice(1).flatMap(([share, rise, out = 0], i) => {
+    const [share0, rise0, out0 = 0] = path[i]!,
+      parts = Array.from({ length: 12 }, (_, k) => (k + (i ? 1 : 0)) / (i ? 12 : 11));
+    return parts.map(t =>
+      foldPoint(skin, [share0 + (share - share0) * t, rise0 + (rise - rise0) * t, out0 + (out - out0) * t]),
+    );
+  });
+  return closed(edges(settled(line, width, skin), width, skin), side);
 }
 /** Point du fondu décalé de `mm` vers le sourcil, en travers de la ligne. */
 function across(line: readonly CanonicalUV[], i: number, mm: number, skin: CreaseSkin) {
@@ -236,10 +256,9 @@ function across(line: readonly CanonicalUV[], i: number, mm: number, skin: Creas
   // La ligne va vers la tempe, à gauche dans l'atlas : le haut est à sa droite.
   return mm ? skin.climb(point, { u: (b.v - a.v) / size, v: (a.u - b.u) / size }, Math.abs(mm)) : point;
 }
-/** Bords du fondu, appariés point à point ; ses deux bouts sont ronds comme l'estompe. */
-export function creaseEdges(shape: CreaseShape, skin: CreaseSkin) {
-  const line = creaseLine(shape, skin),
-    half = shape.width / 2,
+/** Bords d'une bande, appariés point à point ; ses deux bouts sont ronds comme l'estompe. */
+function edges(line: readonly CanonicalUV[], width: number, skin: CreaseSkin) {
+  const half = width / 2,
     length = line.slice(1).reduce((sum, point, i) => sum + skin.span(line[i]!, point), 0),
     lower: CanonicalUV[] = [],
     upper: CanonicalUV[] = [];
@@ -251,12 +270,13 @@ export function creaseEdges(shape: CreaseShape, skin: CreaseSkin) {
   }
   return { lower, upper };
 }
+export const creaseEdges = (shape: CreaseShape, skin: CreaseSkin) => edges(creaseLine(shape, skin), shape.width, skin);
 const place = (uv: CanonicalUV, side: LinerSide) => (side === 'right' ? uv : mirrorSide(uv));
+const closed = ({ lower, upper }: ReturnType<typeof edges>, side: LinerSide) =>
+  [...upper, ...lower.slice(1, -1).reverse()].map(uv => place(uv, side));
 /** Contour fermé affiché par le guide, du côté demandé. */
-export function creaseOutline(shape: CreaseShape, side: LinerSide, skin: CreaseSkin): CanonicalUV[] {
-  const { lower, upper } = creaseEdges(shape, skin);
-  return [...upper, ...lower.slice(1, -1).reverse()].map(uv => place(uv, side));
-}
+export const creaseOutline = (shape: CreaseShape, side: LinerSide, skin: CreaseSkin): CanonicalUV[] =>
+  closed(creaseEdges(shape, skin), side);
 
 /** Les quatre points tenus par l'utilisateur ; l'intensité se règle dans le panneau. */
 export type CreaseHandle = Exclude<keyof CreaseShape, 'depth'>;

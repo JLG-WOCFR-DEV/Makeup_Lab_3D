@@ -230,6 +230,7 @@ const TUTORIALS: Record<WorkflowStepId, StepTutorial> = {
         text: [
           'Avec l’outil Déposer, commencez par très peu : un blush trop chargé fait un effet « clown ». Posez le contour large, sous l’os de la pommette, sans le descendre vers la bouche.',
           'Puis passez l’outil Estomper sur les bords : un produit de sculpture ne doit jamais garder un bord dur.',
+          'Le bouton Guide du blush dessine le voile en pointillés sur les deux joues : réglez-le, puis « Tracer » le pose en une fois.',
         ],
         tools: ['deposit', 'smudge'],
         action: { kind: 'view', view: 'right', label: 'Voir de ¾ droit' },

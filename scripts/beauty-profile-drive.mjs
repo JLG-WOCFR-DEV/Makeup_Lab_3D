@@ -216,11 +216,16 @@ if (parts.includes('ui'))
 if (parts.includes('faces'))
   for (const face of faces) {
     const { page, errors } = await open(DESKTOP, face),
-      { rows: result, over } = await page.evaluate(async () => {
+      {
+        rows: result,
+        over,
+        eyes,
+      } = await page.evaluate(async () => {
         const [{ BEAUTY_ADVICE }, { PlacementOverlay }] = await Promise.all([
             import('/src/beauty-profile.ts'),
             import('/src/placement-overlay.ts'),
           ]),
+          { PaintAnchorIndex, anchorPoint } = await import('/src/surface-picking.ts'),
           lab = window.__makeupLab,
           rows = [];
         let view = '';
@@ -249,9 +254,39 @@ if (parts.includes('faces'))
             ),
           });
         }
+        // Conseils d'œil : entre le vrai repli, mesuré sur ce visage, et le sourcil, visibles œil ouvert.
+        const guide = await import('/src/crease-guide.ts'),
+          { CREASE_BOXES, creaseSkins } = await import('/src/crease-overlay.ts'),
+          skins = creaseSkins(new PaintAnchorIndex(lab.guideSurface.mesh, CREASE_BOXES)),
+          eyes = { fold: Infinity, brow: Infinity, low: '', high: '' };
+        for (const { id, bands } of BEAUTY_ADVICE.filter(({ fold }) => fold))
+          for (const side of ['right', 'left'])
+            for (const { path, radius } of bands)
+              for (const point of guide.foldOutline(path, radius * 2, 'right', skins[side])) {
+                const skin = skins[side],
+                  { fold } = skin,
+                  // La ligne va vers la tempe : u décroît.
+                  next = fold.findIndex(({ u }) => u <= point.u),
+                  length = (from, to) => {
+                    let mm = 0;
+                    for (let k = 0; k < 10; k++)
+                      mm += skin.span(
+                        { u: point.u, v: from + ((to - from) * k) / 10 },
+                        { u: point.u, v: from + ((to - from) * (k + 1)) / 10 },
+                      );
+                    return mm * Math.sign(to - from);
+                  };
+                if (next > 0) {
+                  const [a, b] = [fold[next - 1], fold[next]],
+                    base = a.v + ((b.v - a.v) * (a.u - point.u)) / Math.max(1e-9, a.u - b.u),
+                    mm = length(base, point.v);
+                  if (mm < eyes.fold) [eyes.fold, eyes.low] = [mm, id];
+                }
+                const mm = length(point.v, guide.browAbove(point.u));
+                if (mm < eyes.brow) [eyes.brow, eyes.high] = [mm, id];
+              }
         // Débord du crayon « lèvres fines », en millimètres : du bord naturel au bord extérieur de la bande.
-        const { PaintAnchorIndex, anchorPoint } = await import('/src/surface-picking.ts'),
-          { mesh } = lab.guideSurface,
+        const { mesh } = lab.guideSurface,
           index = new PaintAnchorIndex(mesh, [{ u0: 0.38, u1: 0.62, v0: 0.24, v1: 0.37 }]),
           Vector = lab.camera.position.constructor,
           at = (u, v) => anchorPoint(mesh, index.find({ u, v }), new Vector(), new Vector()).clone(),
@@ -262,7 +297,7 @@ if (parts.includes('faces'))
             const [u, v] = path[1];
             return at(u, natural[i]).distanceTo(at(u, v + (i ? -radius : radius))) * 10;
           });
-        return { rows, over };
+        return { rows, over, eyes };
       }),
       points = result.reduce((sum, row) => sum + row.points, 0),
       found = result.reduce((sum, row) => sum + row.found, 0),
@@ -287,6 +322,11 @@ if (parts.includes('faces'))
         .filter(row => row.skew >= 0.25)
         .map(row => `${row.id} ${row.skew.toFixed(2)}`)
         .join(', '),
+    );
+    check(
+      `${face} · conseils d’œil au-dessus du vrai repli, sous le sourcil`,
+      eyes.fold >= 0 && eyes.brow >= 1,
+      `repli ${eyes.fold.toFixed(1)} mm (${eyes.low}), sourcil ${eyes.brow.toFixed(1)} mm (${eyes.high})`,
     );
     check(
       `${face} · crayon à 1 mm au plus du bord`,

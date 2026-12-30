@@ -11,4 +11,6 @@ export const DRAWN = `ponytail low-bun french-twist curly-crop pixie bixie textu
   .map(cut => `atelier-${cut}`);
 /** Images les plus lourdes, relayées aussi : une version de la page ne peut pas dépasser 256 Mio en tout. */
 export const RELAYED_IMAGES = /\/hair\/[\w-]+-attribute\.lossless\.webp$|\/head_srmf\.[0-9a-f]{12}\.lossless\.webp$/;
+/** Petites fiches de chaque visage, écrites dans le relais lui-même : une version ne peut pas dépasser 512 fichiers. */
+export const RELAYED_SHEETS = ['skin-wrinkles', 'eyelashes', 'neck-mapping', 'skin-thickness'];
 export const HAIR = [...CARDS, ...DRAWN];

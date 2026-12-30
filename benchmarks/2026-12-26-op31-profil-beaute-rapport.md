@@ -33,6 +33,20 @@ Les réponses restent dans le navigateur. Elles ne changent ni le look ni le pro
 - La carte posée sur la scène passait sous la barre du haut quand aucune autre carte n'avait encore été ouverte.
 - Le visage d'exercice était refusé sans rien dire pendant la préparation d'un produit : un message l'explique.
 
+## Conseils d'œil replacés sur le vrai repli (30 décembre)
+
+Sept conseils plaçaient leurs bandes d'après la ligne « creux » du visage canonique. Sur nos neuf visages, le vrai repli est 7 à 10 mm plus bas. Leurs bandes et leurs flèches partent maintenant du repli mesuré de chaque œil, avec la même mesure que le [guide du creux](2026-12-30-op25-guide-creux-rapport.md). Sans repli mesurable, rien n'est dessiné.
+
+| Contrôle, neuf visages | État |
+|---|---|
+| Bord du bas au-dessus du repli | validé : 0,1 à 0,5 mm au-dessus |
+| Peau nue sous le sourcil | validé : 1,7 à 7,1 mm (1 exigé) |
+| Repli mesurable sur les visages d'exercice (Neutre, Aoi, Ada) | validé, cinq jeux de réponses |
+| Parcours au bureau et sur mobile simulé | validé |
+| Avis d'une personne sur les nouveaux emplacements | **non exécuté** |
+
+Retour arrière : retirer `fold: true` et remettre les anciennes bandes des sept conseils dans `beauty-profile.ts`.
+
 ## Limites
 
 - Les emplacements viennent de règles de marques (Charlotte Tilbury, L'Oréal, MAC). Elles se contredisent parfois, par exemple pour le blush d'un visage en cœur : le conseil le dit.

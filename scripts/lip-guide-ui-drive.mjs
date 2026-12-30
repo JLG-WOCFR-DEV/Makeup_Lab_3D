@@ -207,7 +207,11 @@ try {
       await page.keyboard.press('Meta+k');
       const field = page.locator('dialog[open] input').first();
       await field.fill(label);
-      await page.waitForTimeout(250);
+      // Entrée lance la première commande listée : attendre que ce soit la bonne.
+      await page.waitForFunction(
+        text => document.querySelector('dialog[open] .command-list button span')?.textContent === text,
+        label,
+      );
       await page.keyboard.press('Enter');
     };
     const eyes = await page.evaluate(() => window.__op15.lab.options.faceMotion?.eyes ?? 'auto');

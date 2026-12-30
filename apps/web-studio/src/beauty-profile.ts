@@ -1,5 +1,6 @@
 import { applyFacePreset } from '../../../packages/domain/src/face-presets';
 import { withFaceParameter, type AnyFaceControl, type FaceProfile } from '../../../packages/domain/src/face-profile';
+import type { FoldPoint } from './crease-guide';
 import { readJSONPreference, writeJSONPreference } from './preference-store';
 import type { ViewAngle } from './shortcuts';
 
@@ -81,17 +82,18 @@ export function normalizeBeautyProfile(value: unknown): BeautyAnswers {
   }
   return answers;
 }
-export const preferredBeautyProfile = () => readJSONPreference(KEY, normalizeBeautyProfile, () => ({}));
+export const preferredBeautyProfile = (): BeautyAnswers => readJSONPreference(KEY, normalizeBeautyProfile, () => ({}));
 export const rememberBeautyProfile = (answers: BeautyAnswers) =>
   writeJSONPreference(KEY, { model: BEAUTY_PROFILE, answers });
 
 export const choiceLabel = (question: BeautyQuestion, choice: string) =>
   BEAUTY_QUESTIONS.find(entry => entry.id === question)?.choices.find(entry => entry.id === choice)?.label ?? '';
 
-type UV = readonly [number, number];
-/** Bande de pose autour d'un tracé, en coordonnées de l'atlas, côté droit du modèle. */
+/** Point de l'atlas, côté droit du modèle ; ou, pour un conseil `fold`, place dans le repère du repli de l'œil. */
+type Place = FoldPoint;
+/** Bande de pose autour d'un tracé. `radius` suit l'unité du tracé : atlas, ou mm sur la peau pour un conseil `fold`. */
 export interface PlacementBand {
-  path: readonly UV[];
+  path: readonly Place[];
   radius: number;
 }
 export interface BeautyAdvice {
@@ -108,7 +110,12 @@ export interface BeautyAdvice {
   /** Tout est reflété sur l'autre côté. */
   bands: readonly PlacementBand[];
   /** Sens de l'estompe, du point posé vers l'extérieur. */
-  blend?: readonly UV[];
+  blend?: readonly Place[];
+  /**
+   * Places comptées depuis le vrai repli de chaque visage : part de l'œil, mm au-dessus, mm vers la tempe. La ligne du
+   * creux de l'atlas passe 7 à 10 mm plus haut.
+   */
+  fold?: true;
 }
 const TILBURY = 'https://www.charlottetilbury.com/us/secrets/',
   CONTOUR = { label: 'Charlotte Tilbury', url: `${TILBURY}how-to-contour-every-face-shape` },
@@ -415,15 +422,15 @@ export const BEAUTY_ADVICE: readonly BeautyAdvice[] = [
     why: 'Dans le pli, la couleur disparaîtrait dès que l’œil s’ouvre.',
     source: SHADOW,
     view: 'eyes',
+    fold: true,
     bands: [
       {
         path: [
-          [0.284, 0.683],
-          [0.31, 0.695],
-          [0.344, 0.698],
-          [0.378, 0.694],
+          [0.25, 5.5],
+          [0.6, 5.5],
+          [1, 5],
         ],
-        radius: 0.008,
+        radius: 3,
       },
     ],
   },
@@ -438,15 +445,15 @@ export const BEAUTY_ADVICE: readonly BeautyAdvice[] = [
     why: 'Sans pli, c’est la hauteur du dégradé qui donne du relief.',
     source: { label: 'L’Oréal Paris', url: `${LOREAL}eye-makeup/monolid-eyes` },
     view: 'eyes',
+    fold: true,
     bands: [
       {
         path: [
-          [0.29, 0.675],
-          [0.315, 0.688],
-          [0.344, 0.692],
-          [0.38, 0.688],
+          [0.25, 5],
+          [0.6, 5],
+          [1, 5],
         ],
-        radius: 0.013,
+        radius: 4,
       },
     ],
   },
@@ -461,20 +468,20 @@ export const BEAUTY_ADVICE: readonly BeautyAdvice[] = [
     why: 'La lumière au coin interne écarte le regard.',
     source: SHADOW,
     view: 'eyes',
+    fold: true,
     bands: [
       {
         path: [
-          [0.277, 0.662],
-          [0.3, 0.677],
-          [0.33, 0.684],
-          [0.36, 0.684],
+          [0.35, 4],
+          [0.7, 4],
+          [1, 4],
         ],
-        radius: 0.009,
+        radius: 3,
       },
     ],
     blend: [
-      [0.285, 0.67],
-      [0.25, 0.687],
+      [1, 4, 3],
+      [1, 7, 11],
     ],
   },
   {
@@ -488,15 +495,15 @@ export const BEAUTY_ADVICE: readonly BeautyAdvice[] = [
     why: 'L’ombre au coin interne rapproche le regard.',
     source: SHADOW,
     view: 'eyes',
+    fold: true,
     bands: [
       {
         path: [
-          [0.417, 0.652],
-          [0.405, 0.668],
-          [0.38, 0.68],
-          [0.35, 0.684],
+          [0.1, 3.5],
+          [0.3, 3.5],
+          [0.55, 3.5],
         ],
-        radius: 0.008,
+        radius: 2.5,
       },
     ],
   },
@@ -511,19 +518,20 @@ export const BEAUTY_ADVICE: readonly BeautyAdvice[] = [
     why: 'L’œil paraît plus étiré.',
     source: SHADOW,
     view: 'eyes',
+    fold: true,
     bands: [
       {
         path: [
-          [0.315, 0.677],
-          [0.287, 0.669],
-          [0.262, 0.67],
+          [0.75, 4],
+          [1, 4],
+          [1, 4, 5],
         ],
-        radius: 0.01,
+        radius: 3,
       },
     ],
     blend: [
-      [0.268, 0.67],
-      [0.232, 0.69],
+      [1, 4, 5],
+      [1, 7, 14],
     ],
   },
   {
@@ -537,19 +545,20 @@ export const BEAUTY_ADVICE: readonly BeautyAdvice[] = [
     why: 'L’ombre qui monte relève le regard.',
     source: SHADOW,
     view: 'eyes',
+    fold: true,
     bands: [
       {
         path: [
-          [0.302, 0.671],
-          [0.28, 0.671],
-          [0.262, 0.68],
+          [0.85, 4.5],
+          [1, 5],
+          [1, 6, 4],
         ],
-        radius: 0.009,
+        radius: 3,
       },
     ],
     blend: [
-      [0.27, 0.676],
-      [0.245, 0.7],
+      [1, 6.5, 4],
+      [1, 11, 12],
     ],
   },
   {
@@ -563,15 +572,15 @@ export const BEAUTY_ADVICE: readonly BeautyAdvice[] = [
     why: 'Le creux est déjà dans l’ombre : la lumière le fait avancer.',
     source: SHADOW,
     view: 'eyes',
+    fold: true,
     bands: [
       {
         path: [
-          [0.298, 0.673],
-          [0.32, 0.68],
-          [0.344, 0.682],
-          [0.385, 0.677],
+          [0.2, 3.25],
+          [0.6, 3.25],
+          [0.95, 3.25],
         ],
-        radius: 0.007,
+        radius: 2,
       },
     ],
   },
@@ -677,7 +686,7 @@ export const adviceFor = (answers: BeautyAnswers, step?: string) =>
 /** Contour fermé d'une bande : ses deux bords et deux bouts ronds, dans l'atlas. */
 export function bandOutline({ path, radius }: PlacementBand, mirror: boolean): { u: number; v: number }[] {
   // Points intermédiaires : le contour suit la peau entre deux repères éloignés.
-  const dense: UV[] = [];
+  const dense: Place[] = [];
   path.forEach((point, i) => {
     const next = path[i + 1];
     if (!next) return void dense.push(point);
@@ -690,7 +699,7 @@ export function bandOutline({ path, radius }: PlacementBand, mirror: boolean): {
         b = dense[Math.min(dense.length - 1, i + 1)]!;
       return Math.atan2(b[1] - a[1], b[0] - a[0]);
     },
-    around = ([u, v]: UV, turn: number) => ({
+    around = ([u, v]: Place, turn: number) => ({
       u: mirror ? 1 - (u + radius * Math.cos(turn)) : u + radius * Math.cos(turn),
       v: v + radius * Math.sin(turn),
     }),

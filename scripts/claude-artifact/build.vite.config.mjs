@@ -1,7 +1,7 @@
 // Studio en ligne (Claude Artifacts) : adresses relatives, galeries limitées aux visages et coupes hébergés, relais des modèles.
 // npx vite build --config scripts/claude-artifact/build.vite.config.mjs → output/claude-artifact/site
 // PROBE=1 : même studio, `window.__makeupLab` exposé pour probe.mjs → output/claude-artifact/probe (jamais envoyé)
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { defineConfig } from 'vite';
 import app from '../../apps/web-studio/vite.config.ts';
@@ -10,7 +10,7 @@ const PROBE = process.env.PROBE === '1',
   here = import.meta.dirname,
   root = resolve(here, '../../apps/web-studio'),
   read = name => readFileSync(resolve(here, name), 'utf8'),
-  { FACES, HAIR } = await import('./selection.mjs'),
+  { FACES, HAIR, RELAYED_SHEETS } = await import('./selection.mjs'),
   ROOT =
     "(typeof document !== 'undefined' ? new URL('./', document.baseURI).href : new URL('../', self.location.href).href)",
   SEARCH = {
@@ -69,16 +69,14 @@ const relay = () => ({
         key,
         { url, kind },
       ]),
-      // Manifestes des plis d'expression : dans le relais, la page approche des 512 fichiers permis.
-      wrinkles = FACES.map(face => `avatars/${face}/skin-wrinkles.json`).map(key => [
-        key,
-        { json: JSON.parse(readFileSync(resolve(root, 'public/assets', key), 'utf8')) },
-      ]),
+      sheets = FACES.flatMap(face => RELAYED_SHEETS.map(name => `avatars/${face}/${name}.json`))
+        .filter(key => existsSync(resolve(root, 'public/assets', key)))
+        .map(key => [key, { json: JSON.parse(readFileSync(resolve(root, 'public/assets', key), 'utf8')) }]),
       code = [read('strands-gltf.mjs').replace(/^export /gm, ''), read('hosted-assets.js').replace(/^import .*$/m, '')];
     this.emitFile({
       type: 'asset',
       name: 'hosted-assets.js',
-      source: `(() => {\nconst HOSTED = ${JSON.stringify(Object.fromEntries([...table, ...wrinkles]))};\n${code.join('\n')}\n})();\n`,
+      source: `(() => {\nconst HOSTED = ${JSON.stringify(Object.fromEntries([...table, ...sheets]))};\n${code.join('\n')}\n})();\n`,
     });
   },
   transformIndexHtml: {

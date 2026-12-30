@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { basename, join, relative, resolve } from 'node:path';
 import { dataToGltf, faceData } from './data-gltf.mjs';
-import { CARDS, DRAWN, FACES, RELAYED_CARDS, RELAYED_FACES, RELAYED_IMAGES } from './selection.mjs';
+import { CARDS, DRAWN, FACES, RELAYED_CARDS, RELAYED_FACES, RELAYED_IMAGES, RELAYED_SHEETS } from './selection.mjs';
 import { fromGltf, openGltf, toGltf } from './strands-gltf.mjs';
 
 const PUBLIC = 'apps/web-studio/public/assets/',
@@ -194,16 +194,7 @@ if (step === 'models') {
       ...images,
       'thumb.webp',
       'brows/brows.v3.json',
-      ...[
-        'manifest',
-        'eyelashes',
-        'face-motion',
-        'hair-fit',
-        'lid-fold',
-        'neck-mapping',
-        'paint-uv-repair',
-        'skin-thickness',
-      ]
+      ...['manifest', 'face-motion', 'hair-fit', 'lid-fold', 'paint-uv-repair']
         .map(name => `${name}.json`)
         .filter(name => existsSync(`${PUBLIC}${folder}${name}`)),
     ])
@@ -232,7 +223,8 @@ if (step === 'models') {
   );
 
   const online = new Map(json(input).files.map(f => [f.path, f.sha256])),
-    relayed = path => path.startsWith('assets/') && path.slice(7) in hosted.files,
+    sheets = new Set(FACES.flatMap(face => RELAYED_SHEETS.map(name => `assets/avatars/${face}/${name}.json`))),
+    relayed = path => sheets.has(path) || (path.startsWith('assets/') && path.slice(7) in hosted.files),
     next = new Map(
       [site, extra]
         .flatMap(root => walk(root).map(path => [relative(root, path), resolve(path)]))

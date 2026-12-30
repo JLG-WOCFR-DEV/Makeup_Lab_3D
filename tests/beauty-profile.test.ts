@@ -20,14 +20,22 @@ describe('beauty-profile-v1', () => {
   });
   it('chaque conseil répond à une question, a une source et un emplacement du côté droit', () => {
     expect(new Set(BEAUTY_ADVICE.map(({ id }) => id)).size).toBe(BEAUTY_ADVICE.length);
-    for (const { id, question, choice, source, bands, blend, where, how, why } of BEAUTY_ADVICE) {
+    for (const { id, question, choice, source, bands, blend, fold, step, where, how, why } of BEAUTY_ADVICE) {
       const entry = BEAUTY_QUESTIONS.find(item => item.id === question)!;
       expect(entry.choices.map(item => item.id) as string[], id).toContain(choice);
       expect(source.url, id).toMatch(/^https:\/\//);
       for (const text of [where, how, why]) expect(text, id).toMatch(/^[A-ZÀÉÊ].*\.$/);
       expect(bands.length, id).toBeGreaterThan(0);
+      // Près de l'œil, la ligne de l'atlas est fausse de 7 à 10 mm : tout part du repli mesuré.
+      expect(!!fold, id).toBe(step === 'eyes');
       for (const { path, radius } of bands) {
         expect(path.length, id).toBeGreaterThan(1);
+        if (fold) {
+          // Rien ne descend dans le repli : ce serait caché œil ouvert.
+          for (const [share, rise, out = 0] of path)
+            expect(share >= 0.1 && share <= 1 && rise >= radius && rise + radius <= 10 && out <= 8, id).toBe(true);
+          continue;
+        }
         // La bande ne franchit pas le milieu du visage : son reflet ne la recouvre pas.
         for (const [u, v] of path) expect(u + radius < 0.51 && u - radius > 0.1 && v > 0.09 && v < 0.9, id).toBe(true);
       }
@@ -44,7 +52,7 @@ describe('beauty-profile-v1', () => {
     expect(adviceFor({ face: 'round', lips: 'thin' }, 'lips').map(({ id }) => id)).toEqual(['lips-thin']);
   });
   it('le contour d’une bande reste à son rayon, et se reflète exactement', () => {
-    for (const { id, bands } of BEAUTY_ADVICE)
+    for (const { id, bands } of BEAUTY_ADVICE.filter(({ fold }) => !fold))
       for (const band of bands) {
         const right = bandOutline(band, false),
           left = bandOutline(band, true),

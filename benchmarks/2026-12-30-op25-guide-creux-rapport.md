@@ -1,6 +1,6 @@
 # OP-25 · guide du creux de paupière (`crease-guide-v1`)
 
-30 décembre 2026. Le fondu du creux, sur le même principe que les guides de liner et des lèvres.
+30 décembre 2026. Le fondu du creux, sur le même principe que les guides de liner et des lèvres. En ligne (`1798630968-4ee1`).
 
 ## Ce qui est livré
 
@@ -14,7 +14,7 @@
 
 Sur les neuf visages, la peau sort du repli **7 à 10 mm plus bas** que la ligne « creux » du visage canonique. Le guide mesure donc le repli de chaque œil, ouvert : c'est le point où la peau cesse de pendre. Au-dessus, tout reste visible œil ouvert.
 
-Les bandes « creux » de « Mon profil beauté » suivent encore la ligne canonique. Elles n'ont pas été modifiées.
+Les bandes « creux » de « Mon profil beauté » suivaient encore la ligne canonique. Elles ont été replacées sur le vrai repli dans le lot suivant ([rapport](2026-12-26-op31-profil-beaute-rapport.md)).
 
 ## Ce que les mesures ont fait corriger
 
@@ -60,7 +60,7 @@ La mesure elle-même a changé en cours de route, sans toucher aux seuils : elle
 - Les deux yeux se règlent ensemble.
 - Écart de couleur encore mesurable entre les deux yeux à intensité 0,6 : 0,6 à 1,8 ΔE selon le visage.
 - Sur Zuri, le chocolat éclaircit un peu l'orbite au lieu de la foncer. Cela vient de la teinte et de la lumière, pas du guide.
-- Le blush n'est pas commencé.
+- Le blush a suivi : [rapport](2026-12-30-op25-guide-blush-rapport.md).
 
 ## Contrôles généraux
 

@@ -15,11 +15,14 @@ import {
   creaseSettings,
   creaseSkin,
   creaseStrokes,
+  foldOutline,
+  foldPoint,
   nearestCrease,
   normalizeCrease,
   type CreaseMeasure,
   type CreaseShape,
 } from '../apps/web-studio/src/crease-guide';
+import { BEAUTY_ADVICE } from '../apps/web-studio/src/beauty-profile';
 import { lash, mirrorSide } from '../apps/web-studio/src/liner-guide';
 
 const face = parseCanonicalOBJ(
@@ -192,6 +195,25 @@ describe('crease-guide-v1', () => {
         const twin = mirrorSide(right[i]!);
         expect(Math.hypot(point.u - twin.u, point.v - twin.v)).toBeLessThan(1e-9);
       });
+    }
+  });
+
+  it('dessine les conseils du profil beauté entre le repli et le sourcil', () => {
+    for (const { id, bands, blend } of BEAUTY_ADVICE.filter(({ fold }) => fold)) {
+      for (const { path, radius } of bands) {
+        const right = foldOutline(path, radius * 2, 'right', skin),
+          left = foldOutline(path, radius * 2, 'left', skin);
+        right.forEach((point, i) => {
+          expect(['faceSkin', 'rightEyelid'], id).toContain(regionOf(point));
+          const twin = mirrorSide(left[i]!);
+          expect(Math.hypot(point.u - twin.u, point.v - twin.v)).toBeLessThan(1e-9);
+          // Au-dessus de l'œil seulement : plus loin, la tempe n'a pas de repli.
+          if (point.u > skin.fold.at(-1)!.u && point.u < skin.fold[0]!.u)
+            expect(above(point), id).toBeGreaterThan(6 - 0.8);
+        });
+      }
+      for (const point of blend ?? [])
+        expect(['faceSkin', 'rightEyelid'], id).toContain(regionOf(foldPoint(skin, point)));
     }
   });
 

@@ -86,6 +86,7 @@ export function stepRadius(radius: number, direction: 1 | -1) {
 
 export const VIEW_CYCLE = ['front', 'right', 'left', 'eyes', 'neck', 'lips'] as const;
 export const DETAIL_VIEWS = {
+  cheeks: 'Joues',
   'left-ear': 'Oreille gauche',
   'right-ear': 'Oreille droite',
   'under-chin': 'Sous le menton',
