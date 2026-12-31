@@ -5482,6 +5482,19 @@ export class Studio {
     this.controls.update();
     this.renderRequested = true;
   }
+  /** Rempli quand la carte graphique a fini le travail déjà envoyé : son retard ne se voit pas dans la cadence. */
+  gpuDone(): Promise<unknown> | null {
+    if (this.disposed) return null;
+    return (this.renderer.backend as unknown as { device?: GPUDevice }).device?.queue.onSubmittedWorkDone() ?? null;
+  }
+  /** Tourne la caméra autour du visage, en radians, sans changer ni hauteur ni distance (device-trial-v1). */
+  turnBy(angle: number) {
+    if (this.disposed || !this.controls || !angle) return;
+    const { target } = this.controls;
+    this.camera.position.sub(target).applyAxisAngle(this.camera.up, angle).add(target);
+    this.controls.update();
+    this.renderRequested = true;
+  }
   /**
    * Coordonnée de peau sous un point de l'écran, comme pour le pinceau. Une lecture : un brouillon qui s'enregistre ou une
    * préparation ne la bloque pas, sinon un point de guide tiré à ce moment ne suivrait plus le doigt.

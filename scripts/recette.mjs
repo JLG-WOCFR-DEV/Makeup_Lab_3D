@@ -127,6 +127,8 @@ const CHECKS = [
   gpu('émail des dents, rouge et gloss', 'tooth-enamel-drive.mjs', { PART: 'lips' }),
   gpu('émail des dents, interrupteur', 'tooth-enamel-drive.mjs', { PART: 'ui' }),
   gpu('émail des dents, processeur', 'tooth-enamel-drive.mjs', { PAINT: 'cpu' }),
+  gpu('essai de dix minutes, bureau', 'device-trial-drive.mjs', { PROFILE: 'desktop' }),
+  gpu('essai de dix minutes, mobile', 'device-trial-drive.mjs', { PROFILE: 'mobile' }),
   gpu('annuler à deux doigts', 'touch-history-drive.mjs'),
   gpu('salon, coupe longue', 'hair-salon-drive.mjs', { PART: 'tools,store' }),
   gpu('salon, carré', 'hair-salon-drive.mjs', { PART: 'tools,store', STYLE: 'atelier-bob' }),

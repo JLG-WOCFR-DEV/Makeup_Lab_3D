@@ -30,6 +30,7 @@ import {
   Sparkles,
   SquareDashed,
   Sun,
+  Timer,
   Trash2,
   Volume2,
   VolumeX,
@@ -87,6 +88,8 @@ export interface MobileMoreActions {
   openRender: (trigger: HTMLButtonElement) => void;
   outlines: boolean;
   toggleOutlines: () => void;
+  /** Essai de dix minutes sur cet appareil (device-trial-v1). */
+  trial: () => void;
   reset: () => void;
 }
 
@@ -384,6 +387,7 @@ export default function MobileMoreMenu({
               disabled: false,
             })}
             {item('Commandes (⌘K)', <Command size={18} aria-hidden="true" />, actions.commands, { disabled: false })}
+            {item('Essai de dix minutes', <Timer size={18} aria-hidden="true" />, actions.trial)}
             {actions.welcome &&
               item('Revoir l’accueil', <House size={18} aria-hidden="true" />, actions.welcome, { disabled: false })}
           </div>

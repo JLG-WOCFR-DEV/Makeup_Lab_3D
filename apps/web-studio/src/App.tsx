@@ -217,6 +217,7 @@ import './immersive-mobile.css';
 
 const StylesPanel = lazy(() => import('./StylesPanel'));
 const StudioDiagnostics = lazy(() => import('./StudioDiagnostics'));
+const DeviceTrial = lazy(() => import('./DeviceTrial'));
 const KitEditor = lazy(() => import('./KitEditor'));
 const LookLibrary = lazy(() => import('./LookLibrary'));
 const StyleReplay = lazy(() => import('./StyleReplay'));
@@ -424,6 +425,7 @@ export default function App() {
   }, [snapshot.error, haltDraft]);
   const compareRequest = useRef(0);
   const [showDiagnostics, setShowDiagnostics] = useState(false);
+  const [deviceTrial, setDeviceTrial] = useState(false);
   const [layerVersion, setLayerVersion] = useState(0);
   const [help, setHelp] = useState(() => readPreference('makeup-lab.guide.v1') === 'on');
   const [guideTab, setGuideTab] = useState('Tutoriel');
@@ -1971,6 +1973,12 @@ export default function App() {
     download('makeup-lab-diagnostic.json', JSON.stringify(report, null, 2));
     setNotice('Diagnostic local expurgé exporté (sans portrait ni contenu du look).', true);
   };
+  const startDeviceTrial = () => {
+    setShowDiagnostics(false);
+    // Le visage doit rester visible et accessible au doigt.
+    if (mobile) setMobilePanel(null);
+    setDeviceTrial(true);
+  };
   const layers = instance?.getLayers() ?? [];
   const strokeBudget = strokeBudgetStatus(snapshot.strokes);
   /** Après une ouverture depuis Mes looks ou un retour à l'original : trousse, pinceau et brouillon suivent l'étude. */
@@ -2897,6 +2905,7 @@ export default function App() {
                         },
                         outlines: (options.zoneOutlines ?? 'off') !== 'off',
                         toggleOutlines,
+                        trial: startDeviceTrial,
                         reset: () => setConfirmReset(true),
                       }
                     : undefined
@@ -3687,6 +3696,17 @@ export default function App() {
             onExport={() => {
               void exportDiagnosticReport();
             }}
+            onTrial={ready ? startDeviceTrial : undefined}
+          />
+        </Suspense>
+      )}
+      {deviceTrial && instance && (
+        <Suspense fallback={null}>
+          <DeviceTrial
+            studio={instance}
+            readings={readings}
+            onClose={() => setDeviceTrial(false)}
+            onDownload={download}
           />
         </Suspense>
       )}

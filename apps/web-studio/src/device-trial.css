@@ -1,0 +1,86 @@
+/* Essai de dix minutes (device-trial-v1). Reprend le verre et les couleurs de `.diagnostics-panel`. */
+.app-shell .device-trial {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  padding: 12px 14px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+/* Pendant l'essai : une bande sous la barre du haut, le visage reste libre pour peindre. */
+.app-shell .device-trial:not(.is-done) {
+  inset: calc(env(safe-area-inset-top) + 76px) auto auto 50%;
+  width: min(340px, calc(100vw - 24px));
+  max-height: none;
+  translate: -50% 0;
+}
+.device-trial p {
+  margin: 0;
+}
+.device-trial progress {
+  width: 100%;
+  height: 4px;
+  accent-color: var(--accent);
+}
+.device-trial-clock {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.device-trial-clock [role='timer'] {
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.app-shell .device-trial :is(button, input, select) {
+  min-width: 44px;
+  min-height: 44px;
+  margin-top: 0;
+}
+.device-trial label {
+  display: grid;
+  gap: 4px;
+}
+.device-trial :is(input, select, textarea) {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  /* 16 px : en dessous, Safari sur iPhone agrandit la page à la saisie. */
+  font: inherit;
+  font-size: 16px;
+}
+.device-trial textarea {
+  font-size: 12px;
+  resize: vertical;
+}
+.device-trial select option {
+  color: #1a1210;
+  background: #fff;
+}
+.device-trial-verdict {
+  font-size: 14px;
+}
+.device-trial table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.device-trial :is(th, td) {
+  padding: 4px 6px 4px 0;
+  text-align: left;
+  font-weight: 400;
+}
+.device-trial thead th {
+  color: var(--text-secondary);
+}
+.device-trial-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.device-trial.is-done [role='status']:empty {
+  display: none;
+}

@@ -399,7 +399,8 @@
   width: auto;
   max-height: none;
   overflow: auto;
-  z-index: 30;
+  /* Au-dessus de la capsule d'outils, qui en couvrait le milieu. */
+  z-index: 42;
 }
 .mobile-nav > [role='toolbar'] {
   grid-column: 1 / -1;

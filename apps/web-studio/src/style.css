@@ -1261,6 +1261,8 @@ h1 {
   color: var(--text-secondary);
 }
 .diagnostics-panel {
+  /* Au-dessus des îlots de la scène : dessous, ses boutons étaient inaccessibles. */
+  z-index: 41;
   bottom: 58px;
   right: 20px;
   width: min(480px, calc(100vw - 40px));

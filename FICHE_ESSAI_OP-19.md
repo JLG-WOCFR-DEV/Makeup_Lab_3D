@@ -15,6 +15,10 @@ Ouvre [le studio en ligne](https://claude.ai/artifact/873MKUJY3Q6bXigURueWY2) av
 - Est-ce fluide ? Le téléphone chauffe-t-il ? →
 - Modèle et navigateur →
 
+**Si tout va bien et que tu as dix minutes de plus** : menu **Plus**, **Réglages & Aide**, **Essai de dix minutes**. Pose le téléphone ou peins, puis touche **Copier le bilan** et colle-le-moi. Rien n'est envoyé.
+
+- Bilan →
+
 *Si le visage ne s'affiche pas, je prépare une autre adresse sécurisée avant toute mesure mobile.*
 
 ## 2 · Liner à la main (6 min)

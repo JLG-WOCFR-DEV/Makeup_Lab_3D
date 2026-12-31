@@ -17,6 +17,8 @@ Index court : uniquement les règles **actives**. Le détail, l'historique et le
 - Serveurs, builds et tests par **Portly** (`/Applications/Portly.app/Contents/Resources/portly-cli` : `status`, `temp`, `wait`). Le studio répond sur `http://127.0.0.1:5194`. Aucune CI distante.
 - Contrôle rapide : `node scripts/recette.mjs`. Complet : `node scripts/recette.mjs --complete`. Les échecs connus se déclarent dans `KNOWN`, avec cause et lot. Un test en échec y est repris avec des délais longs (`PATIENT=1`) : seule une vraie erreur reste.
 - Pilotes d'interface : passer par `scripts/studio-ui.mjs` (adresse, navigateur, étapes, menus). Un bouton déplacé se corrige là. Attendre un état lu dans la page, jamais une durée ; `interactive()` attend aussi la coiffure et les sourcils. **Deux studios ouverts au plus** : trois saturent la carte graphique.
+- Mesure sur un vrai appareil : « Essai de dix minutes » dans l'app (`device-trial-v1`, `device-trial.ts`, chargé à la demande), jamais `mobile-lot4.html`, absent en ligne. Rien n'est envoyé ; le bilan ne nomme ni le look ni le navigateur. Contrôle : `scripts/device-trial-drive.mjs`.
+- Image d'un banc : attendre deux prises de suite identiques avant de comparer. Pour lire une pupille, ôter les cils et choisir le regard au nombre de bords, jamais à la taille.
 - Tableaux typés comparés avec `sameBits()` (`tests/same-bits.ts`). Sous forte charge, un dépassement de temps n'est pas un échec d'assertion.
 - Mesure de performance : seulement si la charge du Mac est sous 4.
 - Budget (`npm run check:performance`) : 800 000 o de JS initial, 1 940 000 o au total, 42 pipelines au démarrage. Tout ajout passe par `import()` ; DialKit et `motion` ne se chargent jamais au démarrage.

@@ -1,4 +1,4 @@
-import { ArrowDownToLine, Check, X } from 'lucide-react';
+import { ArrowDownToLine, Check, Timer, X } from 'lucide-react';
 import { useSyncExternalStore } from 'react';
 import type { StudioReadings } from './studio-readings';
 import { IconButton } from './controls';
@@ -6,8 +6,10 @@ interface Props {
   readings: StudioReadings;
   onClose: () => void;
   onExport: () => void;
+  /** Essai de dix minutes sur cet appareil ; absent tant que le studio n'est pas prêt. */
+  onTrial?: () => void;
 }
-export function StudioDiagnostics({ readings, onClose, onExport }: Props) {
+export function StudioDiagnostics({ readings, onClose, onExport, onTrial }: Props) {
   const snapshot = useSyncExternalStore(readings.subscribe, readings.read);
   return (
     <section id="diagnostics" className="diagnostics-panel" aria-label="Diagnostics du prototype">
@@ -90,6 +92,10 @@ export function StudioDiagnostics({ readings, onClose, onExport }: Props) {
       <button className="secondary-button" onClick={onExport}>
         <ArrowDownToLine size={16} />
         Exporter les mesures
+      </button>
+      <button className="secondary-button" onClick={onTrial} disabled={!onTrial}>
+        <Timer size={16} />
+        Essai de dix minutes
       </button>
     </section>
   );
