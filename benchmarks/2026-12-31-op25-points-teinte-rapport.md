@@ -1,6 +1,6 @@
 # OP-25 · points des guides et fard espresso
 
-31 décembre 2026. Suite des quatre guides : les points suivent le doigt sur les neuf visages, et une peau très foncée reçoit un fard qui ombre vraiment. Pas encore en ligne.
+31 décembre 2026. Suite des quatre guides : les points suivent le doigt sur les neuf visages, et une peau très foncée reçoit un fard qui ombre vraiment. En ligne (`1798722457-25c9`).
 
 ## Les points sous le doigt
 
