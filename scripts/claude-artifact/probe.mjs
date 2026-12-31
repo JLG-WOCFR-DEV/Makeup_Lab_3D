@@ -1,6 +1,6 @@
 // Essai sans écran du studio en ligne avant l'envoi : seuls les fichiers prévus au plan existent, les modèles passent par /_blob/.
 // PROBE=1 npx vite build --config scripts/claude-artifact/build.vite.config.mjs && node scripts/claude-artifact/probe.mjs
-// PART=start,hair,faces,brows,example,liner,crease,blush,lips,profile,recent,wrinkles  FACE=aoi,lani (faces seulement, avec tous leurs sourcils)  SITE=site|probe (start seulement)  NOTABLE=1 : contrôle négatif, sans le relais. Aucune image n'est écrite.
+// PART=start,hair,faces,brows,example,liner,crease,blush,lips,profile,recent,trial,wrinkles  FACE=aoi,lani (faces seulement, avec tous leurs sourcils)  SITE=site|probe (start seulement)  NOTABLE=1 : contrôle négatif, sans le relais. Aucune image n'est écrite.
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { homedir } from 'node:os';
@@ -11,9 +11,9 @@ const { chromium } = createRequire(import.meta.url)(
   process.env.PLAYWRIGHT_MODULE ?? '/Volumes/Dev/Caches/npm/_npx/31e32ef8478fbf80/node_modules/playwright',
 );
 const OUT = 'output/claude-artifact/',
-  parts = (process.env.PART ?? 'start,hair,faces,brows,example,liner,crease,blush,lips,profile,recent,wrinkles').split(
-    ',',
-  ),
+  parts = (
+    process.env.PART ?? 'start,hair,faces,brows,example,liner,crease,blush,lips,profile,recent,trial,wrinkles'
+  ).split(','),
   site = process.env.SITE ?? 'probe',
   plan = JSON.parse(readFileSync(`${OUT}plan.json`)),
   { files: hosted } = JSON.parse(readFileSync('scripts/claude-artifact/hosted.v2.json')),
@@ -250,6 +250,19 @@ try {
     check('profil beauté, emplacement dessiné', drawn === 4, `${drawn} tracés`);
   }
   // Réglages chargés à la demande : chacun s'allume sans fichier absent, et la tête suit la caméra en outil Rotation.
+  if (parts.includes('trial')) {
+    await page.goto(BASE);
+    await page.waitForFunction(() => window.__makeupLab?.canMutate() && !window.__makeupLab.arriving, null, {
+      timeout: 60_000,
+    });
+    await page.getByRole('button', { name: 'Diagnostics', exact: true }).click();
+    await page.getByRole('button', { name: 'Essai de dix minutes' }).click();
+    await page.getByRole('button', { name: 'Arrêter' }).waitFor({ timeout: 20_000 });
+    await page.waitForTimeout(3000);
+    await page.getByRole('button', { name: 'Arrêter' }).click();
+    const summary = await page.getByRole('textbox', { name: 'Texte du bilan' }).inputValue();
+    check('essai de dix minutes lancé, arrêté, bilan écrit', summary.length > 40, `${summary.length} caractères`);
+  }
   if (parts.includes('recent')) {
     await page.goto(`${BASE}?step=face`);
     await page.waitForFunction(() => window.__makeupLab?.canMutate() && !window.__makeupLab.arriving, null, {
