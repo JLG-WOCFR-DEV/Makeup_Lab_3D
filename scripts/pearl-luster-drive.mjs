@@ -62,6 +62,16 @@ try {
             }),
           );
         },
+        /** L'image une fois posée : deux prises de suite identiques. Sur un Mac chargé, la première peut arriver trop tôt. */
+        still = async () => {
+          let last = await grab();
+          for (let i = 0; i < 20; i++) {
+            const next = await grab();
+            if (!apart(last, next)) break;
+            last = next;
+          }
+          return last;
+        },
         apart = (a, b) => a.reduce((most, value, i) => Math.max(most, Math.abs(value - b[i])), 0),
         /** Disque de la perle à l'écran, en pixels du canevas. */
         disc = (centre, radius) => {
@@ -102,21 +112,20 @@ try {
               }
           }
           for (const name in rings)
-            for (const key of ['before', 'after'])
-              out[name][key] = out[name][key].map(v => Math.round(v / out[name].n));
+            for (const key of ['before', 'after']) out[name][key] = out[name][key].map(v => v / out[name].n);
           return { ...out, r: Math.round(r), inside: inside > 0, outside };
         },
         trial = async place => {
-          const base = await grab(),
+          const base = await still(),
             from = made;
           await set({ pearlLuster: 'pearl-luster-v1' });
           const first = made - from,
-            shown = await grab();
+            shown = await still();
           await set({ pearlLuster: 'off' });
-          const back = await grab(),
+          const back = await still(),
             again = made;
           await set({ pearlLuster: 'pearl-luster-v1' });
-          const twin = await grab();
+          const twin = await still();
           await set({ pearlLuster: 'off' });
           return {
             ...read(base, shown, place()),
@@ -202,7 +211,7 @@ try {
       return { rows, follows, leaves };
     });
     for (const row of report.rows) {
-      const tone = ([r, g, b]) => `${r} ${g} ${b}`;
+      const tone = ([r, g, b]) => [r, g, b].map(Math.round).join(' ');
       console.log(
         `  ${row.name} · rayon ${row.r} px · cœur ${tone(row.coeur.before)} → ${tone(row.coeur.after)} · bord ${tone(row.bord.before)} → ${tone(row.bord.after)} · shaders ${row.first} puis ${row.more}`,
       );

@@ -29,7 +29,7 @@ En passant d'une ambiance sombre au plein soleil, les deux pupilles se resserren
 | Budget | validé : JS initial 692 334 o, total 1 836 482 o, 29 pipelines au chargement |
 | Recette rapide | validé : 10 contrôles sur 11 au premier passage ; le onzième, le lint, relancé seul après correction du script de contrôle des cheveux |
 | Recette complète | non exécuté |
-| Les sept autres visages en rendu | non exécuté ; le rayon de leur pupille dessinée est relevé |
+| Les sept autres visages en rendu | validé ([neuf visages](2026-12-30-neuf-visages-rapport.md)) |
 | Coût (`PART=cost`) | **non exécuté** : charge du Mac au-dessus de 90, il faut moins de 4 |
 | Avis sur l'image | non exécuté |
 

@@ -78,6 +78,20 @@ try {
         return most;
       };
       const eyes = [];
+      /**
+       * Image pour mesurer : sans les cils, dont l'un devant l'iris se lit comme un bord de pupille. L'œil ne change pas.
+       * Les comparaisons au bit près gardent l'image entière.
+       */
+      window.__sight = async () => {
+        const lashes = [];
+        lab.surface.root.traverse(mesh => {
+          if (mesh.visible && mesh.material?.userData?.makeupSurface === 'eyelashes') lashes.push(mesh);
+        });
+        for (const mesh of lashes) mesh.visible = false;
+        const image = await grab();
+        for (const mesh of lashes) mesh.visible = true;
+        return image;
+      };
       lab.surface.root.traverse(mesh => {
         if (mesh.isMesh && mesh.material?.userData?.makeupSurface === 'eyes' && mesh.material.eyeIrisUVNode)
           eyes.push(mesh);
@@ -192,8 +206,39 @@ try {
                       (5.9 / 0.15),
                   };
               }
-          return { ...best, clear: best.held >= 8 };
+          return {
+            ...best,
+            clear: best.held >= 8,
+            edges: edges.map(at => +(Math.hypot(...at) * 2 * (5.9 / 0.15)).toFixed(2)),
+          };
         });
+      /**
+       * Les deux pupilles, regard droit puis tourné à mi-course de chaque côté : le reflet de la lampe mord sur le bord
+       * d'un œil, mais reste en place quand l'œil tourne. Un regard se choisit ensuite au nombre de bords concordants,
+       * jamais à la taille trouvée.
+       */
+      const looks = {};
+      window.__gauge = async () => {
+        const { FACE_MOTION_CHANNELS } = await import('/src/face-motion.ts'),
+          front = window.__maps,
+          out = [];
+        for (const look of ['', 'lookLeft', 'lookRight']) {
+          const gaze = new Float32Array(16);
+          if (look) gaze[FACE_MOTION_CHANNELS.indexOf(look)] = 0.5;
+          lab.pinFaceMotion(gaze);
+          await frames(3);
+          if (!looks[look]) {
+            if (look) __aim();
+            looks[look] = window.__maps;
+          }
+          window.__maps = looks[look];
+          out.push(__pupils(await __sight()));
+        }
+        window.__maps = front;
+        lab.pinFaceMotion(new Float32Array(16));
+        await frames(3);
+        return out;
+      };
       window.__profile = data =>
         window.__maps.flatMap(map => [
           ...[0, 6, 12, 18].map(d =>
@@ -270,22 +315,29 @@ try {
           base = {},
           rows = [],
           { SCENE_LUX, pupilDiameter, drawnPupil } = await import('/src/eye-pupil.ts');
+        let plain;
         for (const lighting of LIGHTS) {
           await __set({ lighting, exposureEV: 0 });
           base[lighting] = await __grab();
+          if (lighting === 'softbox') plain = await __gauge();
         }
-        const drawn = __pupils(base.softbox).map(eye => eye.mm),
+        const drawn = plain[0].map(eye => eye.mm),
           // Agrandissement de la cornée sous cet angle, relevé sur la pupille d'origine.
-          lens0 = drawn.map(mm => mm / (drawnPupil(face) * 2 * (5.9 / 0.15)));
+          lens0 = plain.map(eyes => eyes.map(eye => eye.mm / (drawnPupil(face) * 2 * (5.9 / 0.15))));
         for (const lighting of LIGHTS) {
           await __set({ lighting, eyePupil: 'eye-pupil-v1' });
           await __rest();
-          const image = await __grab();
+          const image = await __grab(),
+            seen = await __gauge(),
+            held = (view, i) => Math.min(plain[view][i].held, seen[view][i].held),
+            // Pour chaque œil, la vue où la pupille se lit le mieux.
+            best = [0, 1].map(i => [0, 1, 2].reduce((a, b) => (held(b, i) > held(a, i) ? b : a)));
           rows.push({
             lighting,
             target: pupilDiameter(SCENE_LUX[lighting]),
-            wanted: lens0.map(gain => gain * pupilDiameter(SCENE_LUX[lighting])),
-            eyes: __pupils(image),
+            wanted: best.map((view, i) => lens0[view][i] * pupilDiameter(SCENE_LUX[lighting])),
+            eyes: best.map((view, i) => seen[view][i]),
+            views: [plain, seen].map(all => all.map(eyes => eyes.map(eye => eye.held).join('/')).join(' ')),
             rim: __rim(base[lighting], image),
           });
         }
@@ -293,7 +345,7 @@ try {
         for (const exposureEV of [-1.5, 1.5]) {
           await __set({ lighting: 'softbox', exposureEV });
           await __rest();
-          lens.push({ exposureEV, diameter: lab.pupils.diameter, eyes: __pupils(await __grab()) });
+          lens.push({ exposureEV, diameter: lab.pupils.diameter, eyes: __pupils(await __sight()) });
         }
         await __set({ exposureEV: 0 });
         // Regard de côté, caustiques allumées.
@@ -304,17 +356,18 @@ try {
         lab.pinFaceMotion(gaze);
         await __set({ lighting: 'softbox', eyePupil: 'off' });
         __aim();
-        const lens1 = __pupils(await __grab()).map(eye => eye.mm / (drawnPupil(face) * 2 * (5.9 / 0.15)));
+        const lens1 = __pupils(await __sight()).map(eye => eye.mm / (drawnPupil(face) * 2 * (5.9 / 0.15)));
         for (const lighting of ['evening', 'sun']) {
           await __set({ lighting, eyePupil: 'eye-pupil-v1', eyeCaustics: 'eye-caustics-v1' });
           await __rest();
-          const image = await __grab();
+          const image = await __grab(),
+            eyes = __pupils(await __sight());
           await __set({ eyeCaustics: 'off' });
           side.push({
             lighting,
             target: pupilDiameter(SCENE_LUX[lighting]),
             wanted: lens1.map(gain => gain * pupilDiameter(SCENE_LUX[lighting])),
-            eyes: __pupils(image),
+            eyes,
             caustics: __apart(image, await __grab()),
           });
         }
@@ -351,6 +404,13 @@ try {
         console.log(
           `  ${row.lighting.padEnd(8)} ${mm(row.target)} mm · attendu à travers la cornée ${row.wanted.map(mm).join(' / ')} · mesuré ${row.eyes.map(e => mm(e.mm)).join(' / ')} (${row.eyes.map(e => e.held).join('/')} bords) · bord de l'iris ${row.rim}/255`,
         );
+      // RAW=1 : diamètre lu dans chaque direction, pour trouver ce qui gêne la lecture.
+      if (process.env.RAW)
+        for (const row of report.rows) {
+          console.log(`  ${row.lighting.padEnd(8)} bords par vue : ${row.views.join(' · ')}`);
+          for (const eye of row.eyes)
+            console.log(`  ${row.lighting.padEnd(8)}`, eye.edges.map(v => v.toFixed(1)).join(' '));
+        }
       const near = (rows, most) =>
         rows.every(row => row.eyes.every((eye, i) => eye.clear && Math.abs(eye.mm - row.wanted[i]) <= most));
       say(near(report.rows, 0.25), `${face} · les deux pupilles ont la taille attendue, à 0,25 mm près`);

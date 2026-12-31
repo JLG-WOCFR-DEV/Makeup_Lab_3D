@@ -237,7 +237,13 @@ try {
             await __near(26);
             for (const lighting of lights) {
               await __set({ lighting, sparkle, hairStyle, ...SHOWN, faceShadow: 'off' });
-              const start = await __grab();
+              // Image posée : deux prises de suite identiques. Sur un Mac chargé, la première peut arriver trop tôt.
+              let start = await __grab();
+              for (let i = 0; i < 20; i++) {
+                const next = await __grab();
+                if (!__apart(start, next)) break;
+                start = next;
+              }
               await __set({ ...SHOWN, glintShadow: 'off' });
               const skin = [lab.mesh],
                 overlay = sparkle === 'off',

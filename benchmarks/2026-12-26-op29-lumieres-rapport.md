@@ -43,7 +43,8 @@ La vue montre la vraie luminance. Le filtre gris ordinaire du navigateur aurait 
 | Douceur : part de la pénombre | validé : 7 %, 18 %, 73 % (dure, normale, douce) |
 | Aucun shader créé pendant le glissement, « Rétablir » exact | validé |
 | Coût en gros plan 1080p, coiffure affichée | validé : 9,09 → 9,86 ms, soit +0,8 ms (limite proposée 1 ms), charge du Mac 3,5 |
-| Six autres visages, vrai téléphone | non exécuté |
+| Six autres visages (emplacement des ombres) | validé le 30 décembre ([neuf visages](2026-12-30-neuf-visages-rapport.md)) |
+| Vrai téléphone | non exécuté |
 
 Le contrôle d'emplacement échouait d'abord sur Ada et Zuri, faute de points : un seuil de clarté fixe écartait presque toute la peau foncée. Le seuil suit maintenant chaque peau et la grille est plus fine ; les critères de réussite n'ont pas bougé.
 

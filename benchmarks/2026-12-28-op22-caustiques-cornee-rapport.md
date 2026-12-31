@@ -21,7 +21,8 @@ Réglage : étape **Rendu**, mode **Avancé**, groupe **Yeux**, « **Caustiques 
 | Coût GPU 1080p, charge calme 3,7 → 3,2 (seuil 0,8 ms) | validé : bouche **−0,01 ms** (bruit 0,02), face **−0,03 ms** (bruit 0,04), yeux **−0,02 ms** (bruit 0,07) |
 | Tests (`eye-caustics`, `eye-shading`, `storage-keys`), types, lint, format | validé (9/9, 0 erreur) |
 | Budget (`check:performance`) | validé (680 602 o initiaux, 1 803 023 o total, 29 pipelines au démarrage) |
-| 6 autres visages, recette complète, téléphone réel | non exécuté |
+| 6 autres visages | validé le 30 décembre ([neuf visages](2026-12-30-neuf-visages-rapport.md)) |
+| Recette complète, téléphone réel | non exécuté |
 | Avis sur l’image | non exécuté : le tien |
 
 ## Limites

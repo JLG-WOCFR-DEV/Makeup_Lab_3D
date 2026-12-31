@@ -30,7 +30,7 @@ Pas de réglage de plus dans l'interface. `glintShadow: 'off'` ne sert qu'à com
 | Carte d'ombre refaite pendant l'image, avec le halo | validé, écart 0 |
 | Visages et peinture : Neutre et Zuri en GPU, Neutre en CPU | validé |
 | Ouverture avec les options gardées, aller et retour sur l'autre personnage | validé |
-| Les sept autres visages | non exécuté |
+| Les sept autres visages, plein soleil | validé ([neuf visages](2026-12-30-neuf-visages-rapport.md)) |
 | Ombres du visage (`face-shadow-drive`) | validé ; un écart d'un niveau au retour, sur la première image d'un passage sous forte charge, non reproduit au passage suivant |
 | Recette rapide | validé, 11 contrôles sur 11 |
 | Budget | validé : JS initial 691 456 o, total 1 832 222 o, 29 pipelines au chargement |
