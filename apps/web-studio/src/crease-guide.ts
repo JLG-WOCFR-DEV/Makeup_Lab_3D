@@ -1,3 +1,4 @@
+import type { Carnation } from './carnation-advice';
 import type { CanonicalUV } from '../../../packages/domain/src';
 import { alongPath, lash, mirrorSide, type GuideStroke, type LinerSide } from './liner-guide';
 import { readJSONPreference, writeJSONPreference } from './preference-store';
@@ -28,6 +29,17 @@ export const CREASE_LIMITS: Record<keyof CreaseShape, readonly [number, number]>
   reach: [0, 8],
   depth: [0.3, 1],
 };
+/**
+ * Teintes proposées par le guide, la première en tête. Un taupe grise une peau foncée ; sur une peau très foncée, le
+ * chocolat éclaircit (+1 L* mesuré), seul l'espresso ombre encore. Contrôle : `scripts/crease-shade-drive.mjs`.
+ */
+export const creaseShades = (carnation: Carnation): readonly string[] =>
+  carnation === 'tres-foncee'
+    ? ['fard-espresso', 'fard-prune']
+    : carnation === 'foncee'
+      ? ['fard-chocolat', 'fard-prune']
+      : ['fard-chocolat', 'fard-taupe', 'fard-prune'];
+
 /** Sources : `knowledge/maquillage/yeux.md`, R2 et R15 (pli couvert), R18 (œil rond), R20 (œil enfoncé). */
 export const CREASE_PRESETS = {
   classic: { label: 'Classique', shape: { start: 0.15, height: 1.25, width: 7, reach: 2.5, depth: 0.6 } },
@@ -297,19 +309,48 @@ export function creaseHandle(shape: CreaseShape, name: CreaseHandle, side: Liner
     side,
   );
 }
-/** Valeur dont le point tombe au plus près du pointeur : les quatre points glissent chacun sur leur ligne. */
+/** Le même point, 1 mm plus loin dans le sens où son réglage grandit : vers la tempe pour deux d'entre eux, sinon le sourcil. */
+export function creaseAhead(shape: CreaseShape, name: CreaseHandle, side: LinerSide, skin: CreaseSkin): CanonicalUV {
+  const uv = creaseHandle(shape, name, 'right', skin);
+  return place(skin.climb(uv, name === 'reach' || name === 'start' ? OUT : UP, 1), side);
+}
+/** Ce que le guide sait d'un point tiré, en plus de sa distance au pointeur. */
+export interface CreasePull {
+  /** Au-dessus de zéro si le pointeur est du côté où le réglage grandit. */
+  ahead: number;
+  /** Mm de peau entre les places du point pour deux formes. */
+  travel(a: CreaseShape, b: CreaseShape): number;
+}
+/** Un point qui avance moins que cette part de son réglage est arrêté : 1 mm au plus vers la limite, 0,5 mm en revenant. */
+const STALLED = 0.35;
+/**
+ * Valeur dont le point tombe au plus près du pointeur : les quatre points glissent chacun sur leur ligne.
+ *
+ * Arrivé sous le sourcil, le fondu ne monte plus : dix largeurs, ou dix hauteurs, y mettent le point au même endroit, à un
+ * tremblement près. Tirer vers le sourcil pouvait alors rétrécir le fondu. Avec `pull`, la recherche part du réglage en
+ * cours, ne va jamais contre le geste et ne change de valeur que si le point avance vraiment.
+ */
 export function nearestCrease(
   shape: CreaseShape,
   handle: CreaseHandle,
   distance: (shape: CreaseShape) => number,
+  pull?: CreasePull,
 ): Partial<CreaseShape> {
-  const [min, max] = CREASE_LIMITS[handle];
-  let best = shape[handle],
-    error = Infinity;
-  for (let i = 0; i <= 40; i++) {
-    const value = min + ((max - min) * i) / 40,
-      d = distance({ ...shape, [handle]: value });
-    if (d < error) [best, error] = [value, d];
+  const [min, max] = CREASE_LIMITS[handle],
+    now = shape[handle],
+    form = (value: number) => ({ ...shape, [handle]: value }),
+    steps = Array.from({ length: 41 }, (_, i) => min + ((max - min) * i) / 40),
+    most = pull && pull.ahead > 0 ? 1 : 0.5,
+    // « Début » se compte en part de l'œil, pas en mm : il ne rencontre pas le sourcil.
+    stalled = (from: number, to: number) =>
+      !!pull && handle !== 'start' && pull.travel(form(from), form(to)) < Math.min(most, STALLED * Math.abs(to - from));
+  if (pull) steps.sort((a, b) => Math.abs(a - now) - Math.abs(b - now));
+  let best = now,
+    error = pull ? distance(shape) : Infinity;
+  for (const value of steps) {
+    if (pull && (value - now) * pull.ahead < 0) continue;
+    const d = distance(form(value));
+    if (d < error && !stalled(best, value)) [best, error] = [value, d];
   }
   return { [handle]: best };
 }

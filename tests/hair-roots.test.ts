@@ -22,6 +22,9 @@ import { HEAD_CENTRE, scalpGap } from '../apps/web-studio/src/hair-motion';
 import { simpleDialConfig } from '../apps/web-studio/src/render-detail';
 import { preferredHairColor, rememberHairColor } from '../apps/web-studio/src/render-preferences';
 
+/** Reprise d’un Mac très chargé (PATIENT, vitest.config.ts) : seul le délai change, jamais les seuils. */
+const LIMIT = process.env.PATIENT ? 180_000 : 30_000;
+
 afterEach(() => vi.unstubAllGlobals());
 
 /** Carte verticale de `rows` rangées qui part du sommet du crâne, `lift` au-dessus de la peau. */
@@ -124,7 +127,7 @@ describe('hair-root-v1', () => {
     });
     expect(Object.keys(Cheveux)).toEqual(['Racines · longueur en mm', 'Racines · couleur']);
   });
-  it('couvre le crâne de chaque coupe installée, sans fausse racine loin de la tête', async () => {
+  it('couvre le crâne de chaque coupe installée, sans fausse racine loin de la tête', { timeout: LIMIT }, async () => {
     const root = 'apps/web-studio/public/assets/avatars/makeup-neutral/hair/',
       manifest = JSON.parse(await readFile(root + 'manifest.json', 'utf8')) as {
         styles: Record<string, { geometry: string }>;
@@ -163,5 +166,5 @@ describe('hair-root-v1', () => {
       );
     }
     if (process.env.ROOT_TIMINGS) console.log(timings.join('\n'));
-  }, 30_000);
+  });
 });

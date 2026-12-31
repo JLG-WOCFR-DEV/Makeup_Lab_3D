@@ -13,6 +13,9 @@ import { STYLE_EXAMPLES, requestedStyleExample } from '../apps/web-studio/src/st
 import { STYLE_REFERENCES } from '../apps/web-studio/src/style-references';
 import { lookPrefix, replayChapters } from '../apps/web-studio/src/style-replay';
 
+/** Reprise d’un Mac très chargé (PATIENT, vitest.config.ts) : seul le délai change, jamais les seuils. */
+const LIMIT = process.env.PATIENT ? 180_000 : 30_000;
+
 /**
  * Étape 5 des paillettes de studio : look « Éclats de verre » (glitter-brdf-v3, duochrome-gloss-v1, halo, ambiance).
  * Journal généré par `STYLES=eclats-de-verre scripts/generate-euphoria-examples.ts`.
@@ -81,7 +84,7 @@ describe('style « Éclats de verre »', () => {
     for (const chapter of chapters) expect(lookPrefix(look, chapter.to).strokes).toHaveLength(chapter.to);
   });
 
-  it('dépose réellement les finis FX dans l’atlas', async () => {
+  it('dépose réellement les finis FX dans l’atlas', { timeout: LIMIT }, async () => {
     const masks = new RegionMasks(face);
     const atlas = new PaintAtlas(1024, masks.mask(look), masks.gridsFor(look));
     atlas.configureSimulation(look);
@@ -103,5 +106,5 @@ describe('style « Éclats de verre »', () => {
     expect(count(0.31, 0.38, 0.58, 0.6, duochrome)).toBeGreaterThan(300);
     expect(count(0.62, 0.69, 0.58, 0.6, duochrome)).toBeGreaterThan(300);
     expect(count(0.3, 0.41, 0.645, 0.675, glitter)).toBeGreaterThan(1000);
-  }, 30_000);
+  });
 });

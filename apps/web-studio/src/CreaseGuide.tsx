@@ -1,12 +1,13 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Eye, EyeClosed, PenLine, X } from 'lucide-react';
 import { catalogEntry, sourceProductId, type CosmeticProduct } from '../../../packages/domain/src';
-import { faceCarnation, suggestedShade } from './carnation-advice';
+import { faceCarnation } from './carnation-advice';
 import {
   CREASE_HANDLES,
   CREASE_LIMITS,
   CREASE_PRESETS,
+  creaseShades,
   creaseSettings,
   nearestCrease,
   normalizeCrease,
@@ -28,8 +29,7 @@ import './hair-salon.css';
 import './liner-guide.css';
 
 const SIDES: readonly LinerSide[] = ['right', 'left'],
-  SIDE_NAME: Record<LinerSide, string> = { right: 'œil droit', left: 'œil gauche' },
-  SHADOWS = ['fard-chocolat', 'fard-taupe', 'fard-prune'] as const;
+  SIDE_NAME: Record<LinerSide, string> = { right: 'œil droit', left: 'œil gauche' };
 const mm = (value: number) => `${value.toFixed(1).replace('.', ',')} mm`,
   share = (value: number) => `${Math.round(value * 100)} %`;
 const SLIDERS: { key: keyof CreaseShape; label: string; step: number; text: (value: number) => string }[] = [
@@ -71,12 +71,24 @@ export default function CreaseGuide({
     layer = useRef<HTMLDivElement>(null),
     paths = useRef<Partial<Record<LinerSide, SVGGElement | null>>>({}),
     buttons = useRef<Partial<Record<string, HTMLButtonElement | null>>>({}),
+    heldRef = useRef(false),
     host = useGuideCard(panel, onClose, onShown),
     [overlay] = useState(() => new CreaseOverlay(studio)),
     [shape, setShape] = useState(() => preferredCrease(eyeShapeOf(face) === 'pli-couvert')),
     [traced, setTraced] = useState<number | null>(null),
+    [framed, setFramed] = useState(0),
     [faint, setFaint] = useState(false),
     [busy, setBusy] = useState(false);
+
+  // Sur un écran étroit, le bout du fondu peut sortir du cadre : reculer juste assez, quand la vue s'est posée au-dessus
+  // du panneau, puis au choix d'une forme. Jamais pendant un réglage : le zoom choisi reste.
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      const factor = heldRef.current ? 1 : overlay.recede(24);
+      if (factor > 1.01) studio.stepBack(factor);
+    }, 700);
+    return () => clearTimeout(timer);
+  }, [studio, overlay, framed]);
 
   // L'aperçu suit chaque image présentée : la paupière bouge, la vue tourne, sans boucle à part.
   useLayoutEffect(() => {
@@ -113,10 +125,15 @@ export default function CreaseGuide({
     },
     drag = (side: LinerSide, name: CreaseHandle, x: number, y: number) =>
       edit(
-        nearestCrease(shape, name, candidate => {
-          const at = overlay.handle(candidate, name, side);
-          return at ? Math.hypot(at.x - x, at.y - y) : Infinity;
-        }),
+        nearestCrease(
+          shape,
+          name,
+          candidate => {
+            const at = overlay.handle(candidate, name, side);
+            return at ? Math.hypot(at.x - x, at.y - y) : Infinity;
+          },
+          overlay.pull(shape, name, side, x, y),
+        ),
       ),
     nudge = (side: LinerSide, name: CreaseHandle, key: string) => {
       const along = key === 'ArrowLeft' || key === 'ArrowRight';
@@ -137,8 +154,7 @@ export default function CreaseGuide({
       catalogEntry(sourceProductId(product))?.base !== 'wax-oil' &&
       product.allowedRegions.includes('rightEyelid') &&
       product.allowedRegions.includes('faceSkin'),
-    // Un taupe grise une peau foncée : la teinte qui le remplace est déjà proposée.
-    shadows = SHADOWS.filter(id => !suggestedShade(id, faceCarnation(face))),
+    shadows = creaseShades(faceCarnation(face)),
     preset = (Object.keys(CREASE_PRESETS) as CreasePreset[]).find(id => sameCrease(shape, CREASE_PRESETS[id].shape));
   const trace = async () => {
     setBusy(true);
@@ -190,7 +206,15 @@ export default function CreaseGuide({
       </p>
       <div className="hair-salon-tools guide-four" role="group" aria-label="Forme de départ">
         {(Object.keys(CREASE_PRESETS) as CreasePreset[]).map(id => (
-          <button key={id} type="button" aria-pressed={preset === id} onClick={() => edit(CREASE_PRESETS[id].shape)}>
+          <button
+            key={id}
+            type="button"
+            aria-pressed={preset === id}
+            onClick={() => {
+              edit(CREASE_PRESETS[id].shape);
+              setFramed(count => count + 1);
+            }}
+          >
             {CREASE_PRESETS[id].label}
           </button>
         ))}
@@ -264,6 +288,7 @@ export default function CreaseGuide({
                     key={`${side}.${name}`}
                     name={name}
                     side={side}
+                    heldRef={heldRef}
                     label={`${label}, ${SIDE_NAME[side]} : ${text(shape[name])}`}
                     place={element => {
                       buttons.current[`${side}.${name}`] = element;

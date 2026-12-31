@@ -139,7 +139,10 @@ export default function LinerGuide({
       if (!overlay.refresh()) return;
       edit(
         nearestShape(shapes[side], name, candidate => {
-          const at = overlay.project(linerHandles(candidate, side, overlay.skin![side])[name]);
+          const at =
+            name === 'thickness'
+              ? overlay.thickness(side, candidate.thickness)
+              : overlay.project(linerHandles(candidate, side, overlay.skin![side])[name]);
           return at ? Math.hypot(at.x - x, at.y - y) : Infinity;
         }),
       );

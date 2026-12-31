@@ -108,23 +108,49 @@ try {
     ),
   );
 
+  // La forme la plus longue tient à l'écran, des deux côtés.
+  await button('Étiré').click();
+  await page.waitForTimeout(1200);
+  const ends = [await spot('reach', 'right'), await spot('reach', 'left')],
+    wideScreen = page.viewportSize().width;
+  check(
+    'forme étirée : les deux bouts restent saisissables',
+    ends.every(end => end?.top && end.x > 10 && end.x < wideScreen - 10),
+    ends.map(end => end?.x.toFixed(0)).join(' '),
+  );
   await button('Classique').click();
   const start = await saved();
+  await pull('width', 0, -14, 'left');
+  const broad = await saved();
+  check('tirer « Largeur » élargit, depuis l’autre œil', broad.width > start.width, `${broad.width.toFixed(1)} mm`);
+  // Très large, le fondu touche déjà la limite : monter la hauteur n'y change rien, et ne la baisse pas.
+  await pull('height', 0, -10);
+  const stuck = await saved();
+  check(
+    'fondu très large : tirer « Hauteur » vers le haut ne la baisse pas',
+    stuck.height >= broad.height,
+    `${stuck.height.toFixed(1)} mm`,
+  );
+  await button('Classique').click();
   await pull('height', 0, -10);
   const high = await saved();
   check('tirer « Hauteur » vers le sourcil monte le fondu', high.height > start.height, `${high.height.toFixed(1)} mm`);
+  // Le fondu peut déjà toucher la limite sous le sourcil : il ne s'élargit plus, mais ne doit jamais se rétrécir.
   await pull('width', 0, -14, 'left');
   const wide = await saved();
-  check('tirer « Largeur » élargit, depuis l’autre œil', wide.width > high.width, `${wide.width.toFixed(1)} mm`);
+  check('sous le sourcil, tirer encore ne rétrécit pas', wide.width >= high.width, `${wide.width.toFixed(1)} mm`);
+  await pull('width', 0, 30, 'left');
+  const tight = await saved();
+  check('tirer vers l’œil rétrécit toujours', tight.width < wide.width, `${tight.width.toFixed(1)} mm`);
   await pull('reach', -16, -2);
   const far = await saved();
-  check('tirer « Étirement » vers la tempe allonge', far.reach > wide.reach, `${far.reach.toFixed(1)} mm`);
+  check('tirer « Étirement » vers la tempe allonge', far.reach > tight.reach, `${far.reach.toFixed(1)} mm`);
   await pull('start', -16, 0);
   const late = await saved();
   check('tirer « Début » vers la tempe raccourcit', late.start > far.start, late.start.toFixed(2));
   check(
     'un point ne change que son réglage',
-    late.height === high.height && late.width === wide.width && late.reach === far.reach && late.depth === start.depth,
+    late.height === high.height && late.width === tight.width && late.reach === far.reach && late.depth === start.depth,
   );
   await page.focus('.liner-guide-handle[data-handle=height][data-side=left]');
   await page.keyboard.press('ArrowDown');

@@ -123,6 +123,8 @@ describe('Lot 41c — Outil et produit par défaut automatique par catégorie', 
     // Produit mémorisé prioritaire s'il appartient à l'étape, sinon ignoré.
     expect(defaultProductIdForStep('eyes', 'moyenne', 'fard-cuivre')).toBe('fard-cuivre');
     expect(defaultProductIdForStep('eyes', 'moyenne', 'lipstick-carmin')).toBe('fard-chocolat');
+    expect(defaultProductIdForStep('eyes', 'foncee')).toBe('fard-chocolat');
+    expect(defaultProductIdForStep('eyes', 'tres-foncee')).toBe('fard-espresso');
     expect(defaultProductIdForStep('lighting', 'moyenne')).toBeNull();
   });
 });

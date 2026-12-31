@@ -1,16 +1,18 @@
 import * as THREE from 'three/webgpu';
 import {
   CREASE_HANDLES,
+  creaseAhead,
   creaseHandle,
   creaseOutline,
   creaseSkin,
   creaseStrokes,
   type CreaseHandle,
+  type CreasePull,
   type CreaseShape,
   type CreaseSkin,
   type CreaseSkins,
 } from './crease-guide';
-import { GuideOverlay } from './guide-overlay';
+import { GuideOverlay, gripSpot } from './guide-overlay';
 import type { LinerSide } from './liner-guide';
 import { skinGrid, skinUnit, type SkinGrid } from './skin-grid';
 import type { Studio } from './studio';
@@ -61,6 +63,28 @@ export class CreaseOverlay extends GuideOverlay<CreaseSkins> {
   handle(shape: CreaseShape, name: CreaseHandle, side: LinerSide) {
     return this.refresh() ? this.project(creaseHandle(shape, name, side, this.skin![side])) : null;
   }
+  /** Point tiré vers `x`, `y` : de quel côté va le geste, et ce que chaque réglage déplace sur la peau. */
+  pull(shape: CreaseShape, name: CreaseHandle, side: LinerSide, x: number, y: number): CreasePull | undefined {
+    const from = this.handle(shape, name, side),
+      skin = this.skin?.[side],
+      to = from && skin && this.project(creaseAhead(shape, name, side, skin));
+    if (!to) return undefined;
+    // Le repère de la peau est celui de l'œil droit, pour les deux yeux.
+    const at = (form: CreaseShape) => creaseHandle(form, name, 'right', skin);
+    return {
+      ahead: (x - from.x) * (to.x - from.x) + (y - from.y) * (to.y - from.y),
+      travel: (a, b) => skin.span(at(a), at(b)),
+    };
+  }
+  /** Recul nécessaire pour que le bout du fondu tienne des deux côtés, à `margin` px du bord. */
+  recede(margin: number) {
+    const { shape } = this;
+    if (!shape || !this.refresh()) return 1;
+    return this.recedeFor(
+      (['right', 'left'] as const).map(side => creaseHandle(shape, 'reach', side, this.skin![side])),
+      margin,
+    );
+  }
   /** Contours et points de réglage de l'image courante. */
   frame() {
     if (!this.shape || !this.refresh()) return null;
@@ -74,9 +98,9 @@ export class CreaseOverlay extends GuideOverlay<CreaseSkins> {
     }));
     const anchors = this.anchors,
       spot = (anchor: PaintAnchor | null) => anchor && this.spot(anchor);
-    return each((side): Side<SkinSpot> => ({
-      outline: anchors[side].outline.map(spot),
-      handles: grips(name => spot(anchors[side].handles[name])),
-    }));
+    return each((side): Side<SkinSpot> => {
+      const outline = anchors[side].outline.map(spot);
+      return { outline, handles: grips(name => gripSpot(spot(anchors[side].handles[name]), outline)) };
+    });
   }
 }

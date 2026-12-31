@@ -25,13 +25,26 @@ const spot = name =>
     const box = element.getBoundingClientRect(),
       x = box.left + box.width / 2,
       y = box.top + box.height / 2;
-    return { x, y, size: box.width, top: document.elementFromPoint(x, y) === element };
+    return { x, y, size: element.offsetWidth };
   }, name);
 const button = name => page.locator('.liner-guide-card').getByRole('button', { name, exact: true });
 const idle = () =>
   page.waitForFunction(() => document.querySelector('.liner-guide-card')?.getAttribute('aria-busy') === 'false', null, {
     timeout: 30_000,
   });
+
+/** Un vrai appui au centre du point le prend-il ? Deux zones voisines peuvent se recouvrir : seul le résultat compte. */
+async function takes(name) {
+  const at = await spot(name);
+  if (!at) return false;
+  await page.evaluate(() => document.activeElement?.blur());
+  if (mobile) await page.touchscreen.tap(at.x, at.y);
+  else await page.mouse.click(at.x, at.y);
+  return page.evaluate(
+    name => `${document.activeElement?.dataset.side}.${document.activeElement?.dataset.handle}` === name,
+    name,
+  );
+}
 
 /** Glisser un point de réglage ; rend l'écart final entre le pointeur et le point, en pixels. */
 async function pull(name, dx, dy) {
@@ -69,8 +82,11 @@ try {
   const points = {};
   for (const side of ['right', 'left'])
     for (const handle of ['start', 'thickness', 'tip']) points[`${side}.${handle}`] = await spot(`${side}.${handle}`);
-  const hidden = Object.entries(points).filter(([, p]) => !p?.top);
-  check('six points visibles et saisissables', !hidden.length, hidden.map(([id]) => id).join(' '));
+  const missed = [],
+    shape = JSON.stringify(await saved());
+  for (const id of Object.keys(points)) if (!(await takes(id))) missed.push(id);
+  check('six points visibles et saisissables', !missed.length, missed.join(' '));
+  check('toucher un point sans glisser ne règle rien', JSON.stringify(await saved()) === shape);
   check(
     'cibles assez larges',
     Object.values(points).every(p => p && p.size >= (mobile ? 44 : 36)),
@@ -104,10 +120,16 @@ try {
   );
   check('trois points seulement sur un œil', (await page.$$('.liner-guide-handle')).length === 3);
   await page.focus('.liner-guide-handle[data-handle=tip]');
-  await page.keyboard.press('ArrowRight');
+  // Raccourcir : une aile tirée au doigt peut déjà être à sa longueur maximale.
+  await page.keyboard.press('ArrowLeft');
   await page.keyboard.press('ArrowUp');
   const keyed = await saved();
-  check('réglage au clavier', keyed.left.length > single.left.length && keyed.left.lift > single.left.lift);
+  check(
+    'réglage au clavier',
+    Math.abs(single.left.length - keyed.left.length - 0.5) < 1e-6 &&
+      Math.abs(keyed.left.lift - single.left.lift - 2) < 1e-6,
+    `${JSON.stringify(single.left)} → ${JSON.stringify(keyed.left)}`,
+  );
 
   await button('Tracer l’œil gauche').click();
   await button('Retracer l’œil gauche').waitFor({ timeout: 20_000 });

@@ -59,7 +59,7 @@ La mesure elle-même a changé en cours de route, sans toucher aux seuils : elle
 
 - Les deux yeux se règlent ensemble.
 - Écart de couleur encore mesurable entre les deux yeux à intensité 0,6 : 0,6 à 1,8 ΔE selon le visage.
-- Sur Zuri, le chocolat éclaircit un peu l'orbite au lieu de la foncer. Cela vient de la teinte et de la lumière, pas du guide.
+- Sur Zuri, le chocolat éclaircit un peu l'orbite au lieu de la foncer. Corrigé le 31 décembre par un fard espresso ([rapport](2026-12-31-op25-points-teinte-rapport.md)).
 - Le blush a suivi : [rapport](2026-12-30-op25-guide-blush-rapport.md).
 
 ## Contrôles généraux

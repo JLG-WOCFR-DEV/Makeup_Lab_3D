@@ -36,7 +36,8 @@ export const STEP_DEFAULTS: Partial<Record<WorkflowStepId, StepDefaultRule>> = {
   complexion: { tool: 'deposit', productId: carnation => COMPLEXION_BY_CARNATION[carnation] },
   sculpt: { tool: 'deposit', productId: carnation => SCULPT_BY_CARNATION[carnation] },
   'brow-makeup': { tool: 'deposit', productId: () => 'crayon-sourcils-brun-fonce' },
-  eyes: { tool: 'deposit', productId: () => 'fard-chocolat' },
+  // Sur peau très foncée, le chocolat ne s'assombrit plus : le premier trait n'y ferait rien voir.
+  eyes: { tool: 'deposit', productId: carnation => (carnation === 'tres-foncee' ? 'fard-espresso' : 'fard-chocolat') },
   mascara: { tool: 'deposit', productId: () => 'mascara-noir' },
   lips: { tool: 'deposit', productId: () => 'lipstick-carmin' },
 };

@@ -375,6 +375,10 @@
           "productId": "fard-chocolat"
         },
         {
+          "label": "Espresso",
+          "productId": "fard-espresso"
+        },
+        {
           "label": "Prune fumée",
           "productId": "fard-prune"
         },

@@ -1,3 +1,5 @@
+import { catalogEntry } from '../packages/domain/src/catalog';
+import { CARNATIONS, suggestedShade } from '../apps/web-studio/src/carnation-advice';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { parseCanonicalOBJ, regionClassifier } from '../packages/face-canonical/src/model';
@@ -7,6 +9,7 @@ import {
   CREASE_HANDLES,
   CREASE_LIMITS,
   CREASE_PRESETS,
+  creaseShades,
   CREASE_TRACE,
   creaseEdges,
   creaseHandle,
@@ -187,6 +190,26 @@ describe('crease-guide-v1', () => {
       }
   });
 
+  it('ne règle jamais un point contre le geste, même arrivé sous le sourcil', () => {
+    const { shape } = CREASE_PRESETS.classic,
+      // Relevé sur Zuri, fondu relevé : le point monte jusqu'à 5,3 mm de large, puis tremble sur place sans avancer.
+      place = ({ width }: CreaseShape) => (width < 5.3 ? width : 5.3 - 0.12 * (width - 5.3)),
+      pulled = (goal: number, from: CreaseShape) =>
+        nearestCrease(from, 'width', form => Math.abs(place(form) - goal), {
+          ahead: goal - place(from),
+          travel: (a, b) => Math.abs(place(a) - place(b)),
+        }).width!;
+    // Sans la règle, tirer vers le sourcil rétrécissait le fondu.
+    expect(nearestCrease(shape, 'width', form => Math.abs(place(form) - 9)).width).toBeLessThan(shape.width - 1.5);
+    expect(pulled(9, shape)).toBe(shape.width);
+    // Tirer vers l'œil rétrécit ; sous la limite, le point suit le doigt au pas près dans les deux sens.
+    expect(pulled(4.5, shape)).toBeCloseTo(4.5, 0);
+    for (const goal of [4, 4.4, 4.8, 5.2]) {
+      const width = pulled(goal, { ...shape, width: 4.6 });
+      expect(Math.abs(width - goal)).toBeLessThanOrEqual(0.08);
+    }
+  });
+
   it('dessine le même contour des deux côtés', () => {
     for (const [, { shape }] of presets) {
       const right = creaseOutline(shape, 'right', skin),
@@ -230,5 +253,21 @@ describe('crease-guide-v1', () => {
     const half = creaseSettings({ ...shape, depth: 0.5 });
     expect(half.flow).toBeCloseTo(CREASE_TRACE.flow / 2, 9);
     expect({ ...half, flow: 0 }).toEqual({ ...CREASE_TRACE, flow: 0 });
+  });
+
+  it('propose une teinte plus sombre que la peau, et jamais une teinte prévue pour une autre carnation', () => {
+    const light = (id: string) => {
+      const [r, g, b] = catalogEntry(id)!.product.parameters.opticalTintLinear;
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    for (const carnation of CARNATIONS)
+      for (const id of creaseShades(carnation)) {
+        expect(catalogEntry(id), id).toBeTruthy();
+        expect(suggestedShade(id, carnation), `${id} sur ${carnation}`).toBeNull();
+      }
+    // Zuri, pommette L* 23 : luminance 0,038. Le chocolat est plus clair, l'espresso nettement plus sombre.
+    expect(creaseShades('tres-foncee')[0]).toBe('fard-espresso');
+    expect(light('fard-chocolat')).toBeGreaterThan(0.038);
+    expect(light('fard-espresso')).toBeLessThan(0.7 * 0.038);
   });
 });

@@ -13,6 +13,9 @@ import { STYLE_EXAMPLES, requestedStyleExample } from '../apps/web-studio/src/st
 import { STYLE_REFERENCES } from '../apps/web-studio/src/style-references';
 import { lookPrefix, replayChapters } from '../apps/web-studio/src/style-replay';
 
+/** Reprise d’un Mac très chargé (PATIENT, vitest.config.ts) : seul le délai change, jamais les seuils. */
+const LIMIT = process.env.PATIENT ? 180_000 : 30_000;
+
 /**
  * Look « Larmes de verre » (18 décembre 2026, d'après la vidéo de cl0ne2k) : semis de gel pailleté holographique sous
  * les yeux, paupières pailletées, traînées de glass irisé et perles. Journal généré par
@@ -79,7 +82,7 @@ describe('style « Larmes de verre »', () => {
     for (const chapter of chapters) expect(lookPrefix(look, chapter.to).strokes).toHaveLength(chapter.to);
   });
 
-  it('dépose réellement un semis continu sous les deux yeux', async () => {
+  it('dépose réellement un semis continu sous les deux yeux', { timeout: LIMIT }, async () => {
     const masks = new RegionMasks(face);
     const atlas = new PaintAtlas(1024, masks.mask(look), masks.gridsFor(look));
     atlas.configureSimulation(look);
@@ -104,5 +107,5 @@ describe('style « Larmes de verre »', () => {
       // Semis continu : aucune ligne vide entre les passages (plus de rayures).
       expect(Math.min(...counts), `${u0}`).toBeGreaterThan(0.6 * (u1 - u0) * 1024);
     }
-  }, 30_000);
+  });
 });

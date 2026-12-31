@@ -37,6 +37,17 @@ export function useGuideCard(
   return host;
 }
 
+/** Point dont le centre est le plus proche : à l'écran d'un téléphone, les zones de 44 px de deux voisins se recouvrent. */
+function nearestHandle(own: HTMLElement, x: number, y: number) {
+  const far = (element: Element) => {
+    const box = element.getBoundingClientRect();
+    return Math.hypot(x - box.left - box.width / 2, y - box.top - box.height / 2);
+  };
+  let best = own;
+  for (const other of own.parentElement?.querySelectorAll<HTMLElement>('.liner-guide-handle') ?? [])
+    if (other.style.visibility !== 'hidden' && far(other) < far(best) - 0.5) best = other;
+  return best;
+}
 /** Point tenu sur la peau : glisser, ou flèches du clavier. `heldRef` dit au guide qu'un point est en main. */
 export function GuideHandle({
   name,
@@ -68,6 +79,13 @@ export function GuideHandle({
       onPointerDown={event => {
         if (event.button) return;
         event.preventDefault();
+        const nearest = nearestHandle(event.currentTarget, event.clientX, event.clientY);
+        if (nearest !== event.currentTarget) {
+          // Le doigt visait le voisin : il reçoit le même appui, et prend le pointeur.
+          event.stopPropagation();
+          nearest.dispatchEvent(new PointerEvent('pointerdown', event.nativeEvent));
+          return;
+        }
         event.currentTarget.focus({ preventScroll: true });
         event.currentTarget.setPointerCapture(event.pointerId);
         const box = event.currentTarget.getBoundingClientRect();

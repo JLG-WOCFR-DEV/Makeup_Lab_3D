@@ -1098,6 +1098,38 @@
     },
     {
       "product": {
+        "id": "fard-espresso",
+        "label": "Fard · espresso mat",
+        "family": "powder",
+        "allowedRegions": [
+          "rightEyelid",
+          "leftEyelid"
+        ],
+        "parameters": {
+          "viscosity": 0,
+          "adhesion": 0.72,
+          "grain": 0.4,
+          "pigmentStrength": 0.9,
+          "spread": 0.5,
+          "wetness": 0,
+          "roughness": 0.84,
+          "specular": 0.12,
+          "opticalTintLinear": [
+            0.045,
+            0.018,
+            0.011
+          ],
+          "seed": 81042
+        }
+      },
+      "kind": "Fard à paupières",
+      "description": "Brun très profond, chaud et mat : il creuse le regard sur peau très foncée, là où le chocolat ne se voit plus.",
+      "base": "pressed-powder",
+      "finish": "matte",
+      "coverage": "buildable"
+    },
+    {
+      "product": {
         "id": "fard-noir",
         "label": "Fard · noir mat",
         "family": "powder",
