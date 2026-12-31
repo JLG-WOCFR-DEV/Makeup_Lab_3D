@@ -10,7 +10,7 @@ const PROBE = process.env.PROBE === '1',
   here = import.meta.dirname,
   root = resolve(here, '../../apps/web-studio'),
   read = name => readFileSync(resolve(here, name), 'utf8'),
-  { FACES, HAIR, RELAYED_SHEETS } = await import('./selection.mjs'),
+  { BUNDLED_SHEETS, FACES, HAIR, RELAYED_SHEETS } = await import('./selection.mjs'),
   ROOT =
     "(typeof document !== 'undefined' ? new URL('./', document.baseURI).href : new URL('../', self.location.href).href)",
   SEARCH = {
@@ -76,7 +76,7 @@ const relay = () => ({
     this.emitFile({
       type: 'asset',
       name: 'hosted-assets.js',
-      source: `(() => {\nconst HOSTED = ${JSON.stringify(Object.fromEntries([...table, ...sheets]))};\n${code.join('\n')}\n})();\n`,
+      source: `(() => {\nconst HOSTED = ${JSON.stringify(Object.fromEntries([...table, ...sheets]))},\n  BUNDLED = ${JSON.stringify({ faces: FACES, sheets: BUNDLED_SHEETS })};\n${code.join('\n')}\n})();\n`,
     });
   },
   transformIndexHtml: {

@@ -1,18 +1,18 @@
 // Essai sans écran du studio en ligne avant l'envoi : seuls les fichiers prévus au plan existent, les modèles passent par /_blob/.
 // PROBE=1 npx vite build --config scripts/claude-artifact/build.vite.config.mjs && node scripts/claude-artifact/probe.mjs
-// PART=start,hair,faces,brows,example,liner,crease,blush,lips,profile,recent,trial,wrinkles  FACE=aoi,lani (faces seulement, avec tous leurs sourcils)  SITE=site|probe (start seulement)  NOTABLE=1 : contrôle négatif, sans le relais. Aucune image n'est écrite.
-import { readFileSync } from 'node:fs';
+// PART=start,sheets,hair,faces,brows,example,liner,crease,blush,lips,profile,recent,trial,wrinkles  FACE=aoi,lani (faces seulement, avec tous leurs sourcils)  SITE=site|probe (start seulement)  NOTABLE=1 : contrôle négatif, sans le relais. Aucune image n'est écrite.
+import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { homedir } from 'node:os';
 import { extname } from 'node:path';
-import { CARDS, DRAWN, FACES, HAIR } from './selection.mjs';
+import { BUNDLED_SHEETS, CARDS, DRAWN, FACES, HAIR } from './selection.mjs';
 
 const { chromium } = createRequire(import.meta.url)(
   process.env.PLAYWRIGHT_MODULE ?? '/Volumes/Dev/Caches/npm/_npx/31e32ef8478fbf80/node_modules/playwright',
 );
 const OUT = 'output/claude-artifact/',
   parts = (
-    process.env.PART ?? 'start,hair,faces,brows,example,liner,crease,blush,lips,profile,recent,trial,wrinkles'
+    process.env.PART ?? 'start,sheets,hair,faces,brows,example,liner,crease,blush,lips,profile,recent,trial,wrinkles'
   ).split(','),
   site = process.env.SITE ?? 'probe',
   plan = JSON.parse(readFileSync(`${OUT}plan.json`)),
@@ -163,6 +163,36 @@ try {
       'galerie des coiffures',
       cuts.length === HAIR.length + 1 && HAIR.every(id => cuts.includes(id)),
       `${cuts.length} choix`,
+    );
+  }
+  if (parts.includes('sheets')) {
+    // Chaque fiche rendue par le relais, contre celle qui partirait seule ; une fiche absente répond 404, comme un fichier.
+    const wanted = FACES.flatMap(face =>
+        BUNDLED_SHEETS.map(name => {
+          const key = `assets/avatars/${face}/${name}.json`,
+            path = [`${OUT}extra/`, 'apps/web-studio/public/'].map(root => root + key).find(path => existsSync(path));
+          return [key, path ? JSON.parse(readFileSync(path, 'utf8')) : null];
+        }),
+      ),
+      got = await page.evaluate(
+        keys =>
+          Promise.all(
+            keys.map(async key => {
+              const response = await fetch(new URL(key, document.baseURI));
+              return response.ok && response.headers.get('content-type')?.includes('json')
+                ? response.json()
+                : response.status;
+            }),
+          ),
+        wanted.map(([key]) => key),
+      ),
+      wrong = wanted
+        .filter(([, value], i) => JSON.stringify(got[i]) !== JSON.stringify(value ?? 404))
+        .map(([key]) => key);
+    check(
+      'fiches des visages identiques par le relais',
+      !wrong.length,
+      `${wanted.length - wrong.length}/${wanted.length}`,
     );
   }
   if (parts.includes('hair'))

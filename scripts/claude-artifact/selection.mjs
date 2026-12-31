@@ -13,4 +13,14 @@ export const DRAWN = `ponytail low-bun french-twist curly-crop pixie bixie textu
 export const RELAYED_IMAGES = /\/hair\/[\w-]+-attribute\.lossless\.webp$|\/head_srmf\.[0-9a-f]{12}\.lossless\.webp$/;
 /** Petites fiches de chaque visage, écrites dans le relais lui-même : une version ne peut pas dépasser 512 fichiers. */
 export const RELAYED_SHEETS = ['skin-wrinkles', 'eyelashes', 'neck-mapping', 'skin-thickness'];
+/** Fiches lues à chaque ouverture d'un visage, réunies dans un seul `sheets.json` par visage : une demande au lieu de sept. */
+export const BUNDLED_SHEETS = [
+  'manifest',
+  'lossless.v1',
+  'face-motion',
+  'hair-fit',
+  'lid-fold',
+  'paint-uv-repair',
+  'brows/brows.v3',
+];
 export const HAIR = [...CARDS, ...DRAWN];

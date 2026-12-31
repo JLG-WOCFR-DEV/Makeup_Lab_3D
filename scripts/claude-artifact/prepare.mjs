@@ -6,7 +6,16 @@ import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { basename, join, relative, resolve } from 'node:path';
 import { dataToGltf, faceData } from './data-gltf.mjs';
-import { CARDS, DRAWN, FACES, RELAYED_CARDS, RELAYED_FACES, RELAYED_IMAGES, RELAYED_SHEETS } from './selection.mjs';
+import {
+  BUNDLED_SHEETS,
+  CARDS,
+  DRAWN,
+  FACES,
+  RELAYED_CARDS,
+  RELAYED_FACES,
+  RELAYED_IMAGES,
+  RELAYED_SHEETS,
+} from './selection.mjs';
 import { fromGltf, openGltf, toGltf } from './strands-gltf.mjs';
 
 const PUBLIC = 'apps/web-studio/public/assets/',
@@ -213,6 +222,18 @@ if (step === 'models') {
       if (existsSync(`${PUBLIC}${folder}${file}`))
         cpSync(`${PUBLIC}${folder}${file}`, `${extra}assets/${folder}${file}`);
   }
+  // Dernière étape des visages : leurs fiches, telles qu'elles partiraient une à une, tiennent dans un seul fichier.
+  for (const face of FACES) {
+    const folder = `assets/avatars/${face}/`,
+      sheets = {};
+    for (const name of BUNDLED_SHEETS) {
+      const path = [extra, 'apps/web-studio/public/']
+        .map(root => `${root}${folder}${name}.json`)
+        .find(path => existsSync(path));
+      if (path) sheets[name] = json(path);
+    }
+    write(`${folder}sheets.json`, sheets);
+  }
   // Le studio lit le placement v3 des sourcils ; les versions 1 et 2 ne servent qu'en son absence.
   const oldBrows = new Set(
     FACES.filter(face => !RELAYED_FACES.includes(face)).flatMap(face => {
@@ -226,7 +247,9 @@ if (step === 'models') {
   );
 
   const online = new Map(json(input).files.map(f => [f.path, f.sha256])),
-    sheets = new Set(FACES.flatMap(face => RELAYED_SHEETS.map(name => `assets/avatars/${face}/${name}.json`))),
+    sheets = new Set(
+      FACES.flatMap(face => [...RELAYED_SHEETS, ...BUNDLED_SHEETS].map(name => `assets/avatars/${face}/${name}.json`)),
+    ),
     relayed = path => sheets.has(path) || (path.startsWith('assets/') && path.slice(7) in hosted.files),
     next = new Map(
       [site, extra]

@@ -14,11 +14,33 @@ const native = globalThis.fetch.bind(globalThis),
       return body.slice(0, head.buffers[0].byteLength);
     },
     strands: fromGltf,
+  },
+  /** Fiches d'un visage, réunies dans un seul fichier (BUNDLED, écrit par build.vite.config.mjs). Un échec se redemande. */
+  bundles = new Map(),
+  sheet = async (face, name) => {
+    if (!bundles.has(face)) {
+      const bundle = native(new URL(`assets/avatars/${face}/sheets.json`, document.baseURI)).then(response => {
+        if (!response.ok) throw new TypeError(`Fiches du visage indisponibles (${response.status}).`);
+        return response.json();
+      });
+      bundles.set(face, bundle);
+      bundle.catch(() => bundles.delete(face));
+    }
+    const value = (await bundles.get(face))[name];
+    // Une fiche facultative (paupières dépliées) manque comme un fichier absent.
+    return value ? Response.json(value) : new Response(null, { status: 404 });
   };
 globalThis.fetch = async (input, init) => {
   const address = new URL(input instanceof Request ? input.url : input, document.baseURI),
     at = address.pathname.indexOf('/assets/'),
-    entry = address.origin === location.origin && at >= 0 ? HOSTED[address.pathname.slice(at + 8)] : undefined;
+    key = address.origin === location.origin && at >= 0 ? address.pathname.slice(at + 8) : '',
+    entry = HOSTED[key],
+    [, face, name] = /^avatars\/([\w-]+)\/(.+)\.json$/.exec(key) ?? [];
+  if (BUNDLED.faces.includes(face) && BUNDLED.sheets.includes(name)) {
+    const response = await sheet(face, name);
+    init?.signal?.throwIfAborted();
+    return response;
+  }
   if (!entry) return native(input, init);
   if (entry.json) return Response.json(entry.json);
   const response = await native(entry.url, { signal: init?.signal });
