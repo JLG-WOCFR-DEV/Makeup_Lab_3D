@@ -903,6 +903,7 @@ export class Studio {
       if (this.surface === surface) this.renderRequested = true;
     };
     surface.hairRender = this.options.hairRender ?? 'cards';
+    surface.setHairDepth(this.options.hairDepth === 'hair-depth-v1');
     if (deferred) this.syncHair();
     else this.updateHair();
     this.mesh = surface.paintMesh as THREE.Mesh<THREE.BufferGeometry, THREE.MeshPhysicalNodeMaterial>;
@@ -1076,6 +1077,7 @@ export class Studio {
     if (this.surface.visibleHair?.setHairline(this.options.hairline)) {
       this.renderRequested = true;
     }
+    this.surface.setHairDepth(this.options.hairDepth === 'hair-depth-v1');
     this.surface.visibleHair?.setDensity(appearance.density);
     this.surface.visibleHair?.setFibres(
       fibreAmount(this.options.hairFibres) * this.renderProfile().fibres,

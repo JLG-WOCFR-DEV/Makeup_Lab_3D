@@ -89,6 +89,8 @@ const CHECKS = [
   gpu('pupilles, aller-retour', 'eye-pupil-drive.mjs', { PART: 'turn' }),
   gpu('pupilles, processeur', 'eye-pupil-drive.mjs', { PART: 'size', PAINT: 'cpu' }),
   gpu('courant d’air dans les cheveux', 'hair-breeze-drive.mjs'),
+  gpu('creux entre les mèches, images', 'hair-depth-drive.mjs', { PART: 'image' }),
+  gpu('creux entre les mèches, studio', 'hair-depth-drive.mjs', { PART: 'app' }),
   gpu('oreilles à contre-jour', 'ear-light-drive.mjs', { FACES: 'makeup-neutral,zuri' }),
   gpu('oreilles à contre-jour, cheveux et visage', 'ear-light-drive.mjs', { PART: 'hair,shape' }),
   gpu('oreilles à contre-jour, processeur', 'ear-light-drive.mjs', { PAINT: 'cpu' }),

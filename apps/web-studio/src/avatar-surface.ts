@@ -104,6 +104,9 @@ export class AvatarSurface {
   lastScalp: { ms: number; stages?: Record<string, number>; error?: string } | null = null;
   lastHairVolume: { ms: number; error?: string } | null = null;
   onHairMapsChange: (() => void) | null = null;
+  /** hair-depth-v1 demandée par les réglages. */
+  private hairDepth = false;
+  lastHairDepth: { ms: number; error?: string } | null = null;
   /** MetaHuman face shown by this surface; MakeupNeutral for the canonical one too. */
   metahumanFace: MetaHumanFaceId = 'makeup-neutral';
   /** Last failed style load, cleared by the next request. */
@@ -418,7 +421,7 @@ export class AvatarSurface {
     if (stale()) return;
     this.prepareScalp(hair);
     this.prepareHairVolume(hair);
-    await Promise.all([hair.scalpJob, hair.volumeJob]);
+    await Promise.all([hair.scalpJob, hair.volumeJob, hair.depthJob]);
     if (stale()) return;
     await arrival.compile(hair.root, hair);
     await arrival.pace();
@@ -961,6 +964,7 @@ export class AvatarSurface {
     return this.hair;
   }
   private prepareScalp(hair = this.hair) {
+    this.prepareHairDepth(hair);
     if (hair && (hair.scalpRevision !== hair.fitRevision || hair.scalpStrands !== hair.strandsShown))
       hair.scalpJob ??= this.measureScalp(hair).finally(() => {
         hair.scalpJob = null;
@@ -974,6 +978,35 @@ export class AvatarSurface {
       revision = hair.fitRevision;
       await new Promise(resolve => setTimeout(resolve, 32));
     } while (!this.disposed && !hair.released && revision !== hair.fitRevision);
+  }
+  /** hair-depth-v1 : mesurée une fois par forme, à côté du cuir chevelu ; les cartes ont déjà leur profondeur d'atlas. */
+  private prepareHairDepth(hair = this.hair) {
+    if (!hair || !this.hairDepth || !hair.strandsShown || hair.depthRevision === hair.fitRevision) return;
+    hair.depthJob ??= this.measureHairDepth(hair).finally(() => {
+      hair.depthJob = null;
+    });
+  }
+  private async measureHairDepth(hair: AvatarHair) {
+    const started = performance.now();
+    try {
+      do {
+        await this.waitForHairFit(hair);
+        if (this.disposed || hair.released || !this.hairDepth) return;
+      } while (!(await hair.measureDepth()));
+      if (!this.hairDepth) hair.clearDepth();
+      this.lastHairDepth = { ms: performance.now() - started };
+    } catch (error) {
+      this.lastHairDepth = {
+        ms: performance.now() - started,
+        error: error instanceof Error ? error.message : String(error),
+      };
+    }
+    if (!this.disposed && this.hair === hair) this.onHairMapsChange?.();
+  }
+  setHairDepth(on: boolean) {
+    this.hairDepth = on;
+    if (on) this.prepareHairDepth();
+    else if (this.hair?.clearDepth()) this.onHairMapsChange?.();
   }
   /** Applied to the visible hair now and to each newly shown style. */
   private async measureScalp(hair: AvatarHair) {
@@ -1083,6 +1116,9 @@ export class AvatarSurface {
         error: error instanceof Error ? error.message : String(error),
       };
     }
+  }
+  get hairDepthPending() {
+    return this.hair?.depthJob ?? Promise.resolve();
   }
   get hairVolumePending() {
     return this.hair?.volumeJob ?? Promise.resolve();

@@ -1067,7 +1067,9 @@ class HairLightingModel extends THREE.LightingModel {
           .mul(r.add(tt.mul(ttThrough)).add(trt))
           .mul(material.occlusionNode),
       );
-      asVec3(reflectedLight.directDiffuse).addAssign(lightColor.mul(multiple).mul(material.occlusionNode));
+      asVec3(reflectedLight.directDiffuse).addAssign(
+        lightColor.mul(multiple).mul(material.scatterOcclusionNode ?? material.occlusionNode),
+      );
       return;
     }
     const forward = material.forwardAlbedoNode,
@@ -1106,7 +1108,9 @@ class HairLightingModel extends THREE.LightingModel {
         environment,
         transmission: asFloat(mix(float(1), float(HAIR_SHADING_V17.ttGain), v17)),
       });
-      asVec3(reflectedLight.indirectDiffuse).addAssign(light.diffuse.mul(material.occlusionNode));
+      asVec3(reflectedLight.indirectDiffuse).addAssign(
+        light.diffuse.mul(material.scatterOcclusionNode ?? material.occlusionNode),
+      );
       asVec3(reflectedLight.indirectSpecular).addAssign(light.specular.mul(material.occlusionNode));
       this.ambientOcclusion(builder);
       return;
@@ -1168,12 +1172,17 @@ export class HairNodeMaterial extends THREE.MeshStandardNodeMaterial {
   /** Coverage crossed by the key light before this fragment (deep opacity map). */
   opacityTowardLightNode: FloatNode = float(0);
   occlusionNode: FloatNode = float(1);
+  /** Même part pour la lumière diffusée par la masse, par couleur (hair-depth-v1) ; absente : `occlusionNode`. */
+  scatterOcclusionNode: Vec3Node | null = null;
   /** Position racine (0) → pointe (1) lue dans Tangent.a pour le lobe TT contre-jour v16. */
   tipNode: FloatNode = float(0);
   setupLightingModel() {
     return new HairLightingModel() as unknown as THREE.PhysicalLightingModel;
   }
 }
+
+/** hair-depth-v1 : lumière en plus d'une mèche isolée, que ses voisines ne cachent d'aucun côté. */
+export const HAIR_DEPTH_RIM = 0.2;
 
 /** Rubans (hair-strands.ts) : direction de la fibre une fois la mèche déplacée, écrite par leur nœud de position. */
 export const strandTangent = varyingProperty('vec3', 'strandTangent') as unknown as Vec3Node;
@@ -1333,6 +1342,16 @@ export function createHairMaterial(
     forward.mul(forward).mul(HAIR_SHADING.volume.gain).add(HAIR_SHADING.volume.grey),
   );
   material.occlusionNode = asFloat(attrs.g.mul(HAIR_SHADING.cardDepth).add(1 - HAIR_SHADING.cardDepth));
+  if (ribbons) {
+    // hair-depth-v1 : les reflets s'éteignent entre les mèches ; la lumière diffusée y passe de fibre en fibre et se
+    // teinte, d'autant mieux que la fibre est claire. 1 tant que la mesure n'est pas arrivée, ou option éteinte.
+    // Une seule valeur interpolée, au-delà de 1 pour une mèche isolée : chacune compte avec un million de triangles.
+    const bytes = geometryAttribute('hairDepth', 'vec4') as unknown as THREE.Node<'vec4'>,
+      light = asFloat(varying(bytes.x.add(bytes.y.mul(HAIR_DEPTH_RIM)))).toVar(),
+      above = light.sub(1).max(0);
+    material.occlusionNode = asFloat(light);
+    material.scatterOcclusionNode = asVec3(vec3(light.min(1)).pow(forward.oneMinus()).add(above));
+  }
   if (ribbons)
     // Un ruban plus fin qu'un pixel n'en contient pas le centre : sans « centroid », la valeur y serait extrapolée, parfois
     // négative, et l'exponentielle de l'ombre deviendrait un point blanc.

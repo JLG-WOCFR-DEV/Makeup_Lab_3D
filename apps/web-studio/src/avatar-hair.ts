@@ -289,6 +289,9 @@ export class AvatarHair {
   /** hair-volume-v1 of this style on its face, measured once (hair-volume-map.ts); released with the style. */
   volume: HairVolumeTextures | null = null;
   volumeJob: Promise<void> | null = null;
+  /** hair-depth-v1 en cours de mesure, et forme des mèches qui la portent ; −1 : à mesurer, ou éteinte. */
+  depthJob: Promise<void> | null = null;
+  depthRevision = -1;
   /** True once disposed: a late scalp measurement is dropped. */
   released = false;
   constructor(
@@ -664,6 +667,7 @@ export class AvatarHair {
     this.strandMotion?.dispose();
     this.strandHair?.dispose();
     this.strandHair = this.strandMotion = null;
+    this.depthRevision = -1;
     this.tailored = false;
     this.syncStrands();
   }
@@ -708,6 +712,23 @@ export class AvatarHair {
     if (!this.strandsShown) return null;
     const strands = this.strandHair!;
     return { ribbons: strands.ribbons(), hanging: strands.hanging() };
+  }
+  /** hair-depth-v1 : mesure la profondeur entre les mèches affichées, puis la pose. Faux si elles ont changé entre-temps. */
+  async measureDepth() {
+    const strands = this.strandsShown ? this.strandHair : null,
+      revision = this.fitRevision;
+    if (!strands) return true;
+    this.depthRevision = revision;
+    const depth = await strands.measureDepth();
+    if (this.released || this.strandHair !== strands) return false;
+    if (this.depthRevision !== revision || this.fitRevision !== revision) return false;
+    return strands.setDepth(depth);
+  }
+  /** Option éteinte : rendu d'avant, toutes les mèches également éclairées. */
+  clearDepth() {
+    if (this.depthRevision < 0) return false;
+    this.depthRevision = -1;
+    return this.strandHair?.setDepth(null) ?? false;
   }
   /** Encombrement des mèches affichées (repère de la coupe) : la carte d'ombre doit les contenir en entier. */
   get shadowReach() {
@@ -1000,6 +1021,7 @@ export class AvatarHair {
     this.hairline = next;
     if (this.strandHair?.setHairline(next)) {
       this.shadowRevision++;
+      this.depthRevision = -1;
       return true;
     }
     return false;

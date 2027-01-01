@@ -31,6 +31,7 @@ export const STORAGE_KEYS = {
   'makeup-lab.eye-shading.v1': { owner: 'render-preferences.ts', kind: 'preference' },
   'makeup-lab.eye-caustics.v1': { owner: 'render-preferences.ts', kind: 'preference' },
   'makeup-lab.hair-breeze.v1': { owner: 'render-preferences.ts', kind: 'preference' },
+  'makeup-lab.hair-depth.v1': { owner: 'render-preferences.ts', kind: 'preference' },
   'makeup-lab.tooth-enamel.v1': { owner: 'render-preferences.ts', kind: 'preference' },
   'makeup-lab.ear-light.v1': { owner: 'render-preferences.ts', kind: 'preference' },
   'makeup-lab.eye-pupil.v1': { owner: 'render-preferences.ts', kind: 'preference' },

@@ -49,6 +49,7 @@ import {
   rememberToothEnamel,
   rememberEyePupil,
   rememberHairBreeze,
+  rememberHairDepth,
   rememberPearlLuster,
   rememberHairShading,
   rememberHairTint,
@@ -152,6 +153,7 @@ const PATH = {
   browTint: 'Sourcils.Couleur',
   hairMotion: 'Cheveux.Animer les mèches',
   hairBreeze: 'Cheveux.Courant d’air',
+  hairDepth: 'Cheveux.Creux entre les mèches',
   hairRender: 'Cheveux.Rendu',
   hairShading: 'Cheveux.Qualité',
   hairTint: 'Cheveux.Teinte',
@@ -252,6 +254,7 @@ const GUARDED = new Set<string>([
   PATH.eyeCaustics,
   PATH.eyePupil,
   PATH.hairBreeze,
+  PATH.hairDepth,
   PATH.pigmentModel,
 ]);
 GUARDED.add(PATH.hairDensity);
@@ -424,6 +427,8 @@ export function RenderDials({
       hairStyle !== 'none' && {
         [PATH.hairMotion]: snapshot.hairMotionEnabled,
         [PATH.hairBreeze]: (options.hairBreeze ?? 'off') !== 'off',
+        // Les cartes ont déjà leur profondeur d'atlas : le réglage n'agit que sur les vraies mèches.
+        ...(snapshot.hairRender === 'strands' && { [PATH.hairDepth]: (options.hairDepth ?? 'off') !== 'off' }),
         ...(hasVolumetricHair(hairShading) && { [PATH.hairRender]: options.hairRender ?? 'cards' }),
         [PATH.hairShading]: hairShading,
         ...(isFibreModel(hairShading) && { [PATH.hairTint]: hairTint }),
@@ -538,6 +543,7 @@ export function RenderDials({
       Cheveux: {
         [leaf(PATH.hairMotion)]: snapshot.hairMotionEnabled,
         ...(has(PATH.hairBreeze) && { [leaf(PATH.hairBreeze)]: (options.hairBreeze ?? 'off') !== 'off' }),
+        ...(has(PATH.hairDepth) && { [leaf(PATH.hairDepth)]: (options.hairDepth ?? 'off') !== 'off' }),
         ...(has(PATH.hairRender) && {
           [leaf(PATH.hairRender)]: {
             type: 'select',
@@ -1007,6 +1013,8 @@ export function RenderDials({
         patch.eyeShading = edited === true;
       } else if (path === PATH.hairBreeze && typeof edited === 'boolean') {
         rememberHairBreeze((patch.hairBreeze = edited ? 'hair-breeze-v1' : 'off'));
+      } else if (path === PATH.hairDepth && typeof edited === 'boolean') {
+        rememberHairDepth((patch.hairDepth = edited ? 'hair-depth-v1' : 'off'));
       } else if (path === PATH.eyePupil && typeof edited === 'boolean') {
         rememberEyePupil((patch.eyePupil = edited ? 'eye-pupil-v1' : 'off'));
       } else if (path === PATH.eyeCaustics && typeof edited === 'boolean') {

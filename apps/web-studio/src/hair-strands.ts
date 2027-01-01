@@ -38,6 +38,7 @@ import { HAIR_DRAPE, HAIR_DRAPE_WAVES, bustField, drapeStrands } from './hair-dr
 import type { SkinField } from './hair-salon-skin';
 import { HairMotionBuffer } from './hair-strand-motion';
 import type { HairRig } from './hair-dynamics';
+import { computeHairDepth, type DepthStrands } from './hair-depth-map';
 import type { HairSkullSurface } from './hair-skull-fit';
 import type { FaceHairFit } from './face-hair-fit';
 import {
@@ -286,6 +287,11 @@ function strandWriter(
     }
   };
 }
+/** hair-depth-v1 au repos : toute la lumière, sans surplus. */
+const openDepth = (vertices: number, out: Uint8Array = new Uint8Array(vertices * 4)) => {
+  for (let i = 0; i < out.length; i += 4) out.set([255, 0, 0, 0], i);
+  return out;
+};
 /** Rubans : deux sommets par point, écartés dans le shader. `hairStrand` vaut 1 : une vraie fibre, sans atlas. */
 export function buildStrands(set: StrandSet) {
   const { count, starts } = set,
@@ -325,6 +331,8 @@ export function buildStrands(set: StrandSet) {
   geometry.setAttribute('hairStrand', new THREE.BufferAttribute(strand, 1));
   // Guides de hair-dynamics-v1 : à zéro, la mèche ne bouge pas ; `bindMotion` les remplit.
   geometry.setAttribute('hairGuide', new THREE.BufferAttribute(new Uint8Array(vertices * 4), 4, true));
+  // hair-depth-v1 : tout est dégagé tant que la mesure n'est pas faite.
+  geometry.setAttribute('hairDepth', new THREE.BufferAttribute(openDepth(vertices), 4, true));
   geometry.setIndex(new THREE.BufferAttribute(index, 1));
   geometry.computeBoundingSphere();
   geometry.computeBoundingBox();
@@ -1061,6 +1069,10 @@ export class HairStrands {
       density = this.density,
       shown = this.shown;
     this.mesh.geometry = buildStrands(this.bust ? { ...source, points: this.base } : source);
+    // Même découpage : la profondeur d'avant reste affichée jusqu'à la nouvelle mesure, sans éclair.
+    const depth = old.getAttribute('hairDepth').array as Uint8Array,
+      next = this.mesh.geometry.getAttribute('hairDepth').array as Uint8Array;
+    if (depth.length === next.length) next.set(depth);
     this.restIndex = (this.mesh.geometry.index!.array as Uint32Array).slice();
     this.hairlineProfile = null;
     this.hairlineMask = null;
@@ -1185,6 +1197,57 @@ export class HairStrands {
     this.mesh.geometry.setDrawRange(0, strandIndices(this.set, shown));
     this.uniforms.width.value = width;
     return changed;
+  }
+  /** Mèches affichées, copiées pour la mesure de hair-depth-v1. */
+  private depthInput(): DepthStrands {
+    const { points, starts, count, width, widths } = this.set,
+      kept = this.hairlineMask;
+    return {
+      count,
+      width,
+      points: points.slice(),
+      starts: starts.slice(),
+      ...(widths ? { widths: widths.slice() } : {}),
+      kept: kept ? kept.slice() : null,
+    };
+  }
+  /** hair-depth-v1 des mèches affichées, mesurée hors du fil de rendu. */
+  measureDepth(): Promise<Uint8Array> {
+    const input = this.depthInput();
+    if (typeof Worker === 'undefined') return Promise.resolve(computeHairDepth(input));
+    return new Promise((resolve, reject) => {
+      const worker = new Worker(new URL('./hair-depth-worker.ts', import.meta.url), { type: 'module' }),
+        timer = setTimeout(() => fail('La mesure de la profondeur des cheveux a dépassé dix secondes.'), 10_000),
+        finish = () => {
+          clearTimeout(timer);
+          worker.terminate();
+        },
+        fail = (message: string) => {
+          finish();
+          reject(new Error(message));
+        };
+      worker.onmessage = ({ data }: MessageEvent<{ depth?: Uint8Array<ArrayBuffer>; error?: string }>) => {
+        if (!data.depth) return fail(data.error ?? 'Mesure de la profondeur des cheveux impossible.');
+        finish();
+        resolve(data.depth);
+      };
+      worker.onerror = () => fail('La mesure de la profondeur des cheveux est indisponible.');
+      worker.postMessage(input, [input.points.buffer, input.starts.buffer]);
+    });
+  }
+  /** Pose la profondeur mesurée, deux octets par point ; `null` rend le rendu d'avant, tout dégagé. */
+  setDepth(depth: Uint8Array | null) {
+    const attribute = this.mesh.geometry.getAttribute('hairDepth') as THREE.BufferAttribute,
+      out = attribute.array as Uint8Array;
+    if (depth && depth.length * 4 !== out.length) return false;
+    if (depth)
+      for (let i = 0, o = 0; i < depth.length; i += 2, o += 8) {
+        out[o] = out[o + 4] = depth[i]!;
+        out[o + 1] = out[o + 5] = depth[i + 1]!;
+      }
+    else openDepth(out.length / 4, out);
+    attribute.needsUpdate = true;
+    return true;
   }
   /** Mèches affichées, copiées pour le calcul des guides. */
   chains() {

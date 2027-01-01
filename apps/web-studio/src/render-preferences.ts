@@ -173,6 +173,7 @@ const LIP_MICROFOLD_KEY = 'makeup-lab.lip-microfold.v1',
   EYE_CAUSTICS_KEY = 'makeup-lab.eye-caustics.v1',
   EYE_PUPIL_KEY = 'makeup-lab.eye-pupil.v1',
   HAIR_BREEZE_KEY = 'makeup-lab.hair-breeze.v1',
+  HAIR_DEPTH_KEY = 'makeup-lab.hair-depth.v1',
   EAR_LIGHT_KEY = 'makeup-lab.ear-light.v1',
   TOOTH_ENAMEL_KEY = 'makeup-lab.tooth-enamel.v1',
   PEARL_LUSTER_KEY = 'makeup-lab.pearl-luster.v1',
@@ -207,6 +208,10 @@ export const rememberToothEnamel = (model: 'off' | 'tooth-enamel-v1') => writePr
 /** hair-breeze-v1 : courant d'air dans les cheveux ; chargé à la demande, éteint par défaut. */
 export const preferredHairBreeze = (): 'off' | 'hair-breeze-v1' => readToggle(HAIR_BREEZE_KEY, 'hair-breeze-v1');
 export const rememberHairBreeze = (model: 'off' | 'hair-breeze-v1') => writePreference(HAIR_BREEZE_KEY, model);
+/** hair-depth-v1 : creux entre les vraies mèches ; allumée tant qu'elle n'a pas été éteinte. */
+export const preferredHairDepth = (): 'off' | 'hair-depth-v1' =>
+  readPreference(HAIR_DEPTH_KEY) === 'off' ? 'off' : 'hair-depth-v1';
+export const rememberHairDepth = (model: 'off' | 'hair-depth-v1') => writePreference(HAIR_DEPTH_KEY, model);
 /** pearl-luster-v1 (OP-22) : nacre des perles ; chargée à la demande, éteinte par défaut. */
 export const preferredPearlLuster = (): 'off' | 'pearl-luster-v1' => readToggle(PEARL_LUSTER_KEY, 'pearl-luster-v1');
 export const rememberPearlLuster = (model: 'off' | 'pearl-luster-v1') => writePreference(PEARL_LUSTER_KEY, model);

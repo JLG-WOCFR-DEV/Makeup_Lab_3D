@@ -89,6 +89,8 @@ export interface StudioOptions {
   hairMotion?: boolean;
   /** hair-breeze-v1 : courant d'air qui traverse la chevelure ; absent ou `off` = brise d'origine exacte. */
   hairBreeze?: 'off' | 'hair-breeze-v1';
+  /** hair-depth-v1 : creux sombres entre les vraies mèches ; absent ou `off` = rendu d'avant, comme les anciens harness. */
+  hairDepth?: 'off' | 'hair-depth-v1';
   skinDetails?: boolean;
   /** Optical composition only; default pigment-km-v1. Fields, gestures and projects are unchanged. */
   pigmentModel?: PigmentModel;
