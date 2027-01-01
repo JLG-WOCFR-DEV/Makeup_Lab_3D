@@ -321,6 +321,33 @@ describe('hair-strands-v1', () => {
     }
   });
 
+  it.each([false, true, 'waves'] as const)('pose aussi sur la nuque une coupe à buste « %s »', drape => {
+    // Racines et longueurs dessinées sur un cou de 60 mm ; un cou plus plein les avalerait.
+    const { axis } = HAIR_NAPE_FIT,
+      at = (angle: number, y: number, radius: number) => [radius * Math.sin(angle), y, axis - radius * Math.cos(angle)],
+      paths: number[][][] = [];
+    for (let a = -10; a <= 10; a++)
+      for (let y = 1.555; y < 1.595; y += 0.005)
+        paths.push([at(a * 0.09, y, 0.0596), at(a * 0.09, y - 0.002, 0.061), at(a * 0.09, y - 0.004, 0.062)]);
+    const set: StrandSet = {
+        count: paths.length,
+        starts: Uint32Array.from({ length: paths.length + 1 }, (_, s) => s * 3),
+        points: Float32Array.from(paths.flat(2)),
+        width: 0.0005,
+      },
+      worn = (size: number) => {
+        const hair = new HairStrands(set, new THREE.MeshBasicNodeMaterial(), { back: true, drape }),
+          neutralSkin = new THREE.CylinderGeometry(size, size, 0.5, 90, 80).translate(0, 1.5, axis);
+        hair.place(new THREE.Matrix4(), { ...skull([0, 0, 0]), neutralSkin } as unknown as HairSkullSurface);
+        return { moved: hair.stats.nape, points: hair.set.points };
+      };
+    expect(worn(0.06).moved).toBe(0);
+    const { moved, points } = worn(0.066);
+    expect(moved).toBeGreaterThan(0.005);
+    for (let i = 0; i < points.length / 3; i++)
+      if (i % 3) expect(Math.hypot(points[i * 3]!, points[i * 3 + 2]! - axis)).toBeGreaterThan(0.066 - 0.0003);
+  });
+
   it('fait reculer les longueurs qui entreraient dans un dos plus fort, et elles seules', () => {
     // Dos plat à 60 mm derrière le centre de la tête ; une longueur le traverse, une autre passe loin devant.
     const back = HEAD_CENTRE.z - 0.06,

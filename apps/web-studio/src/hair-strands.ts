@@ -693,6 +693,28 @@ function followNape({ count, starts }: StrandSet, points: Float32Array, field: N
   return most;
 }
 
+/**
+ * hair-nape-clear-v1 : une pointe relevée à la verticale sur une épaule haute entre dans la base du cou. Elle ressort
+ * juste au-dessus de la peau, avec la garde et les fondus de hair-nape-fit-v1 ; un point déjà libre ne bouge pas.
+ */
+function clearNape({ count, starts }: StrandSet, points: Float32Array, { skin }: NapeField, only?: ArrayLike<number>) {
+  const { axis, sides, hem, clearance, high } = HAIR_NAPE_FIT,
+    ease = THREE.MathUtils.smoothstep;
+  for (let n = 0; n < (only?.length ?? count); n++) {
+    const s = only ? only[n]! : n;
+    for (let i = (starts[s]! + 1) * 3; i < starts[s + 1]! * 3; i += 3) {
+      const [x, y, z] = [points[i]!, points[i + 1]!, points[i + 2]!];
+      if (y < hem[0] || y > high || !napeAt(x, y, z)) continue;
+      const { radius } = napeCell,
+        gap = radius - napeRead(skin);
+      if (!(gap < 0) || !Number.isFinite(gap)) continue;
+      const move = ((clearance - gap) * ease(y, ...hem) * (1 - ease(napeCell.angle, ...sides))) / radius;
+      points[i] = x + x * move;
+      points[i + 2] = z + (z - axis) * move;
+    }
+  }
+}
+
 type ShoulderTop = (x: number, z: number) => number;
 /** Dessus des épaules : hauteur à dégager, tissu compris, sous chaque point ; moins l'infini ailleurs. */
 function shoulderTop(skin: THREE.BufferGeometry): ShoulderTop {
@@ -926,10 +948,10 @@ export class HairStrands {
     this.placement = { frame, surface };
     if (fitBack) {
       const skin = surface.neutralSkin.clone().applyMatrix4(frame.clone().invert());
+      this.nape = napeField(this.set, this.base, skin);
       if (this.drape) this.bust = bustField(skin.getAttribute('position').array, skin.getIndex()!.array);
       else {
         this.wall = backWall(skin);
-        this.nape = napeField(this.set, this.base, skin);
         if (this.onShoulders) this.shoulders = shoulderTop(skin);
       }
       this.settle(this.set);
@@ -1030,6 +1052,11 @@ export class HairStrands {
   }
   /** Pose les longueurs sur le buste ouvert : d'abord sur les épaules, puis contre le dos. */
   private settle(set: StrandSet, only?: ArrayLike<number>) {
+    // La nuque d'abord, le buste ensuite : les longueurs posées sur l'épaule ont le dernier mot.
+    if (this.nape) {
+      const moved = followNape(set, this.base, this.nape, only);
+      this.stats.nape = only ? Math.max(this.stats.nape, moved) : moved;
+    }
     if (this.bust) {
       const moved = drapeStrands(
         set,
@@ -1041,10 +1068,6 @@ export class HairStrands {
       this.stats.drape = only ? Math.max(this.stats.drape, moved) : moved;
       return;
     }
-    if (this.nape) {
-      const moved = followNape(set, this.base, this.nape, only);
-      this.stats.nape = only ? Math.max(this.stats.nape, moved) : moved;
-    }
     if (this.shoulders) {
       const lift = liftOnShoulders(set, this.base, this.shoulders, only);
       this.stats.lift = only ? Math.max(this.stats.lift, lift) : lift;
@@ -1054,6 +1077,7 @@ export class HairStrands {
       const lean = leanOnBack(set, this.base, this.wall, this.closeNape, only, this.stats.lean, this.shoulders);
       this.stats.lean = Math.max(this.stats.lean, lean);
     } else this.stats.lean = leanOnBack(set, this.base, this.wall, this.closeNape, undefined, 0, this.shoulders);
+    if (this.shoulders && this.nape) clearNape(set, this.base, this.nape, only);
   }
   /** Salon : la même coupe avec d'autres points (repère neutre) ; tous les tampons sont refaits. */
   adopt(source: StrandSet) {

@@ -91,6 +91,12 @@ const CHECKS = [
   gpu('courant d’air dans les cheveux', 'hair-breeze-drive.mjs'),
   gpu('creux entre les mèches, images', 'hair-depth-drive.mjs', { PART: 'image' }),
   gpu('creux entre les mèches, studio', 'hair-depth-drive.mjs', { PART: 'app' }),
+  gpu('nuque, rien sous la peau', 'hair-strands-studio-drive.mjs', {
+    PART: 'nape',
+    FACES: 'aoi,lani',
+    STYLES:
+      'atelier-hollywood,atelier-long-layers,atelier-butterfly,atelier-hime,atelier-lob,atelier-shag,atelier-wolf-cut,atelier-rachel,atelier-mullet,atelier-ponytail,atelier-low-bun,atelier-pixie',
+  }),
   gpu('oreilles à contre-jour', 'ear-light-drive.mjs', { FACES: 'makeup-neutral,zuri' }),
   gpu('oreilles à contre-jour, cheveux et visage', 'ear-light-drive.mjs', { PART: 'hair,shape' }),
   gpu('oreilles à contre-jour, processeur', 'ear-light-drive.mjs', { PAINT: 'cpu' }),

@@ -513,14 +513,16 @@ try {
   if (parts.includes('nape'))
     for (const face of faces) {
       await openFace(face);
-      for (const style of styles)
-        line(
-          `${face} ${style}`,
-          await page.evaluate(async s => {
-            await window.__strands.show({ mode: 'strands', style: s });
-            return window.__strands.nape();
-          }, style),
-        );
+      for (const style of styles) {
+        const r = await page.evaluate(async s => {
+          await window.__strands.show({ mode: 'strands', style: s });
+          return window.__strands.nape();
+        }, style);
+        // Seules les coupes dessinées ici sont posées sur la nuque ; les mèches Epic suivent le crâne.
+        if (style.startsWith('atelier-'))
+          check(`${face} ${style} : rien sous la peau de la nuque`, r.tested > 0 && r.under === 0, r);
+        else line(`${face} ${style}`, r);
+      }
     }
   // Coupe dessinée ici : toujours en mèches, carte d'ombre agrandie pour elle seule, carré court inchangé après elle.
   if (parts.includes('drawn')) {
