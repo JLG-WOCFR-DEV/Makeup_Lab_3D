@@ -31,7 +31,8 @@ Gardé : Mes looks, brouillon automatique, coiffures du salon, et les clés de `
 - **Validé** : `scripts/reset-defaults-drive.mjs`, bureau et mobile, 13 contrôles chacun : options identiques à une première ouverture, visage nu, deux études rangées et rouvertes avec leurs traits, favoris et records gardés, Échap sans effet, cibles de 44 px. Ajouté à la recette complète.
 - **Validé** : budget, 696 Ko au démarrage et 1 872 Ko au total ; le dialogue se charge à la demande.
 - **Validé** : recette rapide et accueil mobile, 12 sur 12 (deux fichiers de tests repris avec des délais longs, Mac chargé).
-- **Non exécuté** : recette complète, téléphone physique, app en ligne.
+- **Validé** : version construite pour la mise en ligne (`probe.mjs`, `PART=reset`).
+- **Non exécuté** : recette complète, téléphone physique, page réelle dans claude.ai.
 
 ## Retour arrière
 

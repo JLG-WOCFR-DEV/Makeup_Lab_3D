@@ -1,6 +1,6 @@
 // Essai sans écran du studio en ligne avant l'envoi : seuls les fichiers prévus au plan existent, les modèles passent par /_blob/.
 // PROBE=1 npx vite build --config scripts/claude-artifact/build.vite.config.mjs && node scripts/claude-artifact/probe.mjs
-// PART=start,sheets,hair,faces,brows,example,liner,crease,blush,lips,profile,recent,trial,depth,wrinkles  FACE=aoi,lani (faces seulement, avec tous leurs sourcils)  SITE=site|probe (start seulement)  NOTABLE=1 : contrôle négatif, sans le relais. Aucune image n'est écrite.
+// PART=start,sheets,hair,faces,brows,example,liner,crease,blush,lips,profile,recent,trial,depth,reset,wrinkles  FACE=aoi,lani (faces seulement, avec tous leurs sourcils)  SITE=site|probe (start seulement)  NOTABLE=1 : contrôle négatif, sans le relais. Aucune image n'est écrite.
 import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { homedir } from 'node:os';
@@ -13,7 +13,7 @@ const { chromium } = createRequire(import.meta.url)(
 const OUT = 'output/claude-artifact/',
   parts = (
     process.env.PART ??
-    'start,sheets,hair,faces,brows,example,liner,crease,blush,lips,profile,recent,trial,depth,wrinkles'
+    'start,sheets,hair,faces,brows,example,liner,crease,blush,lips,profile,recent,trial,depth,reset,wrinkles'
   ).split(','),
   site = process.env.SITE ?? 'probe',
   plan = JSON.parse(readFileSync(`${OUT}plan.json`)),
@@ -361,6 +361,47 @@ try {
         r,
       );
     }
+  }
+  // Réinitialiser par défaut : dialogue chargé du build, rechargement sous ce chemin, étude rangée, réglages d'origine.
+  if (parts.includes('reset')) {
+    const ready = () =>
+      page.waitForFunction(() => window.__makeupLab?.canMutate() && !window.__makeupLab.arriving, null, {
+        timeout: 60_000,
+      });
+    await page.goto(BASE);
+    await page.evaluate(() => localStorage.setItem('makeup-lab-hair-v1', 'atelier-bob'));
+    await page.reload();
+    await ready();
+    const before = await page.evaluate(() => {
+      const lab = window.__makeupLab;
+      lab.setFaceProfile({
+        ...lab.snapshot.faceProfile,
+        parameters: { ...lab.snapshot.faceProfile.parameters, jawWidth: 0.4 },
+      });
+      lab.commitFaceEdit();
+      return { hair: lab.options.hairStyle, jaw: lab.snapshot.faceProfile.parameters.jawWidth };
+    });
+    await ready();
+    await page.locator('.desk-more-toggle').click();
+    await page.getByRole('menuitem', { name: 'Réinitialiser par défaut…' }).click();
+    await Promise.all([
+      page.waitForEvent('framenavigated', { timeout: 30_000 }),
+      page.getByRole('button', { name: 'Réinitialiser', exact: true }).click(),
+    ]);
+    await ready();
+    const after = await page.evaluate(() => {
+      const lab = window.__makeupLab;
+      return { hair: lab.options.hairStyle, jaw: lab.snapshot.faceProfile.parameters.jawWidth };
+    });
+    await page.getByRole('button', { name: 'Mes looks', exact: true }).click();
+    const shelved = page.getByRole('button', { name: /^Ouvrir Avant réinitialisation/ });
+    await shelved.first().waitFor({ timeout: 10_000 });
+    const looks = await shelved.count();
+    check(
+      'réinitialiser par défaut',
+      before.hair === 'atelier-bob' && before.jaw === 0.4 && after.hair === 'bob' && !after.jaw && looks === 1,
+      { before, after, looks },
+    );
   }
   // Plis et rougeurs d'expression : cartes et masques de chaque visage lus par le relais, empreintes contrôlées par le studio.
   if (parts.includes('wrinkles')) {
