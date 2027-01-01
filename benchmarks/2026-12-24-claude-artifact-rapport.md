@@ -1,6 +1,8 @@
-# Studio en ligne (Claude Artifacts) — mise à jour du 31 décembre 2026
+# Studio en ligne (Claude Artifacts) — mise à jour du 1er janvier 2027
 
-Version en ligne : `1798722457-25c9` (31 décembre), privée (« read: owner »). Studio de `f0eb9af` : [points des guides et fard espresso](2026-12-31-op25-points-teinte-rapport.md). Une seule fiche par visage remplace les sept petites.
+Version en ligne : `1798823845-8985` (1er janvier), privée (« read: owner »). Studio de `ac8e446` : [creux entre les mèches](2027-01-01-creux-meches-rapport.md), [grandes ondulations arrondies](2027-01-01-ondulations-rapport.md) et [nuque](2027-01-01-nuque-rapport.md). Recette complète 96 sur 96 avant l'envoi.
+
+Elle remplace `1798722457-25c9` (31 décembre). Le studio était celui de `f0eb9af` : [points des guides et fard espresso](2026-12-31-op25-points-teinte-rapport.md). Une seule fiche par visage remplace les sept petites.
 
 Elle remplaçait `1798712227-1820` (31 décembre), qui ajoutait l'[essai de dix minutes](2026-12-30-op11-essai-dix-minutes-rapport.md) (menu Plus, Réglages & Aide). Le studio a le [sourire sans gencive](2026-12-30-op36-sourire-v2-rapport.md) ; les neuf fichiers du premier sourire sont retirés.
 
@@ -64,8 +66,9 @@ Allumer « Plis et rougeurs » pouvait **bloquer le studio**. Pendant que leurs 
 | Contrôle négatif sans le relais | validé | les modèles manquent et l'essai échoue |
 | Duvet proposé, nacre, regard et tête (`PART=recent`) | validé | s'allument, 0 erreur |
 | Essai de dix minutes lancé, arrêté, bilan écrit (`PART=trial`) | validé | 0 erreur |
+| Creux mesurés par le programme de fond du build, ondulations arrondies (`PART=depth`) | validé | deux coupes, 0 erreur |
 | Plis et rougeurs sur neuf visages (`PART=wrinkles`) | validé | 9 sur 9, 0 fichier absent, 0 erreur |
-| Liste en ligne comparée au plan après l'envoi | validé | 0 écart, 457 fichiers, 188 Mio |
+| Liste en ligne comparée au plan après l'envoi | validé | 0 écart, 458 fichiers, 188 Mio |
 | Page réelle dans claude.ai | **non exécuté** | connexion de l'utilisateur nécessaire |
 | Téléphone | **non exécuté** | — |
 
@@ -75,4 +78,4 @@ Une ressource inutilisée reste en ligne : le meuble de l'étagère (1,3 Mo), qu
 
 ## Retour arrière
 
-Les versions `1798712227-1820` (avant les points des guides et l'espresso), `1798661689-09dc` (avant l'essai de dix minutes), `1798656710-b5da` (avant le sourire sans gencive), `1798647292-246f` (avant l'émail des dents), `1798636523-932e` (avant le sourire à dents visibles), `1798630968-4ee1` (avant le guide du blush), `1798622746-2948` (avant le guide du creux), `1798614074-3bfb` (avant le guide des lèvres), `1798581818-f924` (avant le 30 décembre), `1798291084-454d` (avant le 29 décembre), `1798283502-ed37` (avant le profil beauté), `1798266616-c041` (avant regard, paupières et lumières), `1798237171-bb67` (avant le second palier d'OP-21), `1798223915-c460` (avant OP-21), `1798206328-ae49` (avant OP-20), `1798195768-4e8a` (avant OP-18), `1798189013-3d61` (avant OP-17), `1798155007-bf7c` (sans le guide de liner), `1798150084-ecc2` (sans OP-13), `1798148683-1f83` (quatre visages) et `1797505412-f591` restent dans l'historique de l'artifact. Un onglet ouvert avant la mise à jour doit être rechargé.
+Les versions `1798722457-25c9` (avant les trois lots de cheveux du 1er janvier), `1798712227-1820` (avant les points des guides et l'espresso), `1798661689-09dc` (avant l'essai de dix minutes), `1798656710-b5da` (avant le sourire sans gencive), `1798647292-246f` (avant l'émail des dents), `1798636523-932e` (avant le sourire à dents visibles), `1798630968-4ee1` (avant le guide du blush), `1798622746-2948` (avant le guide du creux), `1798614074-3bfb` (avant le guide des lèvres), `1798581818-f924` (avant le 30 décembre), `1798291084-454d` (avant le 29 décembre), `1798283502-ed37` (avant le profil beauté), `1798266616-c041` (avant regard, paupières et lumières), `1798237171-bb67` (avant le second palier d'OP-21), `1798223915-c460` (avant OP-21), `1798206328-ae49` (avant OP-20), `1798195768-4e8a` (avant OP-18), `1798189013-3d61` (avant OP-17), `1798155007-bf7c` (sans le guide de liner), `1798150084-ecc2` (sans OP-13), `1798148683-1f83` (quatre visages) et `1797505412-f591` restent dans l'historique de l'artifact. Un onglet ouvert avant la mise à jour doit être rechargé.

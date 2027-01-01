@@ -1,6 +1,6 @@
 // Essai sans écran du studio en ligne avant l'envoi : seuls les fichiers prévus au plan existent, les modèles passent par /_blob/.
 // PROBE=1 npx vite build --config scripts/claude-artifact/build.vite.config.mjs && node scripts/claude-artifact/probe.mjs
-// PART=start,sheets,hair,faces,brows,example,liner,crease,blush,lips,profile,recent,trial,wrinkles  FACE=aoi,lani (faces seulement, avec tous leurs sourcils)  SITE=site|probe (start seulement)  NOTABLE=1 : contrôle négatif, sans le relais. Aucune image n'est écrite.
+// PART=start,sheets,hair,faces,brows,example,liner,crease,blush,lips,profile,recent,trial,depth,wrinkles  FACE=aoi,lani (faces seulement, avec tous leurs sourcils)  SITE=site|probe (start seulement)  NOTABLE=1 : contrôle négatif, sans le relais. Aucune image n'est écrite.
 import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { homedir } from 'node:os';
@@ -12,7 +12,8 @@ const { chromium } = createRequire(import.meta.url)(
 );
 const OUT = 'output/claude-artifact/',
   parts = (
-    process.env.PART ?? 'start,sheets,hair,faces,brows,example,liner,crease,blush,lips,profile,recent,trial,wrinkles'
+    process.env.PART ??
+    'start,sheets,hair,faces,brows,example,liner,crease,blush,lips,profile,recent,trial,depth,wrinkles'
   ).split(','),
   site = process.env.SITE ?? 'probe',
   plan = JSON.parse(readFileSync(`${OUT}plan.json`)),
@@ -329,6 +330,37 @@ try {
       };
     });
     check('nacre, regard et tête', shown.nacre && shown.regard && shown.tete && !shown.erreur, shown);
+  }
+  // Creux entre les mèches : mesurés par un worker du build, allumés d'origine ; ondulations arrondies au chargement.
+  if (parts.includes('depth')) {
+    await page.goto(BASE);
+    await page.waitForFunction(() => window.__makeupLab?.canMutate() && !window.__makeupLab.arriving, null, {
+      timeout: 60_000,
+    });
+    for (const [style, points] of [
+      ['atelier-hollywood', 689_128],
+      ['atelier-long-layers', 0],
+    ]) {
+      const worn = await wear(style),
+        r = await page.evaluate(async () => {
+          const { surface, options } = window.__makeupLab,
+            strands = surface.visibleHair.strandHair,
+            bytes = () => strands.mesh.geometry.getAttribute('hairDepth').array;
+          let dark = 0;
+          for (let i = 0; i < 300 && !dark; i++) {
+            await new Promise(r => setTimeout(r, 50));
+            const array = bytes();
+            for (let k = 0; k < array.length; k += 4) if (array[k] < 128) dark++;
+            dark /= array.length / 4;
+          }
+          return { option: options.hairDepth, dark, points: strands.set.points.length / 3 };
+        });
+      check(
+        `creux entre les mèches, ${style}`,
+        r.option === 'hair-depth-v1' && r.dark > 0.05 && (!points || r.points === points) && !worn.error,
+        r,
+      );
+    }
   }
   // Plis et rougeurs d'expression : cartes et masques de chaque visage lus par le relais, empreintes contrôlées par le studio.
   if (parts.includes('wrinkles')) {
