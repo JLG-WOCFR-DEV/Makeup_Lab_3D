@@ -74,7 +74,8 @@ export async function moreItem(page, name) {
   const menu = page.locator(mobile ? '#mobile-more-menu' : '#desk-more-menu');
   await menu.waitFor();
   if (!mobile) return menu.locator('button', { hasText: name });
-  if (name !== 'Tout effacer…') {
+  // Le pied du menu n'a pas de groupe à déplier.
+  if (!['Tout effacer…', 'Réinitialiser par défaut…'].includes(name)) {
     const group = Object.keys(GROUPS).find(key => GROUPS[key].test(name)) ?? 'Réglages & Aide',
       trigger = menu.getByRole('region', { name: group }).locator('.mobile-more-group-trigger');
     if ((await trigger.getAttribute('aria-expanded')) !== 'true') await trigger.click();

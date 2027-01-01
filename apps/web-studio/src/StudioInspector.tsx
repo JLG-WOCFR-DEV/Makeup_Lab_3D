@@ -50,6 +50,8 @@ interface Props {
   hairSalon?: HairSalonLink;
   onToggleLayer: (id: string) => void;
   reset: () => void;
+  /** reset-defaults-v1 : bouton au bas du tiroir « Réglages » ; absent d'un onglet d'exemple. */
+  onDefaults?: () => void;
   layerControls?: LayerControls;
   /** Clic sur une zone de calque : son produit au pinceau. */
   onSelectLayer?: (layer: MakeupLayer) => void;
@@ -116,6 +118,7 @@ export function StudioInspector({
   onPortraitAppearance,
   onPortraitChange,
   reset,
+  onDefaults,
   renderDetail,
   onRenderDetail,
   solidUiPreference,
@@ -266,6 +269,12 @@ export function StudioInspector({
         <button className="reset-button" onClick={reset} disabled={!ready || (!snapshot.canUndo && !snapshot.canRedo)}>
           <RotateCcw size={14} />
           Effacer tous les gestes
+        </button>
+      )}
+      {!layersOnly && !painting && onDefaults && (
+        <button type="button" className="reset-button" onClick={onDefaults} disabled={!ready}>
+          <RotateCcw size={14} aria-hidden="true" />
+          Réinitialiser par défaut…
         </button>
       )}
     </aside>

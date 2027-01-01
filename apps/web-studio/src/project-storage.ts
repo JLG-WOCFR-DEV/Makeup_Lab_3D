@@ -63,6 +63,11 @@ export async function readLocalProject(key = CURRENT): Promise<Uint8Array | null
 /** Only isolated proof copies may be removed through this helper. */
 export async function removeProofProject(key: string) {
   if (!key.startsWith('proof-')) throw new Error('Suppression réservée aux copies de vérification.');
+  await removeProject(key);
+}
+/** Étude d'« Enregistrer » : réservé à « Réinitialiser par défaut », qui l'a d'abord rangée dans Mes looks. */
+export const removeLocalProject = () => removeProject(CURRENT);
+async function removeProject(key: string) {
   const database = await openDatabase();
   try {
     await new Promise<void>((resolve, reject) => {

@@ -34,6 +34,7 @@ import {
   Pin,
   PinOff,
   Redo2,
+  RotateCcw,
   SlidersHorizontal,
   Stamp,
   Undo2,
@@ -130,6 +131,8 @@ export interface ImmersiveChromeProps {
   historyButton: RefObject<HTMLButtonElement | null>;
   onHistory: () => void;
   onFullscreen: () => void;
+  /** reset-defaults-v1 : ouvre la confirmation ; absent d'un onglet d'exemple. */
+  onDefaults?: () => void;
   /** Lot 41d : Mode Zen (H) et palette de commandes (⌘K) accessibles depuis la barre haute. */
   zenMode: boolean;
   onZen: () => void;
@@ -1219,6 +1222,16 @@ export default function ImmersiveChrome(props: ImmersiveChromeProps) {
                     checked: fullscreen,
                     run: props.onFullscreen,
                   },
+                  ...(props.onDefaults
+                    ? [
+                        {
+                          label: 'Réinitialiser par défaut…',
+                          icon: RotateCcw,
+                          disabled: !ready,
+                          run: props.onDefaults,
+                        },
+                      ]
+                    : []),
                 ]}
               />
             )}

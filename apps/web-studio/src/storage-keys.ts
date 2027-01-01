@@ -111,3 +111,13 @@ export const STORAGE_KEYS = {
   'makeup-lab-shader-cache': { owner: 'shader-prewarm.ts', kind: 'database' },
 } as const satisfies Record<string, StorageKey>;
 export type StorageKeyName = keyof typeof STORAGE_KEYS;
+/**
+ * Préférences qui portent une création de l'utilisateur : « Réinitialiser par défaut » les garde, et efface toutes les
+ * autres (`reset-defaults.ts`). Une nouvelle clé qui retient un travail, et non un simple réglage, s'ajoute ici.
+ */
+export const USER_CREATIONS: ReadonlySet<string> = new Set<StorageKeyName>([
+  'makeup-lab.beauty-profile.v1',
+  'makeup-lab.challenges.v1',
+  'makeup-lab.my-brushes.v1',
+  'makeup-lab.shades.v1',
+]);

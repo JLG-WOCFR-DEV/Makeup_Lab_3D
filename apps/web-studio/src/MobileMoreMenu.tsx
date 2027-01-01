@@ -25,6 +25,7 @@ import {
   Maximize2,
   Minimize2,
   Palette,
+  RotateCcw,
   ScanEye,
   SlidersHorizontal,
   Sparkles,
@@ -91,6 +92,8 @@ export interface MobileMoreActions {
   /** Essai de dix minutes sur cet appareil (device-trial-v1). */
   trial: () => void;
   reset: () => void;
+  /** Absent d'un onglet d'exemple (reset-defaults-v1). */
+  defaults?: () => void;
 }
 
 type MoreGroupId = 'views' | 'looks' | 'create' | 'settings';
@@ -399,6 +402,8 @@ export default function MobileMoreMenu({
           disabled: !ready || !canReset,
           danger: true,
         })}
+        {actions.defaults &&
+          item('Réinitialiser par défaut…', <RotateCcw size={18} aria-hidden="true" />, actions.defaults)}
       </div>
     </div>
   );

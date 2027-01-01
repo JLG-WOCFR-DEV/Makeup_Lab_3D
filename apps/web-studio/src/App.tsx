@@ -223,6 +223,7 @@ const KitEditor = lazy(() => import('./KitEditor'));
 const LookLibrary = lazy(() => import('./LookLibrary'));
 const StyleReplay = lazy(() => import('./StyleReplay'));
 const CommandPalette = lazy(() => import('./CommandPalette'));
+const ResetDefaultsDialog = lazy(() => import('./ResetDefaultsDialog'));
 const CoachCard = lazy(() => import('./CoachCard'));
 const PhotoTryOn = lazy(() => import('./PhotoTryOn'));
 const WelcomeCard = lazy(() => import('./WelcomeCard'));
@@ -1275,6 +1276,9 @@ export default function App() {
     );
   };
   const [confirmReset, setConfirmReset] = useState(false);
+  // reset-defaults-v1 : absent d'un onglet d'exemple, qui rouvre son exemple et non l'étude de l'utilisateur.
+  const [confirmDefaults, setConfirmDefaults] = useState(false);
+  const askDefaults = example ? undefined : () => setConfirmDefaults(true);
   const [layerClear, setLayerClear] = useState<LayerClearTarget | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
   const historyButton = useRef<HTMLButtonElement>(null);
@@ -2189,6 +2193,15 @@ export default function App() {
                     ...MOUTH_VIEWS,
                   }).map(([id, label]) => ({ label: 'Vue · ' + label, run: () => showView(id as ViewAngle) }))
                 : []),
+              ...(ready && askDefaults
+                ? [
+                    {
+                      label: 'Réinitialiser par défaut…',
+                      keywords: 'remettre origine zero reset reglages effacer',
+                      run: askDefaults,
+                    },
+                  ]
+                : []),
               { label: 'Ouvrir le Guide', run: () => setHelp(true) },
               { label: 'Plein écran (F)', run: switchFullscreen },
               { label: 'Mode Zen · Aperçu pur (H)', run: toggleZenMode },
@@ -2840,6 +2853,7 @@ export default function App() {
                 onCommands={() => setCommandsOpen(true)}
                 onImport={() => importInput.current?.click()}
                 onWelcome={example ? undefined : () => setWelcome(true)}
+                onDefaults={askDefaults}
                 more={
                   mobileImmersive
                     ? {
@@ -2909,6 +2923,7 @@ export default function App() {
                         toggleOutlines,
                         trial: startDeviceTrial,
                         reset: () => setConfirmReset(true),
+                        defaults: askDefaults,
                       }
                     : undefined
                 }
@@ -3578,6 +3593,7 @@ export default function App() {
                 void changeMetaHumanFace(face);
               }}
               reset={() => setConfirmReset(true)}
+              onDefaults={askDefaults}
               onToggleLayer={toggleLayer}
               onSelectLayer={selectLayer}
               onFaceChange={(profile, preview) => studio.current?.setFaceProfile(profile, preview)}
@@ -3649,6 +3665,11 @@ export default function App() {
               setLightTouchState(lightTouch ? { preset: light.lighting, touch: lightTouch } : null);
             }}
           />
+        </Suspense>
+      )}
+      {confirmDefaults && (
+        <Suspense fallback={null}>
+          <ResetDefaultsDialog studio={studio} onClose={() => setConfirmDefaults(false)} />
         </Suspense>
       )}
       {layerClear && (

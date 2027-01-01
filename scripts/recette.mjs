@@ -129,6 +129,8 @@ const CHECKS = [
   gpu('guide des lèvres, dépôt', 'lip-guide-drive.mjs', { FACES: 'makeup-neutral,asha' }),
   gpu('reprendre en un geste, bureau', 'quick-resume-drive.mjs', { PROFILE: 'desktop' }),
   gpu('reprendre en un geste, mobile', 'quick-resume-drive.mjs', { PROFILE: 'mobile' }),
+  gpu('réinitialiser par défaut, bureau', 'reset-defaults-drive.mjs', { PROFILE: 'desktop' }),
+  gpu('réinitialiser par défaut, mobile', 'reset-defaults-drive.mjs', { PROFILE: 'mobile' }),
   gpu('scènes et pose tenue, bureau', 'face-scenes-drive.mjs', { PROFILE: 'desktop', FACES: 'makeup-neutral,zuri' }),
   gpu('scènes et pose tenue, mobile', 'face-scenes-drive.mjs', { PROFILE: 'mobile' }),
   gpu('sourire à dents visibles', 'open-smile-drive.mjs', { PART: 'face', FACES: 'makeup-neutral,lani' }),
