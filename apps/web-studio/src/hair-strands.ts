@@ -32,6 +32,7 @@ import {
 import { HAIR_STRAND_COVERAGE, pixelFootprintNode, unbiasedStrandAlphaNode } from './hair-strand-coverage';
 import { HEAD_CENTRE, headPolar, profileSample } from './hair-scalp-geometry';
 import { HAIR_LOCKS, lockField } from './hair-locks';
+import { ROUNDED, roundStrands } from './hair-strand-curve';
 import { HAIR_ROOTS } from './hair-color';
 import { HAIR_LAYER, strandTangent } from './hair-shading';
 import { HAIR_DRAPE, HAIR_DRAPE_WAVES, bustField, drapeStrands } from './hair-drape';
@@ -196,7 +197,8 @@ export async function loadStrandSet(style: string, directory: string): Promise<S
     return null;
   const response = await fetch(directory + entry.file);
   if (!response.ok) return null;
-  return parseEpicStrands(await response.arrayBuffer());
+  const set = parseEpicStrands(await response.arrayBuffer());
+  return ROUNDED.has(style) ? roundStrands(set) : set;
 }
 
 const unit = (x: number) => {
